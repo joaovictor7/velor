@@ -1,0 +1,54 @@
+package app.velor.core.auth.di
+
+import app.velor.core.auth.data.remote.PublicAuthApi
+import app.velor.core.auth.data.remote.SecuredAuthApi
+import app.velor.core.auth.data.repository.AccountRepositoryImpl
+import app.velor.core.auth.data.repository.AuthRepositoryImpl
+import app.velor.core.auth.data.session.SessionApplicationRunner
+import app.velor.core.auth.data.session.SessionManager
+import app.velor.core.auth.data.session.SessionStorage
+import app.velor.core.auth.usecase.ConfirmEmailVerifiedUseCase
+import app.velor.core.auth.usecase.ObserveAuthStateUseCase
+import app.velor.core.auth.usecase.ResendEmailVerificationUseCase
+import app.velor.core.auth.usecase.ResolveStartDestinationUseCase
+import app.velor.core.auth.usecase.SendPasswordResetUseCase
+import app.velor.core.auth.usecase.SignInUseCase
+import app.velor.core.auth.usecase.SignOutUseCase
+import app.velor.core.auth.usecase.SignUpUseCase
+import app.velor.core.auth.usecase.SyncAccountUseCase
+import app.velor.core.common.application.ApplicationRunner
+import app.velor.core.domain.provider.AuthTokenProvider
+import app.velor.core.domain.repository.AccountRepository
+import app.velor.core.domain.repository.AuthRepository
+import org.koin.core.module.Module
+import org.koin.core.module.dsl.singleOf
+import org.koin.dsl.bind
+import org.koin.dsl.module
+
+internal expect val coreAuthPlatformModule: Module
+
+private val coreAuthCommonModule = module {
+    singleOf(::PublicAuthApi)
+    singleOf(::SecuredAuthApi)
+    singleOf(::SessionStorage)
+    singleOf(::SessionManager) bind AuthTokenProvider::class
+    singleOf(::SessionApplicationRunner) bind ApplicationRunner::class
+
+    singleOf(::AuthRepositoryImpl) bind AuthRepository::class
+    singleOf(::AccountRepositoryImpl) bind AccountRepository::class
+
+    singleOf(::SignInUseCase)
+    singleOf(::SignUpUseCase)
+    singleOf(::ResendEmailVerificationUseCase)
+    singleOf(::ConfirmEmailVerifiedUseCase)
+    singleOf(::SendPasswordResetUseCase)
+    singleOf(::SignOutUseCase)
+    singleOf(::ObserveAuthStateUseCase)
+    singleOf(::SyncAccountUseCase)
+    singleOf(::ResolveStartDestinationUseCase)
+}
+
+/** Provides the `AuthTokenProvider` that `coreNetworkModule` needs; both must always be loaded together. */
+val coreAuthModule = module {
+    includes(coreAuthCommonModule, coreAuthPlatformModule)
+}

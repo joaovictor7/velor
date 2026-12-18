@@ -73,6 +73,7 @@ core/
   domain      modelos, enums e interfaces de repositório
   testing     BaseTest e helpers de teste
   network     cliente HTTP (Ktor) e tratamento de erros
+  auth        login via BFF, sessão, token, conta e casos de uso de autenticação
   data        repositórios, DataStore, background, disponibilidade do Firebase
   analytic    eventos, sender e fontes (Firebase ou NoOp)
   router      NavGraph, NavKeys e back stack
@@ -89,6 +90,7 @@ feature/
 | `core:domain` | `BuildConfigModel`/`BuildConfigProvider`, `Flavor` (DEVELOP, PRODUCTION), `BuildType`, `Theme`, `RemoteConfigRepository`, `SystemBarsThemeRepository` |
 | `core:testing` | `BaseTest` (troca o dispatcher Main e silencia o Kermit) |
 | `core:network` | `HttpClientBuilder`, `expect createPlatformHttpClient`, `ApiSetting`, `ApiError`, utilitários de chamada, `BffClient` e `CheckBffHealthUseCase` (seção 18). O log do Ktor só liga quando o build não é release |
+| `core:auth` | `SessionManager` (implementa `AuthTokenProvider`), `AuthRepository`/`AccountRepository`, armazenamento seguro da sessão, casos de uso de autenticação e `ResolveStartDestinationUseCase` (seção 18) |
 | `core:data` | `PreferenceDataSource`, `RemoteConfigRepository` (Firebase ou NoOp), `BackgroundScheduler`, DataStore por plataforma, `NetworkProvider` por plataforma |
 | `core:analytic` | `AnalyticSender`, `AnalyticsDataSource` (Firebase ou NoOp), `NonFatalReporter` (Crashlytics ou NoOp), eventos e `ScreenAnalytic` |
 | `core:router` | `NavGraph`, `RootFeatureNavGraph`, `RootNavKey`, `SimpleDialogNavKey`, `rememberNavGraphBackStack` |
@@ -140,19 +142,19 @@ Helpers em `build-logic`: `AppConfig` (versões de SDK, `CODE_VERSION`, `NAME_VE
 
 ## 6. Injeção de dependência (Koin)
 
-- Cada módulo expõe **um** módulo Koin público: `coreDataModule`, `coreAnalyticModule`, `coreDesignSystemModule`, `coreNetworkModule`, `coreSecurityModule`, `featureRootModule`, `sharedModule` (interno).
+- Cada módulo expõe **um** módulo Koin público: `coreDataModule`, `coreAnalyticModule`, `coreAuthModule`, `coreDesignSystemModule`, `coreNetworkModule`, `coreSecurityModule`, `featureRootModule`, `sharedModule` (interno).
 - Módulos com código por plataforma incluem um `internal expect val core<X>PlatformModule: Module`, com um `actual` por plataforma (ex.: `coreDataModule = module { includes(coreDataCommonModule, coreDataPlatformModule) }`). O módulo comum precisa ser declarado antes do `val` que o inclui.
 - `shared` agrega tudo:
 
 ```kotlin
 val sharedModules: List<Module> = listOf(
-    sharedModule, coreAnalyticModule, coreDataModule, coreDesignSystemModule,
+    sharedModule, coreAnalyticModule, coreAuthModule, coreDataModule, coreDesignSystemModule,
     coreNetworkModule, coreSecurityModule, featureRootModule,
 )
 expect val platformModules: List<Module>
 ```
 
-  `coreAnalyticModule` resolve a guarda do Firebase a partir de `coreDataModule`; os dois sempre vão juntos.
+  `coreAnalyticModule` resolve a guarda do Firebase a partir de `coreDataModule`, e `coreNetworkModule` recebe o `AuthTokenProvider` do `coreAuthModule`; cada par sempre vai junto.
 - `platformModules`: Android é vazio (o `BuildConfigProvider` fica no `androidApp`); iOS traz `IosBuildConfigProvider`; Web traz `WebBuildConfigProvider`.
 - **`NavGraph` nomeados**: cada módulo registra o seu grafo com qualifier (`factory<NavGraph>(named("designsystem"))`, `factory<NavGraph>(named("feature_root"))`), então `getAll<NavGraph>()` devolve todos sem "override". Features do dock fazem bind **somente** como `RootFeatureNavGraph`.
 - **Ponto de entrada**:
@@ -487,5 +489,24 @@ O app fala com o BFF (Ktor) pelo contrato publicado `app.velor:contract` (rotas,
 
   As propriedades também aceitam as variáveis `VELOR_BFF_DEV_URL` e `VELOR_BFF_PROD_URL`. Sem URL de produção definida, o cliente falha com `ApiError.EndpointNotConfigured`.
 - **Override no develop**: `BffEndpointRepository` (contrato em `core:domain`, implementação em `core:data` sobre o `PreferenceDataSource`) permite `setOverride(url)` e `clearOverride()` só quando o flavor não é production; em production o override é ignorado. A URL é validada por `BffBaseUrl.normalize` (http/https, host e porta opcional, sem caminho). `BffClient` lê a base a cada request, então a troca vale sem reiniciar o app. `CheckBffHealthUseCase` faz `GET {base}/health` (sem credencial, timeout de 5 s) e aceita uma URL candidata para testar antes de salvar.
-- **Plugin do cliente** (`BffPlugin`, instalado só no `BffClient`): aplica a base URL, `X-Request-Id` (UUID) e `Authorization: Bearer` quando o `AuthTokenProvider` devolve token (o padrão é `NoOpAuthTokenProvider`; a implementação real vem com o login). Em `401 TOKEN_EXPIRED`, pede `getIdToken(forceRefresh = true)` e repete a requisição uma vez; em `401 UNAUTHENTICATED`, emite `SessionEvent.INVALIDATED` em `SessionEvents` (`core:domain`). Outros códigos não são repetidos. O Bearer padrão do `ktor-client-auth` não é usado porque renovaria em todo 401.
+- **Plugin do cliente** (`BffPlugin`, instalado só no `BffClient`): aplica a base URL, `X-Request-Id` (UUID) e `Authorization: Bearer` quando o `AuthTokenProvider` devolve token (implementado pelo `SessionManager` do `core:auth`). Em `401 TOKEN_EXPIRED`, pede `getIdToken(forceRefresh = true)` e repete a requisição uma vez; em `401 UNAUTHENTICATED`, emite `SessionEvent.INVALIDATED` em `SessionEvents` (`core:domain`). Outros códigos não são repetidos. O Bearer padrão do `ktor-client-auth` não é usado porque renovaria em todo 401.
 - **Erros**: `ApiHandlerUtils.errorHandler` converte a resposta de erro em `ApiError.Server` (`httpStatus`, `code: ApiErrorCode?`, `requestId`, `details`, `retryAfterSeconds` no 429 e `retryable`). Código desconhecido cai no status HTTP. Falha de conectividade vira `ApiError.Network`. O `message` do servidor não é exposto: a UI traduz pelo `code`. `CancellationException` é sempre repassada.
+
+### Login, sessão e conta
+
+O login inteiro passa pelo BFF; o app **não** usa o SDK do Firebase Auth. Os endpoints, os DTOs e os códigos novos (`INVALID_CREDENTIALS`, `EMAIL_ALREADY_IN_USE`, `WEAK_PASSWORD`, `INVALID_REFRESH_TOKEN`) seguem a especificação do contrato 0.2.0; enquanto o artefato não é consumido, os DTOs ficam em `core:auth` (`...auth.data.remote.dto`) e as rotas em `AuthRoutes`, e os códigos novos são lidos por string de `ApiError.Server.rawCode`.
+
+- **Clientes**: `BffClient` (rotas com Bearer: `/v1/me`, `/v1/auth/verification`, `/v1/auth/sign-out`) e `BffPublicClient` (sem credencial: `sign-in`, `sign-up`, `refresh`, `password-reset`). Os dois usam o `BffPlugin`, que manda `X-Velor-Client` (`android`, `ios` ou `web`, de `BuildConfigModel.platform`; na Web também é a proteção CSRF) e `X-Request-Id` em toda chamada. A separação evita a dependência circular entre o `SessionManager` e o cliente.
+- **Rotas**: `POST /v1/auth/sign-up`, `sign-in`, `refresh`, `verification` (Bearer, 1 por 60 s), `password-reset` (204 sempre) e `sign-out` (Bearer). Cadastro e login devolvem `AuthSessionResponse` (`idToken`, `expiresIn`, `refreshToken` nulo na Web, `user`). O `/v1/me` continua usando o `idToken` como Bearer.
+- **`SessionManager`** (`core:auth`, implementa `AuthTokenProvider`): guarda `idToken` e expiração em memória, renova com um único refresh em andamento (`Mutex`) quando o token expira em menos de 60 s ou quando o plugin pede `forceRefresh` (`TOKEN_EXPIRED`), e expõe `AuthState` (`Loading`, `SignedOut`, `SignedIn(user)`). `INVALID_REFRESH_TOKEN` ou `SessionEvent.INVALIDATED` limpam tudo e emitem `SignedOut`. Falha de rede ou erro de servidor no refresh não desloga: `getIdToken` repassa o erro.
+- **Armazenamento** (`SecureStringStore`): guarda o refresh token e o `AuthUser` em cache (JSON) para o estado inicial offline.
+
+| Plataforma | Onde fica | Refresh |
+|---|---|---|
+| Android | `SharedPreferences` (`velor_session`) cifrado com o `CipherProvider` do `core:security` (AES no Keystore) | corpo `{ refreshToken }` |
+| iOS | Keychain (`kSecClassGenericPassword`, `AfterFirstUnlockThisDeviceOnly`) | corpo `{ refreshToken }` |
+| Web | só memória; o refresh token é um cookie HttpOnly do BFF | sem corpo; o engine Js manda os cookies (`fetchOptions { credentials = INCLUDE }` em `BffPlatformRequest.wasmJs.kt`) |
+
+- **Abertura do app**: `SessionApplicationRunner` (um `ApplicationRunner`, então roda em `initApp()`) chama `SessionManager.restore()`: com refresh token (mobile) ou sempre (Web), tenta o refresh; `INVALID_REFRESH_TOKEN` leva a `SignedOut`; falha de rede com usuário em cache leva a `SignedIn` (offline). O mesmo runner escuta `SessionEvents` e invalida a sessão em `INVALIDATED`.
+- **Casos de uso** (`core:auth`): `SignInUseCase`, `SignUpUseCase` (valida `PasswordPolicy`: 8+ caracteres, uma letra e um número), `ResendEmailVerificationUseCase`, `ConfirmEmailVerifiedUseCase` (refresh e leitura de `emailVerified`), `SendPasswordResetUseCase`, `SignOutUseCase` (chama `/sign-out` e limpa a sessão local mesmo se falhar), `ObserveAuthStateUseCase` e `SyncAccountUseCase` (`GET /v1/me`). Os erros chegam como `AuthError` (`InvalidCredentials`, `EmailAlreadyInUse`, `WeakPassword`, `TooManyRequests(retryAfterSeconds)`, `InvalidSession`, `Network`, `EndpointNotConfigured`, `Unknown`).
+- **Gate de entrada** (`ResolveStartDestinationUseCase`, devolve `StartDestination`; a navegação é da feature): sem URL do BFF → `UNAVAILABLE`; espera o fim do `Loading`; `SignedOut` → `LOGIN`; `SignedIn` com e-mail de senha não verificado → `CHECK_EMAIL`; verificado → `SyncAccountUseCase`: sucesso e erro de rede → `HOME`, `InvalidSession` → limpa a sessão e `LOGIN`, `EndpointNotConfigured` → `UNAVAILABLE`.

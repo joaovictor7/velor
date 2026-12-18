@@ -1,6 +1,7 @@
 package app.velor.shared.di
 
 import app.velor.core.analytic.di.coreAnalyticModule
+import app.velor.core.auth.di.coreAuthModule
 import app.velor.core.data.di.coreDataModule
 import app.velor.core.designsystem.di.coreDesignSystemModule
 import app.velor.core.network.di.coreNetworkModule
@@ -10,11 +11,12 @@ import org.koin.core.module.Module
 
 /**
  * Modules shared by every platform. [coreAnalyticModule] resolves its Firebase guard from [coreDataModule],
- * so both must always be loaded together.
+ * and [coreNetworkModule] gets its token provider from [coreAuthModule], so each pair must always be loaded together.
  */
 val sharedModules: List<Module> = listOf(
     sharedModule,
     coreAnalyticModule,
+    coreAuthModule,
     coreDataModule,
     coreDesignSystemModule,
     coreNetworkModule,

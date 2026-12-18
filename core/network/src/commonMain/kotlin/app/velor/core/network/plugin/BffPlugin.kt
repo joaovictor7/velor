@@ -7,8 +7,10 @@ import app.velor.core.domain.provider.AuthTokenProvider
 import app.velor.core.domain.repository.BffEndpointRepository
 import app.velor.core.domain.session.SessionEvent
 import app.velor.core.domain.session.SessionEvents
+import app.velor.core.network.configureBffPlatformRequest
 import app.velor.core.network.extension.readErrorResponse
 import app.velor.core.network.model.ApiError
+import app.velor.core.network.model.BffHeaders
 import io.ktor.client.call.HttpClientCall
 import io.ktor.client.call.save
 import io.ktor.client.plugins.api.Send
@@ -23,13 +25,15 @@ import kotlin.uuid.Uuid
 
 internal class BffPluginConfig {
     lateinit var endpointRepository: BffEndpointRepository
-    lateinit var tokenProvider: AuthTokenProvider
-    lateinit var sessionEvents: SessionEvents
+    lateinit var clientName: String
+    var tokenProvider: AuthTokenProvider? = null
+    var sessionEvents: SessionEvents? = null
 }
 
 @OptIn(ExperimentalUuidApi::class)
 internal val BffPlugin = createClientPlugin("VelorBff", ::BffPluginConfig) {
     val endpointRepository = pluginConfig.endpointRepository
+    val clientName = pluginConfig.clientName
     val tokenProvider = pluginConfig.tokenProvider
     val sessionEvents = pluginConfig.sessionEvents
 
@@ -45,10 +49,13 @@ internal val BffPlugin = createClientPlugin("VelorBff", ::BffPluginConfig) {
         if (!request.headers.contains(ApiHeaders.REQUEST_ID)) {
             request.headers[ApiHeaders.REQUEST_ID] = Uuid.random().toString()
         }
-        tokenProvider.getIdToken(forceRefresh = false)?.let { request.setBearer(it) }
+        request.headers[BffHeaders.CLIENT] = clientName
+        request.configureBffPlatformRequest()
+        tokenProvider?.getIdToken(forceRefresh = false)?.let { request.setBearer(it) }
     }
 
     on(Send) { request ->
+        if (tokenProvider == null || sessionEvents == null) return@on proceed(request)
         val call = proceed(request).save()
         when (call.unauthorizedCode()) {
             ApiErrorCode.TOKEN_EXPIRED -> {

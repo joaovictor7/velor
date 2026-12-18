@@ -1,0 +1,106 @@
+package app.velor.core.auth.data.session
+
+import app.velor.core.auth.data.mapper.toAuthError
+import app.velor.core.auth.data.mapper.toDomain
+import app.velor.core.auth.data.remote.PublicAuthApi
+import app.velor.core.auth.data.remote.dto.AuthSessionResponse
+import app.velor.core.domain.model.auth.AuthError
+import app.velor.core.domain.model.auth.AuthSession
+import app.velor.core.domain.model.auth.AuthState
+import app.velor.core.domain.provider.AuthTokenProvider
+import app.velor.core.network.model.ApiError
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlin.time.Clock
+
+internal class SessionManager(
+    private val publicApi: PublicAuthApi,
+    private val storage: SessionStorage,
+) : AuthTokenProvider {
+
+    private val mutableState = MutableStateFlow<AuthState>(AuthState.Loading)
+    val state: StateFlow<AuthState> = mutableState.asStateFlow()
+
+    private val session = MutableStateFlow<AuthSession?>(null)
+    private val mutex = Mutex()
+    private var refreshToken: String? = null
+
+    override suspend fun getIdToken(forceRefresh: Boolean): String? {
+        if (mutableState.value is AuthState.Loading) mutableState.first { it !is AuthState.Loading }
+        val before = session.value
+        if (!forceRefresh && before.isUsable()) return before?.idToken
+        return mutex.withLock {
+            val current = session.value
+            when {
+                mutableState.value is AuthState.SignedOut -> null
+                current != null && current != before && current.isUsable() -> current.idToken
+                !forceRefresh && current.isUsable() -> current?.idToken
+                else -> refreshLocked()
+            }
+        }
+    }
+
+    suspend fun restore() = mutex.withLock { restoreLocked() }
+
+    suspend fun establish(response: AuthSessionResponse) = mutex.withLock { applyLocked(response) }
+
+    suspend fun invalidate() = mutex.withLock { clearLocked() }
+
+    private suspend fun restoreLocked() {
+        val stored = storage.read()
+        refreshToken = stored?.refreshToken
+        if (storage.persistsRefreshToken && refreshToken == null) {
+            mutableState.value = AuthState.SignedOut
+            return
+        }
+        try {
+            refreshLocked()
+        } catch (ignored: ApiError) {
+            mutableState.value = stored?.user?.let { AuthState.SignedIn(it.toDomain()) } ?: AuthState.SignedOut
+        }
+    }
+
+    private suspend fun refreshLocked(): String? {
+        val response = try {
+            publicApi.refresh(if (storage.persistsRefreshToken) refreshToken else null)
+        } catch (error: ApiError) {
+            if (error.toAuthError() is AuthError.InvalidSession) {
+                clearLocked()
+                return null
+            }
+            throw error
+        }
+        applyLocked(response)
+        return response.idToken
+    }
+
+    private fun applyLocked(response: AuthSessionResponse) {
+        session.value = AuthSession(
+            idToken = response.idToken,
+            expiresAtMillis = nowMillis() + response.expiresIn * MILLIS_PER_SECOND,
+        )
+        if (storage.persistsRefreshToken) refreshToken = response.refreshToken ?: refreshToken
+        storage.write(StoredSession(refreshToken = refreshToken, user = response.user))
+        mutableState.value = AuthState.SignedIn(response.user.toDomain())
+    }
+
+    private fun clearLocked() {
+        session.value = null
+        refreshToken = null
+        storage.clear()
+        mutableState.value = AuthState.SignedOut
+    }
+
+    private fun AuthSession?.isUsable() = this != null && !isExpiring(nowMillis(), EXPIRY_MARGIN_MILLIS)
+
+    private fun nowMillis() = Clock.System.now().toEpochMilliseconds()
+
+    private companion object {
+        const val MILLIS_PER_SECOND = 1000L
+        const val EXPIRY_MARGIN_MILLIS = 60_000L
+    }
+}

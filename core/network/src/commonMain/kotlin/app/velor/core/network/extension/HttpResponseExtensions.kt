@@ -41,5 +41,6 @@ internal suspend fun HttpResponse.toServerError(): ApiError.Server {
             ?.takeIf { it >= 0 },
         retryable = code?.retryable
             ?: (statusValue == TOO_MANY_REQUESTS || statusValue in BAD_GATEWAY..GATEWAY_TIMEOUT),
+        rawCode = body?.code,
     )
 }

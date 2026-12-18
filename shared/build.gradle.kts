@@ -28,6 +28,7 @@ kotlin {
             api(projects.core.ui)
             implementation(projects.core.common)
             implementation(projects.core.analytic)
+            implementation(projects.core.auth)
             implementation(projects.core.data)
             implementation(projects.core.designsystem)
             implementation(projects.core.network)

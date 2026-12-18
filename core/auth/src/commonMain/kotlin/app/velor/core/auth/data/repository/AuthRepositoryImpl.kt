@@ -1,0 +1,53 @@
+package app.velor.core.auth.data.repository
+
+import app.velor.core.auth.data.mapper.mapAuthErrors
+import app.velor.core.auth.data.remote.PublicAuthApi
+import app.velor.core.auth.data.remote.SecuredAuthApi
+import app.velor.core.auth.data.session.SessionManager
+import app.velor.core.domain.model.auth.AuthError
+import app.velor.core.domain.model.auth.AuthState
+import app.velor.core.domain.repository.AuthRepository
+import kotlinx.coroutines.flow.StateFlow
+import kotlin.coroutines.cancellation.CancellationException
+
+internal class AuthRepositoryImpl(
+    private val publicApi: PublicAuthApi,
+    private val securedApi: SecuredAuthApi,
+    private val sessionManager: SessionManager,
+) : AuthRepository {
+
+    override val authState: StateFlow<AuthState> = sessionManager.state
+
+    override suspend fun signIn(email: String, password: String) = mapAuthErrors {
+        sessionManager.establish(publicApi.signIn(email, password))
+    }
+
+    override suspend fun signUp(displayName: String, email: String, password: String) = mapAuthErrors {
+        sessionManager.establish(publicApi.signUp(displayName, email, password))
+    }
+
+    override suspend fun resendVerification() = mapAuthErrors {
+        securedApi.sendVerification()
+    }
+
+    override suspend fun refreshEmailVerified(): Boolean = mapAuthErrors {
+        sessionManager.getIdToken(forceRefresh = true) ?: throw AuthError.InvalidSession()
+        (authState.value as? AuthState.SignedIn)?.user?.emailVerified == true
+    }
+
+    override suspend fun sendPasswordReset(email: String) = mapAuthErrors {
+        publicApi.sendPasswordReset(email)
+    }
+
+    override suspend fun signOut() {
+        try {
+            securedApi.signOut()
+        } catch (error: CancellationException) {
+            throw error
+        } catch (ignored: Throwable) {
+        }
+        sessionManager.invalidate()
+    }
+
+    override suspend fun invalidateSession() = sessionManager.invalidate()
+}
