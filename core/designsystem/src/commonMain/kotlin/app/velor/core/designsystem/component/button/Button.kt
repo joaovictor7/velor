@@ -26,10 +26,12 @@ import app.velor.core.designsystem.component.button.enums.ButtonSize
 import app.velor.core.designsystem.component.button.enums.ButtonVariant
 import app.velor.core.designsystem.component.text.Text
 import app.velor.core.designsystem.component.text.enums.TextVariant
+import app.velor.core.designsystem.extension.pointerInteraction
 import app.velor.core.designsystem.theme.VelorTheme
 
 private const val DISABLED_ALPHA = 0.4f
 private const val DESTRUCTIVE_CONTAINER_ALPHA = 0.12f
+private const val HOVER_OVERLAY_ALPHA = 0.12f
 private val loadingIndicatorSize = 20.dp
 private val loadingIndicatorStroke = 2.dp
 
@@ -46,24 +48,29 @@ fun Button(
     val colors = VelorTheme.colors
     val container: Color
     val content: Color
+    val hover: Color
     var border: BorderStroke? = null
     when (variant) {
         ButtonVariant.Primary -> {
             container = colors.primary
             content = colors.onPrimary
+            hover = colors.onPrimary.copy(alpha = HOVER_OVERLAY_ALPHA)
         }
         ButtonVariant.Secondary -> {
             container = colors.surface
             content = colors.ink
+            hover = colors.surface2
             border = BorderStroke(VelorTheme.stroke.hairline, colors.line)
         }
         ButtonVariant.Ghost -> {
             container = Color.Transparent
             content = colors.accent
+            hover = colors.surface2
         }
         ButtonVariant.Destructive -> {
             container = colors.expense.copy(alpha = DESTRUCTIVE_CONTAINER_ALPHA)
             content = colors.expense
+            hover = colors.expense.copy(alpha = DESTRUCTIVE_CONTAINER_ALPHA)
         }
     }
     val shape = RoundedCornerShape(size.radius)
@@ -75,6 +82,7 @@ fun Button(
     Box(
         modifier = boxModifier
             .clip(shape)
+            .pointerInteraction(shape = shape, hoverColor = hover, enabled = enabled && !loading)
             .clickable(enabled = enabled && !loading, role = Role.Button, onClick = onClick)
             .padding(horizontal = size.horizontalPadding),
         contentAlignment = Alignment.Center,

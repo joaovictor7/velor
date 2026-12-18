@@ -22,10 +22,12 @@ import app.velor.core.designsystem.component.button.enums.IconButtonStyle
 import app.velor.core.designsystem.resources.Res
 import app.velor.core.designsystem.resources.ic_close
 import app.velor.core.designsystem.resources.ic_search
+import app.velor.core.designsystem.extension.pointerInteraction
 import app.velor.core.designsystem.theme.VelorTheme
 import org.jetbrains.compose.resources.painterResource
 
 private const val DISABLED_ALPHA = 0.4f
+private const val HOVER_OVERLAY_ALPHA = 0.12f
 private val buttonSize = 44.dp
 
 @Composable
@@ -40,6 +42,11 @@ fun IconButton(
     val shape = RoundedCornerShape(style.radius)
     val container = if (style == IconButtonStyle.Filled) colors.primary else colors.surface
     val contentColor = if (style == IconButtonStyle.Filled) colors.onPrimary else colors.ink
+    val hover = if (style == IconButtonStyle.Filled) {
+        colors.onPrimary.copy(alpha = HOVER_OVERLAY_ALPHA)
+    } else {
+        colors.surface2
+    }
     var boxModifier = modifier
         .alpha(if (enabled) 1f else DISABLED_ALPHA)
         .size(buttonSize)
@@ -51,6 +58,7 @@ fun IconButton(
     Box(
         modifier = boxModifier
             .clip(shape)
+            .pointerInteraction(shape = shape, hoverColor = hover, enabled = enabled)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {

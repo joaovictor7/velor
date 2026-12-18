@@ -22,13 +22,6 @@ fun StatusBadge(
     status: StatusType,
 ) {
     val colors = VelorTheme.colors
-    val label = when (status) {
-        StatusType.Paid -> Res.string.status_paid
-        StatusType.Pending -> Res.string.status_pending
-        StatusType.Receivable -> Res.string.status_receivable
-        StatusType.OnInvoice -> Res.string.status_on_invoice
-        StatusType.OutOfCalc -> Res.string.status_out_of_calc
-    }
     val color = when (status) {
         StatusType.Paid, StatusType.Receivable -> colors.income
         StatusType.Pending -> colors.expense
@@ -37,12 +30,23 @@ fun StatusBadge(
     }
     Text(
         modifier = modifier,
-        text = stringResource(label),
+        text = status.label(),
         variant = TextVariant.MonoSmall,
         color = color,
         maxLines = 1,
     )
 }
+
+@Composable
+internal fun StatusType.label(): String = stringResource(
+    when (this) {
+        StatusType.Paid -> Res.string.status_paid
+        StatusType.Pending -> Res.string.status_pending
+        StatusType.Receivable -> Res.string.status_receivable
+        StatusType.OnInvoice -> Res.string.status_on_invoice
+        StatusType.OutOfCalc -> Res.string.status_out_of_calc
+    }
+)
 
 @Composable
 @PreviewLightDark

@@ -34,6 +34,7 @@ import app.velor.core.designsystem.component.button.IconButton
 import app.velor.core.designsystem.component.button.enums.IconButtonStyle
 import app.velor.core.designsystem.component.text.Text
 import app.velor.core.designsystem.component.textfield.enums.TextFieldSize
+import app.velor.core.designsystem.extension.trackTextEditing
 import app.velor.core.designsystem.resources.Res
 import app.velor.core.designsystem.resources.ic_arrow_forward
 import app.velor.core.designsystem.theme.VelorTheme
@@ -57,6 +58,7 @@ fun TextField(
     onKeyboardAction: KeyboardActionHandler? = null,
     inputTransformation: InputTransformation? = null,
     outputTransformation: OutputTransformation? = null,
+    leading: (@Composable () -> Unit)? = null,
     action: (@Composable () -> Unit)? = null,
 ) {
     val colors = VelorTheme.colors
@@ -76,6 +78,7 @@ fun TextField(
             state = state,
             placeholderText = placeholderText,
             isError = isError,
+            leading = leading,
             action = action,
         ),
     )
@@ -88,6 +91,7 @@ internal fun velorTextFieldDecorator(
     state: TextFieldState,
     placeholderText: String?,
     isError: Boolean,
+    leading: (@Composable () -> Unit)? = null,
     action: (@Composable () -> Unit)?,
 ): TextFieldDecorator = TextFieldDecorator { innerTextField ->
     val colors = VelorTheme.colors
@@ -95,6 +99,7 @@ internal fun velorTextFieldDecorator(
     val borderColor = if (isError) colors.expense else colors.line
     Row(
         modifier = Modifier
+            .trackTextEditing()
             .fillMaxSize()
             .background(colors.surface, shape)
             .border(VelorTheme.stroke.hairline, borderColor, shape)
@@ -102,6 +107,7 @@ internal fun velorTextFieldDecorator(
             .padding(start = contentPadding, end = if (action != null) actionPadding else contentPadding),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        leading?.invoke()
         Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
             if (state.text.isEmpty() && placeholderText != null) {
                 Text(text = placeholderText, color = colors.muted, maxLines = 1)

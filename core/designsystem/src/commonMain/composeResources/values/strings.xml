@@ -24,4 +24,12 @@
     <string name="bottom_sheet_close">Close</string>
     <string name="step_progress">Step %1$d of %2$d</string>
     <string name="skeleton_loading">Loading</string>
+    <string name="month_previous">Previous month</string>
+    <string name="month_next">Next month</string>
+    <string name="ledger_table_entry">Entry</string>
+    <string name="ledger_table_category">Category</string>
+    <string name="ledger_table_account">Account</string>
+    <string name="ledger_table_status">Status</string>
+    <string name="ledger_table_amount">Amount</string>
+    <string name="ledger_today_marker">Today</string>
 </resources>

@@ -54,6 +54,7 @@ class NavBarItem(
     val icon: DrawableResource,
     val label: String,
     val selected: Boolean,
+    val shortcut: String? = null,
     val onClick: () -> Unit,
 )
 

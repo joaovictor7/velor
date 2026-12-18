@@ -459,21 +459,48 @@ body{margin:0}
       </div>
       <div style="display:flex;align-items:flex-end;gap:3px;height:22px"><sc-for list="{{lgTicks}}" as="t" hint-placeholder-count="31"><span style="flex:1;height:{{t.h}};border-radius:1px;background:{{t.c}};transform-origin:bottom;animation:lgTick .5s ease-out both;animation-delay:{{t.dl}}"></span></sc-for></div>
     </sc-if>
+    <sc-if value="{{lgHasSteps}}" hint-placeholder-val="{{ false }}"><div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px"><sc-for list="{{lgStepBar}}" as="b" hint-placeholder-count="3"><span style="height:4px;border-radius:2px;background:{{b.c}}"></span></sc-for></div></sc-if>
     <div style="display:flex;flex-direction:column;gap:8px"><h1 style="margin:0;font-size:{{lgH}};line-height:1.05;font-weight:700;letter-spacing:-.035em">{{lgTitle}}</h1><p style="margin:0;font-size:14px;line-height:1.45;color:{{c.heroMut}}">{{lgSub}}</p></div>
   </div>
   <div style="flex:1;padding:22px 20px 30px;display:flex;flex-direction:column;gap:12px;min-height:0">
     <sc-if value="{{lgIsEmail}}" hint-placeholder-val="{{ true }}">
       <sc-for list="{{lgSocial}}" as="o" hint-placeholder-count="2"><button class="b" onClick="{{o.go}}" style="height:52px;border-radius:16px;border:1px solid var(--line);background:var(--sf);display:flex;align-items:center;gap:12px;padding:0 16px;width:100%;box-sizing:border-box"><span class="m" style="width:28px;height:28px;border-radius:14px;background:var(--sf2);display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:600">{{o.g}}</span><span style="flex:1;font-size:15px;font-weight:600">Continuar com {{o.n}}</span></button></sc-for>
       <div style="display:flex;align-items:center;gap:12px;padding:4px 0"><span style="flex:1;height:1px;background:var(--line)"></span><span class="k">ou com e-mail</span><span style="flex:1;height:1px;background:var(--line)"></span></div>
-      <div style="position:relative"><input class="in" type="email" aria-label="E-mail" value="{{lgEmail}}" onChange="{{setLgEmail}}" placeholder="nome@email.com" style="height:56px;padding-right:64px"><button class="b" aria-label="Continuar" onClick="{{lgNext}}" style="position:absolute;right:6px;top:6px;width:44px;height:44px;border-radius:12px;background:{{lgBtnBg}};color:{{lgBtnFg}};display:flex;align-items:center;justify-content:center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>
+      <button class="b bp" onClick="{{lgStartSignIn}}">Entrar com e-mail</button>
+      <button class="b" onClick="{{lgStartSignUp}}" style="height:52px;border-radius:16px;border:1px solid var(--line);background:var(--sf);text-align:center;font-size:15px;font-weight:600">Criar conta</button>
       <p style="margin:auto 0 0;font-size:12px;line-height:1.5;color:var(--mut);text-align:center">Ao continuar, você aceita os <span style="color:var(--ink);font-weight:600">Termos</span> e a <span style="color:var(--ink);font-weight:600">Política de privacidade</span>.</p>
     </sc-if>
-    <sc-if value="{{lgIsPass}}" hint-placeholder-val="{{ false }}">
-      <div style="display:flex;align-items:center;gap:10px"><button class="b ib" aria-label="Voltar" onClick="{{lgBack}}" style="color:var(--ink)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button><span class="m" style="flex:1;min-width:0;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{lgEmailShow}}</span><button class="b" onClick="{{lgBack}}" style="height:44px;font-size:14px;font-weight:600;color:var(--acc)">Alterar</button></div>
-      <div style="position:relative"><input class="in" type="{{lgType}}" aria-label="Senha" value="{{lgPass}}" onChange="{{setLgPass}}" placeholder="{{lgPassPh}}" style="height:56px;padding-right:84px"><button class="b" onClick="{{lgToggleShow}}" style="position:absolute;right:6px;top:6px;height:44px;padding:0 12px;font-size:13px;font-weight:600;color:var(--mut)">{{lgShowLabel}}</button></div>
-      <sc-if value="{{lgIsNew}}" hint-placeholder-val="{{ false }}"><div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px"><sc-for list="{{lgStr}}" as="b" hint-placeholder-count="3"><span style="height:4px;border-radius:2px;background:{{b.c}}"></span></sc-for></div><span style="font-size:12px;color:var(--mut);margin-top:-4px">{{lgStrLabel}}</span></sc-if>
-      <button class="b bp" onClick="{{lgSubmit}}">{{lgSubmitLabel}}</button>
-      <button class="b" onClick="{{lgAlt}}" style="height:44px;text-align:center;font-size:14px;font-weight:600;color:var(--mut)">{{lgAltLabel}}</button>
+    <sc-if value="{{lgHasBack}}" hint-placeholder-val="{{ false }}"><div style="display:flex;align-items:center;gap:8px;margin:-4px 0 0 -10px"><button class="b ib" aria-label="Voltar" onClick="{{lgBack}}" style="color:var(--ink)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button><span class="k">{{lgRowLabel}}</span></div></sc-if>
+    <sc-if value="{{lgIsEntrar}}" hint-placeholder-val="{{ false }}">
+      <label style="display:flex;flex-direction:column;gap:6px"><span class="k">E-mail</span><input class="in" type="email" autoComplete="username" value="{{lgEmail}}" onChange="{{setLgEmail}}" placeholder="nome@email.com" style="height:56px;border-color:{{lgErrBd}}"></label>
+      <label style="display:flex;flex-direction:column;gap:6px"><span class="k">Senha</span><span style="position:relative;display:block"><input class="in" type="{{lgType}}" autoComplete="current-password" value="{{lgPass}}" onChange="{{setLgPass}}" style="height:56px;padding-right:90px;border-color:{{lgErrBd}}"><button class="b" onClick="{{lgToggleShow}}" style="position:absolute;right:6px;top:6px;height:44px;padding:0 12px;font-size:13px;font-weight:600;color:var(--mut)">{{lgShowLabel}}</button></span></label>
+      <sc-if value="{{lgErr}}" hint-placeholder-val="{{ false }}"><span style="font-size:13px;line-height:1.45;color:{{c.exp}}">E-mail ou senha incorretos. Confira e tente de novo.</span></sc-if>
+      <button class="b bp" onClick="{{lgSignIn}}" style="opacity:{{lgSignInOp}}">Entrar</button>
+      <button class="b" onClick="{{lgForgot}}" style="height:44px;text-align:center;font-size:14px;font-weight:600;color:var(--mut)">Esqueci a senha</button>
+      <button class="b" onClick="{{lgStartSignUp}}" style="height:44px;text-align:center;font-size:14px;font-weight:600;color:var(--mut);margin-top:auto">Ainda não tem conta? <span style="color:var(--acc)">Criar conta</span></button>
+    </sc-if>
+    <sc-if value="{{lgIsNome}}" hint-placeholder-val="{{ false }}">
+      <label style="display:flex;flex-direction:column;gap:6px"><span class="k">Seu nome</span><input class="in" autoComplete="name" value="{{lgName}}" onChange="{{setLgName}}" placeholder="Como quer ser chamado" style="height:56px"></label>
+      <label style="display:flex;flex-direction:column;gap:6px"><span class="k">E-mail</span><input class="in" type="email" autoComplete="username" value="{{lgEmail}}" onChange="{{setLgEmail}}" placeholder="nome@email.com" style="height:56px"></label>
+      <span style="font-size:12px;line-height:1.45;color:var(--mut)">O nome aparece só para você. O e-mail é o seu acesso ao Velor.</span>
+      <button class="b bp" onClick="{{lgNomeNext}}" style="opacity:{{lgNomeOp}}">Continuar</button>
+      <button class="b" onClick="{{lgStartSignIn}}" style="height:44px;text-align:center;font-size:14px;font-weight:600;color:var(--mut);margin-top:auto">Já tem conta? <span style="color:var(--acc)">Entrar</span></button>
+    </sc-if>
+    <sc-if value="{{lgIsCriar}}" hint-placeholder-val="{{ false }}">
+      <div style="display:flex;align-items:center;gap:10px;height:48px;padding:0 6px 0 14px;border-radius:14px;background:var(--sf2)"><span class="m" style="flex:1;min-width:0;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{lgEmail}}</span><button class="b" onClick="{{lgToNome}}" style="height:36px;padding:0 10px;font-size:14px;font-weight:600;color:var(--acc)">Alterar</button></div>
+      <label style="display:flex;flex-direction:column;gap:6px"><span class="k">Nova senha</span><span style="position:relative;display:block"><input class="in" type="{{lgType}}" autoComplete="new-password" value="{{lgPass}}" onChange="{{setLgPass}}" style="height:56px;padding-right:90px"><button class="b" onClick="{{lgToggleShow}}" style="position:absolute;right:6px;top:6px;height:44px;padding:0 12px;font-size:13px;font-weight:600;color:var(--mut)">{{lgShowLabel}}</button></span></label>
+      <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px"><sc-for list="{{lgStr}}" as="b" hint-placeholder-count="3"><span style="height:4px;border-radius:2px;background:{{b.c}}"></span></sc-for></div>
+      <span style="font-size:12px;color:var(--mut);margin-top:-4px">{{lgStrLabel}}</span>
+      <div style="display:flex;flex-direction:column;gap:6px"><sc-for list="{{lgReqs}}" as="q" hint-placeholder-count="3"><span style="display:flex;align-items:center;gap:8px;font-size:13px;color:{{q.fg}}"><span style="width:20px;height:20px;border-radius:10px;background:{{q.bg}};color:{{q.ic}};display:flex;align-items:center;justify-content:center"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg></span>{{q.t}}</span></sc-for></div>
+      <button class="b bp" onClick="{{lgCreate}}" style="opacity:{{lgCreateOp}}">Criar conta</button>
+      <span style="font-size:12px;line-height:1.45;color:var(--mut)">Ao criar a conta, você aceita os <span style="color:var(--ink);font-weight:600">Termos</span> e a <span style="color:var(--ink);font-weight:600">Política de privacidade</span>.</span>
+    </sc-if>
+    <sc-if value="{{lgIsVerif}}" hint-placeholder-val="{{ false }}">
+      <div style="display:flex;flex-direction:column;gap:10px;padding:20px;border-radius:20px;border:1px solid var(--line);background:var(--sf)"><span style="width:52px;height:52px;border-radius:26px;background:var(--sf2);color:var(--acc);display:flex;align-items:center;justify-content:center"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3.5 6.5l8.5 6.5 8.5-6.5"/></svg></span><span style="font-size:14px;color:var(--mut)">Enviamos um link de confirmação para</span><span class="m" style="font-size:16px;font-weight:600;overflow-wrap:anywhere">{{lgEmail}}</span><span style="font-size:14px;line-height:1.5;color:var(--mut)">Abra o e-mail, toque no link e volte aqui. Não chegou? Confira o spam.</span></div>
+      <sc-if value="{{lgNote}}" hint-placeholder-val="{{ false }}"><span style="font-size:13px;line-height:1.45;color:{{c.exp}}">Ainda não encontramos a confirmação. Toque no link do e-mail e tente de novo.</span></sc-if>
+      <div style="display:flex;gap:8px"><button class="b" onClick="{{lgOpenMail}}" style="flex:1;height:44px;border-radius:14px;border:1px solid var(--line);text-align:center;font-size:14px;font-weight:600">Abrir e-mail</button><button class="b" onClick="{{lgResend}}" style="flex:1;height:44px;border-radius:14px;border:1px solid var(--line);text-align:center;font-size:14px;font-weight:600;opacity:{{lgResendOp}}">{{lgResendLabel}}</button></div>
+      <button class="b bp" onClick="{{lgConfirm}}" style="margin-top:auto">Já confirmei</button>
+      <button class="b" onClick="{{lgOtherEmail}}" style="height:44px;text-align:center;font-size:14px;font-weight:600;color:var(--mut)">Usar outro e-mail</button>
     </sc-if>
   </div>
 </div>
@@ -573,7 +600,7 @@ body{margin:0}
 
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"palette":{"editor":"enum","options":["tinta","prussiano","indigo"],"default":"tinta","section":"Identidade"},"dark":{"editor":"boolean","default":false,"section":"Identidade"},"start":{"editor":"enum","options":["inicio","extrato","analises","contas","ajustes","categorias","catEdit","picker","conta","contaEdit","transf","filtro","catDet","parcelado","rapido","detalhe","ajuste","texto","onboarding","onboarding2","onboarding3","login","loginSenha","cadastro","carregando","carregandoExtrato","carregandoAnalises"],"default":"inicio","section":"Protótipo"},"$preview":{"width":390,"height":844}}'>
+<script type="text/x-dc" data-dc-script data-props='{"palette":{"editor":"enum","options":["tinta","prussiano","indigo"],"default":"tinta","section":"Identidade"},"dark":{"editor":"boolean","default":false,"section":"Identidade"},"start":{"editor":"enum","options":["inicio","extrato","analises","contas","ajustes","categorias","catEdit","picker","conta","contaEdit","transf","filtro","catDet","parcelado","rapido","detalhe","ajuste","texto","onboarding","onboarding2","onboarding3","login","loginSenha","loginErro","cadastro","cadastroSenha","cadastroEmail","carregando","carregandoExtrato","carregandoAnalises"],"default":"inicio","section":"Protótipo"},"$preview":{"width":390,"height":844}}'>
 class Component extends DCLogic {
   constructor(p) {
     super(p);
@@ -582,7 +609,7 @@ class Component extends DCLogic {
       conta: 'in', ce: null, filt: false, fPer: 'mes', fAcc: [], fSt: 'tudo', catDet: 'mo', ap: 'sistema',
       rep: 'nao', parc: 2, parcMode: 'total', fora: false, mais: false, kp: true, desc: '', editId: null,
       pill: null, jump: 0, dia: null, tx: this.seed(), det: null, toast: null, adj: null, adjV: '', accAdj: {}, xs: false, xq: '', seq: 1,
-      privOpen: false, loading: false, loadHold: false, lg: 'email', lgEmail: '', lgPass: '', lgShow: false, ob: 1, obName: '', obSaldo: '', obMode: 'dia1', obTxt: '', obBank: null };
+      privOpen: false, loading: false, loadHold: false, lg: 'email', lgEmail: '', lgPass: '', lgShow: false, lgName: '', lgErr: false, lgNote: false, lgWait: 0, lgTries: 0, ob: 1, obName: '', obSaldo: '', obMode: 'dia1', obTxt: '', obBank: null };
     const presets = {
       catEdit: { screen: 'catEdit', ed: { id: null, n: 'Pets', s: 'PE', tipo: 'saida', touched: false } },
       picker: { screen: 'lancar', picker: 'cat', cents: '4590' },
@@ -599,7 +626,10 @@ class Component extends DCLogic {
       onboarding3: { screen: 'onboarding', ob: 3, obName: 'Nubank', obBank: 'Nubank', obTxt: 'mercado 160,30' },
       login: { screen: 'login' },
       loginSenha: { screen: 'login', lg: 'senha', lgEmail: 'nome@email.com' },
-      cadastro: { screen: 'login', lg: 'criar', lgEmail: 'nome@email.com', lgPass: 'velor2026' },
+      loginErro: { screen: 'login', lg: 'senha', lgEmail: 'nome@email.com', lgPass: '12345', lgErr: true },
+      cadastro: { screen: 'login', lg: 'cadNome', lgEmail: 'ana@email.com', lgName: 'Ana' },
+      cadastroSenha: { screen: 'login', lg: 'criar', lgEmail: 'ana@email.com', lgName: 'Ana', lgPass: 'velor20' },
+      cadastroEmail: { screen: 'login', lg: 'verificar', lgEmail: 'ana@email.com', lgName: 'Ana', lgWait: 42 },
       carregando: { screen: 'inicio', loading: true, loadHold: true },
       carregandoExtrato: { screen: 'extrato', loading: true, loadHold: true },
       carregandoAnalises: { screen: 'analises', loading: true, loadHold: true }
@@ -625,8 +655,9 @@ class Component extends DCLogic {
     { id: 't13', n: 10, t: 'Energia', cat: 'mo', acc: 'in', v: -142.35, ok: false },
     { id: 't14', n: 10, t: 'Consultoria', cat: 'fr', acc: 'xp', v: 1608, ok: false },
     { id: 't15', n: 2, t: 'Devolução do pagamento', cat: 'rb', acc: 'in', v: 9000, ok: true, fora: true }]; }
-  componentDidMount() { if (this.state.screen === 'extrato') this.goHoje(); }
-  componentWillUnmount() { clearTimeout(this.tt); clearTimeout(this.lt); }
+  componentDidMount() { if (this.state.screen === 'extrato') this.goHoje(); this.tickWait(); }
+  tickWait() { clearTimeout(this.wt); if (this.state.lg === 'verificar' && this.state.lgWait > 0) this.wt = setTimeout(() => this.setState({ lgWait: this.state.lgWait - 1 }), 1000); }
+  componentWillUnmount() { clearTimeout(this.tt); clearTimeout(this.lt); clearTimeout(this.wt); }
   componentDidUpdate(pp, ps) {
     const s = this.state, sc = this.sc;
     if (ps.screen !== s.screen && sc) {
@@ -637,6 +668,7 @@ class Component extends DCLogic {
     } else if (s.screen === 'extrato' && s.dia && ps.dia !== s.dia) this.goDia(s.dia);
     if (ps.jump !== s.jump) this.goHoje();
     if (s.loading && !ps.loading && !s.loadHold) { clearTimeout(this.lt); this.lt = setTimeout(() => this.setState({ loading: false }), 1400); }
+    if (s.lgWait !== ps.lgWait || s.lg !== ps.lg) this.tickWait();
     if (s.toast && s.toast !== ps.toast) { clearTimeout(this.tt); this.tt = setTimeout(() => this.setState({ toast: null }), 4500); }
   }
   goHoje() { const sc = this.sc; if (!sc) return; const el = sc.querySelector('[data-hoje]'); if (el) sc.scrollTop = Math.max(0, el.offsetTop - 12); this.didHoje = true; this.exScroll = sc.scrollTop; this.checkPill(); }
@@ -682,6 +714,63 @@ class Component extends DCLogic {
     };
     const t = (P[pal] || P.tinta)[dark ? 'd' : 'l'];
     return Object.assign({}, t, dark ? { inc: '#5FD6AA', exp: '#FF8F6B' } : { inc: '#147D5C', exp: '#C2461F' });
+  }
+  authVals(s, set, c, done, web) {
+    const okMail = (v) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v.trim());
+    const pw = s.lgPass, lg = s.lg, mailOk = okMail(s.lgEmail);
+    const req = [pw.length >= 8, /[a-zA-Z]/.test(pw), /\d/.test(pw)], reqOk = req.every(Boolean);
+    const lvl = !pw ? 0 : !reqOk ? 1 : pw.length >= 12 || /[^a-zA-Z0-9]/.test(pw) ? 3 : 2;
+    const step = { cadNome: 1, criar: 2, verificar: 3 }[lg] || 0;
+    const toast = (msg) => set({ toast: { msg, kind: 'info' } });
+    const go = (o) => set(Object.assign({ lgErr: false, lgNote: false, lgShow: false }, o));
+    const signIn = () => {
+      if (!mailOk) return toast('Confira o e-mail');
+      if (!pw) return toast('Digite a senha');
+      if (pw.length < 6) return go({ lgErr: true });
+      done('Bem-vindo de volta', false);
+    };
+    const nomeNext = () => {
+      if (s.lgName.trim().length < 2) return toast('Digite seu nome');
+      if (!mailOk) return toast('Confira o e-mail');
+      go({ lg: 'criar', lgPass: '' });
+    };
+    const create = () => { if (!reqOk) return toast('A senha ainda não cumpre os requisitos'); go({ lg: 'verificar', lgPass: '', lgWait: 60, lgTries: 0 }); };
+    const confirm = () => {
+      if (s.lgTries < 1) return go({ lgNote: true, lgTries: s.lgTries + 1 });
+      done('E-mail confirmado. Bem-vindo, ' + s.lgName.trim().split(' ')[0], true);
+    };
+    const resend = () => { if (s.lgWait > 0) return; set({ lgWait: 60, lgNote: false, toast: { msg: 'Enviamos outro link para ' + s.lgEmail, kind: 'info' } }); };
+    const wait = Math.floor(s.lgWait / 60) + ':' + String(s.lgWait % 60).padStart(2, '0');
+    return {
+      lgIsEmail: lg === 'email', lgIsEntrar: lg === 'senha', lgIsNome: lg === 'cadNome', lgIsCriar: lg === 'criar', lgIsVerif: lg === 'verificar',
+      lgFull: lg === 'email', lgHasBack: lg === 'senha' || lg === 'cadNome' || lg === 'criar',
+      lgCap: lg === 'email' ? 'SEU ÚLTIMO ACESSO' : step ? 'CRIAR CONTA · ' + step + '/3' : 'ENTRAR',
+      lgRowLabel: lg === 'senha' ? 'Entrar com e-mail' : 'Criar conta · passo ' + step + ' de 3',
+      lgHasSteps: step > 0, lgStepLabel: 'Criar conta · passo ' + step + ' de 3',
+      lgStepBar: [1, 2, 3].map((i) => ({ c: i <= step ? (web ? c.pri : '#FFFFFF') : web ? c.line : 'rgba(255,255,255,.22)' })),
+      lgTitle: { email: web ? 'Entrar no Velor' : 'Seu dinheiro, linha por linha.', senha: 'Que bom te ver de novo', cadNome: 'Vamos criar sua conta', criar: 'Crie uma senha', verificar: 'Confira seu e-mail' }[lg],
+      lgSub: { email: web ? 'Use a mesma conta do celular. Seus dados já estão aqui.' : 'Contas, lançamentos e análises num livro que se organiza sozinho.', senha: 'Entre com o e-mail e a senha da sua conta.', cadNome: 'Comece pelo seu nome e e-mail.', criar: 'Ela protege seus dados em todos os aparelhos.', verificar: 'Falta só confirmar o endereço para ativar a conta.' }[lg],
+      lgSocial: [['G', 'Google'], ['f', 'Facebook']].map(([g, n]) => ({ g, n, go: () => done('Conectado com ' + n, false) })),
+      lgStartSignIn: () => go({ lg: 'senha', lgPass: '' }), lgStartSignUp: () => go({ lg: 'cadNome', lgPass: '' }),
+      lgBack: () => go({ lg: lg === 'criar' ? 'cadNome' : 'email', lgPass: '' }), lgToNome: () => go({ lg: 'cadNome', lgPass: '' }),
+      lgEmail: s.lgEmail, setLgEmail: (e) => set({ lgEmail: e.target.value, lgErr: false }),
+      lgName: s.lgName, setLgName: (e) => set({ lgName: e.target.value }),
+      lgPass: pw, setLgPass: (e) => set({ lgPass: e.target.value, lgErr: false }),
+      lgType: s.lgShow ? 'text' : 'password', lgShowLabel: s.lgShow ? 'Ocultar' : 'Mostrar', lgToggleShow: () => set({ lgShow: !s.lgShow }),
+      lgErr: s.lgErr, lgErrBd: s.lgErr ? c.exp : c.line,
+      lgSignIn: signIn, lgSignInOp: mailOk && pw ? 1 : 0.5,
+      lgForgot: () => mailOk ? toast('Se houver uma conta com ' + s.lgEmail.trim() + ', enviamos um link para criar uma nova senha') : toast('Digite o e-mail para receber o link'),
+      lgNomeNext: nomeNext, lgNomeOp: s.lgName.trim().length >= 2 && mailOk ? 1 : 0.5,
+      lgReqs: [['8 ou mais caracteres', req[0]], ['Pelo menos uma letra', req[1]], ['Pelo menos um número', req[2]]].map(([t, ok]) => ({ t, fg: ok ? c.ink : c.mut, bg: ok ? c.inc : c.sf2, ic: ok ? '#FFFFFF' : 'transparent' })),
+      lgStr: [1, 2, 3].map((i) => ({ c: i <= lvl ? (lvl === 1 ? c.exp : lvl === 2 ? c.acc : c.inc) : c.line })),
+      lgStrLabel: ['Força da senha', 'Ainda fraca', 'Senha boa', 'Senha forte'][lvl],
+      lgCreate: create, lgCreateOp: reqOk ? 1 : 0.5,
+      lgConfirm: confirm, lgNote: s.lgNote,
+      lgResend: resend, lgResendLabel: s.lgWait > 0 ? 'Reenviar em ' + wait : 'Reenviar e-mail', lgResendOp: s.lgWait > 0 ? 0.5 : 1,
+      lgOpenMail: () => toast('Abriria o app de e-mail'),
+      lgOtherEmail: () => go({ lg: 'cadNome', lgPass: '', lgWait: 0, lgTries: 0 }),
+      lgEnter: (e) => { if (e.key !== 'Enter') return; if (lg === 'senha') signIn(); else if (lg === 'cadNome') nomeNext(); else if (lg === 'criar') create(); },
+    };
   }
   renderVals() {
     const s = this.state, set = (o) => this.setState(o);
@@ -873,16 +962,6 @@ class Component extends DCLogic {
       if (s.ob < 3) { set({ ob: s.ob + 1 }); return; }
       set({ screen: 'inicio', ob: 1, toast: { msg: op ? 'Tudo pronto · primeiro gasto lançado' : 'Tudo pronto', kind: 'info' } });
     };
-    const lgOk = /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(s.lgEmail.trim());
-    const lgNew = s.lg === 'criar', pw = s.lgPass;
-    const lgLvl = !pw ? 0 : pw.length < 6 ? 1 : (pw.length >= 8 && /\d/.test(pw) && /[a-z]/i.test(pw)) ? 3 : 2;
-    const lgNext = () => { if (!lgOk) { set({ toast: { msg: 'Confira o e-mail', kind: 'info' } }); return; } set({ lg: 'senha', lgPass: '' }); };
-    const lgSubmit = () => {
-      if (lgNew && lgLvl < 2) { set({ toast: { msg: 'Use ao menos 6 caracteres', kind: 'info' } }); return; }
-      if (!pw) { set({ toast: { msg: 'Digite a senha', kind: 'info' } }); return; }
-      if (lgNew) set({ screen: 'onboarding', ob: 1, lg: 'email', lgPass: '' });
-      else { this.didHoje = false; set({ screen: 'inicio', loading: true, lg: 'email', lgPass: '', toast: { msg: 'Bem-vindo de volta', kind: 'info' } }); }
-    };
     const lgRows = tx.filter((x) => x.n <= 18).sort((a, b) => b.n - a.n || (+b.id.slice(1) || 0) - (+a.id.slice(1) || 0)).slice(0, 4)
       .map((x, i) => ({ d: String(x.n).padStart(2, '0') + ' DEZ', s: catOf(x.cat).s, n: x.t, v: sgn(x.v) + f(x.v), c: x.v > 0 ? '#5FD6AA' : '#FFFFFF', dl: (0.15 + i * 0.12).toFixed(2) + 's' }));
     const lgTicks = Array.from({ length: 31 }, (_, i) => ({ h: i === 17 ? '22px' : [9, 14, 6, 11, 16, 8][i % 6] + 'px', c: i === 17 ? '#5FD6AA' : i < 17 ? 'rgba(255,255,255,.55)' : 'rgba(255,255,255,.18)', dl: (0.6 + i * 0.02).toFixed(2) + 's' }));
@@ -988,20 +1067,9 @@ class Component extends DCLogic {
       hideBg: h ? c.pri : c.line, hideJust: h ? 'flex-end' : 'flex-start',
       privBg: s.privOpen ? c.pri : c.line, privJust: s.privOpen ? 'flex-end' : 'flex-start', togglePrivOpen: () => set({ privOpen: !s.privOpen }),
       previsto: money(286814.77), topCat: h ? saidas[0].n : saidas[0].n + ' · R$ ' + f(saidas[0].v), topCatP: Math.round(saidas[0].v / tot * 100) + '% do mês',
-      isLogin: s.screen === 'login', lgCap: s.lg === 'email' ? 'SEU ÚLTIMO ACESSO' : 'SEX · 18 DEZ', lgFull: s.lg === 'email', lgIsEmail: s.lg === 'email', lgIsPass: s.lg !== 'email', lgIsNew: lgNew,
+      isLogin: s.screen === 'login', ...this.authVals(s, set, c, (msg, isNew) => { this.didHoje = false; set(Object.assign({ lg: 'email', lgPass: '', lgWait: 0, toast: { msg, kind: 'info' } }, isNew ? { screen: 'onboarding', ob: 1 } : { screen: 'inicio', loading: true })); }, false),
       lgGap: s.lg === 'email' ? '18px' : '28px', lgH: s.lg === 'email' ? '34px' : '30px', lgRows, lgTicks,
-      lgTitle: s.lg === 'email' ? 'Seu dinheiro, linha por linha.' : lgNew ? 'Crie sua senha' : 'Que bom te ver de novo',
-      lgSub: s.lg === 'email' ? 'Contas, lançamentos e análises num livro que se organiza sozinho.' : lgNew ? 'É a primeira vez deste e-mail por aqui. Falta só a senha.' : 'Digite a senha para abrir o seu livro.',
-      lgSocial: [['G', 'Google'], ['f', 'Facebook']].map(([g, n]) => ({ g, n, go: () => { this.didHoje = false; set({ screen: 'inicio', loading: true, toast: { msg: 'Conectado com ' + n, kind: 'info' } }); } })),
-      lgEmail: s.lgEmail, setLgEmail: (e) => set({ lgEmail: e.target.value }), lgNext, lgBtnBg: lgOk ? c.pri : c.sf2, lgBtnFg: lgOk ? c.onPri : c.mut,
-      lgEmailShow: s.lgEmail, lgBack: () => set({ lg: 'email', lgPass: '' }), lgPass: pw, setLgPass: (e) => set({ lgPass: e.target.value }),
-      lgType: s.lgShow ? 'text' : 'password', lgShowLabel: s.lgShow ? 'Ocultar' : 'Mostrar', lgToggleShow: () => set({ lgShow: !s.lgShow }),
-      lgPassPh: lgNew ? 'Nova senha' : 'Senha', lgSubmit, lgSubmitLabel: lgNew ? 'Criar conta' : 'Entrar',
-      lgAlt: lgNew ? () => set({ lg: 'senha', lgPass: '' }) : () => set({ toast: { msg: 'Link de nova senha enviado para ' + s.lgEmail, kind: 'info' } }),
-      lgAltLabel: lgNew ? 'Já tenho conta' : 'Esqueci a senha',
-      lgStr: [1, 2, 3].map((i) => ({ c: i <= lgLvl ? (lgLvl === 1 ? c.exp : lgLvl === 2 ? c.acc : c.inc) : c.line })),
-      lgStrLabel: ['Mínimo de 6 caracteres', 'Senha fraca', 'Senha boa', 'Senha forte'][lgLvl],
-      lgOut: () => set({ screen: 'login', lg: 'email', lgEmail: '', lgPass: '' }),
+      lgOut: () => set({ screen: 'login', lg: 'email', lgEmail: '', lgPass: '', lgName: '' }),
       shine: dark ? 'rgba(255,255,255,.06)' : 'rgba(255,255,255,.7)',
       showSk: s.loading && ['inicio', 'extrato', 'analises', 'contas'].includes(s.screen),
       skInicio: s.screen === 'inicio', skChips: s.screen === 'extrato', skAna: s.screen === 'analises', skRows: s.screen !== 'analises',

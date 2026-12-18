@@ -197,7 +197,7 @@
    "y": 10284,
    "w": 390,
    "h": 844,
-   "title": "Login · senha",
+   "title": "Entrar · e-mail e senha",
    "is_interactive": true
   },
   "Cadastro.dc.html": {
@@ -205,7 +205,7 @@
    "y": 10284,
    "w": 390,
    "h": 844,
-   "title": "Criar conta",
+   "title": "Criar conta · nome e e-mail",
    "is_interactive": true
   },
   "Carregando.dc.html": {
@@ -231,6 +231,141 @@
    "h": 844,
    "title": "Carregando · Análises",
    "is_interactive": true
+  },
+  "WebEscuro.dc.html": {
+   "x": 1520,
+   "y": 12812,
+   "w": 1440,
+   "h": 900,
+   "title": "Web · Início escuro",
+   "is_interactive": true
+  },
+  "WebExtrato.dc.html": {
+   "x": 3040,
+   "y": 12812,
+   "w": 1440,
+   "h": 900,
+   "title": "Web · Extrato e detalhe",
+   "is_interactive": true
+  },
+  "WebLancar.dc.html": {
+   "x": 4560,
+   "y": 12812,
+   "w": 1440,
+   "h": 900,
+   "title": "Web · Novo lançamento",
+   "is_interactive": true
+  },
+  "WebAnalises.dc.html": {
+   "x": 0,
+   "y": 13912,
+   "w": 1440,
+   "h": 900,
+   "title": "Web · Análises",
+   "is_interactive": true
+  },
+  "WebContas.dc.html": {
+   "x": 1520,
+   "y": 13912,
+   "w": 1440,
+   "h": 900,
+   "title": "Web · Contas",
+   "is_interactive": true
+  },
+  "WebLogin.dc.html": {
+   "x": 3040,
+   "y": 13912,
+   "w": 1440,
+   "h": 900,
+   "title": "Web · Login",
+   "is_interactive": true
+  },
+  "WebCarregando.dc.html": {
+   "x": 4560,
+   "y": 13912,
+   "w": 1440,
+   "h": 900,
+   "title": "Web · Carregando",
+   "is_interactive": true
+  },
+  "WebTablet.dc.html": {
+   "x": 0,
+   "y": 15012,
+   "w": 1024,
+   "h": 768,
+   "title": "Tablet · Início",
+   "is_interactive": true
+  },
+  "WebTabletExtrato.dc.html": {
+   "x": 1104,
+   "y": 15012,
+   "w": 1024,
+   "h": 768,
+   "title": "Tablet · Extrato",
+   "is_interactive": true
+  },
+  "WebInicio.dc.html": {
+   "x": 0,
+   "y": 12812,
+   "w": 1440,
+   "h": 900,
+   "title": "Web · Início",
+   "is_interactive": true
+  },
+  "Web.dc.html": {
+   "x": 0,
+   "y": 16100,
+   "w": 1440,
+   "h": 900,
+   "title": "Componente Web (base dos quadros web)",
+   "is_interactive": true
+  },
+  "CadastroSenha.dc.html": {
+   "x": 1410,
+   "y": 10284,
+   "w": 390,
+   "h": 844,
+   "title": "Criar conta · senha",
+   "is_interactive": true
+  },
+  "WebCadastro.dc.html": {
+   "x": 2208,
+   "y": 15012,
+   "w": 1440,
+   "h": 900,
+   "title": "Web · Criar conta",
+   "is_interactive": true
+  },
+  "CadastroEmail.dc.html": {
+   "x": 1880,
+   "y": 10284,
+   "w": 390,
+   "h": 844,
+   "title": "Criar conta · confira o e-mail",
+   "is_interactive": true
+  },
+  "WebCadastroEmail.dc.html": {
+   "x": 3728,
+   "y": 15012,
+   "w": 1440,
+   "h": 900,
+   "title": "Web · Confira seu e-mail",
+   "is_interactive": true
+  },
+  "WebEntrar.dc.html": {
+   "x": 5248,
+   "y": 15012,
+   "w": 1440,
+   "h": 900,
+   "title": "Web · Entrar",
+   "is_interactive": true
+  },
+  "Icones.dc.html": {
+   "x": 0,
+   "y": 17540,
+   "w": 1440,
+   "h": 1020,
+   "title": "Ícones · produção e develop"
   }
  },
  "order": [
@@ -261,7 +396,24 @@
   "Cadastro.dc.html",
   "Carregando.dc.html",
   "CarregandoExtrato.dc.html",
-  "CarregandoAnalises.dc.html"
+  "CarregandoAnalises.dc.html",
+  "WebInicio.dc.html",
+  "WebEscuro.dc.html",
+  "WebExtrato.dc.html",
+  "WebLancar.dc.html",
+  "WebAnalises.dc.html",
+  "WebContas.dc.html",
+  "WebLogin.dc.html",
+  "WebCarregando.dc.html",
+  "WebTablet.dc.html",
+  "WebTabletExtrato.dc.html",
+  "Web.dc.html",
+  "CadastroSenha.dc.html",
+  "CadastroEmail.dc.html",
+  "WebCadastro.dc.html",
+  "WebCadastroEmail.dc.html",
+  "WebEntrar.dc.html",
+  "Icones.dc.html"
  ],
  "notes": {
   "t1": {
@@ -323,7 +475,7 @@
   "t9": {
    "x": 0,
    "y": 9984,
-   "text": "Login",
+   "text": "Login e cadastro por e-mail",
    "kind": "title1",
    "maxW": 2270
   },
@@ -333,6 +485,20 @@
    "text": "Carregamento (shimmer)",
    "kind": "title1",
    "maxW": 2270
+  },
+  "t11": {
+   "x": 0,
+   "y": 12512,
+   "text": "Web: desktop 1440 e tablet 1024",
+   "kind": "title1",
+   "maxW": 6000
+  },
+  "t12": {
+   "x": 0,
+   "y": 17240,
+   "text": "Ícones do app",
+   "kind": "title1",
+   "maxW": 1440
   }
  },
  "designSystems": []

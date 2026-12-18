@@ -2,4 +2,7 @@
 <resources>
     <!-- Colors -->
     <color name="background">@color/background_dark</color>
+
+    <color name="ic_splash_mark">#FFFFFF</color>
+    <color name="ic_splash_bar">#3DFFFFFF</color>
 </resources>
