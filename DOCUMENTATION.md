@@ -81,6 +81,7 @@ core/
   designsystem tema, tokens e componentes
   security    biometria (e Cipher no Android)
 feature/
+  login       fluxo de entrada: boas-vindas, login, cadastro em 3 passos, verificação de e-mail, indisponível e servidor (dev)
   root        tela raiz com dock de features
 ```
 
@@ -97,6 +98,7 @@ feature/
 | `core:ui` | `BaseViewModel`, `UiState`, `UiEvent`, `Intent`, `IntentReceiver`, `AsyncTaskUtils` |
 | `core:designsystem` | `VelorTheme`, tokens (`Spacing`, `FontSize`, `Padding`), componentes e `NavGraph` dos diálogos |
 | `core:security` | `BiometricAuthenticator`, `rememberBiometricAuthenticator()`; `CipherProvider` só no Android |
+| `feature:login` | `Welcome`, `SignIn`, `SignUpName`, `SignUpPassword`, `CheckEmail`, `Unavailable` e `DevServer` (`isOverrideAllowed`); `LoginLayout` (herói com indicador de passos), `LoginBackRow`, `MailAppOpener` (expect/actual: Android abre o app de e-mail padrão, iOS usa `message://`, Web devolve `null` e o botão some) |
 | `feature:root` | `RootScreen` com `IconDock` que hospeda os `RootFeatureNavGraph` |
 | `shared` | `App()`, `MainScreen`, `MainViewModel`, `GetAppThemeUseCase`, `sharedModules`, `platformModules`, `initKoin`, `initApp` |
 
@@ -142,21 +144,21 @@ Helpers em `build-logic`: `AppConfig` (versões de SDK, `CODE_VERSION`, `NAME_VE
 
 ## 6. Injeção de dependência (Koin)
 
-- Cada módulo expõe **um** módulo Koin público: `coreDataModule`, `coreAnalyticModule`, `coreAuthModule`, `coreDesignSystemModule`, `coreNetworkModule`, `coreSecurityModule`, `featureRootModule`, `sharedModule` (interno).
+- Cada módulo expõe **um** módulo Koin público: `coreDataModule`, `coreAnalyticModule`, `coreAuthModule`, `coreDesignSystemModule`, `coreNetworkModule`, `coreSecurityModule`, `featureLoginModule`, `featureRootModule`, `sharedModule` (interno).
 - Módulos com código por plataforma incluem um `internal expect val core<X>PlatformModule: Module`, com um `actual` por plataforma (ex.: `coreDataModule = module { includes(coreDataCommonModule, coreDataPlatformModule) }`). O módulo comum precisa ser declarado antes do `val` que o inclui.
 - `shared` agrega tudo:
 
 ```kotlin
 val sharedModules: List<Module> = listOf(
     sharedModule, coreAnalyticModule, coreAuthModule, coreDataModule, coreDesignSystemModule,
-    coreNetworkModule, coreSecurityModule, featureRootModule,
+    coreNetworkModule, coreSecurityModule, featureLoginModule, featureRootModule,
 )
 expect val platformModules: List<Module>
 ```
 
   `coreAnalyticModule` resolve a guarda do Firebase a partir de `coreDataModule`, e `coreNetworkModule` recebe o `AuthTokenProvider` do `coreAuthModule`; cada par sempre vai junto.
 - `platformModules`: Android é vazio (o `BuildConfigProvider` fica no `androidApp`); iOS traz `IosBuildConfigProvider`; Web traz `WebBuildConfigProvider`.
-- **`NavGraph` nomeados**: cada módulo registra o seu grafo com qualifier (`factory<NavGraph>(named("designsystem"))`, `factory<NavGraph>(named("feature_root"))`), então `getAll<NavGraph>()` devolve todos sem "override". Features do dock fazem bind **somente** como `RootFeatureNavGraph`.
+- **`NavGraph` nomeados**: cada módulo registra o seu grafo com qualifier (`factory<NavGraph>(named("designsystem"))`, `factory<NavGraph>(named("feature_login"))`, `factory<NavGraph>(named("feature_root"))`), então `getAll<NavGraph>()` devolve todos sem "override". Features do dock fazem bind **somente** como `RootFeatureNavGraph`.
 - **Ponto de entrada**:
   - `initKoin(declaration)` (`shared`) faz `startKoin { declaration(); modules(sharedModules + platformModules) }` e lança se o Koin já foi iniciado.
   - `initApp()` roda uma única vez (idempotente), define a severidade do Kermit (`Warn` em release, `Debug` caso contrário), executa todos os `ApplicationRunner` e reporta falhas ao Crashlytics/analytics. Deve ser chamado depois do Koin, na thread principal.
@@ -181,6 +183,7 @@ interface NavGraph {
 - `rememberNavGraphBackStack(navGraphs, vararg elements)` monta o back stack com o `SavedStateConfiguration` polimórfico a partir de todos os grafos injetados com `getAll()`.
 - `NavigationModel(navKey, navigationMode)` e `NavigationMode` descrevem a transição; extensions em `NavBackStackExtensions.kt` aplicam a navegação.
 - **Back**: `BackButton(onClick)` não conhece o sistema; as top bars recebem `onClickBack` e só mostram o botão quando ele existe. O `RootScreen` usa `NavigationBackHandler` (navigationevent) desabilitado com uma única aba, deixando o sistema tratar o back.
+- **Gate de autenticação**: o `MainViewModel` (`shared`) resolve o destino inicial com `ResolveStartDestinationUseCase` e depois observa o `AuthState`, navegando sozinho e limpando a pilha (`REMOVE_ALL_SCREENS_STACK`): `SignedOut` → `WelcomeNavKey`, `SignedIn` com e-mail não verificado → `CheckEmailNavKey`, verificado → `RootNavKey`. As telas do login **não** navegam para esses destinos: cadastro, login, confirmação e saída só mudam o `AuthState`.
 - **Dock**: `feature:root` hospeda os `RootFeatureNavGraph` em `IconDock`, com back stack próprio (`LocalRootNavBackStack`).
 
 ---
@@ -509,4 +512,20 @@ O login inteiro passa pelo BFF; o app **não** usa o SDK do Firebase Auth. Os en
 
 - **Abertura do app**: `SessionApplicationRunner` (um `ApplicationRunner`, então roda em `initApp()`) chama `SessionManager.restore()`: com refresh token (mobile) ou sempre (Web), tenta o refresh; `INVALID_REFRESH_TOKEN` leva a `SignedOut`; falha de rede com usuário em cache leva a `SignedIn` (offline). O mesmo runner escuta `SessionEvents` e invalida a sessão em `INVALIDATED`.
 - **Casos de uso** (`core:auth`): `SignInUseCase`, `SignUpUseCase` (valida `PasswordPolicy`: 8+ caracteres, uma letra e um número), `ResendEmailVerificationUseCase`, `ConfirmEmailVerifiedUseCase` (refresh e leitura de `emailVerified`), `SendPasswordResetUseCase`, `SignOutUseCase` (chama `/sign-out` e limpa a sessão local mesmo se falhar), `ObserveAuthStateUseCase` e `SyncAccountUseCase` (`GET /v1/me`). Os erros chegam como `AuthError` (`InvalidCredentials`, `EmailAlreadyInUse`, `WeakPassword`, `TooManyRequests(retryAfterSeconds)`, `InvalidSession`, `Network`, `EndpointNotConfigured`, `Unknown`).
+- **Conta após a autenticação**: `SignInUseCase` e `SignUpUseCase` chamam `SyncAccountBestEffortUseCase` (`GET /v1/me`) depois de estabelecer a sessão, e a tela `CheckEmail` chama o mesmo caso de uso quando o e-mail é confirmado. Ele roda em `NonCancellable`, porque a mudança do `AuthState` destrói a tela que iniciou o login; falha é ignorada e `InvalidSession` limpa a sessão local.
 - **Gate de entrada** (`ResolveStartDestinationUseCase`, devolve `StartDestination`; a navegação é da feature): sem URL do BFF → `UNAVAILABLE`; espera o fim do `Loading`; `SignedOut` → `LOGIN`; `SignedIn` com e-mail de senha não verificado → `CHECK_EMAIL`; verificado → `SyncAccountUseCase`: sucesso e erro de rede → `HOME`, `InvalidSession` → limpa a sessão e `LOGIN`, `EndpointNotConfigured` → `UNAVAILABLE`.
+
+### Telas e fluxo do login (`feature:login`)
+
+Todas usam o `LoginLayout` (herói em cima no compacto, duas colunas no largo) e o padrão MVI da seção 8; os erros de `AuthError` viram texto inline na tela ou toast.
+
+| Tela (`NavKey`) | Comportamento |
+|---|---|
+| `WelcomeNavKey` | Entradas: entrar com e-mail, criar conta e, no develop, servidor de desenvolvimento |
+| `SignInNavKey` | E-mail e senha, "Esqueci a senha" e atalho para o cadastro |
+| `SignUpNameNavKey` (passo 1/3) | Nome (2+ caracteres) e e-mail válido habilitam "Continuar", que abre `SignUpPasswordNavKey(displayName, email)`; "Já tem conta? Entrar" troca para o login |
+| `SignUpPasswordNavKey` (passo 2/3) | Chip do e-mail com "Alterar" (volta ao passo 1, que mantém o que foi digitado), senha com três barras de força (fraca: vermelho; boa: acento; forte, com 12+ caracteres ou símbolo: receita) e os três requisitos do `PasswordPolicy` marcados em tempo real. "Criar conta" chama `SignUpUseCase`; erros: e-mail já usado (com botão "Entrar"), senha fraca, muitas tentativas (com `retryAfterSeconds`), rede e desconhecido. No sucesso nada é navegado: o gate leva a `CheckEmailNavKey` |
+| `CheckEmailNavKey` (passo 3/3) | Cartão com o e-mail da sessão. "Já confirmei" renova a sessão (`ConfirmEmailVerifiedUseCase`); se ainda não verificado, mostra aviso inline, e se verificado o gate leva à raiz. "Reenviar e-mail" fica desabilitado por 60 s ("Reenviar em 0:42") e usa o `retryAfterSeconds` de `TooManyRequests`. "Abrir e-mail" só aparece no Android e no iOS. "Usar outro e-mail" faz `SignOutUseCase` e o gate leva a `WelcomeNavKey` |
+| `UnavailableNavKey` / `DevServerNavKey` | Sem URL do BFF; ajuste do endereço do servidor no develop |
+
+O indicador de passos é o parâmetro `step` do `LoginLayout`: no compacto são três barras no herói; no largo, o rótulo "Criar conta · passo N de 3" e as barras acima do título do formulário. A saída da conta fica, por enquanto, no botão "Sair da conta" do estado vazio do `feature:root` (`SignOutUseCase`, sem confirmação).

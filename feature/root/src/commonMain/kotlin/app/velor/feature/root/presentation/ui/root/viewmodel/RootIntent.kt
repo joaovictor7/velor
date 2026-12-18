@@ -17,6 +17,12 @@ internal sealed interface RootIntent : Intent<RootIntentReceiver> {
         }
     }
 
+    data object SignOut : RootIntent {
+        override fun execute(intentReceiver: RootIntentReceiver) {
+            intentReceiver.signOut()
+        }
+    }
+
     data object BackHandler : RootIntent {
         override fun execute(intentReceiver: RootIntentReceiver) {
             intentReceiver.backHandler()

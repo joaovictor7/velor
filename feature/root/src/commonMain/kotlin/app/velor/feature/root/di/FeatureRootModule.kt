@@ -15,6 +15,7 @@ val featureRootModule = module {
         RootViewModel(
             analyticSender = get(),
             navGraphs = getAll(),
+            signOutUseCase = get(),
             asyncTaskUtils = AsyncTaskUtils(get(), RootScreenAnalytic),
         )
     }

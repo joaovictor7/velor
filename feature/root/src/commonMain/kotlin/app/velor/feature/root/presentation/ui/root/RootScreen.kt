@@ -1,6 +1,7 @@
 package app.velor.feature.root.presentation.ui.root
 
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -22,6 +23,8 @@ import androidx.navigation3.ui.NavDisplay
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
+import app.velor.core.designsystem.component.button.Button
+import app.velor.core.designsystem.component.button.enums.ButtonVariant
 import app.velor.core.designsystem.component.scaffold.ScreenScaffold
 import app.velor.core.designsystem.theme.VelorTheme
 import app.velor.core.router.extension.navigateTo
@@ -35,6 +38,7 @@ import app.velor.feature.root.presentation.ui.root.viewmodel.RootUiEvent
 import app.velor.feature.root.presentation.ui.root.viewmodel.RootUiState
 import app.velor.feature.root.resources.Res
 import app.velor.feature.root.resources.root_no_features
+import app.velor.feature.root.resources.root_sign_out
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import org.jetbrains.compose.resources.painterResource
@@ -50,7 +54,7 @@ internal fun RootScreen(
         bottomBar = getBottomBar(uiState, onExecuteIntent),
     ) {
         if (uiState.firstNavKey == null) {
-            NoFeatures()
+            NoFeatures(onExecuteIntent = onExecuteIntent)
         } else {
             Navigation(
                 uiState = uiState,
@@ -62,14 +66,20 @@ internal fun RootScreen(
 }
 
 @Composable
-private fun NoFeatures() {
-    Box(
+private fun NoFeatures(onExecuteIntent: (Intent<RootIntentReceiver>) -> Unit) {
+    Column(
         modifier = Modifier.fillMaxSize(),
-        contentAlignment = Alignment.Center,
+        verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.semiLarge, Alignment.CenterVertically),
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(
             text = stringResource(Res.string.root_no_features),
             style = MaterialTheme.typography.bodyLarge,
+        )
+        Button(
+            text = stringResource(Res.string.root_sign_out),
+            variant = ButtonVariant.Destructive,
+            onClick = { onExecuteIntent(RootIntent.SignOut) },
         )
     }
 }

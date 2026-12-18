@@ -1,11 +1,7 @@
 package app.velor.feature.login.navigation
 
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
@@ -21,10 +17,16 @@ import app.velor.core.router.navkey.login.SignUpPasswordNavKey
 import app.velor.core.router.navkey.login.UnavailableNavKey
 import app.velor.core.router.navkey.login.WelcomeNavKey
 import app.velor.core.router.navstack.LocalMainNavBackStack
+import app.velor.feature.login.presentation.ui.checkemail.CheckEmailScreen
+import app.velor.feature.login.presentation.ui.checkemail.viewmodel.CheckEmailViewModel
 import app.velor.feature.login.presentation.ui.devserver.DevServerScreen
 import app.velor.feature.login.presentation.ui.devserver.viewmodel.DevServerViewModel
 import app.velor.feature.login.presentation.ui.signin.SignInScreen
 import app.velor.feature.login.presentation.ui.signin.viewmodel.SignInViewModel
+import app.velor.feature.login.presentation.ui.signupname.SignUpNameScreen
+import app.velor.feature.login.presentation.ui.signupname.viewmodel.SignUpNameViewModel
+import app.velor.feature.login.presentation.ui.signuppassword.SignUpPasswordScreen
+import app.velor.feature.login.presentation.ui.signuppassword.viewmodel.SignUpPasswordViewModel
 import app.velor.feature.login.presentation.ui.unavailable.UnavailableScreen
 import app.velor.feature.login.presentation.ui.unavailable.viewmodel.UnavailableViewModel
 import app.velor.feature.login.presentation.ui.welcome.WelcomeScreen
@@ -87,9 +89,42 @@ internal class NavGraphImpl(
                 )
             }
         }
-        entry<SignUpNameNavKey> { _ -> PendingScreen() }
-        entry<SignUpPasswordNavKey> { _ -> PendingScreen() }
-        entry<CheckEmailNavKey> { _ -> PendingScreen() }
+        entry<SignUpNameNavKey> { _ ->
+            val navBackStack = LocalMainNavBackStack.current
+            val viewModel = koinViewModel<SignUpNameViewModel>()
+            LaunchedEffect(viewModel) { viewModel.sendOpenScreenAnalytic() }
+            SignUpNameScreen(
+                uiEvent = viewModel.uiEvent,
+                onExecuteIntent = viewModel::executeIntent,
+                onNavigate = navBackStack::navigateTo,
+                onBack = navBackStack::navigateBack,
+            )
+        }
+        entry<SignUpPasswordNavKey> { key ->
+            val navBackStack = LocalMainNavBackStack.current
+            val viewModel = koinViewModel<SignUpPasswordViewModel>()
+            val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+            LaunchedEffect(viewModel) { viewModel.sendOpenScreenAnalytic() }
+            SignUpPasswordScreen(
+                displayName = key.displayName,
+                email = key.email,
+                uiState = uiState,
+                uiEvent = viewModel.uiEvent,
+                onExecuteIntent = viewModel::executeIntent,
+                onNavigate = navBackStack::navigateTo,
+                onBack = navBackStack::navigateBack,
+            )
+        }
+        entry<CheckEmailNavKey> { _ ->
+            val viewModel = koinViewModel<CheckEmailViewModel>()
+            val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+            LaunchedEffect(viewModel) { viewModel.sendOpenScreenAnalytic() }
+            CheckEmailScreen(
+                uiState = uiState,
+                uiEvent = viewModel.uiEvent,
+                onExecuteIntent = viewModel::executeIntent,
+            )
+        }
     }
 
     override fun PolymorphicModuleBuilder<NavKey>.registerNavKeys() {
@@ -103,9 +138,4 @@ internal class NavGraphImpl(
             subclass(DevServerNavKey::class, DevServerNavKey.serializer())
         }
     }
-}
-
-@Composable
-private fun PendingScreen() {
-    Box(modifier = Modifier.fillMaxSize())
 }

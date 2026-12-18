@@ -15,6 +15,7 @@ import app.velor.core.auth.usecase.SendPasswordResetUseCase
 import app.velor.core.auth.usecase.SignInUseCase
 import app.velor.core.auth.usecase.SignOutUseCase
 import app.velor.core.auth.usecase.SignUpUseCase
+import app.velor.core.auth.usecase.SyncAccountBestEffortUseCase
 import app.velor.core.auth.usecase.SyncAccountUseCase
 import app.velor.core.common.application.ApplicationRunner
 import app.velor.core.domain.provider.AuthTokenProvider
@@ -45,6 +46,7 @@ private val coreAuthCommonModule = module {
     singleOf(::SignOutUseCase)
     singleOf(::ObserveAuthStateUseCase)
     singleOf(::SyncAccountUseCase)
+    singleOf(::SyncAccountBestEffortUseCase)
     singleOf(::ResolveStartDestinationUseCase)
 }
 

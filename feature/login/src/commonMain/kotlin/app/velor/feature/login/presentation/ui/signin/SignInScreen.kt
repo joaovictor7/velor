@@ -2,13 +2,11 @@ package app.velor.feature.login.presentation.ui.signin
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.input.KeyboardActionHandler
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -16,14 +14,12 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import app.velor.core.designsystem.component.button.Button
-import app.velor.core.designsystem.component.button.IconButton
 import app.velor.core.designsystem.component.button.enums.ButtonSize
 import app.velor.core.designsystem.component.button.enums.ButtonVariant
 import app.velor.core.designsystem.component.text.Text
@@ -37,6 +33,7 @@ import app.velor.core.designsystem.window.WindowWidthClass
 import app.velor.core.router.model.NavigationModel
 import app.velor.core.ui.interfaces.Intent
 import app.velor.core.ui.util.UiEventsObserver
+import app.velor.feature.login.presentation.ui.component.LoginBackRow
 import app.velor.feature.login.presentation.ui.component.LoginLayout
 import app.velor.feature.login.presentation.ui.signin.viewmodel.SignInError
 import app.velor.feature.login.presentation.ui.signin.viewmodel.SignInIntent
@@ -66,12 +63,8 @@ import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.getString
-import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.runtime.snapshotFlow
-import app.velor.core.designsystem.resources.Res as DsRes
-import app.velor.core.designsystem.resources.ic_back
-import app.velor.core.designsystem.resources.toolbar_back_button_content_description
 
 @Composable
 internal fun SignInScreen(
@@ -115,7 +108,7 @@ internal fun SignInScreen(
         caption = stringResource(Res.string.login_caption_sign_in),
         toastState = toastState,
     ) {
-        BackRow(onBack = onBack)
+        LoginBackRow(label = stringResource(Res.string.login_sign_in_back_label), onBack = onBack)
         val hasError = uiState.error != null
         Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.small)) {
             Text(text = stringResource(Res.string.login_email_label), variant = TextVariant.Kicker)
@@ -163,22 +156,6 @@ internal fun SignInScreen(
             enabled = !uiState.isLoading,
             onClick = { onExecuteIntent(SignInIntent.OpenSignUp) },
         )
-    }
-}
-
-@Composable
-private fun BackRow(onBack: () -> Unit) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.small),
-    ) {
-        IconButton(onClick = onBack) {
-            Icon(
-                painter = painterResource(DsRes.drawable.ic_back),
-                contentDescription = stringResource(DsRes.string.toolbar_back_button_content_description),
-            )
-        }
-        Text(text = stringResource(Res.string.login_sign_in_back_label), variant = TextVariant.Kicker)
     }
 }
 

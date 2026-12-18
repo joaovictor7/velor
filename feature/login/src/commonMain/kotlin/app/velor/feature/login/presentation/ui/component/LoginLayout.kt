@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -24,6 +25,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import app.velor.core.designsystem.component.text.Text
 import app.velor.core.designsystem.component.text.enums.TextVariant
@@ -36,6 +38,7 @@ import app.velor.feature.login.resources.Res
 import app.velor.feature.login.resources.login_caption_last_access
 import app.velor.feature.login.resources.login_hero_subtitle
 import app.velor.feature.login.resources.login_hero_title
+import app.velor.feature.login.resources.login_step_label
 import org.jetbrains.compose.resources.stringResource
 
 private val compactHeroHorizontalPadding = 24.dp
@@ -47,6 +50,10 @@ private val wideHeroVerticalPadding = 48.dp
 private val wideFormPadding = 48.dp
 private val wideFormMaxWidth = 380.dp
 private val wideSubtitleMaxWidth = 460.dp
+private val stepBarHeight = 4.dp
+private val stepBarGap = 6.dp
+private const val STEP_COUNT = 3
+private const val INACTIVE_STEP_ALPHA = 0.22f
 
 @Composable
 internal fun LoginLayout(
@@ -57,6 +64,7 @@ internal fun LoginLayout(
     compactTitle: String = title,
     compactSubtitle: String = subtitle,
     showPreview: Boolean = false,
+    step: Int? = null,
     toastState: ToastState? = null,
     heroAction: (@Composable () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
@@ -68,6 +76,7 @@ internal fun LoginLayout(
                 subtitle = compactSubtitle,
                 caption = caption,
                 showPreview = showPreview,
+                step = step,
                 heroAction = heroAction,
                 content = content,
             )
@@ -75,6 +84,7 @@ internal fun LoginLayout(
             WideLayout(
                 title = title,
                 subtitle = subtitle,
+                step = step,
                 heroAction = heroAction,
                 content = content,
             )
@@ -99,6 +109,7 @@ private fun CompactLayout(
     subtitle: String,
     caption: String,
     showPreview: Boolean,
+    step: Int?,
     heroAction: (@Composable () -> Unit)?,
     content: @Composable ColumnScope.() -> Unit,
 ) {
@@ -121,6 +132,13 @@ private fun CompactLayout(
         ) {
             HeroTopRow(caption = caption, heroAction = heroAction)
             if (showPreview) LedgerPreview(wide = false)
+            if (step != null) {
+                StepBars(
+                    step = step,
+                    activeColor = colors.onHero,
+                    inactiveColor = colors.onHero.copy(alpha = INACTIVE_STEP_ALPHA),
+                )
+            }
             Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.small)) {
                 Text(text = title, variant = TextVariant.Display, color = colors.onHero)
                 Text(text = subtitle, variant = TextVariant.BodySmall, color = colors.heroMuted)
@@ -150,6 +168,7 @@ private fun CompactLayout(
 private fun WideLayout(
     title: String,
     subtitle: String,
+    step: Int?,
     heroAction: (@Composable () -> Unit)?,
     content: @Composable ColumnScope.() -> Unit,
 ) {
@@ -208,6 +227,10 @@ private fun WideLayout(
                     modifier = Modifier.padding(bottom = VelorTheme.spacing.small),
                     verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.small),
                 ) {
+                    if (step != null) {
+                        Text(text = stringResource(Res.string.login_step_label, step), variant = TextVariant.Kicker)
+                        StepBars(step = step, activeColor = colors.primary, inactiveColor = colors.line)
+                    }
                     Text(text = title, variant = TextVariant.Display)
                     Text(text = subtitle, variant = TextVariant.Body, color = colors.muted)
                 }
@@ -235,6 +258,28 @@ private fun HeroTopRow(
         ) {
             Text(text = caption, variant = TextVariant.Kicker, color = colors.heroMuted)
             heroAction?.invoke()
+        }
+    }
+}
+
+@Composable
+private fun StepBars(
+    step: Int,
+    activeColor: Color,
+    inactiveColor: Color,
+) {
+    val shape = RoundedCornerShape(stepBarHeight / 2)
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(stepBarGap),
+    ) {
+        for (index in 1..STEP_COUNT) {
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .height(stepBarHeight)
+                    .background(if (index <= step) activeColor else inactiveColor, shape),
+            )
         }
     }
 }
