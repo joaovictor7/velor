@@ -1,6 +1,5 @@
 package app.velor.presentation.ui.main
 
-import android.os.Build
 import android.os.Bundle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -36,9 +35,7 @@ class MainActivity : AppCompatActivity() {
     private fun setEdgeToEdge(uiState: MainUiState) {
         val (statusBarStyle, navigationBarStyle) = uiState.appTheme.systemBarStyles
         enableEdgeToEdge(statusBarStyle, navigationBarStyle)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            window.isNavigationBarContrastEnforced = false
-        }
+        window.isNavigationBarContrastEnforced = false
     }
 
     private fun setSplashScreen() {

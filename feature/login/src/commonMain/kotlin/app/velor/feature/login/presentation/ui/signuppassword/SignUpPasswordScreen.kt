@@ -40,6 +40,7 @@ import app.velor.core.router.model.NavigationModel
 import app.velor.core.ui.interfaces.Intent
 import app.velor.core.ui.util.UiEventsObserver
 import app.velor.feature.login.presentation.ui.component.LoginBackRow
+import app.velor.feature.login.presentation.ui.component.LegalText
 import app.velor.feature.login.presentation.ui.component.LoginLayout
 import app.velor.feature.login.presentation.ui.signuppassword.viewmodel.SignUpPasswordError
 import app.velor.feature.login.presentation.ui.signuppassword.viewmodel.SignUpPasswordIntent
@@ -161,11 +162,7 @@ internal fun SignUpPasswordScreen(
             loading = uiState.isLoading,
             onClick = { submit() },
         )
-        Text(
-            text = stringResource(Res.string.login_sign_up_terms),
-            variant = TextVariant.Caption,
-            color = VelorTheme.colors.muted,
-        )
+        LegalText(template = Res.string.login_sign_up_terms)
     }
 }
 

@@ -6,12 +6,15 @@
     <string name="login_caption_sign_in">Entrar</string>
     <string name="login_welcome_title">Entrar no Velor</string>
     <string name="login_welcome_subtitle">Use a mesma conta do celular. Seus dados já estão aqui.</string>
-    <string name="login_continue_google">Continuar com Google · em breve</string>
-    <string name="login_continue_facebook">Continuar com Facebook · em breve</string>
+    <string name="login_continue_google">Continuar com Google</string>
+    <string name="login_continue_facebook">Continuar com Facebook</string>
+    <string name="login_coming_soon">em breve</string>
+    <string name="login_terms_link">Termos</string>
+    <string name="login_privacy_link">Política de privacidade</string>
     <string name="login_or_with_email">ou com e-mail</string>
     <string name="login_sign_in_with_email">Entrar com e-mail</string>
     <string name="login_create_account">Criar conta</string>
-    <string name="login_terms">Ao continuar, você aceita os Termos e a Política de privacidade.</string>
+    <string name="login_terms">Ao continuar, você aceita os %1$s e a %2$s.</string>
     <string name="login_dev_server_open">Servidor de desenvolvimento</string>
     <string name="login_sample_date_1">18 DEZ</string>
     <string name="login_sample_date_2">18 DEZ</string>
@@ -84,7 +87,7 @@
     <string name="login_requirement_letter">Pelo menos uma letra</string>
     <string name="login_requirement_number">Pelo menos um número</string>
     <string name="login_sign_up_button">Criar conta</string>
-    <string name="login_sign_up_terms">Ao criar a conta, você aceita os Termos e a Política de privacidade.</string>
+    <string name="login_sign_up_terms">Ao criar a conta, você aceita os %1$s e a %2$s.</string>
     <string name="login_error_email_in_use">Já existe uma conta com este e-mail.</string>
     <string name="login_error_email_in_use_action">Entrar</string>
     <string name="login_error_weak_password">A senha ainda não cumpre os requisitos.</string>

@@ -20,6 +20,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import app.velor.core.designsystem.component.button.Button
+import app.velor.core.designsystem.component.button.SocialButton
 import app.velor.core.designsystem.component.button.enums.ButtonSize
 import app.velor.core.designsystem.component.button.enums.ButtonVariant
 import app.velor.core.designsystem.component.divider.Divider
@@ -31,6 +32,7 @@ import app.velor.core.designsystem.window.WindowWidthClass
 import app.velor.core.router.model.NavigationModel
 import app.velor.core.ui.interfaces.Intent
 import app.velor.core.ui.util.UiEventsObserver
+import app.velor.feature.login.presentation.ui.component.LegalText
 import app.velor.feature.login.presentation.ui.component.LoginLayout
 import app.velor.feature.login.presentation.ui.welcome.viewmodel.WelcomeIntent
 import app.velor.feature.login.presentation.ui.welcome.viewmodel.WelcomeIntentReceiver
@@ -38,6 +40,7 @@ import app.velor.feature.login.presentation.ui.welcome.viewmodel.WelcomeUiEvent
 import app.velor.feature.login.presentation.ui.welcome.viewmodel.WelcomeUiState
 import app.velor.feature.login.resources.Res
 import app.velor.feature.login.resources.login_caption_last_access
+import app.velor.feature.login.resources.login_coming_soon
 import app.velor.feature.login.resources.login_continue_facebook
 import app.velor.feature.login.resources.login_continue_google
 import app.velor.feature.login.resources.login_create_account
@@ -84,19 +87,19 @@ internal fun WelcomeScreen(
             null
         },
     ) {
-        Button(
+        SocialButton(
             modifier = Modifier.fillMaxWidth(),
             text = stringResource(Res.string.login_continue_google),
-            variant = ButtonVariant.Secondary,
-            size = ButtonSize.Large,
+            glyph = "G",
+            tag = stringResource(Res.string.login_coming_soon),
             enabled = false,
             onClick = {},
         )
-        Button(
+        SocialButton(
             modifier = Modifier.fillMaxWidth(),
             text = stringResource(Res.string.login_continue_facebook),
-            variant = ButtonVariant.Secondary,
-            size = ButtonSize.Large,
+            glyph = "f",
+            tag = stringResource(Res.string.login_coming_soon),
             enabled = false,
             onClick = {},
         )
@@ -123,10 +126,9 @@ internal fun WelcomeScreen(
             onClick = { onExecuteIntent(WelcomeIntent.OpenSignUp) },
         )
         Spacer(modifier = Modifier.weight(1f))
-        Text(
+        LegalText(
             modifier = Modifier.fillMaxWidth(),
-            text = stringResource(Res.string.login_terms),
-            variant = TextVariant.Caption,
+            template = Res.string.login_terms,
             textAlign = TextAlign.Center,
         )
     }

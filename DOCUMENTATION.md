@@ -27,7 +27,7 @@
 
 ## 1. Visão geral
 
-- **Alvos**: Android (`minSdk` 28), iOS (`iosArm64` e `iosSimulatorArm64`, deployment target 17) e Web (`wasmJs`, navegador). Não há alvo desktop nem `js`.
+- **Alvos**: Android (`minSdk` 31, Android 12), iOS (`iosArm64` e `iosSimulatorArm64`, deployment target 17) e Web (`wasmJs`, navegador). Não há alvo desktop nem `js`.
 - **Ambientes**: apenas `develop` e `production`. O `develop` usa o sufixo `.develop` no identificador, o nome "Velor Dev" e fica como padrão quando nada é informado.
 - **Identificadores**: pacote base, `applicationId` e bundle ID de produção são `app.velor`; o `develop` é `app.velor.develop`. Os namespaces seguem o caminho do módulo (`:core:data` vira `app.velor.core.data`).
 - **Arquitetura**: módulos pequenos e desacoplados. Features não enxergam features; tudo é amarrado por interfaces e pela DI (Koin) no módulo `shared`.

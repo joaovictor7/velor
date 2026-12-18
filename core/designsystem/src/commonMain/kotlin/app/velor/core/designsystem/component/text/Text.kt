@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -28,6 +29,28 @@ fun Text(
     MaterialText(
         modifier = modifier,
         text = if (variant == TextVariant.Kicker || variant == TextVariant.Brand) text.uppercase() else text,
+        style = variant.style(VelorTheme.typography),
+        color = if (color == Color.Unspecified) variant.defaultColor(colors) else color,
+        textAlign = textAlign,
+        maxLines = maxLines,
+        overflow = overflow,
+    )
+}
+
+@Composable
+fun Text(
+    modifier: Modifier = Modifier,
+    text: AnnotatedString,
+    variant: TextVariant = TextVariant.Body,
+    color: Color = Color.Unspecified,
+    textAlign: TextAlign? = null,
+    maxLines: Int = Int.MAX_VALUE,
+    overflow: TextOverflow = TextOverflow.Clip,
+) {
+    val colors = VelorTheme.colors
+    MaterialText(
+        modifier = modifier,
+        text = text,
         style = variant.style(VelorTheme.typography),
         color = if (color == Color.Unspecified) variant.defaultColor(colors) else color,
         textAlign = textAlign,
