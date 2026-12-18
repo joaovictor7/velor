@@ -69,6 +69,7 @@ jobs:
   ios:
     name: iOS production to App Store Connect
     needs: verify
+    if: vars.IOS_DELIVERY_ENABLED == 'true'
     runs-on: macos-26
     environment: production
     timeout-minutes: 90
