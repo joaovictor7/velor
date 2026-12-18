@@ -374,7 +374,7 @@ GitHub Actions + fastlane. Nada de segredo é versionado: tudo chega por GitHub 
 
 Detalhes:
 - **Merge só com CI verde**: o `ci.yml` sempre roda; um job `Changes` (dorny/paths-filter) pula os jobs pesados quando o PR só altera `*.md`, e o job agregador `CI OK` passa nesse caso. A proteção da `main` exige o check `CI OK`, PR e branch atualizada (veja "Configurar o repositório").
-- **Beta por label**: o label `beta` pode ser posto antes do merge (o beta sai no merge) ou depois (o beta sai ao pôr o label). Outros labels não disparam nada. O workflow usa `pull_request_target`, então roda sempre a versão do `beta.yml` que está na `main`, e só faz checkout de código já mergeado. Quem pode pôr label (triage ou superior) pode disparar um beta.
+- **Beta por label**: o label `beta` pode ser posto antes do merge (o beta sai no merge) ou depois (o beta sai ao pôr o label). Outros labels não disparam nada. O workflow usa `pull_request` (o GitHub bloqueia `pull_request_target` em repositório público): só PRs do próprio repositório publicam beta, pois PRs de fork não recebem segredos. O checkout é do commit de merge (já na `main`). Como o `ref` da execução é o do PR, não restrinja o environment `beta` a branches. Quem pode pôr label (triage ou superior) pode disparar um beta.
 - PRs cancelam execuções antigas do mesmo PR. Beta e release nunca são cancelados (`concurrency` em fila).
 - Runners: `ubuntu-latest` (Android e Web) e `macos-26` (iOS) com Xcode 26.6 (`CI_XCODE_VERSION` nos workflows). Os minutos de macOS são gratuitos em repositório público.
 - Caches: Gradle (`gradle/actions/setup-gradle`, gravação só na `main`), `~/.konan` e pacotes SwiftPM (`build/SourcePackages`).
