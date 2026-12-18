@@ -21,6 +21,8 @@ import app.velor.core.designsystem.component.button.Button
 import app.velor.core.designsystem.component.button.SocialButton
 import app.velor.core.designsystem.component.button.enums.ButtonSize
 import app.velor.core.designsystem.component.button.enums.ButtonVariant
+import app.velor.core.designsystem.component.text.Text
+import app.velor.core.designsystem.component.text.enums.TextVariant
 import app.velor.core.designsystem.composition.LocalWindowWidthClass
 import app.velor.core.designsystem.theme.VelorTheme
 import app.velor.core.designsystem.window.WindowWidthClass
@@ -42,6 +44,7 @@ import app.velor.feature.login.resources.login_dev_server_open
 import app.velor.feature.login.resources.login_provider_facebook
 import app.velor.feature.login.resources.login_provider_google
 import app.velor.feature.login.resources.login_sign_in_button
+import app.velor.feature.login.resources.login_social_coming_soon
 import app.velor.feature.login.resources.login_terms_privacy
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
@@ -102,6 +105,13 @@ internal fun WelcomeScreen(
                 onClick = {},
             )
         }
+        Text(
+            modifier = Modifier.fillMaxWidth(),
+            text = stringResource(Res.string.login_social_coming_soon),
+            variant = TextVariant.Caption,
+            color = VelorTheme.colors.muted,
+            textAlign = TextAlign.Center,
+        )
         Button(
             modifier = Modifier.fillMaxWidth(),
             text = stringResource(Res.string.login_create_account),

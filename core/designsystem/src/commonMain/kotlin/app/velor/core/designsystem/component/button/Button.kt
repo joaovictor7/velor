@@ -66,6 +66,11 @@ fun Button(
             content = colors.accent
             hover = colors.surface2
         }
+        ButtonVariant.GhostMuted -> {
+            container = Color.Transparent
+            content = colors.muted
+            hover = colors.surface2
+        }
         ButtonVariant.Destructive -> {
             container = colors.expense.copy(alpha = DESTRUCTIVE_CONTAINER_ALPHA)
             content = colors.expense

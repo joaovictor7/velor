@@ -1,5 +1,8 @@
 package app.velor.feature.login.presentation.ui.component
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -11,11 +14,14 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.BlurredEdgeTreatment
 import androidx.compose.ui.draw.blur
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import app.velor.core.designsystem.component.chart.DayBarChart
@@ -40,6 +46,12 @@ private const val SIGLA_ALPHA = 0.1f
 private const val PAST_BAR_ALPHA = 0.6f
 private const val FUTURE_BAR_ALPHA = 0.2f
 private const val DAY_DIGITS = 2
+private const val ROW_ENTRY_DURATION_MILLIS = 600
+private const val ROW_ENTRY_DELAY_MILLIS = 150
+private const val ROW_ENTRY_STAGGER_MILLIS = 120
+private const val CHART_ENTRY_DELAY_MILLIS = 600
+private val rowEntryEasing = CubicBezierEasing(0.2f, 0.7f, 0.2f, 1f)
+private val rowEntryOffset = VelorTheme.spacing.xs
 private val valueBlur = VelorTheme.spacing.xs
 private val valueBlurInset = VelorTheme.spacing.md
 private val dayWidth = VelorTheme.spacing.lg
@@ -67,7 +79,7 @@ internal fun LastAccessPreview(
     ) {
         if (data.entries.isNotEmpty()) {
             Column {
-                data.entries.forEach { entry -> EntryRow(entry = entry, wide = wide) }
+                data.entries.forEachIndexed { index, entry -> EntryRow(entry = entry, index = index, wide = wide) }
             }
         }
         if (data.dailySpendingCents.isNotEmpty()) {
@@ -81,16 +93,34 @@ internal fun LastAccessPreview(
                 todayColor = colors.heroIncome,
                 labelColor = colors.heroMuted,
                 contentDescription = stringResource(Res.string.login_spending_chart_description),
+                entryDelayMillis = CHART_ENTRY_DELAY_MILLIS,
             )
         }
     }
 }
 
 @Composable
-private fun EntryRow(entry: LastAccessEntry, wide: Boolean) {
+private fun EntryRow(entry: LastAccessEntry, index: Int, wide: Boolean) {
     val colors = VelorTheme.colors
+    val progress = remember { Animatable(0f) }
+    val offsetPx = with(LocalDensity.current) { rowEntryOffset.toPx() }
+    LaunchedEffect(Unit) {
+        progress.animateTo(
+            targetValue = 1f,
+            animationSpec = tween(
+                durationMillis = ROW_ENTRY_DURATION_MILLIS,
+                delayMillis = ROW_ENTRY_DELAY_MILLIS + index * ROW_ENTRY_STAGGER_MILLIS,
+                easing = rowEntryEasing,
+            ),
+        )
+    }
     Row(
-        modifier = Modifier.padding(vertical = if (wide) VelorTheme.spacing.md else VelorTheme.spacing.sm),
+        modifier = Modifier
+            .graphicsLayer {
+                alpha = progress.value
+                translationY = (1f - progress.value) * offsetPx
+            }
+            .padding(vertical = if (wide) VelorTheme.spacing.md else VelorTheme.spacing.sm),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.sm),
     ) {

@@ -139,7 +139,7 @@ internal fun SignInScreen(
         Button(
             modifier = Modifier.fillMaxWidth(),
             text = stringResource(Res.string.login_forgot_password),
-            variant = ButtonVariant.Ghost,
+            variant = ButtonVariant.GhostMuted,
             enabled = !uiState.isLoading,
             onClick = { onExecuteIntent(SignInIntent.ForgotPassword(email.text.toString())) },
         )

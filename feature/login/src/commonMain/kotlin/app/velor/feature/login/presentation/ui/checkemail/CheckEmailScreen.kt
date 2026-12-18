@@ -116,7 +116,7 @@ internal fun CheckEmailScreen(
         Button(
             modifier = Modifier.fillMaxWidth(),
             text = stringResource(Res.string.login_use_other_email),
-            variant = ButtonVariant.Ghost,
+            variant = ButtonVariant.GhostMuted,
             enabled = !uiState.isBusy,
             onClick = { onExecuteIntent(CheckEmailIntent.UseOtherEmail) },
         )

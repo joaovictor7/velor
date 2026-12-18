@@ -56,7 +56,7 @@ import app.velor.feature.login.resources.login_error_too_many_requests
 import app.velor.feature.login.resources.login_error_too_many_requests_seconds
 import app.velor.feature.login.resources.login_error_unknown
 import app.velor.feature.login.resources.login_error_weak_password
-import app.velor.feature.login.resources.login_new_password_label
+import app.velor.feature.login.resources.login_password_label
 import app.velor.feature.login.resources.login_requirement_length
 import app.velor.feature.login.resources.login_requirement_letter
 import app.velor.feature.login.resources.login_requirement_number
@@ -118,7 +118,7 @@ internal fun SignUpPasswordScreen(
         onBack = onBack,
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs)) {
-            Text(text = stringResource(Res.string.login_new_password_label), variant = TextVariant.Kicker)
+            Text(text = stringResource(Res.string.login_password_label), variant = TextVariant.Kicker)
             PasswordTextField(
                 modifier = Modifier.fillMaxWidth(),
                 state = password,

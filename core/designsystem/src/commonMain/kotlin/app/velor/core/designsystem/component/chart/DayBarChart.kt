@@ -1,5 +1,8 @@
 package app.velor.core.designsystem.component.chart
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -10,9 +13,13 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -29,6 +36,11 @@ import kotlin.math.roundToInt
 private val barGap = VelorTheme.spacing.xxs
 private val minBarHeight = VelorTheme.spacing.xxs
 private const val HALF = 0.5f
+private const val ENTRY_START_SCALE = 0.2f
+private const val ENTRY_DURATION_MILLIS = 500
+private const val ENTRY_STAGGER_MILLIS = 20
+private val entryEasing = CubicBezierEasing(0f, 0f, 0.58f, 1f)
+private val bottomCenter = TransformOrigin(0.5f, 1f)
 
 @Composable
 fun DayBarChart(
@@ -41,6 +53,7 @@ fun DayBarChart(
     todayColor: Color,
     labelColor: Color,
     contentDescription: String,
+    entryDelayMillis: Int? = null,
 ) {
     val shape = RoundedCornerShape(VelorTheme.radius.tiny)
     Column(
@@ -63,10 +76,27 @@ fun DayBarChart(
                     index < todayIndex -> pastColor
                     else -> futureColor
                 }
+                val scale = remember { Animatable(if (entryDelayMillis == null) 1f else ENTRY_START_SCALE) }
+                if (entryDelayMillis != null) {
+                    LaunchedEffect(Unit) {
+                        scale.animateTo(
+                            targetValue = 1f,
+                            animationSpec = tween(
+                                durationMillis = ENTRY_DURATION_MILLIS,
+                                delayMillis = entryDelayMillis + index * ENTRY_STAGGER_MILLIS,
+                                easing = entryEasing,
+                            ),
+                        )
+                    }
+                }
                 Box(
                     modifier = Modifier
                         .weight(1f)
                         .height(minBarHeight + (height - minBarHeight) * fraction.coerceIn(0f, 1f))
+                        .graphicsLayer {
+                            scaleY = scale.value
+                            transformOrigin = bottomCenter
+                        }
                         .background(color, shape),
                 )
             }

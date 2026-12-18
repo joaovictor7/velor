@@ -3,6 +3,7 @@ package app.velor.core.designsystem.component.text.enums
 enum class TextVariant {
     Display,
     DisplayLarge,
+    Headline,
     Brand,
     Title,
     Subtitle,

@@ -139,7 +139,7 @@ private fun CompactLayout(
                     contentDescription = stringResource(Res.string.login_step_label, step),
                 )
             }
-            if (title != null) Text(text = title, variant = TextVariant.Display, color = colors.onHero)
+            if (title != null) Text(text = title, variant = TextVariant.Headline, color = colors.onHero)
         }
         BoxWithConstraints(
             modifier = Modifier
@@ -226,7 +226,7 @@ private fun WideLayout(
                         contentDescription = stringResource(Res.string.login_step_label, step),
                     )
                 }
-                if (title != null) Text(text = title, variant = TextVariant.Display)
+                if (title != null) Text(text = title, variant = TextVariant.Headline)
                 content()
             }
         }

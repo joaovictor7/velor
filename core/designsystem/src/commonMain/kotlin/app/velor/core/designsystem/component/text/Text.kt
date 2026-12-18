@@ -62,6 +62,7 @@ fun Text(
 private fun TextVariant.style(typography: VelorTypography): TextStyle = when (this) {
     TextVariant.Display -> typography.display
     TextVariant.DisplayLarge -> typography.displayLarge
+    TextVariant.Headline -> typography.headline
     TextVariant.Brand -> typography.brand
     TextVariant.Title -> typography.title
     TextVariant.Subtitle -> typography.subtitle

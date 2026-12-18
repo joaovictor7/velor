@@ -49,10 +49,9 @@
     <string name="login_dev_server_result_saved">Endereço salvo.</string>
     <string name="login_dev_server_result_restored">Endereço padrão restaurado.</string>
     <string name="login_step_label">Criar conta · passo %1$d de 3</string>
-    <string name="login_name_label">Seu nome</string>
+    <string name="login_name_label">Nome</string>
     <string name="login_continue">Continuar</string>
     <string name="login_sign_up_password_title">Crie uma senha</string>
-    <string name="login_new_password_label">Nova senha</string>
     <string name="login_strength_label">Força da senha</string>
     <string name="login_strength_weak">Ainda fraca</string>
     <string name="login_strength_good">Senha boa</string>
@@ -80,4 +79,5 @@
     <string name="login_terms_privacy">%1$s · %2$s</string>
     <string name="login_sample_name_5">Farmácia</string>
     <string name="login_spending_chart_description">Gastos por dia do mês</string>
+    <string name="login_social_coming_soon">Google e Facebook em breve</string>
 </resources>

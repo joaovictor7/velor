@@ -49,10 +49,9 @@
     <string name="login_dev_server_result_saved">Address saved.</string>
     <string name="login_dev_server_result_restored">Default address restored.</string>
     <string name="login_step_label">Create account · step %1$d of 3</string>
-    <string name="login_name_label">Your name</string>
+    <string name="login_name_label">Name</string>
     <string name="login_continue">Continue</string>
     <string name="login_sign_up_password_title">Create a password</string>
-    <string name="login_new_password_label">New password</string>
     <string name="login_strength_label">Password strength</string>
     <string name="login_strength_weak">Still weak</string>
     <string name="login_strength_good">Good password</string>
@@ -80,4 +79,5 @@
     <string name="login_terms_privacy">%1$s · %2$s</string>
     <string name="login_sample_name_5">Pharmacy</string>
     <string name="login_spending_chart_description">Spending per day this month</string>
+    <string name="login_social_coming_soon">Google and Facebook coming soon</string>
 </resources>
