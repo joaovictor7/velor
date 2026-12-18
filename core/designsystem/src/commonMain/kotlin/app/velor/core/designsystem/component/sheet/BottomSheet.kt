@@ -1,0 +1,144 @@
+package app.velor.core.designsystem.component.sheet
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.unit.dp
+import app.velor.core.designsystem.component.button.Button
+import app.velor.core.designsystem.component.button.IconButton
+import app.velor.core.designsystem.component.button.enums.ButtonSize
+import app.velor.core.designsystem.component.button.enums.ButtonVariant
+import app.velor.core.designsystem.component.text.Text
+import app.velor.core.designsystem.component.text.enums.TextVariant
+import app.velor.core.designsystem.resources.Res
+import app.velor.core.designsystem.resources.bottom_sheet_close
+import app.velor.core.designsystem.resources.ic_close
+import app.velor.core.designsystem.theme.VelorTheme
+import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.stringResource
+
+private val handleWidth = 36.dp
+private val handleHeight = 5.dp
+private val handleTopPadding = 10.dp
+private val sheetHorizontalPadding = 20.dp
+private val sheetBottomPadding = 30.dp
+private val sheetGap = 14.dp
+private val actionsGap = 10.dp
+private val titleBarHeight = 44.dp
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun BottomSheet(
+    modifier: Modifier = Modifier,
+    onDismiss: () -> Unit,
+    title: String? = null,
+    actions: (@Composable RowScope.() -> Unit)? = null,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val colors = VelorTheme.colors
+    ModalBottomSheet(
+        modifier = modifier,
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        shape = RoundedCornerShape(topStart = VelorTheme.radius.sheet, topEnd = VelorTheme.radius.sheet),
+        containerColor = colors.bg,
+        contentColor = colors.ink,
+        scrimColor = colors.ink.copy(alpha = SCRIM_ALPHA),
+        dragHandle = { SheetHandle() },
+    ) {
+        BottomSheetContent(title = title, onClose = onDismiss, actions = actions, content = content)
+    }
+}
+
+@Composable
+internal fun BottomSheetContent(
+    title: String?,
+    onClose: () -> Unit,
+    actions: (@Composable RowScope.() -> Unit)?,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = sheetHorizontalPadding, end = sheetHorizontalPadding, bottom = sheetBottomPadding),
+        verticalArrangement = Arrangement.spacedBy(sheetGap),
+    ) {
+        if (title != null) {
+            Row(
+                modifier = Modifier.fillMaxWidth().height(titleBarHeight),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(actionsGap),
+            ) {
+                Text(modifier = Modifier.weight(1f), text = title, variant = TextVariant.Title, maxLines = 1)
+                IconButton(onClick = onClose) {
+                    Icon(
+                        painter = painterResource(Res.drawable.ic_close),
+                        contentDescription = stringResource(Res.string.bottom_sheet_close),
+                    )
+                }
+            }
+        }
+        content()
+        if (actions != null) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(actionsGap),
+                content = actions,
+            )
+        }
+    }
+}
+
+@Composable
+private fun SheetHandle() {
+    Box(
+        modifier = Modifier
+            .padding(top = handleTopPadding, bottom = VelorTheme.spacing.small)
+            .size(width = handleWidth, height = handleHeight)
+            .background(VelorTheme.colors.line, RoundedCornerShape(VelorTheme.radius.full))
+    )
+}
+
+private const val SCRIM_ALPHA = 0.5f
+
+@Composable
+@PreviewLightDark
+private fun Preview() {
+    VelorTheme {
+        Column(modifier = Modifier.background(VelorTheme.colors.bg)) {
+            SheetHandle()
+            BottomSheetContent(
+                title = "Escolher conta",
+                onClose = { },
+                actions = {
+                    Button(
+                        modifier = Modifier.weight(1f),
+                        text = "Cancelar",
+                        variant = ButtonVariant.Secondary,
+                        size = ButtonSize.Large,
+                    ) { }
+                    Button(modifier = Modifier.weight(1f), text = "Confirmar", size = ButtonSize.Large) { }
+                },
+            ) {
+                Text(text = "Conteúdo do sheet", variant = TextVariant.BodySmall)
+            }
+        }
+    }
+}

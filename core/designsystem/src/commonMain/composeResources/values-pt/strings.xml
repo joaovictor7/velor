@@ -6,4 +6,21 @@
     <string name="error_alert_dialog_network_title">Você não está online ☹️</string>
     <string name="error_alert_dialog_network_text">Há algum problema com a sua conexão de internet. Verifique o sinal de Wi-Fi ou dados móveis e volte a tentar.</string>
     <string name="toolbar_back_button_content_description">Voltar para a tela anterior</string>
+    <string name="password_field_show">Mostrar</string>
+    <string name="password_field_hide">Ocultar</string>
+    <string name="status_paid">pago</string>
+    <string name="status_pending">a pagar</string>
+    <string name="status_receivable">a receber</string>
+    <string name="status_on_invoice">na fatura</string>
+    <string name="status_out_of_calc">fora dos cálculos</string>
+    <string name="ledger_mark_as_paid">Marcar como pago</string>
+    <string name="hero_balance">Saldo em contas</string>
+    <string name="hero_free_per_day">Livre por dia</string>
+    <string name="hero_income">Entrou</string>
+    <string name="hero_expense">Saiu</string>
+    <string name="parse_understood">Entendi</string>
+    <string name="parse_apply">Aplicar</string>
+    <string name="keypad_backspace">Apagar</string>
+    <string name="bottom_sheet_close">Fechar</string>
+    <string name="step_progress">Passo %1$d de %2$d</string>
 </resources>

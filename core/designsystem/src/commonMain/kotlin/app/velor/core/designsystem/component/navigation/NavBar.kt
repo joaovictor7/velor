@@ -1,0 +1,166 @@
+package app.velor.core.designsystem.component.navigation
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text as MaterialText
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import app.velor.core.designsystem.component.divider.Divider
+import app.velor.core.designsystem.resources.Res
+import app.velor.core.designsystem.resources.ic_add
+import app.velor.core.designsystem.resources.ic_nav_accounts
+import app.velor.core.designsystem.resources.ic_nav_analytics
+import app.velor.core.designsystem.resources.ic_nav_home
+import app.velor.core.designsystem.resources.ic_nav_ledger
+import app.velor.core.designsystem.theme.VelorTheme
+import org.jetbrains.compose.resources.DrawableResource
+import org.jetbrains.compose.resources.painterResource
+
+private val itemHeight = 52.dp
+private val barTopPadding = 8.dp
+private val indicatorWidth = 18.dp
+private val indicatorHeight = 3.dp
+private val indicatorRadius = 2.dp
+private val itemIconSize = 22.dp
+private val itemGap = 5.dp
+private val centerWidth = 60.dp
+private val centerHeight = 46.dp
+private val centerIconSize = 24.dp
+
+@Immutable
+class NavBarItem(
+    val icon: DrawableResource,
+    val label: String,
+    val selected: Boolean,
+    val onClick: () -> Unit,
+)
+
+@Composable
+fun NavBar(
+    modifier: Modifier = Modifier,
+    items: List<NavBarItem>,
+    centerIndex: Int = items.size / 2,
+    center: @Composable () -> Unit,
+) {
+    val colors = VelorTheme.colors
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .background(colors.surface)
+            .windowInsetsPadding(WindowInsets.navigationBars),
+    ) {
+        Divider()
+        Row(modifier = Modifier.fillMaxWidth().padding(top = barTopPadding)) {
+            items.forEachIndexed { index, item ->
+                if (index == centerIndex) {
+                    Box(modifier = Modifier.weight(1f).height(itemHeight), contentAlignment = Alignment.TopCenter) {
+                        center()
+                    }
+                }
+                NavBarTab(modifier = Modifier.weight(1f), item = item)
+            }
+            if (centerIndex >= items.size) {
+                Box(modifier = Modifier.weight(1f).height(itemHeight), contentAlignment = Alignment.TopCenter) {
+                    center()
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun NavBarCenterButton(
+    modifier: Modifier = Modifier,
+    contentDescription: String,
+    onClick: () -> Unit,
+) {
+    val colors = VelorTheme.colors
+    val shape = RoundedCornerShape(VelorTheme.radius.extraLarge)
+    Box(
+        modifier = modifier
+            .size(width = centerWidth, height = centerHeight)
+            .background(colors.primary, shape)
+            .clip(shape)
+            .clickable(role = Role.Button, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            modifier = Modifier.size(centerIconSize),
+            painter = painterResource(Res.drawable.ic_add),
+            contentDescription = contentDescription,
+            tint = colors.onPrimary,
+        )
+    }
+}
+
+@Composable
+private fun NavBarTab(modifier: Modifier, item: NavBarItem) {
+    val colors = VelorTheme.colors
+    val contentColor = if (item.selected) colors.ink else colors.muted
+    Column(
+        modifier = modifier
+            .height(itemHeight)
+            .selectable(selected = item.selected, role = Role.Tab, onClick = item.onClick),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(itemGap),
+    ) {
+        Box(
+            modifier = Modifier
+                .size(width = indicatorWidth, height = indicatorHeight)
+                .background(
+                    if (item.selected) colors.primary else Color.Transparent,
+                    RoundedCornerShape(indicatorRadius),
+                )
+        )
+        Icon(
+            modifier = Modifier.size(itemIconSize),
+            painter = painterResource(item.icon),
+            contentDescription = null,
+            tint = contentColor,
+        )
+        MaterialText(
+            text = item.label,
+            style = VelorTheme.typography.label.copy(fontSize = 11.sp),
+            color = contentColor,
+            maxLines = 1,
+        )
+    }
+}
+
+@Composable
+@PreviewLightDark
+private fun Preview() {
+    VelorTheme {
+        NavBar(
+            items = listOf(
+                NavBarItem(Res.drawable.ic_nav_home, "Início", selected = true) { },
+                NavBarItem(Res.drawable.ic_nav_ledger, "Extrato", selected = false) { },
+                NavBarItem(Res.drawable.ic_nav_analytics, "Análises", selected = false) { },
+                NavBarItem(Res.drawable.ic_nav_accounts, "Contas", selected = false) { },
+            ),
+            center = { NavBarCenterButton(contentDescription = "Lançar") { } },
+        )
+    }
+}

@@ -1,26 +1,98 @@
 package app.velor.core.designsystem.component.button
 
-import androidx.compose.material3.Button
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.unit.dp
+import app.velor.core.designsystem.component.button.enums.ButtonSize
+import app.velor.core.designsystem.component.button.enums.ButtonVariant
+import app.velor.core.designsystem.component.text.Text
+import app.velor.core.designsystem.component.text.enums.TextVariant
 import app.velor.core.designsystem.theme.VelorTheme
+
+private const val DISABLED_ALPHA = 0.4f
+private const val DESTRUCTIVE_CONTAINER_ALPHA = 0.12f
+private val loadingIndicatorSize = 20.dp
+private val loadingIndicatorStroke = 2.dp
 
 @Composable
 fun Button(
     modifier: Modifier = Modifier,
-    enabled: Boolean = true,
     text: String,
-    onClick: () -> Unit
+    variant: ButtonVariant = ButtonVariant.Primary,
+    size: ButtonSize = ButtonSize.Medium,
+    enabled: Boolean = true,
+    loading: Boolean = false,
+    onClick: () -> Unit,
 ) {
-    Button(
-        onClick = onClick,
-        modifier = modifier,
-        enabled = enabled
+    val colors = VelorTheme.colors
+    val container: Color
+    val content: Color
+    var border: BorderStroke? = null
+    when (variant) {
+        ButtonVariant.Primary -> {
+            container = colors.primary
+            content = colors.onPrimary
+        }
+        ButtonVariant.Secondary -> {
+            container = colors.surface
+            content = colors.ink
+            border = BorderStroke(VelorTheme.stroke.hairline, colors.line)
+        }
+        ButtonVariant.Ghost -> {
+            container = Color.Transparent
+            content = colors.accent
+        }
+        ButtonVariant.Destructive -> {
+            container = colors.expense.copy(alpha = DESTRUCTIVE_CONTAINER_ALPHA)
+            content = colors.expense
+        }
+    }
+    val shape = RoundedCornerShape(size.radius)
+    var boxModifier = modifier
+        .alpha(if (enabled) 1f else DISABLED_ALPHA)
+        .height(size.height)
+        .background(container, shape)
+    if (border != null) boxModifier = boxModifier.border(border, shape)
+    Box(
+        modifier = boxModifier
+            .clip(shape)
+            .clickable(enabled = enabled && !loading, role = Role.Button, onClick = onClick)
+            .padding(horizontal = size.horizontalPadding),
+        contentAlignment = Alignment.Center,
     ) {
-        Text(text = text, style = MaterialTheme.typography.labelLarge)
+        Text(
+            modifier = Modifier.alpha(if (loading) 0f else 1f),
+            text = text,
+            variant = if (size == ButtonSize.Large) TextVariant.Subtitle else TextVariant.Label,
+            color = content,
+            maxLines = 1,
+        )
+        if (loading) {
+            CircularProgressIndicator(
+                modifier = Modifier.size(loadingIndicatorSize),
+                color = content,
+                strokeWidth = loadingIndicatorStroke,
+            )
+        }
     }
 }
 
@@ -28,6 +100,16 @@ fun Button(
 @PreviewLightDark
 private fun Preview() {
     VelorTheme {
-        Button(text = "Label") { }
+        Column(
+            modifier = Modifier.padding(VelorTheme.spacing.semiLarge),
+            verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.small),
+        ) {
+            ButtonVariant.entries.forEach {
+                Button(modifier = Modifier.fillMaxWidth(), text = it.name, variant = it, size = ButtonSize.Large) { }
+                Button(text = it.name, variant = it) { }
+            }
+            Button(modifier = Modifier.fillMaxWidth(), text = "Loading", size = ButtonSize.Large, loading = true) { }
+            Button(modifier = Modifier.fillMaxWidth(), text = "Disabled", size = ButtonSize.Large, enabled = false) { }
+        }
     }
 }

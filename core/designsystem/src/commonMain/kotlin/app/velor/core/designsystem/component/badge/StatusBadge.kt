@@ -1,0 +1,55 @@
+package app.velor.core.designsystem.component.badge
+
+import androidx.compose.foundation.layout.Column
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.tooling.preview.PreviewLightDark
+import app.velor.core.designsystem.component.badge.enums.StatusType
+import app.velor.core.designsystem.component.text.Text
+import app.velor.core.designsystem.component.text.enums.TextVariant
+import app.velor.core.designsystem.resources.Res
+import app.velor.core.designsystem.resources.status_on_invoice
+import app.velor.core.designsystem.resources.status_out_of_calc
+import app.velor.core.designsystem.resources.status_paid
+import app.velor.core.designsystem.resources.status_pending
+import app.velor.core.designsystem.resources.status_receivable
+import app.velor.core.designsystem.theme.VelorTheme
+import org.jetbrains.compose.resources.stringResource
+
+@Composable
+fun StatusBadge(
+    modifier: Modifier = Modifier,
+    status: StatusType,
+) {
+    val colors = VelorTheme.colors
+    val label = when (status) {
+        StatusType.Paid -> Res.string.status_paid
+        StatusType.Pending -> Res.string.status_pending
+        StatusType.Receivable -> Res.string.status_receivable
+        StatusType.OnInvoice -> Res.string.status_on_invoice
+        StatusType.OutOfCalc -> Res.string.status_out_of_calc
+    }
+    val color = when (status) {
+        StatusType.Paid, StatusType.Receivable -> colors.income
+        StatusType.Pending -> colors.expense
+        StatusType.OnInvoice -> colors.accent
+        StatusType.OutOfCalc -> colors.muted
+    }
+    Text(
+        modifier = modifier,
+        text = stringResource(label),
+        variant = TextVariant.MonoSmall,
+        color = color,
+        maxLines = 1,
+    )
+}
+
+@Composable
+@PreviewLightDark
+private fun Preview() {
+    VelorTheme {
+        Column {
+            StatusType.entries.forEach { StatusBadge(status = it) }
+        }
+    }
+}

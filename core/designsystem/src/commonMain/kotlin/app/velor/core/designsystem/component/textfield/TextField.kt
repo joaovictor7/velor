@@ -1,119 +1,127 @@
 package app.velor.core.designsystem.component.textfield
 
-import androidx.compose.foundation.interaction.InteractionSource
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.PressInteraction
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextField
-import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
-import androidx.compose.ui.tooling.preview.Preview
-import app.velor.core.designsystem.component.textfield.enums.TextFieldIcon
-import app.velor.core.designsystem.component.textfield.util.getTextFieldTrailingIcon
-import app.velor.core.designsystem.extension.opacity
+import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.unit.dp
+import app.velor.core.designsystem.component.button.IconButton
+import app.velor.core.designsystem.component.button.enums.IconButtonStyle
+import app.velor.core.designsystem.component.text.Text
+import app.velor.core.designsystem.component.textfield.enums.TextFieldSize
+import app.velor.core.designsystem.resources.Res
+import app.velor.core.designsystem.resources.ic_arrow_forward
 import app.velor.core.designsystem.theme.VelorTheme
 import org.jetbrains.compose.resources.painterResource
+
+private const val DISABLED_ALPHA = 0.4f
+private val contentPadding = 14.dp
+private val actionPadding = 6.dp
 
 @Composable
 fun TextField(
     modifier: Modifier = Modifier,
     textValue: String,
-    labelText: String,
     placeholderText: String? = null,
-    supportingText: String? = null,
-    trailingIcon: TextFieldIcon? = null,
-    onTrailingIconClick: (() -> Unit)? = null,
-    leadingIcon: TextFieldIcon? = null,
-    singleLine: Boolean = true,
+    size: TextFieldSize = TextFieldSize.Medium,
     enabled: Boolean = true,
     readOnly: Boolean = false,
-    keyboardInput: KeyboardType = KeyboardType.Text,
+    isError: Boolean = false,
+    singleLine: Boolean = true,
+    keyboardType: KeyboardType = KeyboardType.Text,
     imeAction: ImeAction = ImeAction.Default,
-    onClick: (() -> Unit)? = null,
-    onTextChanged: (String) -> Unit
+    keyboardActions: KeyboardActions = KeyboardActions.Default,
+    visualTransformation: VisualTransformation = VisualTransformation.None,
+    action: (@Composable () -> Unit)? = null,
+    onTextChanged: (String) -> Unit,
 ) {
-    val interactionSource = remember { MutableInteractionSource() }
-    val passwordHidden = rememberSaveable { mutableStateOf(true) }
-    val password = keyboardInput == KeyboardType.Password
-    HandleComponentActions(onClick = onClick, interactionSource = interactionSource)
-    TextField(
+    val colors = VelorTheme.colors
+    val shape = RoundedCornerShape(VelorTheme.radius.large)
+    val borderColor = if (isError) colors.expense else colors.line
+    BasicTextField(
         value = textValue,
+        onValueChange = onTextChanged,
+        modifier = modifier
+            .alpha(if (enabled) 1f else DISABLED_ALPHA)
+            .height(size.height),
         enabled = enabled,
-        singleLine = singleLine,
-        isError = trailingIcon == TextFieldIcon.ERROR,
         readOnly = readOnly,
-        modifier = modifier,
-        onValueChange = { onTextChanged(it) },
-        label = { Text(text = labelText, style = MaterialTheme.typography.bodyLarge) },
-        placeholder = placeholderText?.let {
-            { Text(text = it, style = MaterialTheme.typography.bodyLarge) }
+        singleLine = singleLine,
+        textStyle = VelorTheme.typography.body.copy(color = colors.ink),
+        cursorBrush = SolidColor(colors.accent),
+        visualTransformation = visualTransformation,
+        keyboardOptions = KeyboardOptions(keyboardType = keyboardType, imeAction = imeAction),
+        keyboardActions = keyboardActions,
+        decorationBox = { innerTextField ->
+            Row(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(colors.surface, shape)
+                    .border(VelorTheme.stroke.hairline, borderColor, shape)
+                    .clip(shape)
+                    .padding(start = contentPadding, end = if (action != null) actionPadding else contentPadding),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+                    if (textValue.isEmpty() && placeholderText != null) {
+                        Text(text = placeholderText, color = colors.muted, maxLines = 1)
+                    }
+                    innerTextField()
+                }
+                action?.invoke()
+            }
         },
-        supportingText = supportingText?.let {
-            { Text(text = it, style = MaterialTheme.typography.bodyMedium) }
-        },
-        leadingIcon = leadingIcon?.iconId?.let {
-            { Icon(painter = painterResource(it), contentDescription = null) }
-        },
-        trailingIcon = getTextFieldTrailingIcon(
-            trailingIcon,
-            onTrailingIconClick,
-            textValue,
-            password,
-            passwordHidden,
-            onTextChanged
-        ),
-        visualTransformation = if (password && passwordHidden.value)
-            PasswordVisualTransformation() else VisualTransformation.None,
-        interactionSource = interactionSource,
-        keyboardOptions = KeyboardOptions(
-            keyboardType = keyboardInput,
-            imeAction = imeAction
-        ),
-        colors = TextFieldDefaults.colors(
-            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-            focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-            errorContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-            disabledContainerColor = MaterialTheme.colorScheme.onSurface.opacity(0.04f)
-        )
     )
 }
 
 @Composable
-private fun HandleComponentActions(onClick: (() -> Unit)?, interactionSource: InteractionSource) {
-    onClick?.let {
-        LaunchedEffect(interactionSource) {
-            interactionSource.interactions.collect {
-                if (it is PressInteraction.Release) it()
-            }
-        }
-    }
-}
-
-@Composable
-@Preview
+@PreviewLightDark
 private fun Preview() {
     VelorTheme {
-        val textValue by rememberSaveable { mutableStateOf("teste") }
-        TextField(
-            enabled = true,
-            textValue = textValue,
-            labelText = "Label",
-            placeholderText = "Placeholder",
-            supportingText = "Supporting text",
-            trailingIcon = TextFieldIcon.CLEAR_TEXT
-        ) { }
+        var email by rememberSaveable { mutableStateOf("") }
+        var name by rememberSaveable { mutableStateOf("nome@email.com") }
+        Column(
+            modifier = Modifier.padding(VelorTheme.spacing.semiLarge),
+            verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.small),
+        ) {
+            TextField(
+                modifier = Modifier.fillMaxWidth(),
+                textValue = email,
+                placeholderText = "nome@email.com",
+                size = TextFieldSize.Large,
+                keyboardType = KeyboardType.Email,
+                action = {
+                    IconButton(style = IconButtonStyle.Filled, onClick = { }) {
+                        Icon(painter = painterResource(Res.drawable.ic_arrow_forward), contentDescription = null)
+                    }
+                },
+            ) { email = it }
+            TextField(modifier = Modifier.fillMaxWidth(), textValue = name, isError = true) { name = it }
+        }
     }
 }
