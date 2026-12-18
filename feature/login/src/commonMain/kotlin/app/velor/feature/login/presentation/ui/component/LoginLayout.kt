@@ -3,6 +3,7 @@ package app.velor.feature.login.presentation.ui.component
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -13,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -140,27 +142,37 @@ private fun CompactLayout(
                 )
             }
             Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.small)) {
-                Text(text = title, variant = TextVariant.Display, color = colors.onHero)
+                Text(
+                    text = title,
+                    variant = if (showPreview) TextVariant.DisplayLarge else TextVariant.Display,
+                    color = colors.onHero,
+                )
                 Text(text = subtitle, variant = TextVariant.BodySmall, color = colors.heroMuted)
             }
         }
-        Column(
+        BoxWithConstraints(
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth()
                 .windowInsetsPadding(
                     WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)
-                )
-                .verticalScroll(rememberScrollState())
-                .padding(
-                    start = VelorTheme.spacing.large,
-                    end = VelorTheme.spacing.large,
-                    top = compactFormTopPadding,
-                    bottom = compactFormBottomPadding,
                 ),
-            verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.medium),
-            content = content,
-        )
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .heightIn(min = maxHeight)
+                    .padding(
+                        start = VelorTheme.spacing.large,
+                        end = VelorTheme.spacing.large,
+                        top = compactFormTopPadding,
+                        bottom = compactFormBottomPadding,
+                    ),
+                verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.medium),
+                content = content,
+            )
+        }
     }
 }
 
@@ -251,7 +263,7 @@ private fun HeroTopRow(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(text = "Velor", variant = TextVariant.Kicker, color = colors.onHero)
+        Text(text = "Velor", variant = TextVariant.Brand, color = colors.onHero)
         Row(
             horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.small),
             verticalAlignment = Alignment.CenterVertically,

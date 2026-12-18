@@ -14,6 +14,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.BlurredEdgeTreatment
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
@@ -42,6 +43,7 @@ private const val FUTURE_TICK_ALPHA = 0.18f
 private const val TODAY_TICK_INDEX = 17
 private const val TICK_COUNT = 31
 private val valueBlur = 6.dp
+private val valueBlurInset = 14.dp
 private val tickHeights = listOf(9.dp, 14.dp, 6.dp, 11.dp, 16.dp, 8.dp)
 private val todayTickHeight = 22.dp
 
@@ -96,7 +98,9 @@ internal fun LedgerPreview(wide: Boolean, modifier: Modifier = Modifier) {
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
-                    modifier = Modifier.blur(valueBlur),
+                    modifier = Modifier
+                        .padding(end = valueBlurInset)
+                        .blur(valueBlur, BlurredEdgeTreatment.Unbounded),
                     text = row.value,
                     variant = TextVariant.AmountSmall,
                     color = colors.onHero,

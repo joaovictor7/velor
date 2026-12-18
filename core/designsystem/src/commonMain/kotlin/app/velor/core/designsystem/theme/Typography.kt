@@ -30,6 +30,20 @@ class VelorTypography(
         lineHeight = 34.sp,
         letterSpacing = (-0.03).em,
     )
+    val displayLarge = TextStyle(
+        fontFamily = sans,
+        fontWeight = FontWeight.Bold,
+        fontSize = 34.sp,
+        lineHeight = 36.sp,
+        letterSpacing = (-0.035).em,
+    )
+    val brand = TextStyle(
+        fontFamily = mono,
+        fontWeight = FontWeight.SemiBold,
+        fontSize = 15.sp,
+        lineHeight = 20.sp,
+        letterSpacing = 0.3.em,
+    )
     val title = TextStyle(
         fontFamily = sans,
         fontWeight = FontWeight.Bold,

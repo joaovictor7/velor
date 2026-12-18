@@ -27,7 +27,7 @@ fun Text(
     val colors = VelorTheme.colors
     MaterialText(
         modifier = modifier,
-        text = if (variant == TextVariant.Kicker) text.uppercase() else text,
+        text = if (variant == TextVariant.Kicker || variant == TextVariant.Brand) text.uppercase() else text,
         style = variant.style(VelorTheme.typography),
         color = if (color == Color.Unspecified) variant.defaultColor(colors) else color,
         textAlign = textAlign,
@@ -38,6 +38,8 @@ fun Text(
 
 private fun TextVariant.style(typography: VelorTypography): TextStyle = when (this) {
     TextVariant.Display -> typography.display
+    TextVariant.DisplayLarge -> typography.displayLarge
+    TextVariant.Brand -> typography.brand
     TextVariant.Title -> typography.title
     TextVariant.Subtitle -> typography.subtitle
     TextVariant.Body -> typography.body
