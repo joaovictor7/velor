@@ -1,6 +1,7 @@
 package app.velor.core.network.plugin
 
 import app.velor.contract.ApiHeaders
+import app.velor.contract.auth.ClientPlatform
 import app.velor.contract.error.ApiErrorCode
 import app.velor.contract.error.apiErrorCode
 import app.velor.core.domain.provider.AuthTokenProvider
@@ -10,7 +11,6 @@ import app.velor.core.domain.session.SessionEvents
 import app.velor.core.network.configureBffPlatformRequest
 import app.velor.core.network.extension.readErrorResponse
 import app.velor.core.network.model.ApiError
-import app.velor.core.network.model.BffHeaders
 import io.ktor.client.call.HttpClientCall
 import io.ktor.client.call.save
 import io.ktor.client.plugins.api.Send
@@ -25,7 +25,7 @@ import kotlin.uuid.Uuid
 
 internal class BffPluginConfig {
     lateinit var endpointRepository: BffEndpointRepository
-    lateinit var clientName: String
+    lateinit var clientPlatform: ClientPlatform
     var tokenProvider: AuthTokenProvider? = null
     var sessionEvents: SessionEvents? = null
 }
@@ -33,7 +33,7 @@ internal class BffPluginConfig {
 @OptIn(ExperimentalUuidApi::class)
 internal val BffPlugin = createClientPlugin("VelorBff", ::BffPluginConfig) {
     val endpointRepository = pluginConfig.endpointRepository
-    val clientName = pluginConfig.clientName
+    val clientPlatform = pluginConfig.clientPlatform
     val tokenProvider = pluginConfig.tokenProvider
     val sessionEvents = pluginConfig.sessionEvents
 
@@ -49,7 +49,7 @@ internal val BffPlugin = createClientPlugin("VelorBff", ::BffPluginConfig) {
         if (!request.headers.contains(ApiHeaders.REQUEST_ID)) {
             request.headers[ApiHeaders.REQUEST_ID] = Uuid.random().toString()
         }
-        request.headers[BffHeaders.CLIENT] = clientName
+        request.headers[ApiHeaders.CLIENT] = clientPlatform.headerValue
         request.configureBffPlatformRequest()
         tokenProvider?.getIdToken(forceRefresh = false)?.let { request.setBearer(it) }
     }

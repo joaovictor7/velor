@@ -1,6 +1,6 @@
 package app.velor.core.auth.data.session
 
-import app.velor.core.auth.data.remote.dto.AuthUserDto
+import app.velor.contract.auth.AuthUserDto
 import kotlinx.serialization.Serializable
 
 @Serializable

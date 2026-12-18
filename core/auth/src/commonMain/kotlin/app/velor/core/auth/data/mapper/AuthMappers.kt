@@ -1,7 +1,7 @@
 package app.velor.core.auth.data.mapper
 
 import app.velor.contract.account.MeResponse
-import app.velor.core.auth.data.remote.dto.AuthUserDto
+import app.velor.contract.auth.AuthUserDto
 import app.velor.core.domain.model.auth.Account
 import app.velor.core.domain.model.auth.AuthProvider
 import app.velor.core.domain.model.auth.AuthUser

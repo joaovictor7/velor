@@ -1,10 +1,11 @@
 package app.velor.core.auth.data.remote
 
-import app.velor.core.auth.data.remote.dto.AuthSessionResponse
-import app.velor.core.auth.data.remote.dto.PasswordResetRequest
-import app.velor.core.auth.data.remote.dto.RefreshRequest
-import app.velor.core.auth.data.remote.dto.SignInRequest
-import app.velor.core.auth.data.remote.dto.SignUpRequest
+import app.velor.contract.ApiRoutes
+import app.velor.contract.auth.AuthSessionResponse
+import app.velor.contract.auth.PasswordResetRequest
+import app.velor.contract.auth.RefreshRequest
+import app.velor.contract.auth.SignInRequest
+import app.velor.contract.auth.SignUpRequest
 import app.velor.core.network.BffPublicClient
 import app.velor.core.network.util.ApiCallUtils
 import app.velor.core.network.util.ApiHandlerUtils
@@ -19,21 +20,21 @@ internal class PublicAuthApi(
 ) {
 
     suspend fun signUp(displayName: String, email: String, password: String) = request {
-        client.http.post(AuthRoutes.SIGN_UP) { setBody(SignUpRequest(displayName, email, password)) }
+        client.http.post(ApiRoutes.AUTH_SIGN_UP) { setBody(SignUpRequest(displayName, email, password)) }
             .body<AuthSessionResponse>()
     }
 
     suspend fun signIn(email: String, password: String) = request {
-        client.http.post(AuthRoutes.SIGN_IN) { setBody(SignInRequest(email, password)) }.body<AuthSessionResponse>()
+        client.http.post(ApiRoutes.AUTH_SIGN_IN) { setBody(SignInRequest(email, password)) }.body<AuthSessionResponse>()
     }
 
     suspend fun refresh(refreshToken: String?) = request {
-        client.http.post(AuthRoutes.REFRESH) { refreshToken?.let { setBody(RefreshRequest(it)) } }
+        client.http.post(ApiRoutes.AUTH_REFRESH) { refreshToken?.let { setBody(RefreshRequest(it)) } }
             .body<AuthSessionResponse>()
     }
 
     suspend fun sendPasswordReset(email: String) = request {
-        client.http.post(AuthRoutes.PASSWORD_RESET) { setBody(PasswordResetRequest(email)) }
+        client.http.post(ApiRoutes.AUTH_PASSWORD_RESET) { setBody(PasswordResetRequest(email)) }
         Unit
     }
 

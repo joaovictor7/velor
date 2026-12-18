@@ -2,6 +2,7 @@ package app.velor.core.network
 
 import app.velor.core.domain.provider.BuildConfigProvider
 import app.velor.core.domain.repository.BffEndpointRepository
+import app.velor.core.network.extension.toClientPlatform
 import app.velor.core.network.plugin.BffPlugin
 import io.ktor.client.HttpClient
 
@@ -15,7 +16,7 @@ class BffPublicClient(
         clientBuilder.build {
             install(BffPlugin) {
                 endpointRepository = this@BffPublicClient.endpointRepository
-                clientName = buildConfigProvider.buildConfig.platform
+                clientPlatform = buildConfigProvider.buildConfig.toClientPlatform()
             }
         }
     }

@@ -1,6 +1,6 @@
 package app.velor.feature.login.presentation.util
 
-import app.velor.core.domain.util.PasswordPolicy
+import app.velor.contract.auth.PasswordPolicy
 
 internal enum class PasswordStrength { Empty, Weak, Good, Strong }
 

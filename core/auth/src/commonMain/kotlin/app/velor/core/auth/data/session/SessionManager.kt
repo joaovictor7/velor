@@ -1,9 +1,9 @@
 package app.velor.core.auth.data.session
 
+import app.velor.contract.auth.AuthSessionResponse
 import app.velor.core.auth.data.mapper.toAuthError
 import app.velor.core.auth.data.mapper.toDomain
 import app.velor.core.auth.data.remote.PublicAuthApi
-import app.velor.core.auth.data.remote.dto.AuthSessionResponse
 import app.velor.core.domain.model.auth.AuthError
 import app.velor.core.domain.model.auth.AuthSession
 import app.velor.core.domain.model.auth.AuthState

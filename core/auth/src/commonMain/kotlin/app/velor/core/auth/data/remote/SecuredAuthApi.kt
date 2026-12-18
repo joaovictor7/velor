@@ -1,5 +1,6 @@
 package app.velor.core.auth.data.remote
 
+import app.velor.contract.ApiRoutes
 import app.velor.core.network.BffClient
 import app.velor.core.network.util.ApiCallUtils
 import app.velor.core.network.util.ApiHandlerUtils
@@ -12,12 +13,12 @@ internal class SecuredAuthApi(
 ) {
 
     suspend fun sendVerification() = request {
-        client.http.post(AuthRoutes.VERIFICATION)
+        client.http.post(ApiRoutes.AUTH_VERIFICATION)
         Unit
     }
 
     suspend fun signOut() = request {
-        client.http.post(AuthRoutes.SIGN_OUT)
+        client.http.post(ApiRoutes.AUTH_SIGN_OUT)
         Unit
     }
 

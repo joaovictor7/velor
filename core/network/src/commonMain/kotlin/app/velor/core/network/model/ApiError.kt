@@ -26,8 +26,7 @@ sealed class ApiError : Throwable() {
         val details: List<ApiFieldError>,
         val retryAfterSeconds: Int?,
         val retryable: Boolean,
-        val rawCode: String? = null,
     ) : ApiError() {
-        override val message = "BFF error: status=$httpStatus code=${code ?: rawCode ?: "UNKNOWN"} requestId=$requestId"
+        override val message = "BFF error: status=$httpStatus code=${code ?: "UNKNOWN"} requestId=$requestId"
     }
 }
