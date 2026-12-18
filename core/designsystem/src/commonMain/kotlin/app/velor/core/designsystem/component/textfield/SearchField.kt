@@ -13,7 +13,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.tooling.preview.PreviewLightDark
-import androidx.compose.ui.unit.dp
 import app.velor.core.designsystem.component.kbd.Kbd
 import app.velor.core.designsystem.component.textfield.enums.TextFieldSize
 import app.velor.core.designsystem.resources.Res
@@ -21,8 +20,8 @@ import app.velor.core.designsystem.resources.ic_search
 import app.velor.core.designsystem.theme.VelorTheme
 import org.jetbrains.compose.resources.painterResource
 
-private val searchIconSize = 18.dp
-private val searchIconGap = 10.dp
+private val searchIconSize = VelorTheme.sizing.iconMd
+private val searchIconGap = VelorTheme.spacing.sm
 
 @Composable
 fun SearchField(
@@ -61,7 +60,7 @@ fun SearchField(
 @PreviewLightDark
 private fun Preview() {
     VelorTheme {
-        Column(modifier = Modifier.padding(VelorTheme.spacing.semiLarge)) {
+        Column(modifier = Modifier.padding(VelorTheme.spacing.md)) {
             SearchField(
                 modifier = Modifier.fillMaxWidth(),
                 state = rememberTextFieldState(),

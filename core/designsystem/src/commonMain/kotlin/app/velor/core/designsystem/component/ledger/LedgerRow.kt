@@ -20,7 +20,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import app.velor.core.designsystem.component.badge.StatusBadge
 import app.velor.core.designsystem.component.badge.enums.StatusType
 import app.velor.core.designsystem.component.divider.Divider
@@ -37,14 +36,14 @@ import app.velor.core.designsystem.theme.VelorTheme
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
-private val rowHorizontalPadding = 2.dp
-private val rowVerticalPadding = 12.dp
-private val rowGap = 6.dp
-private val textGap = 2.dp
-private val payTouchSize = 44.dp
-private val payCircleSize = 28.dp
-private val payBorderWidth = 1.5.dp
-private val payIconSize = 14.dp
+private val rowHorizontalPadding = VelorTheme.spacing.xxs
+private val rowVerticalPadding = VelorTheme.spacing.sm
+private val rowGap = VelorTheme.spacing.xs
+private val textGap = VelorTheme.spacing.xxs
+private val payTouchSize = VelorTheme.sizing.controlMd
+private val payCircleSize = VelorTheme.sizing.controlXs
+private val payBorderWidth = VelorTheme.stroke.regular
+private val payIconSize = VelorTheme.sizing.iconSm
 
 @Composable
 fun LedgerRow(
@@ -73,7 +72,7 @@ fun LedgerRow(
                     .clickable(role = Role.Button, onClick = onClick)
                     .padding(vertical = rowVerticalPadding),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.medium),
+                horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.sm),
             ) {
                 Sigla(text = sigla)
                 Column(

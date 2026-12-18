@@ -28,7 +28,7 @@ import org.jetbrains.compose.resources.painterResource
 
 private const val DISABLED_ALPHA = 0.4f
 private const val HOVER_OVERLAY_ALPHA = 0.12f
-private val buttonSize = 44.dp
+private val buttonSize = VelorTheme.sizing.controlMd
 
 @Composable
 fun IconButton(

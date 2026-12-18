@@ -14,14 +14,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.PreviewLightDark
-import androidx.compose.ui.unit.dp
 import app.velor.core.designsystem.component.text.Text
 import app.velor.core.designsystem.component.text.enums.TextVariant
 import app.velor.core.designsystem.extension.pointerInteraction
 import app.velor.core.designsystem.theme.VelorTheme
 
-private val cardHorizontalPadding = 22.dp
-private val cardVerticalPadding = 20.dp
+private val cardHorizontalPadding = VelorTheme.spacing.lg
+private val cardVerticalPadding = VelorTheme.spacing.lg
 
 /** Surface container with a hairline border. When [onClick] is set, the card reacts to hover and focus. */
 @Composable
@@ -50,8 +49,8 @@ fun Card(
 private fun Preview() {
     VelorTheme {
         Column(
-            modifier = Modifier.padding(VelorTheme.spacing.semiLarge),
-            verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.semiLarge),
+            modifier = Modifier.padding(VelorTheme.spacing.md),
+            verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.md),
         ) {
             Card {
                 CardHeader(title = "A pagar")

@@ -14,7 +14,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
-import androidx.compose.ui.unit.dp
 import app.velor.core.designsystem.component.divider.Divider
 import app.velor.core.designsystem.component.ledger.enums.LedgerTableLevel
 import app.velor.core.designsystem.component.text.Text
@@ -28,7 +27,7 @@ import app.velor.core.designsystem.resources.ledger_table_status
 import app.velor.core.designsystem.theme.VelorTheme
 import org.jetbrains.compose.resources.stringResource
 
-private val headerHeight = 42.dp
+private val headerHeight = VelorTheme.sizing.controlSm
 
 @Composable
 fun LedgerTableHeader(
@@ -96,7 +95,7 @@ private fun HeaderLabel(
 @PreviewLightDark
 private fun Preview() {
     VelorTheme {
-        Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.semiLarge)) {
+        Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.md)) {
             LedgerTableLevel.entries.forEach { LedgerTableHeader(level = it) }
         }
     }

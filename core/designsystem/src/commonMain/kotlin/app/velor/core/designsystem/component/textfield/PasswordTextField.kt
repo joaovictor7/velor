@@ -26,7 +26,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.PreviewLightDark
-import androidx.compose.ui.unit.dp
 import app.velor.core.designsystem.component.text.Text
 import app.velor.core.designsystem.component.text.enums.TextVariant
 import app.velor.core.designsystem.component.textfield.enums.TextFieldSize
@@ -36,8 +35,8 @@ import app.velor.core.designsystem.resources.password_field_show
 import app.velor.core.designsystem.theme.VelorTheme
 import org.jetbrains.compose.resources.stringResource
 
-private val toggleHeight = 44.dp
-private val toggleHorizontalPadding = 12.dp
+private val toggleHeight = VelorTheme.sizing.controlMd
+private val toggleHorizontalPadding = VelorTheme.spacing.sm
 
 @Composable
 fun PasswordTextField(
@@ -97,7 +96,7 @@ fun PasswordTextField(
 private fun Preview() {
     VelorTheme {
         val password = rememberTextFieldState("segredo123")
-        Column(modifier = Modifier.padding(VelorTheme.spacing.semiLarge)) {
+        Column(modifier = Modifier.padding(VelorTheme.spacing.md)) {
             PasswordTextField(
                 modifier = Modifier.fillMaxWidth(),
                 state = password,

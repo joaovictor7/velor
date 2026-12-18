@@ -13,12 +13,12 @@ import androidx.compose.ui.unit.dp
 import app.velor.core.designsystem.component.divider.Divider
 import app.velor.core.designsystem.theme.VelorTheme
 
-private val headerHorizontalPadding = 2.dp
-private val headerTopPadding = 14.dp
-private val headerBottomPadding = 6.dp
+private val headerHorizontalPadding = VelorTheme.spacing.xxs
+private val headerTopPadding = VelorTheme.spacing.md
+private val headerBottomPadding = VelorTheme.spacing.xs
 private val labelWidth = 70.dp
 private val totalWidth = 80.dp
-private val lineHeight = 11.dp
+private val lineHeight = VelorTheme.spacing.sm
 
 @Composable
 fun DayHeaderSkeleton(modifier: Modifier = Modifier) {

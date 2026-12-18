@@ -20,7 +20,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
-import androidx.compose.ui.unit.dp
 import app.velor.core.designsystem.component.badge.StatusBadge
 import app.velor.core.designsystem.component.badge.enums.StatusType
 import app.velor.core.designsystem.component.badge.label
@@ -34,10 +33,10 @@ import app.velor.core.designsystem.component.text.enums.TextVariant
 import app.velor.core.designsystem.extension.pointerInteraction
 import app.velor.core.designsystem.theme.VelorTheme
 
-private val rowMinHeight = 58.dp
-private val textGap = 2.dp
-private val payTouchSize = 40.dp
-private val payCircleSize = 32.dp
+private val rowMinHeight = VelorTheme.sizing.controlLg
+private val textGap = VelorTheme.spacing.xxs
+private val payTouchSize = VelorTheme.sizing.controlSm
+private val payCircleSize = VelorTheme.sizing.controlXs
 private const val META_SEPARATOR = " · "
 
 /**
@@ -144,7 +143,7 @@ private fun ColumnText(modifier: Modifier, text: String?) {
 @PreviewLightDark
 private fun Preview() {
     VelorTheme {
-        Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.semiLarge)) {
+        Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.md)) {
             LedgerTableLevel.entries.forEach { level ->
                 Column {
                     LedgerTableRow(

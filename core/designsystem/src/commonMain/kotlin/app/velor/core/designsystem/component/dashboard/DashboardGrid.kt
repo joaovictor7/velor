@@ -12,7 +12,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import app.velor.core.designsystem.component.card.Card
 import app.velor.core.designsystem.component.card.CardHeader
 import app.velor.core.designsystem.component.text.Text
@@ -21,7 +20,7 @@ import app.velor.core.designsystem.theme.VelorTheme
 import app.velor.core.designsystem.window.WindowSizeProvider
 import app.velor.core.designsystem.window.WindowWidthClass
 
-private val gridGap = 20.dp
+private val gridGap = VelorTheme.spacing.lg
 private val primaryWeights = listOf(1.6f, 1f)
 
 class DashboardGridScope internal constructor() {
@@ -87,7 +86,7 @@ private fun PreviewCard(title: String) {
 private fun Preview() {
     VelorTheme {
         WindowSizeProvider {
-            DashboardGrid(modifier = Modifier.padding(VelorTheme.spacing.semiLarge)) {
+            DashboardGrid(modifier = Modifier.padding(VelorTheme.spacing.md)) {
                 item { PreviewCard("Resumo") }
                 item { PreviewCard("A pagar") }
                 item { PreviewCard("Categorias") }

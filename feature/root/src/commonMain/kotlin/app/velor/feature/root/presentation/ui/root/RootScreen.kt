@@ -83,7 +83,7 @@ private fun NoFeatures(onExecuteIntent: (Intent<RootIntentReceiver>) -> Unit) {
             )
         }
         Button(
-            modifier = Modifier.fillMaxWidth().padding(VelorTheme.spacing.semiLarge),
+            modifier = Modifier.fillMaxWidth().padding(VelorTheme.spacing.md),
             text = stringResource(Res.string.root_sign_out),
             variant = ButtonVariant.Destructive,
             onClick = { onExecuteIntent(RootIntent.SignOut) },

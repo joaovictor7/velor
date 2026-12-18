@@ -12,7 +12,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
-import androidx.compose.ui.unit.dp
 import app.velor.core.designsystem.component.card.Card
 import app.velor.core.designsystem.component.divider.Divider
 import app.velor.core.designsystem.component.money.MoneyText
@@ -22,12 +21,12 @@ import app.velor.core.designsystem.component.text.Text
 import app.velor.core.designsystem.component.text.enums.TextVariant
 import app.velor.core.designsystem.theme.VelorTheme
 
-private val cardGap = 16.dp
-private val headerGap = 12.dp
-private val forecastTopPadding = 12.dp
-private val badgeRadius = 7.dp
-private val badgeHorizontalPadding = 7.dp
-private val badgeVerticalPadding = 4.dp
+private val cardGap = VelorTheme.spacing.md
+private val headerGap = VelorTheme.spacing.sm
+private val forecastTopPadding = VelorTheme.spacing.sm
+private val badgeRadius = VelorTheme.radius.small
+private val badgeHorizontalPadding = VelorTheme.spacing.xs
+private val badgeVerticalPadding = VelorTheme.spacing.xxs
 
 @Composable
 fun AccountCard(
@@ -49,7 +48,10 @@ fun AccountCard(
                 horizontalArrangement = Arrangement.spacedBy(headerGap),
             ) {
                 Sigla(text = sigla)
-                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xxs),
+                ) {
                     Text(
                         text = name,
                         variant = TextVariant.Subtitle,
@@ -91,8 +93,8 @@ fun AccountCard(
 private fun Preview() {
     VelorTheme {
         Column(
-            modifier = Modifier.padding(VelorTheme.spacing.semiLarge),
-            verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.semiLarge),
+            modifier = Modifier.padding(VelorTheme.spacing.md),
+            verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.md),
         ) {
             AccountCard(
                 sigla = "nu",

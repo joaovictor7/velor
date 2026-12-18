@@ -21,10 +21,9 @@ import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.platform.LocalInputModeManager
-import androidx.compose.ui.unit.dp
 import app.velor.core.designsystem.theme.VelorTheme
 
-private val focusRingWidth = 2.dp
+private val focusRingWidth = VelorTheme.stroke.regular
 
 /** Fills the element with [color] while the pointer hovers it. Place it after the background, before the click. */
 @Composable

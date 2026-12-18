@@ -1,0 +1,23 @@
+package app.velor.core.designsystem.dimension
+
+import androidx.compose.ui.unit.dp
+
+object Sizing {
+    val iconSm = 16.dp
+    val iconMd = 20.dp
+    val iconLg = 24.dp
+
+    val controlXs = 32.dp
+    val controlSm = 40.dp
+    val controlMd = 48.dp
+    val controlLg = 56.dp
+
+    val barHeight = 80.dp
+
+    val sideNavWidth = 256.dp
+    val navRailWidth = 80.dp
+
+    val maxWidthForm = 400.dp
+    val maxWidthContent = 480.dp
+    val maxWidthWide = 560.dp
+}

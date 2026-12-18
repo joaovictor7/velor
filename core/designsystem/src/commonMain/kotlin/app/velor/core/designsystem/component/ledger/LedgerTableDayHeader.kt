@@ -15,7 +15,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.PreviewLightDark
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import app.velor.core.designsystem.component.divider.Divider
@@ -27,11 +26,11 @@ import app.velor.core.designsystem.resources.ledger_today_marker
 import app.velor.core.designsystem.theme.VelorTheme
 import org.jetbrains.compose.resources.stringResource
 
-private val dayHeaderHeight = 40.dp
-private val dayHeaderGap = 10.dp
-private val markerRadius = 6.dp
-private val markerHorizontalPadding = 7.dp
-private val markerVerticalPadding = 3.dp
+private val dayHeaderHeight = VelorTheme.sizing.controlSm
+private val dayHeaderGap = VelorTheme.spacing.sm
+private val markerRadius = VelorTheme.radius.small
+private val markerHorizontalPadding = VelorTheme.spacing.xs
+private val markerVerticalPadding = VelorTheme.spacing.xxs
 
 /** Day separator of the ledger table; opaque so it can be used in a `stickyHeader`. */
 @Composable

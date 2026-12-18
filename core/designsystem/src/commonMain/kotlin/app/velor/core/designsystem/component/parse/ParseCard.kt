@@ -16,7 +16,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.PreviewLightDark
-import androidx.compose.ui.unit.dp
 import app.velor.core.designsystem.component.button.Button
 import app.velor.core.designsystem.component.text.Text
 import app.velor.core.designsystem.component.text.enums.TextVariant
@@ -26,12 +25,12 @@ import app.velor.core.designsystem.resources.parse_understood
 import app.velor.core.designsystem.theme.VelorTheme
 import org.jetbrains.compose.resources.stringResource
 
-private val cardStartPadding = 14.dp
-private val cardOtherPadding = 10.dp
-private val pieceHorizontalPadding = 7.dp
-private val pieceVerticalPadding = 3.dp
-private val pieceRadius = 6.dp
-private val titleGap = 5.dp
+private val cardStartPadding = VelorTheme.spacing.md
+private val cardOtherPadding = VelorTheme.spacing.sm
+private val pieceHorizontalPadding = VelorTheme.spacing.xs
+private val pieceVerticalPadding = VelorTheme.spacing.xxs
+private val pieceRadius = VelorTheme.radius.small
+private val titleGap = VelorTheme.spacing.xxs
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -41,7 +40,7 @@ fun ParseCard(
     onApply: () -> Unit,
 ) {
     val colors = VelorTheme.colors
-    val shape = RoundedCornerShape(VelorTheme.radius.extraLarge)
+    val shape = RoundedCornerShape(VelorTheme.radius.large)
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -58,8 +57,8 @@ fun ParseCard(
         ) {
             Text(text = stringResource(Res.string.parse_understood), variant = TextVariant.Kicker)
             FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.tiny),
-                verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.tiny),
+                horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xxs),
+                verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xxs),
             ) {
                 pieces.forEach { Piece(it) }
             }
@@ -86,7 +85,7 @@ private fun Piece(text: String) {
 private fun Preview() {
     VelorTheme {
         ParseCard(
-            modifier = Modifier.padding(VelorTheme.spacing.semiLarge),
+            modifier = Modifier.padding(VelorTheme.spacing.md),
             pieces = listOf("R$ 48,90", "Mercado", "Inter", "ontem"),
             onApply = { },
         )

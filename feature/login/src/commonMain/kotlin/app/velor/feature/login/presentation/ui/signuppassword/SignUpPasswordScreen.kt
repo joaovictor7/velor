@@ -26,7 +26,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewLightDark
-import androidx.compose.ui.unit.dp
 import app.velor.core.designsystem.component.button.Button
 import app.velor.core.designsystem.component.button.enums.ButtonSize
 import app.velor.core.designsystem.component.button.enums.ButtonVariant
@@ -84,10 +83,10 @@ import app.velor.core.designsystem.resources.ic_check
 
 private const val STEP = 2
 private const val STRENGTH_BARS = 3
-private val strengthBarHeight = 4.dp
-private val strengthBarGap = 6.dp
-private val requirementIconSize = 20.dp
-private val requirementCheckSize = 14.dp
+private val strengthBarHeight = VelorTheme.spacing.xxs
+private val strengthBarGap = VelorTheme.spacing.xs
+private val requirementIconSize = VelorTheme.sizing.iconMd
+private val requirementCheckSize = VelorTheme.sizing.iconSm
 
 @Composable
 internal fun SignUpPasswordScreen(
@@ -127,7 +126,7 @@ internal fun SignUpPasswordScreen(
     ) {
         LoginBackRow(label = stringResource(Res.string.login_step_label, STEP), onBack = onBack)
         EmailChip(email = email, enabled = !uiState.isLoading, onChange = onBack)
-        Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.small)) {
+        Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs)) {
             Text(text = stringResource(Res.string.login_new_password_label), variant = TextVariant.Kicker)
             PasswordTextField(
                 modifier = Modifier.fillMaxWidth(),
@@ -138,7 +137,7 @@ internal fun SignUpPasswordScreen(
             )
         }
         StrengthIndicator(strength = strength)
-        Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.small)) {
+        Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs)) {
             Requirement(text = stringResource(Res.string.login_requirement_length), met = requirements.hasMinLength)
             Requirement(text = stringResource(Res.string.login_requirement_letter), met = requirements.hasLetter)
             Requirement(text = stringResource(Res.string.login_requirement_number), met = requirements.hasNumber)
@@ -174,9 +173,9 @@ private fun EmailChip(email: String, enabled: Boolean, onChange: () -> Unit) {
             .fillMaxWidth()
             .clip(RoundedCornerShape(VelorTheme.radius.large))
             .background(colors.surface2)
-            .padding(start = VelorTheme.spacing.medium),
+            .padding(start = VelorTheme.spacing.sm),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.small),
+        horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs),
     ) {
         Text(
             modifier = Modifier.weight(1f),
@@ -208,7 +207,7 @@ private fun StrengthIndicator(strength: PasswordStrength) {
         PasswordStrength.Good -> Res.string.login_strength_good
         PasswordStrength.Strong -> Res.string.login_strength_strong
     }
-    Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.small)) {
+    Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs)) {
         Row(horizontalArrangement = Arrangement.spacedBy(strengthBarGap)) {
             for (index in 1..STRENGTH_BARS) {
                 Box(
@@ -231,7 +230,7 @@ private fun Requirement(text: String, met: Boolean) {
     val colors = VelorTheme.colors
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.small),
+        horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs),
     ) {
         Box(
             modifier = Modifier

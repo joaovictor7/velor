@@ -22,6 +22,7 @@
 16. [Checklist externo ao repositório](#16-checklist-externo-ao-repositório)
 17. [CI/CD](#17-cicd)
 18. [BFF](#18-bff)
+19. [Design system: tokens de dimensão](#19-design-system-tokens-de-dimensão)
 
 ---
 
@@ -96,7 +97,7 @@ feature/
 | `core:analytic` | `AnalyticSender`, `AnalyticsDataSource` (Firebase ou NoOp), `NonFatalReporter` (Crashlytics ou NoOp), eventos e `ScreenAnalytic` |
 | `core:router` | `NavGraph`, `RootFeatureNavGraph`, `RootNavKey`, `SimpleDialogNavKey`, `rememberNavGraphBackStack` |
 | `core:ui` | `BaseViewModel`, `UiState`, `UiEvent`, `Intent`, `IntentReceiver`, `AsyncTaskUtils` |
-| `core:designsystem` | `VelorTheme`, tokens (`Spacing`, `FontSize`, `Padding`), componentes e `NavGraph` dos diálogos |
+| `core:designsystem` | `VelorTheme`, tokens (`Spacing`, `Sizing`, `Radius`, `Stroke`, `Elevation`), componentes e `NavGraph` dos diálogos |
 | `core:security` | `BiometricAuthenticator`, `rememberBiometricAuthenticator()`; `CipherProvider` só no Android |
 | `feature:login` | `Welcome`, `SignIn`, `SignUpName`, `SignUpPassword`, `CheckEmail`, `Unavailable` e `DevServer` (`isOverrideAllowed`); `LoginLayout` (herói com indicador de passos), `LoginBackRow`, `MailAppOpener` (expect/actual: Android abre o app de e-mail padrão, iOS usa `message://`, Web devolve `null` e o botão some) |
 | `feature:root` | `RootScreen` com `IconDock` que hospeda os `RootFeatureNavGraph` |
@@ -529,3 +530,25 @@ Todas usam o `LoginLayout` (herói em cima no compacto, duas colunas no largo) e
 | `UnavailableNavKey` / `DevServerNavKey` | Sem URL do BFF; ajuste do endereço do servidor no develop |
 
 O indicador de passos é o parâmetro `step` do `LoginLayout`: no compacto são três barras no herói; no largo, o rótulo "Criar conta · passo N de 3" e as barras acima do título do formulário. A saída da conta fica, por enquanto, no botão "Sair da conta" no rodapé do estado vazio do `feature:root` (`SignOutUseCase`, sem confirmação).
+
+---
+
+## 19. Design system: tokens de dimensão
+
+Telas e componentes **não usam `dp` avulso**: toda medida vem dos tokens de `VelorTheme` (`core:designsystem`). Valores do protótipo são arredondados para o token mais próximo (empate sobe, exceto em raios de controle e bordas).
+
+| Acesso | Tokens (dp) | Quando usar |
+|---|---|---|
+| `VelorTheme.spacing` | `xxs` 4, `xs` 8, `sm` 12, `md` 16, `lg` 24, `xl` 32, `xxl` 48 | padding, margem e `spacedBy`; também alturas decorativas (barras, marcadores) |
+| `VelorTheme.sizing` (ícones) | `iconSm` 16, `iconMd` 20, `iconLg` 24 | ícones e glifos |
+| `VelorTheme.sizing` (controles) | `controlXs` 32, `controlSm` 40, `controlMd` 48, `controlLg` 56 | altura/largura de botões, campos, chips, avatares, áreas de toque; `controlMd` é o alvo de toque mínimo |
+| `VelorTheme.sizing` (layout) | `barHeight` 80, `sideNavWidth` 256, `navRailWidth` 80 | barra superior e navegação lateral |
+| `VelorTheme.sizing` (larguras máximas) | `maxWidthForm` 400, `maxWidthContent` 480, `maxWidthWide` 560 | `widthIn(max = ...)` de formulários, conteúdo e layouts largos |
+| `VelorTheme.radius` | `tiny` 4, `small` 8, `medium` 12, `large` 16, `card` 20, `hero` 24, `sheet` 32, `full` | formas |
+| `VelorTheme.stroke` | `hairline` 1, `regular` 2 | bordas, divisores, anel de foco |
+| `VelorTheme.elevation` | `raised` 8 | sombra de toast |
+
+Regras:
+- Escolha o token pela função (espaço entre elementos, tamanho de controle, ícone), não só pelo número. Se nenhum token serve, a escala é que deve mudar, não a tela.
+- Constantes `private val` em arquivos de componente são aceitas apenas como apelido de token (`private val rowGap = VelorTheme.spacing.xs`).
+- Exceções que mantêm `dp` literal: pontos de corte de largura (`WindowWidthClass`, `LedgerTableLevel`), larguras de coluna da tabela do ledger, dimensões de placeholder dos skeletons (imitam o conteúdo) e funções de `@Preview`. Tamanhos de fonte seguem `Typography` (`sp`).

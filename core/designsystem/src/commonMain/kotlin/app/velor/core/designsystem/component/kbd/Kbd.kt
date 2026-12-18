@@ -9,13 +9,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.tooling.preview.PreviewLightDark
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.velor.core.designsystem.theme.VelorTheme
 
-private val kbdRadius = 6.dp
-private val kbdHorizontalPadding = 6.dp
-private val kbdVerticalPadding = 3.dp
+private val kbdRadius = VelorTheme.radius.small
+private val kbdHorizontalPadding = VelorTheme.spacing.xs
+private val kbdVerticalPadding = VelorTheme.spacing.xxs
 private val kbdFontSize = 11.sp
 
 @Composable
@@ -40,9 +39,9 @@ fun Kbd(
 @PreviewLightDark
 private fun Preview() {
     VelorTheme {
-        Row(modifier = Modifier.padding(VelorTheme.spacing.semiLarge)) {
+        Row(modifier = Modifier.padding(VelorTheme.spacing.md)) {
             Kbd(text = "N")
-            Kbd(modifier = Modifier.padding(start = VelorTheme.spacing.small), text = "1–4")
+            Kbd(modifier = Modifier.padding(start = VelorTheme.spacing.xs), text = "1–4")
         }
     }
 }

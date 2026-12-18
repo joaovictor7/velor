@@ -7,7 +7,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewLightDark
-import androidx.compose.ui.unit.dp
 import app.velor.core.designsystem.resources.Res
 import app.velor.core.designsystem.resources.ic_config_filled
 import app.velor.core.designsystem.resources.ic_nav_accounts
@@ -16,8 +15,8 @@ import app.velor.core.designsystem.resources.ic_nav_home
 import app.velor.core.designsystem.resources.ic_nav_ledger
 import app.velor.core.designsystem.theme.VelorTheme
 
-private val navRailWidth = 84.dp
-private val navRailHorizontalPadding = 14.dp
+private val navRailWidth = VelorTheme.sizing.navRailWidth
+private val navRailHorizontalPadding = VelorTheme.spacing.md
 
 @Composable
 fun NavRail(

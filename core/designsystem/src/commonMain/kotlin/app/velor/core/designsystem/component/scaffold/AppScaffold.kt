@@ -20,7 +20,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewLightDark
-import androidx.compose.ui.unit.dp
 import app.velor.core.designsystem.component.header.ScreenHeader
 import app.velor.core.designsystem.component.header.TopBar
 import app.velor.core.designsystem.component.navigation.NavAction
@@ -43,7 +42,7 @@ import app.velor.core.designsystem.theme.VelorTheme
 import app.velor.core.designsystem.window.WindowSizeProvider
 import app.velor.core.designsystem.window.WindowWidthClass
 
-private val toastPadding = 24.dp
+private val toastPadding = VelorTheme.spacing.lg
 
 /**
  * When [destinations] and [primaryAction] are given, the navigation adapts to the [WindowWidthClass] provided
@@ -115,7 +114,7 @@ fun AppScaffold(
                     ToastHost(
                         modifier = Modifier
                             .align(if (sideNavigation) Alignment.BottomStart else Alignment.BottomCenter)
-                            .padding(if (sideNavigation) toastPadding else VelorTheme.spacing.semiLarge),
+                            .padding(if (sideNavigation) toastPadding else VelorTheme.spacing.md),
                         state = toastState,
                     )
                 }
@@ -138,7 +137,7 @@ private fun Preview() {
     VelorTheme {
         val toast = rememberToastState()
         AppScaffold(
-            topBar = { ScreenHeader(modifier = Modifier.padding(VelorTheme.spacing.semiLarge), title = "Início") },
+            topBar = { ScreenHeader(modifier = Modifier.padding(VelorTheme.spacing.md), title = "Início") },
             bottomBar = {
                 NavBar(
                     items = listOf(
@@ -152,7 +151,7 @@ private fun Preview() {
             },
             toastState = toast,
         ) {
-            Text(modifier = Modifier.padding(VelorTheme.spacing.semiLarge), text = "Conteúdo")
+            Text(modifier = Modifier.padding(VelorTheme.spacing.md), text = "Conteúdo")
         }
     }
 }
@@ -178,7 +177,7 @@ private fun AdaptivePreview() {
                 toastState = toast,
             ) {
                 ContentContainer {
-                    Text(modifier = Modifier.padding(top = VelorTheme.spacing.semiLarge), text = "Conteúdo")
+                    Text(modifier = Modifier.padding(top = VelorTheme.spacing.md), text = "Conteúdo")
                 }
             }
         }

@@ -25,7 +25,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.PreviewLightDark
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.velor.core.designsystem.component.divider.Divider
 import app.velor.core.designsystem.resources.Res
@@ -38,16 +37,16 @@ import app.velor.core.designsystem.theme.VelorTheme
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 
-private val itemHeight = 52.dp
-private val barTopPadding = 8.dp
-private val indicatorWidth = 18.dp
-private val indicatorHeight = 3.dp
-private val indicatorRadius = 2.dp
-private val itemIconSize = 22.dp
-private val itemGap = 5.dp
-private val centerWidth = 60.dp
-private val centerHeight = 46.dp
-private val centerIconSize = 24.dp
+private val itemHeight = VelorTheme.sizing.controlLg
+private val barTopPadding = VelorTheme.spacing.xs
+private val indicatorWidth = VelorTheme.sizing.iconMd
+private val indicatorHeight = VelorTheme.spacing.xxs
+private val indicatorRadius = VelorTheme.radius.tiny
+private val itemIconSize = VelorTheme.sizing.iconLg
+private val itemGap = VelorTheme.spacing.xxs
+private val centerWidth = VelorTheme.sizing.controlLg
+private val centerHeight = VelorTheme.sizing.controlMd
+private val centerIconSize = VelorTheme.sizing.iconLg
 
 @Immutable
 class NavBarItem(
@@ -98,7 +97,7 @@ fun NavBarCenterButton(
     onClick: () -> Unit,
 ) {
     val colors = VelorTheme.colors
-    val shape = RoundedCornerShape(VelorTheme.radius.extraLarge)
+    val shape = RoundedCornerShape(VelorTheme.radius.large)
     Box(
         modifier = modifier
             .size(width = centerWidth, height = centerHeight)

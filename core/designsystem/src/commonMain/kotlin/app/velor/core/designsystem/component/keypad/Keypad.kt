@@ -21,7 +21,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.PreviewLightDark
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.velor.core.designsystem.resources.Res
 import app.velor.core.designsystem.resources.ic_backspace
@@ -30,9 +29,9 @@ import app.velor.core.designsystem.theme.VelorTheme
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
-private val keyHeight = 46.dp
-private val keyGap = 6.dp
-private val backspaceIconSize = 24.dp
+private val keyHeight = VelorTheme.sizing.controlMd
+private val keyGap = VelorTheme.spacing.xs
+private val backspaceIconSize = VelorTheme.sizing.iconLg
 private val digitRows = listOf(listOf("1", "2", "3"), listOf("4", "5", "6"), listOf("7", "8", "9"))
 
 @Composable
@@ -103,6 +102,6 @@ private fun KeyLabel(label: String) {
 @PreviewLightDark
 private fun Preview() {
     VelorTheme {
-        Keypad(modifier = Modifier.padding(VelorTheme.spacing.semiLarge), onKey = { }, onBackspace = { })
+        Keypad(modifier = Modifier.padding(VelorTheme.spacing.md), onKey = { }, onBackspace = { })
     }
 }

@@ -28,7 +28,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.unit.dp
 import app.velor.core.designsystem.component.text.Text
 import app.velor.core.designsystem.component.text.enums.TextVariant
 import app.velor.core.designsystem.component.toast.ToastHost
@@ -43,17 +42,17 @@ import app.velor.feature.login.resources.login_hero_title
 import app.velor.feature.login.resources.login_step_label
 import org.jetbrains.compose.resources.stringResource
 
-private val compactHeroHorizontalPadding = 24.dp
-private val compactHeroVerticalPadding = 24.dp
-private val compactFormTopPadding = 22.dp
-private val compactFormBottomPadding = 30.dp
-private val wideHeroHorizontalPadding = 56.dp
-private val wideHeroVerticalPadding = 48.dp
-private val wideFormPadding = 48.dp
-private val wideFormMaxWidth = 380.dp
-private val wideSubtitleMaxWidth = 460.dp
-private val stepBarHeight = 4.dp
-private val stepBarGap = 6.dp
+private val compactHeroHorizontalPadding = VelorTheme.spacing.lg
+private val compactHeroVerticalPadding = VelorTheme.spacing.lg
+private val compactFormTopPadding = VelorTheme.spacing.lg
+private val compactFormBottomPadding = VelorTheme.spacing.xl
+private val wideHeroHorizontalPadding = VelorTheme.spacing.xxl
+private val wideHeroVerticalPadding = VelorTheme.spacing.xxl
+private val wideFormPadding = VelorTheme.spacing.xxl
+private val wideFormMaxWidth = VelorTheme.sizing.maxWidthForm
+private val wideSubtitleMaxWidth = VelorTheme.sizing.maxWidthContent
+private val stepBarHeight = VelorTheme.spacing.xxs
+private val stepBarGap = VelorTheme.spacing.xs
 private const val STEP_COUNT = 3
 private const val INACTIVE_STEP_ALPHA = 0.22f
 
@@ -98,7 +97,7 @@ internal fun LoginLayout(
                     .windowInsetsPadding(
                         WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)
                     )
-                    .padding(VelorTheme.spacing.semiLarge),
+                    .padding(VelorTheme.spacing.md),
                 state = toastState,
             )
         }
@@ -130,7 +129,9 @@ private fun CompactLayout(
                 .windowInsetsPadding(WindowInsets.statusBars)
                 .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
                 .padding(horizontal = compactHeroHorizontalPadding, vertical = compactHeroVerticalPadding),
-            verticalArrangement = Arrangement.spacedBy(if (showPreview) 18.dp else 28.dp),
+            verticalArrangement = Arrangement.spacedBy(
+                if (showPreview) VelorTheme.spacing.md else VelorTheme.spacing.xl
+            ),
         ) {
             HeroTopRow(caption = caption, heroAction = heroAction)
             if (showPreview) LedgerPreview(wide = false)
@@ -141,7 +142,7 @@ private fun CompactLayout(
                     inactiveColor = colors.onHero.copy(alpha = INACTIVE_STEP_ALPHA),
                 )
             }
-            Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.small)) {
+            Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs)) {
                 Text(
                     text = title,
                     variant = if (showPreview) TextVariant.DisplayLarge else TextVariant.Display,
@@ -164,12 +165,12 @@ private fun CompactLayout(
                     .verticalScroll(rememberScrollState())
                     .heightIn(min = maxHeight)
                     .padding(
-                        start = VelorTheme.spacing.large,
-                        end = VelorTheme.spacing.large,
+                        start = VelorTheme.spacing.lg,
+                        end = VelorTheme.spacing.lg,
                         top = compactFormTopPadding,
                         bottom = compactFormBottomPadding,
                     ),
-                verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.medium),
+                verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.sm),
                 content = content,
             )
         }
@@ -197,11 +198,11 @@ private fun WideLayout(
                     )
                 )
                 .padding(horizontal = wideHeroHorizontalPadding, vertical = wideHeroVerticalPadding),
-            verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xxLarge),
+            verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xl),
         ) {
             HeroTopRow(caption = stringResource(Res.string.login_caption_last_access), heroAction = heroAction)
             Spacer(modifier = Modifier.weight(1f))
-            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.md)) {
                 Text(
                     text = stringResource(Res.string.login_hero_title),
                     variant = TextVariant.Display,
@@ -233,11 +234,11 @@ private fun WideLayout(
                     .widthIn(max = wideFormMaxWidth)
                     .fillMaxWidth()
                     .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(14.dp),
+                verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.md),
             ) {
                 Column(
-                    modifier = Modifier.padding(bottom = VelorTheme.spacing.small),
-                    verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.small),
+                    modifier = Modifier.padding(bottom = VelorTheme.spacing.xs),
+                    verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs),
                 ) {
                     if (step != null) {
                         Text(text = stringResource(Res.string.login_step_label, step), variant = TextVariant.Kicker)
@@ -265,7 +266,7 @@ private fun HeroTopRow(
     ) {
         Text(text = "Velor", variant = TextVariant.Brand, color = colors.onHero)
         Row(
-            horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.small),
+            horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(text = caption, variant = TextVariant.Kicker, color = colors.heroMuted)

@@ -16,7 +16,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewLightDark
-import androidx.compose.ui.unit.dp
 import app.velor.core.designsystem.component.button.Button
 import app.velor.core.designsystem.component.button.enums.ButtonSize
 import app.velor.core.designsystem.component.button.enums.ButtonVariant
@@ -59,8 +58,8 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 private const val STEP = 3
-private val iconCircleSize = 52.dp
-private val iconSize = 26.dp
+private val iconCircleSize = VelorTheme.sizing.controlLg
+private val iconSize = VelorTheme.sizing.iconLg
 
 @Composable
 internal fun CheckEmailScreen(
@@ -97,7 +96,7 @@ internal fun CheckEmailScreen(
                 color = VelorTheme.colors.expense,
             )
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.small)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs)) {
             if (mailAppOpener != null) {
                 Button(
                     modifier = Modifier.weight(1f),
@@ -151,7 +150,7 @@ private fun EmailCard(email: String) {
     val colors = VelorTheme.colors
     Card {
         Column(
-            verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.medium),
+            verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.sm),
         ) {
             Box(
                 modifier = Modifier.size(iconCircleSize).background(colors.surface2, CircleShape),

@@ -19,7 +19,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.tooling.preview.PreviewLightDark
-import androidx.compose.ui.unit.dp
 import app.velor.core.designsystem.component.hero.HeroCard
 import app.velor.core.designsystem.component.text.Text
 import app.velor.core.designsystem.component.text.enums.TextVariant
@@ -28,13 +27,13 @@ import kotlin.math.ceil
 
 private const val PAST_ALPHA = 0.88f
 private const val FUTURE_ALPHA = 0.24f
-private val rulerHeight = 40.dp
-private val labelGap = 6.dp
-private val tickGap = 3.dp
-private val dotSize = 4.dp
-private val minBarHeight = 4.dp
-private val barHeightRange = 24.dp
-private val barRadius = 2.dp
+private val rulerHeight = VelorTheme.sizing.controlSm
+private val labelGap = VelorTheme.spacing.xs
+private val tickGap = VelorTheme.spacing.xxs
+private val dotSize = VelorTheme.spacing.xxs
+private val minBarHeight = VelorTheme.spacing.xxs
+private val barHeightRange = VelorTheme.spacing.lg
+private val barRadius = VelorTheme.radius.tiny
 
 @Composable
 fun MonthRuler(
@@ -114,7 +113,7 @@ fun MonthRuler(
 @PreviewLightDark
 private fun Preview() {
     VelorTheme {
-        HeroCard(modifier = Modifier.padding(VelorTheme.spacing.semiLarge)) {
+        HeroCard(modifier = Modifier.padding(VelorTheme.spacing.md)) {
             MonthRuler(
                 days = 31,
                 today = 18,

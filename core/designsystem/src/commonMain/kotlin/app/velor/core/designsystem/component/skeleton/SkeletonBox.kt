@@ -19,7 +19,7 @@ import androidx.compose.ui.unit.dp
 import app.velor.core.designsystem.component.skeleton.enums.SkeletonTone
 import app.velor.core.designsystem.theme.VelorTheme
 
-private val defaultLineHeight = 13.dp
+private val defaultLineHeight = VelorTheme.spacing.sm
 
 @Composable
 fun SkeletonBox(
@@ -87,8 +87,8 @@ private fun Preview() {
     VelorTheme {
         ShimmerProvider {
             Column(
-                modifier = Modifier.padding(VelorTheme.spacing.semiLarge),
-                verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.medium),
+                modifier = Modifier.padding(VelorTheme.spacing.md),
+                verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.sm),
             ) {
                 SkeletonBox(width = 160.dp, height = 24.dp)
                 SkeletonLine(widthFraction = 0.6f)

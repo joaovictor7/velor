@@ -10,8 +10,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.velor.core.designsystem.theme.VelorTheme
 
-private val chipGap = 6.dp
-private val chipHeight = 36.dp
+private val chipGap = VelorTheme.spacing.xs
+private val chipHeight = VelorTheme.sizing.controlSm
 private val defaultChipWidths = listOf(64.dp, 84.dp, 72.dp, 60.dp)
 
 @Composable

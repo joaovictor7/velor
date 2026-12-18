@@ -19,7 +19,7 @@ import app.velor.core.designsystem.resources.toolbar_back_button_content_descrip
 internal fun LoginBackRow(label: String, onBack: () -> Unit) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.small),
+        horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs),
     ) {
         IconButton(onClick = onBack) {
             Icon(

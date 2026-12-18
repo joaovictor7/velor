@@ -21,7 +21,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.PreviewLightDark
-import androidx.compose.ui.unit.dp
 import app.velor.core.designsystem.component.button.enums.ButtonSize
 import app.velor.core.designsystem.component.button.enums.ButtonVariant
 import app.velor.core.designsystem.component.text.Text
@@ -32,8 +31,8 @@ import app.velor.core.designsystem.theme.VelorTheme
 private const val DISABLED_ALPHA = 0.4f
 private const val DESTRUCTIVE_CONTAINER_ALPHA = 0.12f
 private const val HOVER_OVERLAY_ALPHA = 0.12f
-private val loadingIndicatorSize = 20.dp
-private val loadingIndicatorStroke = 2.dp
+private val loadingIndicatorSize = VelorTheme.sizing.iconMd
+private val loadingIndicatorStroke = VelorTheme.stroke.regular
 
 @Composable
 fun Button(
@@ -109,8 +108,8 @@ fun Button(
 private fun Preview() {
     VelorTheme {
         Column(
-            modifier = Modifier.padding(VelorTheme.spacing.semiLarge),
-            verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.small),
+            modifier = Modifier.padding(VelorTheme.spacing.md),
+            verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs),
         ) {
             ButtonVariant.entries.forEach {
                 Button(modifier = Modifier.fillMaxWidth(), text = it.name, variant = it, size = ButtonSize.Large) { }

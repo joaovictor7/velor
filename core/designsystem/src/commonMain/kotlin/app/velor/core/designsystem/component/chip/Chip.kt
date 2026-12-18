@@ -17,15 +17,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.PreviewLightDark
-import androidx.compose.ui.unit.dp
 import app.velor.core.designsystem.extension.pointerInteraction
 import app.velor.core.designsystem.theme.VelorTheme
 import androidx.compose.material3.Text as MaterialText
 
 private const val DISABLED_ALPHA = 0.4f
 private const val HOVER_OVERLAY_ALPHA = 0.12f
-private val chipHeight = 36.dp
-private val chipHorizontalPadding = 12.dp
+private val chipHeight = VelorTheme.sizing.controlSm
+private val chipHorizontalPadding = VelorTheme.spacing.sm
 
 @Composable
 fun Chip(
@@ -66,9 +65,9 @@ fun Chip(
 @PreviewLightDark
 private fun Preview() {
     VelorTheme {
-        Row(modifier = Modifier.padding(VelorTheme.spacing.semiLarge)) {
+        Row(modifier = Modifier.padding(VelorTheme.spacing.md)) {
             Chip(text = "Tudo", selected = true) { }
-            Chip(modifier = Modifier.padding(start = VelorTheme.spacing.small), text = "Entradas", selected = false) { }
+            Chip(modifier = Modifier.padding(start = VelorTheme.spacing.xs), text = "Entradas", selected = false) { }
         }
     }
 }

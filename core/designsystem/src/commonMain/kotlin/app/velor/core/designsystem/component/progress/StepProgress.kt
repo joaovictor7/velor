@@ -12,7 +12,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.PreviewLightDark
-import androidx.compose.ui.unit.dp
 import app.velor.core.designsystem.component.text.Text
 import app.velor.core.designsystem.component.text.enums.TextVariant
 import app.velor.core.designsystem.resources.Res
@@ -20,8 +19,8 @@ import app.velor.core.designsystem.resources.step_progress
 import app.velor.core.designsystem.theme.VelorTheme
 import org.jetbrains.compose.resources.stringResource
 
-private val segmentHeight = 4.dp
-private val segmentGap = 4.dp
+private val segmentHeight = VelorTheme.spacing.xxs
+private val segmentGap = VelorTheme.spacing.xxs
 
 @Composable
 fun StepProgress(
@@ -34,7 +33,7 @@ fun StepProgress(
     val shape = RoundedCornerShape(VelorTheme.radius.full)
     Column(
         modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.small),
+        verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs),
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -60,8 +59,8 @@ fun StepProgress(
 private fun Preview() {
     VelorTheme {
         Column(
-            modifier = Modifier.padding(VelorTheme.spacing.semiLarge),
-            verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.semiLarge),
+            modifier = Modifier.padding(VelorTheme.spacing.md),
+            verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.md),
         ) {
             StepProgress(steps = 3, current = 1)
             StepProgress(steps = 3, current = 3)

@@ -8,12 +8,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.unit.dp
 import app.velor.core.designsystem.component.skeleton.enums.SkeletonTone
 import app.velor.core.designsystem.composition.LocalShimmer
 import app.velor.core.designsystem.theme.VelorTheme
 
-internal val skeletonShape = RoundedCornerShape(7.dp)
+internal val skeletonShape = RoundedCornerShape(VelorTheme.radius.small)
 
 /**
  * Paints the skeleton base color and sweeps a highlight across it, in phase with the enclosing

@@ -19,7 +19,6 @@ import androidx.compose.ui.draw.blur
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import app.velor.core.designsystem.component.divider.Divider
 import app.velor.core.designsystem.component.text.Text
 import app.velor.core.designsystem.component.text.enums.TextVariant
@@ -42,10 +41,10 @@ private const val PAST_TICK_ALPHA = 0.55f
 private const val FUTURE_TICK_ALPHA = 0.18f
 private const val TODAY_TICK_INDEX = 17
 private const val TICK_COUNT = 31
-private val valueBlur = 6.dp
-private val valueBlurInset = 14.dp
-private val tickHeights = listOf(9.dp, 14.dp, 6.dp, 11.dp, 16.dp, 8.dp)
-private val todayTickHeight = 22.dp
+private val valueBlur = VelorTheme.spacing.xs
+private val valueBlurInset = VelorTheme.spacing.md
+private val tickHeights = with(VelorTheme.spacing) { listOf(xs, md, xs, sm, md, xs) }
+private val todayTickHeight = VelorTheme.spacing.lg
 
 private data class SampleRow(
     val date: StringResource,
@@ -64,23 +63,28 @@ private val sampleRows = listOf(
 @Composable
 internal fun LedgerPreview(wide: Boolean, modifier: Modifier = Modifier) {
     val colors = VelorTheme.colors
-    Column(modifier = modifier.fillMaxWidth().widthIn(max = if (wide) 560.dp else Dp.Unspecified)) {
+    val maxWidth = if (wide) VelorTheme.sizing.maxWidthWide else Dp.Unspecified
+    Column(modifier = modifier.fillMaxWidth().widthIn(max = maxWidth)) {
         sampleRows.forEach { row ->
             Divider(color = colors.onHero.copy(alpha = DIVIDER_ALPHA))
             Row(
-                modifier = Modifier.padding(vertical = if (wide) 12.dp else 9.dp),
+                modifier = Modifier.padding(vertical = if (wide) VelorTheme.spacing.sm else VelorTheme.spacing.xs),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(if (wide) 14.dp else 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(
+                    if (wide) VelorTheme.spacing.md else VelorTheme.spacing.sm
+                ),
             ) {
                 Text(
-                    modifier = Modifier.widthIn(min = if (wide) 52.dp else 44.dp),
+                    modifier = Modifier.widthIn(
+                        min = if (wide) VelorTheme.sizing.controlLg else VelorTheme.sizing.controlMd
+                    ),
                     text = stringResource(row.date),
                     variant = TextVariant.MonoSmall,
                     color = colors.heroMuted,
                 )
                 Box(
                     modifier = Modifier
-                        .size(if (wide) 32.dp else 30.dp)
+                        .size(VelorTheme.sizing.controlXs)
                         .background(
                             color = colors.onHero.copy(alpha = SIGLA_ALPHA),
                             shape = RoundedCornerShape(VelorTheme.radius.small),
@@ -108,9 +112,9 @@ internal fun LedgerPreview(wide: Boolean, modifier: Modifier = Modifier) {
             }
         }
         Row(
-            modifier = Modifier.fillMaxWidth().padding(top = if (wide) 16.dp else 18.dp),
+            modifier = Modifier.fillMaxWidth().padding(top = VelorTheme.spacing.md),
             verticalAlignment = Alignment.Bottom,
-            horizontalArrangement = Arrangement.spacedBy(if (wide) 4.dp else 3.dp),
+            horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xxs),
         ) {
             repeat(TICK_COUNT) { index ->
                 val isToday = index == TODAY_TICK_INDEX
@@ -123,7 +127,7 @@ internal fun LedgerPreview(wide: Boolean, modifier: Modifier = Modifier) {
                     modifier = Modifier
                         .weight(1f)
                         .height(if (isToday) todayTickHeight else tickHeights[index % tickHeights.size])
-                        .background(color, RoundedCornerShape(1.dp)),
+                        .background(color, RoundedCornerShape(VelorTheme.radius.tiny)),
                 )
             }
         }

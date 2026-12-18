@@ -12,7 +12,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.PreviewLightDark
-import androidx.compose.ui.unit.dp
 import app.velor.core.designsystem.component.button.Button
 import app.velor.core.designsystem.component.button.enums.ButtonSize
 import app.velor.core.designsystem.component.button.enums.ButtonVariant
@@ -41,8 +40,8 @@ import org.jetbrains.compose.resources.stringResource
 import app.velor.core.designsystem.resources.Res as DsRes
 import app.velor.core.designsystem.resources.ic_wifi_off
 
-private val contentMaxWidth = 480.dp
-private val iconSize = 48.dp
+private val contentMaxWidth = VelorTheme.sizing.maxWidthContent
+private val iconSize = VelorTheme.sizing.controlMd
 
 @Composable
 internal fun UnavailableScreen(
@@ -68,13 +67,13 @@ internal fun UnavailableScreen(
                     )
                 }
                 Text(
-                    modifier = Modifier.fillMaxWidth().padding(top = VelorTheme.spacing.semiLarge),
+                    modifier = Modifier.fillMaxWidth().padding(top = VelorTheme.spacing.md),
                     text = stringResource(Res.string.login_unavailable_title),
                     variant = TextVariant.Title,
                     textAlign = TextAlign.Center,
                 )
                 Text(
-                    modifier = Modifier.fillMaxWidth().padding(top = VelorTheme.spacing.small),
+                    modifier = Modifier.fillMaxWidth().padding(top = VelorTheme.spacing.xs),
                     text = stringResource(Res.string.login_unavailable_text),
                     variant = TextVariant.Body,
                     color = VelorTheme.colors.muted,
@@ -82,7 +81,7 @@ internal fun UnavailableScreen(
                 )
                 if (uiState.retryFailed) {
                     Text(
-                        modifier = Modifier.fillMaxWidth().padding(top = VelorTheme.spacing.medium),
+                        modifier = Modifier.fillMaxWidth().padding(top = VelorTheme.spacing.sm),
                         text = stringResource(Res.string.login_unavailable_still),
                         variant = TextVariant.BodySmall,
                         color = VelorTheme.colors.expense,
@@ -90,7 +89,7 @@ internal fun UnavailableScreen(
                     )
                 }
                 Button(
-                    modifier = Modifier.fillMaxWidth().padding(top = VelorTheme.spacing.extraLarge),
+                    modifier = Modifier.fillMaxWidth().padding(top = VelorTheme.spacing.lg),
                     text = stringResource(Res.string.login_unavailable_retry),
                     size = ButtonSize.Large,
                     loading = uiState.isLoading,
@@ -98,7 +97,7 @@ internal fun UnavailableScreen(
                 )
                 if (uiState.showDevServer) {
                     Button(
-                        modifier = Modifier.fillMaxWidth().padding(top = VelorTheme.spacing.medium),
+                        modifier = Modifier.fillMaxWidth().padding(top = VelorTheme.spacing.sm),
                         text = stringResource(Res.string.login_unavailable_dev_server),
                         variant = ButtonVariant.Secondary,
                         size = ButtonSize.Large,

@@ -110,7 +110,7 @@ internal fun SignInScreen(
     ) {
         LoginBackRow(label = stringResource(Res.string.login_sign_in_back_label), onBack = onBack)
         val hasError = uiState.error != null
-        Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.small)) {
+        Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs)) {
             Text(text = stringResource(Res.string.login_email_label), variant = TextVariant.Kicker)
             TextField(
                 modifier = Modifier.fillMaxWidth(),
@@ -121,7 +121,7 @@ internal fun SignInScreen(
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Next),
             )
         }
-        Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.small)) {
+        Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs)) {
             Text(text = stringResource(Res.string.login_password_label), variant = TextVariant.Kicker)
             PasswordTextField(
                 modifier = Modifier.fillMaxWidth(),

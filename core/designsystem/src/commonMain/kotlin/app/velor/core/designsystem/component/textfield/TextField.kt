@@ -29,7 +29,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.PreviewLightDark
-import androidx.compose.ui.unit.dp
 import app.velor.core.designsystem.component.button.IconButton
 import app.velor.core.designsystem.component.button.enums.IconButtonStyle
 import app.velor.core.designsystem.component.text.Text
@@ -41,8 +40,8 @@ import app.velor.core.designsystem.theme.VelorTheme
 import org.jetbrains.compose.resources.painterResource
 
 private const val DISABLED_ALPHA = 0.4f
-private val contentPadding = 14.dp
-private val actionPadding = 6.dp
+private val contentPadding = VelorTheme.spacing.md
+private val actionPadding = VelorTheme.spacing.xs
 
 @Composable
 fun TextField(
@@ -125,8 +124,8 @@ private fun Preview() {
         val email = rememberTextFieldState()
         val name = rememberTextFieldState("nome@email.com")
         Column(
-            modifier = Modifier.padding(VelorTheme.spacing.semiLarge),
-            verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.small),
+            modifier = Modifier.padding(VelorTheme.spacing.md),
+            verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs),
         ) {
             TextField(
                 modifier = Modifier.fillMaxWidth(),

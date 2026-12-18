@@ -26,9 +26,9 @@ import app.velor.core.designsystem.window.WindowSizeProvider
 import app.velor.core.designsystem.window.contentPadding
 import androidx.compose.foundation.text.input.rememberTextFieldState
 
-private val topBarHeight = 76.dp
-private val topBarGap = 16.dp
-private val leadingGap = 6.dp
+private val topBarHeight = VelorTheme.sizing.barHeight
+private val topBarGap = VelorTheme.spacing.md
+private val leadingGap = VelorTheme.spacing.xs
 private val titleFontSize = 24.sp
 
 @Composable

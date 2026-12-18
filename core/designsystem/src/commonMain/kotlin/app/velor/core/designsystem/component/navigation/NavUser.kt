@@ -16,16 +16,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.velor.core.designsystem.component.divider.Divider
 import app.velor.core.designsystem.theme.VelorTheme
 
-private val avatarSize = 32.dp
-private val userTopPadding = 12.dp
-private val userHorizontalPadding = 8.dp
-private val userMargin = 8.dp
-private val userGap = 10.dp
+private val avatarSize = VelorTheme.sizing.controlXs
+private val userTopPadding = VelorTheme.spacing.sm
+private val userHorizontalPadding = VelorTheme.spacing.xs
+private val userMargin = VelorTheme.spacing.xs
+private val userGap = VelorTheme.spacing.sm
 
 @Composable
 fun NavUser(
@@ -72,7 +71,7 @@ fun NavUser(
 @PreviewLightDark
 private fun Preview() {
     VelorTheme {
-        Column(modifier = Modifier.padding(VelorTheme.spacing.semiLarge)) {
+        Column(modifier = Modifier.padding(VelorTheme.spacing.md)) {
             NavUser(initials = "NM", label = "nome@email.com")
             NavUser(initials = "NM")
         }

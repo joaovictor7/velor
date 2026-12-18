@@ -21,14 +21,13 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
-import androidx.compose.ui.unit.dp
 import app.velor.core.designsystem.component.text.Text
 import app.velor.core.designsystem.component.text.enums.TextVariant
 import app.velor.core.designsystem.theme.VelorTheme
 
 private const val DISABLED_ALPHA = 0.4f
-private val socialButtonHeight = 52.dp
-private val socialGlyphSize = 28.dp
+private val socialButtonHeight = VelorTheme.sizing.controlLg
+private val socialGlyphSize = VelorTheme.sizing.iconLg
 
 @Composable
 fun SocialButton(
@@ -40,7 +39,7 @@ fun SocialButton(
     onClick: () -> Unit,
 ) {
     val colors = VelorTheme.colors
-    val shape = RoundedCornerShape(VelorTheme.radius.extraLarge)
+    val shape = RoundedCornerShape(VelorTheme.radius.large)
     val contentAlpha = if (enabled) 1f else DISABLED_ALPHA
     Row(
         modifier = modifier
@@ -49,9 +48,9 @@ fun SocialButton(
             .border(VelorTheme.stroke.hairline, colors.line, shape)
             .clip(shape)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-            .padding(horizontal = VelorTheme.spacing.semiLarge),
+            .padding(horizontal = VelorTheme.spacing.md),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.medium),
+        horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.sm),
     ) {
         Box(
             modifier = Modifier
@@ -74,7 +73,7 @@ fun SocialButton(
             Text(
                 modifier = Modifier
                     .background(colors.surface2, CircleShape)
-                    .padding(horizontal = VelorTheme.spacing.small, vertical = VelorTheme.spacing.micro * 2),
+                    .padding(horizontal = VelorTheme.spacing.xs, vertical = VelorTheme.spacing.xxs),
                 text = tag,
                 variant = TextVariant.MonoSmall,
                 color = colors.muted,
@@ -89,8 +88,8 @@ fun SocialButton(
 private fun Preview() {
     VelorTheme {
         Column(
-            modifier = Modifier.padding(VelorTheme.spacing.semiLarge),
-            verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.small),
+            modifier = Modifier.padding(VelorTheme.spacing.md),
+            verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs),
         ) {
             SocialButton(modifier = Modifier.fillMaxWidth(), text = "Continue with Google", glyph = "G") {}
             SocialButton(

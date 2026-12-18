@@ -20,7 +20,7 @@ import app.velor.core.designsystem.component.ledger.enums.LedgerTableLevel
 import app.velor.core.designsystem.component.money.enums.MoneyType
 import app.velor.core.designsystem.theme.VelorTheme
 
-private val tableRadius = 18.dp
+private val tableRadius = VelorTheme.radius.card
 
 /**
  * Bordered lazy table that picks a [LedgerTableLevel] from its own width and passes it to [content]. It needs a

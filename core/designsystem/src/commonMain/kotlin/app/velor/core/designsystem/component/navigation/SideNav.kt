@@ -7,7 +7,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewLightDark
-import androidx.compose.ui.unit.dp
 import app.velor.core.designsystem.resources.Res
 import app.velor.core.designsystem.resources.ic_config_filled
 import app.velor.core.designsystem.resources.ic_nav_accounts
@@ -16,8 +15,8 @@ import app.velor.core.designsystem.resources.ic_nav_home
 import app.velor.core.designsystem.resources.ic_nav_ledger
 import app.velor.core.designsystem.theme.VelorTheme
 
-private val sideNavWidth = 256.dp
-private val sideNavHorizontalPadding = 16.dp
+private val sideNavWidth = VelorTheme.sizing.sideNavWidth
+private val sideNavHorizontalPadding = VelorTheme.spacing.md
 
 @Composable
 fun SideNav(

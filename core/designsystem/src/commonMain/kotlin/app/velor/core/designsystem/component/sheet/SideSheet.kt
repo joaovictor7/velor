@@ -43,7 +43,6 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewLightDark
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupProperties
 import app.velor.core.designsystem.component.button.Button
@@ -68,17 +67,17 @@ private const val ESC_LABEL = "ESC"
 private const val SCRIM_ALPHA = 0.38f
 private const val SCRIM_DURATION_MS = 180
 private const val SHEET_DURATION_MS = 240
-private val expandedWidth = 480.dp
-private val mediumWidth = 440.dp
-private val slideDistance = 24.dp
-private val headerHeight = 76.dp
-private val horizontalPadding = 28.dp
-private val contentVerticalPadding = 24.dp
-private val contentGap = 18.dp
-private val headerGap = 12.dp
-private val actionsTopPadding = 16.dp
-private val actionsBottomPadding = 24.dp
-private val actionsGap = 10.dp
+private val expandedWidth = VelorTheme.sizing.maxWidthContent
+private val mediumWidth = VelorTheme.sizing.maxWidthContent
+private val slideDistance = VelorTheme.spacing.lg
+private val headerHeight = VelorTheme.sizing.barHeight
+private val horizontalPadding = VelorTheme.spacing.xl
+private val contentVerticalPadding = VelorTheme.spacing.lg
+private val contentGap = VelorTheme.spacing.md
+private val headerGap = VelorTheme.spacing.sm
+private val actionsTopPadding = VelorTheme.spacing.md
+private val actionsBottomPadding = VelorTheme.spacing.lg
+private val actionsGap = VelorTheme.spacing.sm
 private val slideEasing = CubicBezierEasing(0.2f, 0.7f, 0.2f, 1f)
 
 /**

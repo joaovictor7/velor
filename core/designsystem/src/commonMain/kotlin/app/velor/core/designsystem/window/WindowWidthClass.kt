@@ -2,6 +2,7 @@ package app.velor.core.designsystem.window
 
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import app.velor.core.designsystem.theme.VelorTheme
 
 private val mediumMinWidth = 600.dp
 private val expandedMinWidth = 1200.dp
@@ -22,7 +23,7 @@ enum class WindowWidthClass {
 
 internal val WindowWidthClass.contentPadding: Dp
     get() = when (this) {
-        WindowWidthClass.Compact -> 20.dp
-        WindowWidthClass.Medium -> 24.dp
-        WindowWidthClass.Expanded -> 36.dp
+        WindowWidthClass.Compact -> VelorTheme.spacing.md
+        WindowWidthClass.Medium -> VelorTheme.spacing.lg
+        WindowWidthClass.Expanded -> VelorTheme.spacing.xl
     }

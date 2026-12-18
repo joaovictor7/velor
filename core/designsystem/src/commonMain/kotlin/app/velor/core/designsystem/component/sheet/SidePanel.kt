@@ -19,7 +19,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewLightDark
-import androidx.compose.ui.unit.dp
 import app.velor.core.designsystem.component.button.Button
 import app.velor.core.designsystem.component.button.IconButton
 import app.velor.core.designsystem.component.button.enums.ButtonSize
@@ -34,14 +33,14 @@ import app.velor.core.designsystem.theme.VelorTheme
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
-private val panelWidth = 400.dp
-private val horizontalPadding = 24.dp
-private val headerTopPadding = 20.dp
-private val contentVerticalPadding = 20.dp
-private val contentGap = 20.dp
-private val actionsTopPadding = 16.dp
-private val actionsBottomPadding = 24.dp
-private val actionsGap = 10.dp
+private val panelWidth = VelorTheme.sizing.maxWidthForm
+private val horizontalPadding = VelorTheme.spacing.lg
+private val headerTopPadding = VelorTheme.spacing.lg
+private val contentVerticalPadding = VelorTheme.spacing.lg
+private val contentGap = VelorTheme.spacing.lg
+private val actionsTopPadding = VelorTheme.spacing.md
+private val actionsBottomPadding = VelorTheme.spacing.lg
+private val actionsGap = VelorTheme.spacing.sm
 
 /**
  * Non-modal panel for details beside a list. It does not intercept input outside itself;

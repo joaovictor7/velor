@@ -3,11 +3,12 @@ package app.velor.core.designsystem.component.ledger
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.velor.core.designsystem.component.ledger.enums.LedgerTableLevel
+import app.velor.core.designsystem.theme.VelorTheme
 
-internal val tableRowHorizontalPadding = 16.dp
-internal val tableColumnGap = 12.dp
-internal val tableSiglaColumn = 36.dp
-internal val tablePayColumn = 40.dp
+internal val tableRowHorizontalPadding = VelorTheme.spacing.md
+internal val tableColumnGap = VelorTheme.spacing.sm
+internal val tableSiglaColumn = VelorTheme.sizing.controlSm
+internal val tablePayColumn = VelorTheme.sizing.controlSm
 
 internal class LedgerTableColumns(
     val category: Dp,

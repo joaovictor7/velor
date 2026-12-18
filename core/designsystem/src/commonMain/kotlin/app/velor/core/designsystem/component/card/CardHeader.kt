@@ -11,15 +11,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import app.velor.core.designsystem.component.text.Text
 import app.velor.core.designsystem.component.text.enums.TextVariant
 import app.velor.core.designsystem.theme.VelorTheme
 
-private val headerGap = 10.dp
-private val headerBottomPadding = 12.dp
+private val headerGap = VelorTheme.spacing.sm
+private val headerBottomPadding = VelorTheme.spacing.sm
 private val titleFontSize = 17.sp
 
 @Composable
@@ -49,7 +48,7 @@ fun CardHeader(
 @PreviewLightDark
 private fun Preview() {
     VelorTheme {
-        Row(modifier = Modifier.padding(VelorTheme.spacing.semiLarge)) {
+        Row(modifier = Modifier.padding(VelorTheme.spacing.md)) {
             CardHeader(title = "A pagar") { Text(text = "Ver todas", variant = TextVariant.BodySmall) }
         }
     }

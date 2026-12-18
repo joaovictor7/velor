@@ -83,7 +83,7 @@ internal fun SignUpNameScreen(
         step = STEP,
     ) {
         LoginBackRow(label = stringResource(Res.string.login_step_label, STEP), onBack = onBack)
-        Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.small)) {
+        Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs)) {
             Text(text = stringResource(Res.string.login_name_label), variant = TextVariant.Kicker)
             TextField(
                 modifier = Modifier.fillMaxWidth(),
@@ -95,7 +95,7 @@ internal fun SignUpNameScreen(
                 ),
             )
         }
-        Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.small)) {
+        Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs)) {
             Text(text = stringResource(Res.string.login_email_label), variant = TextVariant.Kicker)
             TextField(
                 modifier = Modifier.fillMaxWidth(),

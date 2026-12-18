@@ -9,15 +9,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.PreviewLightDark
-import androidx.compose.ui.unit.dp
 import app.velor.core.designsystem.component.button.Button
 import app.velor.core.designsystem.component.button.enums.ButtonVariant
 import app.velor.core.designsystem.component.text.Text
 import app.velor.core.designsystem.component.text.enums.TextVariant
 import app.velor.core.designsystem.theme.VelorTheme
 
-private val verticalPadding = 20.dp
-private val horizontalPadding = 2.dp
+private val verticalPadding = VelorTheme.spacing.lg
+private val horizontalPadding = VelorTheme.spacing.xxs
 
 @Composable
 fun EmptyState(
@@ -31,7 +30,7 @@ fun EmptyState(
             .fillMaxWidth()
             .padding(horizontal = horizontalPadding, vertical = verticalPadding),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.small),
+        verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs),
     ) {
         Text(text = title, variant = TextVariant.Subtitle, textAlign = TextAlign.Center)
         if (text != null) {

@@ -17,7 +17,6 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.PreviewLightDark
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.velor.core.designsystem.extension.pointerInteraction
 import app.velor.core.designsystem.resources.Res
@@ -28,11 +27,11 @@ import app.velor.core.designsystem.theme.VelorTheme
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
-private val buttonSize = 36.dp
-private val buttonRadius = 10.dp
-private val chevronSize = 16.dp
-private val labelHorizontalPadding = 6.dp
-private val switcherGap = 2.dp
+private val buttonSize = VelorTheme.sizing.controlSm
+private val buttonRadius = VelorTheme.radius.medium
+private val chevronSize = VelorTheme.sizing.iconSm
+private val labelHorizontalPadding = VelorTheme.spacing.xs
+private val switcherGap = VelorTheme.spacing.xxs
 
 @Composable
 fun MonthSwitcher(
@@ -91,7 +90,7 @@ private fun SwitcherButton(
 private fun Preview() {
     VelorTheme {
         MonthSwitcher(
-            modifier = Modifier.padding(VelorTheme.spacing.semiLarge),
+            modifier = Modifier.padding(VelorTheme.spacing.md),
             label = "DEZ 2026",
             onPrevious = { },
             onNext = { },

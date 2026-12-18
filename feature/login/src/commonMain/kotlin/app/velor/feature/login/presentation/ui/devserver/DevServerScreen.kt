@@ -17,7 +17,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.PreviewLightDark
-import androidx.compose.ui.unit.dp
 import app.velor.core.designsystem.component.button.Button
 import app.velor.core.designsystem.component.button.enums.ButtonSize
 import app.velor.core.designsystem.component.button.enums.ButtonVariant
@@ -54,7 +53,7 @@ import app.velor.feature.login.resources.login_dev_server_url_label
 import app.velor.feature.login.resources.login_dev_server_url_placeholder
 import org.jetbrains.compose.resources.stringResource
 
-private val contentMaxWidth = 520.dp
+private val contentMaxWidth = VelorTheme.sizing.maxWidthContent
 
 @Composable
 internal fun DevServerScreen(
@@ -80,10 +79,10 @@ internal fun DevServerScreen(
             maxWidth = contentMaxWidth,
         ) {
             Column(
-                modifier = Modifier.padding(vertical = VelorTheme.spacing.semiLarge),
-                verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.semiLarge),
+                modifier = Modifier.padding(vertical = VelorTheme.spacing.md),
+                verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.md),
             ) {
-                Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.tiny)) {
+                Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xxs)) {
                     Text(text = stringResource(Res.string.login_dev_server_current), variant = TextVariant.Kicker)
                     Text(
                         text = uiState.currentUrl.ifEmpty {
@@ -100,7 +99,7 @@ internal fun DevServerScreen(
                         variant = TextVariant.Caption,
                     )
                 }
-                Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.small)) {
+                Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs)) {
                     Text(text = stringResource(Res.string.login_dev_server_url_label), variant = TextVariant.Kicker)
                     TextField(
                         modifier = Modifier.fillMaxWidth(),
@@ -117,7 +116,7 @@ internal fun DevServerScreen(
                         color = if (result.isSuccess) VelorTheme.colors.income else VelorTheme.colors.expense,
                     )
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.medium)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.sm)) {
                     Button(
                         modifier = Modifier.weight(1f),
                         text = stringResource(Res.string.login_dev_server_test),

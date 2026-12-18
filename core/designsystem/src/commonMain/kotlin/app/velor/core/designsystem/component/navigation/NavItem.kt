@@ -20,7 +20,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.PreviewLightDark
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.velor.core.designsystem.component.kbd.Kbd
 import app.velor.core.designsystem.extension.pointerInteraction
@@ -31,10 +30,10 @@ import app.velor.core.designsystem.theme.VelorTheme
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 
-private val itemHeight = 42.dp
-private val itemHorizontalPadding = 12.dp
-private val itemGap = 12.dp
-private val itemIconSize = 20.dp
+private val itemHeight = VelorTheme.sizing.controlSm
+private val itemHorizontalPadding = VelorTheme.spacing.sm
+private val itemGap = VelorTheme.spacing.sm
+private val itemIconSize = VelorTheme.sizing.iconMd
 private val labelFontSize = 15.sp
 
 @Composable
@@ -89,7 +88,7 @@ fun NavItem(
 @PreviewLightDark
 private fun Preview() {
     VelorTheme {
-        Column(modifier = Modifier.padding(VelorTheme.spacing.semiLarge)) {
+        Column(modifier = Modifier.padding(VelorTheme.spacing.md)) {
             NavItem(icon = Res.drawable.ic_nav_home, label = "Início", selected = true, shortcut = "1") { }
             NavItem(icon = Res.drawable.ic_nav_ledger, label = "Extrato", shortcut = "2") { }
             NavItem(icon = Res.drawable.ic_nav_ledger, label = "Extrato", compact = true) { }

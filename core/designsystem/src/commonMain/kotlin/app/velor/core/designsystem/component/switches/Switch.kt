@@ -26,10 +26,10 @@ import androidx.compose.ui.unit.dp
 import app.velor.core.designsystem.theme.VelorTheme
 
 private const val DISABLED_ALPHA = 0.4f
-private val trackWidth = 46.dp
-private val trackHeight = 28.dp
-private val thumbSize = 22.dp
-private val thumbInset = 3.dp
+private val trackWidth = VelorTheme.sizing.controlMd
+private val trackHeight = VelorTheme.sizing.controlXs
+private val thumbSize = VelorTheme.sizing.iconLg
+private val thumbInset = VelorTheme.spacing.xxs
 
 @Composable
 fun Switch(
@@ -67,9 +67,9 @@ fun Switch(
 private fun Preview() {
     VelorTheme {
         var checked by remember { mutableStateOf(true) }
-        Column(modifier = Modifier.padding(VelorTheme.spacing.semiLarge)) {
+        Column(modifier = Modifier.padding(VelorTheme.spacing.md)) {
             Switch(checked = checked) { checked = it }
-            Switch(modifier = Modifier.padding(top = VelorTheme.spacing.small), checked = false) { }
+            Switch(modifier = Modifier.padding(top = VelorTheme.spacing.xs), checked = false) { }
         }
     }
 }

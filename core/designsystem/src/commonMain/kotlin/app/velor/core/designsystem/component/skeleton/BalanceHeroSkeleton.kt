@@ -18,15 +18,15 @@ import app.velor.core.designsystem.component.skeleton.enums.SkeletonTone
 import app.velor.core.designsystem.theme.VelorTheme
 
 private const val DIVIDER_ALPHA = 0.16f
-private val headerGap = 10.dp
-private val flowGap = 8.dp
-private val freePerDayTopPadding = 14.dp
-private val kickerHeight = 10.dp
+private val headerGap = VelorTheme.spacing.sm
+private val flowGap = VelorTheme.spacing.xs
+private val freePerDayTopPadding = VelorTheme.spacing.md
+private val kickerHeight = VelorTheme.spacing.sm
 private val balanceWidth = 220.dp
-private val balanceHeight = 34.dp
-private val rulerHeight = 24.dp
-private val rulerShape = RoundedCornerShape(6.dp)
-private val flowValueHeight = 16.dp
+private val balanceHeight = VelorTheme.spacing.xl
+private val rulerHeight = VelorTheme.spacing.lg
+private val rulerShape = RoundedCornerShape(VelorTheme.radius.small)
+private val flowValueHeight = VelorTheme.spacing.md
 
 @Composable
 fun BalanceHeroSkeleton(
@@ -54,10 +54,10 @@ fun BalanceHeroSkeleton(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 SkeletonBox(width = 90.dp, height = kickerHeight, tone = tone)
-                SkeletonBox(width = 120.dp, height = 20.dp, tone = tone)
+                SkeletonBox(width = 120.dp, height = VelorTheme.spacing.lg, tone = tone)
             }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.medium)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.sm)) {
             FlowSkeleton(modifier = Modifier.weight(1f), labelWidth = 50.dp, valueWidth = 110.dp)
             FlowSkeleton(modifier = Modifier.weight(1f), labelWidth = 40.dp, valueWidth = 96.dp)
         }
@@ -81,7 +81,7 @@ private fun FlowSkeleton(
 private fun Preview() {
     VelorTheme {
         ShimmerProvider {
-            Column(modifier = Modifier.padding(VelorTheme.spacing.semiLarge)) {
+            Column(modifier = Modifier.padding(VelorTheme.spacing.md)) {
                 BalanceHeroSkeleton()
             }
         }

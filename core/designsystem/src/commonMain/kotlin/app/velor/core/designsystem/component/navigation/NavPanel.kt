@@ -23,7 +23,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import app.velor.core.designsystem.component.kbd.Kbd
@@ -36,18 +35,18 @@ import org.jetbrains.compose.resources.painterResource
 private const val ACTION_HOVER_ALPHA = 0.12f
 private const val KBD_BORDER_ALPHA = 0.3f
 private const val KBD_CONTENT_ALPHA = 0.8f
-private val panelTopPadding = 24.dp
-private val panelBottomPadding = 20.dp
-private val panelGap = 6.dp
-private val brandHeight = 40.dp
-private val brandHorizontalPadding = 8.dp
-private val brandBottomMargin = 14.dp
-private val actionHeight = 46.dp
-private val compactActionWidth = 56.dp
-private val actionHorizontalPadding = 14.dp
-private val actionGap = 10.dp
-private val actionBottomMargin = 16.dp
-private val actionIconSize = 20.dp
+private val panelTopPadding = VelorTheme.spacing.lg
+private val panelBottomPadding = VelorTheme.spacing.lg
+private val panelGap = VelorTheme.spacing.xs
+private val brandHeight = VelorTheme.sizing.controlSm
+private val brandHorizontalPadding = VelorTheme.spacing.xs
+private val brandBottomMargin = VelorTheme.spacing.md
+private val actionHeight = VelorTheme.sizing.controlMd
+private val compactActionWidth = VelorTheme.sizing.controlLg
+private val actionHorizontalPadding = VelorTheme.spacing.md
+private val actionGap = VelorTheme.spacing.sm
+private val actionBottomMargin = VelorTheme.spacing.md
+private val actionIconSize = VelorTheme.sizing.iconMd
 
 @Composable
 internal fun NavPanel(

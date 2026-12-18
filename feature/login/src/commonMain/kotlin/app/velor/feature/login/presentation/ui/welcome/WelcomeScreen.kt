@@ -18,7 +18,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewLightDark
-import androidx.compose.ui.unit.dp
 import app.velor.core.designsystem.component.button.Button
 import app.velor.core.designsystem.component.button.SocialButton
 import app.velor.core.designsystem.component.button.enums.ButtonSize
@@ -59,8 +58,8 @@ import org.jetbrains.compose.resources.stringResource
 import app.velor.core.designsystem.resources.Res as DsRes
 import app.velor.core.designsystem.resources.ic_config_filled
 
-private val devServerTouchSize = 32.dp
-private val devServerIconSize = 18.dp
+private val devServerTouchSize = VelorTheme.sizing.controlXs
+private val devServerIconSize = VelorTheme.sizing.iconMd
 
 @Composable
 internal fun WelcomeScreen(
@@ -104,9 +103,9 @@ internal fun WelcomeScreen(
             onClick = {},
         )
         Row(
-            modifier = Modifier.fillMaxWidth().padding(vertical = VelorTheme.spacing.tiny),
+            modifier = Modifier.fillMaxWidth().padding(vertical = VelorTheme.spacing.xxs),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.medium),
+            horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.sm),
         ) {
             Divider(modifier = Modifier.weight(1f))
             Text(text = stringResource(Res.string.login_or_with_email), variant = TextVariant.Kicker)

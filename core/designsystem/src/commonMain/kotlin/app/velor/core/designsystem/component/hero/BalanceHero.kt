@@ -12,7 +12,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewLightDark
-import androidx.compose.ui.unit.dp
 import app.velor.core.designsystem.component.divider.Divider
 import app.velor.core.designsystem.component.money.MoneyText
 import app.velor.core.designsystem.component.ruler.MonthRuler
@@ -30,11 +29,11 @@ import app.velor.core.designsystem.window.WindowWidthClass
 import org.jetbrains.compose.resources.stringResource
 
 private const val DIVIDER_ALPHA = 0.16f
-private val freePerDayTopPadding = 14.dp
-private val headerGap = 6.dp
-private val wideHeroPadding = PaddingValues(28.dp)
-private val wideHeroSpacing = 22.dp
-private val wideFlowsGap = 32.dp
+private val freePerDayTopPadding = VelorTheme.spacing.md
+private val headerGap = VelorTheme.spacing.xs
+private val wideHeroPadding = PaddingValues(VelorTheme.spacing.xl)
+private val wideHeroSpacing = VelorTheme.spacing.lg
+private val wideFlowsGap = VelorTheme.spacing.xl
 
 @Composable
 fun BalanceHero(
@@ -77,7 +76,7 @@ fun BalanceHero(
             HeroBalance(balanceCents = balanceCents)
             ruler?.invoke()
             HeroFreePerDay(freePerDayCents = freePerDayCents, freePerDayHint = freePerDayHint)
-            Row(horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.medium)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.sm)) {
                 HeroFlow(
                     modifier = Modifier.weight(1f),
                     label = stringResource(Res.string.hero_income),
@@ -111,7 +110,7 @@ private fun HeroFreePerDay(freePerDayCents: Long, freePerDayHint: String) {
         Divider(color = colors.onHero.copy(alpha = DIVIDER_ALPHA))
         Column(
             modifier = Modifier.padding(top = freePerDayTopPadding),
-            verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.tiny),
+            verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xxs),
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -137,7 +136,7 @@ private fun HeroFlow(
     cents: Long,
     color: Color,
 ) {
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.tiny)) {
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xxs)) {
         Text(text = label, variant = TextVariant.Kicker, color = VelorTheme.colors.heroMuted)
         MoneyText(cents = cents, variant = TextVariant.Amount, color = color)
     }
@@ -148,7 +147,7 @@ private fun HeroFlow(
 private fun Preview() {
     VelorTheme {
         BalanceHero(
-            modifier = Modifier.padding(VelorTheme.spacing.semiLarge),
+            modifier = Modifier.padding(VelorTheme.spacing.md),
             wide = false,
             balanceCents = 1634025,
             freePerDayCents = 21480,
@@ -167,7 +166,7 @@ private fun WidePreview() {
     VelorTheme {
         WindowSizeProvider {
             BalanceHero(
-                modifier = Modifier.padding(VelorTheme.spacing.semiLarge),
+                modifier = Modifier.padding(VelorTheme.spacing.md),
                 balanceCents = 1634025,
                 freePerDayCents = 21480,
                 freePerDayHint = "até o dia 31 · 13 dias",

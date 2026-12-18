@@ -13,7 +13,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
-import androidx.compose.ui.unit.dp
 import app.velor.core.designsystem.component.button.IconButton
 import app.velor.core.designsystem.component.text.Text
 import app.velor.core.designsystem.component.text.enums.TextVariant
@@ -25,9 +24,9 @@ import app.velor.core.designsystem.theme.VelorTheme
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
-private val headerHeight = 44.dp
-private val titleGap = 10.dp
-private val actionsGap = 6.dp
+private val headerHeight = VelorTheme.sizing.controlMd
+private val titleGap = VelorTheme.spacing.sm
+private val actionsGap = VelorTheme.spacing.xs
 
 @Composable
 fun ScreenHeader(
@@ -73,7 +72,7 @@ fun ScreenHeader(
 @PreviewLightDark
 private fun Preview() {
     VelorTheme {
-        Column(modifier = Modifier.padding(VelorTheme.spacing.semiLarge)) {
+        Column(modifier = Modifier.padding(VelorTheme.spacing.md)) {
             ScreenHeader(title = "Análises") {
                 IconButton(onClick = { }) {
                     Icon(painter = painterResource(Res.drawable.ic_search), contentDescription = null)
