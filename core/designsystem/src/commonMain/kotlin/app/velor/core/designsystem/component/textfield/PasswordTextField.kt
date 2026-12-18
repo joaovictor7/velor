@@ -75,8 +75,9 @@ fun PasswordTextField(
         modifier = modifier.textFieldFrame(enabled = enabled, size = size),
         enabled = enabled,
         textStyle = VelorTheme.typography.body.copy(color = colors.ink),
-        keyboardOptions = KeyboardOptions.SecureTextField.copy(
+        keyboardOptions = KeyboardOptions(
             keyboardType = if (hidden) KeyboardType.Password else KeyboardType.PasswordVisible,
+            autoCorrectEnabled = false,
             imeAction = imeAction,
         ),
         onKeyboardAction = onKeyboardAction,
