@@ -26,6 +26,10 @@ class VelorColors(
     val accent: Color,
     val income: Color,
     val expense: Color,
+    val shimmerBase: Color,
+    val shimmerHighlight: Color,
+    val shimmerBaseOnHero: Color,
+    val shimmerHighlightOnHero: Color,
 )
 
 val LightVelorColors = VelorColors(
@@ -46,6 +50,10 @@ val LightVelorColors = VelorColors(
     accent = Color(0xFF2F58D0),
     income = Color(0xFF147D5C),
     expense = Color(0xFFC2461F),
+    shimmerBase = Color(0xFFE7EBF1),
+    shimmerHighlight = Color(0xB3FFFFFF),
+    shimmerBaseOnHero = Color(0x1AFFFFFF),
+    shimmerHighlightOnHero = Color(0x24FFFFFF),
 )
 
 val DarkVelorColors = VelorColors(
@@ -66,6 +74,10 @@ val DarkVelorColors = VelorColors(
     accent = Color(0xFF9DB8FF),
     income = Color(0xFF5FD6AA),
     expense = Color(0xFFFF8F6B),
+    shimmerBase = Color(0xFF16233A),
+    shimmerHighlight = Color(0x0FFFFFFF),
+    shimmerBaseOnHero = Color(0x1AFFFFFF),
+    shimmerHighlightOnHero = Color(0x24FFFFFF),
 )
 
 private const val ERROR_CONTAINER_ALPHA = 0.14f
