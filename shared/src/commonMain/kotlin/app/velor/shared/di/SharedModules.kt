@@ -6,6 +6,7 @@ import app.velor.core.data.di.coreDataModule
 import app.velor.core.designsystem.di.coreDesignSystemModule
 import app.velor.core.network.di.coreNetworkModule
 import app.velor.core.security.di.coreSecurityModule
+import app.velor.feature.login.di.featureLoginModule
 import app.velor.feature.root.di.featureRootModule
 import org.koin.core.module.Module
 
@@ -21,6 +22,7 @@ val sharedModules: List<Module> = listOf(
     coreDesignSystemModule,
     coreNetworkModule,
     coreSecurityModule,
+    featureLoginModule,
     featureRootModule,
 )
 
