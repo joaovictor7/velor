@@ -1,0 +1,339 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-18T12:00:00Z"
+ },
+ "title": "Velor — protótipo de layout v1",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1280,
+   "h": 900,
+   "title": "Três azuis para o Velor"
+  },
+  "App.dc.html": {
+   "x": 0,
+   "y": 1420,
+   "w": 390,
+   "h": 844,
+   "title": "Protótipo · tema claro",
+   "is_interactive": true
+  },
+  "AppEscuro.dc.html": {
+   "x": 470,
+   "y": 1420,
+   "w": 390,
+   "h": 844,
+   "title": "Protótipo · tema escuro",
+   "is_interactive": true
+  },
+  "Navegacao.dc.html": {
+   "x": 940,
+   "y": 1420,
+   "w": 1100,
+   "h": 844,
+   "title": "Opções de navegação"
+  },
+  "CategoriaSeletor.dc.html": {
+   "x": 0,
+   "y": 2700,
+   "w": 390,
+   "h": 844,
+   "title": "Seletor no lançamento",
+   "is_interactive": true
+  },
+  "Categorias.dc.html": {
+   "x": 470,
+   "y": 2700,
+   "w": 390,
+   "h": 844,
+   "title": "Gerenciar categorias",
+   "is_interactive": true
+  },
+  "CategoriaNova.dc.html": {
+   "x": 940,
+   "y": 2700,
+   "w": 390,
+   "h": 844,
+   "title": "Nova categoria",
+   "is_interactive": true
+  },
+  "ContaDetalhe.dc.html": {
+   "x": 0,
+   "y": 3964,
+   "w": 390,
+   "h": 844,
+   "title": "Detalhe da conta",
+   "is_interactive": true
+  },
+  "ContaEditar.dc.html": {
+   "x": 470,
+   "y": 3964,
+   "w": 390,
+   "h": 844,
+   "title": "Editar conta",
+   "is_interactive": true
+  },
+  "Transferencia.dc.html": {
+   "x": 940,
+   "y": 3964,
+   "w": 390,
+   "h": 844,
+   "title": "Transferência entre contas",
+   "is_interactive": true
+  },
+  "AnalisesFiltros.dc.html": {
+   "x": 0,
+   "y": 5228,
+   "w": 390,
+   "h": 844,
+   "title": "Filtros das análises",
+   "is_interactive": true
+  },
+  "CategoriaDetalhe.dc.html": {
+   "x": 470,
+   "y": 5228,
+   "w": 390,
+   "h": 844,
+   "title": "Detalhe da categoria",
+   "is_interactive": true
+  },
+  "ExtratoHoje.dc.html": {
+   "x": 0,
+   "y": 6492,
+   "w": 390,
+   "h": 844,
+   "title": "Extrato aberto no dia de hoje",
+   "is_interactive": true
+  },
+  "LancamentoParcelado.dc.html": {
+   "x": 470,
+   "y": 6492,
+   "w": 390,
+   "h": 844,
+   "title": "Parcelado fora dos cálculos",
+   "is_interactive": true
+  },
+  "LancamentoRapido.dc.html": {
+   "x": 0,
+   "y": 7756,
+   "w": 390,
+   "h": 844,
+   "title": "Lançamento rápido com sugestões",
+   "is_interactive": true
+  },
+  "LancamentoDetalhe.dc.html": {
+   "x": 470,
+   "y": 7756,
+   "w": 390,
+   "h": 844,
+   "title": "Detalhe do lançamento",
+   "is_interactive": true
+  },
+  "AjusteSaldo.dc.html": {
+   "x": 940,
+   "y": 7756,
+   "w": 390,
+   "h": 844,
+   "title": "Ajustar saldo",
+   "is_interactive": true
+  },
+  "LancamentoTexto.dc.html": {
+   "x": 0,
+   "y": 9020,
+   "w": 390,
+   "h": 844,
+   "title": "Lançamento em uma linha",
+   "is_interactive": true
+  },
+  "AnalisesExplicam.dc.html": {
+   "x": 470,
+   "y": 9020,
+   "w": 390,
+   "h": 844,
+   "title": "Análises que explicam",
+   "is_interactive": true
+  },
+  "BoasVindas1.dc.html": {
+   "x": 940,
+   "y": 9020,
+   "w": 390,
+   "h": 844,
+   "title": "Boas-vindas 1 · conta",
+   "is_interactive": true
+  },
+  "BoasVindas2.dc.html": {
+   "x": 1410,
+   "y": 9020,
+   "w": 390,
+   "h": 844,
+   "title": "Boas-vindas 2 · parcelas",
+   "is_interactive": true
+  },
+  "BoasVindas3.dc.html": {
+   "x": 1880,
+   "y": 9020,
+   "w": 390,
+   "h": 844,
+   "title": "Boas-vindas 3 · primeiro gasto",
+   "is_interactive": true
+  },
+  "Login.dc.html": {
+   "x": 0,
+   "y": 10284,
+   "w": 390,
+   "h": 844,
+   "title": "Login · entrada",
+   "is_interactive": true
+  },
+  "LoginSenha.dc.html": {
+   "x": 470,
+   "y": 10284,
+   "w": 390,
+   "h": 844,
+   "title": "Login · senha",
+   "is_interactive": true
+  },
+  "Cadastro.dc.html": {
+   "x": 940,
+   "y": 10284,
+   "w": 390,
+   "h": 844,
+   "title": "Criar conta",
+   "is_interactive": true
+  },
+  "Carregando.dc.html": {
+   "x": 0,
+   "y": 11548,
+   "w": 390,
+   "h": 844,
+   "title": "Carregando · Início",
+   "is_interactive": true
+  },
+  "CarregandoExtrato.dc.html": {
+   "x": 470,
+   "y": 11548,
+   "w": 390,
+   "h": 844,
+   "title": "Carregando · Extrato",
+   "is_interactive": true
+  },
+  "CarregandoAnalises.dc.html": {
+   "x": 940,
+   "y": 11548,
+   "w": 390,
+   "h": 844,
+   "title": "Carregando · Análises",
+   "is_interactive": true
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "App.dc.html",
+  "AppEscuro.dc.html",
+  "Navegacao.dc.html",
+  "CategoriaSeletor.dc.html",
+  "Categorias.dc.html",
+  "CategoriaNova.dc.html",
+  "ContaDetalhe.dc.html",
+  "ContaEditar.dc.html",
+  "Transferencia.dc.html",
+  "AnalisesFiltros.dc.html",
+  "CategoriaDetalhe.dc.html",
+  "ExtratoHoje.dc.html",
+  "LancamentoParcelado.dc.html",
+  "LancamentoRapido.dc.html",
+  "LancamentoDetalhe.dc.html",
+  "AjusteSaldo.dc.html",
+  "LancamentoTexto.dc.html",
+  "AnalisesExplicam.dc.html",
+  "BoasVindas1.dc.html",
+  "BoasVindas2.dc.html",
+  "BoasVindas3.dc.html",
+  "Login.dc.html",
+  "LoginSenha.dc.html",
+  "Cadastro.dc.html",
+  "Carregando.dc.html",
+  "CarregandoExtrato.dc.html",
+  "CarregandoAnalises.dc.html"
+ ],
+ "notes": {
+  "t1": {
+   "x": 0,
+   "y": -300,
+   "text": "Paletas",
+   "kind": "title1",
+   "maxW": 1280
+  },
+  "t2": {
+   "x": 0,
+   "y": 1120,
+   "text": "Protótipo e navegação",
+   "kind": "title1",
+   "maxW": 2040
+  },
+  "t3": {
+   "x": 0,
+   "y": 2440,
+   "text": "Categorias",
+   "kind": "title1",
+   "maxW": 1330
+  },
+  "t4": {
+   "x": 0,
+   "y": 3664,
+   "text": "Contas",
+   "kind": "title1",
+   "maxW": 1330
+  },
+  "t5": {
+   "x": 0,
+   "y": 4928,
+   "text": "Gráficos",
+   "kind": "title1",
+   "maxW": 1330
+  },
+  "t6": {
+   "x": 0,
+   "y": 6192,
+   "text": "Do jeito do Velor",
+   "kind": "title1",
+   "maxW": 1330
+  },
+  "t7": {
+   "x": 0,
+   "y": 7456,
+   "text": "Revisão de UX",
+   "kind": "title1",
+   "maxW": 1330
+  },
+  "t8": {
+   "x": 0,
+   "y": 8720,
+   "text": "Rodada 2: texto livre, análises e boas-vindas",
+   "kind": "title1",
+   "maxW": 2270
+  },
+  "t9": {
+   "x": 0,
+   "y": 9984,
+   "text": "Login",
+   "kind": "title1",
+   "maxW": 2270
+  },
+  "t10": {
+   "x": 0,
+   "y": 11248,
+   "text": "Carregamento (shimmer)",
+   "kind": "title1",
+   "maxW": 2270
+  }
+ },
+ "designSystems": []
+}

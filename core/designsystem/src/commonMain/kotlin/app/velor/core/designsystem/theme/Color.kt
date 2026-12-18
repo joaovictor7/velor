@@ -1,155 +1,125 @@
 package app.velor.core.designsystem.theme
 
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
+import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 
-val primaryLight = Color(0xFF472D21)
-val onPrimaryLight = Color(0xFFFFFFFF)
-val primaryContainerLight = Color(0xFF6D4F41)
-val onPrimaryContainerLight = Color(0xFFFFF8F7)
-val secondaryLight = Color(0xFF6B5B54)
-val onSecondaryLight = Color(0xFFFFFFFF)
-val secondaryContainerLight = Color(0xFFF5DFD6)
-val onSecondaryContainerLight = Color(0xFF54453F)
-val tertiaryLight = Color(0xFF393419)
-val onTertiaryLight = Color(0xFFFFFFFF)
-val tertiaryContainerLight = Color(0xFF5C5639)
-val onTertiaryContainerLight = Color(0xFFFFF9F1)
-val errorLight = Color(0xFFBA1A1A)
-val onErrorLight = Color(0xFFFFFFFF)
-val errorContainerLight = Color(0xFFFFDAD6)
-val onErrorContainerLight = Color(0xFF410002)
-val backgroundLight = Color(0xFFFFF8F6)
-val onBackgroundLight = Color(0xFF1E1B1A)
-val surfaceLight = Color(0xFFFFF8F6)
-val onSurfaceLight = Color(0xFF1E1B1A)
-val surfaceVariantLight = Color(0xFFF0DFD8)
-val onSurfaceVariantLight = Color(0xFF504440)
-val outlineLight = Color(0xFF82746F)
-val outlineVariantLight = Color(0xFFD4C3BD)
-val scrimLight = Color(0xFF000000)
-val inverseSurfaceLight = Color(0xFF33302E)
-val inverseOnSurfaceLight = Color(0xFFF7EFEC)
-val inversePrimaryLight = Color(0xFFE6BEAD)
-val surfaceDimLight = Color(0xFFE0D8D6)
-val surfaceBrightLight = Color(0xFFFFF8F6)
-val surfaceContainerLowestLight = Color(0xFFFFFFFF)
-val surfaceContainerLowLight = Color(0xFFFAF2EF)
-val surfaceContainerLight = Color(0xFFF4ECEA)
-val surfaceContainerHighLight = Color(0xFFEFE6E4)
-val surfaceContainerHighestLight = Color(0xFFE9E1DE)
-
-val primaryDark = Color(0xFFE6BEAD)
-val onPrimaryDark = Color(0xFF432A1F)
-val primaryContainerDark = Color(0xFF52372A)
-val onPrimaryContainerDark = Color(0xFFF1C8B7)
-val secondaryDark = Color(0xFFD7C2BA)
-val onSecondaryDark = Color(0xFF3B2E28)
-val secondaryContainerDark = Color(0xFF4B3D36)
-val onSecondaryContainerDark = Color(0xFFE6D0C8)
-val tertiaryDark = Color(0xFFD0C7A2)
-val onTertiaryDark = Color(0xFF363017)
-val tertiaryContainerDark = Color(0xFF433D22)
-val onTertiaryContainerDark = Color(0xFFDAD1AB)
-val errorDark = Color(0xFFFFB4AB)
-val onErrorDark = Color(0xFF690005)
-val errorContainerDark = Color(0xFF93000A)
-val onErrorContainerDark = Color(0xFFFFDAD6)
-val backgroundDark = Color(0xFF161312)
-val onBackgroundDark = Color(0xFFE9E1DE)
-val surfaceDark = Color(0xFF161312)
-val onSurfaceDark = Color(0xFFE9E1DE)
-val surfaceVariantDark = Color(0xFF504440)
-val onSurfaceVariantDark = Color(0xFFD4C3BD)
-val outlineDark = Color(0xFF9C8E88)
-val outlineVariantDark = Color(0xFF504440)
-val scrimDark = Color(0xFF000000)
-val inverseSurfaceDark = Color(0xFFE9E1DE)
-val inverseOnSurfaceDark = Color(0xFF33302E)
-val inversePrimaryDark = Color(0xFF765749)
-val surfaceDimDark = Color(0xFF161312)
-val surfaceBrightDark = Color(0xFF3C3837)
-val surfaceContainerLowestDark = Color(0xFF100E0C)
-val surfaceContainerLowDark = Color(0xFF1E1B1A)
-val surfaceContainerDark = Color(0xFF221F1E)
-val surfaceContainerHighDark = Color(0xFF2D2928)
-val surfaceContainerHighestDark = Color(0xFF383432)
-
-val linkColor = Color(0xFF0078D4)
-
-internal val lightColorScheme = lightColorScheme(
-    primary = primaryLight,
-    onPrimary = onPrimaryLight,
-    primaryContainer = primaryContainerLight,
-    onPrimaryContainer = onPrimaryContainerLight,
-    secondary = secondaryLight,
-    onSecondary = onSecondaryLight,
-    secondaryContainer = secondaryContainerLight,
-    onSecondaryContainer = onSecondaryContainerLight,
-    tertiary = tertiaryLight,
-    onTertiary = onTertiaryLight,
-    tertiaryContainer = tertiaryContainerLight,
-    onTertiaryContainer = onTertiaryContainerLight,
-    error = errorLight,
-    onError = onErrorLight,
-    errorContainer = errorContainerLight,
-    onErrorContainer = onErrorContainerLight,
-    background = backgroundLight,
-    onBackground = onBackgroundLight,
-    surface = surfaceLight,
-    onSurface = onSurfaceLight,
-    surfaceVariant = surfaceVariantLight,
-    onSurfaceVariant = onSurfaceVariantLight,
-    outline = outlineLight,
-    outlineVariant = outlineVariantLight,
-    scrim = scrimLight,
-    inverseSurface = inverseSurfaceLight,
-    inverseOnSurface = inverseOnSurfaceLight,
-    inversePrimary = inversePrimaryLight,
-    surfaceDim = surfaceDimLight,
-    surfaceBright = surfaceBrightLight,
-    surfaceContainerLowest = surfaceContainerLowestLight,
-    surfaceContainerLow = surfaceContainerLowLight,
-    surfaceContainer = surfaceContainerLight,
-    surfaceContainerHigh = surfaceContainerHighLight,
-    surfaceContainerHighest = surfaceContainerHighestLight,
+@Immutable
+class VelorColors(
+    val bg: Color,
+    val surface: Color,
+    val surface2: Color,
+    val ink: Color,
+    val muted: Color,
+    val line: Color,
+    val primary: Color,
+    val onPrimary: Color,
+    val hero: Color,
+    val heroMuted: Color,
+    val onHero: Color,
+    val heroIncome: Color,
+    val heroExpense: Color,
+    val inverseAccent: Color,
+    val accent: Color,
+    val income: Color,
+    val expense: Color,
+    val shimmerBase: Color,
+    val shimmerHighlight: Color,
+    val shimmerBaseOnHero: Color,
+    val shimmerHighlightOnHero: Color,
 )
 
-internal val darkColorScheme = darkColorScheme(
-    primary = primaryDark,
-    onPrimary = onPrimaryDark,
-    primaryContainer = primaryContainerDark,
-    onPrimaryContainer = onPrimaryContainerDark,
-    secondary = secondaryDark,
-    onSecondary = onSecondaryDark,
-    secondaryContainer = secondaryContainerDark,
-    onSecondaryContainer = onSecondaryContainerDark,
-    tertiary = tertiaryDark,
-    onTertiary = onTertiaryDark,
-    tertiaryContainer = tertiaryContainerDark,
-    onTertiaryContainer = onTertiaryContainerDark,
-    error = errorDark,
-    onError = onErrorDark,
-    errorContainer = errorContainerDark,
-    onErrorContainer = onErrorContainerDark,
-    background = backgroundDark,
-    onBackground = onBackgroundDark,
-    surface = surfaceDark,
-    onSurface = onSurfaceDark,
-    surfaceVariant = surfaceVariantDark,
-    onSurfaceVariant = onSurfaceVariantDark,
-    outline = outlineDark,
-    outlineVariant = outlineVariantDark,
-    scrim = scrimDark,
-    inverseSurface = inverseSurfaceDark,
-    inverseOnSurface = inverseOnSurfaceDark,
-    inversePrimary = inversePrimaryDark,
-    surfaceDim = surfaceDimDark,
-    surfaceBright = surfaceBrightDark,
-    surfaceContainerLowest = surfaceContainerLowestDark,
-    surfaceContainerLow = surfaceContainerLowDark,
-    surfaceContainer = surfaceContainerDark,
-    surfaceContainerHigh = surfaceContainerHighDark,
-    surfaceContainerHighest = surfaceContainerHighestDark,
+val LightVelorColors = VelorColors(
+    bg = Color(0xFFF2F4F7),
+    surface = Color(0xFFFFFFFF),
+    surface2 = Color(0xFFE7EBF1),
+    ink = Color(0xFF0A1628),
+    muted = Color(0xFF56627A),
+    line = Color(0xFFDCE1E9),
+    primary = Color(0xFF0B2545),
+    onPrimary = Color(0xFFFFFFFF),
+    hero = Color(0xFF0B2545),
+    heroMuted = Color(0xFFA9B8D4),
+    onHero = Color(0xFFFFFFFF),
+    heroIncome = Color(0xFF5FD6AA),
+    heroExpense = Color(0xFFFF9E80),
+    inverseAccent = Color(0xFF9DB8FF),
+    accent = Color(0xFF2F58D0),
+    income = Color(0xFF147D5C),
+    expense = Color(0xFFC2461F),
+    shimmerBase = Color(0xFFE7EBF1),
+    shimmerHighlight = Color(0xB3FFFFFF),
+    shimmerBaseOnHero = Color(0x1AFFFFFF),
+    shimmerHighlightOnHero = Color(0x24FFFFFF),
 )
+
+val DarkVelorColors = VelorColors(
+    bg = Color(0xFF060B14),
+    surface = Color(0xFF0D1626),
+    surface2 = Color(0xFF16233A),
+    ink = Color(0xFFE6ECF5),
+    muted = Color(0xFF8E9BB3),
+    line = Color(0xFF1C2940),
+    primary = Color(0xFF9DB8FF),
+    onPrimary = Color(0xFF06101F),
+    hero = Color(0xFF0F2A52),
+    heroMuted = Color(0xFF9FB3D9),
+    onHero = Color(0xFFFFFFFF),
+    heroIncome = Color(0xFF5FD6AA),
+    heroExpense = Color(0xFFFF9E80),
+    inverseAccent = Color(0xFF0B2545),
+    accent = Color(0xFF9DB8FF),
+    income = Color(0xFF5FD6AA),
+    expense = Color(0xFFFF8F6B),
+    shimmerBase = Color(0xFF16233A),
+    shimmerHighlight = Color(0x0FFFFFFF),
+    shimmerBaseOnHero = Color(0x1AFFFFFF),
+    shimmerHighlightOnHero = Color(0x24FFFFFF),
+)
+
+private const val ERROR_CONTAINER_ALPHA = 0.14f
+
+internal fun VelorColors.toColorScheme(dark: Boolean): ColorScheme {
+    val base = if (dark) darkColorScheme() else lightColorScheme()
+    return base.copy(
+        primary = primary,
+        onPrimary = onPrimary,
+        primaryContainer = surface2,
+        onPrimaryContainer = ink,
+        inversePrimary = accent,
+        secondary = muted,
+        onSecondary = surface,
+        secondaryContainer = surface2,
+        onSecondaryContainer = ink,
+        tertiary = accent,
+        onTertiary = onPrimary,
+        tertiaryContainer = surface2,
+        onTertiaryContainer = ink,
+        background = bg,
+        onBackground = ink,
+        surface = surface,
+        onSurface = ink,
+        surfaceVariant = surface2,
+        onSurfaceVariant = muted,
+        surfaceTint = primary,
+        inverseSurface = ink,
+        inverseOnSurface = bg,
+        error = expense,
+        onError = if (dark) onPrimary else surface,
+        errorContainer = expense.copy(alpha = ERROR_CONTAINER_ALPHA).compositeOver(surface),
+        onErrorContainer = expense,
+        outline = muted,
+        outlineVariant = line,
+        scrim = Color.Black,
+        surfaceBright = surface,
+        surfaceDim = bg,
+        surfaceContainerLowest = surface,
+        surfaceContainerLow = surface,
+        surfaceContainer = surface,
+        surfaceContainerHigh = surface2,
+        surfaceContainerHighest = surface2,
+    )
+}

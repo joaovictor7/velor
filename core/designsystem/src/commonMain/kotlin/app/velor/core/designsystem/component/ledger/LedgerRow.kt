@@ -1,0 +1,170 @@
+package app.velor.core.designsystem.component.ledger
+
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.unit.dp
+import app.velor.core.designsystem.component.badge.StatusBadge
+import app.velor.core.designsystem.component.badge.enums.StatusType
+import app.velor.core.designsystem.component.divider.Divider
+import app.velor.core.designsystem.component.money.MoneyText
+import app.velor.core.designsystem.component.money.enums.MoneyType
+import app.velor.core.designsystem.component.sigla.Sigla
+import app.velor.core.designsystem.component.text.Text
+import app.velor.core.designsystem.component.text.enums.TextVariant
+import app.velor.core.designsystem.resources.Res
+import app.velor.core.designsystem.resources.ic_check
+import app.velor.core.designsystem.resources.ledger_mark_as_paid
+import app.velor.core.designsystem.theme.VelorTheme
+import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.stringResource
+
+private val rowHorizontalPadding = 2.dp
+private val rowVerticalPadding = 12.dp
+private val rowGap = 6.dp
+private val textGap = 2.dp
+private val payTouchSize = 44.dp
+private val payCircleSize = 28.dp
+private val payBorderWidth = 1.5.dp
+private val payIconSize = 14.dp
+
+@Composable
+fun LedgerRow(
+    modifier: Modifier = Modifier,
+    sigla: String,
+    title: String,
+    meta: String? = null,
+    amountCents: Long,
+    amountType: MoneyType = MoneyType.Neutral,
+    status: StatusType? = null,
+    onPay: (() -> Unit)? = null,
+    onClick: () -> Unit,
+) {
+    Column(modifier = modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = rowHorizontalPadding),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(rowGap),
+        ) {
+            Row(
+                modifier = Modifier
+                    .weight(1f)
+                    .clip(RoundedCornerShape(VelorTheme.radius.small))
+                    .clickable(role = Role.Button, onClick = onClick)
+                    .padding(vertical = rowVerticalPadding),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.medium),
+            ) {
+                Sigla(text = sigla)
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(textGap),
+                ) {
+                    Text(
+                        text = title,
+                        variant = TextVariant.BodyMedium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    if (meta != null) {
+                        Text(
+                            text = meta,
+                            variant = TextVariant.Caption,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+                Column(
+                    horizontalAlignment = Alignment.End,
+                    verticalArrangement = Arrangement.spacedBy(textGap),
+                ) {
+                    MoneyText(
+                        cents = amountCents,
+                        type = amountType,
+                        variant = TextVariant.AmountSmall,
+                        showSign = true,
+                    )
+                    if (status != null) StatusBadge(status = status)
+                }
+            }
+            if (onPay != null) PayButton(onClick = onPay)
+        }
+        Divider()
+    }
+}
+
+@Composable
+private fun PayButton(onClick: () -> Unit) {
+    val colors = VelorTheme.colors
+    Box(
+        modifier = Modifier
+            .size(payTouchSize)
+            .clip(CircleShape)
+            .clickable(role = Role.Button, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(
+            modifier = Modifier
+                .size(payCircleSize)
+                .border(payBorderWidth, colors.line, CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                modifier = Modifier.size(payIconSize),
+                painter = painterResource(Res.drawable.ic_check),
+                contentDescription = stringResource(Res.string.ledger_mark_as_paid),
+                tint = colors.muted,
+            )
+        }
+    }
+}
+
+@Composable
+@PreviewLightDark
+private fun Preview() {
+    VelorTheme {
+        Column {
+            LedgerRow(
+                sigla = "in",
+                title = "Mercado Zona Sul",
+                meta = "Inter · parcela 4/10",
+                amountCents = -18742,
+                status = StatusType.OnInvoice,
+                onClick = { },
+            )
+            LedgerRow(
+                sigla = "nu",
+                title = "Conta de luz",
+                meta = "vence hoje",
+                amountCents = -21050,
+                status = StatusType.Pending,
+                onPay = { },
+                onClick = { },
+            )
+            LedgerRow(
+                sigla = "sa",
+                title = "Salário",
+                amountCents = 450000,
+                amountType = MoneyType.Income,
+                onClick = { },
+            )
+        }
+    }
+}
