@@ -67,6 +67,9 @@ internal abstract class GenerateWebBuildConfigTask : DefaultTask() {
     abstract val environment: Property<String>
 
     @get:Input
+    abstract val bffUrl: Property<String>
+
+    @get:Input
     abstract val debuggable: Property<Boolean>
 
     @get:OutputDirectory
@@ -87,6 +90,7 @@ internal abstract class GenerateWebBuildConfigTask : DefaultTask() {
             |    const val VERSION_NAME = ${versionName.get().asKotlinLiteral()}
             |    const val VERSION_CODE = ${versionCode.get()}
             |    const val ENVIRONMENT = ${environment.get().asKotlinLiteral()}
+            |    const val BFF_URL = ${bffUrl.get().asKotlinLiteral()}
             |    const val IS_DEBUG = ${debuggable.get()}
             |}
             |

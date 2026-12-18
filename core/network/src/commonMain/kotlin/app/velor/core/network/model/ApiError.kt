@@ -1,8 +1,8 @@
 package app.velor.core.network.model
 
-sealed class ApiError : Throwable() {
+import app.velor.contract.error.ApiErrorCode
 
-    data class Request(override val message: String) : ApiError()
+sealed class ApiError : Throwable() {
 
     data class Unknown(
         private val error: Throwable
@@ -11,11 +11,22 @@ sealed class ApiError : Throwable() {
         override val message = error.message
     }
 
-    class Unauthorized : ApiError() {
-        override val message = "Client not authorized"
-    }
-
     class Network : ApiError() {
         override val message = "No internet connection"
+    }
+
+    class EndpointNotConfigured : ApiError() {
+        override val message = "BFF base URL is not configured"
+    }
+
+    class Server(
+        val httpStatus: Int,
+        val code: ApiErrorCode?,
+        val requestId: String?,
+        val details: List<ApiFieldError>,
+        val retryAfterSeconds: Int?,
+        val retryable: Boolean,
+    ) : ApiError() {
+        override val message = "BFF error: status=$httpStatus code=${code ?: "UNKNOWN"} requestId=$requestId"
     }
 }

@@ -17,5 +17,6 @@ internal class BuildConfigProviderImpl : BuildConfigProvider {
         flavor = BuildConfig.FLAVOR.getFlavor(),
         platform = "android",
         osVersion = Build.VERSION.SDK_INT.toString(),
+        bffBaseUrl = BuildConfig.BFF_URL,
     )
 }

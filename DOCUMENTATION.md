@@ -21,6 +21,7 @@
 15. [Passo a passo: criar uma feature](#15-passo-a-passo-criar-uma-feature)
 16. [Checklist externo ao repositório](#16-checklist-externo-ao-repositório)
 17. [CI/CD](#17-cicd)
+18. [BFF](#18-bff)
 
 ---
 
@@ -87,7 +88,7 @@ feature/
 | `core:common` | `ApplicationRunner`, `DispatcherProvider`, `NetworkProvider`, `FirebaseAvailability`, extensions de data e texto |
 | `core:domain` | `BuildConfigModel`/`BuildConfigProvider`, `Flavor` (DEVELOP, PRODUCTION), `BuildType`, `Theme`, `RemoteConfigRepository`, `SystemBarsThemeRepository` |
 | `core:testing` | `BaseTest` (troca o dispatcher Main e silencia o Kermit) |
-| `core:network` | `HttpClientBuilder`, `expect createPlatformHttpClient`, `ApiSetting`, `ApiError`, utilitários de chamada. O log do Ktor só liga quando o build não é release |
+| `core:network` | `HttpClientBuilder`, `expect createPlatformHttpClient`, `ApiSetting`, `ApiError`, utilitários de chamada, `BffClient` e `CheckBffHealthUseCase` (seção 18). O log do Ktor só liga quando o build não é release |
 | `core:data` | `PreferenceDataSource`, `RemoteConfigRepository` (Firebase ou NoOp), `BackgroundScheduler`, DataStore por plataforma, `NetworkProvider` por plataforma |
 | `core:analytic` | `AnalyticSender`, `AnalyticsDataSource` (Firebase ou NoOp), `NonFatalReporter` (Crashlytics ou NoOp), eventos e `ScreenAnalytic` |
 | `core:router` | `NavGraph`, `RootFeatureNavGraph`, `RootNavKey`, `SimpleDialogNavKey`, `rememberNavGraphBackStack` |
@@ -468,3 +469,23 @@ Assinatura automática: o `xcodebuild` roda com `-allowProvisioningUpdates` e a 
 - Firebase: só o projeto de produção (`velor-82437`) é usado pela CI, com os apps Android e iOS `app.velor`, App Distribution habilitado e um grupo de testadores.
 - Google Play Console: app `app.velor` criado e com a primeira versão enviada manualmente (a API não cria o app), Play App Signing ativo, service account convidada.
 - GitHub: executar `.github/scripts/setup-repo.sh` (label, environments e proteção da `main`).
+
+---
+
+## 18. BFF
+
+O app fala com o BFF (Ktor) pelo contrato publicado `app.velor:contract` (rotas, headers, `MeResponse`, `ErrorResponse` e `ApiErrorCode`). O `core:network` expõe o contrato como `api`.
+
+- **Dependência e credencial**: o repositório Maven (GitHub Packages, `joaovictor7/velor-bff`) está em `dependencyResolutionManagement` no `settings.gradle.kts`, restrito ao grupo `app.velor`. A leitura usa `gpr.user` e `gpr.key` (token com `read:packages`) em `~/.gradle/gradle.properties`, ou `GITHUB_ACTOR` e `GITHUB_TOKEN` na CI (os workflows têm `packages: read`). A credencial nunca vai para o repositório. A versão do contrato fica em `velorContract` no catálogo; o Android consome o artefato `jvm`.
+- **Host por ambiente**: o padrão vem do build e chega ao app por `BuildConfigModel.bffBaseUrl`.
+
+| Plataforma | Develop | Production |
+|---|---|---|
+| Android | `BuildConfig.BFF_URL`: `velor.bff.devUrl` ou `http://10.0.2.2:8080` | `velor.bff.prodUrl` ou vazio |
+| iOS | `VELOR_BFF_URL` no `Develop.xcconfig` (`http://localhost:8080`; sobrescreva no `Local.xcconfig`), lida de `VelorBffUrl` no `Info.plist` | `VELOR_BFF_URL` vazio no `Production.xcconfig` |
+| Web | `WebBuildConfig.BFF_URL`: `velor.bff.devUrl` ou `http://localhost:8080` | `velor.bff.prodUrl` ou vazio |
+
+  As propriedades também aceitam as variáveis `VELOR_BFF_DEV_URL` e `VELOR_BFF_PROD_URL`. Sem URL de produção definida, o cliente falha com `ApiError.EndpointNotConfigured`.
+- **Override no develop**: `BffEndpointRepository` (contrato em `core:domain`, implementação em `core:data` sobre o `PreferenceDataSource`) permite `setOverride(url)` e `clearOverride()` só quando o flavor não é production; em production o override é ignorado. A URL é validada por `BffBaseUrl.normalize` (http/https, host e porta opcional, sem caminho). `BffClient` lê a base a cada request, então a troca vale sem reiniciar o app. `CheckBffHealthUseCase` faz `GET {base}/health` (sem credencial, timeout de 5 s) e aceita uma URL candidata para testar antes de salvar.
+- **Plugin do cliente** (`BffPlugin`, instalado só no `BffClient`): aplica a base URL, `X-Request-Id` (UUID) e `Authorization: Bearer` quando o `AuthTokenProvider` devolve token (o padrão é `NoOpAuthTokenProvider`; a implementação real vem com o login). Em `401 TOKEN_EXPIRED`, pede `getIdToken(forceRefresh = true)` e repete a requisição uma vez; em `401 UNAUTHENTICATED`, emite `SessionEvent.INVALIDATED` em `SessionEvents` (`core:domain`). Outros códigos não são repetidos. O Bearer padrão do `ktor-client-auth` não é usado porque renovaria em todo 401.
+- **Erros**: `ApiHandlerUtils.errorHandler` converte a resposta de erro em `ApiError.Server` (`httpStatus`, `code: ApiErrorCode?`, `requestId`, `details`, `retryAfterSeconds` no 429 e `retryable`). Código desconhecido cai no status HTTP. Falha de conectividade vira `ApiError.Network`. O `message` do servidor não é exposto: a UI traduz pelo `code`. `CancellationException` é sempre repassada.

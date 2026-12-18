@@ -10,9 +10,11 @@ import app.velor.core.data.datastore.APP_PREFERENCES_QUALIFIER
 import app.velor.core.data.provider.DispatcherProviderImpl
 import app.velor.core.data.provider.EnvironmentInstanceProvider
 import app.velor.core.data.provider.EnvironmentInstanceProviderImpl
+import app.velor.core.data.repository.BffEndpointRepositoryImpl
 import app.velor.core.data.repository.NoOpRemoteConfigRepository
 import app.velor.core.data.repository.RemoteConfigRepositoryImpl
 import app.velor.core.data.repository.SystemBarsThemeRepositoryImpl
+import app.velor.core.domain.repository.BffEndpointRepository
 import app.velor.core.domain.repository.RemoteConfigRepository
 import app.velor.core.domain.repository.SystemBarsThemeRepository
 import dev.gitlive.firebase.Firebase
@@ -33,6 +35,7 @@ private val coreDataCommonModule = module {
     singleOf(::StatusBarsThemeDataSource)
 
     singleOf(::SystemBarsThemeRepositoryImpl) bind SystemBarsThemeRepository::class
+    singleOf(::BffEndpointRepositoryImpl) bind BffEndpointRepository::class
     single<RemoteConfigRepository> {
         if (get<FirebaseAvailability>().isAvailable) {
             RemoteConfigRepositoryImpl(RemoteConfigDataSource(Firebase.remoteConfig, get()))

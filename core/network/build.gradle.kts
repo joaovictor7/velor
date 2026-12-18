@@ -11,6 +11,7 @@ kotlin {
             implementation(libs.koin.core)
             implementation(libs.kermit)
             api(libs.ktor.client.core)
+            api(libs.velor.contract)
             implementation(libs.ktor.client.negotiation)
             implementation(libs.ktor.client.serialization)
             implementation(libs.ktor.client.logging)

@@ -2,6 +2,8 @@ package app.velor.core.network
 
 import app.velor.core.domain.provider.BuildConfigProvider
 import co.touchlab.kermit.Logger as KermitLogger
+import io.ktor.client.HttpClient
+import io.ktor.client.HttpClientConfig
 import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.plugins.defaultRequest
@@ -56,12 +58,14 @@ class HttpClientBuilder(
     private val String.scapeCharacterTreatment
         get() = takeIf { it.isBlank() || it.endsWith(SCAPE_CHARACTER) } ?: plus(SCAPE_CHARACTER)
 
+    fun build(configure: HttpClientConfig<*>.() -> Unit): HttpClient = httpClient.config(configure)
+
     fun build(apiSetting: ApiSetting) = httpClient.config {
         defaultRequest {
             url {
                 url(apiSetting.url.scapeCharacterTreatment)
                 appendPathSegments(apiSetting.path.scapeCharacterTreatment)
-                port = apiSetting.port
+                if (apiSetting.port != 0) port = apiSetting.port
                 apiSetting.queryParameters.forEach {
                     parameters.append(it.key, it.value)
                 }
