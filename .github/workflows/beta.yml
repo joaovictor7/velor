@@ -88,6 +88,7 @@ jobs:
   ios:
     name: iOS to TestFlight
     needs: gate
+    if: vars.IOS_DELIVERY_ENABLED == 'true'
     runs-on: macos-26
     environment: beta
     timeout-minutes: 90

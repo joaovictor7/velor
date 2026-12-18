@@ -446,6 +446,9 @@ Os segredos ficam nos environments (não no repositório) para que workflows de 
 | `FIREBASE_TESTER_GROUPS` | beta | Opcional. Grupos de testadores (aliases separados por vírgula). |
 | `PLAY_TRACK` | production | Trilha do Google Play. Padrão no workflow: `production`; use `internal` enquanto o app não estiver publicado. |
 | `PLAY_ROLLOUT` | production | Opcional. Fração do rollout (ex.: `0.1`). Vazio = 100%. |
+| `IOS_DELIVERY_ENABLED` | repositório | `true` liga os jobs iOS do beta e da release; sem ela (ou diferente de `true`) eles são pulados. |
+
+O iOS fica desligado até a conta Apple Developer existir; para ativar: `gh variable set IOS_DELIVERY_ENABLED --body true`.
 
 ### Assinatura iOS
 
