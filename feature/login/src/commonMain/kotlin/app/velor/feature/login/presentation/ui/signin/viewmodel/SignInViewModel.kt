@@ -6,9 +6,6 @@ import app.velor.core.auth.usecase.SendPasswordResetUseCase
 import app.velor.core.auth.usecase.SignInUseCase
 import app.velor.core.designsystem.component.toast.enums.ToastKind
 import app.velor.core.domain.model.auth.AuthError
-import app.velor.core.router.enums.NavigationMode
-import app.velor.core.router.model.NavigationModel
-import app.velor.core.router.navkey.login.SignUpNameNavKey
 import app.velor.core.ui.interfaces.UiEvent
 import app.velor.core.ui.interfaces.UiState
 import app.velor.core.ui.util.AsyncTaskUtils
@@ -73,12 +70,6 @@ internal class SignInViewModel(
 
     override fun clearError() {
         if (_uiState.value.error != null) _uiState.update { it.setError(null) }
-    }
-
-    override fun openSignUp() {
-        _uiEvent.emitEvent(
-            SignInUiEvent.NavigateTo(NavigationModel(SignUpNameNavKey, NavigationMode.REMOVE_CURRENT_SCREEN))
-        )
     }
 
     private fun Throwable.toSignInError(): SignInError = when (this) {

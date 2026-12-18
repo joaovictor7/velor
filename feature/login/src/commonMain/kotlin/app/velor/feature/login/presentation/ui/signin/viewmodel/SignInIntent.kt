@@ -22,10 +22,4 @@ internal sealed interface SignInIntent : Intent<SignInIntentReceiver> {
             intentReceiver.clearError()
         }
     }
-
-    data object OpenSignUp : SignInIntent {
-        override fun execute(intentReceiver: SignInIntentReceiver) {
-            intentReceiver.openSignUp()
-        }
-    }
 }

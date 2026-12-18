@@ -52,7 +52,7 @@ val featureLoginModule = module {
         DevServerViewModel(
             analyticSender = get(),
             bffEndpointRepository = get(),
-            checkBffHealthUseCase = get(),
+            bffHealthRepository = get(),
             invalidateSessionUseCase = get(),
             asyncTaskUtils = AsyncTaskUtils(get(), DevServerScreenAnalytic),
         )

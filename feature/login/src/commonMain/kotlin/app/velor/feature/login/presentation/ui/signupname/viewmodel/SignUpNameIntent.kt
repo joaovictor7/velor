@@ -10,10 +10,4 @@ internal sealed interface SignUpNameIntent : Intent<SignUpNameIntentReceiver> {
 
         override fun toString() = "Continue"
     }
-
-    data object OpenSignIn : SignUpNameIntent {
-        override fun execute(intentReceiver: SignUpNameIntentReceiver) {
-            intentReceiver.openSignIn()
-        }
-    }
 }

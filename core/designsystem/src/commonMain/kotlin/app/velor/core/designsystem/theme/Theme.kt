@@ -7,7 +7,9 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
 import app.velor.core.designsystem.composition.LocalAppTheme
 import app.velor.core.designsystem.composition.LocalVelorColors
+import app.velor.core.designsystem.composition.LocalReduceMotion
 import app.velor.core.designsystem.composition.LocalVelorTypography
+import app.velor.core.designsystem.composition.rememberSystemReduceMotion
 import app.velor.core.designsystem.dimension.Sizing
 import app.velor.core.designsystem.dimension.Spacing
 import app.velor.core.designsystem.extension.isDarkMode
@@ -39,6 +41,7 @@ fun VelorTheme(
         LocalAppTheme provides theme,
         LocalVelorColors provides colors,
         LocalVelorTypography provides typography,
+        LocalReduceMotion provides rememberSystemReduceMotion(),
     ) {
         MaterialTheme(
             colorScheme = colors.toColorScheme(darkTheme),

@@ -3,11 +3,11 @@ package app.velor.feature.login.presentation.ui.devserver.viewmodel
 import androidx.lifecycle.viewModelScope
 import app.velor.core.analytic.sender.AnalyticSender
 import app.velor.core.auth.usecase.InvalidateSessionUseCase
+import app.velor.core.domain.model.bff.BffHealthResult
 import app.velor.core.domain.model.bff.BffOverrideResult
 import app.velor.core.domain.repository.BffEndpointRepository
+import app.velor.core.domain.repository.BffHealthRepository
 import app.velor.core.domain.util.BffBaseUrl
-import app.velor.core.network.model.BffHealthResult
-import app.velor.core.network.usecase.CheckBffHealthUseCase
 import app.velor.core.ui.interfaces.UiState
 import app.velor.core.ui.util.AsyncTaskUtils
 import app.velor.feature.login.analytic.screen.DevServerScreenAnalytic
@@ -20,7 +20,7 @@ import kotlinx.coroutines.launch
 internal class DevServerViewModel(
     analyticSender: AnalyticSender,
     private val bffEndpointRepository: BffEndpointRepository,
-    private val checkBffHealthUseCase: CheckBffHealthUseCase,
+    private val bffHealthRepository: BffHealthRepository,
     private val invalidateSessionUseCase: InvalidateSessionUseCase,
     asyncTaskUtils: AsyncTaskUtils,
 ) : LoginBaseViewModel(analyticSender, DevServerScreenAnalytic, asyncTaskUtils),
@@ -38,7 +38,7 @@ internal class DevServerViewModel(
     override fun test(url: String) {
         runBusy {
             val candidate = url.trim().ifEmpty { null }
-            _uiState.update { it.setResult(checkBffHealthUseCase(candidate).toResult()) }
+            _uiState.update { it.setResult(bffHealthRepository.check(candidate).toResult()) }
         }
     }
 

@@ -31,7 +31,6 @@ import app.velor.core.designsystem.composition.LocalWindowWidthClass
 import app.velor.core.designsystem.theme.VelorTheme
 import app.velor.core.designsystem.window.WindowWidthClass
 import app.velor.core.domain.model.lastaccess.LastAccessSnapshot
-import app.velor.core.router.model.NavigationModel
 import app.velor.core.ui.interfaces.Intent
 import app.velor.core.ui.util.UiEventsObserver
 import app.velor.feature.login.presentation.ui.component.LoginLayout
@@ -66,7 +65,6 @@ internal fun SignInScreen(
     uiState: SignInUiState,
     uiEvent: Flow<SignInUiEvent> = emptyFlow(),
     onExecuteIntent: (Intent<SignInIntentReceiver>) -> Unit = {},
-    onNavigate: (NavigationModel) -> Unit = {},
     onBack: () -> Unit = {},
     lastAccess: LastAccessSnapshot? = null,
 ) {
@@ -85,7 +83,6 @@ internal fun SignInScreen(
 
     UiEventsObserver(uiEvent) { event ->
         when (event) {
-            is SignInUiEvent.NavigateTo -> onNavigate(event.navigationModel)
             is SignInUiEvent.ShowToast -> scope.launch {
                 val message = getString(event.message, *event.formatArgs.toTypedArray())
                 toastState.show(message = message, kind = event.kind)

@@ -6,5 +6,4 @@ internal interface SignInIntentReceiver : IntentReceiver<SignInIntentReceiver> {
     fun signIn(email: String, password: String)
     fun forgotPassword(email: String)
     fun clearError()
-    fun openSignUp()
 }

@@ -29,6 +29,7 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.Dp
 import app.velor.core.designsystem.component.text.Text
 import app.velor.core.designsystem.component.text.enums.TextVariant
+import app.velor.core.designsystem.composition.LocalReduceMotion
 import app.velor.core.designsystem.theme.VelorTheme
 import kotlin.math.max
 import kotlin.math.roundToInt
@@ -56,6 +57,8 @@ fun DayBarChart(
     entryDelayMillis: Int? = null,
 ) {
     val shape = RoundedCornerShape(VelorTheme.radius.tiny)
+    val reduceMotion = LocalReduceMotion.current
+    val animateEntry = entryDelayMillis != null && !reduceMotion
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -76,8 +79,8 @@ fun DayBarChart(
                     index < todayIndex -> pastColor
                     else -> futureColor
                 }
-                val scale = remember { Animatable(if (entryDelayMillis == null) 1f else ENTRY_START_SCALE) }
-                if (entryDelayMillis != null) {
+                val scale = remember { Animatable(if (animateEntry) ENTRY_START_SCALE else 1f) }
+                if (entryDelayMillis != null && animateEntry) {
                     LaunchedEffect(Unit) {
                         scale.animateTo(
                             targetValue = 1f,

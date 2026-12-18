@@ -13,7 +13,7 @@ kotlin {
             implementation(projects.core.analytic)
             implementation(projects.core.auth)
             implementation(projects.core.domain)
-            implementation(projects.core.network)
+            implementation(libs.velor.contract)
             implementation(libs.jb.navigation3.ui)
             implementation(libs.jb.lifecycle.viewmodel.navigation3)
             implementation(project.dependencies.platform(libs.koin.bom))

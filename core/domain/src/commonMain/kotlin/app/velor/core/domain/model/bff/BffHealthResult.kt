@@ -1,4 +1,4 @@
-package app.velor.core.network.model
+package app.velor.core.domain.model.bff
 
 sealed interface BffHealthResult {
     data object Ok : BffHealthResult

@@ -68,11 +68,11 @@ fun AppScaffold(
         adaptive && !sideNavigation -> {
             {
                 NavBar(
-                    items = destinations.orEmpty(),
+                    items = destinations,
                     center = {
                         NavBarCenterButton(
-                            contentDescription = primaryAction?.label.orEmpty(),
-                            onClick = { primaryAction?.onClick?.invoke() },
+                            contentDescription = primaryAction.label,
+                            onClick = { primaryAction.onClick() },
                         )
                     },
                 )
@@ -91,7 +91,7 @@ fun AppScaffold(
                 if (resolvedBottomBar == null) Modifier.windowInsetsPadding(WindowInsets.navigationBars) else Modifier,
             ),
     ) {
-        if (sideNavigation && destinations != null && primaryAction != null) {
+        if (sideNavigation) {
             if (widthClass == WindowWidthClass.Medium) {
                 NavRail(
                     items = destinations,

@@ -65,7 +65,6 @@ internal class NavGraphImpl(
                 uiState = uiState,
                 uiEvent = viewModel.uiEvent,
                 onExecuteIntent = viewModel::executeIntent,
-                onNavigate = navBackStack::navigateTo,
                 onBack = navBackStack::navigateBack,
             )
         }

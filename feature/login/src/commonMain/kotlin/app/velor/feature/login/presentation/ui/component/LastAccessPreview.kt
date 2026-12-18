@@ -28,6 +28,7 @@ import app.velor.core.designsystem.component.chart.DayBarChart
 import app.velor.core.designsystem.component.divider.Divider
 import app.velor.core.designsystem.component.text.Text
 import app.velor.core.designsystem.component.text.enums.TextVariant
+import app.velor.core.designsystem.composition.LocalReduceMotion
 import app.velor.core.designsystem.theme.VelorTheme
 import app.velor.core.designsystem.util.formatBrl
 import app.velor.core.domain.model.lastaccess.LastAccessEntry
@@ -102,63 +103,70 @@ internal fun LastAccessPreview(
 @Composable
 private fun EntryRow(entry: LastAccessEntry, index: Int, wide: Boolean) {
     val colors = VelorTheme.colors
-    val progress = remember { Animatable(0f) }
+    val reduceMotion = LocalReduceMotion.current
+    val progress = remember { Animatable(if (reduceMotion) 1f else 0f) }
     val offsetPx = with(LocalDensity.current) { rowEntryOffset.toPx() }
-    LaunchedEffect(Unit) {
-        progress.animateTo(
-            targetValue = 1f,
-            animationSpec = tween(
-                durationMillis = ROW_ENTRY_DURATION_MILLIS,
-                delayMillis = ROW_ENTRY_DELAY_MILLIS + index * ROW_ENTRY_STAGGER_MILLIS,
-                easing = rowEntryEasing,
-            ),
-        )
-    }
-    Row(
-        modifier = Modifier
-            .graphicsLayer {
-                alpha = progress.value
-                translationY = (1f - progress.value) * offsetPx
-            }
-            .padding(vertical = if (wide) VelorTheme.spacing.md else VelorTheme.spacing.sm),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.sm),
-    ) {
-        Text(
-            modifier = Modifier.widthIn(min = dayWidth),
-            text = entry.day.toString().padStart(DAY_DIGITS, '0'),
-            variant = TextVariant.MonoSmall,
-            color = colors.heroMuted,
-        )
-        Box(
-            modifier = Modifier
-                .size(VelorTheme.sizing.controlXs)
-                .background(
-                    color = colors.onHero.copy(alpha = SIGLA_ALPHA),
-                    shape = RoundedCornerShape(VelorTheme.radius.small),
+    LaunchedEffect(reduceMotion) {
+        if (reduceMotion) {
+            progress.snapTo(1f)
+        } else {
+            progress.animateTo(
+                targetValue = 1f,
+                animationSpec = tween(
+                    durationMillis = ROW_ENTRY_DURATION_MILLIS,
+                    delayMillis = ROW_ENTRY_DELAY_MILLIS + index * ROW_ENTRY_STAGGER_MILLIS,
+                    easing = rowEntryEasing,
                 ),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(text = entry.sigla, variant = TextVariant.MonoSmall, color = colors.onHero)
+            )
         }
-        Text(
-            modifier = Modifier.weight(1f),
-            text = entry.name,
-            variant = TextVariant.BodyMedium,
-            color = colors.onHero,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-        Text(
-            modifier = Modifier
-                .padding(end = valueBlurInset)
-                .blur(valueBlur, BlurredEdgeTreatment.Unbounded),
-            text = formatBrl(entry.amountCents, showPlus = true),
-            variant = TextVariant.AmountSmall,
-            color = if (entry.amountCents > 0) colors.heroIncome else colors.onHero,
-        )
     }
-    Divider(color = colors.onHero.copy(alpha = DIVIDER_ALPHA))
+    Column(
+        modifier = Modifier.graphicsLayer {
+            alpha = progress.value
+            translationY = (1f - progress.value) * offsetPx
+        },
+    ) {
+        Row(
+            modifier = Modifier.padding(vertical = if (wide) VelorTheme.spacing.md else VelorTheme.spacing.sm),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.sm),
+        ) {
+            Text(
+                modifier = Modifier.widthIn(min = dayWidth),
+                text = entry.day.toString().padStart(DAY_DIGITS, '0'),
+                variant = TextVariant.MonoSmall,
+                color = colors.heroMuted,
+            )
+            Box(
+                modifier = Modifier
+                    .size(VelorTheme.sizing.controlXs)
+                    .background(
+                        color = colors.onHero.copy(alpha = SIGLA_ALPHA),
+                        shape = RoundedCornerShape(VelorTheme.radius.small),
+                    ),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(text = entry.sigla, variant = TextVariant.MonoSmall, color = colors.onHero)
+            }
+            Text(
+                modifier = Modifier.weight(1f),
+                text = entry.name,
+                variant = TextVariant.BodyMedium,
+                color = colors.onHero,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                modifier = Modifier
+                    .padding(end = valueBlurInset)
+                    .blur(valueBlur, BlurredEdgeTreatment.Unbounded),
+                text = formatBrl(entry.amountCents, showPlus = true),
+                variant = TextVariant.AmountSmall,
+                color = if (entry.amountCents > 0) colors.heroIncome else colors.onHero,
+            )
+        }
+        Divider(color = colors.onHero.copy(alpha = DIVIDER_ALPHA))
+    }
 }
 
 @Composable

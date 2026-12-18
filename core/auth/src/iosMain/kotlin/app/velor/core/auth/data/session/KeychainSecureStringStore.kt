@@ -1,7 +1,8 @@
-@file:OptIn(ExperimentalForeignApi::class)
+@file:OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
 
 package app.velor.core.auth.data.session
 
+import kotlinx.cinterop.BetaInteropApi
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.alloc
 import kotlinx.cinterop.allocArrayOf
@@ -65,7 +66,7 @@ internal class KeychainSecureStringStore : SecureStringStore {
             if (status == errSecItemNotFound) return@memScoped null
             check(status == errSecSuccess) { "Keychain read failed with status $status" }
             val data = CFBridgingRelease(result.value) as? NSData ?: return@memScoped null
-            NSString.create(data = data, encoding = NSUTF8StringEncoding) as String?
+            NSString.create(data = data, encoding = NSUTF8StringEncoding)?.toString()
         }
     }
 

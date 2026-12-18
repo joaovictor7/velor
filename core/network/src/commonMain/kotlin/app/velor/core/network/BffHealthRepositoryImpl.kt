@@ -1,23 +1,19 @@
-package app.velor.core.network.usecase
+package app.velor.core.network
 
+import app.velor.core.domain.model.bff.BffHealthResult
 import app.velor.core.domain.repository.BffEndpointRepository
+import app.velor.core.domain.repository.BffHealthRepository
 import app.velor.core.domain.util.BffBaseUrl
-import app.velor.core.network.HttpClientBuilder
-import app.velor.core.network.model.BffHealthResult
 import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.request.get
 import io.ktor.http.isSuccess
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * Calls `GET /health` without credentials. Checks [baseUrl] when given, so a candidate URL can be tested
- * before it is saved, and the current base URL otherwise.
- */
-class CheckBffHealthUseCase(
+internal class BffHealthRepositoryImpl(
     clientBuilder: HttpClientBuilder,
     private val endpointRepository: BffEndpointRepository,
-) {
+) : BffHealthRepository {
     private val client by lazy {
         clientBuilder.build {
             expectSuccess = false
@@ -27,7 +23,7 @@ class CheckBffHealthUseCase(
         }
     }
 
-    suspend operator fun invoke(baseUrl: String? = null): BffHealthResult {
+    override suspend fun check(baseUrl: String?): BffHealthResult {
         val target = if (baseUrl == null) {
             endpointRepository.getBaseUrl()
         } else {
