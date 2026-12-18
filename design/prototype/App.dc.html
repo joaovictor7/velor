@@ -26,6 +26,11 @@ body{margin:0}
 @keyframes lgIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 @keyframes lgTick{from{transform:scaleY(.2)}to{transform:scaleY(1)}}
 .lgr{animation:lgIn .6s cubic-bezier(.2,.7,.2,1) both}
+@keyframes shim{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
+.sk{position:relative;overflow:hidden;display:block;background:var(--sf2);border-radius:7px;flex:none}
+.sk::after{content:"";position:absolute;inset:0;transform:translateX(-100%);background:linear-gradient(90deg,transparent,var(--shine),transparent);animation:shim 1.3s ease-in-out infinite}
+.skh{background:rgba(255,255,255,.1);--shine:rgba(255,255,255,.14)}
+@media (prefers-reduced-motion:reduce){.sk::after{animation:none}}
 .bp{height:54px;border-radius:16px;background:var(--pri);color:var(--onPri);text-align:center;font-size:16px;font-weight:700}
 .bo{height:54px;border-radius:16px;border:1px solid var(--line);text-align:center;font-size:16px;font-weight:600}
 .ov{position:absolute;inset:0;background:rgba(3,8,18,.5);display:flex;flex-direction:column;justify-content:flex-end}
@@ -33,7 +38,7 @@ body{margin:0}
 .sc::-webkit-scrollbar{display:none}
 </style>
 </helmet>
-<div style="width:390px;height:844px;position:relative;overflow:hidden;background:var(--bg);color:var(--ink);font-family:'Schibsted Grotesk',system-ui,sans-serif;--bg:{{c.bg}};--sf:{{c.sf}};--sf2:{{c.sf2}};--ink:{{c.ink}};--mut:{{c.mut}};--line:{{c.line}};--pri:{{c.pri}};--onPri:{{c.onPri}};--acc:{{c.acc}};--inc:{{c.inc}};--exp:{{c.exp}}">
+<div style="width:390px;height:844px;position:relative;overflow:hidden;background:var(--bg);color:var(--ink);font-family:'Schibsted Grotesk',system-ui,sans-serif;--bg:{{c.bg}};--sf:{{c.sf}};--sf2:{{c.sf2}};--ink:{{c.ink}};--mut:{{c.mut}};--line:{{c.line}};--pri:{{c.pri}};--onPri:{{c.onPri}};--acc:{{c.acc}};--inc:{{c.inc}};--exp:{{c.exp}};--shine:{{shine}}">
 
 <div class="sc" ref="{{scRef}}" onScroll="{{onSc}}" style="position:absolute;top:0;left:0;right:0;bottom:{{scrollBottom}};overflow-y:auto;scrollbar-width:none">
 
@@ -266,6 +271,7 @@ body{margin:0}
     <div class="ln" style="padding:14px 2px"><span style="flex:1;font-size:16px;font-weight:500">Aparência</span><div style="display:flex;background:var(--sf2);border-radius:12px;padding:3px"><sc-for list="{{aparencia}}" as="a" hint-placeholder-count="3"><button class="b" onClick="{{a.pick}}" style="height:36px;padding:0 10px;border-radius:9px;font-size:13px;font-weight:600;background:{{a.bg}};color:{{a.fg}}">{{a.label}}</button></sc-for></div></div>
     <div class="ln" style="padding:16px 2px"><span style="flex:1;font-size:16px;font-weight:500">Moeda principal</span><span class="m" style="font-size:14px;color:var(--mut)">BRL</span></div>
     <button class="b ln" onClick="{{obStart}}" style="padding:16px 2px"><span style="flex:1;font-size:16px;font-weight:500">Rever boas-vindas</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+    <button class="b ln" onClick="{{skDemo}}" style="padding:16px 2px"><span style="flex:1;font-size:16px;font-weight:500">Ver carregamento</span><span class="m" style="font-size:12px;color:var(--mut)">shimmer</span></button>
     <button class="b ln" onClick="{{lgOut}}" style="padding:16px 2px"><span style="flex:1;font-size:16px;font-weight:500;color:var(--exp)">Sair da conta</span></button>
   </div>
 </div>
@@ -309,6 +315,35 @@ body{margin:0}
 </div>
 
 <sc-if value="{{showPill}}" hint-placeholder-val="{{ false }}"><button class="b" onClick="{{goHojeBtn}}" style="position:absolute;left:50%;transform:translateX(-50%);bottom:100px;height:40px;padding:0 16px;border-radius:20px;background:var(--pri);color:var(--onPri);display:flex;align-items:center;gap:6px;font-size:14px;font-weight:700;box-shadow:0 6px 20px rgba(3,8,18,.25)">Hoje<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{pillIcon}}"/></svg></button></sc-if>
+
+<sc-if value="{{showSk}}" hint-placeholder-val="{{ false }}">
+<div aria-busy="true" aria-label="Carregando" style="position:absolute;left:0;right:0;top:0;bottom:84px;background:var(--bg);overflow:hidden">
+<div class="pg" style="gap:20px">
+  <div class="hd"><span class="sk" style="width:{{skTitleW}};height:24px;border-radius:8px"></span><span style="display:flex;gap:6px"><span class="sk" style="width:44px;height:44px;border-radius:14px"></span><span class="sk" style="width:44px;height:44px;border-radius:14px"></span></span></div>
+  <sc-if value="{{skInicio}}" hint-placeholder-val="{{ true }}">
+    <div style="background:{{c.hero}};border-radius:24px;padding:20px;display:flex;flex-direction:column;gap:16px">
+      <span style="display:flex;flex-direction:column;gap:10px"><span class="sk skh" style="width:110px;height:10px"></span><span class="sk skh" style="width:220px;height:34px;border-radius:9px"></span></span>
+      <span class="sk skh" style="width:100%;height:24px;border-radius:6px"></span>
+      <span style="display:flex;justify-content:space-between;align-items:center;border-top:1px solid rgba(255,255,255,.16);padding-top:14px"><span class="sk skh" style="width:90px;height:10px"></span><span class="sk skh" style="width:120px;height:20px"></span></span>
+      <span style="display:grid;grid-template-columns:1fr 1fr;gap:12px"><span style="display:flex;flex-direction:column;gap:8px"><span class="sk skh" style="width:50px;height:10px"></span><span class="sk skh" style="width:110px;height:16px"></span></span><span style="display:flex;flex-direction:column;gap:8px"><span class="sk skh" style="width:40px;height:10px"></span><span class="sk skh" style="width:96px;height:16px"></span></span></span>
+    </div>
+    <span class="sk" style="width:90px;height:10px"></span>
+  </sc-if>
+  <sc-if value="{{skChips}}" hint-placeholder-val="{{ false }}">
+    <div style="display:flex;gap:6px"><span class="sk" style="width:64px;height:36px;border-radius:18px"></span><span class="sk" style="width:84px;height:36px;border-radius:18px"></span><span class="sk" style="width:72px;height:36px;border-radius:18px"></span><span class="sk" style="width:60px;height:36px;border-radius:18px"></span></div>
+    <div style="display:flex;justify-content:space-between;align-items:center;padding-top:4px"><span class="sk" style="width:70px;height:11px"></span><span class="sk" style="width:80px;height:11px"></span></div>
+  </sc-if>
+  <sc-if value="{{skAna}}" hint-placeholder-val="{{ false }}">
+    <span style="display:flex;flex-direction:column;gap:10px"><span class="sk" style="width:120px;height:10px"></span><span class="sk" style="width:190px;height:32px;border-radius:9px"></span></span>
+    <span class="sk" style="width:100%;height:84px;border-radius:16px"></span>
+    <div style="display:flex;flex-direction:column;gap:18px"><sc-for list="{{skBars}}" as="r" hint-placeholder-count="5"><div style="display:flex;flex-direction:column;gap:8px"><span style="display:flex;justify-content:space-between"><span class="sk" style="width:{{r.w}};height:13px"></span><span class="sk" style="width:70px;height:13px"></span></span><span class="sk" style="width:100%;height:8px;border-radius:4px"></span></div></sc-for></div>
+  </sc-if>
+  <sc-if value="{{skRows}}" hint-placeholder-val="{{ true }}">
+    <div style="display:flex;flex-direction:column"><sc-for list="{{skList}}" as="r" hint-placeholder-count="6"><div style="display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)"><span class="sk" style="width:36px;height:36px;border-radius:11px"></span><span style="flex:1;display:flex;flex-direction:column;gap:7px"><span class="sk" style="width:{{r.w}};height:13px"></span><span class="sk" style="width:{{r.w2}};height:10px"></span></span><span class="sk" style="width:{{r.a}};height:14px"></span></div></sc-for></div>
+  </sc-if>
+</div>
+</div>
+</sc-if>
 
 <sc-if value="{{showNav}}" hint-placeholder-val="{{ true }}">
 <nav style="position:absolute;left:0;right:0;bottom:0;height:84px;background:var(--sf);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:start;padding-top:8px;box-sizing:border-box">
@@ -538,7 +573,7 @@ body{margin:0}
 
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"palette":{"editor":"enum","options":["tinta","prussiano","indigo"],"default":"tinta","section":"Identidade"},"dark":{"editor":"boolean","default":false,"section":"Identidade"},"start":{"editor":"enum","options":["inicio","extrato","analises","contas","ajustes","categorias","catEdit","picker","conta","contaEdit","transf","filtro","catDet","parcelado","rapido","detalhe","ajuste","texto","onboarding","onboarding2","onboarding3","login","loginSenha","cadastro"],"default":"inicio","section":"Protótipo"},"$preview":{"width":390,"height":844}}'>
+<script type="text/x-dc" data-dc-script data-props='{"palette":{"editor":"enum","options":["tinta","prussiano","indigo"],"default":"tinta","section":"Identidade"},"dark":{"editor":"boolean","default":false,"section":"Identidade"},"start":{"editor":"enum","options":["inicio","extrato","analises","contas","ajustes","categorias","catEdit","picker","conta","contaEdit","transf","filtro","catDet","parcelado","rapido","detalhe","ajuste","texto","onboarding","onboarding2","onboarding3","login","loginSenha","cadastro","carregando","carregandoExtrato","carregandoAnalises"],"default":"inicio","section":"Protótipo"},"$preview":{"width":390,"height":844}}'>
 class Component extends DCLogic {
   constructor(p) {
     super(p);
@@ -547,7 +582,7 @@ class Component extends DCLogic {
       conta: 'in', ce: null, filt: false, fPer: 'mes', fAcc: [], fSt: 'tudo', catDet: 'mo', ap: 'sistema',
       rep: 'nao', parc: 2, parcMode: 'total', fora: false, mais: false, kp: true, desc: '', editId: null,
       pill: null, jump: 0, dia: null, tx: this.seed(), det: null, toast: null, adj: null, adjV: '', accAdj: {}, xs: false, xq: '', seq: 1,
-      privOpen: false, lg: 'email', lgEmail: '', lgPass: '', lgShow: false, ob: 1, obName: '', obSaldo: '', obMode: 'dia1', obTxt: '', obBank: null };
+      privOpen: false, loading: false, loadHold: false, lg: 'email', lgEmail: '', lgPass: '', lgShow: false, ob: 1, obName: '', obSaldo: '', obMode: 'dia1', obTxt: '', obBank: null };
     const presets = {
       catEdit: { screen: 'catEdit', ed: { id: null, n: 'Pets', s: 'PE', tipo: 'saida', touched: false } },
       picker: { screen: 'lancar', picker: 'cat', cents: '4590' },
@@ -564,7 +599,10 @@ class Component extends DCLogic {
       onboarding3: { screen: 'onboarding', ob: 3, obName: 'Nubank', obBank: 'Nubank', obTxt: 'mercado 160,30' },
       login: { screen: 'login' },
       loginSenha: { screen: 'login', lg: 'senha', lgEmail: 'nome@email.com' },
-      cadastro: { screen: 'login', lg: 'criar', lgEmail: 'nome@email.com', lgPass: 'velor2026' }
+      cadastro: { screen: 'login', lg: 'criar', lgEmail: 'nome@email.com', lgPass: 'velor2026' },
+      carregando: { screen: 'inicio', loading: true, loadHold: true },
+      carregandoExtrato: { screen: 'extrato', loading: true, loadHold: true },
+      carregandoAnalises: { screen: 'analises', loading: true, loadHold: true }
     };
     const st = p.start || 'inicio';
     this.state = Object.assign(base, presets[st] || { screen: st });
@@ -588,7 +626,7 @@ class Component extends DCLogic {
     { id: 't14', n: 10, t: 'Consultoria', cat: 'fr', acc: 'xp', v: 1608, ok: false },
     { id: 't15', n: 2, t: 'Devolução do pagamento', cat: 'rb', acc: 'in', v: 9000, ok: true, fora: true }]; }
   componentDidMount() { if (this.state.screen === 'extrato') this.goHoje(); }
-  componentWillUnmount() { clearTimeout(this.tt); }
+  componentWillUnmount() { clearTimeout(this.tt); clearTimeout(this.lt); }
   componentDidUpdate(pp, ps) {
     const s = this.state, sc = this.sc;
     if (ps.screen !== s.screen && sc) {
@@ -598,6 +636,7 @@ class Component extends DCLogic {
       else { sc.scrollTop = this.exScroll; this.checkPill(); }
     } else if (s.screen === 'extrato' && s.dia && ps.dia !== s.dia) this.goDia(s.dia);
     if (ps.jump !== s.jump) this.goHoje();
+    if (s.loading && !ps.loading && !s.loadHold) { clearTimeout(this.lt); this.lt = setTimeout(() => this.setState({ loading: false }), 1400); }
     if (s.toast && s.toast !== ps.toast) { clearTimeout(this.tt); this.tt = setTimeout(() => this.setState({ toast: null }), 4500); }
   }
   goHoje() { const sc = this.sc; if (!sc) return; const el = sc.querySelector('[data-hoje]'); if (el) sc.scrollTop = Math.max(0, el.offsetTop - 12); this.didHoje = true; this.exScroll = sc.scrollTop; this.checkPill(); }
@@ -842,7 +881,7 @@ class Component extends DCLogic {
       if (lgNew && lgLvl < 2) { set({ toast: { msg: 'Use ao menos 6 caracteres', kind: 'info' } }); return; }
       if (!pw) { set({ toast: { msg: 'Digite a senha', kind: 'info' } }); return; }
       if (lgNew) set({ screen: 'onboarding', ob: 1, lg: 'email', lgPass: '' });
-      else { this.didHoje = false; set({ screen: 'inicio', lg: 'email', lgPass: '', toast: { msg: 'Bem-vindo de volta', kind: 'info' } }); }
+      else { this.didHoje = false; set({ screen: 'inicio', loading: true, lg: 'email', lgPass: '', toast: { msg: 'Bem-vindo de volta', kind: 'info' } }); }
     };
     const lgRows = tx.filter((x) => x.n <= 18).sort((a, b) => b.n - a.n || (+b.id.slice(1) || 0) - (+a.id.slice(1) || 0)).slice(0, 4)
       .map((x, i) => ({ d: String(x.n).padStart(2, '0') + ' DEZ', s: catOf(x.cat).s, n: x.t, v: sgn(x.v) + f(x.v), c: x.v > 0 ? '#5FD6AA' : '#FFFFFF', dl: (0.15 + i * 0.12).toFixed(2) + 's' }));
@@ -953,7 +992,7 @@ class Component extends DCLogic {
       lgGap: s.lg === 'email' ? '18px' : '28px', lgH: s.lg === 'email' ? '34px' : '30px', lgRows, lgTicks,
       lgTitle: s.lg === 'email' ? 'Seu dinheiro, linha por linha.' : lgNew ? 'Crie sua senha' : 'Que bom te ver de novo',
       lgSub: s.lg === 'email' ? 'Contas, lançamentos e análises num livro que se organiza sozinho.' : lgNew ? 'É a primeira vez deste e-mail por aqui. Falta só a senha.' : 'Digite a senha para abrir o seu livro.',
-      lgSocial: [['G', 'Google'], ['f', 'Facebook']].map(([g, n]) => ({ g, n, go: () => { this.didHoje = false; set({ screen: 'inicio', toast: { msg: 'Conectado com ' + n, kind: 'info' } }); } })),
+      lgSocial: [['G', 'Google'], ['f', 'Facebook']].map(([g, n]) => ({ g, n, go: () => { this.didHoje = false; set({ screen: 'inicio', loading: true, toast: { msg: 'Conectado com ' + n, kind: 'info' } }); } })),
       lgEmail: s.lgEmail, setLgEmail: (e) => set({ lgEmail: e.target.value }), lgNext, lgBtnBg: lgOk ? c.pri : c.sf2, lgBtnFg: lgOk ? c.onPri : c.mut,
       lgEmailShow: s.lgEmail, lgBack: () => set({ lg: 'email', lgPass: '' }), lgPass: pw, setLgPass: (e) => set({ lgPass: e.target.value }),
       lgType: s.lgShow ? 'text' : 'password', lgShowLabel: s.lgShow ? 'Ocultar' : 'Mostrar', lgToggleShow: () => set({ lgShow: !s.lgShow }),
@@ -963,6 +1002,13 @@ class Component extends DCLogic {
       lgStr: [1, 2, 3].map((i) => ({ c: i <= lgLvl ? (lgLvl === 1 ? c.exp : lgLvl === 2 ? c.acc : c.inc) : c.line })),
       lgStrLabel: ['Mínimo de 6 caracteres', 'Senha fraca', 'Senha boa', 'Senha forte'][lgLvl],
       lgOut: () => set({ screen: 'login', lg: 'email', lgEmail: '', lgPass: '' }),
+      shine: dark ? 'rgba(255,255,255,.06)' : 'rgba(255,255,255,.7)',
+      showSk: s.loading && ['inicio', 'extrato', 'analises', 'contas'].includes(s.screen),
+      skInicio: s.screen === 'inicio', skChips: s.screen === 'extrato', skAna: s.screen === 'analises', skRows: s.screen !== 'analises',
+      skTitleW: { inicio: '120px', extrato: '110px', analises: '130px', contas: '96px' }[s.screen] || '110px',
+      skList: (s.screen === 'inicio' ? [0, 1, 2] : [0, 1, 2, 3, 4, 5, 6]).map((i) => ({ w: ['58%', '44%', '66%', '50%', '38%', '62%', '47%'][i], w2: ['34%', '28%', '40%', '22%', '31%', '36%', '26%'][i], a: ['64px', '72px', '56px', '80px', '60px', '70px', '52px'][i] })),
+      skBars: ['38%', '30%', '46%', '26%', '34%'].map((w) => ({ w })),
+      skDemo: () => set({ screen: 'inicio', loading: true, loadHold: false }),
       rulerTap, pendTop, pendCount: String(pendAll.length), noPend: pendAll.length === 0,
       toggleHide: () => set({ hide: !s.hide }),
       goPend: () => set({ screen: 'extrato', filter: 'pend' }), goAna: () => set({ screen: 'analises' }), goInicio: () => set({ screen: 'inicio' }),

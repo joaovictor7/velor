@@ -207,6 +207,30 @@
    "h": 844,
    "title": "Criar conta",
    "is_interactive": true
+  },
+  "Carregando.dc.html": {
+   "x": 0,
+   "y": 11548,
+   "w": 390,
+   "h": 844,
+   "title": "Carregando · Início",
+   "is_interactive": true
+  },
+  "CarregandoExtrato.dc.html": {
+   "x": 470,
+   "y": 11548,
+   "w": 390,
+   "h": 844,
+   "title": "Carregando · Extrato",
+   "is_interactive": true
+  },
+  "CarregandoAnalises.dc.html": {
+   "x": 940,
+   "y": 11548,
+   "w": 390,
+   "h": 844,
+   "title": "Carregando · Análises",
+   "is_interactive": true
   }
  },
  "order": [
@@ -234,7 +258,10 @@
   "BoasVindas3.dc.html",
   "Login.dc.html",
   "LoginSenha.dc.html",
-  "Cadastro.dc.html"
+  "Cadastro.dc.html",
+  "Carregando.dc.html",
+  "CarregandoExtrato.dc.html",
+  "CarregandoAnalises.dc.html"
  ],
  "notes": {
   "t1": {
@@ -297,6 +324,13 @@
    "x": 0,
    "y": 9984,
    "text": "Login",
+   "kind": "title1",
+   "maxW": 2270
+  },
+  "t10": {
+   "x": 0,
+   "y": 11248,
+   "text": "Carregamento (shimmer)",
    "kind": "title1",
    "maxW": 2270
   }
