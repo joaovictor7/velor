@@ -34,7 +34,7 @@
     <string name="login_forgot_password">Esqueci a senha</string>
     <string name="login_no_account">Ainda não tem conta? Criar conta</string>
     <string name="login_error_invalid_credentials">E-mail ou senha incorretos. Confira e tente de novo.</string>
-    <string name="login_error_network">Sem conexão. Verifique a internet e tente de novo.</string>
+    <string name="login_error_network">Não foi possível conectar. Verifique a internet e tente de novo.</string>
     <string name="login_error_endpoint_not_configured">O Velor está indisponível no momento.</string>
     <string name="login_error_too_many_requests">Muitas tentativas. Aguarde um instante e tente de novo.</string>
     <string name="login_error_too_many_requests_seconds">Muitas tentativas. Aguarde %1$d segundos e tente de novo.</string>

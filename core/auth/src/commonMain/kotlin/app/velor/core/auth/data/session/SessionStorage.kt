@@ -2,36 +2,31 @@ package app.velor.core.auth.data.session
 
 import co.touchlab.kermit.Logger
 import kotlinx.serialization.json.Json
+import kotlin.coroutines.cancellation.CancellationException
 
 internal class SessionStorage(private val store: SecureStringStore) {
 
     val persistsRefreshToken get() = store.isPersistent
 
-    fun read(): StoredSession? = try {
+    suspend fun read(): StoredSession? = runSafely("read", null) {
         store.get()?.let { json.decodeFromString(StoredSession.serializer(), it) }
+    }
+
+    suspend fun write(session: StoredSession) {
+        runSafely("write", Unit) { store.put(json.encodeToString(StoredSession.serializer(), session)) }
+    }
+
+    suspend fun clear() {
+        runSafely("clear", Unit) { store.remove() }
+    }
+
+    private suspend fun <T> runSafely(operation: String, fallback: T, block: suspend () -> T): T = try {
+        block()
+    } catch (error: CancellationException) {
+        throw error
     } catch (error: Exception) {
-        logFailure("read", error)
-        null
-    }
-
-    fun write(session: StoredSession) {
-        try {
-            store.put(json.encodeToString(StoredSession.serializer(), session))
-        } catch (error: Exception) {
-            logFailure("write", error)
-        }
-    }
-
-    fun clear() {
-        try {
-            store.remove()
-        } catch (error: Exception) {
-            logFailure("clear", error)
-        }
-    }
-
-    private fun logFailure(operation: String, error: Exception) {
         logger.e { "Session storage $operation failed: ${error::class.simpleName}" }
+        fallback
     }
 
     private companion object {

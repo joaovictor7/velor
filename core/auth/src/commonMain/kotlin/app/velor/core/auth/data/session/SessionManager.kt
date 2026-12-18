@@ -30,7 +30,7 @@ internal class SessionManager(
     private val mutex = Mutex()
     private var refreshToken: String? = null
 
-    override suspend fun getIdToken(forceRefresh: Boolean): String? {
+    override suspend fun getIdToken(forceRefresh: Boolean, rejectedToken: String?): String? {
         if (mutableState.value is AuthState.Loading) mutableState.first { it !is AuthState.Loading }
         val before = session.value
         if (!forceRefresh && before.isUsable()) return before?.idToken
@@ -38,6 +38,8 @@ internal class SessionManager(
             val current = session.value
             when {
                 mutableState.value is AuthState.SignedOut -> null
+                forceRefresh && rejectedToken != null && current.isUsable() && current?.idToken != rejectedToken ->
+                    current?.idToken
                 current != null && current != before && current.isUsable() -> current.idToken
                 !forceRefresh && current.isUsable() -> current?.idToken
                 else -> refreshLocked()
@@ -83,7 +85,7 @@ internal class SessionManager(
         return response.idToken
     }
 
-    private fun applyLocked(response: AuthSessionResponse) {
+    private suspend fun applyLocked(response: AuthSessionResponse) {
         session.value = AuthSession(
             idToken = response.idToken,
             expiresAtMillis = nowMillis() + response.expiresIn * MILLIS_PER_SECOND,
@@ -93,7 +95,7 @@ internal class SessionManager(
         mutableState.value = AuthState.SignedIn(response.user.toDomain())
     }
 
-    private fun clearLocked() {
+    private suspend fun clearLocked() {
         session.value = null
         refreshToken = null
         storage.clear()

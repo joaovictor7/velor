@@ -12,7 +12,7 @@ sealed class ApiError : Throwable() {
     }
 
     class Network : ApiError() {
-        override val message = "No internet connection"
+        override val message = "Network request failed"
     }
 
     class EndpointNotConfigured : ApiError() {

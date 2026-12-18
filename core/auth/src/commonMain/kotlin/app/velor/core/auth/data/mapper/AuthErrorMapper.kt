@@ -21,6 +21,7 @@ private fun ApiError.Server.serverToAuthError(): AuthError = when {
     code == ApiErrorCode.INVALID_REFRESH_TOKEN -> AuthError.InvalidSession()
     code == ApiErrorCode.UNAUTHENTICATED || code == ApiErrorCode.TOKEN_EXPIRED -> AuthError.InvalidSession()
     code == ApiErrorCode.RATE_LIMITED || httpStatus == TOO_MANY_REQUESTS -> AuthError.TooManyRequests(retryAfterSeconds)
+    code == ApiErrorCode.SERVICE_UNAVAILABLE -> AuthError.ServiceUnavailable()
     else -> AuthError.Unknown(this)
 }
 

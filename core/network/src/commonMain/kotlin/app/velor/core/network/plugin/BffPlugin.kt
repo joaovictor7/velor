@@ -59,7 +59,8 @@ internal val BffPlugin = createClientPlugin("VelorBff", ::BffPluginConfig) {
         val call = proceed(request).save()
         when (call.unauthorizedCode()) {
             ApiErrorCode.TOKEN_EXPIRED -> {
-                val token = tokenProvider.getIdToken(forceRefresh = true)
+                val rejected = request.headers[HttpHeaders.Authorization]?.removePrefix(BEARER_PREFIX)
+                val token = tokenProvider.getIdToken(forceRefresh = true, rejectedToken = rejected)
                 if (token == null) {
                     call
                 } else {
@@ -80,10 +81,12 @@ internal val BffPlugin = createClientPlugin("VelorBff", ::BffPluginConfig) {
     }
 }
 
+private const val BEARER_PREFIX = "Bearer "
+
 private val sessionInvalidCodes = setOf(ApiErrorCode.UNAUTHENTICATED, ApiErrorCode.TOKEN_EXPIRED)
 
 private fun HttpRequestBuilder.setBearer(token: String) {
-    headers[HttpHeaders.Authorization] = "Bearer $token"
+    headers[HttpHeaders.Authorization] = BEARER_PREFIX + token
 }
 
 private suspend fun HttpClientCall.unauthorizedCode(): ApiErrorCode? =

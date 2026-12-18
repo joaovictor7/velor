@@ -5,13 +5,13 @@ internal class InMemorySecureStringStore : SecureStringStore {
 
     override val isPersistent = false
 
-    override fun get() = value
+    override suspend fun get() = value
 
-    override fun put(value: String) {
+    override suspend fun put(value: String) {
         this.value = value
     }
 
-    override fun remove() {
+    override suspend fun remove() {
         value = null
     }
 }

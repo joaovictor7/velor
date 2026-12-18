@@ -2,6 +2,8 @@ package app.velor.core.auth.data.session
 
 import android.content.Context
 import app.velor.core.security.provider.CipherProvider
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 internal class AndroidSecureStringStore(
     context: Context,
@@ -12,22 +14,28 @@ internal class AndroidSecureStringStore(
 
     override val isPersistent = true
 
-    override fun get(): String? {
-        val encrypted = preferences.getString(KEY, null) ?: return null
+    override suspend fun get(): String? = withContext(Dispatchers.IO) {
+        val encrypted = preferences.getString(KEY, null) ?: return@withContext null
         val decrypted = runCatching { cipherProvider.decrypt(encrypted) }.getOrNull()
         if (decrypted.isNullOrEmpty()) {
             remove()
-            return null
+            return@withContext null
         }
-        return decrypted
+        decrypted
     }
 
-    override fun put(value: String) {
-        preferences.edit().putString(KEY, cipherProvider.encrypt(value)).apply()
+    override suspend fun put(value: String) {
+        withContext(Dispatchers.IO) {
+            check(preferences.edit().putString(KEY, cipherProvider.encrypt(value)).commit()) {
+                "Could not persist the session"
+            }
+        }
     }
 
-    override fun remove() {
-        preferences.edit().remove(KEY).apply()
+    override suspend fun remove() {
+        withContext(Dispatchers.IO) {
+            check(preferences.edit().remove(KEY).commit()) { "Could not remove the session" }
+        }
     }
 
     private companion object {

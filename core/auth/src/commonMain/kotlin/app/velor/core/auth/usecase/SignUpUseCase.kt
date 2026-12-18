@@ -1,10 +1,8 @@
 package app.velor.core.auth.usecase
 
 import app.velor.contract.auth.PasswordPolicy
-import app.velor.contract.error.ApiErrorCode
 import app.velor.core.domain.model.auth.AuthError
 import app.velor.core.domain.repository.AuthRepository
-import app.velor.core.network.model.ApiError
 import kotlin.coroutines.cancellation.CancellationException
 
 class SignUpUseCase(
@@ -23,7 +21,7 @@ class SignUpUseCase(
         try {
             authRepository.signUp(displayName.trim(), trimmedEmail, password)
         } catch (error: AuthError) {
-            if (!error.isServiceUnavailable()) throw error
+            if (error !is AuthError.ServiceUnavailable) throw error
             signInAfterUnavailable(trimmedEmail, password, error)
         }
         syncAccountBestEffort()
@@ -38,7 +36,4 @@ class SignUpUseCase(
             throw original
         }
     }
-
-    private fun AuthError.isServiceUnavailable() =
-        (this as? AuthError.Unknown)?.cause.let { it is ApiError.Server && it.code == ApiErrorCode.SERVICE_UNAVAILABLE }
 }

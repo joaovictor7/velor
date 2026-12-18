@@ -16,5 +16,7 @@ sealed class AuthError : Throwable() {
 
     class EndpointNotConfigured : AuthError()
 
+    class ServiceUnavailable : AuthError()
+
     class Unknown(override val cause: Throwable?) : AuthError()
 }

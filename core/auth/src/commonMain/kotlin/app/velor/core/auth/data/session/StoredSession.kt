@@ -7,4 +7,11 @@ import kotlinx.serialization.Serializable
 internal data class StoredSession(
     val refreshToken: String? = null,
     val user: AuthUserDto? = null,
-)
+) {
+    override fun toString() =
+        "StoredSession(refreshToken=${if (refreshToken == null) "null" else REDACTED}, user=$user)"
+
+    private companion object {
+        const val REDACTED = "***"
+    }
+}

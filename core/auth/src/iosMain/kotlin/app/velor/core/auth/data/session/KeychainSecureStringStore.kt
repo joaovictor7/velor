@@ -26,12 +26,15 @@ import platform.Foundation.CFBridgingRelease
 import platform.Foundation.CFBridgingRetain
 import platform.Foundation.NSData
 import platform.Foundation.NSString
+import platform.Foundation.NSUserDefaults
 import platform.Foundation.NSUTF8StringEncoding
 import platform.Foundation.create
 import platform.Foundation.dataUsingEncoding
 import platform.Security.SecItemAdd
 import platform.Security.SecItemCopyMatching
 import platform.Security.SecItemDelete
+import platform.Security.SecItemUpdate
+import platform.Security.errSecItemNotFound
 import platform.Security.errSecSuccess
 import platform.Security.kSecAttrAccessible
 import platform.Security.kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
@@ -48,34 +51,57 @@ internal class KeychainSecureStringStore : SecureStringStore {
 
     override val isPersistent = true
 
-    override fun get(): String? = withIdentity(
+    init {
+        clearOnFirstLaunch()
+    }
+
+    override suspend fun get(): String? = withIdentity(
         kSecReturnData to kCFBooleanTrue,
         kSecMatchLimit to kSecMatchLimitOne,
     ) { query ->
         memScoped {
             val result = alloc<CFTypeRefVar>()
-            if (SecItemCopyMatching(query, result.ptr) != errSecSuccess) return@memScoped null
+            val status = SecItemCopyMatching(query, result.ptr)
+            if (status == errSecItemNotFound) return@memScoped null
+            check(status == errSecSuccess) { "Keychain read failed with status $status" }
             val data = CFBridgingRelease(result.value) as? NSData ?: return@memScoped null
             NSString.create(data = data, encoding = NSUTF8StringEncoding) as String?
         }
     }
 
-    override fun put(value: String) {
-        remove()
-        val data = NSString.create(string = value).dataUsingEncoding(NSUTF8StringEncoding) ?: return
+    override suspend fun put(value: String) {
+        val data = checkNotNull(NSString.create(string = value).dataUsingEncoding(NSUTF8StringEncoding)) {
+            "The session could not be encoded"
+        }
         val cfData = CFBridgingRetain(data)
         try {
-            withIdentity(
-                kSecValueData to cfData,
-                kSecAttrAccessible to kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly,
-            ) { query -> SecItemAdd(query, null) }
+            var status = withIdentity { query ->
+                withDictionary(kSecValueData to cfData) { attributes -> SecItemUpdate(query, attributes) }
+            }
+            if (status == errSecItemNotFound) {
+                status = withIdentity(
+                    kSecValueData to cfData,
+                    kSecAttrAccessible to kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly,
+                ) { query -> SecItemAdd(query, null) }
+            }
+            check(status == errSecSuccess) { "Keychain write failed with status $status" }
         } finally {
             CFRelease(cfData)
         }
     }
 
-    override fun remove() {
-        withIdentity { query -> SecItemDelete(query) }
+    override suspend fun remove() {
+        val status = deleteItem()
+        check(status == errSecSuccess || status == errSecItemNotFound) { "Keychain delete failed with status $status" }
+    }
+
+    private fun deleteItem(): Int = withIdentity { query -> SecItemDelete(query) }
+
+    private fun clearOnFirstLaunch() {
+        val defaults = NSUserDefaults.standardUserDefaults
+        if (defaults.boolForKey(FIRST_LAUNCH_DONE_KEY)) return
+        deleteItem()
+        defaults.setBool(true, forKey = FIRST_LAUNCH_DONE_KEY)
     }
 
     private fun <T> withIdentity(
@@ -122,5 +148,6 @@ internal class KeychainSecureStringStore : SecureStringStore {
     private companion object {
         const val SERVICE = "app.velor.session"
         const val ACCOUNT = "session"
+        const val FIRST_LAUNCH_DONE_KEY = "velor.keychain.cleared"
     }
 }

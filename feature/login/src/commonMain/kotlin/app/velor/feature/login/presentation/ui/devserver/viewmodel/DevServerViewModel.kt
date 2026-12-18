@@ -2,8 +2,10 @@ package app.velor.feature.login.presentation.ui.devserver.viewmodel
 
 import androidx.lifecycle.viewModelScope
 import app.velor.core.analytic.sender.AnalyticSender
+import app.velor.core.auth.usecase.InvalidateSessionUseCase
 import app.velor.core.domain.model.bff.BffOverrideResult
 import app.velor.core.domain.repository.BffEndpointRepository
+import app.velor.core.domain.util.BffBaseUrl
 import app.velor.core.network.model.BffHealthResult
 import app.velor.core.network.usecase.CheckBffHealthUseCase
 import app.velor.core.ui.interfaces.UiState
@@ -19,6 +21,7 @@ internal class DevServerViewModel(
     analyticSender: AnalyticSender,
     private val bffEndpointRepository: BffEndpointRepository,
     private val checkBffHealthUseCase: CheckBffHealthUseCase,
+    private val invalidateSessionUseCase: InvalidateSessionUseCase,
     asyncTaskUtils: AsyncTaskUtils,
 ) : LoginBaseViewModel(analyticSender, DevServerScreenAnalytic, asyncTaskUtils),
     UiState<DevServerUiState>, DevServerIntentReceiver {
@@ -41,6 +44,9 @@ internal class DevServerViewModel(
 
     override fun save(url: String) {
         runBusy {
+            val target = BffBaseUrl.normalize(url)
+            val changesHost = target != null && target != bffEndpointRepository.getBaseUrl()
+            if (changesHost && bffEndpointRepository.isOverrideAllowed) invalidateSessionUseCase()
             val result = when (bffEndpointRepository.setOverride(url)) {
                 is BffOverrideResult.Saved -> DevServerResult.Saved
                 is BffOverrideResult.InvalidUrl -> DevServerResult.InvalidUrl
@@ -53,6 +59,7 @@ internal class DevServerViewModel(
 
     override fun restoreDefault() {
         runBusy {
+            if (bffEndpointRepository.getOverride() != null) invalidateSessionUseCase()
             bffEndpointRepository.clearOverride()
             loadCurrent()
             _uiState.update { it.setResult(DevServerResult.Restored) }

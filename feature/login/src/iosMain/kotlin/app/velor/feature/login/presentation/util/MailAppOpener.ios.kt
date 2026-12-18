@@ -11,10 +11,11 @@ private const val MAIL_URL = "message://"
 internal actual fun rememberMailAppOpener(): MailAppOpener? = remember {
     MailAppOpener {
         val url = NSURL.URLWithString(MAIL_URL)
-        if (url == null) {
+        val application = UIApplication.sharedApplication
+        if (url == null || !application.canOpenURL(url)) {
             false
         } else {
-            UIApplication.sharedApplication.openURL(url, emptyMap<Any?, Any>(), null)
+            application.openURL(url, emptyMap<Any?, Any>(), null)
             true
         }
     }

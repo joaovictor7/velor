@@ -5,4 +5,6 @@ data class AuthSession(
     val expiresAtMillis: Long,
 ) {
     fun isExpiring(nowMillis: Long, marginMillis: Long) = nowMillis >= expiresAtMillis - marginMillis
+
+    override fun toString() = "AuthSession(idToken=***, expiresAtMillis=$expiresAtMillis)"
 }

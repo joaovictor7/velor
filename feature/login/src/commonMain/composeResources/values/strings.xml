@@ -34,7 +34,7 @@
     <string name="login_forgot_password">Forgot password</string>
     <string name="login_no_account">Do not have an account yet? Create account</string>
     <string name="login_error_invalid_credentials">Incorrect e-mail or password. Check them and try again.</string>
-    <string name="login_error_network">No connection. Check your internet and try again.</string>
+    <string name="login_error_network">Could not connect. Check your internet and try again.</string>
     <string name="login_error_endpoint_not_configured">Velor is unavailable right now.</string>
     <string name="login_error_too_many_requests">Too many attempts. Wait a moment and try again.</string>
     <string name="login_error_too_many_requests_seconds">Too many attempts. Wait %1$d seconds and try again.</string>

@@ -56,7 +56,6 @@ internal class CheckEmailViewModel(
 
     init {
         observeEmail()
-        startCountdown(RESEND_COOLDOWN_SECONDS)
     }
 
     override fun confirm() {
@@ -64,7 +63,7 @@ internal class CheckEmailViewModel(
         _uiState.update { it.setConfirming(true).setNotVerifiedNote(false) }
         viewModelScope.launch {
             asyncTaskUtils.runAsyncTask(
-                onError = { error -> handleFailure(error) },
+                onError = { error -> handleFailure(error, restartsCooldown = false) },
                 onCompletion = { _uiState.update { it.setConfirming(false) } },
             ) {
                 if (confirmEmailVerifiedUseCase()) {
@@ -126,7 +125,7 @@ internal class CheckEmailViewModel(
         }
     }
 
-    private suspend fun handleFailure(error: Throwable) {
+    private suspend fun handleFailure(error: Throwable, restartsCooldown: Boolean = true) {
         val toast = when (error) {
             is AuthError.InvalidSession -> {
                 invalidateSessionUseCase()
@@ -134,7 +133,7 @@ internal class CheckEmailViewModel(
             }
             is AuthError.TooManyRequests -> {
                 val seconds = error.retryAfterSeconds
-                startCountdown(seconds ?: RESEND_COOLDOWN_SECONDS)
+                if (restartsCooldown) startCountdown(seconds ?: RESEND_COOLDOWN_SECONDS)
                 if (seconds != null) {
                     CheckEmailUiEvent.ShowToast(
                         message = Res.string.login_toast_too_many_requests_seconds,
