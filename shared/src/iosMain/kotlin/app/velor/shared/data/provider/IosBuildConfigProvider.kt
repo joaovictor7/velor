@@ -21,7 +21,6 @@ internal class IosBuildConfigProvider : BuildConfigProvider {
         flavor = infoString("VelorEnvironment")?.getFlavor() ?: Flavor.PRODUCTION,
         platform = "ios",
         osVersion = UIDevice.currentDevice.systemVersion,
-        bffBaseUrl = infoString("VelorBffUrl").orEmpty(),
     )
 
     private fun infoString(key: String): String? =

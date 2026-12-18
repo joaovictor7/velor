@@ -3,7 +3,6 @@ import enums.Flavor
 import extension.velorNamespace
 import modularization.GenerateWebBuildConfigTask
 import modularization.addWasmJsGeneratedSources
-import modularization.bffBaseUrl
 import modularization.velorVersionCode
 import modularization.velorVersionName
 import modularization.webEnvironment
@@ -20,7 +19,6 @@ internal class WebBuildConfigConventionPlugin : Plugin<Project> {
             val generate = tasks.register<GenerateWebBuildConfigTask>("generateWebBuildConfig") {
                 packageName.set("$velorNamespace.data.provider")
                 environment.set(flavor.map { it.toString() })
-                bffUrl.set(flavor.flatMap { bffBaseUrl(it, WEB_DEVELOP_BFF_URL) })
                 debuggable.set(flavor.map { it != Flavor.PRODUCTION })
                 applicationId.set(flavor.map { it.suffixed(AppConfig.APPLICATION_ID, ".") })
                 versionName.set(flavor.flatMap { env -> velorVersionName().map { env.suffixed(it, "-") } })
@@ -29,10 +27,6 @@ internal class WebBuildConfigConventionPlugin : Plugin<Project> {
             }
             addWasmJsGeneratedSources(generate, generate.flatMap { it.outputDirectory })
         }
-    }
-
-    private companion object {
-        const val WEB_DEVELOP_BFF_URL = "http://localhost:8080"
     }
 
     private fun Flavor.suffixed(base: String, separator: String) =

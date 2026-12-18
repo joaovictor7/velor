@@ -137,6 +137,7 @@ O `build-logic/convention` é um build incluído (`includeBuild`) que registra o
 | `velor.android.application` | `com.android.application` + compiler Compose; flavors `develop`/`production` (dimensão `environment`); release com R8 e `shrinkResources`; signing; Firebase condicional |
 | `velor.web.application` | Kotlin Multiplatform só com `wasmJs` executável (`webApp.js`) + Compose |
 | `velor.web.buildconfig` | Gera o `WebBuildConfig` a partir de `-Pvelor.env` (aplicado em `shared`) |
+| `velor.environment.config` | Gera o `EnvironmentConfig` (hosts do BFF de develop e production) em `commonMain` (aplicado em `core:domain`) |
 | `velor.web.firebase` | Gera o `WebFirebaseConfig` a partir de propriedades opcionais (aplicado em `core:data`) |
 
 Helpers em `build-logic`: `AppConfig` (versões de SDK, `CODE_VERSION`, `NAME_VERSION`, `APP_NAME`, `APPLICATION_ID`, JDK), `Flavor` (DEVELOP/PRODUCTION), `GoogleServices.kt` (detecção do `google-services.json`), `Signing.kt` (assinatura) e `WebGeneratedSources.kt` (tasks geradoras da Web).
@@ -297,7 +298,7 @@ O Analytics (nas três plataformas) depende de o projeto Firebase estar vinculad
      -configuration Debug-Develop -destination 'platform=iOS Simulator,name=<simulador>' build
    ```
 
-A fase "Compile Kotlin Framework" executa `:shared:embedAndSignAppleFrameworkForXcode`. O framework `Shared` é estático e exporta o kmpworkmanager. As configurações vêm de `iosApp/Configuration/{Base,Develop,Production}.xcconfig` (bundle ID, nome, ícone, `VELOR_ENVIRONMENT`, tipo de build do Kotlin). Sem `GoogleService-Info.plist` o app abre com Firebase desligado. A fase "Copy Firebase Config" copia `iosApp/Firebase/<develop|production>/GoogleService-Info.plist` (ignorado pelo git) para o bundle quando o arquivo existe. `MARKETING_VERSION` e `CURRENT_PROJECT_VERSION` do `Base.xcconfig` são os padrões locais; a CI os sobrescreve por argumento do `xcodebuild`.
+A fase "Compile Kotlin Framework" executa `:shared:embedAndSignAppleFrameworkForXcode`. O framework `Shared` é estático e exporta o kmpworkmanager. As configurações vêm de `iosApp/Configuration/{Base,Develop,Production}.xcconfig` (bundle ID, nome, ícone, `VELOR_ENVIRONMENT`, tipo de build do Kotlin). As configurações Develop usam `iosApp/Info-Develop.plist`, que acrescenta `NSAllowsLocalNetworking` e `NSLocalNetworkUsageDescription`; as de Production usam `Info.plist`, sem acesso à rede local. Os dois arquivos devem ser mantidos em sincronia nas demais chaves. O host do BFF não vem mais do Xcode: é o `EnvironmentConfig` gerado pelo Gradle (seção "Host por ambiente"), e a geração roda dentro da própria compilação do framework (`embedAndSign` e `linkDebugFramework`). Sem `GoogleService-Info.plist` o app abre com Firebase desligado. A fase "Copy Firebase Config" copia `iosApp/Firebase/<develop|production>/GoogleService-Info.plist` (ignorado pelo git) para o bundle quando o arquivo existe. `MARKETING_VERSION` e `CURRENT_PROJECT_VERSION` do `Base.xcconfig` são os padrões locais; a CI os sobrescreve por argumento do `xcodebuild`.
 
 ### Web
 
@@ -483,17 +484,17 @@ Assinatura automática: o `xcodebuild` roda com `-allowProvisioningUpdates` e a 
 O app fala com o BFF (Ktor) pelo contrato publicado `app.velor:contract` (rotas, headers, `MeResponse`, `ErrorResponse` e `ApiErrorCode`). O `core:network` expõe o contrato como `api`.
 
 - **Dependência e credencial**: o repositório Maven (GitHub Packages, `joaovictor7/velor-bff`) está em `dependencyResolutionManagement` no `settings.gradle.kts`, restrito ao grupo `app.velor`. A leitura usa `gpr.user` e `gpr.key` (token com `read:packages`) em `~/.gradle/gradle.properties`, ou `GITHUB_ACTOR` e `GITHUB_TOKEN` na CI (os workflows têm `packages: read`). A credencial nunca vai para o repositório. A versão do contrato fica em `velorContract` no catálogo; o Android consome o artefato `jvm`.
-- **Host por ambiente**: o padrão vem do build e chega ao app por `BuildConfigModel.bffBaseUrl`.
+- **Host por ambiente**: fonte única nas propriedades do Gradle `velor.bff.devUrl` e `velor.bff.prodUrl`, lidas nesta ordem: `-P` ou `~/.gradle/gradle.properties`, `local.properties` da raiz do projeto (ignorado pelo git) e as variáveis `VELOR_BFF_DEV_URL` e `VELOR_BFF_PROD_URL`. O plugin `velor.environment.config` (em `core:domain`) gera `EnvironmentConfig` em `commonMain` com `DEVELOP_BFF_URL` (padrão `http://localhost:8080`) e `PRODUCTION_BFF_URL` (padrão vazio), e `BffEndpointRepositoryImpl` escolhe um deles pelo `flavor` em runtime. O mesmo valor serve a Android, iOS e Web; `BuildConfigModel` não tem mais `bffBaseUrl`, e `BuildConfig.BFF_URL`, `VELOR_BFF_URL` (xcconfig e `Info.plist`) e o campo próprio do `WebBuildConfig` foram removidos.
 
-| Plataforma | Develop | Production |
-|---|---|---|
-| Android | `BuildConfig.BFF_URL`: `velor.bff.devUrl` ou `http://10.0.2.2:8080` | `velor.bff.prodUrl` ou vazio |
-| iOS | `VELOR_BFF_URL` no `Develop.xcconfig` (`http://localhost:8080`; sobrescreva no `Local.xcconfig`), lida de `VelorBffUrl` no `Info.plist` | `VELOR_BFF_URL` vazio no `Production.xcconfig` |
-| Web | `WebBuildConfig.BFF_URL`: `velor.bff.devUrl` ou `http://localhost:8080` | `velor.bff.prodUrl` ou vazio |
+| Plataforma | Como o ambiente é escolhido em runtime |
+|---|---|
+| Android | flavor `develop` ou `production` |
+| iOS | `VELOR_ENVIRONMENT` do xcconfig, lido de `VelorEnvironment` no `Info.plist` (ausente ou inválido vira production) |
+| Web | `-Pvelor.env=develop\|production` (padrão `develop`), gravado no `WebBuildConfig` |
 
-  As propriedades também aceitam as variáveis `VELOR_BFF_DEV_URL` e `VELOR_BFF_PROD_URL`. Sem URL de produção definida, o cliente falha com `ApiError.EndpointNotConfigured`.
+  No emulador Android o `localhost` do padrão não alcança o computador: use `adb reverse tcp:8080 tcp:8080` ou defina `velor.bff.devUrl=http://10.0.2.2:8080`. No iPhone físico, defina `velor.bff.devUrl` com o IP do computador (por exemplo `http://192.168.0.10:8080`). Sem URL de produção definida, o cliente falha com `ApiError.EndpointNotConfigured`.
 - **Override no develop**: `BffEndpointRepository` (contrato em `core:domain`, implementação em `core:data` sobre o `PreferenceDataSource`) permite `setOverride(url)` e `clearOverride()` só quando o flavor não é production; em production o override é ignorado. A URL é validada por `BffBaseUrl.normalize` (http/https, host e porta opcional, sem caminho). `BffClient` lê a base a cada request, então a troca vale sem reiniciar o app. `CheckBffHealthUseCase` faz `GET {base}/health` (sem credencial, timeout de 5 s) e aceita uma URL candidata para testar antes de salvar.
-- **Plugin do cliente** (`BffPlugin`, instalado só no `BffClient`): aplica a base URL, `X-Request-Id` (UUID) e `Authorization: Bearer` quando o `AuthTokenProvider` devolve token (implementado pelo `SessionManager` do `core:auth`). Em `401 TOKEN_EXPIRED`, pede `getIdToken(forceRefresh = true)` e repete a requisição uma vez; em `401 UNAUTHENTICATED`, emite `SessionEvent.INVALIDATED` em `SessionEvents` (`core:domain`). Outros códigos não são repetidos. O Bearer padrão do `ktor-client-auth` não é usado porque renovaria em todo 401.
+- **Plugin do cliente** (`BffPlugin`, instalado no `BffClient` e no `BffPublicClient`; só o primeiro recebe o `AuthTokenProvider` e o `SessionEvents`): aplica a base URL, `X-Request-Id` (UUID) e `Authorization: Bearer` quando o `AuthTokenProvider` devolve token (implementado pelo `SessionManager` do `core:auth`). Em `401 TOKEN_EXPIRED`, pede `getIdToken(forceRefresh = true)` e repete a requisição uma vez; em `401 UNAUTHENTICATED`, emite `SessionEvent.INVALIDATED` em `SessionEvents` (`core:domain`). Outros códigos não são repetidos. O Bearer padrão do `ktor-client-auth` não é usado porque renovaria em todo 401.
 - **Erros**: `ApiHandlerUtils.errorHandler` converte a resposta de erro em `ApiError.Server` (`httpStatus`, `code: ApiErrorCode?`, `requestId`, `details`, `retryAfterSeconds` no 429 e `retryable`). Código desconhecido cai no status HTTP. Falha de conectividade vira `ApiError.Network`. O `message` do servidor não é exposto: a UI traduz pelo `code`. `CancellationException` é sempre repassada.
 
 ### Login, sessão e conta

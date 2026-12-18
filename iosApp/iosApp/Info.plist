@@ -33,11 +33,6 @@
 	</array>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
-	<key>NSAppTransportSecurity</key>
-	<dict>
-		<key>NSAllowsLocalNetworking</key>
-		<true/>
-	</dict>
 	<key>NSFaceIDUsageDescription</key>
 	<string>Velor uses Face ID to confirm that it is you before unlocking protected content.</string>
 	<key>UIApplicationSceneManifest</key>
@@ -69,8 +64,6 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
-	<key>VelorBffUrl</key>
-	<string>$(VELOR_BFF_URL)</string>
 	<key>VelorEnvironment</key>
 	<string>$(VELOR_ENVIRONMENT)</string>
 </dict>

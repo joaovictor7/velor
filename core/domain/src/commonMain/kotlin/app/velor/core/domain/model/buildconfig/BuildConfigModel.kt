@@ -11,7 +11,6 @@ data class BuildConfigModel(
     val flavor: Flavor,
     val platform: String,
     val osVersion: String,
-    val bffBaseUrl: String = "",
 ) {
     val isRelease get() = buildType == BuildType.RELEASE
     val isDevelop get() = flavor == Flavor.DEVELOP

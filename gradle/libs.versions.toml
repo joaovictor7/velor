@@ -137,6 +137,7 @@ velor-kmp-test = { id = "velor.kmp.test" }
 velor-web-application = { id = "velor.web.application" }
 velor-web-buildconfig = { id = "velor.web.buildconfig" }
 velor-web-firebase = { id = "velor.web.firebase" }
+velor-environment-config = { id = "velor.environment.config" }
 
 # Another plugins
 kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }

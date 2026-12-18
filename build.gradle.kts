@@ -15,6 +15,7 @@ plugins {
     alias(libs.plugins.velor.web.application) apply false
     alias(libs.plugins.velor.web.buildconfig) apply false
     alias(libs.plugins.velor.web.firebase) apply false
+    alias(libs.plugins.velor.environment.config) apply false
     alias(libs.plugins.kotlin.serialization) apply false
     alias(libs.plugins.google.services) apply false
     alias(libs.plugins.firebase.crashlytics) apply false

@@ -16,7 +16,6 @@ internal class WebBuildConfigProvider : BuildConfigProvider {
         flavor = WebBuildConfig.ENVIRONMENT.getFlavor(),
         platform = "web",
         osVersion = userAgent(),
-        bffBaseUrl = WebBuildConfig.BFF_URL,
     )
 }
 

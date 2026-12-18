@@ -3,6 +3,7 @@ package app.velor.core.data.repository
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.stringPreferencesKey
 import app.velor.core.data.datasource.PreferenceDataSource
+import app.velor.core.domain.config.EnvironmentConfig
 import app.velor.core.domain.model.bff.BffOverrideResult
 import app.velor.core.domain.provider.BuildConfigProvider
 import app.velor.core.domain.repository.BffEndpointRepository
@@ -17,7 +18,8 @@ internal class BffEndpointRepositoryImpl(
     buildConfigProvider: BuildConfigProvider,
 ) : BffEndpointRepository {
 
-    private val defaultUrl = BffBaseUrl.normalize(buildConfigProvider.buildConfig.bffBaseUrl).orEmpty()
+    private val defaultUrl =
+        BffBaseUrl.normalize(EnvironmentConfig.bffUrl(buildConfigProvider.buildConfig.flavor)).orEmpty()
 
     override val isOverrideAllowed = buildConfigProvider.buildConfig.isDevelop
 

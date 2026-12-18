@@ -1,14 +1,12 @@
 import appconfig.AppConfig
 import com.android.build.api.dsl.ApplicationExtension
 import enums.Flavor
-import modularization.bffBaseUrl
 import modularization.configureReleaseSigning
 import modularization.disableCrashlyticsMappingUpload
 import modularization.hasGoogleServicesJson
 import modularization.hasReleaseGoogleServicesJson
 import modularization.velorVersionCode
 import modularization.velorVersionName
-import modularization.toBuildConfigLiteral
 import modularization.warnOnMissingGoogleServices
 import org.gradle.api.Plugin
 import org.gradle.api.Project
@@ -64,11 +62,6 @@ internal class AndroidApplicationConventionPlugin : Plugin<Project> {
                         create(flavor.toString()) {
                             dimension = ENVIRONMENT_DIMENSION
                             isDefault = flavor.isDefault
-                            buildConfigField(
-                                "String",
-                                "BFF_URL",
-                                bffBaseUrl(flavor, ANDROID_DEVELOP_BFF_URL).get().toBuildConfigLiteral(),
-                            )
                             if (flavor != Flavor.PRODUCTION) {
                                 applicationIdSuffix = ".$flavor"
                                 versionNameSuffix = "-$flavor"
@@ -103,6 +96,5 @@ internal class AndroidApplicationConventionPlugin : Plugin<Project> {
 
     private companion object {
         const val ENVIRONMENT_DIMENSION = "environment"
-        const val ANDROID_DEVELOP_BFF_URL = "http://10.0.2.2:8080"
     }
 }
