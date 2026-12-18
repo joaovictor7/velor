@@ -1,8 +1,10 @@
 package app.velor.feature.root.presentation.ui.root
 
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -69,14 +71,19 @@ internal fun RootScreen(
 private fun NoFeatures(onExecuteIntent: (Intent<RootIntentReceiver>) -> Unit) {
     Column(
         modifier = Modifier.fillMaxSize(),
-        verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.semiLarge, Alignment.CenterVertically),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text(
-            text = stringResource(Res.string.root_no_features),
-            style = MaterialTheme.typography.bodyLarge,
-        )
+        Box(
+            modifier = Modifier.weight(1f).fillMaxWidth(),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                text = stringResource(Res.string.root_no_features),
+                style = MaterialTheme.typography.bodyLarge,
+            )
+        }
         Button(
+            modifier = Modifier.fillMaxWidth().padding(VelorTheme.spacing.semiLarge),
             text = stringResource(Res.string.root_sign_out),
             variant = ButtonVariant.Destructive,
             onClick = { onExecuteIntent(RootIntent.SignOut) },

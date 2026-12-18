@@ -74,6 +74,7 @@ val featureLoginModule = module {
             confirmEmailVerifiedUseCase = get(),
             resendEmailVerificationUseCase = get(),
             signOutUseCase = get(),
+            invalidateSessionUseCase = get(),
             syncAccountBestEffortUseCase = get(),
             asyncTaskUtils = AsyncTaskUtils(get(), CheckEmailScreenAnalytic),
         )

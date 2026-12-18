@@ -7,7 +7,9 @@ import app.velor.core.auth.data.session.SessionManager
 import app.velor.core.domain.model.auth.AuthError
 import app.velor.core.domain.model.auth.AuthState
 import app.velor.core.domain.repository.AuthRepository
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.withContext
 import kotlin.coroutines.cancellation.CancellationException
 
 internal class AuthRepositoryImpl(
@@ -45,8 +47,9 @@ internal class AuthRepositoryImpl(
         } catch (error: CancellationException) {
             throw error
         } catch (ignored: Throwable) {
+        } finally {
+            withContext(NonCancellable) { sessionManager.invalidate() }
         }
-        sessionManager.invalidate()
     }
 
     override suspend fun invalidateSession() = sessionManager.invalidate()

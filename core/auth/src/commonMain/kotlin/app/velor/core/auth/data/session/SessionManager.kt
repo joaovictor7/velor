@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Clock
 
 internal class SessionManager(
@@ -57,10 +58,14 @@ internal class SessionManager(
             mutableState.value = AuthState.SignedOut
             return
         }
+        val cached = stored?.user?.let { AuthState.SignedIn(it.toDomain()) }
+        if (cached != null) mutableState.value = cached
         try {
             refreshLocked()
-        } catch (ignored: ApiError) {
-            mutableState.value = stored?.user?.let { AuthState.SignedIn(it.toDomain()) } ?: AuthState.SignedOut
+        } catch (error: CancellationException) {
+            throw error
+        } catch (error: Throwable) {
+            mutableState.value = cached ?: AuthState.SignedOut
         }
     }
 

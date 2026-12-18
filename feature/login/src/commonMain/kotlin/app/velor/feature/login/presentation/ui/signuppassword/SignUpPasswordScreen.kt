@@ -11,7 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.input.KeyboardActionHandler
-import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -99,7 +99,7 @@ internal fun SignUpPasswordScreen(
     onNavigate: (NavigationModel) -> Unit = {},
     onBack: () -> Unit = {},
 ) {
-    val password = rememberTextFieldState()
+    val password = remember { TextFieldState() }
     val requirements by remember { derivedStateOf { passwordRequirements(password.text.toString()) } }
     val strength by remember { derivedStateOf { passwordStrength(password.text.toString()) } }
     val submit = {

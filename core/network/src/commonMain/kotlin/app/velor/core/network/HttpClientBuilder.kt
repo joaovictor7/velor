@@ -49,6 +49,7 @@ class HttpClientBuilder(
                 install(Logging) {
                     logger = KermitKtorLogger
                     level = LogLevel.ALL
+                    filter { request -> !request.url.encodedPath.contains(AUTH_PATH) }
                     sanitizeHeader { header -> header == HttpHeaders.Authorization }
                 }
             }
@@ -80,5 +81,6 @@ class HttpClientBuilder(
 
     private companion object {
         const val SCAPE_CHARACTER = "/"
+        const val AUTH_PATH = "/v1/auth/"
     }
 }

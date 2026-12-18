@@ -19,7 +19,7 @@ internal class BffEndpointRepositoryImpl(
 
     private val defaultUrl = BffBaseUrl.normalize(buildConfigProvider.buildConfig.bffBaseUrl).orEmpty()
 
-    override val isOverrideAllowed = !buildConfigProvider.buildConfig.isProduction
+    override val isOverrideAllowed = buildConfigProvider.buildConfig.isDevelop
 
     override val baseUrl: Flow<String> =
         if (isOverrideAllowed) {

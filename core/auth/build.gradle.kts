@@ -11,6 +11,7 @@ kotlin {
             implementation(projects.core.network)
             implementation(project.dependencies.platform(libs.koin.bom))
             implementation(libs.koin.core)
+            implementation(libs.kermit)
             implementation(libs.kotlin.json.serializable)
         }
         androidMain.dependencies {

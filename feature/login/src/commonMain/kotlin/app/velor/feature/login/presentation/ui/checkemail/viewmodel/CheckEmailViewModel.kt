@@ -3,6 +3,7 @@ package app.velor.feature.login.presentation.ui.checkemail.viewmodel
 import androidx.lifecycle.viewModelScope
 import app.velor.core.analytic.sender.AnalyticSender
 import app.velor.core.auth.usecase.ConfirmEmailVerifiedUseCase
+import app.velor.core.auth.usecase.InvalidateSessionUseCase
 import app.velor.core.auth.usecase.ObserveAuthStateUseCase
 import app.velor.core.auth.usecase.ResendEmailVerificationUseCase
 import app.velor.core.auth.usecase.SignOutUseCase
@@ -37,6 +38,7 @@ internal class CheckEmailViewModel(
     private val confirmEmailVerifiedUseCase: ConfirmEmailVerifiedUseCase,
     private val resendEmailVerificationUseCase: ResendEmailVerificationUseCase,
     private val signOutUseCase: SignOutUseCase,
+    private val invalidateSessionUseCase: InvalidateSessionUseCase,
     private val syncAccountBestEffortUseCase: SyncAccountBestEffortUseCase,
     asyncTaskUtils: AsyncTaskUtils,
 ) : LoginBaseViewModel(analyticSender, CheckEmailScreenAnalytic, asyncTaskUtils),
@@ -127,7 +129,7 @@ internal class CheckEmailViewModel(
     private suspend fun handleFailure(error: Throwable) {
         val toast = when (error) {
             is AuthError.InvalidSession -> {
-                signOutUseCase()
+                invalidateSessionUseCase()
                 return
             }
             is AuthError.TooManyRequests -> {

@@ -1,24 +1,41 @@
 package app.velor.core.auth.data.session
 
+import co.touchlab.kermit.Logger
 import kotlinx.serialization.json.Json
 
 internal class SessionStorage(private val store: SecureStringStore) {
 
     val persistsRefreshToken get() = store.isPersistent
 
-    fun read(): StoredSession? = store.get()?.let { raw ->
-        runCatching { json.decodeFromString(StoredSession.serializer(), raw) }.getOrNull()
+    fun read(): StoredSession? = try {
+        store.get()?.let { json.decodeFromString(StoredSession.serializer(), it) }
+    } catch (error: Exception) {
+        logFailure("read", error)
+        null
     }
 
     fun write(session: StoredSession) {
-        store.put(json.encodeToString(StoredSession.serializer(), session))
+        try {
+            store.put(json.encodeToString(StoredSession.serializer(), session))
+        } catch (error: Exception) {
+            logFailure("write", error)
+        }
     }
 
     fun clear() {
-        store.remove()
+        try {
+            store.remove()
+        } catch (error: Exception) {
+            logFailure("clear", error)
+        }
+    }
+
+    private fun logFailure(operation: String, error: Exception) {
+        logger.e { "Session storage $operation failed: ${error::class.simpleName}" }
     }
 
     private companion object {
         val json = Json { ignoreUnknownKeys = true }
+        val logger = Logger.withTag("SessionStorage")
     }
 }

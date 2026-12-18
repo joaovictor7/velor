@@ -23,7 +23,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -62,16 +61,21 @@ class MainViewModel internal constructor(
 
     private fun startNavigation() {
         viewModelScope.launch {
-            var firstNavKey: NavKey = WelcomeNavKey
-            asyncTaskUtils.runAsyncTask {
-                firstNavKey = resolveStartDestinationUseCase().toNavKey()
+            var currentNavKey: NavKey = WelcomeNavKey
+            asyncTaskUtils.runAsyncTask(
+                onError = { currentNavKey = observeAuthState().first() },
+            ) {
+                currentNavKey = resolveStartDestinationUseCase().toNavKey()
             }
-            _uiState.update { it.setFirstNavKey(firstNavKey) }
-            navigateWhenCollected(firstNavKey)
+            _uiState.update { it.setFirstNavKey(currentNavKey) }
+            navigateWhenCollected(currentNavKey)
             asyncTaskUtils.runFlowTask(
                 flow = observeAuthState()
             ) { navKey ->
-                navigateWhenCollected(navKey)
+                if (navKey != currentNavKey) {
+                    currentNavKey = navKey
+                    navigateWhenCollected(navKey)
+                }
             }
         }
     }
@@ -86,7 +90,6 @@ class MainViewModel internal constructor(
             }
         }
         .distinctUntilChanged()
-        .drop(1)
 
     private fun navigateWhenCollected(navKey: NavKey) {
         viewModelScope.launch {

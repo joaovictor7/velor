@@ -8,6 +8,7 @@ import app.velor.core.auth.data.session.SessionApplicationRunner
 import app.velor.core.auth.data.session.SessionManager
 import app.velor.core.auth.data.session.SessionStorage
 import app.velor.core.auth.usecase.ConfirmEmailVerifiedUseCase
+import app.velor.core.auth.usecase.InvalidateSessionUseCase
 import app.velor.core.auth.usecase.ObserveAuthStateUseCase
 import app.velor.core.auth.usecase.ResendEmailVerificationUseCase
 import app.velor.core.auth.usecase.ResolveStartDestinationUseCase
@@ -44,6 +45,7 @@ private val coreAuthCommonModule = module {
     singleOf(::ConfirmEmailVerifiedUseCase)
     singleOf(::SendPasswordResetUseCase)
     singleOf(::SignOutUseCase)
+    singleOf(::InvalidateSessionUseCase)
     singleOf(::ObserveAuthStateUseCase)
     singleOf(::SyncAccountUseCase)
     singleOf(::SyncAccountBestEffortUseCase)
