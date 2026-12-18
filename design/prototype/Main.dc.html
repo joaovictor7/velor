@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Três azuis para o Velor</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700&amp;family=Spline+Sans+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.mono{font-family:'Spline Sans Mono',ui-monospace,monospace;font-feature-settings:'tnum'}
+</style>
+</helmet>
+<div style="width:1280px;height:900px;box-sizing:border-box;padding:56px 64px;background:#EEF0F3;font-family:'Schibsted Grotesk',system-ui,sans-serif;color:#0A1628;display:flex;flex-direction:column;gap:36px">
+  <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:32px">
+    <div style="display:flex;flex-direction:column;gap:8px">
+      <p class="mono" style="margin:0;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#56627A">Velor · identidade v1</p>
+      <h1 style="margin:0;font-size:52px;line-height:1;font-weight:700;letter-spacing:-.03em">Três azuis, dois temas</h1>
+    </div>
+    <p style="margin:0;max-width:420px;font-size:15px;line-height:1.5;color:#3D485C">Cada azul vira a cor da marca no tema claro e o bloco de saldo no escuro. Receita e despesa são iguais nas três paletas: verde-mar e terracota, diferentes também na luminosidade.</p>
+  </div>
+
+  <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px;flex:1">
+    <sc-for list="{{palettes}}" as="p" hint-placeholder-count="3">
+      <div style="display:flex;flex-direction:column;background:#FFFFFF;border:1px solid #D9DFE8;border-radius:20px;overflow:hidden">
+        <div style="background:{{p.brand}};color:#FFFFFF;padding:24px;height:200px;box-sizing:border-box;display:flex;flex-direction:column;justify-content:space-between">
+          <div style="display:flex;justify-content:space-between;align-items:baseline">
+            <span style="display:flex;align-items:center;gap:10px"><span style="font-size:22px;font-weight:700;letter-spacing:-.01em">{{p.name}}</span><sc-if value="{{p.chosen}}" hint-placeholder-val="{{ false }}"><span class="mono" style="font-size:11px;letter-spacing:.1em;text-transform:uppercase;background:#5FD6AA;color:#06101F;padding:4px 8px;border-radius:6px;font-weight:600">Escolhida</span></sc-if></span>
+            <span class="mono" style="font-size:13px;opacity:.85">{{p.brand}}</span>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:6px">
+            <span class="mono" style="font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:{{p.heroMut}}">Saldo em contas</span>
+            <span class="mono" style="font-size:30px;font-weight:600;letter-spacing:-.02em">R$ 273.671,08</span>
+            <div style="display:flex;gap:3px;margin-top:6px">
+              <sc-for list="{{ticks}}" as="t" hint-placeholder-count="31"><span style="flex:1;height:8px;border-radius:2px;background:{{t.c}}"></span></sc-for>
+            </div>
+          </div>
+        </div>
+        <div style="padding:20px 24px;display:flex;flex-direction:column;gap:16px;flex:1">
+          <p style="margin:0;font-size:14px;line-height:1.45;color:#3D485C">{{p.story}}</p>
+          <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px">
+            <div style="border-radius:12px;padding:14px;background:{{p.lbg}};border:1px solid #D9DFE8;display:flex;flex-direction:column;gap:10px">
+              <span class="mono" style="font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:#56627A">Claro</span>
+              <div style="display:flex;gap:6px">
+                <span style="width:22px;height:22px;border-radius:6px;background:{{p.lbg}};border:1px solid #C9D0DB"></span>
+                <span style="width:22px;height:22px;border-radius:6px;background:#FFFFFF;border:1px solid #C9D0DB"></span>
+                <span style="width:22px;height:22px;border-radius:6px;background:{{p.brand}}"></span>
+                <span style="width:22px;height:22px;border-radius:6px;background:{{p.lacc}}"></span>
+              </div>
+              <span style="font-size:13px;font-weight:600;color:{{p.brand}}">Lançar despesa</span>
+            </div>
+            <div style="border-radius:12px;padding:14px;background:{{p.dbg}};display:flex;flex-direction:column;gap:10px">
+              <span class="mono" style="font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:{{p.dmut}}">Escuro</span>
+              <div style="display:flex;gap:6px">
+                <span style="width:22px;height:22px;border-radius:6px;background:{{p.dbg}};border:1px solid #33405A"></span>
+                <span style="width:22px;height:22px;border-radius:6px;background:{{p.dsf}}"></span>
+                <span style="width:22px;height:22px;border-radius:6px;background:{{p.dhero}}"></span>
+                <span style="width:22px;height:22px;border-radius:6px;background:{{p.dpri}}"></span>
+              </div>
+              <span style="font-size:13px;font-weight:600;color:{{p.dpri}}">Lançar despesa</span>
+            </div>
+          </div>
+          <div class="mono" style="display:flex;gap:16px;font-size:12px;color:#56627A;margin-top:auto">
+            <span>marca {{p.brand}}</span><span>escuro {{p.dbg}}</span>
+          </div>
+        </div>
+      </div>
+    </sc-for>
+  </div>
+
+  <div style="display:flex;gap:28px;align-items:center;border-top:1px solid #D0D6E0;padding-top:20px">
+    <span class="mono" style="font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#56627A">Comuns</span>
+    <div style="display:flex;align-items:center;gap:10px"><span style="width:18px;height:18px;border-radius:5px;background:#147D5C"></span><span style="width:18px;height:18px;border-radius:5px;background:#5FD6AA"></span><span style="font-size:14px">Entrou · #147D5C / #5FD6AA</span></div>
+    <div style="display:flex;align-items:center;gap:10px"><span style="width:18px;height:18px;border-radius:5px;background:#C2461F"></span><span style="width:18px;height:18px;border-radius:5px;background:#FF8F6B"></span><span style="font-size:14px">Saiu · #C2461F / #FF8F6B</span></div>
+    <div style="display:flex;align-items:center;gap:10px"><span class="mono" style="font-size:14px;font-weight:600">R$ 0,00</span><span style="font-size:14px">números em Spline Sans Mono · texto em Schibsted Grotesk</span></div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const ticks = [];
+    for (let d = 1; d <= 31; d++) ticks.push({ c: d < 18 ? 'rgba(255,255,255,.9)' : d === 18 ? '#5FD6AA' : 'rgba(255,255,255,.22)' });
+    return {
+      ticks,
+      palettes: [
+        { name: 'Azul-tinta', chosen: true, brand: '#0B2545', heroMut: '#A9B8D4', story: 'O azul da caneta-tinteiro. Sóbrio e quase preto, passa seriedade de banco sem parecer banco.', lbg: '#F2F4F7', lacc: '#3A64E0', dbg: '#060B14', dsf: '#0D1626', dhero: '#0F2A52', dpri: '#9DB8FF', dmut: '#8E9BB3' },
+        { name: 'Prussiano', brand: '#003153', heroMut: '#9EC3DA', story: 'Azul da Prússia, puxado para o petróleo. Mais frio e técnico; no escuro ganha um ciano calmo.', lbg: '#F1F5F7', lacc: '#0F7FB5', dbg: '#04121B', dsf: '#0A1E2B', dhero: '#0A3A5C', dpri: '#7CC8EE', dmut: '#8AA5B5' },
+        { name: 'Índigo noturno', brand: '#1C1F5C', heroMut: '#B4B8E8', story: 'Índigo com uma ponta de violeta. O mais expressivo dos três, ainda longe do roxo vibrante do Mobills.', lbg: '#F3F3F8', lacc: '#4450D8', dbg: '#08091A', dsf: '#11132E', dhero: '#22266E', dpri: '#AAB2FF', dmut: '#9799BE' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>
