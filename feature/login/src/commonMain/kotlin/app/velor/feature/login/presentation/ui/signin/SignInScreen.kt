@@ -30,10 +30,10 @@ import app.velor.core.designsystem.component.toast.rememberToastState
 import app.velor.core.designsystem.composition.LocalWindowWidthClass
 import app.velor.core.designsystem.theme.VelorTheme
 import app.velor.core.designsystem.window.WindowWidthClass
+import app.velor.core.domain.model.lastaccess.LastAccessSnapshot
 import app.velor.core.router.model.NavigationModel
 import app.velor.core.ui.interfaces.Intent
 import app.velor.core.ui.util.UiEventsObserver
-import app.velor.feature.login.presentation.ui.component.LoginBackRow
 import app.velor.feature.login.presentation.ui.component.LoginLayout
 import app.velor.feature.login.presentation.ui.signin.viewmodel.SignInError
 import app.velor.feature.login.presentation.ui.signin.viewmodel.SignInIntent
@@ -42,9 +42,7 @@ import app.velor.feature.login.presentation.ui.signin.viewmodel.SignInUiEvent
 import app.velor.feature.login.presentation.ui.signin.viewmodel.SignInUiState
 import app.velor.feature.login.presentation.util.isValidEmail
 import app.velor.feature.login.resources.Res
-import app.velor.feature.login.resources.login_caption_sign_in
 import app.velor.feature.login.resources.login_email_label
-import app.velor.feature.login.resources.login_email_placeholder
 import app.velor.feature.login.resources.login_error_endpoint_not_configured
 import app.velor.feature.login.resources.login_error_invalid_credentials
 import app.velor.feature.login.resources.login_error_network
@@ -52,11 +50,8 @@ import app.velor.feature.login.resources.login_error_too_many_requests
 import app.velor.feature.login.resources.login_error_too_many_requests_seconds
 import app.velor.feature.login.resources.login_error_unknown
 import app.velor.feature.login.resources.login_forgot_password
-import app.velor.feature.login.resources.login_no_account
 import app.velor.feature.login.resources.login_password_label
-import app.velor.feature.login.resources.login_sign_in_back_label
 import app.velor.feature.login.resources.login_sign_in_button
-import app.velor.feature.login.resources.login_sign_in_subtitle
 import app.velor.feature.login.resources.login_sign_in_title
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.drop
@@ -73,6 +68,7 @@ internal fun SignInScreen(
     onExecuteIntent: (Intent<SignInIntentReceiver>) -> Unit = {},
     onNavigate: (NavigationModel) -> Unit = {},
     onBack: () -> Unit = {},
+    lastAccess: LastAccessSnapshot? = null,
 ) {
     val toastState = rememberToastState()
     val scope = rememberCoroutineScope()
@@ -104,18 +100,16 @@ internal fun SignInScreen(
 
     LoginLayout(
         title = stringResource(Res.string.login_sign_in_title),
-        subtitle = stringResource(Res.string.login_sign_in_subtitle),
-        caption = stringResource(Res.string.login_caption_sign_in),
+        lastAccess = lastAccess,
+        onBack = onBack,
         toastState = toastState,
     ) {
-        LoginBackRow(label = stringResource(Res.string.login_sign_in_back_label), onBack = onBack)
         val hasError = uiState.error != null
         Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs)) {
             Text(text = stringResource(Res.string.login_email_label), variant = TextVariant.Kicker)
             TextField(
                 modifier = Modifier.fillMaxWidth(),
                 state = email,
-                placeholderText = stringResource(Res.string.login_email_placeholder),
                 enabled = !uiState.isLoading,
                 isError = hasError,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Next),
@@ -148,13 +142,6 @@ internal fun SignInScreen(
             variant = ButtonVariant.Ghost,
             enabled = !uiState.isLoading,
             onClick = { onExecuteIntent(SignInIntent.ForgotPassword(email.text.toString())) },
-        )
-        Button(
-            modifier = Modifier.fillMaxWidth(),
-            text = stringResource(Res.string.login_no_account),
-            variant = ButtonVariant.Ghost,
-            enabled = !uiState.isLoading,
-            onClick = { onExecuteIntent(SignInIntent.OpenSignUp) },
         )
     }
 }

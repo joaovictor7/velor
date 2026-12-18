@@ -93,13 +93,13 @@ feature/
 | `core:testing` | `BaseTest` (troca o dispatcher Main e silencia o Kermit) |
 | `core:network` | `HttpClientBuilder`, `expect createPlatformHttpClient`, `ApiSetting`, `ApiError`, utilitários de chamada, `BffClient` e `CheckBffHealthUseCase` (seção 18). O log do Ktor só liga quando o build não é release |
 | `core:auth` | `SessionManager` (implementa `AuthTokenProvider`), `AuthRepository`/`AccountRepository`, armazenamento seguro da sessão, casos de uso de autenticação e `ResolveStartDestinationUseCase` (seção 18) |
-| `core:data` | `PreferenceDataSource`, `RemoteConfigRepository` (Firebase ou NoOp), `BackgroundScheduler`, DataStore por plataforma, `NetworkProvider` por plataforma |
+| `core:data` | `PreferenceDataSource`, `LastAccessSnapshotRepository` (hoje devolve vazio; o app ainda não tem lançamentos), `RemoteConfigRepository` (Firebase ou NoOp), `BackgroundScheduler`, DataStore por plataforma, `NetworkProvider` por plataforma |
 | `core:analytic` | `AnalyticSender`, `AnalyticsDataSource` (Firebase ou NoOp), `NonFatalReporter` (Crashlytics ou NoOp), eventos e `ScreenAnalytic` |
 | `core:router` | `NavGraph`, `RootFeatureNavGraph`, `RootNavKey`, `SimpleDialogNavKey`, `rememberNavGraphBackStack` |
 | `core:ui` | `BaseViewModel`, `UiState`, `UiEvent`, `Intent`, `IntentReceiver`, `AsyncTaskUtils` |
 | `core:designsystem` | `VelorTheme`, tokens (`Spacing`, `Sizing`, `Radius`, `Stroke`, `Elevation`), componentes e `NavGraph` dos diálogos |
 | `core:security` | `BiometricAuthenticator`, `rememberBiometricAuthenticator()`; `CipherProvider` só no Android |
-| `feature:login` | `Welcome`, `SignIn`, `SignUpName`, `SignUpPassword`, `CheckEmail`, `Unavailable` e `DevServer` (`isOverrideAllowed`); `LoginLayout` (herói com indicador de passos), `LoginBackRow`, `MailAppOpener` (expect/actual: Android abre o app de e-mail padrão, iOS usa `message://`, Web devolve `null` e o botão some) |
+| `feature:login` | `Welcome`, `SignIn`, `SignUpName`, `SignUpPassword`, `CheckEmail`, `Unavailable` e `DevServer` (`isOverrideAllowed`); `LoginLayout` (herói curto com VELOR, barra de 3 passos e título; no largo, timeline e gráfico à esquerda e formulário à direita), `LastAccessPreview` e `LastAccessViewModel` (último acesso via `LastAccessSnapshotRepository`; sem dados mostra um exemplo fixo) |
 | `feature:root` | `RootScreen` com `IconDock` que hospeda os `RootFeatureNavGraph` |
 | `shared` | `App()`, `MainScreen`, `MainViewModel`, `GetAppThemeUseCase`, `sharedModules`, `platformModules`, `initKoin`, `initApp` |
 
@@ -523,14 +523,14 @@ Todas usam o `LoginLayout` (herói em cima no compacto, duas colunas no largo) e
 
 | Tela (`NavKey`) | Comportamento |
 |---|---|
-| `WelcomeNavKey` | Entradas: entrar com e-mail, criar conta e, no develop, servidor de desenvolvimento |
-| `SignInNavKey` | E-mail e senha, "Esqueci a senha" e atalho para o cadastro |
-| `SignUpNameNavKey` (passo 1/3) | Nome (2+ caracteres) e e-mail válido habilitam "Continuar", que abre `SignUpPasswordNavKey(displayName, email)`; "Já tem conta? Entrar" troca para o login |
-| `SignUpPasswordNavKey` (passo 2/3) | Chip do e-mail com "Alterar" (volta ao passo 1, que mantém o que foi digitado), senha com três barras de força (fraca: vermelho; boa: acento; forte, com 12+ caracteres ou símbolo: receita) e os três requisitos do `PasswordPolicy` do contrato marcados em tempo real. "Criar conta" chama `SignUpUseCase`; erros: e-mail já usado (com botão "Entrar"), senha fraca, muitas tentativas (com `retryAfterSeconds`), rede e desconhecido. No sucesso nada é navegado: o gate leva a `CheckEmailNavKey` |
-| `CheckEmailNavKey` (passo 3/3) | Cartão com o e-mail da sessão. "Já confirmei" renova a sessão (`ConfirmEmailVerifiedUseCase`); se ainda não verificado, mostra aviso inline, e se verificado o gate leva à raiz. "Reenviar e-mail" fica desabilitado por 60 s ("Reenviar em 0:42") e usa o `retryAfterSeconds` de `TooManyRequests`. "Abrir e-mail" só aparece no Android e no iOS. "Usar outro e-mail" faz `SignOutUseCase` e o gate leva a `WelcomeNavKey` |
+| `WelcomeNavKey` | Herói com os últimos lançamentos (valores borrados) e o gráfico dos dias do mês; "Entrar", Google e Facebook (desabilitados, só o nome), "Criar conta" e "Termos · Privacidade"; no develop, servidor de desenvolvimento |
+| `SignInNavKey` | E-mail e senha e "Esqueci a senha"; voltar pela seta |
+| `SignUpNameNavKey` (passo 1/3) | Nome (2+ caracteres) e e-mail válido habilitam "Continuar", que abre `SignUpPasswordNavKey(displayName, email)`; a volta é pela seta |
+| `SignUpPasswordNavKey` (passo 2/3) | Senha (voltar pela seta mantém o que foi digitado no passo 1) com três barras de força, descritas só para leitor de tela (fraca: vermelho; boa: acento; forte, com 12+ caracteres ou símbolo: receita) e os três requisitos do `PasswordPolicy` do contrato marcados em tempo real numa linha. "Criar conta" chama `SignUpUseCase`; erros: e-mail já usado (com botão "Entrar"), senha fraca, muitas tentativas (com `retryAfterSeconds`), rede e desconhecido. No sucesso nada é navegado: o gate leva a `CheckEmailNavKey` |
+| `CheckEmailNavKey` (passo 3/3) | E-mail da sessão e "Toque no link que enviamos". "Já confirmei" renova a sessão (`ConfirmEmailVerifiedUseCase`); se ainda não verificado, mostra aviso inline, e se verificado o gate leva à raiz. "Reenviar e-mail" fica desabilitado por 60 s ("Reenviar em 0:42") e usa o `retryAfterSeconds` de `TooManyRequests`. "Usar outro e-mail" faz `SignOutUseCase` e o gate leva a `WelcomeNavKey` |
 | `UnavailableNavKey` / `DevServerNavKey` | Sem URL do BFF; ajuste do endereço do servidor no develop |
 
-O indicador de passos é o parâmetro `step` do `LoginLayout`: no compacto são três barras no herói; no largo, o rótulo "Criar conta · passo N de 3" e as barras acima do título do formulário. A saída da conta fica, por enquanto, no botão "Sair da conta" no rodapé do estado vazio do `feature:root` (`SignOutUseCase`, sem confirmação).
+O indicador de passos é o parâmetro `step` do `LoginLayout` (`StepProgress`): no compacto são três barras no herói; no largo, as barras ficam acima do título do formulário (até 360 dp), com a timeline e o gráfico do último acesso centralizados à esquerda em todos os passos. A saída da conta fica, por enquanto, no botão "Sair da conta" no rodapé do estado vazio do `feature:root` (`SignOutUseCase`, sem confirmação).
 
 ---
 

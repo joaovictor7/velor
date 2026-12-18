@@ -19,6 +19,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import app.velor.core.designsystem.component.text.Text
@@ -27,6 +29,7 @@ import app.velor.core.designsystem.theme.VelorTheme
 
 private const val DISABLED_ALPHA = 0.4f
 private val socialButtonHeight = VelorTheme.sizing.controlLg
+private val compactSocialButtonHeight = VelorTheme.sizing.controlMd
 private val socialGlyphSize = VelorTheme.sizing.iconLg
 
 @Composable
@@ -36,11 +39,24 @@ fun SocialButton(
     glyph: String,
     tag: String? = null,
     enabled: Boolean = true,
+    compact: Boolean = false,
+    contentDescription: String? = null,
     onClick: () -> Unit,
 ) {
     val colors = VelorTheme.colors
     val shape = RoundedCornerShape(VelorTheme.radius.large)
     val contentAlpha = if (enabled) 1f else DISABLED_ALPHA
+    if (compact) {
+        CompactSocialButton(
+            modifier = modifier,
+            text = text,
+            glyph = glyph,
+            enabled = enabled,
+            contentDescription = contentDescription,
+            onClick = onClick,
+        )
+        return
+    }
     Row(
         modifier = modifier
             .height(socialButtonHeight)
@@ -84,6 +100,47 @@ fun SocialButton(
 }
 
 @Composable
+private fun CompactSocialButton(
+    modifier: Modifier,
+    text: String,
+    glyph: String,
+    enabled: Boolean,
+    contentDescription: String?,
+    onClick: () -> Unit,
+) {
+    val colors = VelorTheme.colors
+    val shape = RoundedCornerShape(VelorTheme.radius.large)
+    Row(
+        modifier = modifier
+            .height(compactSocialButtonHeight)
+            .alpha(if (enabled) 1f else DISABLED_ALPHA)
+            .background(colors.surface, shape)
+            .border(VelorTheme.stroke.hairline, colors.line, shape)
+            .clip(shape)
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .then(
+                if (contentDescription == null) {
+                    Modifier
+                } else {
+                    Modifier.semantics { this.contentDescription = contentDescription }
+                }
+            )
+            .padding(horizontal = VelorTheme.spacing.md),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs, Alignment.CenterHorizontally),
+    ) {
+        Text(text = glyph, variant = TextVariant.Amount, color = colors.accent)
+        Text(
+            text = text,
+            variant = TextVariant.Label,
+            color = colors.ink,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+@Composable
 @PreviewLightDark
 private fun Preview() {
     VelorTheme {
@@ -99,6 +156,16 @@ private fun Preview() {
                 tag = "coming soon",
                 enabled = false,
             ) {}
+            Row(horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.sm)) {
+                SocialButton(modifier = Modifier.weight(1f), text = "Google", glyph = "G", compact = true) {}
+                SocialButton(
+                    modifier = Modifier.weight(1f),
+                    text = "Facebook",
+                    glyph = "f",
+                    enabled = false,
+                    compact = true,
+                ) {}
+            }
         }
     }
 }

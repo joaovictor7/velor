@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
@@ -22,12 +21,10 @@ import app.velor.core.designsystem.component.button.Button
 import app.velor.core.designsystem.component.button.SocialButton
 import app.velor.core.designsystem.component.button.enums.ButtonSize
 import app.velor.core.designsystem.component.button.enums.ButtonVariant
-import app.velor.core.designsystem.component.divider.Divider
-import app.velor.core.designsystem.component.text.Text
-import app.velor.core.designsystem.component.text.enums.TextVariant
 import app.velor.core.designsystem.composition.LocalWindowWidthClass
 import app.velor.core.designsystem.theme.VelorTheme
 import app.velor.core.designsystem.window.WindowWidthClass
+import app.velor.core.domain.model.lastaccess.LastAccessSnapshot
 import app.velor.core.router.model.NavigationModel
 import app.velor.core.ui.interfaces.Intent
 import app.velor.core.ui.util.UiEventsObserver
@@ -38,19 +35,14 @@ import app.velor.feature.login.presentation.ui.welcome.viewmodel.WelcomeIntentRe
 import app.velor.feature.login.presentation.ui.welcome.viewmodel.WelcomeUiEvent
 import app.velor.feature.login.presentation.ui.welcome.viewmodel.WelcomeUiState
 import app.velor.feature.login.resources.Res
-import app.velor.feature.login.resources.login_caption_last_access
-import app.velor.feature.login.resources.login_coming_soon
 import app.velor.feature.login.resources.login_continue_facebook
 import app.velor.feature.login.resources.login_continue_google
 import app.velor.feature.login.resources.login_create_account
 import app.velor.feature.login.resources.login_dev_server_open
-import app.velor.feature.login.resources.login_hero_subtitle
-import app.velor.feature.login.resources.login_hero_title
-import app.velor.feature.login.resources.login_or_with_email
-import app.velor.feature.login.resources.login_sign_in_with_email
-import app.velor.feature.login.resources.login_terms
-import app.velor.feature.login.resources.login_welcome_subtitle
-import app.velor.feature.login.resources.login_welcome_title
+import app.velor.feature.login.resources.login_provider_facebook
+import app.velor.feature.login.resources.login_provider_google
+import app.velor.feature.login.resources.login_sign_in_button
+import app.velor.feature.login.resources.login_terms_privacy
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import org.jetbrains.compose.resources.painterResource
@@ -67,6 +59,7 @@ internal fun WelcomeScreen(
     uiEvent: Flow<WelcomeUiEvent> = emptyFlow(),
     onExecuteIntent: (Intent<WelcomeIntentReceiver>) -> Unit = {},
     onNavigate: (NavigationModel) -> Unit = {},
+    lastAccess: LastAccessSnapshot? = null,
 ) {
     UiEventsObserver(uiEvent) {
         when (it) {
@@ -74,11 +67,7 @@ internal fun WelcomeScreen(
         }
     }
     LoginLayout(
-        title = stringResource(Res.string.login_welcome_title),
-        subtitle = stringResource(Res.string.login_welcome_subtitle),
-        caption = stringResource(Res.string.login_caption_last_access),
-        compactTitle = stringResource(Res.string.login_hero_title),
-        compactSubtitle = stringResource(Res.string.login_hero_subtitle),
+        lastAccess = lastAccess,
         showPreview = true,
         heroAction = if (uiState.showDevServer) {
             { DevServerButton(onClick = { onExecuteIntent(WelcomeIntent.OpenDevServer) }) }
@@ -86,48 +75,42 @@ internal fun WelcomeScreen(
             null
         },
     ) {
-        SocialButton(
-            modifier = Modifier.fillMaxWidth(),
-            text = stringResource(Res.string.login_continue_google),
-            glyph = "G",
-            tag = stringResource(Res.string.login_coming_soon),
-            enabled = false,
-            onClick = {},
-        )
-        SocialButton(
-            modifier = Modifier.fillMaxWidth(),
-            text = stringResource(Res.string.login_continue_facebook),
-            glyph = "f",
-            tag = stringResource(Res.string.login_coming_soon),
-            enabled = false,
-            onClick = {},
-        )
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(vertical = VelorTheme.spacing.xxs),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.sm),
-        ) {
-            Divider(modifier = Modifier.weight(1f))
-            Text(text = stringResource(Res.string.login_or_with_email), variant = TextVariant.Kicker)
-            Divider(modifier = Modifier.weight(1f))
-        }
+        Spacer(modifier = Modifier.weight(1f))
         Button(
             modifier = Modifier.fillMaxWidth(),
-            text = stringResource(Res.string.login_sign_in_with_email),
+            text = stringResource(Res.string.login_sign_in_button),
             size = ButtonSize.Large,
             onClick = { onExecuteIntent(WelcomeIntent.OpenSignIn) },
         )
+        Row(horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.sm)) {
+            SocialButton(
+                modifier = Modifier.weight(1f),
+                text = stringResource(Res.string.login_provider_google),
+                glyph = "G",
+                enabled = false,
+                compact = true,
+                contentDescription = stringResource(Res.string.login_continue_google),
+                onClick = {},
+            )
+            SocialButton(
+                modifier = Modifier.weight(1f),
+                text = stringResource(Res.string.login_provider_facebook),
+                glyph = "f",
+                enabled = false,
+                compact = true,
+                contentDescription = stringResource(Res.string.login_continue_facebook),
+                onClick = {},
+            )
+        }
         Button(
             modifier = Modifier.fillMaxWidth(),
             text = stringResource(Res.string.login_create_account),
-            variant = ButtonVariant.Secondary,
-            size = ButtonSize.Large,
+            variant = ButtonVariant.Ghost,
             onClick = { onExecuteIntent(WelcomeIntent.OpenSignUp) },
         )
-        Spacer(modifier = Modifier.weight(1f))
         LegalText(
             modifier = Modifier.fillMaxWidth(),
-            template = Res.string.login_terms,
+            template = Res.string.login_terms_privacy,
             textAlign = TextAlign.Center,
         )
     }

@@ -11,7 +11,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.unit.Dp
 import app.velor.core.designsystem.component.text.Text
 import app.velor.core.designsystem.component.text.enums.TextVariant
 import app.velor.core.designsystem.resources.Res
@@ -28,23 +34,37 @@ fun StepProgress(
     steps: Int,
     current: Int,
     showLabel: Boolean = true,
+    activeColor: Color = Color.Unspecified,
+    inactiveColor: Color = Color.Unspecified,
+    gap: Dp = segmentGap,
+    contentDescription: String? = null,
 ) {
     val colors = VelorTheme.colors
     val shape = RoundedCornerShape(VelorTheme.radius.full)
+    val active = if (activeColor == Color.Unspecified) colors.primary else activeColor
+    val inactive = if (inactiveColor == Color.Unspecified) colors.line else inactiveColor
+    val semantics = if (contentDescription == null) {
+        Modifier
+    } else {
+        Modifier.clearAndSetSemantics {
+            this.contentDescription = contentDescription
+            role = Role.Image
+        }
+    }
     Column(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth().then(semantics),
         verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs),
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(segmentGap),
+            horizontalArrangement = Arrangement.spacedBy(gap),
         ) {
             for (step in 1..steps) {
                 Box(
                     modifier = Modifier
                         .weight(1f)
                         .height(segmentHeight)
-                        .background(if (step <= current) colors.primary else colors.line, shape)
+                        .background(if (step <= current) active else inactive, shape)
                 )
             }
         }

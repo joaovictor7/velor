@@ -14,9 +14,13 @@ object Sizing {
 
     val barHeight = 80.dp
 
+    val chartHeightMd = 48.dp
+    val chartHeightLg = 64.dp
+
     val sideNavWidth = 256.dp
     val navRailWidth = 80.dp
 
+    val maxWidthFormNarrow = 360.dp
     val maxWidthForm = 400.dp
     val maxWidthContent = 480.dp
     val maxWidthWide = 560.dp

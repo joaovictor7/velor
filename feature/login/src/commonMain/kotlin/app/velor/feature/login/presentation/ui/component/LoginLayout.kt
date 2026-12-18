@@ -7,13 +7,11 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
@@ -24,10 +22,12 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import app.velor.core.designsystem.component.button.IconButton
+import app.velor.core.designsystem.component.progress.StepProgress
 import app.velor.core.designsystem.component.text.Text
 import app.velor.core.designsystem.component.text.enums.TextVariant
 import app.velor.core.designsystem.component.toast.ToastHost
@@ -35,37 +35,31 @@ import app.velor.core.designsystem.component.toast.ToastState
 import app.velor.core.designsystem.composition.LocalWindowWidthClass
 import app.velor.core.designsystem.theme.VelorTheme
 import app.velor.core.designsystem.window.WindowWidthClass
+import app.velor.core.domain.model.lastaccess.LastAccessSnapshot
 import app.velor.feature.login.resources.Res
-import app.velor.feature.login.resources.login_caption_last_access
-import app.velor.feature.login.resources.login_hero_subtitle
-import app.velor.feature.login.resources.login_hero_title
 import app.velor.feature.login.resources.login_step_label
+import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
+import app.velor.core.designsystem.resources.Res as DsRes
+import app.velor.core.designsystem.resources.ic_back
+import app.velor.core.designsystem.resources.toolbar_back_button_content_description
 
-private val compactHeroHorizontalPadding = VelorTheme.spacing.lg
-private val compactHeroVerticalPadding = VelorTheme.spacing.lg
-private val compactFormTopPadding = VelorTheme.spacing.lg
-private val compactFormBottomPadding = VelorTheme.spacing.xl
-private val wideHeroHorizontalPadding = VelorTheme.spacing.xxl
-private val wideHeroVerticalPadding = VelorTheme.spacing.xxl
-private val wideFormPadding = VelorTheme.spacing.xxl
-private val wideFormMaxWidth = VelorTheme.sizing.maxWidthForm
-private val wideSubtitleMaxWidth = VelorTheme.sizing.maxWidthContent
-private val stepBarHeight = VelorTheme.spacing.xxs
-private val stepBarGap = VelorTheme.spacing.xs
 private const val STEP_COUNT = 3
 private const val INACTIVE_STEP_ALPHA = 0.22f
+private val compactHeroPadding = VelorTheme.spacing.lg
+private val compactFormTopPadding = VelorTheme.spacing.lg
+private val compactFormBottomPadding = VelorTheme.spacing.xl
+private val widePadding = VelorTheme.spacing.xxl
+private val wideFormMaxWidth = VelorTheme.sizing.maxWidthFormNarrow
 
 @Composable
 internal fun LoginLayout(
     modifier: Modifier = Modifier,
-    title: String,
-    subtitle: String,
-    caption: String,
-    compactTitle: String = title,
-    compactSubtitle: String = subtitle,
-    showPreview: Boolean = false,
+    title: String? = null,
     step: Int? = null,
+    lastAccess: LastAccessSnapshot? = null,
+    showPreview: Boolean = false,
+    onBack: (() -> Unit)? = null,
     toastState: ToastState? = null,
     heroAction: (@Composable () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
@@ -73,19 +67,20 @@ internal fun LoginLayout(
     Box(modifier = modifier.fillMaxSize().background(VelorTheme.colors.bg)) {
         if (LocalWindowWidthClass.current == WindowWidthClass.Compact) {
             CompactLayout(
-                title = compactTitle,
-                subtitle = compactSubtitle,
-                caption = caption,
-                showPreview = showPreview,
+                title = title,
                 step = step,
+                lastAccess = lastAccess,
+                showPreview = showPreview,
+                onBack = onBack,
                 heroAction = heroAction,
                 content = content,
             )
         } else {
             WideLayout(
                 title = title,
-                subtitle = subtitle,
                 step = step,
+                lastAccess = lastAccess,
+                onBack = onBack,
                 heroAction = heroAction,
                 content = content,
             )
@@ -106,11 +101,11 @@ internal fun LoginLayout(
 
 @Composable
 private fun CompactLayout(
-    title: String,
-    subtitle: String,
-    caption: String,
-    showPreview: Boolean,
+    title: String?,
     step: Int?,
+    lastAccess: LastAccessSnapshot?,
+    showPreview: Boolean,
+    onBack: (() -> Unit)?,
     heroAction: (@Composable () -> Unit)?,
     content: @Composable ColumnScope.() -> Unit,
 ) {
@@ -128,28 +123,23 @@ private fun CompactLayout(
                 )
                 .windowInsetsPadding(WindowInsets.statusBars)
                 .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
-                .padding(horizontal = compactHeroHorizontalPadding, vertical = compactHeroVerticalPadding),
-            verticalArrangement = Arrangement.spacedBy(
-                if (showPreview) VelorTheme.spacing.md else VelorTheme.spacing.xl
-            ),
+                .padding(compactHeroPadding),
+            verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.lg),
         ) {
-            HeroTopRow(caption = caption, heroAction = heroAction)
-            if (showPreview) LedgerPreview(wide = false)
+            HeroTopRow(heroAction = heroAction)
+            if (showPreview) LastAccessPreview(snapshot = lastAccess, wide = false)
             if (step != null) {
-                StepBars(
-                    step = step,
+                StepProgress(
+                    steps = STEP_COUNT,
+                    current = step,
+                    showLabel = false,
                     activeColor = colors.onHero,
                     inactiveColor = colors.onHero.copy(alpha = INACTIVE_STEP_ALPHA),
+                    gap = VelorTheme.spacing.xs,
+                    contentDescription = stringResource(Res.string.login_step_label, step),
                 )
             }
-            Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs)) {
-                Text(
-                    text = title,
-                    variant = if (showPreview) TextVariant.DisplayLarge else TextVariant.Display,
-                    color = colors.onHero,
-                )
-                Text(text = subtitle, variant = TextVariant.BodySmall, color = colors.heroMuted)
-            }
+            if (title != null) Text(text = title, variant = TextVariant.Display, color = colors.onHero)
         }
         BoxWithConstraints(
             modifier = Modifier
@@ -170,18 +160,21 @@ private fun CompactLayout(
                         top = compactFormTopPadding,
                         bottom = compactFormBottomPadding,
                     ),
-                verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.sm),
-                content = content,
-            )
+                verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.md),
+            ) {
+                if (onBack != null) BackButton(onBack = onBack)
+                content()
+            }
         }
     }
 }
 
 @Composable
 private fun WideLayout(
-    title: String,
-    subtitle: String,
+    title: String?,
     step: Int?,
+    lastAccess: LastAccessSnapshot?,
+    onBack: (() -> Unit)?,
     heroAction: (@Composable () -> Unit)?,
     content: @Composable ColumnScope.() -> Unit,
 ) {
@@ -197,25 +190,12 @@ private fun WideLayout(
                         WindowInsetsSides.Top + WindowInsetsSides.Start + WindowInsetsSides.Bottom
                     )
                 )
-                .padding(horizontal = wideHeroHorizontalPadding, vertical = wideHeroVerticalPadding),
-            verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xl),
+                .padding(widePadding),
         ) {
-            HeroTopRow(caption = stringResource(Res.string.login_caption_last_access), heroAction = heroAction)
-            Spacer(modifier = Modifier.weight(1f))
-            Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.md)) {
-                Text(
-                    text = stringResource(Res.string.login_hero_title),
-                    variant = TextVariant.Display,
-                    color = colors.onHero,
-                )
-                Text(
-                    modifier = Modifier.widthIn(max = wideSubtitleMaxWidth),
-                    text = stringResource(Res.string.login_hero_subtitle),
-                    variant = TextVariant.Body,
-                    color = colors.heroMuted,
-                )
+            HeroTopRow(heroAction = heroAction)
+            Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                LastAccessPreview(snapshot = lastAccess, wide = true)
             }
-            LedgerPreview(wide = true)
         }
         Box(
             modifier = Modifier
@@ -230,23 +210,23 @@ private fun WideLayout(
         ) {
             Column(
                 modifier = Modifier
-                    .padding(wideFormPadding)
+                    .padding(widePadding)
                     .widthIn(max = wideFormMaxWidth)
                     .fillMaxWidth()
                     .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.md),
             ) {
-                Column(
-                    modifier = Modifier.padding(bottom = VelorTheme.spacing.xs),
-                    verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs),
-                ) {
-                    if (step != null) {
-                        Text(text = stringResource(Res.string.login_step_label, step), variant = TextVariant.Kicker)
-                        StepBars(step = step, activeColor = colors.primary, inactiveColor = colors.line)
-                    }
-                    Text(text = title, variant = TextVariant.Display)
-                    Text(text = subtitle, variant = TextVariant.Body, color = colors.muted)
+                if (onBack != null) BackButton(onBack = onBack)
+                if (step != null) {
+                    StepProgress(
+                        steps = STEP_COUNT,
+                        current = step,
+                        showLabel = false,
+                        gap = VelorTheme.spacing.xs,
+                        contentDescription = stringResource(Res.string.login_step_label, step),
+                    )
                 }
+                if (title != null) Text(text = title, variant = TextVariant.Display)
                 content()
             }
         }
@@ -254,45 +234,23 @@ private fun WideLayout(
 }
 
 @Composable
-private fun HeroTopRow(
-    caption: String,
-    heroAction: (@Composable () -> Unit)?,
-) {
-    val colors = VelorTheme.colors
+private fun HeroTopRow(heroAction: (@Composable () -> Unit)?) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(text = "Velor", variant = TextVariant.Brand, color = colors.onHero)
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(text = caption, variant = TextVariant.Kicker, color = colors.heroMuted)
-            heroAction?.invoke()
-        }
+        Text(text = "Velor", variant = TextVariant.Brand, color = VelorTheme.colors.onHero)
+        heroAction?.invoke()
     }
 }
 
 @Composable
-private fun StepBars(
-    step: Int,
-    activeColor: Color,
-    inactiveColor: Color,
-) {
-    val shape = RoundedCornerShape(stepBarHeight / 2)
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(stepBarGap),
-    ) {
-        for (index in 1..STEP_COUNT) {
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .height(stepBarHeight)
-                    .background(if (index <= step) activeColor else inactiveColor, shape),
-            )
-        }
+private fun BackButton(onBack: () -> Unit) {
+    IconButton(onClick = onBack) {
+        Icon(
+            painter = painterResource(DsRes.drawable.ic_back),
+            contentDescription = stringResource(DsRes.string.toolbar_back_button_content_description),
+        )
     }
 }

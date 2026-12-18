@@ -12,6 +12,7 @@ import app.velor.feature.login.analytic.screen.WelcomeScreenAnalytic
 import app.velor.feature.login.navigation.NavGraphImpl
 import app.velor.feature.login.presentation.ui.checkemail.viewmodel.CheckEmailViewModel
 import app.velor.feature.login.presentation.ui.devserver.viewmodel.DevServerViewModel
+import app.velor.feature.login.presentation.ui.lastaccess.LastAccessViewModel
 import app.velor.feature.login.presentation.ui.signin.viewmodel.SignInViewModel
 import app.velor.feature.login.presentation.ui.signupname.viewmodel.SignUpNameViewModel
 import app.velor.feature.login.presentation.ui.signuppassword.viewmodel.SignUpPasswordViewModel
@@ -23,6 +24,7 @@ import org.koin.dsl.module
 
 val featureLoginModule = module {
     factory<NavGraph>(named("feature_login")) { NavGraphImpl(bffEndpointRepository = get()) }
+    viewModel { LastAccessViewModel(lastAccessSnapshotRepository = get()) }
     viewModel {
         WelcomeViewModel(
             analyticSender = get(),
