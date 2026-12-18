@@ -1,0 +1,80 @@
+package app.velor.core.network
+
+import app.velor.core.domain.provider.BuildConfigProvider
+import co.touchlab.kermit.Logger as KermitLogger
+import io.ktor.client.plugins.HttpTimeout
+import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
+import io.ktor.client.plugins.defaultRequest
+import io.ktor.client.plugins.logging.LogLevel
+import io.ktor.client.plugins.logging.Logger
+import io.ktor.client.plugins.logging.Logging
+import io.ktor.http.ContentType
+import io.ktor.http.HttpHeaders
+import io.ktor.http.appendPathSegments
+import io.ktor.http.contentType
+import io.ktor.serialization.kotlinx.json.json
+import kotlinx.serialization.json.Json
+import kotlin.time.Duration.Companion.seconds
+
+private object KermitKtorLogger : Logger {
+    private val logger = KermitLogger.withTag("Ktor")
+
+    override fun log(message: String) {
+        logger.d { message }
+    }
+}
+
+class HttpClientBuilder(
+    private val buildConfigProvider: BuildConfigProvider,
+) {
+    private val httpClient by lazy {
+        createPlatformHttpClient {
+            expectSuccess = true
+            defaultRequest {
+                contentType(ContentType.Application.Json)
+            }
+            install(HttpTimeout) {
+                requestTimeoutMillis = 20.seconds.inWholeMilliseconds
+            }
+            install(ContentNegotiation) {
+                json(Json {
+                    prettyPrint = true
+                    isLenient = true
+                    ignoreUnknownKeys = true
+                })
+            }
+            if (!buildConfigProvider.buildConfig.isRelease) {
+                install(Logging) {
+                    logger = KermitKtorLogger
+                    level = LogLevel.ALL
+                    sanitizeHeader { header -> header == HttpHeaders.Authorization }
+                }
+            }
+        }
+    }
+
+    private val String.scapeCharacterTreatment
+        get() = takeIf { it.isBlank() || it.endsWith(SCAPE_CHARACTER) } ?: plus(SCAPE_CHARACTER)
+
+    fun build(apiSetting: ApiSetting) = httpClient.config {
+        defaultRequest {
+            url {
+                url(apiSetting.url.scapeCharacterTreatment)
+                appendPathSegments(apiSetting.path.scapeCharacterTreatment)
+                port = apiSetting.port
+                apiSetting.queryParameters.forEach {
+                    parameters.append(it.key, it.value)
+                }
+            }
+            headers {
+                apiSetting.headers.forEach {
+                    append(it.key, it.value)
+                }
+            }
+        }
+    }
+
+    private companion object {
+        const val SCAPE_CHARACTER = "/"
+    }
+}

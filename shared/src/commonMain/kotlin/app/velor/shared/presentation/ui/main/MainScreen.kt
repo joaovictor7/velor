@@ -1,0 +1,80 @@
+package app.velor.shared.presentation.ui.main
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
+import androidx.navigation3.runtime.NavBackStack
+import androidx.navigation3.runtime.NavKey
+import androidx.navigation3.runtime.entryProvider
+import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
+import androidx.navigation3.ui.NavDisplay
+import app.velor.core.designsystem.theme.VelorTheme
+import app.velor.core.router.extension.navigateTo
+import app.velor.core.router.navstack.LocalMainNavBackStack
+import app.velor.core.router.navstack.rememberNavGraphBackStack
+import app.velor.core.ui.util.UiEventsObserver
+import app.velor.shared.presentation.ui.main.viewmodel.MainUiEvent
+import app.velor.shared.presentation.ui.main.viewmodel.MainUiState
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
+
+@Composable
+internal fun MainScreen(
+    uiState: MainUiState,
+    uiEvent: Flow<MainUiEvent> = emptyFlow(),
+) {
+    VelorTheme(
+        dynamicColor = uiState.appTheme.dynamicColor,
+        theme = uiState.appTheme.theme,
+    ) {
+        Navigation(
+            uiState = uiState,
+            uiEvent = uiEvent,
+        )
+    }
+}
+
+@Composable
+private fun Navigation(
+    uiState: MainUiState,
+    uiEvent: Flow<MainUiEvent>,
+) {
+    if (uiState.firstNavKey == null) return
+    val navBackStack = rememberNavGraphBackStack(uiState.navGraphs, uiState.firstNavKey)
+    CompositionLocalProvider(LocalMainNavBackStack provides navBackStack) {
+        NavDisplay(
+            backStack = navBackStack,
+            entryDecorators = listOf(
+                rememberSaveableStateHolderNavEntryDecorator(),
+                rememberViewModelStoreNavEntryDecorator(),
+            ),
+            entryProvider = entryProvider {
+                uiState.navGraphs.forEach { navGraph ->
+                    navGraph.run { registerEntries() }
+                }
+            }
+        )
+    }
+    UiEventsHandler(uiEvent = uiEvent, navBackStack = navBackStack)
+}
+
+@Composable
+private fun UiEventsHandler(
+    uiEvent: Flow<MainUiEvent>,
+    navBackStack: NavBackStack<NavKey>,
+) {
+    UiEventsObserver(uiEvent) {
+        when (it) {
+            is MainUiEvent.NavigateTo -> navBackStack.navigateTo(it.navigationModel)
+        }
+    }
+}
+
+@Composable
+@Preview
+private fun Preview() {
+    VelorTheme {
+        MainScreen(uiState = MainUiState())
+    }
+}

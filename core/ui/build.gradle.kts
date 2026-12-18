@@ -1,0 +1,14 @@
+plugins {
+    alias(libs.plugins.velor.kmp.library)
+    alias(libs.plugins.velor.kmp.compose)
+}
+
+kotlin {
+    sourceSets {
+        commonMain.dependencies {
+            api(projects.core.analytic)
+            implementation(libs.kermit)
+            api(libs.jb.lifecycle.viewmodel)
+        }
+    }
+}

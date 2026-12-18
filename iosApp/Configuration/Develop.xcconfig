@@ -1,0 +1,6 @@
+#include "Base.xcconfig"
+
+PRODUCT_BUNDLE_IDENTIFIER = app.velor.develop
+INFOPLIST_KEY_CFBundleDisplayName = Velor Dev
+ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon-Develop
+VELOR_ENVIRONMENT = develop

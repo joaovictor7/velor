@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="close">Fechar</string>
+    <string name="try_again">Tente novamente</string>
+    <string name="ok">OK</string>
+    <string name="cancel">Cancelar</string>
+</resources>

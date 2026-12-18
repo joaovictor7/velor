@@ -1,0 +1,463 @@
+# Velor — Documentação Técnica do Projeto
+
+> Velor é um app Kotlin Multiplatform com Compose Multiplatform para **Android**, **iOS** e **Web** (Kotlin/Wasm, beta). Toda a UI, a navegação, o estado e a camada de dados vivem em código comum; cada plataforma só traz o casco de entrada e as implementações que dependem do sistema.
+
+## Índice
+
+1. [Visão geral](#1-visão-geral)
+2. [Stack](#2-stack)
+3. [Estrutura de módulos](#3-estrutura-de-módulos)
+4. [Source sets](#4-source-sets)
+5. [Plugins de convenção (`build-logic`)](#5-plugins-de-convenção-build-logic)
+6. [Injeção de dependência (Koin)](#6-injeção-de-dependência-koin)
+7. [Navegação (Navigation3)](#7-navegação-navigation3)
+8. [Padrão MVI e analytics](#8-padrão-mvi-e-analytics)
+9. [Recursos (Compose Resources)](#9-recursos-compose-resources)
+10. [Firebase condicional e NoOps](#10-firebase-condicional-e-noops)
+11. [Background e biometria](#11-background-e-biometria)
+12. [Build e execução por plataforma](#12-build-e-execução-por-plataforma)
+13. [Testes e cobertura](#13-testes-e-cobertura)
+14. [Assinatura (signing)](#14-assinatura-signing)
+15. [Passo a passo: criar uma feature](#15-passo-a-passo-criar-uma-feature)
+16. [Checklist externo ao repositório](#16-checklist-externo-ao-repositório)
+17. [CI/CD](#17-cicd)
+
+---
+
+## 1. Visão geral
+
+- **Alvos**: Android (`minSdk` 28), iOS (`iosArm64` e `iosSimulatorArm64`, deployment target 17) e Web (`wasmJs`, navegador). Não há alvo desktop nem `js`.
+- **Ambientes**: apenas `develop` e `production`. O `develop` usa o sufixo `.develop` no identificador, o nome "Velor Dev" e fica como padrão quando nada é informado.
+- **Identificadores**: pacote base, `applicationId` e bundle ID de produção são `app.velor`; o `develop` é `app.velor.develop`. Os namespaces seguem o caminho do módulo (`:core:data` vira `app.velor.core.data`).
+- **Arquitetura**: módulos pequenos e desacoplados. Features não enxergam features; tudo é amarrado por interfaces e pela DI (Koin) no módulo `shared`.
+- **Offline**: a Web é somente online (sem banco local); Android e iOS guardam preferências em DataStore.
+
+---
+
+## 2. Stack
+
+| Área | Tecnologia | Versão |
+|---|---|---|
+| Linguagem | Kotlin | 2.5.0 |
+| Build | Android Gradle Plugin / Gradle / JDK | 9.5.3 / 9.9.4 / 25 |
+| UI | Compose Multiplatform (+ Material3) | 1.13.0 |
+| Ciclo de vida e ViewModel | JetBrains lifecycle | 2.11.0 |
+| Navegação | Navigation3 (runtime AndroidX / UI JetBrains) | 1.2.2 / 1.2.0 |
+| Back (navigationevent) | navigationevent-compose | 1.1.0 |
+| DI | Koin (BOM) | 4.2.2 |
+| Rede | Ktor (engines OkHttp, Darwin e Js) | 3.6.3 |
+| Imagens | Coil 3 | 3.7.0 |
+| Persistência | DataStore Preferences + Okio | 1.3.0 / 3.18.2 |
+| Firebase | GitLive (Analytics, Crashlytics, Remote Config) | 3.0.0 |
+| Background | kmpworkmanager (Android e iOS) | 3.5.0 |
+| Serialização | kotlinx.serialization | 1.13.0 |
+| Tempo | kotlinx-datetime | 0.8.0 |
+| Logs | Kermit | 2.2.1 |
+| Testes | kotlin-test, coroutines-test, Turbine, Mokkery | 1.11.0 / 1.2.1 / 3.7.0 |
+| Cobertura | Kover (com JaCoCo) | 0.9.11 |
+
+As versões ficam em `gradle/libs.versions.toml`.
+
+---
+
+## 3. Estrutura de módulos
+
+```
+androidApp/   app Android (com.android.application): VelorApplication, MainActivity, recursos nativos
+iosApp/       projeto Xcode (não é módulo Gradle)
+webApp/       app Web (Kotlin/Wasm): main() + ComposeViewport
+shared/       biblioteca KMP: App(), MainViewModel, Koin, initKoin/initApp, framework iOS "Shared"
+core/
+  common      contratos e utilitários sem plataforma
+  domain      modelos, enums e interfaces de repositório
+  testing     BaseTest e helpers de teste
+  network     cliente HTTP (Ktor) e tratamento de erros
+  data        repositórios, DataStore, background, disponibilidade do Firebase
+  analytic    eventos, sender e fontes (Firebase ou NoOp)
+  router      NavGraph, NavKeys e back stack
+  ui          base de MVI (BaseViewModel, Intent, UiState...)
+  designsystem tema, tokens e componentes
+  security    biometria (e Cipher no Android)
+feature/
+  root        tela raiz com dock de features
+```
+
+| Módulo | Conteúdo |
+|---|---|
+| `core:common` | `ApplicationRunner`, `DispatcherProvider`, `NetworkProvider`, `FirebaseAvailability`, extensions de data e texto |
+| `core:domain` | `BuildConfigModel`/`BuildConfigProvider`, `Flavor` (DEVELOP, PRODUCTION), `BuildType`, `Theme`, `RemoteConfigRepository`, `SystemBarsThemeRepository` |
+| `core:testing` | `BaseTest` (troca o dispatcher Main e silencia o Kermit) |
+| `core:network` | `HttpClientBuilder`, `expect createPlatformHttpClient`, `ApiSetting`, `ApiError`, utilitários de chamada. O log do Ktor só liga quando o build não é release |
+| `core:data` | `PreferenceDataSource`, `RemoteConfigRepository` (Firebase ou NoOp), `BackgroundScheduler`, DataStore por plataforma, `NetworkProvider` por plataforma |
+| `core:analytic` | `AnalyticSender`, `AnalyticsDataSource` (Firebase ou NoOp), `NonFatalReporter` (Crashlytics ou NoOp), eventos e `ScreenAnalytic` |
+| `core:router` | `NavGraph`, `RootFeatureNavGraph`, `RootNavKey`, `SimpleDialogNavKey`, `rememberNavGraphBackStack` |
+| `core:ui` | `BaseViewModel`, `UiState`, `UiEvent`, `Intent`, `IntentReceiver`, `AsyncTaskUtils` |
+| `core:designsystem` | `VelorTheme`, tokens (`Spacing`, `FontSize`, `Padding`), componentes e `NavGraph` dos diálogos |
+| `core:security` | `BiometricAuthenticator`, `rememberBiometricAuthenticator()`; `CipherProvider` só no Android |
+| `feature:root` | `RootScreen` com `IconDock` que hospeda os `RootFeatureNavGraph` |
+| `shared` | `App()`, `MainScreen`, `MainViewModel`, `GetAppThemeUseCase`, `sharedModules`, `platformModules`, `initKoin`, `initApp` |
+
+Dependências entre módulos usam os accessors tipados (`projects.core.data`). Quando uma API pública de um módulo expõe tipos de outro, a dependência é `api`.
+
+---
+
+## 4. Source sets
+
+```
+commonMain ── mobileMain ── androidMain
+           │            └── iosMain (iosArm64Main, iosSimulatorArm64Main)
+           └── wasmJsMain
+```
+
+- **`commonMain`**: tudo que é independente de plataforma, incluindo UI Compose, ViewModels e contratos. Usa `expect`/`actual` quando precisa de algo do sistema (dispatcher de IO, DataStore, `NetworkProvider`, biometria, esquema de cor dinâmica).
+- **`mobileMain`** (Android + iOS): criado pelo plugin `velor.kmp.library` em todo módulo. Hoje guarda o mapeamento do kmpworkmanager (`KmpBackgroundScheduler`) e é o lugar do futuro banco local. Dependências dele se declaram com `matching { it.name == "mobileMain" }.configureEach { dependencies { ... } }`.
+- **`androidMain`**, **`iosMain`**, **`wasmJsMain`**: implementações por plataforma.
+- **Testes**: `commonTest`, `androidHostTest`, `iosTest` e `wasmJsTest`.
+
+Na Web, `wasmJsMain` usa `js("...")` apenas com `@OptIn(ExperimentalWasmJsInterop::class)`.
+
+---
+
+## 5. Plugins de convenção (`build-logic`)
+
+O `build-logic/convention` é um build incluído (`includeBuild`) que registra os plugins `velor.*`. Cada plugin é uma classe em `build-logic/convention/src/main/kotlin`, registrada em `build-logic/convention/build.gradle.kts` e exposta no catálogo (`libs.plugins.velor.*`).
+
+| Plugin | Aplica |
+|---|---|
+| `velor.kmp.library` | Kotlin Multiplatform + Android KMP library + serialization; alvos Android, `iosArm64`, `iosSimulatorArm64` e `wasmJs { browser() }`; namespace derivado do caminho; `compileSdk` 37.1, `minSdk` 28; host test do Android; hierarquia com `mobileMain`; `coroutines-core` como `api` |
+| `velor.kmp.compose` | Compose Multiplatform + compiler; runtime, foundation, ui, material3, previews, lifecycle e `components-resources` no `commonMain`; `Res` pública no pacote `<namespace>.resources` (só gerada se existir `src/commonMain/composeResources`) |
+| `velor.kmp.test` | Mokkery, `velor.kover` e, no `commonTest`, kotlin-test, coroutines-test, Turbine e `:core:testing` |
+| `velor.kover` | Kover (JaCoCo) com relatório HTML em `kover/<módulo>`; filtros por `app.velor.*` (Provider, Utils, Extensions, ViewModel, UseCase, Repository) |
+| `velor.android.application` | `com.android.application` + compiler Compose; flavors `develop`/`production` (dimensão `environment`); release com R8 e `shrinkResources`; signing; Firebase condicional |
+| `velor.web.application` | Kotlin Multiplatform só com `wasmJs` executável (`webApp.js`) + Compose |
+| `velor.web.buildconfig` | Gera o `WebBuildConfig` a partir de `-Pvelor.env` (aplicado em `shared`) |
+| `velor.web.firebase` | Gera o `WebFirebaseConfig` a partir de propriedades opcionais (aplicado em `core:data`) |
+
+Helpers em `build-logic`: `AppConfig` (versões de SDK, `CODE_VERSION`, `NAME_VERSION`, `APP_NAME`, `APPLICATION_ID`, JDK), `Flavor` (DEVELOP/PRODUCTION), `GoogleServices.kt` (detecção do `google-services.json`), `Signing.kt` (assinatura) e `WebGeneratedSources.kt` (tasks geradoras da Web).
+
+---
+
+## 6. Injeção de dependência (Koin)
+
+- Cada módulo expõe **um** módulo Koin público: `coreDataModule`, `coreAnalyticModule`, `coreDesignSystemModule`, `coreNetworkModule`, `coreSecurityModule`, `featureRootModule`, `sharedModule` (interno).
+- Módulos com código por plataforma incluem um `internal expect val core<X>PlatformModule: Module`, com um `actual` por plataforma (ex.: `coreDataModule = module { includes(coreDataCommonModule, coreDataPlatformModule) }`). O módulo comum precisa ser declarado antes do `val` que o inclui.
+- `shared` agrega tudo:
+
+```kotlin
+val sharedModules: List<Module> = listOf(
+    sharedModule, coreAnalyticModule, coreDataModule, coreDesignSystemModule,
+    coreNetworkModule, coreSecurityModule, featureRootModule,
+)
+expect val platformModules: List<Module>
+```
+
+  `coreAnalyticModule` resolve a guarda do Firebase a partir de `coreDataModule`; os dois sempre vão juntos.
+- `platformModules`: Android é vazio (o `BuildConfigProvider` fica no `androidApp`); iOS traz `IosBuildConfigProvider`; Web traz `WebBuildConfigProvider`.
+- **`NavGraph` nomeados**: cada módulo registra o seu grafo com qualifier (`factory<NavGraph>(named("designsystem"))`, `factory<NavGraph>(named("feature_root"))`), então `getAll<NavGraph>()` devolve todos sem "override". Features do dock fazem bind **somente** como `RootFeatureNavGraph`.
+- **Ponto de entrada**:
+  - `initKoin(declaration)` (`shared`) faz `startKoin { declaration(); modules(sharedModules + platformModules) }` e lança se o Koin já foi iniciado.
+  - `initApp()` roda uma única vez (idempotente), define a severidade do Kermit (`Warn` em release, `Debug` caso contrário), executa todos os `ApplicationRunner` e reporta falhas ao Crashlytics/analytics. Deve ser chamado depois do Koin, na thread principal.
+  - Android: `VelorApplication` chama `initKoin { androidLogger (só debug); androidContext; modules(appModule) }` e `initApp()`. iOS: `doInitKoin()` e `doInitApp()` no `AppDelegate`. Web: `initKoin { }` e `initApp()` em `main()`.
+- **Verificação**: `AppModulesVerifyTest` (`androidApp`) usa `verify()` do Koin; `IosModulesResolutionTest` e `WasmModulesResolutionTest` (`shared`) resolvem as definições principais em iOS e Web.
+
+---
+
+## 7. Navegação (Navigation3)
+
+- **`NavKey`** é um destino serializável (`@Serializable`), com argumentos como campos da própria chave. Chaves de diálogo usam `String`/enums do `core:router` (ex.: `SimpleDialogNavKey(type, dismissButton, confirmButton)`), nunca `StringResource`.
+- **`NavGraph`** (`core:router`) tem duas funções que **toda** feature implementa:
+
+```kotlin
+interface NavGraph {
+    fun EntryProviderScope<NavKey>.registerEntries()
+    fun PolymorphicModuleBuilder<NavKey>.registerNavKeys()
+}
+```
+
+  `registerNavKeys()` registra o serializer polimórfico de cada `NavKey` (`subclass(RootNavKey::class, RootNavKey.serializer())`). Esquecer uma chave só falha ao salvar o estado (mudança de configuração ou morte do processo), não na primeira navegação.
+- `rememberNavGraphBackStack(navGraphs, vararg elements)` monta o back stack com o `SavedStateConfiguration` polimórfico a partir de todos os grafos injetados com `getAll()`.
+- `NavigationModel(navKey, navigationMode)` e `NavigationMode` descrevem a transição; extensions em `NavBackStackExtensions.kt` aplicam a navegação.
+- **Back**: `BackButton(onClick)` não conhece o sistema; as top bars recebem `onClickBack` e só mostram o botão quando ele existe. O `RootScreen` usa `NavigationBackHandler` (navigationevent) desabilitado com uma única aba, deixando o sistema tratar o back.
+- **Dock**: `feature:root` hospeda os `RootFeatureNavGraph` em `IconDock`, com back stack próprio (`LocalRootNavBackStack`).
+
+---
+
+## 8. Padrão MVI e analytics
+
+Peças de `core:ui`:
+
+```kotlin
+interface UiState<T>          { val uiState: StateFlow<T> }
+interface UiEvent<T>          { val uiEvent: SharedFlow<T> }
+interface Intent<R>           { fun execute(intentReceiver: R) }
+interface IntentReceiver<R>   { val intentReceiver: R; fun executeIntent(intent: Intent<R>) }
+```
+
+1. `UiState` é uma `data class` imutável com métodos baseados em `copy`.
+2. `Intent` é uma `sealed interface`; cada caso chama um método do `IntentReceiver`.
+3. O `ViewModel` estende `BaseViewModel` e implementa `UiState`, `UiEvent` e o receiver; é registrado com `viewModel { }` do Koin.
+4. A tela é stateless: recebe `uiState`, o fluxo de `uiEvent` e `onExecuteIntent`.
+5. A entrada em um `NavGraph` usa `koinViewModel<...>()` e `collectAsStateWithLifecycle()`.
+
+Exemplo real: `MainViewModel` (`shared`) e `RootViewModel` (`feature:root`).
+
+**Analytics**: cada módulo declara uma base `ModuleAnalytic : ScreenAnalytic` (nome da feature) e objetos por tela; eventos implementam `AnalyticEvent`. O envio passa por `AnalyticSender` (via `AsyncTaskUtils`), que enriquece o evento com versão, ambiente e plataforma. O `ViewModel` sobrescreve `sendOpenScreenAnalytic()` para o evento de abertura de tela.
+
+---
+
+## 9. Recursos (Compose Resources)
+
+- Cada módulo com UI guarda recursos em `src/commonMain/composeResources/{drawable,values,values-pt}` e publica `app.velor.<módulo>.resources.Res`.
+- Uso: `stringResource(Res.string.nome)`, `painterResource(Res.drawable.nome)` (sem `id =`). Quando dois `Res` entram no mesmo arquivo, use alias: `import app.velor.core.ui.resources.Res as UiRes`.
+- APIs públicas recebem `StringResource` e `DrawableResource` (não mais ids inteiros).
+- **Strings**: sem escapes `\'` e `\"` (o plugin não desescapa) e sem `@string/`; só `\n`, `\t`, `\\` e `\uXXXX`. Textos em português ficam em `values-pt`.
+- **Vetores**: sem `@android:color/...` nem `?attr/...`; use cor literal.
+- Recursos exclusivos do Android (ícone do app, splash, `colors.xml`, `themes.xml`) ficam em `androidApp/src/main/res`; o `production` tem `src/production/res`.
+- Módulos sem recursos (ex.: `core:router`) não geram `Res` (`generateResClass = never`).
+
+---
+
+## 10. Firebase condicional e NoOps
+
+O app **funciona sem Firebase**: quando a plataforma não tem configuração, Analytics e Remote Config viram implementações NoOp e o Crashlytics deixa de reportar.
+
+| Plataforma | Como habilita | Sem configuração |
+|---|---|---|
+| Android | `google-services.json` na raiz do módulo ou em `androidApp/src/<flavor>/` (`develop`, `production`); o plugin google-services e o Crashlytics só são aplicados se o arquivo existir | NoOp; `FirebaseAvailability` consulta `Firebase.apps(context)` |
+| iOS | `GoogleService-Info.plist` presente no bundle; o Firebase é configurado quando `FirebaseAvailability` é criada (na thread principal) | NoOp |
+| Web | propriedades `velor.firebase.web.*` (abaixo); Analytics e Remote Config; Crashlytics é sempre NoOp | NoOp |
+
+`FirebaseAvailability` (`core:common`) decide, em Koin, entre `FirebaseAnalyticsDataSource`/`RemoteConfigRepositoryImpl` e `NoOpAnalyticsDataSource`/`NoOpRemoteConfigRepository`. Um flavor Android sem `google-services.json` de release desliga o upload de mapping do Crashlytics.
+
+**Propriedades do Firebase Web** (todas opcionais; **nunca** commite valores). Defina em `~/.gradle/gradle.properties`, em um `gradle.properties` local não versionado, via `-P` ou por variável de ambiente:
+
+| Propriedade | Variável de ambiente | Obrigatória para habilitar |
+|---|---|---|
+| `velor.firebase.web.apiKey` | `VELOR_FIREBASE_WEB_API_KEY` | sim |
+| `velor.firebase.web.applicationId` | `VELOR_FIREBASE_WEB_APPLICATION_ID` | sim |
+| `velor.firebase.web.projectId` | `VELOR_FIREBASE_WEB_PROJECT_ID` | não |
+| `velor.firebase.web.measurementId` | `VELOR_FIREBASE_WEB_MEASUREMENT_ID` | não (Analytics) |
+
+A task `generateWebFirebaseConfig` (em `core:data`) gera `WebFirebaseConfig` em `build/generated` e `webFirebaseOptions()` devolve `null` se `apiKey` ou `applicationId` faltarem.
+
+---
+
+## 11. Background e biometria
+
+**Background** (`BackgroundScheduler`, em `core:data`)
+- O contrato fica no `commonMain`; o mapeamento para o kmpworkmanager fica em `mobileMain` (`KmpBackgroundScheduler`).
+- Android: `BackgroundApplicationRunner` inicializa o `KmpWorkManager` com `KoinAndroidWorkerFactory` (o `WorkManagerInitializer` padrão é removido no manifest do módulo).
+- iOS: `KoinIosWorkerFactory` + inicialização no `AppDelegate`, com handlers de `BGTask` registrados em Swift (`handleMasterDispatcherTask` e `handleChainExecutorTask`). O `Info.plist` declara `BGTaskSchedulerPermittedIdentifiers` e `UIBackgroundModes` (processing e fetch).
+- Web: `UnsupportedBackgroundScheduler` (resultado "não suportado").
+
+**Biometria** (`core:security`)
+- Contrato no `commonMain`: `BiometricAuthenticator`, `BiometricAvailabilityProvider`, `BiometricPromptInfo`, `BiometricResult` e `expect @Composable rememberBiometricAuthenticator()`.
+- Android: `BiometricPrompt` (a Activity é um `AppCompatActivity`); `CipherProvider` existe só aqui.
+- iOS: `LAContext` (`deviceOwnerAuthenticationWithBiometrics`, ou `deviceOwnerAuthentication` quando permite credencial do aparelho), com `LAError` mapeado. Exige `NSFaceIDUsageDescription` no `Info.plist`.
+- Web: implementação "não suportada" (`BiometricErrorReason.UNSUPPORTED`).
+
+---
+
+## 12. Build e execução por plataforma
+
+### Android
+
+```bash
+./gradlew :androidApp:assembleDevelopDebug
+./gradlew :androidApp:installDevelopDebug
+./gradlew :androidApp:assembleProductionRelease   # R8 + shrinkResources; assinatura veja a seção 14
+```
+
+`allowBackup` é `false`. O `proguard-rules.pro` do `androidApp` guarda as regras de release; valide o release em um aparelho antes de publicar.
+
+### iOS
+
+1. Uma vez (e sempre que mudarem as bibliotecas Firebase do GitLive), gere o pacote SwiftPM de ligação, com caminho absoluto:
+   ```bash
+   XCODEPROJ_PATH=$PWD/iosApp/iosApp.xcodeproj ./gradlew :shared:integrateLinkagePackage
+   ```
+2. Crie `iosApp/Configuration/Local.xcconfig` (ignorado pelo git) com o Team ID:
+   ```
+   DEVELOPMENT_TEAM = XXXXXXXXXX
+   ```
+3. Abra `iosApp/iosApp.xcodeproj` e use os schemes **Velor Dev** (`Debug-Develop`/`Release-Develop`) ou **Velor** (`Debug-Production`/`Release-Production`), ou pela linha de comando:
+   ```bash
+   xcodebuild -project iosApp/iosApp.xcodeproj -scheme "Velor Dev" \
+     -configuration Debug-Develop -destination 'platform=iOS Simulator,name=<simulador>' build
+   ```
+
+A fase "Compile Kotlin Framework" executa `:shared:embedAndSignAppleFrameworkForXcode`. O framework `Shared` é estático e exporta o kmpworkmanager. As configurações vêm de `iosApp/Configuration/{Base,Develop,Production}.xcconfig` (bundle ID, nome, ícone, `VELOR_ENVIRONMENT`, tipo de build do Kotlin). Sem `GoogleService-Info.plist` o app abre com Firebase desligado. A fase "Copy Firebase Config" copia `iosApp/Firebase/<develop|production>/GoogleService-Info.plist` (ignorado pelo git) para o bundle quando o arquivo existe. `MARKETING_VERSION` e `CURRENT_PROJECT_VERSION` do `Base.xcconfig` são os padrões locais; a CI os sobrescreve por argumento do `xcodebuild`.
+
+### Web
+
+```bash
+./gradlew :webApp:wasmJsBrowserDevelopmentRun -Pvelor.env=develop
+./gradlew :webApp:wasmJsBrowserDistribution -Pvelor.env=production
+```
+
+- `-Pvelor.env=develop|production` (padrão `develop`; outro valor falha o build) define o `WebBuildConfig` gerado em `shared`: `ENVIRONMENT`, `IS_DEBUG` (falso em produção), `APPLICATION_ID` (`app.velor` ou `app.velor.develop`), `VERSION_NAME` e `VERSION_CODE`.
+- A saída de distribuição fica em `webApp/build/dist/wasmJs/productionExecutable`, com `index.html` e `webApp.js`.
+- O `main()` do `webApp` faz `initKoin { }`, `initApp()` e `ComposeViewport(document.body!!) { App() }`.
+- Como o `settings.gradle.kts` usa `RepositoriesMode.FAIL_ON_PROJECT_REPOS`, os downloads do Node, do Yarn e do Binaryen vêm de repositórios ivy declarados no próprio `settings.gradle.kts`, e o `build.gradle.kts` da raiz zera o `downloadBaseUrl` desses ambientes (assim o KGP não adiciona repositório de projeto).
+- O navegador precisa de WebGL2. **CORS** é responsabilidade do backend: libere a origem em que o app Web for publicado.
+
+---
+
+## 13. Testes e cobertura
+
+- **Ferramentas**: kotlin-test, `kotlinx-coroutines-test`, Turbine e **Mokkery** (mocks só de interfaces e classes abertas; para classes finais use fakes). O código comum só usa bibliotecas multiplataforma de teste. O `androidApp` usa JUnit 4 via `kotlin-test-junit`.
+- **`core:testing`**: `BaseTest` (Main dispatcher de teste + `Logger.setLogWriters()` vazio).
+- **Habilitar em um módulo**: aplique `alias(libs.plugins.velor.kmp.test)` (não aplique em `core:testing`).
+- **Comandos**:
+  ```bash
+  ./gradlew :core:data:testAndroidHostTest          # host test Android do módulo
+  ./gradlew :shared:iosSimulatorArm64Test           # iOS (simulador)
+  ./gradlew :shared:wasmJsBrowserTest               # Web (precisa de Chrome)
+  ./gradlew :androidApp:testDevelopDebugUnitTest    # inclui AppModulesVerifyTest
+  ```
+  O alvo `wasmJs` usa `kotlin-js-store/` (lockfile do Yarn) versionado.
+- Testes de ida e volta do `SavedStateConfiguration` rodam em `iosTest` (o host test Android sem Robolectric falha em `Bundle`).
+- **Cobertura**: `velor.kover` gera HTML em `kover/<módulo>`; o `androidApp` usa a variante fixa `developDebug`.
+
+---
+
+## 14. Assinatura (signing)
+
+O `release` do `androidApp` só recebe `signingConfig` quando há keystore e senhas completos. Fontes, em ordem:
+
+1. Variáveis de ambiente: `VELOR_SIGNING_STORE_FILE` (caminho absoluto ou relativo à raiz), `VELOR_SIGNING_STORE_PASSWORD`, `VELOR_SIGNING_KEY_ALIAS`, `VELOR_SIGNING_KEY_PASSWORD`.
+2. Arquivos locais ignorados pelo git: `signing-keys/release/key` (keystore) e `app-properties/release/signing-key.properties` (ou `app-properties/signing-key.properties`).
+
+Se algo faltar, o build avisa quais itens estão ausentes e gera o release sem assinatura.
+
+**Versão**: `versionName` e `versionCode` do Android e `VERSION_NAME`/`VERSION_CODE` do `WebBuildConfig` vêm de `-Pvelor.versionName` e `-Pvelor.versionCode` (ou das variáveis `VELOR_VERSION_NAME` e `VELOR_VERSION_CODE`); sem eles valem os padrões do `AppConfig`. **Nunca** commite keystore, senhas ou `google-services.json`.
+
+---
+
+## 15. Passo a passo: criar uma feature
+
+1. **Módulo**: crie `feature/<nome>/build.gradle.kts` com `velor.kmp.library`, `velor.kmp.compose` e `velor.kmp.test`; inclua `include(":feature:<nome>")` no `settings.gradle.kts` e dependências em `core:*` por `projects.core.*`.
+2. **NavKey**: crie um `@Serializable data object/class XNavKey : NavKey` (no módulo da feature, ou no `core:router` se outros módulos precisarem navegar até ela).
+3. **MVI**: `XUiState`, `XIntent`, `XIntentReceiver`, `XUiEvent` e `XViewModel : BaseViewModel(), UiState<...>, UiEvent<...>, XIntentReceiver`.
+4. **Tela**: composable stateless em `presentation/ui/<nome>`; textos em `composeResources/values` e `values-pt`.
+5. **NavGraph**: implemente `NavGraph` (ou `RootFeatureNavGraph` para entrar no dock) com `registerEntries()` e `registerNavKeys()`.
+6. **Koin**: `val featureXModule = module { factory<NavGraph>(named("feature_x")) { NavGraphImpl() }; viewModel { XViewModel(...) } }` (use `factory<RootFeatureNavGraph>` para o dock, sem bind em `NavGraph`).
+7. **Plugue**: adicione `featureXModule` em `sharedModules` e `implementation(projects.feature.x)` em `shared/build.gradle.kts`.
+8. **Analytics**: crie `XModuleAnalytic` e os `ScreenAnalytic` das telas.
+9. **Plataforma**: se precisar de API do sistema, defina um contrato no `commonMain` e implemente por source set (`expect`/`actual` ou módulo Koin de plataforma).
+
+---
+
+## 16. Checklist externo ao repositório
+
+- **Firebase**: projetos `velor-dev` e `velor-prod`; apps Android (`app.velor` e `app.velor.develop`), iOS e Web; baixe `google-services.json` por flavor (`androidApp/src/develop` e `androidApp/src/production`) e `GoogleService-Info.plist` por configuração; informe as propriedades `velor.firebase.web.*` ao build Web.
+- **iOS**: Team ID em `Local.xcconfig`; App IDs na Apple Developer com Background Modes; ícones reais em `Assets.xcassets` (`AppIcon` e `AppIcon-Develop`); `GoogleService-Info.plist` por configuração em `iosApp/Firebase/<develop|production>/` e, quando o Firebase iOS for cadastrado, o script de upload de dSYM do Crashlytics.
+- **Android**: ícones do launcher e do Play Store; Play Console; keystore de release e senhas (seção 14).
+- **Web**: hospedagem e CORS do backend para a origem publicada.
+- **Backend**: ambientes `develop` e `production` correspondentes aos do app.
+- **CI/CD**: itens da seção 17.
+
+---
+
+## 17. CI/CD
+
+GitHub Actions + fastlane. Nada de segredo é versionado: tudo chega por GitHub Secrets e Variables. O ambiente **develop** existe só para uso local: a CI nunca o distribui. Betas e releases usam sempre **production** (`app.velor`, scheme "Velor", flavor `production`, Firebase de produção).
+
+### Fluxo de disparos
+
+| Evento | Workflow | O que faz |
+|---|---|---|
+| Pull request para `main` | `ci.yml` | Android (`testDevelopDebugUnitTest`, host tests de `core:data` e `core:analytic`, `assembleDevelopDebug`), iOS (`iosSimulatorArm64Test` de `shared` e `core:router` + `xcodebuild` do "Velor Dev" para o simulador, sem assinatura) e Web (`wasmJsBrowserDistribution` + `wasmJsBrowserTest` com o Chrome do runner). |
+| Push/merge na `main` | `ci.yml` | Os mesmos jobs. Não publica nada. |
+| PR **mergeado** na `main` com o label `beta` | `beta.yml` | Espera o check `CI OK` do commit de merge ficar verde (falha se não passar ou em 67 minutos) e publica o beta desse commit: Android production (APK release assinado) no Firebase App Distribution e iOS "Velor" (Release-Production) no TestFlight. |
+| Tag `v*` (ex.: `v1.2.3`) | `release.yml` | Valida a tag (`vX.Y.Z` e commit na `main`), pede aprovação do environment `production` e publica o Android production (AAB) no Google Play e o iOS production no App Store Connect, sem enviar para revisão. |
+
+Detalhes:
+- **Merge só com CI verde**: o `ci.yml` sempre roda; um job `Changes` (dorny/paths-filter) pula os jobs pesados quando o PR só altera `*.md`, e o job agregador `CI OK` passa nesse caso. A proteção da `main` exige o check `CI OK`, PR e branch atualizada (veja "Configurar o repositório").
+- **Beta por label**: o label `beta` pode ser posto antes do merge (o beta sai no merge) ou depois (o beta sai ao pôr o label). Outros labels não disparam nada. O workflow usa `pull_request_target`, então roda sempre a versão do `beta.yml` que está na `main`, e só faz checkout de código já mergeado. Quem pode pôr label (triage ou superior) pode disparar um beta.
+- PRs cancelam execuções antigas do mesmo PR. Beta e release nunca são cancelados (`concurrency` em fila).
+- Runners: `ubuntu-latest` (Android e Web) e `macos-26` (iOS) com Xcode 26.6 (`CI_XCODE_VERSION` nos workflows). Os minutos de macOS são gratuitos em repositório público.
+- Caches: Gradle (`gradle/actions/setup-gradle`, gravação só na `main`), `~/.konan` e pacotes SwiftPM (`build/SourcePackages`).
+
+### Versionamento
+
+`.github/scripts/version.sh` define, para o Gradle, o fastlane e o `xcodebuild`:
+- `VELOR_VERSION_NAME`: numa tag `v1.2.3` vale `1.2.3`. No beta vale a **próxima versão de correção** da última tag `v*` (última `v1.2.3` gera beta `1.2.4`), porque o App Store Connect fecha a versão já lançada para novos builds; sem tag, vale o padrão do `AppConfig` (`1.0.0`).
+- `VELOR_VERSION_CODE` (Android `versionCode`, iOS `CURRENT_PROJECT_VERSION`): minutos desde a época Unix. É um número único e crescente entre beta e release, que compartilham o mesmo app nas lojas (um contador por workflow colidiria). Reexecutar um job gera um código novo.
+- O Web usa o mesmo `versionName`/`versionCode` no `WebBuildConfig`.
+- O APK de beta é assinado com a chave de upload, não com a do Play App Signing: quem tiver a versão da loja instalada precisa desinstalá-la antes de instalar o beta.
+
+### Criar uma release
+
+```bash
+git switch main && git pull
+git tag v1.2.3
+git push origin v1.2.3
+```
+
+Depois aprove o deploy em Actions > Release (environment `production`). Um clique aprova Android e iOS. Com `PLAY_TRACK=production` e `PLAY_ROLLOUT=0.1`, o Android sai em rollout de 10%; a promoção para 100% e o envio do iOS para revisão são feitos nos consoles.
+
+### Configurar o repositório
+
+Depois de criar o repositório (e com `gh` autenticado como administrador), rode uma vez:
+
+```bash
+PRODUCTION_REVIEWER=<login-github> .github/scripts/setup-repo.sh joaovictor7/velor
+```
+
+O script:
+- cria o label `beta`;
+- cria o environment `beta` (sem revisores) e o `production` (com o revisor informado em `PRODUCTION_REVIEWER`, se houver);
+- protege a `main` com `gh api -X PUT repos/<repo>/branches/main/protection`: check obrigatório `CI OK` com branch atualizada (`strict`), PR obrigatório (0 aprovações, para uso solo), histórico linear, conversas resolvidas, sem force push nem exclusão, regras valendo também para administradores (`ENFORCE_ADMINS=false` para liberar o admin).
+
+Os checks só podem ser exigidos depois que o `CI OK` rodou ao menos uma vez no repositório; se a API reclamar, abra um PR de teste antes.
+
+### Environments
+
+- `beta`: sem revisores. Guarda os segredos de distribuição do beta (sem as credenciais do Play).
+- `production`: **required reviewers**. Guarda os segredos de release, inclusive o do Play.
+
+Os segredos ficam nos environments (não no repositório) para que workflows de PR não os enxerguem. Os valores compartilhados (keystore, App Store Connect, config do Firebase de produção) são cadastrados nos dois.
+
+### Secrets
+
+| Nome | Environment | Para que serve / como gerar |
+|---|---|---|
+| `ANDROID_KEYSTORE_BASE64` | beta, production | Keystore de upload em base64: `base64 -i upload.jks \| pbcopy`. |
+| `ANDROID_KEYSTORE_PASSWORD` | beta, production | Senha do keystore (`VELOR_SIGNING_STORE_PASSWORD`). |
+| `ANDROID_KEY_ALIAS` | beta, production | Alias da chave (`VELOR_SIGNING_KEY_ALIAS`). |
+| `ANDROID_KEY_PASSWORD` | beta, production | Senha da chave (`VELOR_SIGNING_KEY_PASSWORD`). |
+| `GOOGLE_SERVICES_JSON_BASE64` | beta, production | `google-services.json` do app `app.velor` (Firebase de produção) em base64; escrito em `androidApp/src/production/`. Opcional: sem ele o build sai sem Firebase. |
+| `GOOGLE_SERVICE_INFO_PLIST_BASE64` | beta, production | `GoogleService-Info.plist` do app iOS de produção em base64; escrito em `iosApp/Firebase/production/`. Opcional. |
+| `FIREBASE_SERVICE_ACCOUNT_JSON` | beta | Conteúdo JSON de uma service account com o papel "Firebase App Distribution Admin" no projeto `velor-prod`. |
+| `PLAY_SERVICE_ACCOUNT_JSON` | production | Conteúdo JSON da service account com acesso ao app no Play Console (Users and permissions, permissão de release; a API Google Play Android Developer precisa estar habilitada no projeto do Cloud). |
+| `ASC_KEY_BASE64` | beta, production | Chave `.p8` da App Store Connect API em base64 (`base64 -i AuthKey_XXXX.p8`). Gere em App Store Connect > Users and Access > Integrations, com o papel **Admin** (exigido para o Xcode criar o certificado de distribuição gerenciado na nuvem). |
+| `IOS_DIST_CERT_BASE64` | beta, production | Opcional. Certificado "Apple Distribution" `.p12` em base64. Só use se a assinatura automática pela chave da API não bastar. |
+| `IOS_DIST_CERT_PASSWORD` | beta, production | Senha do `.p12` (obrigatória se `IOS_DIST_CERT_BASE64` existir). |
+
+### Variables
+
+| Nome | Environment | Para que serve |
+|---|---|---|
+| `IOS_TEAM_ID` | beta, production | Team ID da Apple (10 caracteres); escrito em `iosApp/Configuration/Local.xcconfig` no runner. |
+| `ASC_KEY_ID` | beta, production | ID da chave da API do App Store Connect. |
+| `ASC_ISSUER_ID` | beta, production | Issuer ID da API do App Store Connect. |
+| `FIREBASE_APP_ID_ANDROID` | beta | ID do app Android `app.velor` no Firebase (`1:123:android:abc`). |
+| `FIREBASE_TESTER_GROUPS` | beta | Opcional. Grupos de testadores (aliases separados por vírgula). |
+| `PLAY_TRACK` | production | Trilha do Google Play. Padrão no workflow: `production`; use `internal` enquanto o app não estiver publicado. |
+| `PLAY_ROLLOUT` | production | Opcional. Fração do rollout (ex.: `0.1`). Vazio = 100%. |
+
+### Assinatura iOS
+
+Assinatura automática: o `xcodebuild` roda com `-allowProvisioningUpdates` e a chave da API do App Store Connect (`-authenticationKeyPath/ID/IssuerID`), tanto no archive quanto no export. O fastlane cria um keychain temporário (`setup_ci`). Se o Xcode não conseguir obter o certificado de distribuição só pela chave, importe um `.p12` com `IOS_DIST_CERT_BASE64`/`IOS_DIST_CERT_PASSWORD`.
+
+### Lanes
+
+`bundle exec fastlane android beta | android release | ios beta | ios release`. As lanes leem os segredos das variáveis de ambiente listadas acima; para testar localmente exporte-as (inclusive `VELOR_VERSION_CODE`).
+
+### Fora do repositório
+
+- App Store Connect: um só app, `app.velor`, com o App ID e o Background Modes; o `Info.plist` declara `ITSAppUsesNonExemptEncryption = false`: o app usa apenas criptografia isenta (HTTPS/TLS e APIs do sistema); reveja a chave se o app passar a usar criptografia própria.
+- Firebase: só o projeto de produção (`velor-prod`) é usado pela CI, com os apps Android e iOS `app.velor`, App Distribution habilitado e um grupo de testadores.
+- Google Play Console: app `app.velor` criado e com a primeira versão enviada manualmente (a API não cria o app), Play App Signing ativo, service account convidada.
+- GitHub: executar `.github/scripts/setup-repo.sh` (label, environments e proteção da `main`).

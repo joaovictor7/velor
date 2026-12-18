@@ -1,0 +1,47 @@
+package app.velor.core.data.di
+
+import app.velor.core.common.provider.DispatcherProvider
+import app.velor.core.common.provider.FirebaseAvailability
+import app.velor.core.data.datasource.PreferenceDataSource
+import app.velor.core.data.datasource.PreferenceDataSourceImpl
+import app.velor.core.data.datasource.RemoteConfigDataSource
+import app.velor.core.data.datasource.StatusBarsThemeDataSource
+import app.velor.core.data.datastore.APP_PREFERENCES_QUALIFIER
+import app.velor.core.data.provider.DispatcherProviderImpl
+import app.velor.core.data.provider.EnvironmentInstanceProvider
+import app.velor.core.data.provider.EnvironmentInstanceProviderImpl
+import app.velor.core.data.repository.NoOpRemoteConfigRepository
+import app.velor.core.data.repository.RemoteConfigRepositoryImpl
+import app.velor.core.data.repository.SystemBarsThemeRepositoryImpl
+import app.velor.core.domain.repository.RemoteConfigRepository
+import app.velor.core.domain.repository.SystemBarsThemeRepository
+import dev.gitlive.firebase.Firebase
+import dev.gitlive.firebase.remoteconfig.remoteConfig
+import org.koin.core.module.Module
+import org.koin.core.module.dsl.singleOf
+import org.koin.core.qualifier.named
+import org.koin.dsl.bind
+import org.koin.dsl.module
+
+internal expect val coreDataPlatformModule: Module
+
+private val coreDataCommonModule = module {
+    singleOf(::DispatcherProviderImpl) bind DispatcherProvider::class
+    singleOf(::EnvironmentInstanceProviderImpl) bind EnvironmentInstanceProvider::class
+
+    single<PreferenceDataSource> { PreferenceDataSourceImpl(get(named(APP_PREFERENCES_QUALIFIER))) }
+    singleOf(::StatusBarsThemeDataSource)
+
+    singleOf(::SystemBarsThemeRepositoryImpl) bind SystemBarsThemeRepository::class
+    single<RemoteConfigRepository> {
+        if (get<FirebaseAvailability>().isAvailable) {
+            RemoteConfigRepositoryImpl(RemoteConfigDataSource(Firebase.remoteConfig, get()))
+        } else {
+            NoOpRemoteConfigRepository()
+        }
+    }
+}
+
+val coreDataModule = module {
+    includes(coreDataCommonModule, coreDataPlatformModule)
+}

@@ -1,0 +1,148 @@
+[versions]
+androidGradlePlugin = "9.5.3"
+kotlin = "2.5.0"
+kotlinJsonSerialization = "1.13.0"
+kotlinCoroutine = "1.11.0"
+lifecycle = "2.11.1"
+activityCompose = "1.13.0"
+dataStore = "1.3.0"
+koin = "4.2.2"
+appCompat = "1.8.0"
+biometric = "1.4.0"
+androidxFragment = "1.8.9"
+androidxCore = "1.19.0"
+navigation3 = "1.2.2"
+savedState = "1.4.0"
+googleServices = "4.6.0"
+gitlive = "3.0.0"
+firebaseCrashlytics = "3.0.8"
+turbine = "1.2.1"
+workManager = "2.12.0"
+kmpWorkManager = "3.5.0"
+ktor = "3.6.3"
+splashScreen = "1.2.0"
+coil = "3.7.0"
+kover = "0.9.11"
+kotlinDatetime = "0.8.0"
+kermit = "2.2.1"
+okio = "3.18.2"
+jacoco = "0.8.16"
+compose = "1.13.0"
+jbLifecycle = "2.11.0"
+jbNavigation3 = "1.2.0"
+jbNavigationEvent = "1.1.0"
+mokkery = "3.7.0"
+
+[libraries]
+# Kotlin
+kotlin-gradle-plugin = { group = "org.jetbrains.kotlin", name = "kotlin-gradle-plugin", version.ref = "kotlin" }
+kotlin-compose-gradle-plugin = { group = "org.jetbrains.kotlin", name = "compose-compiler-gradle-plugin", version.ref = "kotlin" }
+kotlin-json-serializable = { group = "org.jetbrains.kotlinx", name = "kotlinx-serialization-json", version.ref = "kotlinJsonSerialization" }
+kotlin-coroutines-android = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-android", version.ref = "kotlinCoroutine" }
+kotlin-coroutines-core = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-core", version.ref = "kotlinCoroutine" }
+kotlin-coroutines-test = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-test", version.ref = "kotlinCoroutine" }
+kotlin-datetime = { group = "org.jetbrains.kotlinx", name = "kotlinx-datetime", version.ref = "kotlinDatetime" }
+kotlin-test = { group = "org.jetbrains.kotlin", name = "kotlin-test", version.ref = "kotlin" }
+kotlin-test-junit = { group = "org.jetbrains.kotlin", name = "kotlin-test-junit", version.ref = "kotlin" }
+kotlin-kover = { group = "org.jetbrains.kotlinx", name = "kover-gradle-plugin", version.ref = "kover" }
+
+# Android
+android-tools-build-gradle = { group = "com.android.tools.build", name = "gradle", version.ref = "androidGradlePlugin" }
+
+# AndroidX
+androidx-lifecycle-runtime-ktx = { group = "androidx.lifecycle", name = "lifecycle-runtime-ktx", version.ref = "lifecycle" }
+androidx-datastore-preferences-core = { group = "androidx.datastore", name = "datastore-preferences-core", version.ref = "dataStore" }
+androidx-datastore-core-okio = { group = "androidx.datastore", name = "datastore-core-okio", version.ref = "dataStore" }
+androidx-work-manager = { group = "androidx.work", name = "work-runtime-ktx", version.ref = "workManager" }
+androidx-splash-screen = { group = "androidx.core", name = "core-splashscreen", version.ref = "splashScreen" }
+androidx-appcompat = { group = "androidx.appcompat", name = "appcompat", version.ref = "appCompat" }
+androidx-biometric = { group = "androidx.biometric", name = "biometric", version.ref = "biometric" }
+androidx-fragment = { group = "androidx.fragment", name = "fragment", version.ref = "androidxFragment" }
+androidx-core = { group = "androidx.core", name = "core", version.ref = "androidxCore" }
+
+# Compose Multiplatform
+cmp-runtime = { group = "org.jetbrains.compose.runtime", name = "runtime", version.ref = "compose" }
+cmp-foundation = { group = "org.jetbrains.compose.foundation", name = "foundation", version.ref = "compose" }
+cmp-ui = { group = "org.jetbrains.compose.ui", name = "ui", version.ref = "compose" }
+cmp-material3 = { group = "org.jetbrains.compose.material3", name = "material3", version.ref = "compose" }
+cmp-components-resources = { group = "org.jetbrains.compose.components", name = "components-resources", version.ref = "compose" }
+cmp-ui-tooling-preview = { group = "org.jetbrains.compose.ui", name = "ui-tooling-preview", version.ref = "compose" }
+cmp-ui-tooling = { group = "org.jetbrains.compose.ui", name = "ui-tooling", version.ref = "compose" }
+compose-gradle-plugin = { group = "org.jetbrains.compose", name = "compose-gradle-plugin", version.ref = "compose" }
+
+# JetBrains AndroidX ports
+jb-lifecycle-runtime-compose = { group = "org.jetbrains.androidx.lifecycle", name = "lifecycle-runtime-compose", version.ref = "jbLifecycle" }
+jb-lifecycle-viewmodel = { group = "org.jetbrains.androidx.lifecycle", name = "lifecycle-viewmodel", version.ref = "jbLifecycle" }
+jb-lifecycle-viewmodel-compose = { group = "org.jetbrains.androidx.lifecycle", name = "lifecycle-viewmodel-compose", version.ref = "jbLifecycle" }
+jb-lifecycle-viewmodel-navigation3 = { group = "org.jetbrains.androidx.lifecycle", name = "lifecycle-viewmodel-navigation3", version.ref = "jbLifecycle" }
+jb-navigation3-ui = { group = "org.jetbrains.androidx.navigation3", name = "navigation3-ui", version.ref = "jbNavigation3" }
+jb-navigationevent-compose = { group = "org.jetbrains.androidx.navigationevent", name = "navigationevent-compose", version.ref = "jbNavigationEvent" }
+
+# Koin
+koin-bom = { group = "io.insert-koin", name = "koin-bom", version.ref = "koin" }
+koin-core = { group = "io.insert-koin", name = "koin-core" }
+koin-core-viewmodel = { group = "io.insert-koin", name = "koin-core-viewmodel" }
+koin-android = { group = "io.insert-koin", name = "koin-android" }
+koin-compose = { group = "io.insert-koin", name = "koin-compose" }
+koin-compose-viewmodel = { group = "io.insert-koin", name = "koin-compose-viewmodel" }
+koin-test = { group = "io.insert-koin", name = "koin-test" }
+
+# Firebase (GitLive)
+firebase-analytics = { group = "dev.gitlive", name = "firebase-analytics", version.ref = "gitlive" }
+firebase-crashlytics = { group = "dev.gitlive", name = "firebase-crashlytics", version.ref = "gitlive" }
+firebase-config = { group = "dev.gitlive", name = "firebase-config", version.ref = "gitlive" }
+
+# Background work
+kmpworkmanager = { group = "dev.brewkits", name = "kmpworkmanager", version.ref = "kmpWorkManager" }
+
+# Logging
+kermit = { group = "co.touchlab", name = "kermit", version.ref = "kermit" }
+
+# Okio
+okio = { group = "com.squareup.okio", name = "okio", version.ref = "okio" }
+
+# Compose
+compose-activity = { group = "androidx.activity", name = "activity-compose", version.ref = "activityCompose" }
+androidx-savedstate = { group = "androidx.savedstate", name = "savedstate", version.ref = "savedState" }
+navigation3-runtime = { group = "androidx.navigation3", name = "navigation3-runtime", version.ref = "navigation3" }
+
+# Mokkery
+mokkery-gradle-plugin = { group = "dev.mokkery", name = "mokkery-gradle", version.ref = "mokkery" }
+
+# Turbine
+turbine = { group = "app.cash.turbine", name = "turbine", version.ref = "turbine" }
+
+# Ktor
+ktor-client-core = { group = "io.ktor", name = "ktor-client-core", version.ref = "ktor" }
+ktor-client-okhttp = { group = "io.ktor", name = "ktor-client-okhttp", version.ref = "ktor" }
+ktor-client-darwin = { group = "io.ktor", name = "ktor-client-darwin", version.ref = "ktor" }
+ktor-client-js = { group = "io.ktor", name = "ktor-client-js", version.ref = "ktor" }
+ktor-client-negotiation = { group = "io.ktor", name = "ktor-client-content-negotiation", version.ref = "ktor" }
+ktor-client-serialization = { group = "io.ktor", name = "ktor-serialization-kotlinx-json", version.ref = "ktor" }
+ktor-client-logging = { group = "io.ktor", name = "ktor-client-logging", version.ref = "ktor" }
+
+# Coil
+coil = { group = "io.coil-kt.coil3", name = "coil-compose", version.ref = "coil" }
+coil-network = { group = "io.coil-kt.coil3", name = "coil-network-ktor3", version.ref = "coil" }
+
+[plugins]
+# Convention plugins
+velor-android-application = { id = "velor.android.application" }
+velor-kover = { id = "velor.kover" }
+velor-kmp-library = { id = "velor.kmp.library" }
+velor-kmp-compose = { id = "velor.kmp.compose" }
+velor-kmp-test = { id = "velor.kmp.test" }
+velor-web-application = { id = "velor.web.application" }
+velor-web-buildconfig = { id = "velor.web.buildconfig" }
+velor-web-firebase = { id = "velor.web.firebase" }
+
+# Another plugins
+kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
+google-services = { id = "com.google.gms.google-services", version.ref = "googleServices" }
+firebase-crashlytics = { id = "com.google.firebase.crashlytics", version.ref = "firebaseCrashlytics" }
+compose-compiler = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
+compose-multiplatform = { id = "org.jetbrains.compose", version.ref = "compose" }
+kotlin-multiplatform = { id = "org.jetbrains.kotlin.multiplatform", version.ref = "kotlin" }
+android-kmp-library = { id = "com.android.kotlin.multiplatform.library", version.ref = "androidGradlePlugin" }
+mokkery = { id = "dev.mokkery", version.ref = "mokkery" }
+kover = { id = "org.jetbrains.kotlinx.kover", version.ref = "kover" }

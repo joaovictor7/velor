@@ -1,0 +1,147 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+  pull-requests: read
+
+env:
+  CI_XCODE_VERSION: '26.6'
+
+jobs:
+  changes:
+    name: Changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      code: ${{ steps.filter.outputs.code }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: filter
+        uses: dorny/paths-filter@v4
+        with:
+          predicate-quantifier: every
+          filters: |
+            code:
+              - '**'
+              - '!**/*.md'
+              - '!.github/pull_request_template.md'
+              - '!.github/dependabot.yml'
+
+  android:
+    name: Android
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup-build
+      - name: Unit tests and debug build
+        run: >
+          ./gradlew
+          :androidApp:testDevelopDebugUnitTest
+          :core:data:testAndroidHostTest
+          :core:analytic:testAndroidHostTest
+          :androidApp:assembleDevelopDebug
+      - name: Upload test reports
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: android-test-reports
+          path: |
+            **/build/reports/tests
+            **/build/test-results
+          retention-days: 7
+
+  ios:
+    name: iOS
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: macos-26
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+      - name: Select Xcode
+        run: sudo xcode-select -s "/Applications/Xcode_${CI_XCODE_VERSION}.app"
+      - uses: ./.github/actions/setup-build
+      - uses: actions/cache@v6
+        with:
+          path: build/SourcePackages
+          key: spm-${{ hashFiles('iosApp/iosApp.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved') }}
+          restore-keys: spm-
+      - name: Kotlin iOS tests
+        run: ./gradlew :shared:iosSimulatorArm64Test :core:router:iosSimulatorArm64Test
+      - name: Build Velor Dev for the simulator
+        run: >
+          xcodebuild
+          -project iosApp/iosApp.xcodeproj
+          -scheme "Velor Dev"
+          -configuration Debug-Develop
+          -sdk iphonesimulator
+          -destination 'generic/platform=iOS Simulator'
+          -derivedDataPath build/DerivedData
+          -clonedSourcePackagesDirPath build/SourcePackages
+          CODE_SIGNING_ALLOWED=NO
+          build
+      - name: Upload test reports
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: ios-test-reports
+          path: |
+            **/build/reports/tests
+            **/build/test-results
+          retention-days: 7
+
+  web:
+    name: Web
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup-build
+      - name: Allow Chrome sandbox
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      - name: Distribution and browser tests
+        env:
+          CHROME_BIN: /usr/bin/google-chrome
+        run: >
+          ./gradlew
+          :webApp:wasmJsBrowserDistribution
+          :core:data:wasmJsBrowserTest
+          :shared:wasmJsBrowserTest
+      - name: Upload test reports
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: web-test-reports
+          path: |
+            **/build/reports/tests
+            **/build/test-results
+          retention-days: 7
+
+  ci-ok:
+    name: CI OK
+    if: always()
+    needs: [changes, android, ios, web]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check results
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          for result in $RESULTS; do
+            case "$result" in success|skipped) ;; *) echo "Job result: $result"; exit 1 ;; esac
+          done

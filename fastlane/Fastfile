@@ -1,0 +1,186 @@
+require "base64"
+require "shellwords"
+require "tmpdir"
+
+default_platform(:android)
+
+ROOT = File.expand_path("..", __dir__)
+GRADLEW = File.join(ROOT, "gradlew")
+IOS_PROJECT = File.join(ROOT, "iosApp", "iosApp.xcodeproj")
+IOS_BUILD_DIR = File.join(ROOT, "build", "ios")
+SIGNING_ENV = %w[
+  VELOR_SIGNING_STORE_FILE
+  VELOR_SIGNING_STORE_PASSWORD
+  VELOR_SIGNING_KEY_ALIAS
+  VELOR_SIGNING_KEY_PASSWORD
+].freeze
+
+def env!(name)
+  value = ENV[name].to_s.strip
+  UI.user_error!("Missing environment variable #{name}") if value.empty?
+  value
+end
+
+def env_or_nil(name)
+  value = ENV[name].to_s.strip
+  value.empty? ? nil : value
+end
+
+def gradle_version_properties
+  properties = {}
+  properties["velor.versionName"] = env_or_nil("VELOR_VERSION_NAME")
+  properties["velor.versionCode"] = env_or_nil("VELOR_VERSION_CODE")
+  properties.compact
+end
+
+def build_android(task:, flavor:)
+  SIGNING_ENV.each { |name| env!(name) }
+  gradle(
+    task: task,
+    flavor: flavor,
+    build_type: "Release",
+    properties: gradle_version_properties,
+    project_dir: ROOT,
+    gradle_path: GRADLEW
+  )
+end
+
+platform :android do
+  desc "Production release APK to Firebase App Distribution"
+  lane :beta do
+    build_android(task: "assemble", flavor: "Production")
+    firebase_app_distribution(
+      app: env!("FIREBASE_APP_ID_ANDROID"),
+      service_credentials_json_data: env!("FIREBASE_SERVICE_ACCOUNT_JSON"),
+      android_artifact_type: "APK",
+      android_artifact_path: lane_context[SharedValues::GRADLE_APK_OUTPUT_PATH],
+      groups: env_or_nil("FIREBASE_TESTER_GROUPS"),
+      release_notes: env_or_nil("RELEASE_NOTES")
+    )
+  end
+
+  desc "Production AAB to Google Play (options: track, rollout)"
+  lane :release do |options|
+    track = options[:track] || env_or_nil("PLAY_TRACK") || "internal"
+    rollout = options[:rollout] || env_or_nil("PLAY_ROLLOUT")
+    build_android(task: "bundle", flavor: "Production")
+    upload_to_play_store(
+      package_name: "app.velor",
+      track: track,
+      rollout: rollout&.to_s,
+      aab: lane_context[SharedValues::GRADLE_AAB_OUTPUT_PATH],
+      json_key_data: env!("PLAY_SERVICE_ACCOUNT_JSON"),
+      skip_upload_metadata: true,
+      skip_upload_changelogs: true,
+      skip_upload_images: true,
+      skip_upload_screenshots: true
+    )
+  end
+end
+
+def write_secret_file(name, base64_content)
+  path = File.join(ENV["RUNNER_TEMP"] || Dir.tmpdir, name)
+  File.binwrite(path, Base64.decode64(base64_content))
+  File.chmod(0o600, path)
+  path
+end
+
+def prepare_ios_signing
+  setup_ci
+  File.write(
+    File.join(ROOT, "iosApp", "Configuration", "Local.xcconfig"),
+    "DEVELOPMENT_TEAM = #{env!("IOS_TEAM_ID")}\n"
+  )
+
+  key_id = env!("ASC_KEY_ID")
+  issuer_id = env!("ASC_ISSUER_ID")
+  key_base64 = env!("ASC_KEY_BASE64")
+  key_path = write_secret_file("AuthKey_#{key_id}.p8", key_base64)
+
+  if env_or_nil("IOS_DIST_CERT_BASE64")
+    import_certificate(
+      certificate_path: write_secret_file("distribution.p12", env!("IOS_DIST_CERT_BASE64")),
+      certificate_password: env!("IOS_DIST_CERT_PASSWORD"),
+      keychain_name: ENV["MATCH_KEYCHAIN_NAME"],
+      keychain_password: ENV["MATCH_KEYCHAIN_PASSWORD"].to_s
+    )
+  end
+
+  {
+    api_key: app_store_connect_api_key(
+      key_id: key_id,
+      issuer_id: issuer_id,
+      key_content: key_base64,
+      is_key_content_base64: true,
+      in_house: false
+    ),
+    provisioning_args: [
+      "-allowProvisioningUpdates",
+      "-authenticationKeyPath", Shellwords.escape(key_path),
+      "-authenticationKeyID", key_id,
+      "-authenticationKeyIssuerID", issuer_id
+    ].join(" ")
+  }
+end
+
+def build_ios(scheme:, configuration:, provisioning_args:)
+  version_args = ["CURRENT_PROJECT_VERSION=#{env!("VELOR_VERSION_CODE")}"]
+  version_name = env_or_nil("VELOR_VERSION_NAME")
+  version_args << "MARKETING_VERSION=#{version_name}" if version_name
+
+  build_app(
+    project: IOS_PROJECT,
+    scheme: scheme,
+    configuration: configuration,
+    clean: false,
+    export_method: "app-store",
+    export_options: {
+      method: "app-store",
+      signingStyle: "automatic",
+      teamID: env!("IOS_TEAM_ID"),
+      uploadSymbols: true
+    },
+    xcargs: "#{provisioning_args} #{version_args.join(" ")}",
+    export_xcargs: provisioning_args,
+    derived_data_path: File.join(IOS_BUILD_DIR, "DerivedData"),
+    output_directory: IOS_BUILD_DIR
+  )
+end
+
+platform :ios do
+  desc "Velor (Release-Production) to TestFlight"
+  lane :beta do
+    signing = prepare_ios_signing
+    build_ios(
+      scheme: "Velor",
+      configuration: "Release-Production",
+      provisioning_args: signing[:provisioning_args]
+    )
+    upload_to_testflight(
+      api_key: signing[:api_key],
+      app_identifier: "app.velor",
+      skip_waiting_for_build_processing: true
+    )
+  end
+
+  desc "Velor (Release-Production) to App Store Connect, without submitting for review"
+  lane :release do
+    signing = prepare_ios_signing
+    build_ios(
+      scheme: "Velor",
+      configuration: "Release-Production",
+      provisioning_args: signing[:provisioning_args]
+    )
+    upload_to_app_store(
+      api_key: signing[:api_key],
+      app_identifier: "app.velor",
+      app_version: env_or_nil("VELOR_VERSION_NAME"),
+      skip_metadata: true,
+      skip_screenshots: true,
+      submit_for_review: false,
+      automatic_release: false,
+      force: true,
+      run_precheck_before_submit: false
+    )
+  end
+end

@@ -1,0 +1,21 @@
+package app.velor.shared.di
+
+import app.velor.shared.analytic.screen.MainScreenAnalytic
+import app.velor.core.ui.util.AsyncTaskUtils
+import app.velor.shared.domain.usecase.GetAppThemeUseCase
+import app.velor.shared.presentation.ui.main.viewmodel.MainViewModel
+import org.koin.core.module.dsl.singleOf
+import org.koin.core.module.dsl.viewModel
+import org.koin.dsl.module
+
+internal val sharedModule = module {
+    singleOf(::GetAppThemeUseCase)
+    viewModel {
+        MainViewModel(
+            getAppThemeUseCase = get(),
+            remoteConfigRepository = get(),
+            navGraphs = getAll(),
+            asyncTaskUtils = AsyncTaskUtils(get(), MainScreenAnalytic),
+        )
+    }
+}
