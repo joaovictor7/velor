@@ -10,8 +10,6 @@ internal data class StoredSession(
 ) {
     override fun toString() =
         "StoredSession(refreshToken=${if (refreshToken == null) "null" else REDACTED}, user=$user)"
-
-    private companion object {
-        const val REDACTED = "***"
-    }
 }
+
+private const val REDACTED = "***"
