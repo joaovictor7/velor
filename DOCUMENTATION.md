@@ -240,6 +240,10 @@ O app **funciona sem Firebase**: quando a plataforma não tem configuração, An
 
 A task `generateWebFirebaseConfig` (em `core:data`) gera `WebFirebaseConfig` em `build/generated` e `webFirebaseOptions()` devolve `null` se `apiKey` ou `applicationId` faltarem.
 
+**Projetos Firebase.** Há dois: `velor-dev-app` (develop, uso local) e `velor-82437` (production, usado pela CI), cada um com seus apps Android, iOS e Web. As propriedades `velor.firebase.web.*` são uma só configuração, não por ambiente. Por convenção, o `~/.gradle/gradle.properties` local guarda a configuração do app Web de develop; para um build Web de produção, passe os valores do app Web de produção com `-P`. A propriedade Gradle (`-P` ou `gradle.properties`) tem precedência sobre a variável de ambiente, que só vale quando a propriedade não está definida; por isso, com a configuração de develop no `~/.gradle/gradle.properties`, a variável de ambiente não a substitui.
+
+O Analytics (nas três plataformas) depende de o projeto Firebase estar vinculado a uma propriedade do Google Analytics; os dois projetos já estão. A configuração Web traz o `measurementId`.
+
 ---
 
 ## 11. Background e biometria
@@ -350,8 +354,8 @@ Se algo faltar, o build avisa quais itens estão ausentes e gera o release sem a
 
 ## 16. Checklist externo ao repositório
 
-- **Firebase**: projetos `velor-dev` e `velor-prod`; apps Android (`app.velor` e `app.velor.develop`), iOS e Web; baixe `google-services.json` por flavor (`androidApp/src/develop` e `androidApp/src/production`) e `GoogleService-Info.plist` por configuração; informe as propriedades `velor.firebase.web.*` ao build Web.
-- **iOS**: Team ID em `Local.xcconfig`; App IDs na Apple Developer com Background Modes; ícones reais em `Assets.xcassets` (`AppIcon` e `AppIcon-Develop`); `GoogleService-Info.plist` por configuração em `iosApp/Firebase/<develop|production>/` e, quando o Firebase iOS for cadastrado, o script de upload de dSYM do Crashlytics.
+- **Firebase** (plano Spark, feito): projeto de produção `velor-82437` (apps Android e iOS `app.velor` e Web "Velor Web") e projeto de develop `velor-dev-app` (apps Android e iOS `app.velor.develop` e Web "Velor Dev Web"), ambos com Google Analytics ligado. Configs locais (não versionadas) já baixadas: `androidApp/src/develop/google-services.json`, `iosApp/Firebase/develop/GoogleService-Info.plist` e `iosApp/Firebase/production/GoogleService-Info.plist`; o `google-services.json` de produção chega pela CI em `androidApp/src/production/` (secret `GOOGLE_SERVICES_JSON_BASE64`) e o plist de produção, pelo secret `GOOGLE_SERVICE_INFO_PLIST_BASE64` já cadastrado. Web: `~/.gradle/gradle.properties` com as propriedades `velor.firebase.web.*` do app Web de develop; para build Web de produção, passe as do app Web de produção com `-P` (seção 10).
+- **iOS**: Team ID em `Local.xcconfig` (pendente, depende da conta Apple Developer); App IDs na Apple Developer com Background Modes; ícones reais em `Assets.xcassets` (`AppIcon` e `AppIcon-Develop`); o `GoogleService-Info.plist` por configuração já está em `iosApp/Firebase/<develop|production>/` (o build phase copia o do `VELOR_ENVIRONMENT`); falta o script de upload de dSYM do Crashlytics.
 - **Android**: ícones do launcher e do Play Store; Play Console; keystore de release e senhas (seção 14).
 - **Web**: hospedagem e CORS do backend para a origem publicada.
 - **Backend**: ambientes `develop` e `production` correspondentes aos do app.
@@ -429,7 +433,7 @@ Os segredos ficam nos environments (não no repositório) para que workflows de 
 | `ANDROID_KEY_PASSWORD` | beta, production | Senha da chave (`VELOR_SIGNING_KEY_PASSWORD`). |
 | `GOOGLE_SERVICES_JSON_BASE64` | beta, production | `google-services.json` do app `app.velor` (Firebase de produção) em base64; escrito em `androidApp/src/production/`. Opcional: sem ele o build sai sem Firebase. |
 | `GOOGLE_SERVICE_INFO_PLIST_BASE64` | beta, production | `GoogleService-Info.plist` do app iOS de produção em base64; escrito em `iosApp/Firebase/production/`. Opcional. |
-| `FIREBASE_SERVICE_ACCOUNT_JSON` | beta | Conteúdo JSON de uma service account com o papel "Firebase App Distribution Admin" no projeto `velor-prod`. |
+| `FIREBASE_SERVICE_ACCOUNT_JSON` | beta | Conteúdo JSON de uma service account com o papel "Firebase App Distribution Admin" no projeto `velor-82437`. |
 | `PLAY_SERVICE_ACCOUNT_JSON` | production | Conteúdo JSON da service account com acesso ao app no Play Console (Users and permissions, permissão de release; a API Google Play Android Developer precisa estar habilitada no projeto do Cloud). |
 | `ASC_KEY_BASE64` | beta, production | Chave `.p8` da App Store Connect API em base64 (`base64 -i AuthKey_XXXX.p8`). Gere em App Store Connect > Users and Access > Integrations, com o papel **Admin** (exigido para o Xcode criar o certificado de distribuição gerenciado na nuvem). |
 | `IOS_DIST_CERT_BASE64` | beta, production | Opcional. Certificado "Apple Distribution" `.p12` em base64. Só use se a assinatura automática pela chave da API não bastar. |
@@ -461,6 +465,6 @@ Assinatura automática: o `xcodebuild` roda com `-allowProvisioningUpdates` e a 
 ### Fora do repositório
 
 - App Store Connect: um só app, `app.velor`, com o App ID e o Background Modes; o `Info.plist` declara `ITSAppUsesNonExemptEncryption = false`: o app usa apenas criptografia isenta (HTTPS/TLS e APIs do sistema); reveja a chave se o app passar a usar criptografia própria.
-- Firebase: só o projeto de produção (`velor-prod`) é usado pela CI, com os apps Android e iOS `app.velor`, App Distribution habilitado e um grupo de testadores.
+- Firebase: só o projeto de produção (`velor-82437`) é usado pela CI, com os apps Android e iOS `app.velor`, App Distribution habilitado e um grupo de testadores.
 - Google Play Console: app `app.velor` criado e com a primeira versão enviada manualmente (a API não cria o app), Play App Signing ativo, service account convidada.
 - GitHub: executar `.github/scripts/setup-repo.sh` (label, environments e proteção da `main`).
