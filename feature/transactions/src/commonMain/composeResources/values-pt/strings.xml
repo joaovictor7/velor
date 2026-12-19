@@ -139,12 +139,31 @@
     <string name="series_sheet_stop_title">Parar de repetir</string>
     <string name="series_scope_only_this">Só esta</string>
     <string name="series_scope_only_this_text">As outras não mudam.</string>
-    <string name="series_scope_only_this_paid">Esta já está paga e não muda.</string>
+    <string name="series_scope_only_this_paid">Esta já está paga e não pode ser excluída sozinha.</string>
+    <string name="series_scope_only_this_paid_edit">Esta já está paga: só descrição e categoria mudam.</string>
     <string name="series_scope_this_and_next">Esta e as próximas</string>
     <plurals name="series_scope_edit_count">
         <item quantity="one">%1$d lançamento será alterado.</item>
         <item quantity="other">%1$d lançamentos serão alterados.</item>
     </plurals>
+    <plurals name="series_scope_paid_partial">
+        <item quantity="one">%1$d lançamento pago muda só descrição e categoria.</item>
+        <item quantity="other">%1$d lançamentos pagos mudam só descrição e categoria.</item>
+    </plurals>
+    <string name="series_scope_whole">Excluir a série inteira</string>
+    <string name="series_scope_whole_text">Remove todos os lançamentos da série, também os pagos. Pede confirmação.</string>
+    <string name="series_delete_all_title">Excluir a série inteira?</string>
+    <string name="series_delete_all_confirm">Excluir tudo</string>
+    <plurals name="series_delete_all_count">
+        <item quantity="one">Sai %1$d lançamento da série.</item>
+        <item quantity="other">Saem %1$d lançamentos da série.</item>
+    </plurals>
+    <plurals name="series_delete_all_paid">
+        <item quantity="one">%1$d já está pago.</item>
+        <item quantity="other">%1$d já estão pagos.</item>
+    </plurals>
+    <string name="series_delete_all_balance">O saldo muda (%1$s).</string>
+    <string name="series_delete_all_balance_same">O saldo não muda.</string>
     <plurals name="series_scope_delete_count">
         <item quantity="one">%1$d lançamento será excluído.</item>
         <item quantity="other">%1$d lançamentos serão excluídos.</item>
@@ -161,7 +180,13 @@
     <string name="series_stop_action">Parar de repetir a partir daqui</string>
     <string name="detail_stop_repeating">Parar de repetir</string>
     <string name="tx_series_only_this">Alterando só este lançamento.</string>
-    <string name="tx_series_this_and_next">Alterando este e os próximos pendentes. Os pagos não mudam.</string>
+    <string name="tx_series_this_and_next">Alterando este e os próximos.</string>
+    <string name="tx_series_only_this_paid">Este lançamento já está pago: só descrição e categoria mudam.</string>
+    <string name="tx_series_paid_locked">Valor, dia, conta e opções não mudam em lançamento pago.</string>
+    <plurals name="tx_series_reach_full">
+        <item quantity="one">%1$d lançamento pendente muda por inteiro.</item>
+        <item quantity="other">%1$d lançamentos pendentes mudam por inteiro.</item>
+    </plurals>
     <string name="tx_series_day">Dia do mês</string>
     <string name="tx_series_day_hint">1 a 31</string>
     <string name="tx_series_day_short">Meses mais curtos usam o último dia.</string>

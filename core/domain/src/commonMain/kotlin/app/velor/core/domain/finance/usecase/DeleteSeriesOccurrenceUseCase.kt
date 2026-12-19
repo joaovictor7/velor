@@ -10,10 +10,11 @@ import app.velor.core.domain.finance.rule.SeriesScope
 import app.velor.core.domain.finance.rule.planOccurrenceDeletion
 
 /**
- * Deletes the transaction [targetId] of a series ("only this" or "this and next") with [planOccurrenceDeletion], in a
- * single atomic write; settled transactions stay. A monthly series deleted "this and next" ends before the target. The
- * result feeds [UndoSeriesChangeUseCase]. Returns [FinanceError.TransactionNotFound] for a missing transaction or
- * series, [FinanceError.NotEditableTransaction] for one that is not part of a series and the plan's error otherwise.
+ * Deletes the transaction [targetId] of a series ("only this", "this and next" or the whole series) with
+ * [planOccurrenceDeletion], in a single atomic write; paid transactions stay, except when the whole series goes. A
+ * monthly series deleted "this and next" ends before the target. The result feeds [UndoSeriesChangeUseCase]. Returns
+ * [FinanceError.TransactionNotFound] for a missing transaction or series, [FinanceError.NotEditableTransaction] for
+ * one that is not part of a series and the plan's error otherwise.
  */
 class DeleteSeriesOccurrenceUseCase(
     series: TransactionSeriesRepository,

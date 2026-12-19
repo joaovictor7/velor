@@ -18,7 +18,8 @@ import kotlinx.datetime.plus
 import kotlinx.datetime.yearMonth
 import kotlin.time.Instant
 
-enum class SeriesScope { THIS_ONLY, THIS_AND_NEXT }
+/** [WHOLE_SERIES] only applies to deletion: it removes every transaction of the series, paid ones included. */
+enum class SeriesScope { THIS_ONLY, THIS_AND_NEXT, WHOLE_SERIES }
 
 data class OccurrenceEdit(
     val description: String? = null,
@@ -31,23 +32,51 @@ data class OccurrenceEdit(
     val isEmpty
         get() = description == null && categoryId == null && accountId == null && excludedFromTotals == null &&
             amountCents == null && dayOfMonth == null
+
+    val touchesPaid get() = description != null || categoryId != null
 }
 
 data class SeriesImpact(
     val thisOnly: Boolean,
     val changeable: Int,
-    val settledKept: Int,
+    val settledInRange: Int,
     val canStop: Boolean,
     val nextPending: Int,
+    val seriesCount: Int,
+    val seriesSettled: Int,
+    val balanceChangeIfDeletedCents: Long,
 )
 
+/** How many transactions an edit reaches: [full] get every field, [descriptionAndCategory] only those two fields. */
+data class SeriesEditReach(val full: Int, val descriptionAndCategory: Int)
+
 /**
- * Plans the edit of the transaction [targetId] of [series]. Settled transactions are never changed: an edit that
- * covers only a settled target fails, and "this and next" skips the settled ones, also those that an earlier "only
- * this" edit changed. [transactions] are the series' transactions not deleted. Only the non-null fields of [edit]
- * are written, on each affected transaction and, in "this and next", on the series too, so the occurrences
+ * What [edit] with [scope] reaches: pending transactions of the range get every field changed, paid ones (settled or
+ * on the statement) only description and category, so an edit without those two fields reaches no paid transaction.
+ */
+fun SeriesImpact.editReach(scope: SeriesScope, edit: OccurrenceEdit): SeriesEditReach {
+    if (edit.isEmpty || scope == SeriesScope.WHOLE_SERIES) return SeriesEditReach(0, 0)
+    val paid = if (edit.touchesPaid) 1 else 0
+    return if (scope == SeriesScope.THIS_ONLY) {
+        if (thisOnly) SeriesEditReach(1, 0) else SeriesEditReach(0, paid)
+    } else {
+        SeriesEditReach(changeable, if (edit.touchesPaid) settledInRange else 0)
+    }
+}
+
+/** The reach of an edit with [scope] that changes every field, which is the most it can touch. */
+fun SeriesImpact.fullReach(scope: SeriesScope): SeriesEditReach =
+    editReach(scope, OccurrenceEdit(description = "", categoryId = "", amountCents = 0L))
+
+/**
+ * Plans the edit of the transaction [targetId] of [series]. Paid transactions (settled or installments on the
+ * statement) only get a new description and category: an edit of "only this" on a paid target with any other field
+ * fails with [FinanceError.OccurrenceSettled], and "this and next" applies each field to its own reach. The ones
+ * before the target never change. [transactions] are the series' transactions not deleted. Only the non-null fields
+ * of [edit] are written, on each affected transaction and, in "this and next", on the series too, so the occurrences
  * generated later follow them; a null field keeps what each transaction and the series have (an amount cannot change
- * on installments). A day moves each affected transaction inside its own month.
+ * on installments). A day moves each affected transaction inside its own month. [SeriesScope.WHOLE_SERIES] is not an
+ * edit scope and fails with [FinanceError.InvalidSeriesLink].
  */
 fun planOccurrenceEdit(
     series: TransactionSeries,
@@ -67,20 +96,32 @@ fun planOccurrenceEdit(
     if (edit.dayOfMonth != null && edit.dayOfMonth !in 1..FinanceLimits.MAX_DAY_OF_MONTH) {
         return FinanceError.InvalidDayOfMonth.failure()
     }
+    if (scope == SeriesScope.WHOLE_SERIES) return FinanceError.InvalidSeriesLink.failure()
     if (edit.isEmpty) return SeriesWrite(series = null, upserts = emptyList(), at = now).success()
     val ledger = Ledger(accounts, transactions, today)
-    val affected = transactions.affectedBy(target, scope).filter { ledger.status(it) == TransactionStatus.PENDING }
-    if (scope == SeriesScope.THIS_ONLY && target !in affected) return FinanceError.OccurrenceSettled.failure()
-    val updated = affected.map {
-        it.copy(
-            description = edit.description ?: it.description,
-            categoryId = edit.categoryId ?: it.categoryId,
-            accountId = edit.accountId ?: it.accountId,
-            excludedFromTotals = edit.excludedFromTotals ?: it.excludedFromTotals,
-            amountCents = edit.amountCents ?: it.amountCents,
-            date = edit.dayOfMonth?.let { day -> dateInMonth(it.scheduleMonth(), day) } ?: it.date,
-            updatedAt = now,
-        )
+    val affected = transactions.affectedBy(target, scope)
+    val onlyDescriptionAndCategory = edit.copy(description = null, categoryId = null).isEmpty
+    if (scope == SeriesScope.THIS_ONLY && ledger.isSettled(target) && !onlyDescriptionAndCategory) {
+        return FinanceError.OccurrenceSettled.failure()
+    }
+    val updated = affected.mapNotNull {
+        when {
+            ledger.status(it) == TransactionStatus.PENDING -> it.copy(
+                description = edit.description ?: it.description,
+                categoryId = edit.categoryId ?: it.categoryId,
+                accountId = edit.accountId ?: it.accountId,
+                excludedFromTotals = edit.excludedFromTotals ?: it.excludedFromTotals,
+                amountCents = edit.amountCents ?: it.amountCents,
+                date = edit.dayOfMonth?.let { day -> dateInMonth(it.scheduleMonth(), day) } ?: it.date,
+                updatedAt = now,
+            )
+            edit.touchesPaid -> it.copy(
+                description = edit.description ?: it.description,
+                categoryId = edit.categoryId ?: it.categoryId,
+                updatedAt = now,
+            )
+            else -> null
+        }
     }
     val updatedSeries = if (scope == SeriesScope.THIS_ONLY) {
         null
@@ -105,9 +146,10 @@ fun planOccurrenceEdit(
 }
 
 /**
- * Plans the deletion of the transaction [targetId] of [series] without touching settled ones. A monthly series
- * deleted "this and next" ends before the target; a series left with no transaction is deleted. Installment series
- * keep their original count and total.
+ * Plans the deletion of the transaction [targetId] of [series] without touching settled ones, except with
+ * [SeriesScope.WHOLE_SERIES], which deletes the series and every transaction it has, paid ones included, so the
+ * monthly generator has nothing left to complete. A monthly series deleted "this and next" ends before the target; a
+ * series left with no transaction is deleted. Installment series keep their original count and total.
  */
 fun planOccurrenceDeletion(
     series: TransactionSeries,
@@ -120,6 +162,10 @@ fun planOccurrenceDeletion(
 ): FinanceResult<SeriesWrite> {
     val target = transactions.firstOrNull { it.id == targetId && it.seriesId == series.id }
         ?: return FinanceError.OccurrenceNotInSeries.failure()
+    if (scope == SeriesScope.WHOLE_SERIES) {
+        val everything = transactions.map { it.id }.toSet()
+        return SeriesWrite(series = series, deleteSeries = true, deletedTransactionIds = everything, at = now).success()
+    }
     val ledger = Ledger(accounts, transactions, today)
     val removed = transactions.affectedBy(target, scope).filter { ledger.status(it) == TransactionStatus.PENDING }
     if (scope == SeriesScope.THIS_ONLY && target !in removed) return FinanceError.OccurrenceSettled.failure()
@@ -194,10 +240,13 @@ fun installmentsMovingToStatement(
 }
 
 /**
- * What an edit or deletion of [targetId] would reach: whether "only this" is allowed (the target is pending), how
- * many transactions "this and next" changes ([SeriesImpact.changeable], the target included when pending), how many
- * settled ones in that range stay as they are, how many pending ones follow the target and whether the series can
- * stop repeating. Null when the target is not in [transactions].
+ * What an edit or deletion of [targetId] would reach: whether the target is pending ([SeriesImpact.thisOnly]; only
+ * pending ones can be deleted alone and have every field edited), how many pending transactions "this and next"
+ * reaches ([SeriesImpact.changeable], the target included when pending), how many paid ones in that range
+ * ([SeriesImpact.settledInRange], settled or on the statement, which take only description and category), how many
+ * pending ones follow the target, whether the series can stop repeating, how many transactions the whole series has
+ * and how many of them are paid, and how much the total balance changes if the whole series is deleted. Null when
+ * the target is not in [transactions].
  */
 fun seriesImpact(
     series: TransactionSeries,
@@ -217,9 +266,12 @@ fun seriesImpact(
     return SeriesImpact(
         thisOnly = target in pending,
         changeable = pending.size,
-        settledKept = range.size - pending.size,
+        settledInRange = range.size - pending.size,
         canStop = canStop,
         nextPending = nextPending,
+        seriesCount = transactions.size,
+        seriesSettled = transactions.count { ledger.isSettled(it) },
+        balanceChangeIfDeletedCents = Ledger(accounts, emptyList(), today).totalBalance() - ledger.totalBalance(),
     )
 }
 
@@ -241,6 +293,7 @@ private fun TransactionSeries.endBefore(target: FinancialTransaction): LocalDate
 private fun List<FinancialTransaction>.affectedBy(target: FinancialTransaction, scope: SeriesScope) = when (scope) {
     SeriesScope.THIS_ONLY -> listOf(target)
     SeriesScope.THIS_AND_NEXT -> filter { it.comesFromOnwards(target) }
+    SeriesScope.WHOLE_SERIES -> this
 }
 
 private fun FinancialTransaction.comesFromOnwards(target: FinancialTransaction): Boolean {

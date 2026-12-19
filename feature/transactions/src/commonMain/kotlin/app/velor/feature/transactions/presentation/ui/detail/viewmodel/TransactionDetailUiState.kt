@@ -11,8 +11,9 @@ internal data class TransactionDetailUiState(
     val entry: LedgerEntry? = null,
     val impact: SeriesImpact? = null,
     val sheet: SeriesAction? = null,
+    val confirmDeleteAll: Boolean = false,
     val busy: Boolean = false,
     val closed: Boolean = false,
 ) {
-    val canChangeSeries get() = (impact?.changeable ?: 0) > 0
+    val canChangeSeries get() = impact != null
 }

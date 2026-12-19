@@ -34,7 +34,7 @@ class Bloco10aVisualTest : VisualTestBase("bloco10a") {
                         LastAccessEntry(today.day, "NU", "Salário", type = TransactionType.INCOME),
                         LastAccessEntry(maxOf(1, today.day - 1), "IT", "Farmácia", type = TransactionType.EXPENSE),
                         LastAccessEntry(maxOf(1, today.day - 2), "IT", "Restaurante com nome bem comprido", type = TransactionType.EXPENSE),
-                        LastAccessEntry(1, "NU", "Aluguel", type = TransactionType.EXPENSE),
+                        LastAccessEntry(1, "NU", "Reserva para a viagem", type = TransactionType.TRANSFER),
                     ),
                     spendingShares = shares,
                 ),

@@ -3,7 +3,13 @@ package app.velor.feature.transactions.presentation.ui.edit.viewmodel
 import app.velor.core.domain.finance.model.CategoryFlow
 import app.velor.core.domain.finance.model.FinanceResult
 import app.velor.core.domain.finance.model.TransactionType
+import app.velor.core.domain.finance.rule.OccurrenceEdit
+import app.velor.core.domain.finance.rule.SeriesEditReach
+import app.velor.core.domain.finance.rule.SeriesImpact
+import app.velor.core.domain.finance.rule.SeriesScope
 import app.velor.core.domain.finance.rule.canSettleEntry
+import app.velor.core.domain.finance.rule.editReach
+import app.velor.core.domain.finance.rule.fullReach
 import app.velor.core.domain.finance.rule.onlyOtherAccountId
 import app.velor.core.domain.finance.rule.earliestMonthlyStart
 import app.velor.core.domain.finance.rule.overdueOnMonthlyCreation
@@ -26,7 +32,14 @@ internal data class SeriesEditInfo(
     val scope: SeriesEditScope,
     val installment: Boolean,
     val differsFromSeries: Boolean = false,
-)
+    val impact: SeriesImpact? = null,
+) {
+    val seriesScope get() = if (scope == SeriesEditScope.THIS_ONLY) SeriesScope.THIS_ONLY else SeriesScope.THIS_AND_NEXT
+
+    val paidOnly get() = scope == SeriesEditScope.THIS_ONLY && impact?.thisOnly == false
+
+    val amountLocked get() = installment || paidOnly
+}
 
 internal data class ErrorFocus(val field: EntryField, val attempt: Int)
 
@@ -88,6 +101,14 @@ internal data class TransactionEditUiState(
         }
 
     val selectedCategory get() = categories.firstOrNull { it.id == form.categoryId }
+
+    val seriesReach: SeriesEditReach?
+        get() {
+            val info = series ?: return null
+            val impact = info.impact ?: return null
+            val edit = form.toOccurrenceEdit(initialForm, info.amountLocked)
+            return if (edit.isEmpty) impact.fullReach(info.seriesScope) else impact.editReach(info.seriesScope, edit)
+        }
 
     val canRepeat get() = isNew && series == null && form.type != TransactionType.TRANSFER
 

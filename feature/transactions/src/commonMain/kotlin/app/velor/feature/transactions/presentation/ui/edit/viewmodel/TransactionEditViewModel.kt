@@ -16,6 +16,7 @@ import app.velor.core.domain.finance.model.SeriesKind
 import app.velor.core.domain.finance.model.TransactionSeries
 import app.velor.core.domain.finance.model.TransactionType
 import app.velor.core.domain.finance.rule.SeriesScope
+import app.velor.core.domain.finance.rule.seriesImpact
 import app.velor.core.domain.finance.rule.earliestMonthlyStart
 import app.velor.core.domain.finance.rule.installmentsMovingToStatement
 import app.velor.core.domain.finance.usecase.EditSeriesOccurrenceUseCase
@@ -133,7 +134,7 @@ internal class TransactionEditViewModel(
     }
 
     override fun pressAmountKey(key: AmountKey) {
-        if (_uiState.value.series?.installment == true) return
+        if (_uiState.value.series?.amountLocked == true) return
         updateForm { it.copy(amount = it.amount.press(key, signAllowed = false)) }
         quickText.touch(QuickField.Amount)
         _uiState.update { it.copy(amountError = false, saveFailed = false) }
@@ -154,6 +155,7 @@ internal class TransactionEditViewModel(
     }
 
     override fun setDayOfMonth(value: String) {
+        if (_uiState.value.series?.paidOnly == true) return
         val digits = value.filter { it.isDigit() }.take(DAY_OF_MONTH_MAX_DIGITS)
         if (digits == _uiState.value.form.dayOfMonth) return
         updateForm { it.copy(dayOfMonth = digits) }
@@ -188,6 +190,7 @@ internal class TransactionEditViewModel(
     }
 
     override fun setExcludedFromTotals(value: Boolean) {
+        if (_uiState.value.series?.paidOnly == true) return
         updateForm { it.copy(excludedFromTotals = value) }
     }
 
@@ -196,7 +199,10 @@ internal class TransactionEditViewModel(
     }
 
     override fun setPicker(picker: EntryPicker?) {
-        _uiState.update { it.copy(picker = picker) }
+        _uiState.update {
+            val locked = picker != null && picker != EntryPicker.Category && it.series?.paidOnly == true
+            if (locked) it else it.copy(picker = picker)
+        }
     }
 
     override fun selectCategory(id: String) {
@@ -243,7 +249,7 @@ internal class TransactionEditViewModel(
     }
 
     override fun setKeypadVisible(visible: Boolean) {
-        if (visible && _uiState.value.series?.installment == true) return
+        if (visible && _uiState.value.series?.amountLocked == true) return
         _uiState.update { if (it.keypadVisible == visible) it else it.copy(keypadVisible = visible) }
     }
 
@@ -352,7 +358,7 @@ internal class TransactionEditViewModel(
     }
 
     private suspend fun saveOccurrenceEdit(state: TransactionEditUiState, info: SeriesEditInfo) {
-        val edit = state.form.toOccurrenceEdit(state.initialForm, info.installment)
+        val edit = state.form.toOccurrenceEdit(state.initialForm, info.amountLocked)
         if (edit.isEmpty) {
             _uiState.update { it.copy(formStatus = it.formStatus.saveSucceeded()) }
             return
@@ -434,8 +440,7 @@ internal class TransactionEditViewModel(
                     return@runAsyncTask
                 }
                 storedSeries = series
-                seriesMembers = series?.takeIf { it.kind == SeriesKind.INSTALLMENT }
-                    ?.let { transactions.getBySeries(it.id) }.orEmpty()
+                seriesMembers = series?.let { transactions.getBySeries(it.id) }.orEmpty()
                 val form = formFactory.create(
                     key = key,
                     source = source,
@@ -447,8 +452,18 @@ internal class TransactionEditViewModel(
                 )
                 val differs = editScope == SeriesEditScope.THIS_AND_NEXT && source != null && series != null &&
                     source.withSeriesValues(series) != source
+                val impact = if (series != null && source != null) {
+                    seriesImpact(series, seriesMembers, source.id, accountList, today)
+                } else {
+                    null
+                }
                 val seriesInfo = editScope?.let {
-                    SeriesEditInfo(it, installment = source?.isInstallment == true, differsFromSeries = differs)
+                    SeriesEditInfo(
+                        it,
+                        installment = source?.isInstallment == true,
+                        differsFromSeries = differs,
+                        impact = impact,
+                    )
                 }
                 _uiState.update {
                     it.copy(

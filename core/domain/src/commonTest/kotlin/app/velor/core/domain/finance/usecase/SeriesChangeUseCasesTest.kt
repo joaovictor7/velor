@@ -129,6 +129,73 @@ class SeriesChangeUseCasesTest : BaseTest() {
     }
 
     @Test
+    fun `GIVEN the paid first occurrence WHEN editing only description and category and undoing THEN it is exact`() =
+        runTest {
+            createMonthly()
+            val before = snapshot()
+
+            val saved = edit(
+                "m1@2026-06", SeriesScope.THIS_ONLY, OccurrenceEdit(description = "Fixed", categoryId = "rent"),
+            ).value()
+
+            val paid = transactions.get("m1@2026-06")!!
+            val original = before.second.first { it.id == "m1@2026-06" }
+            assertEquals(original.copy(description = "Fixed", categoryId = "rent", updatedAt = NOW), paid)
+            assertNotNull(paid.settledOn)
+            assertEquals(before.first, seriesRepository.stored)
+            undo(saved)
+            assertEquals(before, snapshot())
+        }
+
+    @Test
+    fun `GIVEN paid and pending occurrences WHEN editing a mixed change this and the next and undoing THEN it is exact`() =
+        runTest {
+            createMonthly()
+            val before = snapshot()
+
+            val saved = edit(
+                "m1@2026-06", SeriesScope.THIS_AND_NEXT,
+                OccurrenceEdit(description = "Fixed", amountCents = -9_000L),
+            ).value()
+
+            val paid = transactions.get("m1@2026-06")!!
+            assertEquals("Fixed", paid.description)
+            assertEquals(before.second.first().amountCents, paid.amountCents)
+            assertNotNull(paid.settledOn)
+            assertEquals(-9_000L, transactions.get("m1@2026-07")?.amountCents)
+            undo(saved)
+            assertEquals(before, snapshot())
+        }
+
+    @Test
+    fun `GIVEN a series with a paid occurrence WHEN deleting the whole series THEN nothing is recreated and undo is exact`() =
+        runTest {
+            createMonthly()
+            val before = snapshot()
+
+            val saved = delete("m1@2026-08", SeriesScope.WHOLE_SERIES).value()
+
+            assertTrue(seriesRepository.stored.isEmpty())
+            assertTrue(transactions.getBySeries("m1").isEmpty())
+            clock.today = LocalDate(2027, 3, 1)
+            complete()
+            assertTrue(transactions.getBySeries("m1").isEmpty())
+            undo(saved)
+            assertEquals(before, snapshot())
+            assertNotNull(transactions.get("m1@2026-06")?.settledOn)
+        }
+
+    @Test
+    fun `GIVEN a paid target WHEN deleting the whole series THEN it is allowed`() = runTest {
+        createMonthly()
+
+        val result = delete("m1@2026-06", SeriesScope.WHOLE_SERIES)
+
+        assertIs<FinanceResult.Success<*>>(result)
+        assertTrue(transactions.getBySeries("m1").isEmpty())
+    }
+
+    @Test
     fun `GIVEN an archived account or a category of the other flow WHEN editing THEN it fails`() = runTest {
         createMonthly()
 

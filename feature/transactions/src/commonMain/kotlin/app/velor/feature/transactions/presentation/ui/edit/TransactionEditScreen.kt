@@ -83,6 +83,7 @@ import app.velor.core.domain.finance.model.FinanceLimits
 import app.velor.core.domain.finance.model.FinanceResult
 import app.velor.core.domain.finance.model.TransactionType
 import app.velor.core.router.model.NavigationModel
+import app.velor.core.domain.finance.rule.SeriesEditReach
 import app.velor.core.router.navkey.transactions.SeriesEditScope
 import app.velor.core.ui.interfaces.Intent
 import app.velor.core.ui.util.UiEventsObserver
@@ -90,6 +91,7 @@ import app.velor.feature.transactions.presentation.ui.edit.viewmodel.AccountOpti
 import app.velor.feature.transactions.domain.quickentry.QuickEntryWarning
 import app.velor.feature.transactions.presentation.ui.edit.viewmodel.EntryRepeat
 import app.velor.feature.transactions.presentation.ui.edit.viewmodel.QuickEntryMerge
+import app.velor.feature.transactions.presentation.ui.edit.viewmodel.SeriesEditInfo
 import app.velor.feature.transactions.presentation.ui.edit.viewmodel.QuickPiece
 import app.velor.feature.transactions.presentation.ui.edit.viewmodel.INSTALLMENT_COUNT_MAX_DIGITS
 import app.velor.feature.transactions.presentation.ui.edit.viewmodel.InstallmentAmountMode
@@ -188,7 +190,12 @@ import app.velor.feature.transactions.resources.tx_repeat_installments
 import app.velor.feature.transactions.resources.tx_repeat_monthly
 import app.velor.feature.transactions.resources.tx_repeat_none
 import app.velor.feature.transactions.resources.tx_save
+import app.velor.feature.transactions.resources.series_scope_paid_partial
+import app.velor.feature.transactions.resources.series_scope_paid_stay
 import app.velor.feature.transactions.resources.tx_series_amount_locked
+import app.velor.feature.transactions.resources.tx_series_only_this_paid
+import app.velor.feature.transactions.resources.tx_series_paid_locked
+import app.velor.feature.transactions.resources.tx_series_reach_full
 import app.velor.feature.transactions.resources.tx_series_day
 import app.velor.feature.transactions.resources.tx_series_day_error
 import app.velor.feature.transactions.resources.tx_series_day_hint
@@ -412,13 +419,7 @@ private fun EntryBody(
     ) {
         uiState.series?.let { info ->
             Text(
-                text = stringResource(
-                    if (info.scope == SeriesEditScope.THIS_ONLY) {
-                        Res.string.tx_series_only_this
-                    } else {
-                        Res.string.tx_series_this_and_next
-                    },
-                ),
+                text = seriesNotice(info, uiState.seriesReach),
                 variant = TextVariant.BodySmall,
                 color = colors.muted,
             )
@@ -444,14 +445,20 @@ private fun EntryBody(
                     .clickable(onClickLabel = stringResource(Res.string.tx_amount_edit), role = Role.Button) {
                         onExecuteIntent(TransactionEditIntent.SetKeypadVisible(true))
                     }
-                if (uiState.series?.installment == true) {
+                if (uiState.series?.amountLocked == true) {
                     MoneyText(
                         modifier = Modifier.fillMaxWidth(),
                         cents = form.amount.magnitudeCents,
                         variant = TextVariant.AmountLarge,
                     )
                     Text(
-                        text = stringResource(Res.string.tx_series_amount_locked),
+                        text = stringResource(
+                            if (uiState.series?.paidOnly == true) {
+                                Res.string.tx_series_paid_locked
+                            } else {
+                                Res.string.tx_series_amount_locked
+                            },
+                        ),
                         variant = TextVariant.BodySmall,
                         color = colors.muted,
                     )
@@ -502,7 +509,12 @@ private fun EntryBody(
             QuickEntryCard(uiState = uiState, preview = quickPreview, onExecuteIntent = onExecuteIntent)
         }
         if (!uiState.keypadVisible) {
-            if (uiState.series != null) {
+            if (uiState.series?.paidOnly == true) {
+                ListRow(
+                    title = stringResource(Res.string.tx_series_day),
+                    trailing = { Text(text = form.dayOfMonth, variant = TextVariant.BodyMedium) },
+                )
+            } else if (uiState.series != null) {
                 DayField(
                     uiState = uiState,
                     requester = errorScroll.getValue(EntryField.Day),
@@ -563,7 +575,11 @@ private fun EntryBody(
                             text = stringResource(Res.string.tx_category_error),
                         )
                     }
-                    AccountRow(Res.string.tx_account, uiState.account(form.accountId)) {
+                    AccountRow(
+                        title = Res.string.tx_account,
+                        account = uiState.account(form.accountId),
+                        enabled = uiState.series?.paidOnly != true,
+                    ) {
                         onExecuteIntent(TransactionEditIntent.SetPicker(EntryPicker.Account))
                     }
                 }
@@ -600,7 +616,9 @@ private fun EntryBody(
                     )
                 }
                 if (uiState.series == null) SettledRow(uiState = uiState, onExecuteIntent = onExecuteIntent)
-                if (!transfer) MoreOptions(uiState = uiState, onExecuteIntent = onExecuteIntent)
+                if (!transfer && uiState.series?.paidOnly != true) {
+                    MoreOptions(uiState = uiState, onExecuteIntent = onExecuteIntent)
+                }
             }
             if (transfer && uiState.transferBlocked) {
                 Text(
@@ -624,6 +642,27 @@ private fun EntryBody(
             )
         }
     }
+}
+
+@Composable
+private fun seriesNotice(info: SeriesEditInfo, reach: SeriesEditReach?): String {
+    if (info.scope == SeriesEditScope.THIS_ONLY) {
+        return stringResource(if (info.paidOnly) Res.string.tx_series_only_this_paid else Res.string.tx_series_only_this)
+    }
+    val parts = mutableListOf(stringResource(Res.string.tx_series_this_and_next))
+    if (reach != null) {
+        if (reach.full > 0) {
+            parts += pluralStringResource(Res.plurals.tx_series_reach_full, reach.full, reach.full)
+        }
+        val paid = reach.descriptionAndCategory
+        val settledInRange = info.impact?.settledInRange ?: 0
+        if (paid > 0) {
+            parts += pluralStringResource(Res.plurals.series_scope_paid_partial, paid, paid)
+        } else if (settledInRange > 0) {
+            parts += pluralStringResource(Res.plurals.series_scope_paid_stay, settledInRange, settledInRange)
+        }
+    }
+    return parts.joinToString(" ")
 }
 
 @Composable
@@ -1017,10 +1056,15 @@ private fun DateField(
 }
 
 @Composable
-private fun AccountRow(title: StringResource, account: AccountOption?, onClick: () -> Unit) {
+private fun AccountRow(
+    title: StringResource,
+    account: AccountOption?,
+    enabled: Boolean = true,
+    onClick: () -> Unit,
+) {
     ListRow(
         title = stringResource(title),
-        onClick = onClick,
+        onClick = if (enabled) onClick else null,
         trailing = {
             if (account == null) {
                 Text(

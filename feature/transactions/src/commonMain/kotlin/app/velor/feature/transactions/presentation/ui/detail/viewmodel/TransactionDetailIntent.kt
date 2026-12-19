@@ -28,6 +28,14 @@ internal sealed interface TransactionDetailIntent : Intent<TransactionDetailInte
         override fun execute(intentReceiver: TransactionDetailIntentReceiver) = intentReceiver.selectScope(scope)
     }
 
+    data object ConfirmDeleteAll : TransactionDetailIntent {
+        override fun execute(intentReceiver: TransactionDetailIntentReceiver) = intentReceiver.confirmDeleteAll()
+    }
+
+    data object DismissDeleteAll : TransactionDetailIntent {
+        override fun execute(intentReceiver: TransactionDetailIntentReceiver) = intentReceiver.dismissDeleteAll()
+    }
+
     data object DismissSheet : TransactionDetailIntent {
         override fun execute(intentReceiver: TransactionDetailIntentReceiver) = intentReceiver.dismissSheet()
     }

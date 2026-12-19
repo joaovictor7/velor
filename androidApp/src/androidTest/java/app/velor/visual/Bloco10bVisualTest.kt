@@ -115,7 +115,7 @@ class Bloco10bVisualTest : VisualTestBase("bloco10b") {
         tap("Desfazer")
         android.os.SystemClock.sleep(1_000)
         shot("08b-undone")
-        tap("Régua do mês: toque num dia para abrir o extrato")
+        tap("Régua do mês: abrir o extrato de hoje. 3 dias com pendência")
         android.os.SystemClock.sleep(1_500)
         shot("09-ruler-opens-ledger")
         back()

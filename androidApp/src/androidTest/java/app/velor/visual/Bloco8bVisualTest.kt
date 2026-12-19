@@ -319,4 +319,103 @@ class Bloco8bVisualTest : VisualTestBase("bloco8b") {
         scrollDown()
         shot("84-installment-statement-warning")
     }
+
+    private fun openPaidGym() {
+        waitFor("Início")
+        tap("Extrato")
+        waitFor("saldo")
+        scrollUp()
+        tap("Mês anterior")
+        tap("Academia")
+        waitFor("Repetição")
+    }
+
+    @Test
+    fun m_paid_edit_only_this_and_undo() {
+        seedSeries()
+        openPaidGym()
+        shot("90-paid-detail")
+        tap("Editar")
+        waitFor("Esta e as próximas")
+        shot("91-paid-edit-sheet")
+        tap("Só esta")
+        waitFor("Dia do mês")
+        shot("92-paid-form-readonly")
+        typeInto(0, "Academia Total", clear = true)
+        hideKeyboard()
+        shot("93-paid-form-typed")
+        tap("Salvar")
+        waitFor("Desfazer")
+        shot("94-paid-saved")
+        logSeries("after paid edit")
+        tap("Desfazer")
+        android.os.SystemClock.sleep(1500)
+        logSeries("after paid undo")
+    }
+
+    @Test
+    fun n_paid_edit_this_and_next_notice() {
+        seedSeries()
+        openPaidGym()
+        tap("Editar")
+        waitFor("Esta e as próximas")
+        tap("Esta e as próximas")
+        waitFor("Dia do mês")
+        shot("95-paid-this-and-next-form")
+        typeInto(1, "20", clear = true)
+        hideKeyboard()
+        shot("96-paid-this-and-next-day-only")
+        typeInto(0, "Academia Total", clear = true)
+        hideKeyboard()
+        shot("97-paid-this-and-next-mixed")
+    }
+
+    @Test
+    fun o_paid_delete_whole_series_and_undo() {
+        seedSeries()
+        openPaidGym()
+        scrollDown()
+        tap("Excluir")
+        waitFor("Excluir a série inteira")
+        shot("100-delete-sheet-three-options")
+        tap("Excluir a série inteira")
+        waitFor("Excluir a série inteira?")
+        shot("101-confirm")
+        logSeries("before delete all")
+        tap("Excluir tudo")
+        waitFor("Desfazer")
+        shot("102-series-deleted")
+        logSeries("after delete all")
+        tap("Desfazer")
+        android.os.SystemClock.sleep(1500)
+        shot("103-series-undone")
+        logSeries("after delete all undo")
+    }
+
+    @Test
+    fun p_delete_whole_series_dark_scaled_hidden() {
+        seedSeries()
+        setTheme(Theme.DARK)
+        setFontScale(1.3f)
+        openPaidGym()
+        scrollDown()
+        tap("Excluir")
+        waitFor("Excluir a série inteira")
+        shot("104-dark-1.3x-sheet")
+        tap("Excluir a série inteira")
+        waitFor("Excluir a série inteira?")
+        shot("105-dark-1.3x-confirm")
+        tap("Cancelar")
+        android.os.SystemClock.sleep(500)
+        setHideValues(true)
+        try {
+            tap("Excluir")
+            waitFor("Excluir a série inteira")
+            tap("Excluir a série inteira")
+            waitFor("Excluir a série inteira?")
+            shot("106-dark-1.3x-confirm-hidden")
+        } finally {
+            setHideValues(false)
+        }
+    }
 }

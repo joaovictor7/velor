@@ -9,6 +9,7 @@ import app.velor.core.domain.finance.model.FinanceError
 import app.velor.core.domain.finance.model.FinanceResult
 import app.velor.core.domain.finance.model.SeriesKind
 import app.velor.core.domain.finance.model.TransactionSeries
+import app.velor.core.domain.finance.rule.SeriesEditReach
 import app.velor.core.domain.finance.rule.SeriesWrite
 import app.velor.core.router.navkey.transactions.SeriesEditScope
 import app.velor.core.domain.finance.usecase.CreateSeriesUseCase
@@ -51,6 +52,7 @@ import kotlinx.datetime.plus
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import kotlin.test.Test
+import kotlin.test.assertNotNull
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
@@ -818,6 +820,99 @@ class TransactionEditViewModelTest : BaseTest() {
         assertEquals("mercado", transactions.get("m2")?.description)
         assertEquals("mercado", seriesRepository.stored.single().description)
         assertEquals(TransactionMessage.Saved, messenger.shown.single().message)
+    }
+
+    private suspend fun seedWithPaid() {
+        val rows = listOf(
+            occurrence("p1", YearMonth(2026, 5), LocalDate(2026, 5, 15), settled = true),
+            occurrence("p2", YearMonth(2026, 6), LocalDate(2026, 6, 15)),
+            occurrence("p3", YearMonth(2026, 7), LocalDate(2026, 7, 15)),
+        )
+        seriesRepository.apply(SeriesWrite(series = seriesOf(day = 15), upserts = rows, at = TEST_NOW))
+    }
+
+    @Test
+    fun `GIVEN a paid occurrence WHEN editing only it THEN only description and category can change and undo is exact`() =
+        runTest {
+            seedWithPaid()
+            val before = transactions.getBySeries("s").sortedBy { it.id }
+            val viewModel = viewModel(
+                TransactionEditNavKey(transactionId = "p1", seriesScope = SeriesEditScope.THIS_ONLY),
+            )
+            assertEquals(true, viewModel.uiState.value.series?.paidOnly)
+
+            viewModel.pressAmountKey(AmountKey.Digits("9"))
+            viewModel.setDayOfMonth("20")
+            viewModel.setExcludedFromTotals(true)
+            viewModel.setPicker(EntryPicker.Account)
+            assertNull(viewModel.uiState.value.picker)
+            viewModel.setPicker(EntryPicker.Category)
+            assertEquals(EntryPicker.Category, viewModel.uiState.value.picker)
+            viewModel.setDescription("fixed")
+            viewModel.save()
+
+            val saved = transactions.get("p1")!!
+            assertEquals("fixed", saved.description)
+            assertEquals(before.first().copy(description = "fixed", updatedAt = saved.updatedAt), saved)
+            assertNotNull(saved.settledOn)
+            assertEquals(TransactionMessage.Saved, messenger.shown.single().message)
+            messenger.shown.single().undo?.invoke()
+            assertEquals(before, transactions.getBySeries("s").sortedBy { it.id })
+        }
+
+    @Test
+    fun `GIVEN a paid occurrence WHEN editing this and the next THEN the reach follows the fields changed`() = runTest {
+        seedWithPaid()
+        val viewModel = viewModel(
+            TransactionEditNavKey(transactionId = "p1", seriesScope = SeriesEditScope.THIS_AND_NEXT),
+        )
+        assertEquals(SeriesEditReach(2, 1), viewModel.uiState.value.seriesReach)
+
+        viewModel.pressAmountKey(AmountKey.Digits("5"))
+        assertEquals(SeriesEditReach(2, 0), viewModel.uiState.value.seriesReach)
+
+        viewModel.setDescription("fixed")
+        assertEquals(SeriesEditReach(2, 1), viewModel.uiState.value.seriesReach)
+    }
+
+    @Test
+    fun `GIVEN a mixed change from a paid occurrence WHEN saving THEN each field reaches its range and undo is exact`() =
+        runTest {
+            seedWithPaid()
+            val before = transactions.getBySeries("s").sortedBy { it.id }
+            val viewModel = viewModel(
+                TransactionEditNavKey(transactionId = "p1", seriesScope = SeriesEditScope.THIS_AND_NEXT),
+            )
+
+            viewModel.setDescription("fixed")
+            viewModel.pressAmountKey(AmountKey.Digits("5"))
+            viewModel.save()
+
+            val paid = transactions.get("p1")!!
+            assertEquals("fixed", paid.description)
+            assertEquals(before.first().amountCents, paid.amountCents)
+            assertNotNull(paid.settledOn)
+            assertEquals("fixed", transactions.get("p3")?.description)
+            assertEquals(5L, kotlin.math.abs(transactions.get("p3")!!.amountCents))
+            assertEquals(TransactionMessage.SeriesSaved, messenger.shown.single().message)
+            messenger.shown.single().undo?.invoke()
+            assertEquals(before, transactions.getBySeries("s").sortedBy { it.id })
+            assertEquals("mercado", seriesRepository.stored.single().description)
+        }
+
+    @Test
+    fun `GIVEN an amount change only from a paid occurrence WHEN saving THEN the paid one stays as it was`() = runTest {
+        seedWithPaid()
+        val before = transactions.get("p1")
+        val viewModel = viewModel(
+            TransactionEditNavKey(transactionId = "p1", seriesScope = SeriesEditScope.THIS_AND_NEXT),
+        )
+
+        viewModel.pressAmountKey(AmountKey.Digits("5"))
+        viewModel.save()
+
+        assertEquals(before, transactions.get("p1"))
+        assertEquals(5L, kotlin.math.abs(transactions.get("p2")!!.amountCents))
     }
 
     @Test

@@ -124,7 +124,17 @@ internal class TransactionDetailViewModel(
         val state = _uiState.value
         val action = state.sheet ?: return
         val impact = state.impact ?: return
-        if (state.busy || (scope == SeriesScope.THIS_ONLY && !impact.thisOnly)) return
+        val deleting = action == SeriesAction.Delete
+        val blocked = when (scope) {
+            SeriesScope.THIS_ONLY -> deleting && !impact.thisOnly
+            SeriesScope.THIS_AND_NEXT -> deleting && impact.changeable == 0
+            SeriesScope.WHOLE_SERIES -> !deleting
+        }
+        if (state.busy || blocked) return
+        if (scope == SeriesScope.WHOLE_SERIES) {
+            _uiState.update { it.copy(sheet = null, confirmDeleteAll = true) }
+            return
+        }
         _uiState.update { it.copy(sheet = null) }
         when (action) {
             SeriesAction.Edit -> navigate(
@@ -143,6 +153,17 @@ internal class TransactionDetailViewModel(
             ) { deleteSeries(transactionId, scope) }
             SeriesAction.Stop -> changeSeries(TransactionMessage.SeriesStopped) { stopSeries(transactionId) }
         }
+    }
+
+    override fun confirmDeleteAll() {
+        val state = _uiState.value
+        if (!state.confirmDeleteAll || state.busy) return
+        _uiState.update { it.copy(confirmDeleteAll = false) }
+        changeSeries(TransactionMessage.SeriesDeleted) { deleteSeries(transactionId, SeriesScope.WHOLE_SERIES) }
+    }
+
+    override fun dismissDeleteAll() {
+        _uiState.update { it.copy(confirmDeleteAll = false) }
     }
 
     override fun togglePaid() {

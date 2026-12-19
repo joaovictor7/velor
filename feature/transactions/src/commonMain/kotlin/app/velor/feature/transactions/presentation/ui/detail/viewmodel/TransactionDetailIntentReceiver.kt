@@ -11,6 +11,8 @@ internal interface TransactionDetailIntentReceiver : IntentReceiver<TransactionD
     fun stopRepeating()
     fun selectScope(scope: SeriesScope)
     fun dismissSheet()
+    fun confirmDeleteAll()
+    fun dismissDeleteAll()
     fun closeHandled()
     fun retry()
 }

@@ -11,6 +11,7 @@ import app.velor.core.domain.finance.usecase.UndoSeriesChangeUseCase
 import app.velor.feature.transactions.presentation.ui.series.SeriesAction
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.YearMonth
+import kotlinx.datetime.minus
 import kotlinx.datetime.plus
 import app.velor.core.domain.finance.usecase.SetTransactionSettledUseCase
 import app.velor.core.domain.finance.usecase.UndoSaveTransactionUseCase
@@ -224,6 +225,102 @@ class TransactionDetailViewModelTest : BaseTest() {
         assertNotNull(transactions.get("m1"))
         assertNotNull(transactions.get("m2"))
         assertNull(seriesRepository.stored.single().endDate)
+    }
+
+    private suspend fun addPaidMember() {
+        transactions.upsert(
+            testTransaction("m0", seriesId = "s", settledOn = TEST_TODAY)
+                .copy(occurrenceMonth = YearMonth(2026, 5), date = TEST_TODAY.minus(1, DateTimeUnit.MONTH)),
+        )
+    }
+
+    @Test
+    fun `GIVEN a paid series entry WHEN opening THEN it can be edited and deleted as a whole`() = runTest {
+        addPaidMember()
+        val viewModel = viewModel("m0")
+
+        val state = viewModel.uiState.value
+        assertFalse(state.impact?.thisOnly == true)
+        assertTrue(state.canChangeSeries)
+        assertEquals(1, state.impact?.seriesSettled)
+        viewModel.edit()
+        assertEquals(SeriesAction.Edit, viewModel.uiState.value.sheet)
+        viewModel.selectScope(SeriesScope.THIS_ONLY)
+        assertNull(viewModel.uiState.value.sheet)
+        assertFalse(viewModel.uiState.value.closed)
+    }
+
+    @Test
+    fun `GIVEN a paid series entry WHEN deleting only this THEN nothing is deleted`() = runTest {
+        addPaidMember()
+        val viewModel = viewModel("m0")
+        viewModel.delete()
+
+        viewModel.selectScope(SeriesScope.THIS_ONLY)
+
+        assertEquals(SeriesAction.Delete, viewModel.uiState.value.sheet)
+        assertNotNull(transactions.get("m0"))
+        assertTrue(messenger.shown.isEmpty())
+    }
+
+    @Test
+    fun `GIVEN a paid series entry WHEN choosing the whole series THEN it asks first and cancelling changes nothing`() =
+        runTest {
+            addPaidMember()
+            val viewModel = viewModel("m0")
+            viewModel.delete()
+
+            viewModel.selectScope(SeriesScope.WHOLE_SERIES)
+
+            assertNull(viewModel.uiState.value.sheet)
+            assertTrue(viewModel.uiState.value.confirmDeleteAll)
+            assertNotNull(transactions.get("m0"))
+            viewModel.dismissDeleteAll()
+            assertFalse(viewModel.uiState.value.confirmDeleteAll)
+            assertNotNull(transactions.get("m0"))
+            assertTrue(messenger.shown.isEmpty())
+        }
+
+    @Test
+    fun `GIVEN the confirmation WHEN confirming THEN the whole series goes and undo brings paid ones back`() = runTest {
+        addPaidMember()
+        val before = transactions.get("m0")
+        val viewModel = viewModel("m0")
+        viewModel.delete()
+        viewModel.selectScope(SeriesScope.WHOLE_SERIES)
+
+        viewModel.confirmDeleteAll()
+
+        listOf("m0", "m1", "m2").forEach { assertNull(transactions.get(it)) }
+        assertTrue(seriesRepository.stored.isEmpty())
+        assertTrue(viewModel.uiState.value.closed)
+        assertEquals(TransactionMessage.SeriesDeleted, messenger.shown.single().message)
+        messenger.shown.single().undo?.invoke()
+        assertEquals(before?.settledOn, transactions.get("m0")?.settledOn)
+        assertNotNull(transactions.get("m2"))
+        assertEquals(1, seriesRepository.stored.size)
+    }
+
+    @Test
+    fun `GIVEN no sheet WHEN choosing the whole series or confirming THEN nothing happens`() = runTest {
+        val viewModel = viewModel("m1")
+
+        viewModel.selectScope(SeriesScope.WHOLE_SERIES)
+        viewModel.confirmDeleteAll()
+
+        assertFalse(viewModel.uiState.value.confirmDeleteAll)
+        assertNotNull(transactions.get("m1"))
+    }
+
+    @Test
+    fun `GIVEN the edit sheet WHEN choosing the whole series THEN nothing happens`() = runTest {
+        val viewModel = viewModel("m1")
+        viewModel.edit()
+
+        viewModel.selectScope(SeriesScope.WHOLE_SERIES)
+
+        assertEquals(SeriesAction.Edit, viewModel.uiState.value.sheet)
+        assertFalse(viewModel.uiState.value.confirmDeleteAll)
     }
 
     @Test

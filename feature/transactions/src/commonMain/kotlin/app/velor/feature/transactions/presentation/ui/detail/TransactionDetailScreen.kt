@@ -17,6 +17,7 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import app.velor.core.common.extension.fromDateToString
 import app.velor.core.designsystem.component.button.Button
 import app.velor.core.designsystem.component.button.enums.ButtonVariant
+import app.velor.core.designsystem.component.dialog.ConfirmDialog
 import app.velor.core.designsystem.component.divider.Divider
 import app.velor.core.designsystem.component.empty.EmptyState
 import app.velor.core.designsystem.component.header.ScreenHeader
@@ -36,8 +37,11 @@ import app.velor.core.designsystem.component.skeleton.Skeleton
 import app.velor.core.designsystem.component.text.Text
 import app.velor.core.designsystem.component.text.enums.TextVariant
 import app.velor.core.designsystem.composition.BackInterceptor
+import app.velor.core.designsystem.composition.LocalPrivacy
 import app.velor.core.designsystem.theme.VelorTheme
 import app.velor.core.designsystem.util.dayLabel
+import app.velor.core.designsystem.util.formatBrl
+import app.velor.core.domain.finance.rule.SeriesImpact
 import app.velor.core.router.model.NavigationModel
 import app.velor.core.ui.interfaces.Intent
 import app.velor.core.ui.util.UiEventsObserver
@@ -73,11 +77,21 @@ import app.velor.feature.transactions.resources.detail_status_received
 import app.velor.feature.transactions.resources.detail_stop_repeating
 import app.velor.feature.transactions.resources.detail_title
 import app.velor.feature.transactions.resources.ledger_error_text
+import app.velor.feature.transactions.resources.series_delete_all_balance
+import app.velor.feature.transactions.resources.series_delete_all_balance_same
+import app.velor.feature.transactions.resources.series_delete_all_confirm
+import app.velor.feature.transactions.resources.series_delete_all_count
+import app.velor.feature.transactions.resources.series_delete_all_paid
+import app.velor.feature.transactions.resources.series_delete_all_title
 import app.velor.feature.transactions.resources.ledger_error_title
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.datetime.LocalDate
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
+import app.velor.core.designsystem.resources.Res as DesignSystemRes
+import app.velor.core.designsystem.resources.money_hidden
+import app.velor.core.ui.resources.cancel
 import app.velor.core.ui.resources.Res as UiRes
 import app.velor.core.ui.resources.try_again
 
@@ -149,6 +163,17 @@ internal fun TransactionDetailScreen(
     }
     val sheet = uiState.sheet
     val impact = uiState.impact
+    if (uiState.confirmDeleteAll && impact != null) {
+        ConfirmDialog(
+            title = stringResource(Res.string.series_delete_all_title),
+            text = deleteAllText(impact),
+            confirmLabel = stringResource(Res.string.series_delete_all_confirm),
+            dismissLabel = stringResource(UiRes.string.cancel),
+            destructive = true,
+            onConfirm = { onExecuteIntent(TransactionDetailIntent.ConfirmDeleteAll) },
+            onDismiss = { onExecuteIntent(TransactionDetailIntent.DismissDeleteAll) },
+        )
+    }
     if (sheet != null && impact != null) {
         SeriesScopeSheet(
             action = sheet,
@@ -157,6 +182,25 @@ internal fun TransactionDetailScreen(
             onDismiss = { onExecuteIntent(TransactionDetailIntent.DismissSheet) },
         )
     }
+}
+
+@Composable
+private fun deleteAllText(impact: SeriesImpact): String {
+    val parts = mutableListOf(
+        pluralStringResource(Res.plurals.series_delete_all_count, impact.seriesCount, impact.seriesCount),
+    )
+    if (impact.seriesSettled > 0) {
+        parts += pluralStringResource(Res.plurals.series_delete_all_paid, impact.seriesSettled, impact.seriesSettled)
+        val change = if (LocalPrivacy.current) {
+            stringResource(DesignSystemRes.string.money_hidden).lowercase()
+        } else {
+            formatBrl(impact.balanceChangeIfDeletedCents, showPlus = true)
+        }
+        parts += stringResource(Res.string.series_delete_all_balance, change)
+    } else {
+        parts += stringResource(Res.string.series_delete_all_balance_same)
+    }
+    return parts.joinToString(" ")
 }
 
 @Composable
