@@ -19,7 +19,16 @@ class VisualTestApplication : Application() {
             androidLogger(Level.ERROR)
             androidContext(this@VisualTestApplication)
             // The fake goes last: the shared modules would override it if it came first.
-            modules(appModules + module { single<app.velor.core.domain.repository.AuthRepository> { VisualHarness.auth } })
+            modules(
+                appModules + module {
+                    single<app.velor.core.domain.repository.AuthRepository> { VisualHarness.auth }
+                    single<app.velor.core.domain.finance.repository.InstitutionRepository> {
+                        object : app.velor.core.domain.finance.repository.InstitutionRepository {
+                            override fun observeCatalog() = VisualHarness.institutions
+                        }
+                    }
+                },
+            )
         }
         VisualHarness.captureRealStorage()
         initApp()

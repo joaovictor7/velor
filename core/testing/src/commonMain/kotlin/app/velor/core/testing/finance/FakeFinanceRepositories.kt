@@ -1,0 +1,138 @@
+package app.velor.core.testing.finance
+
+import app.velor.core.domain.finance.model.FinancialAccount
+import app.velor.core.domain.finance.model.FinancialTransaction
+import app.velor.core.domain.finance.model.InstitutionCatalog
+import app.velor.core.domain.finance.repository.FinancialAccountRepository
+import app.velor.core.domain.finance.repository.FinancialTransactionRepository
+import app.velor.core.domain.finance.repository.InstitutionRepository
+import app.velor.core.domain.finance.rule.InstallmentSettlementChange
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
+import kotlinx.datetime.LocalDate
+import kotlin.time.Instant
+
+/** In-memory accounts: deleted rows are hidden and only restore brings them back, as in the real repository. */
+class FakeFinancialAccountRepository(initial: List<FinancialAccount> = emptyList()) : FinancialAccountRepository {
+    private data class Snapshot(val rows: Map<String, FinancialAccount>, val deleted: Set<String>) {
+        val visible get() = rows.values.filter { it.id !in deleted }
+    }
+
+    private val snapshot = MutableStateFlow(Snapshot(initial.associateBy { it.id }, emptySet()))
+
+    /** When set, every write throws it, to exercise the error paths. */
+    var failure: Throwable? = null
+
+    val deletedIds: Set<String> get() = snapshot.value.deleted
+
+    val stored: List<FinancialAccount> get() = snapshot.value.visible
+
+    override fun observeAll(): Flow<List<FinancialAccount>> = snapshot.map { it.visible }
+
+    override suspend fun get(id: String) = snapshot.value.let { it.rows[id]?.takeIf { _ -> id !in it.deleted } }
+
+    override suspend fun upsert(account: FinancialAccount) {
+        failure?.let { throw it }
+        snapshot.update { it.copy(rows = it.rows + (account.id to account)) }
+    }
+
+    override suspend fun upsertAll(accounts: List<FinancialAccount>) {
+        failure?.let { throw it }
+        snapshot.update { it.copy(rows = it.rows + accounts.associateBy { account -> account.id }) }
+    }
+
+    override suspend fun applyInstallmentSettlement(change: InstallmentSettlementChange) {
+        failure?.let { throw it }
+        snapshot.update { it.copy(rows = it.rows + (change.account.id to change.account)) }
+        settledInstallments += change.settledInstallments
+    }
+
+    /** Installments that received a payment date through [applyInstallmentSettlement]. */
+    val settledInstallments = mutableListOf<FinancialTransaction>()
+
+    override suspend fun delete(id: String, deletedAt: Instant) {
+        failure?.let { throw it }
+        snapshot.update { it.copy(deleted = it.deleted + id) }
+    }
+
+    override suspend fun restore(id: String, restoredAt: Instant) {
+        failure?.let { throw it }
+        snapshot.update { it.copy(deleted = it.deleted - id) }
+    }
+}
+
+/** In-memory transactions with the contract of the real repository. */
+class FakeFinancialTransactionRepository(initial: List<FinancialTransaction> = emptyList()) :
+    FinancialTransactionRepository {
+    private data class Snapshot(val rows: Map<String, FinancialTransaction>, val deleted: Set<String>) {
+        val visible get() = rows.values.filter { it.id !in deleted }
+    }
+
+    private val snapshot = MutableStateFlow(Snapshot(initial.associateBy { it.id }, emptySet()))
+
+    /** When set, every write throws it, to exercise the error paths. */
+    var failure: Throwable? = null
+
+    val deletedIds: Set<String> get() = snapshot.value.deleted
+
+    val stored: List<FinancialTransaction> get() = snapshot.value.visible
+
+    override fun observeAll(): Flow<List<FinancialTransaction>> = snapshot.map { it.visible }
+
+    override fun observeBetween(from: LocalDate, to: LocalDate) =
+        snapshot.map { it.visible.filter { t -> t.date in from..to } }
+
+    override fun observeByAccount(accountId: String, from: LocalDate?, to: LocalDate?) = snapshot.map {
+        it.visible.filter { t ->
+            (t.accountId == accountId || t.counterAccountId == accountId) &&
+                (from == null || t.date >= from) && (to == null || t.date <= to)
+        }
+    }
+
+    override fun observeUnsettledUpTo(to: LocalDate) = snapshot.map {
+        it.visible.filter { t -> t.settledOn == null && t.date <= to }
+    }
+
+    override suspend fun get(id: String) = snapshot.value.let { it.rows[id]?.takeIf { _ -> id !in it.deleted } }
+
+    override suspend fun getBySeries(seriesId: String) = stored.filter { it.seriesId == seriesId }
+
+    override suspend fun hasTransactions(accountId: String) =
+        stored.any { it.accountId == accountId || it.counterAccountId == accountId }
+
+    override suspend fun upsert(transaction: FinancialTransaction) {
+        failure?.let { throw it }
+        snapshot.update { it.copy(rows = it.rows + (transaction.id to transaction)) }
+    }
+
+    override suspend fun upsertAll(transactions: List<FinancialTransaction>) {
+        failure?.let { throw it }
+        snapshot.update { it.copy(rows = it.rows + transactions.associateBy { t -> t.id }) }
+    }
+
+    override suspend fun insertMissing(transactions: List<FinancialTransaction>) {
+        failure?.let { throw it }
+        snapshot.update { it.copy(rows = it.rows + transactions.filter { t -> t.id !in it.rows }.associateBy { t -> t.id }) }
+    }
+
+    override suspend fun delete(id: String, deletedAt: Instant) {
+        failure?.let { throw it }
+        snapshot.update { it.copy(deleted = it.deleted + id) }
+    }
+
+    override suspend fun restore(id: String, restoredAt: Instant) {
+        failure?.let { throw it }
+        snapshot.update { it.copy(deleted = it.deleted - id) }
+    }
+}
+
+/** Catalog of institutions that tests switch between unavailable and a list. */
+class FakeInstitutionRepository(
+    initial: InstitutionCatalog = InstitutionCatalog.Unavailable,
+) : InstitutionRepository {
+    val catalog = MutableStateFlow(initial)
+
+    override fun observeCatalog(): Flow<InstitutionCatalog> = catalog
+}

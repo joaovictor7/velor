@@ -142,6 +142,113 @@ abstract class VisualTestBase(private val folder: String = "bloco3") {
         SystemClock.sleep(900)
     }
 
+    /** Visible text fields (`EditText`), top to bottom. */
+    private fun fields(): List<AccessibilityNodeInfo> =
+        roots().flatMap { (_, root) -> flatten(root) }
+            .filter { it.isVisibleToUser && it.className?.toString()?.endsWith("EditText") == true }
+            .sortedBy { n -> Rect().also { n.getBoundsInScreen(it) }.top }
+
+    /** Touches the center of the [index]-th visible text field, which focuses it and opens the keyboard. */
+    protected fun focusField(index: Int) {
+        val node = fields().getOrNull(index) ?: run {
+            File(outDir, "nofield-$index.txt").writeText(dumpTree())
+            error("text field $index not found")
+        }
+        touchCenter(node)
+    }
+
+    /** Types [text] (plain ASCII; spaces allowed) into the field that has the focus, after clearing it when asked. */
+    protected fun type(text: String, clear: Boolean = false) {
+        if (clear) {
+            shell("input keyevent KEYCODE_MOVE_END")
+            shell("input keyevent " + "KEYCODE_DEL ".repeat(50))
+        }
+        // `input text` drops characters while the keyboard composes; key events injected one by one do not.
+        val events = android.view.KeyCharacterMap.load(android.view.KeyCharacterMap.VIRTUAL_KEYBOARD)
+            .getEvents(text.toCharArray()).orEmpty()
+        events.forEach {
+            ua.injectInputEvent(it, true)
+            SystemClock.sleep(40)
+        }
+        SystemClock.sleep(700)
+    }
+
+    protected fun typeInto(index: Int, text: String, clear: Boolean = false) {
+        focusField(index)
+        type(text, clear)
+    }
+
+    /** Top of the keyboard window in px, or null while it is closed. */
+    private fun imeTop(): Int? = ua.windows.orEmpty()
+        .firstOrNull { it.type == android.view.accessibility.AccessibilityWindowInfo.TYPE_INPUT_METHOD }
+        ?.let { Rect().also { r -> it.getBoundsInScreen(r) }.top }
+
+    /** Logs whether the focused field, and the lowest visible clickable of the app, stay above the keyboard. */
+    protected fun checkKeyboard(tag: String) {
+        SystemClock.sleep(600)
+        val top = imeTop()
+        val focused = fields().firstOrNull { it.isFocused }
+        val fieldBottom = focused?.let { Rect().also { r -> it.getBoundsInScreen(r) }.bottom }
+        val clickables = roots().flatMap { (_, root) -> flatten(root) }
+            .filter { it.isVisibleToUser && it.isClickable && it.packageName == targetContext.packageName }
+            .map { n -> Rect().also { n.getBoundsInScreen(it) } }
+            .filter { top != null && it.top < top }
+        val lowest = clickables.maxOfOrNull { it.bottom }
+        val verdict = when {
+            top == null -> "KEYBOARD NOT SHOWN"
+            fieldBottom == null -> "NO FOCUSED FIELD"
+            fieldBottom <= top -> "field above keyboard"
+            else -> "FIELD COVERED"
+        }
+        log("keyboard[$tag]: imeTop=$top focusedFieldBottom=$fieldBottom lowestVisibleClickableBottom=$lowest -> $verdict")
+    }
+
+    protected fun hideKeyboard() {
+        shell("input keyevent KEYCODE_BACK")
+        SystemClock.sleep(700)
+    }
+
+    protected fun showKeyboardWithoutHardware() {
+        shell("settings put secure show_ime_with_hard_keyboard 1")
+    }
+
+    protected fun rotate(landscape: Boolean) {
+        ua.setRotation(
+            if (landscape) UiAutomation.ROTATION_FREEZE_90 else UiAutomation.ROTATION_FREEZE_0,
+        )
+        SystemClock.sleep(1500)
+    }
+
+    protected fun unfreezeRotation() {
+        ua.setRotation(UiAutomation.ROTATION_UNFREEZE)
+        SystemClock.sleep(800)
+    }
+
+    /** True when a visible node has exactly [label] as text or description. */
+    protected fun visible(label: String) = exists(label)
+
+    /** What the system has resumed, to prove that back from the home tab leaves the app. */
+    protected fun resumedActivity(): String =
+        shell("dumpsys activity activities").lines().firstOrNull { it.contains("ResumedActivity") }?.trim().orEmpty()
+
+    /** Edge swipe from the left, the gesture navigation of the system (the emulator runs in gesture mode). */
+    protected fun backGesture() {
+        shell("input swipe 2 640 400 640 250")
+        SystemClock.sleep(900)
+    }
+
+    private fun touchCenter(target: AccessibilityNodeInfo) {
+        val bounds = Rect().also { target.getBoundsInScreen(it) }
+        val now = SystemClock.uptimeMillis()
+        listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP).forEach { action ->
+            val event = MotionEvent.obtain(now, SystemClock.uptimeMillis(), action, bounds.exactCenterX(), bounds.exactCenterY(), 0)
+            event.source = android.view.InputDevice.SOURCE_TOUCHSCREEN
+            ua.injectInputEvent(event, true)
+            event.recycle()
+        }
+        SystemClock.sleep(900)
+    }
+
     protected fun isSelected(label: String): Boolean? = find(label)?.let { node ->
         var current: AccessibilityNodeInfo? = node
         repeat(8) {

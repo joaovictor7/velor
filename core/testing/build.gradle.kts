@@ -9,6 +9,7 @@ kotlin {
             api(libs.kotlin.coroutines.test)
             api(libs.turbine)
             api(libs.kermit)
+            api(projects.core.domain)
         }
         androidMain.dependencies {
             api(libs.kotlin.test.junit)

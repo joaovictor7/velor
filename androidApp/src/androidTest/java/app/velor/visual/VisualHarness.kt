@@ -19,6 +19,11 @@ import java.io.File
  */
 object VisualHarness {
 
+    /** Catalog of institutions offered to the accounts form; unavailable (no network) unless a test sets a list. */
+    val institutions = kotlinx.coroutines.flow.MutableStateFlow<app.velor.core.domain.finance.model.InstitutionCatalog>(
+        app.velor.core.domain.finance.model.InstitutionCatalog.Unavailable,
+    )
+
     val auth = FakeAuthRepository(
         AuthUser(
             userId = "visual-test-user",
