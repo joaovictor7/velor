@@ -37,8 +37,10 @@ internal class TransactionSeriesRepositoryImpl(
             SeriesChange(
                 series = write.series?.toEntity(),
                 deleteSeries = write.deleteSeries,
+                restoreSeries = write.restoreSeries,
                 upserts = write.upserts.map { it.toEntity() },
                 deletedTransactionIds = write.deletedTransactionIds,
+                restoredTransactionIds = write.restoredTransactionIds,
                 at = write.at.toEpochMilliseconds(),
             ),
         )

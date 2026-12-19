@@ -162,6 +162,38 @@ abstract class FinanceDatabaseContract {
     }
 
     @Test
+    fun restoringBringsBackDeletedRowsAndUndoesASeriesDeletion() = runTest {
+        val user = "user-restore"
+        val db = database(user)
+        db.accountDao().upsert(account("a1").copy(institutionIspb = "60746948"))
+        db.transactionSeriesDao().upsert(series("s1"))
+        db.transactionDao().upsertAll(
+            listOf(expense("t1", "a1", "2026-06-01", seriesId = "s1"), expense("t2", "a1", "2026-07-01", seriesId = "s1")),
+        )
+        db.applySeriesChange(
+            SeriesChange(series = series("s1").copy(endDate = "2026-06-30"), deletedTransactionIds = setOf("t2"), at = 100),
+        )
+        assertNull(db.transactionDao().get("t2"))
+        assertEquals("2026-06-30", db.transactionSeriesDao().get("s1")?.endDate)
+
+        db.applySeriesChange(
+            SeriesChange(series = series("s1"), restoreSeries = true, restoredTransactionIds = setOf("t2"), at = 200),
+        )
+
+        assertEquals(listOf("t1", "t2"), db.transactionDao().getBySeries("s1").map { it.id })
+        assertNull(db.transactionSeriesDao().get("s1")?.endDate)
+        db.applySeriesChange(SeriesChange(series = series("s1"), deleteSeries = true, at = 300))
+        db.applySeriesChange(SeriesChange(series = series("s1"), restoreSeries = true, at = 400))
+        assertEquals("s1", db.transactionSeriesDao().get("s1")?.id)
+        db.accountDao().softDelete("a1", 500)
+        db.accountDao().upsert(account("a1").copy(institutionIspb = "60746948"))
+        assertNull(db.accountDao().get("a1"))
+        db.accountDao().restore("a1", 600)
+        assertEquals("60746948", db.accountDao().get("a1")?.institutionIspb)
+        finish(user)
+    }
+
+    @Test
     fun installmentSettlementWritesAccountAndInstallmentsTogether() = runTest {
         val user = "user-settlement"
         val db = database(user)

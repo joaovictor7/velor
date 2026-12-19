@@ -29,6 +29,7 @@ interface FinancialTransactionRepository {
 
     suspend fun hasTransactions(accountId: String): Boolean
 
+    /** Writes the row but keeps it deleted if it was: only [restore] brings a deleted one back. */
     suspend fun upsert(transaction: FinancialTransaction)
 
     /** Writes all transactions in one atomic operation. */
@@ -38,4 +39,7 @@ interface FinancialTransactionRepository {
     suspend fun insertMissing(transactions: List<FinancialTransaction>)
 
     suspend fun delete(id: String, deletedAt: Instant)
+
+    /** Brings a deleted transaction back as it was stored; does nothing if it is not deleted. */
+    suspend fun restore(id: String, restoredAt: Instant)
 }

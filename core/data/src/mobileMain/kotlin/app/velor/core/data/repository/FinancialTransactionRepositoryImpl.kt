@@ -57,7 +57,10 @@ internal class FinancialTransactionRepositoryImpl(
 
     override suspend fun delete(id: String, deletedAt: Instant) =
         databases.use { it.transactionDao().softDelete(id, deletedAt.toEpochMilliseconds()) }
+
+    override suspend fun restore(id: String, restoredAt: Instant) =
+        databases.use { it.transactionDao().restore(id, restoredAt.toEpochMilliseconds()) }
 }
 
 private fun Flow<List<TransactionEntity>>.toDomain(): Flow<List<FinancialTransaction>> =
-    map { list -> list.map { it.toDomain() } }
+    map { list -> list.map { it.toDomain() }  }

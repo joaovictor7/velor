@@ -21,6 +21,18 @@ data class MonthSummary(
 
 data class FreePerDay(val cents: Long, val overspent: Boolean)
 
+/** The one rule for "on the statement": an installment that follows the option of [account] up to [currentMonth]. */
+internal fun isOnStatement(
+    transaction: FinancialTransaction,
+    account: FinancialAccount?,
+    currentMonth: YearMonth,
+): Boolean {
+    if (!transaction.isInstallment || !transaction.autoSettle) return false
+    val from = account?.settleInstallmentsFrom ?: return false
+    val month = transaction.date.yearMonth
+    return month >= from.yearMonth && month <= currentMonth
+}
+
 /**
  * Pure view over [accounts] and [transactions] as of [today]. For balances, [transactions] must hold every
  * transaction not deleted; no function reads the clock.
@@ -84,12 +96,8 @@ class Ledger(
     fun toResolve(): List<FinancialTransaction> = pendingUpTo(currentMonth)
         .sortedWith(compareBy({ it.date }, { it.id }))
 
-    private fun isOnStatement(transaction: FinancialTransaction): Boolean {
-        if (!transaction.isInstallment || !transaction.autoSettle) return false
-        val from = accountsById[transaction.accountId]?.settleInstallmentsFrom ?: return false
-        val month = transaction.date.yearMonth
-        return month >= from.yearMonth && month <= currentMonth
-    }
+    private fun isOnStatement(transaction: FinancialTransaction) =
+        isOnStatement(transaction, accountsById[transaction.accountId], currentMonth)
 
     private fun pendingUpTo(month: YearMonth) =
         transactions.filter { !isSettled(it) && it.date <= month.lastDay }

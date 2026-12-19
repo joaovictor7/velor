@@ -20,6 +20,7 @@ kotlin {
             dependencies {
                 implementation(libs.kmpworkmanager)
                 implementation(projects.core.database)
+                implementation(projects.core.analytic)
             }
         }
         androidMain.dependencies {

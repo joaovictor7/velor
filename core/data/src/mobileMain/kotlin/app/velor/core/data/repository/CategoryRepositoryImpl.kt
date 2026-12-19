@@ -29,4 +29,7 @@ internal class CategoryRepositoryImpl(
 
     override suspend fun delete(id: String, deletedAt: Instant) =
         databases.use { it.categoryDao().softDelete(id, deletedAt.toEpochMilliseconds()) }
+
+    override suspend fun restore(id: String, restoredAt: Instant) =
+        databases.use { it.categoryDao().restore(id, restoredAt.toEpochMilliseconds()) }
 }

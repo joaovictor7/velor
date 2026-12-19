@@ -8,6 +8,7 @@ import app.velor.core.domain.finance.model.FinanceError
 import app.velor.core.domain.finance.model.FinancialTransaction
 import app.velor.core.domain.finance.model.SeriesKind
 import app.velor.core.domain.finance.series
+import app.velor.core.domain.finance.transaction
 import app.velor.core.testing.BaseTest
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.YearMonth
@@ -51,6 +52,33 @@ class SeriesEditingTest : BaseTest() {
 
     private fun deleteMonthly(targetId: String, scope: SeriesScope) =
         planOccurrenceDeletion(monthly, monthlyTransactions, targetId, scope, accounts, TODAY, NOW)
+
+    @Test
+    fun `GIVEN the only occurrence of an open monthly series WHEN deleting only it THEN the series is kept`() {
+        val only = transaction(
+            "s@2026-06", seriesId = "s", occurrenceMonth = YearMonth(2026, 6), date = LocalDate(2026, 6, 10),
+        )
+
+        val write = planOccurrenceDeletion(monthly, listOf(only), only.id, SeriesScope.THIS_ONLY, accounts, TODAY, NOW)
+            .getOrNull()
+
+        assertNotNull(write)
+        assertEquals(false, write.deleteSeries)
+        assertEquals(setOf(only.id), write.deletedTransactionIds)
+    }
+
+    @Test
+    fun `GIVEN the last occurrence of an ended monthly series WHEN deleting only it THEN the series is deleted too`() {
+        val ended = monthly.copy(endDate = LocalDate(2026, 6, 30))
+        val only = transaction(
+            "s@2026-06", seriesId = "s", occurrenceMonth = YearMonth(2026, 6), date = LocalDate(2026, 6, 10),
+        )
+
+        val write = planOccurrenceDeletion(ended, listOf(only), only.id, SeriesScope.THIS_ONLY, accounts, TODAY, NOW)
+            .getOrNull()
+
+        assertEquals(true, write?.deleteSeries)
+    }
 
     @Test
     fun `GIVEN a pending occurrence WHEN editing only this one THEN changes just it and leaves the series alone`() {

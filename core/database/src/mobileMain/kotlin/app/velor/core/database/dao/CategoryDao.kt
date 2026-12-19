@@ -46,4 +46,11 @@ interface CategoryDao {
             "WHERE id = :id AND deleted_at IS NULL",
     )
     suspend fun softDelete(id: String, deletedAt: Long)
+
+    /** Clears the deleted mark of the row; does nothing when it is not deleted. */
+    @Query(
+        "UPDATE categories SET deleted_at = NULL, updated_at = :restoredAt " +
+            "WHERE id = :id AND deleted_at IS NOT NULL",
+    )
+    suspend fun restore(id: String, restoredAt: Long)
 }

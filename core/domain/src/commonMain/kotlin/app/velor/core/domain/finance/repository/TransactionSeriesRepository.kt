@@ -18,6 +18,6 @@ interface TransactionSeriesRepository {
      */
     suspend fun getOpenMonthly(today: LocalDate): List<TransactionSeries>
 
-    /** Applies the whole [write] (series and transactions) in one atomic operation. */
+    /** Applies the whole [write] (series and transactions, restorations included) in one atomic operation. */
     suspend fun apply(write: SeriesWrite)
 }

@@ -87,10 +87,28 @@ class InstallmentSettlementTest : BaseTest() {
     @Test
     fun `GIVEN an installment on the statement WHEN marking it pending THEN it leaves the statement for good`() {
         val acc = account(settleInstallmentsFrom = LocalDate(2026, 4, 1))
-        val pending = installment("june", 6).markPending(NOW)
+        val ledger = Ledger(listOf(acc), emptyList(), TODAY)
+        val paid = installment("june", 6, settledOn = LocalDate(2026, 6, 3))
+        val pending = paid.markPending(ledger, NOW)
 
         assertEquals(false, pending.autoSettle)
         assertEquals(TransactionStatus.PENDING, Ledger(listOf(acc), listOf(pending), TODAY).status(pending))
+    }
+
+    @Test
+    fun `GIVEN an installment the account does not settle WHEN marking it pending THEN it stays on the statement rule`() {
+        val ledger = Ledger(listOf(account()), emptyList(), TODAY)
+        val oldMonth = Ledger(listOf(account(settleInstallmentsFrom = LocalDate(2026, 6, 1))), emptyList(), TODAY)
+
+        assertEquals(true, installment("june", 6, settledOn = LocalDate(2026, 6, 3)).markPending(ledger, NOW).autoSettle)
+        assertEquals(true, installment("april", 4, settledOn = LocalDate(2026, 4, 3)).markPending(oldMonth, NOW).autoSettle)
+    }
+
+    @Test
+    fun `GIVEN the option already on WHEN turning it on again THEN the start month does not move`() {
+        val acc = account(settleInstallmentsFrom = LocalDate(2026, 4, 1))
+
+        assertEquals(acc, acc.withInstallmentSettlement(TODAY, NOW))
     }
 
     @Test
@@ -98,7 +116,8 @@ class InstallmentSettlementTest : BaseTest() {
         val settled = transaction("t").markSettled(LocalDate(2026, 6, 3), NOW)
 
         assertEquals(LocalDate(2026, 6, 3), settled.settledOn)
-        assertNull(settled.markPending(NOW).settledOn)
-        assertEquals(true, settled.markPending(NOW).autoSettle)
+        val ledger = Ledger(listOf(account()), emptyList(), TODAY)
+        assertNull(settled.markPending(ledger, NOW).settledOn)
+        assertEquals(true, settled.markPending(ledger, NOW).autoSettle)
     }
 }

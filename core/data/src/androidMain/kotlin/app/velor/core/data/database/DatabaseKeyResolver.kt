@@ -1,6 +1,7 @@
 package app.velor.core.data.database
 
 import android.security.keystore.KeyPermanentlyInvalidatedException
+import app.velor.core.security.provider.CipherKeyMissingException
 import app.velor.core.security.provider.CipherProvider
 import okio.ByteString.Companion.decodeHex
 import okio.ByteString.Companion.encodeUtf8
@@ -25,6 +26,8 @@ internal sealed interface KeyResolution {
 
     class Failed(val cause: Throwable) : KeyResolution
 }
+
+internal class KeyNotPersistedException : IllegalStateException("The database key could not be written")
 
 internal class KeyLostException(message: String, cause: Throwable? = null) : IllegalStateException(message, cause)
 
@@ -57,13 +60,20 @@ internal class DatabaseKeyResolver(
             }
         }
         return when (val decoded = decode(stored)) {
-            is Decoded.Key -> KeyResolution.Found(decoded.bytes)
+            is Decoded.Key ->
+                if (fileExists) KeyResolution.Found(decoded.bytes) else persistAgain(name, stored, decoded.bytes)
             is Decoded.Transient -> KeyResolution.Failed(decoded.cause)
             is Decoded.Lost -> if (fileExists) KeyResolution.Unreadable(decoded.cause) else replaceLost(name)
         }
     }
 
     fun archive(userId: String, label: String): Boolean = archiveEntry(entryName(userId), label)
+
+    private fun persistAgain(name: String, stored: String, key: ByteArray): KeyResolution = try {
+        if (store.put(name, stored)) KeyResolution.Found(key) else KeyResolution.Failed(KeyNotPersistedException())
+    } catch (error: Exception) {
+        KeyResolution.Failed(error)
+    }
 
     private fun replaceLost(name: String): KeyResolution =
         if (archiveEntry(name, "lost-${Clock.System.now().toEpochMilliseconds()}")) {
@@ -124,6 +134,16 @@ internal class DatabaseKeyResolver(
     }
 }
 
-private fun Throwable.isDefinitiveLoss(): Boolean = generateSequence(this) { it.cause }.any {
-    it is BadPaddingException || it is KeyPermanentlyInvalidatedException || it is UnrecoverableKeyException
+private const val KEYSTORE_EXCEPTION = "android.security.KeyStoreException"
+
+private fun Throwable.isDefinitiveLoss(): Boolean {
+    val chain = generateSequence(this) { it.cause }.take(MAX_CHAIN_DEPTH).toList()
+    val lost = chain.any {
+        it is BadPaddingException || it is KeyPermanentlyInvalidatedException || it is CipherKeyMissingException
+    }
+    val unrecoverable = chain.any { it is UnrecoverableKeyException } &&
+        chain.none { it.javaClass.name == KEYSTORE_EXCEPTION }
+    return lost || unrecoverable
 }
+
+private const val MAX_CHAIN_DEPTH = 8

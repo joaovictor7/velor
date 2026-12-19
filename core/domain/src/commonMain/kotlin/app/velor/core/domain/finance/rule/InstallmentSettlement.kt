@@ -2,8 +2,8 @@ package app.velor.core.domain.finance.rule
 
 import app.velor.core.domain.finance.model.FinancialAccount
 import app.velor.core.domain.finance.model.FinancialTransaction
+import app.velor.core.domain.finance.model.TransactionStatus
 import kotlinx.datetime.LocalDate
-import kotlinx.datetime.YearMonth
 import kotlinx.datetime.yearMonth
 import kotlin.time.Instant
 
@@ -12,9 +12,13 @@ data class InstallmentSettlementChange(
     val settledInstallments: List<FinancialTransaction>,
 )
 
-/** Turns the option on from the first day of the current month, so earlier months stay as they are. */
-fun FinancialAccount.withInstallmentSettlement(today: LocalDate, now: Instant) =
-    copy(settleInstallmentsFrom = today.yearMonth.firstDay, updatedAt = now)
+/** Turns the option on from the first day of the current month; when it is already on, nothing changes. */
+fun FinancialAccount.withInstallmentSettlement(today: LocalDate, now: Instant): FinancialAccount =
+    if (settleInstallmentsFrom != null) {
+        this
+    } else {
+        copy(settleInstallmentsFrom = today.yearMonth.firstDay, updatedAt = now)
+    }
 
 /**
  * Turns the option off and gives a payment date (day 1 of their month) to the installments it had settled, so
@@ -26,25 +30,21 @@ fun withoutInstallmentSettlement(
     today: LocalDate,
     now: Instant,
 ): InstallmentSettlementChange {
-    val from = account.settleInstallmentsFrom?.yearMonth
     val current = today.yearMonth
-    val settled = transactions.filter { it.isSettledByOption(account, from, current) }
+    val settled = transactions
+        .filter { it.accountId == account.id && it.settledOn == null && isOnStatement(it, account, current) }
         .map { it.copy(settledOn = it.date.yearMonth.firstDay, updatedAt = now) }
     return InstallmentSettlementChange(account.copy(settleInstallmentsFrom = null, updatedAt = now), settled)
 }
 
-private fun FinancialTransaction.isSettledByOption(
-    account: FinancialAccount,
-    from: YearMonth?,
-    current: YearMonth,
-): Boolean {
-    if (from == null || accountId != account.id || !isInstallment || !autoSettle || settledOn != null) return false
-    val month = date.yearMonth
-    return month >= from && month <= current
-}
-
 fun FinancialTransaction.markSettled(on: LocalDate, now: Instant) = copy(settledOn = on, updatedAt = now)
 
-/** Back to pending; an installment also leaves the statement, otherwise its account would settle it again. */
-fun FinancialTransaction.markPending(now: Instant) =
-    copy(settledOn = null, autoSettle = if (isInstallment) false else autoSettle, updatedAt = now)
+/**
+ * Back to pending. An installment that would otherwise fall back on the statement of its account (per [ledger]) also
+ * leaves the statement, so the account does not settle it again.
+ */
+fun FinancialTransaction.markPending(ledger: Ledger, now: Instant): FinancialTransaction {
+    val pending = copy(settledOn = null, updatedAt = now)
+    val wouldBeOnStatement = ledger.status(pending) == TransactionStatus.ON_STATEMENT
+    return if (wouldBeOnStatement) pending.copy(autoSettle = false) else pending
+}

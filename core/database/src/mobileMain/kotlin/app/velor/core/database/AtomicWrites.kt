@@ -8,13 +8,16 @@ import app.velor.core.database.entity.TransactionSeriesEntity
 
 /**
  * One write that touches the series and its transactions together. [series] null leaves the series untouched;
- * with [deleteSeries] the series is marked as deleted at [at] instead of written.
+ * with [deleteSeries] the series is marked as deleted at [at] instead of written, and with [restoreSeries] its
+ * deleted mark is cleared before it is written. [restoredTransactionIds] are brought back before the [upserts].
  */
 class SeriesChange(
     val series: TransactionSeriesEntity?,
     val deleteSeries: Boolean = false,
+    val restoreSeries: Boolean = false,
     val upserts: List<TransactionEntity> = emptyList(),
     val deletedTransactionIds: Set<String> = emptySet(),
+    val restoredTransactionIds: Set<String> = emptySet(),
     val at: Long,
 )
 
@@ -27,9 +30,11 @@ suspend fun VelorDatabase.applySeriesChange(change: SeriesChange) {
                 if (change.deleteSeries) {
                     transactionSeriesDao().softDelete(series.id, change.at)
                 } else {
+                    if (change.restoreSeries) transactionSeriesDao().restore(series.id, change.at)
                     transactionSeriesDao().upsert(series)
                 }
             }
+            change.restoredTransactionIds.forEach { id -> transactionDao().restore(id, change.at) }
             transactionDao().upsertAll(change.upserts)
             change.deletedTransactionIds.forEach { id -> transactionDao().softDelete(id, change.at) }
         }

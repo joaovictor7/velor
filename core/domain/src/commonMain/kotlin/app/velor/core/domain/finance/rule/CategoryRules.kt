@@ -12,9 +12,6 @@ import kotlin.time.Instant
 fun hasSiglaConflict(sigla: String, categories: List<Category>, ignoreId: String? = null): Boolean =
     categories.any { it.id != ignoreId && it.sigla.equals(sigla.trim(), ignoreCase = true) }
 
-/** A category flow cannot change once it has transactions. */
-fun canChangeFlow(hasTransactions: Boolean) = !hasTransactions
-
 /**
  * The category to show for [transaction]: its own, or, when it was deleted, the "Outros" of the same flow.
  * Null for transfers and adjustments, which have no category.

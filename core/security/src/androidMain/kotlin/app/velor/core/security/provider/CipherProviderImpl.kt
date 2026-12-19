@@ -4,24 +4,22 @@ import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.Base64
 import java.security.KeyStore
+import java.security.KeyStoreException
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.crypto.spec.IvParameterSpec
 
-internal class CipherProviderImpl : CipherProvider {
+internal class CipherProviderImpl(keyAlias: String) : CipherProvider {
 
-    private val keyStore = KeyStore.getInstance(ANDROID_KEY_STORE).apply {
-        load(null)
+    private val keyStore by lazy {
+        KeyStore.getInstance(ANDROID_KEY_STORE).apply { load(null) }
     }
-    private val secretKey by lazy {
-        val existingKey = keyStore.getEntry(KEY_ALIAS, null) as? KeyStore.SecretKeyEntry
-        existingKey?.secretKey ?: createKey()
-    }
+    private val keys = SecretKeyProvider(AndroidKeyVault(), keyAlias)
 
     override fun encrypt(decryptedData: String): String {
         val cipher = Cipher.getInstance(TRANSFORMATION)
-        cipher.init(Cipher.ENCRYPT_MODE, secretKey)
+        cipher.init(Cipher.ENCRYPT_MODE, keys.forEncrypt())
         val encryptedBytes = cipher.doFinal(decryptedData.toByteArray())
         val iv = cipher.iv
         val encryptedDataWithIV = ByteArray(iv.size + encryptedBytes.size)
@@ -35,7 +33,7 @@ internal class CipherProviderImpl : CipherProvider {
         val encryptedDataWithIV = Base64.decode(encryptedData, Base64.DEFAULT)
         val cipher = Cipher.getInstance(TRANSFORMATION)
         val iv = encryptedDataWithIV.copyOfRange(0, cipher.blockSize)
-        cipher.init(Cipher.DECRYPT_MODE, secretKey, IvParameterSpec(iv))
+        cipher.init(Cipher.DECRYPT_MODE, keys.forDecrypt(), IvParameterSpec(iv))
         val encryptedBytes = encryptedDataWithIV.copyOfRange(
             cipher.blockSize,
             encryptedDataWithIV.size
@@ -44,26 +42,27 @@ internal class CipherProviderImpl : CipherProvider {
         return String(decryptedBytes, Charsets.UTF_8)
     }
 
-    private fun createKey(): SecretKey {
-        val keyGenParameterSpec = KeyGenParameterSpec.Builder(
-            KEY_ALIAS,
-            KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT
-        )
-            .setBlockModes(BLOCK_MODE)
-            .setEncryptionPaddings(PADDING)
-            .setUserAuthenticationRequired(false)
-            .setRandomizedEncryptionRequired(true)
-            .setKeySize(KEY_SIZE)
-            .build()
+    private inner class AndroidKeyVault : KeyVault {
+        override fun contains(alias: String): Boolean = keyStore.containsAlias(alias)
 
-        return KeyGenerator.getInstance(AES_ALGORITHM).apply {
-            init(keyGenParameterSpec)
-        }.generateKey()
+        override fun get(alias: String): SecretKey =
+            keyStore.getKey(alias, null) as? SecretKey ?: throw KeyStoreException("The entry is not a secret key")
+
+        override fun create(alias: String): SecretKey {
+            val purposes = KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT
+            val spec = KeyGenParameterSpec.Builder(alias, purposes)
+                .setBlockModes(BLOCK_MODE)
+                .setEncryptionPaddings(PADDING)
+                .setUserAuthenticationRequired(false)
+                .setRandomizedEncryptionRequired(true)
+                .setKeySize(KEY_SIZE)
+                .build()
+            return KeyGenerator.getInstance(AES_ALGORITHM).apply { init(spec) }.generateKey()
+        }
     }
 
     private companion object {
         const val ANDROID_KEY_STORE = "AndroidKeyStore"
-        const val KEY_ALIAS = "aes_key_alias"
         const val KEY_SIZE = 256
         const val AES_ALGORITHM = KeyProperties.KEY_ALGORITHM_AES
         const val BLOCK_MODE = KeyProperties.BLOCK_MODE_CBC

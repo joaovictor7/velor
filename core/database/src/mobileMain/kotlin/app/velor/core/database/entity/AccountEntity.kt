@@ -15,6 +15,7 @@ data class AccountEntity(
     @ColumnInfo(name = "opening_date") val openingDate: String,
     @ColumnInfo(name = "include_in_total") val includeInTotal: Boolean,
     @ColumnInfo(name = "settle_installments_from") val settleInstallmentsFrom: String?,
+    @ColumnInfo(name = "institution_ispb") val institutionIspb: String? = null,
     @ColumnInfo(name = "archived_at") val archivedAt: Long?,
     @ColumnInfo(name = "created_at") val createdAt: Long,
     @ColumnInfo(name = "updated_at") val updatedAt: Long,

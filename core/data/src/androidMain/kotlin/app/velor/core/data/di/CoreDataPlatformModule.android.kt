@@ -18,6 +18,7 @@ import app.velor.core.data.datastore.createAppPreferencesDataStore
 import app.velor.core.data.firebase.FirebaseAvailabilityImpl
 import app.velor.core.data.provider.NetworkProviderImpl
 import app.velor.core.database.VelorDatabase
+import app.velor.core.security.di.DATABASE_CIPHER_QUALIFIER
 import dev.brewkits.kmpworkmanager.KmpWorkManager
 import org.koin.core.module.Module
 import org.koin.core.module.dsl.singleOf
@@ -29,7 +30,8 @@ internal actual val coreDataPlatformModule: Module = module {
     includes(coreDataMobileModule)
     single<UserDatabaseGateway<VelorDatabase>> {
         val context = get<Context>()
-        AndroidUserDatabaseGateway(context, DatabaseKeyResolver(SharedPreferencesKeyBlobStore(context), get()), get())
+        val keys = DatabaseKeyResolver(SharedPreferencesKeyBlobStore(context), get(named(DATABASE_CIPHER_QUALIFIER)))
+        AndroidUserDatabaseGateway(context, keys, get())
     }
 
     singleOf(::NetworkProviderImpl) bind NetworkProvider::class

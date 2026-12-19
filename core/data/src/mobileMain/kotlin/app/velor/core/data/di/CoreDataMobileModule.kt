@@ -1,6 +1,8 @@
 package app.velor.core.data.di
 
+import app.velor.core.data.database.AnalyticUserDatabaseFailureReporter
 import app.velor.core.data.database.FinanceStorageImpl
+import app.velor.core.data.database.UserDatabaseFailureReporter
 import app.velor.core.data.database.UserDatabaseGateway
 import app.velor.core.data.database.UserDatabaseProvider
 import app.velor.core.data.repository.CategoryRepositoryImpl
@@ -20,7 +22,8 @@ import org.koin.dsl.bind
 import org.koin.dsl.module
 
 internal val coreDataMobileModule = module {
-    single { UserDatabaseProvider(get(), get(), get<UserDatabaseGateway<VelorDatabase>>()) }
+    single<UserDatabaseFailureReporter> { AnalyticUserDatabaseFailureReporter(get()) }
+    single { UserDatabaseProvider(get(), get(), get<UserDatabaseGateway<VelorDatabase>>(), get()) }
 
     singleOf(::FinanceStorageImpl) bind FinanceStorage::class
     singleOf(::FinancialAccountRepositoryImpl) bind FinancialAccountRepository::class

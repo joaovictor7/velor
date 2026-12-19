@@ -99,6 +99,7 @@ class FinanceModelValidationTest : BaseTest() {
                 ),
             ),
         )
+        assertEquals(FinanceError.InvalidSeriesLink, error(transaction("t", seriesId = "s")))
         assertNotNull(transaction("t", seriesId = "s", installmentNumber = 99).validated().getOrNull())
         assertNotNull(transaction("t", seriesId = "s", occurrenceMonth = YearMonth(2026, 6)).validated().getOrNull())
     }

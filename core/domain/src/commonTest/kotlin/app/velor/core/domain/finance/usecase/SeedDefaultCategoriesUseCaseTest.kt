@@ -36,6 +36,10 @@ class SeedDefaultCategoriesUseCaseTest {
         override suspend fun delete(id: String, deletedAt: Instant) {
             deleted += id
         }
+
+        override suspend fun restore(id: String, restoredAt: Instant) {
+            deleted -= id
+        }
     }
 
     private val repository = FakeCategories()

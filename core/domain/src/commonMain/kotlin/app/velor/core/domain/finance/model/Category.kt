@@ -16,13 +16,8 @@ data class Category(
 
     /** Trims name and sigla, upper-cases the sigla and checks the category invariants. */
     fun validated(): FinanceResult<Category> {
-        val normalized = copy(name = name.trim(), sigla = sigla.trim().uppercase())
-        val error = when {
-            normalized.name.isEmpty() || normalized.name.length > FinanceLimits.NAME_MAX_LENGTH ->
-                FinanceError.InvalidName
-            normalized.sigla.length != FinanceLimits.SIGLA_LENGTH -> FinanceError.InvalidSigla
-            else -> null
-        }
+        val normalized = copy(name = name.trim(), sigla = sigla.normalizedSigla())
+        val error = nameAndSiglaError(normalized.name, normalized.sigla)
         return if (error == null) normalized.success() else error.failure()
     }
 }

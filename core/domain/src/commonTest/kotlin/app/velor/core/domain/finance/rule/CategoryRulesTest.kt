@@ -68,12 +68,6 @@ class CategoryRulesTest : BaseTest() {
     }
 
     @Test
-    fun `GIVEN categories with and without transactions WHEN changing the flow THEN only the empty one can`() {
-        assertTrue(canChangeFlow(hasTransactions = false))
-        assertFalse(canChangeFlow(hasTransactions = true))
-    }
-
-    @Test
     fun `GIVEN the default categories WHEN asking which are protected THEN only the two Outros`() {
         assertEquals(
             setOf("other_expense", "other_income"),

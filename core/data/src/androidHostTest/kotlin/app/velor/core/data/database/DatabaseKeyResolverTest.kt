@@ -1,5 +1,6 @@
 package app.velor.core.data.database
 
+import app.velor.core.security.provider.CipherKeyMissingException
 import app.velor.core.security.provider.CipherProvider
 import java.io.IOException
 import javax.crypto.AEADBadTagException
@@ -14,19 +15,22 @@ class DatabaseKeyResolverTest {
 
     private class FakeStore : KeyBlobStore {
         val values = linkedMapOf<String, String>()
+        val memory = linkedMapOf<String, String>()
         var accepts = true
         var puts = 0
 
-        override fun get(name: String) = values[name]
+        override fun get(name: String) = memory[name]
 
         override fun put(name: String, value: String): Boolean {
             puts++
+            memory[name] = value
             if (accepts) values[name] = value
             return accepts
         }
 
         override fun remove(name: String): Boolean {
             values.remove(name)
+            memory.remove(name)
             return true
         }
     }
@@ -37,7 +41,7 @@ class DatabaseKeyResolverTest {
         override fun encrypt(decryptedData: String): String = "enc:$decryptedData"
 
         override fun decrypt(encryptedData: String): String {
-            decryptFailure?.takeIf { encryptedData in store.values.values.take(1) }?.let { throw it }
+            decryptFailure?.takeIf { encryptedData in store.memory.values.take(1) }?.let { throw it }
             return encryptedData.removePrefix("enc:")
         }
     }
@@ -62,6 +66,27 @@ class DatabaseKeyResolverTest {
         store.accepts = false
 
         assertIs<KeyResolution.Failed>(resolver.resolve("user", fileExists = false))
+    }
+
+    @Test
+    fun `GIVEN a write that stayed only in memory WHEN retrying THEN no key is handed out until it is on disk`() {
+        store.accepts = false
+        assertIs<KeyResolution.Failed>(resolver.resolve("user", fileExists = false))
+
+        assertIs<KeyResolution.Failed>(resolver.resolve("user", fileExists = false))
+        assertTrue(store.values.isEmpty())
+
+        store.accepts = true
+        assertContentEquals(random, assertIs<KeyResolution.Found>(resolver.resolve("user", fileExists = false)).key)
+        assertEquals(1, store.values.size)
+    }
+
+    @Test
+    fun `GIVEN a key that the keystore certainly no longer has WHEN a file exists THEN it is unreadable`() {
+        resolver.resolve("user", fileExists = false)
+        cipher.decryptFailure = CipherKeyMissingException()
+
+        assertIs<KeyResolution.Unreadable>(resolver.resolve("user", fileExists = true))
     }
 
     @Test

@@ -13,6 +13,7 @@ data class FinancialAccount(
     val openingDate: LocalDate,
     val includeInTotal: Boolean = true,
     val settleInstallmentsFrom: LocalDate? = null,
+    val institutionIspb: String? = null,
     val archivedAt: Instant? = null,
     val createdAt: Instant,
     val updatedAt: Instant,
@@ -25,17 +26,24 @@ data class FinancialAccount(
 
     /** Trims name and sigla, upper-cases the sigla and checks the account invariants. */
     fun validated(): FinanceResult<FinancialAccount> {
-        val normalized = copy(name = name.trim(), sigla = sigla.trim().uppercase())
-        val error = when {
-            normalized.name.isEmpty() || normalized.name.length > FinanceLimits.NAME_MAX_LENGTH ->
-                FinanceError.InvalidName
-            normalized.sigla.length != FinanceLimits.SIGLA_LENGTH -> FinanceError.InvalidSigla
-            !normalized.currency.isIsoCurrency() -> FinanceError.InvalidCurrency
-            settleInstallmentsFrom != null && settleInstallmentsFrom.day != 1 -> FinanceError.InvalidSettleFrom
-            else -> null
-        }
+        val normalized = copy(
+            name = name.trim(),
+            sigla = sigla.normalizedSigla(),
+            institutionIspb = institutionIspb?.trim()?.uppercase()?.ifEmpty { null },
+        )
+        val error = nameAndSiglaError(normalized.name, normalized.sigla)
+            ?: when {
+                !normalized.currency.isIsoCurrency() -> FinanceError.InvalidCurrency
+                settleInstallmentsFrom != null && settleInstallmentsFrom.day != 1 -> FinanceError.InvalidSettleFrom
+                normalized.institutionIspb?.isIspb() == false -> FinanceError.InvalidInstitution
+                else -> null
+            }
         return if (error == null) normalized.success() else error.failure()
     }
 }
+
+internal fun String.isIspb() = length == ISPB_LENGTH && all { it in 'A'..'Z' || it in '0'..'9' }
+
+private const val ISPB_LENGTH = 8
 
 internal fun String.isIsoCurrency() = length == 3 && all { it in 'A'..'Z' }

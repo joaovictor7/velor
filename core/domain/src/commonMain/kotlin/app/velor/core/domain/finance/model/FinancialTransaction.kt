@@ -57,10 +57,9 @@ data class FinancialTransaction(
     private fun requiresCategory() = type == TransactionType.EXPENSE || type == TransactionType.INCOME
 
     private fun hasValidSeriesLink(): Boolean {
-        if (installmentNumber == null && occurrenceMonth == null) return true
-        return seriesId != null &&
-            (installmentNumber == null || occurrenceMonth == null) &&
-            (installmentNumber == null || type == TransactionType.EXPENSE) &&
-            (installmentNumber == null || installmentNumber in 1..FinanceLimits.INSTALLMENTS_MAX)
+        if (seriesId == null) return installmentNumber == null && occurrenceMonth == null
+        if ((installmentNumber == null) == (occurrenceMonth == null)) return false
+        return installmentNumber == null ||
+            (type == TransactionType.EXPENSE && installmentNumber in 1..FinanceLimits.INSTALLMENTS_MAX)
     }
 }

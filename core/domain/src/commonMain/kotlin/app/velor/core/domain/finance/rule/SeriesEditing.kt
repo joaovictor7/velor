@@ -13,6 +13,8 @@ import app.velor.core.domain.finance.model.success
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.minus
+import kotlinx.datetime.plus
+import kotlinx.datetime.yearMonth
 import kotlin.time.Instant
 
 enum class SeriesScope { THIS_ONLY, THIS_AND_NEXT }
@@ -99,7 +101,7 @@ fun planOccurrenceDeletion(
     val removed = transactions.affectedBy(target, scope).filter { ledger.status(it) == TransactionStatus.PENDING }
     if (scope == SeriesScope.THIS_ONLY && target !in removed) return FinanceError.OccurrenceSettled.failure()
     val removedIds = removed.map { it.id }.toSet()
-    if (transactions.all { it.id in removedIds }) {
+    if (transactions.all { it.id in removedIds } && !series.stillGeneratesAfter(target, scope)) {
         return SeriesWrite(series = series, deleteSeries = true, deletedTransactionIds = removedIds, at = now).success()
     }
     val endsBeforeTarget = scope == SeriesScope.THIS_AND_NEXT && series.kind == SeriesKind.MONTHLY
@@ -109,6 +111,13 @@ fun planOccurrenceDeletion(
         null
     }
     return SeriesWrite(series = updatedSeries, deletedTransactionIds = removedIds, at = now).success()
+}
+
+private fun TransactionSeries.stillGeneratesAfter(target: FinancialTransaction, scope: SeriesScope): Boolean {
+    if (kind != SeriesKind.MONTHLY || scope != SeriesScope.THIS_ONLY) return false
+    val end = endDate ?: return true
+    val month = target.occurrenceMonth ?: target.date.yearMonth
+    return dateInMonth(month.plus(1, DateTimeUnit.MONTH), dayOfMonth) <= end
 }
 
 private fun TransactionSeries.endBefore(target: FinancialTransaction): LocalDate {

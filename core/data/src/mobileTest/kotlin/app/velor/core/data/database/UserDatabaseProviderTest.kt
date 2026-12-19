@@ -14,6 +14,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -84,8 +85,18 @@ class UserDatabaseProviderTest {
 
     private fun signedIn(userId: String) = AuthState.SignedIn(AuthUser(userId, null, null, true, emptyList()))
 
+    private class FakeReporter : UserDatabaseFailureReporter {
+        val reports = mutableListOf<Pair<UserDatabaseFailure, Throwable>>()
+
+        override suspend fun report(failure: UserDatabaseFailure, cause: Throwable) {
+            reports += failure to cause
+        }
+    }
+
+    private val reporter = FakeReporter()
+
     private fun TestScope.provider(auth: FakeAuth, gateway: FakeGateway) =
-        UserDatabaseProvider(dispatchers(), auth, gateway)
+        UserDatabaseProvider(dispatchers(), auth, gateway, reporter)
 
     private fun UserDatabaseProvider<FakeDatabase>.readyUser() = (state.value as? UserDatabaseState.Ready)?.userId
 
@@ -155,20 +166,52 @@ class UserDatabaseProviderTest {
     }
 
     @Test
-    fun `GIVEN a slow open WHEN another user signs in meanwhile THEN only the last user ends up ready`() = runTest {
-        val gateway = FakeGateway().apply { gate = CompletableDeferred() }
+    fun `GIVEN a slow open WHEN another user signs in THEN the first database is closed and the last is ready`() =
+        runTest {
+            val gateway = FakeGateway().apply { gate = CompletableDeferred() }
+            val auth = FakeAuth(signedIn("A"))
+            val provider = provider(auth, gateway)
+            val states = mutableListOf<FinanceStorageState>()
+            val watcher = launch { provider.storageState.collect { states += it } }
+            advanceUntilIdle()
+
+            auth.authState.value = signedIn("B")
+            advanceUntilIdle()
+            gateway.gate?.complete(Unit)
+            advanceUntilIdle()
+
+            assertEquals("B", provider.readyUser())
+            assertTrue(gateway.databases.first { it.userId == "A" }.closed)
+            assertFalse(gateway.databases.first { it.userId == "B" }.closed)
+            assertFalse(FinanceStorageState.Failed in states)
+            watcher.cancel()
+            provider.close()
+        }
+
+    @Test
+    fun `GIVEN a call in progress WHEN the user changes THEN the old database closes only after it ends`() = runTest {
+        val gateway = FakeGateway()
         val auth = FakeAuth(signedIn("A"))
         val provider = provider(auth, gateway)
         advanceUntilIdle()
+        val release = CompletableDeferred<Unit>()
+        var result: Throwable? = null
+        launch {
+            result = runCatching { provider.use { release.await(); error("write on a database being closed") } }
+                .exceptionOrNull()
+        }
+        advanceUntilIdle()
 
         auth.authState.value = signedIn("B")
-        advanceUntilIdle()
-        gateway.gate?.complete(Unit)
+        runCurrent()
+        assertFalse(gateway.databases.first { it.userId == "A" }.closed)
+
+        release.complete(Unit)
         advanceUntilIdle()
 
+        assertTrue(gateway.databases.first { it.userId == "A" }.closed)
+        assertIs<FinanceStorageUnavailableException>(result)
         assertEquals("B", provider.readyUser())
-        assertEquals(listOf("A", "B"), gateway.events.filter { it.startsWith("open") }.map { it.removePrefix("open:") })
-        assertTrue(gateway.databases.none { it.userId == "A" && !it.closed })
         provider.close()
     }
 
@@ -191,6 +234,18 @@ class UserDatabaseProviderTest {
         assertTrue(recovered)
         assertEquals(listOf("open:A", "preserve:A", "open:A"), gateway.events)
         assertEquals("A", provider.readyUser())
+        provider.close()
+    }
+
+    @Test
+    fun `GIVEN failures WHEN opening THEN only the exception types are reported`() = runTest {
+        val gateway = FakeGateway().apply {
+            next = { UserDatabaseOpen.Failed(IllegalStateException("/data/user/0/app/secret-user.db", Exception("x"))) }
+        }
+        val provider = provider(FakeAuth(signedIn("A")), gateway)
+        advanceUntilIdle()
+
+        assertEquals(listOf(UserDatabaseFailure.FAILED), reporter.reports.map { it.first })
         provider.close()
     }
 

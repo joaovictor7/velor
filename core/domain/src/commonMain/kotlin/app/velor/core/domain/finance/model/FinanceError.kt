@@ -6,6 +6,7 @@ sealed interface FinanceError {
     data object DuplicateSigla : FinanceError
     data object InvalidCurrency : FinanceError
     data object InvalidSettleFrom : FinanceError
+    data object InvalidInstitution : FinanceError
     data object ZeroAmount : FinanceError
     data object InvalidAmountSign : FinanceError
     data object DescriptionTooLong : FinanceError

@@ -11,7 +11,8 @@ internal class IosUserDatabaseGateway(
     private val dispatchers: DispatcherProvider,
 ) : UserDatabaseGateway<VelorDatabase> {
 
-    override suspend fun open(userId: String): UserDatabaseOpen<VelorDatabase> = openUserDatabase(userId).toOpen()
+    override suspend fun open(userId: String): UserDatabaseOpen<VelorDatabase> =
+        withContext(dispatchers.io) { openUserDatabase(userId).toOpen() }
 
     override suspend fun preserveUnreadable(userId: String) = withContext(dispatchers.io) {
         preserveUserDatabase(userId, Clock.System.now().toEpochMilliseconds().toString())
