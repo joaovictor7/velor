@@ -15,7 +15,7 @@ import org.koin.core.qualifier.named
 import org.koin.dsl.module
 
 val featureTransactionsModule = module {
-    factory<RootFeatureNavGraph> {
+    factory<RootFeatureNavGraph>(named("feature_transactions_launch")) {
         TransactionsLaunchNavGraph(enabled = get<FinanceStorageAvailability>().isAvailable())
     }
     factory<NavGraph>(named("feature_transactions")) { TransactionsNavGraph() }

@@ -26,6 +26,7 @@ import app.velor.core.designsystem.component.button.enums.ButtonVariant
 import app.velor.core.designsystem.component.dialog.ConfirmDialog
 import app.velor.core.designsystem.component.empty.EmptyState
 import app.velor.core.designsystem.component.header.ScreenHeader
+import app.velor.core.designsystem.composition.BackInterceptor
 import app.velor.core.designsystem.component.money.MoneyText
 import app.velor.core.designsystem.component.money.enums.MoneyType
 import app.velor.core.designsystem.component.scaffold.AppScaffold
@@ -103,6 +104,7 @@ internal fun AccountDetailScreen(
         }
     }
     LaunchedEffect(uiState.closed) { if (uiState.closed) onBack() }
+    BackInterceptor(enabled = uiState.busy, onBack = {})
     val editLabel = stringResource(Res.string.account_edit)
     AppScaffold(
         topBar = {
@@ -110,7 +112,7 @@ internal fun AccountDetailScreen(
                 ScreenHeader(
                     title = stringResource(Res.string.account_detail_title),
                     compact = true,
-                    onBack = onBack,
+                    onBack = { if (!uiState.busy) onBack() },
                     actions = if (uiState.account != null) {
                         {
                             IconButton(onClick = { onExecuteIntent(AccountDetailIntent.Edit) }) {

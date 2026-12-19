@@ -20,6 +20,7 @@
     <string name="category_edit_flow_locked">The flow can only change on categories without entries or repetitions.</string>
     <string name="category_edit_sigla_hint">The initials are suggested from the name; tap them to change.</string>
     <string name="category_edit_sigla_taken">The initials %1$s are already used by %2$s.</string>
+    <string name="category_edit_sigla_taken_unknown">The initials %1$s are already used by another category.</string>
     <string name="category_edit_error_generic">Could not save. Try again.</string>
     <string name="category_delete">Delete category</string>
     <string name="category_delete_note">Its entries move to Others.</string>
@@ -28,6 +29,7 @@
     <string name="category_delete_text_none">No entry uses it. You can undo it right after.</string>
     <string name="category_delete_text_one">1 entry moves to Others. You can undo it right after.</string>
     <string name="category_delete_text_many">%1$d entries move to Others. You can undo it right after.</string>
+    <string name="category_delete_text_series">Entries: %1$d. Repetitions: %2$d. All move to Others. You can undo it right after.</string>
     <string name="category_delete_confirm">Delete</string>
     <string name="category_message_deleted">Category deleted</string>
     <string name="category_message_delete_blocked">This category cannot be deleted.</string>

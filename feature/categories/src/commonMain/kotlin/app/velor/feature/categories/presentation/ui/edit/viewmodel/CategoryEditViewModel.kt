@@ -83,7 +83,7 @@ internal class CategoryEditViewModel(
         if (sigla == _uiState.value.form.sigla) return
         siglaTouched = true
         updateForm { it.copy(sigla = sigla) }
-        _uiState.update { it.copy(siglaError = false, saveFailed = false) }
+        _uiState.update { it.copy(siglaError = false, siglaDuplicate = false, saveFailed = false) }
         recompute()
     }
 
@@ -124,6 +124,7 @@ internal class CategoryEditViewModel(
     }
 
     override fun requestClose() {
+        if (_uiState.value.busy) return
         _uiState.update { it.copy(formStatus = it.formStatus.requestClose(it.dirty)) }
     }
 
@@ -144,19 +145,19 @@ internal class CategoryEditViewModel(
                 onError = { messenger.show(CategoryMessage.Failed) },
                 onCompletion = { _uiState.update { it.copy(busy = false) } },
             ) {
-                val affected = categoryUsage(formId).transactions
-                _uiState.update { it.copy(deleteAffected = affected) }
+                val usage = categoryUsage(formId)
+                _uiState.update { it.copy(deleteUsage = usage) }
             }
         }
     }
 
     override fun dismissDelete() {
-        _uiState.update { it.copy(deleteAffected = null) }
+        _uiState.update { it.copy(deleteUsage = null) }
     }
 
     override fun confirmDelete() {
-        if (_uiState.value.busy || _uiState.value.deleteAffected == null) return
-        _uiState.update { it.copy(deleteAffected = null, busy = true) }
+        if (_uiState.value.busy || _uiState.value.deleteUsage == null) return
+        _uiState.update { it.copy(deleteUsage = null, busy = true) }
         viewModelScope.launch {
             asyncTaskUtils.runAsyncTask(
                 onError = { messenger.show(CategoryMessage.Failed) },
@@ -211,7 +212,7 @@ internal class CategoryEditViewModel(
         _uiState.update { state ->
             state.copy(
                 siglaOwner = allCategories
-                    .firstOrNull { hasSiglaConflict(state.form.sigla, listOf(it), ignoreId = categoryId) }
+                    .firstOrNull { hasSiglaConflict(state.form.sigla, listOf(it), ignoreId = formId) }
                     ?.name,
             )
         }
@@ -224,6 +225,7 @@ internal class CategoryEditViewModel(
     private fun CategoryEditUiState.withError(error: FinanceError) = when (error) {
         FinanceError.InvalidName -> copy(nameError = true)
         FinanceError.InvalidSigla -> copy(siglaError = true)
+        FinanceError.DuplicateSigla -> copy(siglaDuplicate = true)
         FinanceError.CategoryNotFound -> copy(notFound = true)
         FinanceError.FlowLocked -> copy(flowLocked = true, form = form.copy(flow = initialForm.flow))
         else -> copy(saveFailed = true)

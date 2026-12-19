@@ -96,10 +96,16 @@ internal class AccountEditViewModel(
     override fun pressBalanceKey(key: AmountKey) {
         _uiState.update { state ->
             val form = state.form
-            val input = AmountInput(form.balanceMagnitudeCents, form.balanceNegative, state.balancePrefilled).press(key)
+            val input = AmountInput(
+                magnitudeCents = form.balanceMagnitudeCents,
+                negative = form.balanceNegative,
+                prefilled = state.balancePrefilled,
+                signChosen = state.balanceSignChosen,
+            ).press(key)
             state.copy(
                 form = form.copy(balanceMagnitudeCents = input.magnitudeCents, balanceNegative = input.negative),
                 balancePrefilled = input.prefilled,
+                balanceSignChosen = input.signChosen,
             )
         }
     }

@@ -12,4 +12,7 @@ interface FinanceClock {
 
     /** The current date, renewed when it changes (midnight, or the device waking up after the date moved). */
     fun observeToday(): Flow<LocalDate>
+
+    /** Checks the date at once (the app came back to the foreground) instead of waiting for the next periodic check. */
+    fun recheckToday() {}
 }

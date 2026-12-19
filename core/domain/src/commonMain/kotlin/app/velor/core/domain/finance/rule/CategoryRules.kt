@@ -12,10 +12,16 @@ import kotlin.time.Instant
 fun hasSiglaConflict(sigla: String, categories: List<Category>, ignoreId: String? = null): Boolean =
     categories.any { it.id != ignoreId && it.sigla.equals(sigla.trim(), ignoreCase = true) }
 
-/** Two letters for a new category: the initials of the first two words, or the first two letters of a single word. */
+/**
+ * Two letters or digits for a new category: the initials of the first two words, or the first two characters of a
+ * single word. Emoji, symbols and punctuation are never used.
+ */
 fun suggestedSigla(name: String): String {
-    val words = name.trim().split(' ').filter { it.isNotEmpty() }
-    val letters = if (words.size > 1) "${words[0].first()}${words[1].first()}" else name.trim().take(2)
+    val words = name.split(' ').map { word -> word.filter { it.isLetterOrDigit() } }.filter { it.isNotEmpty() }
+    val letters = when {
+        words.size > 1 -> "${words[0].first()}${words[1].first()}"
+        else -> words.firstOrNull().orEmpty().take(2)
+    }
     return letters.uppercase()
 }
 

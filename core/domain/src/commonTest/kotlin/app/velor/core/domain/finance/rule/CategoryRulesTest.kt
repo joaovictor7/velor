@@ -82,4 +82,12 @@ class CategoryRulesTest : BaseTest() {
         assertEquals("S", suggestedSigla("s"))
         assertEquals("", suggestedSigla(" "))
     }
+
+    @Test
+    fun `GIVEN a name that starts with an emoji WHEN suggesting THEN only letters and digits are used`() {
+        assertEquals("PE", suggestedSigla("\uD83D\uDC36 Pets"))
+        assertEquals("PE", suggestedSigla("\uD83D\uDC36Pets"))
+        assertEquals("PC", suggestedSigla("\uD83D\uDC36 Pet Care"))
+        assertEquals("", suggestedSigla("\uD83D\uDC36"))
+    }
 }

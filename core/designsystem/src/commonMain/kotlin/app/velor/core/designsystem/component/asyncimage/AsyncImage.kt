@@ -9,9 +9,11 @@ import coil3.ImageLoader
 import coil3.PlatformContext
 import coil3.compose.LocalPlatformContext
 import coil3.compose.SubcomposeAsyncImage
-import coil3.network.ktor3.KtorNetworkFetcherFactory
+import coil3.network.NetworkFetcher
+import coil3.network.ktor3.asNetworkClient
 import coil3.request.ImageRequest
 import coil3.svg.SvgDecoder
+import io.ktor.client.HttpClient
 
 private const val HTTPS_SCHEME = "https://"
 
@@ -20,15 +22,16 @@ private var loader: ImageLoader? = null
 private fun remoteImageLoader(context: PlatformContext): ImageLoader =
     loader ?: ImageLoader.Builder(context)
         .components {
-            add(KtorNetworkFetcherFactory())
+            add(NetworkFetcher.Factory(networkClient = { SizeLimitedNetworkClient(HttpClient().asNetworkClient()) }))
             add(SvgDecoder.Factory())
         }
         .build()
         .also { loader = it }
 
 /**
- * Image downloaded from [url] (PNG or SVG), only over https and without credentials. While it loads, when the link is
- * missing or not https, and when the download fails, [fallback] is drawn instead; [onLoaded] runs once it shows.
+ * Image downloaded from [url] (PNG or SVG, up to 1 MB), only over https and without credentials. While it loads, when
+ * the link is missing or not https, and when the download fails, [fallback] is drawn instead; [onLoaded] runs once it
+ * shows.
  */
 @Composable
 fun AsyncImage(

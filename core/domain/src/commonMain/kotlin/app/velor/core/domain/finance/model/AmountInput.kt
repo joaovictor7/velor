@@ -17,12 +17,14 @@ sealed interface AmountKey {
 /**
  * Money typed key by key: digits fill the cents from the right. [prefilled] marks a value that was not typed by the
  * person (the current balance, for instance): the first digit replaces it instead of extending it, and screens hide
- * it while the values are hidden.
+ * it while the values are hidden. Choosing the sign on a [prefilled] value ([signChosen]) keeps it for the first digit;
+ * otherwise the first digit starts a positive value.
  */
 data class AmountInput(
     val magnitudeCents: Long = 0L,
     val negative: Boolean = false,
     val prefilled: Boolean = false,
+    val signChosen: Boolean = false,
 ) {
     val cents get() = signedAmount(magnitudeCents, negative)
 
@@ -33,7 +35,7 @@ data class AmountInput(
         is AmountKey.Digits -> appendDigits(key.digits)
         AmountKey.Backspace -> if (prefilled) AmountInput() else copy(magnitudeCents = magnitudeCents / DECIMAL_BASE)
         AmountKey.Clear -> AmountInput()
-        AmountKey.ToggleSign -> if (signAllowed) copy(negative = !negative) else this
+        AmountKey.ToggleSign -> if (signAllowed) copy(negative = !negative, signChosen = prefilled) else this
     }
 
     private fun appendDigits(digits: String): AmountInput {
@@ -44,7 +46,7 @@ data class AmountInput(
             if (result > (FinanceLimits.MAX_AMOUNT_CENTS - value) / DECIMAL_BASE) return this
             result = result * DECIMAL_BASE + value
         }
-        return AmountInput(magnitudeCents = result, negative = negative && !prefilled)
+        return AmountInput(magnitudeCents = result, negative = negative && (!prefilled || signChosen))
     }
 
     companion object {

@@ -2,9 +2,11 @@ package app.velor.feature.root.di
 
 import app.velor.core.analytic.sender.AnalyticSender
 import app.velor.core.auth.usecase.SignOutUseCase
+import app.velor.core.domain.finance.provider.FinanceClock
 import app.velor.core.domain.finance.repository.FinanceStorageAvailability
 import app.velor.core.domain.repository.AuthRepository
 import app.velor.core.testing.BaseTest
+import app.velor.core.testing.finance.FakeFinanceClock
 import app.velor.feature.root.presentation.state.RootDatabaseState
 import app.velor.feature.root.presentation.ui.root.viewmodel.RootViewModel
 import dev.mokkery.MockMode
@@ -24,6 +26,7 @@ class FeatureRootModuleTest : BaseTest() {
                 single<AnalyticSender> { mock(MockMode.autoUnit) }
                 single { SignOutUseCase(mock<AuthRepository>(MockMode.autoUnit)) }
                 single { FinanceStorageAvailability { hasStorage } }
+                single<FinanceClock> { FakeFinanceClock() }
             },
         )
     }.koin

@@ -130,7 +130,12 @@ private fun EditOverlays(
             },
         ) {
             AmountEntry(
-                amount = AmountInput(form.balanceMagnitudeCents, form.balanceNegative, uiState.balancePrefilled),
+                amount = AmountInput(
+                    magnitudeCents = form.balanceMagnitudeCents,
+                    negative = form.balanceNegative,
+                    prefilled = uiState.balancePrefilled,
+                    signChosen = uiState.balanceSignChosen,
+                ),
                 onKey = { onExecuteIntent(AccountEditIntent.PressBalanceKey(it)) },
             )
         }
@@ -177,8 +182,9 @@ private fun EditForm(
                 color = colors.muted,
             )
         }
-        Field(label = stringResource(Res.string.edit_kind)) {
+        Field(label = stringResource(Res.string.edit_kind)) { fieldModifier ->
             FlowRow(
+                modifier = fieldModifier,
                 horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs),
                 verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs),
             ) {

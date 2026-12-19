@@ -19,7 +19,9 @@ import org.koin.core.qualifier.named
 import org.koin.dsl.module
 
 val featureAccountsModule = module {
-    factory<RootFeatureNavGraph> { AccountsTabNavGraph(enabled = get<FinanceStorageAvailability>().isAvailable()) }
+    factory<RootFeatureNavGraph>(named("feature_accounts_tab")) {
+        AccountsTabNavGraph(enabled = get<FinanceStorageAvailability>().isAvailable())
+    }
     factory<NavGraph>(named("feature_accounts")) { AccountsNavGraph() }
     viewModel {
         AccountsViewModel(

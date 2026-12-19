@@ -64,6 +64,22 @@ class AmountInputTest {
     }
 
     @Test
+    fun `GIVEN a prefilled balance WHEN choosing the sign and typing THEN the chosen sign stays`() {
+        val negative = AmountInput.prefilled(10_000L).press(AmountKey.ToggleSign).type("5", "0", "0", "0")
+        val positive = AmountInput.prefilled(-10_000L).press(AmountKey.ToggleSign).type("5", "0", "0", "0")
+        val restored = AmountInput.prefilled(10_000L).press(AmountKey.ToggleSign).press(AmountKey.ToggleSign)
+
+        assertEquals(-5_000L, negative.cents)
+        assertEquals(5_000L, positive.cents)
+        assertEquals(1L, restored.type("1").cents)
+    }
+
+    @Test
+    fun `GIVEN a prefilled balance WHEN the sign is never chosen THEN the first digit starts a positive value`() {
+        assertEquals(5L, AmountInput.prefilled(-10_000L).type("5").cents)
+    }
+
+    @Test
     fun `GIVEN a typed amount WHEN printed THEN the value never shows`() {
         assertEquals("AmountInput", AmountInput(magnitudeCents = 123_456L).toString())
         assertEquals("Digits", AmountKey.Digits("7").toString())

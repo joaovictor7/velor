@@ -1,7 +1,11 @@
 package app.velor.feature.categories.presentation.ui.edit.viewmodel
 
 import app.velor.core.analytic.sender.AnalyticSender
+import app.velor.core.domain.finance.model.Category
 import app.velor.core.domain.finance.model.CategoryFlow
+import app.velor.core.domain.finance.model.SeriesKind
+import app.velor.core.domain.finance.model.TransactionSeries
+import app.velor.core.domain.finance.repository.CategoryRepository
 import app.velor.core.domain.finance.usecase.DeleteCategoryUseCase
 import app.velor.core.domain.finance.usecase.GetCategoryUsageUseCase
 import app.velor.core.domain.finance.usecase.SaveCategoryUseCase
@@ -21,6 +25,7 @@ import app.velor.feature.categories.presentation.testCategory
 import app.velor.feature.categories.presentation.testTransaction
 import dev.mokkery.MockMode
 import dev.mokkery.mock
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -32,18 +37,35 @@ class CategoryEditViewModelTest : BaseTest() {
 
     private val categories = FakeCategoryRepository()
     private val transactions = FakeFinancialTransactionRepository()
-    private val series = FakeTransactionSeriesRepository()
+    private val series = FakeTransactionSeriesRepository(
+        listOf(
+            TransactionSeries(
+                id = "s1",
+                kind = SeriesKind.MONTHLY,
+                accountId = "acc",
+                categoryId = "repeated",
+                amountCents = -1_000L,
+                startDate = TEST_TODAY,
+                createdAt = TEST_NOW,
+                updatedAt = TEST_NOW,
+            ),
+        ),
+    )
     private val clock = FakeFinanceClock(today = TEST_TODAY, now = TEST_NOW)
     private val ids = SequentialIdGenerator()
     private val messenger = RecordingMessenger<CategoryMessage>()
     private val analyticSender = mock<AnalyticSender>(MockMode.autoUnit)
     private val usage = GetCategoryUsageUseCase(transactions, series)
 
-    private fun create(categoryId: String? = null, income: Boolean = false) = CategoryEditViewModel(
+    private fun create(
+        categoryId: String? = null,
+        income: Boolean = false,
+        observed: CategoryRepository = categories,
+    ) = CategoryEditViewModel(
         categoryId = categoryId,
         initialIncome = income,
         analyticSender = analyticSender,
-        categories = categories,
+        categories = observed,
         saveCategory = SaveCategoryUseCase(categories, usage, clock, ids),
         deleteCategory = DeleteCategoryUseCase(categories, clock),
         categoryUsage = usage,
@@ -138,7 +160,7 @@ class CategoryEditViewModelTest : BaseTest() {
 
         assertTrue(state.flowLocked)
         assertTrue(state.isProtected)
-        assertNull(state.deleteAffected)
+        assertNull(state.deleteUsage)
     }
 
     @Test
@@ -150,9 +172,9 @@ class CategoryEditViewModelTest : BaseTest() {
 
         viewModel.requestDelete()
 
-        assertEquals(2, state.deleteAffected)
+        assertEquals(2, state.deleteUsage?.transactions)
         viewModel.dismissDelete()
-        assertNull(state.deleteAffected)
+        assertNull(state.deleteUsage)
         assertEquals(1, categories.stored.size)
     }
 
@@ -204,5 +226,62 @@ class CategoryEditViewModelTest : BaseTest() {
         create("gone")
 
         assertTrue(state.notFound)
+    }
+
+    @Test
+    fun `GIVEN a created category WHEN the list updates THEN it does not conflict with itself`() = runTest {
+        val viewModel = create()
+        viewModel.setName("Pets")
+
+        viewModel.save()
+
+        assertTrue(state.formStatus.saved)
+        assertNull(state.siglaOwner)
+    }
+
+    @Test
+    fun `GIVEN the list has not arrived WHEN saving a repeated sigla THEN the repeated sigla message shows`() = runTest {
+        categories.upsert(testCategory("a", name = "Alimentacao", sigla = "AL"))
+        val unobserved = object : CategoryRepository by categories {
+            override fun observeAll() = emptyFlow<List<Category>>()
+        }
+        val viewModel = create(observed = unobserved)
+        viewModel.setName("Outra")
+        viewModel.setSigla("AL")
+
+        viewModel.save()
+
+        assertNull(state.siglaOwner)
+        assertTrue(state.siglaDuplicate)
+        assertFalse(state.saveFailed)
+        viewModel.setSigla("OU")
+        assertFalse(state.siglaDuplicate)
+    }
+
+    @Test
+    fun `GIVEN a category deleted elsewhere WHEN saving THEN not found and closing asks nothing`() = runTest {
+        categories.upsert(testCategory("a", name = "Alimentacao", sigla = "AL"))
+        val viewModel = create("a")
+        viewModel.setName("Outro nome")
+        categories.delete("a", TEST_NOW)
+
+        viewModel.save()
+        viewModel.requestClose()
+
+        assertTrue(state.notFound)
+        assertFalse(state.dirty)
+        assertTrue(state.formStatus.closed)
+        assertFalse(state.formStatus.discardConfirmVisible)
+    }
+
+    @Test
+    fun `GIVEN a category with repetitions WHEN asking to delete THEN the usage counts them too`() = runTest {
+        categories.upsert(testCategory("repeated", sigla = "RE"))
+        val viewModel = create("repeated")
+
+        viewModel.requestDelete()
+
+        assertEquals(0, state.deleteUsage?.transactions)
+        assertEquals(1, state.deleteUsage?.series)
     }
 }

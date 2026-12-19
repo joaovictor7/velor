@@ -11,9 +11,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.platform.LocalDensity
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filter
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -81,11 +85,15 @@ fun TextField(
     var focused by remember { mutableStateOf(false) }
     val ime = WindowInsets.ime
     val density = LocalDensity.current
+    var fieldSize by remember { mutableStateOf(IntSize.Zero) }
+    val visibleMargin = with(density) { VelorTheme.spacing.sm.toPx() }
     LaunchedEffect(focused) {
         if (focused) {
-            snapshotFlow { ime.getBottom(density) }.first { it > 0 }
-            delay(KEYBOARD_SETTLE_MS)
-            bringIntoView.bringIntoView()
+            snapshotFlow { ime.getBottom(density) > 0 }.distinctUntilChanged().filter { it }.collect {
+                delay(KEYBOARD_SETTLE_MS)
+                val width = fieldSize.width.toFloat()
+                bringIntoView.bringIntoView(Rect(0f, -visibleMargin, width, fieldSize.height + visibleMargin))
+            }
         }
     }
     BasicTextField(
@@ -93,6 +101,7 @@ fun TextField(
         modifier = modifier
             .textFieldFrame(enabled = enabled, size = size)
             .bringIntoViewRequester(bringIntoView)
+            .onSizeChanged { fieldSize = it }
             .onFocusChanged { focused = it.isFocused },
         enabled = enabled,
         readOnly = readOnly,

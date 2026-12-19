@@ -25,6 +25,7 @@ internal data class AccountEditUiState(
     val form: AccountForm = AccountForm(),
     val initialForm: AccountForm = AccountForm(),
     val balancePrefilled: Boolean = false,
+    val balanceSignChosen: Boolean = false,
     val maxDate: LocalDate? = null,
     val institutionAvailable: Boolean = false,
     val institutionName: String? = null,
@@ -47,7 +48,7 @@ internal data class AccountEditUiState(
 
     val discardConfirmVisible get() = formStatus.discardConfirmVisible
 
-    val dirty get() = form != initialForm
+    val dirty get() = form != initialForm && !notFound
 
     val showSettleInstallments get() = form.kind.allowsInstallmentSettlement || form.settleInstallments
 

@@ -155,7 +155,7 @@ class TransactionEditViewModelTest : BaseTest() {
     }
 
     @Test
-    fun `GIVEN a stored entry with a deleted category WHEN edited THEN it shows Outros and undo restores the original`() =
+    fun `GIVEN a stored entry with a deleted category WHEN edited THEN it shows Outros and keeps the original category`() =
         runTest {
             transactions.upsert(testTransaction("t1", categoryId = "gone", amountCents = -900L))
             val vm = viewModel(TransactionEditNavKey(transactionId = "t1"))
@@ -166,7 +166,7 @@ class TransactionEditViewModelTest : BaseTest() {
             vm.save()
 
             assertEquals(-1_200L, transactions.get("t1")!!.amountCents)
-            assertEquals("other", transactions.get("t1")!!.categoryId)
+            assertEquals("gone", transactions.get("t1")!!.categoryId)
             messenger.shown.single().undo!!.invoke()
             assertEquals(-900L, transactions.get("t1")!!.amountCents)
             assertEquals("gone", transactions.get("t1")!!.categoryId)

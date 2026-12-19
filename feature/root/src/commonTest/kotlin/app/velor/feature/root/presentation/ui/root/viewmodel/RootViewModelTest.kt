@@ -90,6 +90,15 @@ class RootViewModelTest : BaseTest() {
     private val analyticSender = mock<AnalyticSender>(MockMode.autoUnit)
     private val authRepository = mock<AuthRepository>(MockMode.autoUnit)
     private val categories = FakeCategories()
+    private var rechecks = 0
+    private val clock = object : FinanceClock {
+        override fun today() = LocalDate(2026, 12, 19)
+        override fun now() = Instant.fromEpochSeconds(0)
+        override fun observeToday() = flowOf(today())
+        override fun recheckToday() {
+            rechecks++
+        }
+    }
     private val seed = SeedDefaultCategoriesUseCase(
         categories = categories,
         ids = object : IdGenerator {
@@ -97,11 +106,7 @@ class RootViewModelTest : BaseTest() {
             override fun categoryId(systemKey: String) = "category-$systemKey"
             override fun occurrenceId(seriesId: String, month: YearMonth) = "$seriesId@$month"
         },
-        clock = object : FinanceClock {
-            override fun today() = LocalDate(2026, 12, 19)
-            override fun now() = Instant.fromEpochSeconds(0)
-            override fun observeToday() = flowOf(today())
-        },
+        clock = clock,
     )
 
     private fun viewModel(
@@ -114,6 +119,7 @@ class RootViewModelTest : BaseTest() {
         seedDefaultCategoriesUseCase = if (storage == null) null else seed,
         signOutUseCase = SignOutUseCase(authRepository),
         defaultCategoryNames = DefaultCategoryNameProvider { DefaultCategory.entries.associateWith { it.key } },
+        financeClock = clock,
         asyncTaskUtils = AsyncTaskUtils(analyticSender, RootScreenAnalytic),
     )
 
@@ -225,5 +231,13 @@ class RootViewModelTest : BaseTest() {
         viewModel(FakeStorage(FinanceStorageState.Failed)).signOut()
 
         verifySuspend { authRepository.signOut() }
+    }
+
+    @Test
+    fun `GIVEN the app comes back to the foreground WHEN resumed THEN the date is checked again`() {
+        viewModel(FakeStorage(FinanceStorageState.Opening)).resumed()
+        viewModel(storage = null).resumed()
+
+        assertEquals(2, rechecks)
     }
 }

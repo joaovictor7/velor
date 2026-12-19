@@ -39,6 +39,7 @@ import app.velor.feature.categories.resources.category_delete_note
 import app.velor.feature.categories.resources.category_delete_text_many
 import app.velor.feature.categories.resources.category_delete_text_none
 import app.velor.feature.categories.resources.category_delete_text_one
+import app.velor.feature.categories.resources.category_delete_text_series
 import app.velor.feature.categories.resources.category_delete_title
 import app.velor.feature.categories.resources.category_edit_error_generic
 import app.velor.feature.categories.resources.category_edit_flow
@@ -48,6 +49,7 @@ import app.velor.feature.categories.resources.category_edit_flow_locked
 import app.velor.feature.categories.resources.category_edit_name_placeholder
 import app.velor.feature.categories.resources.category_edit_sigla_hint
 import app.velor.feature.categories.resources.category_edit_sigla_taken
+import app.velor.feature.categories.resources.category_edit_sigla_taken_unknown
 import app.velor.feature.categories.resources.category_edit_title_edit
 import app.velor.feature.categories.resources.category_edit_title_new
 import app.velor.feature.categories.resources.category_not_found
@@ -70,6 +72,7 @@ internal fun CategoryEditScreen(
         ),
         status = uiState.formStatus,
         dirty = uiState.dirty,
+        busy = uiState.busy,
         showSave = uiState.loaded && !uiState.notFound && !uiState.loadFailed,
         saveEnabled = uiState.siglaOwner == null && !uiState.busy,
         onSave = { onExecuteIntent(CategoryEditIntent.Save) },
@@ -94,13 +97,15 @@ internal fun CategoryEditScreen(
             else -> EditForm(uiState = uiState, onExecuteIntent = onExecuteIntent)
         }
     }
-    uiState.deleteAffected?.let { affected ->
+    uiState.deleteUsage?.let { usage ->
         ConfirmDialog(
             title = stringResource(Res.string.category_delete_title),
-            text = when (affected) {
-                0 -> stringResource(Res.string.category_delete_text_none)
-                1 -> stringResource(Res.string.category_delete_text_one)
-                else -> stringResource(Res.string.category_delete_text_many, affected)
+            text = when {
+                usage.series > 0 ->
+                    stringResource(Res.string.category_delete_text_series, usage.transactions, usage.series)
+                usage.transactions == 0 -> stringResource(Res.string.category_delete_text_none)
+                usage.transactions == 1 -> stringResource(Res.string.category_delete_text_one)
+                else -> stringResource(Res.string.category_delete_text_many, usage.transactions)
             },
             confirmLabel = stringResource(Res.string.category_delete_confirm),
             dismissLabel = stringResource(UiRes.string.cancel),
@@ -129,9 +134,9 @@ private fun EditForm(
         ) {
             Sigla(text = form.sigla.ifEmpty { PLACEHOLDER_SIGLA }, size = SiglaSize.Large)
         }
-        Field(label = stringResource(Res.string.category_edit_flow)) {
+        Field(label = stringResource(Res.string.category_edit_flow)) { fieldModifier ->
             SegmentedControl(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().then(fieldModifier),
                 options = listOf(
                     stringResource(Res.string.category_edit_flow_expense),
                     stringResource(Res.string.category_edit_flow_income),
@@ -157,8 +162,11 @@ private fun EditForm(
             onNameChange = { onExecuteIntent(CategoryEditIntent.SetName(it)) },
             onSiglaChange = { onExecuteIntent(CategoryEditIntent.SetSigla(it)) },
         )
-        uiState.siglaOwner?.let { owner ->
-            FieldError(text = stringResource(Res.string.category_edit_sigla_taken, form.sigla, owner))
+        val siglaOwner = uiState.siglaOwner
+        if (siglaOwner != null) {
+            FieldError(text = stringResource(Res.string.category_edit_sigla_taken, form.sigla, siglaOwner))
+        } else if (uiState.siglaDuplicate) {
+            FieldError(text = stringResource(Res.string.category_edit_sigla_taken_unknown, form.sigla))
         }
         Text(
             text = stringResource(Res.string.category_edit_sigla_hint),

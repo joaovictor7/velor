@@ -30,8 +30,10 @@ fun rememberSyncedTextFieldState(value: String, onValueChange: (String) -> Unit)
     }
     LaunchedEffect(state) {
         snapshotFlow { state.text.toString() }.drop(1).collect {
-            reported.text = it
-            latest(it)
+            if (it != reported.text) {
+                reported.text = it
+                latest(it)
+            }
         }
     }
     return state

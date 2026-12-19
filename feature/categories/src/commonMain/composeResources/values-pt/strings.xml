@@ -20,6 +20,7 @@
     <string name="category_edit_flow_locked">O fluxo só muda em categorias sem lançamentos nem repetições.</string>
     <string name="category_edit_sigla_hint">A sigla é sugerida pelo nome; toque nela para trocar.</string>
     <string name="category_edit_sigla_taken">A sigla %1$s já é usada por %2$s.</string>
+    <string name="category_edit_sigla_taken_unknown">A sigla %1$s já é usada por outra categoria.</string>
     <string name="category_edit_error_generic">Não foi possível salvar. Tente novamente.</string>
     <string name="category_delete">Excluir categoria</string>
     <string name="category_delete_note">Os lançamentos dela passam para Outros.</string>
@@ -28,6 +29,7 @@
     <string name="category_delete_text_none">Nenhum lançamento usa esta categoria. Você pode desfazer logo depois.</string>
     <string name="category_delete_text_one">1 lançamento passa para Outros. Você pode desfazer logo depois.</string>
     <string name="category_delete_text_many">%1$d lançamentos passam para Outros. Você pode desfazer logo depois.</string>
+    <string name="category_delete_text_series">Lançamentos: %1$d. Repetições: %2$d. Tudo passa para Outros. Você pode desfazer logo depois.</string>
     <string name="category_delete_confirm">Excluir</string>
     <string name="category_message_deleted">Categoria excluída</string>
     <string name="category_message_delete_blocked">Esta categoria não pode ser excluída.</string>

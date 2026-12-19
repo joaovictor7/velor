@@ -5,11 +5,13 @@ import app.velor.core.domain.finance.TODAY
 import app.velor.core.domain.finance.account
 import app.velor.core.domain.finance.model.Category
 import app.velor.core.domain.finance.model.CategoryFlow
+import app.velor.core.domain.finance.model.DefaultCategory
 import app.velor.core.domain.finance.model.FinanceError
 import app.velor.core.domain.finance.model.FinanceResult
 import app.velor.core.domain.finance.model.TransactionDraft
 import app.velor.core.domain.finance.model.TransactionType
 import app.velor.core.domain.finance.rule.defaultEntryAccountId
+import app.velor.core.domain.finance.rule.resolveCategory
 import app.velor.core.domain.finance.transaction
 import app.velor.core.testing.finance.FakeCategoryRepository
 import app.velor.core.testing.finance.FakeFinanceClock
@@ -112,6 +114,45 @@ class TransactionEntryUseCasesTest {
         assertEquals(-2_500L, transactions.get("t1")!!.amountCents)
         undo(saved)
         assertEquals(stored.amountCents, transactions.get("t1")!!.amountCents)
+    }
+
+    private suspend fun storeDeletedCategoryEntry() {
+        categories.upsert(Category("gone", "Gone", "GO", CategoryFlow.EXPENSE, createdAt = NOW, updatedAt = NOW))
+        categories.upsert(
+            Category(
+                id = "other",
+                name = "Outros",
+                sigla = "OU",
+                flow = CategoryFlow.EXPENSE,
+                systemKey = DefaultCategory.OTHER_EXPENSE.key,
+                createdAt = NOW,
+                updatedAt = NOW,
+            ),
+        )
+        transactions.upsert(transaction("t1", categoryId = "gone", settledOn = TODAY))
+        categories.delete("gone", NOW)
+    }
+
+    @Test
+    fun `GIVEN an entry of a deleted category WHEN saved with the Outros shown THEN the original category stays`() =
+        runTest {
+            storeDeletedCategoryEntry()
+
+            val saved = save(draft(categoryId = "other", creating = false)).getOrNull()!!
+
+            assertEquals("gone", saved.transaction.categoryId)
+            assertEquals("gone", transactions.stored.single().categoryId)
+            categories.restore("gone", NOW)
+            assertEquals("gone", resolveCategory(transactions.stored.single(), categories.stored)?.id)
+        }
+
+    @Test
+    fun `GIVEN an entry of a deleted category WHEN another category is chosen THEN the choice is written`() = runTest {
+        storeDeletedCategoryEntry()
+
+        val saved = save(draft(categoryId = "food", creating = false)).getOrNull()!!
+
+        assertEquals("food", saved.transaction.categoryId)
     }
 
     @Test

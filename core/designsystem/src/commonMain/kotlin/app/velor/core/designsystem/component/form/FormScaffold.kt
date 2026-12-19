@@ -21,14 +21,15 @@ import org.jetbrains.compose.resources.stringResource
 private val contentMaxWidth = VelorTheme.sizing.maxWidthContent
 
 /**
- * Screen of a form: header with back and save, scrolling body, back interception while [dirty] or saving and the
- * discard dialog. [onClosed] runs once [FormStatus.closed] turns true.
+ * Screen of a form: header with back and save, scrolling body, back interception while [dirty], saving or [busy] and
+ * the discard dialog. [onClosed] runs once [FormStatus.closed] turns true.
  */
 @Composable
 fun FormScaffold(
     title: String,
     status: FormStatus,
     dirty: Boolean,
+    busy: Boolean = false,
     showSave: Boolean,
     saveEnabled: Boolean = true,
     onSave: () -> Unit,
@@ -41,6 +42,7 @@ fun FormScaffold(
     FormCloseGuard(
         status = status,
         dirty = dirty,
+        busy = busy,
         onRequestClose = onRequestClose,
         onKeepEditing = onKeepEditing,
         onDiscard = onDiscard,
