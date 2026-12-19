@@ -27,6 +27,8 @@
     <string name="account_installments_day1">parcelas liquidadas no dia 1</string>
     <string name="account_archived_badge">arquivada</string>
     <string name="account_outside_total">fora do total</string>
+    <string name="account_launch">Lançar</string>
+    <string name="account_transfer">Transferir</string>
     <string name="account_adjust">Ajustar saldo</string>
     <string name="account_adjust_current">Saldo no app</string>
     <string name="account_adjust_real">Saldo real no banco</string>

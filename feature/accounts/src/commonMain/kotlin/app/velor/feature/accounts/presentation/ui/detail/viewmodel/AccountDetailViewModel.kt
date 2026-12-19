@@ -18,6 +18,8 @@ import app.velor.core.domain.finance.usecase.DeleteAccountUseCase
 import app.velor.core.domain.finance.usecase.ObserveLedgerUseCase
 import app.velor.core.router.model.NavigationModel
 import app.velor.core.router.navkey.accounts.AccountEditNavKey
+import app.velor.core.router.navkey.transactions.TransactionEditNavKey
+import app.velor.core.router.navkey.transactions.TransactionEntryKind
 import app.velor.core.ui.base.BaseViewModel
 import app.velor.core.ui.interfaces.UiEvent
 import app.velor.core.ui.interfaces.UiState
@@ -66,7 +68,12 @@ internal class AccountDetailViewModel(
 
     private var observeJob: Job? = null
 
-    private class Snapshot(val item: AccountItem?, val hasTransactions: Boolean, val forecastDate: LocalDate)
+    private class Snapshot(
+        val item: AccountItem?,
+        val hasTransactions: Boolean,
+        val canTransfer: Boolean,
+        val forecastDate: LocalDate,
+    )
 
     init {
         observe()
@@ -87,6 +94,16 @@ internal class AccountDetailViewModel(
 
     override fun edit() {
         _uiEvent.emitEvent(AccountDetailUiEvent.NavigateTo(NavigationModel(AccountEditNavKey(accountId))))
+    }
+
+    override fun launch() {
+        val key = TransactionEditNavKey(accountId = accountId)
+        _uiEvent.emitEvent(AccountDetailUiEvent.NavigateTo(NavigationModel(key)))
+    }
+
+    override fun transfer() {
+        val key = TransactionEditNavKey(accountId = accountId, kind = TransactionEntryKind.TRANSFER)
+        _uiEvent.emitEvent(AccountDetailUiEvent.NavigateTo(NavigationModel(key)))
     }
 
     override fun openAdjust() {
@@ -212,6 +229,7 @@ internal class AccountDetailViewModel(
         return Snapshot(
             item = account?.toItem(ledger, institutions),
             hasTransactions = ledger.transactions.any { it.accountId == accountId || it.counterAccountId == accountId },
+            canTransfer = ledger.accounts.count { !it.isArchived } >= 2,
             forecastDate = ledger.today.yearMonth.lastDay,
         )
     }
@@ -223,6 +241,7 @@ internal class AccountDetailViewModel(
             account = item,
             forecastDate = snapshot.forecastDate,
             hasTransactions = snapshot.hasTransactions,
+            canTransfer = snapshot.canTransfer,
             adjust = adjust?.copy(
                 currentBalanceCents = item.balanceCents,
                 differenceCents = adjust.input.cents - item.balanceCents,

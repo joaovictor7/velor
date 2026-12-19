@@ -4,6 +4,7 @@ import app.velor.core.designsystem.component.toast.ToastCenterMessenger
 import app.velor.core.domain.finance.repository.FinanceStorageAvailability
 import app.velor.core.router.interfaces.NavGraph
 import app.velor.core.router.interfaces.SettingsEntryProvider
+import app.velor.core.router.navkey.categories.CategoryEditNavKey
 import app.velor.core.ui.util.AsyncTaskUtils
 import app.velor.feature.categories.analytic.screen.CategoriesScreenAnalytic
 import app.velor.feature.categories.analytic.screen.CategoryEditScreenAnalytic
@@ -28,9 +29,11 @@ val featureCategoriesModule = module {
         )
     }
     viewModel { params ->
+        val key = params.get<CategoryEditNavKey>()
         CategoryEditViewModel(
-            categoryId = params.getOrNull(),
-            initialIncome = params.get(),
+            categoryId = key.categoryId,
+            initialIncome = key.incomeFlow,
+            newCategoryId = key.newCategoryId,
             analyticSender = get(),
             categories = get(),
             saveCategory = get(),

@@ -6,15 +6,12 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import app.velor.core.designsystem.component.button.Button
 import app.velor.core.designsystem.component.button.enums.ButtonVariant
-import app.velor.core.designsystem.component.dialog.DiscardChangesDialog
 import app.velor.core.designsystem.component.header.ScreenHeader
 import app.velor.core.designsystem.component.scaffold.AppScaffold
 import app.velor.core.designsystem.component.scaffold.ContentContainer
-import app.velor.core.designsystem.composition.BackInterceptor
 import app.velor.core.designsystem.resources.Res
 import app.velor.core.designsystem.resources.form_save
 import app.velor.core.designsystem.theme.VelorTheme
@@ -41,8 +38,14 @@ fun FormScaffold(
     onClosed: () -> Unit,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    LaunchedEffect(status.closed) { if (status.closed) onClosed() }
-    BackInterceptor(enabled = dirty || status.saving, onBack = onRequestClose)
+    FormCloseGuard(
+        status = status,
+        dirty = dirty,
+        onRequestClose = onRequestClose,
+        onKeepEditing = onKeepEditing,
+        onDiscard = onDiscard,
+        onClosed = onClosed,
+    )
     AppScaffold(
         topBar = {
             ContentContainer(maxWidth = contentMaxWidth) {
@@ -72,8 +75,5 @@ fun FormScaffold(
             maxWidth = contentMaxWidth,
             content = content,
         )
-    }
-    if (status.discardConfirmVisible) {
-        DiscardChangesDialog(onKeepEditing = onKeepEditing, onDiscard = onDiscard)
     }
 }

@@ -31,6 +31,7 @@ import kotlinx.coroutines.launch
 internal class CategoryEditViewModel(
     private val categoryId: String?,
     initialIncome: Boolean,
+    newCategoryId: String? = null,
     private val analyticSender: AnalyticSender,
     private val categories: CategoryRepository,
     private val saveCategory: SaveCategoryUseCase,
@@ -50,7 +51,7 @@ internal class CategoryEditViewModel(
     )
     override val uiState = _uiState.asStateFlow()
 
-    private val formId = categoryId ?: ids.newId()
+    private val formId = categoryId ?: newCategoryId ?: ids.newId()
     private var allCategories: List<Category> = emptyList()
     private var siglaTouched = categoryId != null
 

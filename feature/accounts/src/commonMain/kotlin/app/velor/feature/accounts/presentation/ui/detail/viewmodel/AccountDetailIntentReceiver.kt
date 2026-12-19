@@ -5,6 +5,8 @@ import app.velor.core.ui.interfaces.IntentReceiver
 
 internal interface AccountDetailIntentReceiver : IntentReceiver<AccountDetailIntentReceiver> {
     fun edit()
+    fun launch()
+    fun transfer()
     fun openAdjust()
     fun dismissAdjust()
     fun pressAdjustKey(key: AmountKey)

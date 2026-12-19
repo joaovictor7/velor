@@ -27,6 +27,8 @@
     <string name="account_installments_day1">installments settled on day 1</string>
     <string name="account_archived_badge">archived</string>
     <string name="account_outside_total">outside the total</string>
+    <string name="account_launch">Add transaction</string>
+    <string name="account_transfer">Transfer</string>
     <string name="account_adjust">Adjust balance</string>
     <string name="account_adjust_current">Balance in the app</string>
     <string name="account_adjust_real">Real balance at the bank</string>

@@ -18,6 +18,7 @@ internal data class AccountDetailUiState(
     val account: AccountItem? = null,
     val forecastDate: LocalDate? = null,
     val hasTransactions: Boolean = false,
+    val canTransfer: Boolean = false,
     val adjust: AdjustState? = null,
     val deleteConfirmVisible: Boolean = false,
     val busy: Boolean = false,

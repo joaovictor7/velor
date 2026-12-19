@@ -11,6 +11,7 @@ import app.velor.feature.categories.di.featureCategoriesModule
 import app.velor.feature.login.di.featureLoginModule
 import app.velor.feature.root.di.featureRootModule
 import app.velor.feature.settings.di.featureSettingsModule
+import app.velor.feature.transactions.di.featureTransactionsModule
 import org.koin.core.module.Module
 
 /**
@@ -30,6 +31,7 @@ val sharedModules: List<Module> = listOf(
     featureLoginModule,
     featureRootModule,
     featureSettingsModule,
+    featureTransactionsModule,
 )
 
 /** Modules that bind the platform specific contracts, such as `BuildConfigProvider` on iOS and Web. */

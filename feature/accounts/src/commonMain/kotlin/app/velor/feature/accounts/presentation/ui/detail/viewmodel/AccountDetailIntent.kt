@@ -8,6 +8,14 @@ internal sealed interface AccountDetailIntent : Intent<AccountDetailIntentReceiv
         override fun execute(intentReceiver: AccountDetailIntentReceiver) = intentReceiver.edit()
     }
 
+    data object Launch : AccountDetailIntent {
+        override fun execute(intentReceiver: AccountDetailIntentReceiver) = intentReceiver.launch()
+    }
+
+    data object Transfer : AccountDetailIntent {
+        override fun execute(intentReceiver: AccountDetailIntentReceiver) = intentReceiver.transfer()
+    }
+
     data object OpenAdjust : AccountDetailIntent {
         override fun execute(intentReceiver: AccountDetailIntentReceiver) = intentReceiver.openAdjust()
     }

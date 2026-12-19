@@ -159,3 +159,51 @@ suspend fun Koin.sampleBlock5Categories() {
         )
     }
 }
+
+/** Two active accounts and an archived one, the default categories, a simple expense and an installment entry. */
+suspend fun Koin.sampleBlock6() {
+    val categories = get<CategoryRepository>()
+    val accounts = get<FinancialAccountRepository>()
+    val transactions = get<FinancialTransactionRepository>()
+    val ids = get<IdGenerator>()
+    val now = Instant.fromEpochMilliseconds(1_781_000_000_000)
+    clearFinance()
+    categories.observeAll().first().filter { it.systemKey == null }.forEach { categories.delete(it.id, now) }
+    DefaultCategory.entries.forEach { categories.restore(ids.categoryId(it.key), now) }
+    listOf("b6-a", "b6-b", "b6-old").forEach { accounts.restore(it, now) }
+    listOf("b6-t1", "b6-s1").forEach { transactions.restore(it, now) }
+    listOf("b6-a" to "Conta corrente", "b6-b" to "Carteira", "b6-old" to "Poupanca antiga").forEach { (id, name) ->
+        accounts.upsert(
+            FinancialAccount(
+                id = id,
+                name = name,
+                sigla = name.take(2).uppercase(),
+                kind = AccountKind.CHECKING,
+                openingBalanceCents = 100_000L,
+                openingDate = LocalDate(2026, 6, 1),
+                archivedAt = if (id == "b6-old") now else null,
+                createdAt = now,
+                updatedAt = now,
+            ),
+        )
+    }
+    val expenseCategory = ids.categoryId(DefaultCategory.entries.first { it.flow == CategoryFlow.EXPENSE }.key)
+    listOf("b6-t1", "b6-s1").forEach { id ->
+        transactions.upsert(
+            FinancialTransaction(
+                id = id,
+                type = TransactionType.EXPENSE,
+                amountCents = -4_250L,
+                date = LocalDate(2026, 6, 2),
+                settledOn = LocalDate(2026, 6, 2),
+                accountId = "b6-a",
+                categoryId = expenseCategory,
+                description = "Mercado",
+                seriesId = if (id == "b6-s1") "b6-series" else null,
+                occurrenceMonth = if (id == "b6-s1") kotlinx.datetime.YearMonth(2026, 6) else null,
+                createdAt = now,
+                updatedAt = now,
+            ),
+        )
+    }
+}

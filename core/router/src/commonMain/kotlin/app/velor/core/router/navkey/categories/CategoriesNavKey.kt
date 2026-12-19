@@ -7,4 +7,8 @@ import kotlinx.serialization.Serializable
 data object CategoriesNavKey : NavKey
 
 @Serializable
-data class CategoryEditNavKey(val categoryId: String? = null, val incomeFlow: Boolean = false) : NavKey
+data class CategoryEditNavKey(
+    val categoryId: String? = null,
+    val incomeFlow: Boolean = false,
+    val newCategoryId: String? = null,
+) : NavKey

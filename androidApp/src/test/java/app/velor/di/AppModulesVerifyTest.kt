@@ -4,6 +4,8 @@ import android.app.Application
 import android.content.Context
 import androidx.lifecycle.SavedStateHandle
 import app.velor.core.router.interfaces.RootFeatureNavGraph
+import app.velor.core.router.navkey.categories.CategoryEditNavKey
+import app.velor.core.router.navkey.transactions.TransactionEditNavKey
 import app.velor.core.common.messaging.Messenger
 import app.velor.core.ui.util.AsyncTaskUtils
 import kotlinx.coroutines.CoroutineDispatcher
@@ -35,7 +37,11 @@ internal class AppModulesVerifyTest {
             Messenger::class,
         )
 
-        val passedAsParameter: List<KClass<*>> = listOf(Boolean::class)
+        val passedAsParameter: List<KClass<*>> = listOf(
+            Boolean::class,
+            CategoryEditNavKey::class,
+            TransactionEditNavKey::class,
+        )
 
         val collectedWithGetAll: List<KClass<*>> = listOf(RootFeatureNavGraph::class)
     }

@@ -22,7 +22,10 @@ import app.velor.core.domain.finance.usecase.DeleteCategoryUseCase
 import app.velor.core.domain.finance.usecase.GetCategoryUsageUseCase
 import app.velor.core.domain.finance.usecase.SaveCategoryUseCase
 import app.velor.core.domain.finance.usecase.ObserveLedgerUseCase
+import app.velor.core.domain.finance.usecase.GetDefaultEntryAccountUseCase
 import app.velor.core.domain.finance.usecase.SaveAccountUseCase
+import app.velor.core.domain.finance.usecase.SaveTransactionUseCase
+import app.velor.core.domain.finance.usecase.UndoSaveTransactionUseCase
 import app.velor.core.domain.finance.usecase.SeedDefaultCategoriesUseCase
 import org.koin.core.module.dsl.factoryOf
 import org.koin.core.module.dsl.singleOf
@@ -49,4 +52,7 @@ internal val coreDataMobileModule = module {
     factoryOf(::GetCategoryUsageUseCase)
     factoryOf(::SaveCategoryUseCase)
     factoryOf(::DeleteCategoryUseCase)
+    factoryOf(::SaveTransactionUseCase)
+    factoryOf(::UndoSaveTransactionUseCase)
+    factory { GetDefaultEntryAccountUseCase(get(), get(), Dispatchers.Default) }
 }

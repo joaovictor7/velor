@@ -1,0 +1,60 @@
+package app.velor.feature.transactions.presentation
+
+import app.velor.core.domain.finance.model.AccountKind
+import app.velor.core.domain.finance.model.Category
+import app.velor.core.domain.finance.model.CategoryFlow
+import app.velor.core.domain.finance.model.FinancialAccount
+import app.velor.core.domain.finance.model.FinancialTransaction
+import app.velor.core.domain.finance.model.TransactionType
+import kotlinx.datetime.LocalDate
+import kotlin.time.Instant
+
+internal val TEST_NOW = Instant.fromEpochSeconds(1_700_000_000)
+internal val TEST_TODAY = LocalDate(2026, 6, 15)
+
+internal fun testAccount(id: String, name: String = "Conta $id", archived: Boolean = false) = FinancialAccount(
+    id = id,
+    name = name,
+    sigla = "CA",
+    kind = AccountKind.CHECKING,
+    openingBalanceCents = 0L,
+    openingDate = LocalDate(2026, 1, 1),
+    archivedAt = if (archived) TEST_NOW else null,
+    createdAt = TEST_NOW,
+    updatedAt = TEST_NOW,
+)
+
+internal fun testCategory(
+    id: String,
+    flow: CategoryFlow = CategoryFlow.EXPENSE,
+    systemKey: String? = null,
+) = Category(
+    id = id,
+    name = "Cat $id",
+    sigla = "CT",
+    flow = flow,
+    systemKey = systemKey,
+    createdAt = TEST_NOW,
+    updatedAt = TEST_NOW,
+)
+
+internal fun testTransaction(
+    id: String,
+    accountId: String = "a",
+    categoryId: String? = "food",
+    amountCents: Long = -1_000L,
+    seriesId: String? = null,
+) = FinancialTransaction(
+    id = id,
+    type = TransactionType.EXPENSE,
+    amountCents = amountCents,
+    date = TEST_TODAY,
+    settledOn = TEST_TODAY,
+    accountId = accountId,
+    categoryId = categoryId,
+    description = "mercado",
+    seriesId = seriesId,
+    occurrenceMonth = seriesId?.let { kotlinx.datetime.YearMonth(2026, 6) },
+    createdAt = TEST_NOW,
+    updatedAt = TEST_NOW,
+)

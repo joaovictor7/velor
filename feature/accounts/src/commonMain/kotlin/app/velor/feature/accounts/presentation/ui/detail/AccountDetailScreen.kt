@@ -69,6 +69,8 @@ import app.velor.feature.accounts.resources.account_detail_title
 import app.velor.feature.accounts.resources.account_edit
 import app.velor.feature.accounts.resources.account_forecast
 import app.velor.feature.accounts.resources.account_has_transactions_hint
+import app.velor.feature.accounts.resources.account_launch
+import app.velor.feature.accounts.resources.account_transfer
 import app.velor.feature.accounts.resources.account_installments_day1
 import app.velor.feature.accounts.resources.account_not_found
 import app.velor.feature.accounts.resources.account_outside_total
@@ -152,6 +154,7 @@ internal fun AccountDetailScreen(
                         account = account,
                         forecastDate = uiState.forecastDate,
                         hasTransactions = uiState.hasTransactions,
+                        canTransfer = uiState.canTransfer,
                         busy = uiState.busy,
                         onExecuteIntent = onExecuteIntent,
                     )
@@ -180,6 +183,7 @@ private fun DetailContent(
     account: AccountItem,
     forecastDate: LocalDate?,
     hasTransactions: Boolean,
+    canTransfer: Boolean,
     busy: Boolean,
     onExecuteIntent: (Intent<AccountDetailIntentReceiver>) -> Unit,
 ) {
@@ -247,6 +251,23 @@ private fun DetailContent(
         }
         Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs)) {
             if (!account.archived) {
+                Row(horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs)) {
+                    Button(
+                        modifier = Modifier.weight(1f),
+                        text = stringResource(Res.string.account_launch),
+                        enabled = !busy,
+                        onClick = { onExecuteIntent(AccountDetailIntent.Launch) },
+                    )
+                    if (canTransfer) {
+                        Button(
+                            modifier = Modifier.weight(1f),
+                            text = stringResource(Res.string.account_transfer),
+                            variant = ButtonVariant.Secondary,
+                            enabled = !busy,
+                            onClick = { onExecuteIntent(AccountDetailIntent.Transfer) },
+                        )
+                    }
+                }
                 Button(
                     modifier = Modifier.fillMaxWidth(),
                     text = stringResource(Res.string.account_adjust),

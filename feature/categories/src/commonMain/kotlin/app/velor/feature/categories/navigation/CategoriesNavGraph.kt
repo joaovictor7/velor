@@ -37,7 +37,7 @@ internal class CategoriesNavGraph : NavGraph {
         entry<CategoryEditNavKey> { key ->
             val navBackStack = LocalMainNavBackStack.current
             val viewModel = koinViewModel<CategoryEditViewModel>(
-                parameters = { parametersOf(*listOfNotNull(key.categoryId).toTypedArray(), key.incomeFlow) },
+                parameters = { parametersOf(key) },
             )
             val uiState by viewModel.uiState.collectAsStateWithLifecycle()
             LaunchedEffect(viewModel) { viewModel.sendOpenScreenAnalytic() }

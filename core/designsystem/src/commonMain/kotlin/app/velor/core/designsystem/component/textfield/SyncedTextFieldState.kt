@@ -14,17 +14,19 @@ import kotlinx.coroutines.flow.drop
 /**
  * A [TextFieldState] that follows [value] when the owner replaces the text and reports what the user types through
  * [onValueChange]; a value that only echoes the last typed text never overwrites newer typing.
+ * On the first composition [value] wins over any text the system restored.
  */
 @Composable
 fun rememberSyncedTextFieldState(value: String, onValueChange: (String) -> Unit): TextFieldState {
     val state = rememberTextFieldState(value)
     val latest by rememberUpdatedState(onValueChange)
-    val reported = remember { LastText(value) }
+    val reported = remember { LastText(null) }
     LaunchedEffect(value) {
-        if (value != reported.text && state.text.toString() != value) {
+        if (state.text.toString() != value && value != reported.text) {
             reported.text = value
             state.setTextAndPlaceCursorAtEnd(value)
         }
+        if (reported.text == null) reported.text = value
     }
     LaunchedEffect(state) {
         snapshotFlow { state.text.toString() }.drop(1).collect {
@@ -35,4 +37,4 @@ fun rememberSyncedTextFieldState(value: String, onValueChange: (String) -> Unit)
     return state
 }
 
-private class LastText(var text: String)
+private class LastText(var text: String?)

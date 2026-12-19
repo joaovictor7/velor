@@ -16,7 +16,7 @@ data class FormStatus(
     fun saveSucceeded() = copy(saved = true, closed = true)
 
     fun requestClose(dirty: Boolean) = when {
-        saving -> this
+        saving || saved || closed -> this
         dirty -> copy(discardConfirmVisible = true)
         else -> copy(closed = true)
     }
