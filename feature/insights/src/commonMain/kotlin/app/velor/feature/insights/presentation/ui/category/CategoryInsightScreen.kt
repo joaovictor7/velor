@@ -26,7 +26,7 @@ import app.velor.core.designsystem.component.header.ScreenHeader
 import app.velor.core.designsystem.component.ledger.LedgerEntryRow
 import app.velor.core.designsystem.component.money.MoneyText
 import app.velor.core.designsystem.component.scaffold.ContentContainer
-import app.velor.core.designsystem.component.sigla.Sigla
+import app.velor.core.designsystem.component.category.CategoryBadge
 import app.velor.core.designsystem.component.sigla.enums.SiglaSize
 import app.velor.core.designsystem.component.skeleton.Skeleton
 import app.velor.core.designsystem.component.skeleton.SkeletonBox
@@ -148,7 +148,7 @@ private fun CategoryContent(
         horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.sm),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Sigla(text = uiState.sigla, size = SiglaSize.Large)
+        CategoryBadge(icon = uiState.icon, size = SiglaSize.Large)
         Column {
             Text(text = uiState.name, variant = TextVariant.Title, maxLines = 2)
             Text(

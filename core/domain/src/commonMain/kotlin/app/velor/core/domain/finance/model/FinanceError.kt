@@ -3,7 +3,7 @@ package app.velor.core.domain.finance.model
 sealed interface FinanceError {
     data object InvalidName : FinanceError
     data object InvalidSigla : FinanceError
-    data object DuplicateSigla : FinanceError
+    data object InvalidIcon : FinanceError
     data object InvalidCurrency : FinanceError
     data object InvalidSettleFrom : FinanceError
     data object InvalidInstitution : FinanceError

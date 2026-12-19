@@ -32,6 +32,7 @@ private fun databaseFile(context: Context, userId: String): File =
 
 private fun buildEncrypted(file: File, key: ByteArray): VelorDatabase =
     Room.databaseBuilder<VelorDatabase>(name = file.absolutePath)
+        .addMigrations(*ALL_MIGRATIONS)
         .setDriver(SQLCipherDriver(key, null, null))
         .setQueryCoroutineContext(Dispatchers.IO)
         .build()

@@ -26,6 +26,7 @@ import app.velor.core.designsystem.component.badge.enums.StatusType
 import app.velor.core.designsystem.component.divider.Divider
 import app.velor.core.designsystem.component.money.MoneyText
 import app.velor.core.designsystem.component.money.enums.MoneyType
+import app.velor.core.designsystem.component.category.CategoryBadge
 import app.velor.core.designsystem.component.sigla.Sigla
 import app.velor.core.designsystem.component.text.Text
 import app.velor.core.designsystem.component.text.enums.TextVariant
@@ -34,6 +35,7 @@ import app.velor.core.designsystem.resources.ic_check
 import app.velor.core.designsystem.resources.ledger_mark_as_paid
 import app.velor.core.designsystem.extension.pointerInteraction
 import app.velor.core.designsystem.theme.VelorTheme
+import app.velor.core.domain.finance.model.CategoryIcon
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -50,6 +52,7 @@ private val payIconSize = VelorTheme.sizing.iconSm
 fun LedgerRow(
     modifier: Modifier = Modifier,
     sigla: String,
+    icon: CategoryIcon? = null,
     title: String,
     meta: String? = null,
     amountCents: Long,
@@ -79,7 +82,7 @@ fun LedgerRow(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.sm),
             ) {
-                Sigla(text = sigla)
+                if (icon != null) CategoryBadge(icon = icon) else Sigla(text = sigla)
                 Column(
                     modifier = Modifier.weight(1f),
                     verticalArrangement = Arrangement.spacedBy(textGap),

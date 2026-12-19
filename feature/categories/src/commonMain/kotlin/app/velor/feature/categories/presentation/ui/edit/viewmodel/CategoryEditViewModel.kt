@@ -4,17 +4,15 @@ import androidx.lifecycle.viewModelScope
 import app.velor.core.analytic.event.CommonAnalyticEvent
 import app.velor.core.analytic.sender.AnalyticSender
 import app.velor.core.common.messaging.Messenger
-import app.velor.core.domain.finance.model.Category
 import app.velor.core.domain.finance.model.CategoryDraft
 import app.velor.core.domain.finance.model.CategoryFlow
+import app.velor.core.domain.finance.model.CategoryIcon
 import app.velor.core.domain.finance.model.FinanceError
 import app.velor.core.domain.finance.model.FinanceLimits
 import app.velor.core.domain.finance.model.FinanceResult
 import app.velor.core.domain.finance.provider.FinanceClock
 import app.velor.core.domain.finance.provider.IdGenerator
 import app.velor.core.domain.finance.repository.CategoryRepository
-import app.velor.core.domain.finance.rule.hasSiglaConflict
-import app.velor.core.domain.finance.rule.suggestedSigla
 import app.velor.core.domain.finance.usecase.DeleteCategoryUseCase
 import app.velor.core.domain.finance.usecase.GetCategoryUsageUseCase
 import app.velor.core.domain.finance.usecase.SaveCategoryUseCase
@@ -52,12 +50,9 @@ internal class CategoryEditViewModel(
     override val uiState = _uiState.asStateFlow()
 
     private val formId = categoryId ?: newCategoryId ?: ids.newId()
-    private var allCategories: List<Category> = emptyList()
-    private var siglaTouched = categoryId != null
 
     init {
         load()
-        observeCategories()
     }
 
     override fun sendOpenScreenAnalytic() {
@@ -71,21 +66,14 @@ internal class CategoryEditViewModel(
     override fun setName(value: String) {
         val name = value.take(FinanceLimits.NAME_MAX_LENGTH)
         if (name == _uiState.value.form.name) return
-        val taken = allCategories.filter { it.id != formId }.map { it.sigla }
-        updateForm { form ->
-            form.copy(name = name, sigla = if (siglaTouched) form.sigla else suggestedSigla(name, taken))
-        }
-        _uiState.update { it.copy(nameError = false, siglaError = false, siglaDuplicate = false, saveFailed = false) }
-        recompute()
+        updateForm { it.copy(name = name) }
+        _uiState.update { it.copy(nameError = false, saveFailed = false) }
     }
 
-    override fun setSigla(value: String) {
-        val sigla = value.uppercase().take(FinanceLimits.SIGLA_LENGTH)
-        if (sigla == _uiState.value.form.sigla) return
-        siglaTouched = sigla.isNotEmpty()
-        updateForm { it.copy(sigla = sigla) }
-        _uiState.update { it.copy(siglaError = false, siglaDuplicate = false, saveFailed = false) }
-        recompute()
+    override fun setIcon(icon: CategoryIcon) {
+        if (icon.key == _uiState.value.form.icon) return
+        updateForm { it.copy(icon = icon.key) }
+        _uiState.update { it.copy(saveFailed = false) }
     }
 
     override fun setFlow(flow: CategoryFlow) {
@@ -96,10 +84,10 @@ internal class CategoryEditViewModel(
     override fun save() {
         val state = _uiState.value
         if (!state.formStatus.canSave || !state.loaded || state.notFound || state.loadFailed) return
-        if (state.siglaOwner != null || state.busy) return
+        if (state.busy) return
         val form = state.form
         _uiState.update {
-            it.copy(formStatus = it.formStatus.startSaving(), siglaDuplicate = false, saveFailed = false)
+            it.copy(formStatus = it.formStatus.startSaving(), saveFailed = false)
         }
         viewModelScope.launch {
             asyncTaskUtils.runAsyncTask(
@@ -109,8 +97,8 @@ internal class CategoryEditViewModel(
                 val draft = CategoryDraft(
                     id = formId,
                     name = form.name,
-                    sigla = form.sigla,
                     flow = form.flow,
+                    icon = form.icon ?: state.shownIcon.key,
                     creating = categoryId == null,
                 )
                 when (val result = saveCategory(draft)) {
@@ -186,38 +174,19 @@ internal class CategoryEditViewModel(
                     _uiState.update { it.copy(loaded = true, notFound = true) }
                     return@runAsyncTask
                 }
-                val form = stored?.let { CategoryForm(it.name, it.sigla, it.flow) } ?: _uiState.value.form
+                val form = stored?.let { CategoryForm(it.name, it.flow, it.icon) } ?: _uiState.value.form
                 val locked = stored != null && (stored.isProtected || categoryUsage(stored.id).inUse)
                 _uiState.update {
                     it.copy(
                         loaded = true,
                         isProtected = stored?.isProtected == true,
+                        systemKey = stored?.systemKey,
                         form = form,
                         initialForm = if (stored != null) form else it.initialForm,
                         flowLocked = locked,
                     )
                 }
-                recompute()
             }
-        }
-    }
-
-    private fun observeCategories() {
-        viewModelScope.launch {
-            asyncTaskUtils.runFlowTask(flow = categories.observeAll()) {
-                allCategories = it
-                recompute()
-            }
-        }
-    }
-
-    private fun recompute() {
-        _uiState.update { state ->
-            state.copy(
-                siglaOwner = allCategories
-                    .firstOrNull { hasSiglaConflict(state.form.sigla, listOf(it), ignoreId = formId) }
-                    ?.name,
-            )
         }
     }
 
@@ -227,8 +196,6 @@ internal class CategoryEditViewModel(
 
     private fun CategoryEditUiState.withError(error: FinanceError) = when (error) {
         FinanceError.InvalidName -> copy(nameError = true)
-        FinanceError.InvalidSigla -> copy(siglaError = true)
-        FinanceError.DuplicateSigla -> copy(siglaDuplicate = true)
         FinanceError.CategoryNotFound -> copy(notFound = true)
         FinanceError.FlowLocked -> copy(flowLocked = true, form = form.copy(flow = initialForm.flow))
         else -> copy(saveFailed = true)

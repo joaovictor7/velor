@@ -10,18 +10,20 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import app.velor.core.designsystem.component.button.Button
 import app.velor.core.designsystem.component.button.enums.ButtonVariant
+import app.velor.core.designsystem.component.category.CategoryBadge
+import app.velor.core.designsystem.component.category.CategoryIconGrid
 import app.velor.core.designsystem.component.dialog.ConfirmDialog
 import app.velor.core.designsystem.component.divider.Divider
 import app.velor.core.designsystem.component.empty.EmptyState
 import app.velor.core.designsystem.component.field.Field
 import app.velor.core.designsystem.component.field.FieldError
-import app.velor.core.designsystem.component.field.NameSiglaFields
+import app.velor.core.designsystem.component.field.NameField
 import app.velor.core.designsystem.component.form.FormScaffold
 import app.velor.core.designsystem.component.segmented.SegmentedControl
-import app.velor.core.designsystem.component.sigla.Sigla
 import app.velor.core.designsystem.component.sigla.enums.SiglaSize
 import app.velor.core.designsystem.component.text.Text
 import app.velor.core.designsystem.component.text.enums.TextVariant
+import app.velor.core.designsystem.resources.category_icon_group
 import app.velor.core.designsystem.theme.VelorTheme
 import app.velor.core.domain.finance.model.CategoryFlow
 import app.velor.core.ui.interfaces.Intent
@@ -47,14 +49,13 @@ import app.velor.feature.categories.resources.category_edit_flow_expense
 import app.velor.feature.categories.resources.category_edit_flow_income
 import app.velor.feature.categories.resources.category_edit_flow_locked
 import app.velor.feature.categories.resources.category_edit_name_placeholder
-import app.velor.feature.categories.resources.category_edit_sigla_hint
-import app.velor.feature.categories.resources.category_edit_sigla_taken
-import app.velor.feature.categories.resources.category_edit_sigla_taken_unknown
+import app.velor.feature.categories.resources.category_edit_icon_hint
 import app.velor.feature.categories.resources.category_edit_title_edit
 import app.velor.feature.categories.resources.category_edit_title_new
 import app.velor.feature.categories.resources.category_not_found
 import app.velor.feature.categories.resources.category_protected_note
 import org.jetbrains.compose.resources.stringResource
+import app.velor.core.designsystem.resources.Res as DesignSystemRes
 import app.velor.core.ui.resources.Res as UiRes
 import app.velor.feature.categories.resources.Res
 
@@ -74,7 +75,7 @@ internal fun CategoryEditScreen(
         dirty = uiState.dirty,
         busy = uiState.busy,
         showSave = uiState.loaded && !uiState.notFound && !uiState.loadFailed,
-        saveEnabled = uiState.siglaOwner == null && !uiState.busy,
+        saveEnabled = !uiState.busy,
         onSave = { onExecuteIntent(CategoryEditIntent.Save) },
         onRequestClose = { onExecuteIntent(CategoryEditIntent.RequestClose) },
         onKeepEditing = { onExecuteIntent(CategoryEditIntent.KeepEditing) },
@@ -132,7 +133,7 @@ private fun EditForm(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs),
         ) {
-            Sigla(text = form.sigla.ifEmpty { PLACEHOLDER_SIGLA }, size = SiglaSize.Large)
+            CategoryBadge(icon = uiState.shownIcon, size = SiglaSize.Large)
         }
         Field(label = stringResource(Res.string.category_edit_flow)) { fieldModifier ->
             SegmentedControl(
@@ -153,23 +154,21 @@ private fun EditForm(
                 color = colors.muted,
             )
         }
-        NameSiglaFields(
+        NameField(
             name = form.name,
-            sigla = form.sigla,
             nameError = uiState.nameError,
-            siglaError = uiState.siglaError,
-            namePlaceholder = stringResource(Res.string.category_edit_name_placeholder),
+            placeholder = stringResource(Res.string.category_edit_name_placeholder),
             onNameChange = { onExecuteIntent(CategoryEditIntent.SetName(it)) },
-            onSiglaChange = { onExecuteIntent(CategoryEditIntent.SetSigla(it)) },
         )
-        val siglaOwner = uiState.siglaOwner
-        if (siglaOwner != null) {
-            FieldError(text = stringResource(Res.string.category_edit_sigla_taken, form.sigla, siglaOwner))
-        } else if (uiState.siglaDuplicate) {
-            FieldError(text = stringResource(Res.string.category_edit_sigla_taken_unknown, form.sigla))
+        Field(label = stringResource(DesignSystemRes.string.category_icon_group)) { fieldModifier ->
+            CategoryIconGrid(
+                modifier = fieldModifier,
+                selected = uiState.shownIcon,
+                onSelect = { onExecuteIntent(CategoryEditIntent.SetIcon(it)) },
+            )
         }
         Text(
-            text = stringResource(Res.string.category_edit_sigla_hint),
+            text = stringResource(Res.string.category_edit_icon_hint),
             variant = TextVariant.BodySmall,
             color = colors.muted,
         )
@@ -200,8 +199,6 @@ private fun EditForm(
     }
 }
 
-private const val PLACEHOLDER_SIGLA = "··"
-
 @Composable
 @PreviewLightDark
 private fun Preview() {
@@ -210,8 +207,8 @@ private fun Preview() {
             uiState = CategoryEditUiState(
                 loaded = true,
                 isNew = false,
-                form = CategoryForm(name = "Alimentação", sigla = "AL"),
-                initialForm = CategoryForm(name = "Alimentação", sigla = "AL"),
+                form = CategoryForm(name = "Alimentação"),
+                initialForm = CategoryForm(name = "Alimentação"),
             ),
         )
     }

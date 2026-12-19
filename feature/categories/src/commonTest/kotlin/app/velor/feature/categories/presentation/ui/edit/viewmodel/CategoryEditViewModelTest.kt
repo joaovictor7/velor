@@ -88,54 +88,6 @@ class CategoryEditViewModelTest : BaseTest() {
     }
 
     @Test
-    fun `GIVEN an untouched sigla WHEN typing the name THEN the sigla follows until it is edited`() = runTest {
-        val viewModel = create()
-
-        viewModel.setName("Cartao de mercado")
-        assertEquals("CM", state.form.sigla)
-
-        viewModel.setSigla("zz")
-        viewModel.setName("Pets")
-        assertEquals("ZZ", state.form.sigla)
-    }
-
-    @Test
-    fun `GIVEN a typed sigla WHEN clearing it THEN the suggestion for the name returns and follows the name`() = runTest {
-        val viewModel = create()
-        viewModel.setName("Pets")
-        viewModel.setSigla("zz")
-
-        viewModel.setSigla("")
-        viewModel.setName("Pets e mais")
-
-        assertEquals("PM", state.form.sigla)
-    }
-
-    @Test
-    fun `GIVEN the suggestion is used by another category WHEN typing the name THEN it picks a free sigla`() = runTest {
-        categories.upsert(testCategory("a", name = "Alimentacao", sigla = "PE"))
-        val viewModel = create()
-
-        viewModel.setName("Pets")
-
-        assertEquals("PT", state.form.sigla)
-    }
-
-    @Test
-    fun `GIVEN a sigla used by another category WHEN typing it THEN names the owner and blocks saving`() = runTest {
-        categories.upsert(testCategory("a", name = "Alimentacao", sigla = "AL"))
-        val viewModel = create()
-        viewModel.setName("Outra")
-
-        viewModel.setSigla("al")
-        viewModel.save()
-
-        assertEquals("Alimentacao", state.siglaOwner)
-        assertEquals(1, categories.stored.size)
-        assertFalse(state.formStatus.saved)
-    }
-
-    @Test
     fun `GIVEN a valid form WHEN saving THEN stores the category once and closes`() = runTest {
         val viewModel = create()
         viewModel.setName("Pets")
@@ -146,19 +98,6 @@ class CategoryEditViewModelTest : BaseTest() {
         assertTrue(state.formStatus.saved)
         assertTrue(state.formStatus.closed)
         assertEquals(listOf("Pets"), categories.stored.map { it.name })
-    }
-
-    @Test
-    fun `GIVEN an empty name WHEN saving THEN the name error shows and clears when typing`() = runTest {
-        val viewModel = create()
-        viewModel.setSigla("pt")
-
-        viewModel.save()
-        assertTrue(state.nameError)
-        assertFalse(state.formStatus.saving)
-
-        viewModel.setName("Pets")
-        assertFalse(state.nameError)
     }
 
     @Test
@@ -248,53 +187,6 @@ class CategoryEditViewModelTest : BaseTest() {
         create("gone")
 
         assertTrue(state.notFound)
-    }
-
-    @Test
-    fun `GIVEN a created category WHEN the list updates THEN it does not conflict with itself`() = runTest {
-        val viewModel = create()
-        viewModel.setName("Pets")
-
-        viewModel.save()
-
-        assertTrue(state.formStatus.saved)
-        assertNull(state.siglaOwner)
-    }
-
-    @Test
-    fun `GIVEN the list has not arrived WHEN saving a repeated sigla THEN the repeated sigla message shows`() = runTest {
-        categories.upsert(testCategory("a", name = "Alimentacao", sigla = "AL"))
-        val unobserved = object : CategoryRepository by categories {
-            override fun observeAll() = emptyFlow<List<Category>>()
-        }
-        val viewModel = create(observed = unobserved)
-        viewModel.setName("Outra")
-        viewModel.setSigla("AL")
-
-        viewModel.save()
-
-        assertNull(state.siglaOwner)
-        assertTrue(state.siglaDuplicate)
-        assertFalse(state.saveFailed)
-        viewModel.setSigla("OU")
-        assertFalse(state.siglaDuplicate)
-    }
-
-    @Test
-    fun `GIVEN a repeated sigla message WHEN the name changes THEN the message is cleared`() = runTest {
-        categories.upsert(testCategory("a", name = "Alimentacao", sigla = "AL"))
-        val unobserved = object : CategoryRepository by categories {
-            override fun observeAll() = emptyFlow<List<Category>>()
-        }
-        val viewModel = create(observed = unobserved)
-        viewModel.setName("Outra")
-        viewModel.setSigla("AL")
-        viewModel.save()
-        assertTrue(state.siglaDuplicate)
-
-        viewModel.setName("Outra coisa")
-
-        assertFalse(state.siglaDuplicate)
     }
 
     @Test

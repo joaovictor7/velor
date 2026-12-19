@@ -92,7 +92,7 @@ class ExchangeReviewTest {
         assertEquals(0, preview.issueTotal, preview.issues.toString())
         assertIs<ImportResult.Imported>(target.apply().invoke(preview))
         assertEquals("Cartório", target.categories.getValue("cat-cart").value.name)
-        assertEquals(1, preview.summary.repeatedSiglas)
+        assertEquals(0, preview.summary.repeatedSiglas)
     }
 
     @Test

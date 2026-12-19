@@ -1,12 +1,14 @@
 package app.velor.core.designsystem.component.ledger
 
 import app.velor.core.domain.finance.model.Category
+import app.velor.core.domain.finance.model.CategoryIcon
 import app.velor.core.domain.finance.model.FinancialTransaction
 import app.velor.core.domain.finance.model.TransactionSeries
 import app.velor.core.domain.finance.model.TransactionStatus
 import app.velor.core.domain.finance.model.TransactionType
 import app.velor.core.domain.finance.rule.Ledger
 import app.velor.core.domain.finance.rule.canSettleEntry
+import app.velor.core.domain.finance.rule.displayIcon
 import app.velor.core.domain.finance.rule.isSimpleEntry
 import app.velor.core.domain.finance.rule.resolveCategory
 import kotlinx.datetime.LocalDate
@@ -36,6 +38,7 @@ data class LedgerEntry(
     val simple: Boolean,
     val showAccount: Boolean,
     val seriesId: String? = null,
+    val icon: CategoryIcon? = null,
 )
 
 /**
@@ -89,6 +92,7 @@ class LedgerEntryFactory(
             simple = transaction.isSimpleEntry(),
             showAccount = perspectiveAccountId == null,
             seriesId = seriesId,
+            icon = category?.displayIcon,
         )
     }
 

@@ -9,7 +9,7 @@
     <string name="categories_empty_action">Nova categoria</string>
     <string name="categories_error_title">Não foi possível carregar suas categorias</string>
     <string name="categories_error_text">Tente novamente em instantes.</string>
-    <string name="categories_footer">A sigla identifica a categoria no extrato e nas análises.</string>
+    <string name="categories_footer">O ícone identifica a categoria no extrato e nas análises.</string>
     <string name="category_not_found">Esta categoria não existe mais.</string>
     <string name="category_edit_title_new">Nova categoria</string>
     <string name="category_edit_title_edit">Editar categoria</string>
@@ -18,9 +18,7 @@
     <string name="category_edit_flow_expense">Saída</string>
     <string name="category_edit_flow_income">Entrada</string>
     <string name="category_edit_flow_locked">O fluxo só muda em categorias sem lançamentos nem repetições.</string>
-    <string name="category_edit_sigla_hint">A sigla é sugerida pelo nome; toque nela para trocar.</string>
-    <string name="category_edit_sigla_taken">A sigla %1$s já é usada por %2$s.</string>
-    <string name="category_edit_sigla_taken_unknown">A sigla %1$s já é usada por outra categoria.</string>
+    <string name="category_edit_icon_hint">O ícone é sugerido pelo nome até você escolher um.</string>
     <string name="category_edit_error_generic">Não foi possível salvar. Tente novamente.</string>
     <string name="category_delete">Excluir categoria</string>
     <string name="category_delete_note">Os lançamentos dela passam para Outros.</string>

@@ -42,43 +42,77 @@ class CategoryUseCasesTest {
     private fun draft(
         id: String? = null,
         name: String = " Pets ",
-        sigla: String = "pt",
         flow: CategoryFlow = CategoryFlow.EXPENSE,
-    ) = CategoryDraft(id = id, name = name, sigla = sigla, flow = flow)
+        icon: String? = null,
+    ) = CategoryDraft(id = id, name = name, flow = flow, icon = icon)
 
-    private fun edit(category: Category, flow: CategoryFlow = category.flow, sigla: String = category.sigla) =
-        draft(id = category.id, name = category.name, sigla = sigla, flow = flow)
+    private fun edit(category: Category, flow: CategoryFlow = category.flow, icon: String? = null) =
+        draft(id = category.id, name = category.name, flow = flow, icon = icon)
 
     @Test
-    fun `GIVEN a draft without id WHEN saving THEN a new category is created trimmed and in upper case`() = runTest {
+    fun `GIVEN a draft without id WHEN saving THEN a new category is created trimmed with a sigla`() = runTest {
         val result = save(draft())
 
         val saved = assertIs<FinanceResult.Success<Category>>(result).value
         assertEquals(saved, categories.get(saved.id))
         assertEquals("Pets", saved.name)
-        assertEquals("PT", saved.sigla)
+        assertEquals("PE", saved.sigla)
         assertEquals(null, saved.systemKey)
     }
 
     @Test
-    fun `GIVEN a sigla used by a category of the other flow WHEN saving THEN it is blocked and nothing is written`() =
-        runTest {
-            val result = save(draft(sigla = "sl", flow = CategoryFlow.EXPENSE))
+    fun `GIVEN a sigla already used WHEN saving THEN it is saved with a free sigla`() = runTest {
+        val result = save(draft(name = "Sustento"))
 
-            assertEquals(FinanceError.DuplicateSigla, result.errorOrNull())
-            assertEquals(defaults.size, categories.stored.size)
-        }
+        val saved = assertIs<FinanceResult.Success<Category>>(result).value
+        assertEquals(2, saved.sigla.length)
+        assertEquals(1, categories.stored.count { it.sigla == saved.sigla })
+    }
 
     @Test
-    fun `GIVEN a category WHEN saving it with its own sigla THEN it is not a duplicate`() = runTest {
-        val result = save(edit(food, sigla = "al"))
+    fun `GIVEN a name without letters WHEN saving THEN the sigla is padded and never blocks`() = runTest {
+        val saved = assertIs<FinanceResult.Success<Category>>(save(draft(name = "!"))).value
 
-        assertIs<FinanceResult.Success<Category>>(result)
+        assertEquals("--", saved.sigla)
+    }
+
+    @Test
+    fun `GIVEN a chosen icon WHEN saving THEN the key is stored`() = runTest {
+        val saved = assertIs<FinanceResult.Success<Category>>(save(draft(icon = " pet "))).value
+
+        assertEquals("pet", saved.icon)
+        assertEquals("pet", categories.get(saved.id)?.icon)
+    }
+
+    @Test
+    fun `GIVEN a key from a newer version WHEN saving and editing THEN the key is kept`() = runTest {
+        val saved = assertIs<FinanceResult.Success<Category>>(save(draft(icon = "from_the_future"))).value
+        assertEquals("from_the_future", saved.icon)
+
+        save(edit(saved, flow = saved.flow))
+        assertEquals("from_the_future", categories.get(saved.id)?.icon)
+    }
+
+    @Test
+    fun `GIVEN an icon with unsafe characters WHEN saving THEN it is invalid and nothing is written`() = runTest {
+        val before = categories.stored.size
+
+        assertEquals(FinanceError.InvalidIcon, save(draft(icon = "../etc")).errorOrNull())
+        assertEquals(before, categories.stored.size)
+    }
+
+    @Test
+    fun `GIVEN a stored icon WHEN editing without choosing one THEN the icon stays`() = runTest {
+        val saved = assertIs<FinanceResult.Success<Category>>(save(draft(icon = "pet"))).value
+
+        save(edit(saved))
+
+        assertEquals("pet", categories.get(saved.id)?.icon)
     }
 
     @Test
     fun `GIVEN an edit of a category that is gone WHEN saving THEN not found comes back`() = runTest {
-        val gone = CategoryDraft("gone", "Gone", "GO", CategoryFlow.EXPENSE, creating = false)
+        val gone = CategoryDraft("gone", "Gone", CategoryFlow.EXPENSE, creating = false)
 
         assertEquals(FinanceError.CategoryNotFound, save(gone).errorOrNull())
     }

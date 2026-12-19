@@ -22,7 +22,7 @@ import app.velor.core.designsystem.component.list.ListRow
 import app.velor.core.designsystem.component.scaffold.AppScaffold
 import app.velor.core.designsystem.component.scaffold.ContentContainer
 import app.velor.core.designsystem.component.segmented.SegmentedControl
-import app.velor.core.designsystem.component.sigla.Sigla
+import app.velor.core.designsystem.component.category.CategoryBadge
 import app.velor.core.designsystem.component.skeleton.LedgerRowSkeleton
 import app.velor.core.designsystem.component.skeleton.Skeleton
 import app.velor.core.designsystem.component.text.Text
@@ -31,6 +31,7 @@ import app.velor.core.designsystem.resources.ic_add
 import app.velor.core.designsystem.resources.ic_chevron_right
 import app.velor.core.designsystem.theme.VelorTheme
 import app.velor.core.domain.finance.model.CategoryFlow
+import app.velor.core.domain.finance.model.CategoryIcon
 import app.velor.core.router.model.NavigationModel
 import app.velor.core.ui.interfaces.Intent
 import app.velor.core.ui.resources.try_again
@@ -174,7 +175,7 @@ private fun CategoryRow(item: CategoryItem, onClick: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.sm),
     ) {
-        Sigla(text = item.sigla)
+        CategoryBadge(icon = item.icon)
         ListRow(
             modifier = Modifier.weight(1f),
             title = item.name,
@@ -212,8 +213,8 @@ private fun Preview() {
             uiState = CategoriesUiState(
                 status = CategoriesStatus.Ready,
                 categories = listOf(
-                    CategoryItem("1", "AL", "Alimentação", CategoryFlow.EXPENSE, isProtected = false),
-                    CategoryItem("2", "OU", "Outros", CategoryFlow.EXPENSE, isProtected = true),
+                    CategoryItem("1", CategoryIcon.FOOD, "Alimentação", CategoryFlow.EXPENSE, isProtected = false),
+                    CategoryItem("2", CategoryIcon.OTHER, "Outros", CategoryFlow.EXPENSE, isProtected = true),
                 ),
             ),
         )

@@ -35,6 +35,7 @@ fun LedgerEntryRow(
     LedgerRow(
         modifier = modifier,
         sigla = entry.sigla,
+        icon = entry.icon,
         title = title,
         meta = entry.displayMeta(),
         amountCents = entry.amountCents,

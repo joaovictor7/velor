@@ -61,6 +61,7 @@ import app.velor.core.designsystem.component.scaffold.HeaderSlot
 import app.velor.core.designsystem.component.scaffold.rememberHeaderInScroll
 import app.velor.core.designsystem.component.segmented.SegmentedControl
 import app.velor.core.designsystem.component.sheet.AdaptiveSheet
+import app.velor.core.designsystem.component.category.CategoryBadge
 import app.velor.core.designsystem.component.sigla.Sigla
 import app.velor.core.designsystem.component.text.Text
 import app.velor.core.designsystem.component.text.enums.TextVariant
@@ -79,6 +80,7 @@ import app.velor.core.designsystem.resources.parse_understood
 import app.velor.core.designsystem.util.HIDDEN_AMOUNT
 import app.velor.core.designsystem.composition.LocalPrivacy
 import app.velor.core.designsystem.util.shortMonthName
+import app.velor.core.domain.finance.model.CategoryIcon
 import app.velor.core.domain.finance.model.FinanceError
 import app.velor.core.domain.finance.model.FinanceLimits
 import app.velor.core.domain.finance.model.FinanceResult
@@ -569,7 +571,7 @@ private fun EntryBody(
                                     color = colors.muted,
                                 )
                             } else {
-                                SiglaValue(sigla = category.sigla, name = category.name)
+                                IconValue(icon = category.icon, name = category.name)
                             }
                         },
                     )
@@ -1085,11 +1087,21 @@ private fun AccountRow(
 
 @Composable
 private fun SiglaValue(sigla: String, name: String) {
+    MarkValue(name = name) { Sigla(text = sigla) }
+}
+
+@Composable
+private fun IconValue(icon: CategoryIcon, name: String) {
+    MarkValue(name = name) { CategoryBadge(icon = icon) }
+}
+
+@Composable
+private fun MarkValue(name: String, mark: @Composable () -> Unit) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs),
     ) {
-        Sigla(text = sigla)
+        mark()
         Text(text = name, variant = TextVariant.BodyMedium, maxLines = 1)
     }
 }
@@ -1126,7 +1138,7 @@ private fun Overlays(
             Column(modifier = Modifier.heightIn(max = pickerMaxHeight).verticalScroll(rememberScrollState())) {
                 uiState.categoriesOfFlow.forEach { category ->
                     PickerRow(
-                        sigla = category.sigla,
+                        mark = { CategoryBadge(icon = category.icon) },
                         name = category.name,
                         selected = category.id == form.categoryId,
                         onClick = { onExecuteIntent(TransactionEditIntent.SelectCategory(category.id)) },
@@ -1145,7 +1157,7 @@ private fun Overlays(
                 Column(modifier = Modifier.heightIn(max = pickerMaxHeight).verticalScroll(rememberScrollState())) {
                     uiState.pickableAccounts.forEach { account ->
                         PickerRow(
-                            sigla = account.sigla,
+                            mark = { Sigla(text = account.sigla) },
                             name = account.name,
                             selected = account.id == selectedId,
                             onClick = { onExecuteIntent(TransactionEditIntent.SelectAccount(account.id)) },
@@ -1159,7 +1171,7 @@ private fun Overlays(
 }
 
 @Composable
-private fun PickerRow(sigla: String, name: String, selected: Boolean, onClick: () -> Unit) {
+private fun PickerRow(mark: @Composable () -> Unit, name: String, selected: Boolean, onClick: () -> Unit) {
     Column(modifier = Modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier
@@ -1170,7 +1182,7 @@ private fun PickerRow(sigla: String, name: String, selected: Boolean, onClick: (
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.sm),
         ) {
-            Box(modifier = Modifier.clearAndSetSemantics {}) { Sigla(text = sigla) }
+            Box(modifier = Modifier.clearAndSetSemantics {}) { mark() }
             Text(modifier = Modifier.weight(1f), text = name, variant = TextVariant.BodyMedium)
             if (selected) {
                 Icon(

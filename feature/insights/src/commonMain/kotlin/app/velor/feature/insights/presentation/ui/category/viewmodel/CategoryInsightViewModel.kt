@@ -13,6 +13,7 @@ import app.velor.core.domain.finance.rule.DateRange
 import app.velor.core.domain.finance.rule.InsightsFilter
 import app.velor.core.domain.finance.rule.Ledger
 import app.velor.core.domain.finance.rule.categoryDetail
+import app.velor.core.domain.finance.rule.displayIcon
 import app.velor.core.domain.finance.usecase.ObserveLedgerUseCase
 import app.velor.core.router.model.NavigationModel
 import app.velor.core.router.navkey.categories.CategoryEditNavKey
@@ -112,6 +113,7 @@ internal class CategoryInsightViewModel(
             today = ledger.today,
             name = category.name,
             sigla = category.sigla,
+            icon = category.displayIcon,
             editable = !category.isProtected,
             range = detail.range,
             accountLabels = ledger.accounts.filter { it.id in filter.accountIds }.map { it.sigla },

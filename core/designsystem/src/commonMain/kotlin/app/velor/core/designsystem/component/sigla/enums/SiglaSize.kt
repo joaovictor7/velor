@@ -9,8 +9,24 @@ enum class SiglaSize(
     internal val size: Dp,
     internal val radius: Dp,
     internal val fontSize: TextUnit,
+    internal val iconSize: Dp,
 ) {
-    Small(size = VelorTheme.sizing.controlXs, radius = VelorTheme.radius.small, fontSize = 12.sp),
-    Regular(size = VelorTheme.sizing.controlSm, radius = VelorTheme.radius.medium, fontSize = 12.sp),
-    Large(size = VelorTheme.sizing.controlLg, radius = VelorTheme.radius.large, fontSize = 17.sp)
+    Small(
+        size = VelorTheme.sizing.controlXs,
+        radius = VelorTheme.radius.small,
+        fontSize = 12.sp,
+        iconSize = VelorTheme.sizing.iconSm,
+    ),
+    Regular(
+        size = VelorTheme.sizing.controlSm,
+        radius = VelorTheme.radius.medium,
+        fontSize = 12.sp,
+        iconSize = VelorTheme.sizing.iconMd,
+    ),
+    Large(
+        size = VelorTheme.sizing.controlLg,
+        radius = VelorTheme.radius.large,
+        fontSize = 17.sp,
+        iconSize = VelorTheme.sizing.iconXl,
+    ),
 }

@@ -9,7 +9,7 @@
     <string name="categories_empty_action">New category</string>
     <string name="categories_error_title">Could not load your categories</string>
     <string name="categories_error_text">Try again in a moment.</string>
-    <string name="categories_footer">The initials identify the category in the statement and in the analyses.</string>
+    <string name="categories_footer">The icon identifies the category in the statement and in the analyses.</string>
     <string name="category_not_found">This category no longer exists.</string>
     <string name="category_edit_title_new">New category</string>
     <string name="category_edit_title_edit">Edit category</string>
@@ -18,9 +18,7 @@
     <string name="category_edit_flow_expense">Expense</string>
     <string name="category_edit_flow_income">Income</string>
     <string name="category_edit_flow_locked">The flow can only change on categories without entries or repetitions.</string>
-    <string name="category_edit_sigla_hint">The initials are suggested from the name; tap them to change.</string>
-    <string name="category_edit_sigla_taken">The initials %1$s are already used by %2$s.</string>
-    <string name="category_edit_sigla_taken_unknown">The initials %1$s are already used by another category.</string>
+    <string name="category_edit_icon_hint">The icon is suggested from the name until you choose one.</string>
     <string name="category_edit_error_generic">Could not save. Try again.</string>
     <string name="category_delete">Delete category</string>
     <string name="category_delete_note">Its entries move to Others.</string>

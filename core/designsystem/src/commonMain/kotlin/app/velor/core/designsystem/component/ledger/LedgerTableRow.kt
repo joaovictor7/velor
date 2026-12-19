@@ -27,11 +27,13 @@ import app.velor.core.designsystem.component.divider.Divider
 import app.velor.core.designsystem.component.ledger.enums.LedgerTableLevel
 import app.velor.core.designsystem.component.money.MoneyText
 import app.velor.core.designsystem.component.money.enums.MoneyType
+import app.velor.core.designsystem.component.category.CategoryBadge
 import app.velor.core.designsystem.component.sigla.Sigla
 import app.velor.core.designsystem.component.text.Text
 import app.velor.core.designsystem.component.text.enums.TextVariant
 import app.velor.core.designsystem.extension.pointerInteraction
 import app.velor.core.designsystem.theme.VelorTheme
+import app.velor.core.domain.finance.model.CategoryIcon
 
 private val rowMinHeight = VelorTheme.sizing.controlLg
 private val textGap = VelorTheme.spacing.xxs
@@ -48,6 +50,7 @@ fun LedgerTableRow(
     modifier: Modifier = Modifier,
     level: LedgerTableLevel,
     sigla: String,
+    icon: CategoryIcon? = null,
     title: String,
     meta: String? = null,
     category: String? = null,
@@ -85,7 +88,7 @@ fun LedgerTableRow(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(tableColumnGap),
             ) {
-                Sigla(text = sigla)
+                if (icon != null) CategoryBadge(icon = icon) else Sigla(text = sigla)
                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(textGap)) {
                     Text(text = title, variant = TextVariant.BodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     if (detail != null) {

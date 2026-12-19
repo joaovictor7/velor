@@ -30,6 +30,7 @@ import app.velor.core.designsystem.component.ledger.repetitionText
 import app.velor.core.designsystem.component.money.MoneyText
 import app.velor.core.designsystem.component.scaffold.AppScaffold
 import app.velor.core.designsystem.component.scaffold.ContentContainer
+import app.velor.core.designsystem.component.category.CategoryBadge
 import app.velor.core.designsystem.component.sigla.Sigla
 import app.velor.core.designsystem.component.sigla.enums.SiglaSize
 import app.velor.core.designsystem.component.skeleton.LedgerRowSkeleton
@@ -226,7 +227,12 @@ private fun DetailContent(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.md),
         ) {
-            Sigla(text = entry.sigla, size = SiglaSize.Large)
+            val icon = entry.icon
+            if (icon != null) {
+                CategoryBadge(icon = icon, size = SiglaSize.Large)
+            } else {
+                Sigla(text = entry.sigla, size = SiglaSize.Large)
+            }
             Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xxs)) {
                 Text(text = entry.displayTitle(), variant = TextVariant.Title)
                 entry.categoryName?.let { Text(text = it, variant = TextVariant.BodySmall, color = colors.muted) }

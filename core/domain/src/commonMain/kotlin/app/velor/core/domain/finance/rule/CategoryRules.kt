@@ -8,10 +8,6 @@ import app.velor.core.domain.finance.model.TransactionType
 import app.velor.core.domain.finance.provider.IdGenerator
 import kotlin.time.Instant
 
-/** True when another category (any flow) already uses [sigla]; the screen blocks it, the database tolerates it. */
-fun hasSiglaConflict(sigla: String, categories: List<Category>, ignoreId: String? = null): Boolean =
-    categories.any { it.id != ignoreId && it.sigla.equals(sigla.trim(), ignoreCase = true) }
-
 /**
  * The category to show for [transaction]: its own, or, when it was deleted, the "Outros" of the same flow.
  * Null for transfers and adjustments, which have no category.

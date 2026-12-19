@@ -16,6 +16,7 @@ import app.velor.core.domain.finance.model.SeriesKind
 import app.velor.core.domain.finance.model.TransactionSeries
 import app.velor.core.domain.finance.model.TransactionType
 import app.velor.core.domain.finance.rule.SeriesScope
+import app.velor.core.domain.finance.rule.displayIcon
 import app.velor.core.domain.finance.rule.seriesImpact
 import app.velor.core.domain.finance.rule.earliestMonthlyStart
 import app.velor.core.domain.finance.rule.installmentsMovingToStatement
@@ -550,7 +551,9 @@ internal class TransactionEditViewModel(
                         )
                     },
                 categories = categoryList.sortedWith(categoryOrder)
-                    .map { category -> CategoryOption(category.id, category.name, category.sigla, category.flow) },
+                    .map { category ->
+                        CategoryOption(category.id, category.name, category.sigla, category.flow, category.displayIcon)
+                    },
             )
         }
     }

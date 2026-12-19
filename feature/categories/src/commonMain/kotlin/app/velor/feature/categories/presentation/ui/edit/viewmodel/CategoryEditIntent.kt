@@ -1,6 +1,7 @@
 package app.velor.feature.categories.presentation.ui.edit.viewmodel
 
 import app.velor.core.domain.finance.model.CategoryFlow
+import app.velor.core.domain.finance.model.CategoryIcon
 import app.velor.core.ui.interfaces.Intent
 
 internal sealed interface CategoryEditIntent : Intent<CategoryEditIntentReceiver> {
@@ -10,10 +11,8 @@ internal sealed interface CategoryEditIntent : Intent<CategoryEditIntentReceiver
         override fun toString() = "SetName"
     }
 
-    data class SetSigla(private val value: String) : CategoryEditIntent {
-        override fun execute(intentReceiver: CategoryEditIntentReceiver) = intentReceiver.setSigla(value)
-
-        override fun toString() = "SetSigla"
+    data class SetIcon(private val icon: CategoryIcon) : CategoryEditIntent {
+        override fun execute(intentReceiver: CategoryEditIntentReceiver) = intentReceiver.setIcon(icon)
     }
 
     data class SetFlow(private val flow: CategoryFlow) : CategoryEditIntent {

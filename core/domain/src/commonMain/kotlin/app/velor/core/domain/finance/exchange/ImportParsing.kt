@@ -12,6 +12,7 @@ import app.velor.core.domain.finance.model.FinancialTransaction
 import app.velor.core.domain.finance.model.SeriesKind
 import app.velor.core.domain.finance.model.TransactionSeries
 import app.velor.core.domain.finance.model.TransactionType
+import app.velor.core.domain.finance.model.isValidIconKey
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.YearMonth
 import kotlin.math.abs
@@ -187,7 +188,7 @@ private fun readTable(file: ExchangeFile, bytes: ByteArray, log: IssueLog): Tabl
     val index = HashMap<String, Int>()
     var duplicated = false
     names.forEachIndexed { position, name ->
-        if (name in file.columns) {
+        if (name in file.columns || name in file.optionalColumns) {
             if (name in index) {
                 duplicated = true
                 log.add(ImportIssue(file, 1, name, ImportIssueReason.DuplicateColumn))
@@ -196,7 +197,7 @@ private fun readTable(file: ExchangeFile, bytes: ByteArray, log: IssueLog): Tabl
         }
     }
     if (duplicated) return null
-    val ignored = names.count { it.isNotEmpty() && it !in file.columns }
+    val ignored = names.count { it.isNotEmpty() && it !in file.columns && it !in file.optionalColumns }
     return Table(index, names.size, records.drop(1), ignored)
 }
 
@@ -250,6 +251,14 @@ private class Cells(
             fail(column, ImportIssueReason.InvalidText)
             return null
         }
+        return value
+    }
+
+    fun iconKey(column: String): String? {
+        if (column !in index) return null
+        val value = unprotectFormula(raw(column)).trim()
+        if (value.isEmpty()) return null
+        if (!value.isValidIconKey()) fail(column, ImportIssueReason.InvalidText)
         return value
     }
 
@@ -441,12 +450,13 @@ private fun categoryOf(c: Cells): Category? {
     val key = c.text("system_key", required = false)?.trim()
     val created = c.instant("created_at")
     val updated = c.instant("updated_at")
+    val icon = c.iconKey("icon")
     if (!c.ok) return null
     if (key != null && DefaultCategory.fromKey(key) == null) {
         c.fail("system_key", ImportIssueReason.InvalidSystemKey)
         return null
     }
-    val category = Category(id!!, name!!, sigla!!, flow!!, key, created!!, updated!!)
+    val category = Category(id!!, name!!, sigla!!, flow!!, key, created!!, updated!!, icon)
     return category.validated().orFail(c)
 }
 

@@ -97,6 +97,7 @@ internal fun planImport(parsed: ParsedImport, snapshot: FinanceSnapshot, now: In
     var mapped = 0
     val byKey = snapshot.categories.filter { it.value.systemKey != null }.groupBy { it.value.systemKey!! }
     val categoryIds = HashSet<String>()
+    val storedCategories = snapshot.categories.associateBy { it.value.id }
     val fileCategories = parsed.categories.mapNotNull { row ->
         val category = row.value
         val candidates = category.systemKey?.let { byKey[it] }.orEmpty()
@@ -115,6 +116,9 @@ internal fun planImport(parsed: ParsedImport, snapshot: FinanceSnapshot, now: In
             log.add(ImportIssue(ExchangeFile.CATEGORIES, row.row, "id", ImportIssueReason.DuplicateId))
             null
         }
+    }.map { row ->
+        val keptIcon = storedCategories[row.value.id]?.value?.icon
+        if (row.value.icon == null && keptIcon != null) Parsed(row.row, row.value.copy(icon = keptIcon)) else row
     }
     val fileSeries = parsed.series.map { row ->
         row.value.categoryId.let { alias[it] }?.let { Parsed(row.row, row.value.copy(categoryId = it)) } ?: row
@@ -377,26 +381,18 @@ private fun checkCoherence(
             if (inUse) issue(ExchangeFile.CATEGORIES, entry.row, "flow", ImportIssueReason.CategoryFlowInUse)
         }
     }
-    return repeatedSiglas(snapshot, accounts, categories)
+    return repeatedSiglas(snapshot, accounts)
 }
 
 private fun repeatedSiglas(
     snapshot: FinanceSnapshot,
     accounts: List<Entry<FinancialAccount>>,
-    categories: List<Entry<Category>>,
 ): Int {
-    val writtenCategories = categories.filter { it.written }.map { it.value }
-    val writtenCategoryIds = writtenCategories.map { it.id }.toSet()
-    val finalCategories = snapshot.categories
-        .filter { it.deletedAt == null && it.value.id !in writtenCategoryIds }.map { it.value } + writtenCategories
-    val repeatedCategories = writtenCategories.count { written ->
-        finalCategories.count { it.sigla.equals(written.sigla, ignoreCase = true) } > 1
-    }
     val writtenAccounts = accounts.filter { it.written && !it.value.isArchived }.map { it.value }
     val writtenAccountIds = accounts.filter { it.written }.map { it.value.id }.toSet()
     val finalAccounts = snapshot.accounts
         .filter { it.deletedAt == null && !it.value.isArchived && it.value.id !in writtenAccountIds }
         .map { it.value } + writtenAccounts
     val repeatedAccounts = writtenAccounts.count { written -> finalAccounts.count { it.sigla == written.sigla } > 1 }
-    return repeatedCategories + repeatedAccounts
+    return repeatedAccounts
 }

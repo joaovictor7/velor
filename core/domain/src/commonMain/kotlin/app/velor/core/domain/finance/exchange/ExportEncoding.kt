@@ -67,7 +67,7 @@ internal fun encodeExport(content: ExportContent, today: LocalDate): Pair<Export
     val version = FinanceExchange.FORMAT_VERSION.toString()
     val files = LinkedHashMap<ExchangeFile, StringBuilder>()
     ExchangeFile.entries.forEach { file ->
-        files[file] = StringBuilder().also { it.append('\uFEFF').appendCsvRow(file.columns) }
+        files[file] = StringBuilder().also { it.append('\uFEFF').appendCsvRow(file.columns + file.optionalColumns) }
     }
     content.accounts.forEach {
         files.getValue(ExchangeFile.ACCOUNTS).appendCsvRow(
@@ -83,7 +83,7 @@ internal fun encodeExport(content: ExportContent, today: LocalDate): Pair<Export
         files.getValue(ExchangeFile.CATEGORIES).appendCsvRow(
             listOf(
                 version, csvText(it.id), csvText(it.name), csvText(it.sigla), it.flow.name, csvText(it.systemKey),
-                it.createdAt.toExchangeText(), it.updatedAt.toExchangeText(),
+                it.createdAt.toExchangeText(), it.updatedAt.toExchangeText(), csvText(it.icon),
             ),
         )
     }

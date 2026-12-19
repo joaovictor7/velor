@@ -1,6 +1,7 @@
 package app.velor.feature.insights.presentation.ui.category.viewmodel
 
 import app.velor.core.designsystem.component.ledger.LedgerEntry
+import app.velor.core.domain.finance.model.CategoryIcon
 import app.velor.core.domain.finance.rule.DateRange
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.YearMonth
@@ -15,6 +16,7 @@ internal data class CategoryInsightUiState(
     val today: LocalDate? = null,
     val name: String = "",
     val sigla: String = "",
+    val icon: CategoryIcon = CategoryIcon.TAG,
     val editable: Boolean = false,
     val range: DateRange? = null,
     val accountLabels: List<String> = emptyList(),

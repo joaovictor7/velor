@@ -1,6 +1,7 @@
 package app.velor.feature.transactions.presentation.ui.edit.viewmodel
 
 import app.velor.core.domain.finance.model.CategoryFlow
+import app.velor.core.domain.finance.model.CategoryIcon
 import app.velor.core.domain.finance.model.FinanceResult
 import app.velor.core.domain.finance.model.TransactionType
 import app.velor.core.domain.finance.rule.OccurrenceEdit
@@ -51,7 +52,13 @@ internal data class AccountOption(
     val settleInstallmentsFrom: LocalDate? = null,
 )
 
-internal data class CategoryOption(val id: String, val name: String, val sigla: String, val flow: CategoryFlow)
+internal data class CategoryOption(
+    val id: String,
+    val name: String,
+    val sigla: String,
+    val flow: CategoryFlow,
+    val icon: CategoryIcon = CategoryIcon.TAG,
+)
 
 internal data class TransactionEditUiState(
     val status: EntryStatus = EntryStatus.Loading,

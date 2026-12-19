@@ -18,7 +18,12 @@ object FinanceExchange {
     fun fileName(today: LocalDate): String = "velor-$today.zip"
 }
 
-enum class ExchangeFile(val entryName: String, val maxRows: Int, val columns: List<String>) {
+enum class ExchangeFile(
+    val entryName: String,
+    val maxRows: Int,
+    val columns: List<String>,
+    val optionalColumns: List<String> = emptyList(),
+) {
     ACCOUNTS(
         "contas.csv",
         FinanceExchange.MAX_OTHER_ROWS,
@@ -32,6 +37,7 @@ enum class ExchangeFile(val entryName: String, val maxRows: Int, val columns: Li
         "categorias.csv",
         FinanceExchange.MAX_OTHER_ROWS,
         listOf("format", "id", "name", "sigla", "flow", "system_key", "created_at", "updated_at"),
+        optionalColumns = listOf("icon"),
     ),
     TRANSACTIONS(
         "lancamentos.csv",

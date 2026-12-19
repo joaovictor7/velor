@@ -15,4 +15,5 @@ data class CategoryEntity(
     @ColumnInfo(name = "updated_at") val updatedAt: Long,
     @ColumnInfo(name = "deleted_at") val deletedAt: Long? = null,
     val version: Long = 0,
+    val icon: String? = null,
 )

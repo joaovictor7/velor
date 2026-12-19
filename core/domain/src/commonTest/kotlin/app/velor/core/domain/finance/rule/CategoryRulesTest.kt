@@ -59,15 +59,6 @@ class CategoryRulesTest : BaseTest() {
     }
 
     @Test
-    fun `GIVEN a sigla used by a category of the other flow WHEN checking conflict THEN it conflicts regardless of case`() {
-        val list = listOf(category("1", "AB", CategoryFlow.INCOME))
-
-        assertTrue(hasSiglaConflict(" ab ", list))
-        assertFalse(hasSiglaConflict("AB", list, ignoreId = "1"))
-        assertFalse(hasSiglaConflict("CD", list))
-    }
-
-    @Test
     fun `GIVEN the default categories WHEN asking which are protected THEN only the two Outros`() {
         assertEquals(
             setOf("other_expense", "other_income"),

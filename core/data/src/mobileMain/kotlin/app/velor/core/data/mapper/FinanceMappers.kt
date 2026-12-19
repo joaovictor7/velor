@@ -56,6 +56,7 @@ internal fun Category.toEntity() = CategoryEntity(
     systemKey = systemKey,
     createdAt = createdAt.toEpochMilliseconds(),
     updatedAt = updatedAt.toEpochMilliseconds(),
+    icon = icon,
 )
 
 internal fun CategoryEntity.toDomain() = Category(
@@ -66,6 +67,7 @@ internal fun CategoryEntity.toDomain() = Category(
     systemKey = systemKey,
     createdAt = Instant.fromEpochMilliseconds(createdAt),
     updatedAt = Instant.fromEpochMilliseconds(updatedAt),
+    icon = icon,
 )
 
 internal fun FinancialTransaction.toEntity() = TransactionEntity(
