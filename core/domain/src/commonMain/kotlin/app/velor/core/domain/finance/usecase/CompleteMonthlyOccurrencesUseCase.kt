@@ -23,6 +23,7 @@ class CompleteMonthlyOccurrencesUseCase(
         val today = clock.today()
         val now = clock.now()
         series.completeMonthly { monthly, existing ->
+            if (monthly.validated() is FinanceResult.Failure) return@completeMonthly emptyList()
             val missing = monthly.occurrencesFrom(today, ids, now, existing)
             (missing.validatedAll() as? FinanceResult.Success)?.value.orEmpty()
         }

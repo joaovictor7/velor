@@ -23,6 +23,14 @@ import app.velor.core.testing.finance.FakeTransactionSeriesRepository
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.YearMonth
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.plus
+import app.velor.core.domain.finance.model.TransactionSeries
+import kotlin.test.assertFalse
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.hours
 import kotlin.test.assertEquals
@@ -270,5 +278,57 @@ class SeriesChangeUseCasesTest : BaseTest() {
 
         assertIs<FinanceResult.Failure>(result)
         assertEquals(FinanceError.InvalidSeriesLink, result.error)
+    }
+
+    @Test
+    fun `GIVEN an edit that changes nothing WHEN saved THEN no row or series is touched`() = runTest {
+        createMonthly()
+        val target = transactions.getBySeries("m1").first().id
+        val before = snapshot()
+
+        edit(target, SeriesScope.THIS_AND_NEXT, OccurrenceEdit())
+
+        assertEquals(before, snapshot())
+    }
+
+    @Test
+    fun `GIVEN a series with an impossible day WHEN completing THEN the valid series are still completed`() =
+        runTest {
+            val bad = TransactionSeries(
+                id = "bad", kind = SeriesKind.MONTHLY, accountId = "a", categoryId = "food", amountCents = -1_000L,
+                description = "Bad", startDate = TODAY, createdAt = NOW, updatedAt = NOW, dayOfMonth = 0,
+            )
+            val repository = FakeTransactionSeriesRepository(initial = listOf(bad), transactions = transactions)
+            CreateSeriesUseCase(repository, accounts, categories, clock, ids)(
+                SeriesDraft(
+                    id = "m1", kind = SeriesKind.MONTHLY, type = TransactionType.EXPENSE, amountMagnitudeCents = 5_000L,
+                    date = LocalDate(2026, 6, 5), firstSettled = true, accountId = "a", categoryId = "food",
+                    description = "Gym",
+                ),
+            )
+            val before = transactions.getBySeries("m1").size
+            clock.today = TODAY.plus(3, DateTimeUnit.MONTH)
+
+            CompleteMonthlyOccurrencesUseCase(repository, clock, ids)()
+
+            assertTrue(transactions.getBySeries("m1").size > before)
+        }
+
+    @Test
+    fun `GIVEN a series change running WHEN the completion starts THEN it waits for the change to finish`() = runTest {
+        val gate = CompletableDeferred<Unit>()
+        var completed = false
+        launch(start = CoroutineStart.UNDISPATCHED) { seriesRepository.exclusively { gate.await() } }
+        launch(start = CoroutineStart.UNDISPATCHED) {
+            complete()
+            completed = true
+        }
+        runCurrent()
+        assertFalse(completed)
+
+        gate.complete(Unit)
+        runCurrent()
+
+        assertTrue(completed)
     }
 }

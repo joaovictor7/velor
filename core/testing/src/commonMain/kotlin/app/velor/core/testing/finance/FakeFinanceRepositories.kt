@@ -16,6 +16,8 @@ import app.velor.core.domain.finance.rule.InstallmentSettlementChange
 import app.velor.core.domain.finance.rule.SeriesWrite
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.datetime.LocalDate
@@ -165,6 +167,7 @@ class FakeTransactionSeriesRepository(
     private val transactions: FakeFinancialTransactionRepository? = null,
 ) : TransactionSeriesRepository {
     private val rows = MutableStateFlow(initial)
+    private val lock = Mutex()
 
     /** When set, every write throws it, to exercise the error paths. */
     var failure: Throwable? = null
@@ -182,11 +185,15 @@ class FakeTransactionSeriesRepository(
     ) {
         failure?.let { throw it }
         val repository = transactions ?: return
-        val months = repository.occurrenceMonthsBySeries()
-        val missing = rows.value.filter { it.kind == SeriesKind.MONTHLY }
-            .flatMap { missingFor(it, months[it.id].orEmpty()) }
-        repository.insertMissing(missing)
+        lock.withLock {
+            val months = repository.occurrenceMonthsBySeries()
+            val missing = rows.value.filter { it.kind == SeriesKind.MONTHLY }
+                .flatMap { missingFor(it, months[it.id].orEmpty()) }
+            repository.insertMissing(missing)
+        }
     }
+
+    override suspend fun <T> exclusively(block: suspend () -> T): T = lock.withLock { block() }
 
     override suspend fun apply(write: SeriesWrite) {
         failure?.let { throw it }

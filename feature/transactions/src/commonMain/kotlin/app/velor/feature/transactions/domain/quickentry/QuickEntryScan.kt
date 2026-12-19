@@ -14,6 +14,7 @@ internal class QuickEntryScan(
     val text: String,
     val context: QuickEntryContext,
     val installmentsEnabled: Boolean,
+    val hints: QuickEntryHints = QuickEntryHints(),
 ) {
     val words = context.vocabulary
     val tokens = tokenize(text)
@@ -28,6 +29,8 @@ internal class QuickEntryScan(
     var account: QuickEntryField<String>? = null
     var counterAccount: QuickEntryField<String>? = null
     var accountBlocked = false
+    var expenseForced = false
+    var accountRole = QuickEntryAccountRole.UNMARKED
 
     fun range(first: Int, last: Int): IntRange = tokens[first].start until tokens[last].end
 
@@ -49,12 +52,13 @@ internal class QuickEntryScan(
         recognizeInstallments()
         recognizeDate()
         recognizeAmount()
-        val amountField = amount ?: return ScanResult(null)
+        val amountField = amount
+            ?: if (hints.amountKnown) QuickEntryField(0L, QuickEntryOrigin.DEFAULT) else return ScanResult(null)
         recognizeAccountsAndType()
         val leftover = leftover()
         val resolved = resolveTypeAndCategory(leftover)
         val type = resolved.type
-        val dropReason = installmentsDropReason(amountField.value, type.value)
+        val dropReason = installmentsDropReason(amountField.value, type.value, checkSize = !hints.amountKnown)
         if (dropReason != null) return ScanResult(null, dropReason)
         val accountField = account ?: historyAccount(resolved, leftover)
         val description = describe(leftover, resolved.category)
@@ -76,13 +80,19 @@ internal class QuickEntryScan(
                 categoryId = resolved.category,
                 description = description,
                 warnings = warnings.toList(),
+                accountRole = accountRole,
             ),
         )
     }
 
-    private fun installmentsDropReason(amountCents: Long, type: TransactionType): QuickEntryWarning? {
+    private fun installmentsDropReason(
+        amountCents: Long,
+        type: TransactionType,
+        checkSize: Boolean,
+    ): QuickEntryWarning? {
         val found = installments?.value ?: return null
         if (type != TransactionType.EXPENSE) return QuickEntryWarning.InstallmentsOnlyForExpense
+        if (!checkSize) return null
         val total = if (found.mode == QuickInstallmentMode.PER_INSTALLMENT) amountCents * found.count else amountCents
         return if (splitInstallments(total, found.count) is FinanceResult.Failure) {
             QuickEntryWarning.InstallmentAmountTooSmall

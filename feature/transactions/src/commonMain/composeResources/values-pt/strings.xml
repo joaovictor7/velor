@@ -186,4 +186,9 @@
     <string name="tx_quick_warning_ambiguous_type">Não ficou claro se é entrada, saída ou transferência.</string>
     <string name="tx_quick_warning_ambiguous_category">Mais de uma categoria combina. Escolha a certa depois de aplicar.</string>
     <string name="tx_quick_warning_description_truncated">A descrição ficou longa e foi cortada.</string>
+    <string name="tx_quick_warning_unsupported_amount">Não consegui ler um valor escrito com palavras como mil ou milhão junto de outros números. Digite em algarismos.</string>
+    <string name="tx_quick_warning_unrecognized_date">Não entendi a data, então deixei de fora. Escolha depois de aplicar.</string>
+    <string name="tx_quick_warning_installments_unclear">Não tomei esse número como parcelas. Para parcelar, use a opção de parcelas.</string>
+    <string name="tx_quick_warning_installment_value_not_applied">O valor da parcela não foi aplicado porque o valor ou as parcelas já tinham sido definidos por você.</string>
+    <string name="tx_series_differs">Este lançamento tem valores próprios. O formulário mostra os da série, e o que você não mudar continua como está neste.</string>
 </resources>

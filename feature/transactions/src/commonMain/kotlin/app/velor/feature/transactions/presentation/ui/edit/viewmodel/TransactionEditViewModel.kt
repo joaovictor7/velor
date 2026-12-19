@@ -46,9 +46,7 @@ import app.velor.core.ui.util.AsyncTaskUtils
 import app.velor.feature.transactions.analytic.screen.TransactionEditScreenAnalytic
 import app.velor.feature.transactions.domain.quickentry.GetQuickEntryContextUseCase
 import app.velor.feature.transactions.domain.quickentry.InterpretQuickEntryUseCase
-import app.velor.feature.transactions.domain.quickentry.QuickEntryContext
 import app.velor.feature.transactions.presentation.message.TransactionMessage
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asSharedFlow
@@ -110,8 +108,8 @@ internal class TransactionEditViewModel(
     private var errorAttempts = 0
     private var storedSeries: TransactionSeries? = null
     private var seriesMembers: List<FinancialTransaction> = emptyList()
-    private var quickContext: QuickEntryContext? = null
-    private var quickJob: Job? = null
+    private val quickText =
+        QuickEntryText(_uiState, viewModelScope, interpretQuickEntry, quickEntryContext, asyncTaskUtils)
 
     init {
         load()
@@ -130,14 +128,14 @@ internal class TransactionEditViewModel(
     override fun setType(type: TransactionType) {
         if (type == _uiState.value.form.type) return
         updateForm { it.withType(type) { accountId -> defaultCounterAccountId(allAccounts, accountId) } }
-        touch(QuickField.Type)
+        quickText.touch(QuickField.Type)
         _uiState.update { it.clearErrors() }
     }
 
     override fun pressAmountKey(key: AmountKey) {
         if (_uiState.value.series?.installment == true) return
         updateForm { it.copy(amount = it.amount.press(key, signAllowed = false)) }
-        touch(QuickField.Amount)
+        quickText.touch(QuickField.Amount)
         _uiState.update { it.copy(amountError = false, saveFailed = false) }
     }
 
@@ -145,13 +143,13 @@ internal class TransactionEditViewModel(
         val description = value.take(FinanceLimits.DESCRIPTION_MAX_LENGTH)
         if (description == _uiState.value.form.description) return
         updateForm { it.copy(description = description) }
-        onTextChanged(description)
+        quickText.onTextChanged(description)
     }
 
     override fun setDate(date: LocalDate) {
         val today = _uiState.value.today ?: return
         updateForm { it.withDate(date, today) }
-        touch(QuickField.Date)
+        quickText.touch(QuickField.Date)
         _uiState.update { it.copy(datePickerVisible = false, saveFailed = false) }
     }
 
@@ -172,7 +170,7 @@ internal class TransactionEditViewModel(
         if (!state.canRepeat || repeat == state.form.repeat) return
         if (repeat == EntryRepeat.Installments && state.form.type != TransactionType.EXPENSE) return
         updateForm { it.copy(repeat = repeat) }
-        touch(QuickField.Installments)
+        if (repeat != EntryRepeat.Installments) quickText.touch(QuickField.Installments)
         _uiState.update { it.copy(saveFailed = false) }
     }
 
@@ -180,13 +178,13 @@ internal class TransactionEditViewModel(
         val digits = value.filter { it.isDigit() }.take(INSTALLMENT_COUNT_MAX_DIGITS)
         if (digits == _uiState.value.form.installmentCount) return
         updateForm { it.copy(installmentCount = digits) }
-        touch(QuickField.Installments)
+        quickText.touch(QuickField.Installments)
         _uiState.update { it.copy(saveFailed = false) }
     }
 
     override fun setInstallmentMode(mode: InstallmentAmountMode) {
         updateForm { it.copy(installmentMode = mode) }
-        touch(QuickField.Installments)
+        quickText.touch(QuickField.Installments)
     }
 
     override fun setExcludedFromTotals(value: Boolean) {
@@ -225,9 +223,9 @@ internal class TransactionEditViewModel(
                 }
             }
         }
-        touch(if (state.picker == EntryPicker.To) QuickField.Counter else QuickField.Account)
-        if (_uiState.value.form.counterAccountId != state.form.counterAccountId) touch(QuickField.Counter)
-        if (_uiState.value.form.accountId != state.form.accountId) touch(QuickField.Account)
+        quickText.touch(if (state.picker == EntryPicker.To) QuickField.Counter else QuickField.Account)
+        if (_uiState.value.form.counterAccountId != state.form.counterAccountId) quickText.touch(QuickField.Counter)
+        if (_uiState.value.form.accountId != state.form.accountId) quickText.touch(QuickField.Account)
         _uiState.update { it.copy(picker = null, saveFailed = false, accountError = false, counterError = false) }
         refreshStatementMoves()
     }
@@ -237,7 +235,7 @@ internal class TransactionEditViewModel(
             val counter = form.counterAccountId ?: return@updateForm form
             form.copy(accountId = counter, counterAccountId = form.accountId)
         }
-        touch(QuickField.Account, QuickField.Counter)
+        quickText.touch(QuickField.Account, QuickField.Counter)
     }
 
     override fun setDatePickerVisible(visible: Boolean) {
@@ -275,22 +273,7 @@ internal class TransactionEditViewModel(
     }
 
     override fun applyQuickEntry() {
-        _uiState.update { state ->
-            val merge = state.quickPreview ?: return@update state
-            state.copy(
-                form = merge.form,
-                picker = null,
-                keypadVisible = false,
-                amountError = false,
-                categoryError = false,
-                accountError = false,
-                counterError = false,
-                saveFailed = false,
-                errorFocus = null,
-                quick = state.quick.copy(appliedDescription = merge.form.description),
-            )
-        }
-        refreshQuick()
+        quickText.apply()
         refreshStatementMoves()
     }
 
@@ -365,6 +348,10 @@ internal class TransactionEditViewModel(
 
     private suspend fun saveOccurrenceEdit(state: TransactionEditUiState, info: SeriesEditInfo) {
         val edit = state.form.toOccurrenceEdit(state.initialForm, info.installment)
+        if (edit.isEmpty) {
+            _uiState.update { it.copy(formStatus = it.formStatus.saveSucceeded()) }
+            return
+        }
         val scope = info.scope.toSeriesScope()
         val target = key.transactionId ?: return
         when (val result = editSeries(target, scope, edit)) {
@@ -453,7 +440,11 @@ internal class TransactionEditViewModel(
                     preferredAccountId = preferredAccountId,
                     series = series.takeIf { editScope == SeriesEditScope.THIS_AND_NEXT },
                 )
-                val seriesInfo = editScope?.let { SeriesEditInfo(it, installment = source?.isInstallment == true) }
+                val differs = editScope == SeriesEditScope.THIS_AND_NEXT && source != null && series != null &&
+                    source.withSeriesValues(series) != source
+                val seriesInfo = editScope?.let {
+                    SeriesEditInfo(it, installment = source?.isInstallment == true, differsFromSeries = differs)
+                }
                 _uiState.update {
                     it.copy(
                         status = EntryStatus.Ready,
@@ -562,42 +553,8 @@ internal class TransactionEditViewModel(
         load()
     }
 
-    private fun touch(vararg fields: QuickField) {
-        if (!quickEnabled) return
-        _uiState.update { state ->
-            if (state.quick.touched.containsAll(fields.toList())) {
-                state
-            } else {
-                state.copy(quick = state.quick.copy(touched = state.quick.touched + fields))
-            }
-        }
-    }
-
-    private fun onTextChanged(text: String) {
-        if (!quickEnabled) return
-        if (text.isNotBlank() && quickJob == null) {
-            quickJob = viewModelScope.launch {
-                asyncTaskUtils.runFlowTask(flow = quickEntryContext()) {
-                    quickContext = it
-                    refreshQuick()
-                }
-            }
-        }
-        refreshQuick()
-    }
-
-    private fun refreshQuick() {
-        if (!quickEnabled) return
-        val context = quickContext
-        val text = _uiState.value.form.description
-        val draft = if (context == null || text.isBlank()) null else interpretQuickEntry(text, context)
-        _uiState.update { state ->
-            if (state.quick.draft == draft) state else state.copy(quick = state.quick.copy(draft = draft))
-        }
-    }
-
     private fun applyCategory(id: String) {
-        touch(QuickField.Category)
+        quickText.touch(QuickField.Category)
         updateForm { form ->
             if (form.type == TransactionType.INCOME) {
                 form.copy(incomeCategoryId = id)

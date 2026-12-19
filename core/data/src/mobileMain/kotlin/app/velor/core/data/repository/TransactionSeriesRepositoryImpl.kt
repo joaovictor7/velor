@@ -15,11 +15,14 @@ import app.velor.core.domain.finance.repository.TransactionSeriesRepository
 import app.velor.core.domain.finance.rule.SeriesWrite
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.datetime.YearMonth
 
 internal class TransactionSeriesRepositoryImpl(
     private val databases: UserDatabaseProvider<VelorDatabase>,
 ) : TransactionSeriesRepository {
+    private val lock = Mutex()
 
     override fun observeAll(): Flow<List<TransactionSeries>> =
         databases.observe { db -> db.transactionSeriesDao().observeAll().map { list -> list.map { it.toDomain() } } }
@@ -30,12 +33,17 @@ internal class TransactionSeriesRepositoryImpl(
     override suspend fun completeMonthly(
         missingFor: (series: TransactionSeries, existingMonths: Set<YearMonth>) -> List<FinancialTransaction>,
     ) {
-        databases.use { db ->
-            db.completeMonthlyOccurrences { series, months ->
-                missingFor(series.toDomain(), months.mapTo(HashSet()) { YearMonth.parse(it) }).map { it.toEntity() }
+        lock.withLock {
+            databases.use { db ->
+                db.completeMonthlyOccurrences { series, months ->
+                    val readable = months.mapNotNullTo(HashSet()) { runCatching { YearMonth.parse(it) }.getOrNull() }
+                    missingFor(series.toDomain(), readable).map { it.toEntity() }
+                }
             }
         }
     }
+
+    override suspend fun <T> exclusively(block: suspend () -> T): T = lock.withLock { block() }
 
     override suspend fun apply(write: SeriesWrite) = databases.use { db ->
         db.applySeriesChange(

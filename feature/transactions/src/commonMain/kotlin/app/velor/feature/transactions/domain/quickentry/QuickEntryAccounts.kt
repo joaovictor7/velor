@@ -20,7 +20,17 @@ internal fun QuickEntryScan.accountOccurrences(): List<AccountOccurrence> {
     for (match in longestFirst) {
         if (taken.none { match.first <= it.last && it.first <= match.last }) taken += match
     }
-    return taken.sortedBy { it.first }.map { AccountOccurrence(it.first, it.last, it.wordCount, it.value) }
+    val covered = BooleanArray(tokens.size)
+    taken.forEach { for (index in it.first..it.last) covered[index] = true }
+    return taken.filterNot { it.first == it.last && isCommonWordUse(it.last, covered) }
+        .sortedBy { it.first }
+        .map { AccountOccurrence(it.first, it.last, it.wordCount, it.value) }
+}
+
+private fun QuickEntryScan.isCommonWordUse(index: Int, covered: BooleanArray): Boolean {
+    val following = index + 2
+    return isWordAt(index + 1, words.origin) && following < tokens.size && !covered[following] &&
+        tokens[following].kind == TokenKind.WORD
 }
 
 internal fun QuickEntryScan.accountCoverage(): BooleanArray {
@@ -45,6 +55,9 @@ private fun QuickEntryScan.markerOf(occurrence: AccountOccurrence): AccountMarke
     return AccountMarker.NONE
 }
 
+private fun QuickEntryScan.isWeakIncomeBeforeLink(index: Int) =
+    tokens[index].norm in words.weakIncome && isWordAt(index + 1, words.weakIncomeBlockers)
+
 private fun QuickEntryScan.wordIndexes(set: Set<String>) =
     tokens.indices.filter { !consumed[it] && tokens[it].kind == TokenKind.WORD && tokens[it].norm in set }
 
@@ -56,7 +69,8 @@ internal fun QuickEntryScan.recognizeAccountsAndType() {
     val isPair = ids.size == 2 && !ambiguous
     val isPattern = isPair && setOf(markers[0], markers[1]) == setOf(AccountMarker.ORIGIN, AccountMarker.DESTINATION)
     val transferWords = wordIndexes(words.transfer)
-    val incomeWords = wordIndexes(words.income)
+    val incomeWords = wordIndexes(words.income).filterNot { isWeakIncomeBeforeLink(it) }
+    val expenseWords = wordIndexes(words.expense)
     val wantsTransfer = transferWords.isNotEmpty() || isPattern
     if (wantsTransfer && incomeWords.isNotEmpty()) warnings += QuickEntryWarning.AmbiguousType
     when {
@@ -66,7 +80,12 @@ internal fun QuickEntryScan.recognizeAccountsAndType() {
             warnings += QuickEntryWarning.TransferNeedsTwoAccounts
             accountBlocked = true
         }
+        incomeWords.isNotEmpty() && expenseWords.isNotEmpty() -> {
+            warnings += QuickEntryWarning.AmbiguousType
+            assignSingleAccount(occurrences, ids, ambiguous)
+        }
         else -> {
+            expenseForced = expenseWords.isNotEmpty()
             if (incomeWords.isNotEmpty()) {
                 val ranges = incomeWords.map { consume(it, it) }
                 explicitType = QuickEntryField(TransactionType.INCOME, QuickEntryOrigin.WRITTEN, ranges)
@@ -86,6 +105,11 @@ private fun QuickEntryScan.assignSingleAccount(
         accountBlocked = true
     } else if (ids.size == 1) {
         account = fieldOf(ids.single(), occurrences)
+        accountRole = when (markerOf(occurrences.first { it.ids == ids })) {
+            AccountMarker.ORIGIN -> QuickEntryAccountRole.ORIGIN
+            AccountMarker.DESTINATION -> QuickEntryAccountRole.DESTINATION
+            AccountMarker.NONE -> QuickEntryAccountRole.UNMARKED
+        }
     }
 }
 

@@ -82,12 +82,12 @@ internal class EntryFormFactory(private val defaultAccount: GetDefaultEntryAccou
             dayOfMonth = (series?.dayOfMonth ?: source.date.day).toString(),
         )
     }
-
-    private fun FinancialTransaction.withSeriesValues(series: TransactionSeries) = copy(
-        description = series.description,
-        accountId = series.accountId,
-        categoryId = series.categoryId,
-        excludedFromTotals = series.excludedFromTotals,
-        amountCents = if (series.kind == SeriesKind.MONTHLY) series.amountCents else amountCents,
-    )
 }
+
+internal fun FinancialTransaction.withSeriesValues(series: TransactionSeries) = copy(
+    description = series.description,
+    accountId = series.accountId,
+    categoryId = series.categoryId,
+    excludedFromTotals = series.excludedFromTotals,
+    amountCents = if (series.kind == SeriesKind.MONTHLY) series.amountCents else amountCents,
+)

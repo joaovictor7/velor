@@ -49,4 +49,8 @@ fun defaultEntryAccountId(accounts: List<FinancialAccount>, lastUsedId: String?)
 
 /** The default destination of a transfer: the only selectable account other than [accountId], else none. */
 fun defaultCounterAccountId(accounts: List<FinancialAccount>, accountId: String?): String? =
-    accounts.selectableForEntry().filter { it.id != accountId }.singleOrNull()?.id
+    onlyOtherAccountId(accounts.selectableForEntry().map { it.id }, accountId)
+
+/** The only id of [selectableIds] other than [accountId], else none. */
+fun onlyOtherAccountId(selectableIds: List<String>, accountId: String?): String? =
+    selectableIds.filter { it != accountId }.singleOrNull()

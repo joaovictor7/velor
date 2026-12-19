@@ -133,7 +133,7 @@ class InterpretQuickEntryUseCaseTest {
             "bala 50 29/02/2028" to e(5000, date = "2028-02-29(w)", paid = false, desc = "Bala"),
             "bala 50 dia 31" to e(5000, desc = "Bala dia 31", warn = "InvalidDate"),
             "bala 50 32/13" to e(5000, desc = "Bala 32/13", warn = "InvalidDate"),
-            "bala 50 10/12/26" to e(5000, desc = "Bala 10/12/26", warn = "InvalidDate"),
+            "bala 50 10/12/26" to e(5000, date = "2026-12-10(w)", paid = false, desc = "Bala"),
             "bala 50 29/02/2027" to e(5000, desc = "Bala 29/02/2027", warn = "InvalidDate"),
             "bala 50 1/2/3/4" to e(5000, desc = "Bala 1/2/3/4", warn = "InvalidDate"),
             "bala 50 dia" to e(5000, desc = "Bala dia"),

@@ -76,11 +76,15 @@ internal fun QuickEntryScan.resolveTypeAndCategory(leftover: Leftover): Resolved
     val explicit = explicitType
     if (explicit?.value == TransactionType.TRANSFER) return ResolvedEntry(explicit, null, null)
     if (explicit != null) return finish(explicit, resolveFlow(CategoryFlow.INCOME, leftover))
+    if (expenseForced) {
+        val expense = QuickEntryField(TransactionType.EXPENSE, QuickEntryOrigin.DEFAULT)
+        return finish(expense, resolveFlow(CategoryFlow.EXPENSE, leftover))
+    }
     val expense = resolveFlow(CategoryFlow.EXPENSE, leftover)
     val income = resolveFlow(CategoryFlow.INCOME, leftover)
     val incomeChoice = income.choice
     val expenseTier = expense.choice?.tier ?: Int.MAX_VALUE
-    if (incomeChoice != null && incomeChoice.tier < expenseTier) {
+    if (incomeChoice != null && incomeChoice.tier != TIER_SIMILAR && incomeChoice.tier < expenseTier) {
         val type = QuickEntryField(TransactionType.INCOME, incomeChoice.field.origin, incomeChoice.field.ranges)
         return finish(type, income)
     }

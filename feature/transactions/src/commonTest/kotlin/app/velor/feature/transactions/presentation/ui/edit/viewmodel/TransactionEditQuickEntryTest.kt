@@ -40,6 +40,11 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.minus
+import app.velor.core.domain.finance.model.SeriesKind
+import app.velor.core.domain.finance.model.TransactionSeries
+import app.velor.core.domain.finance.rule.SeriesWrite
+import app.velor.core.router.navkey.transactions.SeriesEditScope
+import kotlinx.datetime.YearMonth
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -415,4 +420,207 @@ class TransactionEditQuickEntryTest : BaseTest() {
             asyncTaskUtils = AsyncTaskUtils(analyticSender, TransactionEditScreenAnalytic),
         )
     }
+
+    @Test
+    fun `GIVEN an applied installment line WHEN a plain text is applied THEN nothing of the first one stays`() {
+        val vm = viewModel()
+        vm.write("celular 3x de 300")
+        assertEquals(EntryRepeat.Installments, vm.form.repeat)
+
+        vm.write("celular 900")
+
+        assertEquals(90_000L, vm.form.amount.magnitudeCents)
+        assertEquals(EntryRepeat.None, vm.form.repeat)
+        assertEquals(DEFAULT_INSTALLMENT_COUNT, vm.form.installmentCount)
+        assertEquals(InstallmentAmountMode.Total, vm.form.installmentMode)
+    }
+
+    @Test
+    fun `GIVEN an applied income line WHEN an expense text is applied THEN it is an expense of the new category`() {
+        val vm = viewModel()
+        vm.write("recebi 1000 salário")
+        assertEquals(TransactionType.INCOME, vm.form.type)
+
+        vm.write("mercado 160")
+
+        assertEquals(TransactionType.EXPENSE, vm.form.type)
+        assertEquals(16_000L, vm.form.amount.magnitudeCents)
+        assertEquals(DefaultCategory.GROCERIES.key, vm.form.expenseCategoryId)
+        assertNull(vm.form.incomeCategoryId)
+    }
+
+    @Test
+    fun `GIVEN an applied transfer line WHEN an expense text is applied THEN it is an expense`() {
+        val vm = viewModel()
+        vm.write("transferi 500 do inter para poupança")
+        assertEquals(TransactionType.TRANSFER, vm.form.type)
+
+        vm.write("mercado 160")
+
+        assertEquals(TransactionType.EXPENSE, vm.form.type)
+        assertEquals(16_000L, vm.form.amount.magnitudeCents)
+    }
+
+    @Test
+    fun `GIVEN an applied yesterday line WHEN a text without date is applied THEN the date is today again`() {
+        val vm = viewModel()
+        vm.write("mercado 50 ontem")
+        assertEquals(TEST_TODAY.minus(1, DateTimeUnit.DAY), vm.form.date)
+
+        vm.write("mercado 50")
+
+        assertEquals(TEST_TODAY, vm.form.date)
+    }
+
+    @Test
+    fun `GIVEN an applied account and category WHEN another text names none THEN they go back to what they were`() {
+        val vm = viewModel()
+        vm.write("mercado 160 inter")
+        assertEquals("in", vm.form.accountId)
+
+        vm.write("pets 40")
+
+        assertEquals("bb", vm.form.accountId)
+        assertEquals("pets", vm.form.expenseCategoryId)
+    }
+
+    @Test
+    fun `GIVEN an account changed by hand after applying WHEN another text is applied THEN the hand choice stays`() {
+        val vm = viewModel()
+        vm.write("mercado 160 inter")
+        vm.setPicker(EntryPicker.Account)
+        vm.selectAccount("nu")
+
+        vm.write("pets 40")
+
+        assertEquals("nu", vm.form.accountId)
+    }
+
+    @Test
+    fun `GIVEN the installment toggle tapped WHEN a text with installments is applied THEN the text still wins`() {
+        val vm = viewModel()
+        vm.setRepeat(EntryRepeat.Installments)
+
+        vm.write("celular 3x de 300")
+
+        assertEquals("3", vm.form.installmentCount)
+        assertEquals(InstallmentAmountMode.PerInstallment, vm.form.installmentMode)
+        assertEquals(30_000L, vm.form.amount.magnitudeCents)
+    }
+
+    @Test
+    fun `GIVEN income chosen by hand WHEN an installment each is typed THEN neither the value nor the installments apply`() {
+        val vm = viewModel()
+        vm.setType(TransactionType.INCOME)
+
+        vm.setDescription("celular 3x de 300")
+        val preview = vm.uiState.value.quickPreview!!
+        vm.applyQuickEntry()
+
+        assertTrue(QuickEntryWarning.InstallmentValueNotApplied in preview.warnings)
+        assertEquals(0L, vm.form.amount.magnitudeCents)
+        assertEquals(EntryRepeat.None, vm.form.repeat)
+    }
+
+    @Test
+    fun `GIVEN the installment count chosen by hand WHEN an installment each is typed THEN neither the value nor the installments apply`() {
+        val vm = viewModel()
+        vm.setInstallmentCount("5")
+
+        vm.write("celular 3x de 300")
+
+        assertEquals(0L, vm.form.amount.magnitudeCents)
+        assertEquals("5", vm.form.installmentCount)
+    }
+
+    @Test
+    fun `GIVEN the transfer mode WHEN a destination only is written THEN it becomes the destination`() {
+        val vm = viewModel()
+        vm.setType(TransactionType.TRANSFER)
+
+        vm.write("500 para poupança")
+
+        assertEquals("po", vm.form.counterAccountId)
+        assertEquals("bb", vm.form.accountId)
+        assertEquals(50_000L, vm.form.amount.magnitudeCents)
+    }
+
+    @Test
+    fun `GIVEN the transfer mode WHEN an origin only is written THEN it becomes the origin`() {
+        val vm = viewModel()
+        vm.setType(TransactionType.TRANSFER)
+
+        vm.write("500 da poupança")
+
+        assertEquals("po", vm.form.accountId)
+    }
+
+    @Test
+    fun `GIVEN the transfer mode WHEN an account without direction is written THEN no account is applied`() {
+        val vm = viewModel()
+        vm.setType(TransactionType.TRANSFER)
+
+        vm.write("500 poupança")
+
+        assertEquals("bb", vm.form.accountId)
+        assertTrue(vm.form.counterAccountId != "po")
+    }
+
+    @Test
+    fun `GIVEN an amount typed on the keypad WHEN a description with a number is typed THEN the number stays and no card shows`() {
+        val vm = viewModel()
+        vm.type("5000")
+
+        vm.setDescription("iPhone 15")
+
+        assertNull(vm.uiState.value.quickPreview)
+        assertEquals("iPhone 15", vm.form.description)
+        assertEquals(5_000L, vm.form.amount.magnitudeCents)
+    }
+
+    @Test
+    fun `GIVEN an applied line WHEN the description grows with a word THEN the number already used is not an amount`() {
+        val vm = viewModel()
+        vm.write("2 pizzas 80")
+
+        vm.setDescription("2 pizzas grandes")
+
+        assertNull(vm.uiState.value.quickPreview)
+        assertEquals(8_000L, vm.form.amount.magnitudeCents)
+        vm.setDescription("2 pizzas grandes 90")
+        vm.applyQuickEntry()
+        assertEquals(9_000L, vm.form.amount.magnitudeCents)
+        assertEquals("2 pizzas grandes", vm.form.description)
+    }
+
+    private suspend fun seedMonthlyOpenedWith(amountCents: Long) {
+        val series = TransactionSeries(
+            id = "s", kind = SeriesKind.MONTHLY, accountId = "nu", categoryId = "food", amountCents = -1_000L,
+            description = "mercado", startDate = TEST_TODAY, createdAt = TEST_NOW, updatedAt = TEST_NOW,
+        )
+        val row = testTransaction("m1", settledOn = null, seriesId = "s")
+            .copy(occurrenceMonth = YearMonth(2026, 6), accountId = "nu", categoryId = "food", description = "mercado",
+                amountCents = amountCents)
+        seriesRepository.apply(SeriesWrite(series = series, upserts = listOf(row), at = TEST_NOW))
+    }
+
+    @Test
+    fun `GIVEN an occurrence with its own amount WHEN opened as this and the next THEN the form says it differs`() =
+        runTest {
+            seedMonthlyOpenedWith(-1_200L)
+
+            val vm = viewModel(TransactionEditNavKey(transactionId = "m1", seriesScope = SeriesEditScope.THIS_AND_NEXT))
+
+            assertTrue(vm.uiState.value.series!!.differsFromSeries)
+        }
+
+    @Test
+    fun `GIVEN an occurrence equal to its series WHEN opened as this and the next THEN there is no difference note`() =
+        runTest {
+            seedMonthlyOpenedWith(-1_000L)
+
+            val vm = viewModel(TransactionEditNavKey(transactionId = "m1", seriesScope = SeriesEditScope.THIS_AND_NEXT))
+
+            assertFalse(vm.uiState.value.series!!.differsFromSeries)
+        }
 }

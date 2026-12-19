@@ -22,6 +22,12 @@ interface TransactionSeriesRepository {
         missingFor: (series: TransactionSeries, existingMonths: Set<YearMonth>) -> List<FinancialTransaction>,
     )
 
+    /**
+     * Runs [block] while [completeMonthly] and other [exclusively] blocks wait, so a change planned from a reading of
+     * the series is applied to the same data it was planned on. [apply] inside [block] does not wait.
+     */
+    suspend fun <T> exclusively(block: suspend () -> T): T
+
     /** Applies the whole [write] (series and transactions, restorations included) in one atomic operation. */
     suspend fun apply(write: SeriesWrite)
 }

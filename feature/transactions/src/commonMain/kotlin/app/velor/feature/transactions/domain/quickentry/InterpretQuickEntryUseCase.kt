@@ -11,13 +11,21 @@ private const val MAX_INPUT_LENGTH = 1_000
  * Every field the text does not settle is left null (or [QuickEntryOrigin.DEFAULT] for type and date) so the person
  * fills it in; things the rules could not decide come back as [QuickEntryWarning].
  *
+ * [hints] tell what the form already has: with [QuickEntryHints.amountKnown] no amount is read and every number stays
+ * in the description; [QuickEntryHints.ignoredNumbers] are never read as an amount.
+ *
  * Returns null when nothing is understood: no amount above zero, or an amount with nothing else around it.
  */
 class InterpretQuickEntryUseCase {
-    operator fun invoke(text: String, context: QuickEntryContext): QuickEntryDraft? {
+    operator fun invoke(
+        text: String,
+        context: QuickEntryContext,
+        hints: QuickEntryHints = QuickEntryHints(),
+    ): QuickEntryDraft? {
         val input = text.take(MAX_INPUT_LENGTH)
-        val first = QuickEntryScan(input, context, installmentsEnabled = true).interpret()
+        val first = QuickEntryScan(input, context, installmentsEnabled = true, hints = hints).interpret()
         val reason = first.dropInstallments ?: return first.draft
-        return QuickEntryScan(input, context, installmentsEnabled = false).interpret(extraWarning = reason).draft
+        val retry = QuickEntryScan(input, context, installmentsEnabled = false, hints = hints)
+        return retry.interpret(extraWarning = reason).draft
     }
 }

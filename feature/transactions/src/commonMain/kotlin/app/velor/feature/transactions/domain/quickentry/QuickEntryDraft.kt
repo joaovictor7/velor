@@ -9,7 +9,18 @@ data class QuickEntryField<out T>(
     val value: T,
     val origin: QuickEntryOrigin,
     val ranges: List<IntRange> = emptyList(),
-)
+) {
+    override fun toString() = "QuickEntryField"
+}
+
+enum class QuickEntryAccountRole { UNMARKED, ORIGIN, DESTINATION }
+
+data class QuickEntryHints(
+    val amountKnown: Boolean = false,
+    val ignoredNumbers: Set<String> = emptySet(),
+) {
+    override fun toString() = "QuickEntryHints"
+}
 
 enum class QuickInstallmentMode { TOTAL, PER_INSTALLMENT }
 
@@ -29,6 +40,10 @@ enum class QuickEntryWarning {
     AmbiguousType,
     AmbiguousCategory,
     DescriptionTruncated,
+    UnsupportedAmount,
+    UnrecognizedDate,
+    InstallmentsUnclear,
+    InstallmentValueNotApplied,
 }
 
 data class QuickEntryDraft(
@@ -42,4 +57,7 @@ data class QuickEntryDraft(
     val categoryId: QuickEntryField<String>?,
     val description: QuickEntryField<String>?,
     val warnings: List<QuickEntryWarning>,
-)
+    val accountRole: QuickEntryAccountRole = QuickEntryAccountRole.UNMARKED,
+) {
+    override fun toString() = "QuickEntryDraft"
+}

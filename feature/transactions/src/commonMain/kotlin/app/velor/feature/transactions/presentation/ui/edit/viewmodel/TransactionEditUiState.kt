@@ -4,6 +4,7 @@ import app.velor.core.domain.finance.model.CategoryFlow
 import app.velor.core.domain.finance.model.FinanceResult
 import app.velor.core.domain.finance.model.TransactionType
 import app.velor.core.domain.finance.rule.canSettleEntry
+import app.velor.core.domain.finance.rule.onlyOtherAccountId
 import app.velor.core.domain.finance.rule.earliestMonthlyStart
 import app.velor.core.domain.finance.rule.overdueOnMonthlyCreation
 import app.velor.core.domain.finance.rule.settlesInstallmentOn
@@ -18,7 +19,11 @@ internal enum class EntryPicker { Category, Account, From, To }
 
 internal enum class EntryField { Amount, Category, Account, Counter, Installments, Repeat, Day, Generic }
 
-internal data class SeriesEditInfo(val scope: SeriesEditScope, val installment: Boolean)
+internal data class SeriesEditInfo(
+    val scope: SeriesEditScope,
+    val installment: Boolean,
+    val differsFromSeries: Boolean = false,
+)
 
 internal data class ErrorFocus(val field: EntryField, val attempt: Int)
 
@@ -119,8 +124,11 @@ internal data class TransactionEditUiState(
                 today = today,
                 canRepeat = isNew && series == null,
                 categoryFlow = { id -> categories.firstOrNull { it.id == id }?.flow },
-                defaultCounter = { accountId -> selectableAccounts.filter { it.id != accountId }.singleOrNull()?.id },
-            ).takeIf { it.pieces.isNotEmpty() }
+                defaultCounter = { accountId -> onlyOtherAccountId(selectableAccounts.map { it.id }, accountId) },
+            ).takeIf { merge ->
+                merge.pieces.any { it !is QuickPiece.Description } || merge.warnings.isNotEmpty() ||
+                    draft.warnings.isNotEmpty()
+            }
         }
 
     fun account(id: String?) = accounts.firstOrNull { it.id == id }

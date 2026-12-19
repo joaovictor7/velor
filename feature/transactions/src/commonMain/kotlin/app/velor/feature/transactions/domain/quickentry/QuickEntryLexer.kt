@@ -10,6 +10,9 @@ internal class Token(val kind: TokenKind, val start: Int, val end: Int, val norm
 
 private const val NUMBER_JOINERS = ".,/:"
 
+internal fun numbersIn(text: String): Set<String> =
+    tokenize(text).filter { it.kind == TokenKind.NUMBER }.map { it.norm }.toSet()
+
 internal fun Char.isAsciiDigit() = this in '0'..'9'
 
 private fun Char.isBlankLike() = isWhitespace() || this == '\u00A0' || this == '\u200B'

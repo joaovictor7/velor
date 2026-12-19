@@ -102,8 +102,8 @@ import app.velor.feature.transactions.presentation.ui.edit.viewmodel.Transaction
 import app.velor.feature.transactions.presentation.ui.edit.viewmodel.TransactionEditUiState
 import app.velor.feature.transactions.resources.Res
 import app.velor.feature.transactions.resources.tx_account
-import app.velor.feature.transactions.resources.tx_account_from
 import app.velor.feature.transactions.resources.tx_account_error
+import app.velor.feature.transactions.resources.tx_account_from
 import app.velor.feature.transactions.resources.tx_account_picker_from
 import app.velor.feature.transactions.resources.tx_account_picker_title
 import app.velor.feature.transactions.resources.tx_account_picker_to
@@ -129,6 +129,34 @@ import app.velor.feature.transactions.resources.tx_description
 import app.velor.feature.transactions.resources.tx_description_expense
 import app.velor.feature.transactions.resources.tx_description_income
 import app.velor.feature.transactions.resources.tx_description_quick
+import app.velor.feature.transactions.resources.tx_description_transfer
+import app.velor.feature.transactions.resources.tx_error_generic
+import app.velor.feature.transactions.resources.tx_error_load_text
+import app.velor.feature.transactions.resources.tx_error_load_title
+import app.velor.feature.transactions.resources.tx_future_pending
+import app.velor.feature.transactions.resources.tx_installment_count
+import app.velor.feature.transactions.resources.tx_installment_count_hint
+import app.velor.feature.transactions.resources.tx_installment_error_count
+import app.velor.feature.transactions.resources.tx_installment_error_small
+import app.velor.feature.transactions.resources.tx_installment_mode_each
+import app.velor.feature.transactions.resources.tx_installment_mode_total
+import app.velor.feature.transactions.resources.tx_installment_preview_each
+import app.velor.feature.transactions.resources.tx_installment_preview_split
+import app.velor.feature.transactions.resources.tx_installment_preview_total
+import app.velor.feature.transactions.resources.tx_monthly_info
+import app.velor.feature.transactions.resources.tx_monthly_info_short
+import app.velor.feature.transactions.resources.tx_monthly_overdue
+import app.velor.feature.transactions.resources.tx_monthly_start_old
+import app.velor.feature.transactions.resources.tx_more_options
+import app.velor.feature.transactions.resources.tx_no_accounts_action
+import app.velor.feature.transactions.resources.tx_no_accounts_text
+import app.velor.feature.transactions.resources.tx_no_accounts_title
+import app.velor.feature.transactions.resources.tx_not_editable
+import app.velor.feature.transactions.resources.tx_not_found
+import app.velor.feature.transactions.resources.tx_on_statement_text
+import app.velor.feature.transactions.resources.tx_on_statement_title
+import app.velor.feature.transactions.resources.tx_out_of_calc
+import app.velor.feature.transactions.resources.tx_out_of_calc_text
 import app.velor.feature.transactions.resources.tx_quick_from
 import app.velor.feature.transactions.resources.tx_quick_installments
 import app.velor.feature.transactions.resources.tx_quick_installments_each
@@ -141,55 +169,32 @@ import app.velor.feature.transactions.resources.tx_quick_warning_ambiguous_type
 import app.velor.feature.transactions.resources.tx_quick_warning_amount_too_large
 import app.velor.feature.transactions.resources.tx_quick_warning_description_truncated
 import app.velor.feature.transactions.resources.tx_quick_warning_installment_too_small
+import app.velor.feature.transactions.resources.tx_quick_warning_installment_value_not_applied
 import app.velor.feature.transactions.resources.tx_quick_warning_installments_only_expense
+import app.velor.feature.transactions.resources.tx_quick_warning_installments_unclear
 import app.velor.feature.transactions.resources.tx_quick_warning_invalid_date
 import app.velor.feature.transactions.resources.tx_quick_warning_invalid_installments
 import app.velor.feature.transactions.resources.tx_quick_warning_transfer_direction
 import app.velor.feature.transactions.resources.tx_quick_warning_transfer_needs_two
-import app.velor.feature.transactions.resources.tx_description_transfer
-import app.velor.feature.transactions.resources.tx_error_generic
-import app.velor.feature.transactions.resources.tx_installment_count
-import app.velor.feature.transactions.resources.tx_installment_count_hint
-import app.velor.feature.transactions.resources.tx_installment_error_count
-import app.velor.feature.transactions.resources.tx_installment_error_small
-import app.velor.feature.transactions.resources.tx_installment_mode_each
-import app.velor.feature.transactions.resources.tx_installment_mode_total
-import app.velor.feature.transactions.resources.tx_installment_preview_each
-import app.velor.feature.transactions.resources.tx_installment_preview_split
-import app.velor.feature.transactions.resources.tx_installment_preview_total
-import app.velor.feature.transactions.resources.tx_monthly_info
-import app.velor.feature.transactions.resources.tx_monthly_info_short
-import app.velor.feature.transactions.resources.tx_series_to_statement
-import app.velor.feature.transactions.resources.tx_monthly_overdue
-import app.velor.feature.transactions.resources.tx_monthly_start_old
-import app.velor.feature.transactions.resources.tx_more_options
-import app.velor.feature.transactions.resources.tx_on_statement_text
-import app.velor.feature.transactions.resources.tx_on_statement_title
-import app.velor.feature.transactions.resources.tx_out_of_calc
-import app.velor.feature.transactions.resources.tx_out_of_calc_text
+import app.velor.feature.transactions.resources.tx_quick_warning_unrecognized_date
+import app.velor.feature.transactions.resources.tx_quick_warning_unsupported_amount
 import app.velor.feature.transactions.resources.tx_repeat
 import app.velor.feature.transactions.resources.tx_repeat_installments
 import app.velor.feature.transactions.resources.tx_repeat_monthly
 import app.velor.feature.transactions.resources.tx_repeat_none
-import app.velor.feature.transactions.resources.tx_error_load_text
-import app.velor.feature.transactions.resources.tx_error_load_title
-import app.velor.feature.transactions.resources.tx_future_pending
-import app.velor.feature.transactions.resources.tx_no_accounts_action
-import app.velor.feature.transactions.resources.tx_no_accounts_text
-import app.velor.feature.transactions.resources.tx_no_accounts_title
-import app.velor.feature.transactions.resources.tx_not_editable
-import app.velor.feature.transactions.resources.tx_not_found
 import app.velor.feature.transactions.resources.tx_save
-import app.velor.feature.transactions.resources.tx_settled_expense
-import app.velor.feature.transactions.resources.tx_settled_first_expense
-import app.velor.feature.transactions.resources.tx_settled_first_income
 import app.velor.feature.transactions.resources.tx_series_amount_locked
 import app.velor.feature.transactions.resources.tx_series_day
 import app.velor.feature.transactions.resources.tx_series_day_error
 import app.velor.feature.transactions.resources.tx_series_day_hint
 import app.velor.feature.transactions.resources.tx_series_day_short
+import app.velor.feature.transactions.resources.tx_series_differs
 import app.velor.feature.transactions.resources.tx_series_only_this
 import app.velor.feature.transactions.resources.tx_series_this_and_next
+import app.velor.feature.transactions.resources.tx_series_to_statement
+import app.velor.feature.transactions.resources.tx_settled_expense
+import app.velor.feature.transactions.resources.tx_settled_first_expense
+import app.velor.feature.transactions.resources.tx_settled_first_income
 import app.velor.feature.transactions.resources.tx_settled_first_installment
 import app.velor.feature.transactions.resources.tx_settled_income
 import app.velor.feature.transactions.resources.tx_settled_transfer
@@ -412,6 +417,13 @@ private fun EntryBody(
                 variant = TextVariant.BodySmall,
                 color = colors.muted,
             )
+            if (info.differsFromSeries) {
+                Text(
+                    text = stringResource(Res.string.tx_series_differs),
+                    variant = TextVariant.BodySmall,
+                    color = colors.muted,
+                )
+            }
         }
         Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs)) {
             Text(text = amountLabel, variant = TextVariant.Kicker)
@@ -612,7 +624,8 @@ private fun QuickEntryCard(
     val focusManager = LocalFocusManager.current
     val requester = remember { BringIntoViewRequester() }
     val pieces = preview.pieces.mapNotNull { it.toParsePiece(uiState) }
-    val notes = uiState.quick.draft?.warnings.orEmpty().map { stringResource(it.message()) }
+    val notes = (uiState.quick.draft?.warnings.orEmpty() + preview.warnings).distinct()
+        .map { stringResource(it.message()) }
     LaunchedEffect(pieces.size, notes.size) { requester.bringIntoView() }
     ParseCard(
         modifier = Modifier.bringIntoViewRequester(requester),
@@ -673,6 +686,10 @@ private fun QuickEntryWarning.message(): StringResource = when (this) {
     QuickEntryWarning.AmbiguousType -> Res.string.tx_quick_warning_ambiguous_type
     QuickEntryWarning.AmbiguousCategory -> Res.string.tx_quick_warning_ambiguous_category
     QuickEntryWarning.DescriptionTruncated -> Res.string.tx_quick_warning_description_truncated
+    QuickEntryWarning.UnsupportedAmount -> Res.string.tx_quick_warning_unsupported_amount
+    QuickEntryWarning.UnrecognizedDate -> Res.string.tx_quick_warning_unrecognized_date
+    QuickEntryWarning.InstallmentsUnclear -> Res.string.tx_quick_warning_installments_unclear
+    QuickEntryWarning.InstallmentValueNotApplied -> Res.string.tx_quick_warning_installment_value_not_applied
 }
 
 @Composable

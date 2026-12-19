@@ -4,8 +4,10 @@ import app.velor.core.domain.finance.model.AmountInput
 import app.velor.core.domain.finance.model.CategoryFlow
 import app.velor.core.domain.finance.model.TransactionType
 import app.velor.core.domain.finance.rule.entryCategoryFlow
+import app.velor.feature.transactions.domain.quickentry.QuickEntryAccountRole
 import app.velor.feature.transactions.domain.quickentry.QuickEntryDraft
 import app.velor.feature.transactions.domain.quickentry.QuickEntryOrigin
+import app.velor.feature.transactions.domain.quickentry.QuickEntryWarning
 import app.velor.feature.transactions.domain.quickentry.QuickInstallmentMode
 import kotlinx.datetime.LocalDate
 
@@ -28,7 +30,12 @@ internal sealed interface QuickPiece {
     data class Type(val type: TransactionType) : QuickPiece
 }
 
-internal class QuickEntryMerge(val form: EntryForm, val pieces: List<QuickPiece>) {
+internal class QuickEntryMerge(
+    val form: EntryForm,
+    val pieces: List<QuickPiece>,
+    val written: Set<QuickField> = emptySet(),
+    val warnings: List<QuickEntryWarning> = emptyList(),
+) {
     override fun toString() = "QuickEntryMerge"
 }
 
@@ -45,17 +52,29 @@ internal fun mergeQuickEntry(
         field !in quick.touched && origin != QuickEntryOrigin.DEFAULT &&
             (origin == QuickEntryOrigin.WRITTEN || field !in quick.seeded)
 
-    var result = form
+    var result = quick.rebased(form, today, defaultCounter)
+    val written = LinkedHashSet<QuickField>()
+    val warnings = ArrayList<QuickEntryWarning>()
+
     val typeApplied = writable(QuickField.Type, draft.type.origin)
-    if (typeApplied) result = result.withType(draft.type.value, defaultCounter)
+    if (typeApplied) {
+        result = result.withType(draft.type.value, defaultCounter)
+        written += QuickField.Type
+    }
     val type = result.type
 
-    val amountApplied = QuickField.Amount !in quick.touched
-    if (amountApplied) result = result.copy(amount = AmountInput.of(draft.amountMagnitudeCents.value))
-
     val installments = draft.installments
-    val installmentsApplied = installments != null && amountApplied && canRepeat &&
-        type == TransactionType.EXPENSE && writable(QuickField.Installments, installments.origin)
+    val perInstallment = installments?.value?.mode == QuickInstallmentMode.PER_INSTALLMENT
+    val amountFree = QuickField.Amount !in quick.touched
+    val installmentsAllowed = installments != null && canRepeat && type == TransactionType.EXPENSE &&
+        writable(QuickField.Installments, installments.origin)
+    val amountApplied = amountFree && (!perInstallment || installmentsAllowed)
+    val installmentsApplied = installmentsAllowed && (!perInstallment || amountFree)
+    if (perInstallment && !installmentsApplied) warnings += QuickEntryWarning.InstallmentValueNotApplied
+    if (amountApplied) {
+        result = result.copy(amount = AmountInput.of(draft.amountMagnitudeCents.value))
+        written += QuickField.Amount
+    }
     if (installments != null && installmentsApplied) {
         result = result.copy(
             repeat = EntryRepeat.Installments,
@@ -65,18 +84,34 @@ internal fun mergeQuickEntry(
                 QuickInstallmentMode.PER_INSTALLMENT -> InstallmentAmountMode.PerInstallment
             },
         )
+        written += QuickField.Installments
     }
 
     val dateApplied = writable(QuickField.Date, draft.date.origin)
-    if (dateApplied) result = result.withDate(draft.date.value, today)
+    if (dateApplied) {
+        result = result.withDate(draft.date.value, today)
+        written += QuickField.Date
+    }
 
     val account = draft.accountId
-    val accountApplied = account != null && writable(QuickField.Account, account.origin)
-    if (account != null && accountApplied) result = result.copy(accountId = account.value)
     val counter = draft.counterAccountId
-    val counterApplied = counter != null && type == TransactionType.TRANSFER &&
-        writable(QuickField.Counter, counter.origin)
-    if (counter != null && counterApplied) result = result.copy(counterAccountId = counter.value)
+    val loneOnTransfer = type == TransactionType.TRANSFER && account != null && counter == null &&
+        draft.type.value != TransactionType.TRANSFER
+    val loneDestination = loneOnTransfer && draft.accountRole == QuickEntryAccountRole.DESTINATION
+    val accountApplied = account != null && writable(QuickField.Account, account.origin) &&
+        (!loneOnTransfer || draft.accountRole == QuickEntryAccountRole.ORIGIN)
+    if (account != null && accountApplied) {
+        result = result.copy(accountId = account.value)
+        written += QuickField.Account
+    }
+    val counterId = if (loneDestination) account?.value else counter?.value.takeIf { type == TransactionType.TRANSFER }
+    val counterOrigin = if (loneDestination) account?.origin else counter?.origin
+    val counterApplied = counterId != null && counterOrigin != null && counterId != result.accountId &&
+        writable(QuickField.Counter, counterOrigin)
+    if (counterId != null && counterApplied) {
+        result = result.copy(counterAccountId = counterId)
+        written += QuickField.Counter
+    }
     if (type == TransactionType.TRANSFER && result.counterAccountId == result.accountId) {
         result = result.copy(counterAccountId = defaultCounter(result.accountId))
     }
@@ -90,6 +125,7 @@ internal fun mergeQuickEntry(
         } else {
             result.copy(expenseCategoryId = category.value)
         }
+        written += QuickField.Category
     }
 
     val description = draft.description?.value
@@ -97,20 +133,18 @@ internal fun mergeQuickEntry(
 
     val pieces = buildList {
         if (amountApplied) {
-            val each = installments?.takeIf {
-                installmentsApplied && it.value.mode == QuickInstallmentMode.PER_INSTALLMENT
-            }
+            val each = installments?.takeIf { installmentsApplied && perInstallment }
             add(QuickPiece.Amount(draft.amountMagnitudeCents.value, each?.value?.count))
-            if (installments != null && installmentsApplied && each == null) {
-                add(QuickPiece.Installments(installments.value.count))
-            }
+        }
+        if (installments != null && installmentsApplied && !perInstallment) {
+            add(QuickPiece.Installments(installments.value.count))
         }
         if (description != null) add(QuickPiece.Description(description))
         if (category != null && categoryApplied) add(QuickPiece.Category(category.value))
         if (account != null && accountApplied) add(QuickPiece.Account(account.value, type == TransactionType.TRANSFER))
-        if (counter != null && counterApplied) add(QuickPiece.Counter(counter.value))
+        if (counterId != null && counterApplied) add(QuickPiece.Counter(counterId))
         if (dateApplied) add(QuickPiece.Date(draft.date.value))
         if (typeApplied && type != TransactionType.EXPENSE) add(QuickPiece.Type(type))
     }
-    return QuickEntryMerge(result, pieces)
+    return QuickEntryMerge(result, pieces, written, warnings)
 }

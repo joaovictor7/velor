@@ -27,7 +27,11 @@ data class OccurrenceEdit(
     val excludedFromTotals: Boolean? = null,
     val amountCents: Long? = null,
     val dayOfMonth: Int? = null,
-)
+) {
+    val isEmpty
+        get() = description == null && categoryId == null && accountId == null && excludedFromTotals == null &&
+            amountCents == null && dayOfMonth == null
+}
 
 data class SeriesImpact(
     val thisOnly: Boolean,
@@ -63,6 +67,7 @@ fun planOccurrenceEdit(
     if (edit.dayOfMonth != null && edit.dayOfMonth !in 1..FinanceLimits.MAX_DAY_OF_MONTH) {
         return FinanceError.InvalidDayOfMonth.failure()
     }
+    if (edit.isEmpty) return SeriesWrite(series = null, upserts = emptyList(), at = now).success()
     val ledger = Ledger(accounts, transactions, today)
     val affected = transactions.affectedBy(target, scope).filter { ledger.status(it) == TransactionStatus.PENDING }
     if (scope == SeriesScope.THIS_ONLY && target !in affected) return FinanceError.OccurrenceSettled.failure()

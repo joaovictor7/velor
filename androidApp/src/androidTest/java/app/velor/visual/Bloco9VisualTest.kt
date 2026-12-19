@@ -1,6 +1,18 @@
 package app.velor.visual
 
 import app.velor.core.domain.enums.Theme
+import app.velor.core.domain.finance.model.CategoryFlow
+import app.velor.core.domain.finance.model.DefaultCategory
+import app.velor.core.domain.finance.model.SeriesDraft
+import app.velor.core.domain.finance.model.SeriesKind
+import app.velor.core.domain.finance.model.TransactionType
+import app.velor.core.domain.finance.provider.FinanceClock
+import app.velor.core.domain.finance.provider.IdGenerator
+import app.velor.core.domain.finance.repository.FinancialTransactionRepository
+import app.velor.core.domain.finance.usecase.CreateSeriesUseCase
+import kotlinx.coroutines.flow.first
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.minus
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
@@ -141,5 +153,77 @@ class Bloco9VisualTest : VisualTestBase("bloco9") {
         shot("90-card-hidden")
         apply()
         shot("91-applied-hidden")
+    }
+
+    @Test
+    fun k_second_text_applied() {
+        openLaunch()
+        writeLine("celular 3x de 300 inter ontem")
+        apply()
+        shot("100-first-applied")
+        writeLine("mercado 160")
+        shot("101-second-card")
+        apply()
+        shot("102-second-applied-back-to-defaults")
+    }
+
+    @Test
+    fun l_new_warnings() {
+        openLaunch()
+        writeLine("fui 2 vezes no mercado 50")
+        shot("110-quantity-warning")
+        writeLine("mercado 50 mes passado")
+        shot("111-date-warning")
+        writeLine("x")
+        hideKeyboard()
+        tap("Entrada")
+        android.os.SystemClock.sleep(500)
+        writeLine("celular 3x de 300")
+        shot("112-installment-value-not-applied")
+    }
+
+    @Test
+    fun m_thousand_and_unreadable() {
+        openLaunch()
+        writeLine("aluguel 2 mil")
+        shot("120-two-thousand")
+        apply()
+        shot("121-applied")
+        writeLine("aluguel 2 mil e 500 inter")
+        shot("122-unsupported-amount")
+    }
+
+    @Test
+    fun n_series_differs_note() {
+        launch()
+        waitFor("Início")
+        seed {
+            sampleBlock7()
+            val create = get<CreateSeriesUseCase>()
+            val ids = get<IdGenerator>()
+            val today = get<FinanceClock>().today()
+            val expense = ids.categoryId(DefaultCategory.entries.first { it.flow == CategoryFlow.EXPENSE }.key)
+            val gym = "b9-gym-${System.currentTimeMillis()}"
+            create(
+                SeriesDraft(
+                    id = gym, kind = SeriesKind.MONTHLY, type = TransactionType.EXPENSE, amountMagnitudeCents = 8_900L,
+                    date = today.minus(2, DateTimeUnit.MONTH), firstSettled = true, accountId = "b7-b",
+                    categoryId = expense, description = "Academia",
+                ),
+            )
+            val repository = get<FinancialTransactionRepository>()
+            repository.observeAll().first().filter { it.seriesId == gym }
+                .forEach { repository.upsert(it.copy(amountCents = -12_000L)) }
+        }
+        waitFor("Início")
+        tap("Extrato")
+        waitFor("saldo")
+        tap("Academia")
+        waitFor("Repetição")
+        tap("Editar")
+        waitFor("Esta e as próximas")
+        tap("Esta e as próximas")
+        waitFor("Dia do mês")
+        shot("130-series-differs-note")
     }
 }

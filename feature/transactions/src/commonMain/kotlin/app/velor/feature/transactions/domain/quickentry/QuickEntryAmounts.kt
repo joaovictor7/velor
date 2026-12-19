@@ -8,6 +8,8 @@ internal const val AMOUNT_TOO_LARGE = -2L
 private const val CENTS_PER_UNIT = 100L
 private const val GROUP_SIZE = 3
 private const val MAX_FIRST_GROUP = 3
+private const val THOUSAND = 1_000L
+private const val JOINING_WORD = "e"
 
 private fun digitsToLong(digits: String, cap: Long): Long? {
     var value = 0L
@@ -93,7 +95,12 @@ private fun QuickEntryScan.readInstallmentMark(index: Int) {
         excluded[index] = true
         return
     }
-    val perInstallment = readPerInstallmentValue(index + 2)
+    if (looksLikeQuantity(index)) {
+        excluded[index] = true
+        warnings += QuickEntryWarning.InstallmentsUnclear
+        return
+    }
+    val perInstallment = readPerInstallmentValue(index)
     if (perInstallment == null) {
         val range = consume(index, index + 1)
         installments = QuickEntryField(
@@ -103,40 +110,85 @@ private fun QuickEntryScan.readInstallmentMark(index: Int) {
         )
         return
     }
+    if (hints.amountKnown) {
+        warnings += QuickEntryWarning.InstallmentValueNotApplied
+        excluded[perInstallment.valueIndex] = true
+        return
+    }
     if (perInstallment.cents * count > FinanceLimits.MAX_AMOUNT_CENTS) {
         excluded[index] = true
         excluded[perInstallment.valueIndex] = true
         warnings += QuickEntryWarning.AmountTooLarge
         return
     }
-    val range = consume(index, index + 2)
+    val range = consume(index, perInstallment.markerEnd)
     installments = QuickEntryField(
         QuickEntryInstallments(count, QuickInstallmentMode.PER_INSTALLMENT),
         QuickEntryOrigin.WRITTEN,
         listOf(range),
     )
     val valueRange = consume(perInstallment.first, perInstallment.last)
-    amount = QuickEntryField(perInstallment.cents, QuickEntryOrigin.WRITTEN, listOf(valueRange))
+    val tail = perInstallment.tail?.let { consume(it.first, it.last) }
+    amount = QuickEntryField(perInstallment.cents, QuickEntryOrigin.WRITTEN, listOfNotNull(valueRange, tail))
 }
 
-private class PerInstallmentValue(val first: Int, val last: Int, val valueIndex: Int, val cents: Long)
+private fun QuickEntryScan.looksLikeQuantity(index: Int): Boolean {
+    val marker = tokens[index + 1]
+    if (marker.norm in words.unambiguousInstallmentMarkers) return false
+    val next = tokens.getOrNull(index + 2) ?: return false
+    if (next.kind != TokenKind.WORD || consumed[index + 2]) return false
+    val norm = next.norm
+    if (norm in words.installmentValueLinks || norm in words.installmentFillers) return false
+    if (marker.norm in words.vezesMarkers && norm in words.quantityFollowers) return true
+    val atStart = (0 until index).all { tokens[it].kind == TokenKind.PUNCT }
+    return atStart && norm !in words.link && !accountCoverage()[index + 2]
+}
 
-private fun QuickEntryScan.readPerInstallmentValue(linkIndex: Int): PerInstallmentValue? {
-    val link = tokens.getOrNull(linkIndex) ?: return null
-    if (link.kind != TokenKind.WORD || consumed[linkIndex] || link.norm !in words.installmentValueLinks) return null
-    var valueIndex = linkIndex + 1
+private class PerInstallmentValue(
+    val first: Int,
+    val last: Int,
+    val valueIndex: Int,
+    val cents: Long,
+    val markerEnd: Int,
+    val tail: PhraseMatch<Unit>?,
+)
+
+internal fun QuickEntryScan.isWordAt(index: Int, set: Set<String>): Boolean {
+    val token = tokens.getOrNull(index) ?: return false
+    return token.kind == TokenKind.WORD && !consumed[index] && token.norm in set
+}
+
+private fun QuickEntryScan.readPerInstallmentValue(markIndex: Int): PerInstallmentValue? {
+    var cursor = markIndex + 2
+    while (isWordAt(cursor, words.installmentFillers)) cursor++
+    val linked = isWordAt(cursor, words.installmentValueLinks)
+    val markerEnd = if (linked) cursor else markIndex + 1
+    val valueStart = if (linked) cursor + 1 else markIndex + 2
+    var valueIndex = valueStart
     if (isCurrencyPrefix(valueIndex)) valueIndex++
     val number = tokens.getOrNull(valueIndex) ?: return null
     if (number.kind != TokenKind.NUMBER || consumed[valueIndex]) return null
-    val cents = parseAmountCents(number.norm)
+    var cents = parseAmountCents(number.norm)
     if (cents <= 0) return null
-    val suffix = tokens.getOrNull(valueIndex + 1)
-    val last = if (suffix != null && suffix.kind == TokenKind.WORD && suffix.norm in words.amountSuffixes) {
-        valueIndex + 1
-    } else {
-        valueIndex
+    var last = valueIndex
+    if (isWordAt(last + 1, words.thousand)) {
+        if (cents > FinanceLimits.MAX_AMOUNT_CENTS / THOUSAND) return null
+        cents *= THOUSAND
+        last++
+        if (isWordAt(last + 1, words.amountSuffixes)) last++
+    } else if (isWordAt(last + 1, words.amountSuffixes)) {
+        last++
     }
-    return PerInstallmentValue(first = linkIndex + 1, last = last, valueIndex = valueIndex, cents = cents)
+    var tail: PhraseMatch<Unit>? = null
+    if (!linked) {
+        tail = if (last + 1 in tokens.indices) {
+            words.installmentTails.matchesAt(tokens, consumed, last + 1).firstOrNull()
+        } else {
+            null
+        }
+        if (tail == null) return null
+    }
+    return PerInstallmentValue(valueStart, last, valueIndex, cents, markerEnd, tail)
 }
 
 private fun QuickEntryScan.isCurrencyPrefix(index: Int): Boolean {
@@ -146,26 +198,40 @@ private fun QuickEntryScan.isCurrencyPrefix(index: Int): Boolean {
 }
 
 internal fun QuickEntryScan.recognizeAmount() {
-    if (amount != null) return
+    if (amount != null || hints.amountKnown) return
     val covered = accountCoverage()
     val candidates = ArrayList<AmountCandidate>()
     for (index in tokens.indices) {
         val token = tokens[index]
         if (token.kind != TokenKind.NUMBER || consumed[index] || excluded[index] || covered[index]) continue
+        if (token.norm in hints.ignoredNumbers) continue
         val next = tokens.getOrNull(index + 1)?.takeIf { it.kind == TokenKind.WORD && !consumed[index + 1] }
+        val thousand = next != null && next.norm in words.thousand
+        if ((next != null && next.norm in words.unsupportedMagnitude) || (thousand && continuesAfterThousand(index))) {
+            rejectMagnitude(index)
+            continue
+        }
         val centsSuffix = next != null && next.norm in words.centsSuffixes
         val amountSuffix = next != null && next.norm in words.amountSuffixes
-        val glued = next != null && next.start == token.end && !centsSuffix && !amountSuffix
+        val glued = next != null && next.start == token.end && !centsSuffix && !amountSuffix && !thousand
         if (glued) continue
-        val cents = if (centsSuffix) parseWholeCents(token.norm) else parseAmountCents(token.norm)
+        var cents = if (centsSuffix) parseWholeCents(token.norm) else parseAmountCents(token.norm)
+        if (thousand && cents > 0) {
+            cents = if (cents > FinanceLimits.MAX_AMOUNT_CENTS / THOUSAND) AMOUNT_TOO_LARGE else cents * THOUSAND
+        }
         if (cents == AMOUNT_TOO_LARGE) warnings += QuickEntryWarning.AmountTooLarge
         if (cents <= 0) continue
         val prefixed = isCurrencyPrefix(index - 1)
+        val reaisAfterThousand = thousand && isWordAt(index + 2, words.amountSuffixes)
         candidates += AmountCandidate(
             first = if (prefixed) index - 1 else index,
-            last = if (centsSuffix || amountSuffix) index + 1 else index,
+            last = when {
+                reaisAfterThousand -> index + 2
+                centsSuffix || amountSuffix || thousand -> index + 1
+                else -> index
+            },
             cents = cents,
-            marked = prefixed || centsSuffix || amountSuffix,
+            marked = prefixed || centsSuffix || amountSuffix || thousand,
         )
     }
     val pool = candidates.filter { it.marked }.ifEmpty { candidates }
@@ -173,4 +239,24 @@ internal fun QuickEntryScan.recognizeAmount() {
     if (pool.size > 1) warnings += QuickEntryWarning.AmbiguousAmount
     val range = consume(chosen.first, chosen.last)
     amount = QuickEntryField(chosen.cents, QuickEntryOrigin.WRITTEN, listOf(range))
+}
+
+private fun QuickEntryScan.continuesAfterThousand(index: Int): Boolean {
+    val next = tokens.getOrNull(index + 2) ?: return false
+    if (next.kind == TokenKind.NUMBER && !consumed[index + 2]) return true
+    val after = tokens.getOrNull(index + 3)
+    return next.kind == TokenKind.WORD && next.norm == JOINING_WORD && after?.kind == TokenKind.NUMBER
+}
+
+private fun QuickEntryScan.rejectMagnitude(index: Int) {
+    warnings += QuickEntryWarning.UnsupportedAmount
+    excluded[index] = true
+    var position = index + 1
+    while (position < tokens.size && !consumed[position]) {
+        val token = tokens[position]
+        val joined = token.kind == TokenKind.WORD &&
+            (token.norm == JOINING_WORD || token.norm in words.thousand || token.norm in words.unsupportedMagnitude)
+        if (token.kind == TokenKind.NUMBER) excluded[position] = true else if (!joined) break
+        position++
+    }
 }

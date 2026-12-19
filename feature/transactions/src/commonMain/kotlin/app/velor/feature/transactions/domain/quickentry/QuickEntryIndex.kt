@@ -53,6 +53,30 @@ internal class VocabularyIndex(vocabulary: QuickEntryVocabulary) {
     val transfer = fold(vocabulary.transferWords)
     val origin = fold(vocabulary.originMarkers)
     val destination = fold(vocabulary.destinationMarkers)
+    val tomorrow = fold(vocabulary.tomorrow)
+    val nonDateFollowers = fold(vocabulary.nonDateFollowers)
+    val installmentNouns = fold(vocabulary.installmentNouns)
+    val thousand = fold(vocabulary.thousandWords)
+    val unsupportedMagnitude = fold(vocabulary.unsupportedMagnitudeWords)
+    val expense = fold(vocabulary.expenseWords)
+    val weakIncome = fold(vocabulary.weakIncomeWords)
+    val weakIncomeBlockers = fold(vocabulary.weakIncomeBlockers)
+    val generic = fold(vocabulary.genericWords)
+    val installmentFillers = fold(vocabulary.installmentFillers)
+    val unambiguousInstallmentMarkers = fold(vocabulary.unambiguousInstallmentMarkers)
+    val vezesMarkers = fold(vocabulary.vezesMarkers)
+    val quantityFollowers = fold(vocabulary.quantityFollowers)
+
+    private fun phrases(list: List<String>) = PhraseIndex<Unit>(list.map { phraseWords(it) to Unit })
+
+    val dayAfterTomorrow = phrases(vocabulary.dayAfterTomorrow)
+    val nextMarkers = phrases(vocabulary.nextMarkers)
+    val previousMarkers = phrases(vocabulary.previousMarkers)
+    val installmentTails = phrases(vocabulary.installmentTails)
+
+    val months = PhraseIndex<Int>(
+        vocabulary.months.flatMap { (number, names) -> names.map { phraseWords(it) to number } },
+    )
 
     val weekdays = PhraseIndex<DayOfWeek>(
         vocabulary.weekdays.flatMap { (day, aliases) -> aliases.map { phraseWords(it) to day } },
@@ -67,7 +91,7 @@ internal class VocabularyIndex(vocabulary: QuickEntryVocabulary) {
         addAll(fold(vocabulary.commonWords))
         listOf(
             today, yesterday, dayBeforeYesterday, dayMarkers, currencyPrefixes, amountSuffixes, centsSuffixes,
-            installmentMarkers, income, transfer, origin, destination,
+            installmentMarkers, income, transfer, origin, destination, tomorrow, thousand, generic,
         ).forEach { addAll(it) }
     }
 

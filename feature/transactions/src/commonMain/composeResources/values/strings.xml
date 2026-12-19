@@ -186,4 +186,9 @@
     <string name="tx_quick_warning_ambiguous_type">It was not clear whether this is an income, an expense or a transfer.</string>
     <string name="tx_quick_warning_ambiguous_category">More than one category fits. Pick the right one after applying.</string>
     <string name="tx_quick_warning_description_truncated">The description was long and got cut.</string>
+    <string name="tx_quick_warning_unsupported_amount">I could not read an amount written with words like mil or milhão next to other numbers. Type it in digits.</string>
+    <string name="tx_quick_warning_unrecognized_date">I did not understand the date, so I left it out. Pick it after applying.</string>
+    <string name="tx_quick_warning_installments_unclear">I did not take that number as installments. To split it, use the installments option.</string>
+    <string name="tx_quick_warning_installment_value_not_applied">The installment value was not applied because the amount or the installments were already set by you.</string>
+    <string name="tx_series_differs">This one has its own values. The form shows the series values, and what you do not change stays as it is on this one.</string>
 </resources>

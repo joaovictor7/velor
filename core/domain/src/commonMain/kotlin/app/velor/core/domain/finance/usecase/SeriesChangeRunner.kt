@@ -35,6 +35,11 @@ internal class SeriesChangeRunner(
     suspend fun run(
         targetId: String,
         plan: suspend (SeriesChangeContext) -> FinanceResult<SeriesWrite>,
+    ): FinanceResult<SavedSeries> = series.exclusively { planAndApply(targetId, plan) }
+
+    private suspend fun planAndApply(
+        targetId: String,
+        plan: suspend (SeriesChangeContext) -> FinanceResult<SeriesWrite>,
     ): FinanceResult<SavedSeries> {
         val target = transactions.get(targetId) ?: return FinanceError.TransactionNotFound.failure()
         val seriesId = target.seriesId ?: return FinanceError.NotEditableTransaction.failure()

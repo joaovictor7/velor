@@ -7,7 +7,9 @@ import app.velor.core.domain.finance.model.FinancialTransaction
 import app.velor.core.domain.finance.rule.selectableForEntry
 import kotlinx.datetime.LocalDate
 
-data class QuickEntryAccount(val id: String, val name: String, val sigla: String)
+data class QuickEntryAccount(val id: String, val name: String, val sigla: String) {
+    override fun toString() = "QuickEntryAccount"
+}
 
 data class QuickEntryCategory(val id: String, val name: String, val flow: CategoryFlow, val systemKey: String?)
 
