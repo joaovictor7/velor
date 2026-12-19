@@ -14,6 +14,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.PreviewLightDark
@@ -49,7 +50,6 @@ import app.velor.feature.accounts.presentation.ui.detail.viewmodel.AccountDetail
 import app.velor.feature.accounts.presentation.ui.detail.viewmodel.AccountDetailUiEvent
 import app.velor.feature.accounts.presentation.ui.detail.viewmodel.AccountDetailUiState
 import app.velor.feature.accounts.presentation.ui.detail.viewmodel.AdjustState
-import app.velor.feature.accounts.presentation.ui.detail.viewmodel.DetailMessage
 import app.velor.feature.accounts.presentation.ui.detail.viewmodel.DetailStatus
 import app.velor.feature.accounts.resources.Res
 import app.velor.feature.accounts.resources.account_adjust
@@ -70,13 +70,6 @@ import app.velor.feature.accounts.resources.account_edit
 import app.velor.feature.accounts.resources.account_forecast
 import app.velor.feature.accounts.resources.account_has_transactions_hint
 import app.velor.feature.accounts.resources.account_installments_day1
-import app.velor.feature.accounts.resources.account_message_adjusted
-import app.velor.feature.accounts.resources.account_message_archived
-import app.velor.feature.accounts.resources.account_message_delete_blocked
-import app.velor.feature.accounts.resources.account_message_deleted
-import app.velor.feature.accounts.resources.account_message_failed
-import app.velor.feature.accounts.resources.account_message_unarchived
-import app.velor.feature.accounts.resources.account_message_undo
 import app.velor.feature.accounts.resources.account_not_found
 import app.velor.feature.accounts.resources.account_outside_total
 import app.velor.feature.accounts.resources.account_unarchive
@@ -90,6 +83,7 @@ import org.jetbrains.compose.resources.stringResource
 import app.velor.core.designsystem.resources.Res as DesignSystemRes
 import app.velor.core.ui.resources.Res as UiRes
 import app.velor.core.ui.resources.cancel
+import app.velor.core.ui.resources.try_again
 
 private val contentMaxWidth = VelorTheme.sizing.maxWidthContent
 
@@ -100,25 +94,13 @@ internal fun AccountDetailScreen(
     onExecuteIntent: (Intent<AccountDetailIntentReceiver>) -> Unit = {},
     onNavigate: (NavigationModel) -> Unit = {},
     onBack: () -> Unit = {},
-    onShowToast: (message: String, actionLabel: String?, onAction: (suspend () -> Unit)?) -> Unit = { _, _, _ -> },
 ) {
-    val messages = mapOf(
-        DetailMessage.Deleted to stringResource(Res.string.account_message_deleted),
-        DetailMessage.Archived to stringResource(Res.string.account_message_archived),
-        DetailMessage.Unarchived to stringResource(Res.string.account_message_unarchived),
-        DetailMessage.BalanceAdjusted to stringResource(Res.string.account_message_adjusted),
-        DetailMessage.DeleteBlocked to stringResource(Res.string.account_message_delete_blocked),
-        DetailMessage.Failed to stringResource(Res.string.account_message_failed),
-    )
-    val undoLabel = stringResource(Res.string.account_message_undo)
     UiEventsObserver(uiEvent) { event ->
         when (event) {
             is AccountDetailUiEvent.NavigateTo -> onNavigate(event.navigationModel)
-            is AccountDetailUiEvent.ShowMessage ->
-                onShowToast(messages.getValue(event.message), undoLabel.takeIf { event.undo != null }, event.undo)
-            AccountDetailUiEvent.Close -> onBack()
         }
     }
+    LaunchedEffect(uiState.closed) { if (uiState.closed) onBack() }
     val editLabel = stringResource(Res.string.account_edit)
     AppScaffold(
         topBar = {
@@ -158,6 +140,12 @@ internal fun AccountDetailScreen(
                 DetailStatus.Error -> EmptyState(
                     title = stringResource(Res.string.accounts_error_title),
                     text = stringResource(Res.string.accounts_error_text),
+                    action = {
+                        Button(
+                            text = stringResource(UiRes.string.try_again),
+                            onClick = { onExecuteIntent(AccountDetailIntent.Retry) },
+                        )
+                    },
                 )
                 DetailStatus.Ready -> uiState.account?.let { account ->
                     DetailContent(
@@ -330,11 +318,8 @@ private fun AdjustSheet(
         }
         Text(text = stringResource(Res.string.account_adjust_real), variant = TextVariant.Kicker)
         AmountEntry(
-            magnitudeCents = adjust.magnitudeCents,
-            negative = adjust.negative,
-            onChange = { magnitude, negative ->
-                onExecuteIntent(AccountDetailIntent.SetAdjustAmount(magnitude, negative))
-            },
+            amount = adjust.input,
+            onKey = { onExecuteIntent(AccountDetailIntent.PressAdjustKey(it)) },
         )
         Column(
             modifier = Modifier

@@ -1,5 +1,7 @@
 package app.velor.feature.accounts.presentation
 
+import app.velor.feature.accounts.presentation.message.AccountMessage
+import app.velor.feature.accounts.presentation.message.AccountMessenger
 import app.velor.core.domain.finance.model.AccountKind
 import app.velor.core.domain.finance.model.FinancialAccount
 import app.velor.core.domain.finance.model.FinancialTransaction
@@ -56,3 +58,13 @@ internal fun testTransaction(
     createdAt = TEST_NOW,
     updatedAt = TEST_NOW,
 )
+
+internal class RecordingAccountMessenger : AccountMessenger {
+    data class Shown(val message: AccountMessage, val undo: (suspend () -> Unit)?)
+
+    val shown = mutableListOf<Shown>()
+
+    override suspend fun show(message: AccountMessage, undo: (suspend () -> Unit)?) {
+        shown += Shown(message, undo)
+    }
+}

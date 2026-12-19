@@ -1,8 +1,10 @@
 package app.velor.feature.accounts.presentation.ui.edit.viewmodel
 
-import app.cash.turbine.test
 import app.velor.core.analytic.sender.AnalyticSender
 import app.velor.core.domain.finance.model.AccountKind
+import app.velor.core.domain.finance.model.AmountKey
+import app.velor.core.domain.finance.model.FinancialAccount
+import app.velor.core.domain.finance.repository.FinancialAccountRepository
 import app.velor.core.domain.finance.model.InstitutionCatalog
 import app.velor.core.domain.finance.usecase.SaveAccountUseCase
 import app.velor.core.testing.BaseTest
@@ -20,7 +22,10 @@ import app.velor.feature.accounts.presentation.TEST_TODAY
 import app.velor.feature.accounts.presentation.testAccount
 import dev.mokkery.MockMode
 import dev.mokkery.mock
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.plus
 import kotlinx.datetime.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -35,14 +40,16 @@ class AccountEditViewModelTest : BaseTest() {
     private val institutions = FakeInstitutionRepository()
     private val clock = FakeFinanceClock(today = TEST_TODAY, now = TEST_NOW)
     private val analyticSender = mock<AnalyticSender>(MockMode.autoUnit)
+    private val ids = SequentialIdGenerator()
 
     private fun viewModel(accountId: String? = null) = AccountEditViewModel(
         accountId = accountId,
         analyticSender = analyticSender,
         accounts = accounts,
         institutionRepository = institutions,
-        saveAccount = SaveAccountUseCase(accounts, transactions, clock, SequentialIdGenerator()),
+        saveAccount = SaveAccountUseCase(accounts, transactions, clock, ids),
         clock = clock,
+        ids = ids,
         asyncTaskUtils = AsyncTaskUtils(analyticSender, AccountEditScreenAnalytic),
     )
 
@@ -87,16 +94,14 @@ class AccountEditViewModelTest : BaseTest() {
         val viewModel = create()
         viewModel.setName("Carteira")
 
-        viewModel.uiEvent.test {
-            viewModel.requestClose()
-            assertTrue(state.dirty)
-            assertTrue(state.discardConfirmVisible)
-            expectNoEvents()
+        viewModel.requestClose()
+        assertTrue(state.dirty)
+        assertTrue(state.discardConfirmVisible)
+        assertFalse(state.closed)
 
-            viewModel.keepEditing()
-            assertFalse(state.discardConfirmVisible)
-            assertEquals("Carteira", state.form.name)
-        }
+        viewModel.keepEditing()
+        assertFalse(state.discardConfirmVisible)
+        assertEquals("Carteira", state.form.name)
     }
 
     @Test
@@ -105,10 +110,9 @@ class AccountEditViewModelTest : BaseTest() {
         viewModel.setName("Carteira")
         viewModel.requestClose()
 
-        viewModel.uiEvent.test {
-            viewModel.discard()
-            assertEquals(AccountEditUiEvent.Close, awaitItem())
-        }
+        viewModel.discard()
+
+        assertTrue(state.closed)
         assertTrue(accounts.stored.isEmpty())
     }
 
@@ -116,10 +120,9 @@ class AccountEditViewModelTest : BaseTest() {
     fun `GIVEN an unchanged form WHEN asking to close THEN it closes without asking`() = runTest {
         val viewModel = create()
 
-        viewModel.uiEvent.test {
-            viewModel.requestClose()
-            assertEquals(AccountEditUiEvent.Close, awaitItem())
-        }
+        viewModel.requestClose()
+
+        assertTrue(state.closed)
         assertFalse(state.discardConfirmVisible)
     }
 
@@ -169,12 +172,12 @@ class AccountEditViewModelTest : BaseTest() {
         val viewModel = create()
         viewModel.setName(" Nubank ")
         viewModel.setSigla("nu")
-        viewModel.setBalance(12_345L, negative = true)
+        "12345".forEach { viewModel.pressBalanceKey(AmountKey.Digits(it.toString())) }
+        viewModel.pressBalanceKey(AmountKey.ToggleSign)
 
-        viewModel.uiEvent.test {
-            viewModel.save()
-            assertEquals(AccountEditUiEvent.Close, awaitItem())
-        }
+        viewModel.save()
+
+        assertTrue(state.closed)
 
         val stored = accounts.stored.single()
         assertEquals("Nubank", stored.name)
@@ -213,10 +216,9 @@ class AccountEditViewModelTest : BaseTest() {
         viewModel.setSigla("nu")
         assertTrue(state.siglaTaken)
 
-        viewModel.uiEvent.test {
-            viewModel.save()
-            assertEquals(AccountEditUiEvent.Close, awaitItem())
-        }
+        viewModel.save()
+
+        assertTrue(state.closed)
         assertEquals(2, accounts.stored.size)
     }
 
@@ -360,15 +362,178 @@ class AccountEditViewModelTest : BaseTest() {
     }
 
     @Test
-    fun `GIVEN the option on WHEN changing to a kind that does not allow it THEN it turns off`() = runTest {
+    fun `GIVEN the option on WHEN changing to a kind that does not allow it THEN it stays on with a warning`() =
+        runTest {
+            val viewModel = create()
+            viewModel.setSettleInstallments(true)
+
+            viewModel.setKind(AccountKind.CASH)
+
+            assertTrue(state.form.settleInstallments)
+            assertTrue(state.showSettleInstallments)
+            assertTrue(state.settleWillTurnOff)
+
+            viewModel.setKind(AccountKind.CHECKING)
+            assertFalse(state.settleWillTurnOff)
+        }
+
+    @Test
+    fun `GIVEN the option on and a kind that does not allow it WHEN saving THEN the account is saved with it off`() =
+        runTest {
+            accounts.upsert(testAccount("a", kind = AccountKind.CHECKING, settleInstallmentsFrom = LocalDate(2026, 3, 1)))
+            val viewModel = create("a")
+            viewModel.setKind(AccountKind.CASH)
+
+            viewModel.save()
+
+            assertNull(accounts.get("a")!!.settleInstallmentsFrom)
+            assertEquals(AccountKind.CASH, accounts.get("a")!!.kind)
+        }
+
+    @Test
+    fun `GIVEN a save that succeeded WHEN saving again THEN no second account is created`() = runTest {
         val viewModel = create()
-        viewModel.setSettleInstallments(true)
+        viewModel.setName("Nubank")
+        viewModel.setSigla("nu")
 
-        viewModel.setKind(AccountKind.CASH)
+        viewModel.save()
+        viewModel.save()
 
-        assertFalse(state.form.settleInstallments)
-        assertFalse(state.showSettleInstallments)
+        assertEquals(1, accounts.stored.size)
+        assertTrue(state.saved)
     }
+
+    @Test
+    fun `GIVEN a failed save WHEN saving again THEN the account keeps the id of the form`() = runTest {
+        val viewModel = create()
+        viewModel.setName("Nubank")
+        viewModel.setSigla("nu")
+        accounts.failure = IllegalStateException("disk")
+        viewModel.save()
+        accounts.failure = null
+
+        viewModel.save()
+        viewModel.save()
+
+        assertEquals(listOf("id-1"), accounts.stored.map { it.id })
+    }
+
+    @Test
+    fun `GIVEN a stored balance WHEN typing the first digit THEN it replaces the stored value`() = runTest {
+        accounts.upsert(testAccount("a", openingBalanceCents = -5_000L))
+        val viewModel = create("a")
+        assertTrue(state.balancePrefilled)
+
+        viewModel.pressBalanceKey(AmountKey.Digits("7"))
+
+        assertFalse(state.balancePrefilled)
+        assertEquals(7L, state.form.balanceMagnitudeCents)
+        assertFalse(state.form.balanceNegative)
+    }
+
+    @Test
+    fun `GIVEN quick taps WHEN typing digits THEN every key accumulates on the current value`() = runTest {
+        val viewModel = create()
+
+        listOf("1", "2", "00", "3").forEach { viewModel.pressBalanceKey(AmountKey.Digits(it)) }
+        assertEquals(12_003L, state.form.balanceMagnitudeCents)
+
+        viewModel.pressBalanceKey(AmountKey.Backspace)
+        assertEquals(1_200L, state.form.balanceMagnitudeCents)
+
+        viewModel.pressBalanceKey(AmountKey.Clear)
+        assertEquals(0L, state.form.balanceMagnitudeCents)
+    }
+
+    @Test
+    fun `GIVEN a save in progress WHEN asking to close THEN the request is ignored until it finishes`() = runTest {
+        val gate = CompletableDeferred<Unit>()
+        val gated = object : FinancialAccountRepository by accounts {
+            override suspend fun upsert(account: FinancialAccount) {
+                gate.await()
+                accounts.upsert(account)
+            }
+        }
+        val viewModel = AccountEditViewModel(
+            accountId = null,
+            analyticSender = analyticSender,
+            accounts = gated,
+            institutionRepository = institutions,
+            saveAccount = SaveAccountUseCase(gated, transactions, clock, ids),
+            clock = clock,
+            ids = ids,
+            asyncTaskUtils = AsyncTaskUtils(analyticSender, AccountEditScreenAnalytic),
+        )
+        viewModel.setName("Nubank")
+        viewModel.setSigla("nu")
+
+        viewModel.save()
+        viewModel.requestClose()
+
+        assertTrue(viewModel.uiState.value.saving)
+        assertFalse(viewModel.uiState.value.discardConfirmVisible)
+        assertFalse(viewModel.uiState.value.closed)
+
+        gate.complete(Unit)
+        assertTrue(viewModel.uiState.value.closed)
+        assertEquals(1, accounts.stored.size)
+    }
+
+    @Test
+    fun `GIVEN a future date WHEN picking the opening date THEN it is refused`() = runTest {
+        val viewModel = create()
+
+        viewModel.setOpeningDate(TEST_TODAY.plus(1, DateTimeUnit.DAY))
+        assertEquals(TEST_TODAY, state.form.openingDate)
+
+        viewModel.setOpeningDate(LocalDate(2026, 6, 1))
+        assertEquals(LocalDate(2026, 6, 1), state.form.openingDate)
+    }
+
+    @Test
+    fun `GIVEN a stored account WHEN it is deleted before saving THEN saving reports it as not found`() = runTest {
+        accounts.upsert(testAccount("a"))
+        val viewModel = create("a")
+        viewModel.setName("Outro nome")
+        accounts.delete("a", TEST_NOW)
+
+        viewModel.save()
+
+        assertTrue(state.notFound)
+        assertTrue(accounts.stored.isEmpty())
+    }
+
+    @Test
+    fun `GIVEN the read of the account fails WHEN created THEN it is a load failure that retry recovers from`() =
+        runTest {
+            val failing = object : FinancialAccountRepository by accounts {
+                var fail = true
+
+                override suspend fun get(id: String): FinancialAccount? {
+                    if (fail) error("disk")
+                    return accounts.get(id)
+                }
+            }
+            accounts.upsert(testAccount("a"))
+            val viewModel = AccountEditViewModel(
+                accountId = "a",
+                analyticSender = analyticSender,
+                accounts = failing,
+                institutionRepository = institutions,
+                saveAccount = SaveAccountUseCase(accounts, transactions, clock, ids),
+                clock = clock,
+                ids = ids,
+                asyncTaskUtils = AsyncTaskUtils(analyticSender, AccountEditScreenAnalytic),
+            )
+            assertTrue(viewModel.uiState.value.loadFailed)
+            assertFalse(viewModel.uiState.value.notFound)
+
+            failing.fail = false
+            viewModel.retry()
+
+            assertFalse(viewModel.uiState.value.loadFailed)
+            assertEquals("Conta a", viewModel.uiState.value.form.name)
+        }
 
     @Test
     fun `GIVEN a stored account with the option on WHEN its kind does not allow it THEN the switch still shows to turn it off`() =

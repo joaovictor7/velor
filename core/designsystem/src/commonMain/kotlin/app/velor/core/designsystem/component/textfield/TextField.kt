@@ -1,5 +1,19 @@
 package app.velor.core.designsystem.component.textfield
 
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.platform.LocalDensity
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -41,6 +55,7 @@ import app.velor.core.designsystem.theme.VelorTheme
 import org.jetbrains.compose.resources.painterResource
 
 private const val DISABLED_ALPHA = 0.4f
+private const val KEYBOARD_SETTLE_MS = 250L
 private val contentPadding = VelorTheme.spacing.md
 private val defaultActionPadding = VelorTheme.spacing.xs
 
@@ -62,9 +77,23 @@ fun TextField(
     action: (@Composable () -> Unit)? = null,
 ) {
     val colors = VelorTheme.colors
+    val bringIntoView = remember { BringIntoViewRequester() }
+    var focused by remember { mutableStateOf(false) }
+    val ime = WindowInsets.ime
+    val density = LocalDensity.current
+    LaunchedEffect(focused) {
+        if (focused) {
+            snapshotFlow { ime.getBottom(density) }.first { it > 0 }
+            delay(KEYBOARD_SETTLE_MS)
+            bringIntoView.bringIntoView()
+        }
+    }
     BasicTextField(
         state = state,
-        modifier = modifier.textFieldFrame(enabled = enabled, size = size),
+        modifier = modifier
+            .textFieldFrame(enabled = enabled, size = size)
+            .bringIntoViewRequester(bringIntoView)
+            .onFocusChanged { focused = it.isFocused },
         enabled = enabled,
         readOnly = readOnly,
         inputTransformation = inputTransformation,

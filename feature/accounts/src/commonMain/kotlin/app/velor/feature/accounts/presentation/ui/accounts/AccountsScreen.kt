@@ -1,5 +1,7 @@
 package app.velor.feature.accounts.presentation.ui.accounts
 
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -48,6 +50,7 @@ import app.velor.feature.accounts.presentation.ui.accounts.viewmodel.AccountsUiE
 import app.velor.feature.accounts.presentation.ui.accounts.viewmodel.AccountsUiState
 import app.velor.feature.accounts.presentation.ui.component.label
 import app.velor.feature.accounts.resources.Res
+import app.velor.feature.accounts.resources.account_outside_total
 import app.velor.feature.accounts.resources.accounts_archived
 import app.velor.feature.accounts.resources.accounts_empty_action
 import app.velor.feature.accounts.resources.accounts_empty_text
@@ -158,19 +161,19 @@ private fun AccountsContent(
 private fun Totals(balanceCents: Long, forecastCents: Long, forecastLabel: String) {
     val colors = VelorTheme.colors
     val shape = RoundedCornerShape(VelorTheme.radius.large)
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(IntrinsicSize.Min)
-            .border(BorderStroke(VelorTheme.stroke.hairline, colors.line), shape),
-    ) {
+    Row(modifier = Modifier.fillMaxWidth().border(BorderStroke(VelorTheme.stroke.hairline, colors.line), shape)) {
         TotalCell(
             modifier = Modifier.weight(1f),
             label = stringResource(Res.string.accounts_today),
             cents = balanceCents,
         )
-        Box(modifier = Modifier.fillMaxHeight().width(VelorTheme.stroke.hairline).background(colors.line))
-        TotalCell(modifier = Modifier.weight(1f), label = forecastLabel, cents = forecastCents)
+        TotalCell(
+            modifier = Modifier.weight(1f).drawBehind {
+                drawLine(colors.line, Offset.Zero, Offset(0f, size.height), VelorTheme.stroke.hairline.toPx())
+            },
+            label = forecastLabel,
+            cents = forecastCents,
+        )
     }
 }
 
@@ -192,13 +195,15 @@ private fun AccountList(
     onExecuteIntent: (Intent<AccountsIntentReceiver>) -> Unit,
 ) {
     val forecastLabel = stringResource(Res.string.accounts_forecast_short)
+    val outsideTotal = stringResource(Res.string.account_outside_total)
     Column {
         items.forEach { item ->
             AccountRow(
                 sigla = item.sigla,
                 logoUrl = item.logoUrl,
                 name = item.name,
-                type = stringResource(item.kind.label),
+                type = listOfNotNull(stringResource(item.kind.label), outsideTotal.takeIf { !item.includeInTotal })
+                    .joinToString(" · "),
                 balanceCents = item.balanceCents,
                 forecastLabel = forecastLabel,
                 forecastCents = item.forecastCents,

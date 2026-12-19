@@ -1,5 +1,7 @@
 package app.velor.feature.login.presentation.ui.signuppassword
 
+import app.velor.core.designsystem.component.field.FieldError
+import app.velor.core.designsystem.component.field.Field
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -114,10 +116,9 @@ internal fun SignUpPasswordScreen(
         lastAccess = lastAccess,
         onBack = onBack,
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs)) {
-            Text(text = stringResource(Res.string.login_password_label), variant = TextVariant.Kicker)
+        Field(label = stringResource(Res.string.login_password_label)) { fieldModifier ->
             PasswordTextField(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().then(fieldModifier),
                 state = password,
                 enabled = !uiState.isLoading,
                 isError = uiState.error is SignUpPasswordError.WeakPassword,
@@ -142,7 +143,7 @@ internal fun SignUpPasswordScreen(
             )
         }
         uiState.error?.let { error ->
-            Text(text = error.message(), variant = TextVariant.BodySmall, color = VelorTheme.colors.expense)
+            FieldError(text = error.message())
             if (error is SignUpPasswordError.EmailAlreadyInUse) {
                 Button(
                     modifier = Modifier.fillMaxWidth(),

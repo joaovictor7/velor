@@ -12,4 +12,5 @@ data class AccountDraft(
     val includeInTotal: Boolean,
     val settleInstallments: Boolean,
     val institutionIspb: String?,
+    val creating: Boolean = id == null,
 )

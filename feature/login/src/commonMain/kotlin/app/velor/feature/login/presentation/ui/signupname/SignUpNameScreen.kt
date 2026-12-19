@@ -1,5 +1,6 @@
 package app.velor.feature.login.presentation.ui.signupname
 
+import app.velor.core.designsystem.component.field.Field
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -75,10 +76,9 @@ internal fun SignUpNameScreen(
         lastAccess = lastAccess,
         onBack = onBack,
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs)) {
-            Text(text = stringResource(Res.string.login_name_label), variant = TextVariant.Kicker)
+        Field(label = stringResource(Res.string.login_name_label)) { fieldModifier ->
             TextField(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().then(fieldModifier),
                 state = name,
                 keyboardOptions = KeyboardOptions(
                     capitalization = KeyboardCapitalization.Words,
@@ -86,10 +86,9 @@ internal fun SignUpNameScreen(
                 ),
             )
         }
-        Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs)) {
-            Text(text = stringResource(Res.string.login_email_label), variant = TextVariant.Kicker)
+        Field(label = stringResource(Res.string.login_email_label)) { fieldModifier ->
             TextField(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().then(fieldModifier),
                 state = email,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Done),
                 onKeyboardAction = KeyboardActionHandler { submit() },

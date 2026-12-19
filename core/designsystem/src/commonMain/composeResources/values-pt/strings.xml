@@ -34,4 +34,10 @@
     <string name="ledger_today_marker">Hoje</string>
     <string name="money_hidden">Valor oculto</string>
     <string name="toast_action_failed">Não foi possível concluir a ação. Tente de novo.</string>
+    <string name="keypad_clear">Limpar valor</string>
+    <string name="amount_entry_sign">Alternar sinal</string>
+    <string name="discard_changes_title">Descartar alterações?</string>
+    <string name="discard_changes_text">O que você alterou ainda não foi salvo.</string>
+    <string name="discard_changes_confirm">Descartar</string>
+    <string name="discard_changes_keep">Continuar editando</string>
 </resources>

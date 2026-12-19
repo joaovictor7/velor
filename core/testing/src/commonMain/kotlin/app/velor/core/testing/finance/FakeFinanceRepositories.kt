@@ -3,10 +3,13 @@ package app.velor.core.testing.finance
 import app.velor.core.domain.finance.model.FinancialAccount
 import app.velor.core.domain.finance.model.FinancialTransaction
 import app.velor.core.domain.finance.model.InstitutionCatalog
+import app.velor.core.domain.finance.model.TransactionSeries
 import app.velor.core.domain.finance.repository.FinancialAccountRepository
 import app.velor.core.domain.finance.repository.FinancialTransactionRepository
 import app.velor.core.domain.finance.repository.InstitutionRepository
+import app.velor.core.domain.finance.repository.TransactionSeriesRepository
 import app.velor.core.domain.finance.rule.InstallmentSettlementChange
+import app.velor.core.domain.finance.rule.SeriesWrite
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
@@ -135,4 +138,26 @@ class FakeInstitutionRepository(
     val catalog = MutableStateFlow(initial)
 
     override fun observeCatalog(): Flow<InstitutionCatalog> = catalog
+}
+
+/** In-memory series: [apply] writes the series of the change and drops it when the change deletes it. */
+class FakeTransactionSeriesRepository(initial: List<TransactionSeries> = emptyList()) : TransactionSeriesRepository {
+    private val rows = MutableStateFlow(initial)
+
+    val stored: List<TransactionSeries> get() = rows.value
+
+    override fun observeAll(): Flow<List<TransactionSeries>> = rows
+
+    override suspend fun get(id: String) = rows.value.firstOrNull { it.id == id }
+
+    override suspend fun getOpenMonthly(today: LocalDate) =
+        rows.value.filter { series -> series.endDate.let { end -> end == null || end >= today } }
+
+    override suspend fun apply(write: SeriesWrite) {
+        val series = write.series ?: return
+        rows.update { list ->
+            val others = list.filterNot { it.id == series.id }
+            if (write.deleteSeries) others else others + series
+        }
+    }
 }

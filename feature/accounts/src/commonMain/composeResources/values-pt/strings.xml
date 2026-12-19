@@ -64,13 +64,10 @@
     <string name="edit_error_sigla">A sigla precisa ter exatamente 2 caracteres.</string>
     <string name="edit_warning_sigla_taken">Outra conta já usa esta sigla. No lançamento por texto, as duas podem se confundir.</string>
     <string name="edit_error_generic">Não foi possível salvar. Tente de novo.</string>
-    <string name="edit_discard_title">Descartar alterações?</string>
-    <string name="edit_discard_text">O que você alterou ainda não foi salvo.</string>
-    <string name="edit_discard_confirm">Descartar</string>
-    <string name="edit_discard_keep">Continuar editando</string>
     <string name="edit_institution">Instituição</string>
     <string name="edit_institution_none">Nenhuma</string>
     <string name="edit_institution_picker_title">Escolher a instituição</string>
     <string name="edit_institution_search">Buscar por nome ou código</string>
     <string name="edit_institution_no_results">Nenhuma instituição encontrada.</string>
+    <string name="edit_warning_settle_turns_off">Esta opção não vale para este tipo de conta e será desligada ao salvar.</string>
 </resources>

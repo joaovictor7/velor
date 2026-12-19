@@ -1,5 +1,10 @@
 package app.velor.core.domain.finance.usecase
 
+import kotlinx.datetime.plus
+import kotlinx.datetime.DateTimeUnit
+import app.velor.core.domain.finance.rule.SeriesWrite
+import app.velor.core.domain.finance.model.TransactionSeries
+import app.velor.core.domain.finance.model.SeriesKind
 import app.velor.core.domain.finance.FakeIdGenerator
 import app.velor.core.domain.finance.NOW
 import app.velor.core.domain.finance.TODAY
@@ -15,7 +20,9 @@ import app.velor.core.domain.finance.transaction
 import app.velor.core.testing.finance.FakeFinanceClock
 import app.velor.core.testing.finance.FakeFinancialAccountRepository
 import app.velor.core.testing.finance.FakeFinancialTransactionRepository
+import app.velor.core.testing.finance.FakeTransactionSeriesRepository
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
 import kotlin.test.Test
@@ -30,13 +37,14 @@ class AccountUseCasesTest {
 
     private val accounts = FakeFinancialAccountRepository()
     private val transactions = FakeFinancialTransactionRepository()
+    private val series = FakeTransactionSeriesRepository()
     private val clock = FakeFinanceClock(today = TODAY, now = NOW)
     private val ids = FakeIdGenerator()
 
     private val save = SaveAccountUseCase(accounts, transactions, clock, ids)
-    private val delete = DeleteAccountUseCase(accounts, transactions, clock)
+    private val delete = DeleteAccountUseCase(accounts, transactions, series, clock)
     private val adjust = AdjustAccountBalanceUseCase(accounts, transactions, clock, ids)
-    private val observeLedger = ObserveLedgerUseCase(accounts, transactions, clock)
+    private val observeLedger = ObserveLedgerUseCase(accounts, transactions, clock, Dispatchers.Unconfined)
 
     private fun draft(
         id: String? = null,
@@ -232,4 +240,62 @@ class AccountUseCasesTest {
         assertEquals(listOf("b"), ledger.accounts.map { it.id })
         assertTrue(ledger.transactions.isEmpty())
     }
+
+    @Test
+    fun `GIVEN an account with a series WHEN deleting THEN it is blocked`() = runTest {
+        accounts.upsert(account("a"))
+        series.apply(
+            SeriesWrite(
+                series = TransactionSeries(
+                    id = "s", kind = SeriesKind.MONTHLY, accountId = "a", categoryId = "c", amountCents = 1_000L,
+                    startDate = TODAY, createdAt = NOW, updatedAt = NOW,
+                ),
+                at = NOW,
+            ),
+        )
+
+        assertFalse(delete("a"))
+        assertEquals(listOf("a"), accounts.stored.map { it.id })
+    }
+
+    @Test
+    fun `GIVEN a draft that edits a deleted account WHEN saving THEN it fails with account not found`() = runTest {
+        accounts.upsert(account("a"))
+        accounts.delete("a", NOW)
+
+        val result = save(draft(id = "a", name = "Itau", sigla = "IT").copy(creating = false))
+
+        assertEquals(FinanceError.AccountNotFound, assertIs<FinanceResult.Failure>(result).error)
+        assertTrue(accounts.stored.isEmpty())
+    }
+
+    @Test
+    fun `GIVEN a draft that creates with its own id WHEN saving twice THEN a single account exists`() = runTest {
+        val created = draft(id = "form-id").copy(creating = true)
+
+        save(created)
+        save(created)
+
+        assertEquals(listOf("form-id"), accounts.stored.map { it.id })
+    }
+
+    @Test
+    fun `GIVEN a kind that does not allow the option WHEN saving it on THEN the account is saved with it off`() =
+        runTest {
+            val result = save(draft(settleInstallments = true).copy(kind = AccountKind.CASH))
+
+            assertNull(assertIs<FinanceResult.Success<FinancialAccount>>(result).value.settleInstallmentsFrom)
+        }
+
+    @Test
+    fun `GIVEN the date moves past midnight WHEN observing THEN the ledger is renewed with the new today`() =
+        runTest {
+            accounts.upsert(account("a"))
+            val first = observeLedger().first()
+            assertEquals(TODAY, first.today)
+
+            clock.today = TODAY.plus(1, DateTimeUnit.DAY)
+
+            assertEquals(TODAY.plus(1, DateTimeUnit.DAY), observeLedger().first().today)
+        }
 }

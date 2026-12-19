@@ -1,12 +1,14 @@
 package app.velor.feature.accounts.presentation.ui.detail.viewmodel
 
+import app.velor.core.domain.finance.model.AmountKey
 import app.velor.core.ui.interfaces.IntentReceiver
 
 internal interface AccountDetailIntentReceiver : IntentReceiver<AccountDetailIntentReceiver> {
     fun edit()
     fun openAdjust()
     fun dismissAdjust()
-    fun setAdjustAmount(magnitudeCents: Long, negative: Boolean)
+    fun pressAdjustKey(key: AmountKey)
+    fun retry()
     fun confirmAdjust()
     fun toggleArchive()
     fun requestDelete()

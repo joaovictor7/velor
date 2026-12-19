@@ -1,8 +1,17 @@
 package app.velor.feature.accounts.presentation.ui.detail.viewmodel
 
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.Flow
+import app.velor.feature.accounts.presentation.message.AccountMessage
+import app.velor.core.domain.finance.rule.SeriesWrite
+import app.velor.core.domain.finance.repository.FinancialAccountRepository
+import app.velor.core.domain.finance.model.SeriesKind
+import app.velor.core.domain.finance.model.FinancialAccount
 import app.cash.turbine.test
 import app.velor.core.analytic.sender.AnalyticSender
+import app.velor.core.domain.finance.model.AmountKey
 import app.velor.core.domain.finance.model.TransactionType
+import app.velor.core.domain.finance.model.TransactionSeries
 import app.velor.core.domain.finance.usecase.AdjustAccountBalanceUseCase
 import app.velor.core.domain.finance.usecase.DeleteAccountUseCase
 import app.velor.core.domain.finance.usecase.ObserveLedgerUseCase
@@ -13,15 +22,18 @@ import app.velor.core.testing.finance.FakeFinanceClock
 import app.velor.core.testing.finance.FakeFinancialAccountRepository
 import app.velor.core.testing.finance.FakeFinancialTransactionRepository
 import app.velor.core.testing.finance.FakeInstitutionRepository
+import app.velor.core.testing.finance.FakeTransactionSeriesRepository
 import app.velor.core.testing.finance.SequentialIdGenerator
 import app.velor.core.ui.util.AsyncTaskUtils
 import app.velor.feature.accounts.analytic.screen.AccountDetailScreenAnalytic
+import app.velor.feature.accounts.presentation.RecordingAccountMessenger
 import app.velor.feature.accounts.presentation.TEST_NOW
 import app.velor.feature.accounts.presentation.TEST_TODAY
 import app.velor.feature.accounts.presentation.testAccount
 import app.velor.feature.accounts.presentation.testTransaction
 import dev.mokkery.MockMode
 import dev.mokkery.mock
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -35,26 +47,36 @@ class AccountDetailViewModelTest : BaseTest() {
 
     private val accounts = FakeFinancialAccountRepository()
     private val transactions = FakeFinancialTransactionRepository()
+    private val series = FakeTransactionSeriesRepository()
     private val institutions = FakeInstitutionRepository()
+    private val messenger = RecordingAccountMessenger()
+    private val dispatcher = UnconfinedTestDispatcher()
     private val clock = FakeFinanceClock(today = TEST_TODAY, now = TEST_NOW)
     private val analyticSender = mock<AnalyticSender>(MockMode.autoUnit)
 
     private fun viewModel(accountId: String = "a") = AccountDetailViewModel(
         accountId = accountId,
         analyticSender = analyticSender,
-        observeLedger = ObserveLedgerUseCase(accounts, transactions, clock),
+        observeLedger = ObserveLedgerUseCase(accounts, transactions, clock, dispatcher),
         institutionRepository = institutions,
         accounts = accounts,
         transactions = transactions,
-        deleteAccount = DeleteAccountUseCase(accounts, transactions, clock),
+        deleteAccount = DeleteAccountUseCase(accounts, transactions, series, clock),
         adjustAccountBalance = AdjustAccountBalanceUseCase(accounts, transactions, clock, SequentialIdGenerator()),
+        messenger = messenger,
         clock = clock,
+        computation = dispatcher,
         asyncTaskUtils = AsyncTaskUtils(analyticSender, AccountDetailScreenAnalytic),
     )
 
     private suspend fun givenAccount(balanceCents: Long = 10_000L) {
         accounts.upsert(testAccount("a", openingBalanceCents = balanceCents))
     }
+
+    private fun AccountDetailViewModel.type(vararg digits: String) =
+        digits.forEach { pressAdjustKey(AmountKey.Digits(it)) }
+
+    private val messages get() = messenger.shown.map { it.message }
 
     @Test
     fun `GIVEN a stored account WHEN created THEN the detail is ready with balance and no transactions`() = runTest {
@@ -76,7 +98,7 @@ class AccountDetailViewModelTest : BaseTest() {
     }
 
     @Test
-    fun `GIVEN the current balance WHEN opening the adjustment THEN it starts at the balance with no difference`() =
+    fun `GIVEN the current balance WHEN opening the adjustment THEN it starts prefilled with no difference`() =
         runTest {
             givenAccount(balanceCents = -2_500L)
             val viewModel = viewModel()
@@ -84,22 +106,50 @@ class AccountDetailViewModelTest : BaseTest() {
             viewModel.openAdjust()
 
             val adjust = assertNotNull(viewModel.uiState.value.adjust)
-            assertEquals(2_500L, adjust.magnitudeCents)
-            assertTrue(adjust.negative)
+            assertEquals(2_500L, adjust.input.magnitudeCents)
+            assertTrue(adjust.input.negative)
+            assertTrue(adjust.input.prefilled)
             assertEquals(0L, adjust.differenceCents)
         }
 
     @Test
-    fun `GIVEN the adjustment open WHEN typing a real balance THEN the difference follows the sign`() = runTest {
+    fun `GIVEN the prefilled balance WHEN typing the first digit THEN it replaces the balance and is shown as typed`() =
+        runTest {
+            givenAccount()
+            val viewModel = viewModel()
+            viewModel.openAdjust()
+
+            viewModel.type("1", "5", "0", "0", "0")
+
+            val adjust = assertNotNull(viewModel.uiState.value.adjust)
+            assertFalse(adjust.input.prefilled)
+            assertEquals(15_000L, adjust.input.cents)
+            assertEquals(5_000L, adjust.differenceCents)
+        }
+
+    @Test
+    fun `GIVEN the sign key WHEN pressed on the prefilled balance THEN the value stays masked`() = runTest {
         givenAccount()
         val viewModel = viewModel()
         viewModel.openAdjust()
 
-        viewModel.setAdjustAmount(15_000L, negative = false)
-        assertEquals(5_000L, viewModel.uiState.value.adjust?.differenceCents)
+        viewModel.pressAdjustKey(AmountKey.ToggleSign)
 
-        viewModel.setAdjustAmount(2_000L, negative = true)
+        assertTrue(assertNotNull(viewModel.uiState.value.adjust).input.prefilled)
+    }
+
+    @Test
+    fun `GIVEN the adjustment open WHEN typing and clearing THEN the difference follows the sign`() = runTest {
+        givenAccount()
+        val viewModel = viewModel()
+        viewModel.openAdjust()
+
+        viewModel.type("2", "0", "0", "0")
+        viewModel.pressAdjustKey(AmountKey.ToggleSign)
         assertEquals(-12_000L, viewModel.uiState.value.adjust?.differenceCents)
+
+        viewModel.pressAdjustKey(AmountKey.Clear)
+        assertEquals(-10_000L, viewModel.uiState.value.adjust?.differenceCents)
     }
 
     @Test
@@ -107,23 +157,20 @@ class AccountDetailViewModelTest : BaseTest() {
         givenAccount()
         val viewModel = viewModel()
         viewModel.openAdjust()
-        viewModel.setAdjustAmount(15_000L, negative = false)
+        viewModel.type("1", "5", "0", "0", "0")
 
-        viewModel.uiEvent.test {
-            viewModel.confirmAdjust()
-            val event = assertIs<AccountDetailUiEvent.ShowMessage>(awaitItem())
-            assertEquals(DetailMessage.BalanceAdjusted, event.message)
+        viewModel.confirmAdjust()
 
-            val adjustment = transactions.stored.single()
-            assertEquals(TransactionType.ADJUSTMENT, adjustment.type)
-            assertEquals(5_000L, adjustment.amountCents)
-            assertNull(viewModel.uiState.value.adjust)
-            assertEquals(15_000L, viewModel.uiState.value.account?.balanceCents)
+        val adjustment = transactions.stored.single()
+        assertEquals(TransactionType.ADJUSTMENT, adjustment.type)
+        assertEquals(5_000L, adjustment.amountCents)
+        assertNull(viewModel.uiState.value.adjust)
+        assertEquals(15_000L, viewModel.uiState.value.account?.balanceCents)
+        assertEquals(listOf(AccountMessage.BalanceAdjusted), messages)
 
-            event.undo?.invoke()
-            assertTrue(transactions.stored.isEmpty())
-            assertEquals(10_000L, viewModel.uiState.value.account?.balanceCents)
-        }
+        messenger.shown.single().undo?.invoke()
+        assertTrue(transactions.stored.isEmpty())
+        assertEquals(10_000L, viewModel.uiState.value.account?.balanceCents)
     }
 
     @Test
@@ -143,7 +190,7 @@ class AccountDetailViewModelTest : BaseTest() {
         givenAccount()
         val viewModel = viewModel()
         viewModel.openAdjust()
-        viewModel.setAdjustAmount(1L, negative = false)
+        viewModel.type("1")
 
         viewModel.dismissAdjust()
 
@@ -157,35 +204,38 @@ class AccountDetailViewModelTest : BaseTest() {
             givenAccount()
             val viewModel = viewModel()
             viewModel.openAdjust()
-            viewModel.setAdjustAmount(15_000L, negative = false)
+            viewModel.type("1", "5", "0", "0", "0")
             transactions.failure = IllegalStateException("disk")
 
-            viewModel.uiEvent.test {
-                viewModel.confirmAdjust()
-                assertEquals(DetailMessage.Failed, assertIs<AccountDetailUiEvent.ShowMessage>(awaitItem()).message)
-            }
+            viewModel.confirmAdjust()
 
+            assertEquals(listOf(AccountMessage.Failed), messages)
             val adjust = assertNotNull(viewModel.uiState.value.adjust)
             assertFalse(adjust.saving)
-            assertEquals(15_000L, adjust.magnitudeCents)
+            assertEquals(15_000L, adjust.input.cents)
         }
 
     @Test
-    fun `GIVEN an active account WHEN toggling the archive THEN it is archived and then brought back`() = runTest {
-        givenAccount()
-        val viewModel = viewModel()
+    fun `GIVEN an active account WHEN toggling the archive THEN it is archived with undo and then brought back`() =
+        runTest {
+            givenAccount()
+            val viewModel = viewModel()
 
-        viewModel.uiEvent.test {
             viewModel.toggleArchive()
-            assertEquals(DetailMessage.Archived, assertIs<AccountDetailUiEvent.ShowMessage>(awaitItem()).message)
+            assertEquals(listOf(AccountMessage.Archived), messages)
             assertTrue(viewModel.uiState.value.account!!.archived)
             assertFalse(viewModel.uiState.value.busy)
 
-            viewModel.toggleArchive()
-            assertEquals(DetailMessage.Unarchived, assertIs<AccountDetailUiEvent.ShowMessage>(awaitItem()).message)
+            messenger.shown.last().undo?.invoke()
             assertFalse(viewModel.uiState.value.account!!.archived)
+
+            viewModel.toggleArchive()
+            viewModel.toggleArchive()
+            assertEquals(
+                listOf(AccountMessage.Archived, AccountMessage.Archived, AccountMessage.Unarchived),
+                messages,
+            )
         }
-    }
 
     @Test
     fun `GIVEN the write fails WHEN archiving THEN it reports the failure and is not left busy`() = runTest {
@@ -193,10 +243,9 @@ class AccountDetailViewModelTest : BaseTest() {
         val viewModel = viewModel()
         accounts.failure = IllegalStateException("disk")
 
-        viewModel.uiEvent.test {
-            viewModel.toggleArchive()
-            assertEquals(DetailMessage.Failed, assertIs<AccountDetailUiEvent.ShowMessage>(awaitItem()).message)
-        }
+        viewModel.toggleArchive()
+
+        assertEquals(listOf(AccountMessage.Failed), messages)
         assertFalse(viewModel.uiState.value.busy)
         assertFalse(viewModel.uiState.value.account!!.archived)
     }
@@ -221,20 +270,17 @@ class AccountDetailViewModelTest : BaseTest() {
 
             viewModel.requestDelete()
             assertTrue(viewModel.uiState.value.deleteConfirmVisible)
-            viewModel.uiEvent.test {
-                viewModel.confirmDelete()
-                val message = assertIs<AccountDetailUiEvent.ShowMessage>(awaitItem())
-                assertEquals(DetailMessage.Deleted, message.message)
-                assertEquals(AccountDetailUiEvent.Close, awaitItem())
+            viewModel.confirmDelete()
 
-                assertTrue(accounts.stored.isEmpty())
-                assertFalse(viewModel.uiState.value.deleteConfirmVisible)
-                assertFalse(viewModel.uiState.value.busy)
+            assertEquals(listOf(AccountMessage.Deleted), messages)
+            assertTrue(viewModel.uiState.value.closed)
+            assertTrue(accounts.stored.isEmpty())
+            assertFalse(viewModel.uiState.value.deleteConfirmVisible)
+            assertFalse(viewModel.uiState.value.busy)
 
-                message.undo?.invoke()
-                assertEquals(listOf("a"), accounts.stored.map { it.id })
-                assertEquals(DetailStatus.Ready, viewModel.uiState.value.status)
-            }
+            messenger.shown.single().undo?.invoke()
+            assertEquals(listOf("a"), accounts.stored.map { it.id })
+            assertEquals(DetailStatus.Ready, viewModel.uiState.value.status)
         }
 
     @Test
@@ -257,14 +303,65 @@ class AccountDetailViewModelTest : BaseTest() {
             viewModel.requestDelete()
             transactions.upsert(testTransaction("t", "a"))
 
-            viewModel.uiEvent.test {
-                viewModel.confirmDelete()
-                assertEquals(DetailMessage.DeleteBlocked, assertIs<AccountDetailUiEvent.ShowMessage>(awaitItem()).message)
-                expectNoEvents()
-            }
+            viewModel.confirmDelete()
+
+            assertEquals(listOf(AccountMessage.DeleteBlocked), messages)
+            assertFalse(viewModel.uiState.value.closed)
             assertEquals(1, accounts.stored.size)
             assertFalse(viewModel.uiState.value.busy)
         }
+
+    @Test
+    fun `GIVEN a recurring series on the account WHEN confirming the delete THEN the delete is blocked`() = runTest {
+        givenAccount()
+        series.apply(
+            SeriesWrite(
+                series = TransactionSeries(
+                    id = "s", kind = SeriesKind.MONTHLY, accountId = "a", categoryId = "c", amountCents = 1_000L,
+                    startDate = TEST_TODAY, createdAt = TEST_NOW, updatedAt = TEST_NOW,
+                ),
+                at = TEST_NOW,
+            ),
+        )
+        val viewModel = viewModel()
+        viewModel.requestDelete()
+
+        viewModel.confirmDelete()
+
+        assertEquals(listOf(AccountMessage.DeleteBlocked), messages)
+        assertEquals(1, accounts.stored.size)
+    }
+
+    @Test
+    fun `GIVEN the ledger fails WHEN created THEN the error state shows and retry recovers`() = runTest {
+        givenAccount()
+        val flaky = object : FinancialAccountRepository by accounts {
+            var fail = true
+
+            override fun observeAll(): Flow<List<FinancialAccount>> =
+                if (fail) flow { error("disk") } else accounts.observeAll()
+        }
+        val viewModel = AccountDetailViewModel(
+            accountId = "a",
+            analyticSender = analyticSender,
+            observeLedger = ObserveLedgerUseCase(flaky, transactions, clock, dispatcher),
+            institutionRepository = institutions,
+            accounts = accounts,
+            transactions = transactions,
+            deleteAccount = DeleteAccountUseCase(accounts, transactions, series, clock),
+            adjustAccountBalance = AdjustAccountBalanceUseCase(accounts, transactions, clock, SequentialIdGenerator()),
+            messenger = messenger,
+            clock = clock,
+            computation = dispatcher,
+            asyncTaskUtils = AsyncTaskUtils(analyticSender, AccountDetailScreenAnalytic),
+        )
+        assertEquals(DetailStatus.Error, viewModel.uiState.value.status)
+
+        flaky.fail = false
+        viewModel.retry()
+
+        assertEquals(DetailStatus.Ready, viewModel.uiState.value.status)
+    }
 
     @Test
     fun `GIVEN the account WHEN editing THEN navigates to its form`() = runTest {

@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -25,7 +26,7 @@ import app.velor.core.designsystem.component.amount.AmountEntry
 import app.velor.core.designsystem.component.button.Button
 import app.velor.core.designsystem.component.button.enums.ButtonVariant
 import app.velor.core.designsystem.component.chip.Chip
-import app.velor.core.designsystem.component.dialog.ConfirmDialog
+import app.velor.core.designsystem.component.dialog.DiscardChangesDialog
 import app.velor.core.designsystem.component.dialog.DateDialog
 import app.velor.core.designsystem.component.divider.Divider
 import app.velor.core.designsystem.component.empty.EmptyState
@@ -44,23 +45,22 @@ import app.velor.core.designsystem.component.textfield.TextField
 import app.velor.core.designsystem.component.textfield.rememberSyncedTextFieldState
 import app.velor.core.designsystem.composition.BackInterceptor
 import app.velor.core.designsystem.theme.VelorTheme
-import app.velor.core.designsystem.util.signedAmount
+import app.velor.core.designsystem.component.field.Field
+import app.velor.core.designsystem.component.field.FieldError
+import app.velor.core.designsystem.component.textfield.textLimit
+import app.velor.core.domain.finance.model.AmountInput
+import app.velor.core.domain.finance.model.FinanceLimits
+import app.velor.core.domain.finance.model.signedAmount
 import app.velor.core.domain.finance.model.AccountKind
 import app.velor.core.domain.finance.model.Institution
 import app.velor.core.ui.interfaces.Intent
-import app.velor.core.ui.util.UiEventsObserver
 import app.velor.feature.accounts.presentation.ui.component.label
 import app.velor.feature.accounts.presentation.ui.edit.viewmodel.AccountEditIntent
 import app.velor.feature.accounts.presentation.ui.edit.viewmodel.AccountEditIntentReceiver
-import app.velor.feature.accounts.presentation.ui.edit.viewmodel.AccountEditUiEvent
 import app.velor.feature.accounts.presentation.ui.edit.viewmodel.AccountEditUiState
 import app.velor.feature.accounts.presentation.ui.edit.viewmodel.AccountForm
 import app.velor.feature.accounts.resources.Res
 import app.velor.feature.accounts.resources.account_not_found
-import app.velor.feature.accounts.resources.edit_discard_confirm
-import app.velor.feature.accounts.resources.edit_discard_keep
-import app.velor.feature.accounts.resources.edit_discard_text
-import app.velor.feature.accounts.resources.edit_discard_title
 import app.velor.feature.accounts.resources.edit_error_generic
 import app.velor.feature.accounts.resources.edit_error_name
 import app.velor.feature.accounts.resources.edit_error_sigla
@@ -82,31 +82,30 @@ import app.velor.feature.accounts.resources.edit_settle_title
 import app.velor.feature.accounts.resources.edit_sigla
 import app.velor.feature.accounts.resources.edit_title_edit
 import app.velor.feature.accounts.resources.edit_title_new
+import app.velor.feature.accounts.resources.edit_warning_settle_turns_off
 import app.velor.feature.accounts.resources.edit_warning_sigla_taken
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.emptyFlow
+import app.velor.feature.accounts.resources.accounts_error_text
+import app.velor.feature.accounts.resources.accounts_error_title
 import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.stringResource
 import app.velor.core.ui.resources.Res as UiRes
 import app.velor.core.ui.resources.ok
+import app.velor.core.ui.resources.try_again
 
 private val contentMaxWidth = VelorTheme.sizing.maxWidthContent
 private val siglaFieldWidth = VelorTheme.sizing.controlLg + VelorTheme.spacing.lg
-private val pickerMaxHeight = VelorTheme.sizing.maxWidthWide
+private val pickerMaxHeight = VelorTheme.sizing.maxHeightList
+private val nameLimit = textLimit(FinanceLimits.NAME_MAX_LENGTH)
+private val siglaLimit = textLimit(FinanceLimits.SIGLA_LENGTH, upperCase = true)
 
 @Composable
 internal fun AccountEditScreen(
     uiState: AccountEditUiState,
-    uiEvent: Flow<AccountEditUiEvent> = emptyFlow(),
     onExecuteIntent: (Intent<AccountEditIntentReceiver>) -> Unit = {},
     onBack: () -> Unit = {},
 ) {
-    UiEventsObserver(uiEvent) {
-        when (it) {
-            AccountEditUiEvent.Close -> onBack()
-        }
-    }
-    BackInterceptor(enabled = uiState.dirty && !uiState.saving) { onExecuteIntent(AccountEditIntent.RequestClose) }
+    LaunchedEffect(uiState.closed) { if (uiState.closed) onBack() }
+    BackInterceptor(enabled = uiState.dirty || uiState.saving) { onExecuteIntent(AccountEditIntent.RequestClose) }
     AppScaffold(
         topBar = {
             ContentContainer(maxWidth = contentMaxWidth) {
@@ -116,7 +115,7 @@ internal fun AccountEditScreen(
                     ),
                     compact = true,
                     onBack = { onExecuteIntent(AccountEditIntent.RequestClose) },
-                    actions = if (uiState.loaded && !uiState.notFound) {
+                    actions = if (uiState.loaded && !uiState.notFound && !uiState.loadFailed) {
                         {
                             Button(
                                 text = stringResource(Res.string.edit_save),
@@ -138,6 +137,16 @@ internal fun AccountEditScreen(
         ) {
             when {
                 !uiState.loaded -> Unit
+                uiState.loadFailed -> EmptyState(
+                    title = stringResource(Res.string.accounts_error_title),
+                    text = stringResource(Res.string.accounts_error_text),
+                    action = {
+                        Button(
+                            text = stringResource(UiRes.string.try_again),
+                            onClick = { onExecuteIntent(AccountEditIntent.Retry) },
+                        )
+                    },
+                )
                 uiState.notFound -> EmptyState(title = stringResource(Res.string.account_not_found))
                 else -> EditForm(uiState = uiState, onExecuteIntent = onExecuteIntent)
             }
@@ -165,11 +174,8 @@ private fun EditOverlays(
             },
         ) {
             AmountEntry(
-                magnitudeCents = form.balanceMagnitudeCents,
-                negative = form.balanceNegative,
-                onChange = { magnitude, negative ->
-                    onExecuteIntent(AccountEditIntent.SetBalance(magnitude, negative))
-                },
+                amount = AmountInput(form.balanceMagnitudeCents, form.balanceNegative, uiState.balancePrefilled),
+                onKey = { onExecuteIntent(AccountEditIntent.PressBalanceKey(it)) },
             )
         }
     }
@@ -177,6 +183,7 @@ private fun EditOverlays(
     if (uiState.datePickerVisible && date != null) {
         DateDialog(
             date = date,
+            maxDate = uiState.maxDate,
             onConfirm = { onExecuteIntent(AccountEditIntent.SetOpeningDate(it)) },
             onDismiss = { onExecuteIntent(AccountEditIntent.SetDatePickerVisible(false)) },
         )
@@ -185,14 +192,9 @@ private fun EditOverlays(
         InstitutionPicker(uiState = uiState, onExecuteIntent = onExecuteIntent)
     }
     if (uiState.discardConfirmVisible) {
-        ConfirmDialog(
-            title = stringResource(Res.string.edit_discard_title),
-            text = stringResource(Res.string.edit_discard_text),
-            confirmLabel = stringResource(Res.string.edit_discard_confirm),
-            dismissLabel = stringResource(Res.string.edit_discard_keep),
-            destructive = true,
-            onConfirm = { onExecuteIntent(AccountEditIntent.Discard) },
-            onDismiss = { onExecuteIntent(AccountEditIntent.KeepEditing) },
+        DiscardChangesDialog(
+            onKeepEditing = { onExecuteIntent(AccountEditIntent.KeepEditing) },
+            onDiscard = { onExecuteIntent(AccountEditIntent.Discard) },
         )
     }
 }
@@ -207,28 +209,42 @@ private fun EditForm(
     val colors = VelorTheme.colors
     val nameState = rememberSyncedTextFieldState(form.name) { onExecuteIntent(AccountEditIntent.SetName(it)) }
     val siglaState = rememberSyncedTextFieldState(form.sigla) { onExecuteIntent(AccountEditIntent.SetSigla(it)) }
+    val nameError = if (uiState.nameError) stringResource(Res.string.edit_error_name) else null
+    val siglaError = if (uiState.siglaError) stringResource(Res.string.edit_error_sigla) else null
     Column(
         modifier = Modifier.padding(vertical = VelorTheme.spacing.md),
         verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.md),
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.sm)) {
-            Field(modifier = Modifier.weight(1f), label = stringResource(Res.string.edit_name)) {
+            Field(
+                modifier = Modifier.weight(1f),
+                label = stringResource(Res.string.edit_name),
+                error = nameError,
+                showError = false,
+            ) { fieldModifier ->
                 TextField(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().then(fieldModifier),
                     state = nameState,
                     placeholderText = stringResource(Res.string.edit_name_placeholder),
                     isError = uiState.nameError,
+                    inputTransformation = nameLimit,
                     keyboardOptions = KeyboardOptions(
                         capitalization = KeyboardCapitalization.Words,
                         imeAction = ImeAction.Next,
                     ),
                 )
             }
-            Field(modifier = Modifier.width(siglaFieldWidth), label = stringResource(Res.string.edit_sigla)) {
+            Field(
+                modifier = Modifier.width(siglaFieldWidth),
+                label = stringResource(Res.string.edit_sigla),
+                error = siglaError,
+                showError = false,
+            ) { fieldModifier ->
                 TextField(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().then(fieldModifier),
                     state = siglaState,
                     isError = uiState.siglaError,
+                    inputTransformation = siglaLimit,
                     keyboardOptions = KeyboardOptions(
                         capitalization = KeyboardCapitalization.Characters,
                         imeAction = ImeAction.Done,
@@ -236,12 +252,8 @@ private fun EditForm(
                 )
             }
         }
-        if (uiState.nameError) {
-            FieldError(stringResource(Res.string.edit_error_name))
-        }
-        if (uiState.siglaError) {
-            FieldError(stringResource(Res.string.edit_error_sigla))
-        }
+        nameError?.let { FieldError(text = it) }
+        siglaError?.let { FieldError(text = it) }
         if (uiState.siglaTaken && !uiState.siglaError) {
             Text(
                 text = stringResource(Res.string.edit_warning_sigla_taken),
@@ -278,7 +290,6 @@ private fun EditForm(
                         )
                     },
                 )
-                Divider()
             }
             ListRow(
                 title = stringResource(Res.string.edit_opening_balance),
@@ -290,7 +301,6 @@ private fun EditForm(
                     )
                 },
             )
-            Divider()
             ListRow(
                 title = stringResource(Res.string.edit_opening_date),
                 onClick = { onExecuteIntent(AccountEditIntent.SetDatePickerVisible(true)) },
@@ -301,7 +311,6 @@ private fun EditForm(
                     )
                 },
             )
-            Divider()
             SwitchRow(
                 title = stringResource(Res.string.edit_include_total_title),
                 subtitle = stringResource(Res.string.edit_include_total_text),
@@ -317,22 +326,16 @@ private fun EditForm(
                 )
             }
         }
-        if (uiState.saveFailed) {
-            FieldError(stringResource(Res.string.edit_error_generic))
+        if (uiState.settleWillTurnOff) {
+            Text(
+                text = stringResource(Res.string.edit_warning_settle_turns_off),
+                variant = TextVariant.BodySmall,
+                color = colors.muted,
+            )
         }
-    }
-}
-
-@Composable
-private fun FieldError(text: String) {
-    Text(text = text, variant = TextVariant.BodySmall, color = VelorTheme.colors.expense)
-}
-
-@Composable
-private fun Field(modifier: Modifier = Modifier, label: String, content: @Composable () -> Unit) {
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs)) {
-        Text(text = label, variant = TextVariant.Kicker)
-        content()
+        if (uiState.saveFailed) {
+            FieldError(text = stringResource(Res.string.edit_error_generic))
+        }
     }
 }
 
@@ -358,12 +361,10 @@ private fun InstitutionPicker(
                 title = stringResource(Res.string.edit_institution_none),
                 onClick = { onExecuteIntent(AccountEditIntent.SelectInstitution(null)) },
             )
-            Divider()
             uiState.institutionResults.forEach { institution ->
                 InstitutionRow(institution = institution) {
                     onExecuteIntent(AccountEditIntent.SelectInstitution(institution.ispb))
                 }
-                Divider()
             }
             if (uiState.institutionResults.isEmpty()) {
                 Text(

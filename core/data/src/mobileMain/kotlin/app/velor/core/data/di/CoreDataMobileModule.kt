@@ -25,6 +25,7 @@ import org.koin.core.module.dsl.factoryOf
 import org.koin.core.module.dsl.singleOf
 import org.koin.dsl.bind
 import org.koin.dsl.module
+import kotlinx.coroutines.Dispatchers
 
 internal val coreDataMobileModule = module {
     single<UserDatabaseFailureReporter> { AnalyticUserDatabaseFailureReporter(get()) }
@@ -38,7 +39,7 @@ internal val coreDataMobileModule = module {
     singleOf(::TransactionSeriesRepositoryImpl) bind TransactionSeriesRepository::class
 
     factoryOf(::SeedDefaultCategoriesUseCase)
-    factoryOf(::ObserveLedgerUseCase)
+    factory { ObserveLedgerUseCase(get(), get(), get(), Dispatchers.Default) }
     factoryOf(::SaveAccountUseCase)
     factoryOf(::DeleteAccountUseCase)
     factoryOf(::AdjustAccountBalanceUseCase)

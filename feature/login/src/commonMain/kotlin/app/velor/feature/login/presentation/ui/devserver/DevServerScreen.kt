@@ -1,5 +1,6 @@
 package app.velor.feature.login.presentation.ui.devserver
 
+import app.velor.core.designsystem.component.field.Field
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -99,10 +100,9 @@ internal fun DevServerScreen(
                         variant = TextVariant.Caption,
                     )
                 }
-                Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs)) {
-                    Text(text = stringResource(Res.string.login_dev_server_url_label), variant = TextVariant.Kicker)
+                Field(label = stringResource(Res.string.login_dev_server_url_label)) { fieldModifier ->
                     TextField(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth().then(fieldModifier),
                         state = url,
                         placeholderText = stringResource(Res.string.login_dev_server_url_placeholder),
                         enabled = !uiState.isBusy,

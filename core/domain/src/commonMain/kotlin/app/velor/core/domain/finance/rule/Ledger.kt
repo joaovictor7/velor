@@ -54,16 +54,27 @@ class Ledger(
 
     fun isSettled(transaction: FinancialTransaction) = status(transaction) != TransactionStatus.PENDING
 
-    fun balance(accountId: String): Long {
-        val account = accountsById[accountId] ?: return 0L
-        return account.openingBalanceCents + transactions.filter(::isSettled).sumOf { effectOn(it, accountId) }
+    private val balances: Map<String, Long> by lazy {
+        val totals = accounts.associate { it.id to it.openingBalanceCents }.toMutableMap()
+        transactions.filter(::isSettled).forEach { apply(totals, it) }
+        totals
     }
+
+    private val currentForecasts: Map<String, Long> by lazy {
+        val totals = balances.toMutableMap()
+        pendingUpTo(currentMonth).forEach { apply(totals, it) }
+        totals
+    }
+
+    fun balance(accountId: String): Long = balances[accountId] ?: 0L
 
     fun totalBalance(): Long = accountsById.values.filter { it.countsInBalance }.sumOf { balance(it.id) }
 
     /** Balance plus every pending transaction dated up to the end of [month], overdue ones included. */
-    fun forecastBalance(accountId: String, month: YearMonth = currentMonth): Long =
-        balance(accountId) + pendingUpTo(month).sumOf { effectOn(it, accountId) }
+    fun forecastBalance(accountId: String, month: YearMonth = currentMonth): Long {
+        if (month == currentMonth) return currentForecasts[accountId] ?: 0L
+        return balance(accountId) + pendingUpTo(month).sumOf { effectOn(it, accountId) }
+    }
 
     fun totalForecast(month: YearMonth = currentMonth): Long =
         accountsById.values.filter { it.countsInBalance }.sumOf { forecastBalance(it.id, month) }
@@ -107,6 +118,14 @@ class Ledger(
             !excludedFromTotals &&
             date.yearMonth == month &&
             accountsById[accountId]?.countsInMonthFlow == true
+
+    private fun apply(totals: MutableMap<String, Long>, transaction: FinancialTransaction) {
+        totals[transaction.accountId]?.let { totals[transaction.accountId] = it + transaction.amountCents }
+        val counter = transaction.counterAccountId
+        if (counter != null && counter != transaction.accountId) {
+            totals[counter]?.let { totals[counter] = it - transaction.amountCents }
+        }
+    }
 
     private fun effectOn(transaction: FinancialTransaction, accountId: String): Long = when (accountId) {
         transaction.accountId -> transaction.amountCents

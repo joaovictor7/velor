@@ -64,13 +64,10 @@
     <string name="edit_error_sigla">The initials need exactly 2 characters.</string>
     <string name="edit_warning_sigla_taken">Another account already uses these initials. In text entry, the two can be mixed up.</string>
     <string name="edit_error_generic">Could not save. Try again.</string>
-    <string name="edit_discard_title">Discard changes?</string>
-    <string name="edit_discard_text">What you changed has not been saved.</string>
-    <string name="edit_discard_confirm">Discard</string>
-    <string name="edit_discard_keep">Keep editing</string>
     <string name="edit_institution">Institution</string>
     <string name="edit_institution_none">None</string>
     <string name="edit_institution_picker_title">Choose the institution</string>
     <string name="edit_institution_search">Search by name or code</string>
     <string name="edit_institution_no_results">No institution found.</string>
+    <string name="edit_warning_settle_turns_off">This option does not apply to this kind of account and will be turned off when you save.</string>
 </resources>

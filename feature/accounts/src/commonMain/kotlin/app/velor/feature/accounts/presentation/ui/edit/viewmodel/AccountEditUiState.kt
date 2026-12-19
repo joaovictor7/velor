@@ -19,9 +19,12 @@ internal data class AccountForm(
 internal data class AccountEditUiState(
     val loaded: Boolean = false,
     val notFound: Boolean = false,
+    val loadFailed: Boolean = false,
     val isNew: Boolean = true,
     val form: AccountForm = AccountForm(),
     val initialForm: AccountForm = AccountForm(),
+    val balancePrefilled: Boolean = false,
+    val maxDate: LocalDate? = null,
     val institutionAvailable: Boolean = false,
     val institutionName: String? = null,
     val institutionQuery: String = "",
@@ -34,9 +37,13 @@ internal data class AccountEditUiState(
     val siglaError: Boolean = false,
     val saveFailed: Boolean = false,
     val saving: Boolean = false,
+    val saved: Boolean = false,
+    val closed: Boolean = false,
     val discardConfirmVisible: Boolean = false,
 ) {
     val dirty get() = form != initialForm
 
     val showSettleInstallments get() = form.kind.allowsInstallmentSettlement || form.settleInstallments
+
+    val settleWillTurnOff get() = form.settleInstallments && !form.kind.allowsInstallmentSettlement
 }

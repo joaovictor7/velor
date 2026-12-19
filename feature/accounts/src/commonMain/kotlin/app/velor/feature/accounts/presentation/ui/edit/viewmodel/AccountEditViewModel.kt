@@ -3,16 +3,19 @@ package app.velor.feature.accounts.presentation.ui.edit.viewmodel
 import androidx.lifecycle.viewModelScope
 import app.velor.core.analytic.event.CommonAnalyticEvent
 import app.velor.core.analytic.sender.AnalyticSender
-import app.velor.core.designsystem.util.signedAmount
 import app.velor.core.domain.finance.model.AccountDraft
 import app.velor.core.domain.finance.model.AccountKind
+import app.velor.core.domain.finance.model.AmountInput
+import app.velor.core.domain.finance.model.AmountKey
 import app.velor.core.domain.finance.model.FinanceError
 import app.velor.core.domain.finance.model.FinanceLimits
 import app.velor.core.domain.finance.model.FinanceResult
 import app.velor.core.domain.finance.model.FinancialAccount
 import app.velor.core.domain.finance.model.Institution
 import app.velor.core.domain.finance.model.InstitutionCatalog
+import app.velor.core.domain.finance.model.signedAmount
 import app.velor.core.domain.finance.provider.FinanceClock
+import app.velor.core.domain.finance.provider.IdGenerator
 import app.velor.core.domain.finance.repository.FinancialAccountRepository
 import app.velor.core.domain.finance.repository.InstitutionRepository
 import app.velor.core.domain.finance.rule.isSiglaTaken
@@ -21,14 +24,11 @@ import app.velor.core.domain.finance.rule.suggestedName
 import app.velor.core.domain.finance.rule.suggestedSigla
 import app.velor.core.domain.finance.usecase.SaveAccountUseCase
 import app.velor.core.ui.base.BaseViewModel
-import app.velor.core.ui.interfaces.UiEvent
 import app.velor.core.ui.interfaces.UiState
 import app.velor.core.ui.util.AsyncTaskUtils
 import app.velor.feature.accounts.analytic.screen.AccountEditScreenAnalytic
 import kotlin.math.abs
-import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -43,17 +43,16 @@ internal class AccountEditViewModel(
     institutionRepository: InstitutionRepository,
     private val saveAccount: SaveAccountUseCase,
     private val clock: FinanceClock,
+    ids: IdGenerator,
     private val asyncTaskUtils: AsyncTaskUtils,
-) : BaseViewModel(), UiState<AccountEditUiState>, UiEvent<AccountEditUiEvent>, AccountEditIntentReceiver {
+) : BaseViewModel(), UiState<AccountEditUiState>, AccountEditIntentReceiver {
 
     override val intentReceiver = this
 
     private val _uiState = MutableStateFlow(AccountEditUiState(isNew = accountId == null))
     override val uiState = _uiState.asStateFlow()
 
-    private val _uiEvent = MutableSharedFlow<AccountEditUiEvent>()
-    override val uiEvent = _uiEvent.asSharedFlow()
-
+    private val formId = accountId ?: ids.newId()
     private var allAccounts: List<FinancialAccount> = emptyList()
     private var institutions: List<Institution>? = null
     private var nameTouched = accountId != null
@@ -91,16 +90,22 @@ internal class AccountEditViewModel(
     }
 
     override fun setKind(kind: AccountKind) {
-        updateForm {
-            it.copy(kind = kind, settleInstallments = it.settleInstallments && kind.allowsInstallmentSettlement)
+        updateForm { it.copy(kind = kind) }
+    }
+
+    override fun pressBalanceKey(key: AmountKey) {
+        _uiState.update { state ->
+            val form = state.form
+            val input = AmountInput(form.balanceMagnitudeCents, form.balanceNegative, state.balancePrefilled).press(key)
+            state.copy(
+                form = form.copy(balanceMagnitudeCents = input.magnitudeCents, balanceNegative = input.negative),
+                balancePrefilled = input.prefilled,
+            )
         }
     }
 
-    override fun setBalance(magnitudeCents: Long, negative: Boolean) {
-        updateForm { it.copy(balanceMagnitudeCents = magnitudeCents, balanceNegative = negative) }
-    }
-
     override fun setOpeningDate(date: LocalDate) {
+        if (date > clock.today()) return
         updateForm { it.copy(openingDate = date) }
         _uiState.update { it.copy(datePickerVisible = false) }
     }
@@ -118,7 +123,7 @@ internal class AccountEditViewModel(
     }
 
     override fun setDatePickerVisible(visible: Boolean) {
-        _uiState.update { it.copy(datePickerVisible = visible) }
+        _uiState.update { it.copy(datePickerVisible = visible, maxDate = if (visible) clock.today() else it.maxDate) }
     }
 
     override fun setInstitutionPickerVisible(visible: Boolean) {
@@ -150,7 +155,7 @@ internal class AccountEditViewModel(
         val state = _uiState.value
         val form = state.form
         val openingDate = form.openingDate ?: return
-        if (state.saving || !state.loaded) return
+        if (state.saving || state.saved || !state.loaded || state.notFound || state.loadFailed) return
         _uiState.update { it.copy(saving = true, saveFailed = false) }
         viewModelScope.launch {
             asyncTaskUtils.runAsyncTask(
@@ -158,29 +163,37 @@ internal class AccountEditViewModel(
                 onCompletion = { _uiState.update { it.copy(saving = false) } },
             ) {
                 val draft = AccountDraft(
-                    id = accountId,
+                    id = formId,
                     name = form.name,
                     sigla = form.sigla,
                     kind = form.kind,
                     openingBalanceCents = signedAmount(form.balanceMagnitudeCents, form.balanceNegative),
                     openingDate = openingDate,
                     includeInTotal = form.includeInTotal,
-                    settleInstallments = form.settleInstallments,
+                    settleInstallments = form.settleInstallments && form.kind.allowsInstallmentSettlement,
                     institutionIspb = form.institutionIspb,
+                    creating = accountId == null,
                 )
                 when (val result = saveAccount(draft)) {
-                    is FinanceResult.Success -> _uiEvent.emit(AccountEditUiEvent.Close)
+                    is FinanceResult.Success -> _uiState.update { it.copy(saved = true, closed = true) }
                     is FinanceResult.Failure -> _uiState.update { it.withError(result.error) }
                 }
             }
         }
     }
 
+    override fun retry() {
+        _uiState.update { it.copy(loaded = false, loadFailed = false) }
+        load()
+    }
+
     override fun requestClose() {
-        if (_uiState.value.dirty) {
+        val state = _uiState.value
+        if (state.saving) return
+        if (state.dirty) {
             _uiState.update { it.copy(discardConfirmVisible = true) }
         } else {
-            _uiEvent.emitEvent(AccountEditUiEvent.Close)
+            _uiState.update { it.copy(closed = true) }
         }
     }
 
@@ -189,14 +202,13 @@ internal class AccountEditViewModel(
     }
 
     override fun discard() {
-        _uiState.update { it.copy(discardConfirmVisible = false) }
-        _uiEvent.emitEvent(AccountEditUiEvent.Close)
+        _uiState.update { it.copy(discardConfirmVisible = false, closed = true) }
     }
 
     private fun load() {
         viewModelScope.launch {
             asyncTaskUtils.runAsyncTask(
-                onError = { _uiState.update { it.copy(loaded = true, notFound = true) } },
+                onError = { _uiState.update { it.copy(loaded = true, loadFailed = true) } },
             ) {
                 val stored = accountId?.let { accounts.get(it) }
                 if (accountId != null && stored == null) {
@@ -204,7 +216,9 @@ internal class AccountEditViewModel(
                     return@runAsyncTask
                 }
                 val form = stored?.toForm() ?: AccountForm(openingDate = clock.today())
-                _uiState.update { it.copy(loaded = true, form = form, initialForm = form) }
+                _uiState.update {
+                    it.copy(loaded = true, form = form, initialForm = form, balancePrefilled = stored != null)
+                }
                 recompute()
             }
         }
@@ -251,6 +265,7 @@ internal class AccountEditViewModel(
     private fun AccountEditUiState.withError(error: FinanceError) = when (error) {
         FinanceError.InvalidName -> copy(nameError = true)
         FinanceError.InvalidSigla -> copy(siglaError = true)
+        FinanceError.AccountNotFound -> copy(notFound = true)
         else -> copy(saveFailed = true)
     }
 

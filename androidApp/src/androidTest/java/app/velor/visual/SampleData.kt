@@ -65,7 +65,7 @@ suspend fun Koin.sampleBlock4Accounts() {
         updatedAt = now,
     )
     clearFinance()
-    listOf("b4-normal", "b4-negative", "b4-archived", "b4-outside").forEach { accounts.restore(it, now) }
+    listOf("b4-normal", "b4-negative", "b4-archived", "b4-outside", "b4-big").forEach { accounts.restore(it, now) }
     transactions.restore("b4-adjust", now)
     accounts.upsertAll(
         listOf(
@@ -73,6 +73,7 @@ suspend fun Koin.sampleBlock4Accounts() {
             account("b4-negative", "Cartao Nubank", "NU", AccountKind.OTHER, -35_000L),
             account("b4-archived", "Poupanca antiga", "PA", AccountKind.SAVINGS, 120_000L, archived = true),
             account("b4-outside", "Reserva da familia", "RF", AccountKind.SAVINGS, 800_000L, includeInTotal = false),
+            account("b4-big", "Cartao grande", "CG", AccountKind.OTHER, -123_456_789L),
         ),
     )
     transactions.upsert(

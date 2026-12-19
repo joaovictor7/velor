@@ -1,5 +1,9 @@
 package app.velor.core.designsystem.component.sigla
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -30,6 +34,7 @@ fun Sigla(
 ) {
     val colors = VelorTheme.colors
     val shape = RoundedCornerShape(size.radius)
+    var loaded by remember(imageUrl) { mutableStateOf(false) }
     val letters: @Composable () -> Unit = {
         Text(
             text = text.take(LETTERS).uppercase(),
@@ -45,7 +50,7 @@ fun Sigla(
         modifier = modifier
             .size(size.size)
             .clip(shape)
-            .background(if (imageUrl == null) colors.surface2 else Color.White, shape),
+            .background(if (imageUrl != null && loaded) Color.White else colors.surface2, shape),
         contentAlignment = Alignment.Center,
     ) {
         if (imageUrl == null) {
@@ -54,6 +59,7 @@ fun Sigla(
             AsyncImage(
                 modifier = Modifier.fillMaxSize().padding(VelorTheme.spacing.xxs),
                 url = imageUrl,
+                onLoaded = { loaded = true },
                 fallback = letters,
             )
         }

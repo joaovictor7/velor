@@ -2,6 +2,10 @@ package app.velor.core.designsystem.component.text
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.AnnotatedString
@@ -15,6 +19,10 @@ import app.velor.core.designsystem.theme.VelorTheme
 import app.velor.core.designsystem.theme.VelorTypography
 import androidx.compose.material3.Text as MaterialText
 
+private const val MIN_SHRINK_SCALE = 0.35f
+private const val SHRINK_STEP = 0.9f
+
+/** With [shrinkToFit] the font shrinks, down to 35%, until the text fits in [maxLines] instead of clipping. */
 @Composable
 fun Text(
     modifier: Modifier = Modifier,
@@ -24,16 +32,25 @@ fun Text(
     textAlign: TextAlign? = null,
     maxLines: Int = Int.MAX_VALUE,
     overflow: TextOverflow = TextOverflow.Clip,
+    shrinkToFit: Boolean = false,
 ) {
     val colors = VelorTheme.colors
+    val style = variant.style(VelorTheme.typography)
+    var scale by remember(text, style) { mutableFloatStateOf(1f) }
     MaterialText(
         modifier = modifier,
         text = if (variant == TextVariant.Kicker || variant == TextVariant.Brand) text.uppercase() else text,
-        style = variant.style(VelorTheme.typography),
+        style = if (shrinkToFit) style.copy(fontSize = style.fontSize * scale) else style,
         color = if (color == Color.Unspecified) variant.defaultColor(colors) else color,
         textAlign = textAlign,
         maxLines = maxLines,
+        softWrap = !shrinkToFit,
         overflow = overflow,
+        onTextLayout = { result ->
+            if (shrinkToFit && result.didOverflowWidth && scale > MIN_SHRINK_SCALE) {
+                scale = (scale * SHRINK_STEP).coerceAtLeast(MIN_SHRINK_SCALE)
+            }
+        },
     )
 }
 

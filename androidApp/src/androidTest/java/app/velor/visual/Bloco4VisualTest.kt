@@ -283,6 +283,42 @@ class Bloco4VisualTest : VisualTestBase("bloco4") {
     }
 
     @Test
+    fun l_big_values_font13() {
+        setFontScale(1.3f)
+        seed { sampleBlock4Accounts() }
+        openAccounts("Conta corrente")
+        shot("100-big-list")
+        openDetail("Cartao grande")
+        shot("101-big-detail")
+        tap("Ajustar saldo")
+        waitFor("Saldo real no banco")
+        shot("102-big-adjust")
+        typeKeys("1", "2", "3", "4", "5", "6", "7", "8", "9")
+        shot("103-big-adjust-typed")
+        log("adjust button visible at 1.3x: ${exists("Ajustar")}")
+    }
+
+    @Test
+    fun m_adjust_landscape_and_hidden() {
+        seed { sampleBlock4Accounts() }
+        openAccounts("Conta corrente")
+        openDetail("Conta corrente")
+        tap("Ajustar saldo")
+        waitFor("Saldo real no banco")
+        rotate(landscape = true)
+        shot("110-adjust-landscape")
+        log("landscape adjust: Cancelar=${exists("Cancelar")} Ajustar=${exists("Ajustar")}")
+        rotate(landscape = false)
+        back()
+        setHideValues(true)
+        tap("Ajustar saldo")
+        waitFor("Saldo real no banco")
+        shot("111-adjust-hidden-prefilled")
+        typeKeys("7")
+        shot("112-adjust-hidden-typed")
+    }
+
+    @Test
     fun k_keyboard() {
         seed { sampleBlock4Accounts() }
         openAccounts("Conta corrente")

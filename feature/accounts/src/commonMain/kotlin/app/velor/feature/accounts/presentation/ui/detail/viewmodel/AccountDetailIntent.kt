@@ -1,5 +1,6 @@
 package app.velor.feature.accounts.presentation.ui.detail.viewmodel
 
+import app.velor.core.domain.finance.model.AmountKey
 import app.velor.core.ui.interfaces.Intent
 
 internal sealed interface AccountDetailIntent : Intent<AccountDetailIntentReceiver> {
@@ -15,10 +16,13 @@ internal sealed interface AccountDetailIntent : Intent<AccountDetailIntentReceiv
         override fun execute(intentReceiver: AccountDetailIntentReceiver) = intentReceiver.dismissAdjust()
     }
 
-    data class SetAdjustAmount(private val magnitudeCents: Long, private val negative: Boolean) :
-        AccountDetailIntent {
-        override fun execute(intentReceiver: AccountDetailIntentReceiver) =
-            intentReceiver.setAdjustAmount(magnitudeCents, negative)
+    data class PressAdjustKey(private val key: AmountKey) : AccountDetailIntent {
+        override fun execute(intentReceiver: AccountDetailIntentReceiver) = intentReceiver.pressAdjustKey(key)
+        override fun toString() = "PressAdjustKey"
+    }
+
+    data object Retry : AccountDetailIntent {
+        override fun execute(intentReceiver: AccountDetailIntentReceiver) = intentReceiver.retry()
     }
 
     data object ConfirmAdjust : AccountDetailIntent {

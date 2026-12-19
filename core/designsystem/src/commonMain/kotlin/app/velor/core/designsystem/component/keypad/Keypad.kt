@@ -2,7 +2,8 @@ package app.velor.core.designsystem.component.keypad
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,12 +20,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.sp
 import app.velor.core.designsystem.resources.Res
 import app.velor.core.designsystem.resources.ic_backspace
 import app.velor.core.designsystem.resources.keypad_backspace
+import app.velor.core.designsystem.resources.keypad_clear
 import app.velor.core.designsystem.theme.VelorTheme
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
@@ -38,8 +43,10 @@ private val digitRows = listOf(listOf("1", "2", "3"), listOf("4", "5", "6"), lis
 fun Keypad(
     modifier: Modifier = Modifier,
     extraKey: String = "00",
+    extraKeyDescription: String? = null,
     onKey: (String) -> Unit,
     onBackspace: () -> Unit,
+    onBackspaceLongClick: (() -> Unit)? = null,
 ) {
     Column(
         modifier = modifier.fillMaxWidth(),
@@ -53,9 +60,20 @@ fun Keypad(
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(keyGap)) {
-            KeypadKey(modifier = Modifier.weight(1f), onClick = { onKey(extraKey) }) { KeyLabel(extraKey) }
+            KeypadKey(
+                modifier = Modifier.weight(1f),
+                description = extraKeyDescription,
+                onClick = { onKey(extraKey) },
+            ) {
+                KeyLabel(extraKey, hideFromReader = extraKeyDescription != null)
+            }
             KeypadKey(modifier = Modifier.weight(1f), onClick = { onKey("0") }) { KeyLabel("0") }
-            KeypadKey(modifier = Modifier.weight(1f), onClick = onBackspace) {
+            KeypadKey(
+                modifier = Modifier.weight(1f),
+                onClick = onBackspace,
+                onLongClick = onBackspaceLongClick,
+                onLongClickLabel = stringResource(Res.string.keypad_clear),
+            ) {
                 Icon(
                     modifier = Modifier.size(backspaceIconSize),
                     painter = painterResource(Res.drawable.ic_backspace),
@@ -68,9 +86,13 @@ fun Keypad(
 }
 
 @Composable
+@OptIn(ExperimentalFoundationApi::class)
 private fun KeypadKey(
     modifier: Modifier,
+    description: String? = null,
     onClick: () -> Unit,
+    onLongClick: (() -> Unit)? = null,
+    onLongClickLabel: String? = null,
     content: @Composable () -> Unit,
 ) {
     val colors = VelorTheme.colors
@@ -81,7 +103,13 @@ private fun KeypadKey(
             .background(colors.surface, shape)
             .border(VelorTheme.stroke.hairline, colors.line, shape)
             .clip(shape)
-            .clickable(role = Role.Button, onClick = onClick),
+            .combinedClickable(
+                role = Role.Button,
+                onLongClickLabel = onLongClickLabel,
+                onLongClick = onLongClick,
+                onClick = onClick,
+            )
+            .semantics { description?.let { contentDescription = it } },
         contentAlignment = Alignment.Center,
     ) {
         content()
@@ -89,8 +117,9 @@ private fun KeypadKey(
 }
 
 @Composable
-private fun KeyLabel(label: String) {
+private fun KeyLabel(label: String, hideFromReader: Boolean = false) {
     MaterialText(
+        modifier = if (hideFromReader) Modifier.clearAndSetSemantics { } else Modifier,
         text = label,
         style = VelorTheme.typography.amount.copy(fontSize = 21.sp, fontWeight = FontWeight.Medium),
         color = VelorTheme.colors.ink,

@@ -1,6 +1,7 @@
 package app.velor.core.domain.finance.usecase
 
 import app.velor.core.domain.finance.model.AccountDraft
+import app.velor.core.domain.finance.model.FinanceError
 import app.velor.core.domain.finance.model.FinanceLimits
 import app.velor.core.domain.finance.model.FinanceResult
 import app.velor.core.domain.finance.model.FinancialAccount
@@ -8,6 +9,7 @@ import app.velor.core.domain.finance.provider.FinanceClock
 import app.velor.core.domain.finance.provider.IdGenerator
 import app.velor.core.domain.finance.repository.FinancialAccountRepository
 import app.velor.core.domain.finance.repository.FinancialTransactionRepository
+import app.velor.core.domain.finance.model.failure
 import app.velor.core.domain.finance.rule.withInstallmentSettlement
 import app.velor.core.domain.finance.rule.withoutInstallmentSettlement
 import kotlinx.coroutines.flow.first
@@ -15,7 +17,8 @@ import kotlinx.coroutines.flow.first
 /**
  * Creates the account, or updates the stored one when the draft has an id, in a single atomic write. Turning the
  * "installments on day 1" option on starts it at the current month; turning it off also settles the installments it
- * had settled. Returns the validation error without writing anything when the account is invalid.
+ * had settled; a kind that does not allow it always ends with the option off. Returns the validation error without
+ * writing anything when the account is invalid, and [FinanceError.AccountNotFound] when editing one that is gone.
  */
 class SaveAccountUseCase(
     private val accounts: FinancialAccountRepository,
@@ -27,6 +30,8 @@ class SaveAccountUseCase(
         val now = clock.now()
         val today = clock.today()
         val stored = draft.id?.let { accounts.get(it) }
+        if (stored == null && !draft.creating) return FinanceError.AccountNotFound.failure()
+        val settleInstallments = draft.settleInstallments && draft.kind.allowsInstallmentSettlement
         val base = FinancialAccount(
             id = stored?.id ?: draft.id ?: ids.newId(),
             name = draft.name,
@@ -46,8 +51,8 @@ class SaveAccountUseCase(
         val account = (validated as? FinanceResult.Success)?.value ?: return validated
         val wasOn = account.settleInstallmentsFrom != null
         when {
-            draft.settleInstallments && !wasOn -> accounts.upsert(account.withInstallmentSettlement(today, now))
-            !draft.settleInstallments && wasOn -> {
+            settleInstallments && !wasOn -> accounts.upsert(account.withInstallmentSettlement(today, now))
+            !settleInstallments && wasOn -> {
                 val own = transactions.observeByAccount(account.id).first()
                 accounts.applyInstallmentSettlement(withoutInstallmentSettlement(account, own, today, now))
             }

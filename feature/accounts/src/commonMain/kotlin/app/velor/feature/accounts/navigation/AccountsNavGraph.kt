@@ -5,8 +5,6 @@ import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
-import app.velor.core.designsystem.component.toast.ToastCenter
-import app.velor.core.designsystem.component.toast.enums.ToastKind
 import app.velor.core.router.extension.navigateBack
 import app.velor.core.router.extension.navigateTo
 import app.velor.core.router.interfaces.NavGraph
@@ -18,7 +16,6 @@ import app.velor.feature.accounts.presentation.ui.detail.viewmodel.AccountDetail
 import app.velor.feature.accounts.presentation.ui.edit.AccountEditScreen
 import app.velor.feature.accounts.presentation.ui.edit.viewmodel.AccountEditViewModel
 import kotlinx.serialization.modules.PolymorphicModuleBuilder
-import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
@@ -26,7 +23,6 @@ internal class AccountsNavGraph : NavGraph {
     override fun EntryProviderScope<NavKey>.registerEntries() {
         entry<AccountDetailNavKey> { key ->
             val navBackStack = LocalMainNavBackStack.current
-            val toastCenter = koinInject<ToastCenter>()
             val viewModel = koinViewModel<AccountDetailViewModel>(parameters = { parametersOf(key.accountId) })
             val uiState by viewModel.uiState.collectAsStateWithLifecycle()
             LaunchedEffect(viewModel) { viewModel.sendOpenScreenAnalytic() }
@@ -36,9 +32,6 @@ internal class AccountsNavGraph : NavGraph {
                 onExecuteIntent = viewModel::executeIntent,
                 onNavigate = navBackStack::navigateTo,
                 onBack = navBackStack::navigateBack,
-                onShowToast = { message, actionLabel, onAction ->
-                    toastCenter.show(message, ToastKind.Success, actionLabel, onAction)
-                },
             )
         }
         entry<AccountEditNavKey> { key ->
@@ -50,7 +43,6 @@ internal class AccountsNavGraph : NavGraph {
             LaunchedEffect(viewModel) { viewModel.sendOpenScreenAnalytic() }
             AccountEditScreen(
                 uiState = uiState,
-                uiEvent = viewModel.uiEvent,
                 onExecuteIntent = viewModel::executeIntent,
                 onBack = navBackStack::navigateBack,
             )

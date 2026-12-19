@@ -28,7 +28,7 @@ private fun remoteImageLoader(context: PlatformContext): ImageLoader =
 
 /**
  * Image downloaded from [url] (PNG or SVG), only over https and without credentials. While it loads, when the link is
- * missing or not https, and when the download fails, [fallback] is drawn instead.
+ * missing or not https, and when the download fails, [fallback] is drawn instead; [onLoaded] runs once it shows.
  */
 @Composable
 fun AsyncImage(
@@ -36,6 +36,7 @@ fun AsyncImage(
     url: String?,
     alignment: Alignment = Alignment.Center,
     contentScale: ContentScale = ContentScale.Fit,
+    onLoaded: () -> Unit = {},
     fallback: @Composable () -> Unit,
 ) {
     if (isPreview || url == null || !url.startsWith(HTTPS_SCHEME, ignoreCase = true)) {
@@ -50,6 +51,7 @@ fun AsyncImage(
         modifier = modifier,
         alignment = alignment,
         contentScale = contentScale,
+        onSuccess = { onLoaded() },
         loading = { fallback() },
         error = { fallback() },
     )

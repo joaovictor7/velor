@@ -47,6 +47,8 @@ class SeedDefaultCategoriesUseCaseTest {
         override fun today(): LocalDate = TODAY
 
         override fun now(): Instant = NOW
+
+        override fun observeToday(): Flow<LocalDate> = flowOf(TODAY)
     }
     private val seed = SeedDefaultCategoriesUseCase(repository, FakeIdGenerator(), clock)
 

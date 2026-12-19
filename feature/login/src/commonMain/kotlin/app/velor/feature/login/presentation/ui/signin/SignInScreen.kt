@@ -1,5 +1,7 @@
 package app.velor.feature.login.presentation.ui.signin
 
+import app.velor.core.designsystem.component.field.FieldError
+import app.velor.core.designsystem.component.field.Field
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -101,30 +103,35 @@ internal fun SignInScreen(
         onBack = onBack,
         toastState = toastState,
     ) {
-        val hasError = uiState.error != null
-        Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs)) {
-            Text(text = stringResource(Res.string.login_email_label), variant = TextVariant.Kicker)
+        val errorText = uiState.error?.message()
+        val hasError = errorText != null
+        Field(
+            label = stringResource(Res.string.login_email_label),
+            error = errorText,
+            showError = false,
+        ) { fieldModifier ->
             TextField(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().then(fieldModifier),
                 state = email,
                 enabled = !uiState.isLoading,
                 isError = hasError,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Next),
             )
         }
-        Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs)) {
-            Text(text = stringResource(Res.string.login_password_label), variant = TextVariant.Kicker)
+        Field(
+            label = stringResource(Res.string.login_password_label),
+            error = errorText,
+            showError = false,
+        ) { fieldModifier ->
             PasswordTextField(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().then(fieldModifier),
                 state = password,
                 enabled = !uiState.isLoading,
                 isError = hasError,
                 onKeyboardAction = KeyboardActionHandler { submit() },
             )
         }
-        uiState.error?.let {
-            Text(text = it.message(), variant = TextVariant.BodySmall, color = VelorTheme.colors.expense)
-        }
+        errorText?.let { FieldError(text = it) }
         Button(
             modifier = Modifier.fillMaxWidth(),
             text = stringResource(Res.string.login_sign_in_button),

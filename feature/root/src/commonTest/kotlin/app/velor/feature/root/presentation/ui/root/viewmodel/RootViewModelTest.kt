@@ -100,6 +100,7 @@ class RootViewModelTest : BaseTest() {
         clock = object : FinanceClock {
             override fun today() = LocalDate(2026, 12, 19)
             override fun now() = Instant.fromEpochSeconds(0)
+            override fun observeToday() = flowOf(today())
         },
     )
 

@@ -13,12 +13,14 @@ import app.velor.core.ui.interfaces.UiEvent
 import app.velor.core.ui.interfaces.UiState
 import app.velor.core.ui.util.AsyncTaskUtils
 import app.velor.feature.accounts.analytic.screen.AccountsScreenAnalytic
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -26,6 +28,7 @@ internal class AccountsViewModel(
     private val analyticSender: AnalyticSender,
     private val observeLedger: ObserveLedgerUseCase,
     private val institutionRepository: InstitutionRepository,
+    private val computation: CoroutineDispatcher,
     private val asyncTaskUtils: AsyncTaskUtils,
 ) : BaseViewModel(), UiState<AccountsUiState>, UiEvent<AccountsUiEvent>, AccountsIntentReceiver {
 
@@ -68,9 +71,11 @@ internal class AccountsViewModel(
         observeJob?.cancel()
         observeJob = viewModelScope.launch {
             asyncTaskUtils.runFlowTask(
-                flow = combine(observeLedger(), institutionRepository.observeCatalog(), ::Pair),
+                flow = combine(observeLedger(), institutionRepository.observeCatalog()) { ledger, catalog ->
+                    AccountsUiState().setAccounts(ledger, catalog)
+                }.flowOn(computation),
                 onError = { _uiState.update { it.setError() } },
-            ) { (ledger, catalog) -> _uiState.update { it.setAccounts(ledger, catalog) } }
+            ) { state -> _uiState.value = state }
         }
     }
 }

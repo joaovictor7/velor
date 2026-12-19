@@ -1,5 +1,7 @@
 package app.velor.core.designsystem.component.sheet
 
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -98,7 +100,11 @@ internal fun BottomSheetContent(
                 }
             }
         }
-        content()
+        Column(
+            modifier = Modifier.weight(1f, fill = false).fillMaxWidth().verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(sheetGap),
+            content = content,
+        )
         if (actions != null) {
             Row(
                 modifier = Modifier.fillMaxWidth(),

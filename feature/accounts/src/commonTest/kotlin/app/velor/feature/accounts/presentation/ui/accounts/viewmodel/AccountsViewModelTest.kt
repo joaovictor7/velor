@@ -27,6 +27,7 @@ import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -48,11 +49,13 @@ class AccountsViewModelTest : BaseTest() {
     private val institutions = FakeInstitutionRepository()
     private val clock = FakeFinanceClock(today = TEST_TODAY, now = TEST_NOW)
     private val analyticSender = mock<AnalyticSender>(MockMode.autoUnit)
+    private val dispatcher = UnconfinedTestDispatcher()
 
     private fun viewModel(repository: InstitutionRepository = institutions) = AccountsViewModel(
         analyticSender = analyticSender,
-        observeLedger = ObserveLedgerUseCase(accounts, transactions, clock),
+        observeLedger = ObserveLedgerUseCase(accounts, transactions, clock, dispatcher),
         institutionRepository = repository,
+        computation = dispatcher,
         asyncTaskUtils = AsyncTaskUtils(analyticSender, AccountsScreenAnalytic),
     )
 

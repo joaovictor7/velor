@@ -45,6 +45,7 @@ fun MoneyText(
         color = if (color == Color.Unspecified) typeColor else color,
         textAlign = textAlign,
         maxLines = 1,
+        shrinkToFit = true,
     )
 }
 

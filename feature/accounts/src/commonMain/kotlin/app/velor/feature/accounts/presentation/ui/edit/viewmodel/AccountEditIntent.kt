@@ -1,6 +1,7 @@
 package app.velor.feature.accounts.presentation.ui.edit.viewmodel
 
 import app.velor.core.domain.finance.model.AccountKind
+import app.velor.core.domain.finance.model.AmountKey
 import app.velor.core.ui.interfaces.Intent
 import kotlinx.datetime.LocalDate
 
@@ -19,10 +20,9 @@ internal sealed interface AccountEditIntent : Intent<AccountEditIntentReceiver> 
         override fun execute(intentReceiver: AccountEditIntentReceiver) = intentReceiver.setKind(kind)
     }
 
-    data class SetBalance(private val magnitudeCents: Long, private val negative: Boolean) : AccountEditIntent {
-        override fun execute(intentReceiver: AccountEditIntentReceiver) =
-            intentReceiver.setBalance(magnitudeCents, negative)
-        override fun toString() = "SetBalance"
+    data class PressBalanceKey(private val key: AmountKey) : AccountEditIntent {
+        override fun execute(intentReceiver: AccountEditIntentReceiver) = intentReceiver.pressBalanceKey(key)
+        override fun toString() = "PressBalanceKey"
     }
 
     data class SetOpeningDate(private val date: LocalDate) : AccountEditIntent {
@@ -62,6 +62,10 @@ internal sealed interface AccountEditIntent : Intent<AccountEditIntentReceiver> 
 
     data object Save : AccountEditIntent {
         override fun execute(intentReceiver: AccountEditIntentReceiver) = intentReceiver.save()
+    }
+
+    data object Retry : AccountEditIntent {
+        override fun execute(intentReceiver: AccountEditIntentReceiver) = intentReceiver.retry()
     }
 
     data object RequestClose : AccountEditIntent {
