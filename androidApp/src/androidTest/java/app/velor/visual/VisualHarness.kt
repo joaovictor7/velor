@@ -79,6 +79,22 @@ object VisualHarness {
         awaitRealState { it == FinanceStorageState.Unreadable }
     }
 
+    /**
+     * Starts the fictional user from a brand new device: signs out, deletes the database files and keys created by
+     * this run and signs in again, so the next opening finds an empty database (default categories not seeded yet).
+     */
+    fun wipeDatabaseForNewDevice() {
+        awaitRealState { it == FinanceStorageState.Ready }
+        auth.signOutLocal()
+        awaitRealState { it == FinanceStorageState.NoUser }
+        Thread.sleep(500)
+        val dir = databaseDirectory()
+        (databaseFiles() - filesBefore).forEach { File(dir, it).delete() }
+        removeNewKeys()
+        auth.signInLocal()
+        awaitRealState { it == FinanceStorageState.Ready }
+    }
+
     /** Removes everything this run created. Safe to call more than once. */
     fun cleanup() {
         useRealStorage()

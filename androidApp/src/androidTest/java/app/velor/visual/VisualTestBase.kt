@@ -142,6 +142,24 @@ abstract class VisualTestBase(private val folder: String = "bloco3") {
         SystemClock.sleep(900)
     }
 
+    /** Two quick touches on the center of [label] (80 ms apart), the way a double tap lands on a button. */
+    protected fun tapTwice(label: String) {
+        val node = find(label) ?: error("'$label' not found")
+        var target: AccessibilityNodeInfo = node
+        var parent: AccessibilityNodeInfo? = node
+        repeat(6) {
+            if (parent != null && parent!!.isClickable) {
+                target = parent!!
+                return@repeat
+            }
+            parent = parent?.parent
+        }
+        repeat(2) {
+            touchCenter(target, settleMs = 80)
+        }
+        SystemClock.sleep(900)
+    }
+
     /** Visible text fields (`EditText`), top to bottom. */
     private fun fields(): List<AccessibilityNodeInfo> =
         roots().flatMap { (_, root) -> flatten(root) }
@@ -237,7 +255,7 @@ abstract class VisualTestBase(private val folder: String = "bloco3") {
         SystemClock.sleep(900)
     }
 
-    private fun touchCenter(target: AccessibilityNodeInfo) {
+    private fun touchCenter(target: AccessibilityNodeInfo, settleMs: Long = 900) {
         val bounds = Rect().also { target.getBoundsInScreen(it) }
         val now = SystemClock.uptimeMillis()
         listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP).forEach { action ->
@@ -246,7 +264,7 @@ abstract class VisualTestBase(private val folder: String = "bloco3") {
             ua.injectInputEvent(event, true)
             event.recycle()
         }
-        SystemClock.sleep(900)
+        SystemClock.sleep(settleMs)
     }
 
     protected fun isSelected(label: String): Boolean? = find(label)?.let { node ->
