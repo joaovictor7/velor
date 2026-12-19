@@ -1,0 +1,25 @@
+package app.velor.core.domain.finance.repository
+
+import app.velor.core.domain.finance.model.FinancialAccount
+import app.velor.core.domain.finance.rule.InstallmentSettlementChange
+import kotlinx.coroutines.flow.Flow
+import kotlin.time.Instant
+
+interface FinancialAccountRepository {
+
+    /** Accounts not deleted, archived ones included. */
+    fun observeAll(): Flow<List<FinancialAccount>>
+
+    suspend fun get(id: String): FinancialAccount?
+
+    suspend fun upsert(account: FinancialAccount)
+
+    /** Writes all accounts in one atomic operation. */
+    suspend fun upsertAll(accounts: List<FinancialAccount>)
+
+    /** Writes the account and the installments that received a payment date together, in one atomic operation. */
+    suspend fun applyInstallmentSettlement(change: InstallmentSettlementChange)
+
+    /** Marks the account as deleted; the caller guarantees it has no transactions. */
+    suspend fun delete(id: String, deletedAt: Instant)
+}

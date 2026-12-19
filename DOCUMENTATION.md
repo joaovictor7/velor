@@ -23,6 +23,7 @@
 17. [CI/CD](#17-cicd)
 18. [BFF](#18-bff)
 19. [Design system: tokens de dimensão](#19-design-system-tokens-de-dimensão)
+20. [Domínio financeiro](#20-domínio-financeiro)
 
 ---
 
@@ -88,11 +89,11 @@ feature/
 
 | Módulo | Conteúdo |
 |---|---|
-| `core:common` | `ApplicationRunner`, `DispatcherProvider`, `NetworkProvider`, `FirebaseAvailability`, extensions de data e texto |
-| `core:domain` | `BuildConfigModel`/`BuildConfigProvider`, `Flavor` (DEVELOP, PRODUCTION), `BuildType`, `Theme`, `RemoteConfigRepository`, `SystemBarsThemeRepository`, `BffEndpointRepository` e `BffHealthRepository` (com `BffHealthResult`) |
+| `core:common` | `ApplicationRunner`, `DispatcherProvider`, `NetworkProvider`, `FirebaseAvailability`, extensions de data e texto, `formatCountdown` (m:ss) |
+| `core:domain` | `BuildConfigModel`/`BuildConfigProvider`, `Flavor` (DEVELOP, PRODUCTION), `BuildType`, `Theme`, `RemoteConfigRepository`, `SystemBarsThemeRepository`, `BffEndpointRepository` e `BffHealthRepository` (com `BffHealthResult`); domínio financeiro em `finance` (modelos, portas e regras puras, seção 20); `util` com `BffBaseUrl` e as validações de e-mail e nome (`isValidEmail`, `isValidDisplayName`, mesma regra do BFF) |
 | `core:testing` | `BaseTest` (troca o dispatcher Main e silencia o Kermit) |
 | `core:network` | `HttpClientBuilder`, `expect createPlatformHttpClient`, `ApiSetting`, `ApiError`, utilitários de chamada, `BffClient` e `BffHealthRepositoryImpl` (seção 18). O log do Ktor só liga quando o build não é release |
-| `core:auth` | `SessionManager` (implementa `AuthTokenProvider`), `AuthRepository`/`AccountRepository`, armazenamento seguro da sessão, casos de uso de autenticação e `ResolveStartDestinationUseCase` (seção 18) |
+| `core:auth` | `SessionManager` (implementa `AuthTokenProvider`), `AuthRepository`/`AccountRepository`, armazenamento seguro da sessão, casos de uso de autenticação, `passwordRequirements` (requisitos da senha segundo a `PasswordPolicy`) e `ResolveStartDestinationUseCase` (seção 18) |
 | `core:data` | `PreferenceDataSource`, `LastAccessSnapshotRepository` (hoje devolve vazio; o app ainda não tem lançamentos), `RemoteConfigRepository` (Firebase ou NoOp), `BackgroundScheduler`, DataStore por plataforma, `NetworkProvider` por plataforma |
 | `core:analytic` | `AnalyticSender`, `AnalyticsDataSource` (Firebase ou NoOp), `NonFatalReporter` (Crashlytics ou NoOp), eventos e `ScreenAnalytic` |
 | `core:router` | `NavGraph`, `RootFeatureNavGraph`, `RootNavKey`, `SimpleDialogNavKey`, `rememberNavGraphBackStack` |
@@ -130,7 +131,7 @@ O `build-logic/convention` é um build incluído (`includeBuild`) que registra o
 
 | Plugin | Aplica |
 |---|---|
-| `velor.kmp.library` | Kotlin Multiplatform + Android KMP library + serialization; alvos Android, `iosArm64`, `iosSimulatorArm64` e `wasmJs { browser() }`; namespace derivado do caminho; `compileSdk` 37.1, `minSdk` 28; host test do Android; hierarquia com `mobileMain`; `coroutines-core` como `api` |
+| `velor.kmp.library` | Kotlin Multiplatform + Android KMP library + serialization; alvos Android, `iosArm64`, `iosSimulatorArm64` e `wasmJs { browser() }`; namespace derivado do caminho; `compileSdk` 37.1, `minSdk` 28; host test do Android; hierarquia com `mobileMain`; `coroutines-core` e `kotlinx-datetime` como `api` |
 | `velor.kmp.compose` | Compose Multiplatform + compiler; runtime, foundation, ui, material3, previews, lifecycle e `components-resources` no `commonMain`; `Res` pública no pacote `<namespace>.resources` (só gerada se existir `src/commonMain/composeResources`) |
 | `velor.kmp.test` | Mokkery, `velor.kover` e, no `commonTest`, kotlin-test, coroutines-test, Turbine e `:core:testing` |
 | `velor.kover` | Kover (JaCoCo) com relatório HTML em `kover/<módulo>`; filtros por `app.velor.*` (Provider, Utils, Extensions, ViewModel, UseCase, Repository) |
@@ -553,3 +554,23 @@ Regras:
 - Escolha o token pela função (espaço entre elementos, tamanho de controle, ícone), não só pelo número. Se nenhum token serve, a escala é que deve mudar, não a tela.
 - Constantes `private val` em arquivos de componente são aceitas apenas como apelido de token (`private val rowGap = VelorTheme.spacing.xs`).
 - Exceções que mantêm `dp` literal: pontos de corte de largura (`WindowWidthClass`, `LedgerTableLevel`), larguras de coluna da tabela do ledger, dimensões de placeholder dos skeletons (imitam o conteúdo) e funções de `@Preview`. Tamanhos de fonte seguem `Typography` (`sp`).
+
+---
+
+## 20. Domínio financeiro
+
+Vive em `core:domain`, pacote `app.velor.core.domain.finance`, em Kotlin puro (`commonMain`, sem banco, tela ou plataforma). Subpacotes: `model` (modelos, enums, `FinanceError`, `FinanceResult`), `repository` (portas), `provider` (`IdGenerator`, `FinanceClock`) e `rule` (regras puras).
+
+- **Modelos:** `FinancialAccount`, `Category`, `FinancialTransaction`, `TransactionSeries` (parcelas ou repetição mensal) e `DefaultCategory` (as 13 categorias padrão, com chave estável; o nome exibido vem dos recursos de quem faz a semeadura). `Account` e `AccountRepository` continuam sendo a conta de login.
+- **Dinheiro e datas:** centavos `Long` com sinal (saída e transferência negativas, entrada positiva); data do lançamento em `LocalDate`; instantes em `Instant`. Nenhuma regra lê o relógio: "hoje" entra como parâmetro (`Ledger.today`; `FinanceClock` para quem chama).
+- **Criação:** `validated()` de cada modelo normaliza (espaços, sigla em maiúsculas) e devolve `FinanceResult` com `FinanceError` tipado; `planNewSeries` valida a série e gera todas as linhas.
+- **Invariantes:**
+  - Lançamento: valor diferente de zero; categoria só em saída e entrada; destino só em transferência e diferente da origem; parcela só em saída.
+  - Parcelas: 2 a 99, só em saída, soma exata (o resto de centavos vai nas primeiras) e datas no dia da série, usando o último dia em mês curto.
+  - Efetivada: tem data de pagamento, ou é parcela com `autoSettle` numa conta cuja opção "parcelas no dia 1" vale desde o mês da parcela até o mês atual (status "na fatura").
+  - Saldo da conta: saldo inicial mais lançamentos efetivados, menos as transferências efetivadas em que ela é destino. Saldo total e previsto total: só contas marcadas para somar e não arquivadas.
+  - Entrou/saiu: só `INCOME` e `EXPENSE` efetivados, não "fora dos cálculos", em contas marcadas para somar, arquivadas incluídas (arquivar não apaga o histórico do mês). Previsto: saldo mais pendentes até o fim do mês, vencidas incluídas. Livre por dia: sobra do mês com pendentes dividida pelos dias que faltam; negativo vira zero com aviso. "A resolver": pendentes até o fim do mês atual, vencidas incluídas, sem as da fatura.
+  - Repetição mensal: o app gera do mês de início da série até o mês atual mais 11, respeitando o fim da série; o ID da ocorrência é derivado de série e mês (`insertMissing` ignora as que já existem, inclusive excluídas). IDs das categorias padrão também são derivados da chave.
+  - Editar ou excluir série: "só esta" ou "esta e as próximas"; lançamentos efetivados nunca mudam.
+  - Categoria excluída: só ela é marcada; os lançamentos aparecem em "Outros" do mesmo fluxo. Conta com lançamentos só é arquivada.
+- **Portas:** `FinancialAccountRepository`, `CategoryRepository`, `FinancialTransactionRepository` e `TransactionSeriesRepository` (gravação atômica de série e lançamentos por `SeriesWrite`); `FinancialAccountRepository.applyInstallmentSettlement` grava a conta e as parcelas liquidadas juntas; nenhuma expõe tipos de banco.

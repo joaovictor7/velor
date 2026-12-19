@@ -24,6 +24,7 @@ internal class KmpLibraryConventionPlugin : Plugin<Project> {
             }
             val androidNamespace = velorNamespace
             val coroutines = getLibrary("kotlin.coroutines.core")
+            val datetime = getLibrary("kotlin.datetime")
             extensions.configure<KotlinMultiplatformExtension> {
                 jvmToolchain(AppConfig.JDK_TARGET)
                 applyDefaultHierarchyTemplate {
@@ -49,6 +50,7 @@ internal class KmpLibraryConventionPlugin : Plugin<Project> {
                 wasmJs { browser() }
                 sourceSets.getByName("commonMain").dependencies {
                     api(coroutines)
+                    api(datetime)
                 }
             }
             tasks.withType<Test>().configureEach {

@@ -1,0 +1,27 @@
+package app.velor.core.domain.finance.model
+
+sealed interface FinanceError {
+    data object InvalidName : FinanceError
+    data object InvalidSigla : FinanceError
+    data object DuplicateSigla : FinanceError
+    data object InvalidCurrency : FinanceError
+    data object InvalidSettleFrom : FinanceError
+    data object ZeroAmount : FinanceError
+    data object InvalidAmountSign : FinanceError
+    data object DescriptionTooLong : FinanceError
+    data object MissingCategory : FinanceError
+    data object UnexpectedCategory : FinanceError
+    data object MissingCounterAccount : FinanceError
+    data object UnexpectedCounterAccount : FinanceError
+    data object SameAccount : FinanceError
+    data object InvalidSeriesLink : FinanceError
+    data object InvalidInstallmentCount : FinanceError
+    data object AmountTooSmallForInstallments : FinanceError
+    data object InstallmentMustBeExpense : FinanceError
+    data object InvalidDayOfMonth : FinanceError
+    data object EndBeforeStart : FinanceError
+    data object OccurrenceNotInSeries : FinanceError
+    data object OccurrenceSettled : FinanceError
+    data object AmountNotEditable : FinanceError
+    data object NoBalanceDifference : FinanceError
+}

@@ -1,0 +1,132 @@
+package app.velor.core.domain.finance.rule
+
+import app.velor.core.domain.finance.model.FinanceError
+import app.velor.core.domain.finance.model.FinanceResult
+import app.velor.core.domain.finance.model.FinancialAccount
+import app.velor.core.domain.finance.model.FinancialTransaction
+import app.velor.core.domain.finance.model.SeriesKind
+import app.velor.core.domain.finance.model.TransactionSeries
+import app.velor.core.domain.finance.model.TransactionStatus
+import app.velor.core.domain.finance.model.failure
+import app.velor.core.domain.finance.model.flatMap
+import app.velor.core.domain.finance.model.success
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.minus
+import kotlin.time.Instant
+
+enum class SeriesScope { THIS_ONLY, THIS_AND_NEXT }
+
+data class OccurrenceEdit(
+    val description: String,
+    val categoryId: String,
+    val accountId: String,
+    val excludedFromTotals: Boolean,
+    val amountCents: Long? = null,
+)
+
+/**
+ * Plans the edit of the transaction [targetId] of [series]. Settled transactions are never changed: an edit that
+ * covers only a settled target fails, and "this and next" skips the settled ones. [transactions] are the series'
+ * transactions not deleted. A null [OccurrenceEdit.amountCents] keeps the amount; installments cannot change it.
+ */
+fun planOccurrenceEdit(
+    series: TransactionSeries,
+    transactions: List<FinancialTransaction>,
+    targetId: String,
+    scope: SeriesScope,
+    edit: OccurrenceEdit,
+    accounts: List<FinancialAccount>,
+    today: LocalDate,
+    now: Instant,
+): FinanceResult<SeriesWrite> {
+    val target = transactions.firstOrNull { it.id == targetId && it.seriesId == series.id }
+        ?: return FinanceError.OccurrenceNotInSeries.failure()
+    if (edit.amountCents != null && series.kind == SeriesKind.INSTALLMENT) {
+        return FinanceError.AmountNotEditable.failure()
+    }
+    val ledger = Ledger(accounts, transactions, today)
+    val affected = transactions.affectedBy(target, scope).filter { ledger.status(it) == TransactionStatus.PENDING }
+    if (scope == SeriesScope.THIS_ONLY && target !in affected) return FinanceError.OccurrenceSettled.failure()
+    val updated = affected.map {
+        it.copy(
+            description = edit.description,
+            categoryId = edit.categoryId,
+            accountId = edit.accountId,
+            excludedFromTotals = edit.excludedFromTotals,
+            amountCents = edit.amountCents ?: it.amountCents,
+            updatedAt = now,
+        )
+    }
+    val updatedSeries = if (scope == SeriesScope.THIS_ONLY) {
+        null
+    } else {
+        series.copy(
+            description = edit.description,
+            categoryId = edit.categoryId,
+            accountId = edit.accountId,
+            excludedFromTotals = edit.excludedFromTotals,
+            amountCents = edit.amountCents ?: series.amountCents,
+            updatedAt = now,
+        )
+    }
+    return updated.validatedAll().flatMap { valid ->
+        if (updatedSeries == null) {
+            SeriesWrite(series = null, upserts = valid, at = now).success()
+        } else {
+            updatedSeries.validated().flatMap { SeriesWrite(series = it, upserts = valid, at = now).success() }
+        }
+    }
+}
+
+/**
+ * Plans the deletion of the transaction [targetId] of [series] without touching settled ones. A monthly series
+ * deleted "this and next" ends before the target; a series left with no transaction is deleted. Installment series
+ * keep their original count and total.
+ */
+fun planOccurrenceDeletion(
+    series: TransactionSeries,
+    transactions: List<FinancialTransaction>,
+    targetId: String,
+    scope: SeriesScope,
+    accounts: List<FinancialAccount>,
+    today: LocalDate,
+    now: Instant,
+): FinanceResult<SeriesWrite> {
+    val target = transactions.firstOrNull { it.id == targetId && it.seriesId == series.id }
+        ?: return FinanceError.OccurrenceNotInSeries.failure()
+    val ledger = Ledger(accounts, transactions, today)
+    val removed = transactions.affectedBy(target, scope).filter { ledger.status(it) == TransactionStatus.PENDING }
+    if (scope == SeriesScope.THIS_ONLY && target !in removed) return FinanceError.OccurrenceSettled.failure()
+    val removedIds = removed.map { it.id }.toSet()
+    if (transactions.all { it.id in removedIds }) {
+        return SeriesWrite(series = series, deleteSeries = true, deletedTransactionIds = removedIds, at = now).success()
+    }
+    val endsBeforeTarget = scope == SeriesScope.THIS_AND_NEXT && series.kind == SeriesKind.MONTHLY
+    val updatedSeries = if (endsBeforeTarget) {
+        series.copy(endDate = series.endBefore(target), updatedAt = now)
+    } else {
+        null
+    }
+    return SeriesWrite(series = updatedSeries, deletedTransactionIds = removedIds, at = now).success()
+}
+
+private fun TransactionSeries.endBefore(target: FinancialTransaction): LocalDate {
+    val previousMonth = target.occurrenceMonth?.minus(1, DateTimeUnit.MONTH)
+    val lastDay = previousMonth?.lastDay ?: target.date.minus(1, DateTimeUnit.DAY)
+    return maxOf(minOf(lastDay, endDate ?: lastDay), startDate)
+}
+
+private fun List<FinancialTransaction>.affectedBy(target: FinancialTransaction, scope: SeriesScope) = when (scope) {
+    SeriesScope.THIS_ONLY -> listOf(target)
+    SeriesScope.THIS_AND_NEXT -> filter { it.comesFromOnwards(target) }
+}
+
+private fun FinancialTransaction.comesFromOnwards(target: FinancialTransaction): Boolean {
+    val number = installmentNumber
+    val targetNumber = target.installmentNumber
+    if (number != null && targetNumber != null) return number >= targetNumber
+    val month = occurrenceMonth
+    val targetMonth = target.occurrenceMonth
+    return month != null && targetMonth != null && month >= targetMonth
+}
