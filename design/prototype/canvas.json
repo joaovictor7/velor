@@ -382,6 +382,158 @@
    "h": 900,
    "title": "Web · Primeiro acesso com Google",
    "is_interactive": true
+  },
+  "Ajustes.dc.html": {
+   "x": 0,
+   "y": 19040,
+   "w": 390,
+   "h": 844,
+   "title": "Ajustes",
+   "is_interactive": true
+  },
+  "Perfil.dc.html": {
+   "x": 470,
+   "y": 19040,
+   "w": 390,
+   "h": 844,
+   "title": "Perfil",
+   "is_interactive": true
+  },
+  "PerfilPendente.dc.html": {
+   "x": 940,
+   "y": 19040,
+   "w": 390,
+   "h": 844,
+   "title": "Novo e-mail aguardando confirmação",
+   "is_interactive": true
+  },
+  "PerfilGoogle.dc.html": {
+   "x": 1410,
+   "y": 19040,
+   "w": 390,
+   "h": 844,
+   "title": "Perfil · entra com Google",
+   "is_interactive": true
+  },
+  "PerfilEmail.dc.html": {
+   "x": 1880,
+   "y": 19040,
+   "w": 390,
+   "h": 844,
+   "title": "Alterar e-mail",
+   "is_interactive": true
+  },
+  "PerfilSenha.dc.html": {
+   "x": 2350,
+   "y": 19040,
+   "w": 390,
+   "h": 844,
+   "title": "Alterar senha",
+   "is_interactive": true
+  },
+  "PerfilRedefinir.dc.html": {
+   "x": 2820,
+   "y": 19040,
+   "w": 390,
+   "h": 844,
+   "title": "Redefinir senha",
+   "is_interactive": true
+  },
+  "PerfilExcluir.dc.html": {
+   "x": 3290,
+   "y": 19040,
+   "w": 390,
+   "h": 844,
+   "title": "Excluir conta",
+   "is_interactive": true
+  },
+  "PerfilExcluirGoogle.dc.html": {
+   "x": 3760,
+   "y": 19040,
+   "w": 390,
+   "h": 844,
+   "title": "Excluir conta · Google",
+   "is_interactive": true
+  },
+  "Exportar.dc.html": {
+   "x": 4230,
+   "y": 19040,
+   "w": 390,
+   "h": 844,
+   "title": "Exportar dados",
+   "is_interactive": true
+  },
+  "Importar.dc.html": {
+   "x": 4700,
+   "y": 19040,
+   "w": 390,
+   "h": 844,
+   "title": "Importar · resumo",
+   "is_interactive": true
+  },
+  "ImportarErro.dc.html": {
+   "x": 5170,
+   "y": 19040,
+   "w": 390,
+   "h": 844,
+   "title": "Importar · com erros",
+   "is_interactive": true
+  },
+  "WebAjustes.dc.html": {
+   "x": 0,
+   "y": 20364,
+   "w": 1440,
+   "h": 900,
+   "title": "Web · Ajustes",
+   "is_interactive": true
+  },
+  "WebPerfil.dc.html": {
+   "x": 1520,
+   "y": 20364,
+   "w": 1440,
+   "h": 900,
+   "title": "Web · Perfil",
+   "is_interactive": true
+  },
+  "WebPerfilPendente.dc.html": {
+   "x": 3040,
+   "y": 20364,
+   "w": 1440,
+   "h": 900,
+   "title": "Web · Novo e-mail aguardando confirmação",
+   "is_interactive": true
+  },
+  "WebPerfilSenha.dc.html": {
+   "x": 4560,
+   "y": 20364,
+   "w": 1440,
+   "h": 900,
+   "title": "Web · Alterar senha",
+   "is_interactive": true
+  },
+  "WebPerfilExcluir.dc.html": {
+   "x": 6080,
+   "y": 20364,
+   "w": 1440,
+   "h": 900,
+   "title": "Web · Excluir conta",
+   "is_interactive": true
+  },
+  "WebImportar.dc.html": {
+   "x": 7600,
+   "y": 20364,
+   "w": 1440,
+   "h": 900,
+   "title": "Web · Importar dados",
+   "is_interactive": true
+  },
+  "WebImportarErro.dc.html": {
+   "x": 9120,
+   "y": 20364,
+   "w": 1440,
+   "h": 900,
+   "title": "Web · Importar com erros",
+   "is_interactive": true
   }
  },
  "order": [
@@ -431,7 +583,26 @@
   "WebEntrar.dc.html",
   "Icones.dc.html",
   "Termos.dc.html",
-  "WebTermos.dc.html"
+  "WebTermos.dc.html",
+  "Ajustes.dc.html",
+  "Perfil.dc.html",
+  "PerfilPendente.dc.html",
+  "PerfilGoogle.dc.html",
+  "PerfilEmail.dc.html",
+  "PerfilSenha.dc.html",
+  "PerfilRedefinir.dc.html",
+  "PerfilExcluir.dc.html",
+  "PerfilExcluirGoogle.dc.html",
+  "Exportar.dc.html",
+  "Importar.dc.html",
+  "ImportarErro.dc.html",
+  "WebAjustes.dc.html",
+  "WebPerfil.dc.html",
+  "WebPerfilPendente.dc.html",
+  "WebPerfilSenha.dc.html",
+  "WebPerfilExcluir.dc.html",
+  "WebImportar.dc.html",
+  "WebImportarErro.dc.html"
  ],
  "notes": {
   "t1": {
@@ -517,6 +688,20 @@
    "text": "Ícones do app",
    "kind": "title1",
    "maxW": 1440
+  },
+  "t13": {
+   "x": 0,
+   "y": 18740,
+   "text": "Perfil e Ajustes",
+   "kind": "title1",
+   "maxW": 5560
+  },
+  "t14": {
+   "x": 0,
+   "y": 20064,
+   "text": "Web: Perfil e Ajustes",
+   "kind": "title1",
+   "maxW": 6000
   }
  },
  "designSystems": []
