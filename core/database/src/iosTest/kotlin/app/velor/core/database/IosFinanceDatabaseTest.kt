@@ -40,4 +40,16 @@ class IosFinanceDatabaseTest : FinanceDatabaseContract() {
             }
         }
     }
+
+    override fun preserve(userId: String, label: String) = preserveUserDatabaseIn(directory, userId, label)
+
+    override fun preservedFileHasContent(userId: String, label: String): Boolean {
+        val path = "$directory/${preservedDatabaseFileName(userId, label)}"
+        return (NSFileManager.defaultManager.contentsAtPath(path)?.length ?: 0UL) > 0UL
+    }
+
+    override fun deletePreserved(userId: String, label: String) {
+        val path = "$directory/${preservedDatabaseFileName(userId, label)}"
+        listOf("", "-wal", "-shm").forEach { NSFileManager.defaultManager.removeItemAtPath(path + it, null) }
+    }
 }

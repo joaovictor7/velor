@@ -31,6 +31,12 @@ abstract class FinanceDatabaseContract {
 
     abstract fun deleteFiles(userIds: List<String>)
 
+    abstract fun preserve(userId: String, label: String)
+
+    abstract fun preservedFileHasContent(userId: String, label: String): Boolean
+
+    abstract fun deletePreserved(userId: String, label: String)
+
     private suspend fun database(userId: String): VelorDatabase {
         val result = open(userId)
         assertIs<DatabaseOpenResult.Opened>(result)
@@ -210,6 +216,23 @@ abstract class FinanceDatabaseContract {
         assertEquals(4L, db.accountDao().find("a1")?.version)
         assertEquals("Edited", db.accountDao().get("a1")?.name)
         finish(user)
+    }
+
+    @Test
+    fun preservingMovesTheFileAndStartsAnEmptyDatabase() = runTest {
+        val user = "user-preserve"
+        val db = database(user)
+        db.accountDao().upsert(account("a1"))
+        db.close()
+        opened.clear()
+
+        preserve(user, "t1")
+
+        assertFalse(fileExists(user))
+        assertTrue(preservedFileHasContent(user, "t1"))
+        assertTrue(database(user).accountDao().observeAll().first().isEmpty())
+        finish(user)
+        deletePreserved(user, "t1")
     }
 
     @Test

@@ -19,7 +19,7 @@ kotlin {
     sourceSets {
         matching { it.name == "mobileMain" }.configureEach {
             dependencies {
-                implementation(libs.room3.runtime)
+                api(libs.room3.runtime)
                 implementation(libs.okio)
             }
         }

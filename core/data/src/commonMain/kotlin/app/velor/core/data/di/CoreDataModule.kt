@@ -10,11 +10,15 @@ import app.velor.core.data.datastore.APP_PREFERENCES_QUALIFIER
 import app.velor.core.data.provider.DispatcherProviderImpl
 import app.velor.core.data.provider.EnvironmentInstanceProvider
 import app.velor.core.data.provider.EnvironmentInstanceProviderImpl
+import app.velor.core.data.provider.FinanceClockImpl
+import app.velor.core.data.provider.IdGeneratorImpl
 import app.velor.core.data.repository.BffEndpointRepositoryImpl
 import app.velor.core.data.repository.LastAccessSnapshotRepositoryImpl
 import app.velor.core.data.repository.NoOpRemoteConfigRepository
 import app.velor.core.data.repository.RemoteConfigRepositoryImpl
 import app.velor.core.data.repository.SystemBarsThemeRepositoryImpl
+import app.velor.core.domain.finance.provider.FinanceClock
+import app.velor.core.domain.finance.provider.IdGenerator
 import app.velor.core.domain.repository.BffEndpointRepository
 import app.velor.core.domain.repository.LastAccessSnapshotRepository
 import app.velor.core.domain.repository.RemoteConfigRepository
@@ -32,6 +36,8 @@ internal expect val coreDataPlatformModule: Module
 private val coreDataCommonModule = module {
     singleOf(::DispatcherProviderImpl) bind DispatcherProvider::class
     singleOf(::EnvironmentInstanceProviderImpl) bind EnvironmentInstanceProvider::class
+    singleOf(::IdGeneratorImpl) bind IdGenerator::class
+    singleOf(::FinanceClockImpl) bind FinanceClock::class
 
     single<PreferenceDataSource> { PreferenceDataSourceImpl(get(named(APP_PREFERENCES_QUALIFIER))) }
     singleOf(::StatusBarsThemeDataSource)

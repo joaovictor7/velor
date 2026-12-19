@@ -1,0 +1,32 @@
+package app.velor.core.data.di
+
+import app.velor.core.data.database.FinanceStorageImpl
+import app.velor.core.data.database.UserDatabaseGateway
+import app.velor.core.data.database.UserDatabaseProvider
+import app.velor.core.data.repository.CategoryRepositoryImpl
+import app.velor.core.data.repository.FinancialAccountRepositoryImpl
+import app.velor.core.data.repository.FinancialTransactionRepositoryImpl
+import app.velor.core.data.repository.TransactionSeriesRepositoryImpl
+import app.velor.core.database.VelorDatabase
+import app.velor.core.domain.finance.repository.CategoryRepository
+import app.velor.core.domain.finance.repository.FinanceStorage
+import app.velor.core.domain.finance.repository.FinancialAccountRepository
+import app.velor.core.domain.finance.repository.FinancialTransactionRepository
+import app.velor.core.domain.finance.repository.TransactionSeriesRepository
+import app.velor.core.domain.finance.usecase.SeedDefaultCategoriesUseCase
+import org.koin.core.module.dsl.factoryOf
+import org.koin.core.module.dsl.singleOf
+import org.koin.dsl.bind
+import org.koin.dsl.module
+
+internal val coreDataMobileModule = module {
+    single { UserDatabaseProvider(get(), get(), get<UserDatabaseGateway<VelorDatabase>>()) }
+
+    singleOf(::FinanceStorageImpl) bind FinanceStorage::class
+    singleOf(::FinancialAccountRepositoryImpl) bind FinancialAccountRepository::class
+    singleOf(::CategoryRepositoryImpl) bind CategoryRepository::class
+    singleOf(::FinancialTransactionRepositoryImpl) bind FinancialTransactionRepository::class
+    singleOf(::TransactionSeriesRepositoryImpl) bind TransactionSeriesRepository::class
+
+    factoryOf(::SeedDefaultCategoriesUseCase)
+}

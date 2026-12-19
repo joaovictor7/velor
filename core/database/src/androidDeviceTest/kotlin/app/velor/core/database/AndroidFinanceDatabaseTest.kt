@@ -31,6 +31,15 @@ class AndroidFinanceDatabaseTest : FinanceDatabaseContract() {
         userIds.forEach { context.deleteDatabase(databaseFileName(it)) }
     }
 
+    override fun preserve(userId: String, label: String) = preserveUserDatabase(context, userId, label)
+
+    override fun preservedFileHasContent(userId: String, label: String) =
+        context.getDatabasePath(preservedDatabaseFileName(userId, label)).length() > 0
+
+    override fun deletePreserved(userId: String, label: String) {
+        context.deleteDatabase(preservedDatabaseFileName(userId, label))
+    }
+
     @Test
     fun fileIsEncryptedWithNoPlainTextEvenWhileOpen() = kotlinx.coroutines.test.runTest {
         val user = "encrypted-user"

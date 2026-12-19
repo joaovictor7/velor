@@ -19,10 +19,12 @@ kotlin {
         matching { it.name == "mobileMain" }.configureEach {
             dependencies {
                 implementation(libs.kmpworkmanager)
+                implementation(projects.core.database)
             }
         }
         androidMain.dependencies {
             runtimeOnly(libs.androidx.work.manager)
+            implementation(projects.core.security)
         }
         wasmJsMain.dependencies {
             implementation(libs.androidx.datastore.core.okio)

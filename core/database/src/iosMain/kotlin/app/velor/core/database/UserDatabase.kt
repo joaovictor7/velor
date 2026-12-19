@@ -5,6 +5,7 @@ import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
+import okio.Path.Companion.toPath
 import platform.Foundation.NSApplicationSupportDirectory
 import platform.Foundation.NSFileManager
 import platform.Foundation.NSFileProtectionCompleteUntilFirstUserAuthentication
@@ -26,6 +27,17 @@ internal suspend fun openUserDatabaseIn(directory: String, userId: String): Data
             .setQueryCoroutineContext(Dispatchers.IO)
             .build()
     }
+
+fun userDatabaseExists(userId: String): Boolean = userDatabaseExistsIn(appSupportDirectory(), userId)
+
+/** Moves the file of [userId] (and its `-wal`, `-shm`, `-journal`) to a preserved name for [label]; never deletes. */
+fun preserveUserDatabase(userId: String, label: String) = preserveUserDatabaseIn(appSupportDirectory(), userId, label)
+
+internal fun userDatabaseExistsIn(directory: String, userId: String): Boolean =
+    databaseFileExists("$directory/${databaseFileName(userId)}".toPath())
+
+internal fun preserveUserDatabaseIn(directory: String, userId: String, label: String) =
+    preserveDatabaseFiles("$directory/${databaseFileName(userId)}".toPath(), userId, label)
 
 @OptIn(ExperimentalForeignApi::class)
 private fun appSupportDirectory(): String {

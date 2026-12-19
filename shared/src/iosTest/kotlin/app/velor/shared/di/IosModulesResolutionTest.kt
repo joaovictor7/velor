@@ -2,6 +2,14 @@ package app.velor.shared.di
 
 import app.velor.core.analytic.sender.AnalyticSender
 import app.velor.core.data.background.BackgroundScheduler
+import app.velor.core.domain.finance.provider.FinanceClock
+import app.velor.core.domain.finance.provider.IdGenerator
+import app.velor.core.domain.finance.repository.CategoryRepository
+import app.velor.core.domain.finance.repository.FinanceStorage
+import app.velor.core.domain.finance.repository.FinancialAccountRepository
+import app.velor.core.domain.finance.repository.FinancialTransactionRepository
+import app.velor.core.domain.finance.repository.TransactionSeriesRepository
+import app.velor.core.domain.finance.usecase.SeedDefaultCategoriesUseCase
 import app.velor.core.domain.provider.AuthTokenProvider
 import app.velor.core.domain.provider.BuildConfigProvider
 import app.velor.core.domain.repository.AuthRepository
@@ -28,6 +36,14 @@ class IosModulesResolutionTest {
             assertNotNull(koin.get<BackgroundScheduler>())
             assertNotNull(koin.get<BiometricAvailabilityProvider>())
             assertNotNull(koin.get<MainViewModel>())
+            assertNotNull(koin.get<IdGenerator>())
+            assertNotNull(koin.get<FinanceClock>())
+            assertNotNull(koin.get<FinanceStorage>())
+            assertNotNull(koin.get<FinancialAccountRepository>())
+            assertNotNull(koin.get<CategoryRepository>())
+            assertNotNull(koin.get<FinancialTransactionRepository>())
+            assertNotNull(koin.get<TransactionSeriesRepository>())
+            assertNotNull(koin.get<SeedDefaultCategoriesUseCase>())
         } finally {
             koinApp.close()
         }

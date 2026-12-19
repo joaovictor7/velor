@@ -3,6 +3,7 @@ package app.velor.core.database
 import android.content.Context
 import androidx.room3.Room
 import kotlinx.coroutines.Dispatchers
+import okio.Path.Companion.toPath
 import net.zetetic.database.sqlcipher.driver.SQLCipherDriver
 import java.io.File
 
@@ -10,10 +11,20 @@ import java.io.File
 suspend fun openUserDatabase(context: Context, userId: String, key: ByteArray): DatabaseOpenResult =
     openChecked {
         System.loadLibrary("sqlcipher")
-        val file = context.applicationContext.getDatabasePath(databaseFileName(userId))
+        val file = databaseFile(context, userId)
         file.parentFile?.mkdirs()
         buildEncrypted(file, key)
     }
+
+fun userDatabaseExists(context: Context, userId: String): Boolean =
+    databaseFileExists(databaseFile(context, userId).absolutePath.toPath())
+
+/** Moves the file of [userId] (and its `-wal`, `-shm`, `-journal`) to a preserved name for [label]; never deletes. */
+fun preserveUserDatabase(context: Context, userId: String, label: String) =
+    preserveDatabaseFiles(databaseFile(context, userId).absolutePath.toPath(), userId, label)
+
+private fun databaseFile(context: Context, userId: String): File =
+    context.applicationContext.getDatabasePath(databaseFileName(userId))
 
 private fun buildEncrypted(file: File, key: ByteArray): VelorDatabase =
     Room.databaseBuilder<VelorDatabase>(name = file.absolutePath)
