@@ -28,7 +28,10 @@ de layout são feitas aqui e depois levadas ao canvas.
 - **Comparação com o mês anterior:** triângulo com a porcentagem e um traço na barra, no ponto do mês
   anterior. Gasto que sobe é laranja, que cai é verde. Com filtro ativo, a comparação some.
 - **Contas:** a barra mostra o peso da conta no total e o triângulo mostra quanto o saldo muda até o
-  fim do mês. Cada tipo de conta tem um ícone.
+  fim do mês. Cada tipo de conta tem um ícone. O peso conta só os saldos positivos, para não passar
+  de 100% quando há conta negativa.
+- **Valores ocultos:** além dos números, somem as proporções (barras vazias, régua do mês sem
+  altura, sem porcentagem do total) e a direção das variações em dinheiro (sem triângulo, em tom neutro).
 - **Configuração inicial:** bancos em grade com logo, e um calendário pequeno mostra a diferença entre
   as duas formas de pagar parcelas. O texto digitado vira etiquetas com símbolo (valor, categoria,
   conta, data).
