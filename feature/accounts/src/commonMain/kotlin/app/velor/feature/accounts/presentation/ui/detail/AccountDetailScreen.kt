@@ -326,7 +326,10 @@ private fun LazyListScope.monthEntries(
     item(key = "month-title") {
         Text(
             modifier = Modifier.padding(top = VelorTheme.spacing.lg, bottom = VelorTheme.spacing.xs),
-            text = stringResource(Res.string.account_month_entries, uiState.month?.let { monthYearLabel(it) }.orEmpty()),
+            text = stringResource(
+                Res.string.account_month_entries,
+                uiState.month?.let { monthYearLabel(it) }.orEmpty(),
+            ),
             variant = TextVariant.Kicker,
         )
     }

@@ -164,7 +164,11 @@ private fun DetailContent(
         )
         Column {
             Divider()
-            InfoRow(label = stringResource(Res.string.detail_status), value = entry.statusText(), color = entry.statusColor())
+            InfoRow(
+                label = stringResource(Res.string.detail_status),
+                value = entry.statusText(),
+                color = entry.statusColor(),
+            )
             InfoRow(label = stringResource(Res.string.detail_date), value = entry.date.fullLabel())
             if (entry.kind == LedgerEntryKind.Transfer) {
                 InfoRow(label = stringResource(Res.string.detail_account_from), value = entry.accountName)
@@ -241,7 +245,12 @@ private fun InfoRow(label: String, value: String, color: Color = Color.Unspecifi
             modifier = Modifier.fillMaxWidth().padding(vertical = VelorTheme.spacing.sm),
             horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.sm),
         ) {
-            Text(modifier = Modifier.weight(1f), text = label, variant = TextVariant.BodySmall, color = VelorTheme.colors.muted)
+            Text(
+                modifier = Modifier.weight(1f),
+                text = label,
+                variant = TextVariant.BodySmall,
+                color = VelorTheme.colors.muted,
+            )
             Text(modifier = Modifier.weight(2f), text = value, variant = TextVariant.BodyMedium, color = color)
         }
         Divider()

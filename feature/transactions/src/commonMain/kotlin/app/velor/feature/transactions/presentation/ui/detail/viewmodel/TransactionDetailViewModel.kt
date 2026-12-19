@@ -82,7 +82,7 @@ internal class TransactionDetailViewModel(
 
     override fun edit() {
         val entry = _uiState.value.entry?.takeIf { it.simple } ?: return
-        navigate(TransactionEditNavKey(transactionId = entry.id))
+        navigate(TransactionEditNavKey(transactionId = entry.id, entryId = ids.newId()))
     }
 
     override fun duplicate() {
@@ -141,13 +141,19 @@ internal class TransactionDetailViewModel(
         observeJob?.cancel()
         observeJob = viewModelScope.launch {
             asyncTaskUtils.runFlowTask(
-                flow = combine(observeLedger(), categories.observeAll(), series.observeAll()) { ledger, cats, seriesList ->
+                flow = combine(
+                    observeLedger(),
+                    categories.observeAll(),
+                    series.observeAll(),
+                ) { ledger, cats, seriesList ->
                     val transaction = ledger.transactions.firstOrNull { it.id == transactionId }
                     transaction?.let {
                         LedgerEntryFactory(
                             ledger = ledger,
                             categories = cats,
-                            installmentCounts = seriesList.mapNotNull { s -> s.installments?.let { s.id to it } }.toMap(),
+                            installmentCounts = seriesList
+                                .mapNotNull { s -> s.installments?.let { s.id to it } }
+                                .toMap(),
                         ).create(it)
                     }
                 }.flowOn(computation),

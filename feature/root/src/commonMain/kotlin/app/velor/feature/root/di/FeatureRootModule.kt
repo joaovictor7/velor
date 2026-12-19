@@ -24,7 +24,6 @@ val featureRootModule = module {
             seedDefaultCategoriesUseCase = if (hasFinanceStorage) get() else null,
             signOutUseCase = get(),
             defaultCategoryNames = get(),
-            financeClock = get(),
             asyncTaskUtils = AsyncTaskUtils(get(), RootScreenAnalytic),
         )
     }

@@ -23,9 +23,11 @@ import app.velor.core.designsystem.extension.keyboardShortcuts
 import app.velor.core.designsystem.resources.ic_config_filled
 import app.velor.core.designsystem.theme.VelorTheme
 import app.velor.core.router.enums.RootTabSlot
+import app.velor.core.router.extension.currentNavKey
 import app.velor.core.router.extension.navigateTo
 import app.velor.core.router.interfaces.RootFeatureNavGraph
 import app.velor.core.router.model.NavigationModel
+import app.velor.core.router.navkey.root.RootNavKey
 import app.velor.core.router.navkey.settings.SettingsNavKey
 import app.velor.core.router.navstack.LocalMainNavBackStack
 import app.velor.core.router.navstack.LocalTabReselections
@@ -162,6 +164,7 @@ private fun RootShell(
         destinations = destinations,
         primaryAction = uiState.launchNavKey?.let { key ->
             NavAction(label = launchLabel) {
+                if (mainBackStack.currentNavKey != RootNavKey) return@NavAction
                 val fresh = graphs.filterIsInstance<RootFeatureNavGraph>()
                     .firstNotNullOfOrNull { it.launchNavKey } ?: key
                 mainBackStack.navigateTo(NavigationModel(fresh))

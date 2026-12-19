@@ -164,7 +164,11 @@ internal fun LedgerScreen(
                     )
                 },
             )
-            LedgerStatus.Ready -> LedgerList(uiState = uiState, listState = listState, onExecuteIntent = onExecuteIntent)
+            LedgerStatus.Ready -> LedgerList(
+                uiState = uiState,
+                listState = listState,
+                onExecuteIntent = onExecuteIntent,
+            )
         }
     }
 }
@@ -203,7 +207,9 @@ private fun LedgerList(
     }
     Box(modifier = Modifier.fillMaxSize()) {
         LazyColumn(modifier = Modifier.fillMaxSize(), state = listState) {
-            item(key = "summary", contentType = "summary") { Summary(uiState = uiState, onExecuteIntent = onExecuteIntent) }
+            item(key = "summary", contentType = "summary") {
+                Summary(uiState = uiState, onExecuteIntent = onExecuteIntent)
+            }
             items(items = uiState.items, key = { it.key }, contentType = { it::class }) { item ->
                 ListItem(item = item, uiState = uiState, onExecuteIntent = onExecuteIntent)
             }
@@ -223,7 +229,8 @@ private fun scrollIndexOf(items: List<LedgerListItem>, target: ScrollTarget): In
     ScrollTarget.Today -> items.indexOfFirst { it is LedgerListItem.DayHeader && it.today }
     is ScrollTarget.Day -> {
         val headers = items.withIndex().filter { it.value is LedgerListItem.DayHeader }
-        val hit = headers.firstOrNull { (it.value as LedgerListItem.DayHeader).date <= target.date } ?: headers.lastOrNull()
+        val hit = headers.firstOrNull { (it.value as LedgerListItem.DayHeader).date <= target.date }
+            ?: headers.lastOrNull()
         hit?.index ?: -1
     }
 }
@@ -247,7 +254,11 @@ private fun Summary(uiState: LedgerUiState, onExecuteIntent: (Intent<LedgerInten
             endNote = if (uiState.hasForecast) {
                 {
                     Row(horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs)) {
-                        Text(text = stringResource(Res.string.ledger_forecast), variant = TextVariant.Caption, maxLines = 1)
+                        Text(
+                            text = stringResource(Res.string.ledger_forecast),
+                            variant = TextVariant.Caption,
+                            maxLines = 1,
+                        )
                         MoneyText(
                             cents = uiState.forecastResultCents,
                             type = MoneyType.Muted,
@@ -335,7 +346,9 @@ private fun ListItem(
 @Composable
 private fun EmptyLine(text: String) {
     Text(
-        modifier = Modifier.fillMaxWidth().padding(vertical = VelorTheme.spacing.md, horizontal = VelorTheme.spacing.xxs),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = VelorTheme.spacing.md, horizontal = VelorTheme.spacing.xxs),
         text = text,
         variant = TextVariant.BodySmall,
         color = VelorTheme.colors.muted,

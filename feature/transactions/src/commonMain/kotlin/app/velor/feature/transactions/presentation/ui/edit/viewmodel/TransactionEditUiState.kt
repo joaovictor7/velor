@@ -43,6 +43,13 @@ internal data class TransactionEditUiState(
 
     val selectableAccounts get() = accounts.filterNot { it.archived }
 
+    val pickableAccounts
+        get() = if (picker == EntryPicker.To && form.counterAccountId == null) {
+            selectableAccounts.filterNot { it.id == form.accountId }
+        } else {
+            selectableAccounts
+        }
+
     val transferBlocked
         get() = form.type == TransactionType.TRANSFER &&
             (form.accountId == null || form.counterAccountId == null) &&

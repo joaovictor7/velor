@@ -58,7 +58,7 @@ internal class EntryFormFactory(private val defaultAccount: GetDefaultEntryAccou
     ): EntryForm {
         val selectable = accounts.selectableForEntry().map { it.id }.toSet()
         val accountId = if (editing || source.accountId in selectable) source.accountId else defaultAccount()
-        val counterId = source.counterAccountId?.takeIf { editing || it in selectable }
+        val counterId = source.counterAccountId?.takeIf { (editing || it in selectable) && it != accountId }
             ?: defaultCounterAccountId(accounts, accountId)
         val categoryId = resolveCategory(source, categories)?.id
         val settled = if (editing) source.settledOn != null else true

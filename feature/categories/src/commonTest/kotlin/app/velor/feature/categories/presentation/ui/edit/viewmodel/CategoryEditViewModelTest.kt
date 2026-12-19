@@ -259,6 +259,23 @@ class CategoryEditViewModelTest : BaseTest() {
     }
 
     @Test
+    fun `GIVEN a repeated sigla message WHEN the name changes THEN the message is cleared`() = runTest {
+        categories.upsert(testCategory("a", name = "Alimentacao", sigla = "AL"))
+        val unobserved = object : CategoryRepository by categories {
+            override fun observeAll() = emptyFlow<List<Category>>()
+        }
+        val viewModel = create(observed = unobserved)
+        viewModel.setName("Outra")
+        viewModel.setSigla("AL")
+        viewModel.save()
+        assertTrue(state.siglaDuplicate)
+
+        viewModel.setName("Outra coisa")
+
+        assertFalse(state.siglaDuplicate)
+    }
+
+    @Test
     fun `GIVEN a category deleted elsewhere WHEN saving THEN not found and closing asks nothing`() = runTest {
         categories.upsert(testCategory("a", name = "Alimentacao", sigla = "AL"))
         val viewModel = create("a")

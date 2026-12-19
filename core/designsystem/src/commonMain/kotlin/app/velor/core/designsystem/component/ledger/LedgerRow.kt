@@ -91,7 +91,7 @@ fun LedgerRow(
                         Text(
                             text = meta,
                             variant = TextVariant.Caption,
-                            maxLines = 1,
+                            maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
                         )
                     }

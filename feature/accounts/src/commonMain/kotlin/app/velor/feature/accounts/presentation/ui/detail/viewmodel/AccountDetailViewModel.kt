@@ -284,7 +284,11 @@ internal class AccountDetailViewModel(
         )
         val monthEntries = ledger.transactions
             .filter { (it.accountId == accountId || it.counterAccountId == accountId) && it.date.yearMonth == month }
-            .sortedWith(compareByDescending<FinancialTransaction> { it.date }.thenByDescending { it.createdAt }.thenBy { it.id })
+            .sortedWith(
+                compareByDescending<FinancialTransaction> { it.date }
+                    .thenByDescending { it.createdAt }
+                    .thenBy { it.id },
+            )
             .map { factory.create(it, perspectiveAccountId = accountId) }
         return Snapshot(
             month = month,

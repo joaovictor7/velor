@@ -5,7 +5,6 @@ import app.velor.core.analytic.sender.AnalyticSender
 import app.velor.core.auth.usecase.SignOutUseCase
 import app.velor.core.domain.finance.repository.FinanceStorage
 import app.velor.core.domain.finance.repository.FinanceStorageState
-import app.velor.core.domain.finance.provider.FinanceClock
 import app.velor.core.domain.finance.usecase.SeedDefaultCategoriesUseCase
 import app.velor.core.router.enums.RootTabSlot
 import app.velor.core.router.interfaces.RootFeatureNavGraph
@@ -31,7 +30,6 @@ internal class RootViewModel(
     private val seedDefaultCategoriesUseCase: SeedDefaultCategoriesUseCase?,
     private val signOutUseCase: SignOutUseCase,
     private val defaultCategoryNames: DefaultCategoryNameProvider,
-    private val financeClock: FinanceClock,
     private val asyncTaskUtils: AsyncTaskUtils,
 ) : BaseViewModel(), UiState<RootUiState>, UiEvent<RootUiEvent>, RootIntentReceiver {
 
@@ -95,7 +93,6 @@ internal class RootViewModel(
     }
 
     override fun resumed() {
-        financeClock.recheckToday()
         if (_uiState.value.database != RootDatabaseState.Ready) return
         viewModelScope.launch { seedDefaultCategories() }
     }

@@ -583,7 +583,7 @@ private fun Overlays(
             }
             AdaptiveSheet(title = stringResource(title), onDismiss = dismiss) {
                 Column(modifier = Modifier.heightIn(max = pickerMaxHeight).verticalScroll(rememberScrollState())) {
-                    uiState.selectableAccounts.forEach { account ->
+                    uiState.pickableAccounts.forEach { account ->
                         PickerRow(
                             sigla = account.sigla,
                             name = account.name,

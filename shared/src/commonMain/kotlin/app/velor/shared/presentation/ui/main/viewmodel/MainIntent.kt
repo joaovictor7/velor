@@ -8,4 +8,10 @@ internal sealed interface MainIntent : Intent<MainIntentReceiver> {
             intentReceiver.fetchRemoteConfig()
         }
     }
+
+    data object Resumed : MainIntent {
+        override fun execute(intentReceiver: MainIntentReceiver) {
+            intentReceiver.resumed()
+        }
+    }
 }

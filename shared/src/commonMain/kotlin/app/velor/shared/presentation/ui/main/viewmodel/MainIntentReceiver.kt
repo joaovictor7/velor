@@ -4,4 +4,5 @@ import app.velor.core.ui.interfaces.IntentReceiver
 
 interface MainIntentReceiver : IntentReceiver<MainIntentReceiver> {
     fun fetchRemoteConfig()
+    fun resumed()
 }

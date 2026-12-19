@@ -247,6 +247,69 @@ class TransactionEditViewModelTest : BaseTest() {
     }
 
     @Test
+    fun `GIVEN three active accounts and an empty destination WHEN the origin is picked as destination THEN it is not offered`() =
+        runTest {
+            accounts.upsert(testAccount("c", "Gama"))
+            val vm = viewModel(TransactionEditNavKey(kind = TransactionEntryKind.TRANSFER))
+
+            vm.setPicker(EntryPicker.To)
+            assertTrue(vm.uiState.value.pickableAccounts.none { it.id == "a" })
+            vm.selectAccount("a")
+
+            assertNull(vm.uiState.value.form.counterAccountId)
+            assertEquals(EntryPicker.To, vm.uiState.value.picker)
+            vm.selectAccount("b")
+            vm.setPicker(EntryPicker.To)
+            assertTrue(vm.uiState.value.pickableAccounts.any { it.id == "a" })
+            vm.selectAccount("a")
+            assertEquals("b", vm.uiState.value.form.accountId)
+            assertEquals("a", vm.uiState.value.form.counterAccountId)
+        }
+
+    @Test
+    fun `GIVEN a duplicate of a transfer whose origin is archived WHEN opened THEN origin and destination differ`() =
+        runTest {
+            transactions.upsert(
+                testTransaction(
+                    "t1",
+                    accountId = "old",
+                    type = TransactionType.TRANSFER,
+                    counterAccountId = "a",
+                    categoryId = null,
+                ),
+            )
+
+            val form = viewModel(TransactionEditNavKey(duplicateOfId = "t1")).uiState.value.form
+
+            assertEquals("a", form.accountId)
+            assertEquals("b", form.counterAccountId)
+        }
+
+    @Test
+    fun `GIVEN a paid stored entry WHEN the date passes by the future and comes back THEN it is paid again`() = runTest {
+        transactions.upsert(testTransaction("t1"))
+        val vm = viewModel(TransactionEditNavKey(transactionId = "t1"))
+
+        vm.setDate(TEST_TODAY.plus(3, DateTimeUnit.DAY))
+        assertFalse(vm.uiState.value.form.settled)
+        vm.setDate(TEST_TODAY.minus(1, DateTimeUnit.DAY))
+
+        assertTrue(vm.uiState.value.form.settled)
+    }
+
+    @Test
+    fun `GIVEN a paid stored entry WHEN the person turns it off before the date moves THEN it stays pending`() = runTest {
+        transactions.upsert(testTransaction("t1"))
+        val vm = viewModel(TransactionEditNavKey(transactionId = "t1"))
+
+        vm.setSettled(false)
+        vm.setDate(TEST_TODAY.plus(3, DateTimeUnit.DAY))
+        vm.setDate(TEST_TODAY)
+
+        assertFalse(vm.uiState.value.form.settled)
+    }
+
+    @Test
     fun `GIVEN a key with an entry id WHEN saved THEN the entry is stored under that id`() {
         val vm = viewModel(TransactionEditNavKey(entryId = "fresh"))
         vm.type("100")

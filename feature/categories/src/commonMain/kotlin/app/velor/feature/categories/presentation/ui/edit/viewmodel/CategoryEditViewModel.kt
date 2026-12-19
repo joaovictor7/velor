@@ -74,7 +74,7 @@ internal class CategoryEditViewModel(
         updateForm { form ->
             form.copy(name = name, sigla = if (siglaTouched) form.sigla else suggestedSigla(name))
         }
-        _uiState.update { it.copy(nameError = false, siglaError = false, saveFailed = false) }
+        _uiState.update { it.copy(nameError = false, siglaError = false, siglaDuplicate = false, saveFailed = false) }
         recompute()
     }
 
@@ -97,7 +97,9 @@ internal class CategoryEditViewModel(
         if (!state.formStatus.canSave || !state.loaded || state.notFound || state.loadFailed) return
         if (state.siglaOwner != null || state.busy) return
         val form = state.form
-        _uiState.update { it.copy(formStatus = it.formStatus.startSaving(), saveFailed = false) }
+        _uiState.update {
+            it.copy(formStatus = it.formStatus.startSaving(), siglaDuplicate = false, saveFailed = false)
+        }
         viewModelScope.launch {
             asyncTaskUtils.runAsyncTask(
                 onError = { _uiState.update { it.copy(saveFailed = true) } },

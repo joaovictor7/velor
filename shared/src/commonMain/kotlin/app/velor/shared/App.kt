@@ -17,6 +17,7 @@ fun App(onSystemBarsTheme: (Theme) -> Unit = {}) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     LifecycleResumeEffect(viewModel) {
         viewModel.executeIntent(MainIntent.FetchRemoteConfig)
+        viewModel.executeIntent(MainIntent.Resumed)
         onPauseOrDispose {}
     }
     LaunchedEffect(uiState.appTheme.statusBarsTheme) {

@@ -112,11 +112,7 @@ internal class TransactionEditViewModel(
     override fun setDate(date: LocalDate) {
         val today = _uiState.value.today ?: return
         updateForm { form ->
-            val settled = when {
-                !canSettleEntry(date, today) -> false
-                editing -> form.settled
-                else -> form.settledChoice
-            }
+            val settled = canSettleEntry(date, today) && form.settledChoice
             form.copy(date = date, settled = settled)
         }
         _uiState.update { it.copy(datePickerVisible = false, saveFailed = false) }
@@ -139,7 +135,7 @@ internal class TransactionEditViewModel(
 
     override fun selectAccount(id: String) {
         val state = _uiState.value
-        if (state.selectableAccounts.none { it.id == id }) return
+        if (state.pickableAccounts.none { it.id == id }) return
         updateForm { form ->
             val counter = form.counterAccountId
             when (state.picker) {
@@ -193,7 +189,7 @@ internal class TransactionEditViewModel(
     }
 
     override fun createAccount() {
-        val newId = ids.newId()
+        val newId = pendingAccountId?.takeIf { id -> allAccounts.none { it.id == id } } ?: ids.newId()
         pendingAccountId = newId
         _uiEvent.emitEvent(TransactionEditUiEvent.NavigateTo(NavigationModel(AccountEditNavKey(newAccountId = newId))))
     }
@@ -385,7 +381,8 @@ internal class TransactionEditViewModel(
         FinanceError.MissingCategory, FinanceError.CategoryNotFound ->
             copy(categoryError = true, errorFocus = nextFocus(EntryField.Category))
         FinanceError.AccountNotFound -> copy(accountError = true, errorFocus = nextFocus(EntryField.Account))
-        FinanceError.MissingCounterAccount -> copy(counterError = true, errorFocus = nextFocus(EntryField.Counter))
+        FinanceError.MissingCounterAccount, FinanceError.SameAccount ->
+            copy(counterError = true, errorFocus = nextFocus(EntryField.Counter))
         FinanceError.TransactionNotFound -> copy(status = EntryStatus.NotFound)
         FinanceError.NotEditableTransaction -> copy(status = EntryStatus.NotEditable)
         else -> copy(saveFailed = true, errorFocus = nextFocus(EntryField.Generic))
