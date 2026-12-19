@@ -352,6 +352,49 @@ class SeriesEditingTest : BaseTest() {
     }
 
     @Test
+    fun `GIVEN an edit that sets only the amount WHEN applied THEN every other field keeps its value`() {
+        val own = monthlyTransactions.last().copy(description = "Own", accountId = "b")
+        val rows = monthlyTransactions.dropLast(1) + own
+
+        val write = planOccurrenceEdit(
+            monthly, rows, rows[2].id, SeriesScope.THIS_AND_NEXT, OccurrenceEdit(amountCents = -7_000L),
+            accounts, TODAY, NOW,
+        ).getOrNull()
+
+        assertNotNull(write)
+        val changed = write.upserts.single { it.id == own.id }
+        assertEquals("Own", changed.description)
+        assertEquals("b", changed.accountId)
+        assertEquals(-7_000L, changed.amountCents)
+        assertEquals("Old", write.series?.description)
+        assertEquals("a", write.series?.accountId)
+        assertEquals(-7_000L, write.series?.amountCents)
+    }
+
+    @Test
+    fun `GIVEN installments WHEN counting the ones moved to a statement account THEN only pending reached ones count`() {
+        val card = account("b", settleInstallmentsFrom = LocalDate(2026, 5, 1))
+        val all = listOf(account("a"), card)
+        val first = installmentTransactions.first().id
+        val last = installmentTransactions.last().id
+
+        fun count(target: String, scope: SeriesScope, account: String = "b") = installmentsMovingToStatement(
+            installments, installmentTransactions, target, scope, account, all, TODAY,
+        )
+
+        assertEquals(2, count(first, SeriesScope.THIS_AND_NEXT))
+        assertEquals(0, count(last, SeriesScope.THIS_ONLY))
+        assertEquals(0, count(first, SeriesScope.THIS_AND_NEXT, account = "a"))
+        val monthlyTarget = monthlyTransactions[3].id
+        assertEquals(
+            0,
+            installmentsMovingToStatement(
+                monthly, monthlyTransactions, monthlyTarget, SeriesScope.THIS_AND_NEXT, "b", all, TODAY,
+            ),
+        )
+    }
+
+    @Test
     fun `GIVEN an installment series WHEN measuring THEN it cannot stop`() {
         val impact = seriesImpact(installments, installmentTransactions, installmentTransactions[1].id, accounts, TODAY)
 

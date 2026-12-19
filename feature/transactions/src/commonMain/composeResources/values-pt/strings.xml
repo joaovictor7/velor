@@ -111,6 +111,15 @@
     <string name="tx_installment_preview_total">Total %1$s · última parcela em %2$s</string>
     <string name="tx_monthly_info">Repete todo dia %1$d, até você encerrar.</string>
     <string name="tx_monthly_info_short">Repete todo dia %1$d, no último dia dos meses mais curtos, até você encerrar.</string>
+    <string name="tx_monthly_start_old">O início pode ser, no máximo, %1$d meses atrás.</string>
+    <plurals name="tx_monthly_overdue">
+        <item quantity="one">O início é no passado: %1$d lançamento vencido será criado em A resolver.</item>
+        <item quantity="other">O início é no passado: %1$d lançamentos vencidos serão criados em A resolver.</item>
+    </plurals>
+    <plurals name="tx_series_to_statement">
+        <item quantity="one">%1$d parcela pendente entra na fatura de %2$s: sai de A resolver e conta como paga.</item>
+        <item quantity="other">%1$d parcelas pendentes entram na fatura de %2$s: saem de A resolver e contam como pagas.</item>
+    </plurals>
     <string name="tx_settled_first_installment">Já paguei a primeira parcela</string>
     <string name="tx_settled_first_expense">Já paguei o primeiro</string>
     <string name="tx_settled_first_income">Já recebi o primeiro</string>

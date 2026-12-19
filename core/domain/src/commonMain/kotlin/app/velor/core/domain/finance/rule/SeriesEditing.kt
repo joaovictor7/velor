@@ -1,6 +1,7 @@
 package app.velor.core.domain.finance.rule
 
 import app.velor.core.domain.finance.model.FinanceError
+import app.velor.core.domain.finance.model.FinanceLimits
 import app.velor.core.domain.finance.model.FinanceResult
 import app.velor.core.domain.finance.model.FinancialAccount
 import app.velor.core.domain.finance.model.FinancialTransaction
@@ -20,10 +21,10 @@ import kotlin.time.Instant
 enum class SeriesScope { THIS_ONLY, THIS_AND_NEXT }
 
 data class OccurrenceEdit(
-    val description: String,
-    val categoryId: String,
-    val accountId: String,
-    val excludedFromTotals: Boolean,
+    val description: String? = null,
+    val categoryId: String? = null,
+    val accountId: String? = null,
+    val excludedFromTotals: Boolean? = null,
     val amountCents: Long? = null,
     val dayOfMonth: Int? = null,
 )
@@ -39,10 +40,10 @@ data class SeriesImpact(
 /**
  * Plans the edit of the transaction [targetId] of [series]. Settled transactions are never changed: an edit that
  * covers only a settled target fails, and "this and next" skips the settled ones, also those that an earlier "only
- * this" edit changed. [transactions] are the series' transactions not deleted. A null [OccurrenceEdit.amountCents]
- * keeps the amount (installments cannot change it) and a null [OccurrenceEdit.dayOfMonth] keeps the dates; a day
- * moves each affected transaction inside its own month, and "this and next" also moves the series, so the
- * occurrences generated later follow the new values.
+ * this" edit changed. [transactions] are the series' transactions not deleted. Only the non-null fields of [edit]
+ * are written, on each affected transaction and, in "this and next", on the series too, so the occurrences
+ * generated later follow them; a null field keeps what each transaction and the series have (an amount cannot change
+ * on installments). A day moves each affected transaction inside its own month.
  */
 fun planOccurrenceEdit(
     series: TransactionSeries,
@@ -59,7 +60,7 @@ fun planOccurrenceEdit(
     if (edit.amountCents != null && series.kind == SeriesKind.INSTALLMENT) {
         return FinanceError.AmountNotEditable.failure()
     }
-    if (edit.dayOfMonth != null && edit.dayOfMonth !in 1..MAX_DAY_OF_MONTH) {
+    if (edit.dayOfMonth != null && edit.dayOfMonth !in 1..FinanceLimits.MAX_DAY_OF_MONTH) {
         return FinanceError.InvalidDayOfMonth.failure()
     }
     val ledger = Ledger(accounts, transactions, today)
@@ -67,10 +68,10 @@ fun planOccurrenceEdit(
     if (scope == SeriesScope.THIS_ONLY && target !in affected) return FinanceError.OccurrenceSettled.failure()
     val updated = affected.map {
         it.copy(
-            description = edit.description,
-            categoryId = edit.categoryId,
-            accountId = edit.accountId,
-            excludedFromTotals = edit.excludedFromTotals,
+            description = edit.description ?: it.description,
+            categoryId = edit.categoryId ?: it.categoryId,
+            accountId = edit.accountId ?: it.accountId,
+            excludedFromTotals = edit.excludedFromTotals ?: it.excludedFromTotals,
             amountCents = edit.amountCents ?: it.amountCents,
             date = edit.dayOfMonth?.let { day -> dateInMonth(it.scheduleMonth(), day) } ?: it.date,
             updatedAt = now,
@@ -80,10 +81,10 @@ fun planOccurrenceEdit(
         null
     } else {
         series.copy(
-            description = edit.description,
-            categoryId = edit.categoryId,
-            accountId = edit.accountId,
-            excludedFromTotals = edit.excludedFromTotals,
+            description = edit.description ?: series.description,
+            categoryId = edit.categoryId ?: series.categoryId,
+            accountId = edit.accountId ?: series.accountId,
+            excludedFromTotals = edit.excludedFromTotals ?: series.excludedFromTotals,
             amountCents = edit.amountCents ?: series.amountCents,
             dayOfMonth = edit.dayOfMonth ?: series.dayOfMonth,
             updatedAt = now,
@@ -147,9 +148,8 @@ fun planStopRepeating(
     if (series.kind != SeriesKind.MONTHLY) return FinanceError.InvalidSeriesLink.failure()
     val target = transactions.firstOrNull { it.id == targetId && it.seriesId == series.id }
         ?: return FinanceError.OccurrenceNotInSeries.failure()
-    val targetMonth = target.occurrenceMonth ?: target.date.yearMonth
-    val next = transactions.filter { (it.occurrenceMonth ?: it.date.yearMonth) > targetMonth }
-        .minByOrNull { it.occurrenceMonth ?: it.date.yearMonth }
+    val targetMonth = target.scheduleMonth()
+    val next = transactions.filter { it.scheduleMonth() > targetMonth }.minByOrNull { it.scheduleMonth() }
     if (next != null) {
         val ledger = Ledger(accounts, transactions, today)
         val nothingToRemove = transactions.affectedBy(next, SeriesScope.THIS_AND_NEXT)
@@ -163,6 +163,29 @@ fun planStopRepeating(
     val end = maxOf(targetMonth.lastDay, series.startDate)
     if (series.endDate != null && series.endDate <= end) return FinanceError.NoChange.failure()
     return SeriesWrite(series = series.copy(endDate = end, updatedAt = now), at = now).success()
+}
+
+/**
+ * How many pending installments that editing [targetId] with [scope] reaches would fall on the statement of the
+ * account [accountId] once moved to it ([accountId] settles installments from an earlier month). Zero for series that
+ * are not installments and for an unknown target or account.
+ */
+fun installmentsMovingToStatement(
+    series: TransactionSeries,
+    transactions: List<FinancialTransaction>,
+    targetId: String,
+    scope: SeriesScope,
+    accountId: String,
+    accounts: List<FinancialAccount>,
+    today: LocalDate,
+): Int {
+    if (series.kind != SeriesKind.INSTALLMENT) return 0
+    val target = transactions.firstOrNull { it.id == targetId && it.seriesId == series.id } ?: return 0
+    val account = accounts.firstOrNull { it.id == accountId } ?: return 0
+    val ledger = Ledger(accounts, transactions, today)
+    return transactions.affectedBy(target, scope)
+        .filter { ledger.status(it) == TransactionStatus.PENDING }
+        .count { isOnStatement(it.copy(accountId = accountId), account, today.yearMonth) }
 }
 
 /**
@@ -183,7 +206,7 @@ fun seriesImpact(
     val range = transactions.affectedBy(target, SeriesScope.THIS_AND_NEXT)
     val pending = range.filter { ledger.status(it) == TransactionStatus.PENDING }
     val nextPending = pending.count { it.id != target.id }
-    val targetMonth = target.occurrenceMonth ?: target.date.yearMonth
+    val targetMonth = target.scheduleMonth()
     val canStop = series.kind == SeriesKind.MONTHLY &&
         (nextPending > 0 || series.endDate == null || series.endDate > targetMonth.lastDay)
     return SeriesImpact(
@@ -197,12 +220,10 @@ fun seriesImpact(
 
 private fun FinancialTransaction.scheduleMonth() = occurrenceMonth ?: date.yearMonth
 
-private const val MAX_DAY_OF_MONTH = 31
-
 private fun TransactionSeries.stillGeneratesAfter(target: FinancialTransaction, scope: SeriesScope): Boolean {
     if (kind != SeriesKind.MONTHLY || scope != SeriesScope.THIS_ONLY) return false
     val end = endDate ?: return true
-    val month = target.occurrenceMonth ?: target.date.yearMonth
+    val month = target.scheduleMonth()
     return dateInMonth(month.plus(1, DateTimeUnit.MONTH), dayOfMonth) <= end
 }
 

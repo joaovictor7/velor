@@ -9,8 +9,10 @@ import app.velor.core.domain.finance.model.TransactionSeries
 import app.velor.core.domain.finance.model.TransactionType
 import app.velor.core.domain.finance.series
 import app.velor.core.testing.BaseTest
+import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.YearMonth
+import kotlinx.datetime.minus
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -130,8 +132,53 @@ class SeriesPlanningTest : BaseTest() {
     }
 
     @Test
-    fun `GIVEN a monthly series starting beyond the horizon WHEN planning THEN generates nothing yet`() {
-        assertTrue(plan(series(startDate = LocalDate(2028, 1, 5))).getOrNull()?.upserts.orEmpty().isEmpty())
+    fun `GIVEN a monthly series starting beyond the horizon WHEN planning THEN generates at least the first`() {
+        val write = plan(series(startDate = LocalDate(2028, 1, 5))).getOrNull()
+
+        assertEquals(listOf(YearMonth(2028, 1)), write?.upserts?.map { it.occurrenceMonth })
+        assertEquals(LocalDate(2028, 1, 5), write?.upserts?.single()?.date)
+    }
+
+    @Test
+    fun `GIVEN a monthly series starting in the past WHEN counting THEN overdue ones exclude the first when paid`() {
+        val start = LocalDate(2026, 3, 10)
+
+        assertEquals(4, overdueOnMonthlyCreation(start, TODAY, firstSettled = false))
+        assertEquals(3, overdueOnMonthlyCreation(start, TODAY, firstSettled = true))
+        assertEquals(0, overdueOnMonthlyCreation(TODAY, TODAY, firstSettled = false))
+        assertEquals(0, overdueOnMonthlyCreation(LocalDate(2026, 9, 1), TODAY, firstSettled = false))
+    }
+
+    @Test
+    fun `GIVEN the count of overdue WHEN planning the same series THEN it matches the pending past rows`() {
+        val start = LocalDate(2026, 1, 31)
+        val write = plan(series(startDate = start)).getOrNull()
+
+        val past = write?.upserts?.count { it.date < TODAY }
+
+        assertEquals(past, overdueOnMonthlyCreation(start, TODAY, firstSettled = false))
+    }
+
+    @Test
+    fun `GIVEN a monthly start older than the limit WHEN planning THEN it is refused and the limit itself is accepted`() {
+        val earliest = earliestMonthlyStart(TODAY)
+
+        assertEquals(LocalDate(2021, 6, 1), earliest)
+        val dayBefore = earliest.minus(1, DateTimeUnit.DAY)
+        assertEquals(FinanceError.MonthlyStartTooOld, plan(series(startDate = dayBefore)).errorOrNull())
+        assertNotNull(plan(series(startDate = earliest)).getOrNull())
+    }
+
+    @Test
+    fun `GIVEN months already created WHEN generating THEN only the missing ones come`() {
+        val monthly = series(startDate = LocalDate(2026, 3, 10))
+
+        val rows = monthly.occurrencesFrom(
+            TODAY, FakeIdGenerator(), NOW, existing = setOf(YearMonth(2026, 3), YearMonth(2026, 4)),
+        )
+
+        assertEquals(YearMonth(2026, 5), rows.first().occurrenceMonth)
+        assertEquals(13, rows.size)
     }
 
     @Test

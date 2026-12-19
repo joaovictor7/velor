@@ -57,6 +57,13 @@ interface TransactionDao {
     suspend fun getBySeries(seriesId: String): List<TransactionEntity>
 
     @Query(
+        "SELECT series_id AS seriesId, occurrence_month AS month FROM transactions " +
+            "WHERE occurrence_month IS NOT NULL AND series_id IN " +
+            "(SELECT id FROM transaction_series WHERE kind = 'MONTHLY' AND deleted_at IS NULL)",
+    )
+    suspend fun monthlyOccurrenceMonths(): List<OccurrenceMonthRow>
+
+    @Query(
         "SELECT EXISTS(SELECT 1 FROM transactions WHERE deleted_at IS NULL " +
             "AND (account_id = :accountId OR counter_account_id = :accountId))",
     )
@@ -102,3 +109,5 @@ interface TransactionDao {
     )
     suspend fun restore(id: String, restoredAt: Long)
 }
+
+data class OccurrenceMonthRow(val seriesId: String, val month: String)

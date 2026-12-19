@@ -18,6 +18,13 @@ data class SeriesWrite(
     val at: Instant,
 )
 
+/** This write as of [at]: the series and the transactions it writes carry [at] as their update time. */
+fun SeriesWrite.stampedAt(at: Instant): SeriesWrite = copy(
+    series = series?.copy(updatedAt = at),
+    upserts = upserts.map { it.copy(updatedAt = at) },
+    at = at,
+)
+
 /**
  * The write that undoes this one, for "Desfazer". [previousSeries] and [previousTransactions] are the series and the
  * transactions (those this write changes) as they were before it. What the write created is deleted, what it

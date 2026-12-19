@@ -31,7 +31,7 @@ data class TransactionSeries(
         amountCents == 0L -> FinanceError.ZeroAmount
         description.length > FinanceLimits.DESCRIPTION_MAX_LENGTH -> FinanceError.DescriptionTooLong
         !currency.isIsoCurrency() -> FinanceError.InvalidCurrency
-        dayOfMonth !in 1..MAX_DAY_OF_MONTH -> FinanceError.InvalidDayOfMonth
+        dayOfMonth !in 1..FinanceLimits.MAX_DAY_OF_MONTH -> FinanceError.InvalidDayOfMonth
         endDate != null && endDate < startDate -> FinanceError.EndBeforeStart
         kind == SeriesKind.INSTALLMENT -> installmentError()
         installments != null -> FinanceError.InvalidInstallmentCount
@@ -44,9 +44,5 @@ data class TransactionSeries(
         amountCents > 0 -> FinanceError.InstallmentMustBeExpense
         abs(amountCents) < installments -> FinanceError.AmountTooSmallForInstallments
         else -> null
-    }
-
-    private companion object {
-        const val MAX_DAY_OF_MONTH = 31
     }
 }

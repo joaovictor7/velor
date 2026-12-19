@@ -120,8 +120,9 @@ class RootViewModelTest : BaseTest() {
                 updatedAt = Instant.fromEpochSeconds(0),
             ),
         ),
+        transactions = occurrences,
     )
-    private val complete = CompleteMonthlyOccurrencesUseCase(monthlySeries, occurrences, clock, ids)
+    private val complete = CompleteMonthlyOccurrencesUseCase(monthlySeries, clock, ids)
 
     private fun viewModel(
         storage: FakeStorage?,

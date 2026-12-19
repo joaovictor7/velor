@@ -4,6 +4,8 @@ import app.velor.core.domain.finance.model.AmountInput
 import app.velor.core.domain.finance.model.Category
 import app.velor.core.domain.finance.model.FinancialAccount
 import app.velor.core.domain.finance.model.FinancialTransaction
+import app.velor.core.domain.finance.model.SeriesKind
+import app.velor.core.domain.finance.model.TransactionSeries
 import app.velor.core.domain.finance.model.TransactionType
 import app.velor.core.domain.finance.rule.defaultCounterAccountId
 import app.velor.core.domain.finance.rule.resolveCategory
@@ -23,10 +25,11 @@ internal class EntryFormFactory(private val defaultAccount: GetDefaultEntryAccou
         accounts: List<FinancialAccount>,
         categories: List<Category>,
         preferredAccountId: String?,
+        series: TransactionSeries? = null,
     ): EntryForm = if (source == null) {
         newEntry(key, today, accounts, preferredAccountId)
     } else {
-        fromStored(source, editing = key.transactionId != null, today, accounts, categories)
+        fromStored(source, editing = key.transactionId != null, today, accounts, categories, series)
     }
 
     private suspend fun newEntry(
@@ -50,12 +53,14 @@ internal class EntryFormFactory(private val defaultAccount: GetDefaultEntryAccou
     }
 
     private suspend fun fromStored(
-        source: FinancialTransaction,
+        stored: FinancialTransaction,
         editing: Boolean,
         today: LocalDate,
         accounts: List<FinancialAccount>,
         categories: List<Category>,
+        series: TransactionSeries?,
     ): EntryForm {
+        val source = if (series == null) stored else stored.withSeriesValues(series)
         val selectable = accounts.selectableForEntry().map { it.id }.toSet()
         val accountId = if (editing || source.accountId in selectable) source.accountId else defaultAccount()
         val counterId = source.counterAccountId?.takeIf { (editing || it in selectable) && it != accountId }
@@ -74,7 +79,15 @@ internal class EntryFormFactory(private val defaultAccount: GetDefaultEntryAccou
             expenseCategoryId = categoryId.takeIf { source.type == TransactionType.EXPENSE },
             incomeCategoryId = categoryId.takeIf { source.type == TransactionType.INCOME },
             excludedFromTotals = source.excludedFromTotals,
-            dayOfMonth = source.date.day.toString(),
+            dayOfMonth = (series?.dayOfMonth ?: source.date.day).toString(),
         )
     }
+
+    private fun FinancialTransaction.withSeriesValues(series: TransactionSeries) = copy(
+        description = series.description,
+        accountId = series.accountId,
+        categoryId = series.categoryId,
+        excludedFromTotals = series.excludedFromTotals,
+        amountCents = if (series.kind == SeriesKind.MONTHLY) series.amountCents else amountCents,
+    )
 }

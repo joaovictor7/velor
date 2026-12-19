@@ -8,9 +8,12 @@ import app.velor.core.domain.finance.model.Category
 import app.velor.core.domain.finance.model.CategoryFlow
 import app.velor.core.domain.finance.model.FinanceError
 import app.velor.core.domain.finance.model.FinanceResult
+import app.velor.core.domain.finance.model.FinancialTransaction
 import app.velor.core.domain.finance.model.SeriesDraft
 import app.velor.core.domain.finance.model.SeriesKind
+import app.velor.core.domain.finance.model.TransactionSeries
 import app.velor.core.domain.finance.model.TransactionType
+import app.velor.core.domain.finance.repository.TransactionSeriesRepository
 import app.velor.core.domain.finance.rule.SeriesWrite
 import app.velor.core.domain.finance.series
 import app.velor.core.testing.BaseTest
@@ -23,6 +26,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.YearMonth
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -51,7 +55,7 @@ class SeriesUseCasesTest : BaseTest() {
     private val ids = FakeIdGenerator()
     private val create = CreateSeriesUseCase(seriesRepository, accounts, categories, clock, ids)
     private val undo = UndoCreateSeriesUseCase(seriesRepository, transactions, clock)
-    private val complete = CompleteMonthlyOccurrencesUseCase(seriesRepository, transactions, clock, ids)
+    private val complete = CompleteMonthlyOccurrencesUseCase(seriesRepository, clock, ids)
 
     private fun installments(
         total: Long = 10_000L,
@@ -261,6 +265,57 @@ class SeriesUseCasesTest : BaseTest() {
             assertEquals(19, transactions.stored.size)
             val last = transactions.stored.maxOf { it.date }
             assertEquals(LocalDate(2027, 12, 5), last)
+        }
+
+    @Test
+    fun `GIVEN a series stopped right before the completer writes WHEN completing THEN nothing past its end exists`() =
+        runTest {
+            seriesRepository.apply(SeriesWrite(series("m", startDate = LocalDate(2026, 6, 5)), at = NOW))
+            val stopping = object : TransactionSeriesRepository by seriesRepository {
+                override suspend fun completeMonthly(
+                    missingFor: (TransactionSeries, Set<YearMonth>) -> List<FinancialTransaction>,
+                ) {
+                    val stored = seriesRepository.get("m")!!
+                    seriesRepository.apply(SeriesWrite(stored.copy(endDate = LocalDate(2026, 8, 31)), at = NOW))
+                    seriesRepository.completeMonthly(missingFor)
+                }
+            }
+
+            CompleteMonthlyOccurrencesUseCase(stopping, clock, ids)()
+
+            assertEquals(3, transactions.stored.size)
+            assertTrue(transactions.stored.all { it.date <= LocalDate(2026, 8, 31) })
+        }
+
+    @Test
+    fun `GIVEN a series deleted right before the completer writes WHEN completing THEN nothing is created for it`() =
+        runTest {
+            seriesRepository.apply(SeriesWrite(series("m", startDate = LocalDate(2026, 6, 5)), at = NOW))
+            val deleting = object : TransactionSeriesRepository by seriesRepository {
+                override suspend fun completeMonthly(
+                    missingFor: (TransactionSeries, Set<YearMonth>) -> List<FinancialTransaction>,
+                ) {
+                    seriesRepository.apply(SeriesWrite(series("m"), deleteSeries = true, at = NOW))
+                    seriesRepository.completeMonthly(missingFor)
+                }
+            }
+
+            CompleteMonthlyOccurrencesUseCase(deleting, clock, ids)()
+
+            assertTrue(transactions.stored.isEmpty())
+        }
+
+    @Test
+    fun `GIVEN a series with an invalid description WHEN completing THEN the other series are still completed`() =
+        runTest {
+            val invalid = series("bad", startDate = LocalDate(2026, 6, 5), description = "x".repeat(121))
+            seriesRepository.apply(SeriesWrite(invalid, at = NOW))
+            seriesRepository.apply(SeriesWrite(series("m", startDate = LocalDate(2026, 6, 5)), at = NOW))
+
+            complete()
+
+            assertTrue(transactions.stored.none { it.seriesId == "bad" })
+            assertEquals(12, transactions.stored.count { it.seriesId == "m" })
         }
 
     @Test

@@ -194,6 +194,37 @@ abstract class FinanceDatabaseContract {
     }
 
     @Test
+    fun completingMonthlySkipsDeletedSeriesAndCountsDeletedMonths() = runTest {
+        val user = "user-complete-monthly"
+        val db = database(user)
+        db.accountDao().upsert(account("a1"))
+        db.transactionSeriesDao().upsert(series("live"))
+        db.transactionSeriesDao().upsert(series("gone"))
+        db.transactionSeriesDao().softDelete("gone", 50)
+        db.transactionDao().upsertAll(
+            listOf(
+                expense("live@2026-06", "a1", "2026-06-01", seriesId = "live").copy(occurrenceMonth = "2026-06"),
+                expense("live@2026-07", "a1", "2026-07-01", seriesId = "live").copy(occurrenceMonth = "2026-07"),
+            ),
+        )
+        db.transactionDao().softDelete("live@2026-07", 60)
+        val seen = mutableMapOf<String, Set<String>>()
+
+        val inserted = db.completeMonthlyOccurrences { series, months ->
+            seen[series.id] = months
+            listOf("2026-06", "2026-07", "2026-08").map { month ->
+                expense("${series.id}@$month", "a1", "$month-01", seriesId = series.id).copy(occurrenceMonth = month)
+            }
+        }
+
+        assertEquals(mapOf("live" to setOf("2026-06", "2026-07")), seen)
+        assertEquals(1, inserted)
+        assertEquals(listOf("live@2026-06", "live@2026-08"), db.transactionDao().getBySeries("live").map { it.id })
+        assertTrue(db.transactionDao().getBySeries("gone").isEmpty())
+        finish(user)
+    }
+
+    @Test
     fun installmentSettlementWritesAccountAndInstallmentsTogether() = runTest {
         val user = "user-settlement"
         val db = database(user)

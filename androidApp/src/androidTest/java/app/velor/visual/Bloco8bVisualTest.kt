@@ -198,7 +198,12 @@ class Bloco8bVisualTest : VisualTestBase("bloco8b") {
         waitFor("saldo")
         scrollUp()
         tap("Próximo mês")
-        scrollDown()
+        repeat(6) {
+            if (!exists("Cadeira")) {
+                shell("input swipe 360 900 360 650 250")
+                android.os.SystemClock.sleep(700)
+            }
+        }
         tap("Cadeira")
         waitFor("Repetição")
         shot("52-statement-detail")
@@ -233,5 +238,85 @@ class Bloco8bVisualTest : VisualTestBase("bloco8b") {
         tap("Esta e as próximas")
         waitFor("Dia do mês")
         shot("72-dark-1.3x-form")
+    }
+
+    @Test
+    fun i_series_values_in_the_form() {
+        seedSeries()
+        seed {
+            val repository = get<FinancialTransactionRepository>()
+            val today = get<FinanceClock>().today()
+            val month = YearMonth(today.year, today.month)
+            val own = repository.observeAll().first()
+                .first { it.seriesId == "b8b-gym-$run" && it.occurrenceMonth == month }
+            repository.upsert(own.copy(description = "Academia especial", amountCents = -12_000L, settledOn = null))
+        }
+        waitFor("Início")
+        tap("Extrato")
+        waitFor("saldo")
+        tap("Academia especial")
+        waitFor("Repetição")
+        tap("Editar")
+        waitFor("Esta e as próximas")
+        tap("Esta e as próximas")
+        waitFor("Dia do mês")
+        shot("80-series-values-this-and-next")
+        back()
+        waitFor("Repetição")
+        tap("Editar")
+        waitFor("Só esta")
+        tap("Só esta")
+        waitFor("Dia do mês")
+        shot("81-own-values-only-this")
+    }
+
+    @Test
+    fun j_duplicate_hidden_values_installments() {
+        seedSeries()
+        setHideValues(true)
+        openDetail("Academia")
+        tap("Duplicar")
+        waitFor("Quanto saiu")
+        scrollDown()
+        tap("Parcelar")
+        scrollDown()
+        shot("82-duplicate-installments-hidden")
+        setHideValues(false)
+    }
+
+    @Test
+    fun k_monthly_in_the_past_warns_overdue() {
+        seedSeries()
+        waitFor("Início")
+        tap("Lançar")
+        waitFor("Quanto saiu")
+        tap("5")
+        tap("0")
+        tap("0")
+        tap("Continuar")
+        waitFor("Outra data")
+        tap("Outra data")
+        waitFor("OK")
+        repeat(3) { tap("Mudar para o mês anterior") }
+        tap("1 de setembro de 2026")
+        tap("OK")
+        scrollDown()
+        tap("Todo mês")
+        shot("83-monthly-overdue-warning")
+    }
+
+    @Test
+    fun l_installment_edit_to_statement_account_warns() {
+        seedSeries()
+        openDetail("Sofa")
+        tap("Editar")
+        waitFor("Esta e as próximas")
+        tap("Esta e as próximas")
+        waitFor("Dia do mês")
+        tap("Carteira")
+        waitFor("Conta corrente")
+        tap("Conta corrente")
+        scrollDown()
+        shot("84-installment-statement-warning")
     }
 }

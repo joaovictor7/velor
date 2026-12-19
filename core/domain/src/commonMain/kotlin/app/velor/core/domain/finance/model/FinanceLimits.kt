@@ -9,4 +9,6 @@ object FinanceLimits {
     const val INSTALLMENTS_MIN = 2
     const val INSTALLMENTS_MAX = 99
     const val OCCURRENCE_HORIZON_MONTHS = 12
+    const val MONTHLY_START_MAX_MONTHS_BACK = 60
+    const val MAX_DAY_OF_MONTH = 31
 }

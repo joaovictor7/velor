@@ -13,10 +13,11 @@ import app.velor.core.domain.finance.model.FinancialAccount
 import app.velor.core.domain.finance.model.FinancialTransaction
 import app.velor.core.domain.finance.model.SeriesDraft
 import app.velor.core.domain.finance.model.SeriesKind
+import app.velor.core.domain.finance.model.TransactionSeries
 import app.velor.core.domain.finance.model.TransactionType
-import app.velor.core.domain.finance.rule.OccurrenceEdit
 import app.velor.core.domain.finance.rule.SeriesScope
-import app.velor.core.domain.finance.rule.signedEntryAmount
+import app.velor.core.domain.finance.rule.earliestMonthlyStart
+import app.velor.core.domain.finance.rule.installmentsMovingToStatement
 import app.velor.core.domain.finance.usecase.EditSeriesOccurrenceUseCase
 import app.velor.core.domain.finance.usecase.UndoSeriesChangeUseCase
 import app.velor.core.router.navkey.transactions.SeriesEditScope
@@ -25,6 +26,7 @@ import app.velor.core.domain.finance.provider.IdGenerator
 import app.velor.core.domain.finance.repository.CategoryRepository
 import app.velor.core.domain.finance.repository.FinancialAccountRepository
 import app.velor.core.domain.finance.repository.FinancialTransactionRepository
+import app.velor.core.domain.finance.repository.TransactionSeriesRepository
 import app.velor.core.domain.finance.rule.canSettleEntry
 import app.velor.core.domain.finance.rule.defaultCounterAccountId
 import app.velor.core.domain.finance.rule.entryCategoryFlow
@@ -59,6 +61,7 @@ internal class TransactionEditViewModel(
     private val accounts: FinancialAccountRepository,
     private val categories: CategoryRepository,
     private val transactions: FinancialTransactionRepository,
+    private val seriesRepository: TransactionSeriesRepository,
     private val saveTransaction: SaveTransactionUseCase,
     private val undoSave: UndoSaveTransactionUseCase,
     private val createSeries: CreateSeriesUseCase,
@@ -87,6 +90,8 @@ internal class TransactionEditViewModel(
     private var pendingAccountId: String? = null
     private var preferredAccountId: String? = key.accountId
     private var errorAttempts = 0
+    private var storedSeries: TransactionSeries? = null
+    private var seriesMembers: List<FinancialTransaction> = emptyList()
 
     init {
         load()
@@ -206,6 +211,7 @@ internal class TransactionEditViewModel(
             }
         }
         _uiState.update { it.copy(picker = null, saveFailed = false, accountError = false, counterError = false) }
+        refreshStatementMoves()
     }
 
     override fun swapAccounts() {
@@ -279,12 +285,16 @@ internal class TransactionEditViewModel(
         }
         val seriesEdit = state.series
         val day = form.dayOfMonthValue
-        if (seriesEdit != null && day !in 1..MAX_DAY_OF_MONTH) {
+        if (seriesEdit != null && day !in 1..FinanceLimits.MAX_DAY_OF_MONTH) {
             _uiState.update { it.copy(dayError = true, errorFocus = nextFocus(EntryField.Day)) }
             return
         }
         if (series && state.installmentError != null) {
             _uiState.update { it.copy(errorFocus = nextFocus(EntryField.Installments)) }
+            return
+        }
+        if (series && state.monthlyStartTooOld) {
+            _uiState.update { it.copy(errorFocus = nextFocus(EntryField.Repeat)) }
             return
         }
         _uiState.update { it.copy(formStatus = it.formStatus.startSaving(), saveFailed = false) }
@@ -315,20 +325,8 @@ internal class TransactionEditViewModel(
     }
 
     private suspend fun saveOccurrenceEdit(state: TransactionEditUiState, info: SeriesEditInfo) {
-        val form = state.form
-        val initial = state.initialForm
-        val categoryId = form.categoryId ?: return
-        val accountId = form.accountId ?: return
-        val amountChanged = !info.installment && form.amount.magnitudeCents != initial.amount.magnitudeCents
-        val edit = OccurrenceEdit(
-            description = form.description,
-            categoryId = categoryId,
-            accountId = accountId,
-            excludedFromTotals = form.excludedFromTotals,
-            amountCents = signedEntryAmount(form.type, form.amount.magnitudeCents).takeIf { amountChanged },
-            dayOfMonth = form.dayOfMonthValue.takeIf { form.dayOfMonth != initial.dayOfMonth },
-        )
-        val scope = if (info.scope == SeriesEditScope.THIS_ONLY) SeriesScope.THIS_ONLY else SeriesScope.THIS_AND_NEXT
+        val edit = state.form.toOccurrenceEdit(state.initialForm, info.installment)
+        val scope = info.scope.toSeriesScope()
         val target = key.transactionId ?: return
         when (val result = editSeries(target, scope, edit)) {
             is FinanceResult.Success -> {
@@ -397,9 +395,26 @@ internal class TransactionEditViewModel(
                     _uiState.update { it.copy(status = status, today = today) }
                     return@runAsyncTask
                 }
-                val form = formFactory.create(key, source, today, accountList, categoryList, preferredAccountId)
-                val seriesInfo = key.seriesScope?.takeIf { editing && source?.seriesId != null }
-                    ?.let { SeriesEditInfo(it, installment = source?.isInstallment == true) }
+                val seriesId = source?.seriesId
+                val editScope = key.seriesScope?.takeIf { editing && seriesId != null }
+                val series = if (editScope != null && seriesId != null) seriesRepository.get(seriesId) else null
+                if (editScope != null && series == null) {
+                    _uiState.update { it.copy(status = EntryStatus.NotFound, today = today) }
+                    return@runAsyncTask
+                }
+                storedSeries = series
+                seriesMembers = series?.takeIf { it.kind == SeriesKind.INSTALLMENT }
+                    ?.let { transactions.getBySeries(it.id) }.orEmpty()
+                val form = formFactory.create(
+                    key = key,
+                    source = source,
+                    today = today,
+                    accounts = accountList,
+                    categories = categoryList,
+                    preferredAccountId = preferredAccountId,
+                    series = series.takeIf { editScope == SeriesEditScope.THIS_AND_NEXT },
+                )
+                val seriesInfo = editScope?.let { SeriesEditInfo(it, installment = source?.isInstallment == true) }
                 _uiState.update {
                     it.copy(
                         status = EntryStatus.Ready,
@@ -412,9 +427,34 @@ internal class TransactionEditViewModel(
                     )
                 }
                 applyPendingCategory(categoryList)
+                refreshStatementMoves()
             }
         }
     }
+
+    private fun refreshStatementMoves() {
+        _uiState.update { state ->
+            val info = state.series
+            val series = storedSeries
+            val target = key.transactionId
+            val accountId = state.form.accountId
+            val today = state.today
+            val moves = if (
+                info == null || !info.installment || series == null || target == null || today == null ||
+                accountId == null || accountId == state.initialForm.accountId
+            ) {
+                0
+            } else {
+                installmentsMovingToStatement(
+                    series, seriesMembers, target, info.scope.toSeriesScope(), accountId, allAccounts, today,
+                )
+            }
+            if (moves == state.statementMoves) state else state.copy(statementMoves = moves)
+        }
+    }
+
+    private fun SeriesEditScope.toSeriesScope() =
+        if (this == SeriesEditScope.THIS_ONLY) SeriesScope.THIS_ONLY else SeriesScope.THIS_AND_NEXT
 
     private fun observeLists() {
         viewModelScope.launch {
@@ -425,6 +465,7 @@ internal class TransactionEditViewModel(
                 applyLists(it.first, it.second)
                 applyPendingCategory(it.second)
                 applyPendingAccount(it.first)
+                refreshStatementMoves()
             }
         }
     }
@@ -522,6 +563,7 @@ internal class TransactionEditViewModel(
             copy(categoryError = true, errorFocus = nextFocus(EntryField.Category))
         FinanceError.AccountNotFound -> copy(accountError = true, errorFocus = nextFocus(EntryField.Account))
         FinanceError.InvalidDayOfMonth -> copy(dayError = true, errorFocus = nextFocus(EntryField.Day))
+        FinanceError.MonthlyStartTooOld -> copy(errorFocus = nextFocus(EntryField.Repeat))
         FinanceError.MissingCounterAccount, FinanceError.SameAccount ->
             copy(counterError = true, errorFocus = nextFocus(EntryField.Counter))
         FinanceError.InvalidInstallmentCount, FinanceError.AmountTooSmallForInstallments ->
@@ -533,4 +575,3 @@ internal class TransactionEditViewModel(
 }
 
 private const val DAY_OF_MONTH_MAX_DIGITS = 2
-private const val MAX_DAY_OF_MONTH = 31

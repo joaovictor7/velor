@@ -262,7 +262,7 @@ class Bloco8VisualTest : VisualTestBase("bloco8") {
             get<CompleteMonthlyOccurrencesUseCase>().invoke()
             kotlinx.coroutines.delay(1_000)
             val after = get<FinancialTransactionRepository>().observeAll().first().count { it.seriesId == "b7-mon" }
-            val monthly = get<TransactionSeriesRepository>().getMonthly()
+            val monthly = get<TransactionSeriesRepository>().observeAll().first().filter { it.kind == SeriesKind.MONTHLY }
             log("monthly series=${monthly.size} ids=${monthly.map { it.id }} b7-mon rows before=$before after=$after")
         }
     }

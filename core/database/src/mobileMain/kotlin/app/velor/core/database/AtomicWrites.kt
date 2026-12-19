@@ -41,6 +41,28 @@ suspend fun VelorDatabase.applySeriesChange(change: SeriesChange) {
     }
 }
 
+/**
+ * In one transaction, reads the monthly series not deleted and the months they already have (deleted transactions
+ * included), asks [missingFor] for what each lacks and inserts it, ignoring ids that exist. Returns how many rows
+ * were inserted. [missingFor] is pure: it never touches the database.
+ */
+suspend fun VelorDatabase.completeMonthlyOccurrences(
+    missingFor: (series: TransactionSeriesEntity, existingMonths: Set<String>) -> List<TransactionEntity>,
+): Int {
+    var inserted = 0
+    useWriterConnection {
+        it.immediateTransaction {
+            val months = transactionDao().monthlyOccurrenceMonths()
+                .groupBy({ row -> row.seriesId }, { row -> row.month })
+            val missing = transactionSeriesDao().getMonthly().flatMap { series ->
+                missingFor(series, months[series.id].orEmpty().toSet())
+            }
+            inserted = transactionDao().insertMissing(missing)
+        }
+    }
+    return inserted
+}
+
 /** Writes the account and the installments that received a payment date in one transaction. */
 suspend fun VelorDatabase.applyInstallmentSettlement(account: AccountEntity, installments: List<TransactionEntity>) {
     useWriterConnection {

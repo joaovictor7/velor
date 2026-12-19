@@ -20,6 +20,7 @@ sealed interface FinanceError {
     data object AmountTooSmallForInstallments : FinanceError
     data object InstallmentMustBeExpense : FinanceError
     data object InvalidDayOfMonth : FinanceError
+    data object MonthlyStartTooOld : FinanceError
     data object EndBeforeStart : FinanceError
     data object OccurrenceNotInSeries : FinanceError
     data object OccurrenceSettled : FinanceError

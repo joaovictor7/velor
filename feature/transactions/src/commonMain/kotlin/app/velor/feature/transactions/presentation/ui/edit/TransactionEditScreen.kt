@@ -33,6 +33,7 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import app.velor.core.common.extension.fromDateToString
@@ -68,6 +69,9 @@ import app.velor.core.designsystem.resources.ic_close
 import app.velor.core.designsystem.resources.ic_exchange_medium
 import app.velor.core.designsystem.theme.VelorTheme
 import app.velor.core.designsystem.util.formatBrl
+import app.velor.core.designsystem.resources.money_hidden
+import app.velor.core.designsystem.util.HIDDEN_AMOUNT
+import app.velor.core.designsystem.composition.LocalPrivacy
 import app.velor.core.designsystem.util.shortMonthName
 import app.velor.core.domain.finance.model.FinanceError
 import app.velor.core.domain.finance.model.FinanceLimits
@@ -130,6 +134,9 @@ import app.velor.feature.transactions.resources.tx_installment_preview_split
 import app.velor.feature.transactions.resources.tx_installment_preview_total
 import app.velor.feature.transactions.resources.tx_monthly_info
 import app.velor.feature.transactions.resources.tx_monthly_info_short
+import app.velor.feature.transactions.resources.tx_series_to_statement
+import app.velor.feature.transactions.resources.tx_monthly_overdue
+import app.velor.feature.transactions.resources.tx_monthly_start_old
 import app.velor.feature.transactions.resources.tx_more_options
 import app.velor.feature.transactions.resources.tx_on_statement_text
 import app.velor.feature.transactions.resources.tx_on_statement_title
@@ -175,6 +182,7 @@ import kotlinx.datetime.minus
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
+import org.jetbrains.compose.resources.pluralStringResource
 import app.velor.core.designsystem.resources.Res as DesignSystemRes
 import app.velor.core.ui.resources.Res as UiRes
 import app.velor.core.ui.resources.try_again
@@ -359,6 +367,19 @@ private fun EntryBody(
         modifier = Modifier.padding(top = VelorTheme.spacing.xs),
         verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.md),
     ) {
+        uiState.series?.let { info ->
+            Text(
+                text = stringResource(
+                    if (info.scope == SeriesEditScope.THIS_ONLY) {
+                        Res.string.tx_series_only_this
+                    } else {
+                        Res.string.tx_series_this_and_next
+                    },
+                ),
+                variant = TextVariant.BodySmall,
+                color = colors.muted,
+            )
+        }
         Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs)) {
             Text(text = amountLabel, variant = TextVariant.Kicker)
             if (uiState.keypadVisible) {
@@ -427,24 +448,15 @@ private fun EntryBody(
             )
         }
         if (!uiState.keypadVisible) {
-            uiState.series?.let { info ->
-                Text(
-                    text = stringResource(
-                        if (info.scope == SeriesEditScope.THIS_ONLY) {
-                            Res.string.tx_series_only_this
-                        } else {
-                            Res.string.tx_series_this_and_next
-                        },
-                    ),
-                    variant = TextVariant.BodySmall,
-                    color = colors.muted,
-                )
+            if (uiState.series != null) {
                 DayField(
                     uiState = uiState,
                     requester = errorScroll.getValue(EntryField.Day),
                     onExecuteIntent = onExecuteIntent,
                 )
-            } ?: DateField(uiState = uiState, onExecuteIntent = onExecuteIntent)
+            } else {
+                DateField(uiState = uiState, onExecuteIntent = onExecuteIntent)
+            }
             Column {
                 Divider()
                 if (transfer) {
@@ -507,10 +519,23 @@ private fun EntryBody(
                         text = stringResource(Res.string.tx_account_error),
                     )
                 }
+                if (uiState.statementMoves > 0) {
+                    Text(
+                        modifier = Modifier.padding(vertical = VelorTheme.spacing.sm),
+                        text = pluralStringResource(
+                            Res.plurals.tx_series_to_statement,
+                            uiState.statementMoves,
+                            uiState.statementMoves,
+                            uiState.account(form.accountId)?.name.orEmpty(),
+                        ),
+                        variant = TextVariant.BodySmall,
+                    )
+                }
                 if (uiState.canRepeat) {
                     RepeatSection(
                         uiState = uiState,
                         installmentsRequester = errorScroll.getValue(EntryField.Installments),
+                        repeatRequester = errorScroll.getValue(EntryField.Repeat),
                         onExecuteIntent = onExecuteIntent,
                     )
                 }
@@ -641,6 +666,7 @@ private fun MoreOptions(
 private fun RepeatSection(
     uiState: TransactionEditUiState,
     installmentsRequester: BringIntoViewRequester,
+    repeatRequester: BringIntoViewRequester,
     onExecuteIntent: (Intent<TransactionEditIntentReceiver>) -> Unit,
 ) {
     val form = uiState.form
@@ -691,6 +717,24 @@ private fun RepeatSection(
                     variant = TextVariant.BodySmall,
                     color = VelorTheme.colors.muted,
                 )
+                if (uiState.monthlyStartTooOld) {
+                    FieldError(
+                        modifier = Modifier.bringIntoViewRequester(repeatRequester),
+                        text = stringResource(
+                            Res.string.tx_monthly_start_old,
+                            FinanceLimits.MONTHLY_START_MAX_MONTHS_BACK,
+                        ),
+                    )
+                } else if (uiState.overdueOnCreation > 0) {
+                    Text(
+                        text = pluralStringResource(
+                            Res.plurals.tx_monthly_overdue,
+                            uiState.overdueOnCreation,
+                            uiState.overdueOnCreation,
+                        ),
+                        variant = TextVariant.BodySmall,
+                    )
+                }
             }
             EntryRepeat.None -> Unit
         }
@@ -741,14 +785,24 @@ private fun InstallmentFields(
     )
     val plan = (uiState.installmentPlan as? FinanceResult.Success)?.value
     if (plan != null) {
+        val masked = LocalPrivacy.current && form.amount.prefilled
+        val hiddenLabel = stringResource(DesignSystemRes.string.money_hidden)
+        val lastDate = plan.lastDate.fromDateToString("dd/MM/yyyy")
         Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xxs)) {
-            Text(text = plan.partsText(), variant = TextVariant.BodyMedium)
             Text(
-                text = stringResource(
-                    Res.string.tx_installment_preview_total,
-                    formatBrl(plan.totalCents),
-                    plan.lastDate.fromDateToString("dd/MM/yyyy"),
-                ),
+                modifier = if (masked) Modifier.clearAndSetSemantics { contentDescription = hiddenLabel } else Modifier,
+                text = if (masked) HIDDEN_AMOUNT else plan.partsText(),
+                variant = TextVariant.BodyMedium,
+            )
+            val total = stringResource(
+                Res.string.tx_installment_preview_total,
+                if (masked) HIDDEN_AMOUNT else formatBrl(plan.totalCents),
+                lastDate,
+            )
+            val totalHidden = stringResource(Res.string.tx_installment_preview_total, hiddenLabel, lastDate)
+            Text(
+                modifier = if (masked) Modifier.clearAndSetSemantics { contentDescription = totalHidden } else Modifier,
+                text = total,
                 variant = TextVariant.BodySmall,
                 color = VelorTheme.colors.muted,
             )
@@ -849,6 +903,7 @@ private fun Overlays(
     if (uiState.datePickerVisible && date != null) {
         DateDialog(
             date = date,
+            minDate = uiState.earliestStart,
             onConfirm = { onExecuteIntent(TransactionEditIntent.SetDate(it)) },
             onDismiss = { onExecuteIntent(TransactionEditIntent.SetDatePickerVisible(false)) },
         )

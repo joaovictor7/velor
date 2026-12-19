@@ -108,6 +108,10 @@ suspend fun Koin.clearFinance() {
     val now = Instant.fromEpochMilliseconds(1_781_000_000_000)
     transactions.observeAll().first().forEach { transactions.delete(it.id, now) }
     accounts.observeAll().first().forEach { accounts.delete(it.id, now) }
+    val seriesRepository = get<app.velor.core.domain.finance.repository.TransactionSeriesRepository>()
+    seriesRepository.observeAll().first().forEach {
+        seriesRepository.apply(app.velor.core.domain.finance.rule.SeriesWrite(series = it, deleteSeries = true, at = now))
+    }
 }
 
 suspend fun Koin.sampleBlock5Categories() {

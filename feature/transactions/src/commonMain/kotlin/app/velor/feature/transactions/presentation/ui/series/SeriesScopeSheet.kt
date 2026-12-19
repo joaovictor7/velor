@@ -57,7 +57,8 @@ internal fun SeriesScopeSheet(
                         Res.string.series_scope_only_this_paid
                     },
                 ),
-                onClick = if (impact.thisOnly) ({ onSelect(SeriesScope.THIS_ONLY) }) else null,
+                onClick = { onSelect(SeriesScope.THIS_ONLY) },
+                enabled = impact.thisOnly,
             )
             val count = if (action == SeriesAction.Edit) {
                 Res.plurals.series_scope_edit_count

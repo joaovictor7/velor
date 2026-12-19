@@ -19,6 +19,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.YearMonth
 import kotlin.time.Instant
 
 /** In-memory accounts: deleted rows are hidden and only restore brings them back, as in the real repository. */
@@ -85,6 +86,11 @@ class FakeFinancialTransactionRepository(initial: List<FinancialTransaction> = e
     val deletedIds: Set<String> get() = snapshot.value.deleted
 
     val stored: List<FinancialTransaction> get() = snapshot.value.visible
+
+    fun occurrenceMonthsBySeries(): Map<String, Set<YearMonth>> = snapshot.value.rows.values
+        .filter { it.seriesId != null && it.occurrenceMonth != null }
+        .groupBy({ it.seriesId!! }, { it.occurrenceMonth!! })
+        .mapValues { it.value.toSet() }
 
     override fun observeAll(): Flow<List<FinancialTransaction>> = snapshot.map { it.visible }
 
@@ -171,7 +177,16 @@ class FakeTransactionSeriesRepository(
 
     override suspend fun get(id: String) = rows.value.firstOrNull { it.id == id }
 
-    override suspend fun getMonthly() = rows.value.filter { it.kind == SeriesKind.MONTHLY }
+    override suspend fun completeMonthly(
+        missingFor: (series: TransactionSeries, existingMonths: Set<YearMonth>) -> List<FinancialTransaction>,
+    ) {
+        failure?.let { throw it }
+        val repository = transactions ?: return
+        val months = repository.occurrenceMonthsBySeries()
+        val missing = rows.value.filter { it.kind == SeriesKind.MONTHLY }
+            .flatMap { missingFor(it, months[it.id].orEmpty()) }
+        repository.insertMissing(missing)
+    }
 
     override suspend fun apply(write: SeriesWrite) {
         failure?.let { throw it }

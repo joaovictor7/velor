@@ -13,6 +13,7 @@ import app.velor.core.domain.finance.model.SeriesKind
 import app.velor.core.domain.finance.model.TransactionType
 import app.velor.core.domain.finance.rule.OccurrenceEdit
 import app.velor.core.domain.finance.rule.SeriesScope
+import app.velor.core.domain.finance.rule.SeriesWrite
 import app.velor.core.testing.BaseTest
 import app.velor.core.testing.finance.FakeCategoryRepository
 import app.velor.core.testing.finance.FakeFinanceClock
@@ -23,6 +24,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.YearMonth
 import kotlin.test.Test
+import kotlin.time.Duration.Companion.hours
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
@@ -50,7 +52,7 @@ class SeriesChangeUseCasesTest : BaseTest() {
     private val delete = DeleteSeriesOccurrenceUseCase(seriesRepository, transactions, accounts, clock)
     private val stop = StopSeriesRepeatingUseCase(seriesRepository, transactions, accounts, clock)
     private val undo = UndoSeriesChangeUseCase(seriesRepository, clock)
-    private val complete = CompleteMonthlyOccurrencesUseCase(seriesRepository, transactions, clock, ids)
+    private val complete = CompleteMonthlyOccurrencesUseCase(seriesRepository, clock, ids)
     private val change = OccurrenceEdit(
         description = "Rent",
         categoryId = "rent",
@@ -225,6 +227,32 @@ class SeriesChangeUseCasesTest : BaseTest() {
             edit("m1@2026-08", SeriesScope.THIS_AND_NEXT, change.copy(description = "General")).value()
 
             assertEquals("General", transactions.get("m1@2026-09")?.description)
+        }
+
+    @Test
+    fun `GIVEN an edit WHEN undoing later THEN the restored rows carry the time of the undo`() = runTest {
+        createMonthly()
+        val saved = edit("m1@2026-07", SeriesScope.THIS_AND_NEXT, change).value()
+        val later = NOW + 1.hours
+        clock.now = later
+
+        undo(saved)
+
+        assertEquals(later, seriesRepository.stored.single().updatedAt)
+        assertTrue(transactions.getBySeries("m1").filter { it.id >= "m1@2026-07" }.all { it.updatedAt == later })
+    }
+
+    @Test
+    fun `GIVEN a series whose category was deleted WHEN editing only the description THEN the category stays`() =
+        runTest {
+            createMonthly()
+            seriesRepository.apply(SeriesWrite(seriesRepository.get("m1")!!.copy(categoryId = "gone"), at = NOW))
+
+            edit("m1@2026-07", SeriesScope.THIS_AND_NEXT, OccurrenceEdit(description = "Renamed")).value()
+
+            assertEquals("gone", seriesRepository.stored.single().categoryId)
+            assertEquals("Renamed", seriesRepository.stored.single().description)
+            assertEquals("food", transactions.get("m1@2026-07")?.categoryId)
         }
 
     @Test

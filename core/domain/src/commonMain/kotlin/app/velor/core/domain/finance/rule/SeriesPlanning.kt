@@ -14,6 +14,7 @@ import app.velor.core.domain.finance.provider.IdGenerator
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.YearMonth
+import kotlinx.datetime.minus
 import kotlinx.datetime.monthsUntil
 import kotlinx.datetime.onDay
 import kotlinx.datetime.plus
@@ -42,7 +43,8 @@ fun dateInMonth(month: YearMonth, day: Int): LocalDate = month.onDay(minOf(day, 
 
 /**
  * Validates [series] and builds everything its creation writes: the installments, or the monthly occurrences
- * from its start month through the current month plus [FinanceLimits.OCCURRENCE_HORIZON_MONTHS] - 1.
+ * from its start month through the current month plus [FinanceLimits.OCCURRENCE_HORIZON_MONTHS] - 1 (at least the
+ * start month). A monthly series cannot start before [earliestMonthlyStart].
  */
 fun planNewSeries(
     series: TransactionSeries,
@@ -50,6 +52,9 @@ fun planNewSeries(
     ids: IdGenerator,
     now: Instant,
 ): FinanceResult<SeriesWrite> = series.validated().flatMap { valid ->
+    if (valid.kind == SeriesKind.MONTHLY && valid.startDate < earliestMonthlyStart(today)) {
+        return@flatMap FinanceError.MonthlyStartTooOld.failure()
+    }
     val transactions = when (valid.kind) {
         SeriesKind.INSTALLMENT -> valid.installmentTransactions(ids, now)
         SeriesKind.MONTHLY -> valid.occurrencesFrom(today, ids, now).success()
@@ -59,22 +64,38 @@ fun planNewSeries(
     }
 }
 
+/** The first day a monthly series may start: [FinanceLimits.MONTHLY_START_MAX_MONTHS_BACK] months before this one. */
+fun earliestMonthlyStart(today: LocalDate): LocalDate =
+    today.yearMonth.minus(FinanceLimits.MONTHLY_START_MAX_MONTHS_BACK, DateTimeUnit.MONTH).firstDay
+
+/**
+ * How many overdue pending transactions creating a monthly series that starts on [startDate] leaves behind: the
+ * occurrences dated before [today], not counting the first one when it is created paid ([firstSettled]).
+ */
+fun overdueOnMonthlyCreation(startDate: LocalDate, today: LocalDate, firstSettled: Boolean): Int {
+    if (startDate >= today) return 0
+    val past = monthlyDates(startDate, startDate.day, null, today.yearMonth).count { (_, date) -> date < today }
+    return if (firstSettled) past - 1 else past
+}
+
 /**
  * Occurrences of a monthly series from its start month through the current month plus
- * [FinanceLimits.OCCURRENCE_HORIZON_MONTHS] - 1, limited by its start and end dates. Ids are derived, so the repository
- * ignores the ones that already exist (deleted included) through `insertMissing`.
+ * [FinanceLimits.OCCURRENCE_HORIZON_MONTHS] - 1, limited by its start and end dates, and always at least the start
+ * month. Months in [existing] are skipped. Ids are derived, so the repository ignores the ones that already exist
+ * (deleted included) through `insertMissing`.
  */
-fun TransactionSeries.occurrencesFrom(today: LocalDate, ids: IdGenerator, now: Instant): List<FinancialTransaction> {
+fun TransactionSeries.occurrencesFrom(
+    today: LocalDate,
+    ids: IdGenerator,
+    now: Instant,
+    existing: Set<YearMonth> = emptySet(),
+): List<FinancialTransaction> {
     if (kind != SeriesKind.MONTHLY) return emptyList()
-    val first = startDate.yearMonth
-    val last = today.yearMonth.plus(FinanceLimits.OCCURRENCE_HORIZON_MONTHS - 1, DateTimeUnit.MONTH)
-    if (first > last) return emptyList()
-    return (0..first.monthsUntil(last)).mapNotNull { offset ->
-        val month = first.plus(offset, DateTimeUnit.MONTH)
-        val date = dateInMonth(month, dayOfMonth)
-        if (date < startDate || (endDate != null && date > endDate)) {
-            null
-        } else {
+    val horizon = today.yearMonth.plus(FinanceLimits.OCCURRENCE_HORIZON_MONTHS - 1, DateTimeUnit.MONTH)
+    val last = maxOf(startDate.yearMonth, horizon)
+    return monthlyDates(startDate, dayOfMonth, endDate, last)
+        .filter { (month, _) -> month !in existing }
+        .map { (month, date) ->
             newTransaction(
                 id = ids.occurrenceId(id, month),
                 type = if (amountCents < 0) TransactionType.EXPENSE else TransactionType.INCOME,
@@ -83,6 +104,20 @@ fun TransactionSeries.occurrencesFrom(today: LocalDate, ids: IdGenerator, now: I
                 now = now,
             ).copy(occurrenceMonth = month)
         }
+}
+
+private fun monthlyDates(
+    startDate: LocalDate,
+    dayOfMonth: Int,
+    endDate: LocalDate?,
+    last: YearMonth,
+): List<Pair<YearMonth, LocalDate>> {
+    val first = startDate.yearMonth
+    if (first > last) return emptyList()
+    return (0..first.monthsUntil(last)).mapNotNull { offset ->
+        val month = first.plus(offset, DateTimeUnit.MONTH)
+        val date = dateInMonth(month, dayOfMonth)
+        if (date < startDate || (endDate != null && date > endDate)) null else month to date
     }
 }
 

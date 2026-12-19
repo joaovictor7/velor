@@ -81,6 +81,7 @@ class TransactionEditViewModelTest : BaseTest() {
         accounts = accounts,
         categories = categories,
         transactions = transactions,
+        seriesRepository = seriesRepository,
         saveTransaction = SaveTransactionUseCase(transactions, accounts, categories, clock),
         undoSave = UndoSaveTransactionUseCase(transactions, clock),
         createSeries = CreateSeriesUseCase(seriesRepository, accounts, categories, clock, ids),
@@ -642,6 +643,162 @@ class TransactionEditViewModelTest : BaseTest() {
             messenger.shown.single().undo?.invoke()
             assertEquals(before, transactions.getBySeries("s").sortedBy { it.id })
             assertEquals("mercado", seriesRepository.stored.single().description)
+        }
+
+    private fun seriesOf(day: Int = 31, account: String = "a", description: String = "mercado") = TransactionSeries(
+        id = "s", kind = SeriesKind.MONTHLY, accountId = account, categoryId = "food", amountCents = -10_000L,
+        description = description, startDate = LocalDate(2026, 1, 31), dayOfMonth = day,
+        createdAt = TEST_NOW, updatedAt = TEST_NOW,
+    )
+
+    private fun occurrence(
+        id: String,
+        month: YearMonth,
+        date: LocalDate,
+        settled: Boolean = false,
+        account: String = "a",
+        description: String = "mercado",
+        cents: Long = -10_000L,
+    ) = testTransaction(
+        id, accountId = account, amountCents = cents, date = date, settledOn = date.takeIf { settled },
+        seriesId = "s",
+    ).copy(occurrenceMonth = month, description = description)
+
+    @Test
+    fun `GIVEN the series moved to another account WHEN an older one changes only the amount THEN account and text stay`() =
+        runTest {
+            seriesRepository.apply(
+                SeriesWrite(
+                    series = seriesOf(account = "b", description = "novo"),
+                    upserts = listOf(
+                        occurrence("m1", YearMonth(2026, 1), LocalDate(2026, 1, 31), settled = true, description = "velho"),
+                        occurrence("m2", YearMonth(2026, 7), LocalDate(2026, 7, 31), account = "b", description = "novo"),
+                    ),
+                    at = TEST_NOW,
+                ),
+            )
+            val viewModel = viewModel(
+                TransactionEditNavKey(transactionId = "m1", seriesScope = SeriesEditScope.THIS_AND_NEXT),
+            )
+
+            viewModel.type("20000")
+            viewModel.save()
+
+            val next = transactions.get("m2")
+            assertEquals("b", next?.accountId)
+            assertEquals("novo", next?.description)
+            assertEquals(-20_000L, next?.amountCents)
+            assertEquals("b", seriesRepository.stored.single().accountId)
+            assertEquals("novo", seriesRepository.stored.single().description)
+            assertEquals(-20_000L, seriesRepository.stored.single().amountCents)
+            assertEquals("velho", transactions.get("m1")?.description)
+        }
+
+    @Test
+    fun `GIVEN a series on day 31 opened in a short month WHEN editing this and the next THEN the series values show`() =
+        runTest {
+            seriesRepository.apply(
+                SeriesWrite(
+                    series = seriesOf(),
+                    upserts = listOf(
+                        occurrence("m1", YearMonth(2026, 7), LocalDate(2026, 7, 28), cents = -12_000L),
+                    ),
+                    at = TEST_NOW,
+                ),
+            )
+            val all = viewModel(TransactionEditNavKey(transactionId = "m1", seriesScope = SeriesEditScope.THIS_AND_NEXT))
+            val one = viewModel(TransactionEditNavKey(transactionId = "m1", seriesScope = SeriesEditScope.THIS_ONLY))
+
+            assertEquals("31", all.uiState.value.form.dayOfMonth)
+            assertEquals(10_000L, all.uiState.value.form.amount.magnitudeCents)
+            assertEquals("28", one.uiState.value.form.dayOfMonth)
+            assertEquals(12_000L, one.uiState.value.form.amount.magnitudeCents)
+        }
+
+    @Test
+    fun `GIVEN a series on day 31 WHEN the person types 28 THEN the series and the pending ones move to 28`() = runTest {
+        seriesRepository.apply(
+            SeriesWrite(
+                series = seriesOf(),
+                upserts = listOf(
+                    occurrence("m1", YearMonth(2026, 7), LocalDate(2026, 7, 28)),
+                    occurrence("m2", YearMonth(2026, 8), LocalDate(2026, 8, 31)),
+                ),
+                at = TEST_NOW,
+            ),
+        )
+        val viewModel = viewModel(
+            TransactionEditNavKey(transactionId = "m1", seriesScope = SeriesEditScope.THIS_AND_NEXT),
+        )
+
+        viewModel.setDayOfMonth("28")
+        viewModel.save()
+
+        assertEquals(28, seriesRepository.stored.single().dayOfMonth)
+        assertEquals(LocalDate(2026, 8, 28), transactions.get("m2")?.date)
+    }
+
+    @Test
+    fun `GIVEN a monthly entry that starts months back WHEN reading the state THEN it counts the overdue ones`() =
+        runTest {
+            val viewModel = viewModel()
+            viewModel.type("500")
+            viewModel.selectCategory("food")
+            viewModel.setRepeat(EntryRepeat.Monthly)
+
+            viewModel.setDate(LocalDate(2026, 3, 10))
+
+            assertEquals(3, viewModel.uiState.value.overdueOnCreation)
+            assertFalse(viewModel.uiState.value.monthlyStartTooOld)
+        }
+
+    @Test
+    fun `GIVEN a monthly entry older than the limit WHEN saving THEN it is blocked and nothing is written`() = runTest {
+        val viewModel = viewModel()
+        viewModel.type("500")
+        viewModel.selectCategory("food")
+        viewModel.setRepeat(EntryRepeat.Monthly)
+        viewModel.setDate(LocalDate(2020, 1, 10))
+
+        viewModel.save()
+
+        assertTrue(viewModel.uiState.value.monthlyStartTooOld)
+        assertEquals(EntryField.Repeat, viewModel.uiState.value.errorFocus?.field)
+        assertTrue(seriesRepository.stored.isEmpty())
+        assertTrue(messenger.shown.isEmpty())
+    }
+
+    @Test
+    fun `GIVEN an installment WHEN the account changes to one that settles on the statement THEN the move is counted`() =
+        runTest {
+            val card = testAccount("card", "Cartao").copy(settleInstallmentsFrom = LocalDate(2026, 5, 1))
+            val withCard = FakeFinancialAccountRepository(listOf(testAccount("a", "Alfa"), card))
+            val rows = (1..3).map { number ->
+                testTransaction("i$number", amountCents = -3_000L, settledOn = null, seriesId = "i")
+                    .copy(
+                        occurrenceMonth = null,
+                        installmentNumber = number,
+                        date = LocalDate(2026, 4 + number, 10),
+                    )
+            }
+            val series = TransactionSeries(
+                id = "i", kind = SeriesKind.INSTALLMENT, accountId = "a", categoryId = "food", amountCents = -9_000L,
+                installments = 3, startDate = LocalDate(2026, 5, 10), createdAt = TEST_NOW, updatedAt = TEST_NOW,
+            )
+            seriesRepository.apply(SeriesWrite(series = series, upserts = rows, at = TEST_NOW))
+            val viewModel = viewModel(
+                TransactionEditNavKey(transactionId = "i2", seriesScope = SeriesEditScope.THIS_AND_NEXT),
+                accounts = withCard,
+            )
+            assertEquals(0, viewModel.uiState.value.statementMoves)
+
+            viewModel.setPicker(EntryPicker.Account)
+            viewModel.selectAccount("card")
+
+            assertEquals(1, viewModel.uiState.value.statementMoves)
+            viewModel.setPicker(EntryPicker.Account)
+            viewModel.selectAccount("a")
+            assertEquals(0, viewModel.uiState.value.statementMoves)
         }
 
     @Test

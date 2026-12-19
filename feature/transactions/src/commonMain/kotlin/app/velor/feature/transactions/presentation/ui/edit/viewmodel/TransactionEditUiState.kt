@@ -4,6 +4,8 @@ import app.velor.core.domain.finance.model.CategoryFlow
 import app.velor.core.domain.finance.model.FinanceResult
 import app.velor.core.domain.finance.model.TransactionType
 import app.velor.core.domain.finance.rule.canSettleEntry
+import app.velor.core.domain.finance.rule.earliestMonthlyStart
+import app.velor.core.domain.finance.rule.overdueOnMonthlyCreation
 import app.velor.core.domain.finance.rule.settlesInstallmentOn
 import app.velor.core.router.navkey.transactions.SeriesEditScope
 import app.velor.core.ui.util.FormStatus
@@ -14,7 +16,7 @@ internal enum class EntryStatus { Loading, Ready, NoAccounts, NotFound, NotEdita
 
 internal enum class EntryPicker { Category, Account, From, To }
 
-internal enum class EntryField { Amount, Category, Account, Counter, Installments, Day, Generic }
+internal enum class EntryField { Amount, Category, Account, Counter, Installments, Repeat, Day, Generic }
 
 internal data class SeriesEditInfo(val scope: SeriesEditScope, val installment: Boolean)
 
@@ -48,6 +50,7 @@ internal data class TransactionEditUiState(
     val counterError: Boolean = false,
     val dayError: Boolean = false,
     val series: SeriesEditInfo? = null,
+    val statementMoves: Int = 0,
     val errorFocus: ErrorFocus? = null,
     val saveFailed: Boolean = false,
     val formStatus: FormStatus = FormStatus(),
@@ -87,6 +90,18 @@ internal data class TransactionEditUiState(
     val firstOnStatement
         get() = canRepeat && form.repeat == EntryRepeat.Installments && form.date != null && today != null &&
             settlesInstallmentOn(account(form.accountId)?.settleInstallmentsFrom, form.date, today.yearMonth)
+
+    val monthlyStart
+        get() = form.date.takeIf { canRepeat && form.repeat == EntryRepeat.Monthly }
+
+    val earliestStart get() = if (monthlyStart != null) today?.let(::earliestMonthlyStart) else null
+
+    val monthlyStartTooOld get() = monthlyStart?.let { start -> earliestStart?.let { start < it } } ?: false
+
+    val overdueOnCreation
+        get() = monthlyStart?.let { start ->
+            today?.let { overdueOnMonthlyCreation(start, it, firstSettled = form.settled && canSettle) }
+        } ?: 0
 
     val canSettle get() = form.date?.let { date -> today?.let { canSettleEntry(date, it) } } ?: false
 

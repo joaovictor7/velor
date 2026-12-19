@@ -7,8 +7,10 @@ import app.velor.core.domain.finance.model.SeriesDraft
 import app.velor.core.domain.finance.model.SeriesKind
 import app.velor.core.domain.finance.model.TransactionDraft
 import app.velor.core.domain.finance.model.TransactionType
+import app.velor.core.domain.finance.rule.OccurrenceEdit
 import app.velor.core.domain.finance.rule.canSettleEntry
 import app.velor.core.domain.finance.rule.dateInMonth
+import app.velor.core.domain.finance.rule.signedEntryAmount
 import app.velor.core.domain.finance.rule.splitInstallments
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
@@ -93,6 +95,16 @@ internal fun EntryForm.toDraft(id: String, creating: Boolean, today: LocalDate):
         creating = creating,
     )
 }
+
+internal fun EntryForm.toOccurrenceEdit(initial: EntryForm, installment: Boolean) = OccurrenceEdit(
+    description = description.takeIf { it != initial.description },
+    categoryId = categoryId.takeIf { it != initial.categoryId },
+    accountId = accountId.takeIf { it != initial.accountId },
+    excludedFromTotals = excludedFromTotals.takeIf { it != initial.excludedFromTotals },
+    amountCents = signedEntryAmount(type, amount.magnitudeCents)
+        .takeIf { !installment && amount.magnitudeCents != initial.amount.magnitudeCents },
+    dayOfMonth = dayOfMonthValue.takeIf { dayOfMonth != initial.dayOfMonth },
+)
 
 internal fun EntryForm.toSeriesDraft(id: String, today: LocalDate): SeriesDraft? {
     val date = date ?: return null

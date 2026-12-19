@@ -11,6 +11,7 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.tooling.preview.PreviewLightDark
@@ -22,6 +23,7 @@ import app.velor.core.designsystem.theme.VelorTheme
 
 private val rowMinHeight = VelorTheme.sizing.controlLg
 private val rowVerticalPadding = VelorTheme.spacing.sm
+private const val DISABLED_ALPHA = 0.4f
 
 @Composable
 fun ListRow(
@@ -29,13 +31,21 @@ fun ListRow(
     title: String,
     subtitle: String? = null,
     onClick: (() -> Unit)? = null,
+    enabled: Boolean = true,
     trailing: (@Composable () -> Unit)? = null,
 ) {
     Column(modifier = modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)
+                .then(
+                    if (onClick != null) {
+                        Modifier.clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+                    } else {
+                        Modifier
+                    },
+                )
+                .alpha(if (enabled) 1f else DISABLED_ALPHA)
                 .defaultMinSize(minHeight = rowMinHeight)
                 .padding(vertical = rowVerticalPadding),
             verticalAlignment = Alignment.CenterVertically,

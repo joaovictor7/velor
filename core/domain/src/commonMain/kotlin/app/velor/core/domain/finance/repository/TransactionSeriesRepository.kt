@@ -1,8 +1,10 @@
 package app.velor.core.domain.finance.repository
 
+import app.velor.core.domain.finance.model.FinancialTransaction
 import app.velor.core.domain.finance.model.TransactionSeries
 import app.velor.core.domain.finance.rule.SeriesWrite
 import kotlinx.coroutines.flow.Flow
+import kotlinx.datetime.YearMonth
 
 interface TransactionSeriesRepository {
 
@@ -11,8 +13,14 @@ interface TransactionSeriesRepository {
 
     suspend fun get(id: String): TransactionSeries?
 
-    /** Monthly series not deleted, ended ones included: they may still lack occurrences up to their end. */
-    suspend fun getMonthly(): List<TransactionSeries>
+    /**
+     * In one atomic operation, for each monthly series not deleted (ended ones included: they may still lack
+     * occurrences up to their end): calls [missingFor] with the series as stored now and the months it already has,
+     * deleted transactions included, and inserts what it returns, ignoring ids that exist. [missingFor] is pure.
+     */
+    suspend fun completeMonthly(
+        missingFor: (series: TransactionSeries, existingMonths: Set<YearMonth>) -> List<FinancialTransaction>,
+    )
 
     /** Applies the whole [write] (series and transactions, restorations included) in one atomic operation. */
     suspend fun apply(write: SeriesWrite)

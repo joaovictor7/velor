@@ -23,12 +23,13 @@ import app.velor.core.ui.resources.ok
 fun DateDialog(
     date: LocalDate,
     maxDate: LocalDate? = null,
+    minDate: LocalDate? = null,
     onConfirm: (LocalDate) -> Unit,
     onDismiss: () -> Unit,
 ) {
     val state = rememberDatePickerState(
         initialSelectedDateMillis = date.atStartOfDayIn(TimeZone.UTC).toEpochMilliseconds(),
-        selectableDates = remember(maxDate) { UpTo(maxDate) },
+        selectableDates = remember(minDate, maxDate) { Between(minDate, maxDate) },
     )
     DatePickerDialog(
         onDismissRequest = onDismiss,
@@ -48,10 +49,13 @@ fun DateDialog(
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
-private class UpTo(private val maxDate: LocalDate?) : SelectableDates {
-    private val limit = maxDate?.atStartOfDayIn(TimeZone.UTC)?.toEpochMilliseconds()
+private class Between(private val minDate: LocalDate?, private val maxDate: LocalDate?) : SelectableDates {
+    private val lower = minDate?.atStartOfDayIn(TimeZone.UTC)?.toEpochMilliseconds()
+    private val upper = maxDate?.atStartOfDayIn(TimeZone.UTC)?.toEpochMilliseconds()
 
-    override fun isSelectableDate(utcTimeMillis: Long) = limit == null || utcTimeMillis <= limit
+    override fun isSelectableDate(utcTimeMillis: Long) =
+        (lower == null || utcTimeMillis >= lower) && (upper == null || utcTimeMillis <= upper)
 
-    override fun isSelectableYear(year: Int) = maxDate == null || year <= maxDate.year
+    override fun isSelectableYear(year: Int) =
+        (minDate == null || year >= minDate.year) && (maxDate == null || year <= maxDate.year)
 }
