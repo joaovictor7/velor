@@ -5,7 +5,7 @@ de layout são feitas aqui e depois levadas ao canvas.
 
 ## Estrutura
 
-- `canvas.json`: posição e título de cada quadro no canvas.
+- `canvas.json`: página, seção, posição e título de cada quadro no canvas (ver Organização).
 - `App.dc.html`: o protótipo inteiro. As telas, o estado e as regras de produto ficam neste
   arquivo. A propriedade `start` escolhe a tela inicial (por exemplo `login`, `extrato` ou
   `parcelado`), e `dark` e `palette` definem o tema.
@@ -13,6 +13,19 @@ de layout são feitas aqui e depois levadas ao canvas.
   específica, com `start` definido.
 - `Main.dc.html` e `Navegacao.dc.html`: estudos de paleta e de navegação. As opções escolhidas
   estão marcadas.
+
+## Organização do canvas
+
+- **Páginas:** Celular, Web e tablet, e Fundamentos (paletas, ícones, estudo de navegação e o
+  `Web.dc.html`, base dos quadros web).
+- **Seções:** seguem o caminho no app e têm o mesmo número no celular e na web: 1 Acesso,
+  2 Boas-vindas, 3 Início, 4 Extrato, 5 Lançar, 6 Análises, 7 Contas, 8 Ajustes, 9 Perfil.
+  As boas-vindas só têm quadros no celular, por isso a web pula o 2.
+- **Dentro da seção:** primeiro a tela principal, depois as telas que saem dela, e os estados
+  (escuro, carregando, tablet) por último, ou logo depois da tela a que pertencem.
+- **Título:** `Tela` ou `Tela · estado`, sem repetir o nome da página.
+- **Quadro novo:** entra na seção do assunto, não no fim do canvas. Espaço de 80 entre quadros,
+  80 de margem na seção e 160 entre seções.
 
 ## Conceito
 

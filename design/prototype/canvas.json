@@ -6,702 +6,874 @@
  },
  "title": "Velor — protótipo de layout v1",
  "launch": {
-  "view": "canvas"
+  "view": "canvas",
+  "page": "celular"
  },
- "pages": [],
+ "pages": [
+  {
+   "id": "celular",
+   "name": "Celular"
+  },
+  {
+   "id": "web",
+   "name": "Web e tablet"
+  },
+  {
+   "id": "fundamentos",
+   "name": "Fundamentos"
+  }
+ ],
  "boards": {
+  "Login.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Login",
+   "is_interactive": true,
+   "page": "celular"
+  },
+  "LoginSenha.dc.html": {
+   "x": 470,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Login · e-mail e senha",
+   "is_interactive": true,
+   "page": "celular"
+  },
+  "Cadastro.dc.html": {
+   "x": 940,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Criar conta · nome e e-mail",
+   "is_interactive": true,
+   "page": "celular"
+  },
+  "CadastroSenha.dc.html": {
+   "x": 1410,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Criar conta · senha",
+   "is_interactive": true,
+   "page": "celular"
+  },
+  "CadastroEmail.dc.html": {
+   "x": 1880,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Criar conta · confira o e-mail",
+   "is_interactive": true,
+   "page": "celular"
+  },
+  "Termos.dc.html": {
+   "x": 2350,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Primeiro acesso com Google",
+   "is_interactive": true,
+   "page": "celular"
+  },
+  "BoasVindas1.dc.html": {
+   "x": 0,
+   "y": 1164,
+   "w": 390,
+   "h": 844,
+   "title": "Boas-vindas · conta",
+   "is_interactive": true,
+   "page": "celular"
+  },
+  "BoasVindas2.dc.html": {
+   "x": 470,
+   "y": 1164,
+   "w": 390,
+   "h": 844,
+   "title": "Boas-vindas · parcelas",
+   "is_interactive": true,
+   "page": "celular"
+  },
+  "BoasVindas3.dc.html": {
+   "x": 940,
+   "y": 1164,
+   "w": 390,
+   "h": 844,
+   "title": "Boas-vindas · primeiro gasto",
+   "is_interactive": true,
+   "page": "celular"
+  },
+  "App.dc.html": {
+   "x": 0,
+   "y": 2328,
+   "w": 390,
+   "h": 844,
+   "title": "Início",
+   "is_interactive": true,
+   "page": "celular"
+  },
+  "AppEscuro.dc.html": {
+   "x": 470,
+   "y": 2328,
+   "w": 390,
+   "h": 844,
+   "title": "Início · escuro",
+   "is_interactive": true,
+   "page": "celular"
+  },
+  "Carregando.dc.html": {
+   "x": 940,
+   "y": 2328,
+   "w": 390,
+   "h": 844,
+   "title": "Início · carregando",
+   "is_interactive": true,
+   "page": "celular"
+  },
+  "ExtratoHoje.dc.html": {
+   "x": 0,
+   "y": 3492,
+   "w": 390,
+   "h": 844,
+   "title": "Extrato",
+   "is_interactive": true,
+   "page": "celular"
+  },
+  "LancamentoDetalhe.dc.html": {
+   "x": 470,
+   "y": 3492,
+   "w": 390,
+   "h": 844,
+   "title": "Detalhe do lançamento",
+   "is_interactive": true,
+   "page": "celular"
+  },
+  "CarregandoExtrato.dc.html": {
+   "x": 940,
+   "y": 3492,
+   "w": 390,
+   "h": 844,
+   "title": "Extrato · carregando",
+   "is_interactive": true,
+   "page": "celular"
+  },
+  "LancamentoRapido.dc.html": {
+   "x": 0,
+   "y": 4656,
+   "w": 390,
+   "h": 844,
+   "title": "Lançar",
+   "is_interactive": true,
+   "page": "celular"
+  },
+  "LancamentoTexto.dc.html": {
+   "x": 470,
+   "y": 4656,
+   "w": 390,
+   "h": 844,
+   "title": "Lançar · em uma linha",
+   "is_interactive": true,
+   "page": "celular"
+  },
+  "CategoriaSeletor.dc.html": {
+   "x": 940,
+   "y": 4656,
+   "w": 390,
+   "h": 844,
+   "title": "Lançar · escolher categoria",
+   "is_interactive": true,
+   "page": "celular"
+  },
+  "LancamentoParcelado.dc.html": {
+   "x": 1410,
+   "y": 4656,
+   "w": 390,
+   "h": 844,
+   "title": "Lançar · parcelado",
+   "is_interactive": true,
+   "page": "celular"
+  },
+  "Transferencia.dc.html": {
+   "x": 1880,
+   "y": 4656,
+   "w": 390,
+   "h": 844,
+   "title": "Lançar · transferência",
+   "is_interactive": true,
+   "page": "celular"
+  },
+  "AnalisesExplicam.dc.html": {
+   "x": 0,
+   "y": 5820,
+   "w": 390,
+   "h": 844,
+   "title": "Análises",
+   "is_interactive": true,
+   "page": "celular"
+  },
+  "AnalisesFiltros.dc.html": {
+   "x": 470,
+   "y": 5820,
+   "w": 390,
+   "h": 844,
+   "title": "Filtros",
+   "is_interactive": true,
+   "page": "celular"
+  },
+  "CategoriaDetalhe.dc.html": {
+   "x": 940,
+   "y": 5820,
+   "w": 390,
+   "h": 844,
+   "title": "Detalhe da categoria",
+   "is_interactive": true,
+   "page": "celular"
+  },
+  "CarregandoAnalises.dc.html": {
+   "x": 1410,
+   "y": 5820,
+   "w": 390,
+   "h": 844,
+   "title": "Análises · carregando",
+   "is_interactive": true,
+   "page": "celular"
+  },
+  "Contas.dc.html": {
+   "w": 390,
+   "h": 844,
+   "is_interactive": true,
+   "x": 0,
+   "y": 6984,
+   "title": "Contas",
+   "page": "celular"
+  },
+  "ContaDetalhe.dc.html": {
+   "x": 470,
+   "y": 6984,
+   "w": 390,
+   "h": 844,
+   "title": "Detalhe da conta",
+   "is_interactive": true,
+   "page": "celular"
+  },
+  "ContaEditar.dc.html": {
+   "x": 940,
+   "y": 6984,
+   "w": 390,
+   "h": 844,
+   "title": "Editar conta",
+   "is_interactive": true,
+   "page": "celular"
+  },
+  "AjusteSaldo.dc.html": {
+   "x": 1410,
+   "y": 6984,
+   "w": 390,
+   "h": 844,
+   "title": "Ajustar saldo",
+   "is_interactive": true,
+   "page": "celular"
+  },
+  "Ajustes.dc.html": {
+   "x": 0,
+   "y": 8148,
+   "w": 390,
+   "h": 844,
+   "title": "Ajustes",
+   "is_interactive": true,
+   "page": "celular"
+  },
+  "Categorias.dc.html": {
+   "x": 470,
+   "y": 8148,
+   "w": 390,
+   "h": 844,
+   "title": "Categorias",
+   "is_interactive": true,
+   "page": "celular"
+  },
+  "CategoriaNova.dc.html": {
+   "x": 940,
+   "y": 8148,
+   "w": 390,
+   "h": 844,
+   "title": "Nova categoria",
+   "is_interactive": true,
+   "page": "celular"
+  },
+  "Exportar.dc.html": {
+   "x": 1410,
+   "y": 8148,
+   "w": 390,
+   "h": 844,
+   "title": "Exportar dados",
+   "is_interactive": true,
+   "page": "celular"
+  },
+  "Importar.dc.html": {
+   "x": 1880,
+   "y": 8148,
+   "w": 390,
+   "h": 844,
+   "title": "Importar dados",
+   "is_interactive": true,
+   "page": "celular"
+  },
+  "ImportarErro.dc.html": {
+   "x": 2350,
+   "y": 8148,
+   "w": 390,
+   "h": 844,
+   "title": "Importar dados · com erros",
+   "is_interactive": true,
+   "page": "celular"
+  },
+  "Perfil.dc.html": {
+   "x": 0,
+   "y": 9312,
+   "w": 390,
+   "h": 844,
+   "title": "Perfil",
+   "is_interactive": true,
+   "page": "celular"
+  },
+  "PerfilGoogle.dc.html": {
+   "x": 470,
+   "y": 9312,
+   "w": 390,
+   "h": 844,
+   "title": "Perfil · entra com Google",
+   "is_interactive": true,
+   "page": "celular"
+  },
+  "PerfilEmail.dc.html": {
+   "x": 940,
+   "y": 9312,
+   "w": 390,
+   "h": 844,
+   "title": "Alterar e-mail",
+   "is_interactive": true,
+   "page": "celular"
+  },
+  "PerfilPendente.dc.html": {
+   "x": 1410,
+   "y": 9312,
+   "w": 390,
+   "h": 844,
+   "title": "Alterar e-mail · aguardando confirmação",
+   "is_interactive": true,
+   "page": "celular"
+  },
+  "PerfilSenha.dc.html": {
+   "x": 1880,
+   "y": 9312,
+   "w": 390,
+   "h": 844,
+   "title": "Alterar senha",
+   "is_interactive": true,
+   "page": "celular"
+  },
+  "PerfilRedefinir.dc.html": {
+   "x": 2350,
+   "y": 9312,
+   "w": 390,
+   "h": 844,
+   "title": "Redefinir senha",
+   "is_interactive": true,
+   "page": "celular"
+  },
+  "PerfilExcluir.dc.html": {
+   "x": 2820,
+   "y": 9312,
+   "w": 390,
+   "h": 844,
+   "title": "Excluir conta",
+   "is_interactive": true,
+   "page": "celular"
+  },
+  "PerfilExcluirGoogle.dc.html": {
+   "x": 3290,
+   "y": 9312,
+   "w": 390,
+   "h": 844,
+   "title": "Excluir conta · Google",
+   "is_interactive": true,
+   "page": "celular"
+  },
+  "WebLogin.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "Login",
+   "is_interactive": true,
+   "page": "web"
+  },
+  "WebEntrar.dc.html": {
+   "x": 1520,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "Login · e-mail e senha",
+   "is_interactive": true,
+   "page": "web"
+  },
+  "WebCadastro.dc.html": {
+   "x": 3040,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "Criar conta",
+   "is_interactive": true,
+   "page": "web"
+  },
+  "WebCadastroEmail.dc.html": {
+   "x": 4560,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "Criar conta · confira o e-mail",
+   "is_interactive": true,
+   "page": "web"
+  },
+  "WebTermos.dc.html": {
+   "x": 6080,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "Primeiro acesso com Google",
+   "is_interactive": true,
+   "page": "web"
+  },
+  "WebInicio.dc.html": {
+   "x": 0,
+   "y": 1220,
+   "w": 1440,
+   "h": 900,
+   "title": "Início",
+   "is_interactive": true,
+   "page": "web"
+  },
+  "WebEscuro.dc.html": {
+   "x": 1520,
+   "y": 1220,
+   "w": 1440,
+   "h": 900,
+   "title": "Início · escuro",
+   "is_interactive": true,
+   "page": "web"
+  },
+  "WebCarregando.dc.html": {
+   "x": 3040,
+   "y": 1220,
+   "w": 1440,
+   "h": 900,
+   "title": "Início · carregando",
+   "is_interactive": true,
+   "page": "web"
+  },
+  "WebTablet.dc.html": {
+   "x": 4560,
+   "y": 1220,
+   "w": 1024,
+   "h": 768,
+   "title": "Início · tablet",
+   "is_interactive": true,
+   "page": "web"
+  },
+  "WebExtrato.dc.html": {
+   "x": 0,
+   "y": 2440,
+   "w": 1440,
+   "h": 900,
+   "title": "Extrato e detalhe",
+   "is_interactive": true,
+   "page": "web"
+  },
+  "WebTabletExtrato.dc.html": {
+   "x": 1520,
+   "y": 2440,
+   "w": 1024,
+   "h": 768,
+   "title": "Extrato e detalhe · tablet",
+   "is_interactive": true,
+   "page": "web"
+  },
+  "WebLancar.dc.html": {
+   "x": 0,
+   "y": 3660,
+   "w": 1440,
+   "h": 900,
+   "title": "Lançar",
+   "is_interactive": true,
+   "page": "web"
+  },
+  "WebAnalises.dc.html": {
+   "x": 0,
+   "y": 4880,
+   "w": 1440,
+   "h": 900,
+   "title": "Análises",
+   "is_interactive": true,
+   "page": "web"
+  },
+  "WebContas.dc.html": {
+   "x": 0,
+   "y": 6100,
+   "w": 1440,
+   "h": 900,
+   "title": "Contas",
+   "is_interactive": true,
+   "page": "web"
+  },
+  "WebAjustes.dc.html": {
+   "x": 0,
+   "y": 7320,
+   "w": 1440,
+   "h": 900,
+   "title": "Ajustes",
+   "is_interactive": true,
+   "page": "web"
+  },
+  "WebImportar.dc.html": {
+   "x": 1520,
+   "y": 7320,
+   "w": 1440,
+   "h": 900,
+   "title": "Importar dados",
+   "is_interactive": true,
+   "page": "web"
+  },
+  "WebImportarErro.dc.html": {
+   "x": 3040,
+   "y": 7320,
+   "w": 1440,
+   "h": 900,
+   "title": "Importar dados · com erros",
+   "is_interactive": true,
+   "page": "web"
+  },
+  "WebPerfil.dc.html": {
+   "x": 0,
+   "y": 8540,
+   "w": 1440,
+   "h": 900,
+   "title": "Perfil",
+   "is_interactive": true,
+   "page": "web"
+  },
+  "WebPerfilPendente.dc.html": {
+   "x": 1520,
+   "y": 8540,
+   "w": 1440,
+   "h": 900,
+   "title": "Alterar e-mail · aguardando confirmação",
+   "is_interactive": true,
+   "page": "web"
+  },
+  "WebPerfilSenha.dc.html": {
+   "x": 3040,
+   "y": 8540,
+   "w": 1440,
+   "h": 900,
+   "title": "Alterar senha",
+   "is_interactive": true,
+   "page": "web"
+  },
+  "WebPerfilExcluir.dc.html": {
+   "x": 4560,
+   "y": 8540,
+   "w": 1440,
+   "h": 900,
+   "title": "Excluir conta",
+   "is_interactive": true,
+   "page": "web"
+  },
   "Main.dc.html": {
    "x": 0,
    "y": 0,
    "w": 1280,
    "h": 900,
-   "title": "Três azuis para o Velor"
+   "title": "Paletas",
+   "page": "fundamentos"
   },
-  "App.dc.html": {
-   "x": 0,
-   "y": 1420,
-   "w": 390,
-   "h": 844,
-   "title": "Protótipo · tema claro",
-   "is_interactive": true
-  },
-  "AppEscuro.dc.html": {
-   "x": 470,
-   "y": 1420,
-   "w": 390,
-   "h": 844,
-   "title": "Protótipo · tema escuro",
-   "is_interactive": true
+  "Icones.dc.html": {
+   "x": 1360,
+   "y": 0,
+   "w": 1440,
+   "h": 1020,
+   "title": "Ícones do app",
+   "page": "fundamentos"
   },
   "Navegacao.dc.html": {
-   "x": 940,
-   "y": 1420,
+   "x": 0,
+   "y": 1340,
    "w": 1100,
    "h": 844,
-   "title": "Opções de navegação"
-  },
-  "CategoriaSeletor.dc.html": {
-   "x": 0,
-   "y": 2700,
-   "w": 390,
-   "h": 844,
-   "title": "Seletor no lançamento",
-   "is_interactive": true
-  },
-  "Categorias.dc.html": {
-   "x": 470,
-   "y": 2700,
-   "w": 390,
-   "h": 844,
-   "title": "Gerenciar categorias",
-   "is_interactive": true
-  },
-  "CategoriaNova.dc.html": {
-   "x": 940,
-   "y": 2700,
-   "w": 390,
-   "h": 844,
-   "title": "Nova categoria",
-   "is_interactive": true
-  },
-  "ContaDetalhe.dc.html": {
-   "x": 0,
-   "y": 3964,
-   "w": 390,
-   "h": 844,
-   "title": "Detalhe da conta",
-   "is_interactive": true
-  },
-  "ContaEditar.dc.html": {
-   "x": 470,
-   "y": 3964,
-   "w": 390,
-   "h": 844,
-   "title": "Editar conta",
-   "is_interactive": true
-  },
-  "Transferencia.dc.html": {
-   "x": 940,
-   "y": 3964,
-   "w": 390,
-   "h": 844,
-   "title": "Transferência entre contas",
-   "is_interactive": true
-  },
-  "AnalisesFiltros.dc.html": {
-   "x": 0,
-   "y": 5228,
-   "w": 390,
-   "h": 844,
-   "title": "Filtros das análises",
-   "is_interactive": true
-  },
-  "CategoriaDetalhe.dc.html": {
-   "x": 470,
-   "y": 5228,
-   "w": 390,
-   "h": 844,
-   "title": "Detalhe da categoria",
-   "is_interactive": true
-  },
-  "ExtratoHoje.dc.html": {
-   "x": 0,
-   "y": 6492,
-   "w": 390,
-   "h": 844,
-   "title": "Extrato aberto no dia de hoje",
-   "is_interactive": true
-  },
-  "LancamentoParcelado.dc.html": {
-   "x": 470,
-   "y": 6492,
-   "w": 390,
-   "h": 844,
-   "title": "Parcelado fora dos cálculos",
-   "is_interactive": true
-  },
-  "LancamentoRapido.dc.html": {
-   "x": 0,
-   "y": 7756,
-   "w": 390,
-   "h": 844,
-   "title": "Lançamento rápido com sugestões",
-   "is_interactive": true
-  },
-  "LancamentoDetalhe.dc.html": {
-   "x": 470,
-   "y": 7756,
-   "w": 390,
-   "h": 844,
-   "title": "Detalhe do lançamento",
-   "is_interactive": true
-  },
-  "AjusteSaldo.dc.html": {
-   "x": 940,
-   "y": 7756,
-   "w": 390,
-   "h": 844,
-   "title": "Ajustar saldo",
-   "is_interactive": true
-  },
-  "LancamentoTexto.dc.html": {
-   "x": 0,
-   "y": 9020,
-   "w": 390,
-   "h": 844,
-   "title": "Lançamento em uma linha",
-   "is_interactive": true
-  },
-  "AnalisesExplicam.dc.html": {
-   "x": 470,
-   "y": 9020,
-   "w": 390,
-   "h": 844,
-   "title": "Análises que explicam",
-   "is_interactive": true
-  },
-  "BoasVindas1.dc.html": {
-   "x": 940,
-   "y": 9020,
-   "w": 390,
-   "h": 844,
-   "title": "Boas-vindas 1 · conta",
-   "is_interactive": true
-  },
-  "BoasVindas2.dc.html": {
-   "x": 1410,
-   "y": 9020,
-   "w": 390,
-   "h": 844,
-   "title": "Boas-vindas 2 · parcelas",
-   "is_interactive": true
-  },
-  "BoasVindas3.dc.html": {
-   "x": 1880,
-   "y": 9020,
-   "w": 390,
-   "h": 844,
-   "title": "Boas-vindas 3 · primeiro gasto",
-   "is_interactive": true
-  },
-  "Login.dc.html": {
-   "x": 0,
-   "y": 10284,
-   "w": 390,
-   "h": 844,
-   "title": "Login · entrada",
-   "is_interactive": true
-  },
-  "LoginSenha.dc.html": {
-   "x": 470,
-   "y": 10284,
-   "w": 390,
-   "h": 844,
-   "title": "Entrar · e-mail e senha",
-   "is_interactive": true
-  },
-  "Cadastro.dc.html": {
-   "x": 940,
-   "y": 10284,
-   "w": 390,
-   "h": 844,
-   "title": "Criar conta · nome e e-mail",
-   "is_interactive": true
-  },
-  "Carregando.dc.html": {
-   "x": 0,
-   "y": 11548,
-   "w": 390,
-   "h": 844,
-   "title": "Carregando · Início",
-   "is_interactive": true
-  },
-  "CarregandoExtrato.dc.html": {
-   "x": 470,
-   "y": 11548,
-   "w": 390,
-   "h": 844,
-   "title": "Carregando · Extrato",
-   "is_interactive": true
-  },
-  "CarregandoAnalises.dc.html": {
-   "x": 940,
-   "y": 11548,
-   "w": 390,
-   "h": 844,
-   "title": "Carregando · Análises",
-   "is_interactive": true
-  },
-  "WebEscuro.dc.html": {
-   "x": 1520,
-   "y": 12812,
-   "w": 1440,
-   "h": 900,
-   "title": "Web · Início escuro",
-   "is_interactive": true
-  },
-  "WebExtrato.dc.html": {
-   "x": 3040,
-   "y": 12812,
-   "w": 1440,
-   "h": 900,
-   "title": "Web · Extrato e detalhe",
-   "is_interactive": true
-  },
-  "WebLancar.dc.html": {
-   "x": 4560,
-   "y": 12812,
-   "w": 1440,
-   "h": 900,
-   "title": "Web · Novo lançamento",
-   "is_interactive": true
-  },
-  "WebAnalises.dc.html": {
-   "x": 0,
-   "y": 13912,
-   "w": 1440,
-   "h": 900,
-   "title": "Web · Análises",
-   "is_interactive": true
-  },
-  "WebContas.dc.html": {
-   "x": 1520,
-   "y": 13912,
-   "w": 1440,
-   "h": 900,
-   "title": "Web · Contas",
-   "is_interactive": true
-  },
-  "WebLogin.dc.html": {
-   "x": 3040,
-   "y": 13912,
-   "w": 1440,
-   "h": 900,
-   "title": "Web · Login",
-   "is_interactive": true
-  },
-  "WebCarregando.dc.html": {
-   "x": 4560,
-   "y": 13912,
-   "w": 1440,
-   "h": 900,
-   "title": "Web · Carregando",
-   "is_interactive": true
-  },
-  "WebTablet.dc.html": {
-   "x": 0,
-   "y": 15012,
-   "w": 1024,
-   "h": 768,
-   "title": "Tablet · Início",
-   "is_interactive": true
-  },
-  "WebTabletExtrato.dc.html": {
-   "x": 1104,
-   "y": 15012,
-   "w": 1024,
-   "h": 768,
-   "title": "Tablet · Extrato",
-   "is_interactive": true
-  },
-  "WebInicio.dc.html": {
-   "x": 0,
-   "y": 12812,
-   "w": 1440,
-   "h": 900,
-   "title": "Web · Início",
-   "is_interactive": true
+   "title": "Opções de navegação",
+   "page": "fundamentos"
   },
   "Web.dc.html": {
    "x": 0,
-   "y": 16100,
+   "y": 2504,
    "w": 1440,
    "h": 900,
-   "title": "Componente Web (base dos quadros web)",
-   "is_interactive": true
-  },
-  "CadastroSenha.dc.html": {
-   "x": 1410,
-   "y": 10284,
-   "w": 390,
-   "h": 844,
-   "title": "Criar conta · senha",
-   "is_interactive": true
-  },
-  "WebCadastro.dc.html": {
-   "x": 2208,
-   "y": 15012,
-   "w": 1440,
-   "h": 900,
-   "title": "Web · Criar conta",
-   "is_interactive": true
-  },
-  "CadastroEmail.dc.html": {
-   "x": 1880,
-   "y": 10284,
-   "w": 390,
-   "h": 844,
-   "title": "Criar conta · confira o e-mail",
-   "is_interactive": true
-  },
-  "WebCadastroEmail.dc.html": {
-   "x": 3728,
-   "y": 15012,
-   "w": 1440,
-   "h": 900,
-   "title": "Web · Confira seu e-mail",
-   "is_interactive": true
-  },
-  "WebEntrar.dc.html": {
-   "x": 5248,
-   "y": 15012,
-   "w": 1440,
-   "h": 900,
-   "title": "Web · Entrar",
-   "is_interactive": true
-  },
-  "Icones.dc.html": {
-   "x": 0,
-   "y": 17540,
-   "w": 1440,
-   "h": 1020,
-   "title": "Ícones · produção e develop"
-  },
-  "Termos.dc.html": {
-   "x": 2350,
-   "y": 10284,
-   "w": 390,
-   "h": 844,
-   "title": "Primeiro acesso com Google · termos",
-   "is_interactive": true
-  },
-  "WebTermos.dc.html": {
-   "x": 6768,
-   "y": 15012,
-   "w": 1440,
-   "h": 900,
-   "title": "Web · Primeiro acesso com Google",
-   "is_interactive": true
-  },
-  "Ajustes.dc.html": {
-   "x": 0,
-   "y": 19040,
-   "w": 390,
-   "h": 844,
-   "title": "Ajustes",
-   "is_interactive": true
-  },
-  "Perfil.dc.html": {
-   "x": 470,
-   "y": 19040,
-   "w": 390,
-   "h": 844,
-   "title": "Perfil",
-   "is_interactive": true
-  },
-  "PerfilPendente.dc.html": {
-   "x": 940,
-   "y": 19040,
-   "w": 390,
-   "h": 844,
-   "title": "Novo e-mail aguardando confirmação",
-   "is_interactive": true
-  },
-  "PerfilGoogle.dc.html": {
-   "x": 1410,
-   "y": 19040,
-   "w": 390,
-   "h": 844,
-   "title": "Perfil · entra com Google",
-   "is_interactive": true
-  },
-  "PerfilEmail.dc.html": {
-   "x": 1880,
-   "y": 19040,
-   "w": 390,
-   "h": 844,
-   "title": "Alterar e-mail",
-   "is_interactive": true
-  },
-  "PerfilSenha.dc.html": {
-   "x": 2350,
-   "y": 19040,
-   "w": 390,
-   "h": 844,
-   "title": "Alterar senha",
-   "is_interactive": true
-  },
-  "PerfilRedefinir.dc.html": {
-   "x": 2820,
-   "y": 19040,
-   "w": 390,
-   "h": 844,
-   "title": "Redefinir senha",
-   "is_interactive": true
-  },
-  "PerfilExcluir.dc.html": {
-   "x": 3290,
-   "y": 19040,
-   "w": 390,
-   "h": 844,
-   "title": "Excluir conta",
-   "is_interactive": true
-  },
-  "PerfilExcluirGoogle.dc.html": {
-   "x": 3760,
-   "y": 19040,
-   "w": 390,
-   "h": 844,
-   "title": "Excluir conta · Google",
-   "is_interactive": true
-  },
-  "Exportar.dc.html": {
-   "x": 4230,
-   "y": 19040,
-   "w": 390,
-   "h": 844,
-   "title": "Exportar dados",
-   "is_interactive": true
-  },
-  "Importar.dc.html": {
-   "x": 4700,
-   "y": 19040,
-   "w": 390,
-   "h": 844,
-   "title": "Importar · resumo",
-   "is_interactive": true
-  },
-  "ImportarErro.dc.html": {
-   "x": 5170,
-   "y": 19040,
-   "w": 390,
-   "h": 844,
-   "title": "Importar · com erros",
-   "is_interactive": true
-  },
-  "WebAjustes.dc.html": {
-   "x": 0,
-   "y": 20364,
-   "w": 1440,
-   "h": 900,
-   "title": "Web · Ajustes",
-   "is_interactive": true
-  },
-  "WebPerfil.dc.html": {
-   "x": 1520,
-   "y": 20364,
-   "w": 1440,
-   "h": 900,
-   "title": "Web · Perfil",
-   "is_interactive": true
-  },
-  "WebPerfilPendente.dc.html": {
-   "x": 3040,
-   "y": 20364,
-   "w": 1440,
-   "h": 900,
-   "title": "Web · Novo e-mail aguardando confirmação",
-   "is_interactive": true
-  },
-  "WebPerfilSenha.dc.html": {
-   "x": 4560,
-   "y": 20364,
-   "w": 1440,
-   "h": 900,
-   "title": "Web · Alterar senha",
-   "is_interactive": true
-  },
-  "WebPerfilExcluir.dc.html": {
-   "x": 6080,
-   "y": 20364,
-   "w": 1440,
-   "h": 900,
-   "title": "Web · Excluir conta",
-   "is_interactive": true
-  },
-  "WebImportar.dc.html": {
-   "x": 7600,
-   "y": 20364,
-   "w": 1440,
-   "h": 900,
-   "title": "Web · Importar dados",
-   "is_interactive": true
-  },
-  "WebImportarErro.dc.html": {
-   "x": 9120,
-   "y": 20364,
-   "w": 1440,
-   "h": 900,
-   "title": "Web · Importar com erros",
-   "is_interactive": true
+   "title": "Base dos quadros web",
+   "is_interactive": true,
+   "page": "fundamentos"
   }
  },
  "order": [
-  "Main.dc.html",
-  "App.dc.html",
-  "AppEscuro.dc.html",
-  "Navegacao.dc.html",
-  "CategoriaSeletor.dc.html",
-  "Categorias.dc.html",
-  "CategoriaNova.dc.html",
-  "ContaDetalhe.dc.html",
-  "ContaEditar.dc.html",
-  "Transferencia.dc.html",
-  "AnalisesFiltros.dc.html",
-  "CategoriaDetalhe.dc.html",
-  "ExtratoHoje.dc.html",
-  "LancamentoParcelado.dc.html",
-  "LancamentoRapido.dc.html",
-  "LancamentoDetalhe.dc.html",
-  "AjusteSaldo.dc.html",
-  "LancamentoTexto.dc.html",
-  "AnalisesExplicam.dc.html",
-  "BoasVindas1.dc.html",
-  "BoasVindas2.dc.html",
-  "BoasVindas3.dc.html",
   "Login.dc.html",
   "LoginSenha.dc.html",
   "Cadastro.dc.html",
-  "Carregando.dc.html",
-  "CarregandoExtrato.dc.html",
-  "CarregandoAnalises.dc.html",
-  "WebInicio.dc.html",
-  "WebEscuro.dc.html",
-  "WebExtrato.dc.html",
-  "WebLancar.dc.html",
-  "WebAnalises.dc.html",
-  "WebContas.dc.html",
-  "WebLogin.dc.html",
-  "WebCarregando.dc.html",
-  "WebTablet.dc.html",
-  "WebTabletExtrato.dc.html",
-  "Web.dc.html",
   "CadastroSenha.dc.html",
   "CadastroEmail.dc.html",
-  "WebCadastro.dc.html",
-  "WebCadastroEmail.dc.html",
-  "WebEntrar.dc.html",
-  "Icones.dc.html",
   "Termos.dc.html",
-  "WebTermos.dc.html",
+  "BoasVindas1.dc.html",
+  "BoasVindas2.dc.html",
+  "BoasVindas3.dc.html",
+  "App.dc.html",
+  "AppEscuro.dc.html",
+  "Carregando.dc.html",
+  "ExtratoHoje.dc.html",
+  "LancamentoDetalhe.dc.html",
+  "CarregandoExtrato.dc.html",
+  "LancamentoRapido.dc.html",
+  "LancamentoTexto.dc.html",
+  "CategoriaSeletor.dc.html",
+  "LancamentoParcelado.dc.html",
+  "Transferencia.dc.html",
+  "AnalisesExplicam.dc.html",
+  "AnalisesFiltros.dc.html",
+  "CategoriaDetalhe.dc.html",
+  "CarregandoAnalises.dc.html",
+  "Contas.dc.html",
+  "ContaDetalhe.dc.html",
+  "ContaEditar.dc.html",
+  "AjusteSaldo.dc.html",
   "Ajustes.dc.html",
+  "Categorias.dc.html",
+  "CategoriaNova.dc.html",
+  "Exportar.dc.html",
+  "Importar.dc.html",
+  "ImportarErro.dc.html",
   "Perfil.dc.html",
-  "PerfilPendente.dc.html",
   "PerfilGoogle.dc.html",
   "PerfilEmail.dc.html",
+  "PerfilPendente.dc.html",
   "PerfilSenha.dc.html",
   "PerfilRedefinir.dc.html",
   "PerfilExcluir.dc.html",
   "PerfilExcluirGoogle.dc.html",
-  "Exportar.dc.html",
-  "Importar.dc.html",
-  "ImportarErro.dc.html",
+  "WebLogin.dc.html",
+  "WebEntrar.dc.html",
+  "WebCadastro.dc.html",
+  "WebCadastroEmail.dc.html",
+  "WebTermos.dc.html",
+  "WebInicio.dc.html",
+  "WebEscuro.dc.html",
+  "WebCarregando.dc.html",
+  "WebTablet.dc.html",
+  "WebExtrato.dc.html",
+  "WebTabletExtrato.dc.html",
+  "WebLancar.dc.html",
+  "WebAnalises.dc.html",
+  "WebContas.dc.html",
   "WebAjustes.dc.html",
+  "WebImportar.dc.html",
+  "WebImportarErro.dc.html",
   "WebPerfil.dc.html",
   "WebPerfilPendente.dc.html",
   "WebPerfilSenha.dc.html",
   "WebPerfilExcluir.dc.html",
-  "WebImportar.dc.html",
-  "WebImportarErro.dc.html"
+  "Main.dc.html",
+  "Icones.dc.html",
+  "Navegacao.dc.html",
+  "Web.dc.html"
  ],
  "notes": {
-  "t1": {
-   "x": 0,
-   "y": -300,
-   "text": "Paletas",
-   "kind": "title1",
-   "maxW": 1280
+  "celular-1": {
+   "kind": "section",
+   "x": -80,
+   "y": -80,
+   "w": 2900,
+   "h": 1004,
+   "name": "1 · Acesso",
+   "page": "celular"
   },
-  "t2": {
-   "x": 0,
-   "y": 1120,
-   "text": "Protótipo e navegação",
-   "kind": "title1",
-   "maxW": 2040
+  "celular-2": {
+   "kind": "section",
+   "x": -80,
+   "y": 1084,
+   "w": 1490,
+   "h": 1004,
+   "name": "2 · Boas-vindas",
+   "page": "celular"
   },
-  "t3": {
-   "x": 0,
-   "y": 2440,
-   "text": "Categorias",
-   "kind": "title1",
-   "maxW": 1330
+  "celular-3": {
+   "kind": "section",
+   "x": -80,
+   "y": 2248,
+   "w": 1490,
+   "h": 1004,
+   "name": "3 · Início",
+   "page": "celular"
   },
-  "t4": {
-   "x": 0,
-   "y": 3664,
-   "text": "Contas",
-   "kind": "title1",
-   "maxW": 1330
+  "celular-4": {
+   "kind": "section",
+   "x": -80,
+   "y": 3412,
+   "w": 1490,
+   "h": 1004,
+   "name": "4 · Extrato",
+   "page": "celular"
   },
-  "t5": {
-   "x": 0,
-   "y": 4928,
-   "text": "Gráficos",
-   "kind": "title1",
-   "maxW": 1330
+  "celular-5": {
+   "kind": "section",
+   "x": -80,
+   "y": 4576,
+   "w": 2430,
+   "h": 1004,
+   "name": "5 · Lançar",
+   "page": "celular"
   },
-  "t6": {
-   "x": 0,
-   "y": 6192,
-   "text": "Do jeito do Velor",
-   "kind": "title1",
-   "maxW": 1330
+  "celular-6": {
+   "kind": "section",
+   "x": -80,
+   "y": 5740,
+   "w": 1960,
+   "h": 1004,
+   "name": "6 · Análises",
+   "page": "celular"
   },
-  "t7": {
-   "x": 0,
-   "y": 7456,
-   "text": "Revisão de UX",
-   "kind": "title1",
-   "maxW": 1330
+  "celular-7": {
+   "kind": "section",
+   "x": -80,
+   "y": 6904,
+   "w": 1960,
+   "h": 1004,
+   "name": "7 · Contas",
+   "page": "celular"
   },
-  "t8": {
-   "x": 0,
-   "y": 8720,
-   "text": "Rodada 2: texto livre, análises e boas-vindas",
-   "kind": "title1",
-   "maxW": 2270
+  "celular-8": {
+   "kind": "section",
+   "x": -80,
+   "y": 8068,
+   "w": 2900,
+   "h": 1004,
+   "name": "8 · Ajustes",
+   "page": "celular"
   },
-  "t9": {
-   "x": 0,
-   "y": 9984,
-   "text": "Login e cadastro por e-mail",
-   "kind": "title1",
-   "maxW": 2740
+  "celular-9": {
+   "kind": "section",
+   "x": -80,
+   "y": 9232,
+   "w": 3840,
+   "h": 1004,
+   "name": "9 · Perfil",
+   "page": "celular"
   },
-  "t10": {
-   "x": 0,
-   "y": 11248,
-   "text": "Carregamento (shimmer)",
-   "kind": "title1",
-   "maxW": 2270
+  "web-1": {
+   "kind": "section",
+   "x": -80,
+   "y": -80,
+   "w": 7680,
+   "h": 1060,
+   "name": "1 · Acesso",
+   "page": "web"
   },
-  "t11": {
-   "x": 0,
-   "y": 12512,
-   "text": "Web: desktop 1440 e tablet 1024",
-   "kind": "title1",
-   "maxW": 6000
+  "web-2": {
+   "kind": "section",
+   "x": -80,
+   "y": 1140,
+   "w": 5744,
+   "h": 1060,
+   "name": "3 · Início",
+   "page": "web"
   },
-  "t12": {
-   "x": 0,
-   "y": 17240,
-   "text": "Ícones do app",
-   "kind": "title1",
-   "maxW": 1440
+  "web-3": {
+   "kind": "section",
+   "x": -80,
+   "y": 2360,
+   "w": 2704,
+   "h": 1060,
+   "name": "4 · Extrato",
+   "page": "web"
   },
-  "t13": {
-   "x": 0,
-   "y": 18740,
-   "text": "Perfil e Ajustes",
-   "kind": "title1",
-   "maxW": 5560
+  "web-4": {
+   "kind": "section",
+   "x": -80,
+   "y": 3580,
+   "w": 1600,
+   "h": 1060,
+   "name": "5 · Lançar",
+   "page": "web"
   },
-  "t14": {
-   "x": 0,
-   "y": 20064,
-   "text": "Web: Perfil e Ajustes",
-   "kind": "title1",
-   "maxW": 6000
+  "web-5": {
+   "kind": "section",
+   "x": -80,
+   "y": 4800,
+   "w": 1600,
+   "h": 1060,
+   "name": "6 · Análises",
+   "page": "web"
+  },
+  "web-6": {
+   "kind": "section",
+   "x": -80,
+   "y": 6020,
+   "w": 1600,
+   "h": 1060,
+   "name": "7 · Contas",
+   "page": "web"
+  },
+  "web-7": {
+   "kind": "section",
+   "x": -80,
+   "y": 7240,
+   "w": 4640,
+   "h": 1060,
+   "name": "8 · Ajustes",
+   "page": "web"
+  },
+  "web-8": {
+   "kind": "section",
+   "x": -80,
+   "y": 8460,
+   "w": 6160,
+   "h": 1060,
+   "name": "9 · Perfil",
+   "page": "web"
+  },
+  "fundamentos-1": {
+   "kind": "section",
+   "x": -80,
+   "y": -80,
+   "w": 2960,
+   "h": 1180,
+   "name": "Identidade",
+   "page": "fundamentos"
+  },
+  "fundamentos-2": {
+   "kind": "section",
+   "x": -80,
+   "y": 1260,
+   "w": 1260,
+   "h": 1004,
+   "name": "Navegação",
+   "page": "fundamentos"
+  },
+  "fundamentos-3": {
+   "kind": "section",
+   "x": -80,
+   "y": 2424,
+   "w": 1600,
+   "h": 1060,
+   "name": "Base técnica",
+   "page": "fundamentos"
   }
  },
  "designSystems": []
