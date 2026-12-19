@@ -7,8 +7,9 @@ import app.velor.core.analytic.sender.AnalyticSender
 import app.velor.core.common.messaging.Messenger
 import app.velor.core.designsystem.component.ledger.LedgerEntryFactory
 import app.velor.core.designsystem.component.ledger.LedgerEntryStatus
+import app.velor.core.designsystem.component.pace.enums.Pace
 import app.velor.core.domain.finance.model.Category
-import app.velor.core.domain.finance.model.InstitutionCatalog
+import app.velor.core.domain.finance.model.Institution
 import app.velor.core.domain.finance.model.byIspb
 import app.velor.core.domain.finance.model.TransactionSeries
 import app.velor.core.domain.finance.provider.IdGenerator
@@ -46,6 +47,7 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
@@ -77,9 +79,11 @@ internal class HomeViewModel(
     private val _uiEvent = MutableSharedFlow<HomeUiEvent>()
     override val uiEvent = _uiEvent.asSharedFlow()
 
+    private val institutions = MutableStateFlow<Map<String, Institution>>(emptyMap())
     private var observeJob: Job? = null
 
     init {
+        observeInstitutions()
         observe()
     }
 
@@ -141,17 +145,26 @@ internal class HomeViewModel(
         _uiEvent.emitEvent(HomeUiEvent.NavigateTo(NavigationModel(key)))
     }
 
+    private fun observeInstitutions() {
+        viewModelScope.launch {
+            asyncTaskUtils.runFlowTask(
+                flow = institutionRepository.observeCatalog().map { it.byIspb() }.flowOn(computation),
+                onError = {},
+            ) { institutions.value = it }
+        }
+    }
+
     private fun observe() {
         observeJob?.cancel()
         observeJob = viewModelScope.launch {
             asyncTaskUtils.runFlowTask(
                 flow = combine(
                     observeLedger(),
-                    institutionRepository.observeCatalog(),
+                    institutions,
                     categories.observeAll(),
                     series.observeAll(),
-                ) { ledger, catalog, categoryList, seriesList ->
-                    stateOf(ledger, catalog, categoryList, seriesList)
+                ) { ledger, institutionList, categoryList, seriesList ->
+                    stateOf(ledger, institutionList, categoryList, seriesList)
                 }.flowOn(computation),
                 onError = { _uiState.update { it.setError() } },
             ) { state -> _uiState.value = state }
@@ -160,16 +173,22 @@ internal class HomeViewModel(
 
     private fun stateOf(
         ledger: Ledger,
-        catalog: InstitutionCatalog,
+        institutions: Map<String, Institution>,
         categoryList: List<Category>,
         seriesList: List<TransactionSeries>,
     ): HomeUiState {
-        val factory = LedgerEntryFactory(ledger, categoryList, seriesList)
+        val factory = LedgerEntryFactory(
+            ledger,
+            categoryList,
+            seriesList,
+            logoOf = { account -> account.institutionIspb?.let(institutions::get)?.logoUrl },
+        )
         val toResolve = ledger.toResolve()
         val summary = ledger.monthSummary()
         val freePerDay = ledger.freePerDay()
-        val institutions = catalog.byIspb()
         val activeAccounts = ledger.accounts.filterNot { it.isArchived }
+        val overdueCount = toResolve.count { it.date < ledger.today }
+        val todayCount = toResolve.count { it.date == ledger.today }
         return HomeUiState(
             status = HomeStatus.Ready,
             today = ledger.today,
@@ -179,6 +198,7 @@ internal class HomeViewModel(
             expenseCents = summary.expenseCents,
             freePerDayCents = freePerDay.cents,
             overspent = freePerDay.overspent,
+            pace = if (freePerDay.overspent) Pace.Tight else Pace.of(freePerDay.cents, ledger.averageSpendPerDay()),
             forecastResultCents = summary.forecastResultCents,
             daysLeft = ledger.daysLeftInMonth(),
             rulerLevels = ledger.dailySpendingShares().map { it / FULL_SHARE },
@@ -188,6 +208,9 @@ internal class HomeViewModel(
                 ResolveItem(entry, dueOf(entry.status, entry.date, ledger.today))
             },
             toResolveCount = toResolve.size,
+            overdueCount = overdueCount,
+            todayCount = todayCount,
+            laterCount = toResolve.size - overdueCount - todayCount,
             accounts = activeAccounts.sortedBy { it.name.lowercase() }.map {
                 val institution = it.institutionIspb?.let(institutions::get)
                 HomeAccount(

@@ -1,9 +1,13 @@
 package app.velor.feature.home.presentation.ui.home.viewmodel
 
 import app.velor.core.analytic.sender.AnalyticSender
+import app.velor.core.designsystem.component.pace.enums.Pace
 import app.velor.core.domain.enums.Theme
 import app.velor.core.domain.finance.model.FinancialAccount
+import app.velor.core.domain.finance.model.Institution
+import app.velor.core.domain.finance.model.InstitutionCatalog
 import app.velor.core.domain.finance.repository.FinancialAccountRepository
+import app.velor.core.domain.finance.repository.InstitutionRepository
 import app.velor.core.domain.finance.usecase.ObserveLedgerUseCase
 import app.velor.core.domain.finance.usecase.PayEntryUseCase
 import app.velor.core.domain.finance.usecase.SetTransactionSettledUseCase
@@ -38,6 +42,7 @@ import app.cash.turbine.test
 import dev.mokkery.MockMode
 import dev.mokkery.mock
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -81,10 +86,13 @@ class HomeViewModelTest : BaseTest() {
     private val analyticSender = mock<AnalyticSender>(MockMode.autoUnit)
     private val dispatcher = UnconfinedTestDispatcher()
 
-    private fun viewModel(accountRepository: FinancialAccountRepository = accounts) = HomeViewModel(
+    private fun viewModel(
+        accountRepository: FinancialAccountRepository = accounts,
+        institutions: InstitutionRepository = FakeInstitutionRepository(),
+    ) = HomeViewModel(
         analyticSender = analyticSender,
         observeLedger = ObserveLedgerUseCase(accountRepository, transactions, clock, dispatcher),
-        institutionRepository = FakeInstitutionRepository(),
+        institutionRepository = institutions,
         categories = FakeCategoryRepository(),
         series = series,
         appPreferences = preferences,
@@ -351,5 +359,94 @@ class HomeViewModelTest : BaseTest() {
         givenAccount()
 
         assertNull(viewModel().uiState.value.topCategory)
+    }
+
+    private suspend fun givenMonth(incomeCents: Long, spentCents: Long) {
+        givenAccount(0L)
+        if (incomeCents > 0) transactions.upsert(testTransaction("in", amountCents = incomeCents))
+        if (spentCents > 0) transactions.upsert(testTransaction("out", amountCents = -spentCents))
+    }
+
+    @Test
+    fun `GIVEN a month without spending WHEN created THEN the pace is calm`() = runTest {
+        givenMonth(incomeCents = 0L, spentCents = 0L)
+
+        assertEquals(Pace.Calm, viewModel().uiState.value.pace)
+    }
+
+    @Test
+    fun `GIVEN free per day above the average spend WHEN created THEN the pace is calm`() = runTest {
+        givenMonth(incomeCents = 50_000L, spentCents = 20_000L)
+
+        assertEquals(Pace.Calm, viewModel().uiState.value.pace)
+    }
+
+    @Test
+    fun `GIVEN free per day from half of the average spend WHEN created THEN the pace asks for attention`() = runTest {
+        givenMonth(incomeCents = 30_000L, spentCents = 20_000L)
+
+        assertEquals(Pace.Attention, viewModel().uiState.value.pace)
+    }
+
+    @Test
+    fun `GIVEN free per day below half of the average spend WHEN created THEN the pace is tight`() = runTest {
+        givenMonth(incomeCents = 21_000L, spentCents = 20_000L)
+
+        assertEquals(Pace.Tight, viewModel().uiState.value.pace)
+    }
+
+    @Test
+    fun `GIVEN an overspent month without confirmed spending WHEN created THEN the pace is tight`() = runTest {
+        givenAccount()
+        transactions.upsert(testTransaction("big", amountCents = -9_000L, date = LocalDate(2026, 6, 25), settled = false))
+
+        assertEquals(Pace.Tight, viewModel().uiState.value.pace)
+    }
+
+    @Test
+    fun `GIVEN pending entries WHEN created THEN they are counted by urgency`() = runTest {
+        givenAccount()
+        transactions.upsert(testTransaction("overdue", date = LocalDate(2026, 5, 30), settled = false))
+        transactions.upsert(testTransaction("overdue2", date = LocalDate(2026, 6, 1), settled = false))
+        transactions.upsert(testTransaction("today", date = TEST_TODAY, settled = false))
+        transactions.upsert(testTransaction("soon", date = LocalDate(2026, 6, 18), settled = false))
+        transactions.upsert(testTransaction("nextMonth", date = LocalDate(2026, 7, 2), settled = false))
+
+        val state = viewModel().uiState.value
+
+        assertEquals(2, state.overdueCount)
+        assertEquals(1, state.todayCount)
+        assertEquals(1, state.laterCount)
+    }
+
+    @Test
+    fun `GIVEN a catalog that never answers WHEN created THEN the screen is ready with no logo`() = runTest {
+        accounts.upsert(testAccount("a").copy(institutionIspb = "60701190"))
+        transactions.upsert(testTransaction("t1"))
+        val silent = object : InstitutionRepository {
+            override fun observeCatalog(): Flow<InstitutionCatalog> = flow { awaitCancellation() }
+        }
+
+        val state = viewModel(institutions = silent).uiState.value
+
+        assertEquals(HomeStatus.Ready, state.status)
+        assertNull(state.accounts.single().logoUrl)
+        assertNull(state.recent.single().accountLogoUrl)
+    }
+
+    @Test
+    fun `GIVEN the catalog arrives later WHEN it has the logo THEN accounts and entries get it`() = runTest {
+        accounts.upsert(testAccount("a").copy(institutionIspb = "60701190"))
+        transactions.upsert(testTransaction("t1"))
+        val institutions = FakeInstitutionRepository()
+        val viewModel = viewModel(institutions = institutions)
+        assertNull(viewModel.uiState.value.recent.single().accountLogoUrl)
+
+        institutions.catalog.value = InstitutionCatalog.Available(
+            listOf(Institution("60701190", 341, "Itau", "Itau Unibanco", "https://logo/itau.png")),
+        )
+
+        assertEquals("https://logo/itau.png", viewModel.uiState.value.recent.single().accountLogoUrl)
+        assertEquals("https://logo/itau.png", viewModel.uiState.value.accounts.single().logoUrl)
     }
 }

@@ -18,3 +18,7 @@ fun InstitutionCatalog.byIspb(): Map<String, Institution> = when (this) {
     InstitutionCatalog.Unavailable -> emptyMap()
     is InstitutionCatalog.Available -> institutions.associateBy { it.ispb }
 }
+
+fun InstitutionCatalog.logosByIspb(): Map<String, String> = byIspb().mapNotNull { (ispb, institution) ->
+    institution.logoUrl?.let { ispb to it }
+}.toMap()

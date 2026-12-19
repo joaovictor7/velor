@@ -20,6 +20,7 @@ import app.velor.core.testing.finance.FakeCategoryRepository
 import app.velor.core.testing.finance.FakeFinanceClock
 import app.velor.core.testing.finance.FakeFinancialAccountRepository
 import app.velor.core.testing.finance.FakeFinancialTransactionRepository
+import app.velor.core.testing.finance.FakeInstitutionRepository
 import app.velor.core.testing.finance.FakeTransactionSeriesRepository
 import app.velor.core.testing.finance.SequentialIdGenerator
 import app.velor.core.testing.messaging.RecordingMessenger
@@ -77,6 +78,7 @@ class TransactionDetailViewModelTest : BaseTest() {
         observeLedger = ObserveLedgerUseCase(accounts, transactions, clock, dispatcher),
         categories = categories,
         series = seriesRepository,
+        institutions = FakeInstitutionRepository(),
         transactions = transactions,
         setSettled = SetTransactionSettledUseCase(transactions, accounts, clock),
         undoSave = UndoSaveTransactionUseCase(transactions, clock),

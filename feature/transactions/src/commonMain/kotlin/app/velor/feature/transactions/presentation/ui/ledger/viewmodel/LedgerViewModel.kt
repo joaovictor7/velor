@@ -7,8 +7,10 @@ import app.velor.core.common.messaging.Messenger
 import app.velor.core.designsystem.component.ledger.LedgerEntryFactory
 import app.velor.core.domain.finance.model.Category
 import app.velor.core.domain.finance.model.TransactionSeries
+import app.velor.core.domain.finance.model.logosByIspb
 import app.velor.core.domain.finance.provider.FinanceClock
 import app.velor.core.domain.finance.repository.CategoryRepository
+import app.velor.core.domain.finance.repository.InstitutionRepository
 import app.velor.core.domain.finance.repository.TransactionSeriesRepository
 import app.velor.core.domain.finance.rule.Ledger
 import app.velor.core.domain.finance.rule.GenericEntryTitles
@@ -58,6 +60,7 @@ internal class LedgerViewModel(
     private val observeLedger: ObserveLedgerUseCase,
     private val categories: CategoryRepository,
     private val series: TransactionSeriesRepository,
+    private val institutions: InstitutionRepository,
     private val markPaid: PayEntryUseCase,
     private val messenger: Messenger<TransactionMessage>,
     private val clock: FinanceClock,
@@ -97,10 +100,12 @@ internal class LedgerViewModel(
     override val uiEvent = _uiEvent.asSharedFlow()
 
     private val queryInput = MutableStateFlow("")
+    private val logos = MutableStateFlow<Map<String, String>>(emptyMap())
     private var observeJob: Job? = null
     private var todayMonth = clock.today().yearMonth
 
     init {
+        observeLogos()
         observe()
         observeQuery()
         observeToday()
@@ -232,6 +237,15 @@ internal class LedgerViewModel(
         }
     }
 
+    private fun observeLogos() {
+        viewModelScope.launch {
+            asyncTaskUtils.runFlowTask(
+                flow = institutions.observeCatalog().map { it.logosByIspb() }.flowOn(computation),
+                onError = {},
+            ) { logos.value = it }
+        }
+    }
+
     private fun observe() {
         observeJob?.cancel()
         observeJob = viewModelScope.launch {
@@ -242,8 +256,9 @@ internal class LedgerViewModel(
                     categories.observeAll(),
                     series.observeAll(),
                     selection,
-                ) { ledger, categoryList, seriesList, current ->
-                    snapshotOf(ledger, categoryList, seriesList, current, titles)
+                    logos,
+                ) { ledger, categoryList, seriesList, current, logoByIspb ->
+                    snapshotOf(ledger, categoryList, seriesList, current, titles, logoByIspb)
                 }.flowOn(computation),
                 onError = { _uiState.update { it.copy(status = LedgerStatus.Error) } },
             ) { snapshot ->
@@ -269,10 +284,16 @@ internal class LedgerViewModel(
         seriesList: List<TransactionSeries>,
         current: Selection,
         titles: GenericEntryTitles,
+        logoByIspb: Map<String, String>,
     ): Snapshot {
         val search = TransactionSearch(current.query, ledger.accounts, categoryList, titles)
         val days = ledger.statementDays(current.month, current.filter, search)
-        val factory = LedgerEntryFactory(ledger, categoryList, seriesList)
+        val factory = LedgerEntryFactory(
+            ledger,
+            categoryList,
+            seriesList,
+            logoOf = { account -> account.institutionIspb?.let(logoByIspb::get) },
+        )
         val monthWide = current.filter != StatementFilter.TO_RESOLVE && search == null
         val today = ledger.today
         val showToday = monthWide && current.filter == StatementFilter.ALL && current.month == today.yearMonth

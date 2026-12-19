@@ -143,6 +143,13 @@ class Ledger(
     /** Days from today to the end of the current month, today included. */
     fun daysLeftInMonth(): Int = (currentMonth.lastDay.toEpochDays() - today.toEpochDays() + 1).toInt()
 
+    /**
+     * Confirmed expense of the current month (the "Saiu" of the summary) spread over every day of the month, so the
+     * pace of the month does not depend on the day it is read; never below zero.
+     */
+    fun averageSpendPerDay(): Long =
+        monthSummary(currentMonth).expenseCents.coerceAtLeast(0L) / currentMonth.numberOfDays
+
     /** Pending transactions dated up to the end of the current month, earlier months included, by date. */
     fun toResolve(): List<FinancialTransaction> = pendingUpTo(currentMonth)
         .sortedWith(compareBy({ it.date }, { it.id }))

@@ -2,6 +2,9 @@ package app.velor.feature.transactions.presentation.ui.ledger.viewmodel
 
 import app.velor.core.analytic.sender.AnalyticSender
 import app.velor.core.domain.finance.model.CategoryFlow
+import app.velor.core.domain.finance.model.Institution
+import app.velor.core.domain.finance.model.InstitutionCatalog
+import app.velor.core.domain.finance.repository.InstitutionRepository
 import app.velor.core.domain.finance.rule.GenericEntryTitles
 import app.velor.core.domain.finance.rule.StatementFilter
 import app.velor.core.domain.finance.usecase.ObserveLedgerUseCase
@@ -13,6 +16,7 @@ import app.velor.core.testing.finance.FakeCategoryRepository
 import app.velor.core.testing.finance.FakeFinanceClock
 import app.velor.core.testing.finance.FakeFinancialAccountRepository
 import app.velor.core.testing.finance.FakeFinancialTransactionRepository
+import app.velor.core.testing.finance.FakeInstitutionRepository
 import app.velor.core.testing.finance.FakeTransactionSeriesRepository
 import app.velor.core.testing.messaging.RecordingMessenger
 import app.velor.core.ui.util.AsyncTaskUtils
@@ -25,6 +29,9 @@ import app.velor.feature.transactions.presentation.testCategory
 import app.velor.feature.transactions.presentation.testTransaction
 import dev.mokkery.MockMode
 import dev.mokkery.mock
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
@@ -49,12 +56,13 @@ class LedgerViewModelTest : BaseTest() {
     private val dispatcher = UnconfinedTestDispatcher()
     private val analyticSender = mock<AnalyticSender>(MockMode.autoUnit)
 
-    private fun viewModel() = LedgerViewModel(
+    private fun viewModel(institutions: InstitutionRepository = FakeInstitutionRepository()) = LedgerViewModel(
         key = null,
         analyticSender = analyticSender,
         observeLedger = ObserveLedgerUseCase(accounts, transactions, clock, dispatcher),
         categories = categories,
         series = FakeTransactionSeriesRepository(),
+        institutions = institutions,
         markPaid = PayEntryUseCase(
             SetTransactionSettledUseCase(transactions, accounts, clock),
             UndoSaveTransactionUseCase(transactions, clock),
@@ -188,5 +196,34 @@ class LedgerViewModelTest : BaseTest() {
         viewModel.scrollHandled(id - 1)
 
         assertEquals(id, viewModel.uiState.value.scrollHandled)
+    }
+
+    private fun LedgerViewModel.logos() = uiState.value.items
+        .filterIsInstance<LedgerListItem.Entry>().map { it.entry.accountLogoUrl }
+
+    @Test
+    fun `GIVEN a catalog that never answers WHEN opening THEN the list is ready with no logo`() = runTest {
+        accounts.upsert(testAccount("a").copy(institutionIspb = "60701190"))
+        val silent = object : InstitutionRepository {
+            override fun observeCatalog(): Flow<InstitutionCatalog> = flow { awaitCancellation() }
+        }
+
+        val viewModel = viewModel(silent)
+
+        assertEquals(LedgerStatus.Ready, viewModel.uiState.value.status)
+        assertEquals(listOf(null, null), viewModel.logos())
+    }
+
+    @Test
+    fun `GIVEN the catalog arrives later WHEN it has the logo THEN the entries of that bank get it`() = runTest {
+        accounts.upsert(testAccount("a").copy(institutionIspb = "60701190"))
+        val institutions = FakeInstitutionRepository()
+        val viewModel = viewModel(institutions)
+
+        institutions.catalog.value = InstitutionCatalog.Available(
+            listOf(Institution("60701190", 341, "Itau", "Itau Unibanco", "https://logo/itau.png")),
+        )
+
+        assertEquals(listOf("https://logo/itau.png", "https://logo/itau.png"), viewModel.logos())
     }
 }

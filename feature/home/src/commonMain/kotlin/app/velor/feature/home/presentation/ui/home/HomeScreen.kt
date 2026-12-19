@@ -24,6 +24,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import app.velor.core.common.extension.fromDateToString
 import app.velor.core.designsystem.component.account.AccountRow
+import app.velor.core.designsystem.component.badge.CountBadge
+import app.velor.core.designsystem.component.badge.DueDayBadge
+import app.velor.core.designsystem.component.badge.enums.DueUrgency
 import app.velor.core.designsystem.component.button.Button
 import app.velor.core.designsystem.component.button.IconButton
 import app.velor.core.designsystem.component.button.enums.ButtonVariant
@@ -45,6 +48,7 @@ import app.velor.core.designsystem.composition.LocalWindowWidthClass
 import app.velor.core.designsystem.theme.VelorTheme
 import app.velor.core.designsystem.util.formatBrl
 import app.velor.core.designsystem.util.fullMonthName
+import app.velor.core.designsystem.util.shortMonthName
 import app.velor.core.designsystem.window.WindowWidthClass
 import app.velor.core.router.enums.RootTabSlot
 import app.velor.core.router.model.NavigationModel
@@ -210,6 +214,7 @@ private fun HomeContent(uiState: HomeUiState, onExecuteIntent: (Intent<HomeInten
         freePerDayHint = freePerDayHint(uiState, today, hidden = LocalPrivacy.current),
         incomeCents = uiState.incomeCents,
         expenseCents = uiState.expenseCents,
+        pace = uiState.pace,
         ruler = {
             MonthRuler(
                 days = today.yearMonth.numberOfDays,
@@ -225,6 +230,16 @@ private fun HomeContent(uiState: HomeUiState, onExecuteIntent: (Intent<HomeInten
     Column {
         SectionHeader(
             title = stringResource(Res.string.home_resolve_title),
+            badges = {
+                DueUrgency.entries.forEach { urgency ->
+                    val count = when (urgency) {
+                        DueUrgency.Overdue -> uiState.overdueCount
+                        DueUrgency.Today -> uiState.todayCount
+                        DueUrgency.Later -> uiState.laterCount
+                    }
+                    if (count > 0) CountBadge(count = count, urgency = urgency)
+                }
+            },
             actionLabel = uiState.toResolveCount.takeIf { it > 0 }
                 ?.let { stringResource(Res.string.home_resolve_all, it) },
             onAction = { onExecuteIntent(HomeIntent.OpenToResolve) },
@@ -240,6 +255,13 @@ private fun HomeContent(uiState: HomeUiState, onExecuteIntent: (Intent<HomeInten
             LedgerEntryRow(
                 entry = item.entry,
                 note = dueText(item.due, item.entry.date),
+                leading = {
+                    DueDayBadge(
+                        day = item.entry.date.day,
+                        month = shortMonthName(item.entry.date.month.ordinal + 1).uppercase(),
+                        urgency = item.due.urgency(),
+                    )
+                },
                 onPay = { onPay(item.entry.id) },
                 onClick = { onExecuteIntent(HomeIntent.OpenEntry(item.entry.id)) },
             )
@@ -329,24 +351,42 @@ private fun TopCategoryRow(top: TopCategory, onClick: () -> Unit) {
 }
 
 @Composable
-private fun SectionHeader(title: String, actionLabel: String? = null, onAction: () -> Unit = {}) {
+private fun SectionHeader(
+    title: String,
+    badges: (@Composable () -> Unit)? = null,
+    actionLabel: String? = null,
+    onAction: () -> Unit = {},
+) {
     Column(modifier = Modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(
-                modifier = Modifier.semantics { heading() },
-                text = title,
-                variant = TextVariant.Kicker,
-            )
+            Row(
+                modifier = Modifier.weight(1f, fill = false),
+                horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    modifier = Modifier.semantics { heading() },
+                    text = title,
+                    variant = TextVariant.Kicker,
+                )
+                badges?.invoke()
+            }
             if (actionLabel != null) {
                 Button(text = actionLabel, variant = ButtonVariant.Ghost, onClick = onAction)
             }
         }
         Divider()
     }
+}
+
+private fun DueKind.urgency() = when (this) {
+    DueKind.Overdue -> DueUrgency.Overdue
+    DueKind.Today -> DueUrgency.Today
+    DueKind.Upcoming -> DueUrgency.Later
 }
 
 @Composable

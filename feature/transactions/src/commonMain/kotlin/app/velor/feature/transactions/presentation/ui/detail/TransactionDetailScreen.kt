@@ -12,15 +12,17 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import app.velor.core.common.extension.fromDateToString
+import app.velor.core.designsystem.component.badge.StatusBadge
+import app.velor.core.designsystem.component.badge.enums.StatusType
 import app.velor.core.designsystem.component.button.Button
 import app.velor.core.designsystem.component.button.enums.ButtonVariant
 import app.velor.core.designsystem.component.dialog.ConfirmDialog
 import app.velor.core.designsystem.component.divider.Divider
 import app.velor.core.designsystem.component.empty.EmptyState
 import app.velor.core.designsystem.component.header.ScreenHeader
+import app.velor.core.designsystem.component.info.InfoRow
 import app.velor.core.designsystem.component.ledger.LedgerEntry
 import app.velor.core.designsystem.component.ledger.LedgerEntryKind
 import app.velor.core.designsystem.component.ledger.LedgerEntryStatus
@@ -28,6 +30,7 @@ import app.velor.core.designsystem.component.ledger.amountType
 import app.velor.core.designsystem.component.ledger.displayTitle
 import app.velor.core.designsystem.component.ledger.repetitionText
 import app.velor.core.designsystem.component.money.MoneyText
+import app.velor.core.designsystem.component.progress.InstallmentMarks
 import app.velor.core.designsystem.component.scaffold.AppScaffold
 import app.velor.core.designsystem.component.scaffold.ContentContainer
 import app.velor.core.designsystem.component.category.CategoryBadge
@@ -65,16 +68,8 @@ import app.velor.feature.transactions.resources.detail_mark_paid
 import app.velor.feature.transactions.resources.detail_mark_pending
 import app.velor.feature.transactions.resources.detail_mark_received
 import app.velor.feature.transactions.resources.detail_not_found
-import app.velor.feature.transactions.resources.detail_out_of_calc
 import app.velor.feature.transactions.resources.detail_repetition
-import app.velor.feature.transactions.resources.detail_status
-import app.velor.feature.transactions.resources.detail_status_on_invoice
-import app.velor.feature.transactions.resources.detail_status_overdue
-import app.velor.feature.transactions.resources.detail_status_paid
-import app.velor.feature.transactions.resources.detail_status_pending
-import app.velor.feature.transactions.resources.detail_status_receivable
 import app.velor.feature.transactions.resources.detail_take_off_statement
-import app.velor.feature.transactions.resources.detail_status_received
 import app.velor.feature.transactions.resources.detail_stop_repeating
 import app.velor.feature.transactions.resources.detail_title
 import app.velor.feature.transactions.resources.ledger_error_text
@@ -92,6 +87,15 @@ import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import app.velor.core.designsystem.resources.Res as DesignSystemRes
+import app.velor.core.designsystem.resources.ic_calendar
+import app.velor.core.designsystem.resources.ic_check
+import app.velor.core.designsystem.resources.ic_clock
+import app.velor.core.designsystem.resources.ic_duplicate
+import app.velor.core.designsystem.resources.ic_edit
+import app.velor.core.designsystem.resources.ic_invoice
+import app.velor.core.designsystem.resources.ic_recurrence
+import app.velor.core.designsystem.resources.ic_tag
+import app.velor.core.designsystem.resources.ic_trash
 import app.velor.core.designsystem.resources.money_hidden
 import app.velor.core.ui.resources.cancel
 import app.velor.core.ui.resources.Res as UiRes
@@ -238,30 +242,71 @@ private fun DetailContent(
                 entry.categoryName?.let { Text(text = it, variant = TextVariant.BodySmall, color = colors.muted) }
             }
         }
-        MoneyText(
-            cents = entry.amountCents,
-            type = entry.amountType(),
-            variant = TextVariant.AmountLarge,
-            showSign = entry.signed,
-        )
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.sm),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            MoneyText(
+                modifier = Modifier.weight(1f, fill = false),
+                cents = entry.amountCents,
+                type = entry.amountType(),
+                variant = TextVariant.AmountLarge,
+                showSign = entry.signed,
+            )
+            StatusBadge(status = entry.situation(), pill = true)
+            if (entry.outOfCalc) StatusBadge(status = StatusType.OutOfCalc, pill = true)
+        }
         Column {
             Divider()
             InfoRow(
-                label = stringResource(Res.string.detail_status),
-                value = entry.statusText(),
-                color = entry.statusColor(),
+                label = stringResource(Res.string.detail_date),
+                value = entry.date.fullLabel(),
+                icon = DesignSystemRes.drawable.ic_calendar,
             )
-            InfoRow(label = stringResource(Res.string.detail_date), value = entry.date.fullLabel())
             if (entry.kind == LedgerEntryKind.Transfer) {
-                InfoRow(label = stringResource(Res.string.detail_account_from), value = entry.accountName)
+                AccountInfoRow(
+                    label = stringResource(Res.string.detail_account_from),
+                    name = entry.accountName,
+                    sigla = entry.accountSigla,
+                    logoUrl = entry.accountLogoUrl,
+                )
                 entry.counterAccountName?.let {
-                    InfoRow(label = stringResource(Res.string.detail_account_to), value = it)
+                    AccountInfoRow(
+                        label = stringResource(Res.string.detail_account_to),
+                        name = it,
+                        sigla = entry.counterAccountSigla,
+                        logoUrl = entry.counterAccountLogoUrl,
+                    )
                 }
             } else {
-                InfoRow(label = stringResource(Res.string.detail_account), value = entry.accountName)
+                AccountInfoRow(
+                    label = stringResource(Res.string.detail_account),
+                    name = entry.accountName,
+                    sigla = entry.accountSigla,
+                    logoUrl = entry.accountLogoUrl,
+                )
             }
-            entry.categoryName?.let { InfoRow(label = stringResource(Res.string.detail_category), value = it) }
-            entry.repetitionText()?.let { InfoRow(label = stringResource(Res.string.detail_repetition), value = it) }
+            entry.categoryName?.let {
+                InfoRow(
+                    label = stringResource(Res.string.detail_category),
+                    value = it,
+                    icon = DesignSystemRes.drawable.ic_tag,
+                )
+            }
+            entry.repetitionText()?.let { text ->
+                val current = entry.installmentNumber
+                val total = entry.installmentCount
+                InfoRow(
+                    label = stringResource(Res.string.detail_repetition),
+                    value = text,
+                    icon = DesignSystemRes.drawable.ic_recurrence,
+                    extra = if (current != null && total != null) {
+                        { InstallmentMarks(current = current, total = total) }
+                    } else {
+                        null
+                    },
+                )
+            }
         }
         Actions(
             entry = entry,
@@ -271,6 +316,24 @@ private fun DetailContent(
             onExecuteIntent = onExecuteIntent,
         )
     }
+}
+
+@Composable
+private fun AccountInfoRow(label: String, name: String, sigla: String, logoUrl: String?) {
+    InfoRow(
+        label = label,
+        value = name,
+        leading = { Sigla(text = sigla, size = SiglaSize.Regular, imageUrl = logoUrl) },
+    )
+}
+
+private fun LedgerEntry.situation(): StatusType = when {
+    status == LedgerEntryStatus.Settled -> StatusType.Paid
+    status == LedgerEntryStatus.OnInvoice -> StatusType.OnInvoice
+    status == LedgerEntryStatus.Overdue -> StatusType.Overdue
+    dueToday -> StatusType.DueToday
+    kind == LedgerEntryKind.Income -> StatusType.Receivable
+    else -> StatusType.Pending
 }
 
 @Composable
@@ -296,6 +359,11 @@ private fun Actions(
                         else -> Res.string.detail_mark_paid
                     },
                 ),
+                icon = when {
+                    onInvoice -> DesignSystemRes.drawable.ic_invoice
+                    settled -> DesignSystemRes.drawable.ic_clock
+                    else -> DesignSystemRes.drawable.ic_check
+                },
                 enabled = !busy,
                 onClick = { onExecuteIntent(TransactionDetailIntent.TogglePaid) },
             )
@@ -308,6 +376,7 @@ private fun Actions(
                         modifier = Modifier.weight(1f),
                         text = stringResource(Res.string.detail_edit),
                         variant = ButtonVariant.Secondary,
+                        icon = DesignSystemRes.drawable.ic_edit,
                         enabled = !busy,
                         onClick = { onExecuteIntent(TransactionDetailIntent.Edit) },
                     )
@@ -316,6 +385,7 @@ private fun Actions(
                     modifier = Modifier.weight(1f),
                     text = stringResource(Res.string.detail_duplicate),
                     variant = ButtonVariant.Secondary,
+                    icon = DesignSystemRes.drawable.ic_duplicate,
                     enabled = !busy,
                     onClick = { onExecuteIntent(TransactionDetailIntent.Duplicate) },
                 )
@@ -326,6 +396,7 @@ private fun Actions(
                 modifier = Modifier.fillMaxWidth(),
                 text = stringResource(Res.string.detail_stop_repeating),
                 variant = ButtonVariant.Secondary,
+                icon = DesignSystemRes.drawable.ic_recurrence,
                 enabled = !busy,
                 onClick = { onExecuteIntent(TransactionDetailIntent.StopRepeating) },
             )
@@ -335,54 +406,12 @@ private fun Actions(
                 modifier = Modifier.fillMaxWidth(),
                 text = stringResource(Res.string.detail_delete),
                 variant = ButtonVariant.Destructive,
+                icon = DesignSystemRes.drawable.ic_trash,
                 enabled = !busy,
                 onClick = { onExecuteIntent(TransactionDetailIntent.Delete) },
             )
         }
     }
-}
-
-@Composable
-private fun InfoRow(label: String, value: String, color: Color = Color.Unspecified) {
-    Column {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(vertical = VelorTheme.spacing.sm),
-            horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.sm),
-        ) {
-            Text(
-                modifier = Modifier.weight(1f),
-                text = label,
-                variant = TextVariant.BodySmall,
-                color = VelorTheme.colors.muted,
-            )
-            Text(modifier = Modifier.weight(2f), text = value, variant = TextVariant.BodyMedium, color = color)
-        }
-        Divider()
-    }
-}
-
-@Composable
-private fun LedgerEntry.statusText(): String {
-    val text = stringResource(
-        when {
-            status == LedgerEntryStatus.Settled ->
-                if (kind == LedgerEntryKind.Income) Res.string.detail_status_received else Res.string.detail_status_paid
-            status == LedgerEntryStatus.OnInvoice -> Res.string.detail_status_on_invoice
-            status == LedgerEntryStatus.Overdue -> Res.string.detail_status_overdue
-            kind == LedgerEntryKind.Income -> Res.string.detail_status_receivable
-            else -> Res.string.detail_status_pending
-        },
-    )
-    return if (outOfCalc) "$text · ${stringResource(Res.string.detail_out_of_calc)}" else text
-}
-
-@Composable
-private fun LedgerEntry.statusColor(): Color = when (status) {
-    LedgerEntryStatus.Pending ->
-        if (kind == LedgerEntryKind.Income) VelorTheme.colors.income else VelorTheme.colors.expense
-    LedgerEntryStatus.Overdue -> VelorTheme.colors.expense
-    LedgerEntryStatus.OnInvoice -> VelorTheme.colors.accent
-    LedgerEntryStatus.Settled -> Color.Unspecified
 }
 
 @Composable

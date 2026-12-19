@@ -1,6 +1,7 @@
 package app.velor.feature.home.presentation.ui.home.viewmodel
 
 import app.velor.core.designsystem.component.ledger.LedgerEntry
+import app.velor.core.designsystem.component.pace.enums.Pace
 import kotlinx.datetime.LocalDate
 
 internal enum class HomeStatus { Loading, Ready, Error }
@@ -31,12 +32,16 @@ internal data class HomeUiState(
     val expenseCents: Long = 0L,
     val freePerDayCents: Long = 0L,
     val overspent: Boolean = false,
+    val pace: Pace = Pace.Calm,
     val forecastResultCents: Long = 0L,
     val daysLeft: Int = 0,
     val rulerLevels: List<Float> = emptyList(),
     val dueDays: Set<Int> = emptySet(),
     val toResolve: List<ResolveItem> = emptyList(),
     val toResolveCount: Int = 0,
+    val overdueCount: Int = 0,
+    val todayCount: Int = 0,
+    val laterCount: Int = 0,
     val accounts: List<HomeAccount> = emptyList(),
     val recent: List<LedgerEntry> = emptyList(),
     val topCategory: TopCategory? = null,
