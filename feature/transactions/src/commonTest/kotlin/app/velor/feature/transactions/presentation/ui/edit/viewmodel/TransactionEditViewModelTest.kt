@@ -21,11 +21,14 @@ import app.velor.core.domain.finance.usecase.SaveTransactionUseCase
 import app.velor.core.domain.finance.usecase.UndoSaveTransactionUseCase
 import app.velor.core.router.navkey.transactions.TransactionEditNavKey
 import app.velor.core.router.navkey.transactions.TransactionEntryKind
+import app.velor.core.domain.finance.model.Institution
+import app.velor.core.domain.finance.model.InstitutionCatalog
 import app.velor.core.testing.BaseTest
 import app.velor.core.testing.finance.FakeCategoryRepository
 import app.velor.core.testing.finance.FakeFinanceClock
 import app.velor.core.testing.finance.FakeFinancialAccountRepository
 import app.velor.core.testing.finance.FakeFinancialTransactionRepository
+import app.velor.core.testing.finance.FakeInstitutionRepository
 import app.velor.core.testing.finance.FakeTransactionSeriesRepository
 import app.velor.core.testing.finance.SequentialIdGenerator
 import app.velor.core.testing.messaging.RecordingMessenger
@@ -75,17 +78,21 @@ class TransactionEditViewModelTest : BaseTest() {
     private val clock = FakeFinanceClock(today = TEST_TODAY, now = TEST_NOW)
     private val analyticSender = mock<AnalyticSender>(MockMode.autoUnit)
     private val messenger = RecordingMessenger<TransactionMessage>()
+    private val institutions = FakeInstitutionRepository()
     private val ids = SequentialIdGenerator()
 
     private fun viewModel(
         key: TransactionEditNavKey = TransactionEditNavKey(),
         accounts: FakeFinancialAccountRepository = this.accounts,
+        categories: FakeCategoryRepository = this.categories,
+        institutions: FakeInstitutionRepository = this.institutions,
     ) = TransactionEditViewModel(
         key = key,
         analyticSender = analyticSender,
         accounts = accounts,
         categories = categories,
         transactions = transactions,
+        institutions = institutions,
         seriesRepository = seriesRepository,
         saveTransaction = SaveTransactionUseCase(transactions, accounts, categories, clock),
         undoSave = UndoSaveTransactionUseCase(transactions, clock),
@@ -956,5 +963,61 @@ class TransactionEditViewModelTest : BaseTest() {
         assertTrue(viewModel.uiState.value.isNew)
         assertNull(viewModel.uiState.value.series)
         assertEquals(EntryRepeat.None, viewModel.uiState.value.form.repeat)
+    }
+
+    @Test
+    fun `GIVEN more categories than tiles WHEN one outside is chosen THEN it leads and tapping a tile keeps the order`() {
+        val many = FakeCategoryRepository((1..12).map { testCategory("c" + it.toString().padStart(2, '0')) })
+        val vm = viewModel(categories = many)
+        val initial = vm.uiState.value.categoryTiles.map { it.id }
+        assertEquals(8, initial.size)
+        assertFalse("c12" in initial)
+
+        vm.selectCategory("c12")
+        val led = vm.uiState.value.categoryTiles.map { it.id }
+        assertEquals(8, led.size)
+        assertEquals("c12", led.first())
+
+        vm.selectCategory("c02")
+        assertEquals(led, vm.uiState.value.categoryTiles.map { it.id })
+        assertEquals("c02", vm.uiState.value.form.categoryId)
+    }
+
+    @Test
+    fun `GIVEN the date picker open WHEN a date is chosen THEN the picker closes`() {
+        val vm = viewModel()
+        vm.setPicker(EntryPicker.Date)
+        assertEquals(EntryPicker.Date, vm.uiState.value.picker)
+
+        vm.setDate(TEST_TODAY)
+
+        assertNull(vm.uiState.value.picker)
+        assertFalse(vm.uiState.value.datePickerVisible)
+    }
+
+    @Test
+    fun `GIVEN an account with a bank WHEN the catalog is available THEN the logo is offered and the form never waits for it`() {
+        val bank = testAccount("n", "Nubank").copy(institutionIspb = "123")
+        val withBank = FakeFinancialAccountRepository(listOf(bank))
+        val institutions = FakeInstitutionRepository()
+        val vm = viewModel(accounts = withBank, institutions = institutions)
+        val option = vm.uiState.value.account("n")
+
+        assertEquals(EntryStatus.Ready, vm.uiState.value.status)
+        assertNull(vm.uiState.value.logoUrl(option))
+
+        institutions.catalog.value = InstitutionCatalog.Available(
+            listOf(
+                Institution(
+                    ispb = "123",
+                    code = 260,
+                    name = "Nu",
+                    fullName = "Nu Pagamentos",
+                    logoUrl = "https://logo/nu.png",
+                ),
+            ),
+        )
+
+        assertEquals("https://logo/nu.png", vm.uiState.value.logoUrl(vm.uiState.value.account("n")))
     }
 }

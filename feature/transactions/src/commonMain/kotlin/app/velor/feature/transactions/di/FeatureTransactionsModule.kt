@@ -95,6 +95,7 @@ val featureTransactionsModule = module {
             accounts = get(),
             categories = get(),
             transactions = get(),
+            institutions = get(),
             seriesRepository = get(),
             saveTransaction = get(),
             undoSave = get(),

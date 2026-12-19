@@ -6,9 +6,6 @@
     <string name="tx_type_expense">Expense</string>
     <string name="tx_type_income">Income</string>
     <string name="tx_type_transfer">Transfer</string>
-    <string name="tx_amount_expense">How much went out</string>
-    <string name="tx_amount_income">How much came in</string>
-    <string name="tx_amount_transfer">How much to transfer</string>
     <string name="tx_amount_error">Enter an amount first</string>
     <string name="tx_description">Description</string>
     <string name="tx_description_expense">E.g. groceries</string>

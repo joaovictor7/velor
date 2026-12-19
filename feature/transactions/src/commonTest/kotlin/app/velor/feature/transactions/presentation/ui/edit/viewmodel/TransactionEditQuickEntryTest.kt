@@ -18,6 +18,7 @@ import app.velor.core.testing.finance.FakeCategoryRepository
 import app.velor.core.testing.finance.FakeFinanceClock
 import app.velor.core.testing.finance.FakeFinancialAccountRepository
 import app.velor.core.testing.finance.FakeFinancialTransactionRepository
+import app.velor.core.testing.finance.FakeInstitutionRepository
 import app.velor.core.testing.finance.FakeTransactionSeriesRepository
 import app.velor.core.testing.finance.SequentialIdGenerator
 import app.velor.core.testing.messaging.RecordingMessenger
@@ -61,6 +62,7 @@ class TransactionEditQuickEntryTest : BaseTest() {
     private val clock = FakeFinanceClock(today = TEST_TODAY, now = TEST_NOW)
     private val analyticSender = mock<AnalyticSender>(MockMode.autoUnit)
     private val messenger = RecordingMessenger<TransactionMessage>()
+    private val institutions = FakeInstitutionRepository()
     private val ids = SequentialIdGenerator()
 
     private fun viewModel(
@@ -72,6 +74,7 @@ class TransactionEditQuickEntryTest : BaseTest() {
         accounts = accounts,
         categories = categories,
         transactions = transactions,
+        institutions = institutions,
         seriesRepository = seriesRepository,
         saveTransaction = SaveTransactionUseCase(transactions, accounts, categories, clock),
         undoSave = UndoSaveTransactionUseCase(transactions, clock),
@@ -448,6 +451,7 @@ class TransactionEditQuickEntryTest : BaseTest() {
             accounts = accounts,
             categories = categories,
             transactions = repository,
+            institutions = institutions,
             seriesRepository = seriesRepository,
             saveTransaction = SaveTransactionUseCase(repository, accounts, categories, clock),
             undoSave = UndoSaveTransactionUseCase(repository, clock),

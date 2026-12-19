@@ -22,7 +22,9 @@ import kotlinx.datetime.yearMonth
 
 internal enum class EntryStatus { Loading, Ready, NoAccounts, NotFound, NotEditable, Failed }
 
-internal enum class EntryPicker { Category, Account, From, To }
+internal enum class EntryPicker { Category, Account, From, To, Date }
+
+private const val CATEGORY_TILE_LIMIT = 8
 
 private fun QuickPiece.carriesNews() = this !is QuickPiece.Description &&
     !(this is QuickPiece.Type && type == TransactionType.EXPENSE)
@@ -50,6 +52,7 @@ internal data class AccountOption(
     val sigla: String,
     val archived: Boolean,
     val settleInstallmentsFrom: LocalDate? = null,
+    val institutionIspb: String? = null,
 )
 
 internal data class CategoryOption(
@@ -82,6 +85,8 @@ internal data class TransactionEditUiState(
     val saveFailed: Boolean = false,
     val formStatus: FormStatus = FormStatus(),
     val quick: QuickEntryState = QuickEntryState(),
+    val categoryLeadId: String? = null,
+    val logos: Map<String, String> = emptyMap(),
 ) {
     val saving get() = formStatus.saving
 
@@ -104,6 +109,14 @@ internal data class TransactionEditUiState(
     val categoriesOfFlow
         get() = categories.filter {
             it.flow == if (form.type == TransactionType.INCOME) CategoryFlow.INCOME else CategoryFlow.EXPENSE
+        }
+
+    val categoryTiles: List<CategoryOption>
+        get() {
+            val all = categoriesOfFlow
+            val lead = all.firstOrNull { it.id == categoryLeadId }
+            val rest = all.filter { it != lead }.take(CATEGORY_TILE_LIMIT - if (lead != null) 1 else 0)
+            return listOfNotNull(lead) + rest
         }
 
     val selectedCategory get() = categories.firstOrNull { it.id == form.categoryId }
@@ -162,4 +175,12 @@ internal data class TransactionEditUiState(
         }
 
     fun account(id: String?) = accounts.firstOrNull { it.id == id }
+
+    fun logoUrl(account: AccountOption?) = account?.institutionIspb?.let(logos::get)
+
+    fun withCategoryLead(): TransactionEditUiState {
+        val id = form.categoryId ?: return this
+        if (categoryTiles.any { it.id == id } || categoriesOfFlow.none { it.id == id }) return this
+        return copy(categoryLeadId = id)
+    }
 }

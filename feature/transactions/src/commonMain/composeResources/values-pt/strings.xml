@@ -6,9 +6,6 @@
     <string name="tx_type_expense">Saída</string>
     <string name="tx_type_income">Entrada</string>
     <string name="tx_type_transfer">Transferir</string>
-    <string name="tx_amount_expense">Quanto saiu</string>
-    <string name="tx_amount_income">Quanto entrou</string>
-    <string name="tx_amount_transfer">Quanto transferir</string>
     <string name="tx_amount_error">Digite um valor primeiro</string>
     <string name="tx_description">Descrição</string>
     <string name="tx_description_expense">Ex.: mercado</string>

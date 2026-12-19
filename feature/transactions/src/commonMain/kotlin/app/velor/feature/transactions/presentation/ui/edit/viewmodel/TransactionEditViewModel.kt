@@ -11,6 +11,7 @@ import app.velor.core.domain.finance.model.FinanceLimits
 import app.velor.core.domain.finance.model.FinanceResult
 import app.velor.core.domain.finance.model.FinancialAccount
 import app.velor.core.domain.finance.model.FinancialTransaction
+import app.velor.core.domain.finance.model.byIspb
 import app.velor.core.domain.finance.model.SeriesDraft
 import app.velor.core.domain.finance.model.SeriesKind
 import app.velor.core.domain.finance.model.TransactionSeries
@@ -27,6 +28,7 @@ import app.velor.core.domain.finance.provider.FinanceClock
 import app.velor.core.domain.finance.provider.IdGenerator
 import app.velor.core.domain.finance.repository.CategoryRepository
 import app.velor.core.domain.finance.repository.FinancialAccountRepository
+import app.velor.core.domain.finance.repository.InstitutionRepository
 import app.velor.core.domain.finance.repository.FinancialTransactionRepository
 import app.velor.core.domain.finance.repository.TransactionSeriesRepository
 import app.velor.core.domain.finance.rule.canSettleEntry
@@ -65,6 +67,7 @@ internal class TransactionEditViewModel(
     private val accounts: FinancialAccountRepository,
     private val categories: CategoryRepository,
     private val transactions: FinancialTransactionRepository,
+    private val institutions: InstitutionRepository,
     private val seriesRepository: TransactionSeriesRepository,
     private val saveTransaction: SaveTransactionUseCase,
     private val undoSave: UndoSaveTransactionUseCase,
@@ -116,6 +119,7 @@ internal class TransactionEditViewModel(
     init {
         load()
         observeLists()
+        observeInstitutions()
         observeToday()
     }
 
@@ -152,7 +156,7 @@ internal class TransactionEditViewModel(
         val today = _uiState.value.today ?: return
         updateForm { it.withDate(date, today) }
         quickText.touch(QuickField.Date)
-        _uiState.update { it.copy(datePickerVisible = false, saveFailed = false) }
+        _uiState.update { it.copy(picker = null, datePickerVisible = false, saveFailed = false) }
     }
 
     override fun setDayOfMonth(value: String) {
@@ -281,6 +285,7 @@ internal class TransactionEditViewModel(
 
     override fun applyQuickEntry() {
         quickText.apply()
+        _uiState.update { it.withCategoryLead() }
         refreshStatementMoves()
     }
 
@@ -475,7 +480,7 @@ internal class TransactionEditViewModel(
                         today = today,
                         keypadVisible = source == null || form.amount.magnitudeCents == 0L,
                         moreOptionsOpen = form.excludedFromTotals,
-                    )
+                    ).withCategoryLead()
                 }
                 applyPendingCategory(categoryList)
                 refreshStatementMoves()
@@ -521,6 +526,17 @@ internal class TransactionEditViewModel(
         }
     }
 
+    private fun observeInstitutions() {
+        viewModelScope.launch {
+            asyncTaskUtils.runFlowTask(flow = institutions.observeCatalog()) { catalog ->
+                val logos = catalog.byIspb().mapNotNull { (ispb, institution) ->
+                    institution.logoUrl?.let { ispb to it }
+                }
+                _uiState.update { it.copy(logos = logos.toMap()) }
+            }
+        }
+    }
+
     private fun observeToday() {
         viewModelScope.launch {
             asyncTaskUtils.runFlowTask(flow = clock.observeToday()) { today ->
@@ -548,13 +564,14 @@ internal class TransactionEditViewModel(
                             account.sigla,
                             account.isArchived,
                             account.settleInstallmentsFrom,
+                            account.institutionIspb,
                         )
                     },
                 categories = categoryList.sortedWith(categoryOrder)
                     .map { category ->
                         CategoryOption(category.id, category.name, category.flow, category.displayIcon)
                     },
-            )
+            ).withCategoryLead()
         }
     }
 
@@ -589,7 +606,11 @@ internal class TransactionEditViewModel(
 
     private fun updateForm(transform: (EntryForm) -> EntryForm) {
         _uiState.update { state ->
-            if (state.status != EntryStatus.Ready) state else state.copy(form = transform(state.form))
+            if (state.status != EntryStatus.Ready) {
+                state
+            } else {
+                state.copy(form = transform(state.form)).withCategoryLead()
+            }
         }
     }
 
