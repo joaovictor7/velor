@@ -7,6 +7,18 @@ import app.velor.core.domain.finance.model.FinancialTransaction
 import app.velor.core.domain.finance.model.TransactionSeries
 import kotlin.time.Instant
 
+/**
+ * Who owns the open database. Two owners are equal when they are the same user's database; it never prints the key,
+ * so it can sit in a preview or a log line.
+ */
+class StorageOwner(private val key: String) {
+    override fun equals(other: Any?) = other is StorageOwner && other.key == key
+
+    override fun hashCode() = key.hashCode()
+
+    override fun toString() = "StorageOwner"
+}
+
 /** A stored row with its deletion mark; [deletedAt] is null for a live row. Never prints its content. */
 class StoredRecord<out T>(val value: T, val deletedAt: Instant? = null) {
     override fun toString() = "StoredRecord(deleted=${deletedAt != null})"
@@ -18,12 +30,14 @@ class FinanceSnapshot(
     val categories: List<StoredRecord<Category>>,
     val series: List<StoredRecord<TransactionSeries>>,
     val transactions: List<StoredRecord<FinancialTransaction>>,
+    val owner: StorageOwner = StorageOwner(""),
 ) {
     fun live() = FinanceSnapshot(
         accounts.filter { it.deletedAt == null },
         categories.filter { it.deletedAt == null },
         series.filter { it.deletedAt == null },
         transactions.filter { it.deletedAt == null },
+        owner,
     )
 
     override fun toString() =
@@ -31,9 +45,12 @@ class FinanceSnapshot(
             "transactions=${transactions.size})"
 }
 
-/** [restore] brings the stored deleted row back before [value] is written over it. */
-class ImportRow<out T>(val value: T, val restore: Boolean) {
-    override fun toString() = "ImportRow(restore=$restore)"
+/**
+ * [restore] brings the stored deleted row back before [value] is written over it; [deletedAt] writes it already
+ * deleted (only for a row that does not exist yet).
+ */
+class ImportRow<out T>(val value: T, val restore: Boolean, val deletedAt: Instant? = null) {
+    override fun toString() = "ImportRow(restore=$restore, deleted=${deletedAt != null})"
 }
 
 /** Everything one import writes, at [at], in one atomic operation. Never prints its content. */
@@ -85,14 +102,12 @@ enum class ImportIssueReason {
     InvalidText,
     AmountOutOfRange,
     DateOutOfRange,
-    TimestampInFuture,
     BrokenRule,
     UnknownAccount,
     UnknownCategory,
     UnknownSeries,
     CategoryFlowMismatch,
     CategoryFlowInUse,
-    DuplicateSigla,
     DuplicateSystemKey,
     InvalidSystemKey,
     SeriesLinkMismatch,
@@ -100,6 +115,8 @@ enum class ImportIssueReason {
     DuplicateOccurrenceMonth,
     SameTimestampDifferentContent,
     SettlementNotAllowed,
+    StorageChanged,
+    NotReadBack,
 }
 
 /**
@@ -133,8 +150,11 @@ data class ImportSummary(
     val series: ImportCounts = ImportCounts(),
     val transactions: ImportCounts = ImportCounts(),
     val systemCategoriesMapped: Int = 0,
+    val repeatedSiglas: Int = 0,
+    val deletedOccurrences: Int = 0,
 ) {
-    val changed get() = accounts.changed + categories.changed + series.changed + transactions.changed
+    val changed get() = accounts.changed + categories.changed + series.changed + transactions.changed +
+        deletedOccurrences
 }
 
 /** What the file would do. Never prints its content. */
@@ -145,6 +165,7 @@ class ImportPreview internal constructor(
     val ignoredEntries: Int,
     val ignoredColumns: Int,
     internal val parsed: ParsedImport?,
+    internal val owner: StorageOwner,
 ) {
     val canImport get() = issueTotal == 0 && parsed != null && summary.changed > 0
     val hasIssues get() = issueTotal > 0
@@ -167,9 +188,21 @@ class ExportedData(
     val categories: Int,
     val series: Int,
     val transactions: Int,
+    val deletedOccurrences: Int,
 ) {
     val encrypted get() = false
 
     override fun toString() =
-        "ExportedData(accounts=$accounts, categories=$categories, series=$series, transactions=$transactions)"
+        "ExportedData(accounts=$accounts, categories=$categories, series=$series, transactions=$transactions, " +
+            "deletedOccurrences=$deletedOccurrences)"
+}
+
+sealed interface ExportResult {
+    class Ready(val data: ExportedData) : ExportResult {
+        override fun toString() = "Ready($data)"
+    }
+
+    class Failed(val issues: List<ImportIssue>, val issueTotal: Int) : ExportResult {
+        override fun toString() = "Failed(issues=$issueTotal)"
+    }
 }

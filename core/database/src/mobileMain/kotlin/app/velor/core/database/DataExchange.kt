@@ -21,8 +21,11 @@ class DatabaseSnapshot(
             "transactions=${transactions.size})"
 }
 
-/** [restore] clears the deleted mark of the stored row before [entity] is written over it. */
-class RowChange<out T>(val entity: T, val restore: Boolean)
+/**
+ * [restore] clears the deleted mark of the stored row before [entity] is written over it; [deletedAt] marks the row
+ * deleted right after it is written.
+ */
+class RowChange<out T>(val entity: T, val restore: Boolean, val deletedAt: Long? = null)
 
 /** What one import writes: rows keep their stored `version` and, unless restored, their deleted mark. */
 class ImportChange<out R>(
@@ -72,6 +75,7 @@ suspend fun <R> VelorDatabase.importInTransaction(decide: (DatabaseSnapshot) -> 
                 change.transactions.forEach { row ->
                     if (row.restore) transactionDao().restore(row.entity.id, change.at)
                     transactionDao().upsert(row.entity)
+                    row.deletedAt?.let { transactionDao().softDelete(row.entity.id, it) }
                 }
             }
             change.result

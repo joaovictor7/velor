@@ -1,6 +1,5 @@
 package app.velor.core.domain.finance.exchange
 
-import app.velor.core.domain.finance.FakeIdGenerator
 import app.velor.core.domain.finance.model.AccountKind
 import app.velor.core.domain.finance.model.Category
 import app.velor.core.domain.finance.model.CategoryFlow
@@ -11,6 +10,7 @@ import app.velor.core.domain.finance.model.SeriesKind
 import app.velor.core.domain.finance.model.TransactionSeries
 import app.velor.core.domain.finance.model.TransactionType
 import app.velor.core.domain.finance.provider.FinanceClock
+import app.velor.core.domain.finance.repository.CategoryRepository
 import app.velor.core.domain.finance.repository.FinanceDataRepository
 import app.velor.core.domain.finance.repository.TransactionSeriesRepository
 import app.velor.core.domain.finance.rule.SeriesWrite
@@ -18,6 +18,9 @@ import app.velor.core.domain.finance.usecase.ApplyFinanceImportUseCase
 import app.velor.core.domain.finance.usecase.CompleteMonthlyOccurrencesUseCase
 import app.velor.core.domain.finance.usecase.ExportFinanceDataUseCase
 import app.velor.core.domain.finance.usecase.PrepareFinanceImportUseCase
+import app.velor.core.domain.finance.usecase.SeedDefaultCategoriesUseCase
+import app.velor.core.testing.finance.ExchangeScenario
+import app.velor.core.testing.finance.ScenarioIds
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
@@ -39,12 +42,28 @@ internal class TestClock(var now: Instant = CLOCK_NOW) : FinanceClock {
 }
 
 internal class MemoryStore : FinanceDataRepository, TransactionSeriesRepository {
-    val accounts = LinkedHashMap<String, StoredRecord<FinancialAccount>>()
-    val categories = LinkedHashMap<String, StoredRecord<Category>>()
-    val series = LinkedHashMap<String, StoredRecord<TransactionSeries>>()
-    val transactions = LinkedHashMap<String, StoredRecord<FinancialTransaction>>()
+    private class Data {
+        val accounts = LinkedHashMap<String, StoredRecord<FinancialAccount>>()
+        val categories = LinkedHashMap<String, StoredRecord<Category>>()
+        val series = LinkedHashMap<String, StoredRecord<TransactionSeries>>()
+        val transactions = LinkedHashMap<String, StoredRecord<FinancialTransaction>>()
+    }
+
+    private val users = HashMap<String, Data>()
+    private var user = "user-a"
+    private var data = Data().also { users[user] = it }
     private val lock = Mutex()
     var completions = 0
+
+    val accounts get() = data.accounts
+    val categories get() = data.categories
+    val series get() = data.series
+    val transactions get() = data.transactions
+
+    fun switchUser(id: String) {
+        user = id
+        data = users.getOrPut(id) { Data() }
+    }
 
     fun load(snapshot: FinanceSnapshot) {
         snapshot.accounts.forEach { accounts[it.value.id] = it }
@@ -55,10 +74,42 @@ internal class MemoryStore : FinanceDataRepository, TransactionSeriesRepository 
 
     fun snapshot() = FinanceSnapshot(
         accounts.values.toList(), categories.values.toList(), series.values.toList(), transactions.values.toList(),
+        StorageOwner(user),
     )
 
     fun delete(transactionId: String) {
         transactions[transactionId] = StoredRecord(transactions.getValue(transactionId).value, CLOCK_NOW)
+    }
+
+    suspend fun seedDefaults(clock: TestClock = TestClock()) {
+        SeedDefaultCategoriesUseCase(categoryRepository, ScenarioIds(), clock)
+            .invoke { ExchangeScenario.defaultName(it) }
+    }
+
+    suspend fun completeMonthlyAt(clock: TestClock = TestClock()) =
+        CompleteMonthlyOccurrencesUseCase(this, clock, ScenarioIds()).invoke()
+
+    val categoryRepository = object : CategoryRepository {
+        override fun observeAll(): Flow<List<Category>> =
+            flowOf(categories.values.filter { it.deletedAt == null }.map { it.value })
+
+        override suspend fun get(id: String) = categories[id]?.takeIf { it.deletedAt == null }?.value
+
+        override suspend fun upsert(category: Category) {
+            categories[category.id] = StoredRecord(category, categories[category.id]?.deletedAt)
+        }
+
+        override suspend fun insertMissing(categories: List<Category>) {
+            categories.forEach { if (it.id !in this@MemoryStore.categories) upsert(it) }
+        }
+
+        override suspend fun delete(id: String, deletedAt: Instant) {
+            categories[id]?.let { categories[id] = StoredRecord(it.value, deletedAt) }
+        }
+
+        override suspend fun restore(id: String, restoredAt: Instant) {
+            categories[id]?.let { categories[id] = StoredRecord(it.value) }
+        }
     }
 
     override suspend fun readSnapshot() = snapshot()
@@ -66,11 +117,12 @@ internal class MemoryStore : FinanceDataRepository, TransactionSeriesRepository 
     private fun <T> MutableMap<String, StoredRecord<T>>.write(rows: List<ImportRow<T>>, id: (T) -> String) {
         rows.forEach {
             val kept = if (it.restore) null else this[id(it.value)]?.deletedAt
-            this[id(it.value)] = StoredRecord(it.value, kept)
+            this[id(it.value)] = StoredRecord(it.value, it.deletedAt ?: kept)
         }
     }
 
-    override suspend fun <R> importData(decide: (FinanceSnapshot) -> ImportDecision<R>): R {
+    override suspend fun <R> importData(owner: StorageOwner, decide: (FinanceSnapshot) -> ImportDecision<R>): R? {
+        if (owner != StorageOwner(user)) return null
         val decision = decide(snapshot())
         val writes = decision.writes
         accounts.write(writes.accounts) { it.id }
@@ -86,7 +138,17 @@ internal class MemoryStore : FinanceDataRepository, TransactionSeriesRepository 
 
     override suspend fun completeMonthly(
         missingFor: (TransactionSeries, Set<YearMonth>) -> List<FinancialTransaction>,
-    ) = lock.withLock { completions++ }.let { }
+    ) = lock.withLock {
+        completions++
+        series.values.filter { it.deletedAt == null && it.value.kind == SeriesKind.MONTHLY }.forEach { stored ->
+            val months = transactions.values
+                .filter { it.value.seriesId == stored.value.id }
+                .mapNotNullTo(HashSet()) { it.value.occurrenceMonth }
+            missingFor(stored.value, months).forEach {
+                if (it.id !in transactions) transactions[it.id] = StoredRecord(it)
+            }
+        }
+    }
 
     override suspend fun <T> exclusively(block: suspend () -> T): T = lock.withLock { block() }
 
@@ -94,10 +156,15 @@ internal class MemoryStore : FinanceDataRepository, TransactionSeriesRepository 
 
     fun export() = ExportFinanceDataUseCase(this, this, TestClock(), Dispatchers.Unconfined)
 
+    suspend fun exportData(): ExportedData = when (val result = export().invoke()) {
+        is ExportResult.Ready -> result.data
+        is ExportResult.Failed -> throw AssertionError(result.issues.toString())
+    }
+
     fun prepare() = PrepareFinanceImportUseCase(this, TestClock(), Dispatchers.Unconfined)
 
     fun apply(clock: TestClock = TestClock()) = ApplyFinanceImportUseCase(
-        this, this, clock, CompleteMonthlyOccurrencesUseCase(this, clock, FakeIdGenerator()), Dispatchers.Unconfined,
+        this, this, clock, CompleteMonthlyOccurrencesUseCase(this, clock, ScenarioIds()), Dispatchers.Unconfined,
     )
 }
 
@@ -105,8 +172,9 @@ internal fun sampleSnapshot(): FinanceSnapshot {
     val kinds = AccountKind.entries
     val accounts = kinds.mapIndexed { index, kind ->
         FinancialAccount(
-            id = "acc-$index", name = if (index == 0) "=SOMA(A1)" else "Conta $kind Açaí", sigla = "C$index", kind = kind,
-            openingBalanceCents = if (index == 1) -123_456L else 10_000_00L * index, openingDate = LocalDate(2026, 1, 1 + index),
+            id = "acc-$index", name = if (index == 0) "=SOMA(A1)" else "Conta $kind Açaí", sigla = "C$index",
+            kind = kind, openingBalanceCents = if (index == 1) -123_456L else 10_000_00L * index,
+            openingDate = LocalDate(2026, 1, 1 + index),
             includeInTotal = index != 2,
             settleInstallmentsFrom = if (kind.allowsInstallmentSettlement) LocalDate(2026, 11, 1) else null,
             institutionIspb = if (index == 0) "00000000" else null,
@@ -122,7 +190,7 @@ internal fun sampleSnapshot(): FinanceSnapshot {
     val monthly = TransactionSeries(
         id = "ser-m", kind = SeriesKind.MONTHLY, description = "Aluguel\n+ condomínio", accountId = "acc-1",
         categoryId = "category-housing", excludedFromTotals = false, amountCents = -150_000, installments = null,
-        startDate = LocalDate(2026, 6, 5), endDate = LocalDate(2027, 6, 5), dayOfMonth = 5,
+        startDate = LocalDate(2026, 6, 5), endDate = LocalDate(2026, 6, 30), dayOfMonth = 5,
         createdAt = STAMP, updatedAt = STAMP,
     )
     val installments = TransactionSeries(
@@ -139,7 +207,8 @@ internal fun sampleSnapshot(): FinanceSnapshot {
         transactions += FinancialTransaction(
             id = "tx-$index", type = if (index % 2 == 0) TransactionType.EXPENSE else TransactionType.INCOME,
             amountCents = if (index % 2 == 0) -(index + 1) * 99L else (index + 1) * 101L,
-            date = LocalDate(2026, 6, 1 + index), settledOn = if (index % 3 == 0) LocalDate(2026, 6, 2 + index) else null,
+            date = LocalDate(2026, 6, 1 + index),
+            settledOn = if (index % 3 == 0) LocalDate(2026, 6, 2 + index) else null,
             accountId = "acc-1", categoryId = if (index % 2 == 0) "category-food" else "category-salary",
             description = text, excludedFromTotals = index == 4, autoSettle = index != 5,
             createdAt = STAMP, updatedAt = STAMP.plusMillis(index),
@@ -179,11 +248,16 @@ private fun Instant.plusMillis(value: Int) = Instant.fromEpochMilliseconds(toEpo
 
 internal fun assertSameLive(expected: FinanceSnapshot, actual: FinanceSnapshot) {
     val live = actual.live()
-    assertEquals(expected.accounts.map { it.value }.sortedBy { it.id }, live.accounts.map { it.value }.sortedBy { it.id })
-    assertEquals(expected.categories.map { it.value }.sortedBy { it.id }, live.categories.map { it.value }.sortedBy { it.id })
+    assertEquals(
+        expected.accounts.map { it.value }.sortedBy { it.id }, live.accounts.map { it.value }.sortedBy { it.id },
+    )
+    assertEquals(
+        expected.categories.map { it.value }.sortedBy { it.id }, live.categories.map { it.value }.sortedBy { it.id },
+    )
     assertEquals(expected.series.map { it.value }.sortedBy { it.id }, live.series.map { it.value }.sortedBy { it.id })
     assertEquals(
-        expected.transactions.map { it.value }.sortedBy { it.id }, live.transactions.map { it.value }.sortedBy { it.id },
+        expected.transactions.map { it.value }.sortedBy { it.id },
+        live.transactions.map { it.value }.sortedBy { it.id },
     )
 }
 
@@ -192,7 +266,12 @@ internal fun readFiles(zip: ByteArray): Map<ExchangeFile, List<List<String>>> =
         parseCsv(bytes.decodeToString().withoutBom(), ';').map { it.cells }
     }
 
-internal fun renderCsv(rows: List<List<String>>, delimiter: Char = ';', lineEnd: String = "\r\n", bom: Boolean = true): ByteArray {
+internal fun renderCsv(
+    rows: List<List<String>>,
+    delimiter: Char = ';',
+    lineEnd: String = "\r\n",
+    bom: Boolean = true,
+): ByteArray {
     val text = rows.joinToString(lineEnd, postfix = lineEnd) { row ->
         row.joinToString(delimiter.toString()) { "\"" + it.replace("\"", "\"\"") + "\"" }
     }

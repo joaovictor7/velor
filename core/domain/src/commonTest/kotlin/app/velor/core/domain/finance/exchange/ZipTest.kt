@@ -9,7 +9,8 @@ class ZipTest {
 
     private fun reason(block: () -> Unit) = assertFailsWith<ZipFailure> { block() }.reason
 
-    private fun zipOfFiles() = writeZip(ExchangeFile.entries.map { it.entryName to sampleCsv(it.name, 4).encodeToByteArray() })
+    private fun zipOfFiles() =
+        writeZip(ExchangeFile.entries.map { it.entryName to sampleCsv(it.name, 4).encodeToByteArray() })
 
     private fun centralOffset(zip: ByteArray): Int {
         var at = zip.size - 22
@@ -46,7 +47,8 @@ class ZipTest {
     @Test
     fun notAZipAndTruncatedAreRejected() {
         assertEquals(ImportIssueReason.NotAZip, reason { readExchangeZip(ByteArray(0)) })
-        assertEquals(ImportIssueReason.NotAZip, reason { readExchangeZip("plain text, not a zip file at all".encodeToByteArray()) })
+        val text = "plain text, not a zip file at all".encodeToByteArray()
+        assertEquals(ImportIssueReason.NotAZip, reason { readExchangeZip(text) })
         val zip = zipOfFiles()
         assertEquals(ImportIssueReason.NotAZip, reason { readExchangeZip(zip.copyOf(zip.size - 10)) })
     }
@@ -94,7 +96,12 @@ class ZipTest {
 
     @Test
     fun entryNamesWithPathsNeverEscapeAnywhere() {
-        val zip = writeZip(listOf("../../etc/contas.csv" to "format\r\n".encodeToByteArray(), "/abs/\\win\\repeticoes.csv" to ByteArray(0)))
+        val zip = writeZip(
+            listOf(
+                "../../etc/contas.csv" to "format\r\n".encodeToByteArray(),
+                "/abs/\\win\\repeticoes.csv" to ByteArray(0),
+            ),
+        )
         val read = readExchangeZip(zip)
         assertEquals(setOf(ExchangeFile.ACCOUNTS, ExchangeFile.SERIES), read.files.keys)
     }
@@ -102,7 +109,8 @@ class ZipTest {
     private fun repeatedZeros(count: Int): ByteArray {
         val bits = ArrayList<Int>()
         fun put(value: Int, width: Int, msbFirst: Boolean) {
-            if (msbFirst) for (i in width - 1 downTo 0) bits += (value shr i) and 1 else for (i in 0 until width) bits += (value shr i) and 1
+            val order = if (msbFirst) (width - 1 downTo 0) else (0 until width)
+            for (i in order) bits += (value shr i) and 1
         }
         put(1, 1, false)
         put(1, 2, false)
@@ -120,7 +128,9 @@ class ZipTest {
         }
         put(0, 7, true)
         val out = ByteArray((bits.size + 7) / 8)
-        bits.forEachIndexed { index, bit -> if (bit == 1) out[index / 8] = (out[index / 8].toInt() or (1 shl (index % 8))).toByte() }
+        bits.forEachIndexed { index, bit ->
+            if (bit == 1) out[index / 8] = (out[index / 8].toInt() or (1 shl (index % 8))).toByte()
+        }
         return out
     }
 }

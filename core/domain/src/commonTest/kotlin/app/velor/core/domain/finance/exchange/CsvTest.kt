@@ -56,7 +56,8 @@ class CsvTest {
         val header = ExchangeFile.CATEGORIES.columns
         listOf(';', ',', '\t').forEach { delimiter ->
             val text = header.joinToString(delimiter.toString()) + "\r\n"
-            assertEquals(delimiter, assertIs<DelimiterChoice.Found>(detectDelimiter(text, ExchangeFile.CATEGORIES)).delimiter)
+            val found = assertIs<DelimiterChoice.Found>(detectDelimiter(text, ExchangeFile.CATEGORIES))
+            assertEquals(delimiter, found.delimiter)
         }
         val missing = detectDelimiter("format;id;name\r\n", ExchangeFile.CATEGORIES)
         assertEquals(ImportIssueReason.MissingColumn, assertIs<DelimiterChoice.Failed>(missing).reason)

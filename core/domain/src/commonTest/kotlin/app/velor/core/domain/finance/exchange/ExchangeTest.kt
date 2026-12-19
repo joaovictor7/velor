@@ -1,7 +1,6 @@
 package app.velor.core.domain.finance.exchange
 
 import app.velor.core.domain.finance.model.Category
-import app.velor.core.domain.finance.model.CategoryFlow
 import app.velor.core.domain.finance.model.DefaultCategory
 import app.velor.core.domain.finance.model.FinancialTransaction
 import app.velor.core.domain.finance.model.TransactionType
@@ -21,7 +20,7 @@ import kotlin.time.measureTime
 class ExchangeTest {
 
     private suspend fun exported(source: MemoryStore = MemoryStore().also { it.load(sampleSnapshot()) }) =
-        source.export().invoke().bytes
+        source.exportData().bytes
 
     private suspend fun importInto(target: MemoryStore, zip: ByteArray): ImportResult {
         val preview = target.prepare().invoke(zip)
@@ -31,7 +30,7 @@ class ExchangeTest {
     @Test
     fun everyKindOfRecordGoesAndComesBackExactly() = runTest {
         val source = MemoryStore().also { it.load(sampleSnapshot()) }
-        val data = source.export().invoke()
+        val data = source.exportData()
         assertFalse(data.encrypted)
         assertEquals("velor-2026-12-19.zip", data.fileName)
         assertEquals(sampleSnapshot().transactions.size, data.transactions)
@@ -55,7 +54,8 @@ class ExchangeTest {
         assertContains(descriptions, "'=HYPERLINK(\"http://x\")")
         assertContains(descriptions, "''=x")
         assertTrue(files.getValue(ExchangeFile.ACCOUNTS).drop(1).any { it[2] == "'=SOMA(A1)" })
-        assertEquals("-99", transactions.drop(1).first { it.cell(transactions, "id") == "tx-0" }.cell(transactions, "amount_cents"))
+        val first = transactions.drop(1).first { it.cell(transactions, "id") == "tx-0" }
+        assertEquals("-99", first.cell(transactions, "amount_cents"))
         val bytes = readExchangeZip(exported()).files.getValue(ExchangeFile.ACCOUNTS)
         assertEquals(0xEF.toByte(), bytes[0])
         assertTrue(bytes.decodeToString().contains("\r\n"))
@@ -91,7 +91,7 @@ class ExchangeTest {
         assertIs<ImportResult.Imported>(target.apply().invoke(preview))
         val back = target.transactions.getValue("tx-3")
         assertEquals(null, back.deletedAt)
-        assertEquals(sampleSnapshot().transactions.first { it.value.id == "tx-3" }.value.description, back.value.description)
+        assertEquals(sampleDescription("tx-3"), back.value.description)
         assertEquals(CLOCK_NOW, back.value.updatedAt)
     }
 
@@ -100,9 +100,11 @@ class ExchangeTest {
         val source = MemoryStore().also { it.load(sampleSnapshot()) }
         val zip = exported(source)
         val target = MemoryStore().also { it.load(sampleSnapshot()) }
-        val newer = target.transactions.getValue("tx-1").value.copy(description = "local novo", updatedAt = STAMP.plusMinutes(5))
+        val newer = target.transactions.getValue("tx-1").value
+            .copy(description = "local novo", updatedAt = STAMP.plusMinutes(5))
         target.transactions["tx-1"] = StoredRecord(newer)
-        val older = target.transactions.getValue("tx-2").value.copy(description = "local velho", updatedAt = STAMP.plusMinutes(-5))
+        val older = target.transactions.getValue("tx-2").value
+            .copy(description = "local velho", updatedAt = STAMP.plusMinutes(-5))
         target.transactions["tx-2"] = StoredRecord(older)
         val extra = target.transactions.getValue("tx-4").value.copy(id = "only-here")
         target.transactions["only-here"] = StoredRecord(extra)
@@ -111,15 +113,17 @@ class ExchangeTest {
         assertEquals(1, preview.summary.transactions.updated)
         target.apply().invoke(preview)
         assertEquals("local novo", target.transactions.getValue("tx-1").value.description)
-        assertEquals(sampleSnapshot().transactions.first { it.value.id == "tx-2" }.value.description, target.transactions.getValue("tx-2").value.description)
-                assertNotNull(target.transactions["only-here"])
+        assertEquals(sampleDescription("tx-2"), target.transactions.getValue("tx-2").value.description)
+        assertNotNull(target.transactions["only-here"])
     }
 
     @Test
     fun sameTimestampWithDifferentContentIsAnErrorAndWritesNothing() = runTest {
         val zip = exported()
         val target = MemoryStore().also { it.load(sampleSnapshot()) }
-        target.transactions["tx-1"] = StoredRecord(target.transactions.getValue("tx-1").value.copy(description = "outra"))
+        target.transactions["tx-1"] = StoredRecord(
+            target.transactions.getValue("tx-1").value.copy(description = "outra"),
+        )
         val before = target.snapshot().transactions.map { it.value }
         val preview = target.prepare().invoke(zip)
         val issue = preview.issues.single()
@@ -151,17 +155,10 @@ class ExchangeTest {
     fun aFileEditedInASpreadsheetIsStillAccepted() = runTest {
         val source = MemoryStore().also { it.load(sampleSnapshot()) }
         val zip = exported(source)
-        val edited = rebuild(zip) { file, rows ->
+        val edited = rebuild(zip) { _, rows ->
             val reordered = rows.map { it.reversed() + (if (it === rows.first()) "comentario" else "x") }
-            val dated = if (file == ExchangeFile.TRANSACTIONS) {
-                val dateColumn = reordered.first().indexOf("date")
-                reordered.mapIndexed { index, cells ->
-                    if (index == 0) cells else cells.toMutableList().also { it[dateColumn] = it[dateColumn].let { iso -> "${iso.substring(8, 10)}/${iso.substring(5, 7)}/${iso.substring(0, 4)}" } }
-                }
-            } else {
-                reordered
-            }
-            renderCsv(dated.map { it.map { cell -> cell.replace("\r\n", "\n") } }, delimiter = ',', lineEnd = "\n", bom = false)
+            val unixLines = reordered.map { it.map { cell -> cell.replace("\r\n", "\n") } }
+            renderCsv(unixLines, delimiter = ',', lineEnd = "\n", bom = false)
         }
         val renamed = readExchangeZip(edited).files.entries.map { "dados/${it.key.entryName.uppercase()}" to it.value }
         val preview = MemoryStore().also { it.load(sampleSnapshot()) }.prepare().invoke(writeZip(renamed))
@@ -174,18 +171,24 @@ class ExchangeTest {
     fun ambiguousOrBrokenFilesGiveClearErrors() = runTest {
         val zip = exported()
         val target = MemoryStore()
-        val future = rebuild(zip) { file, rows -> renderCsv(if (file == ExchangeFile.ACCOUNTS) rows.mapIndexed { i, r -> if (i == 0) r else r.toMutableList().also { c -> c[0] = "2" } } else rows) }
+        val future = rebuild(zip) { file, rows ->
+            val edited = rows.mapIndexed { i, r -> if (i == 0) r else r.toMutableList().also { c -> c[0] = "2" } }
+            renderCsv(if (file == ExchangeFile.ACCOUNTS) edited else rows)
+        }
         val futurePreview = target.prepare().invoke(future)
         val futureIssue = futurePreview.issues.single()
         assertEquals(ImportIssueReason.UnsupportedFormatVersion, futureIssue.reason)
         assertEquals(2L, futureIssue.number)
-        val missingFile = writeZip(readFiles(zip).filterKeys { it != ExchangeFile.SERIES }.map { (f, rows) -> f.entryName to renderCsv(rows) })
+        val withoutSeries = readFiles(zip).filterKeys { it != ExchangeFile.SERIES }
+        val missingFile = writeZip(withoutSeries.map { (file, rows) -> file.entryName to renderCsv(rows) })
         assertEquals(ImportIssueReason.MissingFile, target.prepare().invoke(missingFile).issues.single().reason)
         val noColumn = editFile(zip, ExchangeFile.CATEGORIES) { rows -> rows.map { it.drop(1) } }
         assertEquals(ImportIssueReason.MissingColumn, target.prepare().invoke(noColumn).issues.first().reason)
-        val duplicated = editFile(zip, ExchangeFile.CATEGORIES) { rows -> rows.map { it + it[1] }.mapIndexed { i, r -> if (i == 0) r else r } }
+        val duplicated = editFile(zip, ExchangeFile.CATEGORIES) { rows -> rows.map { it + it[1] } }
         assertEquals(ImportIssueReason.DuplicateColumn, target.prepare().invoke(duplicated).issues.first().reason)
-        val latin = rebuild(zip) { file, rows -> if (file == ExchangeFile.CATEGORIES) byteArrayOf(0x66, 0xE9.toByte(), 0x0A) else renderCsv(rows) }
+        val latin = rebuild(zip) { file, rows ->
+            if (file == ExchangeFile.CATEGORIES) byteArrayOf(0x66, 0xE9.toByte(), 0x0A) else renderCsv(rows)
+        }
         assertEquals(ImportIssueReason.NotUtf8, target.prepare().invoke(latin).issues.single().reason)
         val big = ByteArray(FinanceExchange.MAX_ARCHIVE_BYTES + 1)
         assertEquals(ImportIssueReason.ArchiveTooLarge, target.prepare().invoke(big).issues.single().reason)
@@ -203,10 +206,13 @@ class ExchangeTest {
         val foreign = sampleSnapshot()
         val renamed = FinanceSnapshot(
             foreign.accounts,
-            foreign.categories.map { StoredRecord(if (it.value.systemKey == "food") it.value.copy(id = "foreign-food") else it.value) },
+            foreign.categories.map {
+                StoredRecord(if (it.value.systemKey == "food") it.value.copy(id = "foreign-food") else it.value)
+            },
             emptyList(),
             foreign.transactions.filter { it.value.seriesId == null }.map {
-                StoredRecord(if (it.value.categoryId == "category-food") it.value.copy(categoryId = "foreign-food") else it.value)
+                val moved = it.value.categoryId == "category-food"
+                StoredRecord(if (moved) it.value.copy(categoryId = "foreign-food") else it.value)
             },
         )
         val source = MemoryStore().also { it.load(renamed) }
@@ -224,16 +230,17 @@ class ExchangeTest {
     fun theDatabaseChangingAfterThePreviewIsRecountedInsideTheTransaction() = runTest {
         val zip = exported()
         val target = MemoryStore().also { it.load(sampleSnapshot()) }
-        target.transactions["tx-1"] = StoredRecord(target.transactions.getValue("tx-1").value.copy(description = "velho", updatedAt = STAMP.plusMinutes(-9)))
+        target.edit("tx-1", description = "velho", updatedAt = STAMP.plusMinutes(-9))
         val preview = target.prepare().invoke(zip)
         assertEquals(1, preview.summary.transactions.updated)
-        target.transactions["tx-1"] = StoredRecord(target.transactions.getValue("tx-1").value.copy(description = "agora", updatedAt = STAMP.plusMinutes(9)))
+        target.edit("tx-1", description = "agora", updatedAt = STAMP.plusMinutes(9))
         val result = assertIs<ImportResult.Imported>(target.apply().invoke(preview))
         assertTrue(result.changedSincePreview)
         assertEquals("agora", target.transactions.getValue("tx-1").value.description)
         val withoutAccount = editFile(zip, ExchangeFile.ACCOUNTS) { rows -> rows.filter { it[1] != "acc-1" } }
         val rejectedPreview = MemoryStore().prepare().invoke(withoutAccount)
-        assertTrue(rejectedPreview.issues.all { it.reason == ImportIssueReason.UnknownAccount }, rejectedPreview.issues.toString())
+        val reasons = rejectedPreview.issues
+        assertTrue(reasons.all { it.reason == ImportIssueReason.UnknownAccount }, reasons.toString())
         assertFalse(rejectedPreview.canImport)
     }
 
@@ -242,12 +249,13 @@ class ExchangeTest {
         val zip = exported()
         val cases = listOf(
             Triple(ExchangeFile.ACCOUNTS, "opening_balance_cents", "1e3") to ImportIssueReason.InvalidNumber,
-            Triple(ExchangeFile.ACCOUNTS, "opening_balance_cents", "999999999999999") to ImportIssueReason.AmountOutOfRange,
+            Triple(ExchangeFile.ACCOUNTS, "opening_balance_cents", "999999999999999") to
+                ImportIssueReason.AmountOutOfRange,
             Triple(ExchangeFile.ACCOUNTS, "kind", "BANCO") to ImportIssueReason.InvalidChoice,
             Triple(ExchangeFile.ACCOUNTS, "id", "../../x") to ImportIssueReason.InvalidId,
-            Triple(ExchangeFile.ACCOUNTS, "name", "a\u0001b") to ImportIssueReason.InvalidText,
             Triple(ExchangeFile.ACCOUNTS, "updated_at", "2026-12-19T12:00:00") to ImportIssueReason.InvalidTimestamp,
-            Triple(ExchangeFile.ACCOUNTS, "updated_at", "2031-01-01T00:00:00.000Z") to ImportIssueReason.TimestampInFuture,
+            Triple(ExchangeFile.ACCOUNTS, "created_at", "1899-12-31T00:00:00.000Z") to ImportIssueReason.DateOutOfRange,
+            Triple(ExchangeFile.ACCOUNTS, "opening_date", "05/03/2026") to ImportIssueReason.InvalidDate,
             Triple(ExchangeFile.ACCOUNTS, "opening_date", "9999-12-31") to ImportIssueReason.DateOutOfRange,
             Triple(ExchangeFile.ACCOUNTS, "include_in_total", "talvez") to ImportIssueReason.InvalidBoolean,
         )
@@ -262,9 +270,12 @@ class ExchangeTest {
     @Test
     fun textOfTheFileNeverReachesToString() = runTest {
         val source = MemoryStore().also { it.load(sampleSnapshot()) }
-        val data = source.export().invoke()
+        val data = source.exportData()
         val preview = MemoryStore().prepare().invoke(data.bytes)
-        val everything = listOf(data.toString(), preview.toString(), sampleSnapshot().toString(), source.snapshot().accounts.first().toString())
+        val everything = listOf(
+            data.toString(), preview.toString(), sampleSnapshot().toString(),
+            source.snapshot().accounts.first().toString(),
+        )
         everything.forEach {
             assertFalse(it.contains("Açaí") || it.contains("HYPERLINK") || it.contains("SOMA"), it)
         }
@@ -277,16 +288,21 @@ class ExchangeTest {
         val base = sampleSnapshot()
         val extra = List(5_000) { index ->
             FinancialTransaction(
-                id = "bulk-$index", type = TransactionType.EXPENSE, amountCents = -(index + 1L), date = LocalDate(2026, 1 + index % 12, 1 + index % 28),
-                settledOn = if (index % 2 == 0) LocalDate(2026, 1 + index % 12, 1 + index % 28) else null, accountId = "acc-1",
-                categoryId = "category-food", description = "Lançamento número $index, com \"aspas\"; e = fórmula", createdAt = STAMP, updatedAt = STAMP,
+                id = "bulk-$index", type = TransactionType.EXPENSE, amountCents = -(index + 1L),
+                date = LocalDate(2026, 1 + index % 12, 1 + index % 28),
+                settledOn = if (index % 2 == 0) LocalDate(2026, 1 + index % 12, 1 + index % 28) else null,
+                accountId = "acc-1", categoryId = "category-food",
+                description = "Lançamento número $index, com \"aspas\"; e = fórmula",
+                createdAt = STAMP, updatedAt = STAMP,
             )
         }
-        val big = FinanceSnapshot(base.accounts, base.categories, base.series, base.transactions + extra.map { StoredRecord(it) })
+        val big = FinanceSnapshot(
+            base.accounts, base.categories, base.series, base.transactions + extra.map { StoredRecord(it) },
+        )
         val source = MemoryStore().also { it.load(big) }
         val target = MemoryStore()
         lateinit var data: ExportedData
-        val exportTime = measureTime { data = source.export().invoke() }
+        val exportTime = measureTime { data = source.exportData() }
         lateinit var preview: ImportPreview
         val prepareTime = measureTime { preview = target.prepare().invoke(data.bytes) }
         val applyTime = measureTime { assertIs<ImportResult.Imported>(target.apply().invoke(preview)) }
@@ -297,6 +313,14 @@ class ExchangeTest {
 
     private fun Instant.plusMinutes(value: Int) = this + value.minutes
 
+    private fun sampleDescription(id: String) =
+        sampleSnapshot().transactions.first { it.value.id == id }.value.description
+
+    private fun MemoryStore.edit(id: String, description: String, updatedAt: Instant) {
+        val row = transactions.getValue(id).value
+        transactions[id] = StoredRecord(row.copy(description = description, updatedAt = updatedAt))
+    }
+
     @Test
     fun foreignFileWithSameIdsOnlyMergesByTimestamp() = runTest {
         val zip = exported()
@@ -306,6 +330,5 @@ class ExchangeTest {
         val preview = other.prepare().invoke(zip)
         assertEquals(1, preview.summary.accounts.olderIgnored)
         assertEquals(0, preview.summary.changed)
-        assertTrue(CategoryFlow.EXPENSE != CategoryFlow.INCOME)
     }
 }

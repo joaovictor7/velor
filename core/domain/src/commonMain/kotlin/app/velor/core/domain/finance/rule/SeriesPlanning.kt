@@ -106,6 +106,14 @@ fun TransactionSeries.occurrencesFrom(
         }
 }
 
+internal fun TransactionSeries.occurrenceOf(month: YearMonth, id: String, now: Instant): FinancialTransaction? {
+    if (kind != SeriesKind.MONTHLY) return null
+    val date = dateInMonth(month, dayOfMonth)
+    if (date < startDate || (endDate != null && date > endDate)) return null
+    val type = if (amountCents < 0) TransactionType.EXPENSE else TransactionType.INCOME
+    return newTransaction(id, type, amountCents, date, now).copy(occurrenceMonth = month)
+}
+
 private fun monthlyDates(
     startDate: LocalDate,
     dayOfMonth: Int,

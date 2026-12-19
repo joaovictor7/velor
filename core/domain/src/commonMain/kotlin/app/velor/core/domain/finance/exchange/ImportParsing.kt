@@ -15,7 +15,6 @@ import app.velor.core.domain.finance.model.TransactionType
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.YearMonth
 import kotlin.math.abs
-import kotlin.time.Duration.Companion.hours
 import kotlin.time.Instant
 
 internal class Parsed<out T>(val row: Int, val value: T)
@@ -25,11 +24,18 @@ internal class ParsedImport(
     val categories: List<Parsed<Category>>,
     val series: List<Parsed<TransactionSeries>>,
     val transactions: List<Parsed<FinancialTransaction>>,
+    val tombstones: List<Parsed<Tombstone>>,
     val invalidIds: Map<ExchangeFile, Set<String>>,
 ) {
     override fun toString() =
         "ParsedImport(accounts=${accounts.size}, categories=${categories.size}, series=${series.size}, " +
-            "transactions=${transactions.size})"
+            "transactions=${transactions.size}, tombstones=${tombstones.size})"
+}
+
+private sealed interface TransactionRow {
+    class Live(val value: FinancialTransaction) : TransactionRow
+
+    class Dead(val value: Tombstone) : TransactionRow
 }
 
 internal class IssueLog {
@@ -45,7 +51,7 @@ internal class IssueLog {
 
 internal class ParseResult(val parsed: ParsedImport?, val ignoredEntries: Int, val ignoredColumns: Int)
 
-private val earliestInstant = Instant.fromEpochMilliseconds(946_684_800_000)
+private val earliestInstant = Instant.parse("${FinanceExchange.MIN_YEAR}-01-01T00:00:00Z")
 
 internal fun parseImport(bytes: ByteArray, now: Instant, log: IssueLog): ParseResult {
     if (bytes.size > FinanceExchange.MAX_ARCHIVE_BYTES) {
@@ -108,7 +114,9 @@ internal fun parseImport(bytes: ByteArray, now: Instant, log: IssueLog): ParseRe
     val accounts = read(ExchangeFile.ACCOUNTS, ::accountOf)
     val categories = read(ExchangeFile.CATEGORIES, ::categoryOf)
     val series = read(ExchangeFile.SERIES, ::seriesOf)
-    val transactions = read(ExchangeFile.TRANSACTIONS, ::transactionOf)
+    val rows = read(ExchangeFile.TRANSACTIONS, ::transactionOf)
+    val transactions = rows.mapNotNull { row -> (row.value as? TransactionRow.Live)?.let { Parsed(row.row, it.value) } }
+    val tombstones = rows.mapNotNull { row -> (row.value as? TransactionRow.Dead)?.let { Parsed(row.row, it.value) } }
     if (fileFailed) return ParseResult(null, zip.ignoredEntries, ignoredColumns)
     val systemKeys = HashSet<String>()
     val clean = categories.filter { parsed ->
@@ -124,7 +132,7 @@ internal fun parseImport(bytes: ByteArray, now: Instant, log: IssueLog): ParseRe
         }
     }
     return ParseResult(
-        ParsedImport(accounts, clean, series, transactions, invalid),
+        ParsedImport(accounts, clean, series, transactions, tombstones, invalid),
         zip.ignoredEntries,
         ignoredColumns,
     )
@@ -233,12 +241,12 @@ private class Cells(
     }
 
     fun text(column: String, required: Boolean = true, multiline: Boolean = false): String? {
-        val value = unprotectFormula(raw(column))
+        val value = unprotectFormula(raw(column)).cleanedForExchange(multiline)
         if (value.isBlank()) {
             if (required) fail(column, ImportIssueReason.MissingValue)
             return null
         }
-        if (value.length > FinanceExchange.MAX_FIELD_LENGTH || value.any { forbidden(it, multiline) }) {
+        if (value.length > FinanceExchange.MAX_FIELD_LENGTH) {
             fail(column, ImportIssueReason.InvalidText)
             return null
         }
@@ -340,9 +348,7 @@ private class Cells(
         when {
             parsed == null -> fail(column, ImportIssueReason.InvalidTimestamp)
             parsed < earliestInstant -> fail(column, ImportIssueReason.DateOutOfRange)
-            parsed > now + FinanceExchange.FUTURE_TOLERANCE_HOURS.hours ->
-                fail(column, ImportIssueReason.TimestampInFuture)
-            else -> return parsed
+            else -> return minOf(parsed, now)
         }
         return null
     }
@@ -372,6 +378,8 @@ private class Cells(
         return found
     }
 
+    fun has(column: String) = raw(column).isNotBlank()
+
     fun rule(error: FinanceError) = fail(null, ImportIssueReason.BrokenRule, rule = error)
 }
 
@@ -382,42 +390,20 @@ private fun isValidId(value: String) =
     value.length in 1..FinanceExchange.ID_MAX_LENGTH &&
         value.all { it in 'a'..'z' || it in 'A'..'Z' || it in '0'..'9' || it == '-' || it == '_' }
 
-private fun String.isDigits() = all { it in '0'..'9' }
-
-private fun forbidden(char: Char, multiline: Boolean) =
-    (char < ' ' && !(multiline && (char == '\n' || char == '\r' || char == '\t'))) || char == '\u007F'
-
 private fun parseDate(text: String): LocalDate? = try {
-    if (text.length == 10 && text[4] == '-' && text[7] == '-') {
-        LocalDate.parse(text)
-    } else {
-        val parts = text.split('/')
-        val shaped = parts.size == 3 && parts[2].length == 4 && parts[0].length in 1..2 && parts[1].length in 1..2
-        if (shaped && parts.all { it.isDigits() }) {
-            LocalDate(parts[2].toInt(), parts[1].toInt(), parts[0].toInt())
-        } else {
-            null
-        }
-    }
+    if (text.length == ISO_DATE_LENGTH && text[4] == '-' && text[7] == '-') LocalDate.parse(text) else null
 } catch (_: IllegalArgumentException) {
     null
 }
 
 private fun parseMonth(text: String): YearMonth? = try {
-    if (text.length == 7 && text[4] == '-') {
-        YearMonth.parse(text)
-    } else {
-        val parts = text.split('/')
-        val shaped = parts.size == 2 && parts[1].length == 4 && parts[0].length in 1..2
-        if (shaped && parts.all { it.isDigits() }) {
-            YearMonth(parts[1].toInt(), parts[0].toInt())
-        } else {
-            null
-        }
-    }
+    if (text.length == ISO_MONTH_LENGTH && text[4] == '-') YearMonth.parse(text) else null
 } catch (_: IllegalArgumentException) {
     null
 }
+
+private const val ISO_DATE_LENGTH = 10
+private const val ISO_MONTH_LENGTH = 7
 
 private fun accountOf(c: Cells): FinancialAccount? {
     val id = c.id("id")
@@ -456,12 +442,9 @@ private fun categoryOf(c: Cells): Category? {
     val created = c.instant("created_at")
     val updated = c.instant("updated_at")
     if (!c.ok) return null
-    if (key != null) {
-        val default = DefaultCategory.fromKey(key)
-        if (default == null || default.flow != flow) {
-            c.fail("system_key", ImportIssueReason.InvalidSystemKey)
-            return null
-        }
+    if (key != null && DefaultCategory.fromKey(key) == null) {
+        c.fail("system_key", ImportIssueReason.InvalidSystemKey)
+        return null
     }
     val category = Category(id!!, name!!, sigla!!, flow!!, key, created!!, updated!!)
     return category.validated().orFail(c)
@@ -491,7 +474,17 @@ private fun seriesOf(c: Cells): TransactionSeries? {
     return series.validated().orFail(c)
 }
 
-private fun transactionOf(c: Cells): FinancialTransaction? {
+private fun tombstoneOf(c: Cells): TransactionRow? {
+    val id = c.id("id")
+    val seriesId = c.id("series_id")
+    val month = c.month("occurrence_month")
+    val deletedAt = c.instant("deleted_at")
+    if (!c.ok) return null
+    return TransactionRow.Dead(Tombstone(id!!, seriesId!!, month!!, deletedAt!!))
+}
+
+private fun transactionOf(c: Cells): TransactionRow? {
+    if (c.has("deleted_at")) return tombstoneOf(c)
     val id = c.id("id")
     val type = c.choice("type", TransactionType.entries)
     val amount = c.amount("amount_cents")
@@ -516,7 +509,7 @@ private fun transactionOf(c: Cells): FinancialTransaction? {
         excludedFromTotals = excluded!!, seriesId = seriesId, installmentNumber = installment,
         occurrenceMonth = month, autoSettle = autoSettle!!, createdAt = created!!, updatedAt = updated!!,
     )
-    return transaction.validated().orFail(c)
+    return transaction.validated().orFail(c)?.let { TransactionRow.Live(it) }
 }
 
 private fun <T> FinanceResult<T>.orFail(c: Cells): T? = when (this) {

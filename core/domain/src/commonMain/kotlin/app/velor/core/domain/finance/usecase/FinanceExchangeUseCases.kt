@@ -1,16 +1,20 @@
 package app.velor.core.domain.finance.usecase
 
-import app.velor.core.domain.finance.exchange.ExportedData
+import app.velor.core.domain.finance.exchange.ExportResult
 import app.velor.core.domain.finance.exchange.FinanceSnapshot
 import app.velor.core.domain.finance.exchange.ImportDecision
+import app.velor.core.domain.finance.exchange.ImportIssue
+import app.velor.core.domain.finance.exchange.ImportIssueReason
 import app.velor.core.domain.finance.exchange.ImportPreview
 import app.velor.core.domain.finance.exchange.ImportResult
 import app.velor.core.domain.finance.exchange.ImportSummary
 import app.velor.core.domain.finance.exchange.ImportWrites
 import app.velor.core.domain.finance.exchange.IssueLog
 import app.velor.core.domain.finance.exchange.encodeExport
+import app.velor.core.domain.finance.exchange.exportContent
 import app.velor.core.domain.finance.exchange.parseImport
 import app.velor.core.domain.finance.exchange.planImport
+import app.velor.core.domain.finance.exchange.readsBackAs
 import app.velor.core.domain.finance.provider.FinanceClock
 import app.velor.core.domain.finance.repository.FinanceDataRepository
 import app.velor.core.domain.finance.repository.TransactionSeriesRepository
@@ -21,7 +25,9 @@ import kotlin.time.Instant
 
 /**
  * Builds the zip with the four CSV files from every live row, read in one transaction while series changes and the
- * monthly generator wait. Throws `FinanceStorageUnavailableException` when the database is not ready.
+ * monthly generator wait, then reads the zip back against an empty database: a file that does not read back identical
+ * (or is over the size limit) is never handed out ([ExportResult.Failed]). Throws `FinanceStorageUnavailableException`
+ * when the database is not ready.
  */
 class ExportFinanceDataUseCase(
     private val series: TransactionSeriesRepository,
@@ -29,9 +35,21 @@ class ExportFinanceDataUseCase(
     private val clock: FinanceClock,
     private val dispatcher: CoroutineDispatcher,
 ) {
-    suspend operator fun invoke(): ExportedData {
+    suspend operator fun invoke(): ExportResult {
         val snapshot = series.exclusively { data.readSnapshot() }
-        return withContext(dispatcher) { encodeExport(snapshot.live(), clock.today()) }
+        val today = clock.today()
+        val now = clock.now()
+        return withContext(dispatcher) {
+            val content = exportContent(snapshot)
+            val (exported, bytes) = encodeExport(content, today)
+            val log = IssueLog()
+            if (readsBackAs(content, bytes, now, log)) {
+                ExportResult.Ready(exported)
+            } else {
+                if (log.total == 0) log.add(ImportIssue(null, null, null, ImportIssueReason.NotReadBack))
+                ExportResult.Failed(log.items, log.total)
+            }
+        }
     }
 }
 
@@ -56,7 +74,9 @@ internal fun buildPreview(bytes: ByteArray, snapshot: FinanceSnapshot, now: Inst
     val result = parseImport(bytes, now, log)
     val parsed = result.parsed
     val summary = if (parsed != null) planImport(parsed, snapshot, now, log).summary else ImportSummary()
-    return ImportPreview(summary, log.items, log.total, result.ignoredEntries, result.ignoredColumns, parsed)
+    return ImportPreview(
+        summary, log.items, log.total, result.ignoredEntries, result.ignoredColumns, parsed, snapshot.owner,
+    )
 }
 
 /**
@@ -79,7 +99,7 @@ class ApplyFinanceImportUseCase(
         val now = clock.now()
         val result = withContext(dispatcher) {
             series.exclusively {
-                data.importData { snapshot ->
+                data.importData(preview.owner) { snapshot ->
                     val log = IssueLog()
                     val plan = planImport(parsed, snapshot, now, log)
                     if (log.total > 0) {
@@ -89,7 +109,7 @@ class ApplyFinanceImportUseCase(
                         ImportDecision(plan.writes, imported)
                     }
                 }
-            }
+            } ?: ImportResult.Rejected(listOf(ImportIssue(null, null, null, ImportIssueReason.StorageChanged)), 1)
         }
         if (result is ImportResult.Imported && result.summary.changed > 0) {
             try {

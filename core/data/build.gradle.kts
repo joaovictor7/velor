@@ -1,3 +1,5 @@
+import com.android.build.api.dsl.KotlinMultiplatformAndroidLibraryTarget
+
 plugins {
     alias(libs.plugins.velor.kmp.library)
     alias(libs.plugins.velor.kmp.test)
@@ -5,6 +7,11 @@ plugins {
 }
 
 kotlin {
+    targets.withType<KotlinMultiplatformAndroidLibraryTarget>().configureEach {
+        withDeviceTest {
+            instrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        }
+    }
     sourceSets {
         commonMain.dependencies {
             implementation(projects.core.domain)
@@ -27,6 +34,16 @@ kotlin {
             runtimeOnly(libs.androidx.work.manager)
             implementation(projects.core.security)
         }
+        getByName("androidDeviceTest").apply {
+            kotlin.srcDir("src/databaseTest/kotlin")
+            dependencies {
+                implementation(projects.core.testing)
+                implementation(libs.kotlin.test.junit)
+                implementation(libs.androidx.test.runner)
+                implementation(libs.androidx.test.ext.junit)
+            }
+        }
+        getByName("iosTest").kotlin.srcDir("src/databaseTest/kotlin")
         wasmJsMain.dependencies {
             implementation(libs.androidx.datastore.core.okio)
         }

@@ -7,6 +7,7 @@ import app.velor.core.domain.finance.model.FinancialTransaction
 import app.velor.core.domain.finance.model.SeriesKind
 import app.velor.core.domain.finance.model.TransactionSeries
 import app.velor.core.domain.finance.model.TransactionType
+import app.velor.core.domain.finance.rule.occurrenceOf
 import kotlin.time.Instant
 
 internal class PlanOutcome(val summary: ImportSummary, val writes: ImportWrites)
@@ -21,6 +22,7 @@ private class Versioning<T>(
     val id: (T) -> String,
     val createdAt: (T) -> Instant,
     val updatedAt: (T) -> Instant,
+    val clean: (T) -> T,
     val stamp: (T, createdAt: Instant, updatedAt: Instant) -> T,
 )
 
@@ -31,16 +33,23 @@ private fun <T> classify(
     now: Instant,
     versioning: Versioning<T>,
     log: IssueLog,
+    neverEdited: (T) -> Boolean = { false },
+    blocksRestore: (T) -> Boolean = { false },
 ): List<Entry<T>> = rows.map { parsed ->
     val value = parsed.value
     val current = stored[versioning.id(value)]
     val kept = current?.value
     when {
         current == null || kept == null -> Entry(parsed.row, value, Change.NEW, null)
+        current.deletedAt != null && blocksRestore(value) -> Entry(parsed.row, kept, Change.OLDER, current)
         current.deletedAt != null ->
             Entry(parsed.row, versioning.stamp(value, versioning.createdAt(kept), now), Change.RESTORED, current)
-        versioning.stamp(value, versioning.createdAt(kept), versioning.updatedAt(kept)) == kept ->
+        versioning.stamp(value, versioning.createdAt(kept), versioning.updatedAt(kept)) == versioning.clean(kept) ->
             Entry(parsed.row, kept, Change.SAME, current)
+        neverEdited(kept) -> Entry(
+            parsed.row, versioning.stamp(value, versioning.createdAt(kept), versioning.updatedAt(value)),
+            Change.UPDATED, current,
+        )
         versioning.updatedAt(value) > versioning.updatedAt(kept) -> Entry(
             parsed.row, versioning.stamp(value, versioning.createdAt(kept), versioning.updatedAt(value)),
             Change.UPDATED, current,
@@ -108,38 +117,100 @@ internal fun planImport(parsed: ParsedImport, snapshot: FinanceSnapshot, now: In
 
     val accounts = classify(
         ExchangeFile.ACCOUNTS, parsed.accounts, snapshot.accounts.associateBy { it.value.id }, now,
-        Versioning({ it.id }, { it.createdAt }, { it.updatedAt }) { v, created, updated ->
+        Versioning({ it.id }, { it.createdAt }, { it.updatedAt }, { it.cleaned() }) { v, created, updated ->
             v.copy(createdAt = created, updatedAt = updated)
         },
         log,
     )
     val categories = classify(
         ExchangeFile.CATEGORIES, fileCategories, snapshot.categories.associateBy { it.value.id }, now,
-        Versioning({ it.id }, { it.createdAt }, { it.updatedAt }) { v, created, updated ->
+        Versioning({ it.id }, { it.createdAt }, { it.updatedAt }, { it.cleaned() }) { v, created, updated ->
             v.copy(createdAt = created, updatedAt = updated)
         },
         log,
+        neverEdited = { it.systemKey != null && it.createdAt == it.updatedAt },
     )
     val series = classify(
         ExchangeFile.SERIES, fileSeries, snapshot.series.associateBy { it.value.id }, now,
-        Versioning({ it.id }, { it.createdAt }, { it.updatedAt }) { v, created, updated ->
+        Versioning({ it.id }, { it.createdAt }, { it.updatedAt }, { it.cleaned() }) { v, created, updated ->
             v.copy(createdAt = created, updatedAt = updated)
         },
         log,
     )
+    val finalSeries = HashMap<String, TransactionSeries>()
+    snapshot.series.filter { it.deletedAt == null }.forEach { finalSeries[it.value.id] = it.value }
+    series.filter { it.written }.forEach { finalSeries[it.value.id] = it.value }
     val transactions = classify(
         ExchangeFile.TRANSACTIONS, fileTransactions, snapshot.transactions.associateBy { it.value.id }, now,
-        Versioning({ it.id }, { it.createdAt }, { it.updatedAt }) { v, created, updated ->
+        Versioning({ it.id }, { it.createdAt }, { it.updatedAt }, { it.cleaned() }) { v, created, updated ->
             v.copy(createdAt = created, updatedAt = updated)
         },
         log,
+        blocksRestore = { endedBefore(it, finalSeries) },
     )
+    val deletedOccurrences = planDeletedOccurrences(parsed.tombstones, snapshot, finalSeries, transactions, now, log)
 
-    checkCoherence(parsed, snapshot, accounts, categories, series, transactions, log)
+    val repeatedSiglas = checkCoherence(parsed, snapshot, accounts, categories, series, transactions, log)
 
-    val summary = ImportSummary(accounts.counts(), categories.counts(), series.counts(), transactions.counts(), mapped)
-    val writes = ImportWrites(accounts.rows(), categories.rows(), series.rows(), transactions.rows(), now)
+    val summary = ImportSummary(
+        accounts.counts(), categories.counts(), series.counts(), transactions.counts(), mapped, repeatedSiglas,
+        deletedOccurrences.size,
+    )
+    val writes = ImportWrites(
+        accounts.rows(), categories.rows(), series.rows(), transactions.rows() + deletedOccurrences, now,
+    )
     return PlanOutcome(summary, writes)
+}
+
+// Ending the series is a later decision than the backup: its later occurrences stay deleted (the only place).
+private fun endedBefore(transaction: FinancialTransaction, series: Map<String, TransactionSeries>): Boolean {
+    val owner = transaction.seriesId?.let { series[it] } ?: return false
+    val end = owner.endDate ?: return false
+    return owner.kind == SeriesKind.MONTHLY && transaction.occurrenceMonth != null &&
+        transaction.settledOn == null && transaction.date > end
+}
+
+private fun slotOf(transaction: FinancialTransaction): String? {
+    val owner = transaction.seriesId ?: return null
+    return transaction.occurrenceMonth?.let { "$owner|$it" }
+}
+
+private fun planDeletedOccurrences(
+    tombstones: List<Parsed<Tombstone>>,
+    snapshot: FinanceSnapshot,
+    finalSeries: Map<String, TransactionSeries>,
+    transactions: List<Entry<FinancialTransaction>>,
+    now: Instant,
+    log: IssueLog,
+): List<ImportRow<FinancialTransaction>> {
+    val taken = HashSet<String>()
+    val slots = HashSet<String>()
+    (snapshot.transactions.map { it.value } + transactions.map { it.value }).forEach { row ->
+        taken += row.id
+        slotOf(row)?.let { slots += it }
+    }
+    return tombstones.mapNotNull { row ->
+        val tombstone = row.value
+        val owner = finalSeries[tombstone.seriesId]
+        val reason = when {
+            owner == null -> ImportIssueReason.UnknownSeries
+            owner.kind != SeriesKind.MONTHLY -> ImportIssueReason.SeriesLinkMismatch
+            else -> null
+        }
+        if (reason != null) {
+            log.add(ImportIssue(ExchangeFile.TRANSACTIONS, row.row, "series_id", reason))
+            return@mapNotNull null
+        }
+        val key = "${tombstone.seriesId}|${tombstone.month}"
+        val placeholder = owner?.occurrenceOf(tombstone.month, tombstone.id, now)
+        if (placeholder == null || tombstone.id in taken || key in slots) {
+            null
+        } else {
+            taken += tombstone.id
+            slots += key
+            ImportRow(placeholder, restore = false, deletedAt = tombstone.deletedAt)
+        }
+    }
 }
 
 private fun checkCoherence(
@@ -150,7 +221,7 @@ private fun checkCoherence(
     series: List<Entry<TransactionSeries>>,
     transactions: List<Entry<FinancialTransaction>>,
     log: IssueLog,
-) {
+): Int {
     val finalAccounts = HashMap<String, FinancialAccount>()
     snapshot.accounts.filter { it.deletedAt == null }.forEach { finalAccounts[it.value.id] = it.value }
     accounts.filter { it.written }.forEach { finalAccounts[it.value.id] = it.value }
@@ -250,8 +321,6 @@ private fun checkCoherence(
         it.deletedAt == null && it.value.id !in overriddenTransactions
     }
     val localLiveSeries = snapshot.series.filter { it.deletedAt == null && it.value.id !in overriddenSeries }
-    val localLiveCategories = snapshot.categories.filter { it.deletedAt == null }
-    val overriddenCategories = categories.map { it.value.id }.toSet()
     for (entry in categories.filter { it.written }) {
         val category = entry.value
         val changedFlow = entry.stored != null && entry.stored.value.flow != category.flow
@@ -265,21 +334,27 @@ private fun checkCoherence(
             }
             if (inUse) issue(ExchangeFile.CATEGORIES, entry.row, "flow", ImportIssueReason.CategoryFlowInUse)
         }
-        if (localLiveCategories.any {
-                it.value.id != category.id && it.value.id !in overriddenCategories &&
-                    it.value.sigla.equals(category.sigla, ignoreCase = true)
-            }
-        ) {
-            issue(ExchangeFile.CATEGORIES, entry.row, "sigla", ImportIssueReason.DuplicateSigla)
-        }
     }
-    val overriddenAccounts = accounts.map { it.value.id }.toSet()
-    val localActiveAccounts = snapshot.accounts.filter {
-        it.deletedAt == null && !it.value.isArchived && it.value.id !in overriddenAccounts
+    return repeatedSiglas(snapshot, accounts, categories)
+}
+
+private fun repeatedSiglas(
+    snapshot: FinanceSnapshot,
+    accounts: List<Entry<FinancialAccount>>,
+    categories: List<Entry<Category>>,
+): Int {
+    val writtenCategories = categories.filter { it.written }.map { it.value }
+    val writtenCategoryIds = writtenCategories.map { it.id }.toSet()
+    val finalCategories = snapshot.categories
+        .filter { it.deletedAt == null && it.value.id !in writtenCategoryIds }.map { it.value } + writtenCategories
+    val repeatedCategories = writtenCategories.count { written ->
+        finalCategories.count { it.sigla.equals(written.sigla, ignoreCase = true) } > 1
     }
-    for (entry in accounts.filter { it.written && !it.value.isArchived }) {
-        if (localActiveAccounts.any { it.value.id != entry.value.id && it.value.sigla == entry.value.sigla }) {
-            issue(ExchangeFile.ACCOUNTS, entry.row, "sigla", ImportIssueReason.DuplicateSigla)
-        }
-    }
+    val writtenAccounts = accounts.filter { it.written && !it.value.isArchived }.map { it.value }
+    val writtenAccountIds = accounts.filter { it.written }.map { it.value.id }.toSet()
+    val finalAccounts = snapshot.accounts
+        .filter { it.deletedAt == null && !it.value.isArchived && it.value.id !in writtenAccountIds }
+        .map { it.value } + writtenAccounts
+    val repeatedAccounts = writtenAccounts.count { written -> finalAccounts.count { it.sigla == written.sigla } > 1 }
+    return repeatedCategories + repeatedAccounts
 }

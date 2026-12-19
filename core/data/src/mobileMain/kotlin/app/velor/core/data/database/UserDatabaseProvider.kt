@@ -246,7 +246,10 @@ internal fun <D : Any, R> UserDatabaseProvider<D>.observe(block: (D) -> Flow<R>)
  * Runs [block] on the ready database; the database stays open until it ends. Fails with
  * [FinanceStorageUnavailableException] when there is no ready database or the user changed while it ran.
  */
-internal suspend fun <D : Any, R> UserDatabaseProvider<D>.use(block: suspend (D) -> R): R {
+internal suspend fun <D : Any, R> UserDatabaseProvider<D>.use(block: suspend (D) -> R): R =
+    useOwned { _, database -> block(database) }
+
+internal suspend fun <D : Any, R> UserDatabaseProvider<D>.useOwned(block: suspend (userId: String, D) -> R): R {
     while (true) {
         val settled = state.first { it !is UserDatabaseState.Opening }
         if (settled !is UserDatabaseState.Ready) throw FinanceStorageUnavailableException(storageState.value)
@@ -255,7 +258,7 @@ internal suspend fun <D : Any, R> UserDatabaseProvider<D>.use(block: suspend (D)
             continue
         }
         try {
-            return block(settled.database)
+            return block(settled.userId, settled.database)
         } catch (error: CancellationException) {
             throw error
         } catch (error: Throwable) {
