@@ -29,6 +29,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.unit.Dp
 import app.velor.core.designsystem.component.button.IconButton
 import app.velor.core.designsystem.component.button.enums.IconButtonStyle
 import app.velor.core.designsystem.component.text.Text
@@ -41,7 +42,7 @@ import org.jetbrains.compose.resources.painterResource
 
 private const val DISABLED_ALPHA = 0.4f
 private val contentPadding = VelorTheme.spacing.md
-private val actionPadding = VelorTheme.spacing.xs
+private val defaultActionPadding = VelorTheme.spacing.xs
 
 @Composable
 fun TextField(
@@ -92,6 +93,7 @@ internal fun velorTextFieldDecorator(
     isError: Boolean,
     leading: (@Composable () -> Unit)? = null,
     action: (@Composable () -> Unit)?,
+    actionEndPadding: Dp = defaultActionPadding,
 ): TextFieldDecorator = TextFieldDecorator { innerTextField ->
     val colors = VelorTheme.colors
     val shape = RoundedCornerShape(VelorTheme.radius.large)
@@ -103,7 +105,7 @@ internal fun velorTextFieldDecorator(
             .background(colors.surface, shape)
             .border(VelorTheme.stroke.hairline, borderColor, shape)
             .clip(shape)
-            .padding(start = contentPadding, end = if (action != null) actionPadding else contentPadding),
+            .padding(start = contentPadding, end = if (action != null) actionEndPadding else contentPadding),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         leading?.invoke()

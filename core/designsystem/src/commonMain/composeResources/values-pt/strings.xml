@@ -6,8 +6,8 @@
     <string name="error_alert_dialog_network_title">Você não está online ☹️</string>
     <string name="error_alert_dialog_network_text">Há algum problema com a sua conexão de internet. Verifique o sinal de Wi-Fi ou dados móveis e volte a tentar.</string>
     <string name="toolbar_back_button_content_description">Voltar para a tela anterior</string>
-    <string name="password_field_show">Mostrar</string>
-    <string name="password_field_hide">Ocultar</string>
+    <string name="password_field_show">Mostrar senha</string>
+    <string name="password_field_hide">Ocultar senha</string>
     <string name="status_paid">pago</string>
     <string name="status_pending">a pagar</string>
     <string name="status_receivable">a receber</string>

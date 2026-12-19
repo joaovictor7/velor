@@ -4,8 +4,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicSecureTextField
 import androidx.compose.foundation.text.KeyboardOptions
@@ -13,6 +13,7 @@ import androidx.compose.foundation.text.input.KeyboardActionHandler
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.TextObfuscationMode
 import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -23,20 +24,22 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.PreviewLightDark
-import app.velor.core.designsystem.component.text.Text
-import app.velor.core.designsystem.component.text.enums.TextVariant
 import app.velor.core.designsystem.component.textfield.enums.TextFieldSize
 import app.velor.core.designsystem.resources.Res
+import app.velor.core.designsystem.resources.ic_visibility
+import app.velor.core.designsystem.resources.ic_visibility_off
 import app.velor.core.designsystem.resources.password_field_hide
 import app.velor.core.designsystem.resources.password_field_show
 import app.velor.core.designsystem.theme.VelorTheme
+import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
-private val toggleHeight = VelorTheme.sizing.controlMd
-private val toggleHorizontalPadding = VelorTheme.spacing.sm
+private val toggleInset = VelorTheme.spacing.xxs
 
 @Composable
 fun PasswordTextField(
@@ -51,21 +54,22 @@ fun PasswordTextField(
 ) {
     val colors = VelorTheme.colors
     var hidden by rememberSaveable { mutableStateOf(true) }
+    val shape = RoundedCornerShape(VelorTheme.radius.large - toggleInset)
     val toggle: @Composable () -> Unit = {
+        val label = stringResource(if (hidden) Res.string.password_field_show else Res.string.password_field_hide)
         Box(
             modifier = Modifier
-                .height(toggleHeight)
-                .clip(RoundedCornerShape(VelorTheme.radius.medium))
+                .size(size.height - toggleInset * 2)
+                .clip(shape)
                 .clickable(enabled = enabled, role = Role.Button) { hidden = !hidden }
-                .padding(horizontal = toggleHorizontalPadding),
+                .semantics { contentDescription = label },
             contentAlignment = Alignment.Center,
         ) {
-            val label = if (hidden) Res.string.password_field_show else Res.string.password_field_hide
-            Text(
-                text = stringResource(label),
-                variant = TextVariant.Label,
-                color = colors.muted,
-                maxLines = 1,
+            Icon(
+                modifier = Modifier.size(VelorTheme.sizing.iconMd),
+                painter = painterResource(if (hidden) Res.drawable.ic_visibility else Res.drawable.ic_visibility_off),
+                contentDescription = null,
+                tint = colors.muted,
             )
         }
     }
@@ -86,6 +90,7 @@ fun PasswordTextField(
             placeholderText = placeholderText,
             isError = isError,
             action = toggle,
+            actionEndPadding = toggleInset,
         ),
         textObfuscationMode = if (hidden) TextObfuscationMode.Hidden else TextObfuscationMode.Visible,
     )

@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.input.KeyboardActionHandler
@@ -21,12 +22,13 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import app.velor.core.designsystem.component.button.Button
 import app.velor.core.designsystem.component.button.enums.ButtonSize
 import app.velor.core.designsystem.component.button.enums.ButtonVariant
-import app.velor.core.designsystem.component.progress.StepProgress
 import app.velor.core.designsystem.component.text.Text
 import app.velor.core.designsystem.component.text.enums.TextVariant
 import app.velor.core.designsystem.component.textfield.PasswordTextField
@@ -44,9 +46,7 @@ import app.velor.feature.login.presentation.ui.signuppassword.viewmodel.SignUpPa
 import app.velor.feature.login.presentation.ui.signuppassword.viewmodel.SignUpPasswordIntentReceiver
 import app.velor.feature.login.presentation.ui.signuppassword.viewmodel.SignUpPasswordUiEvent
 import app.velor.feature.login.presentation.ui.signuppassword.viewmodel.SignUpPasswordUiState
-import app.velor.feature.login.presentation.util.PasswordStrength
 import app.velor.feature.login.presentation.util.passwordRequirements
-import app.velor.feature.login.presentation.util.passwordStrength
 import app.velor.feature.login.resources.Res
 import app.velor.feature.login.resources.login_error_email_in_use
 import app.velor.feature.login.resources.login_error_email_in_use_action
@@ -59,14 +59,12 @@ import app.velor.feature.login.resources.login_error_weak_password
 import app.velor.feature.login.resources.login_password_label
 import app.velor.feature.login.resources.login_requirement_length
 import app.velor.feature.login.resources.login_requirement_letter
+import app.velor.feature.login.resources.login_requirement_met
+import app.velor.feature.login.resources.login_requirement_not_met
 import app.velor.feature.login.resources.login_requirement_number
 import app.velor.feature.login.resources.login_sign_up_button
 import app.velor.feature.login.resources.login_sign_up_password_title
 import app.velor.feature.login.resources.login_sign_up_terms
-import app.velor.feature.login.resources.login_strength_good
-import app.velor.feature.login.resources.login_strength_label
-import app.velor.feature.login.resources.login_strength_strong
-import app.velor.feature.login.resources.login_strength_weak
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.emptyFlow
@@ -76,7 +74,7 @@ import app.velor.core.designsystem.resources.Res as DsRes
 import app.velor.core.designsystem.resources.ic_check
 
 private const val STEP = 2
-private const val STRENGTH_BARS = 3
+private val requirementBarHeight = VelorTheme.spacing.xxs
 private val requirementIconSize = VelorTheme.sizing.iconSm
 private val requirementCheckSize = VelorTheme.spacing.sm
 
@@ -93,7 +91,6 @@ internal fun SignUpPasswordScreen(
 ) {
     val password = remember { TextFieldState() }
     val requirements by remember { derivedStateOf { passwordRequirements(password.text.toString()) } }
-    val strength by remember { derivedStateOf { passwordStrength(password.text.toString()) } }
     val submit = {
         if (requirements.allMet && !uiState.isLoading) {
             onExecuteIntent(SignUpPasswordIntent.SignUp(displayName, email, password.text.toString()))
@@ -127,11 +124,22 @@ internal fun SignUpPasswordScreen(
                 onKeyboardAction = KeyboardActionHandler { submit() },
             )
         }
-        StrengthIndicator(strength = strength)
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Requirement(text = stringResource(Res.string.login_requirement_length), met = requirements.hasMinLength)
-            Requirement(text = stringResource(Res.string.login_requirement_letter), met = requirements.hasLetter)
-            Requirement(text = stringResource(Res.string.login_requirement_number), met = requirements.hasNumber)
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs)) {
+            Requirement(
+                modifier = Modifier.weight(1f),
+                text = stringResource(Res.string.login_requirement_length),
+                met = requirements.hasMinLength,
+            )
+            Requirement(
+                modifier = Modifier.weight(1f),
+                text = stringResource(Res.string.login_requirement_letter),
+                met = requirements.hasLetter,
+            )
+            Requirement(
+                modifier = Modifier.weight(1f),
+                text = stringResource(Res.string.login_requirement_number),
+                met = requirements.hasNumber,
+            )
         }
         uiState.error?.let { error ->
             Text(text = error.message(), variant = TextVariant.BodySmall, color = VelorTheme.colors.expense)
@@ -157,57 +165,45 @@ internal fun SignUpPasswordScreen(
 }
 
 @Composable
-private fun StrengthIndicator(strength: PasswordStrength) {
+private fun Requirement(modifier: Modifier = Modifier, text: String, met: Boolean) {
     val colors = VelorTheme.colors
-    val activeColor = when (strength) {
-        PasswordStrength.Weak -> colors.expense
-        PasswordStrength.Good -> colors.accent
-        else -> colors.income
-    }
-    val label = when (strength) {
-        PasswordStrength.Empty -> Res.string.login_strength_label
-        PasswordStrength.Weak -> Res.string.login_strength_weak
-        PasswordStrength.Good -> Res.string.login_strength_good
-        PasswordStrength.Strong -> Res.string.login_strength_strong
-    }
-    StepProgress(
-        steps = STRENGTH_BARS,
-        current = strength.ordinal,
-        showLabel = false,
-        activeColor = activeColor,
-        gap = VelorTheme.spacing.xs,
-        contentDescription = stringResource(label),
-    )
-}
-
-@Composable
-private fun Requirement(text: String, met: Boolean) {
-    val colors = VelorTheme.colors
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs),
+    val state = stringResource(if (met) Res.string.login_requirement_met else Res.string.login_requirement_not_met)
+    Column(
+        modifier = modifier.semantics(mergeDescendants = true) { stateDescription = state },
+        verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs),
     ) {
         Box(
             modifier = Modifier
-                .size(requirementIconSize)
-                .background(if (met) colors.income else colors.surface2, RoundedCornerShape(VelorTheme.radius.full)),
-            contentAlignment = Alignment.Center,
-        ) {
-            if (met) {
-                Icon(
-                    modifier = Modifier.size(requirementCheckSize),
-                    painter = painterResource(DsRes.drawable.ic_check),
-                    contentDescription = null,
-                    tint = Color.White,
-                )
-            }
-        }
-        Text(
-            text = text,
-            variant = TextVariant.Caption,
-            color = if (met) colors.ink else colors.muted,
-            maxLines = 1,
+                .fillMaxWidth()
+                .height(requirementBarHeight)
+                .background(if (met) colors.income else colors.line, RoundedCornerShape(VelorTheme.radius.full)),
         )
+        Row(horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xxs)) {
+            Box(
+                modifier = Modifier
+                    .size(requirementIconSize)
+                    .background(
+                        color = if (met) colors.income else colors.surface2,
+                        shape = RoundedCornerShape(VelorTheme.radius.full),
+                    ),
+                contentAlignment = Alignment.Center,
+            ) {
+                if (met) {
+                    Icon(
+                        modifier = Modifier.size(requirementCheckSize),
+                        painter = painterResource(DsRes.drawable.ic_check),
+                        contentDescription = null,
+                        tint = Color.White,
+                    )
+                }
+            }
+            Text(
+                modifier = Modifier.weight(1f),
+                text = text,
+                variant = TextVariant.Caption,
+                color = if (met) colors.ink else colors.muted,
+            )
+        }
     }
 }
 
