@@ -62,6 +62,8 @@ de layout são feitas aqui e depois levadas ao canvas.
   nos detalhes); se ainda não couber, o teclado recolhe ao tocar fora do valor e o conteúdo rola.
   Com o teclado do sistema aberto (descrição), em qualquer tamanho de tela ficam só o valor, a
   descrição e Continuar. O protótipo não desenha o teclado do sistema, só o numérico.
+- Parcelas se escolhem numa lista de 2× a 99×, sem digitar. Cada linha mostra o valor da parcela, ou o
+  total quando o valor digitado é o da parcela.
 - Transferência mostra o saldo de hoje e o de depois nas duas contas. Se ela for pendente ou futura,
   uma linha com relógio diz quando os saldos mudam e o valor de depois fica em tom neutro. Conta
   ainda não escolhida aparece como "Escolher conta".

@@ -428,11 +428,7 @@ body{margin:0}
       </sc-if>
       <sc-if value="{{isParc}}" hint-placeholder-val="{{ false }}">
         <div style="display:flex;align-items:center;gap:10px;height:52px">
-          <div style="display:flex;align-items:center;border:1px solid var(--line);border-radius:14px">
-            <button class="b" aria-label="Menos parcelas" onClick="{{parcMinus}}" style="width:40px;height:40px;text-align:center;font-size:20px">−</button>
-            <span class="m" style="width:48px;text-align:center;font-size:15px;font-weight:600">{{parcN}}</span>
-            <button class="b" aria-label="Mais parcelas" onClick="{{parcPlus}}" style="width:40px;height:40px;text-align:center;font-size:20px">+</button>
-          </div>
+          <button class="b" aria-haspopup="dialog" aria-label="Parcelas: {{parcN}}" onClick="{{openParcPicker}}" style="display:flex;align-items:center;justify-content:space-between;width:104px;flex:none;height:44px;padding:0 12px;box-sizing:border-box;border:1px solid var(--line);border-radius:14px;background:var(--sf)"><span class="m" style="font-size:15px;font-weight:600">{{parcN}}</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
           <div style="flex:1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));background:var(--sf2);border-radius:12px;padding:3px"><sc-for list="{{parcModes}}" as="p" hint-placeholder-count="2"><button class="b" onClick="{{p.pick}}" style="height:34px;border-radius:9px;text-align:center;font-size:12px;font-weight:600;background:{{p.bg}};color:{{p.fg}}">{{p.label}}</button></sc-for></div>
         </div>
         <div role="img" aria-label="{{parcInfo}}" style="display:flex;flex-direction:column;gap:8px;padding:4px 0 12px;border-bottom:1px solid var(--line)"><span style="display:flex;gap:{{parcGap}};height:16px"><sc-for list="{{parcMarks}}" as="q" hint-placeholder-count="10"><span style="flex:1;border-radius:4px;background:{{q.bg}}"></span></sc-for></span><span class="m" style="display:flex;justify-content:space-between;font-size:12px;color:var(--mut)"><span>dez</span><span style="color:var(--ink);font-weight:600">{{parcShort}}</span><span>{{parcEnd}}</span></span></div>
@@ -466,6 +462,7 @@ body{margin:0}
             <sc-if value="{{p.head}}" hint-placeholder-val="{{ false }}"><span class="k" style="padding:12px 2px 4px">{{p.label}}</span></sc-if>
             <sc-if value="{{p.item}}" hint-placeholder-val="{{ true }}"><button class="b ln" onClick="{{p.pick}}"><span class="sg lgv" style="background:{{p.lb}};color:{{p.lf}}"><sc-if value="{{p.icOn}}" hint-placeholder-val="{{ false }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{p.ic}}"/></svg></sc-if>{{p.s}}</span><span style="flex:1;font-size:15px;font-weight:500">{{p.n}}</span><span style="width:22px;height:22px;flex:none;border-radius:11px;border:2px solid {{p.bd}};background:{{p.bg}};box-sizing:border-box;display:flex;align-items:center;justify-content:center"><span style="width:8px;height:8px;border-radius:4px;background:{{p.dot}}"></span></span></button></sc-if>
           </sc-for>
+          <sc-if value="{{pickIsParc}}" hint-placeholder-val="{{ false }}"><sc-for list="{{parcList}}" as="p" hint-placeholder-count="9"><button class="b ln" onClick="{{p.pick}}" aria-label="{{p.aria}}"><span class="m" style="width:56px;font-size:16px;font-weight:600">{{p.n}}</span><span class="m" style="flex:1;font-size:14px;color:var(--mut)">{{p.v}}</span><span style="width:22px;height:22px;flex:none;border-radius:11px;border:2px solid {{p.bd}};background:{{p.bg}};box-sizing:border-box;display:flex;align-items:center;justify-content:center"><span style="width:8px;height:8px;border-radius:4px;background:{{p.dot}}"></span></span></button></sc-for></sc-if>
           <sc-if value="{{pickEmpty}}" hint-placeholder-val="{{ false }}"><p style="margin:0;padding:16px 2px;font-size:14px;color:var(--mut)">Nenhuma categoria com esse nome.</p></sc-if>
         </div>
         <sc-if value="{{pickIsCat}}" hint-placeholder-val="{{ true }}"><button class="b bo" onClick="{{pickerNew}}" style="display:flex;align-items:center;justify-content:center;gap:8px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>{{pickerNewLabel}}</button></sc-if>
@@ -1108,7 +1105,7 @@ class Component extends DCLogic {
       if (ql) pickList = pool.map(it);
       else { const top = pool.slice().sort(byUse).slice(0, 3);
         pickList = [{ head: true, item: false, label: 'Mais usadas' }].concat(top.map(it), [{ head: true, item: false, label: 'Todas' }], pool.slice().sort((a, b) => a.n.localeCompare(b.n)).map(it)); }
-    } else if (s.picker && s.picker !== 'data') {
+    } else if (s.picker && s.picker !== 'data' && s.picker !== 'parc') {
       const cur = s.picker === 'para' ? s.to : s.acc;
       pickList = accs.map((a) => { const on = a.id === cur; return { item: true, head: false, s: a.s, lb: a.lb, lf: a.lf, icOn: false, ic: '', n: a.n, bd: on ? c.pri : c.line, bg: on ? c.pri : 'transparent', dot: on ? c.onPri : 'transparent',
         pick: () => { if (s.picker === 'para') set(a.id === s.acc ? { to: a.id, acc: s.to, picker: null } : { to: a.id, picker: null });
@@ -1116,6 +1113,9 @@ class Component extends DCLogic {
           else set({ acc: a.id, picker: null }); } }; });
     }
 
+    const parcCents = parseInt(s.cents, 10) || 0;
+    const parcList = s.picker !== 'parc' ? [] : Array.from({ length: 98 }, (_, i) => i + 2).map((n) => { const on = n === s.parc, v = s.parcMode === 'total' ? Math.floor(parcCents / n) : parcCents * n, txt = v > 0 ? (s.parcMode === 'total' ? '' : 'total ') + 'R$ ' + f(v / 100) : '';
+      return { n: n + '×', v: txt, aria: n + ' parcelas' + (txt ? ', ' + txt : ''), bd: on ? c.pri : c.line, bg: on ? c.pri : 'transparent', dot: on ? c.onPri : 'transparent', pick: () => set({ parc: n, picker: null }) }; });
     const history = tx.map((x) => ({ t: x.t, cat: x.cat, acc: x.acc })).concat([{ t: 'Mercadinho', cat: 'al', acc: 'pp' }, { t: 'Mercado Livre', cat: 'ou', acc: 'in' }, { t: 'Uber', cat: 'ca', acc: 'in' }]);
     const dq = s.desc.trim().toLowerCase();
     const seen = {};
@@ -1311,12 +1311,12 @@ class Component extends DCLogic {
       openCatPicker: () => set({ picker: 'cat' }), openAccPicker: () => set({ picker: 'acc' }), openDePicker: () => set({ picker: 'de' }), openParaPicker: () => set({ picker: 'para' }),
       pickerOpen: !!s.picker, pickIsCat: s.picker === 'cat', closePicker: () => set({ picker: null, q: '' }), setQ: (e) => set({ q: e.target.value }), q: s.q,
       pickEmpty: s.picker === 'cat' && pickList.length === 0,
-      pickerTitle: s.picker === 'data' ? 'Data' : s.picker === 'cat' ? (curTipo === 'entrada' ? 'Categoria de entrada' : 'Categoria de saída') : s.picker === 'para' ? 'Para qual conta' : s.picker === 'de' ? 'De qual conta' : 'Conta',
+      pickerTitle: s.picker === 'parc' ? 'Parcelas' : s.picker === 'data' ? 'Data' : s.picker === 'cat' ? (curTipo === 'entrada' ? 'Categoria de entrada' : 'Categoria de saída') : s.picker === 'para' ? 'Para qual conta' : s.picker === 'de' ? 'De qual conta' : 'Conta',
       pickerNewLabel: ql ? 'Criar “' + s.q.trim() + '”' : 'Nova categoria',
       pickerNew: () => { const n = s.q.trim(); set({ picker: null, q: '', screen: 'catEdit', edBack: 'lancar', ed: { id: null, n, s: n ? auto(n) : '', tipo: curTipo, touched: false } }); },
       swapAcc: () => set({ acc: s.to, to: s.acc }),
       reps, isParc, isFixa: s.rep === 'mes' && s.tipo !== 'transf', diaN: String(dataN),
-      parcN: s.parc + '×', parcMinus: () => set({ parc: Math.max(2, s.parc - 1) }), parcPlus: () => set({ parc: Math.min(48, s.parc + 1) }),
+      parcN: s.parc + '×', openParcPicker: () => set({ picker: 'parc' }), pickIsParc: s.picker === 'parc', parcList,
       parcModes: [['total', 'Valor total'], ['parc', 'Valor da parcela']].map(([id, label]) => Object.assign({ label, pick: () => set({ parcMode: id }) }, seg(s.parcMode === id))),
       parcInfo: s.parc + '× de R$ ' + f(perParc) + ' · total R$ ' + f(totParc),
       pagoLabel: fatura ? 'Parcela de dezembro: na fatura' : s.tipo === 'entrada' ? 'Já recebi' : s.tipo === 'saida' ? 'Já paguei' : 'Já transferi',
