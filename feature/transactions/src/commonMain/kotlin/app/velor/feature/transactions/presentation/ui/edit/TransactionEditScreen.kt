@@ -29,6 +29,9 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.focus.onFocusChanged
@@ -45,7 +48,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import app.velor.core.common.extension.fromDateToString
 import app.velor.core.designsystem.component.amount.AmountDisplay
-import app.velor.core.designsystem.component.amount.AmountEntry
+import app.velor.core.designsystem.component.amount.AmountKeypad
 import app.velor.core.designsystem.component.button.Button
 import app.velor.core.designsystem.component.button.IconButton
 import app.velor.core.designsystem.component.button.enums.ButtonVariant
@@ -112,7 +115,6 @@ import app.velor.feature.transactions.presentation.ui.edit.viewmodel.EntryRepeat
 import app.velor.feature.transactions.presentation.ui.edit.viewmodel.QuickEntryMerge
 import app.velor.feature.transactions.presentation.ui.edit.viewmodel.SeriesEditInfo
 import app.velor.feature.transactions.presentation.ui.edit.viewmodel.QuickPiece
-import app.velor.feature.transactions.presentation.ui.edit.viewmodel.INSTALLMENT_COUNT_MAX_DIGITS
 import app.velor.feature.transactions.presentation.ui.edit.viewmodel.InstallmentAmountMode
 import app.velor.feature.transactions.presentation.ui.edit.viewmodel.InstallmentPlan
 import app.velor.feature.transactions.presentation.ui.edit.viewmodel.EntryField
@@ -155,7 +157,10 @@ import app.velor.feature.transactions.resources.tx_error_load_text
 import app.velor.feature.transactions.resources.tx_error_load_title
 import app.velor.feature.transactions.resources.tx_future_pending
 import app.velor.feature.transactions.resources.tx_installment_count
-import app.velor.feature.transactions.resources.tx_installment_count_hint
+import app.velor.feature.transactions.resources.tx_installment_option_spoken
+import app.velor.feature.transactions.resources.tx_installment_option_spoken_plain
+import app.velor.feature.transactions.resources.tx_installment_option_total
+import app.velor.feature.transactions.resources.tx_installment_option_total_hidden
 import app.velor.feature.transactions.resources.tx_installment_error_count
 import app.velor.feature.transactions.resources.tx_installment_error_small
 import app.velor.feature.transactions.resources.tx_installment_mode_each
@@ -255,6 +260,7 @@ private val compactHeightLimit = VelorTheme.sizing.maxHeightList
 private const val MONTH_SHORTEST_DAYS = 28
 private const val DAY_MAX_DIGITS = 2
 private const val PREVIEW_LIST_MAX = 4
+private const val TIMES_SIGN = "\u00D7"
 private const val STACK_FONT_SCALE = 1.3f
 private const val ICON_FONT_SCALE_LIMIT = 1.3f
 private val sideBySideMinWidth = VelorTheme.sizing.maxWidthForm
@@ -315,6 +321,14 @@ internal fun TransactionEditScreen(
         }
     }
     val typingQuick = imeOpen && quickPreview != null
+    val keypad: @Composable (Modifier) -> Unit = { keypadModifier ->
+        AmountKeypad(
+            modifier = keypadModifier,
+            signed = false,
+            onKey = { onExecuteIntent(TransactionEditIntent.PressAmountKey(it)) },
+        )
+    }
+    val showKeypad = ready && uiState.keypadVisible && !imeOpen
     val headerInScroll = rememberHeaderInScroll() || typingQuick
     val header: @Composable () -> Unit = {
         EntryHeader(uiState = uiState, ready = ready, compact = compactHeight, onExecuteIntent = onExecuteIntent)
@@ -362,10 +376,16 @@ internal fun TransactionEditScreen(
                                 },
                             )
                         }
-                        if (ready && compactHeight) saveButton()
+                        if (ready && compactHeight) {
+                            if (showKeypad) keypad(Modifier)
+                            saveButton()
+                        }
                     }
                 }
-                if (ready && !compactHeight && !typingQuick) saveButton()
+                if (ready && !compactHeight && !typingQuick) {
+                    if (showKeypad) keypad(Modifier.padding(top = VelorTheme.spacing.sm))
+                    saveButton()
+                }
             }
         }
     }
@@ -470,12 +490,7 @@ private fun EntryBody(
         }
         Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs)) {
             if (uiState.keypadVisible) {
-                AmountEntry(
-                    amount = form.amount,
-                    signed = false,
-                    flow = flow,
-                    onKey = { onExecuteIntent(TransactionEditIntent.PressAmountKey(it)) },
-                )
+                AmountDisplay(amount = form.amount, flow = flow)
             } else if (uiState.series?.amountLocked == true) {
                 EntryAmountDisplay(uiState = uiState, flow = flow)
                 Text(
@@ -1136,28 +1151,29 @@ private fun InstallmentFields(
 ) {
     val form = uiState.form
     val error = uiState.installmentError
-    val countState = rememberSyncedTextFieldState(form.installmentCount) {
-        onExecuteIntent(TransactionEditIntent.SetInstallmentCount(it))
+    val focusManager = LocalFocusManager.current
+    val label = stringResource(Res.string.tx_installment_count)
+    val errorText = error?.let {
+        stringResource(
+            if (it == FinanceError.AmountTooSmallForInstallments) {
+                Res.string.tx_installment_error_small
+            } else {
+                Res.string.tx_installment_error_count
+            },
+        )
     }
-    Field(
-        label = stringResource(Res.string.tx_installment_count),
-        error = error?.let {
-            stringResource(
-                if (it == FinanceError.AmountTooSmallForInstallments) {
-                    Res.string.tx_installment_error_small
-                } else {
-                    Res.string.tx_installment_error_count
-                },
-            )
-        },
-    ) { fieldModifier ->
-        TextField(
+    Field(label = label, error = errorText) { fieldModifier ->
+        SelectField(
             modifier = fieldModifier.fillMaxWidth().bringIntoViewRequester(errorRequester),
-            state = countState,
-            placeholderText = stringResource(Res.string.tx_installment_count_hint),
-            isError = error != null,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-            inputTransformation = digitsLimit(INSTALLMENT_COUNT_MAX_DIGITS),
+            label = label,
+            value = form.installmentCount.takeIf { it.isNotEmpty() }?.let { "$it$TIMES_SIGN" }.orEmpty(),
+            error = errorText,
+            showError = false,
+            enabled = !uiState.saving,
+            onClick = {
+                focusManager.clearFocus()
+                onExecuteIntent(TransactionEditIntent.SetPicker(EntryPicker.Installments))
+            },
         )
     }
     SegmentedControl(
@@ -1310,24 +1326,94 @@ private fun Overlays(
                 }
             }
         }
+        EntryPicker.Installments -> AdaptiveSheet(
+            title = stringResource(Res.string.tx_installment_count),
+            onDismiss = dismiss,
+        ) {
+            InstallmentOptions(uiState = uiState, onExecuteIntent = onExecuteIntent)
+        }
         null -> Unit
     }
 }
 
 @Composable
-private fun PickerRow(mark: @Composable () -> Unit, name: String, selected: Boolean, onClick: () -> Unit) {
+private fun InstallmentOptions(
+    uiState: TransactionEditUiState,
+    onExecuteIntent: (Intent<TransactionEditIntentReceiver>) -> Unit,
+) {
+    val form = uiState.form
+    val first = FinanceLimits.INSTALLMENTS_MIN
+    val total = FinanceLimits.INSTALLMENTS_MAX - first + 1
+    val selected = form.installmentCountValue
+    val listState = rememberLazyListState(
+        initialFirstVisibleItemIndex = ((selected ?: first) - first - 1).coerceIn(0, total - 1),
+    )
+    val perInstallment = form.installmentMode == InstallmentAmountMode.PerInstallment
+    val masked = LocalPrivacy.current && form.amount.prefilled
+    val hiddenLabel = stringResource(DesignSystemRes.string.money_hidden)
+    LazyColumn(modifier = Modifier.heightIn(max = pickerMaxHeight), state = listState) {
+        items(total) { index ->
+            val count = first + index
+            val plan = (form.copy(installmentCount = count.toString()).installmentPlan() as? FinanceResult.Success)
+                ?.value
+            val cents = plan?.let { if (perInstallment) it.totalCents else it.parts.first() }
+            var detail: String? = null
+            var spoken = stringResource(Res.string.tx_installment_option_spoken_plain, count)
+            if (cents != null) {
+                val shown = if (masked) HIDDEN_AMOUNT else formatBrl(cents)
+                val said = when {
+                    !perInstallment -> if (masked) hiddenLabel else shown
+                    masked -> stringResource(Res.string.tx_installment_option_total_hidden)
+                    else -> stringResource(Res.string.tx_installment_option_total, shown)
+                }
+                detail = if (perInstallment) stringResource(Res.string.tx_installment_option_total, shown) else shown
+                spoken = stringResource(Res.string.tx_installment_option_spoken, count, said)
+            }
+            PickerRow(
+                name = "$count$TIMES_SIGN",
+                detail = detail,
+                spoken = spoken,
+                selected = count == selected,
+                onClick = {
+                    onExecuteIntent(TransactionEditIntent.SetInstallmentCount(count.toString()))
+                    onExecuteIntent(TransactionEditIntent.SetPicker(null))
+                },
+            )
+        }
+    }
+}
+
+@Composable
+private fun PickerRow(
+    name: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    mark: (@Composable () -> Unit)? = null,
+    detail: String? = null,
+    spoken: String? = null,
+) {
     Column(modifier = Modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
+                .semantics { spoken?.let { contentDescription = it } }
                 .defaultMinSize(minHeight = VelorTheme.sizing.controlLg)
                 .padding(vertical = VelorTheme.spacing.xs),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.sm),
         ) {
-            Box(modifier = Modifier.clearAndSetSemantics {}) { mark() }
-            Text(modifier = Modifier.weight(1f), text = name, variant = TextVariant.BodyMedium)
+            if (mark != null) Box(modifier = Modifier.clearAndSetSemantics {}) { mark() }
+            val readerless = if (spoken != null) Modifier.clearAndSetSemantics {} else Modifier
+            Text(modifier = Modifier.weight(1f).then(readerless), text = name, variant = TextVariant.BodyMedium)
+            if (detail != null) {
+                Text(
+                    modifier = readerless,
+                    text = detail,
+                    variant = TextVariant.BodyMedium,
+                    color = VelorTheme.colors.muted,
+                )
+            }
             if (selected) {
                 Icon(
                     modifier = Modifier.size(VelorTheme.sizing.iconMd),

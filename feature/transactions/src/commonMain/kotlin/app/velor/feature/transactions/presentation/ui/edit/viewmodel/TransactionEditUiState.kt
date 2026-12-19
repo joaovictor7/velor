@@ -24,7 +24,7 @@ import kotlinx.datetime.yearMonth
 
 internal enum class EntryStatus { Loading, Ready, NoAccounts, NotFound, NotEditable, Failed }
 
-internal enum class EntryPicker { Category, Account, From, To, Date }
+internal enum class EntryPicker { Category, Account, From, To, Date, Installments }
 
 private const val CATEGORY_TILE_LIMIT = 8
 private const val CATEGORY_LEAD_FROM = 4

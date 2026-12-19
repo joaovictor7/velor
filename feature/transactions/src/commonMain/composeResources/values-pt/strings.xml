@@ -95,7 +95,10 @@
     <string name="tx_repeat_installments">Parcelar</string>
     <string name="tx_repeat_monthly">Todo mês</string>
     <string name="tx_installment_count">Parcelas</string>
-    <string name="tx_installment_count_hint">De 2 a 99</string>
+    <string name="tx_installment_option_spoken">%1$d parcelas, %2$s</string>
+    <string name="tx_installment_option_spoken_plain">%1$d parcelas</string>
+    <string name="tx_installment_option_total">total %1$s</string>
+    <string name="tx_installment_option_total_hidden">total, valor oculto</string>
     <string name="tx_installment_mode_total">Valor total</string>
     <string name="tx_installment_mode_each">Valor da parcela</string>
     <string name="tx_installment_error_count">Use de 2 a 99 parcelas.</string>

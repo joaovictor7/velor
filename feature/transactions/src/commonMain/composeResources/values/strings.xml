@@ -95,7 +95,10 @@
     <string name="tx_repeat_installments">Installments</string>
     <string name="tx_repeat_monthly">Every month</string>
     <string name="tx_installment_count">Installments</string>
-    <string name="tx_installment_count_hint">2 to 99</string>
+    <string name="tx_installment_option_spoken">%1$d installments, %2$s</string>
+    <string name="tx_installment_option_spoken_plain">%1$d installments</string>
+    <string name="tx_installment_option_total">total %1$s</string>
+    <string name="tx_installment_option_total_hidden">total, value hidden</string>
     <string name="tx_installment_mode_total">Total amount</string>
     <string name="tx_installment_mode_each">Each installment</string>
     <string name="tx_installment_error_count">Use from 2 to 99 installments.</string>
