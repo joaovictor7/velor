@@ -16,13 +16,17 @@ import app.velor.core.designsystem.resources.ic_account_checking
 import app.velor.core.designsystem.resources.ic_account_crypto
 import app.velor.core.designsystem.resources.ic_account_international
 import app.velor.core.designsystem.resources.ic_account_investments
+import app.velor.core.designsystem.resources.ic_account_other
+import app.velor.core.designsystem.resources.ic_account_savings
 import app.velor.core.domain.finance.model.AccountKind
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.stringResource
 
 val AccountKind.icon: DrawableResource
     get() = when (this) {
-        AccountKind.CHECKING, AccountKind.SAVINGS, AccountKind.OTHER -> Res.drawable.ic_account_checking
+        AccountKind.CHECKING -> Res.drawable.ic_account_checking
+        AccountKind.SAVINGS -> Res.drawable.ic_account_savings
+        AccountKind.OTHER -> Res.drawable.ic_account_other
         AccountKind.CASH -> Res.drawable.ic_account_cash
         AccountKind.BENEFIT -> Res.drawable.ic_account_benefit
         AccountKind.INVESTMENT -> Res.drawable.ic_account_investments

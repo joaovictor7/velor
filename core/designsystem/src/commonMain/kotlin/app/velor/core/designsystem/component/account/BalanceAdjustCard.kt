@@ -18,8 +18,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import app.velor.core.designsystem.component.chart.enums.DeltaTrend
 import app.velor.core.designsystem.component.delta.DeltaLabel
@@ -31,7 +33,9 @@ import app.velor.core.designsystem.component.text.enums.TextVariant
 import app.velor.core.designsystem.component.textfield.TextField
 import app.velor.core.designsystem.resources.Res
 import app.velor.core.designsystem.resources.balance_adjust_bank
+import app.velor.core.designsystem.resources.balance_adjust_less
 import app.velor.core.designsystem.resources.balance_adjust_matched
+import app.velor.core.designsystem.resources.balance_adjust_more
 import app.velor.core.designsystem.resources.balance_adjust_not_counted
 import app.velor.core.designsystem.resources.balance_adjust_velor
 import app.velor.core.designsystem.resources.ic_arrow_forward
@@ -46,13 +50,15 @@ import kotlin.math.abs
 private const val STACK_FONT_SCALE = 1.3f
 private const val STACK_ROTATION = 90f
 private const val BRAND_MARK = "V"
+private const val RESERVED_DIFFERENCE = 1L
 private val sideBySideMinWidth = VelorTheme.sizing.sideBySideMinWidth
 
 /**
  * Balance adjustment of an account: the balance in Velor beside the one at the bank, which the person types in
  * [bankField], and the result under them. [differenceCents] is the bank minus Velor: null while nothing was typed,
  * zero when they match (a check), otherwise the difference with a triangle (more at the bank is green) and the note
- * that the adjustment stays out of the analyses. The two sides stack with large fonts or a narrow width.
+ * that the adjustment stays out of the analyses. The space of the result is always reserved, so the card does not
+ * change height when the first digit is typed. The two sides stack with large fonts or a narrow width.
  */
 @Composable
 fun BalanceAdjustCard(
@@ -96,7 +102,12 @@ fun BalanceAdjustCard(
                     )
                 }
             }
-            if (differenceCents != null) Result(differenceCents = differenceCents, stacked = stacked)
+            Box {
+                Box(modifier = Modifier.alpha(0f).clearAndSetSemantics { }) {
+                    Result(differenceCents = RESERVED_DIFFERENCE, stacked = stacked)
+                }
+                if (differenceCents != null) Result(differenceCents = differenceCents, stacked = stacked)
+            }
         }
     }
 }
@@ -177,10 +188,15 @@ private fun Result(differenceCents: Long, stacked: Boolean) {
         Matched()
         return
     }
+    val amount = formatBrl(abs(differenceCents))
     val delta: @Composable () -> Unit = {
         DeltaLabel(
-            text = formatBrl(abs(differenceCents)),
+            text = amount,
             trend = if (differenceCents > 0) DeltaTrend.Up else DeltaTrend.Down,
+            description = stringResource(
+                if (differenceCents > 0) Res.string.balance_adjust_more else Res.string.balance_adjust_less,
+                amount,
+            ),
             positiveWhenUp = true,
             sensitive = true,
         )

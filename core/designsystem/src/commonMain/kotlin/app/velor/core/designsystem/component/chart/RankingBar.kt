@@ -21,12 +21,16 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import app.velor.core.designsystem.component.chart.enums.DeltaTrend
 import app.velor.core.designsystem.component.delta.DeltaLabel
@@ -100,6 +104,7 @@ fun RankingBar(
                     text = name,
                     variant = TextVariant.BodyMedium,
                     maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
                 Text(
                     modifier = Modifier.alignByBaseline().then(
@@ -240,6 +245,28 @@ private fun HiddenPreview() {
                     onClick = { },
                 )
                 RankingBar(name = "Carro", valueCents = 210000, percentLabel = "21%", fraction = 0.46f)
+            }
+        }
+    }
+}
+
+@Composable
+@Preview(name = "320dp 1.3x", widthDp = 320)
+private fun NarrowLargeFontPreview() {
+    VelorTheme {
+        CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale = 1.3f)) {
+            Column(modifier = Modifier.padding(VelorTheme.spacing.md)) {
+                RankingBar(
+                    name = "Alimentação fora de casa e delivery",
+                    valueCents = 182000,
+                    percentLabel = "11%",
+                    fraction = 0.44f,
+                    previousFraction = 0.36f,
+                    delta = "12% vs nov",
+                    deltaTrend = DeltaTrend.Up,
+                    icon = { IconTile(icon = Res.drawable.ic_tag) },
+                    onClick = { },
+                )
             }
         }
     }

@@ -30,11 +30,13 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 private val triangleSize = VelorTheme.sizing.iconSm
+private const val MAX_LINES = 2
 
 /**
  * Triangle and text for a change. By default a rise is orange and a fall green, as for spending; with
  * [positiveWhenUp] (balances) it is the opposite. [sensitive] hides [text] while values are hidden: no triangle, muted
  * colour, and a spoken description that does not say whether it rose or fell, even when [description] is given.
+ * The text wraps to a second line when the space is short instead of being cut.
  * [coloredText] false keeps the text in ink for use over surface2, leaving the colour to the triangle.
  */
 @Composable
@@ -86,7 +88,7 @@ fun DeltaLabel(
             text = if (masked) HIDDEN_AMOUNT else text,
             variant = TextVariant.MonoSmall,
             color = if (coloredText) color else colors.ink,
-            maxLines = 1,
+            maxLines = MAX_LINES,
         )
     }
 }

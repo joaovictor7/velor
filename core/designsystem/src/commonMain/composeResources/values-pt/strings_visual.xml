@@ -40,5 +40,7 @@
     <string name="balance_adjust_bank">No banco</string>
     <string name="balance_adjust_not_counted">não conta nas análises</string>
     <string name="balance_adjust_matched">Os saldos batem</string>
+    <string name="balance_adjust_more">O banco tem %1$s a mais que o Velor</string>
+    <string name="balance_adjust_less">O banco tem %1$s a menos que o Velor</string>
     <string name="transfer_choose_account">Escolher conta</string>
 </resources>
