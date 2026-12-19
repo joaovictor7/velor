@@ -590,7 +590,7 @@ class Component extends DCLogic {
                d: { bg: '#08091A', sf: '#11132E', sf2: '#1B1E44', ink: '#E8E9F7', mut: '#9799BE', line: '#23264D', pri: '#AAB2FF', onPri: '#0B0C24', hero: '#22266E', heroMut: '#B4B8E8', acc: '#AAB2FF' } }
     };
     const t = (P[pal] || P.tinta)[dark ? 'd' : 'l'];
-    return Object.assign({}, t, dark ? { inc: '#5FD6AA', exp: '#FF8F6B', tin: '#5FD6AA', tout: '#FFA071', ttr: '#5FC3F5', onType: '#06101F', warn: '#FFC857', warnS: 'rgba(255,200,87,.16)', expS: 'rgba(255,143,107,.16)', okS: 'rgba(95,214,170,.16)' } : { inc: '#147D5C', exp: '#C2461F', tin: '#147D5C', tout: '#BD4C10', ttr: '#1B66B8', onType: '#FFFFFF', warn: '#8A5A00', warnS: '#FBEBC8', expS: '#FBE6DF', okS: '#DDF0E8' });
+    return Object.assign({}, t, dark ? { inc: '#5FD6AA', exp: '#FF8F6B', tin: '#5FD6AA', tout: '#FFA071', ttr: '#5FC3F5', onType: '#06101F', warn: '#FFC857', warnS: 'rgba(255,200,87,.16)', expS: 'rgba(255,143,107,.16)', okS: 'rgba(95,214,170,.16)' } : { inc: '#147D5C', exp: '#C2461F', tin: '#147D5C', tout: '#BD4C10', ttr: '#1B66B8', onType: '#FFFFFF', warn: '#8A5A00', warnS: '#FBEBC8', expS: '#FDF2EF', okS: '#E9F5F0' });
   }
   authVals(s, set, c, done, web) {
     const okMail = (v) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v.trim());
