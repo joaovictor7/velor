@@ -24,6 +24,10 @@ de layout são feitas aqui e depois levadas ao canvas.
   marca como pago. Repetição é um símbolo; parcela é uma barra pequena com 4/10.
 - **Ritmo do mês:** o livre por dia é comparado com o gasto médio por dia do mês. Igual ou maior é
   "Tranquilo", a partir da metade é "Atenção" e abaixo disso é "Apertado". Some com os valores ocultos.
+- **Comparação com o mês anterior:** triângulo com a porcentagem e um traço na barra, no ponto do mês
+  anterior. Gasto que sobe é laranja, que cai é verde. Com filtro ativo, a comparação some.
+- **Contas:** a barra mostra o peso da conta no total e o triângulo mostra quanto o saldo muda até o
+  fim do mês. Cada tipo de conta tem um ícone.
 - Azul-tinta (`#0B2545`) como cor principal, com tema claro e escuro.
 - Tipo de movimento tem símbolo e cor fixos (`typeIcons`, `tin`, `tout`, `ttr`): entrada é seta
   para baixo num círculo, verde; saída é seta para cima, laranja; transferência são duas setas,
