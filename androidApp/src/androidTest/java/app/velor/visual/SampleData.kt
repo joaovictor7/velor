@@ -12,6 +12,7 @@ import app.velor.core.domain.finance.repository.FinancialTransactionRepository
 import app.velor.core.domain.finance.model.FinancialAccount
 import app.velor.core.domain.finance.repository.FinancialAccountRepository
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.minus
 import kotlinx.datetime.plus
 import kotlinx.datetime.yearMonth
 import kotlin.time.Duration.Companion.seconds
@@ -347,4 +348,49 @@ suspend fun Koin.sampleBlock9() {
             ),
         )
     }
+}
+
+/** Six months of spending in four categories, income every month, two accounts and one pending entry. */
+suspend fun Koin.sampleBlock13() {
+    val categories = get<CategoryRepository>()
+    val accounts = get<FinancialAccountRepository>()
+    val transactions = get<FinancialTransactionRepository>()
+    val ids = get<IdGenerator>()
+    val now = Instant.fromEpochMilliseconds(1_781_000_000_000)
+    val today = get<app.velor.core.domain.finance.provider.FinanceClock>().today()
+    clearFinance()
+    categories.observeAll().first().filter { it.systemKey == null }.forEach { categories.delete(it.id, now) }
+    DefaultCategory.entries.forEach { categories.restore(ids.categoryId(it.key), now) }
+    listOf("b13-a", "b13-b").forEach { accounts.restore(it, now) }
+    listOf("b13-a" to "Conta corrente", "b13-b" to "Carteira").forEach { (id, name) ->
+        accounts.upsert(
+            FinancialAccount(
+                id = id, name = name, sigla = name.take(2).uppercase(), kind = AccountKind.CHECKING,
+                openingBalanceCents = 500_000L, openingDate = LocalDate(2026, 1, 1), createdAt = now, updatedAt = now,
+            ),
+        )
+    }
+    val expense = DefaultCategory.entries.filter { it.flow == CategoryFlow.EXPENSE }.take(4).map { ids.categoryId(it.key) }
+    val income = ids.categoryId(DefaultCategory.entries.first { it.flow == CategoryFlow.INCOME }.key)
+    fun month(back: Int) = today.yearMonth.minus(back, kotlinx.datetime.DateTimeUnit.MONTH)
+    fun tx(id: String, back: Int, cents: Long, category: String, account: String = "b13-a", paid: Boolean = true) =
+        month(back).let { m ->
+            val date = LocalDate(m.year, m.month, if (back == 0) 1 else 10)
+            FinancialTransaction(
+                id = id, type = if (cents > 0) TransactionType.INCOME else TransactionType.EXPENSE, amountCents = cents,
+                date = date, settledOn = date.takeIf { paid }, accountId = account, categoryId = category,
+                description = id, createdAt = now, updatedAt = now,
+            )
+        }
+    val list = buildList {
+        listOf(30_000L, 20_000L, 25_000L, 18_000L, 22_000L, 21_000L).forEachIndexed { back, v -> add(tx("b13-c0-$back", back, -v, expense[0])) }
+        listOf(15_000L, 40_000L, 38_000L, 36_000L, 35_000L, 39_000L).forEachIndexed { back, v -> add(tx("b13-c1-$back", back, -v, expense[1])) }
+        add(tx("b13-c2-0", 0, -8_000L, expense[2]))
+        add(tx("b13-c3-1", 1, -12_000L, expense[3]))
+        add(tx("b13-wallet", 0, -9_000L, expense[0], account = "b13-b"))
+        add(tx("b13-pending", 0, -5_000L, expense[1], paid = false))
+        (0..5).forEach { back -> add(tx("b13-in-$back", back, 300_000L, income)) }
+    }
+    list.forEach { transactions.restore(it.id, now) }
+    transactions.upsertAll(list)
 }

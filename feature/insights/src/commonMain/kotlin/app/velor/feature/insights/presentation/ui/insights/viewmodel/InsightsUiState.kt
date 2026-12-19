@@ -1,0 +1,70 @@
+package app.velor.feature.insights.presentation.ui.insights.viewmodel
+
+import app.velor.core.domain.finance.rule.DateRange
+import app.velor.core.domain.finance.rule.InsightsFilter
+import app.velor.core.domain.finance.rule.InsightsPeriod
+import app.velor.core.domain.finance.rule.Variation
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.YearMonth
+
+internal enum class InsightsStatus { Loading, Ready, Error }
+
+internal enum class InsightsTab { Categories, Flow }
+
+internal enum class InsightsEmpty { None, NoData, NoSpending, OnlyIncome }
+
+internal data class RankedCategory(
+    val id: String,
+    val name: String?,
+    val cents: Long,
+    val percent: Int,
+    val fraction: Float,
+    val variation: Variation,
+)
+
+internal data class Highlight(val name: String?, val deltaCents: Long)
+
+internal data class FlowBar(
+    val month: YearMonth,
+    val incomeCents: Long,
+    val expenseCents: Long,
+    val leftoverCents: Long,
+    val incomeFraction: Float,
+    val expenseFraction: Float,
+)
+
+internal data class InsightsAccount(val id: String, val sigla: String, val name: String)
+
+internal data class InsightsData(
+    val today: LocalDate,
+    val range: DateRange,
+    val previousRange: DateRange,
+    val totalCents: Long,
+    val previousTotalCents: Long,
+    val variation: Variation,
+    val empty: InsightsEmpty,
+    val ranking: List<RankedCategory>,
+    val rise: Highlight?,
+    val drop: Highlight?,
+    val flow: List<FlowBar>,
+    val flowEmpty: Boolean,
+    val accounts: List<InsightsAccount>,
+)
+
+internal data class InsightsUiState(
+    val status: InsightsStatus = InsightsStatus.Loading,
+    val tab: InsightsTab = InsightsTab.Categories,
+    val filter: InsightsFilter = InsightsFilter(),
+    val filterOpen: Boolean = false,
+    val data: InsightsData? = null,
+) {
+    val activeFilterCount
+        get() = (if (tab == InsightsTab.Categories && filter.period != InsightsPeriod.THIS_MONTH) 1 else 0) +
+            filter.accountIds.size + (if (filter.confirmedOnly) 1 else 0)
+
+    fun setLoading() = copy(status = InsightsStatus.Loading)
+
+    fun setError() = copy(status = InsightsStatus.Error)
+
+    fun withData(data: InsightsData) = copy(status = InsightsStatus.Ready, data = data)
+}

@@ -12,6 +12,7 @@ import app.velor.core.domain.repository.AppPreferencesRepository
 import app.velor.core.router.model.NavigationModel
 import app.velor.core.router.navkey.accounts.AccountDetailNavKey
 import app.velor.core.router.navkey.accounts.AccountEditNavKey
+import app.velor.core.router.navkey.insights.InsightsNavKey
 import app.velor.core.router.navkey.settings.SettingsNavKey
 import app.velor.core.router.navkey.transactions.LedgerFilter
 import app.velor.core.router.navkey.transactions.LedgerNavKey
@@ -325,5 +326,30 @@ class HomeViewModelTest : BaseTest() {
 
         assertEquals(LocalDate(2026, 6, 16), viewModel.uiState.value.today)
         assertEquals(DueKind.Today, viewModel.uiState.value.toResolve.single().due)
+    }
+
+    @Test
+    fun `GIVEN spending in two categories WHEN created THEN the biggest one is on top and opens the insights`() =
+        runTest {
+            givenAccount()
+            transactions.upsert(testTransaction("small", amountCents = -2_000L))
+            transactions.upsert(testTransaction("big", amountCents = -6_000L).copy(categoryId = "other"))
+            val viewModel = viewModel()
+
+            val top = viewModel.uiState.value.topCategory
+
+            assertEquals(6_000L, top?.cents)
+            assertEquals(75, top?.percent)
+            viewModel.uiEvent.test {
+                viewModel.openInsights()
+                assertEquals(NavigationModel(InsightsNavKey), (awaitItem() as HomeUiEvent.NavigateTo).navigationModel)
+            }
+        }
+
+    @Test
+    fun `GIVEN no spending WHEN created THEN there is no biggest expense`() = runTest {
+        givenAccount()
+
+        assertNull(viewModel().uiState.value.topCategory)
     }
 }

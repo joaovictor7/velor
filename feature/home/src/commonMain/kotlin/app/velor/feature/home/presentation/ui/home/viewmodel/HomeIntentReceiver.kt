@@ -14,4 +14,5 @@ internal interface HomeIntentReceiver : IntentReceiver<HomeIntentReceiver> {
     fun openAccount(accountId: String)
     fun newAccount()
     fun launch()
+    fun openInsights()
 }

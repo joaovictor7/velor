@@ -1,0 +1,122 @@
+package app.velor.feature.insights.presentation.ui.category.viewmodel
+
+import androidx.lifecycle.viewModelScope
+import androidx.navigation3.runtime.NavKey
+import app.velor.core.analytic.event.CommonAnalyticEvent
+import app.velor.core.analytic.sender.AnalyticSender
+import app.velor.core.designsystem.component.ledger.LedgerEntryFactory
+import app.velor.core.domain.finance.model.Category
+import app.velor.core.domain.finance.model.TransactionSeries
+import app.velor.core.domain.finance.repository.CategoryRepository
+import app.velor.core.domain.finance.repository.TransactionSeriesRepository
+import app.velor.core.domain.finance.rule.InsightsFilter
+import app.velor.core.domain.finance.rule.Ledger
+import app.velor.core.domain.finance.rule.categoryDetail
+import app.velor.core.domain.finance.usecase.ObserveLedgerUseCase
+import app.velor.core.router.model.NavigationModel
+import app.velor.core.router.navkey.categories.CategoryEditNavKey
+import app.velor.core.router.navkey.insights.CategoryInsightNavKey
+import app.velor.core.router.navkey.transactions.TransactionDetailNavKey
+import app.velor.core.ui.base.BaseViewModel
+import app.velor.core.ui.interfaces.UiEvent
+import app.velor.core.ui.interfaces.UiState
+import app.velor.core.ui.util.AsyncTaskUtils
+import app.velor.feature.insights.analytic.screen.CategoryInsightScreenAnalytic
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.datetime.YearMonth
+import kotlinx.datetime.yearMonth
+
+internal class CategoryInsightViewModel(
+    private val key: CategoryInsightNavKey,
+    private val analyticSender: AnalyticSender,
+    private val observeLedger: ObserveLedgerUseCase,
+    private val categories: CategoryRepository,
+    private val series: TransactionSeriesRepository,
+    private val computation: CoroutineDispatcher,
+    private val asyncTaskUtils: AsyncTaskUtils,
+) : BaseViewModel(), UiState<CategoryInsightUiState>, UiEvent<CategoryInsightUiEvent>, CategoryInsightIntentReceiver {
+
+    override val intentReceiver = this
+
+    private val _uiState = MutableStateFlow(CategoryInsightUiState())
+    override val uiState = _uiState.asStateFlow()
+
+    private val _uiEvent = MutableSharedFlow<CategoryInsightUiEvent>()
+    override val uiEvent = _uiEvent.asSharedFlow()
+
+    private val filter = InsightsFilter(accountIds = key.accountIds.toSet(), confirmedOnly = key.confirmedOnly)
+
+    private var observeJob: Job? = null
+
+    init {
+        observe()
+    }
+
+    override fun sendOpenScreenAnalytic() {
+        viewModelScope.launch {
+            asyncTaskUtils.runAsyncTask {
+                analyticSender.sendEvent(CommonAnalyticEvent.OpenScreen(CategoryInsightScreenAnalytic))
+            }
+        }
+    }
+
+    override fun retry() {
+        _uiState.update { it.setLoading() }
+        observe()
+    }
+
+    override fun edit() = navigate(CategoryEditNavKey(categoryId = key.categoryId))
+
+    override fun openEntry(id: String) = navigate(TransactionDetailNavKey(id))
+
+    private fun navigate(navKey: NavKey) {
+        _uiEvent.emitEvent(CategoryInsightUiEvent.NavigateTo(NavigationModel(navKey)))
+    }
+
+    private fun observe() {
+        observeJob?.cancel()
+        observeJob = viewModelScope.launch {
+            asyncTaskUtils.runFlowTask(
+                flow = combine(observeLedger(), categories.observeAll(), series.observeAll()) { ledger, list, seriesList ->
+                    stateOf(ledger, list, seriesList)
+                }.flowOn(computation),
+                onError = { _uiState.update { it.setError() } },
+            ) { state -> _uiState.value = state }
+        }
+    }
+
+    private fun stateOf(
+        ledger: Ledger,
+        categoryList: List<Category>,
+        seriesList: List<TransactionSeries>,
+    ): CategoryInsightUiState {
+        val category = categoryList.firstOrNull { it.id == key.categoryId }
+            ?: return CategoryInsightUiState(status = CategoryInsightStatus.NotFound, today = ledger.today)
+        val month = key.month?.let(YearMonth::parse) ?: ledger.today.yearMonth
+        val detail = ledger.categoryDetail(category.id, month, filter, categoryList)
+        val factory = LedgerEntryFactory(ledger, categoryList, seriesList)
+        val peak = detail.months.maxOf { it.cents }.coerceAtLeast(1L)
+        return CategoryInsightUiState(
+            status = CategoryInsightStatus.Ready,
+            today = ledger.today,
+            name = category.name,
+            sigla = category.sigla,
+            editable = !category.isProtected,
+            month = detail.month,
+            cents = detail.cents,
+            percent = detail.percent,
+            averageCents = detail.averageCents,
+            months = detail.months.map { MonthBar(it.month, it.cents, it.cents.toFloat() / peak) },
+            entries = detail.entries.map { factory.create(it) },
+        )
+    }
+}

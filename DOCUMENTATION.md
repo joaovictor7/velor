@@ -32,6 +32,7 @@
 26. [Início (`feature:home`)](#26-início-featurehome)
 27. [Exportar e importar dados](#27-exportar-e-importar-dados-coredomain-financeexchange-e-telas-em-featuresettings)
 28. [Perfil e conta (`feature:profile`)](#28-perfil-e-conta-featureprofile)
+29. [Análises (`feature:insights`)](#29-análises-featureinsights)
 
 ---
 
@@ -95,6 +96,7 @@ feature/
   login       fluxo de entrada: boas-vindas, login, cadastro em 3 passos, verificação de e-mail, indisponível e servidor (dev)
   root        casco do app logado: abas, botão de lançar e estado do banco
   settings    Ajustes: tema, privacidade, versão, servidor (dev) e sair da conta
+  insights    Análises: total, variação, ranking por categoria, fluxo de 3 meses e detalhe da categoria
 ```
 
 | Módulo | Conteúdo |
@@ -117,6 +119,7 @@ feature/
 | `feature:categories` | Lista por fluxo (`CategoriesNavKey`) e formulário de criar, editar e excluir (`CategoryEditNavKey`), aberta por Ajustes (seção 22) |
 | `feature:settings` | `SettingsScreen` (seção 22) |
 | `feature:profile` | `ProfileScreen` e as folhas de nome, e-mail, senha, redefinição e exclusão (seção 28) |
+| `feature:insights` | Aba Análises (`InsightsTabNavKey`), a mesma tela com voltar (`InsightsNavKey`) e o detalhe da categoria (`CategoryInsightNavKey`), seção 29; o nome evita `feature:analytics`, que se confunde com `core:analytic` |
 | `shared` | `App()`, `MainScreen`, `MainViewModel`, `GetAppThemeUseCase`, `sharedModules`, `platformModules`, `initKoin`, `initApp` |
 
 Dependências entre módulos usam os accessors tipados (`projects.core.data`). Quando uma API pública de um módulo expõe tipos de outro, a dependência é `api`.
@@ -684,7 +687,7 @@ Vive em `core:domain`, pacote `app.velor.core.domain.finance`, em Kotlin puro (`
 - **Estados.** Carregando (esqueletos do hero e das linhas), erro com "Tentar de novo" (`retry` refaz a coleta), sem conta ativa (explicação e "Nova conta"), conta sem lançamentos (hero zerado, "Tudo em dia." e "Lançar" em "Últimos lançamentos"), mês vazio, virada do dia e do mês (o `Ledger` já renova com `FinanceClock.observeToday()`), valores longos (`MoneyText` encolhe) e negativos. Tocar de novo na aba rola para o topo (`LocalTabReselections`).
 - **Marcar pago.** Igual ao extrato: `PayEntryUseCase` (a trava do toque repetido por lançamento é dele), toast "Marcado como pago/recebido" por `Messenger<HomeMessage>` com o Desfazer que vem no resultado (`Paid.undo`).
 - **O olho.** Grava `AppPreferencesRepository.setHideValues` (a mesma preferência de Ajustes); o estado visual vem de `LocalPrivacy`.
-- **Fora do Início (adiado no plano).** "Maior gasto do mês" (abre Análises, bloco 13), investimentos e lembretes. Divergências do protótipo de celular: as listas de contas e de últimos lançamentos vêm do protótipo da web e do pedido do bloco; a altura da régua usa só gasto confirmado (o protótipo soma os pendentes); Entrou e Saiu não levam "+" e "−".
+- **Fora do Início (adiado no plano).** investimentos e lembretes (o "Maior gasto do mês" existe: seção 29). Divergências do protótipo de celular: as listas de contas e de últimos lançamentos vêm do protótipo da web e do pedido do bloco; a altura da régua usa só gasto confirmado (o protótipo soma os pendentes); Entrou e Saiu não levam "+" e "−".
 - **Barra de status.** O topo escuro do login (cabeçalho `hero` no layout compacto) pede ícones claros também no tema claro: `LoginLayout` chama `DarkStatusBars`, que liga `SystemBarsThemeRepository.setStatusBarsTheme(Theme.DARK)` enquanto o layout está na composição, com contagem para a troca entre telas do login não soltar o ajuste. No Android só a barra de status segue esse ajuste (a de navegação segue o tema do app); no iOS ele não é tratado: o `overrideUserInterfaceStyle` do controlador segue só o tema do app, e `UIApplication.statusBarStyle` não tem efeito em app ligado ao SDK 27 (cabeçalho do UIKit); no simulador do iOS 27 o sistema já pinta os ícones claros sobre o topo escuro, no tema claro e no escuro. O Início tem o cabeçalho sobre o fundo da tela, sem topo escuro: não precisa do ajuste.
 
 ---
@@ -734,3 +737,19 @@ Contrato 0.3.0 (`ApiRoutes.ME` com `PATCH`, `ME_EMAIL`, `ME_PASSWORD` e `ME_DELE
 - **Exclusão (`DeleteUserAccountUseCase`, `core:auth`).** Só depois do 204: `UserDataEraser.erase(userId)`, que no mobile para o gravador do último acesso para aquele usuário (`RecordLastAccessUseCase.halt`, serializado com o `save`, vale só para o `userId`), apaga o banco (fecha sob o lock do `UserDatabaseProvider`, remove o arquivo, os `-wal`/`-shm`/`-journal` e as cópias `.unreadable-*`) e a chave (só Android; as entradas de chave arquivadas não são listadas e ficam) e o resumo do último acesso; depois limpa os avisos e, por último, `invalidateSession()` (nunca `signOut()`, que chamaria o servidor), tudo em `NonCancellable` e cada passo sem derrubar os outros. Falha ou resposta incerta do servidor não apaga nada local. Na Web o apagador só limpa o resumo.
 - **Telas.** `ProfileNavKey` (`core:router`), aberta pela linha "Perfil" de Ajustes (`SettingsEntryProvider`, ordem 0). Nome, e-mail e provedores; o cartão "Aguardando confirmação" só mostra a troca pendente e permite ocultar o aviso (não há rota para reenviar sem senha). Folhas: nome; e-mail (novo endereço e senha atual); senha (atual e nova, com `PasswordTextField` e `passwordRequirements`); redefinir por e-mail; excluir (conta com senha pede a senha; conta só social confirma num diálogo; "Exportar dados antes" abre `ExportDataNavKey` e só existe com `FinanceStorageAvailability`). Linhas de e-mail e senha só em conta com provedor de senha. As senhas ficam em `TextFieldState` de `remember` (nunca no estado salvo, na UiState, no analytics ou em `toString`); os `Intent` com segredo têm `toString` fixo. Toque duplo: o ViewModel trava com `submitting` e só aceita a ação da folha aberta, então um segundo toque depois do sucesso não gasta tentativa do limite de 5 por 15 minutos (que soma as três rotas; o `Retry-After` aparece em minutos). Foto fica fora da v1.
 - **Testes.** `AccountRepositoryImplTest`, `TokenRaceTest` (plugin e `SessionManager` reais com `ktor-client-mock`: recusa do token antigo depois e durante a troca, `TOKEN_EXPIRED` com refresh recusado, recusa legítima, renovação normal) e `DeleteUserAccountUseCaseTest` em `core:auth`; `ProfileViewModelTest` em `feature:profile`.
+
+---
+
+## 29. Análises (`feature:insights`)
+
+- **Módulo e rotas.** `feature:insights` (o plano chamava `feature:analytics`; o nome evita confusão com `core:analytic`). Plugins atuais, só portas do `core:domain` (`ObserveLedgerUseCase`, `CategoryRepository`, `TransactionSeriesRepository`) e NavKeys do `core:router`: `InsightsTabNavKey` (aba, `RootTabSlot.ANALYTICS`, só com banco), `InsightsNavKey` (a mesma tela na pilha principal, com voltar, aberta pelo "Maior gasto do mês" da Início) e `CategoryInsightNavKey(categoryId, month, accountIds, confirmedOnly)` (o mês e os filtros da lista chegam ao detalhe, para o total aberto bater com a linha tocada). Registros Koin com `named()` próprios (`feature_insights_tab`, `feature_insights`).
+- **Regras no domínio (`core:domain` `finance.rule.Insights.kt`, extensões de `Ledger`).** A "conta no mês" é a mesma do Início e do Extrato (`countsInTotals`: só `EXPENSE`/`INCOME`, fora os "fora dos cálculos", fora transferência e ajuste, fora conta fora do total). Gasto por categoria agrupa pela categoria resolvida (a excluída entra em "Outros"). "Tudo" soma confirmados e pendentes até hoje (o "Saiu" do Início é só confirmado: os dois números podem diferir); "só confirmados" usa `Ledger.isSettled`, que inclui "na fatura". Sem contas marcadas valem todas.
+- **Períodos (`InsightsFilter.periods(today)`).** Este mês (do dia 1 até hoje), mês passado, últimos 3 meses (este mais os 2 anteriores, até hoje), este ano (1º de janeiro até hoje) e datas livres (limitadas a hoje). O período aberto é comparado, como no protótipo, com o período anterior INTEIRO (mês anterior, os 3 meses antes, o ano anterior; nas datas livres, os mesmos dias imediatamente antes); a tela diz o que está sendo comparado ("De 01/12/26 a 18/12/26, contra 01/11/26 a 30/11/26.").
+- **Variação.** `variationOf`: período anterior zerado é `New` ("novo"), nunca infinito; sem os dois, `None`; igual, `Flat`; senão `Change(percent)` com no mínimo 1%. "O que mudou" mostra a maior alta e a maior queda entre categorias (inclui a que passou a zero ou a que começou agora) e só aparece com período anterior diferente de zero. Percentuais do ranking por maior resto (`roundedShares`): somam exatamente 100.
+- **Detalhe da categoria (`categoryDetail`).** Total do mês, `%` de tudo o que saiu naquele mês com os mesmos filtros, os 6 meses até o mês aberto (o aberto vai até hoje) com a média dos 6 (o mês aberto entra pela parte já corrida) e os lançamentos do mês, do mais novo ao mais antigo; o lápis abre `CategoryEditNavKey` (não aparece em "Outros", protegida). Em período de vários meses o detalhe abre o último mês do período (o rótulo mostra o mês).
+- **Fluxo (`monthlyFlow`).** Entrou, saiu e sobrou (ou faltou) dos 3 últimos meses, o atual até hoje; respeita contas e confirmados, ignora o período (o botão de período some nessa aba).
+- **"Não aparece todo mês".** Fora: o protótipo usa causas fixas e não há regra simples e verdadeira para dizer isso de um lançamento.
+- **Maior gasto do mês (Início).** `Ledger.biggestSpending`: primeira linha do ranking com o filtro padrão; mostra nome, valor (só o nome com valores ocultos) e `%`.
+- **Componentes.** `RankingBar` e `SegmentedControl` do designsystem; novos e genéricos: `BarChart` (colunas agrupadas, sem número; recebe a descrição para leitor de tela) e `RemovableChip`, mais `ic_filter`. Valores ocultos: nenhuma frase leva valor (os textos têm ramo próprio) e a descrição dos gráficos diz "valores ocultos".
+- **Estados.** Carregando (esqueletos), erro com "Tentar de novo", sem lançamentos, mês sem gastos, só entradas, fluxo sem movimento e categoria não encontrada.
+- **Analytics.** Só `OpenScreen` por tela (`insights`, `category_insight`) e os erros do `AsyncTaskUtils`; nada leva valor, descrição ou nome.

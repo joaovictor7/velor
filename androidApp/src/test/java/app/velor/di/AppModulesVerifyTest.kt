@@ -9,6 +9,7 @@ import app.velor.core.router.interfaces.RootFeatureNavGraph
 import app.velor.core.router.interfaces.SettingsEntryProvider
 import app.velor.core.router.navkey.categories.CategoriesNavKey
 import app.velor.core.router.navkey.categories.CategoryEditNavKey
+import app.velor.core.router.navkey.insights.CategoryInsightNavKey
 import app.velor.core.router.navkey.transactions.LedgerNavKey
 import app.velor.core.router.navkey.transactions.TransactionEditNavKey
 import app.velor.core.common.messaging.Messenger
@@ -82,6 +83,7 @@ internal class AppModulesVerifyTest {
         val passedAsParameter: List<KClass<*>> = listOf(
             Boolean::class,
             CategoryEditNavKey::class,
+            CategoryInsightNavKey::class,
             LedgerNavKey::class,
             TransactionEditNavKey::class,
         )

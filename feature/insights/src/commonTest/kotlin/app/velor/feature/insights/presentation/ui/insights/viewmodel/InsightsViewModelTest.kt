@@ -1,0 +1,183 @@
+package app.velor.feature.insights.presentation.ui.insights.viewmodel
+
+import app.cash.turbine.test
+import app.velor.core.analytic.sender.AnalyticSender
+import app.velor.core.domain.finance.model.CategoryFlow
+import app.velor.core.domain.finance.model.FinancialAccount
+import app.velor.core.domain.finance.repository.FinancialAccountRepository
+import app.velor.core.domain.finance.rule.InsightsPeriod
+import app.velor.core.domain.finance.rule.Variation
+import app.velor.core.domain.finance.usecase.ObserveLedgerUseCase
+import app.velor.core.router.navkey.insights.CategoryInsightNavKey
+import app.velor.core.testing.BaseTest
+import app.velor.core.testing.finance.FakeCategoryRepository
+import app.velor.core.testing.finance.FakeFinanceClock
+import app.velor.core.testing.finance.FakeFinancialAccountRepository
+import app.velor.core.testing.finance.FakeFinancialTransactionRepository
+import app.velor.core.ui.util.AsyncTaskUtils
+import app.velor.feature.insights.TEST_NOW
+import app.velor.feature.insights.TEST_TODAY
+import app.velor.feature.insights.analytic.screen.InsightsScreenAnalytic
+import app.velor.feature.insights.testAccount
+import app.velor.feature.insights.testCategory
+import app.velor.feature.insights.testExpense
+import app.velor.feature.insights.testIncome
+import dev.mokkery.MockMode
+import dev.mokkery.mock
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.LocalDate
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
+
+class InsightsViewModelTest : BaseTest() {
+
+    private class FlakyAccounts(private val delegate: FakeFinancialAccountRepository) :
+        FinancialAccountRepository by delegate {
+        var fail = true
+
+        override fun observeAll(): Flow<List<FinancialAccount>> =
+            if (fail) flow { error("disk") } else delegate.observeAll()
+    }
+
+    private val accounts = FakeFinancialAccountRepository()
+    private val transactions = FakeFinancialTransactionRepository()
+    private val categories = FakeCategoryRepository(
+        listOf(testCategory("food"), testCategory("rent"), testCategory("salary", CategoryFlow.INCOME)),
+    )
+    private val clock = FakeFinanceClock(today = TEST_TODAY, now = TEST_NOW)
+    private val analyticSender = mock<AnalyticSender>(MockMode.autoUnit)
+    private val dispatcher = UnconfinedTestDispatcher()
+
+    private fun viewModel(accountRepository: FinancialAccountRepository = accounts) = InsightsViewModel(
+        analyticSender = analyticSender,
+        observeLedger = ObserveLedgerUseCase(accountRepository, transactions, clock, dispatcher),
+        categories = categories,
+        computation = dispatcher,
+        asyncTaskUtils = AsyncTaskUtils(analyticSender, InsightsScreenAnalytic),
+    )
+
+    private suspend fun givenData() {
+        accounts.upsert(testAccount("a"))
+        accounts.upsert(testAccount("b"))
+        transactions.upsert(testExpense("food-now", 30_000L, "food"))
+        transactions.upsert(testExpense("rent-now", 10_000L, "rent", accountId = "b"))
+        transactions.upsert(testExpense("food-before", 10_000L, "food", LocalDate(2026, 5, 10)))
+    }
+
+    @Test
+    fun `GIVEN spending WHEN created THEN the ranking has percents that add up and the variation`() = runTest {
+        givenData()
+
+        val data = viewModel().uiState.value.data
+
+        assertNotNull(data)
+        assertEquals(40_000L, data.totalCents)
+        assertEquals(listOf("food", "rent"), data.ranking.map { it.id })
+        assertEquals(listOf(75, 25), data.ranking.map { it.percent })
+        assertEquals(Variation.Change(300), data.variation)
+        assertEquals("Categoria food", data.rise?.name)
+    }
+
+    @Test
+    fun `GIVEN no entries at all WHEN created THEN it is empty without data`() = runTest {
+        accounts.upsert(testAccount("a"))
+
+        assertEquals(InsightsEmpty.NoData, viewModel().uiState.value.data?.empty)
+    }
+
+    @Test
+    fun `GIVEN only income WHEN created THEN it tells there is only income`() = runTest {
+        accounts.upsert(testAccount("a"))
+        transactions.upsert(testIncome("pay", 50_000L))
+
+        assertEquals(InsightsEmpty.OnlyIncome, viewModel().uiState.value.data?.empty)
+    }
+
+    @Test
+    fun `GIVEN spending only last month WHEN created THEN this month has no spending`() = runTest {
+        accounts.upsert(testAccount("a"))
+        transactions.upsert(testExpense("old", 5_000L, date = LocalDate(2026, 5, 10)))
+
+        assertEquals(InsightsEmpty.NoSpending, viewModel().uiState.value.data?.empty)
+    }
+
+    @Test
+    fun `GIVEN filters WHEN picking an account and confirmed only THEN the totals follow and clearing restores`() =
+        runTest {
+            givenData()
+            transactions.upsert(testExpense("pending", 7_000L, "food", settled = false))
+            val viewModel = viewModel()
+            assertEquals(47_000L, viewModel.uiState.value.data?.totalCents)
+
+            viewModel.setConfirmedOnly(true)
+            assertEquals(40_000L, viewModel.uiState.value.data?.totalCents)
+            viewModel.toggleAccount("b")
+            assertEquals(10_000L, viewModel.uiState.value.data?.totalCents)
+            assertEquals(2, viewModel.uiState.value.activeFilterCount)
+
+            viewModel.clearFilters()
+            assertEquals(47_000L, viewModel.uiState.value.data?.totalCents)
+            assertEquals(0, viewModel.uiState.value.activeFilterCount)
+        }
+
+    @Test
+    fun `GIVEN a custom period WHEN picking dates THEN the range is clamped to today and ordered`() = runTest {
+        givenData()
+        val viewModel = viewModel()
+
+        viewModel.selectPeriod(InsightsPeriod.CUSTOM)
+        viewModel.setCustomEnd(LocalDate(2026, 6, 30))
+        viewModel.setCustomStart(LocalDate(2026, 6, 20))
+
+        val range = viewModel.uiState.value.filter.customRange
+        assertEquals(TEST_TODAY, range?.start)
+        assertEquals(TEST_TODAY, range?.end)
+    }
+
+    @Test
+    fun `GIVEN a tapped category WHEN opening it THEN the key carries the month and the filters`() = runTest {
+        givenData()
+        val viewModel = viewModel()
+        viewModel.toggleAccount("a")
+        viewModel.setConfirmedOnly(true)
+
+        viewModel.uiEvent.test {
+            viewModel.openCategory("food")
+            val key = (awaitItem() as InsightsUiEvent.NavigateTo).navigationModel.navKey
+            assertEquals(CategoryInsightNavKey("food", "2026-06", listOf("a"), true), key)
+        }
+    }
+
+    @Test
+    fun `GIVEN the flow tab WHEN there is income and expense THEN three months come with the leftover`() = runTest {
+        givenData()
+        transactions.upsert(testIncome("pay", 100_000L))
+        val viewModel = viewModel()
+
+        viewModel.selectTab(InsightsTab.Flow)
+
+        val flow = viewModel.uiState.value.data?.flow.orEmpty()
+        assertEquals(3, flow.size)
+        assertEquals(60_000L, flow.last().leftoverCents)
+        assertEquals(-10_000L, flow[1].leftoverCents)
+    }
+
+    @Test
+    fun `GIVEN the data fails to load WHEN retrying THEN it shows the error and then recovers`() = runTest {
+        accounts.upsert(testAccount("a"))
+        val flaky = FlakyAccounts(accounts)
+        val viewModel = viewModel(flaky)
+        assertEquals(InsightsStatus.Error, viewModel.uiState.value.status)
+
+        flaky.fail = false
+        viewModel.retry()
+
+        assertEquals(InsightsStatus.Ready, viewModel.uiState.value.status)
+        assertTrue(viewModel.uiState.value.data != null)
+    }
+}

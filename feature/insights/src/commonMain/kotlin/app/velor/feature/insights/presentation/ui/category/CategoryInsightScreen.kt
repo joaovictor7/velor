@@ -1,0 +1,262 @@
+package app.velor.feature.insights.presentation.ui.category
+
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.tooling.preview.PreviewLightDark
+import app.velor.core.designsystem.component.button.Button
+import app.velor.core.designsystem.component.button.IconButton
+import app.velor.core.designsystem.component.chart.Bar
+import app.velor.core.designsystem.component.chart.BarChart
+import app.velor.core.designsystem.component.chart.BarGroup
+import app.velor.core.designsystem.component.empty.EmptyState
+import app.velor.core.designsystem.component.header.ScreenHeader
+import app.velor.core.designsystem.component.ledger.LedgerEntryRow
+import app.velor.core.designsystem.component.money.MoneyText
+import app.velor.core.designsystem.component.scaffold.ContentContainer
+import app.velor.core.designsystem.component.sigla.Sigla
+import app.velor.core.designsystem.component.sigla.enums.SiglaSize
+import app.velor.core.designsystem.component.skeleton.Skeleton
+import app.velor.core.designsystem.component.skeleton.SkeletonBox
+import app.velor.core.designsystem.component.text.Text
+import app.velor.core.designsystem.component.text.enums.TextVariant
+import app.velor.core.designsystem.composition.LocalPrivacy
+import app.velor.core.designsystem.theme.VelorTheme
+import app.velor.core.designsystem.util.formatBrl
+import app.velor.core.designsystem.util.fullMonthName
+import app.velor.core.designsystem.util.shortMonthName
+import app.velor.core.router.model.NavigationModel
+import app.velor.core.ui.interfaces.Intent
+import app.velor.core.ui.util.UiEventsObserver
+import app.velor.feature.insights.presentation.ui.category.viewmodel.CategoryInsightIntent
+import app.velor.feature.insights.presentation.ui.category.viewmodel.CategoryInsightIntentReceiver
+import app.velor.feature.insights.presentation.ui.category.viewmodel.CategoryInsightStatus
+import app.velor.feature.insights.presentation.ui.category.viewmodel.CategoryInsightUiEvent
+import app.velor.feature.insights.presentation.ui.category.viewmodel.CategoryInsightUiState
+import app.velor.feature.insights.resources.Res
+import app.velor.feature.insights.resources.insights_category_average
+import app.velor.feature.insights.resources.insights_category_average_hidden
+import app.velor.feature.insights.resources.insights_category_chart
+import app.velor.feature.insights.resources.insights_category_chart_hidden
+import app.velor.feature.insights.resources.insights_category_chart_month
+import app.velor.feature.insights.resources.insights_category_edit
+import app.velor.feature.insights.resources.insights_category_entries
+import app.velor.feature.insights.resources.insights_category_entries_empty
+import app.velor.feature.insights.resources.insights_category_last_six
+import app.velor.feature.insights.resources.insights_category_not_found_text
+import app.velor.feature.insights.resources.insights_category_not_found_title
+import app.velor.feature.insights.resources.insights_category_open_month
+import app.velor.feature.insights.resources.insights_category_share
+import app.velor.feature.insights.resources.insights_category_share_small
+import app.velor.feature.insights.resources.insights_category_spent
+import app.velor.feature.insights.resources.insights_category_title
+import app.velor.feature.insights.resources.insights_error_text
+import app.velor.feature.insights.resources.insights_error_title
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
+import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.stringResource
+import app.velor.core.designsystem.resources.Res as DesignSystemRes
+import app.velor.core.designsystem.resources.ic_edit
+import app.velor.core.ui.resources.Res as UiRes
+import app.velor.core.ui.resources.try_again
+
+private val contentMaxWidth = VelorTheme.sizing.maxWidthContent
+
+@Composable
+internal fun CategoryInsightScreen(
+    uiState: CategoryInsightUiState,
+    uiEvent: Flow<CategoryInsightUiEvent> = emptyFlow(),
+    onExecuteIntent: (Intent<CategoryInsightIntentReceiver>) -> Unit = {},
+    onNavigate: (NavigationModel) -> Unit = {},
+    onBack: (() -> Unit)? = null,
+) {
+    UiEventsObserver(uiEvent) {
+        when (it) {
+            is CategoryInsightUiEvent.NavigateTo -> onNavigate(it.navigationModel)
+        }
+    }
+    ContentContainer(
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
+        maxWidth = contentMaxWidth,
+    ) {
+        ScreenHeader(
+            title = stringResource(Res.string.insights_category_title),
+            onBack = onBack,
+            actions = {
+                if (uiState.status == CategoryInsightStatus.Ready && uiState.editable) {
+                    IconButton(onClick = { onExecuteIntent(CategoryInsightIntent.Edit) }) {
+                        Icon(
+                            painter = painterResource(DesignSystemRes.drawable.ic_edit),
+                            contentDescription = stringResource(Res.string.insights_category_edit),
+                        )
+                    }
+                }
+            },
+        )
+        Column(
+            modifier = Modifier.padding(bottom = VelorTheme.spacing.md),
+            verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.md),
+        ) {
+            when (uiState.status) {
+                CategoryInsightStatus.Error -> EmptyState(
+                    title = stringResource(Res.string.insights_error_title),
+                    text = stringResource(Res.string.insights_error_text),
+                    action = {
+                        Button(
+                            text = stringResource(UiRes.string.try_again),
+                            onClick = { onExecuteIntent(CategoryInsightIntent.Retry) },
+                        )
+                    },
+                )
+                CategoryInsightStatus.NotFound -> EmptyState(
+                    title = stringResource(Res.string.insights_category_not_found_title),
+                    text = stringResource(Res.string.insights_category_not_found_text),
+                )
+                CategoryInsightStatus.Loading -> CategorySkeleton()
+                CategoryInsightStatus.Ready -> CategoryContent(uiState, onExecuteIntent)
+            }
+        }
+    }
+}
+
+@Composable
+private fun CategoryContent(
+    uiState: CategoryInsightUiState,
+    onExecuteIntent: (Intent<CategoryInsightIntentReceiver>) -> Unit,
+) {
+    val month = uiState.month ?: return
+    val hidden = LocalPrivacy.current
+    val monthName = fullMonthName(month.month.ordinal + 1)
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.sm),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Sigla(text = uiState.sigla, size = SiglaSize.Large)
+        Column {
+            Text(text = uiState.name, variant = TextVariant.Title, maxLines = 2)
+            Text(
+                text = if (uiState.percent == 0 && uiState.cents > 0L) {
+                    stringResource(Res.string.insights_category_share_small)
+                } else {
+                    stringResource(Res.string.insights_category_share, "${uiState.percent}%")
+                },
+                variant = TextVariant.BodySmall,
+                color = VelorTheme.colors.muted,
+            )
+        }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xxs)) {
+        Text(text = stringResource(Res.string.insights_category_spent, monthName), variant = TextVariant.Kicker)
+        MoneyText(cents = uiState.cents, variant = TextVariant.AmountLarge)
+        if (uiState.monthIsOpen) {
+            Text(
+                text = stringResource(Res.string.insights_category_open_month, uiState.today?.day ?: 0),
+                variant = TextVariant.Caption,
+                color = VelorTheme.colors.muted,
+            )
+        }
+    }
+    val shape = RoundedCornerShape(VelorTheme.radius.card)
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .border(VelorTheme.stroke.hairline, VelorTheme.colors.line, shape)
+            .padding(VelorTheme.spacing.md),
+        verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.sm),
+    ) {
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text(text = stringResource(Res.string.insights_category_last_six), variant = TextVariant.Kicker)
+            Text(
+                text = if (hidden) {
+                    stringResource(Res.string.insights_category_average_hidden)
+                } else {
+                    stringResource(Res.string.insights_category_average, formatBrl(uiState.averageCents))
+                },
+                variant = TextVariant.MonoCaption,
+                color = VelorTheme.colors.muted,
+            )
+        }
+        val description = if (hidden) {
+            stringResource(Res.string.insights_category_chart_hidden)
+        } else {
+            stringResource(
+                Res.string.insights_category_chart,
+                uiState.months.map {
+                    stringResource(
+                        Res.string.insights_category_chart_month,
+                        fullMonthName(it.month.month.ordinal + 1),
+                        formatBrl(it.cents),
+                    )
+                }.joinToString(" "),
+            )
+        }
+        val soft = VelorTheme.colors.primary.copy(alpha = SOFT_BAR_ALPHA)
+        BarChart(
+            groups = uiState.months.mapIndexed { index, bar ->
+                BarGroup(
+                    label = shortMonthName(bar.month.month.ordinal + 1),
+                    bars = listOf(Bar(bar.fraction, if (index == uiState.months.lastIndex) VelorTheme.colors.primary else soft)),
+                )
+            },
+            height = VelorTheme.sizing.barHeight,
+            contentDescription = description,
+        )
+    }
+    Column {
+        Text(
+            modifier = Modifier.padding(bottom = VelorTheme.spacing.xxs),
+            text = stringResource(Res.string.insights_category_entries),
+            variant = TextVariant.Kicker,
+        )
+        if (uiState.entries.isEmpty()) {
+            Text(
+                modifier = Modifier.padding(vertical = VelorTheme.spacing.md),
+                text = stringResource(Res.string.insights_category_entries_empty),
+                variant = TextVariant.Body,
+            )
+        }
+        uiState.entries.forEach { entry ->
+            LedgerEntryRow(
+                entry = entry,
+                onClick = { onExecuteIntent(CategoryInsightIntent.OpenEntry(entry.id)) },
+            )
+        }
+    }
+}
+
+private const val SOFT_BAR_ALPHA = 0.3f
+
+@Composable
+private fun CategorySkeleton() {
+    Skeleton(
+        loading = true,
+        placeholder = {
+            Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.md)) {
+                SkeletonBox(height = VelorTheme.sizing.controlLg)
+                SkeletonBox(height = VelorTheme.sizing.controlMd)
+                SkeletonBox(height = VelorTheme.sizing.barHeight)
+            }
+        },
+        content = {},
+    )
+}
+
+@Composable
+@PreviewLightDark
+private fun Preview() {
+    VelorTheme {
+        CategoryInsightScreen(uiState = CategoryInsightUiState())
+    }
+}

@@ -16,6 +16,7 @@ import app.velor.core.domain.finance.repository.CategoryRepository
 import app.velor.core.domain.finance.repository.InstitutionRepository
 import app.velor.core.domain.finance.repository.TransactionSeriesRepository
 import app.velor.core.domain.finance.rule.Ledger
+import app.velor.core.domain.finance.rule.biggestSpending
 import app.velor.core.domain.finance.rule.dailySpendingShares
 import app.velor.core.domain.finance.rule.dueDays
 import app.velor.core.domain.finance.rule.latestTransactions
@@ -25,6 +26,7 @@ import app.velor.core.domain.repository.AppPreferencesRepository
 import app.velor.core.router.model.NavigationModel
 import app.velor.core.router.navkey.accounts.AccountDetailNavKey
 import app.velor.core.router.navkey.accounts.AccountEditNavKey
+import app.velor.core.router.navkey.insights.InsightsNavKey
 import app.velor.core.router.navkey.settings.SettingsNavKey
 import app.velor.core.router.navkey.transactions.LedgerFilter
 import app.velor.core.router.navkey.transactions.LedgerNavKey
@@ -118,6 +120,8 @@ internal class HomeViewModel(
 
     override fun newAccount() = navigate(AccountEditNavKey())
 
+    override fun openInsights() = navigate(InsightsNavKey)
+
     override fun launch() = navigate(TransactionEditNavKey(entryId = ids.newId()))
 
     override fun payEntry(id: String) {
@@ -198,6 +202,9 @@ internal class HomeViewModel(
                 )
             },
             recent = ledger.latestTransactions(RECENT_LIMIT).map { factory.create(it) },
+            topCategory = ledger.biggestSpending(categoryList)?.let { top ->
+                TopCategory(categoryList.firstOrNull { it.id == top.categoryId }?.name, top.cents, top.percent)
+            },
         )
     }
 

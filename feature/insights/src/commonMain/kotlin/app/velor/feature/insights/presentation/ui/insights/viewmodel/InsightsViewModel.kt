@@ -1,0 +1,185 @@
+package app.velor.feature.insights.presentation.ui.insights.viewmodel
+
+import androidx.lifecycle.viewModelScope
+import app.velor.core.analytic.event.CommonAnalyticEvent
+import app.velor.core.analytic.sender.AnalyticSender
+import app.velor.core.domain.finance.model.Category
+import app.velor.core.domain.finance.repository.CategoryRepository
+import app.velor.core.domain.finance.rule.DateRange
+import app.velor.core.domain.finance.rule.InsightsFilter
+import app.velor.core.domain.finance.rule.InsightsPeriod
+import app.velor.core.domain.finance.rule.Ledger
+import app.velor.core.domain.finance.rule.monthlyFlow
+import app.velor.core.domain.finance.rule.spendingReport
+import app.velor.core.domain.finance.usecase.ObserveLedgerUseCase
+import app.velor.core.router.model.NavigationModel
+import app.velor.core.router.navkey.insights.CategoryInsightNavKey
+import app.velor.core.ui.base.BaseViewModel
+import app.velor.core.ui.interfaces.UiEvent
+import app.velor.core.ui.interfaces.UiState
+import app.velor.core.ui.util.AsyncTaskUtils
+import app.velor.feature.insights.analytic.screen.InsightsScreenAnalytic
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.yearMonth
+
+internal class InsightsViewModel(
+    private val analyticSender: AnalyticSender,
+    private val observeLedger: ObserveLedgerUseCase,
+    private val categories: CategoryRepository,
+    private val computation: CoroutineDispatcher,
+    private val asyncTaskUtils: AsyncTaskUtils,
+) : BaseViewModel(), UiState<InsightsUiState>, UiEvent<InsightsUiEvent>, InsightsIntentReceiver {
+
+    override val intentReceiver = this
+
+    private val _uiState = MutableStateFlow(InsightsUiState())
+    override val uiState = _uiState.asStateFlow()
+
+    private val _uiEvent = MutableSharedFlow<InsightsUiEvent>()
+    override val uiEvent = _uiEvent.asSharedFlow()
+
+    private var observeJob: Job? = null
+
+    init {
+        observe()
+    }
+
+    override fun sendOpenScreenAnalytic() {
+        viewModelScope.launch {
+            asyncTaskUtils.runAsyncTask {
+                analyticSender.sendEvent(CommonAnalyticEvent.OpenScreen(InsightsScreenAnalytic))
+            }
+        }
+    }
+
+    override fun retry() {
+        _uiState.update { it.setLoading() }
+        observe()
+    }
+
+    override fun selectTab(tab: InsightsTab) = _uiState.update { it.copy(tab = tab) }
+
+    override fun openFilters() = _uiState.update { it.copy(filterOpen = true) }
+
+    override fun closeFilters() = _uiState.update { it.copy(filterOpen = false) }
+
+    override fun selectPeriod(period: InsightsPeriod) = updateFilter { filter, today ->
+        filter.copy(
+            period = period,
+            customRange = if (period == InsightsPeriod.CUSTOM) filter.customRange ?: defaultRange(today) else filter.customRange,
+        )
+    }
+
+    override fun setCustomStart(date: LocalDate) = updateFilter { filter, today ->
+        val start = minOf(date, today)
+        val end = maxOf((filter.customRange ?: defaultRange(today)).end, start)
+        filter.copy(customRange = DateRange(start, end))
+    }
+
+    override fun setCustomEnd(date: LocalDate) = updateFilter { filter, today ->
+        val end = minOf(date, today)
+        val start = minOf((filter.customRange ?: defaultRange(today)).start, end)
+        filter.copy(customRange = DateRange(start, end))
+    }
+
+    override fun toggleAccount(id: String) = updateFilter { filter, _ ->
+        val ids = if (id in filter.accountIds) filter.accountIds - id else filter.accountIds + id
+        filter.copy(accountIds = ids)
+    }
+
+    override fun clearAccounts() = updateFilter { filter, _ -> filter.copy(accountIds = emptySet()) }
+
+    override fun setConfirmedOnly(confirmedOnly: Boolean) =
+        updateFilter { filter, _ -> filter.copy(confirmedOnly = confirmedOnly) }
+
+    override fun clearFilters() = updateFilter { _, _ -> InsightsFilter() }
+
+    override fun openCategory(id: String) {
+        val state = _uiState.value
+        val month = state.data?.range?.end?.yearMonth?.toString()
+        val key = CategoryInsightNavKey(
+            categoryId = id,
+            month = month,
+            accountIds = state.filter.accountIds.sorted(),
+            confirmedOnly = state.filter.confirmedOnly,
+        )
+        _uiEvent.emitEvent(InsightsUiEvent.NavigateTo(NavigationModel(key)))
+    }
+
+    private fun defaultRange(today: LocalDate) = DateRange(today.yearMonth.firstDay, today)
+
+    private fun updateFilter(transform: (InsightsFilter, LocalDate) -> InsightsFilter) {
+        _uiState.update { state ->
+            val today = state.data?.today ?: return@update state
+            state.copy(filter = transform(state.filter, today))
+        }
+    }
+
+    private fun observe() {
+        observeJob?.cancel()
+        observeJob = viewModelScope.launch {
+            asyncTaskUtils.runFlowTask(
+                flow = combine(
+                    observeLedger(),
+                    categories.observeAll(),
+                    _uiState.map { it.filter }.distinctUntilChanged(),
+                ) { ledger, categoryList, filter ->
+                    dataOf(ledger, categoryList, filter)
+                }.flowOn(computation),
+                onError = { _uiState.update { it.setError() } },
+            ) { data -> _uiState.update { it.withData(data) } }
+        }
+    }
+
+    private fun dataOf(ledger: Ledger, categoryList: List<Category>, filter: InsightsFilter): InsightsData {
+        val report = ledger.spendingReport(filter, categoryList)
+        val names = categoryList.associate { it.id to it.name }
+        val flow = ledger.monthlyFlow(filter)
+        val flowPeak = flow.maxOf { maxOf(it.incomeCents, it.expenseCents) }.coerceAtLeast(1L)
+        return InsightsData(
+            today = ledger.today,
+            range = report.range,
+            previousRange = report.previousRange,
+            totalCents = report.totalCents,
+            previousTotalCents = report.previousTotalCents,
+            variation = report.variation,
+            empty = when {
+                report.totalCents > 0L -> InsightsEmpty.None
+                ledger.transactions.isEmpty() -> InsightsEmpty.NoData
+                report.incomeCents > 0L -> InsightsEmpty.OnlyIncome
+                else -> InsightsEmpty.NoSpending
+            },
+            ranking = report.categories.map {
+                RankedCategory(it.categoryId, names[it.categoryId], it.cents, it.percent, it.fraction, it.variation)
+            },
+            rise = report.biggestRise?.let { Highlight(names[it.categoryId], it.deltaCents) },
+            drop = report.biggestDrop?.let { Highlight(names[it.categoryId], -it.deltaCents) },
+            flow = flow.map {
+                FlowBar(
+                    month = it.month,
+                    incomeCents = it.incomeCents,
+                    expenseCents = it.expenseCents,
+                    leftoverCents = it.leftoverCents,
+                    incomeFraction = it.incomeCents.toFloat() / flowPeak,
+                    expenseFraction = it.expenseCents.toFloat() / flowPeak,
+                )
+            },
+            flowEmpty = flow.all { it.incomeCents == 0L && it.expenseCents == 0L },
+            accounts = ledger.accounts.filter { it.countsInMonthFlow }
+                .sortedWith(compareBy({ it.isArchived }, { it.name.lowercase() }))
+                .map { InsightsAccount(it.id, it.sigla, it.name) },
+        )
+    }
+}

@@ -1,11 +1,15 @@
 package app.velor.feature.home.presentation.ui.home
 
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
@@ -13,6 +17,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewLightDark
@@ -51,6 +57,7 @@ import app.velor.feature.home.presentation.ui.home.viewmodel.HomeIntentReceiver
 import app.velor.feature.home.presentation.ui.home.viewmodel.HomeStatus
 import app.velor.feature.home.presentation.ui.home.viewmodel.HomeUiEvent
 import app.velor.feature.home.presentation.ui.home.viewmodel.HomeUiState
+import app.velor.feature.home.presentation.ui.home.viewmodel.TopCategory
 import app.velor.feature.home.resources.Res
 import app.velor.feature.home.resources.home_account_outside_total
 import app.velor.feature.home.resources.home_accounts_forecast_short
@@ -80,6 +87,10 @@ import app.velor.feature.home.resources.home_ruler_description_due
 import app.velor.feature.home.resources.home_ruler_today
 import app.velor.feature.home.resources.home_show_values
 import app.velor.feature.home.resources.home_title
+import app.velor.feature.home.resources.home_top_other
+import app.velor.feature.home.resources.home_top_percent
+import app.velor.feature.home.resources.home_top_title
+import app.velor.feature.home.resources.home_top_value
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.datetime.LocalDate
@@ -88,6 +99,7 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import app.velor.core.designsystem.resources.Res as DesignSystemRes
+import app.velor.core.designsystem.resources.ic_chevron_right
 import app.velor.core.designsystem.resources.ic_config_filled
 import app.velor.core.designsystem.resources.ic_visibility
 import app.velor.core.designsystem.resources.ic_visibility_off
@@ -233,6 +245,9 @@ private fun HomeContent(uiState: HomeUiState, onExecuteIntent: (Intent<HomeInten
             )
         }
     }
+    uiState.topCategory?.let { top ->
+        TopCategoryRow(top = top, onClick = { onExecuteIntent(HomeIntent.OpenInsights) })
+    }
     Column {
         SectionHeader(title = stringResource(Res.string.home_accounts_title))
         val forecastLabel = stringResource(Res.string.home_accounts_forecast_short)
@@ -276,6 +291,40 @@ private fun HomeContent(uiState: HomeUiState, onExecuteIntent: (Intent<HomeInten
                 onClick = { onExecuteIntent(HomeIntent.OpenEntry(entry.id)) },
             )
         }
+    }
+}
+
+@Composable
+private fun TopCategoryRow(top: TopCategory, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(VelorTheme.radius.large)
+    val hidden = LocalPrivacy.current
+    val name = top.name ?: stringResource(Res.string.home_top_other)
+    val title = stringResource(Res.string.home_top_title)
+    val share = stringResource(Res.string.home_top_percent, "${top.percent}%")
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .border(VelorTheme.stroke.hairline, VelorTheme.colors.line, shape)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = VelorTheme.spacing.md, vertical = VelorTheme.spacing.sm),
+        horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.sm),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xxs)) {
+            Text(text = title, variant = TextVariant.Kicker)
+            Text(
+                text = if (hidden) name else stringResource(Res.string.home_top_value, name, formatBrl(top.cents)),
+                variant = TextVariant.BodyMedium,
+            )
+        }
+        Text(text = share, variant = TextVariant.MonoCaption, color = VelorTheme.colors.muted)
+        Icon(
+            modifier = Modifier.size(VelorTheme.sizing.iconSm),
+            painter = painterResource(DesignSystemRes.drawable.ic_chevron_right),
+            contentDescription = null,
+            tint = VelorTheme.colors.muted,
+        )
     }
 }
 

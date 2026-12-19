@@ -9,6 +9,8 @@ internal enum class DueKind { Overdue, Today, Upcoming }
 
 internal data class ResolveItem(val entry: LedgerEntry, val due: DueKind)
 
+internal data class TopCategory(val name: String?, val cents: Long, val percent: Int)
+
 internal data class HomeAccount(
     val id: String,
     val sigla: String,
@@ -37,6 +39,7 @@ internal data class HomeUiState(
     val toResolveCount: Int = 0,
     val accounts: List<HomeAccount> = emptyList(),
     val recent: List<LedgerEntry> = emptyList(),
+    val topCategory: TopCategory? = null,
 ) {
     fun setLoading() = copy(status = HomeStatus.Loading)
 

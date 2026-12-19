@@ -37,4 +37,8 @@
     <string name="home_message_paid">Marked as paid</string>
     <string name="home_message_received">Marked as received</string>
     <string name="home_message_failed">Could not finish. Try again.</string>
+    <string name="home_top_title">Biggest expense of the month</string>
+    <string name="home_top_value">%1$s · %2$s</string>
+    <string name="home_top_percent">%1$s of the month</string>
+    <string name="home_top_other">Other</string>
 </resources>

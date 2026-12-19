@@ -1,0 +1,764 @@
+package app.velor.feature.insights.presentation.ui.insights
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.tooling.preview.PreviewLightDark
+import app.velor.core.common.extension.fromDateToString
+import app.velor.core.designsystem.component.button.Button
+import app.velor.core.designsystem.component.button.IconButton
+import app.velor.core.designsystem.component.button.enums.ButtonVariant
+import app.velor.core.designsystem.component.chart.Bar
+import app.velor.core.designsystem.component.chart.BarChart
+import app.velor.core.designsystem.component.chart.BarGroup
+import app.velor.core.designsystem.component.chart.RankingBar
+import app.velor.core.designsystem.component.chart.enums.DeltaTrend
+import app.velor.core.designsystem.component.chip.Chip
+import app.velor.core.designsystem.component.chip.RemovableChip
+import app.velor.core.designsystem.component.dialog.DateDialog
+import app.velor.core.designsystem.component.divider.Divider
+import app.velor.core.designsystem.component.empty.EmptyState
+import app.velor.core.designsystem.component.header.ScreenHeader
+import app.velor.core.designsystem.component.money.MoneyText
+import app.velor.core.designsystem.component.money.enums.MoneyType
+import app.velor.core.designsystem.component.scaffold.ContentContainer
+import app.velor.core.designsystem.component.segmented.SegmentedControl
+import app.velor.core.designsystem.component.sheet.AdaptiveSheet
+import app.velor.core.designsystem.component.sigla.Sigla
+import app.velor.core.designsystem.component.sigla.enums.SiglaSize
+import app.velor.core.designsystem.component.skeleton.RankingBarSkeleton
+import app.velor.core.designsystem.component.skeleton.Skeleton
+import app.velor.core.designsystem.component.skeleton.SkeletonBox
+import app.velor.core.designsystem.component.text.Text
+import app.velor.core.designsystem.component.text.enums.TextVariant
+import app.velor.core.designsystem.composition.LocalPrivacy
+import app.velor.core.designsystem.theme.VelorTheme
+import app.velor.core.designsystem.util.formatBrl
+import app.velor.core.designsystem.util.fullMonthName
+import app.velor.core.designsystem.util.shortMonthName
+import app.velor.core.domain.finance.rule.InsightsPeriod
+import app.velor.core.router.enums.RootTabSlot
+import app.velor.core.router.model.NavigationModel
+import app.velor.core.router.navstack.LocalTabReselections
+import app.velor.core.ui.interfaces.Intent
+import app.velor.core.ui.util.UiEventsObserver
+import app.velor.feature.insights.presentation.ui.insights.viewmodel.FlowBar
+import app.velor.feature.insights.presentation.ui.insights.viewmodel.Highlight
+import app.velor.feature.insights.presentation.ui.insights.viewmodel.InsightsAccount
+import app.velor.feature.insights.presentation.ui.insights.viewmodel.InsightsData
+import app.velor.feature.insights.presentation.ui.insights.viewmodel.InsightsEmpty
+import app.velor.feature.insights.presentation.ui.insights.viewmodel.InsightsIntent
+import app.velor.feature.insights.presentation.ui.insights.viewmodel.InsightsIntentReceiver
+import app.velor.feature.insights.presentation.ui.insights.viewmodel.InsightsStatus
+import app.velor.feature.insights.presentation.ui.insights.viewmodel.InsightsTab
+import app.velor.feature.insights.presentation.ui.insights.viewmodel.InsightsUiEvent
+import app.velor.feature.insights.presentation.ui.insights.viewmodel.InsightsUiState
+import app.velor.feature.insights.resources.Res
+import app.velor.feature.insights.resources.insights_accounts_all
+import app.velor.feature.insights.resources.insights_accounts_title
+import app.velor.feature.insights.resources.insights_apply
+import app.velor.feature.insights.resources.insights_clear
+import app.velor.feature.insights.resources.insights_compare
+import app.velor.feature.insights.resources.insights_consider_all
+import app.velor.feature.insights.resources.insights_consider_confirmed
+import app.velor.feature.insights.resources.insights_consider_title
+import app.velor.feature.insights.resources.insights_custom_from
+import app.velor.feature.insights.resources.insights_custom_to
+import app.velor.feature.insights.resources.insights_drop
+import app.velor.feature.insights.resources.insights_drop_hidden
+import app.velor.feature.insights.resources.insights_drop_note
+import app.velor.feature.insights.resources.insights_empty_income_text
+import app.velor.feature.insights.resources.insights_empty_income_title
+import app.velor.feature.insights.resources.insights_empty_nodata_text
+import app.velor.feature.insights.resources.insights_empty_nodata_title
+import app.velor.feature.insights.resources.insights_empty_nospending_text
+import app.velor.feature.insights.resources.insights_empty_nospending_title
+import app.velor.feature.insights.resources.insights_error_text
+import app.velor.feature.insights.resources.insights_error_title
+import app.velor.feature.insights.resources.insights_filters
+import app.velor.feature.insights.resources.insights_filters_active
+import app.velor.feature.insights.resources.insights_flow_chart
+import app.velor.feature.insights.resources.insights_flow_chart_hidden
+import app.velor.feature.insights.resources.insights_flow_empty_text
+import app.velor.feature.insights.resources.insights_flow_empty_title
+import app.velor.feature.insights.resources.insights_flow_left
+import app.velor.feature.insights.resources.insights_flow_month
+import app.velor.feature.insights.resources.insights_flow_note
+import app.velor.feature.insights.resources.insights_flow_short
+import app.velor.feature.insights.resources.insights_legend_expense
+import app.velor.feature.insights.resources.insights_legend_income
+import app.velor.feature.insights.resources.insights_other
+import app.velor.feature.insights.resources.insights_period_custom
+import app.velor.feature.insights.resources.insights_period_last_month
+import app.velor.feature.insights.resources.insights_period_three_months
+import app.velor.feature.insights.resources.insights_period_title
+import app.velor.feature.insights.resources.insights_period_this_month
+import app.velor.feature.insights.resources.insights_period_year
+import app.velor.feature.insights.resources.insights_remove_filter
+import app.velor.feature.insights.resources.insights_rise
+import app.velor.feature.insights.resources.insights_rise_hidden
+import app.velor.feature.insights.resources.insights_rise_note
+import app.velor.feature.insights.resources.insights_sheet_title
+import app.velor.feature.insights.resources.insights_spent
+import app.velor.feature.insights.resources.insights_tab_categories
+import app.velor.feature.insights.resources.insights_tab_flow
+import app.velor.feature.insights.resources.insights_title
+import app.velor.feature.insights.resources.insights_what_changed
+import kotlin.math.abs
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.datetime.LocalDate
+import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.stringResource
+import app.velor.core.designsystem.resources.Res as DesignSystemRes
+import app.velor.core.designsystem.resources.ic_chevron_right
+import app.velor.core.designsystem.resources.ic_filter
+import app.velor.core.ui.resources.Res as UiRes
+import app.velor.core.ui.resources.try_again
+
+private val contentMaxWidth = VelorTheme.sizing.maxWidthContent
+private const val SKELETON_ROWS = 5
+private const val QUARTER_TURN = 90f
+
+@Composable
+internal fun InsightsScreen(
+    uiState: InsightsUiState,
+    uiEvent: Flow<InsightsUiEvent> = emptyFlow(),
+    onExecuteIntent: (Intent<InsightsIntentReceiver>) -> Unit = {},
+    onNavigate: (NavigationModel) -> Unit = {},
+    onBack: (() -> Unit)? = null,
+) {
+    UiEventsObserver(uiEvent) {
+        when (it) {
+            is InsightsUiEvent.NavigateTo -> onNavigate(it.navigationModel)
+        }
+    }
+    val scrollState = rememberScrollState()
+    val reselections = LocalTabReselections.current
+    LaunchedEffect(reselections, scrollState) {
+        reselections.events.collect { if (it == RootTabSlot.ANALYTICS) scrollState.animateScrollTo(0) }
+    }
+    ContentContainer(
+        modifier = Modifier.fillMaxSize().verticalScroll(scrollState),
+        maxWidth = contentMaxWidth,
+    ) {
+        InsightsHeader(uiState = uiState, onBack = onBack, onExecuteIntent = onExecuteIntent)
+        Column(
+            modifier = Modifier.padding(bottom = VelorTheme.spacing.md),
+            verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.md),
+        ) {
+            val data = uiState.data
+            if (uiState.status == InsightsStatus.Ready && data != null) {
+                ActiveFilters(uiState = uiState, data = data, onExecuteIntent = onExecuteIntent)
+            }
+            SegmentedControl(
+                modifier = Modifier.fillMaxWidth(),
+                options = listOf(
+                    stringResource(Res.string.insights_tab_categories),
+                    stringResource(Res.string.insights_tab_flow),
+                ),
+                selectedIndex = uiState.tab.ordinal,
+            ) { onExecuteIntent(InsightsIntent.SelectTab(InsightsTab.entries[it])) }
+            when {
+                uiState.status == InsightsStatus.Error -> EmptyState(
+                    title = stringResource(Res.string.insights_error_title),
+                    text = stringResource(Res.string.insights_error_text),
+                    action = {
+                        Button(
+                            text = stringResource(UiRes.string.try_again),
+                            onClick = { onExecuteIntent(InsightsIntent.Retry) },
+                        )
+                    },
+                )
+                uiState.status == InsightsStatus.Loading || data == null -> InsightsSkeleton()
+                uiState.tab == InsightsTab.Categories -> CategoriesContent(uiState, data, onExecuteIntent)
+                else -> FlowContent(data)
+            }
+        }
+    }
+    val data = uiState.data
+    if (uiState.filterOpen && data != null) {
+        FiltersSheet(uiState = uiState, data = data, onExecuteIntent = onExecuteIntent)
+    }
+}
+
+@Composable
+private fun InsightsHeader(
+    uiState: InsightsUiState,
+    onBack: (() -> Unit)?,
+    onExecuteIntent: (Intent<InsightsIntentReceiver>) -> Unit,
+) {
+    val data = uiState.data
+    val enabled = uiState.status == InsightsStatus.Ready && data != null
+    val filtersLabel = if (uiState.activeFilterCount == 0) {
+        stringResource(Res.string.insights_filters)
+    } else {
+        stringResource(Res.string.insights_filters_active, uiState.activeFilterCount)
+    }
+    ScreenHeader(
+        title = stringResource(Res.string.insights_title),
+        onBack = onBack,
+        actions = {
+            if (enabled) {
+                Box {
+                    IconButton(
+                        modifier = Modifier.semantics { contentDescription = filtersLabel },
+                        onClick = { onExecuteIntent(InsightsIntent.OpenFilters) },
+                    ) {
+                        Icon(
+                            painter = painterResource(DesignSystemRes.drawable.ic_filter),
+                            contentDescription = null,
+                        )
+                    }
+                    if (uiState.activeFilterCount > 0) {
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.TopEnd)
+                                .offset(x = VelorTheme.spacing.xxs, y = -VelorTheme.spacing.xxs)
+                                .defaultMinSize(minWidth = VelorTheme.sizing.iconMd, minHeight = VelorTheme.sizing.iconMd)
+                                .background(VelorTheme.colors.expense, CircleShape)
+                                .clearAndSetSemantics { },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                text = uiState.activeFilterCount.toString(),
+                                variant = TextVariant.MonoSmall,
+                                color = VelorTheme.colors.surface,
+                            )
+                        }
+                    }
+                }
+            }
+        },
+    )
+}
+
+@Composable
+private fun PeriodButton(label: String, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(VelorTheme.radius.medium)
+    Row(
+        modifier = Modifier
+            .defaultMinSize(minHeight = VelorTheme.sizing.controlMd)
+            .clip(shape)
+            .border(VelorTheme.stroke.hairline, VelorTheme.colors.line, shape)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = VelorTheme.spacing.sm),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xxs),
+    ) {
+        Text(text = label, variant = TextVariant.Label, maxLines = 1)
+        Icon(
+            modifier = Modifier.size(VelorTheme.sizing.iconSm).rotate(QUARTER_TURN),
+            painter = painterResource(DesignSystemRes.drawable.ic_chevron_right),
+            contentDescription = null,
+        )
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ActiveFilters(
+    uiState: InsightsUiState,
+    data: InsightsData,
+    onExecuteIntent: (Intent<InsightsIntentReceiver>) -> Unit,
+) {
+    val filter = uiState.filter
+    val categories = uiState.tab == InsightsTab.Categories
+    if (!categories && uiState.activeFilterCount == 0) return
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs),
+        verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs),
+        itemVerticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (categories) {
+            PeriodButton(
+                label = periodLabel(filter.period, data.range),
+                onClick = { onExecuteIntent(InsightsIntent.OpenFilters) },
+            )
+        }
+        if (categories && filter.period != InsightsPeriod.THIS_MONTH) {
+            val label = periodLabel(filter.period, data.range)
+            RemovableChip(
+                text = label,
+                removeLabel = stringResource(Res.string.insights_remove_filter, label),
+                onRemove = { onExecuteIntent(InsightsIntent.SelectPeriod(InsightsPeriod.THIS_MONTH)) },
+            )
+        }
+        data.accounts.filter { it.id in filter.accountIds }.forEach { account ->
+            RemovableChip(
+                text = account.sigla,
+                removeLabel = stringResource(Res.string.insights_remove_filter, account.name),
+                onRemove = { onExecuteIntent(InsightsIntent.ToggleAccount(account.id)) },
+            )
+        }
+        if (filter.confirmedOnly) {
+            val label = stringResource(Res.string.insights_consider_confirmed)
+            RemovableChip(
+                text = label,
+                removeLabel = stringResource(Res.string.insights_remove_filter, label),
+                onRemove = { onExecuteIntent(InsightsIntent.SetConfirmedOnly(false)) },
+            )
+        }
+    }
+}
+
+@Composable
+private fun CategoriesContent(
+    uiState: InsightsUiState,
+    data: InsightsData,
+    onExecuteIntent: (Intent<InsightsIntentReceiver>) -> Unit,
+) {
+    val hidden = LocalPrivacy.current
+    Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.md)) {
+        Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xxs)) {
+            Text(
+                text = stringResource(
+                    Res.string.insights_spent,
+                    periodLabel(uiState.filter.period, data.range),
+                ),
+                variant = TextVariant.Kicker,
+            )
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs),
+                verticalAlignment = Alignment.Bottom,
+            ) {
+                MoneyText(cents = data.totalCents, variant = TextVariant.AmountLarge)
+                data.variation.label()?.let {
+                    Text(
+                        text = it,
+                        variant = TextVariant.MonoSmall,
+                        color = when (data.variation.trend()) {
+                            DeltaTrend.Up -> VelorTheme.colors.expense
+                            DeltaTrend.Down -> VelorTheme.colors.income
+                            DeltaTrend.Flat -> VelorTheme.colors.muted
+                        },
+                    )
+                }
+            }
+            Text(
+                text = stringResource(
+                    Res.string.insights_compare,
+                    data.range.start.fromDateToString("dd/MM/yy"),
+                    data.range.end.fromDateToString("dd/MM/yy"),
+                    data.previousRange.start.fromDateToString("dd/MM/yy"),
+                    data.previousRange.end.fromDateToString("dd/MM/yy"),
+                ),
+                variant = TextVariant.Caption,
+                color = VelorTheme.colors.muted,
+            )
+        }
+        when (data.empty) {
+            InsightsEmpty.None -> {
+                if (data.previousTotalCents > 0L && (data.rise != null || data.drop != null)) {
+                    WhatChanged(rise = data.rise, drop = data.drop, hidden = hidden)
+                }
+                Column {
+                    data.ranking.forEach { item ->
+                        RankingBar(
+                            name = item.name ?: stringResource(Res.string.insights_other),
+                            valueCents = item.cents,
+                            percentLabel = "${item.percent}%",
+                            fraction = item.fraction,
+                            delta = item.variation.label(),
+                            deltaTrend = item.variation.trend(),
+                            onClick = { onExecuteIntent(InsightsIntent.OpenCategory(item.id)) },
+                        )
+                    }
+                }
+            }
+            InsightsEmpty.NoData -> EmptyState(
+                title = stringResource(Res.string.insights_empty_nodata_title),
+                text = stringResource(Res.string.insights_empty_nodata_text),
+            )
+            InsightsEmpty.NoSpending -> EmptyState(
+                title = stringResource(Res.string.insights_empty_nospending_title),
+                text = stringResource(Res.string.insights_empty_nospending_text),
+            )
+            InsightsEmpty.OnlyIncome -> EmptyState(
+                title = stringResource(Res.string.insights_empty_income_title),
+                text = stringResource(Res.string.insights_empty_income_text),
+            )
+        }
+    }
+}
+
+@Composable
+private fun WhatChanged(rise: Highlight?, drop: Highlight?, hidden: Boolean) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(VelorTheme.colors.surface2, RoundedCornerShape(VelorTheme.radius.large))
+            .padding(horizontal = VelorTheme.spacing.md, vertical = VelorTheme.spacing.sm),
+        verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs),
+    ) {
+        Text(text = stringResource(Res.string.insights_what_changed), variant = TextVariant.Kicker)
+        val fallback = stringResource(Res.string.insights_other)
+        if (rise != null) {
+            val name = rise.name ?: fallback
+            Highlighted(
+                headline = if (hidden) {
+                    stringResource(Res.string.insights_rise_hidden, name)
+                } else {
+                    stringResource(Res.string.insights_rise, name, formatBrl(rise.deltaCents))
+                },
+                note = stringResource(Res.string.insights_rise_note),
+            )
+        }
+        if (drop != null) {
+            val name = drop.name ?: fallback
+            Highlighted(
+                headline = if (hidden) {
+                    stringResource(Res.string.insights_drop_hidden, name)
+                } else {
+                    stringResource(Res.string.insights_drop, name, formatBrl(drop.deltaCents))
+                },
+                note = stringResource(Res.string.insights_drop_note),
+            )
+        }
+    }
+}
+
+@Composable
+private fun Highlighted(headline: String, note: String) {
+    Column {
+        Text(text = headline, variant = TextVariant.BodyMedium)
+        Text(text = note, variant = TextVariant.BodySmall, color = VelorTheme.colors.muted)
+    }
+}
+
+@Composable
+private fun FlowContent(data: InsightsData) {
+    if (data.flowEmpty) {
+        EmptyState(
+            title = stringResource(
+                if (data.empty == InsightsEmpty.NoData) {
+                    Res.string.insights_empty_nodata_title
+                } else {
+                    Res.string.insights_flow_empty_title
+                },
+            ),
+            text = stringResource(
+                if (data.empty == InsightsEmpty.NoData) {
+                    Res.string.insights_empty_nodata_text
+                } else {
+                    Res.string.insights_flow_empty_text
+                },
+            ),
+        )
+        return
+    }
+    val colors = VelorTheme.colors
+    val hidden = LocalPrivacy.current
+    val leftLabel = stringResource(Res.string.insights_flow_left)
+    val shortLabel = stringResource(Res.string.insights_flow_short)
+    val chartDescription = if (hidden) {
+        stringResource(Res.string.insights_flow_chart_hidden)
+    } else {
+        stringResource(
+            Res.string.insights_flow_chart,
+            data.flow.map { bar ->
+                stringResource(
+                    Res.string.insights_flow_month,
+                    fullMonthName(bar.month.month.ordinal + 1),
+                    formatBrl(bar.incomeCents),
+                    formatBrl(bar.expenseCents),
+                    if (bar.leftoverCents >= 0L) leftLabel else shortLabel,
+                    formatBrl(abs(bar.leftoverCents)),
+                )
+            }.joinToString(" "),
+        )
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.md)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.md)) {
+            Legend(color = colors.income, text = stringResource(Res.string.insights_legend_income))
+            Legend(color = colors.expense, text = stringResource(Res.string.insights_legend_expense))
+        }
+        BarChart(
+            groups = data.flow.map {
+                BarGroup(
+                    label = shortMonthName(it.month.month.ordinal + 1),
+                    bars = listOf(Bar(it.incomeFraction, colors.income), Bar(it.expenseFraction, colors.expense)),
+                )
+            },
+            height = VelorTheme.sizing.barHeight * 2,
+            contentDescription = chartDescription,
+        )
+        Column {
+            data.flow.forEach { bar -> FlowMonthRow(bar = bar, leftLabel = leftLabel, shortLabel = shortLabel) }
+        }
+        Text(
+            text = stringResource(Res.string.insights_flow_note, data.today.fromDateToString("dd/MM")),
+            variant = TextVariant.Caption,
+            color = colors.muted,
+        )
+    }
+}
+
+@Composable
+private fun Legend(color: Color, text: String) {
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.size(VelorTheme.spacing.xs).background(color, RoundedCornerShape(VelorTheme.radius.tiny)))
+        Text(text = text, variant = TextVariant.BodySmall)
+    }
+}
+
+@Composable
+private fun FlowMonthRow(bar: FlowBar, leftLabel: String, shortLabel: String) {
+    Column {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(vertical = VelorTheme.spacing.sm),
+            horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                modifier = Modifier.weight(1f),
+                text = fullMonthName(bar.month.month.ordinal + 1),
+                variant = TextVariant.BodyMedium,
+            )
+            Text(
+                text = if (bar.leftoverCents >= 0L) leftLabel else shortLabel,
+                variant = TextVariant.BodySmall,
+                color = VelorTheme.colors.muted,
+            )
+            MoneyText(
+                cents = abs(bar.leftoverCents),
+                type = if (bar.leftoverCents >= 0L) MoneyType.Income else MoneyType.Neutral,
+                variant = TextVariant.AmountSmall,
+            )
+        }
+        Divider()
+    }
+}
+
+@Composable
+private fun InsightsSkeleton() {
+    Skeleton(
+        loading = true,
+        placeholder = {
+            Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.md)) {
+                SkeletonBox(height = VelorTheme.sizing.controlLg)
+                Column { repeat(SKELETON_ROWS) { RankingBarSkeleton(index = it) } }
+            }
+        },
+        content = {},
+    )
+}
+
+private enum class DatePick { Start, End }
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun FiltersSheet(
+    uiState: InsightsUiState,
+    data: InsightsData,
+    onExecuteIntent: (Intent<InsightsIntentReceiver>) -> Unit,
+) {
+    val filter = uiState.filter
+    var picking by remember { mutableStateOf<DatePick?>(null) }
+    AdaptiveSheet(
+        title = stringResource(Res.string.insights_sheet_title),
+        onDismiss = { onExecuteIntent(InsightsIntent.CloseFilters) },
+        actions = {
+            Button(
+                modifier = Modifier.weight(1f),
+                text = stringResource(Res.string.insights_clear),
+                variant = ButtonVariant.Secondary,
+                onClick = { onExecuteIntent(InsightsIntent.ClearFilters) },
+            )
+            Button(
+                modifier = Modifier.weight(1f),
+                text = stringResource(Res.string.insights_apply),
+                onClick = { onExecuteIntent(InsightsIntent.CloseFilters) },
+            )
+        },
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.sm)) {
+            if (uiState.tab == InsightsTab.Categories) {
+                Text(text = stringResource(Res.string.insights_period_title), variant = TextVariant.Kicker)
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs),
+                    verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs),
+                ) {
+                    periodOptions().forEach { (period, label) ->
+                        Chip(
+                            text = label,
+                            selected = filter.period == period,
+                            onClick = { onExecuteIntent(InsightsIntent.SelectPeriod(period)) },
+                        )
+                    }
+                }
+                val custom = filter.customRange
+                if (filter.period == InsightsPeriod.CUSTOM && custom != null) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs)) {
+                        DateField(
+                            modifier = Modifier.weight(1f),
+                            label = stringResource(Res.string.insights_custom_from),
+                            date = data.range.start,
+                            onClick = { picking = DatePick.Start },
+                        )
+                        DateField(
+                            modifier = Modifier.weight(1f),
+                            label = stringResource(Res.string.insights_custom_to),
+                            date = data.range.end,
+                            onClick = { picking = DatePick.End },
+                        )
+                    }
+                }
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(text = stringResource(Res.string.insights_accounts_title), variant = TextVariant.Kicker)
+                if (filter.accountIds.isNotEmpty()) {
+                    Button(
+                        text = stringResource(Res.string.insights_accounts_all),
+                        variant = ButtonVariant.Ghost,
+                        onClick = { onExecuteIntent(InsightsIntent.ClearAccounts) },
+                    )
+                }
+            }
+            Column {
+                data.accounts.forEach { account ->
+                    AccountOption(
+                        account = account,
+                        selected = account.id in filter.accountIds,
+                        onToggle = { onExecuteIntent(InsightsIntent.ToggleAccount(account.id)) },
+                    )
+                }
+            }
+            Text(text = stringResource(Res.string.insights_consider_title), variant = TextVariant.Kicker)
+            SegmentedControl(
+                modifier = Modifier.fillMaxWidth(),
+                options = listOf(
+                    stringResource(Res.string.insights_consider_all),
+                    stringResource(Res.string.insights_consider_confirmed),
+                ),
+                selectedIndex = if (filter.confirmedOnly) 1 else 0,
+            ) { onExecuteIntent(InsightsIntent.SetConfirmedOnly(it == 1)) }
+        }
+    }
+    when (picking) {
+        DatePick.Start -> DateDialog(
+            date = data.range.start,
+            maxDate = data.today,
+            onConfirm = {
+                onExecuteIntent(InsightsIntent.SetCustomStart(it))
+                picking = null
+            },
+            onDismiss = { picking = null },
+        )
+        DatePick.End -> DateDialog(
+            date = data.range.end,
+            minDate = data.range.start,
+            maxDate = data.today,
+            onConfirm = {
+                onExecuteIntent(InsightsIntent.SetCustomEnd(it))
+                picking = null
+            },
+            onDismiss = { picking = null },
+        )
+        null -> Unit
+    }
+}
+
+@Composable
+private fun periodOptions(): List<Pair<InsightsPeriod, String>> = listOf(
+    InsightsPeriod.THIS_MONTH to stringResource(Res.string.insights_period_this_month),
+    InsightsPeriod.LAST_MONTH to stringResource(Res.string.insights_period_last_month),
+    InsightsPeriod.LAST_THREE_MONTHS to stringResource(Res.string.insights_period_three_months),
+    InsightsPeriod.THIS_YEAR to stringResource(Res.string.insights_period_year),
+    InsightsPeriod.CUSTOM to stringResource(Res.string.insights_period_custom),
+)
+
+@Composable
+private fun DateField(modifier: Modifier, label: String, date: LocalDate, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(VelorTheme.radius.medium)
+    Column(
+        modifier = modifier
+            .defaultMinSize(minHeight = VelorTheme.sizing.controlLg)
+            .clip(shape)
+            .border(BorderStroke(VelorTheme.stroke.hairline, VelorTheme.colors.line), shape)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = VelorTheme.spacing.sm, vertical = VelorTheme.spacing.xs),
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Text(text = label, variant = TextVariant.Kicker)
+        Text(text = date.fromDateToString("dd/MM/yyyy"), variant = TextVariant.MonoCaption)
+    }
+}
+
+@Composable
+private fun AccountOption(account: InsightsAccount, selected: Boolean, onToggle: () -> Unit) {
+    val colors = VelorTheme.colors
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .defaultMinSize(minHeight = VelorTheme.sizing.controlMd)
+            .toggleable(value = selected, role = Role.Checkbox, onValueChange = { onToggle() })
+            .padding(vertical = VelorTheme.spacing.xxs),
+        horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.sm),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Sigla(text = account.sigla, size = SiglaSize.Small)
+        Text(modifier = Modifier.weight(1f), text = account.name, variant = TextVariant.Body, maxLines = 1)
+        Checkbox(
+            checked = selected,
+            onCheckedChange = null,
+            colors = CheckboxDefaults.colors(
+                checkedColor = colors.primary,
+                checkmarkColor = colors.onPrimary,
+                uncheckedColor = colors.muted,
+            ),
+        )
+    }
+}
+
+@Composable
+@PreviewLightDark
+private fun Preview() {
+    VelorTheme {
+        InsightsScreen(uiState = InsightsUiState())
+    }
+}
