@@ -366,6 +366,22 @@
    "w": 1440,
    "h": 1020,
    "title": "Ícones · produção e develop"
+  },
+  "Termos.dc.html": {
+   "x": 2350,
+   "y": 10284,
+   "w": 390,
+   "h": 844,
+   "title": "Primeiro acesso com Google · termos",
+   "is_interactive": true
+  },
+  "WebTermos.dc.html": {
+   "x": 6768,
+   "y": 15012,
+   "w": 1440,
+   "h": 900,
+   "title": "Web · Primeiro acesso com Google",
+   "is_interactive": true
   }
  },
  "order": [
@@ -413,7 +429,9 @@
   "WebCadastro.dc.html",
   "WebCadastroEmail.dc.html",
   "WebEntrar.dc.html",
-  "Icones.dc.html"
+  "Icones.dc.html",
+  "Termos.dc.html",
+  "WebTermos.dc.html"
  ],
  "notes": {
   "t1": {
@@ -477,7 +495,7 @@
    "y": 9984,
    "text": "Login e cadastro por e-mail",
    "kind": "title1",
-   "maxW": 2270
+   "maxW": 2740
   },
   "t10": {
    "x": 0,

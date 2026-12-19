@@ -90,6 +90,12 @@ body{margin:0}
 <button class="b bp" onClick="{{lgCreate}}" style="opacity:{{lgCreateOp}}">Criar conta</button>
 <span style="font-size:12px;text-align:center;color:var(--mut)">Ao criar, você aceita os Termos e a Privacidade</span>
 </sc-if>
+<sc-if value="{{lgIsTermos}}" hint-placeholder-val="{{ false }}">
+<div style="display:flex;align-items:center;gap:12px;padding:8px 0"><span class="m" aria-hidden="true" style="width:40px;height:40px;border-radius:20px;background:var(--sf2);color:var(--acc);display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:600">{{lgProvG}}</span><span style="display:flex;flex-direction:column;gap:4px;min-width:0"><span style="font-size:16px;font-weight:600">Ana Souza</span><span class="m" style="font-size:12px;color:var(--mut);overflow-wrap:anywhere">{{lgProvMail}}</span></span></div>
+<div style="border-radius:16px;border:1px solid var(--line);background:var(--sf);overflow:hidden"><button class="b hv" onClick="{{lgOpenTerms}}" style="height:56px;padding:0 16px;width:100%;box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;font-size:16px;font-weight:500">Termos<span style="display:flex;color:var(--mut)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span></button><button class="b hv" onClick="{{lgOpenPriv}}" style="height:56px;padding:0 16px;width:100%;box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;font-size:16px;font-weight:500;border-top:1px solid var(--line)">Privacidade<span style="display:flex;color:var(--mut)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span></button></div>
+<button class="b bp" onClick="{{lgAccept}}" style="">Aceitar e continuar</button>
+<button class="b" onClick="{{lgDecline}}" style="height:48px;text-align:center;font-size:14px;font-weight:600;color:var(--mut)">Cancelar</button>
+</sc-if>
 <sc-if value="{{lgIsVerif}}" hint-placeholder-val="{{ false }}">
 <div style="display:flex;flex-direction:column;align-items:center;text-align:center;gap:12px;padding:24px 16px"><span style="width:48px;height:48px;border-radius:24px;background:var(--sf2);color:var(--acc);display:flex;align-items:center;justify-content:center"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3.5 6.5l8.5 6.5 8.5-6.5"/></svg></span><span class="m" style="font-size:16px;font-weight:600;overflow-wrap:anywhere">{{lgEmail}}</span><span style="font-size:14px;color:var(--mut)">Toque no link que enviamos</span></div>
 <sc-if value="{{lgNote}}" hint-placeholder-val="{{ false }}"><span role="alert" style="font-size:14px;text-align:center;color:{{c.exp}}">Ainda não confirmado</span></sc-if>
@@ -291,13 +297,13 @@ body{margin:0}
 </sc-if>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"palette":{"editor":"enum","options":["tinta","prussiano","indigo"],"default":"tinta","section":"Identidade"},"dark":{"editor":"boolean","default":false,"section":"Identidade"},"layout":{"editor":"enum","options":["expanded","medium"],"default":"expanded","section":"Protótipo"},"start":{"editor":"enum","options":["inicio","extrato","extratoDet","analises","contas","ajustes","lancar","lancarTexto","login","loginSenha","loginErro","cadastro","cadastroSenha","cadastroEmail","carregando"],"default":"inicio","section":"Protótipo"},"$preview":{"width":1440,"height":900}}'>
+<script type="text/x-dc" data-dc-script data-props='{"palette":{"editor":"enum","options":["tinta","prussiano","indigo"],"default":"tinta","section":"Identidade"},"dark":{"editor":"boolean","default":false,"section":"Identidade"},"layout":{"editor":"enum","options":["expanded","medium"],"default":"expanded","section":"Protótipo"},"start":{"editor":"enum","options":["inicio","extrato","extratoDet","analises","contas","ajustes","lancar","lancarTexto","login","loginSenha","loginErro","cadastro","cadastroSenha","cadastroEmail","termos","carregando"],"default":"inicio","section":"Protótipo"},"$preview":{"width":1440,"height":900}}'>
 class Component extends DCLogic {
   constructor(p) {
     super(p);
     const base = { screen: 'inicio', hide: false, filter: 'tudo', accF: null, q: '', det: null, anaCat: 'mo', tx: this.seed(), seq: 1, toast: null,
       lancar: false, tipo: 'saida', valS: '', desc: '', data: 'hoje', cat: 'su', acc: 'in', to: 'xp', rep: 'nao', parc: 2, pago: true, fora: false, editId: null,
-      loading: false, loadHold: false, lg: 'email', lgEmail: '', lgPass: '', lgShow: false, lgName: '', lgErr: false, lgNote: false, lgWait: 0, lgTries: 0 };
+      loading: false, loadHold: false, lg: 'email', lgEmail: '', lgPass: '', lgShow: false, lgName: '', lgErr: false, lgNote: false, lgWait: 0, lgTries: 0, lgProv: 'Google', lgTermsOk: false };
     const presets = {
       extratoDet: { screen: 'extrato', det: 't8' },
       lancar: { lancar: true, valS: '160,30', desc: 'Compras do mês' },
@@ -307,6 +313,7 @@ class Component extends DCLogic {
       loginErro: { screen: 'login', lg: 'senha', lgEmail: 'nome@email.com', lgPass: '12345', lgErr: true },
       cadastro: { screen: 'login', lg: 'cadNome', lgEmail: 'ana@email.com', lgName: 'Ana' },
       cadastroSenha: { screen: 'login', lg: 'criar', lgEmail: 'ana@email.com', lgName: 'Ana', lgPass: 'velor20' },
+      termos: { screen: 'login', lg: 'termos' },
       cadastroEmail: { screen: 'login', lg: 'verificar', lgEmail: 'ana@email.com', lgName: 'Ana', lgWait: 42 },
       carregando: { screen: 'inicio', loading: true, loadHold: true }
     };
@@ -444,8 +451,11 @@ class Component extends DCLogic {
       lgHasBackOrVerif: lg !== 'email', lgHasBack: lg === 'senha' || lg === 'cadNome' || lg === 'criar',
       lgHasSteps: step > 0, lgStepLabel: 'Criar conta · passo ' + step + ' de 3',
       lgStepBar: [1, 2, 3].map((i) => ({ c: i <= step ? (web ? c.pri : '#FFFFFF') : web ? c.line : 'rgba(255,255,255,.22)' })),
-      lgTitle: { email: 'Entrar', senha: 'Entrar', cadNome: 'Criar conta', criar: 'Crie uma senha', verificar: 'Confira seu e-mail' }[lg],
-      lgSocial: [['G', 'Google'], ['f', 'Facebook']].map(([g, n]) => ({ g, n, label: 'Continuar com ' + n, go: () => done('Conectado com ' + n, false) })),
+      lgTitle: { email: 'Entrar', senha: 'Entrar', cadNome: 'Criar conta', criar: 'Crie uma senha', verificar: 'Confira seu e-mail', termos: 'Antes de começar' }[lg],
+      lgSocial: [['G', 'Google'], ['f', 'Facebook']].map(([g, n]) => ({ g, n, label: 'Continuar com ' + n, go: () => s.lgTermsOk ? done('Conectado com ' + n, false) : go({ lg: 'termos', lgProv: n }) })),
+      lgIsTermos: lg === 'termos', lgProvG: s.lgProv === 'Facebook' ? 'f' : 'G', lgProvMail: 'ana@email.com',
+      lgOpenTerms: () => toast('Abriria os Termos'), lgOpenPriv: () => toast('Abriria a Privacidade'),
+      lgAccept: () => { set({ lgTermsOk: true }); done('Conta criada com ' + s.lgProv, true); }, lgDecline: () => go({ lg: 'email' }),
       lgStartSignIn: () => go({ lg: 'senha', lgPass: '' }), lgStartSignUp: () => go({ lg: 'cadNome', lgPass: '' }),
       lgBack: () => go({ lg: lg === 'criar' ? 'cadNome' : 'email', lgPass: '' }),
       lgEmail: s.lgEmail, setLgEmail: (e) => set({ lgEmail: e.target.value, lgErr: false }),
@@ -497,8 +507,11 @@ class Component extends DCLogic {
       lgHasBackOrVerif: lg !== 'email', lgHasBack: lg === 'senha' || lg === 'cadNome' || lg === 'criar',
       lgHasSteps: step > 0, lgStepLabel: 'Criar conta · passo ' + step + ' de 3',
       lgStepBar: [1, 2, 3].map((i) => ({ c: i <= step ? (web ? c.pri : '#FFFFFF') : web ? c.line : 'rgba(255,255,255,.22)' })),
-      lgTitle: { email: 'Entrar', senha: 'Entrar', cadNome: 'Criar conta', criar: 'Crie uma senha', verificar: 'Confira seu e-mail' }[lg],
-      lgSocial: [['G', 'Google'], ['f', 'Facebook']].map(([g, n]) => ({ g, n, label: 'Continuar com ' + n, go: () => done('Conectado com ' + n, false) })),
+      lgTitle: { email: 'Entrar', senha: 'Entrar', cadNome: 'Criar conta', criar: 'Crie uma senha', verificar: 'Confira seu e-mail', termos: 'Antes de começar' }[lg],
+      lgSocial: [['G', 'Google'], ['f', 'Facebook']].map(([g, n]) => ({ g, n, label: 'Continuar com ' + n, go: () => s.lgTermsOk ? done('Conectado com ' + n, false) : go({ lg: 'termos', lgProv: n }) })),
+      lgIsTermos: lg === 'termos', lgProvG: s.lgProv === 'Facebook' ? 'f' : 'G', lgProvMail: 'ana@email.com',
+      lgOpenTerms: () => toast('Abriria os Termos'), lgOpenPriv: () => toast('Abriria a Privacidade'),
+      lgAccept: () => { set({ lgTermsOk: true }); done('Conta criada com ' + s.lgProv, true); }, lgDecline: () => go({ lg: 'email' }),
       lgStartSignIn: () => go({ lg: 'senha', lgPass: '' }), lgStartSignUp: () => go({ lg: 'cadNome', lgPass: '' }),
       lgBack: () => go({ lg: lg === 'criar' ? 'cadNome' : 'email', lgPass: '' }),
       lgEmail: s.lgEmail, setLgEmail: (e) => set({ lgEmail: e.target.value, lgErr: false }),
