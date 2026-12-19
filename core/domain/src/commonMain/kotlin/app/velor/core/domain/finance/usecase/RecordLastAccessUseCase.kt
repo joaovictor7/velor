@@ -24,8 +24,9 @@ import kotlin.time.Duration.Companion.seconds
 
 /**
  * Keeps the summary shown on the sign-in screen up to date while a user is signed in, writing it a moment after the
- * ledger changes. The summary of another user is removed as soon as someone else signs in. Runs until cancelled and
- * starts over, after [retryDelay], when reading the ledger fails.
+ * ledger changes. Runs until cancelled and starts over, after [retryDelay], when reading the ledger fails.
+ * [discardOfOtherUsers] removes the summary of another user as soon as someone else signs in, without waiting for
+ * the user database to open.
  */
 class RecordLastAccessUseCase(
     private val observeLedger: ObserveLedgerUseCase,
@@ -35,6 +36,15 @@ class RecordLastAccessUseCase(
     private val settleTime: Duration = 1.seconds,
     private val retryDelay: Duration = 30.seconds,
 ) {
+    suspend fun discardOfOtherUsers() {
+        authRepository.authState
+            .map { (it as? AuthState.SignedIn)?.user?.userId }
+            .distinctUntilChanged()
+            .collect { userId ->
+                if (userId != null && snapshots.getSnapshot()?.userId != userId) snapshots.clear()
+            }
+    }
+
     @OptIn(ExperimentalCoroutinesApi::class)
     suspend operator fun invoke() {
         authRepository.authState
@@ -46,7 +56,6 @@ class RecordLastAccessUseCase(
 
     @OptIn(FlowPreview::class)
     private fun record(userId: String): Flow<Unit> = flow {
-        if (snapshots.getSnapshot()?.userId != userId) snapshots.clear()
         emitAll(
             observeLedger()
                 .debounce(settleTime)

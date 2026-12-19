@@ -109,11 +109,54 @@ class RecordLastAccessUseCaseTest {
         auth.authState.value = signedIn("u2")
         val job = backgroundScope.launch { useCase()() }
         runCurrent()
-
-        assertEquals(1, snapshots.clears)
         advanceTimeBy(2.seconds)
         runCurrent()
+
         assertEquals("u2", snapshots.stored?.userId)
+        job.cancel()
+    }
+
+    @Test
+    fun `GIVEN the summary of another user WHEN a new user signs in THEN it is discarded without recording`() = runTest {
+        snapshots.stored = LastAccessSnapshot("u0", kotlinx.datetime.YearMonth(2026, 6), 15, emptyList(), emptyList())
+        auth.authState.value = signedIn("u2")
+        val job = backgroundScope.launch { useCase().discardOfOtherUsers() }
+        runCurrent()
+        advanceTimeBy(5.seconds)
+        runCurrent()
+
+        assertEquals(1, snapshots.clears)
+        assertNull(snapshots.stored)
+        assertEquals(0, snapshots.saves)
+        job.cancel()
+    }
+
+    @Test
+    fun `GIVEN the summary of the same user WHEN the user signs in THEN it is kept`() = runTest {
+        val kept = LastAccessSnapshot("u1", kotlinx.datetime.YearMonth(2026, 6), 15, emptyList(), emptyList())
+        snapshots.stored = kept
+        val job = backgroundScope.launch { useCase().discardOfOtherUsers() }
+        runCurrent()
+
+        assertEquals(0, snapshots.clears)
+        assertEquals(kept, snapshots.stored)
+        job.cancel()
+    }
+
+    @Test
+    fun `GIVEN a user signed in WHEN another signs in later THEN the summary of the first is discarded`() = runTest {
+        snapshots.stored = LastAccessSnapshot("u1", kotlinx.datetime.YearMonth(2026, 6), 15, emptyList(), emptyList())
+        val job = backgroundScope.launch { useCase().discardOfOtherUsers() }
+        runCurrent()
+        auth.authState.value = AuthState.SignedOut
+        runCurrent()
+        assertEquals(0, snapshots.clears)
+
+        auth.authState.value = signedIn("u2")
+        runCurrent()
+
+        assertEquals(1, snapshots.clears)
+        assertNull(snapshots.stored)
         job.cancel()
     }
 

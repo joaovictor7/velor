@@ -19,7 +19,7 @@ fun Ledger.toLastAccess(userId: String): LastAccessSnapshot {
             day = it.date.day,
             sigla = account?.sigla.orEmpty(),
             name = it.description.ifBlank { account?.name.orEmpty() },
-            income = it.amountCents > 0,
+            type = it.type,
         )
     }
     return LastAccessSnapshot(

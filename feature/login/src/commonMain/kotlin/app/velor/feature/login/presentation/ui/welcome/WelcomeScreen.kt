@@ -26,12 +26,12 @@ import app.velor.core.designsystem.component.text.enums.TextVariant
 import app.velor.core.designsystem.composition.LocalWindowWidthClass
 import app.velor.core.designsystem.theme.VelorTheme
 import app.velor.core.designsystem.window.WindowWidthClass
-import app.velor.core.domain.model.lastaccess.LastAccessSnapshot
 import app.velor.core.router.model.NavigationModel
 import app.velor.core.ui.interfaces.Intent
 import app.velor.core.ui.util.UiEventsObserver
 import app.velor.feature.login.presentation.ui.component.LegalText
 import app.velor.feature.login.presentation.ui.component.LoginLayout
+import app.velor.feature.login.presentation.ui.lastaccess.LastAccessState
 import app.velor.feature.login.presentation.ui.welcome.viewmodel.WelcomeIntent
 import app.velor.feature.login.presentation.ui.welcome.viewmodel.WelcomeIntentReceiver
 import app.velor.feature.login.presentation.ui.welcome.viewmodel.WelcomeUiEvent
@@ -62,7 +62,7 @@ internal fun WelcomeScreen(
     uiEvent: Flow<WelcomeUiEvent> = emptyFlow(),
     onExecuteIntent: (Intent<WelcomeIntentReceiver>) -> Unit = {},
     onNavigate: (NavigationModel) -> Unit = {},
-    lastAccess: LastAccessSnapshot? = null,
+    lastAccess: LastAccessState = LastAccessState.Sample,
 ) {
     UiEventsObserver(uiEvent) {
         when (it) {

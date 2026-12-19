@@ -38,12 +38,12 @@ import app.velor.core.designsystem.component.textfield.PasswordTextField
 import app.velor.core.designsystem.composition.LocalWindowWidthClass
 import app.velor.core.designsystem.theme.VelorTheme
 import app.velor.core.designsystem.window.WindowWidthClass
-import app.velor.core.domain.model.lastaccess.LastAccessSnapshot
 import app.velor.core.router.model.NavigationModel
 import app.velor.core.ui.interfaces.Intent
 import app.velor.core.ui.util.UiEventsObserver
 import app.velor.feature.login.presentation.ui.component.LegalText
 import app.velor.feature.login.presentation.ui.component.LoginLayout
+import app.velor.feature.login.presentation.ui.lastaccess.LastAccessState
 import app.velor.feature.login.presentation.ui.signuppassword.viewmodel.SignUpPasswordError
 import app.velor.feature.login.presentation.ui.signuppassword.viewmodel.SignUpPasswordIntent
 import app.velor.feature.login.presentation.ui.signuppassword.viewmodel.SignUpPasswordIntentReceiver
@@ -89,7 +89,7 @@ internal fun SignUpPasswordScreen(
     onExecuteIntent: (Intent<SignUpPasswordIntentReceiver>) -> Unit = {},
     onNavigate: (NavigationModel) -> Unit = {},
     onBack: () -> Unit = {},
-    lastAccess: LastAccessSnapshot? = null,
+    lastAccess: LastAccessState = LastAccessState.Sample,
 ) {
     val password = remember { TextFieldState() }
     val requirements by remember { derivedStateOf { passwordRequirements(password.text.toString()) } }

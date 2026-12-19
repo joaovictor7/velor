@@ -79,6 +79,7 @@
     <string name="login_spending_chart_description">Spending per day this month</string>
     <string name="login_last_access_value_hidden">Hidden value</string>
     <string name="login_last_access_entry_income">Income</string>
+    <string name="login_last_access_entry_transfer">Transfer</string>
     <string name="login_last_access_entry_expense">Expense</string>
     <string name="login_social_coming_soon">Google and Facebook coming soon</string>
 </resources>

@@ -5,6 +5,7 @@ import app.velor.core.domain.enums.Theme
 import app.velor.core.domain.finance.model.FinancialAccount
 import app.velor.core.domain.finance.repository.FinancialAccountRepository
 import app.velor.core.domain.finance.usecase.ObserveLedgerUseCase
+import app.velor.core.domain.finance.usecase.PayEntryUseCase
 import app.velor.core.domain.finance.usecase.SetTransactionSettledUseCase
 import app.velor.core.domain.finance.usecase.UndoSaveTransactionUseCase
 import app.velor.core.domain.repository.AppPreferencesRepository
@@ -86,8 +87,10 @@ class HomeViewModelTest : BaseTest() {
         categories = FakeCategoryRepository(),
         series = series,
         appPreferences = preferences,
-        setSettled = SetTransactionSettledUseCase(transactions, accountRepository, clock),
-        undoSave = UndoSaveTransactionUseCase(transactions, clock),
+        markPaid = PayEntryUseCase(
+            SetTransactionSettledUseCase(transactions, accountRepository, clock),
+            UndoSaveTransactionUseCase(transactions, clock),
+        ),
         ids = SequentialIdGenerator(),
         messenger = messenger,
         computation = dispatcher,

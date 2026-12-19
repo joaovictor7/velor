@@ -5,6 +5,7 @@ import app.velor.core.domain.finance.model.CategoryFlow
 import app.velor.core.domain.finance.rule.GenericEntryTitles
 import app.velor.core.domain.finance.rule.StatementFilter
 import app.velor.core.domain.finance.usecase.ObserveLedgerUseCase
+import app.velor.core.domain.finance.usecase.PayEntryUseCase
 import app.velor.core.domain.finance.usecase.SetTransactionSettledUseCase
 import app.velor.core.domain.finance.usecase.UndoSaveTransactionUseCase
 import app.velor.core.testing.BaseTest
@@ -54,8 +55,10 @@ class LedgerViewModelTest : BaseTest() {
         observeLedger = ObserveLedgerUseCase(accounts, transactions, clock, dispatcher),
         categories = categories,
         series = FakeTransactionSeriesRepository(),
-        setSettled = SetTransactionSettledUseCase(transactions, accounts, clock),
-        undoSave = UndoSaveTransactionUseCase(transactions, clock),
+        markPaid = PayEntryUseCase(
+            SetTransactionSettledUseCase(transactions, accounts, clock),
+            UndoSaveTransactionUseCase(transactions, clock),
+        ),
         messenger = messenger,
         clock = clock,
         entryTitles = { GenericEntryTitles(transfer = "Transferencia", adjustment = "Ajuste") },

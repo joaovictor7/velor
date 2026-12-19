@@ -35,11 +35,14 @@ import app.velor.core.designsystem.composition.LocalPrivacy
 import app.velor.core.designsystem.composition.LocalReduceMotion
 import app.velor.core.designsystem.theme.VelorTheme
 import app.velor.core.designsystem.util.formatBrl
+import app.velor.core.domain.finance.model.TransactionType
 import app.velor.core.domain.model.lastaccess.LastAccessEntry
 import app.velor.core.domain.model.lastaccess.LastAccessSnapshot
+import app.velor.feature.login.presentation.ui.lastaccess.LastAccessState
 import app.velor.feature.login.resources.Res
 import app.velor.feature.login.resources.login_last_access_entry_expense
 import app.velor.feature.login.resources.login_last_access_entry_income
+import app.velor.feature.login.resources.login_last_access_entry_transfer
 import app.velor.feature.login.resources.login_last_access_value_hidden
 import app.velor.feature.login.resources.login_sample_name_1
 import app.velor.feature.login.resources.login_sample_name_2
@@ -69,23 +72,28 @@ private val valueBlurInset = VelorTheme.spacing.md
 private val dayWidth = VelorTheme.spacing.lg
 private val sampleDays = listOf(18, 18, 16, 15, 14)
 private val sampleSiglas = listOf("SU", "AS", "PR", "AL", "FA")
-private val sampleIncome = listOf(false, false, false, false, false)
 private val sampleShares = listOf(
     0, 23, 9, 0, 17, 44, 0, 30, 6, 79, 0, 19, 52, 12, 0, 36, 100, 42, 17, 0, 27, 60, 0, 15, 48, 0, 21, 37, 9, 0, 25,
 )
 
-private fun placeholderCents(income: Boolean) = if (income) PLACEHOLDER_CENTS else -PLACEHOLDER_CENTS
 private const val SAMPLE_TODAY = 18
 private const val SAMPLE_YEAR = 2026
 
+private fun placeholderValue(type: TransactionType) = when (type) {
+    TransactionType.INCOME -> formatBrl(PLACEHOLDER_CENTS, showPlus = true)
+    TransactionType.TRANSFER -> formatBrl(PLACEHOLDER_CENTS)
+    else -> formatBrl(-PLACEHOLDER_CENTS, showPlus = true)
+}
+
 @Composable
 internal fun LastAccessPreview(
-    snapshot: LastAccessSnapshot?,
+    lastAccess: LastAccessState,
     wide: Boolean,
     modifier: Modifier = Modifier,
 ) {
+    if (lastAccess is LastAccessState.Loading) return
     val colors = VelorTheme.colors
-    val data = snapshot ?: sampleSnapshot()
+    val data = (lastAccess as? LastAccessState.Recorded)?.snapshot ?: sampleSnapshot()
     val hideValues = LocalPrivacy.current
     val maxWidth = if (wide) VelorTheme.sizing.maxWidthWide else Dp.Unspecified
     Column(
@@ -137,7 +145,11 @@ private fun EntryRow(entry: LastAccessEntry, index: Int, wide: Boolean, hideValu
         }
     }
     val entryKind = stringResource(
-        if (entry.income) Res.string.login_last_access_entry_income else Res.string.login_last_access_entry_expense,
+        when (entry.type) {
+            TransactionType.INCOME -> Res.string.login_last_access_entry_income
+            TransactionType.TRANSFER -> Res.string.login_last_access_entry_transfer
+            else -> Res.string.login_last_access_entry_expense
+        },
     )
     Column(
         modifier = Modifier
@@ -188,9 +200,9 @@ private fun EntryRow(entry: LastAccessEntry, index: Int, wide: Boolean, hideValu
                     .padding(end = valueBlurInset)
                     .then(if (hideValues) Modifier else Modifier.blur(valueBlur, BlurredEdgeTreatment.Unbounded))
                     .clearAndSetSemantics { contentDescription = hiddenDescription },
-                text = if (hideValues) MASKED_VALUE else formatBrl(placeholderCents(entry.income), showPlus = true),
+                text = if (hideValues) MASKED_VALUE else placeholderValue(entry.type),
                 variant = TextVariant.AmountSmall,
-                color = if (entry.income) colors.heroIncome else colors.onHero,
+                color = if (entry.type == TransactionType.INCOME) colors.heroIncome else colors.onHero,
             )
         }
         Divider(color = colors.onHero.copy(alpha = DIVIDER_ALPHA))
@@ -215,7 +227,7 @@ private fun sampleSnapshot(): LastAccessSnapshot {
                     day = sampleDays[index],
                     sigla = sampleSiglas[index],
                     name = name,
-                    income = sampleIncome[index],
+                    type = TransactionType.EXPENSE,
                 )
             },
             spendingShares = sampleShares,

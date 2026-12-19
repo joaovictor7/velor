@@ -79,6 +79,7 @@
     <string name="login_spending_chart_description">Gastos por dia do mês</string>
     <string name="login_last_access_value_hidden">Valor oculto</string>
     <string name="login_last_access_entry_income">Entrada</string>
+    <string name="login_last_access_entry_transfer">Transferência</string>
     <string name="login_last_access_entry_expense">Saída</string>
     <string name="login_social_coming_soon">Google e Facebook em breve</string>
 </resources>

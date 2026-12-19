@@ -20,6 +20,7 @@ import app.velor.core.router.navkey.accounts.AccountEditNavKey
 import app.velor.core.testing.BaseTest
 import app.velor.core.testing.finance.FakeCategoryRepository
 import app.velor.core.testing.finance.FakeFinanceClock
+import app.velor.core.domain.finance.usecase.PayEntryUseCase
 import app.velor.core.domain.finance.usecase.SetTransactionSettledUseCase
 import app.velor.core.domain.finance.usecase.UndoSaveTransactionUseCase
 import app.velor.core.testing.finance.FakeFinancialAccountRepository
@@ -67,8 +68,10 @@ class AccountDetailViewModelTest : BaseTest() {
         adjustAccountBalance = AdjustAccountBalanceUseCase(accounts, transactions, clock, SequentialIdGenerator()),
         categories = FakeCategoryRepository(),
         series = series,
-        setSettled = SetTransactionSettledUseCase(transactions, accounts, clock),
-        undoSave = UndoSaveTransactionUseCase(transactions, clock),
+        markPaid = PayEntryUseCase(
+            SetTransactionSettledUseCase(transactions, accounts, clock),
+            UndoSaveTransactionUseCase(transactions, clock),
+        ),
         ids = SequentialIdGenerator(),
         messenger = messenger,
         clock = clock,
@@ -359,8 +362,10 @@ class AccountDetailViewModelTest : BaseTest() {
             adjustAccountBalance = AdjustAccountBalanceUseCase(accounts, transactions, clock, SequentialIdGenerator()),
             categories = FakeCategoryRepository(),
             series = series,
-            setSettled = SetTransactionSettledUseCase(transactions, accounts, clock),
-            undoSave = UndoSaveTransactionUseCase(transactions, clock),
+            markPaid = PayEntryUseCase(
+                SetTransactionSettledUseCase(transactions, accounts, clock),
+                UndoSaveTransactionUseCase(transactions, clock),
+            ),
             ids = SequentialIdGenerator(),
             messenger = messenger,
             clock = clock,

@@ -1,6 +1,7 @@
 package app.velor.visual
 
 import app.velor.core.domain.enums.Theme
+import app.velor.core.domain.finance.model.TransactionType
 import app.velor.core.domain.model.lastaccess.LastAccessEntry
 import app.velor.core.domain.model.lastaccess.LastAccessSnapshot
 import app.velor.core.domain.repository.LastAccessSnapshotRepository
@@ -29,11 +30,11 @@ class Bloco10aVisualTest : VisualTestBase("bloco10a") {
                     month = month,
                     today = today.day,
                     entries = listOf(
-                        LastAccessEntry(today.day, "NU", "Supermercado Bairro", income = false),
-                        LastAccessEntry(today.day, "NU", "Salário", income = true),
-                        LastAccessEntry(maxOf(1, today.day - 1), "IT", "Farmácia", income = false),
-                        LastAccessEntry(maxOf(1, today.day - 2), "IT", "Restaurante com nome bem comprido", income = false),
-                        LastAccessEntry(1, "NU", "Aluguel", income = false),
+                        LastAccessEntry(today.day, "NU", "Supermercado Bairro", type = TransactionType.EXPENSE),
+                        LastAccessEntry(today.day, "NU", "Salário", type = TransactionType.INCOME),
+                        LastAccessEntry(maxOf(1, today.day - 1), "IT", "Farmácia", type = TransactionType.EXPENSE),
+                        LastAccessEntry(maxOf(1, today.day - 2), "IT", "Restaurante com nome bem comprido", type = TransactionType.EXPENSE),
+                        LastAccessEntry(1, "NU", "Aluguel", type = TransactionType.EXPENSE),
                     ),
                     spendingShares = shares,
                 ),

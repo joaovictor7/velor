@@ -13,12 +13,9 @@ private const val FULL_SHARE = 100
  */
 fun Ledger.dailySpendingShares(): List<Int> {
     val month = today.yearMonth
-    val countingAccounts = accounts.filter { it.countsInMonthFlow }.map { it.id }.toSet()
     val spending = LongArray(month.numberOfDays)
     transactions.forEach {
-        if (it.type == TransactionType.EXPENSE && it.date.yearMonth == month && !it.excludedFromTotals &&
-            it.accountId in countingAccounts && isSettled(it)
-        ) {
+        if (it.type == TransactionType.EXPENSE && it.date.yearMonth == month && it.countsInTotals() && isSettled(it)) {
             spending[it.date.day - 1] += -it.amountCents
         }
     }

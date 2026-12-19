@@ -32,11 +32,11 @@ import app.velor.core.designsystem.component.toast.rememberToastState
 import app.velor.core.designsystem.composition.LocalWindowWidthClass
 import app.velor.core.designsystem.theme.VelorTheme
 import app.velor.core.designsystem.window.WindowWidthClass
-import app.velor.core.domain.model.lastaccess.LastAccessSnapshot
 import app.velor.core.domain.util.isValidEmail
 import app.velor.core.ui.interfaces.Intent
 import app.velor.core.ui.util.UiEventsObserver
 import app.velor.feature.login.presentation.ui.component.LoginLayout
+import app.velor.feature.login.presentation.ui.lastaccess.LastAccessState
 import app.velor.feature.login.presentation.ui.signin.viewmodel.SignInError
 import app.velor.feature.login.presentation.ui.signin.viewmodel.SignInIntent
 import app.velor.feature.login.presentation.ui.signin.viewmodel.SignInIntentReceiver
@@ -68,7 +68,7 @@ internal fun SignInScreen(
     uiEvent: Flow<SignInUiEvent> = emptyFlow(),
     onExecuteIntent: (Intent<SignInIntentReceiver>) -> Unit = {},
     onBack: () -> Unit = {},
-    lastAccess: LastAccessSnapshot? = null,
+    lastAccess: LastAccessState = LastAccessState.Sample,
 ) {
     val toastState = rememberToastState()
     val scope = rememberCoroutineScope()

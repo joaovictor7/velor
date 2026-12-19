@@ -13,3 +13,8 @@ sealed interface InstitutionCatalog {
 
     data class Available(val institutions: List<Institution>) : InstitutionCatalog
 }
+
+fun InstitutionCatalog.byIspb(): Map<String, Institution> = when (this) {
+    InstitutionCatalog.Unavailable -> emptyMap()
+    is InstitutionCatalog.Available -> institutions.associateBy { it.ispb }
+}

@@ -12,7 +12,7 @@ import app.velor.shared.presentation.ui.main.viewmodel.MainViewModel
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
-fun App(onSystemBarsTheme: (Theme) -> Unit = {}) {
+fun App(onTheme: (Theme) -> Unit = {}) {
     val viewModel = koinViewModel<MainViewModel>()
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     LifecycleResumeEffect(viewModel) {
@@ -20,8 +20,8 @@ fun App(onSystemBarsTheme: (Theme) -> Unit = {}) {
         viewModel.executeIntent(MainIntent.Resumed)
         onPauseOrDispose {}
     }
-    LaunchedEffect(uiState.appTheme.statusBarsTheme) {
-        onSystemBarsTheme(uiState.appTheme.statusBarsTheme)
+    LaunchedEffect(uiState.appTheme.theme) {
+        onTheme(uiState.appTheme.theme)
     }
     MainScreen(
         uiState = uiState,

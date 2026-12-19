@@ -1,6 +1,7 @@
 package app.velor.core.auth.data.repository
 
 import app.velor.core.auth.data.session.SecureStringStore
+import app.velor.core.domain.finance.model.TransactionType
 import app.velor.core.domain.model.lastaccess.LastAccessEntry
 import app.velor.core.domain.model.lastaccess.LastAccessSnapshot
 import app.velor.core.domain.repository.LastAccessSnapshotRepository
@@ -50,20 +51,29 @@ internal class LastAccessSnapshotRepositoryImpl(private val store: SecureStringS
             userId = userId,
             month = YearMonth(year, month),
             today = today,
-            entries = entries.map { LastAccessEntry(it.day, it.sigla, it.name, it.income) },
+            entries = entries.map { LastAccessEntry(it.day, it.sigla, it.name, it.toType()) },
             spendingShares = spendingShares,
         )
     }
 
     @Serializable
-    private class StoredEntry(val day: Int, val sigla: String, val name: String, val income: Boolean)
+    private class StoredEntry(
+        val day: Int,
+        val sigla: String,
+        val name: String,
+        val income: Boolean = false,
+        val type: String? = null,
+    ) {
+        fun toType(): TransactionType = type?.let { stored -> TransactionType.entries.firstOrNull { it.name == stored } }
+            ?: if (income) TransactionType.INCOME else TransactionType.EXPENSE
+    }
 
     private fun LastAccessSnapshot.toStored() = StoredSnapshot(
         userId = userId,
         year = month.year,
         month = month.month.ordinal + 1,
         today = today,
-        entries = entries.map { StoredEntry(it.day, it.sigla, it.name, it.income) },
+        entries = entries.map { StoredEntry(it.day, it.sigla, it.name, it.type == TransactionType.INCOME, it.type.name) },
         spendingShares = spendingShares,
     )
 

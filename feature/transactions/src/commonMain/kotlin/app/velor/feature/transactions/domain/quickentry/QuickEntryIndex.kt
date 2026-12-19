@@ -80,7 +80,8 @@ internal class VocabularyIndex(vocabulary: QuickEntryVocabulary) {
     val numberWords: Map<String, Int> = vocabulary.numberWords
         .flatMap { (number, names) -> names.map { it.foldForSearch() to number } }
         .toMap()
-    val verbs: Set<String> = expense + income + transfer + withdraw + deposit + movement + receivedVerbs
+    val negated: Set<String> = expense + income + transfer + withdraw + deposit + movement + receivedVerbs +
+        fold(vocabulary.negatedWords)
 
     private fun phrases(list: List<String>) = PhraseIndex<Unit>(list.map { phraseWords(it) to Unit })
 
@@ -88,6 +89,7 @@ internal class VocabularyIndex(vocabulary: QuickEntryVocabulary) {
     val nextMarkers = phrases(vocabulary.nextMarkers)
     val previousMarkers = phrases(vocabulary.previousMarkers)
     val installmentTails = phrases(vocabulary.installmentTails)
+    val abandon = phrases(vocabulary.abandonPhrases)
 
     val months = PhraseIndex<Int>(
         vocabulary.months.flatMap { (number, names) -> names.map { phraseWords(it) to number } },

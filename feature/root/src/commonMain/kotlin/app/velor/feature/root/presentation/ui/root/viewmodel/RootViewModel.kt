@@ -64,6 +64,7 @@ internal class RootViewModel(
     override val uiEvent = _uiEvent.asSharedFlow()
 
     init {
+        discardLastAccessOfOtherUsers()
         observeDatabase()
     }
 
@@ -150,6 +151,11 @@ internal class RootViewModel(
             seed { category -> names.getValue(category) }
             seeded = true
         }
+    }
+
+    private fun discardLastAccessOfOtherUsers() {
+        val record = recordLastAccess ?: return
+        viewModelScope.launch { asyncTaskUtils.runAsyncTask { record.discardOfOtherUsers() } }
     }
 
     private fun keepLastAccessRecorded() {

@@ -3,7 +3,11 @@
     <string name="home_title">Início</string>
     <string name="home_hide_values">Ocultar valores</string>
     <string name="home_show_values">Mostrar valores</string>
-    <string name="home_ruler_description">Régua do mês: toque num dia para abrir o extrato</string>
+    <string name="home_ruler_description">Régua do mês: abrir o extrato de hoje. Nenhum dia com pendência</string>
+    <plurals name="home_ruler_description_due">
+        <item quantity="one">Régua do mês: abrir o extrato de hoje. %1$d dia com pendência</item>
+        <item quantity="other">Régua do mês: abrir o extrato de hoje. %1$d dias com pendência</item>
+    </plurals>
     <string name="home_ruler_today">hoje · %1$d</string>
     <string name="home_free_hidden">até %1$s · valores ocultos</string>
     <string name="home_free_overspent">até %1$s · as saídas previstas passam das entradas</string>

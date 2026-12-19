@@ -11,6 +11,8 @@ private const val MAX_FIRST_GROUP = 3
 private const val THOUSAND = 1_000L
 private const val JOINING_WORD = "e"
 private const val HALF_THOUSAND_CENTS = 50_000L
+private const val TENS_STEP = 10
+private const val COMPOUND_COUNT_LAST_OFFSET = 2
 
 private fun digitsToLong(digits: String, cap: Long): Long? {
     var value = 0L
@@ -76,13 +78,34 @@ internal fun QuickEntryScan.recognizeInstallments() {
     var index = 0
     while (index < tokens.size) {
         if (!consumed[index] && isCountToken(index)) {
-            val marker = tokens.getOrNull(index + 1)
-            val hasMarker = marker != null && marker.kind == TokenKind.WORD && !consumed[index + 1] &&
+            val last = if (compoundCount(index) != null) index + COMPOUND_COUNT_LAST_OFFSET else index
+            val marker = tokens.getOrNull(last + 1)
+            val hasMarker = marker != null && marker.kind == TokenKind.WORD && !consumed[last + 1] &&
                 marker.norm in words.installmentMarkers
-            if (hasMarker) readInstallmentMark(index) else readCuedInstallments(index)
+            if (hasMarker) readInstallmentMark(index, last) else readCuedInstallments(index, last)
+            index = last
+        } else if (isUnknownCountBeforeVezes(index)) {
+            warnings += QuickEntryWarning.InstallmentsUnclear
         }
         index++
     }
+}
+
+private fun QuickEntryScan.isUnknownCountBeforeVezes(index: Int): Boolean {
+    val token = tokens[index]
+    return token.kind == TokenKind.WORD && !consumed[index] && token.norm !in words.stop &&
+        token.norm !in words.numberWords && isWordAt(index + 1, words.vezesMarkers) &&
+        tokens.indices.any { tokens[it].kind == TokenKind.NUMBER && !consumed[it] && !excluded[it] }
+}
+
+private fun QuickEntryScan.compoundCount(index: Int): Int? {
+    val token = tokens[index]
+    if (token.kind != TokenKind.WORD) return null
+    val tens = words.numberWords[token.norm]?.takeIf { it >= TENS_STEP * 2 && it % TENS_STEP == 0 } ?: return null
+    if (!isWordAt(index + 1, setOf(JOINING_WORD))) return null
+    val unit = tokens.getOrNull(index + 2)?.takeIf { it.kind == TokenKind.WORD && !consumed[index + 2] } ?: return null
+    val value = words.numberWords[unit.norm]?.takeIf { it < TENS_STEP } ?: return null
+    return tens + value
 }
 
 private fun QuickEntryScan.isCountToken(index: Int): Boolean {
@@ -95,7 +118,7 @@ private fun QuickEntryScan.isCountToken(index: Int): Boolean {
 }
 
 private fun QuickEntryScan.countAt(index: Int): Int? =
-    tokens[index].norm.toIntOrNull() ?: words.numberWords[tokens[index].norm]
+    tokens[index].norm.toIntOrNull() ?: compoundCount(index) ?: words.numberWords[tokens[index].norm]
 
 private fun QuickEntryScan.cueBefore(index: Int): Int? {
     var position = index - 1
@@ -103,9 +126,9 @@ private fun QuickEntryScan.cueBefore(index: Int): Int? {
     return position.takeIf { it >= 0 && isWordAt(it, words.installmentCues) }
 }
 
-private fun QuickEntryScan.readCuedInstallments(index: Int) {
+private fun QuickEntryScan.readCuedInstallments(index: Int, last: Int) {
     val cue = cueBefore(index) ?: return
-    val next = tokens.getOrNull(index + 1)
+    val next = tokens.getOrNull(last + 1)
     val closed = next == null || next.kind != TokenKind.WORD || next.norm in words.link
     if (!closed) return
     val count = countAt(index) ?: return
@@ -114,7 +137,7 @@ private fun QuickEntryScan.readCuedInstallments(index: Int) {
         return
     }
     if (!installmentsEnabled || installments != null) return
-    val range = consume(cue, index)
+    val range = consume(cue, last)
     installments = QuickEntryField(
         QuickEntryInstallments(count, QuickInstallmentMode.TOTAL),
         QuickEntryOrigin.WRITTEN,
@@ -122,30 +145,30 @@ private fun QuickEntryScan.readCuedInstallments(index: Int) {
     )
 }
 
-private fun QuickEntryScan.readInstallmentMark(index: Int) {
-    val count = countAt(index)
+private fun QuickEntryScan.readInstallmentMark(first: Int, last: Int) {
+    val count = countAt(first)
     if (count == null || count !in FinanceLimits.INSTALLMENTS_MIN..FinanceLimits.INSTALLMENTS_MAX) {
-        excluded[index] = true
+        excluded[first] = true
         warnings += QuickEntryWarning.InvalidInstallments
         return
     }
     if (!installmentsEnabled || installments != null) {
-        excluded[index] = true
+        excluded[first] = true
         return
     }
-    val cue = cueBefore(index)
-    if (cue == null && looksLikeQuantity(index)) {
-        excluded[index] = true
+    val cue = cueBefore(first)
+    if (cue == null && looksLikeQuantity(first, last)) {
+        excluded[first] = true
         warnings += QuickEntryWarning.InstallmentsUnclear
         return
     }
-    val start = cue ?: index
-    val perInstallment = readPerInstallmentValue(index)
+    val start = cue ?: first
+    val perInstallment = readPerInstallmentValue(last)
     if (perInstallment == null) {
-        if (tokens[index + 1].norm in words.multipliers && isAmountAhead(index + 2)) {
+        if (tokens[last + 1].norm in words.multipliers && isAmountAhead(last + 2)) {
             warnings += QuickEntryWarning.InstallmentValueUnclear
         }
-        val range = consume(start, index + 1)
+        val range = consume(start, last + 1)
         installments = QuickEntryField(
             QuickEntryInstallments(count, QuickInstallmentMode.TOTAL),
             QuickEntryOrigin.WRITTEN,
@@ -159,7 +182,7 @@ private fun QuickEntryScan.readInstallmentMark(index: Int) {
         return
     }
     if (perInstallment.cents * count > FinanceLimits.MAX_AMOUNT_CENTS) {
-        excluded[index] = true
+        excluded[first] = true
         excluded[perInstallment.valueIndex] = true
         warnings += QuickEntryWarning.AmountTooLarge
         return
@@ -181,16 +204,16 @@ private fun QuickEntryScan.isAmountAhead(from: Int): Boolean {
     return token.kind == TokenKind.NUMBER && !consumed[index] && parseAmountCents(token.norm) > 0
 }
 
-private fun QuickEntryScan.looksLikeQuantity(index: Int): Boolean {
-    val marker = tokens[index + 1]
+private fun QuickEntryScan.looksLikeQuantity(first: Int, last: Int): Boolean {
+    val marker = tokens[last + 1]
     if (marker.norm in words.unambiguousInstallmentMarkers) return false
-    val next = tokens.getOrNull(index + 2) ?: return false
-    if (next.kind != TokenKind.WORD || consumed[index + 2]) return false
+    val next = tokens.getOrNull(last + 2) ?: return false
+    if (next.kind != TokenKind.WORD || consumed[last + 2]) return false
     val norm = next.norm
     if (norm in words.installmentValueLinks || norm in words.installmentFillers) return false
     if (marker.norm in words.vezesMarkers && norm in words.quantityFollowers) return true
-    val atStart = (0 until index).all { tokens[it].kind == TokenKind.PUNCT }
-    return atStart && norm !in words.link && !accountCoverage()[index + 2]
+    val atStart = (0 until first).all { tokens[it].kind == TokenKind.PUNCT }
+    return atStart && norm !in words.link && !accountCoverage()[last + 2]
 }
 
 private class PerInstallmentValue(

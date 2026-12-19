@@ -96,8 +96,9 @@ internal class QuickEntryScan(
     }
 
     private fun negatesVerb(): Boolean = tokens.indices.any { index ->
-        isWordAt(index, words.negation) &&
-            (index + 1..index + MAX_NEGATION_DISTANCE).any { isWordAt(it, words.verbs) }
+        words.abandon.matchesAt(tokens, consumed, index).isNotEmpty() ||
+            (isWordAt(index, words.negation) &&
+                (index + 1..index + MAX_NEGATION_DISTANCE).any { isWordAt(it, words.negated) })
     }
 
     private fun warnQuantityMultiplier() {

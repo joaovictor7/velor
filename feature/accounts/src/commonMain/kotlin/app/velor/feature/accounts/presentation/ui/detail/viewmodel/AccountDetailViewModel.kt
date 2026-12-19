@@ -9,16 +9,15 @@ import app.velor.core.domain.finance.model.AmountInput
 import app.velor.core.domain.finance.model.Category
 import app.velor.core.domain.finance.model.FinancialTransaction
 import app.velor.core.domain.finance.model.TransactionSeries
-import app.velor.core.domain.finance.model.TransactionType
 import app.velor.core.domain.finance.provider.IdGenerator
 import app.velor.core.domain.finance.repository.CategoryRepository
 import app.velor.core.domain.finance.repository.TransactionSeriesRepository
-import app.velor.core.domain.finance.usecase.SetTransactionSettledUseCase
-import app.velor.core.domain.finance.usecase.UndoSaveTransactionUseCase
+import app.velor.core.domain.finance.usecase.PayEntryUseCase
 import app.velor.core.domain.finance.model.AmountKey
 import app.velor.core.domain.finance.model.FinanceError
 import app.velor.core.domain.finance.model.FinanceResult
 import app.velor.core.domain.finance.model.Institution
+import app.velor.core.domain.finance.model.byIspb
 import app.velor.core.domain.finance.provider.FinanceClock
 import app.velor.core.domain.finance.repository.FinancialAccountRepository
 import app.velor.core.domain.finance.repository.FinancialTransactionRepository
@@ -38,7 +37,6 @@ import app.velor.core.ui.interfaces.UiState
 import app.velor.core.ui.util.AsyncTaskUtils
 import app.velor.feature.accounts.analytic.screen.AccountDetailScreenAnalytic
 import app.velor.feature.accounts.presentation.mapper.AccountItem
-import app.velor.feature.accounts.presentation.mapper.byIspb
 import app.velor.feature.accounts.presentation.mapper.toItem
 import app.velor.feature.accounts.presentation.message.AccountMessage
 import app.velor.core.common.messaging.Messenger
@@ -67,8 +65,7 @@ internal class AccountDetailViewModel(
     private val adjustAccountBalance: AdjustAccountBalanceUseCase,
     private val categories: CategoryRepository,
     private val series: TransactionSeriesRepository,
-    private val setSettled: SetTransactionSettledUseCase,
-    private val undoSave: UndoSaveTransactionUseCase,
+    private val markPaid: PayEntryUseCase,
     private val ids: IdGenerator,
     private val messenger: Messenger<AccountMessage>,
     private val clock: FinanceClock,
@@ -85,7 +82,6 @@ internal class AccountDetailViewModel(
     override val uiEvent = _uiEvent.asSharedFlow()
 
     private var observeJob: Job? = null
-    private val paying = mutableSetOf<String>()
 
     private class Snapshot(
         val item: AccountItem?,
@@ -137,23 +133,13 @@ internal class AccountDetailViewModel(
     }
 
     override fun payEntry(id: String) {
-        if (!paying.add(id)) return
         viewModelScope.launch {
-            asyncTaskUtils.runAsyncTask(
-                onError = { messenger.show(AccountMessage.Failed) },
-                onCompletion = { paying.remove(id) },
-            ) {
-                when (val result = setSettled(id, true)) {
-                    is FinanceResult.Success -> {
-                        val message = if (result.value.transaction.type == TransactionType.INCOME) {
-                            AccountMessage.EntryReceived
-                        } else {
-                            AccountMessage.EntryPaid
-                        }
-                        messenger.show(message, undo = { undoSave(result.value) })
-                    }
-                    is FinanceResult.Failure ->
-                        if (result.error != FinanceError.NoChange) messenger.show(AccountMessage.Failed)
+            asyncTaskUtils.runAsyncTask(onError = { messenger.show(AccountMessage.Failed) }) {
+                when (val outcome = markPaid(id)) {
+                    is PayEntryUseCase.Outcome.Paid ->
+                        messenger.show(if (outcome.income) AccountMessage.EntryReceived else AccountMessage.EntryPaid, undo = outcome.undo)
+                    PayEntryUseCase.Outcome.Failed -> messenger.show(AccountMessage.Failed)
+                    PayEntryUseCase.Outcome.InProgress, PayEntryUseCase.Outcome.Unchanged -> Unit
                 }
             }
         }

@@ -56,7 +56,20 @@ class LastAccessTest {
         ).toLastAccess("u")
 
         assertEquals(List(30) { 0 }, snapshot.spendingShares)
-        assertEquals(true, snapshot.entries.first().income)
+        assertEquals(TransactionType.INCOME, snapshot.entries.first().type)
+    }
+
+    @Test
+    fun `GIVEN a transfer WHEN summarizing THEN the entry keeps its own type`() {
+        val snapshot = ledger(
+            transaction(
+                id = "transfer", type = TransactionType.TRANSFER, amountCents = -5_000L, counterAccountId = "off",
+                settledOn = TODAY,
+            ),
+            transaction(id = "expense", date = LocalDate(2026, 6, 1), settledOn = TODAY),
+        ).toLastAccess("u")
+
+        assertEquals(listOf(TransactionType.TRANSFER, TransactionType.EXPENSE), snapshot.entries.map { it.type })
     }
 
     @Test

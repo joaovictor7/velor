@@ -3,7 +3,6 @@ package app.velor.feature.login.presentation.ui.lastaccess
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.velor.core.domain.finance.provider.FinanceClock
-import app.velor.core.domain.model.lastaccess.LastAccessSnapshot
 import app.velor.core.domain.repository.LastAccessSnapshotRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -16,12 +15,13 @@ internal class LastAccessViewModel(
     private val clock: FinanceClock,
 ) : ViewModel() {
 
-    private val _snapshot = MutableStateFlow<LastAccessSnapshot?>(null)
-    val snapshot: StateFlow<LastAccessSnapshot?> = _snapshot.asStateFlow()
+    private val _state = MutableStateFlow<LastAccessState>(LastAccessState.Loading)
+    val state: StateFlow<LastAccessState> = _state.asStateFlow()
 
     init {
         viewModelScope.launch {
-            _snapshot.value = lastAccessSnapshotRepository.getSnapshot()?.forMonth(clock.today().yearMonth)
+            val snapshot = lastAccessSnapshotRepository.getSnapshot()?.forMonth(clock.today().yearMonth)
+            _state.value = if (snapshot == null) LastAccessState.Sample else LastAccessState.Recorded(snapshot)
         }
     }
 }

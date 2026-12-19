@@ -28,7 +28,6 @@ import app.velor.core.designsystem.component.toast.rememberToastState
 import app.velor.core.designsystem.composition.LocalWindowWidthClass
 import app.velor.core.designsystem.theme.VelorTheme
 import app.velor.core.designsystem.window.WindowWidthClass
-import app.velor.core.domain.model.lastaccess.LastAccessSnapshot
 import app.velor.core.ui.interfaces.Intent
 import app.velor.core.ui.util.UiEventsObserver
 import app.velor.feature.login.presentation.ui.checkemail.viewmodel.CheckEmailIntent
@@ -36,6 +35,7 @@ import app.velor.feature.login.presentation.ui.checkemail.viewmodel.CheckEmailIn
 import app.velor.feature.login.presentation.ui.checkemail.viewmodel.CheckEmailUiEvent
 import app.velor.feature.login.presentation.ui.checkemail.viewmodel.CheckEmailUiState
 import app.velor.feature.login.presentation.ui.component.LoginLayout
+import app.velor.feature.login.presentation.ui.lastaccess.LastAccessState
 import app.velor.feature.login.resources.Res
 import app.velor.feature.login.resources.ic_login_mail
 import app.velor.feature.login.resources.login_check_email_instructions
@@ -61,7 +61,7 @@ internal fun CheckEmailScreen(
     uiState: CheckEmailUiState,
     uiEvent: Flow<CheckEmailUiEvent> = emptyFlow(),
     onExecuteIntent: (Intent<CheckEmailIntentReceiver>) -> Unit = {},
-    lastAccess: LastAccessSnapshot? = null,
+    lastAccess: LastAccessState = LastAccessState.Sample,
 ) {
     val toastState = rememberToastState()
     val scope = rememberCoroutineScope()

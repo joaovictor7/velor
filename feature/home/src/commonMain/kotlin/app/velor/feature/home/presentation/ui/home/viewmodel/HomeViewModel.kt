@@ -8,11 +8,9 @@ import app.velor.core.common.messaging.Messenger
 import app.velor.core.designsystem.component.ledger.LedgerEntryFactory
 import app.velor.core.designsystem.component.ledger.LedgerEntryStatus
 import app.velor.core.domain.finance.model.Category
-import app.velor.core.domain.finance.model.FinanceError
-import app.velor.core.domain.finance.model.FinanceResult
 import app.velor.core.domain.finance.model.InstitutionCatalog
+import app.velor.core.domain.finance.model.byIspb
 import app.velor.core.domain.finance.model.TransactionSeries
-import app.velor.core.domain.finance.model.TransactionType
 import app.velor.core.domain.finance.provider.IdGenerator
 import app.velor.core.domain.finance.repository.CategoryRepository
 import app.velor.core.domain.finance.repository.InstitutionRepository
@@ -22,8 +20,7 @@ import app.velor.core.domain.finance.rule.dailySpendingShares
 import app.velor.core.domain.finance.rule.dueDays
 import app.velor.core.domain.finance.rule.latestTransactions
 import app.velor.core.domain.finance.usecase.ObserveLedgerUseCase
-import app.velor.core.domain.finance.usecase.SetTransactionSettledUseCase
-import app.velor.core.domain.finance.usecase.UndoSaveTransactionUseCase
+import app.velor.core.domain.finance.usecase.PayEntryUseCase
 import app.velor.core.domain.repository.AppPreferencesRepository
 import app.velor.core.router.model.NavigationModel
 import app.velor.core.router.navkey.accounts.AccountDetailNavKey
@@ -63,8 +60,7 @@ internal class HomeViewModel(
     private val categories: CategoryRepository,
     private val series: TransactionSeriesRepository,
     private val appPreferences: AppPreferencesRepository,
-    private val setSettled: SetTransactionSettledUseCase,
-    private val undoSave: UndoSaveTransactionUseCase,
+    private val markPaid: PayEntryUseCase,
     private val ids: IdGenerator,
     private val messenger: Messenger<HomeMessage>,
     private val computation: CoroutineDispatcher,
@@ -80,7 +76,6 @@ internal class HomeViewModel(
     override val uiEvent = _uiEvent.asSharedFlow()
 
     private var observeJob: Job? = null
-    private val paying = mutableSetOf<String>()
 
     init {
         observe()
@@ -126,23 +121,13 @@ internal class HomeViewModel(
     override fun launch() = navigate(TransactionEditNavKey(entryId = ids.newId()))
 
     override fun payEntry(id: String) {
-        if (!paying.add(id)) return
         viewModelScope.launch {
-            asyncTaskUtils.runAsyncTask(
-                onError = { messenger.show(HomeMessage.Failed) },
-                onCompletion = { paying.remove(id) },
-            ) {
-                when (val result = setSettled(id, true)) {
-                    is FinanceResult.Success -> {
-                        val message = if (result.value.transaction.type == TransactionType.INCOME) {
-                            HomeMessage.Received
-                        } else {
-                            HomeMessage.Paid
-                        }
-                        messenger.show(message, undo = { undoSave(result.value) })
-                    }
-                    is FinanceResult.Failure ->
-                        if (result.error != FinanceError.NoChange) messenger.show(HomeMessage.Failed)
+            asyncTaskUtils.runAsyncTask(onError = { messenger.show(HomeMessage.Failed) }) {
+                when (val outcome = markPaid(id)) {
+                    is PayEntryUseCase.Outcome.Paid ->
+                        messenger.show(if (outcome.income) HomeMessage.Received else HomeMessage.Paid, undo = outcome.undo)
+                    PayEntryUseCase.Outcome.Failed -> messenger.show(HomeMessage.Failed)
+                    PayEntryUseCase.Outcome.InProgress, PayEntryUseCase.Outcome.Unchanged -> Unit
                 }
             }
         }
@@ -179,7 +164,7 @@ internal class HomeViewModel(
         val toResolve = ledger.toResolve()
         val summary = ledger.monthSummary()
         val freePerDay = ledger.freePerDay()
-        val institutions = (catalog as? InstitutionCatalog.Available)?.institutions.orEmpty().associateBy { it.ispb }
+        val institutions = catalog.byIspb()
         val activeAccounts = ledger.accounts.filterNot { it.isArchived }
         return HomeUiState(
             status = HomeStatus.Ready,

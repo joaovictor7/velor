@@ -48,6 +48,8 @@ data class QuickEntryVocabulary(
     val depositWords: List<String>,
     val movementWords: List<String>,
     val negationWords: List<String>,
+    val negatedWords: List<String>,
+    val abandonPhrases: List<String>,
     val numberWords: Map<Int, List<String>>,
     val installmentCues: List<String>,
     val halfWords: List<String>,

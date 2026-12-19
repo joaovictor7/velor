@@ -1,9 +1,9 @@
 package app.velor.feature.accounts.presentation.ui.accounts.viewmodel
 
 import app.velor.core.domain.finance.model.InstitutionCatalog
+import app.velor.core.domain.finance.model.byIspb
 import app.velor.core.domain.finance.rule.Ledger
 import app.velor.feature.accounts.presentation.mapper.AccountItem
-import app.velor.feature.accounts.presentation.mapper.byIspb
 import app.velor.feature.accounts.presentation.mapper.toItem
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.yearMonth

@@ -76,6 +76,7 @@ import app.velor.feature.home.resources.home_resolve_all
 import app.velor.feature.home.resources.home_resolve_empty
 import app.velor.feature.home.resources.home_resolve_title
 import app.velor.feature.home.resources.home_ruler_description
+import app.velor.feature.home.resources.home_ruler_description_due
 import app.velor.feature.home.resources.home_ruler_today
 import app.velor.feature.home.resources.home_show_values
 import app.velor.feature.home.resources.home_title
@@ -204,7 +205,7 @@ private fun HomeContent(uiState: HomeUiState, onExecuteIntent: (Intent<HomeInten
                 levels = uiState.rulerLevels,
                 markedDays = uiState.dueDays,
                 centerLabel = stringResource(Res.string.home_ruler_today, today.day),
-                contentDescription = stringResource(Res.string.home_ruler_description),
+                contentDescription = rulerDescription(uiState.dueDays.size),
                 onDayClick = { onExecuteIntent(HomeIntent.OpenDay(it)) },
             )
         },
@@ -298,6 +299,14 @@ private fun SectionHeader(title: String, actionLabel: String? = null, onAction: 
         Divider()
     }
 }
+
+@Composable
+private fun rulerDescription(dueDays: Int): String =
+    if (dueDays == 0) {
+        stringResource(Res.string.home_ruler_description)
+    } else {
+        pluralStringResource(Res.plurals.home_ruler_description_due, dueDays, dueDays)
+    }
 
 @Composable
 private fun freePerDayHint(uiState: HomeUiState, today: LocalDate, hidden: Boolean): String {

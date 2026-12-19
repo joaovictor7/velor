@@ -9,7 +9,7 @@ import platform.UIKit.overrideUserInterfaceStyle
 fun MainViewController(): UIViewController {
     lateinit var controller: UIViewController
     controller = ComposeUIViewController {
-        App(onSystemBarsTheme = { theme -> controller.overrideUserInterfaceStyle = theme.toInterfaceStyle() })
+        App(onTheme = { theme -> controller.overrideUserInterfaceStyle = theme.toInterfaceStyle() })
     }
     return controller
 }

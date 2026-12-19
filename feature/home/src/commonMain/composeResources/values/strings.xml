@@ -3,7 +3,11 @@
     <string name="home_title">Home</string>
     <string name="home_hide_values">Hide values</string>
     <string name="home_show_values">Show values</string>
-    <string name="home_ruler_description">Month ruler: tap a day to open the statement</string>
+    <string name="home_ruler_description">Month ruler: open today's statement. No days with pending items</string>
+    <plurals name="home_ruler_description_due">
+        <item quantity="one">Month ruler: open today's statement. %1$d day with pending items</item>
+        <item quantity="other">Month ruler: open today's statement. %1$d days with pending items</item>
+    </plurals>
     <string name="home_ruler_today">today · %1$d</string>
     <string name="home_free_hidden">until %1$s · values hidden</string>
     <string name="home_free_overspent">until %1$s · expected expenses exceed income</string>

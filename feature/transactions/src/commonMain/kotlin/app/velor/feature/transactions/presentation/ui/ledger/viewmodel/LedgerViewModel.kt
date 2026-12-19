@@ -6,10 +6,7 @@ import app.velor.core.analytic.sender.AnalyticSender
 import app.velor.core.common.messaging.Messenger
 import app.velor.core.designsystem.component.ledger.LedgerEntryFactory
 import app.velor.core.domain.finance.model.Category
-import app.velor.core.domain.finance.model.FinanceResult
 import app.velor.core.domain.finance.model.TransactionSeries
-import app.velor.core.domain.finance.model.FinanceError
-import app.velor.core.domain.finance.model.TransactionType
 import app.velor.core.domain.finance.provider.FinanceClock
 import app.velor.core.domain.finance.repository.CategoryRepository
 import app.velor.core.domain.finance.repository.TransactionSeriesRepository
@@ -21,8 +18,7 @@ import app.velor.core.domain.finance.rule.TransactionSearch
 import app.velor.core.domain.finance.rule.dayTotal
 import app.velor.core.domain.finance.rule.statementDays
 import app.velor.core.domain.finance.usecase.ObserveLedgerUseCase
-import app.velor.core.domain.finance.usecase.SetTransactionSettledUseCase
-import app.velor.core.domain.finance.usecase.UndoSaveTransactionUseCase
+import app.velor.core.domain.finance.usecase.PayEntryUseCase
 import app.velor.core.router.model.NavigationModel
 import app.velor.core.router.navkey.transactions.LedgerFilter
 import app.velor.core.router.navkey.transactions.LedgerNavKey
@@ -62,8 +58,7 @@ internal class LedgerViewModel(
     private val observeLedger: ObserveLedgerUseCase,
     private val categories: CategoryRepository,
     private val series: TransactionSeriesRepository,
-    private val setSettled: SetTransactionSettledUseCase,
-    private val undoSave: UndoSaveTransactionUseCase,
+    private val markPaid: PayEntryUseCase,
     private val messenger: Messenger<TransactionMessage>,
     private val clock: FinanceClock,
     private val entryTitles: suspend () -> GenericEntryTitles,
@@ -104,7 +99,6 @@ internal class LedgerViewModel(
     private val queryInput = MutableStateFlow("")
     private var observeJob: Job? = null
     private var todayMonth = clock.today().yearMonth
-    private val paying = mutableSetOf<String>()
 
     init {
         observe()
@@ -160,23 +154,13 @@ internal class LedgerViewModel(
     }
 
     override fun payEntry(id: String) {
-        if (!paying.add(id)) return
         viewModelScope.launch {
-            asyncTaskUtils.runAsyncTask(
-                onError = { messenger.show(TransactionMessage.Failed) },
-                onCompletion = { paying.remove(id) },
-            ) {
-                when (val result = setSettled(id, true)) {
-                    is FinanceResult.Success -> {
-                        val message = if (result.value.transaction.type == TransactionType.INCOME) {
-                            TransactionMessage.MarkedReceived
-                        } else {
-                            TransactionMessage.MarkedPaid
-                        }
-                        messenger.show(message, undo = { undoSave(result.value) })
-                    }
-                    is FinanceResult.Failure ->
-                        if (result.error != FinanceError.NoChange) messenger.show(TransactionMessage.Failed)
+            asyncTaskUtils.runAsyncTask(onError = { messenger.show(TransactionMessage.Failed) }) {
+                when (val outcome = markPaid(id)) {
+                    is PayEntryUseCase.Outcome.Paid ->
+                        messenger.show(if (outcome.income) TransactionMessage.MarkedReceived else TransactionMessage.MarkedPaid, undo = outcome.undo)
+                    PayEntryUseCase.Outcome.Failed -> messenger.show(TransactionMessage.Failed)
+                    PayEntryUseCase.Outcome.InProgress, PayEntryUseCase.Outcome.Unchanged -> Unit
                 }
             }
         }

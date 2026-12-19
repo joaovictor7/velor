@@ -3,7 +3,6 @@ package app.velor.feature.accounts.presentation.mapper
 import app.velor.core.domain.finance.model.AccountKind
 import app.velor.core.domain.finance.model.FinancialAccount
 import app.velor.core.domain.finance.model.Institution
-import app.velor.core.domain.finance.model.InstitutionCatalog
 import app.velor.core.domain.finance.rule.Ledger
 
 internal data class AccountItem(
@@ -19,11 +18,6 @@ internal data class AccountItem(
     val settlesInstallments: Boolean,
     val archived: Boolean,
 )
-
-internal fun InstitutionCatalog.byIspb(): Map<String, Institution> = when (this) {
-    InstitutionCatalog.Unavailable -> emptyMap()
-    is InstitutionCatalog.Available -> institutions.associateBy { it.ispb }
-}
 
 internal fun FinancialAccount.toItem(ledger: Ledger, institutions: Map<String, Institution>): AccountItem {
     val institution = institutionIspb?.let(institutions::get)
