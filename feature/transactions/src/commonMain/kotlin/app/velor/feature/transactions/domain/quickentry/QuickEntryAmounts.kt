@@ -12,6 +12,7 @@ private const val THOUSAND = 1_000L
 private const val JOINING_WORD = "e"
 private const val HALF_THOUSAND_CENTS = 50_000L
 private const val TENS_STEP = 10
+private const val SLANG_THOUSAND_LIMIT_CENTS = 1_000L
 private const val COMPOUND_COUNT_LAST_OFFSET = 2
 
 private fun digitsToLong(digits: String, cap: Long): Long? {
@@ -72,7 +73,14 @@ internal fun parseWholeCents(norm: String): Long {
     return digitsToLong(norm, FinanceLimits.MAX_AMOUNT_CENTS) ?: AMOUNT_TOO_LARGE
 }
 
-private class AmountCandidate(val first: Int, val last: Int, val cents: Long, val marked: Boolean)
+private class AmountCandidate(
+    val first: Int,
+    val last: Int,
+    val cents: Long,
+    val marked: Boolean,
+    val shorthand: Boolean = false,
+    val doubtful: Boolean = false,
+)
 
 internal fun QuickEntryScan.recognizeInstallments() {
     var index = 0
@@ -120,14 +128,16 @@ private fun QuickEntryScan.isCountToken(index: Int): Boolean {
 private fun QuickEntryScan.countAt(index: Int): Int? =
     tokens[index].norm.toIntOrNull() ?: compoundCount(index) ?: words.numberWords[tokens[index].norm]
 
-private fun QuickEntryScan.cueBefore(index: Int): Int? {
+private fun QuickEntryScan.cueBefore(index: Int, requireLink: Boolean = false): Int? {
     var position = index - 1
-    if (position >= 0 && isWordAt(position, words.link)) position--
+    val linked = position >= 0 && isWordAt(position, words.link)
+    if (requireLink && !(linked && isWordAt(position, words.installmentCueLinks))) return null
+    if (linked) position--
     return position.takeIf { it >= 0 && isWordAt(it, words.installmentCues) }
 }
 
 private fun QuickEntryScan.readCuedInstallments(index: Int, last: Int) {
-    val cue = cueBefore(index) ?: return
+    val cue = cueBefore(index, requireLink = true) ?: return
     val next = tokens.getOrNull(last + 1)
     val closed = next == null || next.kind != TokenKind.WORD || next.norm in words.link
     if (!closed) return
@@ -243,7 +253,10 @@ private fun QuickEntryScan.readPerInstallmentValue(markIndex: Int): PerInstallme
     var cents = parseAmountCents(number.norm)
     if (cents <= 0) return null
     var last = valueIndex
-    if (isWordAt(last + 1, words.thousand)) {
+    if (isSlangReais(last + 1, cents)) {
+        last++
+        warnings += QuickEntryWarning.AmbiguousAmount
+    } else if (isWordAt(last + 1, words.thousand)) {
         if (cents > FinanceLimits.MAX_AMOUNT_CENTS / THOUSAND) return null
         cents *= THOUSAND
         last++
@@ -263,6 +276,9 @@ private fun QuickEntryScan.readPerInstallmentValue(markIndex: Int): PerInstallme
     return PerInstallmentValue(valueStart, last, valueIndex, cents, markerEnd, tail)
 }
 
+private fun QuickEntryScan.isSlangReais(index: Int, cents: Long) =
+    cents >= SLANG_THOUSAND_LIMIT_CENTS && isWordAt(index, words.slangThousand)
+
 private fun QuickEntryScan.isCurrencyPrefix(index: Int): Boolean {
     val token = tokens.getOrNull(index) ?: return false
     return !consumed[index] && (token.kind == TokenKind.CURRENCY ||
@@ -278,7 +294,8 @@ internal fun QuickEntryScan.recognizeAmount() {
         if (token.kind != TokenKind.NUMBER || consumed[index] || excluded[index] || covered[index]) continue
         if (token.norm in hints.ignoredNumbers) continue
         val next = tokens.getOrNull(index + 1)?.takeIf { it.kind == TokenKind.WORD && !consumed[index + 1] }
-        val thousand = next != null && next.norm in words.thousand
+        val slangReais = next != null && isSlangReais(index + 1, parseAmountCents(token.norm))
+        val thousand = next != null && next.norm in words.thousand && !slangReais
         val extra = if (thousand) thousandExtra(index) else null
         if ((next != null && next.norm in words.unsupportedMagnitude) ||
             (thousand && extra == null && continuesAfterThousand(index))
@@ -287,7 +304,7 @@ internal fun QuickEntryScan.recognizeAmount() {
             continue
         }
         val centsSuffix = next != null && next.norm in words.centsSuffixes
-        val amountSuffix = next != null && next.norm in words.amountSuffixes
+        val amountSuffix = next != null && (next.norm in words.amountSuffixes || slangReais)
         val glued = next != null && next.start == token.end && !centsSuffix && !amountSuffix && !thousand
         if (glued) continue
         var cents = if (centsSuffix) parseWholeCents(token.norm) else parseAmountCents(token.norm)
@@ -310,12 +327,18 @@ internal fun QuickEntryScan.recognizeAmount() {
             },
             cents = cents,
             marked = prefixed || centsSuffix || amountSuffix || thousand,
+            shorthand = thousand && next != null && next.norm in words.shorthandThousand,
+            doubtful = slangReais,
         )
     }
     val marked = candidates.filter { it.marked }
-    val pool = if (QuickEntryWarning.UnsupportedAmount in warnings) marked else marked.ifEmpty { candidates }
+    val pool = when {
+        QuickEntryWarning.UnsupportedAmount in warnings -> marked
+        marked.none { !it.shorthand } -> candidates
+        else -> marked
+    }
     val chosen = pool.maxByOrNull { it.cents } ?: return
-    if (pool.size > 1) warnings += QuickEntryWarning.AmbiguousAmount
+    if (pool.size > 1 || chosen.doubtful) warnings += QuickEntryWarning.AmbiguousAmount
     val range = consume(chosen.first, chosen.last)
     amount = QuickEntryField(chosen.cents, QuickEntryOrigin.WRITTEN, listOf(range))
 }

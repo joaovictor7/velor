@@ -163,6 +163,7 @@
         <item quantity="other">%1$d are already paid.</item>
     </plurals>
     <string name="series_delete_all_balance">The balance changes (%1$s).</string>
+    <string name="series_delete_all_balance_account">The account balance changes (%1$s); the total balance does not change.</string>
     <string name="series_delete_all_balance_same">The balance does not change.</string>
     <plurals name="series_scope_delete_count">
         <item quantity="one">%1$d transaction will be deleted.</item>
@@ -200,7 +201,7 @@
     <string name="tx_quick_installments_each">%1$d× of %2$s</string>
     <string name="tx_quick_from">from %1$s</string>
     <string name="tx_quick_to">to %1$s</string>
-    <string name="tx_quick_warning_ambiguous_amount">I saw more than one amount. Check that the amount is right.</string>
+    <string name="tx_quick_warning_ambiguous_amount">It was not clear which amount you meant. Check that it is right.</string>
     <string name="tx_quick_warning_amount_too_large">One of the numbers is too large and was left out.</string>
     <string name="tx_quick_warning_invalid_installments">I did not understand the installments. Use 2 to 99.</string>
     <string name="tx_quick_warning_installments_only_expense">Installments only exist for expenses, so I did not use them.</string>

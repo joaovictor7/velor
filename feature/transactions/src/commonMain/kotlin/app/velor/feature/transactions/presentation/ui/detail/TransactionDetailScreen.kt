@@ -78,6 +78,7 @@ import app.velor.feature.transactions.resources.detail_stop_repeating
 import app.velor.feature.transactions.resources.detail_title
 import app.velor.feature.transactions.resources.ledger_error_text
 import app.velor.feature.transactions.resources.series_delete_all_balance
+import app.velor.feature.transactions.resources.series_delete_all_balance_account
 import app.velor.feature.transactions.resources.series_delete_all_balance_same
 import app.velor.feature.transactions.resources.series_delete_all_confirm
 import app.velor.feature.transactions.resources.series_delete_all_count
@@ -191,14 +192,16 @@ private fun deleteAllText(impact: SeriesImpact): String {
     )
     if (impact.seriesSettled > 0) {
         parts += pluralStringResource(Res.plurals.series_delete_all_paid, impact.seriesSettled, impact.seriesSettled)
-        val change = if (LocalPrivacy.current) {
-            stringResource(DesignSystemRes.string.money_hidden).lowercase()
-        } else {
-            formatBrl(impact.balanceChangeIfDeletedCents, showPlus = true)
-        }
-        parts += stringResource(Res.string.series_delete_all_balance, change)
-    } else {
-        parts += stringResource(Res.string.series_delete_all_balance_same)
+    }
+    val hidden = LocalPrivacy.current
+    val hiddenText = stringResource(DesignSystemRes.string.money_hidden).lowercase()
+    fun money(cents: Long) = if (hidden) hiddenText else formatBrl(cents, showPlus = true)
+    parts += when {
+        impact.balanceChangeIfDeletedCents != 0L ->
+            stringResource(Res.string.series_delete_all_balance, money(impact.balanceChangeIfDeletedCents))
+        impact.balanceChangeOutsideTotalCents != 0L ->
+            stringResource(Res.string.series_delete_all_balance_account, money(impact.balanceChangeOutsideTotalCents))
+        else -> stringResource(Res.string.series_delete_all_balance_same)
     }
     return parts.joinToString(" ")
 }

@@ -559,4 +559,143 @@ class SeriesEditingTest : BaseTest() {
         assertNotNull(impact)
         assertEquals(false, impact.canStop)
     }
+
+    private fun paidSeriesOn(accountId: String) = series(
+        kind = SeriesKind.INSTALLMENT,
+        amountCents = -30_000L,
+        installments = 3,
+        startDate = LocalDate(2026, 4, 10),
+        accountId = accountId,
+    ).let { plan ->
+        plan to planNewSeries(plan, TODAY, FakeIdGenerator(), NOW).getOrNull()!!.upserts
+            .map { it.copy(accountId = accountId, settledOn = it.date) }
+    }
+
+    @Test
+    fun `GIVEN paid installments on an account outside the total WHEN measuring THEN the total does not change but the account does`() {
+        val outside = listOf(account("a", openingBalanceCents = 100_000L, includeInTotal = false), account("b"))
+        val (plan, rows) = paidSeriesOn("a")
+
+        val impact = seriesImpact(plan, rows, rows.first().id, outside, TODAY)
+
+        assertNotNull(impact)
+        assertEquals(3, impact.seriesSettled)
+        assertEquals(0L, impact.balanceChangeIfDeletedCents)
+        assertEquals(30_000L, impact.balanceChangeOutsideTotalCents)
+    }
+
+    @Test
+    fun `GIVEN paid installments on an archived account WHEN measuring THEN the total does not change but the account does`() {
+        val archived = listOf(account("a", openingBalanceCents = 100_000L, archived = true), account("b"))
+        val (plan, rows) = paidSeriesOn("a")
+
+        val impact = seriesImpact(plan, rows, rows.first().id, archived, TODAY)
+
+        assertNotNull(impact)
+        assertEquals(0L, impact.balanceChangeIfDeletedCents)
+        assertEquals(30_000L, impact.balanceChangeOutsideTotalCents)
+    }
+
+    @Test
+    fun `GIVEN paid installments on an account that counts WHEN measuring THEN only the total changes`() {
+        val (plan, rows) = paidSeriesOn("a")
+
+        val impact = seriesImpact(plan, rows, rows.first().id, accounts, TODAY)
+
+        assertNotNull(impact)
+        assertEquals(30_000L, impact.balanceChangeIfDeletedCents)
+        assertEquals(0L, impact.balanceChangeOutsideTotalCents)
+    }
+
+    @Test
+    fun `GIVEN paid installments split between a counting and an outside account WHEN measuring THEN both changes are reported`() {
+        val mixed = listOf(account("a"), account("b", includeInTotal = false))
+        val (plan, rows) = paidSeriesOn("a")
+        val split = rows.mapIndexed { index, row -> if (index == 2) row.copy(accountId = "b") else row }
+
+        val impact = seriesImpact(plan, split, split.first().id, mixed, TODAY)
+
+        assertNotNull(impact)
+        assertEquals(20_000L, impact.balanceChangeIfDeletedCents)
+        assertEquals(10_000L, impact.balanceChangeOutsideTotalCents)
+    }
+
+    @Test
+    fun `GIVEN a series with nothing paid on an outside account WHEN measuring THEN no balance changes`() {
+        val outside = listOf(account("a", includeInTotal = false), account("b"))
+        val plan = series(kind = SeriesKind.INSTALLMENT, amountCents = -30_000L, installments = 3, startDate = LocalDate(2026, 8, 10))
+        val rows = planNewSeries(plan, TODAY, FakeIdGenerator(), NOW).getOrNull()!!.upserts
+
+        val impact = seriesImpact(plan, rows, rows.first().id, outside, TODAY)
+
+        assertNotNull(impact)
+        assertEquals(0L, impact.balanceChangeIfDeletedCents)
+        assertEquals(0L, impact.balanceChangeOutsideTotalCents)
+    }
+
+    @Test
+    fun `GIVEN installments all paid WHEN editing this and the next with only the account THEN fails as settled`() {
+        val (plan, rows) = paidSeriesOn("a")
+
+        val result = planOccurrenceEdit(
+            plan, rows, rows.first().id, SeriesScope.THIS_AND_NEXT, OccurrenceEdit(accountId = "b"), accounts, TODAY, NOW,
+        )
+
+        assertEquals(FinanceError.OccurrenceSettled, result.errorOrNull())
+    }
+
+    @Test
+    fun `GIVEN installments all paid WHEN editing this and the next with only the day or the exclusion THEN fails as settled`() {
+        val (plan, rows) = paidSeriesOn("a")
+
+        val day = planOccurrenceEdit(
+            plan, rows, rows.first().id, SeriesScope.THIS_AND_NEXT, OccurrenceEdit(dayOfMonth = 20), accounts, TODAY, NOW,
+        )
+        val excluded = planOccurrenceEdit(
+            plan, rows, rows.first().id, SeriesScope.THIS_AND_NEXT, OccurrenceEdit(excludedFromTotals = true), accounts,
+            TODAY, NOW,
+        )
+
+        assertEquals(FinanceError.OccurrenceSettled, day.errorOrNull())
+        assertEquals(FinanceError.OccurrenceSettled, excluded.errorOrNull())
+    }
+
+    @Test
+    fun `GIVEN installments all paid WHEN editing this and the next with the description THEN the paid ones take it`() {
+        val (plan, rows) = paidSeriesOn("a")
+
+        val write = planOccurrenceEdit(
+            plan, rows, rows.first().id, SeriesScope.THIS_AND_NEXT,
+            OccurrenceEdit(description = "New", accountId = "b"), accounts, TODAY, NOW,
+        ).getOrNull()
+
+        assertNotNull(write)
+        assertEquals(3, write.upserts.size)
+        assertTrue(write.upserts.all { it.description == "New" && it.accountId == "a" })
+    }
+
+    @Test
+    fun `GIVEN installments with a pending one WHEN editing this and the next with only the account THEN the pending one moves`() {
+        val write = planOccurrenceEdit(
+            installments, installmentTransactions, installmentTransactions.first().id, SeriesScope.THIS_AND_NEXT,
+            OccurrenceEdit(accountId = "b"), accounts, TODAY, NOW,
+        ).getOrNull()
+
+        assertNotNull(write)
+        assertEquals(installmentTransactions.drop(1).map { it.id }, write.upserts.map { it.id })
+    }
+
+    @Test
+    fun `GIVEN a monthly series all paid so far WHEN editing this and the next with only the account THEN the series is saved for the next ones`() {
+        val allPaid = monthlyTransactions.map { it.copy(settledOn = it.date) }.filter { it.date <= TODAY }
+
+        val write = planOccurrenceEdit(
+            monthly, allPaid, allPaid.first().id, SeriesScope.THIS_AND_NEXT, OccurrenceEdit(accountId = "b"), accounts,
+            TODAY, NOW,
+        ).getOrNull()
+
+        assertNotNull(write)
+        assertEquals("b", write.series?.accountId)
+        assertTrue(write.upserts.isEmpty())
+    }
 }

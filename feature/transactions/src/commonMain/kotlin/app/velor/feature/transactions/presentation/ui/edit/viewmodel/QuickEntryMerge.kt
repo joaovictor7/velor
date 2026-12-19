@@ -69,7 +69,9 @@ internal fun mergeQuickEntry(
     if (oneSided && draft.accountId == null && QuickField.Account !in quick.touched) {
         result = result.copy(accountId = null)
     }
-    if (oneSided && draft.counterAccountId == null && QuickField.Counter !in quick.touched) {
+    if (typeApplied && type == TransactionType.TRANSFER && draft.counterAccountId == null &&
+        QuickField.Counter !in quick.touched
+    ) {
         result = result.copy(counterAccountId = null)
     }
 

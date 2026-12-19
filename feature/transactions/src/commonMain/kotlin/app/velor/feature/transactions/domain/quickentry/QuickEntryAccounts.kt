@@ -69,8 +69,11 @@ internal fun QuickEntryScan.recognizeAccountsAndType() {
     val isPair = ids.size == 2 && !ambiguous
     val isPattern = isPair && setOf(markers[0], markers[1]) == setOf(AccountMarker.ORIGIN, AccountMarker.DESTINATION)
     val transferWords = wordIndexes(words.transfer)
-    val withdrawWords = wordIndexes(words.withdraw)
-    val depositWords = wordIndexes(words.deposit)
+    val noAccount = occurrences.isEmpty()
+    val namedMoves = wordIndexes(words.withdraw + words.deposit)
+    val movesWithAccount = namedMoves.filterNot { noAccount && tokens[it].norm in words.accountRequiredMoves }
+    val withdrawWords = wordIndexes(words.withdraw).filter { it in movesWithAccount }
+    val depositWords = wordIndexes(words.deposit).filter { it in movesWithAccount }
     val movementWords = wordIndexes(words.movement)
     val receivedWords = receivedAfterReceiver()
     val incomeWords = (wordIndexes(words.income).filterNot { isWeakIncomeBeforeLink(it) } + receivedWords).sorted()
@@ -78,6 +81,10 @@ internal fun QuickEntryScan.recognizeAccountsAndType() {
     val strongMoves = withdrawWords + depositWords
     val wantsTransfer = transferWords.isNotEmpty() || isPattern || strongMoves.isNotEmpty() ||
         (movementWords.isNotEmpty() && isPair)
+    val droppedMoves = movesWithAccount.size < namedMoves.size
+    if (droppedMoves && !wantsTransfer && incomeWords.isEmpty() && expenseWords.isEmpty()) {
+        warnings += QuickEntryWarning.AmbiguousType
+    }
     if (wantsTransfer && incomeWords.isNotEmpty()) warnings += QuickEntryWarning.AmbiguousType
     when {
         wantsTransfer && incomeWords.isNotEmpty() -> assignSingleAccount(occurrences, ids, ambiguous)

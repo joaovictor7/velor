@@ -57,6 +57,8 @@ internal class VocabularyIndex(vocabulary: QuickEntryVocabulary) {
     val nonDateFollowers = fold(vocabulary.nonDateFollowers)
     val installmentNouns = fold(vocabulary.installmentNouns)
     val thousand = fold(vocabulary.thousandWords)
+    val shorthandThousand = fold(vocabulary.shorthandThousandWords)
+    val slangThousand = fold(vocabulary.slangThousandWords)
     val unsupportedMagnitude = fold(vocabulary.unsupportedMagnitudeWords)
     val expense = fold(vocabulary.expenseWords)
     val weakIncome = fold(vocabulary.weakIncomeWords)
@@ -80,8 +82,12 @@ internal class VocabularyIndex(vocabulary: QuickEntryVocabulary) {
     val numberWords: Map<String, Int> = vocabulary.numberWords
         .flatMap { (number, names) -> names.map { it.foldForSearch() to number } }
         .toMap()
-    val negated: Set<String> = expense + income + transfer + withdraw + deposit + movement + receivedVerbs +
-        fold(vocabulary.negatedWords)
+    val negatedRightAfter = fold(vocabulary.negatedWords)
+    val negatedAfterReceiver = fold(vocabulary.negatedAfterReceiverWords)
+    val installmentCueLinks = fold(vocabulary.installmentCueLinks)
+    val accountRequiredMoves = fold(vocabulary.accountRequiredMoveWords)
+    val negated: Set<String> = expense + income + transfer + withdraw + deposit + movement +
+        (receivedVerbs - negatedAfterReceiver)
 
     private fun phrases(list: List<String>) = PhraseIndex<Unit>(list.map { phraseWords(it) to Unit })
 

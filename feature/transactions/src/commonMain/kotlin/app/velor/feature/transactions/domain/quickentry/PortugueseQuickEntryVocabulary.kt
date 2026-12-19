@@ -92,6 +92,8 @@ val PortugueseQuickEntryVocabulary = QuickEntryVocabulary(
     nonDateFollowers = listOf("via", "vez", "vezes"),
     installmentNouns = listOf("parcela", "parcelas", "parc", "prestação"),
     thousandWords = listOf("mil", "k", "pau", "paus"),
+    shorthandThousandWords = listOf("k", "pau", "paus"),
+    slangThousandWords = listOf("pau", "paus"),
     unsupportedMagnitudeWords = listOf("milhão", "milhões", "bilhão", "bilhões"),
     expenseWords = listOf("paguei", "gastei", "comprei"),
     weakIncomeWords = listOf("entrada"),
@@ -123,6 +125,7 @@ val PortugueseQuickEntryVocabulary = QuickEntryVocabulary(
     movementWords = listOf("passei", "tirei", "botei", "coloquei", "mandei", "joguei"),
     negationWords = listOf("não", "nem", "nunca", "jamais"),
     negatedWords = listOf("é"),
+    negatedAfterReceiverWords = listOf("deu", "deram"),
     abandonPhrases = listOf("deixei de", "cancelei"),
     numberWords = mapOf(
         2 to listOf("dois", "duas"),
@@ -155,6 +158,8 @@ val PortugueseQuickEntryVocabulary = QuickEntryVocabulary(
     installmentCues = listOf(
         "parcelado", "parcelada", "parcelei", "parcelar", "dividido", "dividida", "dividi", "dividir",
     ),
+    installmentCueLinks = listOf("em", "por"),
+    accountRequiredMoveWords = listOf("depósito", "retirada", "aporte", "resgate"),
     halfWords = listOf("meio", "meia"),
     multiplierMarkers = listOf("x"),
 )

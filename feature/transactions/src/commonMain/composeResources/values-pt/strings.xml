@@ -163,6 +163,7 @@
         <item quantity="other">%1$d já estão pagos.</item>
     </plurals>
     <string name="series_delete_all_balance">O saldo muda (%1$s).</string>
+    <string name="series_delete_all_balance_account">O saldo da conta muda (%1$s); o saldo total não muda.</string>
     <string name="series_delete_all_balance_same">O saldo não muda.</string>
     <plurals name="series_scope_delete_count">
         <item quantity="one">%1$d lançamento será excluído.</item>
@@ -200,7 +201,7 @@
     <string name="tx_quick_installments_each">%1$d× de %2$s</string>
     <string name="tx_quick_from">de %1$s</string>
     <string name="tx_quick_to">para %1$s</string>
-    <string name="tx_quick_warning_ambiguous_amount">Vi mais de um valor. Confira se o valor está certo.</string>
+    <string name="tx_quick_warning_ambiguous_amount">Não ficou claro qual é o valor. Confira se está certo.</string>
     <string name="tx_quick_warning_amount_too_large">Um dos números é grande demais e ficou de fora.</string>
     <string name="tx_quick_warning_invalid_installments">Não entendi as parcelas. Use de 2 a 99.</string>
     <string name="tx_quick_warning_installments_only_expense">Parcelas só existem em saídas, então não usei.</string>

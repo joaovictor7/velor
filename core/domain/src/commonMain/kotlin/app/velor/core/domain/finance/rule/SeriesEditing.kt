@@ -45,6 +45,7 @@ data class SeriesImpact(
     val seriesCount: Int,
     val seriesSettled: Int,
     val balanceChangeIfDeletedCents: Long,
+    val balanceChangeOutsideTotalCents: Long,
 )
 
 /** How many transactions an edit reaches: [full] get every field, [descriptionAndCategory] only those two fields. */
@@ -75,8 +76,10 @@ fun SeriesImpact.fullReach(scope: SeriesScope): SeriesEditReach =
  * before the target never change. [transactions] are the series' transactions not deleted. Only the non-null fields
  * of [edit] are written, on each affected transaction and, in "this and next", on the series too, so the occurrences
  * generated later follow them; a null field keeps what each transaction and the series have (an amount cannot change
- * on installments). A day moves each affected transaction inside its own month. [SeriesScope.WHOLE_SERIES] is not an
- * edit scope and fails with [FinanceError.InvalidSeriesLink].
+ * on installments). A day moves each affected transaction inside its own month. An installment series whose edit
+ * reaches no transaction (all paid, and no description or category changed) fails with [FinanceError.OccurrenceSettled]
+ * instead of saving only the series. [SeriesScope.WHOLE_SERIES] is not an edit scope and fails with
+ * [FinanceError.InvalidSeriesLink].
  */
 fun planOccurrenceEdit(
     series: TransactionSeries,
@@ -123,6 +126,7 @@ fun planOccurrenceEdit(
             else -> null
         }
     }
+    if (series.kind == SeriesKind.INSTALLMENT && updated.isEmpty()) return FinanceError.OccurrenceSettled.failure()
     val updatedSeries = if (scope == SeriesScope.THIS_ONLY) {
         null
     } else {
@@ -245,8 +249,9 @@ fun installmentsMovingToStatement(
  * reaches ([SeriesImpact.changeable], the target included when pending), how many paid ones in that range
  * ([SeriesImpact.settledInRange], settled or on the statement, which take only description and category), how many
  * pending ones follow the target, whether the series can stop repeating, how many transactions the whole series has
- * and how many of them are paid, and how much the total balance changes if the whole series is deleted. Null when
- * the target is not in [transactions].
+ * and how many of them are paid, how much the total balance changes if the whole series is deleted and how much the
+ * balances of the accounts left out of the total (excluded or archived) change. Null when the target is not in
+ * [transactions].
  */
 fun seriesImpact(
     series: TransactionSeries,
@@ -263,6 +268,7 @@ fun seriesImpact(
     val targetMonth = target.scheduleMonth()
     val canStop = series.kind == SeriesKind.MONTHLY &&
         (nextPending > 0 || series.endDate == null || series.endDate > targetMonth.lastDay)
+    val withoutSeries = Ledger(accounts, emptyList(), today)
     return SeriesImpact(
         thisOnly = target in pending,
         changeable = pending.size,
@@ -271,7 +277,9 @@ fun seriesImpact(
         nextPending = nextPending,
         seriesCount = transactions.size,
         seriesSettled = transactions.count { ledger.isSettled(it) },
-        balanceChangeIfDeletedCents = Ledger(accounts, emptyList(), today).totalBalance() - ledger.totalBalance(),
+        balanceChangeIfDeletedCents = withoutSeries.totalBalance() - ledger.totalBalance(),
+        balanceChangeOutsideTotalCents = accounts.filterNot { it.countsInBalance }
+            .sumOf { withoutSeries.balance(it.id) - ledger.balance(it.id) },
     )
 }
 

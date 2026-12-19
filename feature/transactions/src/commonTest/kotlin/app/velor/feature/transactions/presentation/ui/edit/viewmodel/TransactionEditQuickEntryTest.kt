@@ -63,7 +63,10 @@ class TransactionEditQuickEntryTest : BaseTest() {
     private val messenger = RecordingMessenger<TransactionMessage>()
     private val ids = SequentialIdGenerator()
 
-    private fun viewModel(key: TransactionEditNavKey = TransactionEditNavKey()) = TransactionEditViewModel(
+    private fun viewModel(
+        key: TransactionEditNavKey = TransactionEditNavKey(),
+        accounts: FakeFinancialAccountRepository = this.accounts,
+    ) = TransactionEditViewModel(
         key = key,
         analyticSender = analyticSender,
         accounts = accounts,
@@ -252,6 +255,47 @@ class TransactionEditQuickEntryTest : BaseTest() {
         assertEquals("in", vm.form.accountId)
         assertEquals("po", vm.form.counterAccountId)
         assertEquals(50_000L, vm.form.amount.magnitudeCents)
+    }
+
+    @Test
+    fun `GIVEN exactly two active accounts WHEN a withdrawal text without account is applied THEN the destination stays empty`() {
+        val vm = viewModel(accounts = FakeFinancialAccountRepository(QE_ACCOUNTS.take(2)))
+
+        vm.write("saquei 200")
+
+        assertEquals(TransactionType.TRANSFER, vm.form.type)
+        assertNull(vm.form.counterAccountId)
+        assertNotNull(vm.form.accountId)
+    }
+
+    @Test
+    fun `GIVEN exactly two active accounts WHEN a deposit text without account is applied THEN the destination stays empty`() {
+        val vm = viewModel(accounts = FakeFinancialAccountRepository(QE_ACCOUNTS.take(2)))
+
+        vm.write("depositei 300")
+
+        assertEquals(TransactionType.TRANSFER, vm.form.type)
+        assertNull(vm.form.counterAccountId)
+    }
+
+    @Test
+    fun `GIVEN exactly two active accounts WHEN a withdrawal names one account THEN the other side stays empty`() {
+        val vm = viewModel(accounts = FakeFinancialAccountRepository(QE_ACCOUNTS.take(2)))
+
+        vm.write("saquei 200 do inter")
+
+        assertEquals("in", vm.form.accountId)
+        assertNull(vm.form.counterAccountId)
+    }
+
+    @Test
+    fun `GIVEN exactly two active accounts WHEN a transfer text names both THEN both come from the text`() {
+        val vm = viewModel(accounts = FakeFinancialAccountRepository(QE_ACCOUNTS.take(2)))
+
+        vm.write("transferi 500 do inter para nubank")
+
+        assertEquals("in", vm.form.accountId)
+        assertEquals("nu", vm.form.counterAccountId)
     }
 
     @Test

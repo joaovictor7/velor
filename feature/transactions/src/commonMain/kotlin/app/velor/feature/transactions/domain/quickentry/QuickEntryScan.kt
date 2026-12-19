@@ -97,9 +97,13 @@ internal class QuickEntryScan(
 
     private fun negatesVerb(): Boolean = tokens.indices.any { index ->
         words.abandon.matchesAt(tokens, consumed, index).isNotEmpty() ||
-            (isWordAt(index, words.negation) &&
-                (index + 1..index + MAX_NEGATION_DISTANCE).any { isWordAt(it, words.negated) })
+            (isWordAt(index, words.negation) && negatesAfter(index))
     }
+
+    private fun negatesAfter(index: Int): Boolean =
+        isWordAt(index + 1, words.negatedRightAfter) ||
+            (index + 1..index + MAX_NEGATION_DISTANCE).any { isWordAt(it, words.negated) } ||
+            (isWordAt(index + 1, words.receiverMarkers) && isWordAt(index + 2, words.negatedAfterReceiver))
 
     private fun warnQuantityMultiplier() {
         for (index in 1 until tokens.size - 1) {
