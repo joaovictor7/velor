@@ -13,19 +13,6 @@ fun hasSiglaConflict(sigla: String, categories: List<Category>, ignoreId: String
     categories.any { it.id != ignoreId && it.sigla.equals(sigla.trim(), ignoreCase = true) }
 
 /**
- * Two letters or digits for a new category: the initials of the first two words, or the first two characters of a
- * single word. Emoji, symbols and punctuation are never used.
- */
-fun suggestedSigla(name: String): String {
-    val words = name.split(' ').map { word -> word.filter { it.isLetterOrDigit() } }.filter { it.isNotEmpty() }
-    val letters = when {
-        words.size > 1 -> "${words[0].first()}${words[1].first()}"
-        else -> words.firstOrNull().orEmpty().take(2)
-    }
-    return letters.uppercase()
-}
-
-/**
  * The category to show for [transaction]: its own, or, when it was deleted, the "Outros" of the same flow.
  * Null for transfers and adjustments, which have no category.
  */

@@ -77,10 +77,31 @@ class CategoryRulesTest : BaseTest() {
 
     @Test
     fun `GIVEN a name WHEN suggesting the sigla THEN uses the initials of two words or the first two letters`() {
-        assertEquals("CD", suggestedSigla("Cartao de mercado"))
+        assertEquals("CM", suggestedSigla("Cartao de mercado"))
         assertEquals("PE", suggestedSigla("  pets "))
         assertEquals("S", suggestedSigla("s"))
         assertEquals("", suggestedSigla(" "))
+    }
+
+    @Test
+    fun `GIVEN linking words and accents WHEN suggesting THEN linking words are skipped and accents dropped`() {
+        assertEquals("BB", suggestedSigla("Banco do Brasil"))
+        assertEquals("CM", suggestedSigla("Cartão de mercado"))
+        assertEquals("NU", suggestedSigla("Nubank"))
+        assertEquals("C6", suggestedSigla("C6"))
+        assertEquals("AG", suggestedSigla("Água"))
+        assertEquals("BA", suggestedSigla("Banco de"))
+        assertEquals("DE", suggestedSigla("de"))
+        assertEquals("BS", suggestedSigla("Bank of Sao Paulo"))
+    }
+
+    @Test
+    fun `GIVEN a suggestion already in use WHEN suggesting THEN the first letter pairs with the next free letter`() {
+        assertEquals("IN", suggestedSigla("Inter", takenSiglas = listOf("XX")))
+        assertEquals("IT", suggestedSigla("Inter", takenSiglas = listOf("in")))
+        assertEquals("IE", suggestedSigla("Inter", takenSiglas = listOf("IN", "IT")))
+        assertEquals("IN", suggestedSigla("Inter", takenSiglas = listOf("IN", "IT", "IE", "IR")))
+        assertEquals("BA", suggestedSigla("Banco do Brasil", takenSiglas = listOf("BB")))
     }
 
     @Test

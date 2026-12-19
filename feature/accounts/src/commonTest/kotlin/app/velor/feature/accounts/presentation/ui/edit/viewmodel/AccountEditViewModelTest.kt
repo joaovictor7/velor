@@ -154,6 +154,72 @@ class AccountEditViewModelTest : BaseTest() {
         }
 
     @Test
+    fun `GIVEN an untouched sigla WHEN the name changes THEN the sigla follows the name`() = runTest {
+        val viewModel = create()
+
+        viewModel.setName("Banco do Brasil")
+        assertEquals("BB", state.form.sigla)
+
+        viewModel.setName("Nubank")
+        assertEquals("NU", state.form.sigla)
+    }
+
+    @Test
+    fun `GIVEN a typed sigla WHEN the name changes THEN the typed sigla is kept`() = runTest {
+        val viewModel = create()
+        viewModel.setSigla("zz")
+
+        viewModel.setName("Nubank")
+
+        assertEquals("ZZ", state.form.sigla)
+    }
+
+    @Test
+    fun `GIVEN a sigla cleared completely WHEN the name changes THEN the suggestion applies again`() = runTest {
+        val viewModel = create()
+        viewModel.setSigla("zz")
+        viewModel.setSigla("")
+
+        viewModel.setName("Nubank")
+
+        assertEquals("NU", state.form.sigla)
+    }
+
+    @Test
+    fun `GIVEN a stored account WHEN its name changes THEN the sigla is not touched`() = runTest {
+        accounts.upsert(testAccount("a", name = "Nubank", sigla = "NU"))
+        val viewModel = create("a")
+
+        viewModel.setName("Banco do Brasil")
+
+        assertEquals("NU", state.form.sigla)
+    }
+
+    @Test
+    fun `GIVEN the suggestion in use by another account WHEN the name changes THEN the next letter is used`() =
+        runTest {
+            accounts.upsert(testAccount("other", sigla = "IN"))
+            val viewModel = create()
+
+            viewModel.setName("Inter")
+
+            assertEquals("IT", state.form.sigla)
+        }
+
+    @Test
+    fun `GIVEN a sigla error WHEN the name suggests a sigla THEN the error clears`() = runTest {
+        val viewModel = create()
+        viewModel.setName("N")
+        viewModel.save()
+        assertTrue(state.siglaError)
+
+        viewModel.setName("Nubank")
+
+        assertFalse(state.siglaError)
+        assertEquals("NU", state.form.sigla)
+    }
+
+    @Test
     fun `GIVEN a sigla with one letter WHEN saving THEN the sigla error shows and clears when typing`() = runTest {
         val viewModel = create()
         viewModel.setName("Nubank")

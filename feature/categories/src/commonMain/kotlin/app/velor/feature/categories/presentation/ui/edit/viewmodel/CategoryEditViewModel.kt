@@ -71,8 +71,9 @@ internal class CategoryEditViewModel(
     override fun setName(value: String) {
         val name = value.take(FinanceLimits.NAME_MAX_LENGTH)
         if (name == _uiState.value.form.name) return
+        val taken = allCategories.filter { it.id != formId }.map { it.sigla }
         updateForm { form ->
-            form.copy(name = name, sigla = if (siglaTouched) form.sigla else suggestedSigla(name))
+            form.copy(name = name, sigla = if (siglaTouched) form.sigla else suggestedSigla(name, taken))
         }
         _uiState.update { it.copy(nameError = false, siglaError = false, siglaDuplicate = false, saveFailed = false) }
         recompute()
@@ -81,7 +82,7 @@ internal class CategoryEditViewModel(
     override fun setSigla(value: String) {
         val sigla = value.uppercase().take(FinanceLimits.SIGLA_LENGTH)
         if (sigla == _uiState.value.form.sigla) return
-        siglaTouched = true
+        siglaTouched = sigla.isNotEmpty()
         updateForm { it.copy(sigla = sigla) }
         _uiState.update { it.copy(siglaError = false, siglaDuplicate = false, saveFailed = false) }
         recompute()

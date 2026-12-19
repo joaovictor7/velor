@@ -77,14 +77,19 @@ internal class AccountEditViewModel(
         val name = value.take(FinanceLimits.NAME_MAX_LENGTH)
         if (name == _uiState.value.form.name) return
         nameTouched = true
-        updateForm { it.copy(name = name) }
-        _uiState.update { it.copy(nameError = false, saveFailed = false) }
+        val taken = allAccounts.activeSiglas(except = accountId)
+        val suggestion = if (siglaTouched) null else suggestedSigla(name, taken)
+        updateForm { it.copy(name = name, sigla = suggestion ?: it.sigla) }
+        _uiState.update {
+            it.copy(nameError = false, siglaError = if (suggestion != null) false else it.siglaError, saveFailed = false)
+        }
+        recompute()
     }
 
     override fun setSigla(value: String) {
         val sigla = value.uppercase().take(FinanceLimits.SIGLA_LENGTH)
         if (sigla == _uiState.value.form.sigla) return
-        siglaTouched = true
+        siglaTouched = sigla.isNotEmpty()
         updateForm { it.copy(sigla = sigla) }
         _uiState.update { it.copy(siglaError = false, saveFailed = false) }
         recompute()
@@ -258,6 +263,9 @@ internal class AccountEditViewModel(
             )
         }
     }
+
+    private fun List<FinancialAccount>.activeSiglas(except: String?) =
+        filter { it.id != except && !it.isArchived }.map { it.sigla }
 
     private fun updateForm(transform: (AccountForm) -> AccountForm) {
         _uiState.update { it.copy(form = transform(it.form)) }

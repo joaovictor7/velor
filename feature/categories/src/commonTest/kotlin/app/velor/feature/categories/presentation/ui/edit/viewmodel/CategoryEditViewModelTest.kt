@@ -92,11 +92,33 @@ class CategoryEditViewModelTest : BaseTest() {
         val viewModel = create()
 
         viewModel.setName("Cartao de mercado")
-        assertEquals("CD", state.form.sigla)
+        assertEquals("CM", state.form.sigla)
 
         viewModel.setSigla("zz")
         viewModel.setName("Pets")
         assertEquals("ZZ", state.form.sigla)
+    }
+
+    @Test
+    fun `GIVEN a typed sigla WHEN clearing it THEN the suggestion for the name returns and follows the name`() = runTest {
+        val viewModel = create()
+        viewModel.setName("Pets")
+        viewModel.setSigla("zz")
+
+        viewModel.setSigla("")
+        viewModel.setName("Pets e mais")
+
+        assertEquals("PM", state.form.sigla)
+    }
+
+    @Test
+    fun `GIVEN the suggestion is used by another category WHEN typing the name THEN it picks a free sigla`() = runTest {
+        categories.upsert(testCategory("a", name = "Alimentacao", sigla = "PE"))
+        val viewModel = create()
+
+        viewModel.setName("Pets")
+
+        assertEquals("PT", state.form.sigla)
     }
 
     @Test

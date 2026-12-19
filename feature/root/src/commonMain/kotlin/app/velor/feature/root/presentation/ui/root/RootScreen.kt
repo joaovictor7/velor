@@ -1,5 +1,11 @@
 package app.velor.feature.root.presentation.ui.root
 
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
@@ -17,7 +23,9 @@ import app.velor.core.designsystem.component.navigation.NavAction
 import app.velor.core.designsystem.component.navigation.NavBarItem
 import app.velor.core.designsystem.component.navigation.NavItem
 import app.velor.core.designsystem.component.scaffold.AppScaffold
+import app.velor.core.designsystem.component.scaffold.rememberOpaqueNavEntryDecorator
 import app.velor.core.designsystem.component.toast.enums.ToastKind
+import app.velor.core.designsystem.composition.LocalReduceMotion
 import app.velor.core.designsystem.composition.LocalToastState
 import app.velor.core.designsystem.extension.keyboardShortcuts
 import app.velor.core.designsystem.resources.ic_config_filled
@@ -70,6 +78,9 @@ import app.velor.core.ui.resources.sign_out
 import app.velor.core.ui.resources.try_again
 
 private val tabShortcutKeys = listOf(Key.One, Key.Two, Key.Three, Key.Four)
+
+private const val TAB_EXIT_MILLIS = 90
+private const val TAB_ENTER_MILLIS = 200
 
 @Composable
 internal fun RootScreen(
@@ -186,6 +197,15 @@ private fun RootShell(
         val sceneStrategies = remember(navigator, homeContentKey) {
             listOf(RootTabSceneStrategy(navigator, homeContentKey))
         }
+        val reduceMotion = LocalReduceMotion.current
+        val tabTransition = remember(reduceMotion) {
+            if (reduceMotion) {
+                EnterTransition.None togetherWith ExitTransition.None
+            } else {
+                fadeIn(tween(TAB_ENTER_MILLIS, delayMillis = TAB_EXIT_MILLIS)) togetherWith
+                    fadeOut(tween(TAB_EXIT_MILLIS))
+            }
+        }
         CompositionLocalProvider(LocalTabReselections provides reselections) {
             NavDisplay(
                 backStack = backStack,
@@ -193,8 +213,12 @@ private fun RootShell(
                 entryDecorators = listOf(
                     rememberSaveableStateHolderNavEntryDecorator(),
                     rememberViewModelStoreNavEntryDecorator(),
+                    rememberOpaqueNavEntryDecorator(),
                 ),
                 sceneStrategies = sceneStrategies,
+                transitionSpec = { tabTransition },
+                popTransitionSpec = { tabTransition },
+                predictivePopTransitionSpec = { tabTransition },
                 entryProvider = provider,
             )
         }

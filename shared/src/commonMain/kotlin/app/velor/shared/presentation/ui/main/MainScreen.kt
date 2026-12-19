@@ -9,6 +9,7 @@ import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
+import app.velor.core.designsystem.component.scaffold.rememberOpaqueNavEntryDecorator
 import app.velor.core.designsystem.component.toast.ToastCenter
 import app.velor.core.designsystem.component.toast.ToastProvider
 import app.velor.core.designsystem.composition.PrivacyProvider
@@ -58,6 +59,7 @@ private fun Navigation(
                         entryDecorators = listOf(
                             rememberSaveableStateHolderNavEntryDecorator(),
                             rememberViewModelStoreNavEntryDecorator(),
+                            rememberOpaqueNavEntryDecorator(),
                         ),
                         entryProvider = entryProvider {
                             uiState.navGraphs.forEach { navGraph ->
