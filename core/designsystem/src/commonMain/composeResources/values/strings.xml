@@ -33,4 +33,5 @@
     <string name="ledger_table_amount">Amount</string>
     <string name="ledger_today_marker">Today</string>
     <string name="money_hidden">Hidden value</string>
+    <string name="toast_action_failed">Could not complete the action. Try again.</string>
 </resources>

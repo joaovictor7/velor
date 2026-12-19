@@ -3,6 +3,7 @@ package app.velor.feature.settings.presentation.ui.settings.viewmodel
 import app.velor.core.domain.enums.Theme
 
 internal data class SettingsUiState(
+    val preferencesLoaded: Boolean = false,
     val theme: Theme = Theme.AUTO,
     val hideValues: Boolean = false,
     val versionName: String = "",
@@ -11,7 +12,8 @@ internal data class SettingsUiState(
     val signOutConfirmVisible: Boolean = false,
     val isSigningOut: Boolean = false,
 ) {
-    fun setPreferences(theme: Theme, hideValues: Boolean) = copy(theme = theme, hideValues = hideValues)
+    fun setPreferences(theme: Theme, hideValues: Boolean) =
+        copy(preferencesLoaded = true, theme = theme, hideValues = hideValues)
 
     fun setSignOutConfirmVisible(visible: Boolean) = copy(signOutConfirmVisible = visible)
 

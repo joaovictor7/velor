@@ -34,6 +34,12 @@ internal sealed interface RootIntent : Intent<RootIntentReceiver> {
         }
     }
 
+    data object Resumed : RootIntent {
+        override fun execute(intentReceiver: RootIntentReceiver) {
+            intentReceiver.resumed()
+        }
+    }
+
     data object SignOut : RootIntent {
         override fun execute(intentReceiver: RootIntentReceiver) {
             intentReceiver.signOut()

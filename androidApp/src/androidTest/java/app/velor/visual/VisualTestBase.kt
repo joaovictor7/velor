@@ -152,6 +152,7 @@ abstract class VisualTestBase(private val folder: String = "bloco3") {
     }
 
     private fun roots(): List<Pair<String, AccessibilityNodeInfo>> {
+        ua.clearCache()
         val windows = ua.windows.orEmpty()
         val fromWindows = windows.sortedByDescending { it.layer }.mapNotNull { window ->
             window.root?.takeIf { it.packageName == targetContext.packageName }

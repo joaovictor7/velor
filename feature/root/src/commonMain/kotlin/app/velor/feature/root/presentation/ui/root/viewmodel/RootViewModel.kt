@@ -45,6 +45,9 @@ internal class RootViewModel(
     )
     override val uiState = _uiState.asStateFlow()
 
+    private var seeded = false
+    private var seeding = false
+
     private val _uiEvent = MutableSharedFlow<RootUiEvent>()
     override val uiEvent = _uiEvent.asSharedFlow()
 
@@ -89,9 +92,18 @@ internal class RootViewModel(
         }
     }
 
+    override fun resumed() {
+        if (_uiState.value.database != RootDatabaseState.Ready) return
+        viewModelScope.launch { seedDefaultCategories() }
+    }
+
     override fun signOut() {
+        if (_uiState.value.isSigningOut) return
+        _uiState.update { it.setSigningOut(true) }
         viewModelScope.launch {
-            asyncTaskUtils.runAsyncTask { signOutUseCase() }
+            asyncTaskUtils.runAsyncTask(
+                onCompletion = { _uiState.update { it.setSigningOut(false) } },
+            ) { signOutUseCase() }
         }
     }
 
@@ -101,7 +113,7 @@ internal class RootViewModel(
             asyncTaskUtils.runAsyncTask {
                 storage.state.collect { state ->
                     _uiState.update { it.setDatabase(state.toDatabaseState()) }
-                    if (state == FinanceStorageState.Ready) seedDefaultCategories()
+                    if (state == FinanceStorageState.Ready) seedDefaultCategories() else seeded = false
                 }
             }
         }
@@ -109,9 +121,12 @@ internal class RootViewModel(
 
     private suspend fun seedDefaultCategories() {
         val seed = seedDefaultCategoriesUseCase ?: return
-        asyncTaskUtils.runAsyncTask {
+        if (seeded || seeding) return
+        seeding = true
+        asyncTaskUtils.runAsyncTask(onCompletion = { seeding = false }) {
             val names = defaultCategoryNames.load()
             seed { category -> names.getValue(category) }
+            seeded = true
         }
     }
 }

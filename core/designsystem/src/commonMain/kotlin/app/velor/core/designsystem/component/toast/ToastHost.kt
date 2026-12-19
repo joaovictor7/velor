@@ -24,7 +24,7 @@ fun ToastHost(
     LaunchedEffect(data?.id) {
         if (data != null) {
             delay(data.duration)
-            state.dismiss()
+            state.dismiss(data.id)
         }
     }
     AnimatedContent(
@@ -41,12 +41,7 @@ fun ToastHost(
                 message = toast.message,
                 kind = toast.kind,
                 actionLabel = toast.actionLabel,
-                onAction = toast.onAction?.let { action ->
-                    {
-                        action()
-                        state.dismiss()
-                    }
-                },
+                onAction = toast.onAction,
             )
         } else {
             Box {}

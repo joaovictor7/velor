@@ -17,6 +17,7 @@ internal val sharedModule = module {
             remoteConfigRepository = get(),
             resolveStartDestinationUseCase = get(),
             observeAuthStateUseCase = get(),
+            toastCenter = get(),
             navGraphs = getAll(),
             asyncTaskUtils = AsyncTaskUtils(get(), MainScreenAnalytic),
         )

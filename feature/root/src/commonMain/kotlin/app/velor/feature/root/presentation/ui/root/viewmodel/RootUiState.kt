@@ -11,8 +11,11 @@ internal data class RootUiState(
     val tabs: List<RootTab> = emptyList(),
     val launchNavKey: NavKey? = null,
     val recoverConfirmVisible: Boolean = false,
+    val isSigningOut: Boolean = false,
 ) {
     fun setDatabase(database: RootDatabaseState) = copy(database = database, recoverConfirmVisible = false)
 
     fun setRecoverConfirmVisible(visible: Boolean) = copy(recoverConfirmVisible = visible)
+
+    fun setSigningOut(signingOut: Boolean) = copy(isSigningOut = signingOut)
 }

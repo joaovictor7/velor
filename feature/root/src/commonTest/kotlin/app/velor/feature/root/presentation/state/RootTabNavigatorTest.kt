@@ -10,7 +10,7 @@ class RootTabNavigatorTest {
     private data object Ledger : NavKey
     private data object Accounts : NavKey
 
-    private val navigator = RootTabNavigator(Start)
+    private val navigator = RootTabNavigator()
 
     @Test
     fun `GIVEN the start tab WHEN selecting another tab THEN it goes on top`() {
@@ -33,12 +33,12 @@ class RootTabNavigatorTest {
     }
 
     @Test
-    fun `GIVEN several visited tabs WHEN selecting the start tab THEN the history collapses to it`() {
+    fun `GIVEN several visited tabs WHEN selecting the start tab THEN the other tabs stay in the stack`() {
         val stack = mutableListOf<NavKey>(Start, Ledger, Accounts)
 
         navigator.select(stack, Start)
 
-        assertEquals(listOf<NavKey>(Start), stack)
+        assertEquals(listOf<NavKey>(Ledger, Accounts, Start), stack)
     }
 
     @Test

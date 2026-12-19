@@ -29,6 +29,7 @@ internal fun MainScreen(
     uiState: MainUiState,
     uiEvent: Flow<MainUiEvent> = emptyFlow(),
 ) {
+    if (!uiState.themeResolved) return
     VelorTheme(
         dynamicColor = uiState.appTheme.dynamicColor,
         theme = uiState.appTheme.theme,
@@ -87,6 +88,6 @@ private fun UiEventsHandler(
 @Preview
 private fun Preview() {
     VelorTheme {
-        MainScreen(uiState = MainUiState())
+        MainScreen(uiState = MainUiState(themeResolved = true))
     }
 }

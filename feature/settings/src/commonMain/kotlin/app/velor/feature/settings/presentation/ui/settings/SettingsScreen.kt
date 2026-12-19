@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -40,11 +41,9 @@ import app.velor.feature.settings.resources.settings_appearance_system
 import app.velor.feature.settings.resources.settings_dev_server
 import app.velor.feature.settings.resources.settings_privacy_text
 import app.velor.feature.settings.resources.settings_privacy_title
-import app.velor.feature.settings.resources.settings_sign_out
 import app.velor.feature.settings.resources.settings_sign_out_confirm
 import app.velor.feature.settings.resources.settings_sign_out_text
 import app.velor.feature.settings.resources.settings_sign_out_title
-import app.velor.feature.settings.resources.settings_title
 import app.velor.feature.settings.resources.settings_version
 import app.velor.feature.settings.resources.settings_version_value
 import kotlinx.coroutines.flow.Flow
@@ -54,6 +53,8 @@ import org.jetbrains.compose.resources.stringResource
 import app.velor.core.designsystem.resources.Res as DesignSystemRes
 import app.velor.core.ui.resources.Res as UiRes
 import app.velor.core.ui.resources.cancel
+import app.velor.core.ui.resources.settings
+import app.velor.core.ui.resources.sign_out
 
 private val contentMaxWidth = VelorTheme.sizing.maxWidthContent
 private val themeOrder = listOf(Theme.AUTO, Theme.LIGHT, Theme.DARK)
@@ -75,7 +76,7 @@ internal fun SettingsScreen(
         topBar = {
             ContentContainer(maxWidth = contentMaxWidth) {
                 ScreenHeader(
-                    title = stringResource(Res.string.settings_title),
+                    title = stringResource(UiRes.string.settings),
                     compact = true,
                     onBack = onBack,
                 )
@@ -87,16 +88,18 @@ internal fun SettingsScreen(
             maxWidth = contentMaxWidth,
         ) {
             Divider()
-            SwitchRow(
-                title = stringResource(Res.string.settings_privacy_title),
-                subtitle = stringResource(Res.string.settings_privacy_text),
-                checked = uiState.hideValues,
-                onCheckedChange = { onExecuteIntent(SettingsIntent.SetHideValues(it)) },
-            )
-            AppearanceRow(
-                theme = uiState.theme,
-                onSelect = { onExecuteIntent(SettingsIntent.SetTheme(it)) },
-            )
+            if (uiState.preferencesLoaded) {
+                SwitchRow(
+                    title = stringResource(Res.string.settings_privacy_title),
+                    subtitle = stringResource(Res.string.settings_privacy_text),
+                    checked = uiState.hideValues,
+                    onCheckedChange = { onExecuteIntent(SettingsIntent.SetHideValues(it)) },
+                )
+                AppearanceRow(
+                    theme = uiState.theme,
+                    onSelect = { onExecuteIntent(SettingsIntent.SetTheme(it)) },
+                )
+            }
             if (uiState.showDevServer) {
                 ListRow(
                     title = stringResource(Res.string.settings_dev_server),
@@ -127,8 +130,21 @@ internal fun SettingsScreen(
                 },
             )
             ListRow(
-                title = stringResource(Res.string.settings_sign_out),
-                onClick = { onExecuteIntent(SettingsIntent.RequestSignOut) },
+                title = stringResource(UiRes.string.sign_out),
+                onClick = if (uiState.isSigningOut) null else {
+                    { onExecuteIntent(SettingsIntent.RequestSignOut) }
+                },
+                trailing = if (uiState.isSigningOut) {
+                    {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(VelorTheme.sizing.iconSm),
+                            strokeWidth = VelorTheme.stroke.regular,
+                            color = VelorTheme.colors.primary,
+                        )
+                    }
+                } else {
+                    null
+                },
             )
         }
     }
@@ -172,7 +188,13 @@ private fun AppearanceRow(theme: Theme, onSelect: (Theme) -> Unit) {
 private fun Preview() {
     VelorTheme {
         SettingsScreen(
-            uiState = SettingsUiState(hideValues = true, versionName = "1.0.0", versionCode = 1, showDevServer = true),
+            uiState = SettingsUiState(
+                preferencesLoaded = true,
+                hideValues = true,
+                versionName = "1.0.0",
+                versionCode = 1,
+                showDevServer = true,
+            ),
         )
     }
 }

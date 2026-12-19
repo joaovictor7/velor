@@ -22,10 +22,11 @@ import app.velor.core.router.navstack.LocalMainNavBackStack
 import app.velor.feature.root.resources.Res
 import app.velor.feature.root.resources.root_placeholder_text
 import app.velor.feature.root.resources.root_placeholder_title
-import app.velor.feature.root.resources.root_settings
+import app.velor.core.ui.resources.settings
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import app.velor.core.designsystem.resources.Res as DesignSystemRes
+import app.velor.core.ui.resources.Res as UiRes
 
 @Composable
 internal fun PlaceholderScreen(slot: RootTabSlot) {
@@ -52,7 +53,7 @@ private fun PlaceholderContent(
                         IconButton(onClick = onOpenSettings) {
                             Icon(
                                 painter = painterResource(DesignSystemRes.drawable.ic_config_filled),
-                                contentDescription = stringResource(Res.string.root_settings),
+                                contentDescription = stringResource(UiRes.string.settings),
                             )
                         }
                     }

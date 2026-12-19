@@ -8,6 +8,7 @@ import app.velor.core.router.model.NavigationModel
 val NavBackStack<NavKey>.currentNavKey: NavKey? get() = lastOrNull()
 
 fun NavBackStack<NavKey>.navigateTo(navigationModel: NavigationModel) {
+    if (lastOrNull() == navigationModel.navKey) return
     when (navigationModel.navigationMode) {
         NavigationMode.REMOVE_CURRENT_SCREEN -> {
             removeLastOrNull()
@@ -26,5 +27,5 @@ fun NavBackStack<NavKey>.navigateTo(navigationModel: NavigationModel) {
 }
 
 fun NavBackStack<NavKey>.navigateBack() {
-    removeLastOrNull()
+    if (size > 1) removeLastOrNull()
 }

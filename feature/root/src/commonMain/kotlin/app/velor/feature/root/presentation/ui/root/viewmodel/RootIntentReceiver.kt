@@ -9,5 +9,6 @@ internal interface RootIntentReceiver : IntentReceiver<RootIntentReceiver> {
     fun requestRecoverDatabase()
     fun dismissRecoverDatabase()
     fun confirmRecoverDatabase()
+    fun resumed()
     fun signOut()
 }

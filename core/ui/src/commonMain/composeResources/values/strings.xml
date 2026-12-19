@@ -4,4 +4,6 @@
     <string name="try_again">Try again</string>
     <string name="ok">OK</string>
     <string name="cancel">Cancel</string>
+    <string name="sign_out">Sign out</string>
+    <string name="settings">Settings</string>
 </resources>

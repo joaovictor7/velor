@@ -6,6 +6,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -22,8 +24,9 @@ import app.velor.core.designsystem.component.text.enums.TextVariant
 import app.velor.core.designsystem.theme.VelorTheme
 import app.velor.feature.root.resources.Res
 import app.velor.feature.root.resources.root_database_opening
-import app.velor.feature.root.resources.root_sign_out
+import app.velor.core.ui.resources.sign_out
 import org.jetbrains.compose.resources.stringResource
+import app.velor.core.ui.resources.Res as UiRes
 
 private val contentMaxWidth = VelorTheme.sizing.maxWidthContent
 
@@ -48,10 +51,14 @@ internal fun DatabaseProblem(
     text: String,
     actionLabel: String,
     onAction: () -> Unit,
+    signingOut: Boolean,
     onSignOut: () -> Unit,
 ) {
     AppScaffold {
-        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        Box(
+            modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
+            contentAlignment = Alignment.Center,
+        ) {
             ContentContainer(maxWidth = contentMaxWidth) {
                 EmptyState(
                     title = title,
@@ -65,13 +72,16 @@ internal fun DatabaseProblem(
                                 modifier = Modifier.fillMaxWidth(),
                                 text = actionLabel,
                                 size = ButtonSize.Large,
+                                enabled = !signingOut,
                                 onClick = onAction,
                             )
                             Button(
                                 modifier = Modifier.fillMaxWidth(),
-                                text = stringResource(Res.string.root_sign_out),
+                                text = stringResource(UiRes.string.sign_out),
                                 variant = ButtonVariant.Ghost,
                                 size = ButtonSize.Large,
+                                enabled = !signingOut,
+                                loading = signingOut,
                                 onClick = onSignOut,
                             )
                         }
@@ -91,6 +101,7 @@ private fun Preview() {
             text = "It may pass. Try again.",
             actionLabel = "Try again",
             onAction = { },
+            signingOut = false,
             onSignOut = { },
         )
     }

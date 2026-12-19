@@ -11,6 +11,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import app.velor.core.designsystem.component.button.IconButton
@@ -25,6 +27,7 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 private val headerHeight = VelorTheme.sizing.controlMd
+private val topPadding = VelorTheme.spacing.sm
 private val titleGap = VelorTheme.spacing.sm
 private val actionsGap = VelorTheme.spacing.xs
 
@@ -39,6 +42,7 @@ fun ScreenHeader(
     Row(
         modifier = modifier
             .fillMaxWidth()
+            .padding(top = topPadding)
             .height(headerHeight),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(titleGap),
@@ -52,7 +56,7 @@ fun ScreenHeader(
             }
         }
         Text(
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.weight(1f).semantics { heading() },
             text = title,
             variant = if (compact) TextVariant.Title else TextVariant.Display,
             maxLines = 1,

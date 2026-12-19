@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -39,7 +40,8 @@ fun SegmentedControl(
         modifier = modifier
             .alpha(if (enabled) 1f else DISABLED_ALPHA)
             .background(colors.surface2, RoundedCornerShape(VelorTheme.radius.large))
-            .padding(containerPadding),
+            .padding(containerPadding)
+            .selectableGroup(),
     ) {
         options.forEachIndexed { index, option ->
             val selected = index == selectedIndex
@@ -50,7 +52,7 @@ fun SegmentedControl(
                     .height(segmentHeight)
                     .background(if (selected) colors.surface else Color.Transparent, shape)
                     .clip(shape)
-                    .selectable(selected = selected, enabled = enabled, role = Role.Tab) { onSelect(index) },
+                    .selectable(selected = selected, enabled = enabled, role = Role.RadioButton) { onSelect(index) },
                 contentAlignment = Alignment.Center,
             ) {
                 Text(

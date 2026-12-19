@@ -1,7 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="root_sign_out">Sair da conta</string>
-    <string name="root_settings">Ajustes</string>
     <string name="root_launch">Lançar</string>
     <string name="root_tab_home">Início</string>
     <string name="root_tab_ledger">Extrato</string>

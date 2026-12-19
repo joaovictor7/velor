@@ -2,8 +2,11 @@ package app.velor.feature.root.presentation.ui.root
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
@@ -15,6 +18,7 @@ import app.velor.core.designsystem.component.navigation.NavItem
 import app.velor.core.designsystem.component.scaffold.AppScaffold
 import app.velor.core.designsystem.component.toast.enums.ToastKind
 import app.velor.core.designsystem.composition.LocalToastState
+import app.velor.core.designsystem.extension.keyboardShortcuts
 import app.velor.core.designsystem.resources.ic_config_filled
 import app.velor.core.designsystem.theme.VelorTheme
 import app.velor.core.router.enums.RootTabSlot
@@ -48,14 +52,17 @@ import app.velor.feature.root.resources.root_database_recover_failed
 import app.velor.feature.root.resources.root_database_unreadable_text
 import app.velor.feature.root.resources.root_database_unreadable_title
 import app.velor.feature.root.resources.root_launch
-import app.velor.feature.root.resources.root_settings
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import org.jetbrains.compose.resources.stringResource
 import app.velor.core.designsystem.resources.Res as DesignSystemRes
 import app.velor.core.ui.resources.Res as UiRes
 import app.velor.core.ui.resources.cancel
+import app.velor.core.ui.resources.settings
+import app.velor.core.ui.resources.sign_out
 import app.velor.core.ui.resources.try_again
+
+private val tabShortcutKeys = listOf(Key.One, Key.Two, Key.Three, Key.Four)
 
 @Composable
 internal fun RootScreen(
@@ -64,6 +71,10 @@ internal fun RootScreen(
     onExecuteIntent: (Intent<RootIntentReceiver>) -> Unit = {},
 ) {
     val toastState = LocalToastState.current
+    LifecycleResumeEffect(Unit) {
+        onExecuteIntent(RootIntent.Resumed)
+        onPauseOrDispose {}
+    }
     val recoverFailedMessage = stringResource(Res.string.root_database_recover_failed)
     UiEventsObserver(uiEvent) {
         when (it) {
@@ -78,6 +89,7 @@ internal fun RootScreen(
             text = stringResource(Res.string.root_database_failed_text),
             actionLabel = stringResource(UiRes.string.try_again),
             onAction = { onExecuteIntent(RootIntent.RetryDatabase) },
+            signingOut = uiState.isSigningOut,
             onSignOut = { onExecuteIntent(RootIntent.SignOut) },
         )
         RootDatabaseState.Unreadable -> {
@@ -86,6 +98,7 @@ internal fun RootScreen(
                 text = stringResource(Res.string.root_database_unreadable_text),
                 actionLabel = stringResource(Res.string.root_database_recover),
                 onAction = { onExecuteIntent(RootIntent.RequestRecoverDatabase) },
+                signingOut = uiState.isSigningOut,
                 onSignOut = { onExecuteIntent(RootIntent.SignOut) },
             )
             if (uiState.recoverConfirmVisible) {
@@ -117,7 +130,7 @@ private fun RootShell(
     }
     val startKey = tabKeys.first()
     val backStack = rememberNavGraphBackStack(graphs, startKey)
-    val navigator = remember(startKey) { RootTabNavigator(startKey) }
+    val navigator = remember { RootTabNavigator() }
     val selectedKey = backStack.lastOrNull()
     val destinations = RootTabSlot.entries.mapIndexed { index, slot ->
         val key = tabKeys[index]
@@ -131,9 +144,11 @@ private fun RootShell(
             onExecuteIntent(RootIntent.TabSelected(slot))
         }
     }
+    val tabShortcuts = tabShortcutKeys.zip(destinations.map { it.onClick }).toMap()
     val launchLabel = stringResource(Res.string.root_launch)
-    val settingsLabel = stringResource(Res.string.root_settings)
+    val settingsLabel = stringResource(UiRes.string.settings)
     AppScaffold(
+        modifier = Modifier.keyboardShortcuts(tabShortcuts),
         destinations = destinations,
         primaryAction = uiState.launchNavKey?.let { key ->
             NavAction(label = launchLabel) { mainBackStack.navigateTo(NavigationModel(key)) }

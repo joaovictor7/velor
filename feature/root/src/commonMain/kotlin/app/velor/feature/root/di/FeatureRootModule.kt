@@ -1,5 +1,6 @@
 package app.velor.feature.root.di
 
+import app.velor.core.domain.finance.repository.FinanceStorageAvailability
 import app.velor.core.router.interfaces.NavGraph
 import app.velor.core.ui.util.AsyncTaskUtils
 import app.velor.feature.root.analytic.screen.RootScreenAnalytic
@@ -15,11 +16,12 @@ val featureRootModule = module {
     factory<NavGraph>(named("feature_root")) { NavGraphImpl() }
     factory<DefaultCategoryNameProvider> { ResourceDefaultCategoryNameProvider() }
     viewModel {
+        val hasFinanceStorage = get<FinanceStorageAvailability>().isAvailable()
         RootViewModel(
             analyticSender = get(),
             navGraphs = getAll(),
-            financeStorage = getOrNull(),
-            seedDefaultCategoriesUseCase = getOrNull(),
+            financeStorage = if (hasFinanceStorage) get() else null,
+            seedDefaultCategoriesUseCase = if (hasFinanceStorage) get() else null,
             signOutUseCase = get(),
             defaultCategoryNames = get(),
             asyncTaskUtils = AsyncTaskUtils(get(), RootScreenAnalytic),
