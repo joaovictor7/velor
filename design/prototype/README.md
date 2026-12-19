@@ -17,7 +17,21 @@ de layout são feitas aqui e depois levadas ao canvas.
 ## Conceito
 
 - Livro-razão: números em Spline Sans Mono, textos em Schibsted Grotesk, linhas finas no lugar
-  de cartões com sombra e siglas de duas letras para as categorias.
+  de cartões com sombra. Categorias usam ícone; contas usam o logo do
+  banco, do catálogo de instituições, e a sigla sobre fundo neutro quando não há logo.
+- **Situação com símbolo:** relógio (a pagar, a receber), cartão (na fatura), alerta (vencida) e check
+  (pago). Âmbar é para hoje; vermelho só para o que venceu e para excluir. Um círculo vazio na linha
+  marca como pago. Repetição é um símbolo; parcela é uma barra pequena com 4/10.
+- **Ritmo do mês:** o livre por dia é comparado com o gasto médio por dia do mês. Igual ou maior é
+  "Tranquilo", a partir da metade é "Atenção" e abaixo disso é "Apertado". Some com os valores ocultos.
 - Azul-tinta (`#0B2545`) como cor principal, com tema claro e escuro.
-- Gastos em cor neutra; só as entradas são coloridas.
+- Tipo de movimento tem símbolo e cor fixos (`typeIcons`, `tin`, `tout`, `ttr`): entrada é seta
+  para baixo num círculo, verde; saída é seta para cima, laranja; transferência são duas setas,
+  azul. A cor do tipo aparece no Lançar e nos totais. Nas listas, gastos ficam neutros e só as
+  entradas são coloridas. Variação de gasto usa triângulo, nunca a seta do tipo. Vermelho fica para
+  vencido e excluir.
+- Lançar numa tela só: tipo, valor, categorias mais usadas, conta, data, descrição, opções e
+  teclado. A categoria sugerida ou escolhida em "Todas" vem para a frente; tocar num ícone não muda
+  a ordem. Em tela baixa, somem nesta ordem: os nomes sob os ícones e a linha de opções (que fica
+  nos detalhes); se ainda não couber, o teclado recolhe ao tocar fora do valor e o conteúdo rola.
 - Navegação em régua central: Início · Extrato · [+] · Análises · Contas.
