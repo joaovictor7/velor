@@ -14,6 +14,7 @@ android {
 
 dependencies {
     implementation(projects.shared)
+    implementation(projects.core.common)
     implementation(projects.core.domain)
     implementation(projects.core.router)
     implementation(projects.core.ui)

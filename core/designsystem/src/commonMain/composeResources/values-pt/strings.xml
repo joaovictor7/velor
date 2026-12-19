@@ -40,4 +40,10 @@
     <string name="discard_changes_text">O que você alterou ainda não foi salvo.</string>
     <string name="discard_changes_confirm">Descartar</string>
     <string name="discard_changes_keep">Continuar editando</string>
+    <string name="toast_undo">Desfazer</string>
+    <string name="form_save">Salvar</string>
+    <string name="field_name">Nome</string>
+    <string name="field_sigla">Sigla</string>
+    <string name="field_error_name">Informe um nome de até 40 caracteres.</string>
+    <string name="field_error_sigla">A sigla precisa ter exatamente 2 caracteres.</string>
 </resources>

@@ -26,4 +26,6 @@ sealed interface FinanceError {
     data object AmountNotEditable : FinanceError
     data object NoBalanceDifference : FinanceError
     data object AccountNotFound : FinanceError
+    data object CategoryNotFound : FinanceError
+    data object FlowLocked : FinanceError
 }

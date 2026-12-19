@@ -12,6 +12,13 @@ import kotlin.time.Instant
 fun hasSiglaConflict(sigla: String, categories: List<Category>, ignoreId: String? = null): Boolean =
     categories.any { it.id != ignoreId && it.sigla.equals(sigla.trim(), ignoreCase = true) }
 
+/** Two letters for a new category: the initials of the first two words, or the first two letters of a single word. */
+fun suggestedSigla(name: String): String {
+    val words = name.trim().split(' ').filter { it.isNotEmpty() }
+    val letters = if (words.size > 1) "${words[0].first()}${words[1].first()}" else name.trim().take(2)
+    return letters.uppercase()
+}
+
 /**
  * The category to show for [transaction]: its own, or, when it was deleted, the "Outros" of the same flow.
  * Null for transfers and adjustments, which have no category.

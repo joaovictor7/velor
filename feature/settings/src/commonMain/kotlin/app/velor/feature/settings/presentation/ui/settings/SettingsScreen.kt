@@ -88,6 +88,20 @@ internal fun SettingsScreen(
             maxWidth = contentMaxWidth,
         ) {
             Divider()
+            uiState.entries.forEach { entry ->
+                ListRow(
+                    title = stringResource(entry.title),
+                    onClick = { onExecuteIntent(SettingsIntent.OpenEntry(entry.navKey)) },
+                    trailing = {
+                        Icon(
+                            modifier = Modifier.size(VelorTheme.sizing.iconSm),
+                            painter = painterResource(DesignSystemRes.drawable.ic_chevron_right),
+                            contentDescription = null,
+                            tint = VelorTheme.colors.muted,
+                        )
+                    },
+                )
+            }
             if (uiState.preferencesLoaded) {
                 SwitchRow(
                     title = stringResource(Res.string.settings_privacy_title),

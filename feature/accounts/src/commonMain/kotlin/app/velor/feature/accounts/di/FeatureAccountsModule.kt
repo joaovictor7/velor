@@ -9,8 +9,7 @@ import app.velor.feature.accounts.analytic.screen.AccountEditScreenAnalytic
 import app.velor.feature.accounts.analytic.screen.AccountsScreenAnalytic
 import app.velor.feature.accounts.navigation.AccountsNavGraph
 import app.velor.feature.accounts.navigation.AccountsTabNavGraph
-import app.velor.feature.accounts.presentation.message.AccountMessenger
-import app.velor.feature.accounts.presentation.message.ToastAccountMessenger
+import app.velor.core.designsystem.component.toast.ToastCenterMessenger
 import app.velor.feature.accounts.presentation.ui.accounts.viewmodel.AccountsViewModel
 import app.velor.feature.accounts.presentation.ui.detail.viewmodel.AccountDetailViewModel
 import app.velor.feature.accounts.presentation.ui.edit.viewmodel.AccountEditViewModel
@@ -22,7 +21,6 @@ import org.koin.dsl.module
 val featureAccountsModule = module {
     factory<RootFeatureNavGraph> { AccountsTabNavGraph(enabled = get<FinanceStorageAvailability>().isAvailable()) }
     factory<NavGraph>(named("feature_accounts")) { AccountsNavGraph() }
-    factory<AccountMessenger> { ToastAccountMessenger(get()) }
     viewModel {
         AccountsViewModel(
             analyticSender = get(),
@@ -42,7 +40,7 @@ val featureAccountsModule = module {
             transactions = get(),
             deleteAccount = get(),
             adjustAccountBalance = get(),
-            messenger = get(),
+            messenger = ToastCenterMessenger(get()),
             clock = get(),
             computation = Dispatchers.Default,
             asyncTaskUtils = AsyncTaskUtils(get(), AccountDetailScreenAnalytic),

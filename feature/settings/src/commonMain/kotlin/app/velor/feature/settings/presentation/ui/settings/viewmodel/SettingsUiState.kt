@@ -1,5 +1,6 @@
 package app.velor.feature.settings.presentation.ui.settings.viewmodel
 
+import app.velor.core.router.model.SettingsEntry
 import app.velor.core.domain.enums.Theme
 
 internal data class SettingsUiState(
@@ -11,6 +12,7 @@ internal data class SettingsUiState(
     val showDevServer: Boolean = false,
     val signOutConfirmVisible: Boolean = false,
     val isSigningOut: Boolean = false,
+    val entries: List<SettingsEntry> = emptyList(),
 ) {
     fun setPreferences(theme: Theme, hideValues: Boolean) =
         copy(preferencesLoaded = true, theme = theme, hideValues = hideValues)

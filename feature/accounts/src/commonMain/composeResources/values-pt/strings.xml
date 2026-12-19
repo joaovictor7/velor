@@ -46,13 +46,9 @@
     <string name="account_message_adjusted">Saldo ajustado</string>
     <string name="account_message_delete_blocked">Esta conta tem lançamentos e só pode ser arquivada.</string>
     <string name="account_message_failed">Não foi possível concluir. Tente de novo.</string>
-    <string name="account_message_undo">Desfazer</string>
     <string name="edit_title_new">Nova conta</string>
     <string name="edit_title_edit">Editar conta</string>
-    <string name="edit_save">Salvar</string>
-    <string name="edit_name">Nome</string>
     <string name="edit_name_placeholder">Ex.: Nubank</string>
-    <string name="edit_sigla">Sigla</string>
     <string name="edit_kind">Tipo</string>
     <string name="edit_opening_balance">Saldo inicial</string>
     <string name="edit_opening_date">Data do saldo</string>
@@ -60,8 +56,6 @@
     <string name="edit_include_total_text">Desligue para contas de reserva ou de terceiros.</string>
     <string name="edit_settle_title">Liquidar parcelas no dia 1</string>
     <string name="edit_settle_text">As parcelas do mês entram como pagas, na fatura, a partir do mês em que você liga. Recorrentes seguem normais.</string>
-    <string name="edit_error_name">Informe um nome de até 40 caracteres.</string>
-    <string name="edit_error_sigla">A sigla precisa ter exatamente 2 caracteres.</string>
     <string name="edit_warning_sigla_taken">Outra conta já usa esta sigla. No lançamento por texto, as duas podem se confundir.</string>
     <string name="edit_error_generic">Não foi possível salvar. Tente de novo.</string>
     <string name="edit_institution">Instituição</string>

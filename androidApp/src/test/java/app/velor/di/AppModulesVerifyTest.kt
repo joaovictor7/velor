@@ -4,7 +4,9 @@ import android.app.Application
 import android.content.Context
 import androidx.lifecycle.SavedStateHandle
 import app.velor.core.router.interfaces.RootFeatureNavGraph
+import app.velor.core.common.messaging.Messenger
 import app.velor.core.ui.util.AsyncTaskUtils
+import kotlinx.coroutines.CoroutineDispatcher
 import org.koin.dsl.module
 import org.koin.test.verify.verify
 import kotlin.reflect.KClass
@@ -15,7 +17,7 @@ internal class AppModulesVerifyTest {
     @Test
     fun `GIVEN all aggregated modules WHEN verify THEN every definition is resolvable`() {
         module { includes(appModules) }.verify(
-            extraTypes = providedByTheSystem + builtInline + collectedWithGetAll,
+            extraTypes = providedByTheSystem + builtInline + collectedWithGetAll + passedAsParameter,
         )
     }
 
@@ -27,7 +29,13 @@ internal class AppModulesVerifyTest {
             List::class,
         )
 
-        val builtInline: List<KClass<*>> = listOf(AsyncTaskUtils::class)
+        val builtInline: List<KClass<*>> = listOf(
+            AsyncTaskUtils::class,
+            CoroutineDispatcher::class,
+            Messenger::class,
+        )
+
+        val passedAsParameter: List<KClass<*>> = listOf(Boolean::class)
 
         val collectedWithGetAll: List<KClass<*>> = listOf(RootFeatureNavGraph::class)
     }

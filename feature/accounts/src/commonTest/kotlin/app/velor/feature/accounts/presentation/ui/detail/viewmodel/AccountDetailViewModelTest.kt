@@ -26,7 +26,7 @@ import app.velor.core.testing.finance.FakeTransactionSeriesRepository
 import app.velor.core.testing.finance.SequentialIdGenerator
 import app.velor.core.ui.util.AsyncTaskUtils
 import app.velor.feature.accounts.analytic.screen.AccountDetailScreenAnalytic
-import app.velor.feature.accounts.presentation.RecordingAccountMessenger
+import app.velor.core.testing.messaging.RecordingMessenger
 import app.velor.feature.accounts.presentation.TEST_NOW
 import app.velor.feature.accounts.presentation.TEST_TODAY
 import app.velor.feature.accounts.presentation.testAccount
@@ -38,7 +38,6 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
-import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -49,7 +48,7 @@ class AccountDetailViewModelTest : BaseTest() {
     private val transactions = FakeFinancialTransactionRepository()
     private val series = FakeTransactionSeriesRepository()
     private val institutions = FakeInstitutionRepository()
-    private val messenger = RecordingAccountMessenger()
+    private val messenger = RecordingMessenger<AccountMessage>()
     private val dispatcher = UnconfinedTestDispatcher()
     private val clock = FakeFinanceClock(today = TEST_TODAY, now = TEST_NOW)
     private val analyticSender = mock<AnalyticSender>(MockMode.autoUnit)

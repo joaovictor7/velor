@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="categories_title">Categorias</string>
+    <string name="categories_new">Nova categoria</string>
+    <string name="categories_tab_expense">Saídas</string>
+    <string name="categories_tab_income">Entradas</string>
+    <string name="categories_empty_title">Nenhuma categoria aqui ainda</string>
+    <string name="categories_empty_text">Crie uma para organizar seus lançamentos.</string>
+    <string name="categories_empty_action">Nova categoria</string>
+    <string name="categories_error_title">Não foi possível carregar suas categorias</string>
+    <string name="categories_error_text">Tente novamente em instantes.</string>
+    <string name="categories_footer">A sigla identifica a categoria no extrato e nas análises.</string>
+    <string name="category_not_found">Esta categoria não existe mais.</string>
+    <string name="category_edit_title_new">Nova categoria</string>
+    <string name="category_edit_title_edit">Editar categoria</string>
+    <string name="category_edit_name_placeholder">Ex.: Pets</string>
+    <string name="category_edit_flow">Fluxo</string>
+    <string name="category_edit_flow_expense">Saída</string>
+    <string name="category_edit_flow_income">Entrada</string>
+    <string name="category_edit_flow_locked">O fluxo só muda em categorias sem lançamentos nem repetições.</string>
+    <string name="category_edit_sigla_hint">A sigla é sugerida pelo nome; toque nela para trocar.</string>
+    <string name="category_edit_sigla_taken">A sigla %1$s já é usada por %2$s.</string>
+    <string name="category_edit_error_generic">Não foi possível salvar. Tente novamente.</string>
+    <string name="category_delete">Excluir categoria</string>
+    <string name="category_delete_note">Os lançamentos dela passam para Outros.</string>
+    <string name="category_protected_note">Outros recebe os lançamentos das categorias excluídas e não pode ser excluída.</string>
+    <string name="category_delete_title">Excluir esta categoria?</string>
+    <string name="category_delete_text_none">Nenhum lançamento usa esta categoria. Você pode desfazer logo depois.</string>
+    <string name="category_delete_text_one">1 lançamento passa para Outros. Você pode desfazer logo depois.</string>
+    <string name="category_delete_text_many">%1$d lançamentos passam para Outros. Você pode desfazer logo depois.</string>
+    <string name="category_delete_confirm">Excluir</string>
+    <string name="category_message_deleted">Categoria excluída</string>
+    <string name="category_message_delete_blocked">Esta categoria não pode ser excluída.</string>
+    <string name="category_message_failed">Não foi possível concluir. Tente novamente.</string>
+</resources>

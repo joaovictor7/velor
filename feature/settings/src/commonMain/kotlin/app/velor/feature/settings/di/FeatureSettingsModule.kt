@@ -18,6 +18,7 @@ val featureSettingsModule = module {
             buildConfigProvider = get(),
             bffEndpointRepository = get(),
             signOutUseCase = get(),
+            entryProviders = getAll(),
             asyncTaskUtils = AsyncTaskUtils(get(), SettingsScreenAnalytic),
         )
     }

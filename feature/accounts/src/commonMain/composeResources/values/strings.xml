@@ -46,13 +46,9 @@
     <string name="account_message_adjusted">Balance adjusted</string>
     <string name="account_message_delete_blocked">This account has entries and can only be archived.</string>
     <string name="account_message_failed">Could not finish. Try again.</string>
-    <string name="account_message_undo">Undo</string>
     <string name="edit_title_new">New account</string>
     <string name="edit_title_edit">Edit account</string>
-    <string name="edit_save">Save</string>
-    <string name="edit_name">Name</string>
     <string name="edit_name_placeholder">E.g.: Nubank</string>
-    <string name="edit_sigla">Initials</string>
     <string name="edit_kind">Type</string>
     <string name="edit_opening_balance">Opening balance</string>
     <string name="edit_opening_date">Balance date</string>
@@ -60,8 +56,6 @@
     <string name="edit_include_total_text">Turn off for reserve or third-party accounts.</string>
     <string name="edit_settle_title">Settle installments on day 1</string>
     <string name="edit_settle_text">Installments of the month count as paid, on the statement, from the month you turn this on. Recurring ones stay normal.</string>
-    <string name="edit_error_name">Enter a name of up to 40 characters.</string>
-    <string name="edit_error_sigla">The initials need exactly 2 characters.</string>
     <string name="edit_warning_sigla_taken">Another account already uses these initials. In text entry, the two can be mixed up.</string>
     <string name="edit_error_generic">Could not save. Try again.</string>
     <string name="edit_institution">Institution</string>

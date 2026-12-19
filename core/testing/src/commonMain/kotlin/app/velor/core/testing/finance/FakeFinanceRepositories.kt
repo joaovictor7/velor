@@ -1,9 +1,11 @@
 package app.velor.core.testing.finance
 
+import app.velor.core.domain.finance.model.Category
 import app.velor.core.domain.finance.model.FinancialAccount
 import app.velor.core.domain.finance.model.FinancialTransaction
 import app.velor.core.domain.finance.model.InstitutionCatalog
 import app.velor.core.domain.finance.model.TransactionSeries
+import app.velor.core.domain.finance.repository.CategoryRepository
 import app.velor.core.domain.finance.repository.FinancialAccountRepository
 import app.velor.core.domain.finance.repository.FinancialTransactionRepository
 import app.velor.core.domain.finance.repository.InstitutionRepository
@@ -105,6 +107,8 @@ class FakeFinancialTransactionRepository(initial: List<FinancialTransaction> = e
     override suspend fun hasTransactions(accountId: String) =
         stored.any { it.accountId == accountId || it.counterAccountId == accountId }
 
+    override suspend fun countByCategory(categoryId: String) = stored.count { it.categoryId == categoryId }
+
     override suspend fun upsert(transaction: FinancialTransaction) {
         failure?.let { throw it }
         snapshot.update { it.copy(rows = it.rows + (transaction.id to transaction)) }
@@ -159,5 +163,47 @@ class FakeTransactionSeriesRepository(initial: List<TransactionSeries> = emptyLi
             val others = list.filterNot { it.id == series.id }
             if (write.deleteSeries) others else others + series
         }
+    }
+}
+
+/** In-memory categories: deleted rows are hidden and only restore brings them back, as in the real repository. */
+class FakeCategoryRepository(initial: List<Category> = emptyList()) : CategoryRepository {
+    private data class Snapshot(val rows: Map<String, Category>, val deleted: Set<String>) {
+        val visible get() = rows.values.filter { it.id !in deleted }
+    }
+
+    private val snapshot = MutableStateFlow(Snapshot(initial.associateBy { it.id }, emptySet()))
+
+    /** When set, every write throws it, to exercise the error paths. */
+    var failure: Throwable? = null
+
+    val deletedIds: Set<String> get() = snapshot.value.deleted
+
+    val stored: List<Category> get() = snapshot.value.visible
+
+    override fun observeAll(): Flow<List<Category>> = snapshot.map { it.visible }
+
+    override suspend fun get(id: String) = snapshot.value.let { it.rows[id]?.takeIf { _ -> id !in it.deleted } }
+
+    override suspend fun upsert(category: Category) {
+        failure?.let { throw it }
+        snapshot.update { it.copy(rows = it.rows + (category.id to category)) }
+    }
+
+    override suspend fun insertMissing(categories: List<Category>) {
+        failure?.let { throw it }
+        snapshot.update {
+            it.copy(rows = it.rows + categories.filter { c -> c.id !in it.rows }.associateBy { c -> c.id })
+        }
+    }
+
+    override suspend fun delete(id: String, deletedAt: Instant) {
+        failure?.let { throw it }
+        snapshot.update { it.copy(deleted = it.deleted + id) }
+    }
+
+    override suspend fun restore(id: String, restoredAt: Instant) {
+        failure?.let { throw it }
+        snapshot.update { it.copy(deleted = it.deleted - id) }
     }
 }

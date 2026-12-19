@@ -18,6 +18,9 @@ import app.velor.core.domain.finance.repository.FinancialTransactionRepository
 import app.velor.core.domain.finance.repository.TransactionSeriesRepository
 import app.velor.core.domain.finance.usecase.AdjustAccountBalanceUseCase
 import app.velor.core.domain.finance.usecase.DeleteAccountUseCase
+import app.velor.core.domain.finance.usecase.DeleteCategoryUseCase
+import app.velor.core.domain.finance.usecase.GetCategoryUsageUseCase
+import app.velor.core.domain.finance.usecase.SaveCategoryUseCase
 import app.velor.core.domain.finance.usecase.ObserveLedgerUseCase
 import app.velor.core.domain.finance.usecase.SaveAccountUseCase
 import app.velor.core.domain.finance.usecase.SeedDefaultCategoriesUseCase
@@ -43,4 +46,7 @@ internal val coreDataMobileModule = module {
     factoryOf(::SaveAccountUseCase)
     factoryOf(::DeleteAccountUseCase)
     factoryOf(::AdjustAccountBalanceUseCase)
+    factoryOf(::GetCategoryUsageUseCase)
+    factoryOf(::SaveCategoryUseCase)
+    factoryOf(::DeleteCategoryUseCase)
 }

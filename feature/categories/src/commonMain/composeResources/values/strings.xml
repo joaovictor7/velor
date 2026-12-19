@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="categories_title">Categories</string>
+    <string name="categories_new">New category</string>
+    <string name="categories_tab_expense">Expenses</string>
+    <string name="categories_tab_income">Income</string>
+    <string name="categories_empty_title">No categories here yet</string>
+    <string name="categories_empty_text">Create one to organize your entries.</string>
+    <string name="categories_empty_action">New category</string>
+    <string name="categories_error_title">Could not load your categories</string>
+    <string name="categories_error_text">Try again in a moment.</string>
+    <string name="categories_footer">The initials identify the category in the statement and in the analyses.</string>
+    <string name="category_not_found">This category no longer exists.</string>
+    <string name="category_edit_title_new">New category</string>
+    <string name="category_edit_title_edit">Edit category</string>
+    <string name="category_edit_name_placeholder">E.g.: Pets</string>
+    <string name="category_edit_flow">Flow</string>
+    <string name="category_edit_flow_expense">Expense</string>
+    <string name="category_edit_flow_income">Income</string>
+    <string name="category_edit_flow_locked">The flow can only change on categories without entries or repetitions.</string>
+    <string name="category_edit_sigla_hint">The initials are suggested from the name; tap them to change.</string>
+    <string name="category_edit_sigla_taken">The initials %1$s are already used by %2$s.</string>
+    <string name="category_edit_error_generic">Could not save. Try again.</string>
+    <string name="category_delete">Delete category</string>
+    <string name="category_delete_note">Its entries move to Others.</string>
+    <string name="category_protected_note">Others receives the entries of deleted categories and cannot be deleted.</string>
+    <string name="category_delete_title">Delete this category?</string>
+    <string name="category_delete_text_none">No entry uses it. You can undo it right after.</string>
+    <string name="category_delete_text_one">1 entry moves to Others. You can undo it right after.</string>
+    <string name="category_delete_text_many">%1$d entries move to Others. You can undo it right after.</string>
+    <string name="category_delete_confirm">Delete</string>
+    <string name="category_message_deleted">Category deleted</string>
+    <string name="category_message_delete_blocked">This category cannot be deleted.</string>
+    <string name="category_message_failed">Could not finish. Try again.</string>
+</resources>

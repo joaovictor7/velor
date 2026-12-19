@@ -27,7 +27,7 @@ import app.velor.feature.accounts.presentation.mapper.AccountItem
 import app.velor.feature.accounts.presentation.mapper.byIspb
 import app.velor.feature.accounts.presentation.mapper.toItem
 import app.velor.feature.accounts.presentation.message.AccountMessage
-import app.velor.feature.accounts.presentation.message.AccountMessenger
+import app.velor.core.common.messaging.Messenger
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -50,7 +50,7 @@ internal class AccountDetailViewModel(
     private val transactions: FinancialTransactionRepository,
     private val deleteAccount: DeleteAccountUseCase,
     private val adjustAccountBalance: AdjustAccountBalanceUseCase,
-    private val messenger: AccountMessenger,
+    private val messenger: Messenger<AccountMessage>,
     private val clock: FinanceClock,
     private val computation: CoroutineDispatcher,
     private val asyncTaskUtils: AsyncTaskUtils,

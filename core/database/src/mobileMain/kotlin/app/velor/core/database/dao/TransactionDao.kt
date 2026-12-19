@@ -56,6 +56,9 @@ interface TransactionDao {
     )
     suspend fun hasTransactions(accountId: String): Boolean
 
+    @Query("SELECT COUNT(*) FROM transactions WHERE deleted_at IS NULL AND category_id = :categoryId")
+    suspend fun countByCategory(categoryId: String): Int
+
     /** Writes the row as given, replacing `version` and `deleted_at`. Meant for applying server data. */
     @Upsert
     suspend fun rawUpsert(entity: TransactionEntity)

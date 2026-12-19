@@ -8,6 +8,7 @@ import app.velor.core.domain.enums.Theme
 import app.velor.core.domain.provider.BuildConfigProvider
 import app.velor.core.domain.repository.AppPreferencesRepository
 import app.velor.core.domain.repository.BffEndpointRepository
+import app.velor.core.router.interfaces.SettingsEntryProvider
 import app.velor.core.router.model.NavigationModel
 import app.velor.core.router.navkey.login.DevServerNavKey
 import app.velor.core.ui.base.BaseViewModel
@@ -15,6 +16,7 @@ import app.velor.core.ui.interfaces.UiEvent
 import app.velor.core.ui.interfaces.UiState
 import app.velor.core.ui.util.AsyncTaskUtils
 import app.velor.feature.settings.analytic.screen.SettingsScreenAnalytic
+import androidx.navigation3.runtime.NavKey
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asSharedFlow
@@ -29,6 +31,7 @@ internal class SettingsViewModel(
     buildConfigProvider: BuildConfigProvider,
     bffEndpointRepository: BffEndpointRepository,
     private val signOutUseCase: SignOutUseCase,
+    entryProviders: List<SettingsEntryProvider>,
     private val asyncTaskUtils: AsyncTaskUtils,
 ) : BaseViewModel(), UiState<SettingsUiState>, UiEvent<SettingsUiEvent>, SettingsIntentReceiver {
 
@@ -39,6 +42,7 @@ internal class SettingsViewModel(
             versionName = buildConfigProvider.buildConfig.versionName,
             versionCode = buildConfigProvider.buildConfig.versionCode,
             showDevServer = bffEndpointRepository.isOverrideAllowed,
+            entries = entryProviders.flatMap { it.entries }.sortedBy { it.order },
         )
     )
     override val uiState = _uiState.asStateFlow()
@@ -73,6 +77,11 @@ internal class SettingsViewModel(
     override fun openDevServer() {
         if (!_uiState.value.showDevServer) return
         _uiEvent.emitEvent(SettingsUiEvent.NavigateTo(NavigationModel(DevServerNavKey)))
+    }
+
+    override fun openEntry(navKey: NavKey) {
+        if (_uiState.value.entries.none { it.navKey == navKey }) return
+        _uiEvent.emitEvent(SettingsUiEvent.NavigateTo(NavigationModel(navKey)))
     }
 
     override fun requestSignOut() {

@@ -2,6 +2,7 @@ package app.velor.feature.accounts.presentation.ui.edit.viewmodel
 
 import app.velor.core.domain.finance.model.AccountKind
 import app.velor.core.domain.finance.model.Institution
+import app.velor.core.ui.util.FormStatus
 import kotlinx.datetime.LocalDate
 
 internal data class AccountForm(
@@ -36,11 +37,16 @@ internal data class AccountEditUiState(
     val nameError: Boolean = false,
     val siglaError: Boolean = false,
     val saveFailed: Boolean = false,
-    val saving: Boolean = false,
-    val saved: Boolean = false,
-    val closed: Boolean = false,
-    val discardConfirmVisible: Boolean = false,
+    val formStatus: FormStatus = FormStatus(),
 ) {
+    val saving get() = formStatus.saving
+
+    val saved get() = formStatus.saved
+
+    val closed get() = formStatus.closed
+
+    val discardConfirmVisible get() = formStatus.discardConfirmVisible
+
     val dirty get() = form != initialForm
 
     val showSettleInstallments get() = form.kind.allowsInstallmentSettlement || form.settleInstallments

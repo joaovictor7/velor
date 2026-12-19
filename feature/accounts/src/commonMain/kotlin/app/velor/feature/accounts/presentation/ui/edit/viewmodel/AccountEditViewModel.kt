@@ -156,11 +156,11 @@ internal class AccountEditViewModel(
         val form = state.form
         val openingDate = form.openingDate ?: return
         if (state.saving || state.saved || !state.loaded || state.notFound || state.loadFailed) return
-        _uiState.update { it.copy(saving = true, saveFailed = false) }
+        _uiState.update { it.copy(formStatus = it.formStatus.startSaving(), saveFailed = false) }
         viewModelScope.launch {
             asyncTaskUtils.runAsyncTask(
                 onError = { _uiState.update { it.copy(saveFailed = true) } },
-                onCompletion = { _uiState.update { it.copy(saving = false) } },
+                onCompletion = { _uiState.update { it.copy(formStatus = it.formStatus.finishSaving()) } },
             ) {
                 val draft = AccountDraft(
                     id = formId,
@@ -175,7 +175,7 @@ internal class AccountEditViewModel(
                     creating = accountId == null,
                 )
                 when (val result = saveAccount(draft)) {
-                    is FinanceResult.Success -> _uiState.update { it.copy(saved = true, closed = true) }
+                    is FinanceResult.Success -> _uiState.update { it.copy(formStatus = it.formStatus.saveSucceeded()) }
                     is FinanceResult.Failure -> _uiState.update { it.withError(result.error) }
                 }
             }
@@ -188,21 +188,15 @@ internal class AccountEditViewModel(
     }
 
     override fun requestClose() {
-        val state = _uiState.value
-        if (state.saving) return
-        if (state.dirty) {
-            _uiState.update { it.copy(discardConfirmVisible = true) }
-        } else {
-            _uiState.update { it.copy(closed = true) }
-        }
+        _uiState.update { it.copy(formStatus = it.formStatus.requestClose(it.dirty)) }
     }
 
     override fun keepEditing() {
-        _uiState.update { it.copy(discardConfirmVisible = false) }
+        _uiState.update { it.copy(formStatus = it.formStatus.keepEditing()) }
     }
 
     override fun discard() {
-        _uiState.update { it.copy(discardConfirmVisible = false, closed = true) }
+        _uiState.update { it.copy(formStatus = it.formStatus.discard()) }
     }
 
     private fun load() {

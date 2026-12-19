@@ -2,6 +2,7 @@ package app.velor.feature.settings.presentation.ui.settings.viewmodel
 
 import app.velor.core.domain.enums.Theme
 import app.velor.core.ui.interfaces.Intent
+import androidx.navigation3.runtime.NavKey
 
 internal sealed interface SettingsIntent : Intent<SettingsIntentReceiver> {
     data class SetTheme(private val theme: Theme) : SettingsIntent {
@@ -13,6 +14,12 @@ internal sealed interface SettingsIntent : Intent<SettingsIntentReceiver> {
     data class SetHideValues(private val hidden: Boolean) : SettingsIntent {
         override fun execute(intentReceiver: SettingsIntentReceiver) {
             intentReceiver.setHideValues(hidden)
+        }
+    }
+
+    data class OpenEntry(private val navKey: NavKey) : SettingsIntent {
+        override fun execute(intentReceiver: SettingsIntentReceiver) {
+            intentReceiver.openEntry(navKey)
         }
     }
 

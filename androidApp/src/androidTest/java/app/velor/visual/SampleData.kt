@@ -1,6 +1,14 @@
 package app.velor.visual
 
 import app.velor.core.domain.finance.model.AccountKind
+import app.velor.core.domain.finance.model.Category
+import app.velor.core.domain.finance.model.CategoryFlow
+import app.velor.core.domain.finance.model.DefaultCategory
+import app.velor.core.domain.finance.model.FinancialTransaction
+import app.velor.core.domain.finance.model.TransactionType
+import app.velor.core.domain.finance.provider.IdGenerator
+import app.velor.core.domain.finance.repository.CategoryRepository
+import app.velor.core.domain.finance.repository.FinancialTransactionRepository
 import app.velor.core.domain.finance.model.FinancialAccount
 import app.velor.core.domain.finance.repository.FinancialAccountRepository
 import kotlinx.datetime.LocalDate
@@ -97,4 +105,57 @@ suspend fun Koin.clearFinance() {
     val now = Instant.fromEpochMilliseconds(1_781_000_000_000)
     transactions.observeAll().first().forEach { transactions.delete(it.id, now) }
     accounts.observeAll().first().forEach { accounts.delete(it.id, now) }
+}
+
+suspend fun Koin.sampleBlock5Categories() {
+    val categories = get<CategoryRepository>()
+    val accounts = get<FinancialAccountRepository>()
+    val transactions = get<FinancialTransactionRepository>()
+    val ids = get<IdGenerator>()
+    val now = Instant.fromEpochMilliseconds(1_781_000_000_000)
+    clearFinance()
+    categories.observeAll().first().filter { it.systemKey == null }.forEach { categories.delete(it.id, now) }
+    DefaultCategory.entries.forEach { categories.restore(ids.categoryId(it.key), now) }
+    listOf("b5-acc").forEach { accounts.restore(it, now) }
+    listOf("b5-t1", "b5-t2").forEach { transactions.restore(it, now) }
+    listOf("b5-pets", "b5-trips").forEach { categories.restore(it, now) }
+    accounts.upsert(
+        FinancialAccount(
+            id = "b5-acc",
+            name = "Conta corrente",
+            sigla = "CC",
+            kind = AccountKind.CHECKING,
+            openingBalanceCents = 100_000L,
+            openingDate = LocalDate(2026, 6, 1),
+            createdAt = now,
+            updatedAt = now,
+        ),
+    )
+    listOf("b5-pets" to ("Pets" to "PT"), "b5-trips" to ("Viagens" to "VI")).forEach { (id, pair) ->
+        categories.upsert(
+            Category(
+                id = id,
+                name = pair.first,
+                sigla = pair.second,
+                flow = CategoryFlow.EXPENSE,
+                createdAt = now,
+                updatedAt = now,
+            ),
+        )
+    }
+    listOf("b5-t1", "b5-t2").forEach { id ->
+        transactions.upsert(
+            FinancialTransaction(
+                id = id,
+                type = TransactionType.EXPENSE,
+                amountCents = -2_500L,
+                date = LocalDate(2026, 6, 2),
+                settledOn = LocalDate(2026, 6, 2),
+                accountId = "b5-acc",
+                categoryId = "b5-trips",
+                createdAt = now,
+                updatedAt = now,
+            ),
+        )
+    }
 }

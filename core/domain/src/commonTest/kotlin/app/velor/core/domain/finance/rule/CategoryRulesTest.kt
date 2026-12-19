@@ -74,4 +74,12 @@ class CategoryRulesTest : BaseTest() {
             categories.filter { it.isProtected }.mapNotNull { it.systemKey }.toSet(),
         )
     }
+
+    @Test
+    fun `GIVEN a name WHEN suggesting the sigla THEN uses the initials of two words or the first two letters`() {
+        assertEquals("CD", suggestedSigla("Cartao de mercado"))
+        assertEquals("PE", suggestedSigla("  pets "))
+        assertEquals("S", suggestedSigla("s"))
+        assertEquals("", suggestedSigla(" "))
+    }
 }

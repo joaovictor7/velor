@@ -29,6 +29,8 @@ interface FinancialTransactionRepository {
 
     suspend fun hasTransactions(accountId: String): Boolean
 
+    suspend fun countByCategory(categoryId: String): Int
+
     /** Writes the row but keeps it deleted if it was: only [restore] brings a deleted one back. */
     suspend fun upsert(transaction: FinancialTransaction)
 

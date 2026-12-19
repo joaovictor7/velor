@@ -11,11 +11,16 @@ import app.velor.core.domain.provider.BuildConfigProvider
 import app.velor.core.domain.repository.AppPreferencesRepository
 import app.velor.core.domain.repository.AuthRepository
 import app.velor.core.domain.repository.BffEndpointRepository
+import app.velor.core.router.interfaces.SettingsEntryProvider
 import app.velor.core.router.model.NavigationModel
+import app.velor.core.router.model.SettingsEntry
+import app.velor.core.router.navkey.settings.SettingsNavKey
 import app.velor.core.router.navkey.login.DevServerNavKey
 import app.velor.core.testing.BaseTest
 import app.velor.core.ui.util.AsyncTaskUtils
 import app.velor.feature.settings.analytic.screen.SettingsScreenAnalytic
+import app.velor.feature.settings.resources.Res
+import app.velor.feature.settings.resources.settings_version
 import dev.mokkery.MockMode
 import dev.mokkery.answering.returns
 import dev.mokkery.every
@@ -48,7 +53,10 @@ class SettingsViewModelTest : BaseTest() {
     private val authRepository = mock<AuthRepository>(MockMode.autoUnit)
     private val analyticSender = mock<AnalyticSender>(MockMode.autoUnit)
 
-    private fun viewModel(devServerAllowed: Boolean = false) = SettingsViewModel(
+    private fun viewModel(
+        devServerAllowed: Boolean = false,
+        entryProviders: List<SettingsEntryProvider> = emptyList(),
+    ) = SettingsViewModel(
         analyticSender = analyticSender,
         appPreferencesRepository = preferences,
         buildConfigProvider = object : BuildConfigProvider {
@@ -64,6 +72,7 @@ class SettingsViewModelTest : BaseTest() {
         },
         bffEndpointRepository = mock<BffEndpointRepository> { every { isOverrideAllowed } returns devServerAllowed },
         signOutUseCase = SignOutUseCase(authRepository),
+        entryProviders = entryProviders,
         asyncTaskUtils = AsyncTaskUtils(analyticSender, SettingsScreenAnalytic),
     )
 
@@ -134,6 +143,34 @@ class SettingsViewModelTest : BaseTest() {
         assertFalse(viewModel.uiState.value.showDevServer)
         viewModel.uiEvent.test {
             viewModel.openDevServer()
+            expectNoEvents()
+        }
+    }
+
+    private fun provider(vararg entries: SettingsEntry) = object : SettingsEntryProvider {
+        override val entries = entries.toList()
+    }
+
+    @Test
+    fun `GIVEN entries from two features WHEN created THEN they are listed by order and each opens its screen`() =
+        runTest {
+            val first = SettingsEntry(Res.string.settings_version, DevServerNavKey, order = 1)
+            val second = SettingsEntry(Res.string.settings_version, SettingsNavKey, order = 2)
+            val viewModel = viewModel(entryProviders = listOf(provider(second), provider(first)))
+
+            assertEquals(listOf(first, second), viewModel.uiState.value.entries)
+            viewModel.uiEvent.test {
+                viewModel.openEntry(SettingsNavKey)
+                assertEquals(SettingsUiEvent.NavigateTo(NavigationModel(SettingsNavKey)), awaitItem())
+            }
+        }
+
+    @Test
+    fun `GIVEN a key that is not an entry WHEN opening it THEN nothing happens`() = runTest {
+        val viewModel = viewModel(entryProviders = emptyList())
+
+        viewModel.uiEvent.test {
+            viewModel.openEntry(SettingsNavKey)
             expectNoEvents()
         }
     }

@@ -45,6 +45,9 @@ internal class FinancialTransactionRepositoryImpl(
     override suspend fun hasTransactions(accountId: String): Boolean =
         databases.use { it.transactionDao().hasTransactions(accountId) }
 
+    override suspend fun countByCategory(categoryId: String): Int =
+        databases.use { it.transactionDao().countByCategory(categoryId) }
+
     override suspend fun upsert(transaction: FinancialTransaction) =
         databases.use { it.transactionDao().upsert(transaction.toEntity()) }
 
