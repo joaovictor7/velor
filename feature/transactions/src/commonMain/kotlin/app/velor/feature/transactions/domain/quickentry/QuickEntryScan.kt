@@ -1,0 +1,100 @@
+package app.velor.feature.transactions.domain.quickentry
+
+import app.velor.core.domain.finance.model.FinanceResult
+import app.velor.core.domain.finance.model.TransactionType
+import app.velor.core.domain.finance.rule.canSettleEntry
+import app.velor.core.domain.finance.rule.splitInstallments
+import kotlinx.datetime.LocalDate
+
+private const val MAX_LEFT_LINK_WORDS = 2
+
+internal class ScanResult(val draft: QuickEntryDraft?, val dropInstallments: QuickEntryWarning? = null)
+
+internal class QuickEntryScan(
+    val text: String,
+    val context: QuickEntryContext,
+    val installmentsEnabled: Boolean,
+) {
+    val words = context.vocabulary
+    val tokens = tokenize(text)
+    val consumed = BooleanArray(tokens.size)
+    val excluded = BooleanArray(tokens.size)
+    val warnings = LinkedHashSet<QuickEntryWarning>()
+
+    var installments: QuickEntryField<QuickEntryInstallments>? = null
+    var amount: QuickEntryField<Long>? = null
+    var date: QuickEntryField<LocalDate>? = null
+    var explicitType: QuickEntryField<TransactionType>? = null
+    var account: QuickEntryField<String>? = null
+    var counterAccount: QuickEntryField<String>? = null
+    var accountBlocked = false
+
+    fun range(first: Int, last: Int): IntRange = tokens[first].start until tokens[last].end
+
+    fun consume(first: Int, last: Int): IntRange {
+        for (index in first..last) consumed[index] = true
+        var position = first - 1
+        var extended = 0
+        while (position >= 0 && extended < MAX_LEFT_LINK_WORDS && !consumed[position] && isLinkWord(position)) {
+            consumed[position] = true
+            position--
+            extended++
+        }
+        return range(first, last)
+    }
+
+    private fun isLinkWord(index: Int) = tokens[index].kind == TokenKind.WORD && tokens[index].norm in words.link
+
+    fun interpret(extraWarning: QuickEntryWarning? = null): ScanResult {
+        recognizeInstallments()
+        recognizeDate()
+        recognizeAmount()
+        val amountField = amount ?: return ScanResult(null)
+        recognizeAccountsAndType()
+        val leftover = leftover()
+        val resolved = resolveTypeAndCategory(leftover)
+        val type = resolved.type
+        val dropReason = installmentsDropReason(amountField.value, type.value)
+        if (dropReason != null) return ScanResult(null, dropReason)
+        val accountField = account ?: historyAccount(resolved, leftover)
+        val description = describe(leftover, resolved.category)
+        val dateField = date ?: QuickEntryField(context.today, QuickEntryOrigin.DEFAULT)
+        val understoodMore = description != null || date != null || installments != null ||
+            accountField != null || type.origin != QuickEntryOrigin.DEFAULT
+        if (!understoodMore) return ScanResult(null)
+        extraWarning?.let { warnings += it }
+        if (leftover.truncated) warnings += QuickEntryWarning.DescriptionTruncated
+        return ScanResult(
+            QuickEntryDraft(
+                amountMagnitudeCents = amountField,
+                type = type,
+                date = dateField,
+                settled = canSettleEntry(dateField.value, context.today),
+                installments = installments,
+                accountId = accountField,
+                counterAccountId = counterAccount,
+                categoryId = resolved.category,
+                description = description,
+                warnings = warnings.toList(),
+            ),
+        )
+    }
+
+    private fun installmentsDropReason(amountCents: Long, type: TransactionType): QuickEntryWarning? {
+        val found = installments?.value ?: return null
+        if (type != TransactionType.EXPENSE) return QuickEntryWarning.InstallmentsOnlyForExpense
+        val total = if (found.mode == QuickInstallmentMode.PER_INSTALLMENT) amountCents * found.count else amountCents
+        return if (splitInstallments(total, found.count) is FinanceResult.Failure) {
+            QuickEntryWarning.InstallmentAmountTooSmall
+        } else {
+            null
+        }
+    }
+
+    private fun historyAccount(resolved: ResolvedEntry, leftover: Leftover): QuickEntryField<String>? {
+        if (accountBlocked || resolved.type.value == TransactionType.TRANSFER) return null
+        val accountId = resolved.historyHit?.accountId ?: return null
+        if (context.accounts.none { it.id == accountId }) return null
+        return QuickEntryField(accountId, QuickEntryOrigin.HISTORY, leftover.ranges)
+    }
+}
