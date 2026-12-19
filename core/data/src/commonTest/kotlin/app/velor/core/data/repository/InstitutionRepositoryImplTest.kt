@@ -36,8 +36,9 @@ import io.ktor.http.headersOf
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.FlowCollector
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -75,7 +76,7 @@ class InstitutionRepositoryImplTest {
     }
 
     private class FakeAuth(signedIn: Boolean) : AuthRepository {
-        override val authState: StateFlow<AuthState> = MutableStateFlow(
+        private val state = MutableStateFlow<AuthState>(
             if (signedIn) {
                 AuthState.SignedIn(
                     app.velor.core.domain.model.auth.AuthUser("user-1", "ana@email.com", "Ana", true, emptyList()),
@@ -84,6 +85,17 @@ class InstitutionRepositoryImplTest {
                 AuthState.SignedOut
             },
         )
+        val handled = Channel<Unit>(Channel.UNLIMITED)
+
+        override val authState: StateFlow<AuthState> = object : StateFlow<AuthState> by state {
+            override suspend fun collect(collector: FlowCollector<AuthState>): Nothing =
+                state.collect(
+                    FlowCollector { value ->
+                        collector.emit(value)
+                        handled.trySend(Unit)
+                    },
+                )
+        }
 
         override suspend fun signIn(email: String, password: String) = Unit
         override suspend fun signUp(displayName: String, email: String, password: String) = Unit
@@ -118,6 +130,7 @@ class InstitutionRepositoryImplTest {
         handler: suspend MockRequestHandleScope.(HttpRequestData) -> HttpResponseData,
     ) {
         val requests = mutableListOf<HttpRequestData>()
+        private val auth = FakeAuth(signedIn)
         private val engine = MockEngine { request ->
             requests += request
             handler(request)
@@ -137,9 +150,23 @@ class InstitutionRepositoryImplTest {
                 override val internetIsConnected = true
             }),
             preferences = preferences,
-            auth = FakeAuth(signedIn),
+            auth = auth,
             dispatchers = dispatchers,
         )
+
+        suspend fun awaitRevalidation() {
+            withContext(Dispatchers.Default) { withTimeout(5.seconds) { auth.handled.receive() } }
+        }
+    }
+
+    private suspend fun seedCopy(preferences: MemoryPreferences) {
+        val seed = Setup(preferences) { ok(response("v1", nubank)) }
+        seed.repository.observeCatalog().test {
+            awaitItem()
+            awaitItem()
+            seed.awaitRevalidation()
+            cancelAndIgnoreRemainingEvents()
+        }
     }
 
     private fun institution(ispb: String, name: String, code: String? = null, logo: String? = null) =
@@ -194,6 +221,7 @@ class InstitutionRepositoryImplTest {
             assertEquals(InstitutionCatalog.Unavailable, awaitItem())
             val available = assertIs<InstitutionCatalog.Available>(awaitItem())
             assertEquals(listOf("18236120", "60701190"), available.institutions.map { it.ispb })
+            setup.awaitRevalidation()
             cancelAndIgnoreRemainingEvents()
         }
 
@@ -207,17 +235,14 @@ class InstitutionRepositoryImplTest {
     @Test
     fun `a 304 keeps the copy and sends the version with quotes`() = runTest {
         val preferences = MemoryPreferences()
-        Setup(preferences) { ok(response("v1", nubank)) }.repository.observeCatalog().test {
-            awaitItem()
-            awaitItem()
-            cancelAndIgnoreRemainingEvents()
-        }
+        seedCopy(preferences)
         val before = preferences.state.value
         val setup = Setup(preferences) { status(HttpStatusCode.NotModified) }
 
         setup.repository.observeCatalog().test {
             val available = assertIs<InstitutionCatalog.Available>(awaitItem())
             assertEquals(listOf("18236120"), available.institutions.map { it.ispb })
+            setup.awaitRevalidation()
             expectNoEvents()
             cancelAndIgnoreRemainingEvents()
         }
@@ -229,15 +254,13 @@ class InstitutionRepositoryImplTest {
     @Test
     fun `a newer version replaces the copy`() = runTest {
         val preferences = MemoryPreferences()
-        Setup(preferences) { ok(response("v1", nubank)) }.repository.observeCatalog().test {
-            awaitItem()
-            awaitItem()
-            cancelAndIgnoreRemainingEvents()
-        }
+        seedCopy(preferences)
 
-        Setup(preferences) { ok(response("v2", nubank, itau)) }.repository.observeCatalog().test {
+        val upgrade = Setup(preferences) { ok(response("v2", nubank, itau)) }
+        upgrade.repository.observeCatalog().test {
             assertEquals(1, assertIs<InstitutionCatalog.Available>(awaitItem()).institutions.size)
             assertEquals(2, assertIs<InstitutionCatalog.Available>(awaitItem()).institutions.size)
+            upgrade.awaitRevalidation()
             cancelAndIgnoreRemainingEvents()
         }
 
@@ -248,11 +271,7 @@ class InstitutionRepositoryImplTest {
     @Test
     fun `the copy works with no network and after reopening`() = runTest {
         val preferences = MemoryPreferences()
-        Setup(preferences) { ok(response("v1", nubank)) }.repository.observeCatalog().test {
-            awaitItem()
-            awaitItem()
-            cancelAndIgnoreRemainingEvents()
-        }
+        seedCopy(preferences)
 
         val offline = Setup(preferences) { throw IOException("offline") }
 
@@ -263,15 +282,12 @@ class InstitutionRepositoryImplTest {
     @Test
     fun `a failure with a copy keeps the copy`() = runTest {
         val preferences = MemoryPreferences()
-        Setup(preferences) { ok(response("v1", nubank)) }.repository.observeCatalog().test {
-            awaitItem()
-            awaitItem()
-            cancelAndIgnoreRemainingEvents()
-        }
+        seedCopy(preferences)
         val failing = Setup(preferences) { status(HttpStatusCode.InternalServerError, """{"code":"INTERNAL"}""") }
 
         failing.repository.observeCatalog().test {
             assertIs<InstitutionCatalog.Available>(awaitItem())
+            failing.awaitRevalidation()
             expectNoEvents()
             cancelAndIgnoreRemainingEvents()
         }
@@ -289,6 +305,7 @@ class InstitutionRepositoryImplTest {
 
         setup.repository.observeCatalog().test {
             assertEquals(InstitutionCatalog.Unavailable, awaitItem())
+            setup.awaitRevalidation()
             expectNoEvents()
             cancelAndIgnoreRemainingEvents()
         }
@@ -306,6 +323,7 @@ class InstitutionRepositoryImplTest {
 
         setup.repository.observeCatalog().test {
             assertEquals(InstitutionCatalog.Unavailable, awaitItem())
+            setup.awaitRevalidation()
             expectNoEvents()
             cancelAndIgnoreRemainingEvents()
         }
@@ -320,6 +338,7 @@ class InstitutionRepositoryImplTest {
         setup.repository.observeCatalog().test {
             assertEquals(InstitutionCatalog.Unavailable, awaitItem())
             assertIs<InstitutionCatalog.Available>(awaitItem())
+            setup.awaitRevalidation()
             cancelAndIgnoreRemainingEvents()
         }
 
@@ -332,6 +351,7 @@ class InstitutionRepositoryImplTest {
 
         setup.repository.observeCatalog().test {
             assertEquals(InstitutionCatalog.Unavailable, awaitItem())
+            setup.awaitRevalidation()
             expectNoEvents()
             cancelAndIgnoreRemainingEvents()
         }
@@ -387,6 +407,7 @@ class InstitutionRepositoryImplTest {
         setup.repository.observeCatalog().test {
             assertEquals(InstitutionCatalog.Unavailable, awaitItem())
             assertEquals(2, assertIs<InstitutionCatalog.Available>(awaitItem()).institutions.size)
+            setup.awaitRevalidation()
             cancelAndIgnoreRemainingEvents()
         }
     }
@@ -399,6 +420,7 @@ class InstitutionRepositoryImplTest {
         setup.repository.observeCatalog().test {
             assertEquals(InstitutionCatalog.Unavailable, awaitItem())
             assertIs<InstitutionCatalog.Available>(awaitItem())
+            setup.awaitRevalidation()
             cancelAndIgnoreRemainingEvents()
         }
     }
@@ -406,25 +428,16 @@ class InstitutionRepositoryImplTest {
     @Test
     fun `a network error with a copy never fails the flow`() = runTest {
         val preferences = MemoryPreferences()
-        Setup(preferences) { ok(response("v1", nubank)) }.repository.observeCatalog().test {
-            awaitItem()
-            awaitItem()
-            cancelAndIgnoreRemainingEvents()
-        }
-        val reached = CompletableDeferred<Unit>()
-        val offline = Setup(preferences) {
-            reached.complete(Unit)
-            throw IOException("offline")
-        }
+        seedCopy(preferences)
+        val offline = Setup(preferences) { throw IOException("offline") }
 
         offline.repository.observeCatalog().test {
             assertIs<InstitutionCatalog.Available>(awaitItem())
-            withContext(Dispatchers.Default) {
-                withTimeout(5.seconds) { reached.await() }
-                delay(300)
-            }
+            offline.awaitRevalidation()
             expectNoEvents()
             cancelAndIgnoreRemainingEvents()
         }
+
+        assertEquals(1, offline.requests.size)
     }
 }
