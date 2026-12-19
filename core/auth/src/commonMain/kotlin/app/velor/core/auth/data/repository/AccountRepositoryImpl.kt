@@ -13,6 +13,7 @@ import app.velor.core.auth.data.mapper.toDomain
 import app.velor.core.auth.data.session.SessionManager
 import app.velor.core.domain.model.auth.Account
 import app.velor.core.domain.model.auth.AuthError
+import app.velor.core.domain.model.auth.AuthState
 import app.velor.core.domain.repository.AccountNoticeRepository
 import app.velor.core.domain.repository.AccountRepository
 import app.velor.core.network.BffClient
@@ -26,6 +27,7 @@ import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
+import kotlin.time.Clock
 
 internal class AccountRepositoryImpl(
     private val client: BffClient,
@@ -36,7 +38,10 @@ internal class AccountRepositoryImpl(
 ) : AccountRepository {
 
     override suspend fun syncAccount(): Account = mapAuthErrors {
-        request { client.http.get(ApiRoutes.ME).body<MeResponse>() }.toDomain()
+        val startedAt = Clock.System.now().toEpochMilliseconds()
+        val me = request { client.http.get(ApiRoutes.ME).body<MeResponse>() }
+        notices.confirmAlive(me.userId, startedAt)
+        me.toDomain()
     }
 
     override suspend fun updateDisplayName(displayName: String) = mapAuthErrors {
@@ -53,7 +58,19 @@ internal class AccountRepositoryImpl(
         }
     }
 
-    override suspend fun changePassword(currentPassword: String, newPassword: String) = mapAuthErrors {
+    override suspend fun changePassword(currentPassword: String, newPassword: String) {
+        try {
+            mapAuthErrors { replacePassword(currentPassword, newPassword) }
+        } catch (error: AuthError.InvalidSession) {
+            withContext(NonCancellable) {
+                sessionManager.invalidateRejected(sessionManager.currentIdToken())
+                if (sessionManager.state.value !is AuthState.SignedIn) notices.markPasswordMaybeChanged()
+            }
+            throw error
+        }
+    }
+
+    private suspend fun replacePassword(currentPassword: String, newPassword: String) {
         try {
             sessionManager.replaceSessionAfter {
                 request {

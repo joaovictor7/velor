@@ -48,6 +48,7 @@ internal class SignInViewModel(
                 val notices = accountNotices.get()
                 val notice = when {
                     notices.passwordChanged -> SignInNotice.PasswordChanged
+                    notices.passwordMaybeChanged -> SignInNotice.PasswordMaybeChanged
                     notices.pendingEmailChange != null -> SignInNotice.EmailChangePending
                     else -> null
                 }

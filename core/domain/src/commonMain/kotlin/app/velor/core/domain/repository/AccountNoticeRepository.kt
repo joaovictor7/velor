@@ -4,8 +4,9 @@ import app.velor.core.domain.model.auth.AccountNotices
 import app.velor.core.domain.model.auth.PendingEmailChange
 
 /**
- * What the sign-in screen explains after the session ended on its own, kept protected like the session. A failure to
- * read or write is never thrown: reading returns empty notices and writing does nothing.
+ * What the sign-in screen explains after the session ended on its own, and the marker of an account deletion that
+ * has not been settled, kept protected like the session. A failure to read or write is never thrown: reading returns
+ * empty notices and writing does nothing. A pending e-mail change older than its validity is not returned.
  */
 interface AccountNoticeRepository {
     suspend fun get(): AccountNotices
@@ -16,7 +17,28 @@ interface AccountNoticeRepository {
 
     suspend fun markPasswordChanged()
 
+    /** The password may have changed but the server never confirmed it; shown only after the session ended. */
+    suspend fun markPasswordMaybeChanged()
+
     suspend fun clearPasswordChanged()
 
-    suspend fun clear()
+    /** Removes what is kept for [userId] (pending e-mail change and password notices), never the deletion marker. */
+    suspend fun clearForUser(userId: String)
+
+    /** Written before the deletion request is sent: a refused session does not erase data while it is in flight. */
+    suspend fun markDeletionInFlight(userId: String)
+
+    /** The attempt ended without a certain answer; a later refusal of the session erases the data of [userId]. */
+    suspend fun markDeletionUncertain(userId: String)
+
+    /** The server confirmed the deletion; the local cleanup must be repeated until [clearDeletion]. */
+    suspend fun markDeletionConfirmed(userId: String)
+
+    suspend fun clearDeletion()
+
+    /** Proof that the account of [userId] exists: clears an uncertain marker if the call began after it ended. */
+    suspend fun confirmAlive(userId: String, startedAtMillis: Long)
+
+    /** Turns a marker left in flight by a process that died into an uncertain one. */
+    suspend fun settleInFlightDeletion()
 }

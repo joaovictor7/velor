@@ -76,6 +76,12 @@ internal val BffPlugin = createClientPlugin("VelorBff", ::BffPluginConfig) {
                 sessionEvents.emit(SessionEvent(rejectedToken = request.bearerToken()))
                 call
             }
+            null -> {
+                if (call.response.status == HttpStatusCode.Unauthorized) {
+                    sessionEvents.emit(SessionEvent(rejectedToken = request.bearerToken()))
+                }
+                call
+            }
             else -> call
         }
     }

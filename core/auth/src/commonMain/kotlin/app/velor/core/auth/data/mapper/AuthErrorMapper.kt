@@ -6,6 +6,7 @@ import app.velor.core.network.model.ApiError
 import kotlin.coroutines.cancellation.CancellationException
 
 private const val TOO_MANY_REQUESTS = 429
+private const val UNAUTHORIZED = 401
 
 internal fun ApiError.toAuthError(): AuthError = when (this) {
     is ApiError.Network -> AuthError.Network()
@@ -25,6 +26,7 @@ private fun ApiError.Server.serverToAuthError(): AuthError = when {
     code == ApiErrorCode.UNAUTHENTICATED || code == ApiErrorCode.TOKEN_EXPIRED -> AuthError.InvalidSession()
     code == ApiErrorCode.RATE_LIMITED || httpStatus == TOO_MANY_REQUESTS -> AuthError.TooManyRequests(retryAfterSeconds)
     code == ApiErrorCode.SERVICE_UNAVAILABLE -> AuthError.ServiceUnavailable()
+    code == null && httpStatus == UNAUTHORIZED -> AuthError.InvalidSession()
     else -> AuthError.Unknown(this)
 }
 

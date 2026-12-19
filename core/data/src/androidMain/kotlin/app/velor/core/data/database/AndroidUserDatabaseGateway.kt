@@ -31,8 +31,8 @@ internal class AndroidUserDatabaseGateway(
     }
 
     override suspend fun delete(userId: String) = withContext(dispatchers.io) {
-        deleteUserDatabase(context, userId)
         check(keys.delete(userId)) { "Could not delete the database key" }
+        deleteUserDatabase(context, userId)
     }
 
     override fun close(database: VelorDatabase) = database.close()

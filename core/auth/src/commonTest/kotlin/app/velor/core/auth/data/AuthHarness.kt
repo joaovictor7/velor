@@ -3,6 +3,15 @@ package app.velor.core.auth.data
 import app.velor.contract.auth.AuthSessionResponse
 import app.velor.contract.auth.AuthUserDto
 import app.velor.core.auth.data.remote.PublicAuthApi
+import app.velor.core.auth.data.remote.SecuredAuthApi
+import app.velor.core.auth.data.repository.AuthRepositoryImpl
+import app.velor.core.auth.usecase.AccountDataCleanup
+import app.velor.core.auth.usecase.DeleteUserAccountUseCase
+import app.velor.core.domain.repository.UserDataEraser
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
 import app.velor.core.auth.data.repository.AccountNoticeRepositoryImpl
 import app.velor.core.auth.data.repository.AccountRepositoryImpl
 import app.velor.core.auth.data.session.SecureStringStore
@@ -35,19 +44,41 @@ import io.ktor.http.headersOf
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.serialization.json.Json
 
 internal class FakeSecureStringStore : SecureStringStore {
     var value: String? = null
+    var gate: CompletableDeferred<Unit>? = null
+    val gateReached = CompletableDeferred<Unit>()
     override val isPersistent = true
     override suspend fun get() = value
     override suspend fun put(value: String) {
+        passGate()
         this.value = value
     }
 
     override suspend fun remove() {
+        passGate()
         value = null
+    }
+
+    private suspend fun passGate() {
+        val current = gate ?: return
+        gateReached.complete(Unit)
+        current.await()
+    }
+}
+
+internal class FakeEraser : UserDataEraser {
+    val erased = mutableListOf<String>()
+    var failWith: Exception? = null
+    override suspend fun erase(userId: String) {
+        erased += userId
+        failWith?.let { throw it }
     }
 }
 
@@ -109,11 +140,13 @@ internal const val ME_BODY = """{"userId":"user-1","email":"ana@email.com","disp
 internal fun HttpRequestData.bearer() = headers[HttpHeaders.Authorization]?.removePrefix("Bearer ")
 
 internal class AuthHarness(
+    val noticeStore: FakeSecureStringStore = FakeSecureStringStore(),
     handler: suspend MockRequestHandleScope.(HttpRequestData) -> HttpResponseData,
 ) {
     val requests = mutableListOf<HttpRequestData>()
     val events = SessionEvents()
-    val notices = AccountNoticeRepositoryImpl(FakeSecureStringStore())
+    var nowMillis = 1_000_000L
+    val notices = AccountNoticeRepositoryImpl(noticeStore) { nowMillis }
     private val engine = MockEngine { request ->
         requests += request
         handler(request)
@@ -131,17 +164,26 @@ internal class AuthHarness(
         override val internetIsConnected = true
     })
     val store = FakeSecureStringStore()
-    val session = SessionManager(
-        PublicAuthApi(BffPublicClient(builder, FakeEndpoint, FakeBuildConfig), callUtils, handlerUtils),
-        SessionStorage(store),
-    )
-    val accounts = AccountRepositoryImpl(
-        BffClient(builder, FakeEndpoint, session, events, FakeBuildConfig),
-        callUtils,
-        handlerUtils,
-        session,
-        notices,
-    )
+    private val publicApi =
+        PublicAuthApi(BffPublicClient(builder, FakeEndpoint, FakeBuildConfig), callUtils, handlerUtils)
+    val session = SessionManager(publicApi, SessionStorage(store), notices)
+    private val client = BffClient(builder, FakeEndpoint, session, events, FakeBuildConfig)
+    val accounts = AccountRepositoryImpl(client, callUtils, handlerUtils, session, notices)
+    val auth = AuthRepositoryImpl(publicApi, SecuredAuthApi(client, callUtils, handlerUtils), session, notices)
+    val eraser = FakeEraser()
+    val cleanup = AccountDataCleanup(eraser, notices)
+    val deleteAccount = DeleteUserAccountUseCase(accounts, auth, eraser, notices)
+
+    fun listenToSession(): CoroutineScope {
+        val scope = CoroutineScope(Dispatchers.Unconfined)
+        events.events.onEach { session.invalidateRejected(it.rejectedToken) }.launchIn(scope)
+        return scope
+    }
+
+    suspend fun awaitRefusal() {
+        val userId = withContext(Dispatchers.Default) { withTimeout(5.seconds) { session.refusedUsers.receive() } }
+        cleanup.onSessionRefused(userId)
+    }
 
     fun requestsTo(path: String) = requests.filter { it.url.encodedPath == path }
 }

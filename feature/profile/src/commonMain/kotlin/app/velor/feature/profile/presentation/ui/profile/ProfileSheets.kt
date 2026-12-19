@@ -1,6 +1,7 @@
 package app.velor.feature.profile.presentation.ui.profile
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
@@ -101,7 +102,7 @@ private fun NameSheet(uiState: ProfileUiState, onExecuteIntent: Dispatch, onDism
     val name = remember { TextFieldState(uiState.displayName) }
     ClearErrorOnChange(onExecuteIntent, name)
     val save = { onExecuteIntent(ProfileIntent.SaveName(name.text.toString())) }
-    AdaptiveSheet(title = stringResource(Res.string.profile_change_name), onDismiss = onDismiss) {
+    SubmitAwareSheet(uiState, stringResource(Res.string.profile_change_name), onDismiss) {
         Field(
             label = stringResource(Res.string.profile_label_name),
             error = uiState.error?.message(),
@@ -131,7 +132,7 @@ private fun EmailSheet(uiState: ProfileUiState, onExecuteIntent: Dispatch, onDis
     val submit = {
         if (canSubmit) onExecuteIntent(ProfileIntent.SubmitEmail(email.text.toString(), password.text.toString()))
     }
-    AdaptiveSheet(title = stringResource(Res.string.profile_change_email), onDismiss = onDismiss) {
+    SubmitAwareSheet(uiState, stringResource(Res.string.profile_change_email), onDismiss) {
         Field(label = stringResource(Res.string.profile_label_new_email)) {
             TextField(
                 modifier = Modifier.fillMaxWidth().then(it),
@@ -163,7 +164,7 @@ private fun PasswordSheet(uiState: ProfileUiState, onExecuteIntent: Dispatch, on
     val submit = {
         if (canSubmit) onExecuteIntent(ProfileIntent.SubmitPassword(current.text.toString(), new.text.toString()))
     }
-    AdaptiveSheet(title = stringResource(Res.string.profile_change_password), onDismiss = onDismiss) {
+    SubmitAwareSheet(uiState, stringResource(Res.string.profile_change_password), onDismiss) {
         CurrentPasswordField(current, uiState, ImeAction.Next) {}
         Field(label = stringResource(Res.string.profile_label_new_password)) {
             PasswordTextField(
@@ -187,7 +188,7 @@ private fun PasswordSheet(uiState: ProfileUiState, onExecuteIntent: Dispatch, on
 
 @Composable
 private fun ResetSheet(uiState: ProfileUiState, onExecuteIntent: Dispatch, onDismiss: () -> Unit) {
-    AdaptiveSheet(title = stringResource(Res.string.profile_reset_password), onDismiss = onDismiss) {
+    SubmitAwareSheet(uiState, stringResource(Res.string.profile_reset_password), onDismiss) {
         Text(
             text = stringResource(Res.string.profile_reset_text),
             variant = TextVariant.Body,
@@ -207,7 +208,7 @@ private fun DeleteSheet(uiState: ProfileUiState, onExecuteIntent: Dispatch, onDi
     ClearErrorOnChange(onExecuteIntent, password)
     val canSubmit by remember { derivedStateOf { !uiState.hasPassword || password.text.isNotEmpty() } }
     val submit = { if (canSubmit) onExecuteIntent(ProfileIntent.SubmitDelete(password.text.toString())) }
-    AdaptiveSheet(title = stringResource(Res.string.profile_delete_account), onDismiss = onDismiss) {
+    SubmitAwareSheet(uiState, stringResource(Res.string.profile_delete_account), onDismiss) {
         Text(
             text = stringResource(Res.string.profile_delete_text),
             variant = TextVariant.Body,
@@ -215,6 +216,7 @@ private fun DeleteSheet(uiState: ProfileUiState, onExecuteIntent: Dispatch, onDi
         )
         if (uiState.exportAvailable) {
             Button(
+                modifier = Modifier.fillMaxWidth(),
                 text = stringResource(Res.string.profile_delete_export),
                 variant = ButtonVariant.Ghost,
                 enabled = !uiState.submitting,
@@ -244,6 +246,16 @@ private fun DeleteSheet(uiState: ProfileUiState, onExecuteIntent: Dispatch, onDi
             onDismiss = { onExecuteIntent(ProfileIntent.DismissDeleteConfirm) },
         )
     }
+}
+
+@Composable
+private fun SubmitAwareSheet(
+    uiState: ProfileUiState,
+    title: String,
+    onDismiss: () -> Unit,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    AdaptiveSheet(title = title, onDismiss = onDismiss, dismissEnabled = !uiState.submitting, content = content)
 }
 
 @Composable

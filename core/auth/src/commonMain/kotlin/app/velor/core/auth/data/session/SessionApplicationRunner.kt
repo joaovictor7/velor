@@ -1,5 +1,6 @@
 package app.velor.core.auth.data.session
 
+import app.velor.core.auth.usecase.AccountDataCleanup
 import app.velor.core.auth.usecase.SyncAccountBestEffortUseCase
 import app.velor.core.common.application.ApplicationRunner
 import app.velor.core.domain.model.auth.AuthState
@@ -17,13 +18,16 @@ internal class SessionApplicationRunner(
     private val sessionManager: SessionManager,
     private val sessionEvents: SessionEvents,
     private val syncAccountBestEffort: SyncAccountBestEffortUseCase,
+    private val cleanup: AccountDataCleanup,
 ) : ApplicationRunner {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     override fun onCreate() {
         sessionEvents.events.onEach { sessionManager.invalidateRejected(it.rejectedToken) }.launchIn(scope)
+        scope.launch { for (userId in sessionManager.refusedUsers) cleanup.onSessionRefused(userId) }
         scope.launch {
+            cleanup.resumePending()?.let { sessionManager.discardStored(it) }
             restoreSession()
             val state = sessionManager.state.value
             if (state is AuthState.SignedIn && !state.user.requiresEmailVerification) syncAccountBestEffort()

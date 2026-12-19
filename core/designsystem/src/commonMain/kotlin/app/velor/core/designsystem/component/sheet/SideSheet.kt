@@ -82,7 +82,8 @@ private val slideEasing = CubicBezierEasing(0.2f, 0.7f, 0.2f, 1f)
 
 /**
  * Modal sheet anchored to the end of the window, for forms and detail flows on Medium and Expanded windows.
- * It closes on Esc, on the scrim and on the close button by calling [onDismiss]; [actions] fill the footer.
+ * It closes on Esc, on the scrim and on the close button by calling [onDismiss] unless [dismissEnabled] is false;
+ * [actions] fill the footer.
  */
 @Composable
 fun SideSheet(
@@ -90,14 +91,16 @@ fun SideSheet(
     title: String,
     onDismiss: () -> Unit,
     actions: (@Composable RowScope.() -> Unit)? = null,
+    dismissEnabled: Boolean = true,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val dismiss = { if (dismissEnabled) onDismiss() }
     val width = if (LocalWindowWidthClass.current == WindowWidthClass.Expanded) expandedWidth else mediumWidth
     val slideOffset = with(LocalDensity.current) { slideDistance.roundToPx() }
     val visibleState = remember { MutableTransitionState(false).apply { targetState = true } }
     val focusRequester = remember { FocusRequester() }
     Popup(
-        onDismissRequest = onDismiss,
+        onDismissRequest = dismiss,
         properties = PopupProperties(focusable = true, dismissOnClickOutside = false),
     ) {
         LaunchedEffect(Unit) { focusRequester.requestFocus() }
@@ -108,7 +111,7 @@ fun SideSheet(
                 .focusable()
                 .onPreviewKeyEvent { event ->
                     val escape = event.type == KeyEventType.KeyDown && event.key == Key.Escape
-                    if (escape) onDismiss()
+                    if (escape) dismiss()
                     escape
                 },
         ) {
@@ -123,7 +126,7 @@ fun SideSheet(
                         .clickable(
                             interactionSource = remember { MutableInteractionSource() },
                             indication = null,
-                            onClick = onDismiss,
+                            onClick = dismiss,
                         ),
                 )
             }
@@ -136,7 +139,7 @@ fun SideSheet(
                 SideSheetContent(
                     modifier = modifier.width(width).fillMaxHeight(),
                     title = title,
-                    onClose = onDismiss,
+                    onClose = dismiss,
                     actions = actions,
                     content = content,
                 )

@@ -12,6 +12,7 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.withContext
 import kotlin.coroutines.cancellation.CancellationException
+import kotlin.time.Clock
 
 internal class AuthRepositoryImpl(
     private val publicApi: PublicAuthApi,
@@ -23,17 +24,26 @@ internal class AuthRepositoryImpl(
     override val authState: StateFlow<AuthState> = sessionManager.state
 
     override suspend fun signIn(email: String, password: String) = mapAuthErrors {
+        val startedAt = Clock.System.now().toEpochMilliseconds()
         val response = publicApi.signIn(email, password)
-        sessionManager.establish(response)
-        notices.clearPasswordChanged()
-        val pending = notices.get().pendingEmailChange
-        if (pending != null && pending.newEmail.equals(email.trim(), ignoreCase = true)) {
-            notices.clearPendingEmailChange()
+        withContext(NonCancellable) {
+            sessionManager.establish(response)
+            notices.clearPasswordChanged()
+            notices.confirmAlive(response.user.userId, startedAt)
+            val pending = notices.get().pendingEmailChange
+            val anotherUser = pending?.userId != response.user.userId
+            if (pending != null && (anotherUser || pending.newEmail.equals(email.trim(), ignoreCase = true))) {
+                notices.clearPendingEmailChange()
+            }
         }
     }
 
     override suspend fun signUp(displayName: String, email: String, password: String) = mapAuthErrors {
-        sessionManager.establish(publicApi.signUp(displayName, email, password))
+        val response = publicApi.signUp(displayName, email, password)
+        withContext(NonCancellable) {
+            sessionManager.establish(response)
+            notices.clearPasswordChanged()
+        }
     }
 
     override suspend fun resendVerification() = mapAuthErrors {

@@ -9,6 +9,7 @@ import app.velor.core.auth.data.repository.LastAccessSnapshotRepositoryImpl
 import app.velor.core.auth.data.session.SessionApplicationRunner
 import app.velor.core.auth.data.session.SessionManager
 import app.velor.core.auth.data.session.SessionStorage
+import app.velor.core.auth.usecase.AccountDataCleanup
 import app.velor.core.auth.usecase.ConfirmEmailVerifiedUseCase
 import app.velor.core.auth.usecase.DeleteUserAccountUseCase
 import app.velor.core.auth.usecase.InvalidateSessionUseCase
@@ -43,13 +44,14 @@ private val coreAuthCommonModule = module {
     singleOf(::SecuredAuthApi)
     singleOf(::SessionStorage)
     singleOf(::SessionManager) bind AuthTokenProvider::class
-    single<ApplicationRunner>(named("core_auth_session")) { SessionApplicationRunner(get(), get(), get()) }
+    single<ApplicationRunner>(named("core_auth_session")) { SessionApplicationRunner(get(), get(), get(), get()) }
 
     singleOf(::AuthRepositoryImpl) bind AuthRepository::class
     single<AccountNoticeRepository> { AccountNoticeRepositoryImpl(get(named(NOTICES_STORE))) }
     singleOf(::AccountRepositoryImpl) bind AccountRepository::class
     single<LastAccessSnapshotRepository> { LastAccessSnapshotRepositoryImpl(get(named(LAST_ACCESS_STORE))) }
 
+    singleOf(::AccountDataCleanup)
     singleOf(::SignInUseCase)
     singleOf(::SignUpUseCase)
     singleOf(::ResendEmailVerificationUseCase)

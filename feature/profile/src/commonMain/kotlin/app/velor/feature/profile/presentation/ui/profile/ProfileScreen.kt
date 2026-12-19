@@ -122,7 +122,9 @@ internal fun ProfileScreen(
                 },
             )
             Button(
-                modifier = Modifier.fillMaxWidth().padding(top = VelorTheme.spacing.lg),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = VelorTheme.spacing.lg, bottom = VelorTheme.spacing.xl),
                 text = stringResource(Res.string.profile_delete_account),
                 variant = ButtonVariant.Destructive,
                 onClick = { onExecuteIntent(ProfileIntent.OpenSheet(ProfileSheet.Delete)) },

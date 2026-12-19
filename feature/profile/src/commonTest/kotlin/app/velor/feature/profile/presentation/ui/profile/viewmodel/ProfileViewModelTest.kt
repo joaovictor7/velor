@@ -86,9 +86,17 @@ class ProfileViewModelTest : BaseTest() {
 
         override suspend fun markPasswordChanged() = Unit
         override suspend fun clearPasswordChanged() = Unit
-        override suspend fun clear() {
+        override suspend fun markPasswordMaybeChanged() = Unit
+        override suspend fun clearForUser(userId: String) {
             events += "notices"
         }
+
+        override suspend fun markDeletionInFlight(userId: String) = Unit
+        override suspend fun markDeletionUncertain(userId: String) = Unit
+        override suspend fun markDeletionConfirmed(userId: String) = Unit
+        override suspend fun clearDeletion() = Unit
+        override suspend fun confirmAlive(userId: String, startedAtMillis: Long) = Unit
+        override suspend fun settleInFlightDeletion() = Unit
     }
 
     private val eraser = object : UserDataEraser {
@@ -217,6 +225,8 @@ class ProfileViewModelTest : BaseTest() {
         viewModel.openSheet(ProfileSheet.Password)
 
         viewModel.submitPassword("secret-pass-1", "short")
+        assertEquals(ProfileError.WeakPassword, viewModel.uiState.value.error)
+        viewModel.submitPassword("secret-pass-1", "a1" + "x".repeat(300))
         assertEquals(ProfileError.WeakPassword, viewModel.uiState.value.error)
         viewModel.submitPassword("secret-pass-1", "secret-pass-1")
         assertEquals(ProfileError.SamePassword, viewModel.uiState.value.error)

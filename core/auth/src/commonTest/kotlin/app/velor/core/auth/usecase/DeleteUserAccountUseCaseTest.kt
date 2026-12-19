@@ -52,9 +52,17 @@ class DeleteUserAccountUseCaseTest {
         override suspend fun clearPendingEmailChange() = Unit
         override suspend fun markPasswordChanged() = Unit
         override suspend fun clearPasswordChanged() = Unit
-        override suspend fun clear() {
+        override suspend fun markPasswordMaybeChanged() = Unit
+        override suspend fun clearForUser(userId: String) {
             events += "notices"
         }
+
+        override suspend fun markDeletionInFlight(userId: String) = Unit
+        override suspend fun markDeletionUncertain(userId: String) = Unit
+        override suspend fun markDeletionConfirmed(userId: String) = Unit
+        override suspend fun clearDeletion() = Unit
+        override suspend fun confirmAlive(userId: String, startedAtMillis: Long) = Unit
+        override suspend fun settleInFlightDeletion() = Unit
     }
 
     private fun accounts(failure: AuthError? = null) = object : AccountRepository {

@@ -9,8 +9,10 @@ import app.velor.core.domain.model.auth.AuthError
 import app.velor.core.domain.model.auth.AuthSession
 import app.velor.core.domain.model.auth.AuthState
 import app.velor.core.domain.provider.AuthTokenProvider
+import app.velor.core.domain.repository.AccountNoticeRepository
 import app.velor.core.network.model.ApiError
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -25,6 +27,7 @@ import kotlin.time.Clock
 internal class SessionManager(
     private val publicApi: PublicAuthApi,
     private val storage: SessionStorage,
+    private val notices: AccountNoticeRepository,
 ) : AuthTokenProvider {
 
     private val mutableState = MutableStateFlow<AuthState>(AuthState.Loading)
@@ -35,6 +38,11 @@ internal class SessionManager(
     private var refreshToken: String? = null
     private var userDto: AuthUserDto? = null
     private val credentialChanges = MutableStateFlow(0)
+    private val refused = Channel<String>(Channel.UNLIMITED)
+
+    val refusedUsers: Channel<String> get() = refused
+
+    fun currentIdToken(): String? = session.value?.idToken
 
     override suspend fun getIdToken(forceRefresh: Boolean, rejectedToken: String?): String? {
         if (mutableState.value is AuthState.Loading) mutableState.first { it !is AuthState.Loading }
@@ -62,8 +70,12 @@ internal class SessionManager(
     suspend fun invalidateRejected(rejectedToken: String?) = mutex.withLock {
         if (credentialChanges.value > 0) return@withLock
         val current = session.value
-        if (rejectedToken != null && current != null && current.idToken != rejectedToken) return@withLock
-        clearLocked()
+        if (current != null && (rejectedToken == null || current.idToken != rejectedToken)) return@withLock
+        clearLocked(refused = true)
+    }
+
+    suspend fun discardStored(userId: String) = mutex.withLock {
+        if (storage.read()?.user?.userId == userId) clearLocked()
     }
 
     // The mutex is not held during call: the request itself asks this manager for the token and would deadlock.
@@ -107,17 +119,19 @@ internal class SessionManager(
     }
 
     private suspend fun refreshLocked(): String? {
+        val startedAt = nowMillis()
         val response = try {
             publicApi.refresh(if (storage.persistsRefreshToken) refreshToken else null)
         } catch (error: ApiError) {
             if (error.toAuthError() is AuthError.InvalidSession) {
                 if (credentialChanges.value > 0) return session.value?.idToken
-                clearLocked()
+                clearLocked(refused = true)
                 return null
             }
             throw error
         }
         applyLocked(response)
+        notices.confirmAlive(response.user.userId, startedAt)
         return response.idToken
     }
 
@@ -132,12 +146,14 @@ internal class SessionManager(
         mutableState.value = AuthState.SignedIn(response.user.toDomain())
     }
 
-    private suspend fun clearLocked() {
+    private suspend fun clearLocked(refused: Boolean = false) {
+        val userId = userDto?.userId
         session.value = null
         refreshToken = null
         userDto = null
         storage.clear()
         mutableState.value = AuthState.SignedOut
+        if (refused && userId != null) this.refused.trySend(userId)
     }
 
     private fun AuthSession?.isUsable() = this != null && !isExpiring(nowMillis(), EXPIRY_MARGIN_MILLIS)

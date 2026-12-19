@@ -42,6 +42,7 @@ import app.velor.feature.login.presentation.ui.signin.viewmodel.SignInIntent
 import app.velor.feature.login.presentation.ui.signin.viewmodel.SignInNotice
 import app.velor.feature.login.resources.login_notice_email_pending
 import app.velor.feature.login.resources.login_notice_password_changed
+import app.velor.feature.login.resources.login_notice_password_maybe_changed
 import app.velor.feature.login.presentation.ui.signin.viewmodel.SignInIntentReceiver
 import app.velor.feature.login.presentation.ui.signin.viewmodel.SignInUiEvent
 import app.velor.feature.login.presentation.ui.signin.viewmodel.SignInUiState
@@ -111,6 +112,7 @@ internal fun SignInScreen(
                 text = stringResource(
                     when (notice) {
                         SignInNotice.PasswordChanged -> Res.string.login_notice_password_changed
+                        SignInNotice.PasswordMaybeChanged -> Res.string.login_notice_password_maybe_changed
                         SignInNotice.EmailChangePending -> Res.string.login_notice_email_pending
                     },
                 ),

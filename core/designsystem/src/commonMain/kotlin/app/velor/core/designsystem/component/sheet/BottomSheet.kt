@@ -17,9 +17,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.ModalBottomSheetProperties
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.PreviewLightDark
@@ -52,15 +55,22 @@ fun BottomSheet(
     onDismiss: () -> Unit,
     title: String? = null,
     actions: (@Composable RowScope.() -> Unit)? = null,
+    dismissEnabled: Boolean = true,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val colors = VelorTheme.colors
+    val dismissAllowed by rememberUpdatedState(dismissEnabled)
     ModalBottomSheet(
         modifier = modifier,
         onDismissRequest = onDismiss,
         sheetState = rememberBottomSheetState(
             initialValue = SheetValue.Hidden,
             enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+            confirmValueChange = { it != SheetValue.Hidden || dismissAllowed },
+        ),
+        properties = ModalBottomSheetProperties(
+            shouldDismissOnBackPress = dismissEnabled,
+            shouldDismissOnClickOutside = dismissEnabled,
         ),
         shape = RoundedCornerShape(topStart = VelorTheme.radius.sheet, topEnd = VelorTheme.radius.sheet),
         containerColor = colors.bg,
