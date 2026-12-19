@@ -1,0 +1,37 @@
+package app.velor.core.database.entity
+
+import androidx.room3.ColumnInfo
+import androidx.room3.Entity
+import androidx.room3.Index
+import androidx.room3.PrimaryKey
+
+@Entity(
+    tableName = "transactions",
+    indices = [
+        Index(value = ["date"]),
+        Index(value = ["account_id", "date"]),
+        Index(value = ["counter_account_id", "date"]),
+        Index(value = ["series_id"]),
+    ],
+)
+data class TransactionEntity(
+    @PrimaryKey val id: String,
+    val type: String,
+    @ColumnInfo(name = "amount_cents") val amountCents: Long,
+    val date: String,
+    @ColumnInfo(name = "settled_on") val settledOn: String?,
+    @ColumnInfo(name = "account_id") val accountId: String,
+    @ColumnInfo(name = "counter_account_id") val counterAccountId: String?,
+    @ColumnInfo(name = "category_id") val categoryId: String?,
+    val currency: String,
+    val description: String,
+    @ColumnInfo(name = "excluded_from_totals") val excludedFromTotals: Boolean,
+    @ColumnInfo(name = "series_id") val seriesId: String?,
+    @ColumnInfo(name = "installment_number") val installmentNumber: Int?,
+    @ColumnInfo(name = "occurrence_month") val occurrenceMonth: String?,
+    @ColumnInfo(name = "auto_settle") val autoSettle: Boolean,
+    @ColumnInfo(name = "created_at") val createdAt: Long,
+    @ColumnInfo(name = "updated_at") val updatedAt: Long,
+    @ColumnInfo(name = "deleted_at") val deletedAt: Long? = null,
+    val version: Long = 0,
+)

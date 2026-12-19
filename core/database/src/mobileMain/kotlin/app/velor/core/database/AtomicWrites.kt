@@ -1,0 +1,47 @@
+package app.velor.core.database
+
+import androidx.room3.immediateTransaction
+import androidx.room3.useWriterConnection
+import app.velor.core.database.entity.AccountEntity
+import app.velor.core.database.entity.TransactionEntity
+import app.velor.core.database.entity.TransactionSeriesEntity
+
+/**
+ * One write that touches the series and its transactions together. [series] null leaves the series untouched;
+ * with [deleteSeries] the series is marked as deleted at [at] instead of written.
+ */
+class SeriesChange(
+    val series: TransactionSeriesEntity?,
+    val deleteSeries: Boolean = false,
+    val upserts: List<TransactionEntity> = emptyList(),
+    val deletedTransactionIds: Set<String> = emptySet(),
+    val at: Long,
+)
+
+/** Applies every part of [change] in one transaction: if any part fails, none is kept. */
+suspend fun VelorDatabase.applySeriesChange(change: SeriesChange) {
+    useWriterConnection {
+        it.immediateTransaction {
+            val series = change.series
+            if (series != null) {
+                if (change.deleteSeries) {
+                    transactionSeriesDao().softDelete(series.id, change.at)
+                } else {
+                    transactionSeriesDao().upsert(series)
+                }
+            }
+            transactionDao().upsertAll(change.upserts)
+            change.deletedTransactionIds.forEach { id -> transactionDao().softDelete(id, change.at) }
+        }
+    }
+}
+
+/** Writes the account and the installments that received a payment date in one transaction. */
+suspend fun VelorDatabase.applyInstallmentSettlement(account: AccountEntity, installments: List<TransactionEntity>) {
+    useWriterConnection {
+        it.immediateTransaction {
+            accountDao().upsert(account)
+            transactionDao().upsertAll(installments)
+        }
+    }
+}

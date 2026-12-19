@@ -24,6 +24,7 @@
 18. [BFF](#18-bff)
 19. [Design system: tokens de dimensão](#19-design-system-tokens-de-dimensão)
 20. [Domínio financeiro](#20-domínio-financeiro)
+21. [Banco local (`core:database`)](#21-banco-local-coredatabase)
 
 ---
 
@@ -77,6 +78,7 @@ core/
   network     cliente HTTP (Ktor) e tratamento de erros
   auth        login via BFF, sessão, token, conta e casos de uso de autenticação
   data        repositórios, DataStore, background, disponibilidade do Firebase
+  database    banco local (Room 3): entidades, DAOs, abertura por usuário; só mobileMain
   analytic    eventos, sender e fontes (Firebase ou NoOp)
   router      NavGraph, NavKeys e back stack
   ui          base de MVI (BaseViewModel, Intent, UiState...)
@@ -95,6 +97,7 @@ feature/
 | `core:network` | `HttpClientBuilder`, `expect createPlatformHttpClient`, `ApiSetting`, `ApiError`, utilitários de chamada, `BffClient` e `BffHealthRepositoryImpl` (seção 18). O log do Ktor só liga quando o build não é release |
 | `core:auth` | `SessionManager` (implementa `AuthTokenProvider`), `AuthRepository`/`AccountRepository`, armazenamento seguro da sessão, casos de uso de autenticação, `passwordRequirements` (requisitos da senha segundo a `PasswordPolicy`) e `ResolveStartDestinationUseCase` (seção 18) |
 | `core:data` | `PreferenceDataSource`, `LastAccessSnapshotRepository` (hoje devolve vazio; o app ainda não tem lançamentos), `RemoteConfigRepository` (Firebase ou NoOp), `BackgroundScheduler`, DataStore por plataforma, `NetworkProvider` por plataforma |
+| `core:database` | Room 3 em `mobileMain`: `VelorDatabase` (4 tabelas), DAOs, `openUserDatabase` (um arquivo por usuário) e escritas atômicas (seção 21); a web não tem banco |
 | `core:analytic` | `AnalyticSender`, `AnalyticsDataSource` (Firebase ou NoOp), `NonFatalReporter` (Crashlytics ou NoOp), eventos e `ScreenAnalytic` |
 | `core:router` | `NavGraph`, `RootFeatureNavGraph`, `RootNavKey`, `SimpleDialogNavKey`, `rememberNavGraphBackStack` |
 | `core:ui` | `BaseViewModel`, `UiState`, `UiEvent`, `Intent`, `IntentReceiver`, `AsyncTaskUtils` |
@@ -117,7 +120,7 @@ commonMain ── mobileMain ── androidMain
 ```
 
 - **`commonMain`**: tudo que é independente de plataforma, incluindo UI Compose, ViewModels e contratos. Usa `expect`/`actual` quando precisa de algo do sistema (dispatcher de IO, DataStore, `NetworkProvider`, biometria, esquema de cor dinâmica).
-- **`mobileMain`** (Android + iOS): criado pelo plugin `velor.kmp.library` em todo módulo. Hoje guarda o mapeamento do kmpworkmanager (`KmpBackgroundScheduler`) e é o lugar do futuro banco local. Dependências dele se declaram com `matching { it.name == "mobileMain" }.configureEach { dependencies { ... } }`.
+- **`mobileMain`** (Android + iOS): criado pelo plugin `velor.kmp.library` em todo módulo. Hoje guarda o mapeamento do kmpworkmanager (`KmpBackgroundScheduler`) e os DAOs do `core:database`. Dependências dele se declaram com `matching { it.name == "mobileMain" }.configureEach { dependencies { ... } }`.
 - **`androidMain`**, **`iosMain`**, **`wasmJsMain`**: implementações por plataforma.
 - **Testes**: `commonTest`, `androidHostTest`, `iosTest` e `wasmJsTest`.
 
@@ -131,7 +134,7 @@ O `build-logic/convention` é um build incluído (`includeBuild`) que registra o
 
 | Plugin | Aplica |
 |---|---|
-| `velor.kmp.library` | Kotlin Multiplatform + Android KMP library + serialization; alvos Android, `iosArm64`, `iosSimulatorArm64` e `wasmJs { browser() }`; namespace derivado do caminho; `compileSdk` 37.1, `minSdk` 28; host test do Android; hierarquia com `mobileMain`; `coroutines-core` e `kotlinx-datetime` como `api` |
+| `velor.kmp.library` | Kotlin Multiplatform + Android KMP library + serialization; alvos Android, `iosArm64`, `iosSimulatorArm64` e `wasmJs { browser() }`; namespace derivado do caminho; `compileSdk` 37.1, `minSdk` 31; host test do Android; hierarquia com `mobileMain`; `coroutines-core` e `kotlinx-datetime` como `api` |
 | `velor.kmp.compose` | Compose Multiplatform + compiler; runtime, foundation, ui, material3, previews, lifecycle e `components-resources` no `commonMain`; `Res` pública no pacote `<namespace>.resources` (só gerada se existir `src/commonMain/composeResources`) |
 | `velor.kmp.test` | Mokkery, `velor.kover` e, no `commonTest`, kotlin-test, coroutines-test, Turbine e `:core:testing` |
 | `velor.kover` | Kover (JaCoCo) com relatório HTML em `kover/<módulo>`; filtros por `app.velor.*` (Provider, Utils, Extensions, ViewModel, UseCase, Repository) |
@@ -574,3 +577,16 @@ Vive em `core:domain`, pacote `app.velor.core.domain.finance`, em Kotlin puro (`
   - Editar ou excluir série: "só esta" ou "esta e as próximas"; lançamentos efetivados nunca mudam.
   - Categoria excluída: só ela é marcada; os lançamentos aparecem em "Outros" do mesmo fluxo. Conta com lançamentos só é arquivada.
 - **Portas:** `FinancialAccountRepository`, `CategoryRepository`, `FinancialTransactionRepository` e `TransactionSeriesRepository` (gravação atômica de série e lançamentos por `SeriesWrite`); `FinancialAccountRepository.applyInstallmentSettlement` grava a conta e as parcelas liquidadas juntas; nenhuma expõe tipos de banco.
+
+---
+
+## 21. Banco local (`core:database`)
+
+- **Versões:** Room 3.0.3 (`androidx.room3`), KSP 2.3.16, `androidx.sqlite` 2.7.1 (SQLite embutido, só no iOS) e SQLCipher `net.zetetic:sqlcipher-android` 4.22.0 (só no Android). O código fica em `mobileMain`; `wasmJs` compila o módulo vazio. As features nunca dependem dele: `core:data` implementa as portas de `core:domain`.
+- **Esquema:** `accounts`, `categories`, `transactions` e `transaction_series`, com `id`, `created_at`, `updated_at`, `deleted_at` e `version` (0 = nunca enviado). Sem chave estrangeira, saldo nunca gravado, centavos `Long`, datas em texto `AAAA-MM-DD`, `occurrence_month` em `AAAA-MM`, instantes em milissegundos UTC e enums pela chave estável. Os índices existem só para as consultas das portas (`transactions`: `date`, `account_id + date`, `counter_account_id + date`, `series_id`). O esquema é exportado em `core/database/schemas/` e versionado.
+- **Escrita local:** `upsert` preserva `version` e `deleted_at` já gravados; `rawUpsert` grava a linha como veio (para dados do servidor). `insertMissing` ignora os ids que já existem, excluídos inclusive, e devolve quantos entraram. A exclusão é lógica (`softDelete`). `applySeriesChange` e `applyInstallmentSettlement` gravam várias linhas na mesma transação.
+- **Abertura:** `openUserDatabase` devolve `DatabaseOpenResult` (`Opened`, `Unreadable` ou `Failed`). O arquivo se chama `velor-<32 hex do SHA-256 do userId>.db`, sem expor e-mail. Nenhum código apaga ou recria um arquivo ilegível; quem decide é a camada acima.
+- **Android:** a chave chega pronta (a camada de dados vai gerá-la, 32 bytes aleatórios por usuário, e guardá-la com o `CipherProvider`); o arquivo vai em `databases/` do app, cifrado pelo SQLCipher. A biblioteca nativa atende páginas de 16 KB e soma cerca de 2,1 MB (arm64-v8a) ao app; o R8 usa as regras que a própria biblioteca traz.
+- **iOS:** sem SQLCipher. O arquivo fica em `Application Support/Velor/` (fora de cache; entra no backup do iCloud, que serve de rede de segurança). A pasta recebe a proteção `NSFileProtectionCompleteUntilFirstUserAuthentication`: legível depois do primeiro desbloqueio, o que mantém as tarefas em segundo plano funcionando com o aparelho bloqueado; classes mais fortes (`Complete`, `CompleteUnlessOpen`) bloqueariam o SQLite com o aparelho bloqueado. Não verificável no simulador.
+- **Migrações:** nunca destrutivas. Não se usa `fallbackToDestructiveMigration`; cada mudança de esquema sobe `version`, exporta o novo JSON e traz a migração escrita (automática ou manual) com teste. Ler o arquivo de um usuário nunca o apaga.
+- **Testes:** `FinanceDatabaseContract` (`src/mobileTest`) roda no simulador iOS (`:core:database:iosSimulatorArm64Test`) e em emulador Android (`:core:database:connectedAndroidDeviceTest`, com `ANDROID_SERIAL` se houver mais de um aparelho); o Android também confere que o arquivo e o `-wal` não têm texto claro.

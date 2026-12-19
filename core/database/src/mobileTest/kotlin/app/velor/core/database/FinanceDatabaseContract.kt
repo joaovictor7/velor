@@ -1,0 +1,261 @@
+package app.velor.core.database
+
+import app.velor.core.database.entity.AccountEntity
+import app.velor.core.database.entity.CategoryEntity
+import app.velor.core.database.entity.TransactionEntity
+import app.velor.core.database.entity.TransactionSeriesEntity
+import androidx.room3.useWriterConnection
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertIs
+import kotlin.test.assertNotEquals
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+abstract class FinanceDatabaseContract {
+
+    private val opened = mutableListOf<VelorDatabase>()
+
+    abstract suspend fun open(userId: String): DatabaseOpenResult
+
+    abstract suspend fun openUnreadable(): DatabaseOpenResult
+
+    abstract fun fileExists(userId: String): Boolean
+
+    abstract fun deleteFiles(userIds: List<String>)
+
+    private suspend fun database(userId: String): VelorDatabase {
+        val result = open(userId)
+        assertIs<DatabaseOpenResult.Opened>(result)
+        return result.database.also { opened += it }
+    }
+
+    private fun finish(vararg userIds: String) {
+        opened.forEach { it.close() }
+        opened.clear()
+        deleteFiles(userIds.toList())
+    }
+
+    @Test
+    fun softDeletedRowsDisappearFromReadsAndFlows() = runTest {
+        val user = "user-soft-delete"
+        val db = database(user)
+        db.accountDao().upsertAll(listOf(account("a1"), account("a2")))
+        db.transactionDao().upsert(expense("t1", "a1", "2026-06-10"))
+        assertTrue(db.transactionDao().hasTransactions("a1"))
+
+        val emptied = async(Dispatchers.Default) {
+            withTimeout(WAIT_MS) { db.transactionDao().observeAll().first { it.isEmpty() } }
+        }
+        db.transactionDao().softDelete("t1", deletedAt = 5_000)
+        emptied.await()
+        db.accountDao().softDelete("a1", deletedAt = 5_000)
+
+        assertNull(db.transactionDao().get("t1"))
+        assertFalse(db.transactionDao().hasTransactions("a1"))
+        assertEquals(listOf("a2"), db.accountDao().observeAll().first().map { it.id })
+        assertNull(db.accountDao().get("a1"))
+        assertEquals(5_000L, db.accountDao().find("a1")?.deletedAt)
+        finish(user)
+    }
+
+    @Test
+    fun insertMissingSkipsExistingIdsEvenDeletedOnes() = runTest {
+        val user = "user-insert-missing"
+        val db = database(user)
+        db.transactionDao().upsert(expense("t1", "a1", "2026-06-10", description = "original"))
+        db.transactionDao().softDelete("t1", deletedAt = 7_000)
+
+        val inserted = db.transactionDao().insertMissing(
+            listOf(expense("t1", "a1", "2026-06-10", description = "changed"), expense("t2", "a1", "2026-06-11")),
+        )
+
+        assertEquals(1, inserted)
+        assertNull(db.transactionDao().get("t1"))
+        assertEquals("original", db.transactionDao().find("t1")?.description)
+        assertEquals(7_000L, db.transactionDao().find("t1")?.deletedAt)
+        assertEquals(listOf("t2"), db.transactionDao().observeAll().first().map { it.id })
+
+        db.categoryDao().upsert(category("c1"))
+        db.categoryDao().softDelete("c1", deletedAt = 8_000)
+        assertEquals(0, db.categoryDao().insertMissing(listOf(category("c1"))))
+        assertNull(db.categoryDao().get("c1"))
+        finish(user)
+    }
+
+    @Test
+    fun queriesCoverTransferSidesPeriodAndPending() = runTest {
+        val user = "user-queries"
+        val db = database(user)
+        val dao = db.transactionDao()
+        dao.upsertAll(
+            listOf(
+                transfer("tr", from = "a1", to = "a2", date = "2026-06-15"),
+                expense("e1", "a1", "2026-05-31", settledOn = "2026-05-31"),
+                expense("e2", "a3", "2026-06-20"),
+                expense("e3", "a2", "2026-07-01", settledOn = "2026-07-01"),
+            ),
+        )
+
+        assertEquals(listOf("e1", "tr"), dao.observeByAccount("a1", null, null).first().map { it.id })
+        assertEquals(listOf("tr", "e3"), dao.observeByAccount("a2", null, null).first().map { it.id })
+        assertEquals(listOf("tr"), dao.observeByAccount("a2", "2026-06-01", "2026-06-30").first().map { it.id })
+        assertEquals(listOf("tr", "e2"), dao.observeBetween("2026-06-01", "2026-06-30").first().map { it.id })
+        assertEquals(listOf("tr", "e2"), dao.observeUnsettledUpTo("2026-06-30").first().map { it.id })
+        assertEquals(listOf("tr"), dao.observeUnsettledUpTo("2026-06-15").first().map { it.id })
+        finish(user)
+    }
+
+    @Test
+    fun seriesChangeRollsBackEverythingWhenAnyPartFails() = runTest {
+        val user = "user-rollback"
+        val db = database(user)
+        db.transactionDao().upsert(expense("old", "a1", "2026-06-01"))
+        db.useWriterConnection { connection ->
+            connection.usePrepared(
+                "CREATE TRIGGER reject_boom BEFORE INSERT ON transactions WHEN NEW.id = 'boom' " +
+                    "BEGIN SELECT RAISE(ABORT, 'boom'); END",
+            ) { it.step() }
+        }
+        val failing = SeriesChange(
+            series = series("s1"),
+            upserts = listOf(expense("ok", "a1", "2026-06-02", seriesId = "s1"), expense("boom", "a1", "2026-06-03")),
+            deletedTransactionIds = setOf("old"),
+            at = 9_000,
+        )
+
+        val failed = runCatching { db.applySeriesChange(failing) }.isFailure
+
+        assertTrue(failed)
+        assertNull(db.transactionSeriesDao().find("s1"))
+        assertNull(db.transactionDao().find("ok"))
+        assertEquals(null, db.transactionDao().find("old")?.deletedAt)
+
+        val good = SeriesChange(
+            series = series("s1"),
+            upserts = listOf(expense("ok", "a1", "2026-06-02", seriesId = "s1")),
+            deletedTransactionIds = setOf("old"),
+            at = 9_000,
+        )
+        db.applySeriesChange(good)
+        assertEquals("s1", db.transactionSeriesDao().get("s1")?.id)
+        assertEquals(listOf("ok"), db.transactionDao().getBySeries("s1").map { it.id })
+        assertNull(db.transactionDao().get("old"))
+
+        db.applySeriesChange(SeriesChange(series = series("s1"), deleteSeries = true, at = 9_500))
+        assertNull(db.transactionSeriesDao().get("s1"))
+        assertEquals(emptyList(), db.transactionSeriesDao().getMonthly())
+        finish(user)
+    }
+
+    @Test
+    fun installmentSettlementWritesAccountAndInstallmentsTogether() = runTest {
+        val user = "user-settlement"
+        val db = database(user)
+        db.accountDao().upsert(account("a1"))
+        db.transactionDao().upsert(expense("p1", "a1", "2026-06-01"))
+
+        db.applyInstallmentSettlement(
+            account("a1", name = "Renamed"),
+            listOf(expense("p1", "a1", "2026-06-01", settledOn = "2026-06-01")),
+        )
+
+        assertEquals("Renamed", db.accountDao().get("a1")?.name)
+        assertEquals("2026-06-01", db.transactionDao().get("p1")?.settledOn)
+        finish(user)
+    }
+
+    @Test
+    fun usersHaveSeparateFiles() = runTest {
+        val first = "user-one@example.com"
+        val second = "user-two@example.com"
+        val firstDb = database(first)
+        val secondDb = database(second)
+
+        firstDb.accountDao().upsert(account("a1"))
+
+        assertEquals(1, firstDb.accountDao().countAll())
+        assertEquals(0, secondDb.accountDao().countAll())
+        assertNotEquals(databaseFileName(first), databaseFileName(second))
+        assertFalse(databaseFileName(first).contains("example"))
+        assertTrue(fileExists(first) && fileExists(second))
+
+        firstDb.close()
+        opened.remove(firstDb)
+        assertEquals(1, database(first).accountDao().countAll())
+        finish(first, second)
+    }
+
+    @Test
+    fun localUpsertKeepsVersionAndDeletedAt() = runTest {
+        val user = "user-version"
+        val db = database(user)
+        db.transactionDao().rawUpsert(expense("t1", "a1", "2026-06-10").copy(version = 7, deletedAt = 3_000))
+        db.accountDao().rawUpsert(account("a1").copy(version = 4))
+
+        db.transactionDao().upsert(expense("t1", "a1", "2026-06-10", description = "edited"))
+        db.accountDao().upsert(account("a1", name = "Edited"))
+
+        val transaction = db.transactionDao().find("t1")
+        assertEquals(7L, transaction?.version)
+        assertEquals(3_000L, transaction?.deletedAt)
+        assertEquals("edited", transaction?.description)
+        assertEquals(4L, db.accountDao().find("a1")?.version)
+        assertEquals("Edited", db.accountDao().get("a1")?.name)
+        finish(user)
+    }
+
+    @Test
+    fun unreadableFileIsReportedAndKept() = runTest {
+        val result = openUnreadable()
+        assertIs<DatabaseOpenResult.Unreadable>(result)
+    }
+
+    private fun account(id: String, name: String = "Account $id") = AccountEntity(
+        id = id, name = name, sigla = "AC", kind = "CHECKING", currency = "BRL", openingBalanceCents = 0,
+        openingDate = "2026-01-01", includeInTotal = true, settleInstallmentsFrom = null, archivedAt = null,
+        createdAt = 1, updatedAt = 1,
+    )
+
+    private fun category(id: String) = CategoryEntity(
+        id = id, name = "Category $id", sigla = "CA", flow = "EXPENSE", systemKey = null, createdAt = 1, updatedAt = 1,
+    )
+
+    private fun series(id: String) = TransactionSeriesEntity(
+        id = id, kind = "MONTHLY", description = "", accountId = "a1", categoryId = "c1",
+        excludedFromTotals = false, amountCents = -1000, currency = "BRL", installments = null,
+        startDate = "2026-06-01", endDate = null, dayOfMonth = 1, createdAt = 1, updatedAt = 1,
+    )
+
+    private fun expense(
+        id: String,
+        accountId: String,
+        date: String,
+        settledOn: String? = null,
+        description: String = "",
+        seriesId: String? = null,
+    ) = TransactionEntity(
+        id = id, type = "EXPENSE", amountCents = -1000, date = date, settledOn = settledOn, accountId = accountId,
+        counterAccountId = null, categoryId = "c1", currency = "BRL", description = description,
+        excludedFromTotals = false, seriesId = seriesId, installmentNumber = null, occurrenceMonth = null,
+        autoSettle = true, createdAt = 1, updatedAt = 1,
+    )
+
+    private fun transfer(id: String, from: String, to: String, date: String) = TransactionEntity(
+        id = id, type = "TRANSFER", amountCents = -2500, date = date, settledOn = null, accountId = from,
+        counterAccountId = to, categoryId = null, currency = "BRL", description = "", excludedFromTotals = false,
+        seriesId = null, installmentNumber = null, occurrenceMonth = null, autoSettle = true,
+        createdAt = 1, updatedAt = 1,
+    )
+
+    private companion object {
+        const val WAIT_MS = 10_000L
+    }
+}
