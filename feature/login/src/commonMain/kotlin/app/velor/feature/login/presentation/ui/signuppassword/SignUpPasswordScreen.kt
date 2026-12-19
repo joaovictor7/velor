@@ -26,6 +26,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewLightDark
+import app.velor.core.auth.util.passwordRequirements
 import app.velor.core.designsystem.component.button.Button
 import app.velor.core.designsystem.component.button.enums.ButtonSize
 import app.velor.core.designsystem.component.button.enums.ButtonVariant
@@ -46,7 +47,6 @@ import app.velor.feature.login.presentation.ui.signuppassword.viewmodel.SignUpPa
 import app.velor.feature.login.presentation.ui.signuppassword.viewmodel.SignUpPasswordIntentReceiver
 import app.velor.feature.login.presentation.ui.signuppassword.viewmodel.SignUpPasswordUiEvent
 import app.velor.feature.login.presentation.ui.signuppassword.viewmodel.SignUpPasswordUiState
-import app.velor.feature.login.presentation.util.passwordRequirements
 import app.velor.feature.login.resources.Res
 import app.velor.feature.login.resources.login_error_email_in_use
 import app.velor.feature.login.resources.login_error_email_in_use_action

@@ -31,6 +31,7 @@ import app.velor.core.designsystem.composition.LocalWindowWidthClass
 import app.velor.core.designsystem.theme.VelorTheme
 import app.velor.core.designsystem.window.WindowWidthClass
 import app.velor.core.domain.model.lastaccess.LastAccessSnapshot
+import app.velor.core.domain.util.isValidEmail
 import app.velor.core.ui.interfaces.Intent
 import app.velor.core.ui.util.UiEventsObserver
 import app.velor.feature.login.presentation.ui.component.LoginLayout
@@ -39,7 +40,6 @@ import app.velor.feature.login.presentation.ui.signin.viewmodel.SignInIntent
 import app.velor.feature.login.presentation.ui.signin.viewmodel.SignInIntentReceiver
 import app.velor.feature.login.presentation.ui.signin.viewmodel.SignInUiEvent
 import app.velor.feature.login.presentation.ui.signin.viewmodel.SignInUiState
-import app.velor.feature.login.presentation.util.isValidEmail
 import app.velor.feature.login.resources.Res
 import app.velor.feature.login.resources.login_email_label
 import app.velor.feature.login.resources.login_error_endpoint_not_configured

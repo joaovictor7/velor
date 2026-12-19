@@ -26,6 +26,8 @@ import app.velor.core.designsystem.composition.LocalWindowWidthClass
 import app.velor.core.designsystem.theme.VelorTheme
 import app.velor.core.designsystem.window.WindowWidthClass
 import app.velor.core.domain.model.lastaccess.LastAccessSnapshot
+import app.velor.core.domain.util.isValidDisplayName
+import app.velor.core.domain.util.isValidEmail
 import app.velor.core.router.model.NavigationModel
 import app.velor.core.ui.interfaces.Intent
 import app.velor.core.ui.util.UiEventsObserver
@@ -33,8 +35,6 @@ import app.velor.feature.login.presentation.ui.component.LoginLayout
 import app.velor.feature.login.presentation.ui.signupname.viewmodel.SignUpNameIntent
 import app.velor.feature.login.presentation.ui.signupname.viewmodel.SignUpNameIntentReceiver
 import app.velor.feature.login.presentation.ui.signupname.viewmodel.SignUpNameUiEvent
-import app.velor.feature.login.presentation.util.isValidDisplayName
-import app.velor.feature.login.presentation.util.isValidEmail
 import app.velor.feature.login.resources.Res
 import app.velor.feature.login.resources.login_continue
 import app.velor.feature.login.resources.login_create_account

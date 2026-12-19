@@ -6,12 +6,12 @@ import app.velor.core.auth.usecase.SendPasswordResetUseCase
 import app.velor.core.auth.usecase.SignInUseCase
 import app.velor.core.designsystem.component.toast.enums.ToastKind
 import app.velor.core.domain.model.auth.AuthError
+import app.velor.core.domain.util.isValidEmail
 import app.velor.core.ui.interfaces.UiEvent
 import app.velor.core.ui.interfaces.UiState
 import app.velor.core.ui.util.AsyncTaskUtils
 import app.velor.feature.login.analytic.screen.SignInScreenAnalytic
 import app.velor.feature.login.presentation.base.LoginBaseViewModel
-import app.velor.feature.login.presentation.util.isValidEmail
 import app.velor.feature.login.resources.Res
 import app.velor.feature.login.resources.login_toast_enter_email
 import app.velor.feature.login.resources.login_toast_network_error

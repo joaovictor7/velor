@@ -18,6 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewLightDark
+import app.velor.core.common.extension.formatCountdown
 import app.velor.core.designsystem.component.button.Button
 import app.velor.core.designsystem.component.button.enums.ButtonSize
 import app.velor.core.designsystem.component.button.enums.ButtonVariant
@@ -35,7 +36,6 @@ import app.velor.feature.login.presentation.ui.checkemail.viewmodel.CheckEmailIn
 import app.velor.feature.login.presentation.ui.checkemail.viewmodel.CheckEmailUiEvent
 import app.velor.feature.login.presentation.ui.checkemail.viewmodel.CheckEmailUiState
 import app.velor.feature.login.presentation.ui.component.LoginLayout
-import app.velor.feature.login.presentation.util.formatCountdown
 import app.velor.feature.login.resources.Res
 import app.velor.feature.login.resources.ic_login_mail
 import app.velor.feature.login.resources.login_check_email_instructions
