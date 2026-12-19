@@ -35,12 +35,14 @@ kotlin {
             implementation(projects.core.security)
             implementation(projects.feature.login)
             implementation(projects.feature.root)
+            implementation(projects.feature.settings)
             implementation(libs.jb.navigation3.ui)
             implementation(libs.jb.lifecycle.viewmodel.navigation3)
             implementation(libs.kermit)
             implementation(project.dependencies.platform(libs.koin.bom))
             implementation(libs.koin.core)
             implementation(libs.koin.core.viewmodel)
+            implementation(libs.koin.compose)
             implementation(libs.koin.compose.viewmodel)
         }
         iosMain.dependencies {

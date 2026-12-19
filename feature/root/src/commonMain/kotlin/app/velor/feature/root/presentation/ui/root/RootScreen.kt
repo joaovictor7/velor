@@ -1,50 +1,61 @@
 package app.velor.feature.root.presentation.ui.root
 
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.runtime.remember
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
-import androidx.navigation3.runtime.NavBackStack
-import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
-import androidx.navigationevent.NavigationEventInfo
-import androidx.navigationevent.compose.NavigationBackHandler
-import androidx.navigationevent.compose.rememberNavigationEventState
-import app.velor.core.designsystem.component.button.Button
-import app.velor.core.designsystem.component.button.enums.ButtonVariant
-import app.velor.core.designsystem.component.scaffold.ScreenScaffold
+import app.velor.core.designsystem.component.dialog.ConfirmDialog
+import app.velor.core.designsystem.component.navigation.NavAction
+import app.velor.core.designsystem.component.navigation.NavBarItem
+import app.velor.core.designsystem.component.navigation.NavItem
+import app.velor.core.designsystem.component.scaffold.AppScaffold
+import app.velor.core.designsystem.component.toast.enums.ToastKind
+import app.velor.core.designsystem.composition.LocalToastState
+import app.velor.core.designsystem.resources.ic_config_filled
 import app.velor.core.designsystem.theme.VelorTheme
+import app.velor.core.router.enums.RootTabSlot
 import app.velor.core.router.extension.navigateTo
+import app.velor.core.router.model.NavigationModel
+import app.velor.core.router.navkey.settings.SettingsNavKey
+import app.velor.core.router.navstack.LocalMainNavBackStack
 import app.velor.core.router.navstack.rememberNavGraphBackStack
 import app.velor.core.ui.interfaces.Intent
 import app.velor.core.ui.util.UiEventsObserver
-import app.velor.feature.root.navigation.navstack.LocalRootNavBackStack
+import app.velor.feature.root.navigation.PlaceholderNavGraph
+import app.velor.feature.root.navigation.RootPlaceholderNavKey
+import app.velor.feature.root.presentation.state.RootDatabaseState
+import app.velor.feature.root.presentation.state.RootTabNavigator
+import app.velor.feature.root.presentation.ui.root.component.DatabaseOpening
+import app.velor.feature.root.presentation.ui.root.component.DatabaseProblem
+import app.velor.feature.root.presentation.ui.root.component.icon
+import app.velor.feature.root.presentation.ui.root.component.label
 import app.velor.feature.root.presentation.ui.root.viewmodel.RootIntent
 import app.velor.feature.root.presentation.ui.root.viewmodel.RootIntentReceiver
 import app.velor.feature.root.presentation.ui.root.viewmodel.RootUiEvent
 import app.velor.feature.root.presentation.ui.root.viewmodel.RootUiState
 import app.velor.feature.root.resources.Res
-import app.velor.feature.root.resources.root_no_features
-import app.velor.feature.root.resources.root_sign_out
+import app.velor.feature.root.resources.root_database_failed_text
+import app.velor.feature.root.resources.root_database_failed_title
+import app.velor.feature.root.resources.root_database_recover
+import app.velor.feature.root.resources.root_database_recover_confirm
+import app.velor.feature.root.resources.root_database_recover_confirm_text
+import app.velor.feature.root.resources.root_database_recover_confirm_title
+import app.velor.feature.root.resources.root_database_recover_failed
+import app.velor.feature.root.resources.root_database_unreadable_text
+import app.velor.feature.root.resources.root_database_unreadable_title
+import app.velor.feature.root.resources.root_launch
+import app.velor.feature.root.resources.root_settings
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
-import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
+import app.velor.core.designsystem.resources.Res as DesignSystemRes
+import app.velor.core.ui.resources.Res as UiRes
+import app.velor.core.ui.resources.cancel
+import app.velor.core.ui.resources.try_again
 
 @Composable
 internal fun RootScreen(
@@ -52,101 +63,40 @@ internal fun RootScreen(
     uiEvent: Flow<RootUiEvent> = emptyFlow(),
     onExecuteIntent: (Intent<RootIntentReceiver>) -> Unit = {},
 ) {
-    ScreenScaffold(
-        bottomBar = getBottomBar(uiState, onExecuteIntent),
-    ) {
-        if (uiState.firstNavKey == null) {
-            NoFeatures(onExecuteIntent = onExecuteIntent)
-        } else {
-            Navigation(
-                uiState = uiState,
-                uiEvent = uiEvent,
-                onExecuteIntent = onExecuteIntent,
-            )
+    val toastState = LocalToastState.current
+    val recoverFailedMessage = stringResource(Res.string.root_database_recover_failed)
+    UiEventsObserver(uiEvent) {
+        when (it) {
+            RootUiEvent.RecoverDatabaseFailed -> toastState?.show(recoverFailedMessage, ToastKind.Error)
         }
     }
-}
-
-@Composable
-private fun NoFeatures(onExecuteIntent: (Intent<RootIntentReceiver>) -> Unit) {
-    Column(
-        modifier = Modifier.fillMaxSize(),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Box(
-            modifier = Modifier.weight(1f).fillMaxWidth(),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(
-                text = stringResource(Res.string.root_no_features),
-                style = MaterialTheme.typography.bodyLarge,
+    when (uiState.database) {
+        RootDatabaseState.Ready -> RootShell(uiState = uiState, onExecuteIntent = onExecuteIntent)
+        RootDatabaseState.Opening -> DatabaseOpening()
+        RootDatabaseState.Failed -> DatabaseProblem(
+            title = stringResource(Res.string.root_database_failed_title),
+            text = stringResource(Res.string.root_database_failed_text),
+            actionLabel = stringResource(UiRes.string.try_again),
+            onAction = { onExecuteIntent(RootIntent.RetryDatabase) },
+            onSignOut = { onExecuteIntent(RootIntent.SignOut) },
+        )
+        RootDatabaseState.Unreadable -> {
+            DatabaseProblem(
+                title = stringResource(Res.string.root_database_unreadable_title),
+                text = stringResource(Res.string.root_database_unreadable_text),
+                actionLabel = stringResource(Res.string.root_database_recover),
+                onAction = { onExecuteIntent(RootIntent.RequestRecoverDatabase) },
+                onSignOut = { onExecuteIntent(RootIntent.SignOut) },
             )
-        }
-        Button(
-            modifier = Modifier.fillMaxWidth().padding(VelorTheme.spacing.md),
-            text = stringResource(Res.string.root_sign_out),
-            variant = ButtonVariant.Destructive,
-            onClick = { onExecuteIntent(RootIntent.SignOut) },
-        )
-    }
-}
-
-@Composable
-private fun Navigation(
-    uiState: RootUiState,
-    uiEvent: Flow<RootUiEvent>,
-    onExecuteIntent: (Intent<RootIntentReceiver>) -> Unit
-) {
-    if (uiState.firstNavKey == null) return
-    val rootBackStack = rememberNavGraphBackStack(uiState.navGraphs, uiState.firstNavKey)
-    CompositionLocalProvider(LocalRootNavBackStack provides rootBackStack) {
-        NavDisplay(
-            backStack = rootBackStack,
-            entryDecorators = listOf(
-                rememberSaveableStateHolderNavEntryDecorator(),
-                rememberViewModelStoreNavEntryDecorator(),
-            ),
-            entryProvider = entryProvider {
-                uiState.navGraphs.forEach { navGraph ->
-                    navGraph.run { registerEntries() }
-                }
-            }
-        )
-    }
-    UiEventsHandler(uiEvent = uiEvent, rootBackStack = rootBackStack)
-    LaunchedEffectHandler(
-        onExecuteIntent = onExecuteIntent,
-        rootBackStack = rootBackStack,
-    )
-    NavigationBackHandler(
-        state = rememberNavigationEventState(currentInfo = NavigationEventInfo.None),
-        isBackEnabled = uiState.isBackEnabled,
-        onBackCompleted = { onExecuteIntent(RootIntent.BackHandler) },
-    )
-}
-
-private fun getBottomBar(
-    uiState: RootUiState,
-    onExecuteIntent: (Intent<RootIntentReceiver>) -> Unit
-) = @Composable {
-    if (uiState.bottomNavigationFeatures.isNotEmpty()) {
-        NavigationBar {
-            uiState.bottomNavigationFeatures.forEach { bottomNavigation ->
-                val label = bottomNavigation.feature.textId?.let { stringResource(it) }.orEmpty()
-                NavigationBarItem(
-                    selected = bottomNavigation.selected,
-                    onClick = {
-                        onExecuteIntent(RootIntent.NavigateToFeature(bottomNavigation.feature))
-                    },
-                    label = {
-                        Text(text = label, style = MaterialTheme.typography.labelLarge)
-                    },
-                    icon = {
-                        Icon(
-                            painter = painterResource(bottomNavigation.feature.iconId),
-                            contentDescription = label
-                        )
-                    }
+            if (uiState.recoverConfirmVisible) {
+                ConfirmDialog(
+                    title = stringResource(Res.string.root_database_recover_confirm_title),
+                    text = stringResource(Res.string.root_database_recover_confirm_text),
+                    confirmLabel = stringResource(Res.string.root_database_recover_confirm),
+                    dismissLabel = stringResource(UiRes.string.cancel),
+                    destructive = true,
+                    onConfirm = { onExecuteIntent(RootIntent.ConfirmRecoverDatabase) },
+                    onDismiss = { onExecuteIntent(RootIntent.DismissRecoverDatabase) },
                 )
             }
         }
@@ -154,31 +104,66 @@ private fun getBottomBar(
 }
 
 @Composable
-private fun UiEventsHandler(
-    uiEvent: Flow<RootUiEvent>,
-    rootBackStack: NavBackStack<NavKey>,
+private fun RootShell(
+    uiState: RootUiState,
+    onExecuteIntent: (Intent<RootIntentReceiver>) -> Unit,
 ) {
-    UiEventsObserver(uiEvent) {
-        when (it) {
-            is RootUiEvent.NavigateToBottomFeature -> rootBackStack.navigateTo(it.navigationModel)
+    val mainBackStack = LocalMainNavBackStack.current
+    val graphs = remember(uiState.navGraphs) { uiState.navGraphs + PlaceholderNavGraph() }
+    val tabKeys = remember(uiState.tabs) {
+        RootTabSlot.entries.map { slot ->
+            uiState.tabs.firstOrNull { it.slot == slot }?.navKey ?: RootPlaceholderNavKey(slot)
         }
     }
-}
-
-@Composable
-private fun LaunchedEffectHandler(
-    onExecuteIntent: (Intent<RootIntentReceiver>) -> Unit,
-    rootBackStack: NavBackStack<NavKey>,
-) {
-    LaunchedEffect(rootBackStack.lastOrNull()) {
-        onExecuteIntent(RootIntent.CurrentScreenObservable(rootBackStack.lastOrNull()))
+    val startKey = tabKeys.first()
+    val backStack = rememberNavGraphBackStack(graphs, startKey)
+    val navigator = remember(startKey) { RootTabNavigator(startKey) }
+    val selectedKey = backStack.lastOrNull()
+    val destinations = RootTabSlot.entries.mapIndexed { index, slot ->
+        val key = tabKeys[index]
+        NavBarItem(
+            icon = slot.icon,
+            label = stringResource(slot.label),
+            selected = key == selectedKey,
+            shortcut = (index + 1).toString(),
+        ) {
+            navigator.select(backStack, key)
+            onExecuteIntent(RootIntent.TabSelected(slot))
+        }
+    }
+    val launchLabel = stringResource(Res.string.root_launch)
+    val settingsLabel = stringResource(Res.string.root_settings)
+    AppScaffold(
+        destinations = destinations,
+        primaryAction = uiState.launchNavKey?.let { key ->
+            NavAction(label = launchLabel) { mainBackStack.navigateTo(NavigationModel(key)) }
+        },
+        navFooter = { compact ->
+            NavItem(
+                icon = DesignSystemRes.drawable.ic_config_filled,
+                label = settingsLabel,
+                compact = compact,
+                role = Role.Button,
+            ) { mainBackStack.navigateTo(NavigationModel(SettingsNavKey)) }
+        },
+    ) {
+        NavDisplay(
+            backStack = backStack,
+            entryDecorators = listOf(
+                rememberSaveableStateHolderNavEntryDecorator(),
+                rememberViewModelStoreNavEntryDecorator(),
+            ),
+            entryProvider = entryProvider {
+                graphs.forEach { graph -> graph.run { registerEntries() } }
+            },
+        )
     }
 }
 
 @Composable
-@Preview
+@PreviewLightDark
 private fun Preview() {
     VelorTheme {
-        RootScreen(uiState = RootUiState())
+        RootScreen(uiState = RootUiState(database = RootDatabaseState.Opening))
     }
 }

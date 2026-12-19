@@ -25,6 +25,7 @@
 19. [Design system: tokens de dimensão](#19-design-system-tokens-de-dimensão)
 20. [Domínio financeiro](#20-domínio-financeiro)
 21. [Banco local (`core:database`)](#21-banco-local-coredatabase)
+22. [Casco do app logado e Ajustes](#22-casco-do-app-logado-e-ajustes)
 
 ---
 
@@ -86,25 +87,27 @@ core/
   security    biometria (e Cipher no Android)
 feature/
   login       fluxo de entrada: boas-vindas, login, cadastro em 3 passos, verificação de e-mail, indisponível e servidor (dev)
-  root        tela raiz com dock de features
+  root        casco do app logado: abas, botão de lançar e estado do banco
+  settings    Ajustes: tema, privacidade, versão, servidor (dev) e sair da conta
 ```
 
 | Módulo | Conteúdo |
 |---|---|
 | `core:common` | `ApplicationRunner`, `DispatcherProvider`, `NetworkProvider`, `FirebaseAvailability`, extensions de data e texto, `formatCountdown` (m:ss) |
-| `core:domain` | `BuildConfigModel`/`BuildConfigProvider`, `Flavor` (DEVELOP, PRODUCTION), `BuildType`, `Theme`, `RemoteConfigRepository`, `SystemBarsThemeRepository`, `BffEndpointRepository` e `BffHealthRepository` (com `BffHealthResult`); domínio financeiro em `finance` (modelos, portas e regras puras, seção 20); `util` com `BffBaseUrl` e as validações de e-mail e nome (`isValidEmail`, `isValidDisplayName`, mesma regra do BFF) |
+| `core:domain` | `BuildConfigModel`/`BuildConfigProvider`, `Flavor` (DEVELOP, PRODUCTION), `BuildType`, `Theme`, `RemoteConfigRepository`, `SystemBarsThemeRepository`, `AppPreferencesRepository`, `BffEndpointRepository` e `BffHealthRepository` (com `BffHealthResult`); domínio financeiro em `finance` (modelos, portas e regras puras, seção 20); `util` com `BffBaseUrl` e as validações de e-mail e nome (`isValidEmail`, `isValidDisplayName`, mesma regra do BFF) |
 | `core:testing` | `BaseTest` (troca o dispatcher Main e silencia o Kermit) |
 | `core:network` | `HttpClientBuilder`, `expect createPlatformHttpClient`, `ApiSetting`, `ApiError`, utilitários de chamada, `BffClient` e `BffHealthRepositoryImpl` (seção 18). O log do Ktor só liga quando o build não é release |
 | `core:auth` | `SessionManager` (implementa `AuthTokenProvider`), `AuthRepository`/`AccountRepository`, armazenamento seguro da sessão, casos de uso de autenticação, `passwordRequirements` (requisitos da senha segundo a `PasswordPolicy`) e `ResolveStartDestinationUseCase` (seção 18) |
-| `core:data` | `PreferenceDataSource`, `LastAccessSnapshotRepository` (hoje devolve vazio; o app ainda não tem lançamentos), `RemoteConfigRepository` (Firebase ou NoOp), `BackgroundScheduler`, DataStore por plataforma, `NetworkProvider` por plataforma; `IdGenerator` e `FinanceClock`; no celular (`mobileMain`), as 4 portas financeiras, `FinanceStorage` e o provedor do banco do usuário (seção 21) |
+| `core:data` | `PreferenceDataSource`, `AppPreferencesRepositoryImpl` (tema e privacidade no DataStore), `LastAccessSnapshotRepository` (hoje devolve vazio; o app ainda não tem lançamentos), `RemoteConfigRepository` (Firebase ou NoOp), `BackgroundScheduler`, DataStore por plataforma, `NetworkProvider` por plataforma; `IdGenerator` e `FinanceClock`; no celular (`mobileMain`), as 4 portas financeiras, `FinanceStorage` e o provedor do banco do usuário (seção 21) |
 | `core:database` | Room 3 em `mobileMain`: `VelorDatabase` (4 tabelas), DAOs, `openUserDatabase` (um arquivo por usuário) e escritas atômicas (seção 21); a web não tem banco |
 | `core:analytic` | `AnalyticSender`, `AnalyticsDataSource` (Firebase ou NoOp), `NonFatalReporter` (Crashlytics ou NoOp), eventos e `ScreenAnalytic` |
-| `core:router` | `NavGraph`, `RootFeatureNavGraph`, `RootNavKey`, `SimpleDialogNavKey`, `rememberNavGraphBackStack` |
+| `core:router` | `NavGraph`, `RootFeatureNavGraph` (abas e tela do botão de lançar), `RootTabSlot`, `RootTab`, `RootNavKey`, `SettingsNavKey`, `SimpleDialogNavKey`, `rememberNavGraphBackStack` |
 | `core:ui` | `BaseViewModel`, `UiState`, `UiEvent`, `Intent`, `IntentReceiver`, `AsyncTaskUtils` |
-| `core:designsystem` | `VelorTheme`, tokens (`Spacing`, `Sizing`, `Radius`, `Stroke`, `Elevation`), componentes, `NavGraph` dos diálogos e `LocalReduceMotion` (preferência de reduzir movimento lida por plataforma; animações decorativas de entrada ficam estáticas quando ativa) |
+| `core:designsystem` | `VelorTheme`, tokens (`Spacing`, `Sizing`, `Radius`, `Stroke`, `Elevation`), componentes (incluindo `ToastCenter`/`ToastProvider`, `ConfirmDialog`, `ListRow` e `SwitchRow`), `NavGraph` dos diálogos e `LocalReduceMotion` (preferência de reduzir movimento lida por plataforma; animações decorativas de entrada ficam estáticas quando ativa) |
 | `core:security` | `BiometricAuthenticator`, `rememberBiometricAuthenticator()`; `CipherProvider` só no Android, com um alias para a sessão e outro para a chave do banco |
 | `feature:login` | `Welcome`, `SignIn`, `SignUpName`, `SignUpPassword`, `CheckEmail`, `Unavailable` e `DevServer` (`isOverrideAllowed`); `LoginLayout` (herói curto com VELOR, barra de 3 passos e título; no largo, timeline e gráfico à esquerda e formulário à direita), `LastAccessPreview` e `LastAccessViewModel` (último acesso via `LastAccessSnapshotRepository`; sem dados mostra um exemplo fixo) |
-| `feature:root` | `RootScreen` com `IconDock` que hospeda os `RootFeatureNavGraph` |
+| `feature:root` | `RootScreen`: `AppScaffold` com barra inferior, botão de lançar, destinos provisórios e estados do banco (seção 22) |
+| `feature:settings` | `SettingsScreen` (seção 22) |
 | `shared` | `App()`, `MainScreen`, `MainViewModel`, `GetAppThemeUseCase`, `sharedModules`, `platformModules`, `initKoin`, `initApp` |
 
 Dependências entre módulos usam os accessors tipados (`projects.core.data`). Quando uma API pública de um módulo expõe tipos de outro, a dependência é `api`.
@@ -189,9 +192,9 @@ interface NavGraph {
   `registerNavKeys()` registra o serializer polimórfico de cada `NavKey` (`subclass(RootNavKey::class, RootNavKey.serializer())`). Esquecer uma chave só falha ao salvar o estado (mudança de configuração ou morte do processo), não na primeira navegação.
 - `rememberNavGraphBackStack(navGraphs, vararg elements)` monta o back stack com o `SavedStateConfiguration` polimórfico a partir de todos os grafos injetados com `getAll()`.
 - `NavigationModel(navKey, navigationMode)` e `NavigationMode` descrevem a transição; extensions em `NavBackStackExtensions.kt` aplicam a navegação.
-- **Back**: `BackButton(onClick)` não conhece o sistema; as top bars recebem `onClickBack` e só mostram o botão quando ele existe. O `RootScreen` usa `NavigationBackHandler` (navigationevent) desabilitado com uma única aba, deixando o sistema tratar o back.
+- **Back**: `BackButton(onClick)` não conhece o sistema; as top bars recebem `onClickBack` e só mostram o botão quando ele existe. O `RootScreen` não instala back handler próprio: o `NavDisplay` desfaz a última aba escolhida e, na aba inicial, o sistema trata o back.
 - **Gate de autenticação**: o `MainViewModel` (`shared`) resolve o destino inicial com `ResolveStartDestinationUseCase` e depois observa o `AuthState`, navegando sozinho e limpando a pilha (`REMOVE_ALL_SCREENS_STACK`): `SignedOut` → `WelcomeNavKey`, `SignedIn` com e-mail não verificado → `CheckEmailNavKey`, verificado → `RootNavKey`. As telas do login **não** navegam para esses destinos: cadastro, login, confirmação e saída só mudam o `AuthState`.
-- **Dock**: `feature:root` hospeda os `RootFeatureNavGraph` em `IconDock`, com back stack próprio (`LocalRootNavBackStack`).
+- **Casco**: `feature:root` hospeda os `RootFeatureNavGraph` num `NavDisplay` próprio cuja pilha guarda só raízes de aba (seção 22). Telas cheias (Ajustes, servidor, lançar) ficam na pilha principal (`LocalMainNavBackStack`).
 
 ---
 
@@ -357,8 +360,8 @@ Se algo faltar, o build avisa quais itens estão ausentes e gera o release sem a
 2. **NavKey**: crie um `@Serializable data object/class XNavKey : NavKey` (no módulo da feature, ou no `core:router` se outros módulos precisarem navegar até ela).
 3. **MVI**: `XUiState`, `XIntent`, `XIntentReceiver`, `XUiEvent` e `XViewModel : BaseViewModel(), UiState<...>, UiEvent<...>, XIntentReceiver`.
 4. **Tela**: composable stateless em `presentation/ui/<nome>`; textos em `composeResources/values` e `values-pt`.
-5. **NavGraph**: implemente `NavGraph` (ou `RootFeatureNavGraph` para entrar no dock) com `registerEntries()` e `registerNavKeys()`.
-6. **Koin**: `val featureXModule = module { factory<NavGraph>(named("feature_x")) { NavGraphImpl() }; viewModel { XViewModel(...) } }` (use `factory<RootFeatureNavGraph>` para o dock, sem bind em `NavGraph`).
+5. **NavGraph**: implemente `NavGraph` (ou `RootFeatureNavGraph` para registrar uma aba no casco) com `registerEntries()` e `registerNavKeys()`.
+6. **Koin**: `val featureXModule = module { factory<NavGraph>(named("feature_x")) { NavGraphImpl() }; viewModel { XViewModel(...) } }` (use `factory<RootFeatureNavGraph>` para abas, sem bind em `NavGraph`).
 7. **Plugue**: adicione `featureXModule` em `sharedModules` e `implementation(projects.feature.x)` em `shared/build.gradle.kts`.
 8. **Analytics**: crie `XModuleAnalytic` e os `ScreenAnalytic` das telas.
 9. **Plataforma**: se precisar de API do sistema, defina um contrato no `commonMain` e implemente por source set (`expect`/`actual` ou módulo Koin de plataforma).
@@ -535,7 +538,7 @@ Todas usam o `LoginLayout` (herói em cima no compacto, duas colunas no largo) e
 | `CheckEmailNavKey` (passo 3/3) | E-mail da sessão e "Toque no link que enviamos". "Já confirmei" renova a sessão (`ConfirmEmailVerifiedUseCase`); se ainda não verificado, mostra aviso inline, e se verificado o gate leva à raiz. "Reenviar e-mail" fica desabilitado por 60 s ("Reenviar em 0:42") e usa o `retryAfterSeconds` de `TooManyRequests`. "Usar outro e-mail" faz `SignOutUseCase` e o gate leva a `WelcomeNavKey` |
 | `UnavailableNavKey` / `DevServerNavKey` | Sem URL do BFF; ajuste do endereço do servidor no develop |
 
-O indicador de passos é o parâmetro `step` do `LoginLayout` (`StepProgress`): no compacto são três barras no herói; no largo, as barras ficam acima do título do formulário (até 360 dp), com a timeline e o gráfico do último acesso centralizados à esquerda em todos os passos. A saída da conta fica, por enquanto, no botão "Sair da conta" no rodapé do estado vazio do `feature:root` (`SignOutUseCase`, sem confirmação).
+O indicador de passos é o parâmetro `step` do `LoginLayout` (`StepProgress`): no compacto são três barras no herói; no largo, as barras ficam acima do título do formulário (até 360 dp), com a timeline e o gráfico do último acesso centralizados à esquerda em todos os passos. A saída da conta fica em Ajustes (com confirmação) e nas telas de problema do banco do `feature:root`.
 
 ---
 
@@ -598,3 +601,16 @@ Vive em `core:domain`, pacote `app.velor.core.domain.finance`, em Kotlin puro (`
 - **IDs:** `IdGeneratorImpl` gera UUIDv7 (`kotlin.uuid`) e deriva os IDs de categoria padrão e de ocorrência mensal como UUID v5 (SHA-1, namespace fixo do Velor, nomes `category:<chave>` e `occurrence:<série>:<AAAA-MM>`), iguais em todas as plataformas.
 - **Migrações:** nunca destrutivas. Não se usa `fallbackToDestructiveMigration`; cada mudança de esquema sobe `version`, exporta o novo JSON e traz a migração escrita (automática ou manual) com teste. Ler o arquivo de um usuário nunca o apaga.
 - **Testes:** `core:data` testa o mapeamento, o provedor (com fakes), a regra da chave (`androidHostTest`) e os IDs; `FinanceDatabaseContract` (`src/mobileTest`) roda no simulador iOS (`:core:database:iosSimulatorArm64Test`) e em emulador Android (`:core:database:connectedAndroidDeviceTest`, com `ANDROID_SERIAL` se houver mais de um aparelho); o Android também confere que o arquivo e o `-wal` não têm texto claro. O contrato inclui a recuperação (arquivo movido com conteúdo e banco novo vazio).
+
+---
+
+## 22. Casco do app logado e Ajustes
+
+- **Abas.** O casco (`feature:root`) conhece só os quatro lugares do protótipo (`RootTabSlot`: Início, Extrato, Análises, Contas; ícones e rótulos são dele). Cada feature registra a raiz da sua aba com um `RootFeatureNavGraph` (`tabs = listOf(RootTab(slot, navKey))`, bind só como `RootFeatureNavGraph`, `registerNavKeys()` com a chave). O lugar que nenhum grafo reivindica mostra um destino provisório ("Em breve"); reivindicar o lugar o substitui sem mexer no casco. Só raízes de aba entram na pilha do casco (`RootTabNavigator`): escolher uma aba a leva ao topo sem repetir, escolher a inicial colapsa o histórico e o back volta à aba anterior; o estado de cada aba é guardado pelos decoradores do `NavDisplay`. Telas cheias não ficam nessa pilha: vão na pilha principal, sem barra inferior.
+- **Botão de lançar.** `RootFeatureNavGraph.launchNavKey` indica a tela aberta pelo botão central (registrada num `NavGraph` da pilha principal). Sem nenhum grafo que a declare, o botão não aparece (`AppScaffold` e a barra aceitam ação nula). Barra inferior no compacto, rail no médio e painel lateral no expandido; Ajustes fica no rodapé do rail e do painel e, no compacto, no cabeçalho do destino de Início (a feature de Início deve repetir esse atalho com `SettingsNavKey`).
+- **Estado do banco.** `RootViewModel` observa `FinanceStorage.state` (opcional: na web não há banco e o casco já nasce pronto). `Opening` e `NoUser` mostram carregamento; `Failed` mostra "tentar de novo"; `Unreadable` explica e só chama `recoverUnreadable()` depois de confirmação explícita (o texto diz que o arquivo antigo fica guardado e que o app começa vazio). Em ambos, "Sair da conta" continua disponível. A cada transição para `Ready` o `SeedDefaultCategoriesUseCase` roda com os nomes vindos de recursos (`root_category_*`), de forma idempotente.
+- **Toast com Desfazer.** `ToastCenter` (singleton do `core:designsystem`) é a porta: qualquer ViewModel chama `show(message, kind, actionLabel, onAction)`. `ToastProvider` (no `MainScreen`) mostra a fila no `ToastState` que todo `AppScaffold` usa por padrão (`LocalToastState`), acima da barra inferior; `onAction` é `suspend` e roda no escopo do host, para o Desfazer funcionar mesmo depois de a tela do emissor sair.
+- **Privacidade.** `AppPreferencesRepository.hideValues` (DataStore) alimenta o `PrivacyProvider` no `MainScreen`; `MainUiState.hideValues` começa `true` para nunca piscar valores antes da leitura. `MoneyText` mascara o texto e expõe "Valor oculto" ao leitor de tela. Quem montar `contentDescription` ou rótulos com valores (gráficos, linhas) deve respeitar `LocalPrivacy`. A feature de Início usa a mesma porta para o olho.
+- **Tema.** `AppPreferencesRepository.theme` (Sistema, Claro, Escuro) entra em `GetAppThemeUseCase`, que o combina com o override das barras do sistema; sem override, as barras seguem o tema escolhido.
+- **Ajustes (`feature:settings`, `SettingsNavKey`, pilha principal).** Modo privacidade, Aparência, Servidor de desenvolvimento (só quando `BffEndpointRepository.isOverrideAllowed`, abre o `DevServerNavKey`), Versão e Sair da conta com confirmação. Perfil, Categorias e Exportar/Importar entram com seus blocos, sem linha morta. Não implementados por falta de base ou de sentido hoje: "Abrir com valores ocultos" (a privacidade já persiste), Moeda principal, Rever boas-vindas e Ver carregamento (demonstrações do protótipo). O protótipo não tem bloqueio por biometria nem notificações.
+- **Testes.** `RootTabNavigatorTest`, `RootViewModelTest` (estado do banco, recuperação, semeadura, abas), `SettingsViewModelTest`, `AppPreferencesRepositoryImplTest` e `GetAppThemeUseCaseTest` (este roda em `:shared:iosSimulatorArm64Test`; `shared` não tem alvo host).

@@ -9,6 +9,9 @@ import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
+import app.velor.core.designsystem.component.toast.ToastCenter
+import app.velor.core.designsystem.component.toast.ToastProvider
+import app.velor.core.designsystem.composition.PrivacyProvider
 import app.velor.core.designsystem.theme.VelorTheme
 import app.velor.core.designsystem.window.WindowSizeProvider
 import app.velor.core.router.extension.navigateTo
@@ -19,6 +22,7 @@ import app.velor.shared.presentation.ui.main.viewmodel.MainUiEvent
 import app.velor.shared.presentation.ui.main.viewmodel.MainUiState
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
+import org.koin.compose.koinInject
 
 @Composable
 internal fun MainScreen(
@@ -43,20 +47,25 @@ private fun Navigation(
 ) {
     val firstNavKey = uiState.firstNavKey ?: return
     val navBackStack = rememberNavGraphBackStack(uiState.navGraphs, firstNavKey)
+    val toastCenter = koinInject<ToastCenter>()
     CompositionLocalProvider(LocalMainNavBackStack provides navBackStack) {
         WindowSizeProvider {
-            NavDisplay(
-                backStack = navBackStack,
-                entryDecorators = listOf(
-                    rememberSaveableStateHolderNavEntryDecorator(),
-                    rememberViewModelStoreNavEntryDecorator(),
-                ),
-                entryProvider = entryProvider {
-                    uiState.navGraphs.forEach { navGraph ->
-                        navGraph.run { registerEntries() }
-                    }
+            PrivacyProvider(hidden = uiState.hideValues) {
+                ToastProvider(center = toastCenter) {
+                    NavDisplay(
+                        backStack = navBackStack,
+                        entryDecorators = listOf(
+                            rememberSaveableStateHolderNavEntryDecorator(),
+                            rememberViewModelStoreNavEntryDecorator(),
+                        ),
+                        entryProvider = entryProvider {
+                            uiState.navGraphs.forEach { navGraph ->
+                                navGraph.run { registerEntries() }
+                            }
+                        }
+                    )
                 }
-            )
+            }
         }
     }
     UiEventsHandler(uiEvent = uiEvent, navBackStack = navBackStack)

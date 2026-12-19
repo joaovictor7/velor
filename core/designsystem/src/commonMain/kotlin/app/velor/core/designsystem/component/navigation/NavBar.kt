@@ -62,7 +62,7 @@ fun NavBar(
     modifier: Modifier = Modifier,
     items: List<NavBarItem>,
     centerIndex: Int = items.size / 2,
-    center: @Composable () -> Unit,
+    center: (@Composable () -> Unit)? = null,
 ) {
     val colors = VelorTheme.colors
     Column(
@@ -74,14 +74,14 @@ fun NavBar(
         Divider()
         Row(modifier = Modifier.fillMaxWidth().padding(top = barTopPadding)) {
             items.forEachIndexed { index, item ->
-                if (index == centerIndex) {
+                if (center != null && index == centerIndex) {
                     Box(modifier = Modifier.weight(1f).height(itemHeight), contentAlignment = Alignment.TopCenter) {
                         center()
                     }
                 }
                 NavBarTab(modifier = Modifier.weight(1f), item = item)
             }
-            if (centerIndex >= items.size) {
+            if (center != null && centerIndex >= items.size) {
                 Box(modifier = Modifier.weight(1f).height(itemHeight), contentAlignment = Alignment.TopCenter) {
                     center()
                 }

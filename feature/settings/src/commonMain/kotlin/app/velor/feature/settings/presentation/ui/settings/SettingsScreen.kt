@@ -1,0 +1,178 @@
+package app.velor.feature.settings.presentation.ui.settings
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.tooling.preview.PreviewLightDark
+import app.velor.core.designsystem.component.dialog.ConfirmDialog
+import app.velor.core.designsystem.component.divider.Divider
+import app.velor.core.designsystem.component.header.ScreenHeader
+import app.velor.core.designsystem.component.list.ListRow
+import app.velor.core.designsystem.component.list.SwitchRow
+import app.velor.core.designsystem.component.scaffold.AppScaffold
+import app.velor.core.designsystem.component.scaffold.ContentContainer
+import app.velor.core.designsystem.component.segmented.SegmentedControl
+import app.velor.core.designsystem.component.text.Text
+import app.velor.core.designsystem.component.text.enums.TextVariant
+import app.velor.core.designsystem.resources.ic_chevron_right
+import app.velor.core.designsystem.theme.VelorTheme
+import app.velor.core.domain.enums.Theme
+import app.velor.core.router.model.NavigationModel
+import app.velor.core.ui.interfaces.Intent
+import app.velor.core.ui.util.UiEventsObserver
+import app.velor.feature.settings.presentation.ui.settings.viewmodel.SettingsIntent
+import app.velor.feature.settings.presentation.ui.settings.viewmodel.SettingsIntentReceiver
+import app.velor.feature.settings.presentation.ui.settings.viewmodel.SettingsUiEvent
+import app.velor.feature.settings.presentation.ui.settings.viewmodel.SettingsUiState
+import app.velor.feature.settings.resources.Res
+import app.velor.feature.settings.resources.settings_appearance
+import app.velor.feature.settings.resources.settings_appearance_dark
+import app.velor.feature.settings.resources.settings_appearance_light
+import app.velor.feature.settings.resources.settings_appearance_system
+import app.velor.feature.settings.resources.settings_dev_server
+import app.velor.feature.settings.resources.settings_privacy_text
+import app.velor.feature.settings.resources.settings_privacy_title
+import app.velor.feature.settings.resources.settings_sign_out
+import app.velor.feature.settings.resources.settings_sign_out_confirm
+import app.velor.feature.settings.resources.settings_sign_out_text
+import app.velor.feature.settings.resources.settings_sign_out_title
+import app.velor.feature.settings.resources.settings_title
+import app.velor.feature.settings.resources.settings_version
+import app.velor.feature.settings.resources.settings_version_value
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
+import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.stringResource
+import app.velor.core.designsystem.resources.Res as DesignSystemRes
+import app.velor.core.ui.resources.Res as UiRes
+import app.velor.core.ui.resources.cancel
+
+private val contentMaxWidth = VelorTheme.sizing.maxWidthContent
+private val themeOrder = listOf(Theme.AUTO, Theme.LIGHT, Theme.DARK)
+
+@Composable
+internal fun SettingsScreen(
+    uiState: SettingsUiState,
+    uiEvent: Flow<SettingsUiEvent> = emptyFlow(),
+    onExecuteIntent: (Intent<SettingsIntentReceiver>) -> Unit = {},
+    onNavigate: (NavigationModel) -> Unit = {},
+    onBack: () -> Unit = {},
+) {
+    UiEventsObserver(uiEvent) {
+        when (it) {
+            is SettingsUiEvent.NavigateTo -> onNavigate(it.navigationModel)
+        }
+    }
+    AppScaffold(
+        topBar = {
+            ContentContainer(maxWidth = contentMaxWidth) {
+                ScreenHeader(
+                    title = stringResource(Res.string.settings_title),
+                    compact = true,
+                    onBack = onBack,
+                )
+            }
+        },
+    ) {
+        ContentContainer(
+            modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
+            maxWidth = contentMaxWidth,
+        ) {
+            Divider()
+            SwitchRow(
+                title = stringResource(Res.string.settings_privacy_title),
+                subtitle = stringResource(Res.string.settings_privacy_text),
+                checked = uiState.hideValues,
+                onCheckedChange = { onExecuteIntent(SettingsIntent.SetHideValues(it)) },
+            )
+            AppearanceRow(
+                theme = uiState.theme,
+                onSelect = { onExecuteIntent(SettingsIntent.SetTheme(it)) },
+            )
+            if (uiState.showDevServer) {
+                ListRow(
+                    title = stringResource(Res.string.settings_dev_server),
+                    onClick = { onExecuteIntent(SettingsIntent.OpenDevServer) },
+                    trailing = {
+                        Icon(
+                            modifier = Modifier.size(VelorTheme.sizing.iconSm),
+                            painter = painterResource(DesignSystemRes.drawable.ic_chevron_right),
+                            contentDescription = null,
+                            tint = VelorTheme.colors.muted,
+                        )
+                    },
+                )
+            }
+            ListRow(
+                title = stringResource(Res.string.settings_version),
+                trailing = {
+                    val version = stringResource(
+                        Res.string.settings_version_value,
+                        uiState.versionName,
+                        uiState.versionCode,
+                    )
+                    Text(
+                        text = version,
+                        variant = TextVariant.MonoCaption,
+                        color = VelorTheme.colors.muted,
+                    )
+                },
+            )
+            ListRow(
+                title = stringResource(Res.string.settings_sign_out),
+                onClick = { onExecuteIntent(SettingsIntent.RequestSignOut) },
+            )
+        }
+    }
+    if (uiState.signOutConfirmVisible) {
+        ConfirmDialog(
+            title = stringResource(Res.string.settings_sign_out_title),
+            text = stringResource(Res.string.settings_sign_out_text),
+            confirmLabel = stringResource(Res.string.settings_sign_out_confirm),
+            dismissLabel = stringResource(UiRes.string.cancel),
+            destructive = true,
+            onConfirm = { onExecuteIntent(SettingsIntent.ConfirmSignOut) },
+            onDismiss = { onExecuteIntent(SettingsIntent.DismissSignOut) },
+        )
+    }
+}
+
+@Composable
+private fun AppearanceRow(theme: Theme, onSelect: (Theme) -> Unit) {
+    val labels = listOf(
+        stringResource(Res.string.settings_appearance_system),
+        stringResource(Res.string.settings_appearance_light),
+        stringResource(Res.string.settings_appearance_dark),
+    )
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(vertical = VelorTheme.spacing.sm),
+        verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs),
+    ) {
+        Text(text = stringResource(Res.string.settings_appearance), variant = TextVariant.BodyMedium)
+        SegmentedControl(
+            modifier = Modifier.fillMaxWidth(),
+            options = labels,
+            selectedIndex = themeOrder.indexOf(theme),
+            onSelect = { onSelect(themeOrder[it]) },
+        )
+    }
+    Divider()
+}
+
+@Composable
+@PreviewLightDark
+private fun Preview() {
+    VelorTheme {
+        SettingsScreen(
+            uiState = SettingsUiState(hideValues = true, versionName = "1.0.0", versionCode = 1, showDevServer = true),
+        )
+    }
+}

@@ -1,0 +1,19 @@
+package app.velor.feature.settings.presentation.ui.settings.viewmodel
+
+import app.velor.core.domain.enums.Theme
+
+internal data class SettingsUiState(
+    val theme: Theme = Theme.AUTO,
+    val hideValues: Boolean = false,
+    val versionName: String = "",
+    val versionCode: Int = 0,
+    val showDevServer: Boolean = false,
+    val signOutConfirmVisible: Boolean = false,
+    val isSigningOut: Boolean = false,
+) {
+    fun setPreferences(theme: Theme, hideValues: Boolean) = copy(theme = theme, hideValues = hideValues)
+
+    fun setSignOutConfirmVisible(visible: Boolean) = copy(signOutConfirmVisible = visible)
+
+    fun setSigningOut(signingOut: Boolean) = copy(isSigningOut = signingOut)
+}

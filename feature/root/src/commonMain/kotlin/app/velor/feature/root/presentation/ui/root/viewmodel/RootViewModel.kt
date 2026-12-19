@@ -1,19 +1,21 @@
 package app.velor.feature.root.presentation.ui.root.viewmodel
 
 import androidx.lifecycle.viewModelScope
-import androidx.navigation3.runtime.NavKey
 import app.velor.core.analytic.sender.AnalyticSender
 import app.velor.core.auth.usecase.SignOutUseCase
-import app.velor.core.router.enums.NavigationMode
+import app.velor.core.domain.finance.repository.FinanceStorage
+import app.velor.core.domain.finance.repository.FinanceStorageState
+import app.velor.core.domain.finance.usecase.SeedDefaultCategoriesUseCase
+import app.velor.core.router.enums.RootTabSlot
 import app.velor.core.router.interfaces.RootFeatureNavGraph
-import app.velor.core.router.model.NavigationModel
 import app.velor.core.ui.base.BaseViewModel
 import app.velor.core.ui.interfaces.UiEvent
 import app.velor.core.ui.interfaces.UiState
 import app.velor.core.ui.util.AsyncTaskUtils
 import app.velor.feature.root.analytic.event.RootEventAnalytic
-import app.velor.feature.root.presentation.enums.NavigationFeature
-import app.velor.feature.root.presentation.model.BottomFeatureNavigationModel
+import app.velor.feature.root.presentation.state.DefaultCategoryNameProvider
+import app.velor.feature.root.presentation.state.RootDatabaseState
+import app.velor.feature.root.presentation.state.toDatabaseState
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asSharedFlow
@@ -23,108 +25,93 @@ import kotlinx.coroutines.launch
 
 internal class RootViewModel(
     private val analyticSender: AnalyticSender,
-    private val navGraphs: List<RootFeatureNavGraph>,
+    navGraphs: List<RootFeatureNavGraph>,
+    private val financeStorage: FinanceStorage?,
+    private val seedDefaultCategoriesUseCase: SeedDefaultCategoriesUseCase?,
     private val signOutUseCase: SignOutUseCase,
+    private val defaultCategoryNames: DefaultCategoryNameProvider,
     private val asyncTaskUtils: AsyncTaskUtils,
 ) : BaseViewModel(), UiState<RootUiState>, UiEvent<RootUiEvent>, RootIntentReceiver {
 
-    private val bottomNavigationFeaturesOrder = mutableListOf<NavigationFeature>()
-    private var firstBottomNavigationFeature: NavigationFeature? = null
-
     override val intentReceiver = this
 
-    private val _uiState = MutableStateFlow(RootUiState())
+    private val _uiState = MutableStateFlow(
+        RootUiState(
+            database = if (financeStorage == null) RootDatabaseState.Ready else RootDatabaseState.Opening,
+            navGraphs = navGraphs,
+            tabs = navGraphs.flatMap { it.tabs },
+            launchNavKey = navGraphs.firstNotNullOfOrNull { it.launchNavKey },
+        )
+    )
     override val uiState = _uiState.asStateFlow()
 
     private val _uiEvent = MutableSharedFlow<RootUiEvent>()
     override val uiEvent = _uiEvent.asSharedFlow()
 
     init {
-        iniUiState()
+        observeDatabase()
     }
 
-    override fun backHandler() {
-        if (bottomNavigationFeaturesOrder.size <= 1) return
-        val navigationBottomFeature =
-            bottomNavigationFeaturesOrder[bottomNavigationFeaturesOrder.lastIndex.dec()]
-        bottomNavigationFeaturesOrder.removeLastOrNull()
-        updateBackEnabled()
-        _uiEvent.emitEvent(
-            RootUiEvent.NavigateToBottomFeature(
-                NavigationModel(
-                    navigationBottomFeature.navKey,
-                    NavigationMode.SAVE_SCREEN_STATE
-                )
-            )
-        )
+    override fun tabSelected(slot: RootTabSlot) {
+        viewModelScope.launch {
+            asyncTaskUtils.runAsyncTask {
+                analyticSender.sendEvent(RootEventAnalytic.NavigateToTab(slot.name))
+            }
+        }
+    }
+
+    override fun retryDatabase() {
+        val storage = financeStorage ?: return
+        viewModelScope.launch {
+            asyncTaskUtils.runAsyncTask { storage.retry() }
+        }
+    }
+
+    override fun requestRecoverDatabase() {
+        if (_uiState.value.database != RootDatabaseState.Unreadable) return
+        _uiState.update { it.setRecoverConfirmVisible(true) }
+    }
+
+    override fun dismissRecoverDatabase() {
+        _uiState.update { it.setRecoverConfirmVisible(false) }
+    }
+
+    override fun confirmRecoverDatabase() {
+        val storage = financeStorage ?: return
+        if (!_uiState.value.recoverConfirmVisible) return
+        _uiState.update { it.setRecoverConfirmVisible(false) }
+        viewModelScope.launch {
+            asyncTaskUtils.runAsyncTask(
+                onError = { _uiEvent.emit(RootUiEvent.RecoverDatabaseFailed) },
+            ) {
+                if (!storage.recoverUnreadable()) _uiEvent.emit(RootUiEvent.RecoverDatabaseFailed)
+            }
+        }
     }
 
     override fun signOut() {
         viewModelScope.launch {
-            asyncTaskUtils.runAsyncTask {
-                signOutUseCase()
-            }
+            asyncTaskUtils.runAsyncTask { signOutUseCase() }
         }
     }
 
-    override fun navigateToFeature(navigationFeature: NavigationFeature) {
-        sendNavigateToFeatureAnalytic(navigationFeature)
-        navigateToBottomFeature(navigationFeature)
-    }
-
-    override fun currentScreenObservable(currentRoute: NavKey?) {
-        val bottomNavigationFeature = NavigationFeature.bottomNavigationFeatures
-            .firstOrNull { currentRoute == it.navKey }
-        bottomNavigationFeature?.let {
-            _uiState.update { it.setSelectedBottomNavigationFeature(bottomNavigationFeature) }
-        }
-    }
-
-    private fun iniUiState() {
-        val bottomNavigationFeatures = getBottomNavigationFeatures()
-        _uiState.update {
-            it.initUiState(
-                firstBottomNavigationFeature?.navKey,
-                navGraphs,
-                bottomNavigationFeatures,
-            )
-        }
-    }
-
-    private fun updateBackEnabled() {
-        _uiState.update { it.setBackEnabled(bottomNavigationFeaturesOrder.size > 1) }
-    }
-
-    private fun navigateToBottomFeature(navigationFeature: NavigationFeature) {
-        if (firstBottomNavigationFeature == navigationFeature) {
-            bottomNavigationFeaturesOrder.clear()
-        } else {
-            bottomNavigationFeaturesOrder.remove(navigationFeature)
-        }
-        bottomNavigationFeaturesOrder.add(navigationFeature)
-        updateBackEnabled()
-        _uiEvent.emitEvent(
-            RootUiEvent.NavigateToBottomFeature(
-                NavigationModel(navigationFeature.navKey, NavigationMode.SAVE_SCREEN_STATE)
-            )
-        )
-    }
-
-    private fun getBottomNavigationFeatures(): List<BottomFeatureNavigationModel> {
-        val bottomFeatures = NavigationFeature.bottomNavigationFeatures
-        firstBottomNavigationFeature = bottomFeatures.firstOrNull()?.also {
-            bottomNavigationFeaturesOrder.add(it)
-        }
-        return bottomFeatures.map {
-            BottomFeatureNavigationModel(it, it == firstBottomNavigationFeature)
-        }
-    }
-
-    private fun sendNavigateToFeatureAnalytic(navigationFeature: NavigationFeature) {
+    private fun observeDatabase() {
+        val storage = financeStorage ?: return
         viewModelScope.launch {
             asyncTaskUtils.runAsyncTask {
-                analyticSender.sendEvent(RootEventAnalytic.NavigateToFeature(navigationFeature.name))
+                storage.state.collect { state ->
+                    _uiState.update { it.setDatabase(state.toDatabaseState()) }
+                    if (state == FinanceStorageState.Ready) seedDefaultCategories()
+                }
             }
+        }
+    }
+
+    private suspend fun seedDefaultCategories() {
+        val seed = seedDefaultCategoriesUseCase ?: return
+        asyncTaskUtils.runAsyncTask {
+            val names = defaultCategoryNames.load()
+            seed { category -> names.getValue(category) }
         }
     }
 }

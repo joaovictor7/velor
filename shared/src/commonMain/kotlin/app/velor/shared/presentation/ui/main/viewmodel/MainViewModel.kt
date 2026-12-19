@@ -5,6 +5,7 @@ import androidx.navigation3.runtime.NavKey
 import app.velor.core.auth.usecase.ObserveAuthStateUseCase
 import app.velor.core.auth.usecase.ResolveStartDestinationUseCase
 import app.velor.core.domain.model.auth.AuthState
+import app.velor.core.domain.repository.AppPreferencesRepository
 import app.velor.core.domain.repository.RemoteConfigRepository
 import app.velor.core.router.enums.NavigationMode
 import app.velor.core.router.interfaces.NavGraph
@@ -31,6 +32,7 @@ import kotlinx.coroutines.launch
 
 class MainViewModel internal constructor(
     private val getAppThemeUseCase: GetAppThemeUseCase,
+    private val appPreferencesRepository: AppPreferencesRepository,
     private val remoteConfigRepository: RemoteConfigRepository,
     private val resolveStartDestinationUseCase: ResolveStartDestinationUseCase,
     private val observeAuthStateUseCase: ObserveAuthStateUseCase,
@@ -48,6 +50,7 @@ class MainViewModel internal constructor(
 
     init {
         appThemeObservable()
+        hideValuesObservable()
         startNavigation()
     }
 
@@ -97,6 +100,16 @@ class MainViewModel internal constructor(
             _uiEvent.emit(
                 MainUiEvent.NavigateTo(NavigationModel(navKey, NavigationMode.REMOVE_ALL_SCREENS_STACK))
             )
+        }
+    }
+
+    private fun hideValuesObservable() {
+        viewModelScope.launch {
+            asyncTaskUtils.runFlowTask(
+                flow = appPreferencesRepository.hideValues
+            ) { hidden ->
+                _uiState.update { it.setHideValues(hidden) }
+            }
         }
     }
 

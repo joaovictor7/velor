@@ -12,6 +12,7 @@ import app.velor.core.data.provider.EnvironmentInstanceProvider
 import app.velor.core.data.provider.EnvironmentInstanceProviderImpl
 import app.velor.core.data.provider.FinanceClockImpl
 import app.velor.core.data.provider.IdGeneratorImpl
+import app.velor.core.data.repository.AppPreferencesRepositoryImpl
 import app.velor.core.data.repository.BffEndpointRepositoryImpl
 import app.velor.core.data.repository.LastAccessSnapshotRepositoryImpl
 import app.velor.core.data.repository.NoOpRemoteConfigRepository
@@ -19,6 +20,7 @@ import app.velor.core.data.repository.RemoteConfigRepositoryImpl
 import app.velor.core.data.repository.SystemBarsThemeRepositoryImpl
 import app.velor.core.domain.finance.provider.FinanceClock
 import app.velor.core.domain.finance.provider.IdGenerator
+import app.velor.core.domain.repository.AppPreferencesRepository
 import app.velor.core.domain.repository.BffEndpointRepository
 import app.velor.core.domain.repository.LastAccessSnapshotRepository
 import app.velor.core.domain.repository.RemoteConfigRepository
@@ -43,6 +45,7 @@ private val coreDataCommonModule = module {
     singleOf(::StatusBarsThemeDataSource)
 
     singleOf(::SystemBarsThemeRepositoryImpl) bind SystemBarsThemeRepository::class
+    singleOf(::AppPreferencesRepositoryImpl) bind AppPreferencesRepository::class
     singleOf(::BffEndpointRepositoryImpl) bind BffEndpointRepository::class
     singleOf(::LastAccessSnapshotRepositoryImpl) bind LastAccessSnapshotRepository::class
     single<RemoteConfigRepository> {

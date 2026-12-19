@@ -1,0 +1,108 @@
+package app.velor.core.designsystem.component.list
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.tooling.preview.PreviewLightDark
+import app.velor.core.designsystem.component.divider.Divider
+import app.velor.core.designsystem.component.switches.Switch
+import app.velor.core.designsystem.component.text.Text
+import app.velor.core.designsystem.component.text.enums.TextVariant
+import app.velor.core.designsystem.theme.VelorTheme
+
+private val rowMinHeight = VelorTheme.sizing.controlLg
+private val rowVerticalPadding = VelorTheme.spacing.sm
+
+@Composable
+fun ListRow(
+    modifier: Modifier = Modifier,
+    title: String,
+    subtitle: String? = null,
+    onClick: (() -> Unit)? = null,
+    trailing: (@Composable () -> Unit)? = null,
+) {
+    Column(modifier = modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)
+                .defaultMinSize(minHeight = rowMinHeight)
+                .padding(vertical = rowVerticalPadding),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.sm),
+        ) {
+            RowText(modifier = Modifier.weight(1f), title = title, subtitle = subtitle)
+            trailing?.invoke()
+        }
+        Divider()
+    }
+}
+
+@Composable
+fun SwitchRow(
+    modifier: Modifier = Modifier,
+    title: String,
+    subtitle: String? = null,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+) {
+    Column(modifier = modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange)
+                .defaultMinSize(minHeight = rowMinHeight)
+                .padding(vertical = rowVerticalPadding),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.sm),
+        ) {
+            RowText(modifier = Modifier.weight(1f), title = title, subtitle = subtitle)
+            Switch(
+                modifier = Modifier.clearAndSetSemantics { },
+                checked = checked,
+                onCheckedChange = onCheckedChange,
+            )
+        }
+        Divider()
+    }
+}
+
+@Composable
+private fun RowText(modifier: Modifier, title: String, subtitle: String?) {
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xxs)) {
+        Text(text = title, variant = TextVariant.BodyMedium)
+        if (subtitle != null) {
+            Text(text = subtitle, variant = TextVariant.Caption, color = VelorTheme.colors.muted)
+        }
+    }
+}
+
+@Composable
+@PreviewLightDark
+private fun Preview() {
+    VelorTheme {
+        Column(modifier = Modifier.padding(VelorTheme.spacing.md)) {
+            ListRow(
+                title = "Categorias",
+                onClick = { },
+                trailing = { Text(text = "13", variant = TextVariant.MonoCaption) },
+            )
+            SwitchRow(
+                title = "Modo privacidade",
+                subtitle = "Esconde os valores em todas as telas.",
+                checked = true,
+                onCheckedChange = { },
+            )
+        }
+    }
+}

@@ -1,5 +1,35 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="root_no_features">Nenhuma funcionalidade disponível</string>
     <string name="root_sign_out">Sair da conta</string>
+    <string name="root_settings">Ajustes</string>
+    <string name="root_launch">Lançar</string>
+    <string name="root_tab_home">Início</string>
+    <string name="root_tab_ledger">Extrato</string>
+    <string name="root_tab_analytics">Análises</string>
+    <string name="root_tab_accounts">Contas</string>
+    <string name="root_placeholder_title">Em breve</string>
+    <string name="root_placeholder_text">Esta área ainda não está disponível.</string>
+    <string name="root_database_opening">Abrindo seus dados</string>
+    <string name="root_database_failed_title">Não foi possível abrir seus dados</string>
+    <string name="root_database_failed_text">Pode ser algo passageiro. Tente de novo ou saia da conta e volte mais tarde.</string>
+    <string name="root_database_unreadable_title">Não conseguimos ler os dados deste aparelho</string>
+    <string name="root_database_unreadable_text">O arquivo pode estar danificado ou a chave de segurança foi perdida. Você pode começar com o app vazio. O arquivo antigo fica guardado neste aparelho e não é apagado.</string>
+    <string name="root_database_recover">Começar vazio</string>
+    <string name="root_database_recover_confirm_title">Começar com o app vazio?</string>
+    <string name="root_database_recover_confirm_text">O arquivo antigo fica guardado neste aparelho, mas o app começa vazio e não o usa.</string>
+    <string name="root_database_recover_confirm">Começar vazio</string>
+    <string name="root_database_recover_failed">Não foi possível guardar o arquivo antigo. Tente de novo.</string>
+    <string name="root_category_payments">Pagamentos</string>
+    <string name="root_category_housing">Moradia</string>
+    <string name="root_category_car">Carro</string>
+    <string name="root_category_other_expense">Outros</string>
+    <string name="root_category_groceries">Supermercado</string>
+    <string name="root_category_subscriptions">Assinaturas</string>
+    <string name="root_category_food">Alimentação</string>
+    <string name="root_category_health">Saúde</string>
+    <string name="root_category_salary">Salário</string>
+    <string name="root_category_freelance">Freela</string>
+    <string name="root_category_reimbursement">Reembolso</string>
+    <string name="root_category_yields">Rendimentos</string>
+    <string name="root_category_other_income">Outros</string>
 </resources>

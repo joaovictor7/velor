@@ -1,31 +1,42 @@
 package app.velor.feature.root.presentation.ui.root.viewmodel
 
-import androidx.navigation3.runtime.NavKey
+import app.velor.core.router.enums.RootTabSlot
 import app.velor.core.ui.interfaces.Intent
-import app.velor.feature.root.presentation.enums.NavigationFeature
 
 internal sealed interface RootIntent : Intent<RootIntentReceiver> {
-    data class NavigateToFeature(private val navigationFeature: NavigationFeature) : RootIntent {
+    data class TabSelected(private val slot: RootTabSlot) : RootIntent {
         override fun execute(intentReceiver: RootIntentReceiver) {
-            intentReceiver.navigateToFeature(navigationFeature)
+            intentReceiver.tabSelected(slot)
         }
     }
 
-    data class CurrentScreenObservable(private val currentScreen: NavKey?) : RootIntent {
+    data object RetryDatabase : RootIntent {
         override fun execute(intentReceiver: RootIntentReceiver) {
-            intentReceiver.currentScreenObservable(currentScreen)
+            intentReceiver.retryDatabase()
+        }
+    }
+
+    data object RequestRecoverDatabase : RootIntent {
+        override fun execute(intentReceiver: RootIntentReceiver) {
+            intentReceiver.requestRecoverDatabase()
+        }
+    }
+
+    data object DismissRecoverDatabase : RootIntent {
+        override fun execute(intentReceiver: RootIntentReceiver) {
+            intentReceiver.dismissRecoverDatabase()
+        }
+    }
+
+    data object ConfirmRecoverDatabase : RootIntent {
+        override fun execute(intentReceiver: RootIntentReceiver) {
+            intentReceiver.confirmRecoverDatabase()
         }
     }
 
     data object SignOut : RootIntent {
         override fun execute(intentReceiver: RootIntentReceiver) {
             intentReceiver.signOut()
-        }
-    }
-
-    data object BackHandler : RootIntent {
-        override fun execute(intentReceiver: RootIntentReceiver) {
-            intentReceiver.backHandler()
         }
     }
 }

@@ -22,12 +22,12 @@ private val sideNavHorizontalPadding = VelorTheme.spacing.md
 fun SideNav(
     modifier: Modifier = Modifier,
     items: List<NavBarItem>,
-    action: NavAction,
+    action: NavAction? = null,
     footer: (@Composable ColumnScope.() -> Unit)? = null,
 ) {
     NavPanel(modifier = modifier, width = sideNavWidth, horizontalPadding = sideNavHorizontalPadding) {
         NavBrand(text = "VELOR", compact = false)
-        NavActionButton(action = action, compact = false)
+        if (action != null) NavActionButton(action = action, compact = false)
         items.forEach { item ->
             NavItem(
                 icon = item.icon,

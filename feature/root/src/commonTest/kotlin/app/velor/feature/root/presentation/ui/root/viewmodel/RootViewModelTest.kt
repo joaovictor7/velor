@@ -1,0 +1,228 @@
+package app.velor.feature.root.presentation.ui.root.viewmodel
+
+import androidx.navigation3.runtime.EntryProviderScope
+import androidx.navigation3.runtime.NavKey
+import app.cash.turbine.test
+import app.velor.core.auth.usecase.SignOutUseCase
+import app.velor.core.analytic.sender.AnalyticSender
+import app.velor.core.domain.finance.model.Category
+import app.velor.core.domain.finance.model.DefaultCategory
+import app.velor.core.domain.finance.provider.FinanceClock
+import app.velor.core.domain.finance.provider.IdGenerator
+import app.velor.core.domain.finance.repository.CategoryRepository
+import app.velor.core.domain.finance.repository.FinanceStorage
+import app.velor.core.domain.finance.repository.FinanceStorageState
+import app.velor.core.domain.finance.usecase.SeedDefaultCategoriesUseCase
+import app.velor.core.domain.repository.AuthRepository
+import app.velor.core.router.enums.RootTabSlot
+import app.velor.core.router.interfaces.RootFeatureNavGraph
+import app.velor.core.router.model.RootTab
+import app.velor.core.testing.BaseTest
+import app.velor.core.ui.util.AsyncTaskUtils
+import app.velor.feature.root.analytic.screen.RootScreenAnalytic
+import app.velor.feature.root.presentation.state.DefaultCategoryNameProvider
+import app.velor.feature.root.presentation.state.RootDatabaseState
+import dev.mokkery.MockMode
+import dev.mokkery.mock
+import dev.mokkery.verifySuspend
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.YearMonth
+import kotlinx.serialization.modules.PolymorphicModuleBuilder
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlin.time.Instant
+
+class RootViewModelTest : BaseTest() {
+
+    private data object HomeKey : NavKey
+    private data object LaunchKey : NavKey
+
+    private class FakeStorage(initial: FinanceStorageState) : FinanceStorage {
+        override val state = MutableStateFlow(initial)
+        var retries = 0
+        var recoveries = 0
+        var recoverResult = true
+
+        override suspend fun retry() {
+            retries++
+        }
+
+        override suspend fun recoverUnreadable(): Boolean {
+            recoveries++
+            return recoverResult
+        }
+    }
+
+    private class FakeCategories : CategoryRepository {
+        val inserts = mutableListOf<List<Category>>()
+
+        override fun observeAll(): Flow<List<Category>> = flowOf(emptyList())
+
+        override suspend fun get(id: String): Category? = null
+
+        override suspend fun upsert(category: Category) = Unit
+
+        override suspend fun insertMissing(categories: List<Category>) {
+            inserts += categories
+        }
+
+        override suspend fun delete(id: String, deletedAt: Instant) = Unit
+
+        override suspend fun restore(id: String, restoredAt: Instant) = Unit
+    }
+
+    private class FakeGraph(
+        override val tabs: List<RootTab> = emptyList(),
+        override val launchNavKey: NavKey? = null,
+    ) : RootFeatureNavGraph {
+        override fun EntryProviderScope<NavKey>.registerEntries() = Unit
+
+        override fun PolymorphicModuleBuilder<NavKey>.registerNavKeys() = Unit
+    }
+
+    private val analyticSender = mock<AnalyticSender>(MockMode.autoUnit)
+    private val authRepository = mock<AuthRepository>(MockMode.autoUnit)
+    private val categories = FakeCategories()
+    private val seed = SeedDefaultCategoriesUseCase(
+        categories = categories,
+        ids = object : IdGenerator {
+            override fun newId() = "id"
+            override fun categoryId(systemKey: String) = "category-$systemKey"
+            override fun occurrenceId(seriesId: String, month: YearMonth) = "$seriesId@$month"
+        },
+        clock = object : FinanceClock {
+            override fun today() = LocalDate(2026, 12, 19)
+            override fun now() = Instant.fromEpochSeconds(0)
+        },
+    )
+
+    private fun viewModel(
+        storage: FakeStorage?,
+        graphs: List<RootFeatureNavGraph> = emptyList(),
+    ) = RootViewModel(
+        analyticSender = analyticSender,
+        navGraphs = graphs,
+        financeStorage = storage,
+        seedDefaultCategoriesUseCase = if (storage == null) null else seed,
+        signOutUseCase = SignOutUseCase(authRepository),
+        defaultCategoryNames = DefaultCategoryNameProvider { DefaultCategory.entries.associateWith { it.key } },
+        asyncTaskUtils = AsyncTaskUtils(analyticSender, RootScreenAnalytic),
+    )
+
+    @Test
+    fun `GIVEN a platform without a database WHEN created THEN the shell is ready and nothing is seeded`() {
+        val viewModel = viewModel(storage = null)
+
+        assertEquals(RootDatabaseState.Ready, viewModel.uiState.value.database)
+        assertTrue(categories.inserts.isEmpty())
+    }
+
+    @Test
+    fun `GIVEN the storage changes WHEN observing THEN each state maps to the screen state`() {
+        val storage = FakeStorage(FinanceStorageState.NoUser)
+        val viewModel = viewModel(storage)
+
+        assertEquals(RootDatabaseState.Opening, viewModel.uiState.value.database)
+        storage.state.value = FinanceStorageState.Failed
+        assertEquals(RootDatabaseState.Failed, viewModel.uiState.value.database)
+        storage.state.value = FinanceStorageState.Unreadable
+        assertEquals(RootDatabaseState.Unreadable, viewModel.uiState.value.database)
+        storage.state.value = FinanceStorageState.Ready
+        assertEquals(RootDatabaseState.Ready, viewModel.uiState.value.database)
+    }
+
+    @Test
+    fun `GIVEN the storage becomes ready WHEN observing THEN the default categories are seeded on every opening`() {
+        val storage = FakeStorage(FinanceStorageState.Opening)
+        viewModel(storage)
+
+        assertTrue(categories.inserts.isEmpty())
+        storage.state.value = FinanceStorageState.Ready
+        assertEquals(DefaultCategory.entries.map { it.key }, categories.inserts.single().map { it.name })
+        storage.state.value = FinanceStorageState.Opening
+        storage.state.value = FinanceStorageState.Ready
+        assertEquals(2, categories.inserts.size)
+    }
+
+    @Test
+    fun `GIVEN a failed storage WHEN retrying THEN asks the storage to open again`() {
+        val storage = FakeStorage(FinanceStorageState.Failed)
+
+        viewModel(storage).retryDatabase()
+
+        assertEquals(1, storage.retries)
+    }
+
+    @Test
+    fun `GIVEN an unreadable storage WHEN recovering THEN it only happens after the confirmation`() {
+        val storage = FakeStorage(FinanceStorageState.Unreadable)
+        val viewModel = viewModel(storage)
+
+        viewModel.confirmRecoverDatabase()
+        assertEquals(0, storage.recoveries)
+        viewModel.requestRecoverDatabase()
+        assertTrue(viewModel.uiState.value.recoverConfirmVisible)
+        viewModel.dismissRecoverDatabase()
+        assertFalse(viewModel.uiState.value.recoverConfirmVisible)
+        viewModel.requestRecoverDatabase()
+        viewModel.confirmRecoverDatabase()
+
+        assertEquals(1, storage.recoveries)
+        assertFalse(viewModel.uiState.value.recoverConfirmVisible)
+    }
+
+    @Test
+    fun `GIVEN a readable storage WHEN asking to recover THEN the confirmation does not open`() {
+        val viewModel = viewModel(FakeStorage(FinanceStorageState.Ready))
+
+        viewModel.requestRecoverDatabase()
+
+        assertFalse(viewModel.uiState.value.recoverConfirmVisible)
+    }
+
+    @Test
+    fun `GIVEN the old file cannot be set aside WHEN confirming THEN reports the failure`() = runTest {
+        val storage = FakeStorage(FinanceStorageState.Unreadable).apply { recoverResult = false }
+        val viewModel = viewModel(storage)
+
+        viewModel.uiEvent.test {
+            viewModel.requestRecoverDatabase()
+            viewModel.confirmRecoverDatabase()
+            assertEquals(RootUiEvent.RecoverDatabaseFailed, awaitItem())
+        }
+    }
+
+    @Test
+    fun `GIVEN registered graphs WHEN created THEN exposes their tabs and the launch screen`() {
+        val graphs = listOf(
+            FakeGraph(tabs = listOf(RootTab(RootTabSlot.HOME, HomeKey))),
+            FakeGraph(launchNavKey = LaunchKey),
+        )
+
+        val state = viewModel(storage = null, graphs = graphs).uiState.value
+
+        assertEquals(listOf(RootTab(RootTabSlot.HOME, HomeKey)), state.tabs)
+        assertEquals(LaunchKey, state.launchNavKey)
+    }
+
+    @Test
+    fun `GIVEN no graph declares a launch screen WHEN created THEN the primary action is absent`() {
+        val state = viewModel(storage = null, graphs = listOf(FakeGraph())).uiState.value
+
+        assertNull(state.launchNavKey)
+    }
+
+    @Test
+    fun `GIVEN a problem state WHEN signing out THEN the session is closed`() = runTest {
+        viewModel(FakeStorage(FinanceStorageState.Failed)).signOut()
+
+        verifySuspend { authRepository.signOut() }
+    }
+}
