@@ -7,5 +7,6 @@ internal interface TransactionDetailIntentReceiver : IntentReceiver<TransactionD
     fun edit()
     fun duplicate()
     fun delete()
+    fun closeHandled()
     fun retry()
 }

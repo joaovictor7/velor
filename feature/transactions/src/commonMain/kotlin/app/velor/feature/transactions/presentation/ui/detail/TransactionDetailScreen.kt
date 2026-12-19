@@ -93,7 +93,12 @@ internal fun TransactionDetailScreen(
             is TransactionDetailUiEvent.NavigateTo -> onNavigate(event.navigationModel)
         }
     }
-    LaunchedEffect(uiState.closed) { if (uiState.closed) onBack() }
+    LaunchedEffect(uiState.closed) {
+        if (uiState.closed) {
+            onBack()
+            onExecuteIntent(TransactionDetailIntent.CloseHandled)
+        }
+    }
     BackInterceptor(enabled = uiState.busy, onBack = {})
     AppScaffold(
         topBar = {
@@ -274,7 +279,9 @@ private fun LedgerEntry.statusText(): String {
 
 @Composable
 private fun LedgerEntry.statusColor(): Color = when (status) {
-    LedgerEntryStatus.Pending, LedgerEntryStatus.Overdue -> VelorTheme.colors.expense
+    LedgerEntryStatus.Pending ->
+        if (kind == LedgerEntryKind.Income) VelorTheme.colors.income else VelorTheme.colors.expense
+    LedgerEntryStatus.Overdue -> VelorTheme.colors.expense
     LedgerEntryStatus.OnInvoice -> VelorTheme.colors.accent
     LedgerEntryStatus.Settled -> Color.Unspecified
 }

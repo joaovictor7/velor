@@ -98,4 +98,37 @@ class StatementTest : BaseTest() {
     fun `GIVEN a blank text WHEN building a search THEN there is none`() {
         assertNull(TransactionSearch("   ", ledger.accounts, categories))
     }
+
+    @Test
+    fun `GIVEN a transfer without description and an adjustment WHEN searching their titles THEN they are found`() {
+        val titles = GenericEntryTitles(transfer = "Transferência", adjustment = "Ajuste de saldo")
+        val withAdjustment = Ledger(
+            accounts = ledger.accounts,
+            transactions = ledger.transactions + transaction("adj", TransactionType.ADJUSTMENT, 500L, TODAY, TODAY),
+            today = TODAY,
+        )
+
+        val transfers = TransactionSearch("transferencia", ledger.accounts, categories, titles)
+        val adjustments = TransactionSearch("ajuste", ledger.accounts, categories, titles)
+
+        assertEquals(listOf("transfer"), withAdjustment.transactions.filter { transfers!!.matches(it) }.map { it.id })
+        assertEquals(listOf("adj"), withAdjustment.transactions.filter { adjustments!!.matches(it) }.map { it.id })
+    }
+
+    @Test
+    fun `GIVEN an account left out of the totals WHEN summing a day THEN its entries do not count`() {
+        val mixed = Ledger(
+            accounts = listOf(account("a"), account("out", includeInTotal = false)),
+            transactions = listOf(
+                transaction("in", amountCents = -2_000L, date = TODAY, settledOn = TODAY),
+                transaction("pending", amountCents = -500L, date = TODAY, accountId = "a"),
+                transaction("out", amountCents = -9_000L, date = TODAY, accountId = "out"),
+            ),
+            today = TODAY,
+        )
+        val day = mixed.statementDays(june, StatementFilter.ALL).single()
+
+        assertEquals(-2_500L, mixed.dayTotal(day))
+        assertNull(mixed.dayTotal(StatementDay(TODAY, mixed.transactions.filter { it.id == "out" })))
+    }
 }

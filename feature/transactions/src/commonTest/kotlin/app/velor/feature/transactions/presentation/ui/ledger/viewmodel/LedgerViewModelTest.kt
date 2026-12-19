@@ -2,6 +2,7 @@ package app.velor.feature.transactions.presentation.ui.ledger.viewmodel
 
 import app.velor.core.analytic.sender.AnalyticSender
 import app.velor.core.domain.finance.model.CategoryFlow
+import app.velor.core.domain.finance.rule.GenericEntryTitles
 import app.velor.core.domain.finance.rule.StatementFilter
 import app.velor.core.domain.finance.usecase.ObserveLedgerUseCase
 import app.velor.core.domain.finance.usecase.SetTransactionSettledUseCase
@@ -25,6 +26,7 @@ import dev.mokkery.MockMode
 import dev.mokkery.mock
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.YearMonth
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -56,6 +58,7 @@ class LedgerViewModelTest : BaseTest() {
         undoSave = UndoSaveTransactionUseCase(transactions, clock),
         messenger = messenger,
         clock = clock,
+        entryTitles = { GenericEntryTitles(transfer = "Transferencia", adjustment = "Ajuste") },
         computation = dispatcher,
         asyncTaskUtils = AsyncTaskUtils(analyticSender, LedgerScreenAnalytic),
     )
@@ -124,5 +127,63 @@ class LedgerViewModelTest : BaseTest() {
         assertEquals(TransactionMessage.MarkedPaid, messenger.shown.single().message)
         messenger.shown.single().undo?.invoke()
         assertNull(transactions.get("pending")?.settledOn)
+    }
+
+    @Test
+    fun `GIVEN a double tap on pay WHEN the second call arrives THEN there is one toast and undo restores pending`() =
+        runTest {
+            val viewModel = viewModel()
+
+            viewModel.payEntry("pending")
+            viewModel.payEntry("pending")
+
+            assertEquals(1, messenger.shown.size)
+            messenger.shown.single().undo?.invoke()
+            assertNull(transactions.get("pending")?.settledOn)
+        }
+
+    @Test
+    fun `GIVEN the current month selected WHEN the month turns THEN the list follows with a scroll to today`() = runTest {
+        val viewModel = viewModel()
+        val before = viewModel.uiState.value.scroll.id
+
+        clock.today = LocalDate(2026, 7, 1)
+
+        val state = viewModel.uiState.value
+        assertEquals(YearMonth(2026, 7), state.month)
+        assertEquals(ScrollTarget.Today, state.scroll.target)
+        assertTrue(state.scroll.id > before)
+        assertTrue(state.items.any { it is LedgerListItem.DayHeader && it.today })
+    }
+
+    @Test
+    fun `GIVEN a month chosen by the person WHEN the month turns THEN the selection stays`() = runTest {
+        val viewModel = viewModel()
+        viewModel.previousMonth()
+
+        clock.today = LocalDate(2026, 7, 1)
+
+        assertEquals(YearMonth(2026, 5), viewModel.uiState.value.month)
+    }
+
+    @Test
+    fun `GIVEN a type filter without entries of that type WHEN selecting it THEN the empty text is about the type`() =
+        runTest {
+            val viewModel = viewModel()
+
+            viewModel.selectFilter(StatementFilter.INCOME)
+
+            assertEquals(LedgerListItem.Empty(EmptyReason.NoIncome), viewModel.uiState.value.items.single())
+        }
+
+    @Test
+    fun `GIVEN a scroll request WHEN it is handled THEN the state keeps the handled id`() = runTest {
+        val viewModel = viewModel()
+        val id = viewModel.uiState.value.scroll.id
+
+        viewModel.scrollHandled(id)
+        viewModel.scrollHandled(id - 1)
+
+        assertEquals(id, viewModel.uiState.value.scrollHandled)
     }
 }

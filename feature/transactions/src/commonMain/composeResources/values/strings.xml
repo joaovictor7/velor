@@ -50,6 +50,7 @@
     <string name="tx_counter_error">Choose the destination account</string>
     <string name="ledger_title">Statement</string>
     <string name="ledger_search">Search</string>
+    <string name="ledger_search_close">Close search</string>
     <string name="ledger_search_hint">Description, amount, category or account</string>
     <string name="ledger_balance">Current balance</string>
     <string name="ledger_result">Month result</string>
@@ -64,6 +65,8 @@
     <string name="ledger_empty_month">Nothing posted this month.</string>
     <string name="ledger_empty_search">Nothing found for this search.</string>
     <string name="ledger_empty_resolved">All settled.</string>
+    <string name="ledger_empty_income">No income this month.</string>
+    <string name="ledger_empty_expense">No expenses this month.</string>
     <string name="ledger_error_title">Could not load the statement</string>
     <string name="ledger_error_text">Try again in a moment.</string>
     <string name="detail_title">Transaction</string>
@@ -89,6 +92,7 @@
     <string name="detail_duplicate">Duplicate</string>
     <string name="detail_delete">Delete</string>
     <string name="tx_message_paid">Marked as paid</string>
+    <string name="tx_message_received">Marked as received</string>
     <string name="tx_message_pending">Marked as pending</string>
     <string name="tx_message_deleted">Transaction deleted</string>
     <string name="tx_message_failed">Could not complete. Try again.</string>

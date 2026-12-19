@@ -8,14 +8,17 @@ import app.velor.core.designsystem.component.ledger.LedgerEntryFactory
 import app.velor.core.domain.finance.model.Category
 import app.velor.core.domain.finance.model.FinanceResult
 import app.velor.core.domain.finance.model.TransactionSeries
+import app.velor.core.domain.finance.model.FinanceError
 import app.velor.core.domain.finance.model.TransactionType
 import app.velor.core.domain.finance.provider.FinanceClock
 import app.velor.core.domain.finance.repository.CategoryRepository
 import app.velor.core.domain.finance.repository.TransactionSeriesRepository
 import app.velor.core.domain.finance.rule.Ledger
+import app.velor.core.domain.finance.rule.GenericEntryTitles
 import app.velor.core.domain.finance.rule.StatementDay
 import app.velor.core.domain.finance.rule.StatementFilter
 import app.velor.core.domain.finance.rule.TransactionSearch
+import app.velor.core.domain.finance.rule.dayTotal
 import app.velor.core.domain.finance.rule.statementDays
 import app.velor.core.domain.finance.usecase.ObserveLedgerUseCase
 import app.velor.core.domain.finance.usecase.SetTransactionSettledUseCase
@@ -41,6 +44,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.datetime.DateTimeUnit
@@ -62,6 +66,7 @@ internal class LedgerViewModel(
     private val undoSave: UndoSaveTransactionUseCase,
     private val messenger: Messenger<TransactionMessage>,
     private val clock: FinanceClock,
+    private val entryTitles: suspend () -> GenericEntryTitles,
     private val computation: CoroutineDispatcher,
     private val asyncTaskUtils: AsyncTaskUtils,
 ) : BaseViewModel(), UiState<LedgerUiState>, UiEvent<LedgerUiEvent>, LedgerIntentReceiver {
@@ -89,7 +94,7 @@ internal class LedgerViewModel(
     private val selection = MutableStateFlow(initial)
 
     private val _uiState = MutableStateFlow(
-        LedgerUiState(month = initial.month, filter = initial.filter, standalone = key != null),
+        LedgerUiState(month = initial.month, filter = initial.filter),
     )
     override val uiState = _uiState.asStateFlow()
 
@@ -98,10 +103,13 @@ internal class LedgerViewModel(
 
     private val queryInput = MutableStateFlow("")
     private var observeJob: Job? = null
+    private var todayMonth = clock.today().yearMonth
+    private val paying = mutableSetOf<String>()
 
     init {
         observe()
         observeQuery()
+        observeToday()
     }
 
     override fun sendOpenScreenAnalytic() {
@@ -125,7 +133,7 @@ internal class LedgerViewModel(
         val searching = !_uiState.value.searching
         _uiState.update { it.copy(searching = searching, query = "") }
         queryInput.value = ""
-        if (!searching) changeSelection { it.copy(query = "") }
+        if (!searching && selection.value.query.isNotEmpty()) changeSelection { it.copy(query = "") }
     }
 
     override fun setQuery(query: String) {
@@ -147,13 +155,28 @@ internal class LedgerViewModel(
         _uiEvent.emitEvent(LedgerUiEvent.NavigateTo(NavigationModel(TransactionDetailNavKey(id))))
     }
 
+    override fun scrollHandled(id: Int) {
+        _uiState.update { if (id > it.scrollHandled) it.copy(scrollHandled = id) else it }
+    }
+
     override fun payEntry(id: String) {
+        if (!paying.add(id)) return
         viewModelScope.launch {
-            asyncTaskUtils.runAsyncTask(onError = { messenger.show(TransactionMessage.Failed) }) {
+            asyncTaskUtils.runAsyncTask(
+                onError = { messenger.show(TransactionMessage.Failed) },
+                onCompletion = { paying.remove(id) },
+            ) {
                 when (val result = setSettled(id, true)) {
-                    is FinanceResult.Success ->
-                        messenger.show(TransactionMessage.MarkedPaid, undo = { undoSave(result.value) })
-                    is FinanceResult.Failure -> messenger.show(TransactionMessage.Failed)
+                    is FinanceResult.Success -> {
+                        val message = if (result.value.transaction.type == TransactionType.INCOME) {
+                            TransactionMessage.MarkedReceived
+                        } else {
+                            TransactionMessage.MarkedPaid
+                        }
+                        messenger.show(message, undo = { undoSave(result.value) })
+                    }
+                    is FinanceResult.Failure ->
+                        if (result.error != FinanceError.NoChange) messenger.show(TransactionMessage.Failed)
                 }
             }
         }
@@ -196,6 +219,25 @@ internal class LedgerViewModel(
             ScrollTarget.Top
         }
 
+    private fun observeToday() {
+        viewModelScope.launch {
+            val months = clock.observeToday().map { it.yearMonth }.distinctUntilChanged()
+            asyncTaskUtils.runFlowTask(flow = months) { month ->
+                val previous = todayMonth
+                todayMonth = month
+                if (month != previous && selection.value.month == previous) followToday(month)
+            }
+        }
+    }
+
+    private fun followToday(month: YearMonth) {
+        _uiState.update { it.copy(month = month) }
+        selection.update {
+            val target = defaultTarget(month, it.filter, it.query)
+            it.copy(month = month, scroll = ScrollRequest(it.scroll.id + 1, target))
+        }
+    }
+
     @OptIn(FlowPreview::class)
     private fun observeQuery() {
         viewModelScope.launch {
@@ -209,14 +251,16 @@ internal class LedgerViewModel(
     private fun observe() {
         observeJob?.cancel()
         observeJob = viewModelScope.launch {
+            val titles = entryTitles()
             asyncTaskUtils.runFlowTask(
                 flow = combine(
                     observeLedger(),
                     categories.observeAll(),
                     series.observeAll(),
                     selection,
-                ) { ledger, categoryList, seriesList, current -> snapshotOf(ledger, categoryList, seriesList, current) }
-                    .flowOn(computation),
+                ) { ledger, categoryList, seriesList, current ->
+                    snapshotOf(ledger, categoryList, seriesList, current, titles)
+                }.flowOn(computation),
                 onError = { _uiState.update { it.copy(status = LedgerStatus.Error) } },
             ) { snapshot ->
                 _uiState.update {
@@ -240,17 +284,14 @@ internal class LedgerViewModel(
         categoryList: List<Category>,
         seriesList: List<TransactionSeries>,
         current: Selection,
+        titles: GenericEntryTitles,
     ): Snapshot {
-        val search = TransactionSearch(current.query, ledger.accounts, categoryList)
+        val search = TransactionSearch(current.query, ledger.accounts, categoryList, titles)
         val days = ledger.statementDays(current.month, current.filter, search)
-        val factory = LedgerEntryFactory(
-            ledger = ledger,
-            categories = categoryList,
-            installmentCounts = seriesList.mapNotNull { s -> s.installments?.let { s.id to it } }.toMap(),
-        )
+        val factory = LedgerEntryFactory(ledger, categoryList, seriesList)
         val monthWide = current.filter != StatementFilter.TO_RESOLVE && search == null
         val today = ledger.today
-        val showToday = monthWide && current.month == today.yearMonth
+        val showToday = monthWide && current.filter == StatementFilter.ALL && current.month == today.yearMonth
         val items = buildList {
             val shown = if (showToday && days.none { it.date == today }) {
                 (days + StatementDay(today, emptyList())).sortedByDescending { it.date }
@@ -258,7 +299,8 @@ internal class LedgerViewModel(
                 days
             }
             shown.forEach { day ->
-                add(LedgerListItem.DayHeader(day.date, today = day.date == today && search == null, dayTotal(day)))
+                val isToday = day.date == today && search == null
+                add(LedgerListItem.DayHeader(day.date, today = isToday, totalCents = ledger.dayTotal(day)))
                 day.transactions.forEach { add(LedgerListItem.Entry(factory.create(it))) }
                 if (day.date == today && day.transactions.isEmpty() && showToday) add(LedgerListItem.EmptyToday)
             }
@@ -276,16 +318,11 @@ internal class LedgerViewModel(
         )
     }
 
-    private fun dayTotal(day: StatementDay): Long? {
-        val counted = day.transactions.filter {
-            !it.excludedFromTotals && (it.type == TransactionType.INCOME || it.type == TransactionType.EXPENSE)
-        }
-        return if (counted.isEmpty()) null else counted.sumOf { it.amountCents }
-    }
-
     private fun emptyReason(current: Selection, searching: Boolean) = when {
         searching -> EmptyReason.NoResults
         current.filter == StatementFilter.TO_RESOLVE -> EmptyReason.AllResolved
+        current.filter == StatementFilter.INCOME -> EmptyReason.NoIncome
+        current.filter == StatementFilter.EXPENSE -> EmptyReason.NoExpense
         else -> EmptyReason.Month
     }
 

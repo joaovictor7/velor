@@ -9,6 +9,7 @@ import app.velor.core.domain.finance.model.AmountInput
 import app.velor.core.domain.finance.model.Category
 import app.velor.core.domain.finance.model.FinancialTransaction
 import app.velor.core.domain.finance.model.TransactionSeries
+import app.velor.core.domain.finance.model.TransactionType
 import app.velor.core.domain.finance.provider.IdGenerator
 import app.velor.core.domain.finance.repository.CategoryRepository
 import app.velor.core.domain.finance.repository.TransactionSeriesRepository
@@ -84,6 +85,7 @@ internal class AccountDetailViewModel(
     override val uiEvent = _uiEvent.asSharedFlow()
 
     private var observeJob: Job? = null
+    private val paying = mutableSetOf<String>()
 
     private class Snapshot(
         val item: AccountItem?,
@@ -135,12 +137,23 @@ internal class AccountDetailViewModel(
     }
 
     override fun payEntry(id: String) {
+        if (!paying.add(id)) return
         viewModelScope.launch {
-            asyncTaskUtils.runAsyncTask(onError = { messenger.show(AccountMessage.Failed) }) {
+            asyncTaskUtils.runAsyncTask(
+                onError = { messenger.show(AccountMessage.Failed) },
+                onCompletion = { paying.remove(id) },
+            ) {
                 when (val result = setSettled(id, true)) {
-                    is FinanceResult.Success ->
-                        messenger.show(AccountMessage.EntryPaid, undo = { undoSave(result.value) })
-                    is FinanceResult.Failure -> messenger.show(AccountMessage.Failed)
+                    is FinanceResult.Success -> {
+                        val message = if (result.value.transaction.type == TransactionType.INCOME) {
+                            AccountMessage.EntryReceived
+                        } else {
+                            AccountMessage.EntryPaid
+                        }
+                        messenger.show(message, undo = { undoSave(result.value) })
+                    }
+                    is FinanceResult.Failure ->
+                        if (result.error != FinanceError.NoChange) messenger.show(AccountMessage.Failed)
                 }
             }
         }
@@ -277,11 +290,7 @@ internal class AccountDetailViewModel(
     ): Snapshot {
         val account = ledger.accounts.firstOrNull { it.id == accountId }
         val month = ledger.today.yearMonth
-        val factory = LedgerEntryFactory(
-            ledger = ledger,
-            categories = categoryList,
-            installmentCounts = seriesList.mapNotNull { s -> s.installments?.let { s.id to it } }.toMap(),
-        )
+        val factory = LedgerEntryFactory(ledger, categoryList, seriesList)
         val monthEntries = ledger.transactions
             .filter { (it.accountId == accountId || it.counterAccountId == accountId) && it.date.yearMonth == month }
             .sortedWith(

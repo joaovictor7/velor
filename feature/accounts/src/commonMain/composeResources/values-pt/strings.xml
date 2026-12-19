@@ -67,6 +67,7 @@
     <string name="edit_institution_no_results">Nenhuma instituição encontrada.</string>
     <string name="edit_warning_settle_turns_off">Esta opção não vale para este tipo de conta e será desligada ao salvar.</string>
     <string name="account_message_entry_paid">Marcado como pago</string>
+    <string name="account_message_entry_received">Marcado como recebido</string>
     <string name="account_month_result">No mês</string>
     <string name="account_month_entries">%1$s nesta conta</string>
     <string name="account_month_empty">Nada lançado neste mês.</string>

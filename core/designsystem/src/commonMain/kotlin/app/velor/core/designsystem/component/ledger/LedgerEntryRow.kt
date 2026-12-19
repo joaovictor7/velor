@@ -8,6 +8,7 @@ import app.velor.core.designsystem.resources.Res
 import app.velor.core.designsystem.resources.ledger_entry_adjustment
 import app.velor.core.designsystem.resources.ledger_entry_installment
 import app.velor.core.designsystem.resources.ledger_entry_mark_paid
+import app.velor.core.designsystem.resources.ledger_entry_mark_received
 import app.velor.core.designsystem.resources.ledger_entry_monthly
 import app.velor.core.designsystem.resources.ledger_entry_others
 import app.velor.core.designsystem.resources.ledger_entry_transfer
@@ -34,7 +35,14 @@ fun LedgerEntryRow(
         amountType = entry.amountType(),
         status = entry.statusType(),
         showSign = entry.signed,
-        payDescription = stringResource(Res.string.ledger_entry_mark_paid, title),
+        payDescription = stringResource(
+            if (entry.kind == LedgerEntryKind.Income) {
+                Res.string.ledger_entry_mark_received
+            } else {
+                Res.string.ledger_entry_mark_paid
+            },
+            title,
+        ),
         onPay = if (entry.canPay) onPay else null,
         onClick = onClick,
     )

@@ -39,6 +39,14 @@ internal sealed interface LedgerIntent : Intent<LedgerIntentReceiver> {
         override fun toString() = "PayEntry"
     }
 
+    data class ScrollHandled(private val id: Int) : LedgerIntent {
+        override fun execute(intentReceiver: LedgerIntentReceiver) {
+            intentReceiver.scrollHandled(id)
+        }
+
+        override fun toString() = "ScrollHandled"
+    }
+
     data object Retry : LedgerIntent {
         override fun execute(intentReceiver: LedgerIntentReceiver) = intentReceiver.retry()
     }

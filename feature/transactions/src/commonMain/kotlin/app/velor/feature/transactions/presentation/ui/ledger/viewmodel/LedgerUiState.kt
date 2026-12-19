@@ -15,7 +15,7 @@ internal sealed interface ScrollTarget {
 
 internal data class ScrollRequest(val id: Int, val target: ScrollTarget)
 
-internal enum class EmptyReason { Month, NoResults, AllResolved }
+internal enum class EmptyReason { Month, NoResults, AllResolved, NoIncome, NoExpense }
 
 internal sealed interface LedgerListItem {
     val key: String
@@ -50,7 +50,7 @@ internal data class LedgerUiState(
     val items: List<LedgerListItem> = emptyList(),
     val monthWide: Boolean = true,
     val scroll: ScrollRequest = ScrollRequest(1, ScrollTarget.Today),
-    val standalone: Boolean = false,
+    val scrollHandled: Int = 0,
 ) {
     val hasForecast get() = forecastResultCents != resultCents
 }

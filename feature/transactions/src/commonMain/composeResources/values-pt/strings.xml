@@ -50,6 +50,7 @@
     <string name="tx_counter_error">Escolha a conta de destino</string>
     <string name="ledger_title">Extrato</string>
     <string name="ledger_search">Buscar</string>
+    <string name="ledger_search_close">Fechar busca</string>
     <string name="ledger_search_hint">Descrição, valor, categoria ou conta</string>
     <string name="ledger_balance">Saldo atual</string>
     <string name="ledger_result">Resultado do mês</string>
@@ -64,6 +65,8 @@
     <string name="ledger_empty_month">Nada lançado neste mês.</string>
     <string name="ledger_empty_search">Nada encontrado para essa busca.</string>
     <string name="ledger_empty_resolved">Tudo em dia.</string>
+    <string name="ledger_empty_income">Nenhuma entrada neste mês.</string>
+    <string name="ledger_empty_expense">Nenhuma saída neste mês.</string>
     <string name="ledger_error_title">Não foi possível carregar o extrato</string>
     <string name="ledger_error_text">Tente de novo em instantes.</string>
     <string name="detail_title">Lançamento</string>
@@ -89,6 +92,7 @@
     <string name="detail_duplicate">Duplicar</string>
     <string name="detail_delete">Excluir</string>
     <string name="tx_message_paid">Marcado como pago</string>
+    <string name="tx_message_received">Marcado como recebido</string>
     <string name="tx_message_pending">Marcado como pendente</string>
     <string name="tx_message_deleted">Lançamento excluído</string>
     <string name="tx_message_failed">Não foi possível concluir. Tente de novo.</string>

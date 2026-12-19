@@ -2,6 +2,7 @@ package app.velor.core.designsystem.component.ledger
 
 import app.velor.core.domain.finance.model.Category
 import app.velor.core.domain.finance.model.FinancialTransaction
+import app.velor.core.domain.finance.model.TransactionSeries
 import app.velor.core.domain.finance.model.TransactionStatus
 import app.velor.core.domain.finance.model.TransactionType
 import app.velor.core.domain.finance.rule.Ledger
@@ -37,15 +38,16 @@ data class LedgerEntry(
 )
 
 /**
- * Turns the transactions of [ledger] into [LedgerEntry]. [installmentCounts] maps a series to its number of
- * installments. Without a [perspectiveAccountId] a transfer is neutral and unsigned; with one it shows its effect on
+ * Turns the transactions of [ledger] into [LedgerEntry]; [series] gives the installment count of each one. Without a
+ * [perspectiveAccountId] a transfer is neutral and unsigned; with one it shows its effect on
  * that account.
  */
 class LedgerEntryFactory(
     private val ledger: Ledger,
     private val categories: List<Category>,
-    private val installmentCounts: Map<String, Int>,
+    series: List<TransactionSeries>,
 ) {
+    private val installmentCounts = series.mapNotNull { s -> s.installments?.let { s.id to it } }.toMap()
     private val accountsById = ledger.accounts.associateBy { it.id }
 
     fun create(transaction: FinancialTransaction, perspectiveAccountId: String? = null): LedgerEntry {

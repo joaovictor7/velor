@@ -79,35 +79,33 @@ class Ledger(
     fun totalForecast(month: YearMonth = currentMonth): Long =
         accountsById.values.filter { it.countsInBalance }.sumOf { forecastBalance(it.id, month) }
 
-    fun monthSummary(month: YearMonth = currentMonth): MonthSummary {
-        var income = 0L
-        var expense = 0L
-        var pendingIncome = 0L
-        var pendingExpense = 0L
-        transactions.filter { it.countsInMonth(month) }.forEach {
-            val settled = isSettled(it)
-            if (it.type == TransactionType.INCOME) {
-                if (settled) income += it.amountCents else pendingIncome += it.amountCents
-            } else {
-                if (settled) expense -= it.amountCents else pendingExpense -= it.amountCents
-            }
-        }
-        return MonthSummary(income, expense, pendingIncome, pendingExpense)
-    }
+    fun monthSummary(month: YearMonth = currentMonth): MonthSummary =
+        summarize(transactions.filter { it.countsInMonth(month) })
 
     /**
      * Confirmed and pending income and expense of one account in [month], as that account sees it: no transfers or
      * adjustments, and entries left out of the totals stay out, but the account does not need to count in the balance.
      */
-    fun accountMonthSummary(accountId: String, month: YearMonth): MonthSummary {
+    fun accountMonthSummary(accountId: String, month: YearMonth): MonthSummary = summarize(
+        transactions.filter {
+            it.accountId == accountId && it.date.yearMonth == month && !it.excludedFromTotals &&
+                (it.type == TransactionType.INCOME || it.type == TransactionType.EXPENSE)
+        },
+    )
+
+    /**
+     * Net of the income and expense among [entries] that count in the month totals (same rule as [monthSummary]),
+     * pending ones included; null when none counts.
+     */
+    fun countedTotal(entries: List<FinancialTransaction>): Long? =
+        entries.filter { it.countsInTotals() }.takeIf { it.isNotEmpty() }?.sumOf { it.amountCents }
+
+    private fun summarize(entries: List<FinancialTransaction>): MonthSummary {
         var income = 0L
         var expense = 0L
         var pendingIncome = 0L
         var pendingExpense = 0L
-        transactions.filter {
-            it.accountId == accountId && it.date.yearMonth == month && !it.excludedFromTotals &&
-                (it.type == TransactionType.INCOME || it.type == TransactionType.EXPENSE)
-        }.forEach {
+        entries.forEach {
             val settled = isSettled(it)
             if (it.type == TransactionType.INCOME) {
                 if (settled) income += it.amountCents else pendingIncome += it.amountCents
@@ -136,11 +134,12 @@ class Ledger(
     private fun pendingUpTo(month: YearMonth) =
         transactions.filter { !isSettled(it) && it.date <= month.lastDay }
 
-    private fun FinancialTransaction.countsInMonth(month: YearMonth) =
+    private fun FinancialTransaction.countsInTotals() =
         (type == TransactionType.INCOME || type == TransactionType.EXPENSE) &&
             !excludedFromTotals &&
-            date.yearMonth == month &&
             accountsById[accountId]?.countsInMonthFlow == true
+
+    private fun FinancialTransaction.countsInMonth(month: YearMonth) = countsInTotals() && date.yearMonth == month
 
     private fun apply(totals: MutableMap<String, Long>, transaction: FinancialTransaction) {
         totals[transaction.accountId]?.let { totals[transaction.accountId] = it + transaction.amountCents }

@@ -11,6 +11,7 @@ import app.velor.core.testing.finance.FakeFinancialTransactionRepository
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.minus
 import kotlinx.datetime.plus
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -59,5 +60,17 @@ class SetTransactionSettledUseCaseTest : BaseTest() {
 
         assertEquals(FinanceError.NotEditableTransaction, (useCase("adj", false) as FinanceResult.Failure).error)
         assertIs<FinanceResult.Failure>(useCase("none", true))
+    }
+
+    @Test
+    fun `GIVEN an entry already in the asked state WHEN marking again THEN nothing is written`() = runTest {
+        transactions.upsert(transaction("t", settledOn = TODAY.minus(3, DateTimeUnit.DAY)))
+
+        val result = useCase("t", settled = true)
+
+        assertEquals(FinanceError.NoChange, (result as FinanceResult.Failure).error)
+        assertEquals(TODAY.minus(3, DateTimeUnit.DAY), transactions.get("t")?.settledOn)
+        transactions.upsert(transaction("p", settledOn = null))
+        assertEquals(FinanceError.NoChange, (useCase("p", settled = false) as FinanceResult.Failure).error)
     }
 }

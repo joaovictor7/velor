@@ -18,6 +18,7 @@ import app.velor.feature.transactions.presentation.ui.detail.TransactionDetailSc
 import app.velor.feature.transactions.presentation.ui.detail.viewmodel.TransactionDetailViewModel
 import app.velor.feature.transactions.presentation.ui.ledger.LedgerScreen
 import app.velor.feature.transactions.presentation.ui.ledger.viewmodel.LedgerViewModel
+import app.velor.core.router.extension.currentNavKey
 import app.velor.core.router.navstack.LocalMainNavBackStack
 import app.velor.feature.transactions.presentation.ui.edit.TransactionEditScreen
 import app.velor.feature.transactions.presentation.ui.edit.viewmodel.TransactionEditViewModel
@@ -76,7 +77,7 @@ internal class TransactionsNavGraph : NavGraph {
                 uiState = uiState,
                 uiEvent = viewModel.uiEvent,
                 onExecuteIntent = viewModel::executeIntent,
-                onNavigate = navBackStack::navigateTo,
+                onNavigate = { if (navBackStack.currentNavKey == key) navBackStack.navigateTo(it) },
                 onBack = navBackStack::navigateBack,
             )
         }

@@ -58,7 +58,7 @@ class Bloco7VisualTest : VisualTestBase("bloco7") {
         type("Alimentacao", clear = true)
         shot("08-search-category")
         hideKeyboard()
-        tap("Buscar")
+        tap("Fechar busca")
         tap("Mês anterior")
         shot("09-previous-month")
         tap("Próximo mês")
@@ -162,5 +162,51 @@ class Bloco7VisualTest : VisualTestBase("bloco7") {
         focusField(0)
         type("Mercado 700")
         shot("63-big-search")
+    }
+
+    @Test
+    fun h_fix_headers_search_and_empty_filters() {
+        seed { sampleBlock7() }
+        openLedger()
+        scrollUp()
+        tap("A resolver")
+        shot("70-to-resolve-headers")
+        tap("Buscar")
+        focusField(0)
+        type("Internet")
+        shot("71-search-month-header")
+        hideKeyboard()
+        tap("Tudo")
+        focusField(0)
+        type("transferencia", clear = true)
+        shot("72-search-transfer-title")
+        tap("Fechar busca")
+        tap("Tudo")
+        tap("Mês anterior")
+        tap("Entradas")
+        shot("73-empty-income")
+        tap("Saídas")
+        tap("Próximo mês")
+        tap("Próximo mês")
+        shot("74-empty-expense")
+    }
+
+    @Test
+    fun i_fix_two_line_subtitle() {
+        seed { sampleBlock7() }
+        openLedger()
+        scrollUp()
+        shot("80-subtitle-normal")
+    }
+
+    @Test
+    fun j_fix_two_line_subtitle_scaled() {
+        seed { sampleBlock7() }
+        setFontScale(1.3f)
+        openLedger()
+        scrollUp()
+        shot("81-subtitle-1.3x")
+        tap("A resolver")
+        shot("82-to-resolve-1.3x")
     }
 }

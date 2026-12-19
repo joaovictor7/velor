@@ -22,4 +22,10 @@ internal sealed interface TransactionDetailIntent : Intent<TransactionDetailInte
     data object Retry : TransactionDetailIntent {
         override fun execute(intentReceiver: TransactionDetailIntentReceiver) = intentReceiver.retry()
     }
+
+    data object CloseHandled : TransactionDetailIntent {
+        override fun execute(intentReceiver: TransactionDetailIntentReceiver) {
+            intentReceiver.closeHandled()
+        }
+    }
 }

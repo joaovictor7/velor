@@ -19,14 +19,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import app.velor.core.designsystem.component.button.Button
 import app.velor.core.designsystem.component.button.IconButton
@@ -52,6 +52,7 @@ import app.velor.core.designsystem.component.textfield.rememberSyncedTextFieldSt
 import app.velor.core.designsystem.resources.ic_search
 import app.velor.core.designsystem.theme.VelorTheme
 import app.velor.core.designsystem.util.dayLabel
+import app.velor.core.designsystem.util.dayMonthLabel
 import app.velor.core.designsystem.util.monthYearLabel
 import app.velor.core.designsystem.util.todayLabel
 import app.velor.core.domain.finance.rule.StatementFilter
@@ -72,6 +73,8 @@ import app.velor.feature.transactions.resources.Res
 import app.velor.feature.transactions.resources.ledger_all_months
 import app.velor.feature.transactions.resources.ledger_balance
 import app.velor.feature.transactions.resources.ledger_balance_short
+import app.velor.feature.transactions.resources.ledger_empty_expense
+import app.velor.feature.transactions.resources.ledger_empty_income
 import app.velor.feature.transactions.resources.ledger_empty_month
 import app.velor.feature.transactions.resources.ledger_empty_resolved
 import app.velor.feature.transactions.resources.ledger_empty_search
@@ -85,6 +88,7 @@ import app.velor.feature.transactions.resources.ledger_filter_to_resolve
 import app.velor.feature.transactions.resources.ledger_forecast
 import app.velor.feature.transactions.resources.ledger_result
 import app.velor.feature.transactions.resources.ledger_search
+import app.velor.feature.transactions.resources.ledger_search_close
 import app.velor.feature.transactions.resources.ledger_search_hint
 import app.velor.feature.transactions.resources.ledger_title
 import kotlinx.coroutines.flow.Flow
@@ -121,7 +125,9 @@ internal fun LedgerScreen(
         reselections.events.collect { if (it == RootTabSlot.LEDGER) latestIntent(LedgerIntent.ReturnToToday) }
     }
     val listState = rememberLazyListState()
-    val searchLabel = stringResource(Res.string.ledger_search)
+    val searchLabel = stringResource(
+        if (uiState.searching) Res.string.ledger_search_close else Res.string.ledger_search,
+    )
     ContentContainer(modifier = Modifier.fillMaxSize(), maxWidth = contentMaxWidth) {
         ScreenHeader(
             title = stringResource(Res.string.ledger_title),
@@ -141,8 +147,13 @@ internal fun LedgerScreen(
         )
         if (uiState.searching) {
             val queryState = rememberSyncedTextFieldState(uiState.query) { onExecuteIntent(LedgerIntent.SetQuery(it)) }
+            val focusRequester = remember { FocusRequester() }
+            LaunchedEffect(Unit) { focusRequester.requestFocus() }
             SearchField(
-                modifier = Modifier.fillMaxWidth().padding(top = VelorTheme.spacing.xs),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = VelorTheme.spacing.xs)
+                    .focusRequester(focusRequester),
                 state = queryState,
                 placeholderText = stringResource(Res.string.ledger_search_hint),
             )
@@ -180,14 +191,13 @@ private fun LedgerList(
     onExecuteIntent: (Intent<LedgerIntentReceiver>) -> Unit,
 ) {
     val scope = rememberCoroutineScope()
-    var handled by rememberSaveable { mutableIntStateOf(0) }
     val items by rememberUpdatedState(uiState.items)
     val request = uiState.scroll
     LaunchedEffect(request.id) {
-        if (request.id > handled) {
+        if (request.id > uiState.scrollHandled) {
             val index = scrollIndexOf(items, request.target)
             listState.scrollToItem(if (index < 0) 0 else index + LEADING_ITEMS)
-            handled = request.id
+            onExecuteIntent(LedgerIntent.ScrollHandled(request.id))
         }
     }
     val todayIndex = remember(uiState.items) {
@@ -211,7 +221,13 @@ private fun LedgerList(
                 Summary(uiState = uiState, onExecuteIntent = onExecuteIntent)
             }
             items(items = uiState.items, key = { it.key }, contentType = { it::class }) { item ->
-                ListItem(item = item, uiState = uiState, onExecuteIntent = onExecuteIntent)
+                ListItem(
+                    item = item,
+                    balanceCents = uiState.balanceCents,
+                    monthWide = uiState.monthWide,
+                    currentYear = uiState.today?.year,
+                    onExecuteIntent = onExecuteIntent,
+                )
             }
         }
         todayAbove?.let { above ->
@@ -241,11 +257,13 @@ private fun Summary(uiState: LedgerUiState, onExecuteIntent: (Intent<LedgerInten
         modifier = Modifier.padding(top = VelorTheme.spacing.sm),
         verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.sm),
     ) {
-        MonthSwitcher(
-            label = monthYearLabel(uiState.month),
-            onPrevious = { onExecuteIntent(LedgerIntent.PreviousMonth) },
-            onNext = { onExecuteIntent(LedgerIntent.NextMonth) },
-        )
+        if (uiState.monthWide) {
+            MonthSwitcher(
+                label = monthYearLabel(uiState.month),
+                onPrevious = { onExecuteIntent(LedgerIntent.PreviousMonth) },
+                onNext = { onExecuteIntent(LedgerIntent.NextMonth) },
+            )
+        }
         AmountPair(
             startLabel = stringResource(Res.string.ledger_balance),
             startCents = uiState.balanceCents,
@@ -307,7 +325,9 @@ private fun Filters(selected: StatementFilter, onSelect: (StatementFilter) -> Un
 @Composable
 private fun ListItem(
     item: LedgerListItem,
-    uiState: LedgerUiState,
+    balanceCents: Long,
+    monthWide: Boolean,
+    currentYear: Int?,
     onExecuteIntent: (Intent<LedgerIntentReceiver>) -> Unit,
 ) {
     when (item) {
@@ -319,11 +339,12 @@ private fun ListItem(
                         variant = TextVariant.MonoCaption,
                         color = VelorTheme.colors.muted,
                     )
-                    MoneyText(cents = uiState.balanceCents, type = MoneyType.Muted, variant = TextVariant.MonoCaption)
+                    MoneyText(cents = balanceCents, type = MoneyType.Muted, variant = TextVariant.MonoCaption)
                 }
             }
         } else {
-            DayHeader(label = dayLabel(item.date), totalCents = item.totalCents)
+            val label = if (monthWide) dayLabel(item.date) else dayMonthLabel(item.date, currentYear ?: item.date.year)
+            DayHeader(label = label, totalCents = item.totalCents)
         }
         is LedgerListItem.Entry -> LedgerEntryRow(
             entry = item.entry,
@@ -337,6 +358,8 @@ private fun ListItem(
                     EmptyReason.Month -> Res.string.ledger_empty_month
                     EmptyReason.NoResults -> Res.string.ledger_empty_search
                     EmptyReason.AllResolved -> Res.string.ledger_empty_resolved
+                    EmptyReason.NoIncome -> Res.string.ledger_empty_income
+                    EmptyReason.NoExpense -> Res.string.ledger_empty_expense
                 },
             ),
         )

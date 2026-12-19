@@ -2,6 +2,7 @@ package app.velor.feature.transactions.di
 
 import app.velor.core.designsystem.component.toast.ToastCenterMessenger
 import app.velor.core.domain.finance.repository.FinanceStorageAvailability
+import app.velor.core.domain.finance.rule.GenericEntryTitles
 import app.velor.core.router.interfaces.NavGraph
 import app.velor.core.router.interfaces.RootFeatureNavGraph
 import app.velor.core.router.navkey.transactions.LedgerNavKey
@@ -18,9 +19,13 @@ import app.velor.feature.transactions.navigation.TransactionsLaunchNavGraph
 import app.velor.feature.transactions.navigation.TransactionsNavGraph
 import app.velor.feature.transactions.presentation.ui.edit.viewmodel.EntryFormFactory
 import app.velor.feature.transactions.presentation.ui.edit.viewmodel.TransactionEditViewModel
+import org.jetbrains.compose.resources.getString
 import org.koin.core.module.dsl.viewModel
 import org.koin.core.qualifier.named
 import org.koin.dsl.module
+import app.velor.core.designsystem.resources.Res as DesignSystemRes
+import app.velor.core.designsystem.resources.ledger_entry_adjustment
+import app.velor.core.designsystem.resources.ledger_entry_transfer
 
 val featureTransactionsModule = module {
     factory<RootFeatureNavGraph>(named("feature_transactions_launch")) {
@@ -42,6 +47,12 @@ val featureTransactionsModule = module {
             undoSave = get(),
             messenger = ToastCenterMessenger(get()),
             clock = get(),
+            entryTitles = {
+                GenericEntryTitles(
+                    transfer = getString(DesignSystemRes.string.ledger_entry_transfer),
+                    adjustment = getString(DesignSystemRes.string.ledger_entry_adjustment),
+                )
+            },
             computation = Dispatchers.Default,
             asyncTaskUtils = AsyncTaskUtils(get(), LedgerScreenAnalytic),
         )

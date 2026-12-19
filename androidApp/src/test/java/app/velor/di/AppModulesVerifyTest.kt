@@ -75,6 +75,7 @@ internal class AppModulesVerifyTest {
         val builtInline: List<KClass<*>> = listOf(
             AsyncTaskUtils::class,
             CoroutineDispatcher::class,
+            Function1::class,
             Messenger::class,
         )
 

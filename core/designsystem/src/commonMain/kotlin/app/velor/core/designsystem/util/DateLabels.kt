@@ -64,5 +64,12 @@ fun shortWeekdayName(day: DayOfWeek): String = stringResource(
 @Composable
 fun dayLabel(date: LocalDate): String = "${shortWeekdayName(date.dayOfWeek)} ${date.day.toString().padStart(2, '0')}"
 
+/** [dayLabel] with the month, and the year when it is not [currentYear]; for lists that span several months. */
+@Composable
+fun dayMonthLabel(date: LocalDate, currentYear: Int): String {
+    val base = "${dayLabel(date)} ${shortMonthName(date.month.ordinal + 1).lowercase()}"
+    return if (date.year == currentYear) base else "$base ${date.year}"
+}
+
 @Composable
 fun todayLabel(date: LocalDate): String = stringResource(Res.string.ledger_today_day, dayLabel(date).lowercase())

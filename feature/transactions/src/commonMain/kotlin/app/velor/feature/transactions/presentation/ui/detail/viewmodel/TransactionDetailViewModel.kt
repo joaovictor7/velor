@@ -13,6 +13,7 @@ import app.velor.core.domain.finance.provider.FinanceClock
 import app.velor.core.domain.finance.provider.IdGenerator
 import app.velor.core.domain.finance.repository.CategoryRepository
 import app.velor.core.domain.finance.repository.FinancialTransactionRepository
+import app.velor.core.domain.finance.model.FinanceError
 import app.velor.core.domain.finance.repository.TransactionSeriesRepository
 import app.velor.core.domain.finance.usecase.ObserveLedgerUseCase
 import app.velor.core.domain.finance.usecase.SetTransactionSettledUseCase
@@ -75,6 +76,10 @@ internal class TransactionDetailViewModel(
         }
     }
 
+    override fun closeHandled() {
+        _uiState.update { it.copy(closed = false) }
+    }
+
     override fun retry() {
         _uiState.update { it.copy(status = DetailStatus.Loading) }
         observe()
@@ -104,11 +109,16 @@ internal class TransactionDetailViewModel(
             ) {
                 when (val result = setSettled(transactionId, settle)) {
                     is FinanceResult.Success -> {
-                        _uiState.update { it.copy(closed = true) }
-                        val message = if (settle) TransactionMessage.MarkedPaid else TransactionMessage.MarkedPending
+                        val message = when {
+                            !settle -> TransactionMessage.MarkedPending
+                            entry.kind == LedgerEntryKind.Income -> TransactionMessage.MarkedReceived
+                            else -> TransactionMessage.MarkedPaid
+                        }
                         messenger.show(message, undo = { undoSave(result.value) })
+                        _uiState.update { it.copy(closed = true) }
                     }
-                    is FinanceResult.Failure -> messenger.show(TransactionMessage.Failed)
+                    is FinanceResult.Failure ->
+                        if (result.error != FinanceError.NoChange) messenger.show(TransactionMessage.Failed)
                 }
             }
         }
@@ -118,17 +128,15 @@ internal class TransactionDetailViewModel(
         val state = _uiState.value
         val entry = state.entry ?: return
         if (state.busy || !(entry.simple || entry.kind == LedgerEntryKind.Adjustment)) return
-        _uiState.update { it.copy(busy = true, closed = true) }
+        _uiState.update { it.copy(busy = true) }
         viewModelScope.launch {
             asyncTaskUtils.runAsyncTask(
-                onError = {
-                    _uiState.update { it.copy(closed = false) }
-                    messenger.show(TransactionMessage.Failed)
-                },
+                onError = { messenger.show(TransactionMessage.Failed) },
                 onCompletion = { _uiState.update { it.copy(busy = false) } },
             ) {
                 transactions.delete(transactionId, clock.now())
                 messenger.show(TransactionMessage.Deleted, undo = { transactions.restore(transactionId, clock.now()) })
+                _uiState.update { it.copy(closed = true) }
             }
         }
     }
@@ -147,21 +155,13 @@ internal class TransactionDetailViewModel(
                     series.observeAll(),
                 ) { ledger, cats, seriesList ->
                     val transaction = ledger.transactions.firstOrNull { it.id == transactionId }
-                    transaction?.let {
-                        LedgerEntryFactory(
-                            ledger = ledger,
-                            categories = cats,
-                            installmentCounts = seriesList
-                                .mapNotNull { s -> s.installments?.let { s.id to it } }
-                                .toMap(),
-                        ).create(it)
-                    }
+                    transaction?.let { LedgerEntryFactory(ledger, cats, seriesList).create(it) }
                 }.flowOn(computation),
                 onError = { _uiState.update { it.copy(status = DetailStatus.Error) } },
             ) { entry ->
                 _uiState.update {
                     if (entry == null) {
-                        it.copy(status = DetailStatus.NotFound, entry = null)
+                        if (it.busy) it else it.copy(status = DetailStatus.NotFound, entry = null)
                     } else {
                         it.copy(status = DetailStatus.Ready, entry = entry)
                     }

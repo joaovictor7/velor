@@ -12,5 +12,6 @@ internal interface LedgerIntentReceiver : IntentReceiver<LedgerIntentReceiver> {
     fun returnToToday()
     fun openEntry(id: String)
     fun payEntry(id: String)
+    fun scrollHandled(id: Int)
     fun retry()
 }
