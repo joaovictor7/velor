@@ -12,7 +12,6 @@ concurrency:
 
 permissions:
   contents: read
-  packages: read
   pull-requests: read
 
 env:
@@ -50,7 +49,7 @@ jobs:
       - name: Unit tests and debug build
         env:
           GITHUB_ACTOR: ${{ github.actor }}
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PACKAGES_READ_TOKEN: ${{ secrets.PACKAGES_READ_TOKEN }}
         run: >
           ./gradlew
           :androidApp:testDevelopDebugUnitTest
@@ -86,12 +85,12 @@ jobs:
       - name: Kotlin iOS tests
         env:
           GITHUB_ACTOR: ${{ github.actor }}
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PACKAGES_READ_TOKEN: ${{ secrets.PACKAGES_READ_TOKEN }}
         run: ./gradlew :shared:iosSimulatorArm64Test :core:router:iosSimulatorArm64Test
       - name: Build Velor Dev for the simulator
         env:
           GITHUB_ACTOR: ${{ github.actor }}
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PACKAGES_READ_TOKEN: ${{ secrets.PACKAGES_READ_TOKEN }}
         run: >
           xcodebuild
           -project iosApp/iosApp.xcodeproj
@@ -128,7 +127,7 @@ jobs:
         env:
           CHROME_BIN: /usr/bin/google-chrome
           GITHUB_ACTOR: ${{ github.actor }}
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PACKAGES_READ_TOKEN: ${{ secrets.PACKAGES_READ_TOKEN }}
         run: >
           ./gradlew
           :webApp:wasmJsBrowserDistribution

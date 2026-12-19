@@ -55,7 +55,7 @@ dependencyResolutionManagement {
                         username = providers.gradleProperty("gpr.user")
                             .orElse(providers.environmentVariable("GITHUB_ACTOR")).orNull
                         password = providers.gradleProperty("gpr.key")
-                            .orElse(providers.environmentVariable("GITHUB_TOKEN")).orNull
+                            .orElse(providers.environmentVariable("PACKAGES_READ_TOKEN")).orNull
                     }
                 }
             }
