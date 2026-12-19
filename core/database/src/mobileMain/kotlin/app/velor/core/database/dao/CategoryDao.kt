@@ -22,6 +22,10 @@ interface CategoryDao {
     @Query("SELECT * FROM categories WHERE id = :id")
     suspend fun find(id: String): CategoryEntity?
 
+    /** Every row, deleted ones included. */
+    @Query("SELECT * FROM categories ORDER BY created_at, id")
+    suspend fun findAll(): List<CategoryEntity>
+
     /** Writes the row as given, replacing `version` and `deleted_at`. Meant for applying server data. */
     @Upsert
     suspend fun rawUpsert(entity: CategoryEntity)

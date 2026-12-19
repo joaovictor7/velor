@@ -72,6 +72,10 @@ interface TransactionDao {
     @Query("SELECT COUNT(*) FROM transactions WHERE deleted_at IS NULL AND category_id = :categoryId")
     suspend fun countByCategory(categoryId: String): Int
 
+    /** Every row, deleted ones included. */
+    @Query("SELECT * FROM transactions ORDER BY created_at, id")
+    suspend fun findAll(): List<TransactionEntity>
+
     /** Writes the row as given, replacing `version` and `deleted_at`. Meant for applying server data. */
     @Upsert
     suspend fun rawUpsert(entity: TransactionEntity)

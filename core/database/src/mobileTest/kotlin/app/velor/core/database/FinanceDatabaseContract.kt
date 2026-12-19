@@ -242,6 +242,118 @@ abstract class FinanceDatabaseContract {
     }
 
     @Test
+    fun snapshotReadsEveryRowIncludingDeletedOnes() = runTest {
+        val user = "user-snapshot"
+        val db = database(user)
+        db.accountDao().upsertAll(listOf(account("a1"), account("a2")))
+        db.categoryDao().upsert(category("c1"))
+        db.transactionSeriesDao().upsert(series("s1"))
+        db.transactionDao().upsertAll(listOf(expense("t1", "a1", "2026-06-01"), expense("t2", "a1", "2026-06-02")))
+        db.transactionDao().softDelete("t2", 5_000)
+        db.accountDao().softDelete("a2", 5_000)
+
+        val snapshot = db.readSnapshot()
+
+        assertEquals(listOf("a1", "a2"), snapshot.accounts.map { it.id })
+        assertEquals(5_000L, snapshot.accounts.first { it.id == "a2" }.deletedAt)
+        assertEquals(listOf("t1", "t2"), snapshot.transactions.map { it.id })
+        assertNull(snapshot.transactions.first { it.id == "t1" }.deletedAt)
+        assertEquals(listOf("c1"), snapshot.categories.map { it.id })
+        assertEquals(listOf("s1"), snapshot.series.map { it.id })
+        finish(user)
+    }
+
+    @Test
+    fun importWritesRestoresAndKeepsVersionInOneTransaction() = runTest {
+        val user = "user-import"
+        val db = database(user)
+        db.accountDao().rawUpsert(account("a1").copy(version = 7))
+        db.transactionDao().upsertAll(listOf(expense("t1", "a1", "2026-06-01"), expense("t2", "a1", "2026-06-02")))
+        db.transactionDao().softDelete("t1", 5_000)
+
+        val seen = db.importInTransaction { snapshot ->
+            ImportChange(
+                accounts = listOf(RowChange(account("a1", name = "Novo").copy(updatedAt = 42), false)),
+                categories = listOf(RowChange(category("c9"), false)),
+                series = emptyList(),
+                transactions = listOf(
+                    RowChange(expense("t1", "a1", "2026-06-01", description = "volta").copy(updatedAt = 43), true),
+                    RowChange(expense("t3", "a1", "2026-06-03"), false),
+                ),
+                at = 9_000,
+                result = snapshot.transactions.size,
+            )
+        }
+
+        assertEquals(2, seen)
+        val renamed = db.accountDao().get("a1")
+        assertEquals("Novo", renamed?.name)
+        assertEquals(7L, renamed?.version)
+        val back = db.transactionDao().get("t1")
+        assertEquals("volta", back?.description)
+        assertEquals(43L, back?.updatedAt)
+        assertNull(back?.deletedAt)
+        assertEquals("c9", db.categoryDao().get("c9")?.id)
+        assertEquals("t3", db.transactionDao().get("t3")?.id)
+        assertEquals(1L, db.transactionDao().get("t2")?.updatedAt)
+        finish(user)
+    }
+
+    @Test
+    fun importRollsBackEverythingWhenAnyWriteFails() = runTest {
+        val user = "user-import-rollback"
+        val db = database(user)
+        db.accountDao().upsert(account("a1"))
+        db.transactionDao().upsert(expense("t1", "a1", "2026-06-01"))
+        db.transactionDao().softDelete("t1", 5_000)
+        db.useWriterConnection { connection ->
+            connection.usePrepared(
+                "CREATE TRIGGER reject_import_boom BEFORE INSERT ON transactions WHEN NEW.id = 'boom' " +
+                    "BEGIN SELECT RAISE(ABORT, 'boom'); END",
+            ) { it.step() }
+        }
+
+        val failed = runCatching {
+            db.importInTransaction { _ ->
+                ImportChange(
+                    accounts = listOf(RowChange(account("a1", name = "Mudou"), false)),
+                    categories = listOf(RowChange(category("c9"), false)),
+                    series = emptyList(),
+                    transactions = listOf(
+                        RowChange(expense("t1", "a1", "2026-06-01"), true),
+                        RowChange(expense("boom", "a1", "2026-06-03"), false),
+                    ),
+                    at = 9_000,
+                    result = Unit,
+                )
+            }
+        }.isFailure
+
+        assertTrue(failed)
+        assertEquals("Account a1", db.accountDao().get("a1")?.name)
+        assertNull(db.categoryDao().find("c9"))
+        assertNull(db.transactionDao().get("t1"))
+        assertEquals(5_000L, db.transactionDao().find("t1")?.deletedAt)
+        assertNull(db.transactionDao().find("boom"))
+        finish(user)
+    }
+
+    @Test
+    fun importWithNothingToWriteLeavesTheDatabaseAlone() = runTest {
+        val user = "user-import-empty"
+        val db = database(user)
+        db.accountDao().upsert(account("a1"))
+
+        val count = db.importInTransaction { snapshot ->
+            ImportChange(emptyList(), emptyList(), emptyList(), emptyList(), at = 1, result = snapshot.accounts.size)
+        }
+
+        assertEquals(1, count)
+        assertEquals(1L, db.accountDao().get("a1")?.updatedAt)
+        finish(user)
+    }
+
+    @Test
     fun usersHaveSeparateFiles() = runTest {
         val first = "user-one@example.com"
         val second = "user-two@example.com"

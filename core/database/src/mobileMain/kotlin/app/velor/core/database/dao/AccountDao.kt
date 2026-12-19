@@ -24,6 +24,10 @@ interface AccountDao {
     @Query("SELECT COUNT(*) FROM accounts")
     suspend fun countAll(): Int
 
+    /** Every row, deleted ones included. */
+    @Query("SELECT * FROM accounts ORDER BY created_at, id")
+    suspend fun findAll(): List<AccountEntity>
+
     /**
      * Writes the row as given, replacing `version` and `deleted_at`. Meant for applying server data; local writes use
      * [upsert].

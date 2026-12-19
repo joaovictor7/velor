@@ -1,0 +1,285 @@
+package app.velor.core.domain.finance.exchange
+
+import app.velor.core.domain.finance.model.Category
+import app.velor.core.domain.finance.model.CategoryFlow
+import app.velor.core.domain.finance.model.FinancialAccount
+import app.velor.core.domain.finance.model.FinancialTransaction
+import app.velor.core.domain.finance.model.SeriesKind
+import app.velor.core.domain.finance.model.TransactionSeries
+import app.velor.core.domain.finance.model.TransactionType
+import kotlin.time.Instant
+
+internal class PlanOutcome(val summary: ImportSummary, val writes: ImportWrites)
+
+private enum class Change { NEW, UPDATED, RESTORED, OLDER, SAME }
+
+private class Entry<T>(val row: Int, val value: T, val change: Change, val stored: StoredRecord<T>?) {
+    val written get() = change == Change.NEW || change == Change.UPDATED || change == Change.RESTORED
+}
+
+private class Versioning<T>(
+    val id: (T) -> String,
+    val createdAt: (T) -> Instant,
+    val updatedAt: (T) -> Instant,
+    val stamp: (T, createdAt: Instant, updatedAt: Instant) -> T,
+)
+
+private fun <T> classify(
+    file: ExchangeFile,
+    rows: List<Parsed<T>>,
+    stored: Map<String, StoredRecord<T>>,
+    now: Instant,
+    versioning: Versioning<T>,
+    log: IssueLog,
+): List<Entry<T>> = rows.map { parsed ->
+    val value = parsed.value
+    val current = stored[versioning.id(value)]
+    val kept = current?.value
+    when {
+        current == null || kept == null -> Entry(parsed.row, value, Change.NEW, null)
+        current.deletedAt != null ->
+            Entry(parsed.row, versioning.stamp(value, versioning.createdAt(kept), now), Change.RESTORED, current)
+        versioning.stamp(value, versioning.createdAt(kept), versioning.updatedAt(kept)) == kept ->
+            Entry(parsed.row, kept, Change.SAME, current)
+        versioning.updatedAt(value) > versioning.updatedAt(kept) -> Entry(
+            parsed.row, versioning.stamp(value, versioning.createdAt(kept), versioning.updatedAt(value)),
+            Change.UPDATED, current,
+        )
+        versioning.updatedAt(value) < versioning.updatedAt(kept) -> Entry(parsed.row, kept, Change.OLDER, current)
+        else -> {
+            log.add(ImportIssue(file, parsed.row, "updated_at", ImportIssueReason.SameTimestampDifferentContent))
+            Entry(parsed.row, kept, Change.OLDER, current)
+        }
+    }
+}
+
+private fun <T> List<Entry<T>>.counts() = ImportCounts(
+    created = count { it.change == Change.NEW },
+    updated = count { it.change == Change.UPDATED },
+    restored = count { it.change == Change.RESTORED },
+    olderIgnored = count { it.change == Change.OLDER },
+    unchanged = count { it.change == Change.SAME },
+)
+
+private fun <T> List<Entry<T>>.rows() = filter { it.written }.map { ImportRow(it.value, it.change == Change.RESTORED) }
+
+private fun expectedFlow(type: TransactionType) = when (type) {
+    TransactionType.EXPENSE -> CategoryFlow.EXPENSE
+    TransactionType.INCOME -> CategoryFlow.INCOME
+    else -> null
+}
+
+/**
+ * Compares the parsed file with [snapshot] and reports in [log] everything that stops it. Nothing in the database is
+ * ever deleted: rows missing from the file stay. A system category whose id differs from the one stored for the same
+ * key is the stored one; a row deleted in the database that the file has comes back; of two versions the later
+ * `updated_at` wins; equal content is left alone.
+ */
+internal fun planImport(parsed: ParsedImport, snapshot: FinanceSnapshot, now: Instant, log: IssueLog): PlanOutcome {
+    val alias = HashMap<String, String>()
+    var mapped = 0
+    val byKey = snapshot.categories.filter { it.value.systemKey != null }.groupBy { it.value.systemKey!! }
+    val categoryIds = HashSet<String>()
+    val fileCategories = parsed.categories.mapNotNull { row ->
+        val category = row.value
+        val candidates = category.systemKey?.let { byKey[it] }.orEmpty()
+        val target = candidates.firstOrNull { it.value.id == category.id }
+            ?: candidates.minWithOrNull(compareBy({ it.deletedAt != null }, { it.value.createdAt }, { it.value.id }))
+        val remapped = if (target != null && target.value.id != category.id) {
+            alias[category.id] = target.value.id
+            mapped++
+            Parsed(row.row, category.copy(id = target.value.id))
+        } else {
+            row
+        }
+        if (categoryIds.add(remapped.value.id)) {
+            remapped
+        } else {
+            log.add(ImportIssue(ExchangeFile.CATEGORIES, row.row, "id", ImportIssueReason.DuplicateId))
+            null
+        }
+    }
+    val fileSeries = parsed.series.map { row ->
+        row.value.categoryId.let { alias[it] }?.let { Parsed(row.row, row.value.copy(categoryId = it)) } ?: row
+    }
+    val fileTransactions = parsed.transactions.map { row ->
+        row.value.categoryId?.let { alias[it] }?.let { Parsed(row.row, row.value.copy(categoryId = it)) } ?: row
+    }
+
+    val accounts = classify(
+        ExchangeFile.ACCOUNTS, parsed.accounts, snapshot.accounts.associateBy { it.value.id }, now,
+        Versioning({ it.id }, { it.createdAt }, { it.updatedAt }) { v, created, updated ->
+            v.copy(createdAt = created, updatedAt = updated)
+        },
+        log,
+    )
+    val categories = classify(
+        ExchangeFile.CATEGORIES, fileCategories, snapshot.categories.associateBy { it.value.id }, now,
+        Versioning({ it.id }, { it.createdAt }, { it.updatedAt }) { v, created, updated ->
+            v.copy(createdAt = created, updatedAt = updated)
+        },
+        log,
+    )
+    val series = classify(
+        ExchangeFile.SERIES, fileSeries, snapshot.series.associateBy { it.value.id }, now,
+        Versioning({ it.id }, { it.createdAt }, { it.updatedAt }) { v, created, updated ->
+            v.copy(createdAt = created, updatedAt = updated)
+        },
+        log,
+    )
+    val transactions = classify(
+        ExchangeFile.TRANSACTIONS, fileTransactions, snapshot.transactions.associateBy { it.value.id }, now,
+        Versioning({ it.id }, { it.createdAt }, { it.updatedAt }) { v, created, updated ->
+            v.copy(createdAt = created, updatedAt = updated)
+        },
+        log,
+    )
+
+    checkCoherence(parsed, snapshot, accounts, categories, series, transactions, log)
+
+    val summary = ImportSummary(accounts.counts(), categories.counts(), series.counts(), transactions.counts(), mapped)
+    val writes = ImportWrites(accounts.rows(), categories.rows(), series.rows(), transactions.rows(), now)
+    return PlanOutcome(summary, writes)
+}
+
+private fun checkCoherence(
+    parsed: ParsedImport,
+    snapshot: FinanceSnapshot,
+    accounts: List<Entry<FinancialAccount>>,
+    categories: List<Entry<Category>>,
+    series: List<Entry<TransactionSeries>>,
+    transactions: List<Entry<FinancialTransaction>>,
+    log: IssueLog,
+) {
+    val finalAccounts = HashMap<String, FinancialAccount>()
+    snapshot.accounts.filter { it.deletedAt == null }.forEach { finalAccounts[it.value.id] = it.value }
+    accounts.filter { it.written }.forEach { finalAccounts[it.value.id] = it.value }
+    val finalFlows = HashMap<String, CategoryFlow>()
+    snapshot.categories.forEach { finalFlows[it.value.id] = it.value.flow }
+    categories.filter { it.written }.forEach { finalFlows[it.value.id] = it.value.flow }
+    val finalSeries = HashMap<String, TransactionSeries>()
+    snapshot.series.filter { it.deletedAt == null }.forEach { finalSeries[it.value.id] = it.value }
+    series.filter { it.written }.forEach { finalSeries[it.value.id] = it.value }
+
+    val badAccounts = parsed.invalidIds[ExchangeFile.ACCOUNTS].orEmpty()
+    val badSeries = parsed.invalidIds[ExchangeFile.SERIES].orEmpty()
+    fun issue(file: ExchangeFile, row: Int, column: String, reason: ImportIssueReason) =
+        log.add(ImportIssue(file, row, column, reason))
+    fun accountKnown(id: String) = id in finalAccounts || id in badAccounts
+
+    for (entry in series.filter { it.written }) {
+        val s = entry.value
+        if (!accountKnown(s.accountId)) {
+            issue(ExchangeFile.SERIES, entry.row, "account_id", ImportIssueReason.UnknownAccount)
+        }
+        val flow = finalFlows[s.categoryId]
+        val expected = if (s.amountCents < 0) CategoryFlow.EXPENSE else CategoryFlow.INCOME
+        if (flow != null && flow != expected) {
+            issue(ExchangeFile.SERIES, entry.row, "category_id", ImportIssueReason.CategoryFlowMismatch)
+        }
+    }
+
+    for (entry in transactions.filter { it.written }) {
+        val t = entry.value
+        if (!accountKnown(t.accountId)) {
+            issue(ExchangeFile.TRANSACTIONS, entry.row, "account_id", ImportIssueReason.UnknownAccount)
+        }
+        t.counterAccountId?.let {
+            if (!accountKnown(it)) {
+                issue(ExchangeFile.TRANSACTIONS, entry.row, "counter_account_id", ImportIssueReason.UnknownAccount)
+            }
+        }
+        val flow = t.categoryId?.let { finalFlows[it] }
+        if (flow != null && flow != expectedFlow(t.type)) {
+            issue(ExchangeFile.TRANSACTIONS, entry.row, "category_id", ImportIssueReason.CategoryFlowMismatch)
+        }
+        val seriesId = t.seriesId
+        if (seriesId != null && seriesId !in badSeries) {
+            val owner = finalSeries[seriesId]
+            when {
+                owner == null ->
+                    issue(ExchangeFile.TRANSACTIONS, entry.row, "series_id", ImportIssueReason.UnknownSeries)
+                owner.kind == SeriesKind.INSTALLMENT &&
+                    (t.installmentNumber == null || t.installmentNumber > (owner.installments ?: 0)) ->
+                    issue(
+                        ExchangeFile.TRANSACTIONS, entry.row, "installment_number",
+                        ImportIssueReason.SeriesLinkMismatch,
+                    )
+                owner.kind == SeriesKind.MONTHLY && t.occurrenceMonth == null ->
+                    issue(
+                        ExchangeFile.TRANSACTIONS, entry.row, "occurrence_month",
+                        ImportIssueReason.SeriesLinkMismatch,
+                    )
+            }
+        }
+    }
+
+    val finalTransactions = LinkedHashMap<String, FinancialTransaction>()
+    snapshot.transactions.forEach { finalTransactions[it.value.id] = it.value }
+    val written = transactions.filter { it.written }
+    written.forEach { finalTransactions[it.value.id] = it.value }
+    val writtenIds = written.map { it.value.id }.toSet()
+    val claimed = HashMap<String, String>()
+    fun slots(t: FinancialTransaction): List<Pair<String, String>> = buildList {
+        val owner = t.seriesId ?: return@buildList
+        t.installmentNumber?.let { add("$owner|I|$it" to "installment_number") }
+        t.occurrenceMonth?.let { add("$owner|M|$it" to "occurrence_month") }
+    }
+    finalTransactions.values.filter { it.id !in writtenIds }.forEach { t ->
+        slots(t).forEach { claimed[it.first] = t.id }
+    }
+    for (entry in written) {
+        for ((key, column) in slots(entry.value)) {
+            val holder = claimed[key]
+            if (holder != null && holder != entry.value.id) {
+                val reason = if (column == "installment_number") {
+                    ImportIssueReason.DuplicateInstallment
+                } else {
+                    ImportIssueReason.DuplicateOccurrenceMonth
+                }
+                issue(ExchangeFile.TRANSACTIONS, entry.row, column, reason)
+            } else {
+                claimed[key] = entry.value.id
+            }
+        }
+    }
+
+    val overriddenTransactions = transactions.map { it.value.id }.toSet()
+    val overriddenSeries = series.map { it.value.id }.toSet()
+    val localLiveTransactions = snapshot.transactions.filter {
+        it.deletedAt == null && it.value.id !in overriddenTransactions
+    }
+    val localLiveSeries = snapshot.series.filter { it.deletedAt == null && it.value.id !in overriddenSeries }
+    val localLiveCategories = snapshot.categories.filter { it.deletedAt == null }
+    val overriddenCategories = categories.map { it.value.id }.toSet()
+    for (entry in categories.filter { it.written }) {
+        val category = entry.value
+        val changedFlow = entry.stored != null && entry.stored.value.flow != category.flow
+        if (changedFlow) {
+            val inUse = localLiveTransactions.any {
+                it.value.categoryId == category.id &&
+                    expectedFlow(it.value.type)?.let { f -> f != category.flow } == true
+            } || localLiveSeries.any {
+                it.value.categoryId == category.id &&
+                    (if (it.value.amountCents < 0) CategoryFlow.EXPENSE else CategoryFlow.INCOME) != category.flow
+            }
+            if (inUse) issue(ExchangeFile.CATEGORIES, entry.row, "flow", ImportIssueReason.CategoryFlowInUse)
+        }
+        if (localLiveCategories.any {
+                it.value.id != category.id && it.value.id !in overriddenCategories &&
+                    it.value.sigla.equals(category.sigla, ignoreCase = true)
+            }
+        ) {
+            issue(ExchangeFile.CATEGORIES, entry.row, "sigla", ImportIssueReason.DuplicateSigla)
+        }
+    }
+    val overriddenAccounts = accounts.map { it.value.id }.toSet()
+    val localActiveAccounts = snapshot.accounts.filter {
+        it.deletedAt == null && !it.value.isArchived && it.value.id !in overriddenAccounts
+    }
+    for (entry in accounts.filter { it.written && !it.value.isArchived }) {
+        if (localActiveAccounts.any { it.value.id != entry.value.id && it.value.sigla == entry.value.sigla }) {
+            issue(ExchangeFile.ACCOUNTS, entry.row, "sigla", ImportIssueReason.DuplicateSigla)
+        }
+    }
+}

@@ -24,6 +24,10 @@ interface TransactionSeriesDao {
     @Query("SELECT * FROM transaction_series WHERE kind = 'MONTHLY' AND deleted_at IS NULL ORDER BY created_at, id")
     suspend fun getMonthly(): List<TransactionSeriesEntity>
 
+    /** Every row, deleted ones included. */
+    @Query("SELECT * FROM transaction_series ORDER BY created_at, id")
+    suspend fun findAll(): List<TransactionSeriesEntity>
+
     /** Writes the row as given, replacing `version` and `deleted_at`. Meant for applying server data. */
     @Upsert
     suspend fun rawUpsert(entity: TransactionSeriesEntity)

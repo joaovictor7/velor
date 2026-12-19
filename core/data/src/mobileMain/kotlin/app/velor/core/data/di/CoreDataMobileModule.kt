@@ -6,11 +6,13 @@ import app.velor.core.data.database.UserDatabaseFailureReporter
 import app.velor.core.data.database.UserDatabaseGateway
 import app.velor.core.data.database.UserDatabaseProvider
 import app.velor.core.data.repository.CategoryRepositoryImpl
+import app.velor.core.data.repository.FinanceDataRepositoryImpl
 import app.velor.core.data.repository.FinancialAccountRepositoryImpl
 import app.velor.core.data.repository.FinancialTransactionRepositoryImpl
 import app.velor.core.data.repository.TransactionSeriesRepositoryImpl
 import app.velor.core.database.VelorDatabase
 import app.velor.core.domain.finance.repository.CategoryRepository
+import app.velor.core.domain.finance.repository.FinanceDataRepository
 import app.velor.core.domain.finance.repository.FinanceStorage
 import app.velor.core.domain.finance.repository.FinanceStorageAvailability
 import app.velor.core.domain.finance.repository.FinancialAccountRepository
@@ -23,7 +25,10 @@ import app.velor.core.domain.finance.usecase.DeleteSeriesOccurrenceUseCase
 import app.velor.core.domain.finance.usecase.EditSeriesOccurrenceUseCase
 import app.velor.core.domain.finance.usecase.StopSeriesRepeatingUseCase
 import app.velor.core.domain.finance.usecase.UndoSeriesChangeUseCase
+import app.velor.core.domain.finance.usecase.ApplyFinanceImportUseCase
 import app.velor.core.domain.finance.usecase.DeleteAccountUseCase
+import app.velor.core.domain.finance.usecase.ExportFinanceDataUseCase
+import app.velor.core.domain.finance.usecase.PrepareFinanceImportUseCase
 import app.velor.core.domain.finance.usecase.DeleteCategoryUseCase
 import app.velor.core.domain.finance.usecase.GetCategoryUsageUseCase
 import app.velor.core.domain.finance.usecase.SaveCategoryUseCase
@@ -53,6 +58,7 @@ internal val coreDataMobileModule = module {
     singleOf(::CategoryRepositoryImpl) bind CategoryRepository::class
     singleOf(::FinancialTransactionRepositoryImpl) bind FinancialTransactionRepository::class
     singleOf(::TransactionSeriesRepositoryImpl) bind TransactionSeriesRepository::class
+    singleOf(::FinanceDataRepositoryImpl) bind FinanceDataRepository::class
 
     factoryOf(::SeedDefaultCategoriesUseCase)
     single { ObserveLedgerUseCase(get(), get(), get(), Dispatchers.Default, get<FinanceStorage>().generation) }
@@ -74,5 +80,8 @@ internal val coreDataMobileModule = module {
     factoryOf(::StopSeriesRepeatingUseCase)
     factoryOf(::UndoSeriesChangeUseCase)
     singleOf(::CompleteMonthlyOccurrencesUseCase)
+    factory { ExportFinanceDataUseCase(get(), get(), get(), Dispatchers.Default) }
+    factory { PrepareFinanceImportUseCase(get(), get(), Dispatchers.Default) }
+    factory { ApplyFinanceImportUseCase(get(), get(), get(), get(), Dispatchers.Default) }
     factory { GetDefaultEntryAccountUseCase(get(), get()) }
 }
