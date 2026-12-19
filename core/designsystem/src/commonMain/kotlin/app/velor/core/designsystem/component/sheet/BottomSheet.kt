@@ -21,7 +21,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.PreviewLightDark
-import androidx.compose.ui.unit.dp
 import app.velor.core.designsystem.component.button.Button
 import app.velor.core.designsystem.component.button.IconButton
 import app.velor.core.designsystem.component.button.enums.ButtonSize
@@ -35,14 +34,14 @@ import app.velor.core.designsystem.theme.VelorTheme
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
-private val handleWidth = 36.dp
-private val handleHeight = 5.dp
-private val handleTopPadding = 10.dp
-private val sheetHorizontalPadding = 20.dp
-private val sheetBottomPadding = 30.dp
-private val sheetGap = 14.dp
-private val actionsGap = 10.dp
-private val titleBarHeight = 44.dp
+private val handleWidth = VelorTheme.sizing.controlSm
+private val handleHeight = VelorTheme.spacing.xxs
+private val handleTopPadding = VelorTheme.spacing.sm
+private val sheetHorizontalPadding = VelorTheme.spacing.lg
+private val sheetBottomPadding = VelorTheme.spacing.xl
+private val sheetGap = VelorTheme.spacing.md
+private val actionsGap = VelorTheme.spacing.sm
+private val titleBarHeight = VelorTheme.sizing.controlMd
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -114,7 +113,7 @@ internal fun BottomSheetContent(
 private fun SheetHandle() {
     Box(
         modifier = Modifier
-            .padding(top = handleTopPadding, bottom = VelorTheme.spacing.small)
+            .padding(top = handleTopPadding, bottom = VelorTheme.spacing.xs)
             .size(width = handleWidth, height = handleHeight)
             .background(VelorTheme.colors.line, RoundedCornerShape(VelorTheme.radius.full))
     )

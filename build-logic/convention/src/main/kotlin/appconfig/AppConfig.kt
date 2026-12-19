@@ -3,7 +3,7 @@ package appconfig
 internal object AppConfig {
     const val COMPILE_SDK_VERSION = 37
     const val COMPILE_SDK_MINOR_VERSION = 1
-    const val MIN_SDK_VERSION = 28
+    const val MIN_SDK_VERSION = 31
     const val TARGET_SDK_VERSION = 37
     const val CODE_VERSION = 1
     const val NAME_VERSION = "1.0.0"

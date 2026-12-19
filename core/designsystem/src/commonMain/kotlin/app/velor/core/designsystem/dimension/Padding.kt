@@ -5,9 +5,8 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.unit.dp
 
-val screenMargin = 16.dp
+val screenMargin = Spacing.md
 
 val topScreenMarginList
     @Composable get() = PaddingValues(

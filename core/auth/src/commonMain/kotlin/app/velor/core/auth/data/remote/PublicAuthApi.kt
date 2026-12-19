@@ -1,0 +1,43 @@
+package app.velor.core.auth.data.remote
+
+import app.velor.contract.ApiRoutes
+import app.velor.contract.auth.AuthSessionResponse
+import app.velor.contract.auth.PasswordResetRequest
+import app.velor.contract.auth.RefreshRequest
+import app.velor.contract.auth.SignInRequest
+import app.velor.contract.auth.SignUpRequest
+import app.velor.core.network.BffPublicClient
+import app.velor.core.network.util.ApiCallUtils
+import app.velor.core.network.util.ApiHandlerUtils
+import io.ktor.client.call.body
+import io.ktor.client.request.post
+import io.ktor.client.request.setBody
+
+internal class PublicAuthApi(
+    private val client: BffPublicClient,
+    private val apiCallUtils: ApiCallUtils,
+    private val apiHandlerUtils: ApiHandlerUtils,
+) {
+
+    suspend fun signUp(displayName: String, email: String, password: String) = request {
+        client.http.post(ApiRoutes.AUTH_SIGN_UP) { setBody(SignUpRequest(displayName, email, password)) }
+            .body<AuthSessionResponse>()
+    }
+
+    suspend fun signIn(email: String, password: String) = request {
+        client.http.post(ApiRoutes.AUTH_SIGN_IN) { setBody(SignInRequest(email, password)) }.body<AuthSessionResponse>()
+    }
+
+    suspend fun refresh(refreshToken: String?) = request {
+        client.http.post(ApiRoutes.AUTH_REFRESH) { refreshToken?.let { setBody(RefreshRequest(it)) } }
+            .body<AuthSessionResponse>()
+    }
+
+    suspend fun sendPasswordReset(email: String) = request {
+        client.http.post(ApiRoutes.AUTH_PASSWORD_RESET) { setBody(PasswordResetRequest(email)) }
+        Unit
+    }
+
+    private suspend fun <T> request(call: suspend () -> T): T =
+        apiHandlerUtils.errorHandler { apiCallUtils.executeApiCall(call) }
+}

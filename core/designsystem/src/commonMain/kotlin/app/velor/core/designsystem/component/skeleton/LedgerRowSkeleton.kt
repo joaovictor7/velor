@@ -14,12 +14,12 @@ import app.velor.core.designsystem.component.divider.Divider
 import app.velor.core.designsystem.component.sigla.enums.SiglaSize
 import app.velor.core.designsystem.theme.VelorTheme
 
-private val rowHorizontalPadding = 2.dp
-private val rowVerticalPadding = 12.dp
-private val textGap = 7.dp
-private val titleHeight = 13.dp
-private val metaHeight = 10.dp
-private val amountHeight = 14.dp
+private val rowHorizontalPadding = VelorTheme.spacing.xxs
+private val rowVerticalPadding = VelorTheme.spacing.sm
+private val textGap = VelorTheme.spacing.xs
+private val titleHeight = VelorTheme.spacing.sm
+private val metaHeight = VelorTheme.spacing.sm
+private val amountHeight = VelorTheme.spacing.md
 private val titleFractions = listOf(0.58f, 0.44f, 0.66f, 0.5f, 0.38f, 0.62f, 0.47f)
 private val metaFractions = listOf(0.34f, 0.28f, 0.4f, 0.22f, 0.31f, 0.36f, 0.26f)
 private val amountWidths = listOf(64.dp, 72.dp, 56.dp, 80.dp, 60.dp, 70.dp, 52.dp)
@@ -36,7 +36,7 @@ fun LedgerRowSkeleton(
                 .fillMaxWidth()
                 .padding(horizontal = rowHorizontalPadding, vertical = rowVerticalPadding),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.medium),
+            horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.sm),
         ) {
             SkeletonSquare(size = SiglaSize.Regular.size, cornerRadius = SiglaSize.Regular.radius)
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(textGap)) {

@@ -13,11 +13,11 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.velor.core.designsystem.theme.VelorTheme
 
-private val headerHeight = 44.dp
-private val actionsGap = 6.dp
-private val actionSize = 44.dp
-private val titleHeight = 24.dp
-private val titleShape = RoundedCornerShape(8.dp)
+private val headerHeight = VelorTheme.sizing.controlMd
+private val actionsGap = VelorTheme.spacing.xs
+private val actionSize = VelorTheme.sizing.controlMd
+private val titleHeight = VelorTheme.spacing.lg
+private val titleShape = RoundedCornerShape(VelorTheme.radius.small)
 private val defaultTitleWidth = 120.dp
 
 @Composable

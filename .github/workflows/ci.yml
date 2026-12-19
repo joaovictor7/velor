@@ -47,6 +47,9 @@ jobs:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup-build
       - name: Unit tests and debug build
+        env:
+          GITHUB_ACTOR: ${{ github.actor }}
+          PACKAGES_READ_TOKEN: ${{ secrets.PACKAGES_READ_TOKEN }}
         run: >
           ./gradlew
           :androidApp:testDevelopDebugUnitTest
@@ -80,8 +83,14 @@ jobs:
           key: spm-${{ hashFiles('iosApp/iosApp.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved') }}
           restore-keys: spm-
       - name: Kotlin iOS tests
+        env:
+          GITHUB_ACTOR: ${{ github.actor }}
+          PACKAGES_READ_TOKEN: ${{ secrets.PACKAGES_READ_TOKEN }}
         run: ./gradlew :shared:iosSimulatorArm64Test :core:router:iosSimulatorArm64Test
       - name: Build Velor Dev for the simulator
+        env:
+          GITHUB_ACTOR: ${{ github.actor }}
+          PACKAGES_READ_TOKEN: ${{ secrets.PACKAGES_READ_TOKEN }}
         run: >
           xcodebuild
           -project iosApp/iosApp.xcodeproj
@@ -117,6 +126,8 @@ jobs:
       - name: Distribution and browser tests
         env:
           CHROME_BIN: /usr/bin/google-chrome
+          GITHUB_ACTOR: ${{ github.actor }}
+          PACKAGES_READ_TOKEN: ${{ secrets.PACKAGES_READ_TOKEN }}
         run: >
           ./gradlew
           :webApp:wasmJsBrowserDistribution

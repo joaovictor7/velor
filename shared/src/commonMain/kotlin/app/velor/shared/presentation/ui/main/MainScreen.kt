@@ -10,6 +10,7 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import app.velor.core.designsystem.theme.VelorTheme
+import app.velor.core.designsystem.window.WindowSizeProvider
 import app.velor.core.router.extension.navigateTo
 import app.velor.core.router.navstack.LocalMainNavBackStack
 import app.velor.core.router.navstack.rememberNavGraphBackStack
@@ -40,21 +41,23 @@ private fun Navigation(
     uiState: MainUiState,
     uiEvent: Flow<MainUiEvent>,
 ) {
-    if (uiState.firstNavKey == null) return
-    val navBackStack = rememberNavGraphBackStack(uiState.navGraphs, uiState.firstNavKey)
+    val firstNavKey = uiState.firstNavKey ?: return
+    val navBackStack = rememberNavGraphBackStack(uiState.navGraphs, firstNavKey)
     CompositionLocalProvider(LocalMainNavBackStack provides navBackStack) {
-        NavDisplay(
-            backStack = navBackStack,
-            entryDecorators = listOf(
-                rememberSaveableStateHolderNavEntryDecorator(),
-                rememberViewModelStoreNavEntryDecorator(),
-            ),
-            entryProvider = entryProvider {
-                uiState.navGraphs.forEach { navGraph ->
-                    navGraph.run { registerEntries() }
+        WindowSizeProvider {
+            NavDisplay(
+                backStack = navBackStack,
+                entryDecorators = listOf(
+                    rememberSaveableStateHolderNavEntryDecorator(),
+                    rememberViewModelStoreNavEntryDecorator(),
+                ),
+                entryProvider = entryProvider {
+                    uiState.navGraphs.forEach { navGraph ->
+                        navGraph.run { registerEntries() }
+                    }
                 }
-            }
-        )
+            )
+        }
     }
     UiEventsHandler(uiEvent = uiEvent, navBackStack = navBackStack)
 }

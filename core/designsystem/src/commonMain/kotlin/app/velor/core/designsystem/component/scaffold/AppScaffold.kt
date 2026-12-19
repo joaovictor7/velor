@@ -3,8 +3,11 @@ package app.velor.core.designsystem.component.scaffold
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBars
@@ -15,52 +18,117 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import app.velor.core.designsystem.component.header.ScreenHeader
+import app.velor.core.designsystem.component.header.TopBar
+import app.velor.core.designsystem.component.navigation.NavAction
 import app.velor.core.designsystem.component.navigation.NavBar
 import app.velor.core.designsystem.component.navigation.NavBarCenterButton
 import app.velor.core.designsystem.component.navigation.NavBarItem
+import app.velor.core.designsystem.component.navigation.NavRail
+import app.velor.core.designsystem.component.navigation.SideNav
 import app.velor.core.designsystem.component.text.Text
 import app.velor.core.designsystem.component.toast.ToastHost
 import app.velor.core.designsystem.component.toast.ToastState
 import app.velor.core.designsystem.component.toast.rememberToastState
+import app.velor.core.designsystem.composition.LocalWindowWidthClass
 import app.velor.core.designsystem.resources.Res
 import app.velor.core.designsystem.resources.ic_nav_accounts
 import app.velor.core.designsystem.resources.ic_nav_analytics
 import app.velor.core.designsystem.resources.ic_nav_home
 import app.velor.core.designsystem.resources.ic_nav_ledger
 import app.velor.core.designsystem.theme.VelorTheme
+import app.velor.core.designsystem.window.WindowSizeProvider
+import app.velor.core.designsystem.window.WindowWidthClass
 
+private val toastPadding = VelorTheme.spacing.lg
+
+/**
+ * When [destinations] and [primaryAction] are given, the navigation adapts to the [WindowWidthClass] provided
+ * by [WindowSizeProvider]: bottom bar (Compact), rail (Medium) or side panel (Expanded). Without them,
+ * [bottomBar] is used. [navFooter] fills the bottom of the rail and the side panel and receives whether
+ * the rail is compact.
+ */
 @Composable
 fun AppScaffold(
     modifier: Modifier = Modifier,
     topBar: (@Composable () -> Unit)? = null,
     bottomBar: (@Composable () -> Unit)? = null,
+    destinations: List<NavBarItem>? = null,
+    primaryAction: NavAction? = null,
+    navFooter: (@Composable ColumnScope.(compact: Boolean) -> Unit)? = null,
     toastState: ToastState? = null,
     content: @Composable () -> Unit,
 ) {
+    val widthClass = LocalWindowWidthClass.current
+    val adaptive = destinations != null && primaryAction != null
+    val sideNavigation = adaptive && widthClass != WindowWidthClass.Compact
+    val resolvedBottomBar: (@Composable () -> Unit)? = when {
+        adaptive && !sideNavigation -> {
+            {
+                NavBar(
+                    items = destinations,
+                    center = {
+                        NavBarCenterButton(
+                            contentDescription = primaryAction.label,
+                            onClick = { primaryAction.onClick() },
+                        )
+                    },
+                )
+            }
+        }
+        adaptive -> null
+        else -> bottomBar
+    }
     val topAndSides = WindowInsetsSides.Horizontal + WindowInsetsSides.Top
-    Column(
+    Row(
         modifier = modifier
             .fillMaxSize()
             .background(VelorTheme.colors.bg)
             .windowInsetsPadding(WindowInsets.safeDrawing.only(topAndSides))
-            .then(if (bottomBar == null) Modifier.windowInsetsPadding(WindowInsets.navigationBars) else Modifier),
+            .then(
+                if (resolvedBottomBar == null) Modifier.windowInsetsPadding(WindowInsets.navigationBars) else Modifier,
+            ),
     ) {
-        topBar?.invoke()
-        Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
-            content()
-            if (toastState != null) {
-                ToastHost(
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .padding(VelorTheme.spacing.semiLarge),
-                    state = toastState,
+        if (sideNavigation) {
+            if (widthClass == WindowWidthClass.Medium) {
+                NavRail(
+                    items = destinations,
+                    action = primaryAction,
+                    footer = navFooter.footerFor(compact = true),
+                )
+            } else {
+                SideNav(
+                    items = destinations,
+                    action = primaryAction,
+                    footer = navFooter.footerFor(compact = false),
                 )
             }
         }
-        bottomBar?.invoke()
+        Column(modifier = Modifier.weight(1f).fillMaxHeight()) {
+            topBar?.invoke()
+            Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                content()
+                if (toastState != null) {
+                    ToastHost(
+                        modifier = Modifier
+                            .align(if (sideNavigation) Alignment.BottomStart else Alignment.BottomCenter)
+                            .padding(if (sideNavigation) toastPadding else VelorTheme.spacing.md),
+                        state = toastState,
+                    )
+                }
+            }
+            resolvedBottomBar?.invoke()
+        }
     }
+}
+
+private fun (@Composable ColumnScope.(compact: Boolean) -> Unit)?.footerFor(
+    compact: Boolean,
+): (@Composable ColumnScope.() -> Unit)? {
+    val footer = this ?: return null
+    return { footer(this, compact) }
 }
 
 @Composable
@@ -69,7 +137,7 @@ private fun Preview() {
     VelorTheme {
         val toast = rememberToastState()
         AppScaffold(
-            topBar = { ScreenHeader(modifier = Modifier.padding(VelorTheme.spacing.semiLarge), title = "Início") },
+            topBar = { ScreenHeader(modifier = Modifier.padding(VelorTheme.spacing.md), title = "Início") },
             bottomBar = {
                 NavBar(
                     items = listOf(
@@ -83,7 +151,35 @@ private fun Preview() {
             },
             toastState = toast,
         ) {
-            Text(modifier = Modifier.padding(VelorTheme.spacing.semiLarge), text = "Conteúdo")
+            Text(modifier = Modifier.padding(VelorTheme.spacing.md), text = "Conteúdo")
+        }
+    }
+}
+
+@Composable
+@PreviewLightDark
+@Preview(name = "Desktop", widthDp = 1280, heightDp = 800)
+@Preview(name = "Tablet", widthDp = 1024, heightDp = 768)
+@Preview(name = "Phone", widthDp = 390, heightDp = 844)
+private fun AdaptivePreview() {
+    VelorTheme {
+        WindowSizeProvider {
+            val toast = rememberToastState()
+            AppScaffold(
+                topBar = { TopBar(title = "Início") },
+                destinations = listOf(
+                    NavBarItem(Res.drawable.ic_nav_home, "Início", selected = true, shortcut = "1") { },
+                    NavBarItem(Res.drawable.ic_nav_ledger, "Extrato", selected = false, shortcut = "2") { },
+                    NavBarItem(Res.drawable.ic_nav_analytics, "Análises", selected = false, shortcut = "3") { },
+                    NavBarItem(Res.drawable.ic_nav_accounts, "Contas", selected = false, shortcut = "4") { },
+                ),
+                primaryAction = NavAction(label = "Novo lançamento", shortcut = "N") { toast.show("Lançar") },
+                toastState = toast,
+            ) {
+                ContentContainer {
+                    Text(modifier = Modifier.padding(top = VelorTheme.spacing.md), text = "Conteúdo")
+                }
+            }
         }
     }
 }

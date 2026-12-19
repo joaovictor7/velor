@@ -1,8 +1,6 @@
 package app.velor.core.security.biometric
 
-import android.os.Build
 import androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_STRONG
-import androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_WEAK
 import androidx.biometric.BiometricManager.Authenticators.DEVICE_CREDENTIAL
 import androidx.biometric.BiometricPrompt
 import androidx.core.content.ContextCompat
@@ -48,12 +46,8 @@ internal class AndroidBiometricAuthenticator(
             .apply { if (!allowDeviceCredential) setNegativeButtonText(negativeButtonText) }
             .build()
 
-    // BIOMETRIC_STRONG | DEVICE_CREDENTIAL is rejected by the library on API 28 and 29.
-    private fun allowedAuthenticators(allowDeviceCredential: Boolean): Int = when {
-        !allowDeviceCredential -> BIOMETRIC_STRONG
-        Build.VERSION.SDK_INT >= Build.VERSION_CODES.R -> BIOMETRIC_STRONG or DEVICE_CREDENTIAL
-        else -> BIOMETRIC_WEAK or DEVICE_CREDENTIAL
-    }
+    private fun allowedAuthenticators(allowDeviceCredential: Boolean): Int =
+        if (allowDeviceCredential) BIOMETRIC_STRONG or DEVICE_CREDENTIAL else BIOMETRIC_STRONG
 
     private fun Int.toResult(message: String): BiometricResult = when (this) {
         BiometricPrompt.ERROR_USER_CANCELED,

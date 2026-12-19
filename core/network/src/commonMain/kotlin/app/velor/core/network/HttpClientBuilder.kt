@@ -2,6 +2,8 @@ package app.velor.core.network
 
 import app.velor.core.domain.provider.BuildConfigProvider
 import co.touchlab.kermit.Logger as KermitLogger
+import io.ktor.client.HttpClient
+import io.ktor.client.HttpClientConfig
 import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.plugins.defaultRequest
@@ -11,6 +13,7 @@ import io.ktor.client.plugins.logging.Logging
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.appendPathSegments
+import io.ktor.http.encodedPath
 import io.ktor.http.contentType
 import io.ktor.serialization.kotlinx.json.json
 import kotlinx.serialization.json.Json
@@ -47,6 +50,7 @@ class HttpClientBuilder(
                 install(Logging) {
                     logger = KermitKtorLogger
                     level = LogLevel.ALL
+                    filter { request -> !request.url.encodedPath.contains(AUTH_PATH) }
                     sanitizeHeader { header -> header == HttpHeaders.Authorization }
                 }
             }
@@ -56,12 +60,14 @@ class HttpClientBuilder(
     private val String.scapeCharacterTreatment
         get() = takeIf { it.isBlank() || it.endsWith(SCAPE_CHARACTER) } ?: plus(SCAPE_CHARACTER)
 
+    fun build(configure: HttpClientConfig<*>.() -> Unit): HttpClient = httpClient.config(configure)
+
     fun build(apiSetting: ApiSetting) = httpClient.config {
         defaultRequest {
             url {
                 url(apiSetting.url.scapeCharacterTreatment)
                 appendPathSegments(apiSetting.path.scapeCharacterTreatment)
-                port = apiSetting.port
+                if (apiSetting.port != 0) port = apiSetting.port
                 apiSetting.queryParameters.forEach {
                     parameters.append(it.key, it.value)
                 }
@@ -76,5 +82,6 @@ class HttpClientBuilder(
 
     private companion object {
         const val SCAPE_CHARACTER = "/"
+        const val AUTH_PATH = "/v1/auth/"
     }
 }

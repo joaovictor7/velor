@@ -15,7 +15,11 @@ import org.gradle.api.tasks.OutputDirectory
 import org.gradle.api.tasks.TaskProvider
 import org.gradle.api.tasks.TaskAction
 import org.gradle.kotlin.dsl.configure
+import org.gradle.kotlin.dsl.withType
 import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
+import org.jetbrains.kotlin.gradle.tasks.KotlinCompilationTask
+import java.io.StringReader
+import java.util.Properties
 
 private const val ENVIRONMENT_PROPERTY = "velor.env"
 
@@ -31,9 +35,25 @@ internal fun Project.webEnvironment(): Provider<Flavor> =
 
 internal fun Project.optionalProperty(propertyName: String, environmentName: String): Provider<String> =
     providers.gradleProperty(propertyName)
+        .orElse(localProperty(propertyName))
         .orElse(providers.environmentVariable(environmentName))
         .map { it.trim() }
         .filter { it.isNotEmpty() }
+
+private fun Project.localProperty(propertyName: String): Provider<String> =
+    providers.fileContents(rootProject.layout.projectDirectory.file("local.properties")).asText
+        .map { text -> Properties().apply { load(StringReader(text)) }.getProperty(propertyName).orEmpty() }
+        .filter { it.isNotEmpty() }
+
+internal fun Project.addCommonGeneratedSources(generator: TaskProvider<out Task>, directory: Provider<Directory>) {
+    tasks.matching { it.name == "prepareKotlinIdeaImport" }.configureEach { dependsOn(generator) }
+    tasks.withType<KotlinCompilationTask<*>>().configureEach { dependsOn(generator) }
+    extensions.configure<KotlinMultiplatformExtension> {
+        sourceSets.matching { it.name == "commonMain" }.configureEach {
+            kotlin.srcDir(directory)
+        }
+    }
+}
 
 internal fun Project.addWasmJsGeneratedSources(generator: TaskProvider<out Task>, directory: Provider<Directory>) {
     tasks.matching { it.name == "prepareKotlinIdeaImport" }.configureEach { dependsOn(generator) }
@@ -44,7 +64,7 @@ internal fun Project.addWasmJsGeneratedSources(generator: TaskProvider<out Task>
     }
 }
 
-private fun String.asKotlinLiteral(): String =
+internal fun String.asKotlinLiteral(): String =
     "\"" + replace("\\", "\\\\").replace("\"", "\\\"").replace("$", "\\$").replace("\n", "").replace("\r", "") + "\""
 
 private fun String?.asNullableKotlinLiteral(): String = this?.asKotlinLiteral() ?: "null"

@@ -7,5 +7,11 @@
     <color name="background_dark">#161312</color>
 
     <!-- Icons -->
-    <color name="ic_launcher_background">@color/background_dark</color>
+    <color name="ic_launcher_background">#0B2545</color>
+    <color name="ic_launcher_mark">#FFFFFF</color>
+    <color name="ic_launcher_bar">#3DFFFFFF</color>
+    <color name="ic_launcher_accent">#5FD6AA</color>
+    <color name="ic_splash_mark">#0B2545</color>
+    <color name="ic_splash_bar">#3D0B2545</color>
+    <color name="ic_splash_accent">#5FD6AA</color>
 </resources>

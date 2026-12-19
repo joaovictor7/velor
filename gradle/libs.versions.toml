@@ -20,6 +20,7 @@ turbine = "1.2.1"
 workManager = "2.12.0"
 kmpWorkManager = "3.5.0"
 ktor = "3.6.3"
+velorContract = "0.2.0"
 splashScreen = "1.2.0"
 coil = "3.7.0"
 kover = "0.9.11"
@@ -120,6 +121,7 @@ ktor-client-js = { group = "io.ktor", name = "ktor-client-js", version.ref = "kt
 ktor-client-negotiation = { group = "io.ktor", name = "ktor-client-content-negotiation", version.ref = "ktor" }
 ktor-client-serialization = { group = "io.ktor", name = "ktor-serialization-kotlinx-json", version.ref = "ktor" }
 ktor-client-logging = { group = "io.ktor", name = "ktor-client-logging", version.ref = "ktor" }
+velor-contract = { group = "app.velor", name = "contract", version.ref = "velorContract" }
 
 # Coil
 coil = { group = "io.coil-kt.coil3", name = "coil-compose", version.ref = "coil" }
@@ -135,6 +137,7 @@ velor-kmp-test = { id = "velor.kmp.test" }
 velor-web-application = { id = "velor.web.application" }
 velor-web-buildconfig = { id = "velor.web.buildconfig" }
 velor-web-firebase = { id = "velor.web.firebase" }
+velor-environment-config = { id = "velor.environment.config" }
 
 # Another plugins
 kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }

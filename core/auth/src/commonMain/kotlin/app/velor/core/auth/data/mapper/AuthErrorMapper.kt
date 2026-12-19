@@ -1,0 +1,38 @@
+package app.velor.core.auth.data.mapper
+
+import app.velor.contract.error.ApiErrorCode
+import app.velor.core.domain.model.auth.AuthError
+import app.velor.core.network.model.ApiError
+import kotlin.coroutines.cancellation.CancellationException
+
+private const val TOO_MANY_REQUESTS = 429
+
+internal fun ApiError.toAuthError(): AuthError = when (this) {
+    is ApiError.Network -> AuthError.Network()
+    is ApiError.EndpointNotConfigured -> AuthError.EndpointNotConfigured()
+    is ApiError.Server -> serverToAuthError()
+    is ApiError.Unknown -> AuthError.Unknown(this)
+}
+
+private fun ApiError.Server.serverToAuthError(): AuthError = when {
+    code == ApiErrorCode.INVALID_CREDENTIALS -> AuthError.InvalidCredentials()
+    code == ApiErrorCode.EMAIL_ALREADY_IN_USE -> AuthError.EmailAlreadyInUse()
+    code == ApiErrorCode.WEAK_PASSWORD -> AuthError.WeakPassword()
+    code == ApiErrorCode.INVALID_REFRESH_TOKEN -> AuthError.InvalidSession()
+    code == ApiErrorCode.UNAUTHENTICATED || code == ApiErrorCode.TOKEN_EXPIRED -> AuthError.InvalidSession()
+    code == ApiErrorCode.RATE_LIMITED || httpStatus == TOO_MANY_REQUESTS -> AuthError.TooManyRequests(retryAfterSeconds)
+    code == ApiErrorCode.SERVICE_UNAVAILABLE -> AuthError.ServiceUnavailable()
+    else -> AuthError.Unknown(this)
+}
+
+internal suspend fun <T> mapAuthErrors(block: suspend () -> T): T = try {
+    block()
+} catch (error: CancellationException) {
+    throw error
+} catch (error: AuthError) {
+    throw error
+} catch (error: ApiError) {
+    throw error.toAuthError()
+} catch (error: Exception) {
+    throw AuthError.Unknown(error)
+}

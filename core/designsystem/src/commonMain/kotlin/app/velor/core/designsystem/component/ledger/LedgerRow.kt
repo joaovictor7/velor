@@ -19,7 +19,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.Dp
 import app.velor.core.designsystem.component.badge.StatusBadge
 import app.velor.core.designsystem.component.badge.enums.StatusType
 import app.velor.core.designsystem.component.divider.Divider
@@ -31,18 +31,19 @@ import app.velor.core.designsystem.component.text.enums.TextVariant
 import app.velor.core.designsystem.resources.Res
 import app.velor.core.designsystem.resources.ic_check
 import app.velor.core.designsystem.resources.ledger_mark_as_paid
+import app.velor.core.designsystem.extension.pointerInteraction
 import app.velor.core.designsystem.theme.VelorTheme
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
-private val rowHorizontalPadding = 2.dp
-private val rowVerticalPadding = 12.dp
-private val rowGap = 6.dp
-private val textGap = 2.dp
-private val payTouchSize = 44.dp
-private val payCircleSize = 28.dp
-private val payBorderWidth = 1.5.dp
-private val payIconSize = 14.dp
+private val rowHorizontalPadding = VelorTheme.spacing.xxs
+private val rowVerticalPadding = VelorTheme.spacing.sm
+private val rowGap = VelorTheme.spacing.xs
+private val textGap = VelorTheme.spacing.xxs
+private val payTouchSize = VelorTheme.sizing.controlMd
+private val payCircleSize = VelorTheme.sizing.controlXs
+private val payBorderWidth = VelorTheme.stroke.regular
+private val payIconSize = VelorTheme.sizing.iconSm
 
 @Composable
 fun LedgerRow(
@@ -56,6 +57,7 @@ fun LedgerRow(
     onPay: (() -> Unit)? = null,
     onClick: () -> Unit,
 ) {
+    val rowShape = RoundedCornerShape(VelorTheme.radius.small)
     Column(modifier = modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = rowHorizontalPadding),
@@ -65,11 +67,12 @@ fun LedgerRow(
             Row(
                 modifier = Modifier
                     .weight(1f)
-                    .clip(RoundedCornerShape(VelorTheme.radius.small))
+                    .clip(rowShape)
+                    .pointerInteraction(shape = rowShape)
                     .clickable(role = Role.Button, onClick = onClick)
                     .padding(vertical = rowVerticalPadding),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.medium),
+                horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.sm),
             ) {
                 Sigla(text = sigla)
                 Column(
@@ -111,18 +114,24 @@ fun LedgerRow(
 }
 
 @Composable
-private fun PayButton(onClick: () -> Unit) {
+internal fun PayButton(
+    modifier: Modifier = Modifier,
+    touchSize: Dp = payTouchSize,
+    circleSize: Dp = payCircleSize,
+    onClick: () -> Unit,
+) {
     val colors = VelorTheme.colors
     Box(
-        modifier = Modifier
-            .size(payTouchSize)
+        modifier = modifier
+            .size(touchSize)
             .clip(CircleShape)
+            .pointerInteraction(shape = CircleShape)
             .clickable(role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Box(
             modifier = Modifier
-                .size(payCircleSize)
+                .size(circleSize)
                 .border(payBorderWidth, colors.line, CircleShape),
             contentAlignment = Alignment.Center,
         ) {

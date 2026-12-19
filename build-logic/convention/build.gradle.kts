@@ -48,6 +48,10 @@ gradlePlugin {
             className = "WebBuildConfigConventionPlugin",
         )
         registerPlugin(
+            id = "environment.config",
+            className = "EnvironmentConfigConventionPlugin",
+        )
+        registerPlugin(
             id = "web.firebase",
             className = "WebFirebaseConventionPlugin",
         )

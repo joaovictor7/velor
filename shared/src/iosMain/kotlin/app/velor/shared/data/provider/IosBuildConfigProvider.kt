@@ -18,7 +18,7 @@ internal class IosBuildConfigProvider : BuildConfigProvider {
         versionName = infoString("CFBundleShortVersionString").orEmpty(),
         versionCode = infoString("CFBundleVersion")?.toIntOrNull() ?: 0,
         buildType = if (Platform.isDebugBinary) BuildType.DEBUG else BuildType.RELEASE,
-        flavor = infoString("VelorEnvironment")?.getFlavor() ?: Flavor.DEVELOP,
+        flavor = infoString("VelorEnvironment")?.getFlavor() ?: Flavor.PRODUCTION,
         platform = "ios",
         osVersion = UIDevice.currentDevice.systemVersion,
     )

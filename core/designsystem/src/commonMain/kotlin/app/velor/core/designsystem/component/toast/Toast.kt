@@ -25,18 +25,17 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.PreviewLightDark
-import androidx.compose.ui.unit.dp
 import app.velor.core.designsystem.component.toast.enums.ToastKind
 import app.velor.core.designsystem.theme.VelorTheme
 import org.jetbrains.compose.resources.painterResource
 
-private val toastMinHeight = 52.dp
-private val toastStartPadding = 16.dp
-private val toastEndPadding = 8.dp
-private val toastElevation = 10.dp
-private val iconSize = 20.dp
-private val actionHeight = 44.dp
-private val actionHorizontalPadding = 12.dp
+private val toastMinHeight = VelorTheme.sizing.controlLg
+private val toastStartPadding = VelorTheme.spacing.md
+private val toastEndPadding = VelorTheme.spacing.xs
+private val toastElevation = VelorTheme.elevation.raised
+private val iconSize = VelorTheme.sizing.iconMd
+private val actionHeight = VelorTheme.sizing.controlMd
+private val actionHorizontalPadding = VelorTheme.spacing.sm
 
 @Composable
 fun Toast(
@@ -47,7 +46,7 @@ fun Toast(
     onAction: (() -> Unit)? = null,
 ) {
     val colors = VelorTheme.colors
-    val shape = RoundedCornerShape(VelorTheme.radius.extraLarge)
+    val shape = RoundedCornerShape(VelorTheme.radius.large)
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -57,7 +56,7 @@ fun Toast(
             .padding(start = toastStartPadding, end = toastEndPadding)
             .semantics { liveRegion = LiveRegionMode.Polite },
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.medium),
+        horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.sm),
     ) {
         Icon(
             modifier = Modifier.size(iconSize),
@@ -66,7 +65,7 @@ fun Toast(
             tint = colors.inverseAccent,
         )
         MaterialText(
-            modifier = Modifier.weight(1f).padding(vertical = VelorTheme.spacing.medium),
+            modifier = Modifier.weight(1f).padding(vertical = VelorTheme.spacing.sm),
             text = message,
             style = VelorTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
             color = colors.bg,
@@ -96,8 +95,8 @@ fun Toast(
 private fun Preview() {
     VelorTheme {
         Column(
-            modifier = Modifier.padding(VelorTheme.spacing.semiLarge),
-            verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.small),
+            modifier = Modifier.padding(VelorTheme.spacing.md),
+            verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs),
         ) {
             Toast(message = "Conta de luz marcada como paga", kind = ToastKind.Success, actionLabel = "Desfazer") { }
             Toast(message = "Confira o e-mail", kind = ToastKind.Error)

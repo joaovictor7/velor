@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.PreviewLightDark
-import androidx.compose.ui.unit.dp
 import app.velor.core.designsystem.component.divider.Divider
 import app.velor.core.designsystem.component.money.MoneyText
 import app.velor.core.designsystem.component.money.enums.MoneyType
@@ -16,9 +15,9 @@ import app.velor.core.designsystem.component.text.Text
 import app.velor.core.designsystem.component.text.enums.TextVariant
 import app.velor.core.designsystem.theme.VelorTheme
 
-private val headerHorizontalPadding = 2.dp
-private val headerTopPadding = 14.dp
-private val headerBottomPadding = 6.dp
+private val headerHorizontalPadding = VelorTheme.spacing.xxs
+private val headerTopPadding = VelorTheme.spacing.md
+private val headerBottomPadding = VelorTheme.spacing.xs
 
 @Composable
 fun DayHeader(

@@ -16,19 +16,18 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.PreviewLightDark
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import app.velor.core.designsystem.component.money.MoneyText
 import app.velor.core.designsystem.component.money.enums.MoneyType
 import app.velor.core.designsystem.component.text.enums.TextVariant
 import app.velor.core.designsystem.theme.VelorTheme
 
-private val markerRadius = 6.dp
-private val markerHorizontalPadding = 8.dp
-private val markerVerticalPadding = 4.dp
-private val dividerTopPadding = 18.dp
-private val dividerBottomPadding = 8.dp
-private val lineThickness = 2.dp
+private val markerRadius = VelorTheme.radius.small
+private val markerHorizontalPadding = VelorTheme.spacing.xs
+private val markerVerticalPadding = VelorTheme.spacing.xxs
+private val dividerTopPadding = VelorTheme.spacing.md
+private val dividerBottomPadding = VelorTheme.spacing.xs
+private val lineThickness = VelorTheme.stroke.regular
 
 @Composable
 fun TodayDivider(
@@ -43,7 +42,7 @@ fun TodayDivider(
                 .fillMaxWidth()
                 .padding(top = dividerTopPadding, bottom = dividerBottomPadding),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.small),
+            horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs),
         ) {
             MaterialText(
                 modifier = Modifier

@@ -21,12 +21,14 @@
 15. [Passo a passo: criar uma feature](#15-passo-a-passo-criar-uma-feature)
 16. [Checklist externo ao repositório](#16-checklist-externo-ao-repositório)
 17. [CI/CD](#17-cicd)
+18. [BFF](#18-bff)
+19. [Design system: tokens de dimensão](#19-design-system-tokens-de-dimensão)
 
 ---
 
 ## 1. Visão geral
 
-- **Alvos**: Android (`minSdk` 28), iOS (`iosArm64` e `iosSimulatorArm64`, deployment target 17) e Web (`wasmJs`, navegador). Não há alvo desktop nem `js`.
+- **Alvos**: Android (`minSdk` 31, Android 12), iOS (`iosArm64` e `iosSimulatorArm64`, deployment target 17) e Web (`wasmJs`, navegador). Não há alvo desktop nem `js`.
 - **Ambientes**: apenas `develop` e `production`. O `develop` usa o sufixo `.develop` no identificador, o nome "Velor Dev" e fica como padrão quando nada é informado.
 - **Identificadores**: pacote base, `applicationId` e bundle ID de produção são `app.velor`; o `develop` é `app.velor.develop`. Os namespaces seguem o caminho do módulo (`:core:data` vira `app.velor.core.data`).
 - **Arquitetura**: módulos pequenos e desacoplados. Features não enxergam features; tudo é amarrado por interfaces e pela DI (Koin) no módulo `shared`.
@@ -72,6 +74,7 @@ core/
   domain      modelos, enums e interfaces de repositório
   testing     BaseTest e helpers de teste
   network     cliente HTTP (Ktor) e tratamento de erros
+  auth        login via BFF, sessão, token, conta e casos de uso de autenticação
   data        repositórios, DataStore, background, disponibilidade do Firebase
   analytic    eventos, sender e fontes (Firebase ou NoOp)
   router      NavGraph, NavKeys e back stack
@@ -79,21 +82,24 @@ core/
   designsystem tema, tokens e componentes
   security    biometria (e Cipher no Android)
 feature/
+  login       fluxo de entrada: boas-vindas, login, cadastro em 3 passos, verificação de e-mail, indisponível e servidor (dev)
   root        tela raiz com dock de features
 ```
 
 | Módulo | Conteúdo |
 |---|---|
 | `core:common` | `ApplicationRunner`, `DispatcherProvider`, `NetworkProvider`, `FirebaseAvailability`, extensions de data e texto |
-| `core:domain` | `BuildConfigModel`/`BuildConfigProvider`, `Flavor` (DEVELOP, PRODUCTION), `BuildType`, `Theme`, `RemoteConfigRepository`, `SystemBarsThemeRepository` |
+| `core:domain` | `BuildConfigModel`/`BuildConfigProvider`, `Flavor` (DEVELOP, PRODUCTION), `BuildType`, `Theme`, `RemoteConfigRepository`, `SystemBarsThemeRepository`, `BffEndpointRepository` e `BffHealthRepository` (com `BffHealthResult`) |
 | `core:testing` | `BaseTest` (troca o dispatcher Main e silencia o Kermit) |
-| `core:network` | `HttpClientBuilder`, `expect createPlatformHttpClient`, `ApiSetting`, `ApiError`, utilitários de chamada. O log do Ktor só liga quando o build não é release |
-| `core:data` | `PreferenceDataSource`, `RemoteConfigRepository` (Firebase ou NoOp), `BackgroundScheduler`, DataStore por plataforma, `NetworkProvider` por plataforma |
+| `core:network` | `HttpClientBuilder`, `expect createPlatformHttpClient`, `ApiSetting`, `ApiError`, utilitários de chamada, `BffClient` e `BffHealthRepositoryImpl` (seção 18). O log do Ktor só liga quando o build não é release |
+| `core:auth` | `SessionManager` (implementa `AuthTokenProvider`), `AuthRepository`/`AccountRepository`, armazenamento seguro da sessão, casos de uso de autenticação e `ResolveStartDestinationUseCase` (seção 18) |
+| `core:data` | `PreferenceDataSource`, `LastAccessSnapshotRepository` (hoje devolve vazio; o app ainda não tem lançamentos), `RemoteConfigRepository` (Firebase ou NoOp), `BackgroundScheduler`, DataStore por plataforma, `NetworkProvider` por plataforma |
 | `core:analytic` | `AnalyticSender`, `AnalyticsDataSource` (Firebase ou NoOp), `NonFatalReporter` (Crashlytics ou NoOp), eventos e `ScreenAnalytic` |
 | `core:router` | `NavGraph`, `RootFeatureNavGraph`, `RootNavKey`, `SimpleDialogNavKey`, `rememberNavGraphBackStack` |
 | `core:ui` | `BaseViewModel`, `UiState`, `UiEvent`, `Intent`, `IntentReceiver`, `AsyncTaskUtils` |
-| `core:designsystem` | `VelorTheme`, tokens (`Spacing`, `FontSize`, `Padding`), componentes e `NavGraph` dos diálogos |
+| `core:designsystem` | `VelorTheme`, tokens (`Spacing`, `Sizing`, `Radius`, `Stroke`, `Elevation`), componentes, `NavGraph` dos diálogos e `LocalReduceMotion` (preferência de reduzir movimento lida por plataforma; animações decorativas de entrada ficam estáticas quando ativa) |
 | `core:security` | `BiometricAuthenticator`, `rememberBiometricAuthenticator()`; `CipherProvider` só no Android |
+| `feature:login` | `Welcome`, `SignIn`, `SignUpName`, `SignUpPassword`, `CheckEmail`, `Unavailable` e `DevServer` (`isOverrideAllowed`); `LoginLayout` (herói curto com VELOR, barra de 3 passos e título; no largo, timeline e gráfico à esquerda e formulário à direita), `LastAccessPreview` e `LastAccessViewModel` (último acesso via `LastAccessSnapshotRepository`; sem dados mostra um exemplo fixo) |
 | `feature:root` | `RootScreen` com `IconDock` que hospeda os `RootFeatureNavGraph` |
 | `shared` | `App()`, `MainScreen`, `MainViewModel`, `GetAppThemeUseCase`, `sharedModules`, `platformModules`, `initKoin`, `initApp` |
 
@@ -131,6 +137,7 @@ O `build-logic/convention` é um build incluído (`includeBuild`) que registra o
 | `velor.android.application` | `com.android.application` + compiler Compose; flavors `develop`/`production` (dimensão `environment`); release com R8 e `shrinkResources`; signing; Firebase condicional |
 | `velor.web.application` | Kotlin Multiplatform só com `wasmJs` executável (`webApp.js`) + Compose |
 | `velor.web.buildconfig` | Gera o `WebBuildConfig` a partir de `-Pvelor.env` (aplicado em `shared`) |
+| `velor.environment.config` | Gera o `EnvironmentConfig` (hosts do BFF de develop e production) em `commonMain` (aplicado em `core:domain`) |
 | `velor.web.firebase` | Gera o `WebFirebaseConfig` a partir de propriedades opcionais (aplicado em `core:data`) |
 
 Helpers em `build-logic`: `AppConfig` (versões de SDK, `CODE_VERSION`, `NAME_VERSION`, `APP_NAME`, `APPLICATION_ID`, JDK), `Flavor` (DEVELOP/PRODUCTION), `GoogleServices.kt` (detecção do `google-services.json`), `Signing.kt` (assinatura) e `WebGeneratedSources.kt` (tasks geradoras da Web).
@@ -139,21 +146,21 @@ Helpers em `build-logic`: `AppConfig` (versões de SDK, `CODE_VERSION`, `NAME_VE
 
 ## 6. Injeção de dependência (Koin)
 
-- Cada módulo expõe **um** módulo Koin público: `coreDataModule`, `coreAnalyticModule`, `coreDesignSystemModule`, `coreNetworkModule`, `coreSecurityModule`, `featureRootModule`, `sharedModule` (interno).
+- Cada módulo expõe **um** módulo Koin público: `coreDataModule`, `coreAnalyticModule`, `coreAuthModule`, `coreDesignSystemModule`, `coreNetworkModule`, `coreSecurityModule`, `featureLoginModule`, `featureRootModule`, `sharedModule` (interno).
 - Módulos com código por plataforma incluem um `internal expect val core<X>PlatformModule: Module`, com um `actual` por plataforma (ex.: `coreDataModule = module { includes(coreDataCommonModule, coreDataPlatformModule) }`). O módulo comum precisa ser declarado antes do `val` que o inclui.
 - `shared` agrega tudo:
 
 ```kotlin
 val sharedModules: List<Module> = listOf(
-    sharedModule, coreAnalyticModule, coreDataModule, coreDesignSystemModule,
-    coreNetworkModule, coreSecurityModule, featureRootModule,
+    sharedModule, coreAnalyticModule, coreAuthModule, coreDataModule, coreDesignSystemModule,
+    coreNetworkModule, coreSecurityModule, featureLoginModule, featureRootModule,
 )
 expect val platformModules: List<Module>
 ```
 
-  `coreAnalyticModule` resolve a guarda do Firebase a partir de `coreDataModule`; os dois sempre vão juntos.
+  `coreAnalyticModule` resolve a guarda do Firebase a partir de `coreDataModule`, e `coreNetworkModule` recebe o `AuthTokenProvider` do `coreAuthModule`; cada par sempre vai junto.
 - `platformModules`: Android é vazio (o `BuildConfigProvider` fica no `androidApp`); iOS traz `IosBuildConfigProvider`; Web traz `WebBuildConfigProvider`.
-- **`NavGraph` nomeados**: cada módulo registra o seu grafo com qualifier (`factory<NavGraph>(named("designsystem"))`, `factory<NavGraph>(named("feature_root"))`), então `getAll<NavGraph>()` devolve todos sem "override". Features do dock fazem bind **somente** como `RootFeatureNavGraph`.
+- **`NavGraph` nomeados**: cada módulo registra o seu grafo com qualifier (`factory<NavGraph>(named("designsystem"))`, `factory<NavGraph>(named("feature_login"))`, `factory<NavGraph>(named("feature_root"))`), então `getAll<NavGraph>()` devolve todos sem "override". Features do dock fazem bind **somente** como `RootFeatureNavGraph`.
 - **Ponto de entrada**:
   - `initKoin(declaration)` (`shared`) faz `startKoin { declaration(); modules(sharedModules + platformModules) }` e lança se o Koin já foi iniciado.
   - `initApp()` roda uma única vez (idempotente), define a severidade do Kermit (`Warn` em release, `Debug` caso contrário), executa todos os `ApplicationRunner` e reporta falhas ao Crashlytics/analytics. Deve ser chamado depois do Koin, na thread principal.
@@ -178,6 +185,7 @@ interface NavGraph {
 - `rememberNavGraphBackStack(navGraphs, vararg elements)` monta o back stack com o `SavedStateConfiguration` polimórfico a partir de todos os grafos injetados com `getAll()`.
 - `NavigationModel(navKey, navigationMode)` e `NavigationMode` descrevem a transição; extensions em `NavBackStackExtensions.kt` aplicam a navegação.
 - **Back**: `BackButton(onClick)` não conhece o sistema; as top bars recebem `onClickBack` e só mostram o botão quando ele existe. O `RootScreen` usa `NavigationBackHandler` (navigationevent) desabilitado com uma única aba, deixando o sistema tratar o back.
+- **Gate de autenticação**: o `MainViewModel` (`shared`) resolve o destino inicial com `ResolveStartDestinationUseCase` e depois observa o `AuthState`, navegando sozinho e limpando a pilha (`REMOVE_ALL_SCREENS_STACK`): `SignedOut` → `WelcomeNavKey`, `SignedIn` com e-mail não verificado → `CheckEmailNavKey`, verificado → `RootNavKey`. As telas do login **não** navegam para esses destinos: cadastro, login, confirmação e saída só mudam o `AuthState`.
 - **Dock**: `feature:root` hospeda os `RootFeatureNavGraph` em `IconDock`, com back stack próprio (`LocalRootNavBackStack`).
 
 ---
@@ -290,7 +298,7 @@ O Analytics (nas três plataformas) depende de o projeto Firebase estar vinculad
      -configuration Debug-Develop -destination 'platform=iOS Simulator,name=<simulador>' build
    ```
 
-A fase "Compile Kotlin Framework" executa `:shared:embedAndSignAppleFrameworkForXcode`. O framework `Shared` é estático e exporta o kmpworkmanager. As configurações vêm de `iosApp/Configuration/{Base,Develop,Production}.xcconfig` (bundle ID, nome, ícone, `VELOR_ENVIRONMENT`, tipo de build do Kotlin). Sem `GoogleService-Info.plist` o app abre com Firebase desligado. A fase "Copy Firebase Config" copia `iosApp/Firebase/<develop|production>/GoogleService-Info.plist` (ignorado pelo git) para o bundle quando o arquivo existe. `MARKETING_VERSION` e `CURRENT_PROJECT_VERSION` do `Base.xcconfig` são os padrões locais; a CI os sobrescreve por argumento do `xcodebuild`.
+A fase "Compile Kotlin Framework" executa `:shared:embedAndSignAppleFrameworkForXcode`. O framework `Shared` é estático e exporta o kmpworkmanager. As configurações vêm de `iosApp/Configuration/{Base,Develop,Production}.xcconfig` (bundle ID, nome, ícone, `VELOR_ENVIRONMENT`, tipo de build do Kotlin). As configurações Develop usam `iosApp/Info-Develop.plist`, que acrescenta `NSAllowsLocalNetworking` e `NSLocalNetworkUsageDescription`; as de Production usam `Info.plist`, sem acesso à rede local. Os dois arquivos devem ser mantidos em sincronia nas demais chaves. O host do BFF não vem mais do Xcode: é o `EnvironmentConfig` gerado pelo Gradle (seção "Host por ambiente"), e a geração roda dentro da própria compilação do framework (`embedAndSign` e `linkDebugFramework`). Sem `GoogleService-Info.plist` o app abre com Firebase desligado. A fase "Copy Firebase Config" copia `iosApp/Firebase/<develop|production>/GoogleService-Info.plist` (ignorado pelo git) para o bundle quando o arquivo existe. `MARKETING_VERSION` e `CURRENT_PROJECT_VERSION` do `Base.xcconfig` são os padrões locais; a CI os sobrescreve por argumento do `xcodebuild`.
 
 ### Web
 
@@ -468,3 +476,80 @@ Assinatura automática: o `xcodebuild` roda com `-allowProvisioningUpdates` e a 
 - Firebase: só o projeto de produção (`velor-82437`) é usado pela CI, com os apps Android e iOS `app.velor`, App Distribution habilitado e um grupo de testadores.
 - Google Play Console: app `app.velor` criado e com a primeira versão enviada manualmente (a API não cria o app), Play App Signing ativo, service account convidada.
 - GitHub: executar `.github/scripts/setup-repo.sh` (label, environments e proteção da `main`).
+
+---
+
+## 18. BFF
+
+O app fala com o BFF (Ktor) pelo contrato publicado `app.velor:contract` (rotas, headers, `MeResponse`, `ErrorResponse` e `ApiErrorCode`). O `core:network` expõe o contrato como `api`.
+
+- **Dependência e credencial**: o repositório Maven (GitHub Packages, `joaovictor7/velor-bff`) está em `dependencyResolutionManagement` no `settings.gradle.kts`, restrito ao grupo `app.velor`. A leitura usa `gpr.user` e `gpr.key` (token com `read:packages`) em `~/.gradle/gradle.properties`, ou `GITHUB_ACTOR` e `PACKAGES_READ_TOKEN` na CI. O `GITHUB_TOKEN` do workflow não serve: o pacote Maven pertence ao repositório `velor-bff`, e a permissão de leitura segue a do repositório que publica, então o token do repositório do app recebe "Could not find app.velor:contract". O secret de repositório `PACKAGES_READ_TOKEN` é um token classic com escopo `read:packages`; quando ele vencer ou for revogado, a CI volta a falhar com esse erro até o secret ser renovado. A credencial nunca vai para o repositório. A versão do contrato fica em `velorContract` no catálogo; o Android consome o artefato `jvm`.
+- **Host por ambiente**: fonte única nas propriedades do Gradle `velor.bff.devUrl` e `velor.bff.prodUrl`, lidas nesta ordem: `-P` ou `~/.gradle/gradle.properties`, `local.properties` da raiz do projeto (ignorado pelo git) e as variáveis `VELOR_BFF_DEV_URL` e `VELOR_BFF_PROD_URL`. O plugin `velor.environment.config` (em `core:domain`) gera `EnvironmentConfig` em `commonMain` com `DEVELOP_BFF_URL` (padrão `http://localhost:8080`) e `PRODUCTION_BFF_URL` (padrão vazio), e `BffEndpointRepositoryImpl` escolhe um deles pelo `flavor` em runtime. O mesmo valor serve a Android, iOS e Web; `BuildConfigModel` não tem mais `bffBaseUrl`, e `BuildConfig.BFF_URL`, `VELOR_BFF_URL` (xcconfig e `Info.plist`) e o campo próprio do `WebBuildConfig` foram removidos.
+
+| Plataforma | Como o ambiente é escolhido em runtime |
+|---|---|
+| Android | flavor `develop` ou `production` |
+| iOS | `VELOR_ENVIRONMENT` do xcconfig, lido de `VelorEnvironment` no `Info.plist` (ausente ou inválido vira production) |
+| Web | `-Pvelor.env=develop\|production` (padrão `develop`), gravado no `WebBuildConfig` |
+
+  No emulador Android o `localhost` do padrão não alcança o computador: use `adb reverse tcp:8080 tcp:8080` ou defina `velor.bff.devUrl=http://10.0.2.2:8080`. No iPhone físico, defina `velor.bff.devUrl` com o IP do computador (por exemplo `http://192.168.0.10:8080`). Sem URL de produção definida, o cliente falha com `ApiError.EndpointNotConfigured`.
+- **Override no develop**: `BffEndpointRepository` (contrato em `core:domain`, implementação em `core:data` sobre o `PreferenceDataSource`) permite `setOverride(url)` e `clearOverride()` só quando o flavor não é production; em production o override é ignorado. A URL é validada por `BffBaseUrl.normalize` (http/https, host e porta opcional, sem caminho). `BffClient` lê a base a cada request, então a troca vale sem reiniciar o app. `BffHealthRepository` (contrato em `core:domain`, implementação `BffHealthRepositoryImpl` em `core:network`) faz `GET {base}/health` (sem credencial, timeout de 5 s) e aceita uma URL candidata para testar antes de salvar; o `feature:login` depende só do contrato.
+- **Plugin do cliente** (`BffPlugin`, instalado no `BffClient` e no `BffPublicClient`; só o primeiro recebe o `AuthTokenProvider` e o `SessionEvents`): aplica a base URL, `X-Request-Id` (UUID) e `Authorization: Bearer` quando o `AuthTokenProvider` devolve token (implementado pelo `SessionManager` do `core:auth`). Em `401 TOKEN_EXPIRED`, pede `getIdToken(forceRefresh = true)` e repete a requisição uma vez; em `401 UNAUTHENTICATED`, emite `SessionEvent.INVALIDATED` em `SessionEvents` (`core:domain`). Outros códigos não são repetidos. O Bearer padrão do `ktor-client-auth` não é usado porque renovaria em todo 401.
+- **Erros**: `ApiHandlerUtils.errorHandler` converte a resposta de erro em `ApiError.Server` (`httpStatus`, `code: ApiErrorCode?`, `requestId`, `details`, `retryAfterSeconds` no 429 e `retryable`). Código desconhecido cai no status HTTP. Falha de conectividade vira `ApiError.Network`. O `message` do servidor não é exposto: a UI traduz pelo `code`. `CancellationException` é sempre repassada.
+
+### Login, sessão e conta
+
+O login inteiro passa pelo BFF; o app **não** usa o SDK do Firebase Auth. Rotas (`ApiRoutes.AUTH_*`), DTOs (`app.velor.contract.auth`: `SignUpRequest`, `SignInRequest`, `GoogleSignInRequest`, `RefreshRequest`, `PasswordResetRequest`, `AuthSessionResponse`, `AuthUserDto`), `PasswordPolicy`, `ClientPlatform` e os códigos de erro (`INVALID_CREDENTIALS`, `INVALID_REFRESH_TOKEN`, `EMAIL_ALREADY_IN_USE`, `WEAK_PASSWORD`, além de `RATE_LIMITED` para excesso de tentativas) vêm do contrato 0.2.0 (`velorContract`); o `core:auth` não tem DTOs nem rotas próprios e os códigos são lidos pelo enum `ApiErrorCode`. O login com Google (`AUTH_GOOGLE`) já existe no contrato, mas ainda não é consumido pelo app.
+
+- **Clientes**: `BffClient` (rotas com Bearer: `/v1/me`, `/v1/auth/verification`, `/v1/auth/sign-out`) e `BffPublicClient` (sem credencial: `sign-in`, `sign-up`, `refresh`, `password-reset`). Os dois usam o `BffPlugin`, que manda `ApiHeaders.CLIENT` (`X-Velor-Client`, com o `headerValue` do `ClientPlatform` resolvido de `BuildConfigModel.platform` por `ClientPlatform.fromHeader`; na Web também é a proteção CSRF) e `X-Request-Id` em toda chamada. O header é obrigatório em sign-up, sign-in, google, refresh e sign-out; sem ele o BFF responde `400 MALFORMED_REQUEST`. A separação evita a dependência circular entre o `SessionManager` e o cliente.
+- **Rotas**: `POST /v1/auth/sign-up` (201), `sign-in`, `google`, `refresh`, `verification` (204, Bearer, 1 por 60 s), `password-reset` (204 sempre) e `sign-out` (204, Bearer). Cadastro e login devolvem `AuthSessionResponse` (`idToken`, `expiresIn`, `refreshToken` nulo na Web, `user`). O `/v1/me` continua usando o `idToken` como Bearer e responde `401` para token revogado ou usuário removido.
+- **`SessionManager`** (`core:auth`, implementa `AuthTokenProvider`): guarda `idToken` e expiração em memória, renova com um único refresh em andamento (`Mutex`) quando o token expira em menos de 60 s ou quando o plugin pede `forceRefresh` (`TOKEN_EXPIRED`), e expõe `AuthState` (`Loading`, `SignedOut`, `SignedIn(user)`). `INVALID_REFRESH_TOKEN` ou `SessionEvent.INVALIDATED` limpam tudo e emitem `SignedOut`. Falha de rede ou erro de servidor no refresh não desloga: `getIdToken` repassa o erro.
+- **Armazenamento** (`SecureStringStore`): guarda o refresh token e o `AuthUser` em cache (JSON) para o estado inicial offline.
+
+| Plataforma | Onde fica | Refresh |
+|---|---|---|
+| Android | `SharedPreferences` (`velor_session`) cifrado com o `CipherProvider` do `core:security` (AES no Keystore) | corpo `{ refreshToken }` |
+| iOS | Keychain (`kSecClassGenericPassword`, `AfterFirstUnlockThisDeviceOnly`) | corpo `{ refreshToken }` |
+| Web | só memória; o refresh token é o cookie `velor_refresh` (HttpOnly, `Path=/v1/auth`, `SameSite=Lax`) do BFF, apagado em `INVALID_REFRESH_TOKEN` | sem corpo; o engine Js manda os cookies (`fetchOptions { credentials = INCLUDE }` em `BffPlatformRequest.wasmJs.kt`) |
+
+- **Abertura do app**: `SessionApplicationRunner` (um `ApplicationRunner`, então roda em `initApp()`) chama `SessionManager.restore()`: com refresh token (mobile) ou sempre (Web), tenta o refresh; `INVALID_REFRESH_TOKEN` leva a `SignedOut`; falha de rede com usuário em cache leva a `SignedIn` (offline). O mesmo runner escuta `SessionEvents` e invalida a sessão em `INVALIDATED`.
+- **Casos de uso** (`core:auth`): `SignInUseCase`, `SignUpUseCase` (valida o `PasswordPolicy` do contrato: 8+ caracteres, uma letra e um número; em `SERVICE_UNAVAILABLE` a conta pode já existir no Firebase, então tenta o sign-in com as mesmas credenciais e, se falhar, devolve o erro original do cadastro), `ResendEmailVerificationUseCase`, `ConfirmEmailVerifiedUseCase` (refresh e leitura de `emailVerified`), `SendPasswordResetUseCase`, `SignOutUseCase` (chama `/sign-out` e limpa a sessão local mesmo se falhar), `ObserveAuthStateUseCase` e `SyncAccountUseCase` (`GET /v1/me`). Os erros chegam como `AuthError` (`InvalidCredentials`, `EmailAlreadyInUse`, `WeakPassword`, `TooManyRequests(retryAfterSeconds)`, `InvalidSession`, `Network`, `EndpointNotConfigured`, `Unknown`).
+- **Conta após a autenticação**: `SignInUseCase` e `SignUpUseCase` chamam `SyncAccountBestEffortUseCase` (`GET /v1/me`) depois de estabelecer a sessão, e a tela `CheckEmail` chama o mesmo caso de uso quando o e-mail é confirmado. Ele roda em `NonCancellable`, porque a mudança do `AuthState` destrói a tela que iniciou o login; falha é ignorada e `InvalidSession` limpa a sessão local.
+- **Gate de entrada** (`ResolveStartDestinationUseCase`, devolve `StartDestination`; a navegação é da feature): sem URL do BFF → `UNAVAILABLE`; espera o fim do `Loading`; `SignedOut` → `LOGIN`; `SignedIn` com e-mail de senha não verificado → `CHECK_EMAIL`; verificado → `HOME`, sem esperar a rede. O `SessionManager` publica o usuário em cache assim que lê o armazenamento e renova o token em segundo plano; depois do restore, o `SessionApplicationRunner` chama o `SyncAccountBestEffortUseCase`, e `InvalidSession` vira `SignedOut`, que o `MainViewModel` leva à `Welcome`.
+
+### Telas e fluxo do login (`feature:login`)
+
+Todas usam o `LoginLayout` (herói em cima no compacto, duas colunas no largo) e o padrão MVI da seção 8; os erros de `AuthError` viram texto inline na tela ou toast.
+
+| Tela (`NavKey`) | Comportamento |
+|---|---|
+| `WelcomeNavKey` | Herói com os últimos lançamentos (valores borrados) e o gráfico dos dias do mês; "Entrar", Google e Facebook (desabilitados, só o nome), "Criar conta" e "Termos · Privacidade"; no develop, servidor de desenvolvimento |
+| `SignInNavKey` | E-mail e senha e "Esqueci a senha"; voltar pela seta |
+| `SignUpNameNavKey` (passo 1/3) | Nome (2+ caracteres) e e-mail válido habilitam "Continuar", que abre `SignUpPasswordNavKey(displayName, email)`; a volta é pela seta |
+| `SignUpPasswordNavKey` (passo 2/3) | Senha (voltar pela seta mantém o que foi digitado no passo 1) com três barras de força, descritas só para leitor de tela (fraca: vermelho; boa: acento; forte, com 12+ caracteres ou símbolo: receita) e os três requisitos do `PasswordPolicy` do contrato marcados em tempo real numa linha. "Criar conta" chama `SignUpUseCase`; erros: e-mail já usado (com botão "Entrar"), senha fraca, muitas tentativas (com `retryAfterSeconds`), rede e desconhecido. No sucesso nada é navegado: o gate leva a `CheckEmailNavKey` |
+| `CheckEmailNavKey` (passo 3/3) | E-mail da sessão e "Toque no link que enviamos". "Já confirmei" renova a sessão (`ConfirmEmailVerifiedUseCase`); se ainda não verificado, mostra aviso inline, e se verificado o gate leva à raiz. "Reenviar e-mail" fica desabilitado por 60 s ("Reenviar em 0:42") e usa o `retryAfterSeconds` de `TooManyRequests`. "Usar outro e-mail" faz `SignOutUseCase` e o gate leva a `WelcomeNavKey` |
+| `UnavailableNavKey` / `DevServerNavKey` | Sem URL do BFF; ajuste do endereço do servidor no develop |
+
+O indicador de passos é o parâmetro `step` do `LoginLayout` (`StepProgress`): no compacto são três barras no herói; no largo, as barras ficam acima do título do formulário (até 360 dp), com a timeline e o gráfico do último acesso centralizados à esquerda em todos os passos. A saída da conta fica, por enquanto, no botão "Sair da conta" no rodapé do estado vazio do `feature:root` (`SignOutUseCase`, sem confirmação).
+
+---
+
+## 19. Design system: tokens de dimensão
+
+Telas e componentes **não usam `dp` avulso**: toda medida vem dos tokens de `VelorTheme` (`core:designsystem`). Valores do protótipo são arredondados para o token mais próximo (empate sobe, exceto em raios de controle e bordas).
+
+| Acesso | Tokens (dp) | Quando usar |
+|---|---|---|
+| `VelorTheme.spacing` | `xxs` 4, `xs` 8, `sm` 12, `md` 16, `lg` 24, `xl` 32, `xxl` 48 | padding, margem e `spacedBy`; também alturas decorativas (barras, marcadores) |
+| `VelorTheme.sizing` (ícones) | `iconSm` 16, `iconMd` 20, `iconLg` 24 | ícones e glifos |
+| `VelorTheme.sizing` (controles) | `controlXs` 32, `controlSm` 40, `controlMd` 48, `controlLg` 56 | altura/largura de botões, campos, chips, avatares, áreas de toque; `controlMd` é o alvo de toque mínimo |
+| `VelorTheme.sizing` (layout) | `barHeight` 80, `sideNavWidth` 256, `navRailWidth` 80 | barra superior e navegação lateral |
+| `VelorTheme.sizing` (larguras máximas) | `maxWidthForm` 400, `maxWidthContent` 480, `maxWidthWide` 560 | `widthIn(max = ...)` de formulários, conteúdo e layouts largos |
+| `VelorTheme.radius` | `tiny` 4, `small` 8, `medium` 12, `large` 16, `card` 20, `hero` 24, `sheet` 32, `full` | formas |
+| `VelorTheme.stroke` | `hairline` 1, `regular` 2 | bordas, divisores, anel de foco |
+| `VelorTheme.elevation` | `raised` 8 | sombra de toast |
+
+Regras:
+- Escolha o token pela função (espaço entre elementos, tamanho de controle, ícone), não só pelo número. Se nenhum token serve, a escala é que deve mudar, não a tela.
+- Constantes `private val` em arquivos de componente são aceitas apenas como apelido de token (`private val rowGap = VelorTheme.spacing.xs`).
+- Exceções que mantêm `dp` literal: pontos de corte de largura (`WindowWidthClass`, `LedgerTableLevel`), larguras de coluna da tabela do ledger, dimensões de placeholder dos skeletons (imitam o conteúdo) e funções de `@Preview`. Tamanhos de fonte seguem `Typography` (`sp`).

@@ -47,6 +47,20 @@ dependencyResolutionManagement {
             }
             filter { includeModule("com.github.webassembly", "binaryen") }
         }
+        exclusiveContent {
+            forRepository {
+                maven("https://maven.pkg.github.com/joaovictor7/velor-bff") {
+                    name = "Velor BFF contract"
+                    credentials {
+                        username = providers.gradleProperty("gpr.user")
+                            .orElse(providers.environmentVariable("GITHUB_ACTOR")).orNull
+                        password = providers.gradleProperty("gpr.key")
+                            .orElse(providers.environmentVariable("PACKAGES_READ_TOKEN")).orNull
+                    }
+                }
+            }
+            filter { includeGroup("app.velor") }
+        }
     }
 }
 
@@ -62,7 +76,9 @@ include(":core:data")
 include(":core:domain")
 include(":core:security")
 include(":core:network")
+include(":core:auth")
 include(":core:analytic")
+include(":feature:login")
 include(":feature:root")
 include(":shared")
 include(":webApp")

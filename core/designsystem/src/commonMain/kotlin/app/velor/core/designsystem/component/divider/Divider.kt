@@ -29,7 +29,7 @@ fun Divider(
 @PreviewLightDark
 private fun Preview() {
     VelorTheme {
-        Column(modifier = Modifier.padding(VelorTheme.spacing.semiLarge)) {
+        Column(modifier = Modifier.padding(VelorTheme.spacing.md)) {
             Divider()
         }
     }

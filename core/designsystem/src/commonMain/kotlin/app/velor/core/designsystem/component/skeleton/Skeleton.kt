@@ -54,7 +54,7 @@ fun Skeleton(
 @PreviewLightDark
 private fun Preview() {
     VelorTheme {
-        Column(modifier = Modifier.padding(VelorTheme.spacing.semiLarge)) {
+        Column(modifier = Modifier.padding(VelorTheme.spacing.md)) {
             Skeleton(
                 loading = true,
                 placeholder = { LedgerRowSkeleton() },

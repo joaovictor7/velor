@@ -32,14 +32,14 @@ import app.velor.core.designsystem.resources.ic_chevron_right
 import app.velor.core.designsystem.theme.VelorTheme
 import org.jetbrains.compose.resources.painterResource
 
-private val rowVerticalPadding = 9.dp
-private val sectionGap = 6.dp
-private val barGap = 10.dp
+private val rowVerticalPadding = VelorTheme.spacing.xs
+private val sectionGap = VelorTheme.spacing.xs
+private val barGap = VelorTheme.spacing.sm
 private val valueMinWidth = 96.dp
 private val deltaWidth = 88.dp
-private val trackHeight = 8.dp
-private val trackRadius = 4.dp
-private val chevronSize = 14.dp
+private val trackHeight = VelorTheme.spacing.xs
+private val trackRadius = VelorTheme.radius.tiny
+private val chevronSize = VelorTheme.sizing.iconSm
 
 @Composable
 fun RankingBar(
@@ -69,7 +69,7 @@ fun RankingBar(
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.Bottom,
-            horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.small),
+            horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs),
         ) {
             Text(
                 modifier = Modifier.weight(1f).alignByBaseline(),
@@ -133,7 +133,7 @@ fun RankingBar(
 @PreviewLightDark
 private fun Preview() {
     VelorTheme {
-        Column(modifier = Modifier.padding(VelorTheme.spacing.semiLarge)) {
+        Column(modifier = Modifier.padding(VelorTheme.spacing.md)) {
             RankingBar(
                 name = "Pagamentos",
                 valueCents = 421090,

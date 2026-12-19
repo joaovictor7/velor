@@ -1,0 +1,22 @@
+package app.velor.core.domain.model.auth
+
+sealed class AuthError : Throwable() {
+
+    class InvalidCredentials : AuthError()
+
+    class EmailAlreadyInUse : AuthError()
+
+    class WeakPassword : AuthError()
+
+    class TooManyRequests(val retryAfterSeconds: Int?) : AuthError()
+
+    class InvalidSession : AuthError()
+
+    class Network : AuthError()
+
+    class EndpointNotConfigured : AuthError()
+
+    class ServiceUnavailable : AuthError()
+
+    class Unknown(override val cause: Throwable?) : AuthError()
+}

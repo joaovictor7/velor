@@ -10,11 +10,10 @@ data class MainUiState(
     val appTheme: AppThemeModel = AppThemeModel(),
     val showSplashScreen: Boolean = true,
 ) {
-    internal fun setInitUiState(firstNavKey: NavKey, navGraphs: List<NavGraph>) =
+    internal fun setFirstNavKey(firstNavKey: NavKey) =
         copy(
             showSplashScreen = false,
             firstNavKey = firstNavKey,
-            navGraphs = navGraphs
         )
 
     internal fun setAppTheme(appTheme: AppThemeModel?) = copy(appTheme = appTheme ?: this.appTheme)

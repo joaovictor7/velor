@@ -3,6 +3,7 @@ package app.velor.feature.root.presentation.ui.root.viewmodel
 import androidx.lifecycle.viewModelScope
 import androidx.navigation3.runtime.NavKey
 import app.velor.core.analytic.sender.AnalyticSender
+import app.velor.core.auth.usecase.SignOutUseCase
 import app.velor.core.router.enums.NavigationMode
 import app.velor.core.router.interfaces.RootFeatureNavGraph
 import app.velor.core.router.model.NavigationModel
@@ -23,6 +24,7 @@ import kotlinx.coroutines.launch
 internal class RootViewModel(
     private val analyticSender: AnalyticSender,
     private val navGraphs: List<RootFeatureNavGraph>,
+    private val signOutUseCase: SignOutUseCase,
     private val asyncTaskUtils: AsyncTaskUtils,
 ) : BaseViewModel(), UiState<RootUiState>, UiEvent<RootUiEvent>, RootIntentReceiver {
 
@@ -55,6 +57,14 @@ internal class RootViewModel(
                 )
             )
         )
+    }
+
+    override fun signOut() {
+        viewModelScope.launch {
+            asyncTaskUtils.runAsyncTask {
+                signOutUseCase()
+            }
+        }
     }
 
     override fun navigateToFeature(navigationFeature: NavigationFeature) {

@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="root_no_features">Nenhuma funcionalidade disponível</string>
+    <string name="root_sign_out">Sair da conta</string>
 </resources>

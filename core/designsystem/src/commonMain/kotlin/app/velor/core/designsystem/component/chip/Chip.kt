@@ -17,13 +17,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.PreviewLightDark
-import androidx.compose.ui.unit.dp
+import app.velor.core.designsystem.extension.pointerInteraction
 import app.velor.core.designsystem.theme.VelorTheme
 import androidx.compose.material3.Text as MaterialText
 
 private const val DISABLED_ALPHA = 0.4f
-private val chipHeight = 36.dp
-private val chipHorizontalPadding = 12.dp
+private const val HOVER_OVERLAY_ALPHA = 0.12f
+private val chipHeight = VelorTheme.sizing.controlSm
+private val chipHorizontalPadding = VelorTheme.spacing.sm
 
 @Composable
 fun Chip(
@@ -38,6 +39,7 @@ fun Chip(
     val container = if (selected) colors.primary else Color.Transparent
     val content = if (selected) colors.onPrimary else colors.ink
     val borderColor = if (selected) colors.primary else colors.line
+    val hover = if (selected) colors.onPrimary.copy(alpha = HOVER_OVERLAY_ALPHA) else colors.surface2
     Box(
         modifier = modifier
             .alpha(if (enabled) 1f else DISABLED_ALPHA)
@@ -45,6 +47,7 @@ fun Chip(
             .background(container, shape)
             .border(VelorTheme.stroke.hairline, borderColor, shape)
             .clip(shape)
+            .pointerInteraction(shape = shape, hoverColor = hover, enabled = enabled)
             .selectable(selected = selected, enabled = enabled, role = Role.Button, onClick = onClick)
             .padding(horizontal = chipHorizontalPadding),
         contentAlignment = Alignment.Center,
@@ -62,9 +65,9 @@ fun Chip(
 @PreviewLightDark
 private fun Preview() {
     VelorTheme {
-        Row(modifier = Modifier.padding(VelorTheme.spacing.semiLarge)) {
+        Row(modifier = Modifier.padding(VelorTheme.spacing.md)) {
             Chip(text = "Tudo", selected = true) { }
-            Chip(modifier = Modifier.padding(start = VelorTheme.spacing.small), text = "Entradas", selected = false) { }
+            Chip(modifier = Modifier.padding(start = VelorTheme.spacing.xs), text = "Entradas", selected = false) { }
         }
     }
 }

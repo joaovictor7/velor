@@ -6,6 +6,6 @@ enum class Flavor {
     override fun toString() = name.lowercase()
 
     companion object {
-        fun String.getFlavor() = entries.find { it.toString() == this } ?: DEVELOP
+        fun String.getFlavor() = entries.find { it.toString() == this } ?: PRODUCTION
     }
 }

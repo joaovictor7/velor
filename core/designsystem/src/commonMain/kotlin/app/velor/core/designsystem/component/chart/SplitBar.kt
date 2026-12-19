@@ -17,12 +17,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.tooling.preview.PreviewLightDark
-import androidx.compose.ui.unit.dp
 import app.velor.core.designsystem.theme.VelorTheme
 
-private val barHeight = 12.dp
-private val segmentGap = 2.dp
-private val barRadius = 6.dp
+private val barHeight = VelorTheme.spacing.sm
+private val segmentGap = VelorTheme.spacing.xxs
+private val barRadius = VelorTheme.radius.small
 
 @Immutable
 class SplitSegment(val weight: Float, val color: Color)
@@ -53,7 +52,7 @@ fun SplitBar(
 @PreviewLightDark
 private fun Preview() {
     VelorTheme {
-        Column(modifier = Modifier.padding(VelorTheme.spacing.semiLarge)) {
+        Column(modifier = Modifier.padding(VelorTheme.spacing.md)) {
             SplitBar(
                 segments = listOf(
                     SplitSegment(25f, splitSegmentColor(1f)),

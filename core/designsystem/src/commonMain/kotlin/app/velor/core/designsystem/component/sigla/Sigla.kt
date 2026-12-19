@@ -46,9 +46,9 @@ fun Sigla(
 @PreviewLightDark
 private fun Preview() {
     VelorTheme {
-        Row(modifier = Modifier.padding(VelorTheme.spacing.semiLarge)) {
+        Row(modifier = Modifier.padding(VelorTheme.spacing.md)) {
             SiglaSize.entries.forEach {
-                Sigla(modifier = Modifier.padding(end = VelorTheme.spacing.small), text = "nu", size = it)
+                Sigla(modifier = Modifier.padding(end = VelorTheme.spacing.xs), text = "nu", size = it)
             }
         }
     }

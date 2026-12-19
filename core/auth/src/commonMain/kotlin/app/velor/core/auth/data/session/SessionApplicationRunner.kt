@@ -1,0 +1,43 @@
+package app.velor.core.auth.data.session
+
+import app.velor.core.auth.usecase.SyncAccountBestEffortUseCase
+import app.velor.core.common.application.ApplicationRunner
+import app.velor.core.domain.model.auth.AuthState
+import app.velor.core.domain.session.SessionEvents
+import co.touchlab.kermit.Logger
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.launch
+import kotlin.coroutines.cancellation.CancellationException
+
+internal class SessionApplicationRunner(
+    private val sessionManager: SessionManager,
+    private val sessionEvents: SessionEvents,
+    private val syncAccountBestEffort: SyncAccountBestEffortUseCase,
+) : ApplicationRunner {
+
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
+    override fun onCreate() {
+        sessionEvents.events.onEach { sessionManager.invalidate() }.launchIn(scope)
+        scope.launch {
+            restoreSession()
+            val state = sessionManager.state.value
+            if (state is AuthState.SignedIn && !state.user.requiresEmailVerification) syncAccountBestEffort()
+        }
+    }
+
+    private suspend fun restoreSession() {
+        try {
+            sessionManager.restore()
+        } catch (error: CancellationException) {
+            throw error
+        } catch (error: Throwable) {
+            Logger.withTag("Session").e { "Session restore failed: ${error::class.simpleName}" }
+            sessionManager.invalidate()
+        }
+    }
+}
