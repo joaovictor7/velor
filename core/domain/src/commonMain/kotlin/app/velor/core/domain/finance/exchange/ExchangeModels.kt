@@ -152,6 +152,7 @@ data class ImportSummary(
     val systemCategoriesMapped: Int = 0,
     val repeatedSiglas: Int = 0,
     val deletedOccurrences: Int = 0,
+    val uncategorizedTransactions: Int = 0,
 ) {
     val changed get() = accounts.changed + categories.changed + series.changed + transactions.changed +
         deletedOccurrences

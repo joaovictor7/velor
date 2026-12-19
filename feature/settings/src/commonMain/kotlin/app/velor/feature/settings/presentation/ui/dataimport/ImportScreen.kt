@@ -1,0 +1,285 @@
+package app.velor.feature.settings.presentation.ui.dataimport
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.Modifier
+import app.velor.core.designsystem.component.button.Button
+import app.velor.core.designsystem.component.button.enums.ButtonVariant
+import app.velor.core.designsystem.component.empty.EmptyState
+import app.velor.core.designsystem.component.header.ScreenHeader
+import app.velor.core.designsystem.component.scaffold.AppScaffold
+import app.velor.core.designsystem.component.scaffold.ContentContainer
+import app.velor.core.designsystem.component.text.Text
+import app.velor.core.designsystem.component.text.enums.TextVariant
+import app.velor.core.designsystem.composition.BackInterceptor
+import app.velor.core.designsystem.theme.VelorTheme
+import app.velor.core.domain.finance.exchange.FinanceExchange
+import app.velor.core.domain.finance.exchange.ImportCounts
+import app.velor.core.domain.finance.exchange.ImportSummary
+import app.velor.core.ui.file.rememberFileExchange
+import app.velor.core.ui.interfaces.Intent
+import app.velor.feature.settings.presentation.component.CountRow
+import app.velor.feature.settings.presentation.component.FileCard
+import app.velor.feature.settings.presentation.component.IssueList
+import app.velor.feature.settings.presentation.component.Muted
+import app.velor.feature.settings.presentation.component.Section
+import app.velor.feature.settings.presentation.component.Working
+import app.velor.feature.settings.presentation.component.message
+import app.velor.feature.settings.resources.Res
+import app.velor.feature.settings.resources.exchange_accounts
+import app.velor.feature.settings.resources.exchange_categories
+import app.velor.feature.settings.resources.exchange_error_text
+import app.velor.feature.settings.resources.exchange_error_title
+import app.velor.feature.settings.resources.exchange_series
+import app.velor.feature.settings.resources.exchange_transactions
+import app.velor.feature.settings.resources.exchange_unavailable_text
+import app.velor.feature.settings.resources.exchange_unavailable_title
+import app.velor.feature.settings.resources.import_apply_failed
+import app.velor.feature.settings.resources.import_applying
+import app.velor.feature.settings.resources.import_choose
+import app.velor.feature.settings.resources.import_choose_another
+import app.velor.feature.settings.resources.import_confirm
+import app.velor.feature.settings.resources.import_done_button
+import app.velor.feature.settings.resources.import_done_changed
+import app.velor.feature.settings.resources.import_done_text
+import app.velor.feature.settings.resources.import_done_title
+import app.velor.feature.settings.resources.import_intro
+import app.velor.feature.settings.resources.import_invalid_title
+import app.velor.feature.settings.resources.import_new
+import app.velor.feature.settings.resources.import_note
+import app.velor.feature.settings.resources.import_nothing_text
+import app.velor.feature.settings.resources.import_nothing_title
+import app.velor.feature.settings.resources.import_older
+import app.velor.feature.settings.resources.import_problems_title
+import app.velor.feature.settings.resources.import_problems_total
+import app.velor.feature.settings.resources.import_reading
+import app.velor.feature.settings.resources.import_restored
+import app.velor.feature.settings.resources.import_same
+import app.velor.feature.settings.resources.import_storage_changed_text
+import app.velor.feature.settings.resources.import_storage_changed_title
+import app.velor.feature.settings.resources.import_too_large_text
+import app.velor.feature.settings.resources.import_too_large_title
+import app.velor.feature.settings.resources.import_unreadable_text
+import app.velor.feature.settings.resources.import_unreadable_title
+import app.velor.feature.settings.resources.import_updated
+import app.velor.feature.settings.resources.import_warning_deleted
+import app.velor.feature.settings.resources.import_warning_ignored_columns
+import app.velor.feature.settings.resources.import_warning_ignored_entries
+import app.velor.feature.settings.resources.import_warning_siglas
+import app.velor.feature.settings.resources.import_warning_system_mapped
+import app.velor.feature.settings.resources.import_warning_uncategorized
+import app.velor.feature.settings.resources.import_warnings
+import app.velor.feature.settings.resources.settings_import_title
+import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
+
+private val contentMaxWidth = VelorTheme.sizing.maxWidthContent
+private val archiveTypes = listOf("application/zip", "application/x-zip-compressed", "application/octet-stream")
+private const val BYTES_PER_MEGABYTE = 1024 * 1024
+
+@Composable
+internal fun ImportScreen(
+    uiState: ImportUiState,
+    onExecuteIntent: (Intent<ImportIntentReceiver>) -> Unit = {},
+    onBack: () -> Unit = {},
+) {
+    val exchange = rememberFileExchange()
+    LaunchedEffect(uiState.pickRequested) {
+        if (uiState.pickRequested) {
+            val result = exchange.pick(archiveTypes, FinanceExchange.MAX_ARCHIVE_BYTES)
+            onExecuteIntent(ImportIntent.Picked(result))
+        }
+    }
+    val applying = uiState.step is ImportStep.Applying
+    BackInterceptor(enabled = applying, onBack = {})
+    AppScaffold(
+        topBar = {
+            ContentContainer(maxWidth = contentMaxWidth) {
+                ScreenHeader(
+                    title = stringResource(Res.string.settings_import_title),
+                    compact = true,
+                    onBack = if (applying) null else onBack,
+                )
+            }
+        },
+    ) {
+        ContentContainer(
+            modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
+            maxWidth = contentMaxWidth,
+        ) {
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(vertical = VelorTheme.spacing.md),
+                verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.md),
+            ) {
+                StepContent(uiState.step, onExecuteIntent, onBack)
+            }
+        }
+    }
+}
+
+@Composable
+private fun StepContent(
+    step: ImportStep,
+    onExecuteIntent: (Intent<ImportIntentReceiver>) -> Unit,
+    onBack: () -> Unit,
+) {
+    val choose = { onExecuteIntent(ImportIntent.Choose) }
+    when (step) {
+        ImportStep.Choose -> {
+            Muted(stringResource(Res.string.import_intro))
+            Muted(stringResource(Res.string.import_note))
+            PrimaryButton(stringResource(Res.string.import_choose), choose)
+        }
+        ImportStep.Reading -> Working(stringResource(Res.string.import_reading))
+        is ImportStep.Ready -> {
+            FileCard(step.fileName)
+            Summary(step.preview.summary)
+            Warnings(step.preview.summary, step.preview.ignoredEntries, step.preview.ignoredColumns)
+            Muted(stringResource(Res.string.import_note))
+            if (step.failed) Muted(stringResource(Res.string.import_apply_failed))
+            PrimaryButton(stringResource(Res.string.import_confirm)) { onExecuteIntent(ImportIntent.Confirm) }
+            OtherFile(choose)
+        }
+        is ImportStep.Applying -> {
+            FileCard(step.fileName)
+            Working(stringResource(Res.string.import_applying))
+        }
+        is ImportStep.NothingNew -> {
+            FileCard(step.fileName)
+            EmptyState(
+                title = stringResource(Res.string.import_nothing_title),
+                text = stringResource(Res.string.import_nothing_text),
+            )
+            OtherFile(choose)
+        }
+        is ImportStep.Problems -> {
+            FileCard(step.fileName)
+            Text(text = stringResource(Res.string.import_problems_title), variant = TextVariant.Subtitle)
+            Muted(pluralStringResource(Res.plurals.import_problems_total, step.total, step.total))
+            IssueList(step.issues, step.total)
+            OtherFile(choose)
+        }
+        is ImportStep.InvalidFile -> {
+            FileCard(step.fileName)
+            EmptyState(
+                title = stringResource(Res.string.import_invalid_title),
+                text = stringResource(step.reason.message()),
+            )
+            OtherFile(choose)
+        }
+        ImportStep.TooLarge -> {
+            EmptyState(
+                title = stringResource(Res.string.import_too_large_title),
+                text = stringResource(
+                    Res.string.import_too_large_text, FinanceExchange.MAX_ARCHIVE_BYTES / BYTES_PER_MEGABYTE,
+                ),
+            )
+            PrimaryButton(stringResource(Res.string.import_choose_another), choose)
+        }
+        ImportStep.Unreadable -> {
+            EmptyState(
+                title = stringResource(Res.string.import_unreadable_title),
+                text = stringResource(Res.string.import_unreadable_text),
+            )
+            PrimaryButton(stringResource(Res.string.import_choose_another), choose)
+        }
+        is ImportStep.Done -> {
+            Text(text = stringResource(Res.string.import_done_title), variant = TextVariant.Subtitle)
+            val changed = step.summary.changed
+            Muted(pluralStringResource(Res.plurals.import_done_text, changed, changed))
+            if (step.changedSincePreview) Muted(stringResource(Res.string.import_done_changed))
+            Summary(step.summary)
+            PrimaryButton(stringResource(Res.string.import_done_button), onBack)
+        }
+        ImportStep.StorageChanged -> {
+            EmptyState(
+                title = stringResource(Res.string.import_storage_changed_title),
+                text = stringResource(Res.string.import_storage_changed_text),
+            )
+            PrimaryButton(stringResource(Res.string.import_choose_another), choose)
+        }
+        ImportStep.Unavailable -> {
+            EmptyState(
+                title = stringResource(Res.string.exchange_unavailable_title),
+                text = stringResource(Res.string.exchange_unavailable_text),
+            )
+            PrimaryButton(stringResource(Res.string.import_choose_another), choose)
+        }
+        ImportStep.Failed -> {
+            EmptyState(
+                title = stringResource(Res.string.exchange_error_title),
+                text = stringResource(Res.string.exchange_error_text),
+            )
+            PrimaryButton(stringResource(Res.string.import_choose_another), choose)
+        }
+    }
+}
+
+@Composable
+private fun PrimaryButton(text: String, onClick: () -> Unit) {
+    Button(modifier = Modifier.fillMaxWidth(), text = text, onClick = onClick)
+}
+
+@Composable
+private fun OtherFile(onClick: () -> Unit) {
+    Button(
+        modifier = Modifier.fillMaxWidth(),
+        text = stringResource(Res.string.import_choose_another),
+        variant = ButtonVariant.Secondary,
+        onClick = onClick,
+    )
+}
+
+@Composable
+private fun Summary(summary: ImportSummary) {
+    CountsSection(stringResource(Res.string.exchange_accounts), summary.accounts)
+    CountsSection(stringResource(Res.string.exchange_categories), summary.categories)
+    CountsSection(stringResource(Res.string.exchange_series), summary.series)
+    CountsSection(stringResource(Res.string.exchange_transactions), summary.transactions)
+}
+
+@Composable
+private fun CountsSection(title: String, counts: ImportCounts) {
+    if (counts.total == 0) return
+    Section(title) {
+        if (counts.created > 0) CountRow(stringResource(Res.string.import_new), counts.created)
+        if (counts.updated > 0) CountRow(stringResource(Res.string.import_updated), counts.updated)
+        if (counts.restored > 0) CountRow(stringResource(Res.string.import_restored), counts.restored)
+        if (counts.olderIgnored > 0) CountRow(stringResource(Res.string.import_older), counts.olderIgnored)
+        if (counts.unchanged > 0) CountRow(stringResource(Res.string.import_same), counts.unchanged)
+    }
+}
+
+@Composable
+private fun Warnings(summary: ImportSummary, ignoredEntries: Int, ignoredColumns: Int) {
+    val any = summary.repeatedSiglas + summary.uncategorizedTransactions + summary.systemCategoriesMapped +
+        summary.deletedOccurrences + ignoredEntries + ignoredColumns
+    if (any == 0) return
+    Section(stringResource(Res.string.import_warnings)) {
+        Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs)) {
+            if (summary.repeatedSiglas > 0) {
+                val count = summary.repeatedSiglas
+                Muted(pluralStringResource(Res.plurals.import_warning_siglas, count, count))
+            }
+            if (summary.uncategorizedTransactions > 0) {
+                val count = summary.uncategorizedTransactions
+                Muted(pluralStringResource(Res.plurals.import_warning_uncategorized, count, count))
+            }
+            if (summary.systemCategoriesMapped > 0) {
+                Muted(stringResource(Res.string.import_warning_system_mapped, summary.systemCategoriesMapped))
+            }
+            if (summary.deletedOccurrences > 0) {
+                Muted(stringResource(Res.string.import_warning_deleted, summary.deletedOccurrences))
+            }
+            if (ignoredEntries > 0) Muted(stringResource(Res.string.import_warning_ignored_entries, ignoredEntries))
+            if (ignoredColumns > 0) Muted(stringResource(Res.string.import_warning_ignored_columns, ignoredColumns))
+        }
+    }
+}

@@ -111,7 +111,7 @@ internal fun planImport(parsed: ParsedImport, snapshot: FinanceSnapshot, now: In
     val fileSeries = parsed.series.map { row ->
         row.value.categoryId.let { alias[it] }?.let { Parsed(row.row, row.value.copy(categoryId = it)) } ?: row
     }
-    val fileTransactions = parsed.transactions.map { row ->
+    val remappedTransactions = parsed.transactions.map { row ->
         row.value.categoryId?.let { alias[it] }?.let { Parsed(row.row, row.value.copy(categoryId = it)) } ?: row
     }
 
@@ -140,6 +140,19 @@ internal fun planImport(parsed: ParsedImport, snapshot: FinanceSnapshot, now: In
     val finalSeries = HashMap<String, TransactionSeries>()
     snapshot.series.filter { it.deletedAt == null }.forEach { finalSeries[it.value.id] = it.value }
     series.filter { it.written }.forEach { finalSeries[it.value.id] = it.value }
+    val finalFlows = HashMap<String, CategoryFlow>()
+    snapshot.categories.forEach { finalFlows[it.value.id] = it.value.flow }
+    categories.filter { it.written }.forEach { finalFlows[it.value.id] = it.value.flow }
+    val withoutCategory = HashSet<Int>()
+    val fileTransactions = remappedTransactions.map { row ->
+        val flow = row.value.categoryId?.let { finalFlows[it] }
+        if (flow != null && flow != expectedFlow(row.value.type)) {
+            withoutCategory.add(row.row)
+            Parsed(row.row, row.value.copy(categoryId = null))
+        } else {
+            row
+        }
+    }
     val transactions = classify(
         ExchangeFile.TRANSACTIONS, fileTransactions, snapshot.transactions.associateBy { it.value.id }, now,
         Versioning({ it.id }, { it.createdAt }, { it.updatedAt }, { it.cleaned() }) { v, created, updated ->
@@ -154,7 +167,7 @@ internal fun planImport(parsed: ParsedImport, snapshot: FinanceSnapshot, now: In
 
     val summary = ImportSummary(
         accounts.counts(), categories.counts(), series.counts(), transactions.counts(), mapped, repeatedSiglas,
-        deletedOccurrences.size,
+        deletedOccurrences.size, transactions.count { it.written && it.row in withoutCategory },
     )
     val writes = ImportWrites(
         accounts.rows(), categories.rows(), series.rows(), transactions.rows() + deletedOccurrences, now,
@@ -259,10 +272,6 @@ private fun checkCoherence(
             if (!accountKnown(it)) {
                 issue(ExchangeFile.TRANSACTIONS, entry.row, "counter_account_id", ImportIssueReason.UnknownAccount)
             }
-        }
-        val flow = t.categoryId?.let { finalFlows[it] }
-        if (flow != null && flow != expectedFlow(t.type)) {
-            issue(ExchangeFile.TRANSACTIONS, entry.row, "category_id", ImportIssueReason.CategoryFlowMismatch)
         }
         val seriesId = t.seriesId
         if (seriesId != null && seriesId !in badSeries) {

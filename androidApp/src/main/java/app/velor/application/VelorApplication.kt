@@ -2,6 +2,7 @@ package app.velor.application
 
 import android.app.Application
 import app.velor.BuildConfig
+import app.velor.core.ui.file.clearSharedFileCopies
 import app.velor.di.appModule
 import app.velor.shared.initApp
 import app.velor.shared.initKoin
@@ -19,5 +20,6 @@ internal class VelorApplication : Application() {
             modules(appModule)
         }
         initApp()
+        clearSharedFileCopies(this)
     }
 }

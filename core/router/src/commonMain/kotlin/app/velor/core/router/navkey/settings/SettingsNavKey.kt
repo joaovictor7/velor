@@ -5,3 +5,9 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 data object SettingsNavKey : NavKey
+
+@Serializable
+data object ExportDataNavKey : NavKey
+
+@Serializable
+data object ImportDataNavKey : NavKey

@@ -10,5 +10,9 @@ kotlin {
             implementation(libs.kermit)
             api(libs.jb.lifecycle.viewmodel)
         }
+        androidMain.dependencies {
+            implementation(libs.compose.activity)
+            implementation(libs.androidx.core)
+        }
     }
 }

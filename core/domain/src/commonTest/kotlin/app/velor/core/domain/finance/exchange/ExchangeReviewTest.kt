@@ -8,6 +8,7 @@ import app.velor.core.domain.finance.model.FinancialAccount
 import app.velor.core.domain.finance.model.FinancialTransaction
 import app.velor.core.domain.finance.model.SeriesKind
 import app.velor.core.domain.finance.model.TransactionSeries
+import app.velor.core.domain.finance.model.TransactionType
 import app.velor.core.testing.finance.ExchangeScenario
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
@@ -271,6 +272,50 @@ class ExchangeReviewTest {
                 it.deletedAt == null && it.value.occurrenceMonth!! > YearMonth(2026, 9)
             },
         )
+    }
+
+    @Test
+    fun aTransactionWhoseCategoryHasAnotherFlowComesInWithoutCategory() = runTest {
+        val fromFile = Category("cat-x", "Extra", "EX", CategoryFlow.EXPENSE, null, STAMP, STAMP)
+        val spent = FinancialTransaction(
+            id = "tx-1", type = TransactionType.EXPENSE, amountCents = -5_000, date = LocalDate(2026, 4, 2),
+            accountId = "acc-1", categoryId = "cat-x", createdAt = STAMP, updatedAt = STAMP,
+        )
+        val zip = exportOf(MemoryStore().also { it.load(snapshotOf(accountOf("acc-1", "AA"), fromFile, spent)) })
+        val target = MemoryStore().also {
+            val local = fromFile.copy(flow = CategoryFlow.INCOME, updatedAt = STAMP + 1.days)
+            it.load(snapshotOf(accountOf("acc-1", "AA"), local))
+        }
+        val preview = target.prepare().invoke(zip)
+        assertEquals(0, preview.issueTotal, preview.issues.toString())
+        assertEquals(1, preview.summary.uncategorizedTransactions)
+        assertIs<ImportResult.Imported>(target.apply().invoke(preview))
+        assertEquals(null, target.transactions.getValue("tx-1").value.categoryId)
+        val again = target.prepare().invoke(zip)
+        assertEquals(0, again.issueTotal, again.issues.toString())
+        assertEquals(0, again.summary.changed, again.summary.toString())
+        assertEquals(0, again.summary.uncategorizedTransactions)
+    }
+
+    @Test
+    fun deletedEntriesOfACategoryThatChangedFlowComeBackWithoutCategory() = runTest {
+        val custom = Category("cat-x", "Extra", "EX", CategoryFlow.EXPENSE, null, STAMP, STAMP)
+        val spent = FinancialTransaction(
+            id = "tx-1", type = TransactionType.EXPENSE, amountCents = -5_000, date = LocalDate(2026, 4, 2),
+            accountId = "acc-1", categoryId = "cat-x", createdAt = STAMP, updatedAt = STAMP,
+        )
+        val device = MemoryStore().also { it.load(snapshotOf(accountOf("acc-1", "AA"), custom, spent)) }
+        val zip = exportOf(device)
+        device.delete("tx-1")
+        device.categories["cat-x"] = StoredRecord(custom.copy(flow = CategoryFlow.INCOME, updatedAt = STAMP + 1.days))
+        val preview = device.prepare().invoke(zip)
+        assertEquals(0, preview.issueTotal, preview.issues.toString())
+        assertEquals(1, preview.summary.transactions.restored)
+        assertEquals(1, preview.summary.uncategorizedTransactions)
+        assertIs<ImportResult.Imported>(device.apply().invoke(preview))
+        val back = device.transactions.getValue("tx-1")
+        assertEquals(null, back.deletedAt)
+        assertEquals(null, back.value.categoryId)
     }
 
     @Test
