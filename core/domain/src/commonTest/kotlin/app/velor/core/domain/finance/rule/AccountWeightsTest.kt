@@ -13,7 +13,10 @@ import kotlin.test.assertTrue
 
 class AccountWeightsTest : BaseTest() {
 
-    private fun ledger(accounts: List<app.velor.core.domain.finance.model.FinancialAccount>, vararg entries: app.velor.core.domain.finance.model.FinancialTransaction) =
+    private fun ledger(
+        accounts: List<app.velor.core.domain.finance.model.FinancialAccount>,
+        vararg entries: app.velor.core.domain.finance.model.FinancialTransaction,
+    ) =
         Ledger(accounts, entries.toList(), TODAY)
 
     @Test
@@ -26,15 +29,14 @@ class AccountWeightsTest : BaseTest() {
     }
 
     @Test
-    fun `GIVEN a zero and a negative balance WHEN weighing THEN they weigh nothing and the others keep their share`() {
+    fun `GIVEN a zero and a negative balance WHEN weighing THEN zero weighs nothing and the debt has no weight`() {
         val shares = ledger(
             listOf(account("a", 10_000L), account("zero", 0L), account("debt", -5_000L)),
         ).accountShares()
 
         assertEquals(100, shares.getValue("a").percent)
         assertEquals(0, shares.getValue("zero").percent)
-        assertEquals(0f, shares.getValue("debt").fraction)
-        assertFalse(shares.getValue("debt").belowOnePercent)
+        assertNull(shares["debt"])
     }
 
     @Test
@@ -47,7 +49,11 @@ class AccountWeightsTest : BaseTest() {
     @Test
     fun `GIVEN an account outside the total or archived WHEN weighing THEN it has no weight and does not move the base`() {
         val shares = ledger(
-            listOf(account("a", 1_000L), account("off", 9_000L, includeInTotal = false), account("old", 9_000L, archived = true)),
+            listOf(
+                account("a", 1_000L),
+                account("off", 9_000L, includeInTotal = false),
+                account("old", 9_000L, archived = true),
+            ),
         ).accountShares()
 
         assertEquals(setOf("a"), shares.keys)

@@ -151,15 +151,17 @@ private fun CategoryContent(
         CategoryBadge(icon = uiState.icon, size = SiglaSize.Large)
         Column {
             Text(text = uiState.name, variant = TextVariant.Title, maxLines = 2)
-            Text(
-                text = if (uiState.percent == 0 && uiState.cents > 0L) {
-                    stringResource(Res.string.insights_category_share_small)
-                } else {
-                    stringResource(Res.string.insights_category_share, "${uiState.percent}%")
-                },
-                variant = TextVariant.BodySmall,
-                color = VelorTheme.colors.muted,
-            )
+            if (!hidden) {
+                Text(
+                    text = if (uiState.percent == 0 && uiState.cents > 0L) {
+                        stringResource(Res.string.insights_category_share_small)
+                    } else {
+                        stringResource(Res.string.insights_category_share, "${uiState.percent}%")
+                    },
+                    variant = TextVariant.BodySmall,
+                    color = VelorTheme.colors.muted,
+                )
+            }
         }
     }
     Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xxs)) {
@@ -237,7 +239,7 @@ private fun CategoryContent(
                     label = shortMonthName(bar.month.month.ordinal + 1),
                     bars = listOf(
                         Bar(
-                            if (hidden) 0f else bar.fraction,
+                            bar.fraction,
                             if (index == uiState.months.lastIndex) VelorTheme.colors.primary else soft,
                         ),
                     ),
@@ -245,7 +247,7 @@ private fun CategoryContent(
             },
             height = VelorTheme.sizing.barHeight,
             contentDescription = description,
-            referenceFraction = uiState.averageFraction.takeUnless { hidden },
+            referenceFraction = uiState.averageFraction,
         )
     }
     Column {

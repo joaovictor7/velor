@@ -137,9 +137,16 @@ class InsightsTest : BaseTest() {
 
     @Test
     fun `GIVEN the same data WHEN the month summary and the report are read THEN the totals match`() {
-        val subject = ledger(spend("a", 10_000L, "food"), spend("b", 2_500L, "rent"), spend("x", 9_000L, "food", excluded = true))
+        val subject = ledger(
+            spend("a", 10_000L, "food"),
+            spend("b", 2_500L, "rent"),
+            spend("x", 9_000L, "food", excluded = true),
+        )
 
-        assertEquals(subject.monthSummary().expenseCents, subject.spendingReport(InsightsFilter(), categories).totalCents)
+        assertEquals(
+            subject.monthSummary().expenseCents,
+            subject.spendingReport(InsightsFilter(), categories).totalCents,
+        )
     }
 
     @Test
@@ -230,7 +237,14 @@ class InsightsTest : BaseTest() {
             transaction("in-jun", TransactionType.INCOME, 50_000L, TODAY, TODAY, categoryId = "salary"),
             spend("out-jun", 20_000L, "food"),
             spend("out-may", 80_000L, "food", november),
-            transaction("in-future", TransactionType.INCOME, 9_000L, LocalDate(2026, 6, 30), null, categoryId = "salary"),
+            transaction(
+                "in-future",
+                TransactionType.INCOME,
+                9_000L,
+                LocalDate(2026, 6, 30),
+                null,
+                categoryId = "salary",
+            ),
         ).monthlyFlow(InsightsFilter())
 
         assertEquals(listOf(Month.APRIL, Month.MAY, Month.JUNE), flow.map { it.month.month })
@@ -250,7 +264,13 @@ class InsightsTest : BaseTest() {
                 categoryId = "food",
                 installmentNumber = 1,
             ),
-            transaction("advance", amountCents = -7_000L, date = LocalDate(2026, 6, 28), settledOn = TODAY, categoryId = "rent"),
+            transaction(
+                "advance",
+                amountCents = -7_000L,
+                date = LocalDate(2026, 6, 28),
+                settledOn = TODAY,
+                categoryId = "rent",
+            ),
             spend("overdue", 50_000L, "rent", LocalDate(2026, 6, 5), paid = false),
             transaction("salary", TransactionType.INCOME, 80_000L, TODAY, TODAY, categoryId = "salary"),
             transaction("late", TransactionType.INCOME, 9_000L, LocalDate(2026, 6, 6), null, categoryId = "salary"),
@@ -275,7 +295,10 @@ class InsightsTest : BaseTest() {
 
     @Test
     fun `GIVEN an overdue pending bigger than anything paid WHEN reading the biggest spending THEN it is the biggest paid one`() {
-        val subject = ledger(spend("paid", 10_000L, "food"), spend("overdue", 200_000L, "rent", LocalDate(2026, 6, 5), paid = false))
+        val subject = ledger(
+            spend("paid", 10_000L, "food"),
+            spend("overdue", 200_000L, "rent", LocalDate(2026, 6, 5), paid = false),
+        )
 
         assertEquals("food", subject.biggestSpending(categories)?.categoryId)
         assertEquals(10_000L, subject.biggestSpending(categories)?.cents)
@@ -301,14 +324,21 @@ class InsightsTest : BaseTest() {
             spend("jun", 1_000L, "food", LocalDate(2026, 6, 10)),
         )
 
-        assertEquals(6_000L, subject.categoryDetail("food", DateRange(LocalDate(2026, 6, 1), TODAY), InsightsFilter(), categories).averageCents)
+        assertEquals(
+            6_000L,
+            subject.categoryDetail("food", DateRange(LocalDate(2026, 6, 1), TODAY), InsightsFilter(), categories)
+                .averageCents,
+        )
     }
 
     @Test
     fun `GIVEN a ledger with only the open month WHEN averaging THEN there is no average`() {
         val subject = ledger(spend("jun", 6_000L, "food"))
 
-        assertNull(subject.categoryDetail("food", DateRange(LocalDate(2026, 6, 1), TODAY), InsightsFilter(), categories).averageCents)
+        assertNull(
+            subject.categoryDetail("food", DateRange(LocalDate(2026, 6, 1), TODAY), InsightsFilter(), categories)
+                .averageCents,
+        )
     }
 
     @Test
@@ -345,6 +375,22 @@ class InsightsTest : BaseTest() {
     }
 
     @Test
+    fun `GIVEN a category with a confirmed entry after today WHEN ranking THEN it has no tick`() {
+        val subject = ledger(
+            spend("now", 10_000L, "food"),
+            spend("statement", 50_000L, "food", LocalDate(2026, 6, 25)),
+            spend("before", 20_000L, "food", november),
+            spend("rent-now", 30_000L, "rent"),
+            spend("rent-before", 15_000L, "rent", november),
+        )
+
+        val ranking = subject.spendingReport(InsightsFilter(), categories).categories.associateBy { it.categoryId }
+
+        assertNull(ranking.getValue("food").previousFraction)
+        assertEquals(0.25f, ranking.getValue("rent").previousFraction)
+    }
+
+    @Test
     fun `GIVEN no spending in the previous period WHEN ranking THEN there is no tick`() {
         val subject = ledger(spend("now", 4_000L, "food"))
 
@@ -359,7 +405,8 @@ class InsightsTest : BaseTest() {
             spend("jun", 1_000L, "food"),
         )
 
-        val detail = subject.categoryDetail("food", DateRange(LocalDate(2026, 6, 1), TODAY), InsightsFilter(), categories)
+        val detail =
+            subject.categoryDetail("food", DateRange(LocalDate(2026, 6, 1), TODAY), InsightsFilter(), categories)
 
         assertEquals(0.375f, detail.averageFraction)
     }
@@ -368,6 +415,9 @@ class InsightsTest : BaseTest() {
     fun `GIVEN only the open month WHEN reading the detail THEN there is no average line`() {
         val subject = ledger(spend("jun", 1_000L, "food"))
 
-        assertNull(subject.categoryDetail("food", DateRange(LocalDate(2026, 6, 1), TODAY), InsightsFilter(), categories).averageFraction)
+        assertNull(
+            subject.categoryDetail("food", DateRange(LocalDate(2026, 6, 1), TODAY), InsightsFilter(), categories)
+                .averageFraction,
+        )
     }
 }

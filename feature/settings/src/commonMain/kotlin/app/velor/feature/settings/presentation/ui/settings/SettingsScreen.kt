@@ -222,6 +222,7 @@ private fun AppearanceRow(theme: Theme, onSelect: (Theme) -> Unit) {
         itemVerticalAlignment = Alignment.CenterVertically,
     ) {
         Row(
+            modifier = Modifier.weight(1f),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.sm),
         ) {

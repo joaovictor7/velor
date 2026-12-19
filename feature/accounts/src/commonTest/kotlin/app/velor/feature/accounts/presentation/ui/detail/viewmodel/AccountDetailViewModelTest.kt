@@ -149,6 +149,18 @@ class AccountDetailViewModelTest : BaseTest() {
     }
 
     @Test
+    fun `GIVEN the sign key WHEN pressed on the prefilled balance THEN the difference is shown`() = runTest {
+        givenAccount()
+        val viewModel = viewModel()
+        viewModel.openAdjust()
+        assertNull(assertNotNull(viewModel.uiState.value.adjust).shownDifferenceCents)
+
+        viewModel.pressAdjustKey(AmountKey.ToggleSign)
+
+        assertEquals(-20_000L, assertNotNull(viewModel.uiState.value.adjust).shownDifferenceCents)
+    }
+
+    @Test
     fun `GIVEN the adjustment open WHEN typing and clearing THEN the difference follows the sign`() = runTest {
         givenAccount()
         val viewModel = viewModel()

@@ -465,7 +465,9 @@ class AccountEditViewModelTest : BaseTest() {
     @Test
     fun `GIVEN the option on and a kind that does not allow it WHEN saving THEN the account is saved with it off`() =
         runTest {
-            accounts.upsert(testAccount("a", kind = AccountKind.CHECKING, settleInstallmentsFrom = LocalDate(2026, 3, 1)))
+            accounts.upsert(
+                testAccount("a", kind = AccountKind.CHECKING, settleInstallmentsFrom = LocalDate(2026, 3, 1)),
+            )
             val viewModel = create("a")
             viewModel.setKind(AccountKind.CASH)
 
@@ -677,7 +679,34 @@ class AccountEditViewModelTest : BaseTest() {
         assertEquals(listOf(NUBANK, SANTANDER), state.bankGrid)
         assertEquals(1, state.selectedBankIndex)
         viewModel.selectInstitution(NUBANK.ispb)
-        assertEquals(listOf(NUBANK), state.bankGrid)
+        assertEquals(listOf(NUBANK, SANTANDER), state.bankGrid)
+        assertEquals(0, state.selectedBankIndex)
+    }
+
+    @Test
+    fun `GIVEN a stored bank outside the featured ones WHEN another bank is picked THEN the original stays in the grid`() =
+        runTest {
+            accounts.upsert(testAccount("a", institutionIspb = SANTANDER.ispb))
+            val viewModel = create("a")
+            institutions.catalog.value = InstitutionCatalog.Available(listOf(NUBANK, SANTANDER))
+
+            viewModel.selectInstitution(NUBANK.ispb)
+
+            assertEquals(listOf(NUBANK, SANTANDER), state.bankGrid)
+            viewModel.selectInstitution(SANTANDER.ispb)
+            assertEquals(SANTANDER.ispb, state.form.institutionIspb)
+            assertFalse(state.dirty)
+        }
+
+    @Test
+    fun `GIVEN the selected bank WHEN picking it again THEN the account keeps the bank`() = runTest {
+        val viewModel = create()
+        institutions.catalog.value = InstitutionCatalog.Available(listOf(NUBANK, SANTANDER))
+        viewModel.selectInstitution(NUBANK.ispb)
+
+        viewModel.selectInstitution(NUBANK.ispb)
+
+        assertEquals(NUBANK.ispb, state.form.institutionIspb)
         assertEquals(0, state.selectedBankIndex)
     }
 }

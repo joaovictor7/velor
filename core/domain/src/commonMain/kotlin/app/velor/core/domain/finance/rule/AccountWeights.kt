@@ -13,12 +13,14 @@ data class AccountShare(val fraction: Float, val percent: Int, val belowOnePerce
 /**
  * The weight of each account in the total, by account id. Only accounts that count in the balance and are in the
  * default currency take part (cents of other currencies do not add up), the others are absent. The base is the sum of
- * the positive balances, so a negative or zero balance weighs 0 and no share passes 100%; with no positive balance
- * nobody has a weight. Percents add up to exactly 100 ([roundedShares]).
+ * the positive balances, so a zero balance weighs 0 and no share passes 100%; an account with a negative balance has no
+ * weight, and with no positive balance nobody has one. Percents add up to exactly 100 ([roundedShares]).
  */
 fun Ledger.accountShares(): Map<String, AccountShare> {
-    val weighted = accounts.filter { it.countsInBalance && it.currency == FinanceLimits.DEFAULT_CURRENCY }
-    val positives = weighted.map { balance(it.id).coerceAtLeast(0L) }
+    val weighted = accounts.filter {
+        it.countsInBalance && it.currency == FinanceLimits.DEFAULT_CURRENCY && balance(it.id) >= 0L
+    }
+    val positives = weighted.map { balance(it.id) }
     val base = positives.sum()
     if (base <= 0L) return emptyMap()
     val percents = roundedShares(positives)

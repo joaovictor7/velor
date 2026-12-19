@@ -141,7 +141,10 @@ internal class AccountDetailViewModel(
             asyncTaskUtils.runAsyncTask(onError = { messenger.show(AccountMessage.Failed) }) {
                 when (val outcome = markPaid(id)) {
                     is PayEntryUseCase.Outcome.Paid ->
-                        messenger.show(if (outcome.income) AccountMessage.EntryReceived else AccountMessage.EntryPaid, undo = outcome.undo)
+                        messenger.show(
+                            if (outcome.income) AccountMessage.EntryReceived else AccountMessage.EntryPaid,
+                            undo = outcome.undo,
+                        )
                     PayEntryUseCase.Outcome.Failed -> messenger.show(AccountMessage.Failed)
                     PayEntryUseCase.Outcome.InProgress, PayEntryUseCase.Outcome.Unchanged -> Unit
                 }

@@ -151,7 +151,8 @@ class Ledger(
 
     /**
      * Confirmed expense of [month] (the "Saiu" of the summary) per day: spread over the days already gone, today
-     * included, in the current month, and over the whole month once it is over; zero before it starts. Never below zero.
+     * included, in the current month, and over the whole month once it is over; zero before it starts. Never
+     * below zero.
      */
     fun averageSpendPerDay(month: YearMonth = currentMonth): Long {
         val days = when {

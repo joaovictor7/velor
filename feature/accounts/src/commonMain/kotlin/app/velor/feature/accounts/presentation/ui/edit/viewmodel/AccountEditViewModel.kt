@@ -57,6 +57,7 @@ internal class AccountEditViewModel(
     private val formId = accountId ?: newAccountId ?: ids.newId()
     private var allAccounts: List<FinancialAccount> = emptyList()
     private var institutions: List<Institution>? = null
+    private val pinnedIspbs = mutableListOf<String>()
     private var nameTouched = accountId != null
     private var siglaTouched = accountId != null
 
@@ -82,7 +83,11 @@ internal class AccountEditViewModel(
         val suggestion = if (siglaTouched) null else suggestedSigla(name, taken)
         updateForm { it.copy(name = name, sigla = suggestion ?: it.sigla) }
         _uiState.update {
-            it.copy(nameError = false, siglaError = if (suggestion != null) false else it.siglaError, saveFailed = false)
+            it.copy(
+                nameError = false,
+                siglaError = if (suggestion != null) false else it.siglaError,
+                saveFailed = false,
+            )
         }
         recompute()
     }
@@ -153,6 +158,7 @@ internal class AccountEditViewModel(
     override fun selectInstitution(ispb: String?) {
         val institution = ispb?.let { id -> institutions.orEmpty().firstOrNull { it.ispb == id } }
         if (ispb != null && institution == null) return
+        ispb?.let { pin(it) }
         updateForm { form ->
             form.copy(
                 institutionIspb = ispb,
@@ -223,6 +229,7 @@ internal class AccountEditViewModel(
                     return@runAsyncTask
                 }
                 val form = stored?.toForm() ?: AccountForm(openingDate = clock.today())
+                form.institutionIspb?.let { pin(it) }
                 _uiState.update {
                     it.copy(loaded = true, form = form, initialForm = form, balancePrefilled = stored != null)
                 }
@@ -260,7 +267,7 @@ internal class AccountEditViewModel(
             state.copy(
                 siglaTaken = allAccounts.isSiglaTaken(state.form.sigla, accountId),
                 institutionAvailable = list != null,
-                bankGrid = list?.bankGrid(state.form.institutionIspb).orEmpty(),
+                bankGrid = list?.bankGrid(pinnedIspbs).orEmpty(),
                 institutionResults = matches.take(MAX_RESULTS),
                 institutionResultsTruncated = matches.size > MAX_RESULTS,
             )
@@ -269,6 +276,10 @@ internal class AccountEditViewModel(
 
     private fun List<FinancialAccount>.activeSiglas(except: String?) =
         filter { it.id != except && !it.isArchived }.map { it.sigla }
+
+    private fun pin(ispb: String) {
+        if (ispb !in pinnedIspbs) pinnedIspbs += ispb
+    }
 
     private fun updateForm(transform: (AccountForm) -> AccountForm) {
         _uiState.update { it.copy(form = transform(it.form)) }

@@ -157,7 +157,7 @@ data class SpendingReport(
  * The total can include confirmed entries dated after today; the variations compare only what is dated up to today,
  * on both sides. [CategorySpending.fraction] and [CategorySpending.previousFraction] share one scale (the largest value
  * of either period), so the tick of the previous period lands on the same bar; the tick is null while the previous
- * period spent nothing.
+ * period spent nothing and for a category with confirmed entries dated after today, whose bar would not be comparable.
  */
 fun Ledger.spendingReport(filter: InsightsFilter, categories: List<Category>): SpendingReport {
     val periods = filter.periods(today)
@@ -187,7 +187,11 @@ fun Ledger.spendingReport(filter: InsightsFilter, categories: List<Category>): S
                 percent = percents[index],
                 fraction = cents.toFloat() / peak,
                 variation = variationOf(comparable[id] ?: 0L, previous[id] ?: 0L),
-                previousFraction = if (previousTotal > 0L) (previous[id] ?: 0L).toFloat() / peak else null,
+                previousFraction = if (previousTotal > 0L && (comparable[id] ?: 0L) == cents) {
+                    (previous[id] ?: 0L).toFloat() / peak
+                } else {
+                    null
+                },
             )
         },
         biggestRise = changes.filter { it.second > 0L }

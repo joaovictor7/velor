@@ -13,7 +13,9 @@ internal data class AdjustState(
     val currentBalanceCents: Long,
     val differenceCents: Long,
     val saving: Boolean = false,
-)
+) {
+    val shownDifferenceCents: Long? get() = differenceCents.takeUnless { input.prefilled && differenceCents == 0L }
+}
 
 internal data class AccountDetailUiState(
     val status: DetailStatus = DetailStatus.Loading,

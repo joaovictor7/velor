@@ -393,7 +393,7 @@ private fun AdjustSheet(
             bankSigla = account?.sigla.orEmpty(),
             bankLogoUrl = account?.logoUrl,
             velorCents = adjust.currentBalanceCents,
-            differenceCents = adjust.differenceCents.takeUnless { adjust.input.prefilled },
+            differenceCents = adjust.shownDifferenceCents,
             bankField = { fieldModifier -> AmountDisplay(modifier = fieldModifier, amount = adjust.input) },
         )
         val signDescription = stringResource(DesignSystemRes.string.amount_entry_sign)

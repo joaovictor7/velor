@@ -80,7 +80,11 @@ internal class InsightsViewModel(
     override fun selectPeriod(period: InsightsPeriod) = updateFilter { filter, today ->
         filter.copy(
             period = period,
-            customRange = if (period == InsightsPeriod.CUSTOM) filter.customRange ?: defaultRange(today) else filter.customRange,
+            customRange = if (period == InsightsPeriod.CUSTOM) {
+                filter.customRange ?: defaultRange(today)
+            } else {
+                filter.customRange
+            },
         )
     }
 
@@ -177,8 +181,12 @@ internal class InsightsViewModel(
                     previousFraction = it.previousFraction,
                 )
             },
-            rise = report.biggestRise?.let { Highlight(names[it.categoryId], it.deltaCents, it.categoryId, icons[it.categoryId] ?: CategoryIcon.TAG) },
-            drop = report.biggestDrop?.let { Highlight(names[it.categoryId], -it.deltaCents, it.categoryId, icons[it.categoryId] ?: CategoryIcon.TAG) },
+            rise = report.biggestRise?.let {
+                Highlight(names[it.categoryId], it.deltaCents, it.categoryId, icons[it.categoryId] ?: CategoryIcon.TAG)
+            },
+            drop = report.biggestDrop?.let {
+                Highlight(names[it.categoryId], -it.deltaCents, it.categoryId, icons[it.categoryId] ?: CategoryIcon.TAG)
+            },
             flow = flow.map {
                 FlowBar(
                     month = it.month,

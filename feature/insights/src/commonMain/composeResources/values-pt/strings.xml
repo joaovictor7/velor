@@ -10,6 +10,8 @@
     <string name="insights_compare">De %1$s a %2$s, contra %3$s a %4$s.</string>
     <string name="insights_delta_new">novo</string>
     <string name="insights_delta_flat">igual</string>
+    <string name="insights_delta_new_description">novo, sem gasto de %1$s a %2$s</string>
+    <string name="insights_delta_flat_description">igual ao período de %1$s a %2$s</string>
     <string name="insights_delta_up">subiu %1$s em relação a %2$s a %3$s</string>
     <string name="insights_delta_down">caiu %1$s em relação a %2$s a %3$s</string>
     <string name="insights_what_changed">O que mudou</string>

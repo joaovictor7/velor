@@ -1,6 +1,7 @@
 package app.velor.feature.accounts.presentation.ui.accounts
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
@@ -52,6 +53,7 @@ import app.velor.feature.accounts.presentation.ui.component.trendOf
 import app.velor.feature.accounts.presentation.ui.component.weight
 import app.velor.feature.accounts.resources.Res
 import app.velor.feature.accounts.resources.account_badge_day1
+import app.velor.feature.accounts.resources.account_installments_day1
 import app.velor.feature.accounts.resources.account_outside_total
 import app.velor.feature.accounts.resources.accounts_archived
 import app.velor.feature.accounts.resources.accounts_empty_action
@@ -75,8 +77,9 @@ import app.velor.core.ui.resources.try_again
 
 private val contentMaxWidth = VelorTheme.sizing.maxWidthContent
 private const val SKELETON_ROWS = 4
-private const val MEDIUM_COLUMNS = 2
-private const val EXPANDED_COLUMNS = 3
+private const val MIN_GRID_COLUMNS = 2
+private const val MAX_GRID_COLUMNS = 3
+private const val CARD_MIN_WIDTH_TILES = 3
 
 @Composable
 internal fun AccountsScreen(
@@ -190,15 +193,15 @@ private fun AccountList(
     widthClass: WindowWidthClass,
     onExecuteIntent: (Intent<AccountsIntentReceiver>) -> Unit,
 ) {
-    if (widthClass == WindowWidthClass.Compact) {
-        CompactList(items = items, forecastDate = forecastDate, onExecuteIntent = onExecuteIntent)
-    } else {
-        CardGrid(
-            items = items,
-            forecastDate = forecastDate,
-            columns = if (widthClass == WindowWidthClass.Expanded) EXPANDED_COLUMNS else MEDIUM_COLUMNS,
-            onExecuteIntent = onExecuteIntent,
-        )
+    BoxWithConstraints {
+        val gap = VelorTheme.spacing.md
+        val cardMinWidth = VelorTheme.sizing.tileMinWidth * CARD_MIN_WIDTH_TILES
+        val columns = ((maxWidth + gap) / (cardMinWidth + gap)).toInt().coerceAtMost(MAX_GRID_COLUMNS)
+        if (widthClass == WindowWidthClass.Compact || columns < MIN_GRID_COLUMNS) {
+            CompactList(items = items, forecastDate = forecastDate, onExecuteIntent = onExecuteIntent)
+        } else {
+            CardGrid(items = items, forecastDate = forecastDate, columns = columns, onExecuteIntent = onExecuteIntent)
+        }
     }
 }
 
@@ -242,6 +245,7 @@ private fun CardGrid(
     )
     val outsideTotal = stringResource(Res.string.account_outside_total)
     val day1 = stringResource(Res.string.account_badge_day1)
+    val day1Description = stringResource(Res.string.account_installments_day1)
     Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.md)) {
         items.chunked(columns).forEach { rowItems ->
             Row(
@@ -254,9 +258,12 @@ private fun CardGrid(
                         sigla = item.sigla,
                         logoUrl = item.logoUrl,
                         name = item.name,
-                        type = listOfNotNull(stringResource(item.kind.label), outsideTotal.takeIf { !item.includeInTotal })
-                            .joinToString(" · "),
+                        type = listOfNotNull(
+                            stringResource(item.kind.label),
+                            outsideTotal.takeIf { !item.includeInTotal },
+                        ).joinToString(" · "),
                         badge = day1.takeIf { item.settlesInstallments },
+                        badgeDescription = day1Description.takeIf { item.settlesInstallments },
                         balanceCents = item.balanceCents,
                         forecastLabel = forecastLabel,
                         forecastCents = item.forecastCents,

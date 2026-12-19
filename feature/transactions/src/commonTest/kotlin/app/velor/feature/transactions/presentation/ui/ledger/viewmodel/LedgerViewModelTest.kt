@@ -44,7 +44,9 @@ import kotlin.test.assertTrue
 class LedgerViewModelTest : BaseTest() {
 
     private val accounts = FakeFinancialAccountRepository(listOf(testAccount("a")))
-    private val categories = FakeCategoryRepository(listOf(testCategory("food"), testCategory("pay", CategoryFlow.INCOME)))
+    private val categories = FakeCategoryRepository(
+        listOf(testCategory("food"), testCategory("pay", CategoryFlow.INCOME)),
+    )
     private val transactions = FakeFinancialTransactionRepository(
         listOf(
             testTransaction("paid"),

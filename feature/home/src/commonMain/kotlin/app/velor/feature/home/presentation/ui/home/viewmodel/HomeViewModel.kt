@@ -137,7 +137,10 @@ internal class HomeViewModel(
             asyncTaskUtils.runAsyncTask(onError = { messenger.show(HomeMessage.Failed) }) {
                 when (val outcome = markPaid(id)) {
                     is PayEntryUseCase.Outcome.Paid ->
-                        messenger.show(if (outcome.income) HomeMessage.Received else HomeMessage.Paid, undo = outcome.undo)
+                        messenger.show(
+                            if (outcome.income) HomeMessage.Received else HomeMessage.Paid,
+                            undo = outcome.undo,
+                        )
                     PayEntryUseCase.Outcome.Failed -> messenger.show(HomeMessage.Failed)
                     PayEntryUseCase.Outcome.InProgress, PayEntryUseCase.Outcome.Unchanged -> Unit
                 }
@@ -237,8 +240,9 @@ internal class HomeViewModel(
     }
 
     private fun paceOf(summary: MonthSummary, freePerDay: FreePerDay, averageSpendPerDay: Long): Pace? = when {
+        freePerDay.overspent -> Pace.Tight
         summary.incomeCents == 0L && summary.expenseCents == 0L -> null
-        freePerDay.overspent || freePerDay.cents <= 0L -> Pace.Tight
+        freePerDay.cents <= 0L -> Pace.Tight
         else -> Pace.of(freePerDay.cents, averageSpendPerDay)
     }
 

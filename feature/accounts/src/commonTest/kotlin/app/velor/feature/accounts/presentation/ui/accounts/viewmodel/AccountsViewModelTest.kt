@@ -58,7 +58,12 @@ class AccountsViewModelTest : BaseTest() {
         accountRepository: FinancialAccountRepository = accounts,
     ) = AccountsViewModel(
         analyticSender = analyticSender,
-        observeLedger = ObserveLedgerUseCase(accounts = accountRepository, transactions = transactions, clock = clock, dispatcher = dispatcher),
+        observeLedger = ObserveLedgerUseCase(
+            accounts = accountRepository,
+            transactions = transactions,
+            clock = clock,
+            dispatcher = dispatcher,
+        ),
         institutionRepository = repository,
         computation = dispatcher,
         asyncTaskUtils = AsyncTaskUtils(analyticSender, AccountsScreenAnalytic),
@@ -78,7 +83,9 @@ class AccountsViewModelTest : BaseTest() {
         runTest {
             accounts.upsert(testAccount("normal", name = "Nubank", openingBalanceCents = 100_000L))
             accounts.upsert(testAccount("negative", name = "Cartao", openingBalanceCents = -30_000L))
-            accounts.upsert(testAccount("outside", name = "Cofre", openingBalanceCents = 500_000L, includeInTotal = false))
+            accounts.upsert(
+                testAccount("outside", name = "Cofre", openingBalanceCents = 500_000L, includeInTotal = false),
+            )
             accounts.upsert(testAccount("old", name = "Antiga", openingBalanceCents = 90_000L, archived = true))
 
             val state = viewModel().uiState.value
@@ -94,7 +101,9 @@ class AccountsViewModelTest : BaseTest() {
         runTest {
             accounts.upsert(testAccount("a", openingBalanceCents = 10_000L))
             transactions.upsert(testTransaction("t1", "a", amountCents = -2_000L, settled = false))
-            transactions.upsert(testTransaction("t2", "a", amountCents = -9_000L, date = LocalDate(2026, 7, 1), settled = false))
+            transactions.upsert(
+                testTransaction("t2", "a", amountCents = -9_000L, date = LocalDate(2026, 7, 1), settled = false),
+            )
 
             val state = viewModel().uiState.value
 

@@ -2,6 +2,8 @@ package app.velor.feature.transactions.presentation.ui.detail
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -26,9 +28,7 @@ import app.velor.core.designsystem.component.ledger.LedgerEntry
 import app.velor.core.designsystem.component.ledger.LedgerEntryKind
 import app.velor.core.designsystem.component.ledger.LedgerEntryStatus
 import app.velor.core.designsystem.component.ledger.amountType
-import app.velor.core.designsystem.component.ledger.confirmedStatusType
 import app.velor.core.designsystem.component.ledger.displayTitle
-import app.velor.core.designsystem.component.ledger.statusType
 import app.velor.core.designsystem.component.ledger.repetitionText
 import app.velor.core.designsystem.component.money.MoneyText
 import app.velor.core.designsystem.component.progress.InstallmentMarks
@@ -50,6 +50,7 @@ import app.velor.core.domain.finance.rule.SeriesImpact
 import app.velor.core.router.model.NavigationModel
 import app.velor.core.ui.interfaces.Intent
 import app.velor.core.ui.util.UiEventsObserver
+import app.velor.feature.transactions.presentation.mapper.detailStatuses
 import app.velor.feature.transactions.presentation.ui.detail.viewmodel.DetailStatus
 import app.velor.feature.transactions.presentation.ui.detail.viewmodel.TransactionDetailIntent
 import app.velor.feature.transactions.presentation.ui.detail.viewmodel.TransactionDetailIntentReceiver
@@ -216,6 +217,7 @@ private fun deleteAllText(impact: SeriesImpact): String {
     return parts.joinToString(" ")
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun DetailContent(
     entry: LedgerEntry,
@@ -251,7 +253,12 @@ private fun DetailContent(
                 variant = TextVariant.AmountLarge,
                 showSign = entry.signed,
             )
-            (entry.statusType() ?: entry.confirmedStatusType())?.let { StatusBadge(status = it, pill = true) }
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs),
+                verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs),
+            ) {
+                entry.detailStatuses().forEach { StatusBadge(status = it, pill = true) }
+            }
             if (entry.status == LedgerEntryStatus.OnInvoice) {
                 Text(
                     text = stringResource(Res.string.detail_on_statement_note),

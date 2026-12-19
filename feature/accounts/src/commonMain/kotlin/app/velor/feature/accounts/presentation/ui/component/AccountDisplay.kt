@@ -24,7 +24,11 @@ internal fun AccountItem.weight(): AccountWeight? {
         fraction = share.fraction,
         label = label,
         description = stringResource(
-            if (share.belowOnePercent) Res.string.account_weight_description_small else Res.string.account_weight_description,
+            if (share.belowOnePercent) {
+                Res.string.account_weight_description_small
+            } else {
+                Res.string.account_weight_description
+            },
             label,
         ),
     )

@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -21,12 +20,9 @@ import app.velor.core.designsystem.component.account.icon
 import app.velor.core.designsystem.component.bank.BankTileGrid
 import app.velor.core.designsystem.component.bank.BankTileItem
 import app.velor.core.designsystem.component.button.Button
-import app.velor.core.designsystem.component.choice.ChoiceCard
-import app.velor.core.designsystem.component.installment.InstallmentCalendar
-import app.velor.core.designsystem.component.installment.InstallmentCalendarDay
-import app.velor.core.designsystem.component.installment.enums.CalendarMark
 import app.velor.core.designsystem.resources.ic_calendar
 import app.velor.core.designsystem.resources.ic_house_filled
+import app.velor.core.designsystem.resources.ic_invoice
 import app.velor.core.designsystem.resources.ic_money
 import app.velor.core.domain.finance.rule.suggestedSigla
 import app.velor.core.designsystem.component.field.NameSiglaFields
@@ -63,6 +59,8 @@ import app.velor.feature.accounts.resources.edit_error_generic
 import app.velor.feature.accounts.resources.edit_include_total_text
 import app.velor.feature.accounts.resources.edit_include_total_title
 import app.velor.feature.accounts.resources.edit_institution
+import app.velor.feature.accounts.resources.edit_institution_hint
+import app.velor.feature.accounts.resources.edit_institution_hint_none
 import app.velor.feature.accounts.resources.edit_institution_more
 import app.velor.feature.accounts.resources.edit_institution_no_results
 import app.velor.feature.accounts.resources.edit_institution_none
@@ -73,12 +71,7 @@ import app.velor.feature.accounts.resources.edit_kind
 import app.velor.feature.accounts.resources.edit_name_placeholder
 import app.velor.feature.accounts.resources.edit_opening_balance
 import app.velor.feature.accounts.resources.edit_opening_date
-import app.velor.feature.accounts.resources.edit_settle_all_calendar
-import app.velor.feature.accounts.resources.edit_settle_all_text
-import app.velor.feature.accounts.resources.edit_settle_all_title
-import app.velor.feature.accounts.resources.edit_settle_each_calendar
-import app.velor.feature.accounts.resources.edit_settle_each_text
-import app.velor.feature.accounts.resources.edit_settle_each_title
+import app.velor.feature.accounts.resources.edit_settle_subtitle
 import app.velor.feature.accounts.resources.edit_settle_text
 import app.velor.feature.accounts.resources.edit_settle_title
 import app.velor.feature.accounts.resources.edit_title_edit
@@ -96,11 +89,6 @@ import app.velor.core.ui.resources.try_again
 
 private val pickerMaxHeight = VelorTheme.sizing.maxHeightList
 private const val OTHER_BANK_MARK = "+"
-private const val CALENDAR_BLANKS = 2
-private val dueDays = listOf(5, 12, 19)
-private val settleAllMarks = listOf(InstallmentCalendarDay(1, CalendarMark.Invoice)) +
-    dueDays.map { InstallmentCalendarDay(it, CalendarMark.Paid) }
-private val settleEachMarks = dueDays.map { InstallmentCalendarDay(it, CalendarMark.Pending) }
 
 @Composable
 internal fun AccountEditScreen(
@@ -261,10 +249,20 @@ private fun EditForm(
             )
         }
         if (uiState.showSettleInstallments) {
-            SettleChoice(
-                settle = form.settleInstallments,
-                onSelect = { onExecuteIntent(AccountEditIntent.SetSettleInstallments(it)) },
+            SwitchRow(
+                title = stringResource(Res.string.edit_settle_title),
+                subtitle = stringResource(Res.string.edit_settle_subtitle),
+                icon = DesignSystemRes.drawable.ic_invoice,
+                checked = form.settleInstallments,
+                onCheckedChange = { onExecuteIntent(AccountEditIntent.SetSettleInstallments(it)) },
             )
+            if (form.settleInstallments) {
+                Text(
+                    text = stringResource(Res.string.edit_settle_text),
+                    variant = TextVariant.BodySmall,
+                    color = colors.muted,
+                )
+            }
         }
         if (uiState.settleWillTurnOff) {
             Text(
@@ -298,50 +296,19 @@ private fun InstitutionGrid(
                 if (bank == null) {
                     onExecuteIntent(AccountEditIntent.SetInstitutionPickerVisible(true))
                 } else {
-                    val ispb = bank.ispb.takeIf { it != uiState.form.institutionIspb }
-                    onExecuteIntent(AccountEditIntent.SelectInstitution(ispb))
+                    onExecuteIntent(AccountEditIntent.SelectInstitution(bank.ispb))
                 }
             },
         )
-    }
-}
-
-@Composable
-private fun SettleChoice(settle: Boolean, onSelect: (Boolean) -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs)) {
-        Field(label = stringResource(Res.string.edit_settle_title)) { fieldModifier ->
-            Column(
-                modifier = fieldModifier.selectableGroup(),
-                verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.sm),
-            ) {
-                ChoiceCard(
-                    title = stringResource(Res.string.edit_settle_all_title),
-                    text = stringResource(Res.string.edit_settle_all_text),
-                    selected = settle,
-                    onClick = { onSelect(true) },
-                ) {
-                    InstallmentCalendar(
-                        marks = settleAllMarks,
-                        description = stringResource(Res.string.edit_settle_all_calendar),
-                        leadingBlanks = CALENDAR_BLANKS,
-                    )
-                }
-                ChoiceCard(
-                    title = stringResource(Res.string.edit_settle_each_title),
-                    text = stringResource(Res.string.edit_settle_each_text),
-                    selected = !settle,
-                    onClick = { onSelect(false) },
-                ) {
-                    InstallmentCalendar(
-                        marks = settleEachMarks,
-                        description = stringResource(Res.string.edit_settle_each_calendar),
-                        leadingBlanks = CALENDAR_BLANKS,
-                    )
-                }
-            }
-        }
         Text(
-            text = stringResource(Res.string.edit_settle_text),
+            modifier = Modifier.padding(top = VelorTheme.spacing.xs),
+            text = stringResource(
+                if (uiState.selectedBankIndex == null) {
+                    Res.string.edit_institution_hint_none
+                } else {
+                    Res.string.edit_institution_hint
+                },
+            ),
             variant = TextVariant.BodySmall,
             color = VelorTheme.colors.muted,
         )

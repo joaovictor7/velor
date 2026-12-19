@@ -735,7 +735,10 @@ private fun AccountsAndDate(
                     ListRow(
                         title = stringResource(Res.string.tx_account),
                         trailing = {
-                            Text(text = uiState.account(form.accountId)?.name.orEmpty(), variant = TextVariant.BodyMedium)
+                            Text(
+                                text = uiState.account(form.accountId)?.name.orEmpty(),
+                                variant = TextVariant.BodyMedium,
+                            )
                         },
                     )
                 } else {
@@ -825,7 +828,9 @@ private fun TransactionType.label(): StringResource = when (this) {
 @Composable
 private fun seriesNotice(info: SeriesEditInfo, reach: SeriesEditReach?): String {
     if (info.scope == SeriesEditScope.THIS_ONLY) {
-        return stringResource(if (info.paidOnly) Res.string.tx_series_only_this_paid else Res.string.tx_series_only_this)
+        return stringResource(
+            if (info.paidOnly) Res.string.tx_series_only_this_paid else Res.string.tx_series_only_this,
+        )
     }
     val parts = mutableListOf(stringResource(Res.string.tx_series_this_and_next))
     if (reach != null) {

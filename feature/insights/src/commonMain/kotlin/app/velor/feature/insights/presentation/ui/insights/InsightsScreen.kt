@@ -51,6 +51,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import app.velor.core.domain.finance.model.CategoryIcon
 import app.velor.core.designsystem.component.delta.DeltaLabel
+import app.velor.core.designsystem.component.delta.ValueWithDelta
 import app.velor.core.designsystem.component.change.ChangeRow
 import app.velor.core.designsystem.component.category.drawable
 import app.velor.core.designsystem.component.category.CategoryBadge
@@ -262,7 +263,10 @@ private fun InsightsHeader(
                             modifier = Modifier
                                 .align(Alignment.TopEnd)
                                 .offset(x = VelorTheme.spacing.xxs, y = -VelorTheme.spacing.xxs)
-                                .defaultMinSize(minWidth = VelorTheme.sizing.iconMd, minHeight = VelorTheme.sizing.iconMd)
+                                .defaultMinSize(
+                                    minWidth = VelorTheme.sizing.iconMd,
+                                    minHeight = VelorTheme.sizing.iconMd,
+                                )
                                 .background(VelorTheme.colors.expense, CircleShape)
                                 .clearAndSetSemantics { },
                             contentAlignment = Alignment.Center,
@@ -365,18 +369,20 @@ private fun CategoriesContent(
                 ),
                 variant = TextVariant.Kicker,
             )
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs),
-                verticalAlignment = Alignment.Bottom,
-            ) {
+            val variationLabel = data.variation.label()
+            if (variationLabel == null) {
                 MoneyText(cents = data.totalCents, variant = TextVariant.AmountLarge)
-                data.variation.label()?.let {
-                    DeltaLabel(
-                        text = it,
-                        trend = data.variation.trend(),
-                        description = data.variation.description(data.previousRange),
-                    )
-                }
+            } else {
+                ValueWithDelta(
+                    value = { MoneyText(cents = data.totalCents, variant = TextVariant.AmountLarge) },
+                    delta = {
+                        DeltaLabel(
+                            text = variationLabel,
+                            trend = data.variation.trend(),
+                            description = data.variation.description(data.previousRange),
+                        )
+                    },
+                )
             }
             Text(
                 text = stringResource(
@@ -401,9 +407,9 @@ private fun CategoriesContent(
                         RankingBar(
                             name = item.name ?: stringResource(Res.string.insights_other),
                             valueCents = item.cents,
-                            percentLabel = if (hidden) "" else "${item.percent}%",
-                            fraction = if (hidden) 0f else item.fraction,
-                            previousFraction = item.previousFraction.takeUnless { hidden },
+                            percentLabel = "${item.percent}%",
+                            fraction = item.fraction,
+                            previousFraction = item.previousFraction,
                             delta = item.variation.label(),
                             deltaTrend = item.variation.trend(),
                             deltaDescription = item.variation.description(data.previousRange),
@@ -555,8 +561,8 @@ private fun FlowContent(data: InsightsData) {
                 BarGroup(
                     label = shortMonthName(it.month.month.ordinal + 1),
                     bars = listOf(
-                        Bar(if (hidden) 0f else it.incomeFraction, colors.flowIncome),
-                        Bar(if (hidden) 0f else it.expenseFraction, colors.flowExpense),
+                        Bar(it.incomeFraction, colors.flowIncome),
+                        Bar(it.expenseFraction, colors.flowExpense),
                     ),
                 )
             },

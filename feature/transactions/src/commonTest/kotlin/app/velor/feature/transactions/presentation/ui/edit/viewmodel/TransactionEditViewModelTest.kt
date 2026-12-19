@@ -107,11 +107,14 @@ class TransactionEditViewModelTest : BaseTest() {
         clock = clock,
         ids = ids,
         interpretQuickEntry = InterpretQuickEntryUseCase(),
-        quickEntryContext = GetQuickEntryContextUseCase(accounts, categories, transactions, clock, Dispatchers.Unconfined),
+        quickEntryContext = GetQuickEntryContextUseCase(
+            accounts, categories, transactions, clock, Dispatchers.Unconfined,
+        ),
         asyncTaskUtils = AsyncTaskUtils(analyticSender, TransactionEditScreenAnalytic),
     )
 
-    private fun TransactionEditViewModel.type(digits: String) = digits.forEach { pressAmountKey(AmountKey.Digits("$it")) }
+    private fun TransactionEditViewModel.type(digits: String) =
+        digits.forEach { pressAmountKey(AmountKey.Digits("$it")) }
 
     @Test
     fun `GIVEN a new entry WHEN opened THEN it starts today as paid on the first active account`() {
@@ -127,7 +130,8 @@ class TransactionEditViewModelTest : BaseTest() {
 
     @Test
     fun `GIVEN shortcut arguments WHEN opened THEN the account and the type are preselected`() {
-        val state = viewModel(TransactionEditNavKey(accountId = "b", kind = TransactionEntryKind.TRANSFER)).uiState.value
+        val state =
+            viewModel(TransactionEditNavKey(accountId = "b", kind = TransactionEntryKind.TRANSFER)).uiState.value
 
         assertEquals("b", state.form.accountId)
         assertEquals(TransactionType.TRANSFER, state.form.type)
@@ -241,7 +245,9 @@ class TransactionEditViewModelTest : BaseTest() {
         vm.createCategory()
         val newId = "id-2"
 
-        categories.upsert(Category(newId, "Pets", "PT", CategoryFlow.EXPENSE, createdAt = TEST_NOW, updatedAt = TEST_NOW))
+        categories.upsert(
+            Category(newId, "Pets", "PT", CategoryFlow.EXPENSE, createdAt = TEST_NOW, updatedAt = TEST_NOW),
+        )
 
         assertEquals(newId, vm.uiState.value.form.categoryId)
     }
@@ -687,8 +693,12 @@ class TransactionEditViewModelTest : BaseTest() {
                 SeriesWrite(
                     series = seriesOf(account = "b", description = "novo"),
                     upserts = listOf(
-                        occurrence("m1", YearMonth(2026, 1), LocalDate(2026, 1, 31), settled = true, description = "velho"),
-                        occurrence("m2", YearMonth(2026, 7), LocalDate(2026, 7, 31), account = "b", description = "novo"),
+                        occurrence(
+                            "m1", YearMonth(2026, 1), LocalDate(2026, 1, 31), settled = true, description = "velho",
+                        ),
+                        occurrence(
+                            "m2", YearMonth(2026, 7), LocalDate(2026, 7, 31), account = "b", description = "novo",
+                        ),
                     ),
                     at = TEST_NOW,
                 ),
@@ -722,7 +732,8 @@ class TransactionEditViewModelTest : BaseTest() {
                     at = TEST_NOW,
                 ),
             )
-            val all = viewModel(TransactionEditNavKey(transactionId = "m1", seriesScope = SeriesEditScope.THIS_AND_NEXT))
+            val all =
+                viewModel(TransactionEditNavKey(transactionId = "m1", seriesScope = SeriesEditScope.THIS_AND_NEXT))
             val one = viewModel(TransactionEditNavKey(transactionId = "m1", seriesScope = SeriesEditScope.THIS_ONLY))
 
             assertEquals("31", all.uiState.value.form.dayOfMonth)

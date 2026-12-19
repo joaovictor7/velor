@@ -164,7 +164,10 @@ internal class LedgerViewModel(
             asyncTaskUtils.runAsyncTask(onError = { messenger.show(TransactionMessage.Failed) }) {
                 when (val outcome = markPaid(id)) {
                     is PayEntryUseCase.Outcome.Paid ->
-                        messenger.show(if (outcome.income) TransactionMessage.MarkedReceived else TransactionMessage.MarkedPaid, undo = outcome.undo)
+                        messenger.show(
+                            if (outcome.income) TransactionMessage.MarkedReceived else TransactionMessage.MarkedPaid,
+                            undo = outcome.undo,
+                        )
                     PayEntryUseCase.Outcome.Failed -> messenger.show(TransactionMessage.Failed)
                     PayEntryUseCase.Outcome.InProgress, PayEntryUseCase.Outcome.Unchanged -> Unit
                 }

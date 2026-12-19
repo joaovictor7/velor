@@ -89,13 +89,16 @@ class TransactionEditQuickEntryTest : BaseTest() {
         clock = clock,
         ids = ids,
         interpretQuickEntry = InterpretQuickEntryUseCase(),
-        quickEntryContext = GetQuickEntryContextUseCase(accounts, categories, transactions, clock, Dispatchers.Unconfined),
+        quickEntryContext = GetQuickEntryContextUseCase(
+            accounts, categories, transactions, clock, Dispatchers.Unconfined,
+        ),
         asyncTaskUtils = AsyncTaskUtils(analyticSender, TransactionEditScreenAnalytic),
     )
 
     private val TransactionEditViewModel.form get() = uiState.value.form
 
-    private fun TransactionEditViewModel.type(digits: String) = digits.forEach { pressAmountKey(AmountKey.Digits("$it")) }
+    private fun TransactionEditViewModel.type(digits: String) =
+        digits.forEach { pressAmountKey(AmountKey.Digits("$it")) }
 
     private fun TransactionEditViewModel.write(text: String) {
         setDescription(text)
@@ -467,7 +470,9 @@ class TransactionEditQuickEntryTest : BaseTest() {
             clock = clock,
             ids = ids,
             interpretQuickEntry = InterpretQuickEntryUseCase(),
-            quickEntryContext = GetQuickEntryContextUseCase(accounts, categories, repository, clock, Dispatchers.Unconfined),
+            quickEntryContext = GetQuickEntryContextUseCase(
+                accounts, categories, repository, clock, Dispatchers.Unconfined,
+            ),
             asyncTaskUtils = AsyncTaskUtils(analyticSender, TransactionEditScreenAnalytic),
         )
     }

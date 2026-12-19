@@ -169,7 +169,9 @@ class HomeViewModelTest : BaseTest() {
     @Test
     fun `GIVEN expected expenses above income WHEN created THEN the free per day is zero and overspent`() = runTest {
         givenAccount()
-        transactions.upsert(testTransaction("big", amountCents = -9_000L, date = LocalDate(2026, 6, 25), settled = false))
+        transactions.upsert(
+            testTransaction("big", amountCents = -9_000L, date = LocalDate(2026, 6, 25), settled = false),
+        )
 
         val state = viewModel().uiState.value
 
@@ -420,17 +422,21 @@ class HomeViewModelTest : BaseTest() {
     }
 
     @Test
-    fun `GIVEN an overspent month without confirmed movement WHEN created THEN there is no pace`() = runTest {
+    fun `GIVEN a month overspent by pending entries only WHEN created THEN the pace is tight`() = runTest {
         givenAccount()
-        transactions.upsert(testTransaction("big", amountCents = -9_000L, date = LocalDate(2026, 6, 25), settled = false))
+        transactions.upsert(
+            testTransaction("big", amountCents = -9_000L, date = LocalDate(2026, 6, 25), settled = false),
+        )
 
-        assertNull(viewModel().uiState.value.pace)
+        assertEquals(Pace.Tight, viewModel().uiState.value.pace)
     }
 
     @Test
     fun `GIVEN an overspent month with confirmed movement WHEN created THEN the pace is tight`() = runTest {
         givenMonth(incomeCents = 20_000L, spentCents = 5_000L)
-        transactions.upsert(testTransaction("big", amountCents = -90_000L, date = LocalDate(2026, 6, 25), settled = false))
+        transactions.upsert(
+            testTransaction("big", amountCents = -90_000L, date = LocalDate(2026, 6, 25), settled = false),
+        )
 
         assertEquals(Pace.Tight, viewModel().uiState.value.pace)
     }
