@@ -1,5 +1,6 @@
 package app.velor.feature.transactions.presentation.ui.detail.viewmodel
 
+import app.velor.core.domain.finance.rule.SeriesScope
 import app.velor.core.ui.interfaces.IntentReceiver
 
 internal interface TransactionDetailIntentReceiver : IntentReceiver<TransactionDetailIntentReceiver> {
@@ -7,6 +8,9 @@ internal interface TransactionDetailIntentReceiver : IntentReceiver<TransactionD
     fun edit()
     fun duplicate()
     fun delete()
+    fun stopRepeating()
+    fun selectScope(scope: SeriesScope)
+    fun dismissSheet()
     fun closeHandled()
     fun retry()
 }

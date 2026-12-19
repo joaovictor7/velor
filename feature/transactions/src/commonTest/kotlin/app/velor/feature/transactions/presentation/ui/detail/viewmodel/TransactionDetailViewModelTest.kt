@@ -1,7 +1,17 @@
 package app.velor.feature.transactions.presentation.ui.detail.viewmodel
 
 import app.velor.core.analytic.sender.AnalyticSender
+import app.velor.core.domain.finance.model.SeriesKind
+import app.velor.core.domain.finance.model.TransactionSeries
+import app.velor.core.domain.finance.rule.SeriesScope
+import app.velor.core.domain.finance.usecase.DeleteSeriesOccurrenceUseCase
 import app.velor.core.domain.finance.usecase.ObserveLedgerUseCase
+import app.velor.core.domain.finance.usecase.StopSeriesRepeatingUseCase
+import app.velor.core.domain.finance.usecase.UndoSeriesChangeUseCase
+import app.velor.feature.transactions.presentation.ui.series.SeriesAction
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.YearMonth
+import kotlinx.datetime.plus
 import app.velor.core.domain.finance.usecase.SetTransactionSettledUseCase
 import app.velor.core.domain.finance.usecase.UndoSaveTransactionUseCase
 import app.velor.core.testing.BaseTest
@@ -40,8 +50,20 @@ class TransactionDetailViewModelTest : BaseTest() {
     private val transactions = FakeFinancialTransactionRepository(
         listOf(
             testTransaction("simple", settledOn = null),
-            testTransaction("series", seriesId = "s"),
+            testTransaction("series", seriesId = "p"),
+            testTransaction("m1", seriesId = "s", settledOn = null),
+            testTransaction("m2", seriesId = "s", settledOn = null)
+                .copy(occurrenceMonth = YearMonth(2026, 7), date = TEST_TODAY.plus(1, DateTimeUnit.MONTH)),
         ),
+    )
+    private val seriesRepository = FakeTransactionSeriesRepository(
+        initial = listOf(
+            TransactionSeries(
+                id = "s", kind = SeriesKind.MONTHLY, accountId = "a", categoryId = "food", amountCents = -1_000L,
+                startDate = TEST_TODAY, createdAt = TEST_NOW, updatedAt = TEST_NOW,
+            ),
+        ),
+        transactions = transactions,
     )
     private val clock = FakeFinanceClock(today = TEST_TODAY, now = TEST_NOW)
     private val messenger = RecordingMessenger<TransactionMessage>()
@@ -53,10 +75,13 @@ class TransactionDetailViewModelTest : BaseTest() {
         analyticSender = analyticSender,
         observeLedger = ObserveLedgerUseCase(accounts, transactions, clock, dispatcher),
         categories = categories,
-        series = FakeTransactionSeriesRepository(),
+        series = seriesRepository,
         transactions = transactions,
         setSettled = SetTransactionSettledUseCase(transactions, accounts, clock),
         undoSave = UndoSaveTransactionUseCase(transactions, clock),
+        deleteSeries = DeleteSeriesOccurrenceUseCase(seriesRepository, transactions, accounts, clock),
+        stopSeries = StopSeriesRepeatingUseCase(seriesRepository, transactions, accounts, clock),
+        undoSeries = UndoSeriesChangeUseCase(seriesRepository, clock),
         messenger = messenger,
         clock = clock,
         ids = SequentialIdGenerator(),
@@ -137,4 +162,93 @@ class TransactionDetailViewModelTest : BaseTest() {
             assertEquals(TransactionMessage.TakenOffStatement, messenger.shown.single().message)
             assertEquals(LedgerEntryStatus.Pending, viewModel.uiState.value.entry?.status)
         }
+
+    @Test
+    fun `GIVEN a pending series entry WHEN opening THEN the impact counts it and the next one`() = runTest {
+        val state = viewModel("m1").uiState.value
+
+        assertEquals(2, state.impact?.changeable)
+        assertTrue(state.impact?.thisOnly == true)
+        assertTrue(state.canChangeSeries)
+    }
+
+    @Test
+    fun `GIVEN a paid series entry with nothing pending after WHEN editing and deleting THEN nothing opens`() = runTest {
+        val viewModel = viewModel("series")
+
+        viewModel.edit()
+        viewModel.delete()
+
+        assertNull(viewModel.uiState.value.sheet)
+    }
+
+    @Test
+    fun `GIVEN a series entry WHEN editing THEN the scope sheet opens and dismisses`() = runTest {
+        val viewModel = viewModel("m1")
+
+        viewModel.edit()
+        assertEquals(SeriesAction.Edit, viewModel.uiState.value.sheet)
+
+        viewModel.dismissSheet()
+        assertNull(viewModel.uiState.value.sheet)
+    }
+
+    @Test
+    fun `GIVEN a series entry WHEN deleting only this THEN it closes and undo brings it back`() = runTest {
+        val viewModel = viewModel("m1")
+        viewModel.delete()
+        assertEquals(SeriesAction.Delete, viewModel.uiState.value.sheet)
+
+        viewModel.selectScope(SeriesScope.THIS_ONLY)
+
+        assertNull(transactions.get("m1"))
+        assertNotNull(transactions.get("m2"))
+        assertTrue(viewModel.uiState.value.closed)
+        assertEquals(TransactionMessage.Deleted, messenger.shown.single().message)
+        messenger.shown.single().undo?.invoke()
+        assertNotNull(transactions.get("m1"))
+    }
+
+    @Test
+    fun `GIVEN a series entry WHEN deleting this and the next THEN the series goes and undo restores it`() = runTest {
+        val viewModel = viewModel("m1")
+        viewModel.delete()
+
+        viewModel.selectScope(SeriesScope.THIS_AND_NEXT)
+
+        assertNull(transactions.get("m1"))
+        assertNull(transactions.get("m2"))
+        assertTrue(seriesRepository.stored.isEmpty())
+        assertEquals(TransactionMessage.SeriesDeleted, messenger.shown.single().message)
+        messenger.shown.single().undo?.invoke()
+        assertNotNull(transactions.get("m1"))
+        assertNotNull(transactions.get("m2"))
+        assertNull(seriesRepository.stored.single().endDate)
+    }
+
+    @Test
+    fun `GIVEN a monthly entry WHEN stopping THEN the next ones go and undo restores them and the open end`() = runTest {
+        val viewModel = viewModel("m1")
+        viewModel.stopRepeating()
+        assertEquals(SeriesAction.Stop, viewModel.uiState.value.sheet)
+
+        viewModel.selectScope(SeriesScope.THIS_AND_NEXT)
+
+        assertNotNull(transactions.get("m1"))
+        assertNull(transactions.get("m2"))
+        assertNotNull(seriesRepository.stored.single().endDate)
+        assertEquals(TransactionMessage.SeriesStopped, messenger.shown.single().message)
+        messenger.shown.single().undo?.invoke()
+        assertNotNull(transactions.get("m2"))
+        assertNull(seriesRepository.stored.single().endDate)
+    }
+
+    @Test
+    fun `GIVEN a simple entry WHEN stopping THEN nothing opens`() = runTest {
+        val viewModel = viewModel("simple")
+
+        viewModel.stopRepeating()
+
+        assertNull(viewModel.uiState.value.sheet)
+    }
 }

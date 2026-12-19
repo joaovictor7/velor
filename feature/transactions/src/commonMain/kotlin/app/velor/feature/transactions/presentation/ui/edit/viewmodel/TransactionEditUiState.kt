@@ -5,6 +5,7 @@ import app.velor.core.domain.finance.model.FinanceResult
 import app.velor.core.domain.finance.model.TransactionType
 import app.velor.core.domain.finance.rule.canSettleEntry
 import app.velor.core.domain.finance.rule.settlesInstallmentOn
+import app.velor.core.router.navkey.transactions.SeriesEditScope
 import app.velor.core.ui.util.FormStatus
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.yearMonth
@@ -13,7 +14,9 @@ internal enum class EntryStatus { Loading, Ready, NoAccounts, NotFound, NotEdita
 
 internal enum class EntryPicker { Category, Account, From, To }
 
-internal enum class EntryField { Amount, Category, Account, Counter, Installments, Generic }
+internal enum class EntryField { Amount, Category, Account, Counter, Installments, Day, Generic }
+
+internal data class SeriesEditInfo(val scope: SeriesEditScope, val installment: Boolean)
 
 internal data class ErrorFocus(val field: EntryField, val attempt: Int)
 
@@ -43,6 +46,8 @@ internal data class TransactionEditUiState(
     val categoryError: Boolean = false,
     val accountError: Boolean = false,
     val counterError: Boolean = false,
+    val dayError: Boolean = false,
+    val series: SeriesEditInfo? = null,
     val errorFocus: ErrorFocus? = null,
     val saveFailed: Boolean = false,
     val formStatus: FormStatus = FormStatus(),
@@ -72,7 +77,7 @@ internal data class TransactionEditUiState(
 
     val selectedCategory get() = categories.firstOrNull { it.id == form.categoryId }
 
-    val canRepeat get() = isNew && form.type != TransactionType.TRANSFER
+    val canRepeat get() = isNew && series == null && form.type != TransactionType.TRANSFER
 
     val installmentPlan get() = if (canRepeat) form.installmentPlan() else null
 

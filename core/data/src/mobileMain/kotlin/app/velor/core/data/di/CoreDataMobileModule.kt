@@ -19,6 +19,10 @@ import app.velor.core.domain.finance.repository.TransactionSeriesRepository
 import app.velor.core.domain.finance.usecase.AdjustAccountBalanceUseCase
 import app.velor.core.domain.finance.usecase.CompleteMonthlyOccurrencesUseCase
 import app.velor.core.domain.finance.usecase.CreateSeriesUseCase
+import app.velor.core.domain.finance.usecase.DeleteSeriesOccurrenceUseCase
+import app.velor.core.domain.finance.usecase.EditSeriesOccurrenceUseCase
+import app.velor.core.domain.finance.usecase.StopSeriesRepeatingUseCase
+import app.velor.core.domain.finance.usecase.UndoSeriesChangeUseCase
 import app.velor.core.domain.finance.usecase.DeleteAccountUseCase
 import app.velor.core.domain.finance.usecase.DeleteCategoryUseCase
 import app.velor.core.domain.finance.usecase.GetCategoryUsageUseCase
@@ -61,6 +65,10 @@ internal val coreDataMobileModule = module {
     factoryOf(::SetTransactionSettledUseCase)
     factoryOf(::CreateSeriesUseCase)
     factoryOf(::UndoCreateSeriesUseCase)
+    factoryOf(::EditSeriesOccurrenceUseCase)
+    factoryOf(::DeleteSeriesOccurrenceUseCase)
+    factoryOf(::StopSeriesRepeatingUseCase)
+    factoryOf(::UndoSeriesChangeUseCase)
     singleOf(::CompleteMonthlyOccurrencesUseCase)
     factory { GetDefaultEntryAccountUseCase(get(), get()) }
 }

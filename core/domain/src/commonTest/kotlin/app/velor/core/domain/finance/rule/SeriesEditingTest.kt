@@ -257,4 +257,105 @@ class SeriesEditingTest : BaseTest() {
         assertEquals(installmentTransactions.drop(2).map { it.id }.toSet(), write.deletedTransactionIds)
         assertNull(write.series)
     }
+
+    @Test
+    fun `GIVEN a new day WHEN editing this and the next THEN dates and the series follow it and the paid stay`() {
+        val write = editMonthly("s@2026-06", SeriesScope.THIS_AND_NEXT, edit.copy(dayOfMonth = 20))
+            .getOrNull()
+
+        assertNotNull(write)
+        assertEquals(20, write.series?.dayOfMonth)
+        assertTrue(write.upserts.all { it.date.day == 20 && it.date.month == it.occurrenceMonth!!.month })
+        assertTrue(write.upserts.none { it.occurrenceMonth!! <= YearMonth(2026, 5) })
+    }
+
+    @Test
+    fun `GIVEN a day beyond the month WHEN editing only one THEN it uses the last day and the series keeps its day`() {
+        val write = editMonthly("s@2027-02", SeriesScope.THIS_ONLY, edit.copy(dayOfMonth = 31)).getOrNull()
+
+        assertNotNull(write)
+        assertEquals(LocalDate(2027, 2, 28), write.upserts.single().date)
+        assertNull(write.series)
+    }
+
+    @Test
+    fun `GIVEN a day out of range WHEN editing THEN fails`() {
+        val result = editMonthly("s@2026-06", SeriesScope.THIS_ONLY, edit.copy(dayOfMonth = 32))
+
+        assertEquals(FinanceError.InvalidDayOfMonth, result.errorOrNull())
+    }
+
+    @Test
+    fun `GIVEN a paid occurrence WHEN stopping there THEN it stays and the next pending ones are deleted`() {
+        val write = planStopRepeating(monthly, monthlyTransactions, "s@2026-05", accounts, TODAY, NOW).getOrNull()
+
+        assertNotNull(write)
+        assertEquals(LocalDate(2026, 5, 31), write.series?.endDate)
+        assertEquals(
+            monthlyTransactions.filter { it.occurrenceMonth!! >= YearMonth(2026, 6) }.map { it.id }.toSet(),
+            write.deletedTransactionIds,
+        )
+        assertTrue(write.upserts.isEmpty())
+    }
+
+    @Test
+    fun `GIVEN the last occurrence WHEN stopping there THEN the series ends with its month`() {
+        val last = monthlyTransactions.maxBy { it.occurrenceMonth!! }
+
+        val write = planStopRepeating(monthly, monthlyTransactions, last.id, accounts, TODAY, NOW).getOrNull()
+
+        assertNotNull(write)
+        assertEquals(last.occurrenceMonth!!.lastDay, write.series?.endDate)
+        assertTrue(write.deletedTransactionIds.isEmpty())
+    }
+
+    @Test
+    fun `GIVEN a series that already ends there WHEN stopping THEN there is nothing to change`() {
+        val ended = monthly.copy(endDate = LocalDate(2026, 6, 30))
+        val kept = monthlyTransactions.filter { it.occurrenceMonth!! <= YearMonth(2026, 6) }
+
+        val result = planStopRepeating(ended, kept, "s@2026-06", accounts, TODAY, NOW)
+
+        assertEquals(FinanceError.NoChange, result.errorOrNull())
+    }
+
+    @Test
+    fun `GIVEN installments WHEN stopping THEN fails`() {
+        val result = planStopRepeating(
+            installments, installmentTransactions, installmentTransactions[1].id, accounts, TODAY, NOW,
+        )
+
+        assertEquals(FinanceError.InvalidSeriesLink, result.errorOrNull())
+    }
+
+    @Test
+    fun `GIVEN a pending occurrence WHEN measuring THEN it counts what changes and what stays`() {
+        val impact = seriesImpact(monthly, monthlyTransactions, "s@2026-05", accounts, TODAY)
+
+        assertNotNull(impact)
+        assertEquals(false, impact.thisOnly)
+        assertEquals(1, impact.settledKept)
+        assertEquals(12, impact.changeable)
+        assertEquals(12, impact.nextPending)
+        assertTrue(impact.canStop)
+    }
+
+    @Test
+    fun `GIVEN a pending target WHEN measuring THEN only this is allowed and the count includes it`() {
+        val impact = seriesImpact(monthly, monthlyTransactions, "s@2026-06", accounts, TODAY)
+
+        assertNotNull(impact)
+        assertTrue(impact.thisOnly)
+        assertEquals(12, impact.changeable)
+        assertEquals(11, impact.nextPending)
+        assertEquals(0, impact.settledKept)
+    }
+
+    @Test
+    fun `GIVEN an installment series WHEN measuring THEN it cannot stop`() {
+        val impact = seriesImpact(installments, installmentTransactions, installmentTransactions[1].id, accounts, TODAY)
+
+        assertNotNull(impact)
+        assertEquals(false, impact.canStop)
+    }
 }

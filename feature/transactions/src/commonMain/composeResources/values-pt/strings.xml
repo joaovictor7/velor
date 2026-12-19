@@ -39,7 +39,7 @@
     <string name="tx_error_load_title">Não foi possível abrir o lançamento</string>
     <string name="tx_error_load_text">Tente novamente em instantes.</string>
     <string name="tx_not_found">Este lançamento não existe mais.</string>
-    <string name="tx_not_editable">Parcelas, repetições e ajustes de saldo não podem ser editados aqui.</string>
+    <string name="tx_not_editable">Ajustes de saldo não podem ser editados.</string>
     <string name="tx_no_accounts_title">Crie uma conta primeiro</string>
     <string name="tx_no_accounts_text">Cada lançamento precisa de uma conta.</string>
     <string name="tx_no_accounts_action">Nova conta</string>
@@ -123,4 +123,40 @@
     <string name="tx_message_monthly_saved">Lançamento mensal salvo</string>
     <string name="tx_message_off_statement">Parcela fora da fatura</string>
     <string name="detail_take_off_statement">Tirar da fatura</string>
+    <string name="series_sheet_edit_title">Editar lançamento da série</string>
+    <string name="series_sheet_delete_title">Excluir da série</string>
+    <string name="series_sheet_stop_title">Parar de repetir</string>
+    <string name="series_scope_only_this">Só esta</string>
+    <string name="series_scope_only_this_text">As outras não mudam.</string>
+    <string name="series_scope_only_this_paid">Esta já está paga e não muda.</string>
+    <string name="series_scope_this_and_next">Esta e as próximas</string>
+    <plurals name="series_scope_edit_count">
+        <item quantity="one">%1$d lançamento será alterado.</item>
+        <item quantity="other">%1$d lançamentos serão alterados.</item>
+    </plurals>
+    <plurals name="series_scope_delete_count">
+        <item quantity="one">%1$d lançamento será excluído.</item>
+        <item quantity="other">%1$d lançamentos serão excluídos.</item>
+    </plurals>
+    <plurals name="series_scope_paid_stay">
+        <item quantity="one">%1$d lançamento pago fica como está.</item>
+        <item quantity="other">%1$d lançamentos pagos ficam como estão.</item>
+    </plurals>
+    <plurals name="series_stop_count">
+        <item quantity="one">Este e os anteriores ficam. %1$d próximo lançamento pendente será excluído.</item>
+        <item quantity="other">Este e os anteriores ficam. %1$d próximos lançamentos pendentes serão excluídos.</item>
+    </plurals>
+    <string name="series_stop_none">Este e os anteriores ficam. Nenhum lançamento novo será criado.</string>
+    <string name="series_stop_action">Parar de repetir a partir daqui</string>
+    <string name="detail_stop_repeating">Parar de repetir</string>
+    <string name="tx_series_only_this">Alterando só este lançamento.</string>
+    <string name="tx_series_this_and_next">Alterando este e os próximos pendentes. Os pagos não mudam.</string>
+    <string name="tx_series_day">Dia do mês</string>
+    <string name="tx_series_day_hint">1 a 31</string>
+    <string name="tx_series_day_short">Meses mais curtos usam o último dia.</string>
+    <string name="tx_series_day_error">Informe um dia de 1 a 31.</string>
+    <string name="tx_series_amount_locked">As parcelas mantêm o valor e a quantidade. Para mudar, exclua a série e crie de novo.</string>
+    <string name="tx_message_series_saved">Lançamentos salvos</string>
+    <string name="tx_message_series_deleted">Lançamentos excluídos</string>
+    <string name="tx_message_series_stopped">Repetição encerrada</string>
 </resources>

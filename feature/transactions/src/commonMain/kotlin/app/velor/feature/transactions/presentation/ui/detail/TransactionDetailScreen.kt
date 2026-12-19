@@ -46,6 +46,7 @@ import app.velor.feature.transactions.presentation.ui.detail.viewmodel.Transacti
 import app.velor.feature.transactions.presentation.ui.detail.viewmodel.TransactionDetailIntentReceiver
 import app.velor.feature.transactions.presentation.ui.detail.viewmodel.TransactionDetailUiEvent
 import app.velor.feature.transactions.presentation.ui.detail.viewmodel.TransactionDetailUiState
+import app.velor.feature.transactions.presentation.ui.series.SeriesScopeSheet
 import app.velor.feature.transactions.resources.Res
 import app.velor.feature.transactions.resources.detail_account
 import app.velor.feature.transactions.resources.detail_account_from
@@ -69,6 +70,7 @@ import app.velor.feature.transactions.resources.detail_status_pending
 import app.velor.feature.transactions.resources.detail_status_receivable
 import app.velor.feature.transactions.resources.detail_take_off_statement
 import app.velor.feature.transactions.resources.detail_status_received
+import app.velor.feature.transactions.resources.detail_stop_repeating
 import app.velor.feature.transactions.resources.detail_title
 import app.velor.feature.transactions.resources.ledger_error_text
 import app.velor.feature.transactions.resources.ledger_error_title
@@ -134,16 +136,34 @@ internal fun TransactionDetailScreen(
                     },
                 )
                 DetailStatus.Ready -> uiState.entry?.let { entry ->
-                    DetailContent(entry = entry, busy = uiState.busy, onExecuteIntent = onExecuteIntent)
+                    DetailContent(
+                        entry = entry,
+                        canChangeSeries = uiState.canChangeSeries,
+                        canStop = uiState.impact?.canStop == true,
+                        busy = uiState.busy,
+                        onExecuteIntent = onExecuteIntent,
+                    )
                 }
             }
         }
+    }
+    val sheet = uiState.sheet
+    val impact = uiState.impact
+    if (sheet != null && impact != null) {
+        SeriesScopeSheet(
+            action = sheet,
+            impact = impact,
+            onSelect = { onExecuteIntent(TransactionDetailIntent.SelectScope(it)) },
+            onDismiss = { onExecuteIntent(TransactionDetailIntent.DismissSheet) },
+        )
     }
 }
 
 @Composable
 private fun DetailContent(
     entry: LedgerEntry,
+    canChangeSeries: Boolean,
+    canStop: Boolean,
     busy: Boolean,
     onExecuteIntent: (Intent<TransactionDetailIntentReceiver>) -> Unit,
 ) {
@@ -187,13 +207,21 @@ private fun DetailContent(
             entry.categoryName?.let { InfoRow(label = stringResource(Res.string.detail_category), value = it) }
             entry.repetitionText()?.let { InfoRow(label = stringResource(Res.string.detail_repetition), value = it) }
         }
-        Actions(entry = entry, busy = busy, onExecuteIntent = onExecuteIntent)
+        Actions(
+            entry = entry,
+            canChangeSeries = canChangeSeries,
+            canStop = canStop,
+            busy = busy,
+            onExecuteIntent = onExecuteIntent,
+        )
     }
 }
 
 @Composable
 private fun Actions(
     entry: LedgerEntry,
+    canChangeSeries: Boolean,
+    canStop: Boolean,
     busy: Boolean,
     onExecuteIntent: (Intent<TransactionDetailIntentReceiver>) -> Unit,
 ) {
@@ -216,15 +244,18 @@ private fun Actions(
                 onClick = { onExecuteIntent(TransactionDetailIntent.TogglePaid) },
             )
         }
-        if (entry.simple) {
+        val inSeries = entry.seriesId != null
+        if (entry.simple || inSeries) {
             Row(horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs)) {
-                Button(
-                    modifier = Modifier.weight(1f),
-                    text = stringResource(Res.string.detail_edit),
-                    variant = ButtonVariant.Secondary,
-                    enabled = !busy,
-                    onClick = { onExecuteIntent(TransactionDetailIntent.Edit) },
-                )
+                if (entry.simple || canChangeSeries) {
+                    Button(
+                        modifier = Modifier.weight(1f),
+                        text = stringResource(Res.string.detail_edit),
+                        variant = ButtonVariant.Secondary,
+                        enabled = !busy,
+                        onClick = { onExecuteIntent(TransactionDetailIntent.Edit) },
+                    )
+                }
                 Button(
                     modifier = Modifier.weight(1f),
                     text = stringResource(Res.string.detail_duplicate),
@@ -234,7 +265,16 @@ private fun Actions(
                 )
             }
         }
-        if (entry.simple || adjustment) {
+        if (inSeries && canStop && entry.monthly) {
+            Button(
+                modifier = Modifier.fillMaxWidth(),
+                text = stringResource(Res.string.detail_stop_repeating),
+                variant = ButtonVariant.Secondary,
+                enabled = !busy,
+                onClick = { onExecuteIntent(TransactionDetailIntent.StopRepeating) },
+            )
+        }
+        if (entry.simple || adjustment || canChangeSeries) {
             Button(
                 modifier = Modifier.fillMaxWidth(),
                 text = stringResource(Res.string.detail_delete),

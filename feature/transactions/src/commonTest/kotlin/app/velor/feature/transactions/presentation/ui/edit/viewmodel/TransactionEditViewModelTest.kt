@@ -7,9 +7,15 @@ import app.velor.core.domain.finance.model.CategoryFlow
 import app.velor.core.domain.finance.model.TransactionType
 import app.velor.core.domain.finance.model.FinanceError
 import app.velor.core.domain.finance.model.FinanceResult
+import app.velor.core.domain.finance.model.SeriesKind
+import app.velor.core.domain.finance.model.TransactionSeries
+import app.velor.core.domain.finance.rule.SeriesWrite
+import app.velor.core.router.navkey.transactions.SeriesEditScope
 import app.velor.core.domain.finance.usecase.CreateSeriesUseCase
 import app.velor.core.domain.finance.usecase.GetDefaultEntryAccountUseCase
+import app.velor.core.domain.finance.usecase.EditSeriesOccurrenceUseCase
 import app.velor.core.domain.finance.usecase.UndoCreateSeriesUseCase
+import app.velor.core.domain.finance.usecase.UndoSeriesChangeUseCase
 import app.velor.core.domain.finance.usecase.SaveTransactionUseCase
 import app.velor.core.domain.finance.usecase.UndoSaveTransactionUseCase
 import app.velor.core.router.navkey.transactions.TransactionEditNavKey
@@ -36,6 +42,7 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.YearMonth
 import kotlinx.datetime.minus
 import kotlinx.datetime.plus
 import kotlinx.coroutines.flow.toList
@@ -78,6 +85,8 @@ class TransactionEditViewModelTest : BaseTest() {
         undoSave = UndoSaveTransactionUseCase(transactions, clock),
         createSeries = CreateSeriesUseCase(seriesRepository, accounts, categories, clock, ids),
         undoCreateSeries = UndoCreateSeriesUseCase(seriesRepository, transactions, clock),
+        editSeries = EditSeriesOccurrenceUseCase(seriesRepository, transactions, accounts, categories, clock),
+        undoSeries = UndoSeriesChangeUseCase(seriesRepository, clock),
         formFactory = EntryFormFactory(GetDefaultEntryAccountUseCase(accounts, transactions)),
         messenger = messenger,
         clock = clock,
@@ -597,4 +606,98 @@ class TransactionEditViewModelTest : BaseTest() {
             assertTrue(marked.uiState.value.moreOptionsOpen)
             assertFalse(viewModel().uiState.value.moreOptionsOpen)
         }
+
+    private suspend fun seedMonthly() {
+        val month = YearMonth(2026, 6)
+        val rows = listOf(
+            testTransaction("m1", settledOn = null, seriesId = "s").copy(occurrenceMonth = month),
+            testTransaction("m2", settledOn = null, seriesId = "s")
+                .copy(occurrenceMonth = YearMonth(2026, 7), date = LocalDate(2026, 7, 15)),
+        )
+        val series = TransactionSeries(
+            id = "s", kind = SeriesKind.MONTHLY, accountId = "a", categoryId = "food", amountCents = -1_000L,
+            description = "mercado", startDate = TEST_TODAY, createdAt = TEST_NOW, updatedAt = TEST_NOW,
+        )
+        seriesRepository.apply(SeriesWrite(series = series, upserts = rows, at = TEST_NOW))
+    }
+
+    @Test
+    fun `GIVEN a monthly series WHEN editing this and the next THEN every pending one changes and undo restores them`() =
+        runTest {
+            seedMonthly()
+            val before = transactions.getBySeries("s").sortedBy { it.id }
+            val viewModel = viewModel(
+                TransactionEditNavKey(transactionId = "m1", seriesScope = SeriesEditScope.THIS_AND_NEXT),
+            )
+            assertEquals(EntryStatus.Ready, viewModel.uiState.value.status)
+            assertEquals(false, viewModel.uiState.value.series?.installment)
+
+            viewModel.setDescription("academia")
+            viewModel.setDayOfMonth("20")
+            viewModel.save()
+
+            val edited = transactions.getBySeries("s")
+            assertTrue(edited.all { it.description == "academia" && it.date.day == 20 })
+            assertEquals(TransactionMessage.SeriesSaved, messenger.shown.single().message)
+            messenger.shown.single().undo?.invoke()
+            assertEquals(before, transactions.getBySeries("s").sortedBy { it.id })
+            assertEquals("mercado", seriesRepository.stored.single().description)
+        }
+
+    @Test
+    fun `GIVEN a monthly series WHEN editing only this THEN the other and the series stay`() = runTest {
+        seedMonthly()
+        val viewModel = viewModel(TransactionEditNavKey(transactionId = "m1", seriesScope = SeriesEditScope.THIS_ONLY))
+
+        viewModel.setDescription("only")
+        viewModel.save()
+
+        assertEquals("only", transactions.get("m1")?.description)
+        assertEquals("mercado", transactions.get("m2")?.description)
+        assertEquals("mercado", seriesRepository.stored.single().description)
+        assertEquals(TransactionMessage.Saved, messenger.shown.single().message)
+    }
+
+    @Test
+    fun `GIVEN an empty day WHEN saving a series edit THEN the day is flagged and nothing is written`() = runTest {
+        seedMonthly()
+        val viewModel = viewModel(TransactionEditNavKey(transactionId = "m1", seriesScope = SeriesEditScope.THIS_ONLY))
+
+        viewModel.setDayOfMonth("")
+        viewModel.save()
+
+        assertTrue(viewModel.uiState.value.dayError)
+        assertTrue(messenger.shown.isEmpty())
+    }
+
+    @Test
+    fun `GIVEN an installment WHEN editing THEN the amount is locked`() = runTest {
+        val installment = testTransaction("i1", amountCents = -3_000L, settledOn = null, seriesId = "i")
+            .copy(occurrenceMonth = null, installmentNumber = 1)
+        val series = TransactionSeries(
+            id = "i", kind = SeriesKind.INSTALLMENT, accountId = "a", categoryId = "food", amountCents = -9_000L,
+            installments = 3, startDate = TEST_TODAY, createdAt = TEST_NOW, updatedAt = TEST_NOW,
+        )
+        seriesRepository.apply(SeriesWrite(series = series, upserts = listOf(installment), at = TEST_NOW))
+        val viewModel = viewModel(TransactionEditNavKey(transactionId = "i1", seriesScope = SeriesEditScope.THIS_ONLY))
+
+        viewModel.pressAmountKey(AmountKey.Digits("5"))
+        viewModel.setKeypadVisible(true)
+
+        assertEquals(true, viewModel.uiState.value.series?.installment)
+        assertEquals(3_000L, viewModel.uiState.value.form.amount.magnitudeCents)
+        assertFalse(viewModel.uiState.value.keypadVisible)
+    }
+
+    @Test
+    fun `GIVEN a series entry WHEN duplicating THEN it opens as a new simple entry without repeat`() = runTest {
+        seedMonthly()
+
+        val viewModel = viewModel(TransactionEditNavKey(duplicateOfId = "m1"))
+
+        assertEquals(EntryStatus.Ready, viewModel.uiState.value.status)
+        assertTrue(viewModel.uiState.value.isNew)
+        assertNull(viewModel.uiState.value.series)
+        assertEquals(EntryRepeat.None, viewModel.uiState.value.form.repeat)
+    }
 }

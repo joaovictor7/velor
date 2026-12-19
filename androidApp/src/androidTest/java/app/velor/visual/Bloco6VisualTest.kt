@@ -167,7 +167,7 @@ class Bloco6VisualTest : VisualTestBase("bloco6") {
         tap("Fechar")
         waitFor("Versão")
         tap("Tente novamente")
-        waitFor("Parcelas, repetições e ajustes de saldo não podem ser editados aqui.")
+        waitFor("Ajustes de saldo não podem ser editados.")
         shot("33-series-not-editable")
     }
 

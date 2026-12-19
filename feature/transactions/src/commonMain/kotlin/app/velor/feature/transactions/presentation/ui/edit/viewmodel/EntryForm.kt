@@ -36,8 +36,11 @@ internal data class EntryForm(
     val repeat: EntryRepeat = EntryRepeat.None,
     val installmentCount: String = DEFAULT_INSTALLMENT_COUNT,
     val installmentMode: InstallmentAmountMode = InstallmentAmountMode.Total,
+    val dayOfMonth: String = "",
 ) {
     val installmentCountValue get() = installmentCount.toIntOrNull()
+
+    val dayOfMonthValue get() = dayOfMonth.toIntOrNull()
 
     val categoryId
         get() = when (type) {

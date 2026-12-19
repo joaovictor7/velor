@@ -74,6 +74,7 @@ import app.velor.core.domain.finance.model.FinanceLimits
 import app.velor.core.domain.finance.model.FinanceResult
 import app.velor.core.domain.finance.model.TransactionType
 import app.velor.core.router.model.NavigationModel
+import app.velor.core.router.navkey.transactions.SeriesEditScope
 import app.velor.core.ui.interfaces.Intent
 import app.velor.core.ui.util.UiEventsObserver
 import app.velor.feature.transactions.presentation.ui.edit.viewmodel.AccountOption
@@ -150,6 +151,13 @@ import app.velor.feature.transactions.resources.tx_save
 import app.velor.feature.transactions.resources.tx_settled_expense
 import app.velor.feature.transactions.resources.tx_settled_first_expense
 import app.velor.feature.transactions.resources.tx_settled_first_income
+import app.velor.feature.transactions.resources.tx_series_amount_locked
+import app.velor.feature.transactions.resources.tx_series_day
+import app.velor.feature.transactions.resources.tx_series_day_error
+import app.velor.feature.transactions.resources.tx_series_day_hint
+import app.velor.feature.transactions.resources.tx_series_day_short
+import app.velor.feature.transactions.resources.tx_series_only_this
+import app.velor.feature.transactions.resources.tx_series_this_and_next
 import app.velor.feature.transactions.resources.tx_settled_first_installment
 import app.velor.feature.transactions.resources.tx_settled_income
 import app.velor.feature.transactions.resources.tx_settled_transfer
@@ -175,6 +183,7 @@ private val contentMaxWidth = VelorTheme.sizing.maxWidthContent
 private val pickerMaxHeight = VelorTheme.sizing.maxHeightList
 private val compactHeightLimit = VelorTheme.sizing.maxHeightList
 private const val MONTH_SHORTEST_DAYS = 28
+private const val DAY_MAX_DIGITS = 2
 private const val PREVIEW_LIST_MAX = 4
 private val entryTypes = listOf(TransactionType.EXPENSE, TransactionType.INCOME, TransactionType.TRANSFER)
 
@@ -304,6 +313,7 @@ private fun EntryHeader(
             onSelect = { onExecuteIntent(TransactionEditIntent.SetType(entryTypes[it])) },
         )
     }
+    val showTypes = uiState.series == null
     val title: @Composable () -> Unit = {
         Text(
             text = stringResource(if (uiState.isNew) Res.string.tx_title_new else Res.string.tx_title_edit),
@@ -319,9 +329,9 @@ private fun EntryHeader(
             horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.sm),
         ) {
             close()
-            if (compact && ready) types(Modifier.weight(1f)) else title()
+            if (compact && ready && showTypes) types(Modifier.weight(1f)) else title()
         }
-        if (!compact && ready) types(Modifier.fillMaxWidth())
+        if (!compact && ready && showTypes) types(Modifier.fillMaxWidth())
     }
 }
 
@@ -363,7 +373,18 @@ private fun EntryBody(
                     .clickable(onClickLabel = stringResource(Res.string.tx_amount_edit), role = Role.Button) {
                         onExecuteIntent(TransactionEditIntent.SetKeypadVisible(true))
                     }
-                if (form.amount.prefilled) {
+                if (uiState.series?.installment == true) {
+                    MoneyText(
+                        modifier = Modifier.fillMaxWidth(),
+                        cents = form.amount.magnitudeCents,
+                        variant = TextVariant.AmountLarge,
+                    )
+                    Text(
+                        text = stringResource(Res.string.tx_series_amount_locked),
+                        variant = TextVariant.BodySmall,
+                        color = colors.muted,
+                    )
+                } else if (form.amount.prefilled) {
                     MoneyText(
                         modifier = valueModifier,
                         cents = form.amount.magnitudeCents,
@@ -406,7 +427,24 @@ private fun EntryBody(
             )
         }
         if (!uiState.keypadVisible) {
-            DateField(uiState = uiState, onExecuteIntent = onExecuteIntent)
+            uiState.series?.let { info ->
+                Text(
+                    text = stringResource(
+                        if (info.scope == SeriesEditScope.THIS_ONLY) {
+                            Res.string.tx_series_only_this
+                        } else {
+                            Res.string.tx_series_this_and_next
+                        },
+                    ),
+                    variant = TextVariant.BodySmall,
+                    color = colors.muted,
+                )
+                DayField(
+                    uiState = uiState,
+                    requester = errorScroll.getValue(EntryField.Day),
+                    onExecuteIntent = onExecuteIntent,
+                )
+            } ?: DateField(uiState = uiState, onExecuteIntent = onExecuteIntent)
             Column {
                 Divider()
                 if (transfer) {
@@ -476,7 +514,7 @@ private fun EntryBody(
                         onExecuteIntent = onExecuteIntent,
                     )
                 }
-                SettledRow(uiState = uiState, onExecuteIntent = onExecuteIntent)
+                if (uiState.series == null) SettledRow(uiState = uiState, onExecuteIntent = onExecuteIntent)
                 if (!transfer) MoreOptions(uiState = uiState, onExecuteIntent = onExecuteIntent)
             }
             if (transfer && uiState.transferBlocked) {
@@ -486,7 +524,7 @@ private fun EntryBody(
                     color = colors.muted,
                 )
             }
-            if (!uiState.canSettle) {
+            if (!uiState.canSettle && uiState.series == null) {
                 Text(
                     text = stringResource(Res.string.tx_future_pending),
                     variant = TextVariant.BodySmall,
@@ -500,6 +538,38 @@ private fun EntryBody(
                 text = stringResource(Res.string.tx_error_generic),
             )
         }
+    }
+}
+
+@Composable
+private fun DayField(
+    uiState: TransactionEditUiState,
+    requester: BringIntoViewRequester,
+    onExecuteIntent: (Intent<TransactionEditIntentReceiver>) -> Unit,
+) {
+    val form = uiState.form
+    val dayState = rememberSyncedTextFieldState(form.dayOfMonth) {
+        onExecuteIntent(TransactionEditIntent.SetDayOfMonth(it))
+    }
+    Field(
+        label = stringResource(Res.string.tx_series_day),
+        error = if (uiState.dayError) stringResource(Res.string.tx_series_day_error) else null,
+    ) { fieldModifier ->
+        TextField(
+            modifier = fieldModifier.fillMaxWidth().bringIntoViewRequester(requester),
+            state = dayState,
+            placeholderText = stringResource(Res.string.tx_series_day_hint),
+            isError = uiState.dayError,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            inputTransformation = digitsLimit(DAY_MAX_DIGITS),
+        )
+    }
+    if ((form.dayOfMonthValue ?: 0) > MONTH_SHORTEST_DAYS) {
+        Text(
+            text = stringResource(Res.string.tx_series_day_short),
+            variant = TextVariant.BodySmall,
+            color = VelorTheme.colors.muted,
+        )
     }
 }
 

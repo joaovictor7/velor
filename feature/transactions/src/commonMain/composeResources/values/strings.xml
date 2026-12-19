@@ -39,7 +39,7 @@
     <string name="tx_error_load_title">Could not open the transaction</string>
     <string name="tx_error_load_text">Try again in a moment.</string>
     <string name="tx_not_found">This transaction no longer exists.</string>
-    <string name="tx_not_editable">Installments, repetitions and balance adjustments cannot be edited here.</string>
+    <string name="tx_not_editable">Balance adjustments cannot be edited.</string>
     <string name="tx_no_accounts_title">Create an account first</string>
     <string name="tx_no_accounts_text">Every transaction needs an account.</string>
     <string name="tx_no_accounts_action">New account</string>
@@ -123,4 +123,40 @@
     <string name="tx_message_monthly_saved">Monthly entry saved</string>
     <string name="tx_message_off_statement">Installment taken off the statement</string>
     <string name="detail_take_off_statement">Take off the statement</string>
+    <string name="series_sheet_edit_title">Edit transaction of the series</string>
+    <string name="series_sheet_delete_title">Delete from the series</string>
+    <string name="series_sheet_stop_title">Stop repeating</string>
+    <string name="series_scope_only_this">Only this one</string>
+    <string name="series_scope_only_this_text">The others stay as they are.</string>
+    <string name="series_scope_only_this_paid">This one is already paid, so it does not change.</string>
+    <string name="series_scope_this_and_next">This one and the next ones</string>
+    <plurals name="series_scope_edit_count">
+        <item quantity="one">%1$d transaction will change.</item>
+        <item quantity="other">%1$d transactions will change.</item>
+    </plurals>
+    <plurals name="series_scope_delete_count">
+        <item quantity="one">%1$d transaction will be deleted.</item>
+        <item quantity="other">%1$d transactions will be deleted.</item>
+    </plurals>
+    <plurals name="series_scope_paid_stay">
+        <item quantity="one">%1$d paid one stays as it is.</item>
+        <item quantity="other">%1$d paid ones stay as they are.</item>
+    </plurals>
+    <plurals name="series_stop_count">
+        <item quantity="one">This one and the earlier ones stay. %1$d upcoming pending transaction will be deleted.</item>
+        <item quantity="other">This one and the earlier ones stay. %1$d upcoming pending transactions will be deleted.</item>
+    </plurals>
+    <string name="series_stop_none">This one and the earlier ones stay. No new transaction will be created.</string>
+    <string name="series_stop_action">Stop repeating from here</string>
+    <string name="detail_stop_repeating">Stop repeating</string>
+    <string name="tx_series_only_this">Changing only this transaction.</string>
+    <string name="tx_series_this_and_next">Changing this one and the next pending ones. Paid ones do not change.</string>
+    <string name="tx_series_day">Day of the month</string>
+    <string name="tx_series_day_hint">1 to 31</string>
+    <string name="tx_series_day_short">Shorter months use their last day.</string>
+    <string name="tx_series_day_error">Enter a day from 1 to 31.</string>
+    <string name="tx_series_amount_locked">Installments keep their value and count. To change them, delete the series and create it again.</string>
+    <string name="tx_message_series_saved">Transactions saved</string>
+    <string name="tx_message_series_deleted">Transactions deleted</string>
+    <string name="tx_message_series_stopped">Repetition stopped</string>
 </resources>

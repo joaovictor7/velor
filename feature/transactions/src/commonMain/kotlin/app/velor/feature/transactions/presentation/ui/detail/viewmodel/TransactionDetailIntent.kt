@@ -1,5 +1,6 @@
 package app.velor.feature.transactions.presentation.ui.detail.viewmodel
 
+import app.velor.core.domain.finance.rule.SeriesScope
 import app.velor.core.ui.interfaces.Intent
 
 internal sealed interface TransactionDetailIntent : Intent<TransactionDetailIntentReceiver> {
@@ -17,6 +18,18 @@ internal sealed interface TransactionDetailIntent : Intent<TransactionDetailInte
 
     data object Delete : TransactionDetailIntent {
         override fun execute(intentReceiver: TransactionDetailIntentReceiver) = intentReceiver.delete()
+    }
+
+    data object StopRepeating : TransactionDetailIntent {
+        override fun execute(intentReceiver: TransactionDetailIntentReceiver) = intentReceiver.stopRepeating()
+    }
+
+    data class SelectScope(private val scope: SeriesScope) : TransactionDetailIntent {
+        override fun execute(intentReceiver: TransactionDetailIntentReceiver) = intentReceiver.selectScope(scope)
+    }
+
+    data object DismissSheet : TransactionDetailIntent {
+        override fun execute(intentReceiver: TransactionDetailIntentReceiver) = intentReceiver.dismissSheet()
     }
 
     data object Retry : TransactionDetailIntent {

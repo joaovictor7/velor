@@ -14,6 +14,14 @@ import app.velor.core.domain.finance.provider.IdGenerator
 import app.velor.core.domain.finance.repository.CategoryRepository
 import app.velor.core.domain.finance.repository.FinancialTransactionRepository
 import app.velor.core.domain.finance.model.FinanceError
+import app.velor.core.domain.finance.rule.SeriesScope
+import app.velor.core.domain.finance.rule.seriesImpact
+import app.velor.core.domain.finance.usecase.DeleteSeriesOccurrenceUseCase
+import app.velor.core.domain.finance.usecase.SavedSeries
+import app.velor.core.domain.finance.usecase.StopSeriesRepeatingUseCase
+import app.velor.core.domain.finance.usecase.UndoSeriesChangeUseCase
+import app.velor.core.router.navkey.transactions.SeriesEditScope
+import app.velor.feature.transactions.presentation.ui.series.SeriesAction
 import app.velor.core.domain.finance.repository.TransactionSeriesRepository
 import app.velor.core.domain.finance.usecase.ObserveLedgerUseCase
 import app.velor.core.domain.finance.usecase.SetTransactionSettledUseCase
@@ -46,6 +54,9 @@ internal class TransactionDetailViewModel(
     private val transactions: FinancialTransactionRepository,
     private val setSettled: SetTransactionSettledUseCase,
     private val undoSave: UndoSaveTransactionUseCase,
+    private val deleteSeries: DeleteSeriesOccurrenceUseCase,
+    private val stopSeries: StopSeriesRepeatingUseCase,
+    private val undoSeries: UndoSeriesChangeUseCase,
     private val messenger: Messenger<TransactionMessage>,
     private val clock: FinanceClock,
     private val ids: IdGenerator,
@@ -86,13 +97,52 @@ internal class TransactionDetailViewModel(
     }
 
     override fun edit() {
-        val entry = _uiState.value.entry?.takeIf { it.simple } ?: return
-        navigate(TransactionEditNavKey(transactionId = entry.id, entryId = ids.newId()))
+        val state = _uiState.value
+        val entry = state.entry ?: return
+        when {
+            entry.simple -> navigate(TransactionEditNavKey(transactionId = entry.id, entryId = ids.newId()))
+            state.canChangeSeries -> _uiState.update { it.copy(sheet = SeriesAction.Edit) }
+        }
     }
 
     override fun duplicate() {
-        val entry = _uiState.value.entry?.takeIf { it.simple } ?: return
+        val entry = _uiState.value.entry?.takeIf { it.simple || it.seriesId != null } ?: return
         navigate(TransactionEditNavKey(duplicateOfId = entry.id, entryId = ids.newId()))
+    }
+
+    override fun stopRepeating() {
+        val state = _uiState.value
+        if (state.busy || state.entry?.monthly != true || state.impact?.canStop != true) return
+        _uiState.update { it.copy(sheet = SeriesAction.Stop) }
+    }
+
+    override fun dismissSheet() {
+        _uiState.update { it.copy(sheet = null) }
+    }
+
+    override fun selectScope(scope: SeriesScope) {
+        val state = _uiState.value
+        val action = state.sheet ?: return
+        val impact = state.impact ?: return
+        if (state.busy || (scope == SeriesScope.THIS_ONLY && !impact.thisOnly)) return
+        _uiState.update { it.copy(sheet = null) }
+        when (action) {
+            SeriesAction.Edit -> navigate(
+                TransactionEditNavKey(
+                    transactionId = transactionId,
+                    entryId = ids.newId(),
+                    seriesScope = if (scope == SeriesScope.THIS_ONLY) {
+                        SeriesEditScope.THIS_ONLY
+                    } else {
+                        SeriesEditScope.THIS_AND_NEXT
+                    },
+                ),
+            )
+            SeriesAction.Delete -> changeSeries(
+                if (scope == SeriesScope.THIS_ONLY) TransactionMessage.Deleted else TransactionMessage.SeriesDeleted,
+            ) { deleteSeries(transactionId, scope) }
+            SeriesAction.Stop -> changeSeries(TransactionMessage.SeriesStopped) { stopSeries(transactionId) }
+        }
     }
 
     override fun togglePaid() {
@@ -129,7 +179,12 @@ internal class TransactionDetailViewModel(
     override fun delete() {
         val state = _uiState.value
         val entry = state.entry ?: return
-        if (state.busy || !(entry.simple || entry.kind == LedgerEntryKind.Adjustment)) return
+        if (state.busy) return
+        if (entry.seriesId != null) {
+            if (state.canChangeSeries) _uiState.update { it.copy(sheet = SeriesAction.Delete) }
+            return
+        }
+        if (!(entry.simple || entry.kind == LedgerEntryKind.Adjustment)) return
         _uiState.update { it.copy(busy = true) }
         viewModelScope.launch {
             asyncTaskUtils.runAsyncTask(
@@ -139,6 +194,25 @@ internal class TransactionDetailViewModel(
                 transactions.delete(transactionId, clock.now())
                 messenger.show(TransactionMessage.Deleted, undo = { transactions.restore(transactionId, clock.now()) })
                 _uiState.update { it.copy(closed = true) }
+            }
+        }
+    }
+
+    private fun changeSeries(message: TransactionMessage, change: suspend () -> FinanceResult<SavedSeries>) {
+        _uiState.update { it.copy(busy = true) }
+        viewModelScope.launch {
+            asyncTaskUtils.runAsyncTask(
+                onError = { messenger.show(TransactionMessage.Failed) },
+                onCompletion = { _uiState.update { it.copy(busy = false) } },
+            ) {
+                when (val result = change()) {
+                    is FinanceResult.Success -> {
+                        messenger.show(message, undo = { undoSeries(result.value) })
+                        _uiState.update { it.copy(closed = true) }
+                    }
+                    is FinanceResult.Failure ->
+                        if (result.error != FinanceError.NoChange) messenger.show(TransactionMessage.Failed)
+                }
             }
         }
     }
@@ -157,15 +231,21 @@ internal class TransactionDetailViewModel(
                     series.observeAll(),
                 ) { ledger, cats, seriesList ->
                     val transaction = ledger.transactions.firstOrNull { it.id == transactionId }
-                    transaction?.let { LedgerEntryFactory(ledger, cats, seriesList).create(it) }
+                    transaction?.let {
+                        val impact = seriesList.firstOrNull { series -> series.id == it.seriesId }?.let { series ->
+                            val members = ledger.transactions.filter { member -> member.seriesId == series.id }
+                            seriesImpact(series, members, it.id, ledger.accounts, ledger.today)
+                        }
+                        LedgerEntryFactory(ledger, cats, seriesList).create(it) to impact
+                    }
                 }.flowOn(computation),
                 onError = { _uiState.update { it.copy(status = DetailStatus.Error) } },
-            ) { entry ->
+            ) { found ->
                 _uiState.update {
-                    if (entry == null) {
-                        if (it.busy) it else it.copy(status = DetailStatus.NotFound, entry = null)
+                    if (found == null) {
+                        if (it.busy) it else it.copy(status = DetailStatus.NotFound, entry = null, impact = null)
                     } else {
-                        it.copy(status = DetailStatus.Ready, entry = entry)
+                        it.copy(status = DetailStatus.Ready, entry = found.first, impact = found.second)
                     }
                 }
             }

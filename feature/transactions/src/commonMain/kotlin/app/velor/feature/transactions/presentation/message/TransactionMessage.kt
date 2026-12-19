@@ -12,6 +12,9 @@ import app.velor.feature.transactions.resources.tx_message_paid
 import app.velor.feature.transactions.resources.tx_message_pending
 import app.velor.feature.transactions.resources.tx_message_received
 import app.velor.feature.transactions.resources.tx_message_saved
+import app.velor.feature.transactions.resources.tx_message_series_deleted
+import app.velor.feature.transactions.resources.tx_message_series_saved
+import app.velor.feature.transactions.resources.tx_message_series_stopped
 import org.jetbrains.compose.resources.StringResource
 
 internal enum class TransactionMessage(override val text: StringResource, override val kind: ToastKind) : ToastMessage {
@@ -23,5 +26,8 @@ internal enum class TransactionMessage(override val text: StringResource, overri
     MarkedPending(Res.string.tx_message_pending, ToastKind.Success),
     TakenOffStatement(Res.string.tx_message_off_statement, ToastKind.Success),
     Deleted(Res.string.tx_message_deleted, ToastKind.Success),
+    SeriesSaved(Res.string.tx_message_series_saved, ToastKind.Success),
+    SeriesDeleted(Res.string.tx_message_series_deleted, ToastKind.Success),
+    SeriesStopped(Res.string.tx_message_series_stopped, ToastKind.Success),
     Failed(Res.string.tx_message_failed, ToastKind.Error),
 }

@@ -35,6 +35,7 @@ data class LedgerEntry(
     val canPay: Boolean,
     val simple: Boolean,
     val showAccount: Boolean,
+    val seriesId: String? = null,
 )
 
 /**
@@ -87,6 +88,7 @@ class LedgerEntryFactory(
             canPay = pending && kind != LedgerEntryKind.Adjustment && canSettleEntry(transaction.date, ledger.today),
             simple = transaction.isSimpleEntry(),
             showAccount = perspectiveAccountId == null,
+            seriesId = seriesId,
         )
     }
 
