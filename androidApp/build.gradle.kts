@@ -8,7 +8,6 @@ android {
     namespace = appPackage
     defaultConfig {
         applicationId = appPackage
-        testInstrumentationRunner = "app.velor.visual.VisualTestRunner"
     }
 }
 
@@ -29,7 +28,4 @@ dependencies {
 
     testImplementation(libs.koin.test)
     testImplementation(libs.kotlin.test.junit)
-
-    androidTestImplementation(libs.androidx.test.runner)
-    androidTestImplementation(libs.androidx.test.ext.junit)
 }
