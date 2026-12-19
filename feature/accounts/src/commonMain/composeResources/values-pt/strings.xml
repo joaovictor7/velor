@@ -52,8 +52,8 @@
     <string name="edit_opening_date">Data do saldo</string>
     <string name="edit_include_total_title">Somar no saldo do Início</string>
     <string name="edit_include_total_text">Desligue para contas de reserva ou de terceiros.</string>
-    <string name="edit_settle_title">Liquidar parcelas no dia 1</string>
-    <string name="edit_settle_text">As parcelas do mês entram como pagas, na fatura, a partir do mês em que você liga. Recorrentes seguem normais.</string>
+    <string name="edit_settle_title">Parcelas</string>
+    <string name="edit_settle_text">As parcelas do mês entram como pagas, na fatura, a partir do mês em que você escolhe tudo no dia 1. Recorrentes seguem normais.</string>
     <string name="edit_warning_sigla_taken">Outra conta já usa esta sigla. No lançamento por texto, as duas podem se confundir.</string>
     <string name="edit_error_generic">Não foi possível salvar. Tente de novo.</string>
     <string name="edit_institution">Instituição</string>
@@ -73,4 +73,11 @@
     <string name="account_weight_description">%1$s do total</string>
     <string name="account_weight_description_small">Menos de 1 por cento do total</string>
     <string name="account_badge_day1">parcelas dia 1</string>
+    <string name="edit_institution_other">Outro</string>
+    <string name="edit_settle_all_title">Tudo no dia 1</string>
+    <string name="edit_settle_all_text">Já contam como pagas, como na fatura.</string>
+    <string name="edit_settle_each_title">Uma a uma, no dia</string>
+    <string name="edit_settle_each_text">Você marca cada uma quando pagar.</string>
+    <string name="edit_settle_all_calendar">O dia 1 está na fatura e os dias 5, 12 e 19 estão pagos.</string>
+    <string name="edit_settle_each_calendar">Os dias 5, 12 e 19 estão a pagar.</string>
 </resources>

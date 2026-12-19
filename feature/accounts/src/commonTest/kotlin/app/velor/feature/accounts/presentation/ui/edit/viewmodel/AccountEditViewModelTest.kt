@@ -16,7 +16,11 @@ import app.velor.core.testing.finance.SequentialIdGenerator
 import app.velor.core.ui.util.AsyncTaskUtils
 import app.velor.feature.accounts.analytic.screen.AccountEditScreenAnalytic
 import app.velor.feature.accounts.presentation.BRADESCO
+import app.velor.feature.accounts.presentation.CAIXA
+import app.velor.feature.accounts.presentation.INTER
 import app.velor.feature.accounts.presentation.ITAU
+import app.velor.feature.accounts.presentation.NUBANK
+import app.velor.feature.accounts.presentation.SANTANDER
 import app.velor.feature.accounts.presentation.TEST_NOW
 import app.velor.feature.accounts.presentation.TEST_TODAY
 import app.velor.feature.accounts.presentation.testAccount
@@ -355,7 +359,7 @@ class AccountEditViewModelTest : BaseTest() {
             assertEquals("Itaú", state.form.name)
             assertEquals("IT", state.form.sigla)
             assertEquals(ITAU.ispb, state.form.institutionIspb)
-            assertEquals("Itaú", state.institutionName)
+            assertEquals(0, state.selectedBankIndex)
             assertFalse(state.institutionPickerVisible)
 
             viewModel.setName("Itaú pessoal")
@@ -414,7 +418,7 @@ class AccountEditViewModelTest : BaseTest() {
 
             viewModel.selectInstitution(null)
             assertNull(state.form.institutionIspb)
-            assertNull(state.institutionName)
+            assertNull(state.selectedBankIndex)
         }
 
     @Test
@@ -625,4 +629,55 @@ class AccountEditViewModelTest : BaseTest() {
 
             assertTrue(state.showSettleInstallments)
         }
+
+    @Test
+    fun `GIVEN the catalog WHEN it arrives THEN the grid lists the featured banks in order`() = runTest {
+        create()
+        institutions.catalog.value =
+            InstitutionCatalog.Available(listOf(SANTANDER, CAIXA, ITAU, BRADESCO, INTER, NUBANK))
+
+        assertEquals(listOf(NUBANK, INTER, ITAU, BRADESCO, CAIXA), state.bankGrid)
+        assertNull(state.selectedBankIndex)
+    }
+
+    @Test
+    fun `GIVEN no catalog WHEN the form opens THEN there is no grid and nothing blocks saving`() = runTest {
+        val viewModel = create()
+
+        assertTrue(state.bankGrid.isEmpty())
+        viewModel.setName("Carteira")
+        viewModel.setSigla("ca")
+        viewModel.save()
+        assertEquals(1, accounts.stored.size)
+    }
+
+    @Test
+    fun `GIVEN a stored account WHEN the catalog arrives late THEN the form stays clean`() =
+        runTest {
+            accounts.upsert(testAccount("a", name = "Meu banco", sigla = "SA", institutionIspb = SANTANDER.ispb))
+            create("a")
+            assertTrue(state.bankGrid.isEmpty())
+
+            institutions.catalog.value = InstitutionCatalog.Available(listOf(NUBANK, SANTANDER))
+
+            assertEquals(listOf(NUBANK, SANTANDER), state.bankGrid)
+            assertEquals(1, state.selectedBankIndex)
+            assertFalse(state.dirty)
+            assertEquals("Meu banco", state.form.name)
+            assertEquals("SA", state.form.sigla)
+        }
+
+    @Test
+    fun `GIVEN a bank picked from the search WHEN not featured THEN it joins the grid selected`() = runTest {
+        val viewModel = create()
+        institutions.catalog.value = InstitutionCatalog.Available(listOf(NUBANK, SANTANDER))
+
+        viewModel.selectInstitution(SANTANDER.ispb)
+
+        assertEquals(listOf(NUBANK, SANTANDER), state.bankGrid)
+        assertEquals(1, state.selectedBankIndex)
+        viewModel.selectInstitution(NUBANK.ispb)
+        assertEquals(listOf(NUBANK), state.bankGrid)
+        assertEquals(0, state.selectedBankIndex)
+    }
 }

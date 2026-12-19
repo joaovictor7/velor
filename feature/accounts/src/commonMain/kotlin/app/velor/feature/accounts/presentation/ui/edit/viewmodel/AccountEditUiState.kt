@@ -28,7 +28,7 @@ internal data class AccountEditUiState(
     val balanceSignChosen: Boolean = false,
     val maxDate: LocalDate? = null,
     val institutionAvailable: Boolean = false,
-    val institutionName: String? = null,
+    val bankGrid: List<Institution> = emptyList(),
     val institutionQuery: String = "",
     val institutionResults: List<Institution> = emptyList(),
     val institutionResultsTruncated: Boolean = false,
@@ -50,6 +50,8 @@ internal data class AccountEditUiState(
     val discardConfirmVisible get() = formStatus.discardConfirmVisible
 
     val dirty get() = form != initialForm && !notFound
+
+    val selectedBankIndex get() = bankGrid.indexOfFirst { it.ispb == form.institutionIspb }.takeIf { it >= 0 }
 
     val showSettleInstallments get() = form.kind.allowsInstallmentSettlement || form.settleInstallments
 

@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="settings_privacy_title">Modo privacidade</string>
-    <string name="settings_privacy_text">Esconde os valores em todas as telas.</string>
     <string name="settings_appearance">Aparência</string>
     <string name="settings_appearance_system">Sistema</string>
     <string name="settings_appearance_light">Claro</string>

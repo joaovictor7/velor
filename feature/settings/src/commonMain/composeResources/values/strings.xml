@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="settings_privacy_title">Privacy mode</string>
-    <string name="settings_privacy_text">Hides the values on every screen.</string>
     <string name="settings_appearance">Appearance</string>
     <string name="settings_appearance_system">System</string>
     <string name="settings_appearance_light">Light</string>

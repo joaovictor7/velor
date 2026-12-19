@@ -1,29 +1,45 @@
 package app.velor.feature.settings.presentation.ui.settings
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import app.velor.core.designsystem.component.dialog.ConfirmDialog
 import app.velor.core.designsystem.component.divider.Divider
 import app.velor.core.designsystem.component.header.ScreenHeader
+import app.velor.core.designsystem.component.icontile.IconTile
 import app.velor.core.designsystem.component.list.ListRow
 import app.velor.core.designsystem.component.list.SwitchRow
 import app.velor.core.designsystem.component.scaffold.AppScaffold
 import app.velor.core.designsystem.component.scaffold.ContentContainer
 import app.velor.core.designsystem.component.segmented.SegmentedControl
+import app.velor.core.designsystem.component.segmented.SegmentedOption
 import app.velor.core.designsystem.component.text.Text
 import app.velor.core.designsystem.component.text.enums.TextVariant
+import app.velor.core.designsystem.resources.ic_appearance
+import app.velor.core.designsystem.resources.ic_bedtime
 import app.velor.core.designsystem.resources.ic_chevron_right
+import app.velor.core.designsystem.resources.ic_config_filled
+import app.velor.core.designsystem.resources.ic_info
+import app.velor.core.designsystem.resources.ic_monitor
+import app.velor.core.designsystem.resources.ic_sign_out
+import app.velor.core.designsystem.resources.ic_sunny
+import app.velor.core.designsystem.resources.ic_visibility_off
 import app.velor.core.designsystem.theme.VelorTheme
 import app.velor.core.domain.enums.Theme
 import app.velor.core.router.model.NavigationModel
@@ -39,7 +55,6 @@ import app.velor.feature.settings.resources.settings_appearance_dark
 import app.velor.feature.settings.resources.settings_appearance_light
 import app.velor.feature.settings.resources.settings_appearance_system
 import app.velor.feature.settings.resources.settings_dev_server
-import app.velor.feature.settings.resources.settings_privacy_text
 import app.velor.feature.settings.resources.settings_privacy_title
 import app.velor.feature.settings.resources.settings_sign_out_confirm
 import app.velor.feature.settings.resources.settings_sign_out_text
@@ -58,6 +73,13 @@ import app.velor.core.ui.resources.sign_out
 
 private val contentMaxWidth = VelorTheme.sizing.maxWidthContent
 private val themeOrder = listOf(Theme.AUTO, Theme.LIGHT, Theme.DARK)
+private val themeIcons = listOf(
+    DesignSystemRes.drawable.ic_monitor,
+    DesignSystemRes.drawable.ic_sunny,
+    DesignSystemRes.drawable.ic_bedtime,
+)
+private val themeControlWidth = VelorTheme.sizing.controlMd * themeOrder.size + VelorTheme.spacing.sm
+private val rowMinHeight = VelorTheme.sizing.controlLg
 
 @Composable
 internal fun SettingsScreen(
@@ -94,6 +116,7 @@ internal fun SettingsScreen(
             uiState.entries.forEach { entry ->
                 ListRow(
                     title = stringResource(entry.title),
+                    icon = entry.icon,
                     onClick = { onExecuteIntent(SettingsIntent.OpenEntry(entry.navKey)) },
                     trailing = {
                         Icon(
@@ -108,7 +131,7 @@ internal fun SettingsScreen(
             if (uiState.preferencesLoaded) {
                 SwitchRow(
                     title = stringResource(Res.string.settings_privacy_title),
-                    subtitle = stringResource(Res.string.settings_privacy_text),
+                    icon = DesignSystemRes.drawable.ic_visibility_off,
                     checked = uiState.hideValues,
                     onCheckedChange = { onExecuteIntent(SettingsIntent.SetHideValues(it)) },
                 )
@@ -120,6 +143,7 @@ internal fun SettingsScreen(
             if (uiState.showDevServer) {
                 ListRow(
                     title = stringResource(Res.string.settings_dev_server),
+                    icon = DesignSystemRes.drawable.ic_config_filled,
                     onClick = { onExecuteIntent(SettingsIntent.OpenDevServer) },
                     trailing = {
                         Icon(
@@ -133,6 +157,7 @@ internal fun SettingsScreen(
             }
             ListRow(
                 title = stringResource(Res.string.settings_version),
+                icon = DesignSystemRes.drawable.ic_info,
                 trailing = {
                     val version = stringResource(
                         Res.string.settings_version_value,
@@ -148,6 +173,7 @@ internal fun SettingsScreen(
             )
             ListRow(
                 title = stringResource(UiRes.string.sign_out),
+                icon = DesignSystemRes.drawable.ic_sign_out,
                 onClick = if (uiState.isSigningOut) null else {
                     { onExecuteIntent(SettingsIntent.RequestSignOut) }
                 },
@@ -178,6 +204,7 @@ internal fun SettingsScreen(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun AppearanceRow(theme: Theme, onSelect: (Theme) -> Unit) {
     val labels = listOf(
@@ -185,14 +212,27 @@ private fun AppearanceRow(theme: Theme, onSelect: (Theme) -> Unit) {
         stringResource(Res.string.settings_appearance_light),
         stringResource(Res.string.settings_appearance_dark),
     )
-    Column(
-        modifier = Modifier.fillMaxWidth().padding(vertical = VelorTheme.spacing.sm),
+    FlowRow(
+        modifier = Modifier
+            .fillMaxWidth()
+            .defaultMinSize(minHeight = rowMinHeight)
+            .padding(vertical = VelorTheme.spacing.sm),
+        horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.sm),
         verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs),
+        itemVerticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(text = stringResource(Res.string.settings_appearance), variant = TextVariant.BodyMedium)
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.sm),
+        ) {
+            IconTile(icon = DesignSystemRes.drawable.ic_appearance)
+            Text(text = stringResource(Res.string.settings_appearance), variant = TextVariant.BodyMedium)
+        }
         SegmentedControl(
-            modifier = Modifier.fillMaxWidth(),
-            options = labels,
+            modifier = Modifier.width(themeControlWidth),
+            options = labels.mapIndexed { index, label ->
+                SegmentedOption(icon = themeIcons[index], description = label)
+            },
             selectedIndex = themeOrder.indexOf(theme),
             onSelect = { onSelect(themeOrder[it]) },
         )

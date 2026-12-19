@@ -52,8 +52,8 @@
     <string name="edit_opening_date">Balance date</string>
     <string name="edit_include_total_title">Add to the Home balance</string>
     <string name="edit_include_total_text">Turn off for reserve or third-party accounts.</string>
-    <string name="edit_settle_title">Settle installments on day 1</string>
-    <string name="edit_settle_text">Installments of the month count as paid, on the statement, from the month you turn this on. Recurring ones stay normal.</string>
+    <string name="edit_settle_title">Installments</string>
+    <string name="edit_settle_text">Installments of the month count as paid, on the statement, from the month you choose all on day 1. Recurring ones stay normal.</string>
     <string name="edit_warning_sigla_taken">Another account already uses these initials. In text entry, the two can be mixed up.</string>
     <string name="edit_error_generic">Could not save. Try again.</string>
     <string name="edit_institution">Institution</string>
@@ -73,4 +73,11 @@
     <string name="account_weight_description">%1$s of the total</string>
     <string name="account_weight_description_small">Under 1 percent of the total</string>
     <string name="account_badge_day1">installments day 1</string>
+    <string name="edit_institution_other">Other</string>
+    <string name="edit_settle_all_title">All on day 1</string>
+    <string name="edit_settle_all_text">They count as paid, as on the statement.</string>
+    <string name="edit_settle_each_title">One by one, on the day</string>
+    <string name="edit_settle_each_text">You mark each one when you pay.</string>
+    <string name="edit_settle_all_calendar">Day 1 is on the statement and days 5, 12 and 19 are paid.</string>
+    <string name="edit_settle_each_calendar">Days 5, 12 and 19 are to pay.</string>
 </resources>

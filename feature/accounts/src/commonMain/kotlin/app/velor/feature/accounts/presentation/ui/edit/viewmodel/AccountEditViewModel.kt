@@ -27,6 +27,7 @@ import app.velor.core.ui.base.BaseViewModel
 import app.velor.core.ui.interfaces.UiState
 import app.velor.core.ui.util.AsyncTaskUtils
 import app.velor.feature.accounts.analytic.screen.AccountEditScreenAnalytic
+import app.velor.feature.accounts.presentation.mapper.bankGrid
 import kotlin.math.abs
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -259,7 +260,7 @@ internal class AccountEditViewModel(
             state.copy(
                 siglaTaken = allAccounts.isSiglaTaken(state.form.sigla, accountId),
                 institutionAvailable = list != null,
-                institutionName = state.form.institutionIspb?.let { id -> list?.firstOrNull { it.ispb == id }?.name },
+                bankGrid = list?.bankGrid(state.form.institutionIspb).orEmpty(),
                 institutionResults = matches.take(MAX_RESULTS),
                 institutionResultsTruncated = matches.size > MAX_RESULTS,
             )
