@@ -31,7 +31,11 @@
     <string name="tx_settled_income">Already received</string>
     <string name="tx_settled_transfer">Already transferred</string>
     <string name="tx_future_pending">Future date: the transaction stays pending.</string>
-    <string name="tx_save">Save</string>
+    <string name="tx_save_expense">Save expense</string>
+    <string name="tx_save_income">Save income</string>
+    <string name="tx_save_transfer">Transfer</string>
+    <string name="tx_save_changes">Save changes</string>
+    <string name="tx_transfer_pending_note">Pending or future dated: balances only change once it is paid.</string>
     <string name="tx_error_generic">Could not save. Try again.</string>
     <string name="tx_error_load_title">Could not open the transaction</string>
     <string name="tx_error_load_text">Try again in a moment.</string>

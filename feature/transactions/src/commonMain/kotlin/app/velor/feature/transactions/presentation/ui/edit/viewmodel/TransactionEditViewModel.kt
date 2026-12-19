@@ -22,6 +22,7 @@ import app.velor.core.domain.finance.rule.seriesImpact
 import app.velor.core.domain.finance.rule.earliestMonthlyStart
 import app.velor.core.domain.finance.rule.installmentsMovingToStatement
 import app.velor.core.domain.finance.usecase.EditSeriesOccurrenceUseCase
+import app.velor.core.domain.finance.usecase.ObserveLedgerUseCase
 import app.velor.core.domain.finance.usecase.UndoSeriesChangeUseCase
 import app.velor.core.router.navkey.transactions.SeriesEditScope
 import app.velor.core.domain.finance.provider.FinanceClock
@@ -68,6 +69,7 @@ internal class TransactionEditViewModel(
     private val categories: CategoryRepository,
     private val transactions: FinancialTransactionRepository,
     private val institutions: InstitutionRepository,
+    private val observeLedger: ObserveLedgerUseCase,
     private val seriesRepository: TransactionSeriesRepository,
     private val saveTransaction: SaveTransactionUseCase,
     private val undoSave: UndoSaveTransactionUseCase,
@@ -91,6 +93,7 @@ internal class TransactionEditViewModel(
     private val _uiState = MutableStateFlow(
         TransactionEditUiState(
             isNew = !editing,
+            editingId = key.transactionId,
             quick = QuickEntryState(
                 enabled = quickEnabled,
                 seeded = setOfNotNull(
@@ -120,6 +123,7 @@ internal class TransactionEditViewModel(
         load()
         observeLists()
         observeInstitutions()
+        observeLedgerBalances()
         observeToday()
     }
 
@@ -135,7 +139,7 @@ internal class TransactionEditViewModel(
         if (type == _uiState.value.form.type) return
         updateForm { it.withType(type) { accountId -> defaultCounterAccountId(allAccounts, accountId) } }
         quickText.touch(QuickField.Type)
-        _uiState.update { it.clearErrors() }
+        _uiState.update { it.clearErrors().withCategoryLead(reveal = true) }
     }
 
     override fun pressAmountKey(key: AmountKey) {
@@ -210,9 +214,9 @@ internal class TransactionEditViewModel(
         }
     }
 
-    override fun selectCategory(id: String) {
-        if (_uiState.value.categoriesOfFlow.none { it.id == id }) return
-        applyCategory(id)
+    override fun selectCategory(id: String, fromTile: Boolean) {
+        if (_uiState.value.categoriesOfFlow.none { it.id == id } || _uiState.value.saving) return
+        applyCategory(id, reveal = !fromTile)
         _uiState.update { it.copy(picker = null, categoryError = false) }
     }
 
@@ -250,7 +254,7 @@ internal class TransactionEditViewModel(
     }
 
     override fun setDatePickerVisible(visible: Boolean) {
-        _uiState.update { it.copy(datePickerVisible = visible) }
+        _uiState.update { it.copy(datePickerVisible = visible, picker = if (visible) null else it.picker) }
     }
 
     override fun setKeypadVisible(visible: Boolean) {
@@ -285,7 +289,7 @@ internal class TransactionEditViewModel(
 
     override fun applyQuickEntry() {
         quickText.apply()
-        _uiState.update { it.withCategoryLead() }
+        _uiState.update { it.withCategoryLead(reveal = true) }
         refreshStatementMoves()
     }
 
@@ -480,7 +484,7 @@ internal class TransactionEditViewModel(
                         today = today,
                         keypadVisible = source == null || form.amount.magnitudeCents == 0L,
                         moreOptionsOpen = form.excludedFromTotals,
-                    ).withCategoryLead()
+                    ).withCategoryLead(reveal = true)
                 }
                 applyPendingCategory(categoryList)
                 refreshStatementMoves()
@@ -537,6 +541,14 @@ internal class TransactionEditViewModel(
         }
     }
 
+    private fun observeLedgerBalances() {
+        viewModelScope.launch {
+            asyncTaskUtils.runFlowTask(flow = observeLedger()) { ledger ->
+                _uiState.update { it.copy(ledger = ledger) }
+            }
+        }
+    }
+
     private fun observeToday() {
         viewModelScope.launch {
             asyncTaskUtils.runFlowTask(flow = clock.observeToday()) { today ->
@@ -580,7 +592,7 @@ internal class TransactionEditViewModel(
         if (_uiState.value.status != EntryStatus.Ready) return
         val category = categoryList.firstOrNull { it.id == id } ?: return
         pendingCategoryId = null
-        if (category.flow == _uiState.value.form.type.entryCategoryFlow()) applyCategory(id)
+        if (category.flow == _uiState.value.form.type.entryCategoryFlow()) applyCategory(id, reveal = true)
     }
 
     private fun applyPendingAccount(accountList: List<FinancialAccount>) {
@@ -593,7 +605,7 @@ internal class TransactionEditViewModel(
         load()
     }
 
-    private fun applyCategory(id: String) {
+    private fun applyCategory(id: String, reveal: Boolean) {
         quickText.touch(QuickField.Category)
         updateForm { form ->
             if (form.type == TransactionType.INCOME) {
@@ -601,6 +613,10 @@ internal class TransactionEditViewModel(
             } else {
                 form.copy(expenseCategoryId = id)
             }
+        }
+        _uiState.update {
+            val cleared = it.copy(categoryError = false)
+            if (reveal) cleared.withCategoryLead(reveal = true) else cleared
         }
     }
 

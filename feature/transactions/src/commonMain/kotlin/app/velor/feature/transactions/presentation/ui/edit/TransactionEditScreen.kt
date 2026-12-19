@@ -25,6 +25,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -37,6 +38,8 @@ import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.PreviewLightDark
@@ -74,6 +77,8 @@ import app.velor.core.designsystem.component.flow.icon
 import app.velor.core.designsystem.component.segmented.SegmentedOption
 import app.velor.core.designsystem.component.sigla.enums.SiglaSize
 import app.velor.core.designsystem.component.sigla.Sigla
+import app.velor.core.designsystem.component.transfer.TransferCard
+import app.velor.core.designsystem.component.transfer.TransferSide
 import app.velor.core.designsystem.component.text.Text
 import app.velor.core.designsystem.component.text.enums.TextVariant
 import app.velor.core.designsystem.component.textfield.TextField
@@ -87,6 +92,7 @@ import app.velor.core.designsystem.resources.ic_close
 import app.velor.core.designsystem.resources.ic_exchange_medium
 import app.velor.core.designsystem.theme.VelorTheme
 import app.velor.core.designsystem.util.formatBrl
+import app.velor.core.designsystem.resources.field_value_description
 import app.velor.core.designsystem.resources.money_hidden
 import app.velor.core.designsystem.util.HIDDEN_AMOUNT
 import app.velor.core.designsystem.composition.LocalPrivacy
@@ -116,6 +122,7 @@ import app.velor.feature.transactions.presentation.ui.edit.viewmodel.Transaction
 import app.velor.feature.transactions.presentation.ui.edit.viewmodel.TransactionEditIntentReceiver
 import app.velor.feature.transactions.presentation.ui.edit.viewmodel.TransactionEditUiEvent
 import app.velor.feature.transactions.presentation.ui.edit.viewmodel.TransactionEditUiState
+import app.velor.feature.transactions.presentation.ui.edit.viewmodel.TransferSideView
 import app.velor.feature.transactions.resources.Res
 import app.velor.feature.transactions.resources.tx_account
 import app.velor.feature.transactions.resources.tx_account_error
@@ -199,7 +206,11 @@ import app.velor.feature.transactions.resources.tx_repeat
 import app.velor.feature.transactions.resources.tx_repeat_installments
 import app.velor.feature.transactions.resources.tx_repeat_monthly
 import app.velor.feature.transactions.resources.tx_repeat_none
-import app.velor.feature.transactions.resources.tx_save
+import app.velor.feature.transactions.resources.tx_save_changes
+import app.velor.feature.transactions.resources.tx_save_expense
+import app.velor.feature.transactions.resources.tx_save_income
+import app.velor.feature.transactions.resources.tx_save_transfer
+import app.velor.feature.transactions.resources.tx_transfer_pending_note
 import app.velor.feature.transactions.resources.series_scope_paid_partial
 import app.velor.feature.transactions.resources.series_scope_paid_stay
 import app.velor.feature.transactions.resources.tx_series_amount_locked
@@ -247,7 +258,7 @@ private const val DAY_MAX_DIGITS = 2
 private const val PREVIEW_LIST_MAX = 4
 private const val STACK_FONT_SCALE = 1.3f
 private const val ICON_FONT_SCALE_LIMIT = 1.3f
-private val sideBySideMinWidth = VelorTheme.sizing.maxWidthForm / 5 * 4
+private val sideBySideMinWidth = VelorTheme.sizing.maxWidthForm
 private val iconsMinWidth = VelorTheme.sizing.maxWidthForm / 4 * 3
 private val entryTypes = listOf(TransactionType.EXPENSE, TransactionType.INCOME, TransactionType.TRANSFER)
 
@@ -292,7 +303,7 @@ internal fun TransactionEditScreen(
         } else {
             Button(
                 modifier = Modifier.fillMaxWidth().padding(vertical = VelorTheme.spacing.sm),
-                text = stringResource(Res.string.tx_save),
+                text = stringResource(uiState.saveLabel()),
                 enabled = !uiState.transferBlocked,
                 loading = uiState.saving,
                 flow = flow,
@@ -360,6 +371,13 @@ internal fun TransactionEditScreen(
         }
     }
     if (ready) Overlays(uiState = uiState, onExecuteIntent = onExecuteIntent)
+}
+
+private fun TransactionEditUiState.saveLabel(): StringResource = when {
+    !isNew || series != null -> Res.string.tx_save_changes
+    form.type == TransactionType.INCOME -> Res.string.tx_save_income
+    form.type == TransactionType.TRANSFER -> Res.string.tx_save_transfer
+    else -> Res.string.tx_save_expense
 }
 
 @Composable
@@ -460,7 +478,7 @@ private fun EntryBody(
                     onKey = { onExecuteIntent(TransactionEditIntent.PressAmountKey(it)) },
                 )
             } else if (uiState.series?.amountLocked == true) {
-                AmountDisplay(amount = form.amount, flow = flow)
+                EntryAmountDisplay(uiState = uiState, flow = flow)
                 Text(
                     text = stringResource(
                         if (uiState.series?.paidOnly == true) {
@@ -481,7 +499,7 @@ private fun EntryBody(
                             onExecuteIntent(TransactionEditIntent.SetKeypadVisible(true))
                         },
                 ) {
-                    AmountDisplay(amount = form.amount, flow = flow)
+                    EntryAmountDisplay(uiState = uiState, flow = flow)
                 }
             }
             if (uiState.amountError) {
@@ -585,6 +603,19 @@ private fun EntryBody(
 }
 
 @Composable
+private fun EntryAmountDisplay(uiState: TransactionEditUiState, flow: FlowType) {
+    val masked = LocalPrivacy.current && uiState.form.amount.prefilled
+    val spoken = stringResource(
+        DesignSystemRes.string.field_value_description,
+        stringResource(uiState.form.type.label()),
+        stringResource(DesignSystemRes.string.money_hidden),
+    )
+    Box(modifier = if (masked) Modifier.clearAndSetSemantics { contentDescription = spoken } else Modifier) {
+        AmountDisplay(amount = uiState.form.amount, flow = flow)
+    }
+}
+
+@Composable
 private fun CategoryChoice(
     uiState: TransactionEditUiState,
     requester: BringIntoViewRequester,
@@ -593,13 +624,24 @@ private fun CategoryChoice(
     val tiles = uiState.categoryTiles
     val label = stringResource(Res.string.tx_category)
     Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs)) {
-        CategoryTileRow(
-            modifier = Modifier.semantics { contentDescription = label },
-            items = tiles.map { CategoryTileItem(icon = it.icon, name = it.name) },
-            selectedIndex = tiles.indexOfFirst { it.id == uiState.form.categoryId }.takeIf { it >= 0 },
-            onSelect = { onExecuteIntent(TransactionEditIntent.SelectCategory(tiles[it].id)) },
-            onSeeAll = { onExecuteIntent(TransactionEditIntent.SetPicker(EntryPicker.Category)) },
-        )
+        key(uiState.categoryStripVersion) {
+            CategoryTileRow(
+                modifier = Modifier.semantics { contentDescription = label },
+                items = tiles.map { CategoryTileItem(icon = it.icon, name = it.name) },
+                selectedIndex = tiles.indexOfFirst { it.id == uiState.form.categoryId }.takeIf { it >= 0 },
+                onSelect = { onExecuteIntent(TransactionEditIntent.SelectCategory(tiles[it].id, fromTile = true)) },
+                onSeeAll = { onExecuteIntent(TransactionEditIntent.SetPicker(EntryPicker.Category)) },
+            )
+        }
+        val selectedName = uiState.selectedCategory?.name
+        if (selectedName != null && LocalDensity.current.fontScale >= ICON_FONT_SCALE_LIMIT) {
+            Text(
+                modifier = Modifier.clearAndSetSemantics { },
+                text = selectedName,
+                variant = TextVariant.BodySmall,
+                color = VelorTheme.colors.muted,
+            )
+        }
         if (uiState.categoryError) {
             FieldError(
                 modifier = Modifier.bringIntoViewRequester(requester),
@@ -631,7 +673,8 @@ private fun AccountsAndDate(
     }
     val counterError = if (uiState.counterError) stringResource(Res.string.tx_counter_error) else null
     BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-        val stacked = LocalDensity.current.fontScale >= STACK_FONT_SCALE || maxWidth < sideBySideMinWidth
+        val fontScale = LocalDensity.current.fontScale
+        val stacked = fontScale >= STACK_FONT_SCALE || maxWidth < sideBySideMinWidth * fontScale.coerceAtLeast(1f)
         val date: @Composable (Modifier) -> Unit = { modifier ->
             SelectField(
                 modifier = modifier,
@@ -644,35 +687,65 @@ private fun AccountsAndDate(
         }
         Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs)) {
             if (transfer) {
-                FieldPair(
-                    stacked = stacked,
-                    first = { modifier ->
-                        AccountSelect(
-                            modifier = modifier.bringIntoViewRequester(errorScroll.getValue(EntryField.Account)),
-                            label = Res.string.tx_account_from,
-                            account = uiState.account(form.accountId),
-                            logoUrl = uiState.logoUrl(uiState.account(form.accountId)),
-                            error = accountError,
-                            onClick = { onExecuteIntent(TransactionEditIntent.SetPicker(EntryPicker.From)) },
+                val view = uiState.transferView
+                val hidden = LocalPrivacy.current
+                if (view != null && view.complete && !hidden && accountError == null && counterError == null) {
+                    TransferCard(
+                        from = view.from.toTransferSide(uiState),
+                        to = view.to.toTransferSide(uiState),
+                        onFromClick = { onExecuteIntent(TransactionEditIntent.SetPicker(EntryPicker.From)) },
+                        onToClick = { onExecuteIntent(TransactionEditIntent.SetPicker(EntryPicker.To)) },
+                    )
+                    if (view.pendingNote) {
+                        Text(
+                            text = stringResource(Res.string.tx_transfer_pending_note),
+                            variant = TextVariant.BodySmall,
+                            color = VelorTheme.colors.muted,
                         )
-                    },
-                    second = { modifier ->
-                        AccountSelect(
-                            modifier = modifier.bringIntoViewRequester(errorScroll.getValue(EntryField.Counter)),
-                            label = Res.string.tx_account_to,
-                            account = uiState.account(form.counterAccountId),
-                            logoUrl = uiState.logoUrl(uiState.account(form.counterAccountId)),
-                            error = counterError,
-                            onClick = { onExecuteIntent(TransactionEditIntent.SetPicker(EntryPicker.To)) },
-                        )
-                    },
-                )
+                    }
+                } else {
+                    FieldPair(
+                        stacked = stacked,
+                        first = { modifier ->
+                            AccountSelect(
+                                modifier = modifier.bringIntoViewRequester(errorScroll.getValue(EntryField.Account)),
+                                label = Res.string.tx_account_from,
+                                visibleLabel = true,
+                                account = uiState.account(form.accountId),
+                                logoUrl = uiState.logoUrl(uiState.account(form.accountId)),
+                                error = accountError,
+                                onClick = { onExecuteIntent(TransactionEditIntent.SetPicker(EntryPicker.From)) },
+                            )
+                        },
+                        second = { modifier ->
+                            AccountSelect(
+                                modifier = modifier.bringIntoViewRequester(errorScroll.getValue(EntryField.Counter)),
+                                label = Res.string.tx_account_to,
+                                visibleLabel = true,
+                                account = uiState.account(form.counterAccountId),
+                                logoUrl = uiState.logoUrl(uiState.account(form.counterAccountId)),
+                                error = counterError,
+                                onClick = { onExecuteIntent(TransactionEditIntent.SetPicker(EntryPicker.To)) },
+                            )
+                        },
+                    )
+                }
                 if (form.accountId != null && form.counterAccountId != null) {
+                    val swapLabel = stringResource(Res.string.tx_account_swap)
+                    val swap = { onExecuteIntent(TransactionEditIntent.SwapAccounts) }
                     Chip(
-                        text = stringResource(Res.string.tx_account_swap),
+                        modifier = Modifier.clearAndSetSemantics {
+                            contentDescription = swapLabel
+                            role = Role.Button
+                            onClick {
+                                swap()
+                                true
+                            }
+                        },
+                        text = swapLabel,
                         selected = false,
                         leadingIcon = DesignSystemRes.drawable.ic_exchange_medium,
-                        onClick = { onExecuteIntent(TransactionEditIntent.SwapAccounts) },
+                        onClick = swap,
                     )
                 }
                 date(Modifier.fillMaxWidth())
@@ -690,6 +763,13 @@ private fun AccountsAndDate(
                 }
                 if (uiState.series == null) {
                     FieldPair(stacked = stacked, first = account, second = date)
+                } else if (paidOnly) {
+                    ListRow(
+                        title = stringResource(Res.string.tx_account),
+                        trailing = {
+                            Text(text = uiState.account(form.accountId)?.name.orEmpty(), variant = TextVariant.BodyMedium)
+                        },
+                    )
                 } else {
                     account(Modifier.fillMaxWidth())
                 }
@@ -724,9 +804,29 @@ private fun AccountSelect(
     account: AccountOption?,
     logoUrl: String?,
     error: String?,
+    visibleLabel: Boolean = false,
     enabled: Boolean = true,
     onClick: () -> Unit,
 ) {
+    if (visibleLabel) {
+        Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs)) {
+            Text(
+                modifier = Modifier.clearAndSetSemantics { },
+                text = stringResource(label),
+                variant = TextVariant.Kicker,
+            )
+            AccountSelect(
+                modifier = Modifier.fillMaxWidth(),
+                label = label,
+                account = account,
+                logoUrl = logoUrl,
+                error = error,
+                enabled = enabled,
+                onClick = onClick,
+            )
+        }
+        return
+    }
     SelectField(
         modifier = modifier,
         label = stringResource(label),
@@ -747,7 +847,21 @@ private fun dateLabel(date: LocalDate?, today: LocalDate?): String = when {
     date == null -> stringResource(Res.string.tx_category_choose)
     date == today -> stringResource(Res.string.tx_date_today)
     date == today?.minus(1, DateTimeUnit.DAY) -> stringResource(Res.string.tx_date_yesterday)
-    else -> date.fromDateToString("dd/MM/yyyy")
+    else -> {
+        val dayAndMonth = "${date.day} ${shortMonthName(date.month.ordinal + 1).lowercase()}"
+        if (today == null || date.year != today.year) "$dayAndMonth ${date.year}" else dayAndMonth
+    }
+}
+
+private fun TransferSideView.toTransferSide(uiState: TransactionEditUiState): TransferSide {
+    val option = requireNotNull(account)
+    return TransferSide(
+        name = option.name,
+        sigla = option.sigla,
+        logoUrl = uiState.logoUrl(option),
+        balanceCents = requireNotNull(balanceCents),
+        balanceAfterCents = requireNotNull(balanceAfterCents),
+    )
 }
 
 private fun TransactionType.flowType() = when (this) {

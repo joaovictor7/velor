@@ -7,6 +7,7 @@ import app.velor.core.domain.finance.model.FinancialTransaction
 import app.velor.core.domain.finance.model.TransactionType
 import app.velor.core.domain.finance.usecase.CreateSeriesUseCase
 import app.velor.core.domain.finance.usecase.EditSeriesOccurrenceUseCase
+import app.velor.core.domain.finance.usecase.ObserveLedgerUseCase
 import app.velor.core.domain.finance.usecase.GetDefaultEntryAccountUseCase
 import app.velor.core.domain.finance.usecase.SaveTransactionUseCase
 import app.velor.core.domain.finance.usecase.UndoCreateSeriesUseCase
@@ -75,6 +76,7 @@ class TransactionEditQuickEntryTest : BaseTest() {
         categories = categories,
         transactions = transactions,
         institutions = institutions,
+        observeLedger = ObserveLedgerUseCase(accounts, transactions, clock, Dispatchers.Unconfined),
         seriesRepository = seriesRepository,
         saveTransaction = SaveTransactionUseCase(transactions, accounts, categories, clock),
         undoSave = UndoSaveTransactionUseCase(transactions, clock),
@@ -452,6 +454,7 @@ class TransactionEditQuickEntryTest : BaseTest() {
             categories = categories,
             transactions = repository,
             institutions = institutions,
+            observeLedger = ObserveLedgerUseCase(accounts, repository, clock, Dispatchers.Unconfined),
             seriesRepository = seriesRepository,
             saveTransaction = SaveTransactionUseCase(repository, accounts, categories, clock),
             undoSave = UndoSaveTransactionUseCase(repository, clock),

@@ -31,7 +31,11 @@
     <string name="tx_settled_income">Já recebi</string>
     <string name="tx_settled_transfer">Já transferi</string>
     <string name="tx_future_pending">Data futura: o lançamento fica pendente.</string>
-    <string name="tx_save">Salvar</string>
+    <string name="tx_save_expense">Salvar saída</string>
+    <string name="tx_save_income">Salvar entrada</string>
+    <string name="tx_save_transfer">Transferir</string>
+    <string name="tx_save_changes">Salvar alterações</string>
+    <string name="tx_transfer_pending_note">Pendente ou com data futura: os saldos só mudam depois de pago.</string>
     <string name="tx_error_generic">Não foi possível salvar. Tente novamente.</string>
     <string name="tx_error_load_title">Não foi possível abrir o lançamento</string>
     <string name="tx_error_load_text">Tente novamente em instantes.</string>

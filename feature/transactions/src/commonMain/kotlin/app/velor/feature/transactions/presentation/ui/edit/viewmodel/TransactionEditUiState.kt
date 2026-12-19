@@ -4,6 +4,7 @@ import app.velor.core.domain.finance.model.CategoryFlow
 import app.velor.core.domain.finance.model.CategoryIcon
 import app.velor.core.domain.finance.model.FinanceResult
 import app.velor.core.domain.finance.model.TransactionType
+import app.velor.core.domain.finance.rule.Ledger
 import app.velor.core.domain.finance.rule.OccurrenceEdit
 import app.velor.core.domain.finance.rule.SeriesEditReach
 import app.velor.core.domain.finance.rule.SeriesImpact
@@ -14,6 +15,7 @@ import app.velor.core.domain.finance.rule.fullReach
 import app.velor.core.domain.finance.rule.onlyOtherAccountId
 import app.velor.core.domain.finance.rule.earliestMonthlyStart
 import app.velor.core.domain.finance.rule.overdueOnMonthlyCreation
+import app.velor.core.domain.finance.rule.previewTransfer
 import app.velor.core.domain.finance.rule.settlesInstallmentOn
 import app.velor.core.router.navkey.transactions.SeriesEditScope
 import app.velor.core.ui.util.FormStatus
@@ -25,6 +27,7 @@ internal enum class EntryStatus { Loading, Ready, NoAccounts, NotFound, NotEdita
 internal enum class EntryPicker { Category, Account, From, To, Date }
 
 private const val CATEGORY_TILE_LIMIT = 8
+private const val CATEGORY_LEAD_FROM = 4
 
 private fun QuickPiece.carriesNews() = this !is QuickPiece.Description &&
     !(this is QuickPiece.Type && type == TransactionType.EXPENSE)
@@ -42,6 +45,18 @@ internal data class SeriesEditInfo(
     val paidOnly get() = scope == SeriesEditScope.THIS_ONLY && impact?.thisOnly == false
 
     val amountLocked get() = installment || paidOnly
+}
+
+internal data class TransferSideView(
+    val account: AccountOption?,
+    val balanceCents: Long? = null,
+    val balanceAfterCents: Long? = null,
+) {
+    val hasBalances get() = account != null && balanceCents != null && balanceAfterCents != null
+}
+
+internal data class TransferView(val from: TransferSideView, val to: TransferSideView, val pendingNote: Boolean) {
+    val complete get() = from.hasBalances && to.hasBalances
 }
 
 internal data class ErrorFocus(val field: EntryField, val attempt: Int)
@@ -86,6 +101,9 @@ internal data class TransactionEditUiState(
     val formStatus: FormStatus = FormStatus(),
     val quick: QuickEntryState = QuickEntryState(),
     val categoryLeadId: String? = null,
+    val categoryStripVersion: Int = 0,
+    val ledger: Ledger? = null,
+    val editingId: String? = null,
     val logos: Map<String, String> = emptyMap(),
 ) {
     val saving get() = formStatus.saving
@@ -117,6 +135,28 @@ internal data class TransactionEditUiState(
             val lead = all.firstOrNull { it.id == categoryLeadId }
             val rest = all.filter { it != lead }.take(CATEGORY_TILE_LIMIT - if (lead != null) 1 else 0)
             return listOfNotNull(lead) + rest
+        }
+
+    val transferView: TransferView?
+        get() {
+            if (form.type != TransactionType.TRANSFER) return null
+            val preview = ledger?.previewTransfer(
+                fromAccountId = form.accountId,
+                toAccountId = form.counterAccountId,
+                amountMagnitudeCents = form.amount.magnitudeCents,
+                date = form.date,
+                settled = form.settled,
+                editingId = editingId,
+            )
+            return TransferView(
+                from = TransferSideView(account(form.accountId), preview?.from?.beforeCents, preview?.from?.afterCents),
+                to = TransferSideView(
+                    account(form.counterAccountId),
+                    preview?.to?.beforeCents,
+                    preview?.to?.afterCents,
+                ),
+                pendingNote = preview?.pending == true,
+            )
         }
 
     val selectedCategory get() = categories.firstOrNull { it.id == form.categoryId }
@@ -178,9 +218,15 @@ internal data class TransactionEditUiState(
 
     fun logoUrl(account: AccountOption?) = account?.institutionIspb?.let(logos::get)
 
-    fun withCategoryLead(): TransactionEditUiState {
-        val id = form.categoryId ?: return this
-        if (categoryTiles.any { it.id == id } || categoriesOfFlow.none { it.id == id }) return this
-        return copy(categoryLeadId = id)
+    fun withCategoryLead(reveal: Boolean = false): TransactionEditUiState {
+        val id = form.categoryId
+        val position = categoriesOfFlow.indexOfFirst { it.id == id }
+        if (id == null || position < 0) return if (reveal) copy(categoryLeadId = null) else this
+        val restart = copy(categoryStripVersion = categoryStripVersion + 1)
+        return when {
+            reveal -> restart.copy(categoryLeadId = id.takeIf { position >= CATEGORY_LEAD_FROM })
+            categoryTiles.none { it.id == id } -> restart.copy(categoryLeadId = id)
+            else -> this
+        }
     }
 }

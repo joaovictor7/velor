@@ -383,7 +383,7 @@ class HomeViewModelTest : BaseTest() {
 
     @Test
     fun `GIVEN free per day from half of the average spend WHEN created THEN the pace asks for attention`() = runTest {
-        givenMonth(incomeCents = 30_000L, spentCents = 20_000L)
+        givenMonth(incomeCents = 40_000L, spentCents = 20_000L)
 
         assertEquals(Pace.Attention, viewModel().uiState.value.pace)
     }

@@ -71,6 +71,12 @@ class Ledger(
 
     fun balance(accountId: String): Long = balances[accountId] ?: 0L
 
+    /** [balance] as if the settled transaction [excludedId] did not exist; same as [balance] when it is not settled. */
+    fun balanceWithout(accountId: String, excludedId: String): Long {
+        val excluded = transactions.firstOrNull { it.id == excludedId && isSettled(it) } ?: return balance(accountId)
+        return balance(accountId) - effectOn(excluded, accountId)
+    }
+
     fun totalBalance(): Long = accountsById.values.filter { it.countsInBalance }.sumOf { balance(it.id) }
 
     /** Balance plus every pending transaction dated up to the end of [month], overdue ones included. */
@@ -144,11 +150,17 @@ class Ledger(
     fun daysLeftInMonth(): Int = (currentMonth.lastDay.toEpochDays() - today.toEpochDays() + 1).toInt()
 
     /**
-     * Confirmed expense of the current month (the "Saiu" of the summary) spread over every day of the month, so the
-     * pace of the month does not depend on the day it is read; never below zero.
+     * Confirmed expense of [month] (the "Saiu" of the summary) per day: spread over the days already gone, today
+     * included, in the current month, and over the whole month once it is over; zero before it starts. Never below zero.
      */
-    fun averageSpendPerDay(): Long =
-        monthSummary(currentMonth).expenseCents.coerceAtLeast(0L) / currentMonth.numberOfDays
+    fun averageSpendPerDay(month: YearMonth = currentMonth): Long {
+        val days = when {
+            month < currentMonth -> month.numberOfDays
+            month == currentMonth -> today.day
+            else -> return 0L
+        }
+        return monthSummary(month).expenseCents.coerceAtLeast(0L) / days
+    }
 
     /** Pending transactions dated up to the end of the current month, earlier months included, by date. */
     fun toResolve(): List<FinancialTransaction> = pendingUpTo(currentMonth)

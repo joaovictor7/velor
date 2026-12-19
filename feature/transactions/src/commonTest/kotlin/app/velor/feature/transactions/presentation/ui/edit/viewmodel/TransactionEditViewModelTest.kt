@@ -15,6 +15,7 @@ import app.velor.core.router.navkey.transactions.SeriesEditScope
 import app.velor.core.domain.finance.usecase.CreateSeriesUseCase
 import app.velor.core.domain.finance.usecase.GetDefaultEntryAccountUseCase
 import app.velor.core.domain.finance.usecase.EditSeriesOccurrenceUseCase
+import app.velor.core.domain.finance.usecase.ObserveLedgerUseCase
 import app.velor.core.domain.finance.usecase.UndoCreateSeriesUseCase
 import app.velor.core.domain.finance.usecase.UndoSeriesChangeUseCase
 import app.velor.core.domain.finance.usecase.SaveTransactionUseCase
@@ -93,6 +94,7 @@ class TransactionEditViewModelTest : BaseTest() {
         categories = categories,
         transactions = transactions,
         institutions = institutions,
+        observeLedger = ObserveLedgerUseCase(accounts, transactions, clock, Dispatchers.Unconfined),
         seriesRepository = seriesRepository,
         saveTransaction = SaveTransactionUseCase(transactions, accounts, categories, clock),
         undoSave = UndoSaveTransactionUseCase(transactions, clock),
@@ -978,9 +980,127 @@ class TransactionEditViewModelTest : BaseTest() {
         assertEquals(8, led.size)
         assertEquals("c12", led.first())
 
-        vm.selectCategory("c02")
+        vm.selectCategory("c02", fromTile = true)
         assertEquals(led, vm.uiState.value.categoryTiles.map { it.id })
         assertEquals("c02", vm.uiState.value.form.categoryId)
+    }
+
+    @Test
+    fun `GIVEN a category from the 5th to the 8th position WHEN chosen outside the tiles THEN it leads and the strip restarts`() {
+        val many = FakeCategoryRepository((1..12).map { testCategory("c" + it.toString().padStart(2, '0')) })
+        val vm = viewModel(categories = many)
+
+        (5..8).forEach { position ->
+            val id = "c" + position.toString().padStart(2, '0')
+            val before = vm.uiState.value.categoryStripVersion
+
+            vm.selectCategory(id)
+
+            assertEquals(id, vm.uiState.value.categoryTiles.first().id)
+            assertTrue(vm.uiState.value.categoryStripVersion > before)
+        }
+    }
+
+    @Test
+    fun `GIVEN a category among the first four WHEN chosen outside the tiles THEN the order stays the plain one`() {
+        val many = FakeCategoryRepository((1..12).map { testCategory("c" + it.toString().padStart(2, '0')) })
+        val vm = viewModel(categories = many)
+        vm.selectCategory("c12")
+
+        vm.selectCategory("c03")
+
+        assertEquals((1..8).map { "c" + it.toString().padStart(2, '0') }, vm.uiState.value.categoryTiles.map { it.id })
+    }
+
+    @Test
+    fun `GIVEN the 6th category WHEN tapped on its tile THEN the order and the strip stay`() {
+        val many = FakeCategoryRepository((1..12).map { testCategory("c" + it.toString().padStart(2, '0')) })
+        val vm = viewModel(categories = many)
+        val order = vm.uiState.value.categoryTiles.map { it.id }
+        val version = vm.uiState.value.categoryStripVersion
+
+        vm.selectCategory("c06", fromTile = true)
+
+        assertEquals(order, vm.uiState.value.categoryTiles.map { it.id })
+        assertEquals(version, vm.uiState.value.categoryStripVersion)
+    }
+
+    @Test
+    fun `GIVEN a category error WHEN a category is chosen THEN the error clears`() {
+        val vm = viewModel()
+        vm.type("500")
+        vm.save()
+        assertTrue(vm.uiState.value.categoryError)
+
+        vm.selectCategory("food")
+
+        assertFalse(vm.uiState.value.categoryError)
+    }
+
+    @Test
+    fun `GIVEN the date sheet open WHEN the calendar opens THEN the sheet closes`() {
+        val vm = viewModel()
+        vm.setPicker(EntryPicker.Date)
+
+        vm.setDatePickerVisible(true)
+
+        assertNull(vm.uiState.value.picker)
+        assertTrue(vm.uiState.value.datePickerVisible)
+    }
+
+    @Test
+    fun `GIVEN a transfer between two accounts WHEN the amount is typed THEN each side shows the balance before and after`() {
+        val rich = FakeFinancialAccountRepository(
+            listOf(testAccount("a", "Alfa").copy(openingBalanceCents = 100_000L), testAccount("b", "Beta")),
+        )
+        val vm = viewModel(accounts = rich)
+        vm.setType(TransactionType.TRANSFER)
+        vm.type("30000")
+
+        val view = requireNotNull(vm.uiState.value.transferView)
+
+        assertTrue(view.complete)
+        assertEquals(100_000L, view.from.balanceCents)
+        assertEquals(70_000L, view.from.balanceAfterCents)
+        assertEquals(0L, view.to.balanceCents)
+        assertEquals(30_000L, view.to.balanceAfterCents)
+        assertFalse(view.pendingNote)
+    }
+
+    @Test
+    fun `GIVEN a transfer set as not paid WHEN previewing THEN the balances stay and the note is on`() {
+        val rich = FakeFinancialAccountRepository(
+            listOf(testAccount("a", "Alfa").copy(openingBalanceCents = 100_000L), testAccount("b", "Beta")),
+        )
+        val vm = viewModel(accounts = rich)
+        vm.setType(TransactionType.TRANSFER)
+        vm.type("30000")
+        vm.setSettled(false)
+
+        val view = requireNotNull(vm.uiState.value.transferView)
+
+        assertEquals(100_000L, view.from.balanceAfterCents)
+        assertTrue(view.pendingNote)
+    }
+
+    @Test
+    fun `GIVEN a transfer WHEN the accounts are not chosen yet THEN there are no balances and the form is still usable`() {
+        val three = FakeFinancialAccountRepository(
+            listOf(testAccount("a", "Alfa"), testAccount("b", "Beta"), testAccount("c", "Gama")),
+        )
+        val vm = viewModel(accounts = three)
+        vm.setType(TransactionType.TRANSFER)
+
+        val view = requireNotNull(vm.uiState.value.transferView)
+
+        assertFalse(view.complete)
+        assertNull(view.to.account)
+        assertNull(view.to.balanceCents)
+    }
+
+    @Test
+    fun `GIVEN an entry that is not a transfer WHEN reading the transfer view THEN there is none`() {
+        assertNull(viewModel().uiState.value.transferView)
     }
 
     @Test
