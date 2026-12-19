@@ -28,6 +28,11 @@ de layout são feitas aqui e depois levadas ao canvas.
   anterior. Gasto que sobe é laranja, que cai é verde. Com filtro ativo, a comparação some.
 - **Contas:** a barra mostra o peso da conta no total e o triângulo mostra quanto o saldo muda até o
   fim do mês. Cada tipo de conta tem um ícone.
+- **Configuração inicial:** bancos em grade com logo, e um calendário pequeno mostra a diferença entre
+  as duas formas de pagar parcelas. O texto digitado vira etiquetas com símbolo (valor, categoria,
+  conta, data).
+- **Ajustes:** cada linha tem ícone, e texto de apoio só onde o nome não basta. A sigla da conta só
+  aparece quando o banco não tem logo.
 - Azul-tinta (`#0B2545`) como cor principal, com tema claro e escuro.
 - Tipo de movimento tem símbolo e cor fixos (`typeIcons`, `tin`, `tout`, `ttr`): entrada é seta
   para baixo num círculo, verde; saída é seta para cima, laranja; transferência são duas setas,
