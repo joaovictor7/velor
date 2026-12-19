@@ -14,7 +14,7 @@ internal interface InsightsIntentReceiver : IntentReceiver<InsightsIntentReceive
     fun setCustomEnd(date: LocalDate)
     fun toggleAccount(id: String)
     fun clearAccounts()
-    fun setConfirmedOnly(confirmedOnly: Boolean)
+    fun setIncludePending(includePending: Boolean)
     fun clearFilters()
     fun openCategory(id: String)
 }

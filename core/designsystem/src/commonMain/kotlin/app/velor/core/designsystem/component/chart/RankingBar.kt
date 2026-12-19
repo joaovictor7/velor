@@ -19,6 +19,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.PreviewLightDark
@@ -50,6 +52,7 @@ fun RankingBar(
     fraction: Float,
     delta: String? = null,
     deltaTrend: DeltaTrend = DeltaTrend.Flat,
+    deltaDescription: String? = null,
     onClick: (() -> Unit)? = null,
 ) {
     val colors = VelorTheme.colors
@@ -117,7 +120,13 @@ fun RankingBar(
             }
             if (delta != null) {
                 MaterialText(
-                    modifier = Modifier.width(deltaWidth),
+                    modifier = Modifier.width(deltaWidth).then(
+                        if (deltaDescription == null) {
+                            Modifier
+                        } else {
+                            Modifier.clearAndSetSemantics { contentDescription = deltaDescription }
+                        },
+                    ),
                     text = delta,
                     style = VelorTheme.typography.monoSmall.copy(fontWeight = FontWeight.SemiBold),
                     color = deltaColor,

@@ -96,7 +96,7 @@ import app.velor.feature.insights.resources.insights_accounts_title
 import app.velor.feature.insights.resources.insights_apply
 import app.velor.feature.insights.resources.insights_clear
 import app.velor.feature.insights.resources.insights_compare
-import app.velor.feature.insights.resources.insights_consider_all
+import app.velor.feature.insights.resources.insights_consider_pending
 import app.velor.feature.insights.resources.insights_consider_confirmed
 import app.velor.feature.insights.resources.insights_consider_title
 import app.velor.feature.insights.resources.insights_custom_from
@@ -178,8 +178,8 @@ internal fun InsightsScreen(
     ContentContainer(
         modifier = Modifier.fillMaxSize().verticalScroll(scrollState),
         maxWidth = contentMaxWidth,
+        header = { InsightsHeader(uiState = uiState, onBack = onBack, onExecuteIntent = onExecuteIntent) },
     ) {
-        InsightsHeader(uiState = uiState, onBack = onBack, onExecuteIntent = onExecuteIntent)
         Column(
             modifier = Modifier.padding(bottom = VelorTheme.spacing.md),
             verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.md),
@@ -328,12 +328,12 @@ private fun ActiveFilters(
                 onRemove = { onExecuteIntent(InsightsIntent.ToggleAccount(account.id)) },
             )
         }
-        if (filter.confirmedOnly) {
-            val label = stringResource(Res.string.insights_consider_confirmed)
+        if (filter.includePending) {
+            val label = stringResource(Res.string.insights_consider_pending)
             RemovableChip(
                 text = label,
                 removeLabel = stringResource(Res.string.insights_remove_filter, label),
-                onRemove = { onExecuteIntent(InsightsIntent.SetConfirmedOnly(false)) },
+                onRemove = { onExecuteIntent(InsightsIntent.SetIncludePending(false)) },
             )
         }
     }
@@ -361,7 +361,11 @@ private fun CategoriesContent(
             ) {
                 MoneyText(cents = data.totalCents, variant = TextVariant.AmountLarge)
                 data.variation.label()?.let {
+                    val description = data.variation.description(data.previousRange)
                     Text(
+                        modifier = if (description == null) Modifier else Modifier.clearAndSetSemantics {
+                            contentDescription = description
+                        },
                         text = it,
                         variant = TextVariant.MonoSmall,
                         color = when (data.variation.trend()) {
@@ -398,6 +402,7 @@ private fun CategoriesContent(
                             fraction = item.fraction,
                             delta = item.variation.label(),
                             deltaTrend = item.variation.trend(),
+                            deltaDescription = item.variation.description(data.previousRange),
                             onClick = { onExecuteIntent(InsightsIntent.OpenCategory(item.id)) },
                         )
                     }
@@ -672,11 +677,11 @@ private fun FiltersSheet(
             SegmentedControl(
                 modifier = Modifier.fillMaxWidth(),
                 options = listOf(
-                    stringResource(Res.string.insights_consider_all),
                     stringResource(Res.string.insights_consider_confirmed),
+                    stringResource(Res.string.insights_consider_pending),
                 ),
-                selectedIndex = if (filter.confirmedOnly) 1 else 0,
-            ) { onExecuteIntent(InsightsIntent.SetConfirmedOnly(it == 1)) }
+                selectedIndex = if (filter.includePending) 1 else 0,
+            ) { onExecuteIntent(InsightsIntent.SetIncludePending(it == 1)) }
         }
     }
     when (picking) {

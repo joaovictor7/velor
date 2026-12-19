@@ -107,23 +107,34 @@ class InsightsViewModelTest : BaseTest() {
     }
 
     @Test
-    fun `GIVEN filters WHEN picking an account and confirmed only THEN the totals follow and clearing restores`() =
+    fun `GIVEN filters WHEN picking an account and including pending THEN the totals follow and clearing restores`() =
         runTest {
             givenData()
             transactions.upsert(testExpense("pending", 7_000L, "food", settled = false))
             val viewModel = viewModel()
-            assertEquals(47_000L, viewModel.uiState.value.data?.totalCents)
-
-            viewModel.setConfirmedOnly(true)
             assertEquals(40_000L, viewModel.uiState.value.data?.totalCents)
+
+            viewModel.setIncludePending(true)
+            assertEquals(47_000L, viewModel.uiState.value.data?.totalCents)
             viewModel.toggleAccount("b")
             assertEquals(10_000L, viewModel.uiState.value.data?.totalCents)
             assertEquals(2, viewModel.uiState.value.activeFilterCount)
 
             viewModel.clearFilters()
-            assertEquals(47_000L, viewModel.uiState.value.data?.totalCents)
+            assertEquals(40_000L, viewModel.uiState.value.data?.totalCents)
             assertEquals(0, viewModel.uiState.value.activeFilterCount)
         }
+
+    @Test
+    fun `GIVEN a picked account that is gone WHEN the data arrives THEN it leaves the filter and the count`() = runTest {
+        givenData()
+        val viewModel = viewModel()
+
+        viewModel.toggleAccount("gone")
+
+        assertEquals(emptySet(), viewModel.uiState.value.filter.accountIds)
+        assertEquals(0, viewModel.uiState.value.activeFilterCount)
+    }
 
     @Test
     fun `GIVEN a custom period WHEN picking dates THEN the range is clamped to today and ordered`() = runTest {
@@ -140,16 +151,16 @@ class InsightsViewModelTest : BaseTest() {
     }
 
     @Test
-    fun `GIVEN a tapped category WHEN opening it THEN the key carries the month and the filters`() = runTest {
+    fun `GIVEN a tapped category WHEN opening it THEN the key carries the period and the filters`() = runTest {
         givenData()
         val viewModel = viewModel()
         viewModel.toggleAccount("a")
-        viewModel.setConfirmedOnly(true)
+        viewModel.setIncludePending(true)
 
         viewModel.uiEvent.test {
             viewModel.openCategory("food")
             val key = (awaitItem() as InsightsUiEvent.NavigateTo).navigationModel.navKey
-            assertEquals(CategoryInsightNavKey("food", "2026-06", listOf("a"), true), key)
+            assertEquals(CategoryInsightNavKey("food", "2026-06-01", TEST_TODAY.toString(), listOf("a"), true), key)
         }
     }
 

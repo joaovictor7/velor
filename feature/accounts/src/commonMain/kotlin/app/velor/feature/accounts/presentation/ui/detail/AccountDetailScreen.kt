@@ -118,26 +118,29 @@ internal fun AccountDetailScreen(
     val editLabel = stringResource(Res.string.account_edit)
     AppScaffold(
         topBar = {
-            ContentContainer(maxWidth = contentMaxWidth) {
-                ScreenHeader(
-                    title = stringResource(Res.string.account_detail_title),
-                    compact = true,
-                    onBack = { if (!uiState.busy) onBack() },
-                    actions = if (uiState.account != null) {
-                        {
-                            IconButton(onClick = { onExecuteIntent(AccountDetailIntent.Edit) }) {
-                                Icon(
-                                    modifier = Modifier.size(VelorTheme.sizing.iconMd),
-                                    painter = painterResource(DesignSystemRes.drawable.ic_edit),
-                                    contentDescription = editLabel,
-                                )
+            ContentContainer(
+                maxWidth = contentMaxWidth,
+                header = {
+                    ScreenHeader(
+                        title = stringResource(Res.string.account_detail_title),
+                        compact = true,
+                        onBack = { if (!uiState.busy) onBack() },
+                        actions = if (uiState.account != null) {
+                            {
+                                IconButton(onClick = { onExecuteIntent(AccountDetailIntent.Edit) }) {
+                                    Icon(
+                                        modifier = Modifier.size(VelorTheme.sizing.iconMd),
+                                        painter = painterResource(DesignSystemRes.drawable.ic_edit),
+                                        contentDescription = editLabel,
+                                    )
+                                }
                             }
-                        }
-                    } else {
-                        null
-                    },
-                )
-            }
+                        } else {
+                            null
+                        },
+                    )
+                },
+            )
         },
     ) {
         ContentContainer(
@@ -212,7 +215,6 @@ private fun DetailContent(
 ) {
     val colors = VelorTheme.colors
     Column(
-        modifier = Modifier.padding(top = VelorTheme.spacing.md),
         verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.lg),
     ) {
         Row(

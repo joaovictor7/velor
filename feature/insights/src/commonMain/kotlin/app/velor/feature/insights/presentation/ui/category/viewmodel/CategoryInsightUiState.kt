@@ -1,6 +1,7 @@
 package app.velor.feature.insights.presentation.ui.category.viewmodel
 
 import app.velor.core.designsystem.component.ledger.LedgerEntry
+import app.velor.core.domain.finance.rule.DateRange
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.YearMonth
 import kotlinx.datetime.yearMonth
@@ -15,14 +16,22 @@ internal data class CategoryInsightUiState(
     val name: String = "",
     val sigla: String = "",
     val editable: Boolean = false,
-    val month: YearMonth? = null,
+    val range: DateRange? = null,
+    val accountLabels: List<String> = emptyList(),
+    val includePending: Boolean = false,
     val cents: Long = 0L,
     val percent: Int = 0,
-    val averageCents: Long = 0L,
+    val averageCents: Long? = null,
     val months: List<MonthBar> = emptyList(),
     val entries: List<LedgerEntry> = emptyList(),
 ) {
-    val monthIsOpen get() = today != null && month == today.yearMonth
+    val monthIsOpen get() = today != null && range?.end?.yearMonth == today.yearMonth
+
+    val wholeMonth
+        get() = range?.let {
+            val month = it.start.yearMonth
+            it.start.day == 1 && it.end.yearMonth == month && (it.end == month.lastDay || it.end == today)
+        } == true
 
     fun setLoading() = copy(status = CategoryInsightStatus.Loading)
 

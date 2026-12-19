@@ -9,8 +9,10 @@ import app.velor.core.domain.finance.rule.DateRange
 import app.velor.core.domain.finance.rule.InsightsPeriod
 import app.velor.core.domain.finance.rule.Variation
 import app.velor.feature.insights.resources.Res
+import app.velor.feature.insights.resources.insights_delta_down
 import app.velor.feature.insights.resources.insights_delta_flat
 import app.velor.feature.insights.resources.insights_delta_new
+import app.velor.feature.insights.resources.insights_delta_up
 import app.velor.feature.insights.resources.insights_period_range
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.abs
@@ -37,6 +39,16 @@ internal fun Variation.label(): String? = when (this) {
     Variation.Flat -> stringResource(Res.string.insights_delta_flat)
     Variation.New -> stringResource(Res.string.insights_delta_new)
     is Variation.Change -> "${if (percent > 0) "▲" else "▼"} ${abs(percent)}%"
+}
+
+@Composable
+internal fun Variation.description(previous: DateRange): String? = (this as? Variation.Change)?.let {
+    stringResource(
+        if (it.percent > 0) Res.string.insights_delta_up else Res.string.insights_delta_down,
+        "${abs(it.percent)}%",
+        previous.start.fromDateToString("dd/MM/yy"),
+        previous.end.fromDateToString("dd/MM/yy"),
+    )
 }
 
 internal fun Variation.trend(): DeltaTrend = when {

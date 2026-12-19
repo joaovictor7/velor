@@ -12,13 +12,15 @@ data object InsightsTabNavKey : NavKey
 data object InsightsNavKey : NavKey
 
 /**
- * One category of the insights. [month] is "yyyy-MM" (the current month when absent); [accountIds] and
- * [confirmedOnly] carry the filters of the list it was opened from, so the totals match the tapped row.
+ * One category of the insights. [start] and [end] are "yyyy-MM-dd" (this month up to today when absent);
+ * [accountIds] and [includePending] carry the filters of the list it was opened from, so the totals match the tapped
+ * row.
  */
 @Serializable
 data class CategoryInsightNavKey(
     val categoryId: String,
-    val month: String? = null,
+    val start: String? = null,
+    val end: String? = null,
     val accountIds: List<String> = emptyList(),
-    val confirmedOnly: Boolean = false,
+    val includePending: Boolean = false,
 ) : NavKey

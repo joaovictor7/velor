@@ -83,7 +83,21 @@ class Ledger(
         accountsById.values.filter { it.countsInBalance }.sumOf { forecastBalance(it.id, month) }
 
     fun monthSummary(month: YearMonth = currentMonth): MonthSummary =
-        summarize(transactions.filter { it.countsInMonth(month) })
+        summarize(countedEntries(DateRange(month.firstDay, month.lastDay)))
+
+    /**
+     * The one rule behind every income and expense total: entries that count in the totals ([countsInTotals]) dated
+     * from [range] start. A confirmed one counts up to the end of the month when [range] reaches today (it can be dated
+     * later: an installment on the statement, a payment made in advance); a pending one only up to the [range] end, and
+     * not at all without [includePending].
+     */
+    internal fun countedEntries(range: DateRange, includePending: Boolean = true): List<FinancialTransaction> {
+        val confirmedEnd = if (range.end >= today) range.end.yearMonth.lastDay else range.end
+        return transactions.filter {
+            it.countsInTotals() && it.date >= range.start &&
+                if (isSettled(it)) it.date <= confirmedEnd else includePending && it.date <= range.end
+        }
+    }
 
     /**
      * Confirmed and pending income and expense of one account in [month], as that account sees it: no transfers or
@@ -143,8 +157,6 @@ class Ledger(
         (type == TransactionType.INCOME || type == TransactionType.EXPENSE) &&
             !excludedFromTotals &&
             accountsById[accountId]?.countsInMonthFlow == true
-
-    private fun FinancialTransaction.countsInMonth(month: YearMonth) = countsInTotals() && date.yearMonth == month
 
     private fun apply(totals: MutableMap<String, Long>, transaction: FinancialTransaction) {
         totals[transaction.accountId]?.let { totals[transaction.accountId] = it + transaction.amountCents }

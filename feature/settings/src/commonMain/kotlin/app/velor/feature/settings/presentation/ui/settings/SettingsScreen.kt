@@ -74,13 +74,16 @@ internal fun SettingsScreen(
     }
     AppScaffold(
         topBar = {
-            ContentContainer(maxWidth = contentMaxWidth) {
-                ScreenHeader(
-                    title = stringResource(UiRes.string.settings),
-                    compact = true,
-                    onBack = onBack,
-                )
-            }
+            ContentContainer(
+                maxWidth = contentMaxWidth,
+                header = {
+                    ScreenHeader(
+                        title = stringResource(UiRes.string.settings),
+                        compact = true,
+                        onBack = onBack,
+                    )
+                },
+            )
         },
     ) {
         ContentContainer(

@@ -21,6 +21,7 @@ import app.velor.core.designsystem.component.chart.Bar
 import app.velor.core.designsystem.component.chart.BarChart
 import app.velor.core.designsystem.component.chart.BarGroup
 import app.velor.core.designsystem.component.empty.EmptyState
+import app.velor.core.common.extension.fromDateToString
 import app.velor.core.designsystem.component.header.ScreenHeader
 import app.velor.core.designsystem.component.ledger.LedgerEntryRow
 import app.velor.core.designsystem.component.money.MoneyText
@@ -59,7 +60,10 @@ import app.velor.feature.insights.resources.insights_category_not_found_title
 import app.velor.feature.insights.resources.insights_category_open_month
 import app.velor.feature.insights.resources.insights_category_share
 import app.velor.feature.insights.resources.insights_category_share_small
+import app.velor.feature.insights.resources.insights_category_filter_pending
+import app.velor.feature.insights.resources.insights_category_filters
 import app.velor.feature.insights.resources.insights_category_spent
+import app.velor.feature.insights.resources.insights_category_spent_range
 import app.velor.feature.insights.resources.insights_category_title
 import app.velor.feature.insights.resources.insights_error_text
 import app.velor.feature.insights.resources.insights_error_title
@@ -90,21 +94,23 @@ internal fun CategoryInsightScreen(
     ContentContainer(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
         maxWidth = contentMaxWidth,
-    ) {
-        ScreenHeader(
-            title = stringResource(Res.string.insights_category_title),
-            onBack = onBack,
-            actions = {
-                if (uiState.status == CategoryInsightStatus.Ready && uiState.editable) {
-                    IconButton(onClick = { onExecuteIntent(CategoryInsightIntent.Edit) }) {
-                        Icon(
-                            painter = painterResource(DesignSystemRes.drawable.ic_edit),
-                            contentDescription = stringResource(Res.string.insights_category_edit),
-                        )
+        header = {
+            ScreenHeader(
+                title = stringResource(Res.string.insights_category_title),
+                onBack = onBack,
+                actions = {
+                    if (uiState.status == CategoryInsightStatus.Ready && uiState.editable) {
+                        IconButton(onClick = { onExecuteIntent(CategoryInsightIntent.Edit) }) {
+                            Icon(
+                                painter = painterResource(DesignSystemRes.drawable.ic_edit),
+                                contentDescription = stringResource(Res.string.insights_category_edit),
+                            )
+                        }
                     }
-                }
-            },
-        )
+                },
+            )
+        },
+    ) {
         Column(
             modifier = Modifier.padding(bottom = VelorTheme.spacing.md),
             verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.md),
@@ -136,9 +142,8 @@ private fun CategoryContent(
     uiState: CategoryInsightUiState,
     onExecuteIntent: (Intent<CategoryInsightIntentReceiver>) -> Unit,
 ) {
-    val month = uiState.month ?: return
+    val range = uiState.range ?: return
     val hidden = LocalPrivacy.current
-    val monthName = fullMonthName(month.month.ordinal + 1)
     Row(
         horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.sm),
         verticalAlignment = Alignment.CenterVertically,
@@ -158,8 +163,29 @@ private fun CategoryContent(
         }
     }
     Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xxs)) {
-        Text(text = stringResource(Res.string.insights_category_spent, monthName), variant = TextVariant.Kicker)
+        Text(
+            text = if (uiState.wholeMonth) {
+                stringResource(Res.string.insights_category_spent, fullMonthName(range.end.month.ordinal + 1))
+            } else {
+                stringResource(
+                    Res.string.insights_category_spent_range,
+                    range.start.fromDateToString("dd/MM/yy"),
+                    range.end.fromDateToString("dd/MM/yy"),
+                )
+            },
+            variant = TextVariant.Kicker,
+        )
         MoneyText(cents = uiState.cents, variant = TextVariant.AmountLarge)
+        val filters = uiState.accountLabels + listOfNotNull(
+            if (uiState.includePending) stringResource(Res.string.insights_category_filter_pending) else null,
+        )
+        if (filters.isNotEmpty()) {
+            Text(
+                text = stringResource(Res.string.insights_category_filters, filters.joinToString()),
+                variant = TextVariant.Caption,
+                color = VelorTheme.colors.muted,
+            )
+        }
         if (uiState.monthIsOpen) {
             Text(
                 text = stringResource(Res.string.insights_category_open_month, uiState.today?.day ?: 0),
@@ -178,15 +204,17 @@ private fun CategoryContent(
     ) {
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Text(text = stringResource(Res.string.insights_category_last_six), variant = TextVariant.Kicker)
-            Text(
-                text = if (hidden) {
-                    stringResource(Res.string.insights_category_average_hidden)
-                } else {
-                    stringResource(Res.string.insights_category_average, formatBrl(uiState.averageCents))
-                },
-                variant = TextVariant.MonoCaption,
-                color = VelorTheme.colors.muted,
-            )
+            uiState.averageCents?.let { average ->
+                Text(
+                    text = if (hidden) {
+                        stringResource(Res.string.insights_category_average_hidden)
+                    } else {
+                        stringResource(Res.string.insights_category_average, formatBrl(average))
+                    },
+                    variant = TextVariant.MonoCaption,
+                    color = VelorTheme.colors.muted,
+                )
+            }
         }
         val description = if (hidden) {
             stringResource(Res.string.insights_category_chart_hidden)

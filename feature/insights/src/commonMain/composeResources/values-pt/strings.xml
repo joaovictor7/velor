@@ -10,13 +10,15 @@
     <string name="insights_compare">De %1$s a %2$s, contra %3$s a %4$s.</string>
     <string name="insights_delta_new">novo</string>
     <string name="insights_delta_flat">igual</string>
+    <string name="insights_delta_up">subiu %1$s em relação a %2$s a %3$s</string>
+    <string name="insights_delta_down">caiu %1$s em relação a %2$s a %3$s</string>
     <string name="insights_what_changed">O que mudou</string>
     <string name="insights_rise">%1$s subiu %2$s.</string>
     <string name="insights_rise_hidden">%1$s subiu.</string>
     <string name="insights_drop">%1$s caiu %2$s.</string>
     <string name="insights_drop_hidden">%1$s caiu.</string>
     <string name="insights_rise_note">Foi a maior alta em relação ao período anterior.</string>
-    <string name="insights_drop_note">Foi a maior economia em relação ao período anterior.</string>
+    <string name="insights_drop_note">Foi a maior queda em relação ao período anterior.</string>
     <string name="insights_other">Outros</string>
     <string name="insights_period_range">%1$s – %2$s</string>
     <string name="insights_error_title">Não foi possível carregar as análises</string>
@@ -28,7 +30,7 @@
     <string name="insights_empty_income_title">Só entradas neste período</string>
     <string name="insights_empty_income_text">Nada saiu, então não há o que ordenar.</string>
     <string name="insights_flow_empty_title">Sem movimento nos últimos 3 meses</string>
-    <string name="insights_flow_empty_text">Experimente outras contas ou confirmados e pendentes juntos.</string>
+    <string name="insights_flow_empty_text">Experimente outras contas ou incluir os pendentes.</string>
     <string name="insights_legend_income">Entrou</string>
     <string name="insights_legend_expense">Saiu</string>
     <string name="insights_flow_left">sobrou</string>
@@ -49,15 +51,18 @@
     <string name="insights_accounts_title">Contas</string>
     <string name="insights_accounts_all">Todas as contas</string>
     <string name="insights_consider_title">Considerar</string>
-    <string name="insights_consider_all">Tudo</string>
     <string name="insights_consider_confirmed">Só confirmados</string>
+    <string name="insights_consider_pending">Com pendentes</string>
     <string name="insights_clear">Limpar</string>
     <string name="insights_apply">Ver resultado</string>
     <string name="insights_category_title">Categoria</string>
     <string name="insights_category_edit">Editar categoria</string>
     <string name="insights_category_spent">Saiu em %1$s</string>
-    <string name="insights_category_share">%1$s do que saiu no mês</string>
-    <string name="insights_category_share_small">Menos de 1% do que saiu no mês</string>
+    <string name="insights_category_spent_range">Saiu de %1$s a %2$s</string>
+    <string name="insights_category_filters">Filtros: %1$s.</string>
+    <string name="insights_category_filter_pending">com pendentes</string>
+    <string name="insights_category_share">%1$s do que saiu no período</string>
+    <string name="insights_category_share_small">Menos de 1% do que saiu no período</string>
     <string name="insights_category_last_six">Últimos 6 meses</string>
     <string name="insights_category_average">média %1$s</string>
     <string name="insights_category_average_hidden">média ••••</string>
@@ -66,7 +71,7 @@
     <string name="insights_category_chart_month">%1$s: %2$s</string>
     <string name="insights_category_chart_hidden">Últimos 6 meses. Valores ocultos.</string>
     <string name="insights_category_entries">Lançamentos</string>
-    <string name="insights_category_entries_empty">Nenhum lançamento neste mês.</string>
+    <string name="insights_category_entries_empty">Nenhum lançamento neste período.</string>
     <string name="insights_category_not_found_title">Categoria não encontrada</string>
     <string name="insights_category_not_found_text">Ela pode ter sido removida.</string>
 </resources>

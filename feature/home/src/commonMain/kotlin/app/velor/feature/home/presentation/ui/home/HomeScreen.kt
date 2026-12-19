@@ -130,10 +130,10 @@ internal fun HomeScreen(
     ContentContainer(
         modifier = Modifier.fillMaxSize().verticalScroll(scrollState),
         maxWidth = contentMaxWidth,
+        header = { HomeHeader(uiState = uiState, onExecuteIntent = onExecuteIntent) },
     ) {
-        HomeHeader(uiState = uiState, onExecuteIntent = onExecuteIntent)
         Column(
-            modifier = Modifier.padding(vertical = VelorTheme.spacing.md),
+            modifier = Modifier.padding(bottom = VelorTheme.spacing.md),
             verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.lg),
         ) {
             when {

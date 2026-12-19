@@ -90,21 +90,23 @@ internal fun AccountsScreen(
     ContentContainer(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
         maxWidth = contentMaxWidth,
+        header = {
+            ScreenHeader(
+                title = stringResource(Res.string.accounts_title),
+                actions = {
+                    IconButton(onClick = { onExecuteIntent(AccountsIntent.NewAccount) }) {
+                        Icon(
+                            modifier = Modifier.size(VelorTheme.sizing.iconMd),
+                            painter = painterResource(DesignSystemRes.drawable.ic_add),
+                            contentDescription = newLabel,
+                        )
+                    }
+                },
+            )
+        },
     ) {
-        ScreenHeader(
-            title = stringResource(Res.string.accounts_title),
-            actions = {
-                IconButton(onClick = { onExecuteIntent(AccountsIntent.NewAccount) }) {
-                    Icon(
-                        modifier = Modifier.size(VelorTheme.sizing.iconMd),
-                        painter = painterResource(DesignSystemRes.drawable.ic_add),
-                        contentDescription = newLabel,
-                    )
-                }
-            },
-        )
         Column(
-            modifier = Modifier.padding(vertical = VelorTheme.spacing.md),
+            modifier = Modifier.padding(bottom = VelorTheme.spacing.md),
             verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.md),
         ) {
             when {

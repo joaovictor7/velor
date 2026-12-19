@@ -79,22 +79,25 @@ internal fun CategoriesScreen(
     val newLabel = stringResource(Res.string.categories_new)
     AppScaffold(
         topBar = {
-            ContentContainer(maxWidth = contentMaxWidth) {
-                ScreenHeader(
-                    title = stringResource(Res.string.categories_title),
-                    compact = true,
-                    onBack = onBack,
-                    actions = {
-                        IconButton(onClick = { onExecuteIntent(CategoriesIntent.NewCategory) }) {
-                            Icon(
-                                modifier = Modifier.size(VelorTheme.sizing.iconMd),
-                                painter = painterResource(DesignSystemRes.drawable.ic_add),
-                                contentDescription = newLabel,
-                            )
-                        }
-                    },
-                )
-            }
+            ContentContainer(
+                maxWidth = contentMaxWidth,
+                header = {
+                    ScreenHeader(
+                        title = stringResource(Res.string.categories_title),
+                        compact = true,
+                        onBack = onBack,
+                        actions = {
+                            IconButton(onClick = { onExecuteIntent(CategoriesIntent.NewCategory) }) {
+                                Icon(
+                                    modifier = Modifier.size(VelorTheme.sizing.iconMd),
+                                    painter = painterResource(DesignSystemRes.drawable.ic_add),
+                                    contentDescription = newLabel,
+                                )
+                            }
+                        },
+                    )
+                },
+            )
         },
     ) {
         ContentContainer(
@@ -102,7 +105,7 @@ internal fun CategoriesScreen(
             maxWidth = contentMaxWidth,
         ) {
             Column(
-                modifier = Modifier.padding(vertical = VelorTheme.spacing.md),
+                modifier = Modifier.padding(bottom = VelorTheme.spacing.md),
                 verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.md),
             ) {
                 when (uiState.status) {

@@ -41,8 +41,8 @@ internal sealed interface InsightsIntent : Intent<InsightsIntentReceiver> {
         override fun execute(intentReceiver: InsightsIntentReceiver) = intentReceiver.clearAccounts()
     }
 
-    data class SetConfirmedOnly(private val confirmedOnly: Boolean) : InsightsIntent {
-        override fun execute(intentReceiver: InsightsIntentReceiver) = intentReceiver.setConfirmedOnly(confirmedOnly)
+    data class SetIncludePending(private val includePending: Boolean) : InsightsIntent {
+        override fun execute(intentReceiver: InsightsIntentReceiver) = intentReceiver.setIncludePending(includePending)
     }
 
     data object ClearFilters : InsightsIntent {

@@ -66,13 +66,16 @@ internal fun DevServerScreen(
     LaunchedEffect(uiState.currentUrl) { url.setTextAndPlaceCursorAtEnd(uiState.currentUrl) }
     AppScaffold(
         topBar = {
-            ContentContainer(maxWidth = contentMaxWidth) {
-                ScreenHeader(
-                    title = stringResource(Res.string.login_dev_server_title),
-                    compact = true,
-                    onBack = onBack,
-                )
-            }
+            ContentContainer(
+                maxWidth = contentMaxWidth,
+                header = {
+                    ScreenHeader(
+                        title = stringResource(Res.string.login_dev_server_title),
+                        compact = true,
+                        onBack = onBack,
+                    )
+                },
+            )
         },
     ) {
         ContentContainer(
@@ -80,7 +83,7 @@ internal fun DevServerScreen(
             maxWidth = contentMaxWidth,
         ) {
             Column(
-                modifier = Modifier.padding(vertical = VelorTheme.spacing.md),
+                modifier = Modifier.padding(bottom = VelorTheme.spacing.md),
                 verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.md),
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xxs)) {

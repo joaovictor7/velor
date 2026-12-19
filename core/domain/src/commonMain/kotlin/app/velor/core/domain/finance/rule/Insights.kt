@@ -12,6 +12,8 @@ import kotlinx.datetime.yearMonth
 import kotlin.math.abs
 
 private const val FULL_SHARE = 100
+private const val MAX_PERCENT = 999L
+private const val MAX_DROP_PERCENT = 99L
 private const val FLOW_MONTHS = 3
 private const val DETAIL_MONTHS = 6
 
@@ -31,30 +33,41 @@ data class InsightsFilter(
     val period: InsightsPeriod = InsightsPeriod.THIS_MONTH,
     val customRange: DateRange? = null,
     val accountIds: Set<String> = emptySet(),
-    val confirmedOnly: Boolean = false,
+    val includePending: Boolean = false,
 )
 
 data class InsightsPeriods(val current: DateRange, val previous: DateRange)
 
+/**
+ * Compares an open period with the same days of the one before it (31/03 against 28/02); on the last day of a month
+ * the month before counts whole.
+ */
 fun InsightsFilter.periods(today: LocalDate): InsightsPeriods {
     val month = today.yearMonth
     return when (period) {
-        InsightsPeriod.THIS_MONTH -> InsightsPeriods(DateRange(month.firstDay, today), month.previous().wholeRange())
+        InsightsPeriod.THIS_MONTH -> InsightsPeriods(
+            DateRange(month.firstDay, today),
+            DateRange(month.previous().firstDay, sameDayIn(month.previous(), today)),
+        )
         InsightsPeriod.LAST_MONTH -> {
             val last = month.previous()
             InsightsPeriods(last.wholeRange(), last.previous().wholeRange())
         }
         InsightsPeriod.LAST_THREE_MONTHS -> {
             val first = month.minus(FLOW_MONTHS - 1, DateTimeUnit.MONTH)
+            val before = first.previous()
             InsightsPeriods(
                 DateRange(first.firstDay, today),
-                DateRange(first.minus(FLOW_MONTHS, DateTimeUnit.MONTH).firstDay, first.previous().lastDay),
+                DateRange(first.minus(FLOW_MONTHS, DateTimeUnit.MONTH).firstDay, sameDayIn(before, today)),
             )
         }
-        InsightsPeriod.THIS_YEAR -> InsightsPeriods(
-            DateRange(LocalDate(today.year, 1, 1), today),
-            DateRange(LocalDate(today.year - 1, 1, 1), LocalDate(today.year - 1, 12, 31)),
-        )
+        InsightsPeriod.THIS_YEAR -> {
+            val lastYear = YearMonth(today.year - 1, month.month)
+            InsightsPeriods(
+                DateRange(LocalDate(today.year, 1, 1), today),
+                DateRange(LocalDate(today.year - 1, 1, 1), sameDayIn(lastYear, today)),
+            )
+        }
         InsightsPeriod.CUSTOM -> {
             val range = customRange ?: DateRange(month.firstDay, today)
             val start = minOf(range.start, today)
@@ -64,6 +77,13 @@ fun InsightsFilter.periods(today: LocalDate): InsightsPeriods {
         }
     }
 }
+
+private fun sameDayIn(month: YearMonth, today: LocalDate): LocalDate =
+    if (today == today.yearMonth.lastDay) {
+        month.lastDay
+    } else {
+        LocalDate(month.year, month.month, minOf(today.day, month.numberOfDays))
+    }
 
 sealed interface Variation {
     data object None : Variation
@@ -81,7 +101,15 @@ fun variationOf(current: Long, previous: Long): Variation = when {
     current == previous -> Variation.Flat
     else -> {
         val delta = current - previous
-        val percent = ((abs(delta) * FULL_SHARE + previous / 2) / previous).toInt().coerceAtLeast(1)
+        val rounded = if (abs(delta) / previous >= MAX_PERCENT) {
+            MAX_PERCENT
+        } else {
+            (abs(delta) * FULL_SHARE + previous / 2) / previous
+        }
+        val percent = when {
+            delta < 0 && current > 0L -> rounded.coerceIn(1L, MAX_DROP_PERCENT)
+            else -> rounded.coerceIn(1L, MAX_PERCENT)
+        }.toInt()
         Variation.Change(if (delta < 0) -percent else percent)
     }
 }
@@ -98,9 +126,6 @@ fun roundedShares(parts: List<Long>): List<Int> {
         .forEach { shares[it]++ }
     return shares
 }
-
-fun sharePercent(part: Long, total: Long): Int =
-    if (total <= 0L) 0 else ((part.coerceAtLeast(0L) * FULL_SHARE + total / 2) / total).toInt()
 
 data class CategorySpending(
     val categoryId: String,
@@ -126,35 +151,39 @@ data class SpendingReport(
 )
 
 /**
- * Expenses that count in the month (the same rule as the month totals: nothing left out of the totals, no transfer or
- * adjustment, no account outside the flow), grouped by category (a deleted one goes to "Outros"), for [filter].
- * Pending entries count unless [InsightsFilter.confirmedOnly]; a confirmed one includes "on the statement".
+ * Expenses that count in the period (the one rule of [Ledger.countedEntries], the same as the month totals), grouped by
+ * category (a deleted one goes to "Outros"), for [filter]. Pending entries only with [InsightsFilter.includePending].
+ * The total can include confirmed entries dated after today; the variations compare only what is dated up to today,
+ * on both sides.
  */
 fun Ledger.spendingReport(filter: InsightsFilter, categories: List<Category>): SpendingReport {
     val periods = filter.periods(today)
-    val current = spendingByCategory(periods.current, filter, categories)
-    val previous = spendingByCategory(periods.previous, filter, categories)
-    val ranked = current.entries.sortedWith(compareByDescending<Map.Entry<String, Long>> { it.value }.thenBy { it.key })
-    val total = ranked.sumOf { it.value }
+    val entries = entriesOf(periods.current, filter, TransactionType.EXPENSE)
+    val current = spendingByCategory(entries, categories)
+    val comparable = spendingByCategory(entries.filter { it.date <= today }, categories)
+    val previous = spendingByCategory(entriesOf(periods.previous, filter, TransactionType.EXPENSE), categories)
+    val ranked = rankByAmount(current)
+    val total = ranked.sumOf { it.second }
+    val comparableTotal = comparable.values.sum()
     val previousTotal = previous.values.sum()
-    val percents = roundedShares(ranked.map { it.value })
-    val peak = ranked.firstOrNull()?.value ?: 1L
-    val changes = (current.keys + previous.keys).map { it to (current[it] ?: 0L) - (previous[it] ?: 0L) }
+    val percents = roundedShares(ranked.map { it.second })
+    val peak = ranked.firstOrNull()?.second ?: 1L
+    val changes = (comparable.keys + previous.keys).map { it to (comparable[it] ?: 0L) - (previous[it] ?: 0L) }
     return SpendingReport(
         range = periods.current,
         previousRange = periods.previous,
         totalCents = total,
         previousTotalCents = previousTotal,
-        incomeCents = countedEntries(periods.current, filter, TransactionType.INCOME).sumOf { it.amountCents },
-        variation = variationOf(total, previousTotal),
-        categories = ranked.mapIndexed { index, entry ->
+        incomeCents = entriesOf(periods.current, filter, TransactionType.INCOME).sumOf { it.amountCents },
+        variation = variationOf(comparableTotal, previousTotal),
+        categories = ranked.mapIndexed { index, (id, cents) ->
             CategorySpending(
-                categoryId = entry.key,
-                cents = entry.value,
-                previousCents = previous[entry.key] ?: 0L,
+                categoryId = id,
+                cents = cents,
+                previousCents = previous[id] ?: 0L,
                 percent = percents[index],
-                fraction = entry.value.toFloat() / peak,
-                variation = variationOf(entry.value, previous[entry.key] ?: 0L),
+                fraction = cents.toFloat() / peak,
+                variation = variationOf(comparable[id] ?: 0L, previous[id] ?: 0L),
             )
         },
         biggestRise = changes.filter { it.second > 0L }
@@ -166,51 +195,60 @@ fun Ledger.spendingReport(filter: InsightsFilter, categories: List<Category>): S
     )
 }
 
-/** The category that took the most this month (default filter), or null when nothing was spent. */
+/**
+ * The category that took the most this month by the default filter (confirmed only, so it agrees with the month
+ * "Saiu"), or null when nothing was spent.
+ */
 fun Ledger.biggestSpending(categories: List<Category>): CategorySpending? =
     spendingReport(InsightsFilter(), categories).categories.firstOrNull()
 
 data class MonthSpending(val month: YearMonth, val cents: Long)
 
 data class CategoryDetail(
-    val month: YearMonth,
+    val range: DateRange,
     val cents: Long,
-    val monthTotalCents: Long,
+    val rangeTotalCents: Long,
     val percent: Int,
     val months: List<MonthSpending>,
-    val averageCents: Long,
+    val averageCents: Long?,
     val entries: List<FinancialTransaction>,
 )
 
 /**
- * One category in [month] (up to today when it is the current one): its total, its share of everything spent that
- * month, the last six months with their average (the open month counted up to today) and the entries, newest first.
+ * One category in [range] (the period of the row it was opened from): its total, its share of everything spent in the
+ * range (the same share as the ranking), the six months up to the one where the range ends, and the entries, newest
+ * first. The average counts only closed months from the first month with any entry in the ledger (a month without
+ * spending after that counts as zero); it is null when there is none.
  */
 fun Ledger.categoryDetail(
     categoryId: String,
-    month: YearMonth,
+    range: DateRange,
     filter: InsightsFilter,
     categories: List<Category>,
 ): CategoryDetail {
-    val shown = minOf(month, today.yearMonth)
-    val first = shown.minus(DETAIL_MONTHS - 1, DateTimeUnit.MONTH)
-    val window = DateRange(first.firstDay, minOf(shown.lastDay, today))
-    val expenses = countedEntries(window, filter, TransactionType.EXPENSE)
-    val ofCategory = expenses.filter { effectiveCategoryId(it, categories) == categoryId }
+    val shown = DateRange(range.start, minOf(range.end, today))
+    val inRange = entriesOf(shown, filter, TransactionType.EXPENSE)
+    val ranked = rankByAmount(spendingByCategory(inRange, categories))
+    val shares = roundedShares(ranked.map { it.second })
+    val position = ranked.indexOfFirst { it.first == categoryId }
+    val lastMonth = shown.end.yearMonth
+    val first = lastMonth.minus(DETAIL_MONTHS - 1, DateTimeUnit.MONTH)
+    val window = entriesOf(DateRange(first.firstDay, minOf(lastMonth.lastDay, today)), filter, TransactionType.EXPENSE)
+        .filter { effectiveCategoryId(it, categories) == categoryId }
     val months = (0 until DETAIL_MONTHS).map { offset ->
         val m = first.plus(offset, DateTimeUnit.MONTH)
-        MonthSpending(m, ofCategory.filter { it.date.yearMonth == m }.sumOf { -it.amountCents })
+        MonthSpending(m, window.filter { it.date.yearMonth == m }.sumOf { -it.amountCents })
     }
-    val monthTotal = expenses.filter { it.date.yearMonth == shown }.sumOf { -it.amountCents }
-    val cents = months.last().cents
+    val firstUsed = transactions.minOfOrNull { it.date }?.yearMonth
+    val closed = months.filter { firstUsed != null && it.month >= firstUsed && it.month < today.yearMonth }
     return CategoryDetail(
-        month = shown,
-        cents = cents,
-        monthTotalCents = monthTotal,
-        percent = sharePercent(cents, monthTotal),
+        range = shown,
+        cents = if (position < 0) 0L else ranked[position].second,
+        rangeTotalCents = ranked.sumOf { it.second },
+        percent = if (position < 0) 0 else shares[position],
         months = months,
-        averageCents = months.sumOf { it.cents } / DETAIL_MONTHS,
-        entries = ofCategory.filter { it.date.yearMonth == shown }
+        averageCents = if (closed.isEmpty()) null else closed.sumOf { it.cents } / closed.size,
+        entries = inRange.filter { effectiveCategoryId(it, categories) == categoryId }
             .sortedWith(compareByDescending<FinancialTransaction> { it.date }.thenBy { it.id }),
     )
 }
@@ -219,13 +257,13 @@ data class MonthFlow(val month: YearMonth, val incomeCents: Long, val expenseCen
     val leftoverCents get() = incomeCents - expenseCents
 }
 
-/** Income and expense of the last three months, oldest first, the current one up to today; the period is ignored. */
+/** Income and expense of the last three months, oldest first, by the month rule; the period is ignored. */
 fun Ledger.monthlyFlow(filter: InsightsFilter): List<MonthFlow> {
     val current = today.yearMonth
     val first = current.minus(FLOW_MONTHS - 1, DateTimeUnit.MONTH)
     val window = DateRange(first.firstDay, today)
-    val incomes = countedEntries(window, filter, TransactionType.INCOME)
-    val expenses = countedEntries(window, filter, TransactionType.EXPENSE)
+    val incomes = entriesOf(window, filter, TransactionType.INCOME)
+    val expenses = entriesOf(window, filter, TransactionType.EXPENSE)
     return (0 until FLOW_MONTHS).map { offset ->
         val m = first.plus(offset, DateTimeUnit.MONTH)
         MonthFlow(
@@ -236,24 +274,25 @@ fun Ledger.monthlyFlow(filter: InsightsFilter): List<MonthFlow> {
     }
 }
 
-private fun Ledger.countedEntries(
+private fun Ledger.entriesOf(
     range: DateRange,
     filter: InsightsFilter,
     type: TransactionType,
-): List<FinancialTransaction> = transactions.filter {
-    it.type == type && it.date in range && it.countsInTotals() &&
-        (filter.accountIds.isEmpty() || it.accountId in filter.accountIds) &&
-        (!filter.confirmedOnly || isSettled(it))
+): List<FinancialTransaction> = countedEntries(range, filter.includePending).filter {
+    it.type == type && (filter.accountIds.isEmpty() || it.accountId in filter.accountIds)
 }
 
-private fun Ledger.spendingByCategory(
-    range: DateRange,
-    filter: InsightsFilter,
+private fun spendingByCategory(
+    entries: List<FinancialTransaction>,
     categories: List<Category>,
-): Map<String, Long> = countedEntries(range, filter, TransactionType.EXPENSE)
+): Map<String, Long> = entries
     .groupBy { effectiveCategoryId(it, categories) }
     .mapValues { entry -> entry.value.sumOf { -it.amountCents } }
     .filterValues { it > 0L }
+
+private fun rankByAmount(spending: Map<String, Long>): List<Pair<String, Long>> =
+    spending.entries.sortedWith(compareByDescending<Map.Entry<String, Long>> { it.value }.thenBy { it.key })
+        .map { it.key to it.value }
 
 private fun effectiveCategoryId(transaction: FinancialTransaction, categories: List<Category>): String =
     resolveCategory(transaction, categories)?.id ?: transaction.categoryId.orEmpty()

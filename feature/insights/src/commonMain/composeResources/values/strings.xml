@@ -10,13 +10,15 @@
     <string name="insights_compare">From %1$s to %2$s, against %3$s to %4$s.</string>
     <string name="insights_delta_new">new</string>
     <string name="insights_delta_flat">same</string>
+    <string name="insights_delta_up">up %1$s from %2$s to %3$s</string>
+    <string name="insights_delta_down">down %1$s from %2$s to %3$s</string>
     <string name="insights_what_changed">What changed</string>
     <string name="insights_rise">%1$s rose %2$s.</string>
     <string name="insights_rise_hidden">%1$s rose.</string>
     <string name="insights_drop">%1$s fell %2$s.</string>
     <string name="insights_drop_hidden">%1$s fell.</string>
     <string name="insights_rise_note">It was the biggest rise against the previous period.</string>
-    <string name="insights_drop_note">It was the biggest saving against the previous period.</string>
+    <string name="insights_drop_note">It was the biggest drop against the previous period.</string>
     <string name="insights_other">Other</string>
     <string name="insights_period_range">%1$s – %2$s</string>
     <string name="insights_error_title">The insights could not be loaded</string>
@@ -28,7 +30,7 @@
     <string name="insights_empty_income_title">Only income in this period</string>
     <string name="insights_empty_income_text">Nothing went out, so there is nothing to rank.</string>
     <string name="insights_flow_empty_title">No movement in the last 3 months</string>
-    <string name="insights_flow_empty_text">Try other accounts or confirmed and pending entries together.</string>
+    <string name="insights_flow_empty_text">Try other accounts or include the pending ones.</string>
     <string name="insights_legend_income">Income</string>
     <string name="insights_legend_expense">Expense</string>
     <string name="insights_flow_left">left</string>
@@ -49,15 +51,18 @@
     <string name="insights_accounts_title">Accounts</string>
     <string name="insights_accounts_all">All accounts</string>
     <string name="insights_consider_title">Consider</string>
-    <string name="insights_consider_all">Everything</string>
     <string name="insights_consider_confirmed">Only confirmed</string>
+    <string name="insights_consider_pending">With pending</string>
     <string name="insights_clear">Clear</string>
     <string name="insights_apply">See results</string>
     <string name="insights_category_title">Category</string>
     <string name="insights_category_edit">Edit category</string>
     <string name="insights_category_spent">Spent in %1$s</string>
-    <string name="insights_category_share">%1$s of what was spent in the month</string>
-    <string name="insights_category_share_small">Under 1% of what was spent in the month</string>
+    <string name="insights_category_spent_range">Spent from %1$s to %2$s</string>
+    <string name="insights_category_filters">Filters: %1$s.</string>
+    <string name="insights_category_filter_pending">with pending</string>
+    <string name="insights_category_share">%1$s of what was spent in the period</string>
+    <string name="insights_category_share_small">Under 1% of what was spent in the period</string>
     <string name="insights_category_last_six">Last 6 months</string>
     <string name="insights_category_average">average %1$s</string>
     <string name="insights_category_average_hidden">average ••••</string>
@@ -66,7 +71,7 @@
     <string name="insights_category_chart_month">%1$s: %2$s</string>
     <string name="insights_category_chart_hidden">Last 6 months. Values hidden.</string>
     <string name="insights_category_entries">Entries</string>
-    <string name="insights_category_entries_empty">No entries in this month.</string>
+    <string name="insights_category_entries_empty">No entries in this period.</string>
     <string name="insights_category_not_found_title">Category not found</string>
     <string name="insights_category_not_found_text">It may have been removed.</string>
 </resources>

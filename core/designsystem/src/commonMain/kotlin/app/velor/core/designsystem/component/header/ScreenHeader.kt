@@ -27,7 +27,6 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 private val headerHeight = VelorTheme.sizing.controlMd
-private val topPadding = VelorTheme.spacing.sm
 private val titleGap = VelorTheme.spacing.sm
 private val actionsGap = VelorTheme.spacing.xs
 
@@ -42,7 +41,6 @@ fun ScreenHeader(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(top = topPadding)
             .height(headerHeight),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(titleGap),

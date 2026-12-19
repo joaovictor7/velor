@@ -9,6 +9,7 @@ import app.velor.core.domain.finance.model.Category
 import app.velor.core.domain.finance.model.TransactionSeries
 import app.velor.core.domain.finance.repository.CategoryRepository
 import app.velor.core.domain.finance.repository.TransactionSeriesRepository
+import app.velor.core.domain.finance.rule.DateRange
 import app.velor.core.domain.finance.rule.InsightsFilter
 import app.velor.core.domain.finance.rule.Ledger
 import app.velor.core.domain.finance.rule.categoryDetail
@@ -32,7 +33,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.datetime.YearMonth
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.yearMonth
 
 internal class CategoryInsightViewModel(
@@ -53,7 +54,7 @@ internal class CategoryInsightViewModel(
     private val _uiEvent = MutableSharedFlow<CategoryInsightUiEvent>()
     override val uiEvent = _uiEvent.asSharedFlow()
 
-    private val filter = InsightsFilter(accountIds = key.accountIds.toSet(), confirmedOnly = key.confirmedOnly)
+    private val filter = InsightsFilter(accountIds = key.accountIds.toSet(), includePending = key.includePending)
 
     private var observeJob: Job? = null
 
@@ -101,8 +102,9 @@ internal class CategoryInsightViewModel(
     ): CategoryInsightUiState {
         val category = categoryList.firstOrNull { it.id == key.categoryId }
             ?: return CategoryInsightUiState(status = CategoryInsightStatus.NotFound, today = ledger.today)
-        val month = key.month?.let(YearMonth::parse) ?: ledger.today.yearMonth
-        val detail = ledger.categoryDetail(category.id, month, filter, categoryList)
+        val range = runCatching { DateRange(LocalDate.parse(key.start.orEmpty()), LocalDate.parse(key.end.orEmpty())) }
+            .getOrNull() ?: DateRange(ledger.today.yearMonth.firstDay, ledger.today)
+        val detail = ledger.categoryDetail(category.id, range, filter, categoryList)
         val factory = LedgerEntryFactory(ledger, categoryList, seriesList)
         val peak = detail.months.maxOf { it.cents }.coerceAtLeast(1L)
         return CategoryInsightUiState(
@@ -111,7 +113,9 @@ internal class CategoryInsightViewModel(
             name = category.name,
             sigla = category.sigla,
             editable = !category.isProtected,
-            month = detail.month,
+            range = detail.range,
+            accountLabels = ledger.accounts.filter { it.id in filter.accountIds }.map { it.sigla },
+            includePending = filter.includePending,
             cents = detail.cents,
             percent = detail.percent,
             averageCents = detail.averageCents,

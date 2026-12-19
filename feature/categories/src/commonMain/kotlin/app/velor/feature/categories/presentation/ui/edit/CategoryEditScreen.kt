@@ -124,7 +124,7 @@ private fun EditForm(
     val form = uiState.form
     val colors = VelorTheme.colors
     Column(
-        modifier = Modifier.padding(vertical = VelorTheme.spacing.md),
+        modifier = Modifier.padding(bottom = VelorTheme.spacing.md),
         verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.md),
     ) {
         Column(

@@ -140,7 +140,7 @@ private fun Preview() {
     VelorTheme {
         val toast = rememberToastState()
         AppScaffold(
-            topBar = { ScreenHeader(modifier = Modifier.padding(VelorTheme.spacing.md), title = "Início") },
+            topBar = { ContentContainer(header = { ScreenHeader(title = "Início") }) },
             bottomBar = {
                 NavBar(
                     items = listOf(

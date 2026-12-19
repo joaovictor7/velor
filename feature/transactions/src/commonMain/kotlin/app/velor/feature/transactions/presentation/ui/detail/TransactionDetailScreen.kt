@@ -120,13 +120,16 @@ internal fun TransactionDetailScreen(
     BackInterceptor(enabled = uiState.busy, onBack = {})
     AppScaffold(
         topBar = {
-            ContentContainer(maxWidth = contentMaxWidth) {
-                ScreenHeader(
-                    title = stringResource(Res.string.detail_title),
-                    compact = true,
-                    onBack = { if (!uiState.busy) onBack() },
-                )
-            }
+            ContentContainer(
+                maxWidth = contentMaxWidth,
+                header = {
+                    ScreenHeader(
+                        title = stringResource(Res.string.detail_title),
+                        compact = true,
+                        onBack = { if (!uiState.busy) onBack() },
+                    )
+                },
+            )
         },
     ) {
         ContentContainer(
@@ -216,7 +219,7 @@ private fun DetailContent(
 ) {
     val colors = VelorTheme.colors
     Column(
-        modifier = Modifier.padding(vertical = VelorTheme.spacing.md),
+        modifier = Modifier.padding(bottom = VelorTheme.spacing.md),
         verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.md),
     ) {
         Row(

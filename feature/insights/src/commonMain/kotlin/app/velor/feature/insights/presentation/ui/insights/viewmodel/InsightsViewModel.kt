@@ -101,19 +101,20 @@ internal class InsightsViewModel(
 
     override fun clearAccounts() = updateFilter { filter, _ -> filter.copy(accountIds = emptySet()) }
 
-    override fun setConfirmedOnly(confirmedOnly: Boolean) =
-        updateFilter { filter, _ -> filter.copy(confirmedOnly = confirmedOnly) }
+    override fun setIncludePending(includePending: Boolean) =
+        updateFilter { filter, _ -> filter.copy(includePending = includePending) }
 
     override fun clearFilters() = updateFilter { _, _ -> InsightsFilter() }
 
     override fun openCategory(id: String) {
         val state = _uiState.value
-        val month = state.data?.range?.end?.yearMonth?.toString()
+        val range = state.data?.range
         val key = CategoryInsightNavKey(
             categoryId = id,
-            month = month,
+            start = range?.start?.toString(),
+            end = range?.end?.toString(),
             accountIds = state.filter.accountIds.sorted(),
-            confirmedOnly = state.filter.confirmedOnly,
+            includePending = state.filter.includePending,
         )
         _uiEvent.emitEvent(InsightsUiEvent.NavigateTo(NavigationModel(key)))
     }

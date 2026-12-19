@@ -91,16 +91,23 @@ internal fun ExportScreen(
     var shareAnchor by remember { mutableStateOf<Rect?>(null) }
     AppScaffold(
         topBar = {
-            ContentContainer(maxWidth = contentMaxWidth) {
-                ScreenHeader(title = stringResource(Res.string.settings_export_title), compact = true, onBack = onBack)
-            }
+            ContentContainer(
+                maxWidth = contentMaxWidth,
+                header = {
+                    ScreenHeader(
+                        title = stringResource(Res.string.settings_export_title),
+                        compact = true,
+                        onBack = onBack,
+                    )
+                },
+            )
         },
     ) {
         ContentContainer(modifier = Modifier.fillMaxSize(), maxWidth = contentMaxWidth) {
             Column(modifier = Modifier.fillMaxSize()) {
                 Column(
                     modifier = Modifier.weight(1f, fill = true).verticalScroll(rememberScrollState())
-                        .padding(vertical = VelorTheme.spacing.md),
+                        .padding(bottom = VelorTheme.spacing.md),
                     verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.md),
                 ) {
                     when (uiState.step) {

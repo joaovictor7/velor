@@ -106,20 +106,23 @@ internal fun ImportScreen(
     BackInterceptor(enabled = applying, onBack = {})
     AppScaffold(
         topBar = {
-            ContentContainer(maxWidth = contentMaxWidth) {
-                ScreenHeader(
-                    title = stringResource(Res.string.settings_import_title),
-                    compact = true,
-                    onBack = if (applying) null else onBack,
-                )
-            }
+            ContentContainer(
+                maxWidth = contentMaxWidth,
+                header = {
+                    ScreenHeader(
+                        title = stringResource(Res.string.settings_import_title),
+                        compact = true,
+                        onBack = if (applying) null else onBack,
+                    )
+                },
+            )
         },
     ) {
         ContentContainer(modifier = Modifier.fillMaxSize(), maxWidth = contentMaxWidth) {
             Column(modifier = Modifier.fillMaxSize()) {
                 Column(
                     modifier = Modifier.weight(1f, fill = true).verticalScroll(rememberScrollState())
-                        .padding(vertical = VelorTheme.spacing.md),
+                        .padding(bottom = VelorTheme.spacing.md),
                     verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.md),
                 ) {
                     StepContent(uiState.step)

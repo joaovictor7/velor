@@ -72,7 +72,7 @@ class CategoryInsightViewModelTest : BaseTest() {
         assertEquals(9_000L, state.cents)
         assertEquals(90, state.percent)
         assertEquals(6, state.months.size)
-        assertEquals(3_500L, state.averageCents)
+        assertEquals(12_000L, state.averageCents)
         assertEquals(listOf("jun-2", "jun-1"), state.entries.map { it.id })
         assertTrue(state.monthIsOpen)
         assertTrue(state.editable)

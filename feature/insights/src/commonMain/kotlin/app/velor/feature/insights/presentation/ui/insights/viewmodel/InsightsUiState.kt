@@ -60,11 +60,19 @@ internal data class InsightsUiState(
 ) {
     val activeFilterCount
         get() = (if (tab == InsightsTab.Categories && filter.period != InsightsPeriod.THIS_MONTH) 1 else 0) +
-            filter.accountIds.size + (if (filter.confirmedOnly) 1 else 0)
+            filter.accountIds.size + (if (filter.includePending) 1 else 0)
 
     fun setLoading() = copy(status = InsightsStatus.Loading)
 
     fun setError() = copy(status = InsightsStatus.Error)
 
-    fun withData(data: InsightsData) = copy(status = InsightsStatus.Ready, data = data)
+    fun withData(data: InsightsData): InsightsUiState {
+        val known = data.accounts.mapTo(mutableSetOf()) { it.id }
+        val ids = filter.accountIds.filterTo(mutableSetOf()) { it in known }
+        return copy(
+            status = InsightsStatus.Ready,
+            data = data,
+            filter = if (ids.size == filter.accountIds.size) filter else filter.copy(accountIds = ids),
+        )
+    }
 }

@@ -80,13 +80,16 @@ internal fun ProfileScreen(
     BackInterceptor(enabled = uiState.submitting, onBack = {})
     AppScaffold(
         topBar = {
-            ContentContainer(maxWidth = contentMaxWidth) {
-                ScreenHeader(
-                    title = stringResource(Res.string.profile_title),
-                    compact = true,
-                    onBack = if (uiState.submitting) null else onBack,
-                )
-            }
+            ContentContainer(
+                maxWidth = contentMaxWidth,
+                header = {
+                    ScreenHeader(
+                        title = stringResource(Res.string.profile_title),
+                        compact = true,
+                        onBack = if (uiState.submitting) null else onBack,
+                    )
+                },
+            )
         },
     ) {
         ContentContainer(
@@ -154,7 +157,7 @@ private fun NavigationRow(title: String, onClick: () -> Unit) {
 private fun ProfileHeader(uiState: ProfileUiState) {
     val colors = VelorTheme.colors
     Column(
-        modifier = Modifier.fillMaxWidth().padding(vertical = VelorTheme.spacing.lg),
+        modifier = Modifier.fillMaxWidth().padding(bottom = VelorTheme.spacing.lg),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs),
     ) {

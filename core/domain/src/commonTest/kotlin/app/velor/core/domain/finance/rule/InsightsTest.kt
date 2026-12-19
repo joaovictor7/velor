@@ -10,7 +10,6 @@ import app.velor.core.domain.finance.model.TransactionType
 import app.velor.core.domain.finance.transaction
 import app.velor.core.testing.BaseTest
 import kotlinx.datetime.LocalDate
-import kotlinx.datetime.YearMonth
 import kotlinx.datetime.Month
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -52,19 +51,47 @@ class InsightsTest : BaseTest() {
     private val november = LocalDate(2026, 5, 10)
 
     @Test
-    fun `GIVEN this month WHEN reading the periods THEN it runs to today against the whole previous month`() {
+    fun `GIVEN this month WHEN reading the periods THEN it runs to today against the same days of the previous month`() {
         val periods = InsightsFilter().periods(TODAY)
 
         assertEquals(DateRange(LocalDate(2026, 6, 1), TODAY), periods.current)
-        assertEquals(DateRange(LocalDate(2026, 5, 1), LocalDate(2026, 5, 31)), periods.previous)
+        assertEquals(DateRange(LocalDate(2026, 5, 1), LocalDate(2026, 5, 15)), periods.previous)
     }
 
     @Test
-    fun `GIVEN last three months WHEN reading the periods THEN the previous one is the three months before`() {
+    fun `GIVEN the 31st of March WHEN reading this month THEN the previous one stops at the end of February`() {
+        val periods = InsightsFilter().periods(LocalDate(2026, 3, 31))
+
+        assertEquals(DateRange(LocalDate(2026, 2, 1), LocalDate(2026, 2, 28)), periods.previous)
+    }
+
+    @Test
+    fun `GIVEN the last day of a month WHEN reading this month THEN the previous one is whole`() {
+        val periods = InsightsFilter().periods(LocalDate(2026, 2, 28))
+
+        assertEquals(DateRange(LocalDate(2026, 1, 1), LocalDate(2026, 1, 31)), periods.previous)
+    }
+
+    @Test
+    fun `GIVEN the 29th of February WHEN reading this year THEN the previous one stops at the 28th`() {
+        val periods = InsightsFilter(InsightsPeriod.THIS_YEAR).periods(LocalDate(2028, 2, 29))
+
+        assertEquals(DateRange(LocalDate(2027, 1, 1), LocalDate(2027, 2, 28)), periods.previous)
+    }
+
+    @Test
+    fun `GIVEN this year WHEN reading the periods THEN the previous one stops at the same day`() {
+        val periods = InsightsFilter(InsightsPeriod.THIS_YEAR).periods(TODAY)
+
+        assertEquals(DateRange(LocalDate(2025, 1, 1), LocalDate(2025, 6, 15)), periods.previous)
+    }
+
+    @Test
+    fun `GIVEN last three months WHEN reading the periods THEN the previous one is the three months before cut at the same day`() {
         val periods = InsightsFilter(InsightsPeriod.LAST_THREE_MONTHS).periods(TODAY)
 
         assertEquals(DateRange(LocalDate(2026, 4, 1), TODAY), periods.current)
-        assertEquals(DateRange(LocalDate(2026, 1, 1), LocalDate(2026, 3, 31)), periods.previous)
+        assertEquals(DateRange(LocalDate(2026, 1, 1), LocalDate(2026, 3, 15)), periods.previous)
     }
 
     @Test
@@ -116,11 +143,11 @@ class InsightsTest : BaseTest() {
     }
 
     @Test
-    fun `GIVEN pending entries WHEN only confirmed is on THEN they leave the report`() {
+    fun `GIVEN pending entries WHEN reporting THEN only confirmed ones count unless pending is asked for`() {
         val subject = ledger(spend("paid", 10_000L, "food"), spend("pending", 4_000L, "food", paid = false))
 
-        assertEquals(14_000L, subject.spendingReport(InsightsFilter(), categories).totalCents)
-        assertEquals(10_000L, subject.spendingReport(InsightsFilter(confirmedOnly = true), categories).totalCents)
+        assertEquals(10_000L, subject.spendingReport(InsightsFilter(), categories).totalCents)
+        assertEquals(14_000L, subject.spendingReport(InsightsFilter(includePending = true), categories).totalCents)
     }
 
     @Test
@@ -186,14 +213,14 @@ class InsightsTest : BaseTest() {
             spend("jun-rent", 1_000L, "rent", LocalDate(2026, 6, 11)),
             spend("may", 12_000L, "food", LocalDate(2026, 5, 3)),
             spend("jan", 99_000L, "food", LocalDate(2025, 12, 3)),
-        ).categoryDetail("food", YearMonth(2026, 6), InsightsFilter(), categories)
+        ).categoryDetail("food", DateRange(LocalDate(2026, 6, 1), TODAY), InsightsFilter(), categories)
 
         assertEquals(9_000L, detail.cents)
-        assertEquals(10_000L, detail.monthTotalCents)
+        assertEquals(10_000L, detail.rangeTotalCents)
         assertEquals(90, detail.percent)
         assertEquals(6, detail.months.size)
         assertEquals(listOf(0L, 0L, 0L, 0L, 12_000L, 9_000L), detail.months.map { it.cents })
-        assertEquals(3_500L, detail.averageCents)
+        assertEquals(2_400L, detail.averageCents)
         assertEquals(listOf("jun2", "jun"), detail.entries.map { it.id })
     }
 
@@ -210,5 +237,84 @@ class InsightsTest : BaseTest() {
         assertEquals(30_000L, flow.last().leftoverCents)
         assertEquals(-80_000L, flow[1].leftoverCents)
         assertEquals(0L, flow.first().incomeCents)
+    }
+
+    private fun statementLedger() = Ledger(
+        listOf(account(settleInstallmentsFrom = LocalDate(2026, 6, 1))),
+        listOf(
+            spend("paid", 10_000L, "food"),
+            transaction(
+                "installment",
+                amountCents = -30_000L,
+                date = LocalDate(2026, 6, 25),
+                categoryId = "food",
+                installmentNumber = 1,
+            ),
+            transaction("advance", amountCents = -7_000L, date = LocalDate(2026, 6, 28), settledOn = TODAY, categoryId = "rent"),
+            spend("overdue", 50_000L, "rent", LocalDate(2026, 6, 5), paid = false),
+            transaction("salary", TransactionType.INCOME, 80_000L, TODAY, TODAY, categoryId = "salary"),
+            transaction("late", TransactionType.INCOME, 9_000L, LocalDate(2026, 6, 6), null, categoryId = "salary"),
+        ),
+        TODAY,
+    )
+
+    @Test
+    fun `GIVEN a statement installment paid in advance and an overdue pending WHEN the month is read THEN home ledger and insights agree`() {
+        val subject = statementLedger()
+        val summary = subject.monthSummary()
+        val report = subject.spendingReport(InsightsFilter(), categories)
+        val flow = subject.monthlyFlow(InsightsFilter()).last()
+
+        assertEquals(47_000L, summary.expenseCents)
+        assertEquals(80_000L, summary.incomeCents)
+        assertEquals(summary.expenseCents, report.totalCents)
+        assertEquals(summary.incomeCents, report.incomeCents)
+        assertEquals(summary.expenseCents, flow.expenseCents)
+        assertEquals(summary.incomeCents, flow.incomeCents)
+    }
+
+    @Test
+    fun `GIVEN an overdue pending bigger than anything paid WHEN reading the biggest spending THEN it is the biggest paid one`() {
+        val subject = ledger(spend("paid", 10_000L, "food"), spend("overdue", 200_000L, "rent", LocalDate(2026, 6, 5), paid = false))
+
+        assertEquals("food", subject.biggestSpending(categories)?.categoryId)
+        assertEquals(10_000L, subject.biggestSpending(categories)?.cents)
+    }
+
+    @Test
+    fun `GIVEN a category spent in one month of the year WHEN opening it from this year THEN the detail total is the row total`() {
+        val subject = ledger(spend("trip", 4_000L, "food", LocalDate(2026, 3, 10)), spend("jun", 500L, "rent"))
+        val filter = InsightsFilter(InsightsPeriod.THIS_YEAR)
+        val row = subject.spendingReport(filter, categories).categories.first { it.categoryId == "food" }
+
+        assertEquals(row.cents, subject.categoryDetail("food", filter.periods(TODAY).current, filter, categories).cents)
+    }
+
+    @Test
+    fun `GIVEN a first month with entries WHEN averaging THEN only closed months from it count`() {
+        val subject = ledger(
+            spend("jan", 6_000L, "food", LocalDate(2026, 1, 10)),
+            spend("feb", 6_000L, "food", LocalDate(2026, 2, 10)),
+            spend("mar", 6_000L, "food", LocalDate(2026, 3, 10)),
+            spend("apr", 6_000L, "food", LocalDate(2026, 4, 10)),
+            spend("may", 6_000L, "food", LocalDate(2026, 5, 10)),
+            spend("jun", 1_000L, "food", LocalDate(2026, 6, 10)),
+        )
+
+        assertEquals(6_000L, subject.categoryDetail("food", DateRange(LocalDate(2026, 6, 1), TODAY), InsightsFilter(), categories).averageCents)
+    }
+
+    @Test
+    fun `GIVEN a ledger with only the open month WHEN averaging THEN there is no average`() {
+        val subject = ledger(spend("jun", 6_000L, "food"))
+
+        assertNull(subject.categoryDetail("food", DateRange(LocalDate(2026, 6, 1), TODAY), InsightsFilter(), categories).averageCents)
+    }
+
+    @Test
+    fun `GIVEN a tiny base WHEN comparing THEN the percentage neither overflows nor reads 100 for a partial drop`() {
+        assertEquals(Variation.Change(-99), variationOf(1L, 250L))
+        assertEquals(Variation.Change(-100), variationOf(0L, 250L))
+        assertEquals(Variation.Change(999), variationOf(Long.MAX_VALUE / 200, 1L))
     }
 }

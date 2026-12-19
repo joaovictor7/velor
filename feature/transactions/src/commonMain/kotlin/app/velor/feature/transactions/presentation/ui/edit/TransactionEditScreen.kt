@@ -57,6 +57,7 @@ import app.velor.core.designsystem.component.parse.ParseCard
 import app.velor.core.designsystem.component.parse.ParsePiece
 import app.velor.core.designsystem.component.scaffold.AppScaffold
 import app.velor.core.designsystem.component.scaffold.ContentContainer
+import app.velor.core.designsystem.component.scaffold.HeaderSlot
 import app.velor.core.designsystem.component.scaffold.rememberHeaderInScroll
 import app.velor.core.designsystem.component.segmented.SegmentedControl
 import app.velor.core.designsystem.component.sheet.AdaptiveSheet
@@ -290,47 +291,51 @@ internal fun TransactionEditScreen(
     val header: @Composable () -> Unit = {
         EntryHeader(uiState = uiState, ready = ready, compact = compactHeight, onExecuteIntent = onExecuteIntent)
     }
-    AppScaffold(
-        topBar = { if (!headerInScroll) ContentContainer(maxWidth = contentMaxWidth) { header() } },
-    ) {
+    val topBar: (@Composable () -> Unit)? = if (headerInScroll) {
+        null
+    } else {
+        { ContentContainer(maxWidth = contentMaxWidth, header = header) }
+    }
+    AppScaffold(topBar = topBar) {
         ContentContainer(modifier = Modifier.fillMaxSize().imePadding(), maxWidth = contentMaxWidth) {
             Column(modifier = Modifier.fillMaxSize()) {
                 Column(
                     modifier = Modifier.weight(1f, fill = true).verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.md),
                 ) {
-                    if (headerInScroll) header()
-                    when (uiState.status) {
-                        EntryStatus.Loading -> Unit
-                        EntryStatus.Ready -> EntryBody(
-                            uiState = uiState,
-                            quickPreview = quickPreview,
-                            onExecuteIntent = onExecuteIntent,
-                        )
-                        EntryStatus.Failed -> EmptyState(
-                            title = stringResource(Res.string.tx_error_load_title),
-                            text = stringResource(Res.string.tx_error_load_text),
-                            action = {
-                                Button(
-                                    text = stringResource(UiRes.string.try_again),
-                                    onClick = { onExecuteIntent(TransactionEditIntent.Retry) },
-                                )
-                            },
-                        )
-                        EntryStatus.NotFound -> EmptyState(title = stringResource(Res.string.tx_not_found))
-                        EntryStatus.NotEditable -> EmptyState(title = stringResource(Res.string.tx_not_editable))
-                        EntryStatus.NoAccounts -> EmptyState(
-                            title = stringResource(Res.string.tx_no_accounts_title),
-                            text = stringResource(Res.string.tx_no_accounts_text),
-                            action = {
-                                Button(
-                                    text = stringResource(Res.string.tx_no_accounts_action),
-                                    onClick = { onExecuteIntent(TransactionEditIntent.CreateAccount) },
-                                )
-                            },
-                        )
+                    if (headerInScroll) HeaderSlot(header)
+                    Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.md)) {
+                        when (uiState.status) {
+                            EntryStatus.Loading -> Unit
+                            EntryStatus.Ready -> EntryBody(
+                                uiState = uiState,
+                                quickPreview = quickPreview,
+                                onExecuteIntent = onExecuteIntent,
+                            )
+                            EntryStatus.Failed -> EmptyState(
+                                title = stringResource(Res.string.tx_error_load_title),
+                                text = stringResource(Res.string.tx_error_load_text),
+                                action = {
+                                    Button(
+                                        text = stringResource(UiRes.string.try_again),
+                                        onClick = { onExecuteIntent(TransactionEditIntent.Retry) },
+                                    )
+                                },
+                            )
+                            EntryStatus.NotFound -> EmptyState(title = stringResource(Res.string.tx_not_found))
+                            EntryStatus.NotEditable -> EmptyState(title = stringResource(Res.string.tx_not_editable))
+                            EntryStatus.NoAccounts -> EmptyState(
+                                title = stringResource(Res.string.tx_no_accounts_title),
+                                text = stringResource(Res.string.tx_no_accounts_text),
+                                action = {
+                                    Button(
+                                        text = stringResource(Res.string.tx_no_accounts_action),
+                                        onClick = { onExecuteIntent(TransactionEditIntent.CreateAccount) },
+                                    )
+                                },
+                            )
+                        }
+                        if (ready && compactHeight) saveButton()
                     }
-                    if (ready && compactHeight) saveButton()
                 }
                 if (ready && !compactHeight && !typingQuick) saveButton()
             }
@@ -378,7 +383,7 @@ private fun EntryHeader(
         )
     }
     Column(
-        modifier = Modifier.fillMaxWidth().padding(vertical = VelorTheme.spacing.sm),
+        modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.sm),
     ) {
         Row(
@@ -413,10 +418,7 @@ private fun EntryBody(
     LaunchedEffect(uiState.errorFocus) {
         uiState.errorFocus?.let { errorScroll.getValue(it.field).bringIntoView() }
     }
-    Column(
-        modifier = Modifier.padding(top = VelorTheme.spacing.xs),
-        verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.md),
-    ) {
+    Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.md)) {
         uiState.series?.let { info ->
             Text(
                 text = seriesNotice(info, uiState.seriesReach),

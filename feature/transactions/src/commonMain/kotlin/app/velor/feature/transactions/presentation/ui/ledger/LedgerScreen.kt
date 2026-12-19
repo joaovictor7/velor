@@ -128,23 +128,28 @@ internal fun LedgerScreen(
     val searchLabel = stringResource(
         if (uiState.searching) Res.string.ledger_search_close else Res.string.ledger_search,
     )
-    ContentContainer(modifier = Modifier.fillMaxSize(), maxWidth = contentMaxWidth) {
-        ScreenHeader(
-            title = stringResource(Res.string.ledger_title),
-            onBack = onBack,
-            actions = {
-                IconButton(
-                    style = if (uiState.searching) IconButtonStyle.Filled else IconButtonStyle.Outlined,
-                    onClick = { onExecuteIntent(LedgerIntent.ToggleSearch) },
-                ) {
-                    Icon(
-                        modifier = Modifier.size(VelorTheme.sizing.iconMd),
-                        painter = painterResource(DesignSystemRes.drawable.ic_search),
-                        contentDescription = searchLabel,
-                    )
-                }
-            },
-        )
+    ContentContainer(
+        modifier = Modifier.fillMaxSize(),
+        maxWidth = contentMaxWidth,
+        header = {
+            ScreenHeader(
+                title = stringResource(Res.string.ledger_title),
+                onBack = onBack,
+                actions = {
+                    IconButton(
+                        style = if (uiState.searching) IconButtonStyle.Filled else IconButtonStyle.Outlined,
+                        onClick = { onExecuteIntent(LedgerIntent.ToggleSearch) },
+                    ) {
+                        Icon(
+                            modifier = Modifier.size(VelorTheme.sizing.iconMd),
+                            painter = painterResource(DesignSystemRes.drawable.ic_search),
+                            contentDescription = searchLabel,
+                        )
+                    }
+                },
+            )
+        },
+    ) {
         if (uiState.searching) {
             val queryState = rememberSyncedTextFieldState(uiState.query) { onExecuteIntent(LedgerIntent.SetQuery(it)) }
             val focusRequester = remember { FocusRequester() }
@@ -152,7 +157,7 @@ internal fun LedgerScreen(
             SearchField(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(top = VelorTheme.spacing.xs)
+                    .padding(bottom = VelorTheme.spacing.sm)
                     .focusRequester(focusRequester),
                 state = queryState,
                 placeholderText = stringResource(Res.string.ledger_search_hint),
@@ -160,7 +165,6 @@ internal fun LedgerScreen(
         }
         when (uiState.status) {
             LedgerStatus.Loading -> Skeleton(
-                modifier = Modifier.padding(top = VelorTheme.spacing.md),
                 loading = true,
                 placeholder = { Column { repeat(SKELETON_ROWS) { LedgerRowSkeleton(index = it) } } },
                 content = {},
@@ -253,10 +257,7 @@ private fun scrollIndexOf(items: List<LedgerListItem>, target: ScrollTarget): In
 
 @Composable
 private fun Summary(uiState: LedgerUiState, onExecuteIntent: (Intent<LedgerIntentReceiver>) -> Unit) {
-    Column(
-        modifier = Modifier.padding(top = VelorTheme.spacing.sm),
-        verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.sm),
-    ) {
+    Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.sm)) {
         if (uiState.monthWide) {
             MonthSwitcher(
                 label = monthYearLabel(uiState.month),

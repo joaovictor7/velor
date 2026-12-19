@@ -45,23 +45,25 @@ private fun PlaceholderContent(
     onOpenSettings: () -> Unit,
 ) {
     Column(modifier = Modifier.fillMaxSize()) {
-        ContentContainer {
-            ScreenHeader(
-                title = stringResource(slot.label),
-                actions = if (showSettings) {
-                    {
-                        IconButton(onClick = onOpenSettings) {
-                            Icon(
-                                painter = painterResource(DesignSystemRes.drawable.ic_config_filled),
-                                contentDescription = stringResource(UiRes.string.settings),
-                            )
+        ContentContainer(
+            header = {
+                ScreenHeader(
+                    title = stringResource(slot.label),
+                    actions = if (showSettings) {
+                        {
+                            IconButton(onClick = onOpenSettings) {
+                                Icon(
+                                    painter = painterResource(DesignSystemRes.drawable.ic_config_filled),
+                                    contentDescription = stringResource(UiRes.string.settings),
+                                )
+                            }
                         }
-                    }
-                } else {
-                    null
-                },
-            )
-        }
+                    } else {
+                        null
+                    },
+                )
+            },
+        )
         EmptyState(
             title = stringResource(Res.string.root_placeholder_title),
             text = stringResource(Res.string.root_placeholder_text),

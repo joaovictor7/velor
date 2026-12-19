@@ -70,15 +70,17 @@ fun FormScaffold(
         )
     }
     val headerInScroll = rememberHeaderInScroll()
-    AppScaffold(
-        topBar = { if (!headerInScroll) ContentContainer(maxWidth = contentMaxWidth) { header() } },
-    ) {
+    val topBar: (@Composable () -> Unit)? = if (headerInScroll) {
+        null
+    } else {
+        { ContentContainer(maxWidth = contentMaxWidth, header = header) }
+    }
+    AppScaffold(topBar = topBar) {
         ContentContainer(
             modifier = Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()),
             maxWidth = contentMaxWidth,
-        ) {
-            if (headerInScroll) header()
-            content()
-        }
+            header = if (headerInScroll) header else null,
+            content = content,
+        )
     }
 }
