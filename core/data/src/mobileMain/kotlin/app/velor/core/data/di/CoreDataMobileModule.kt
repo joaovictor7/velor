@@ -4,6 +4,7 @@ import app.velor.core.data.database.AnalyticUserDatabaseFailureReporter
 import app.velor.core.data.database.FinanceStorageImpl
 import app.velor.core.data.database.UserDatabaseFailureReporter
 import app.velor.core.data.database.UserDatabaseGateway
+import app.velor.core.data.database.UserDataEraserImpl
 import app.velor.core.data.database.UserDatabaseProvider
 import app.velor.core.data.repository.CategoryRepositoryImpl
 import app.velor.core.data.repository.FinanceDataRepositoryImpl
@@ -18,6 +19,7 @@ import app.velor.core.domain.finance.repository.FinanceStorageAvailability
 import app.velor.core.domain.finance.repository.FinancialAccountRepository
 import app.velor.core.domain.finance.repository.FinancialTransactionRepository
 import app.velor.core.domain.finance.repository.TransactionSeriesRepository
+import app.velor.core.domain.repository.UserDataEraser
 import app.velor.core.domain.finance.usecase.AdjustAccountBalanceUseCase
 import app.velor.core.domain.finance.usecase.CompleteMonthlyOccurrencesUseCase
 import app.velor.core.domain.finance.usecase.CreateSeriesUseCase
@@ -63,6 +65,7 @@ internal val coreDataMobileModule = module {
     factoryOf(::SeedDefaultCategoriesUseCase)
     single { ObserveLedgerUseCase(get(), get(), get(), Dispatchers.Default, get<FinanceStorage>().generation) }
     single { RecordLastAccessUseCase(get(), get(), get(), Dispatchers.Default) }
+    singleOf(::UserDataEraserImpl) bind UserDataEraser::class
     factoryOf(::SaveAccountUseCase)
     factoryOf(::DeleteAccountUseCase)
     factoryOf(::AdjustAccountBalanceUseCase)

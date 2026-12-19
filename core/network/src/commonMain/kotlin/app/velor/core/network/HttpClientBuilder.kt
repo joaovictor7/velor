@@ -27,11 +27,11 @@ private object KermitKtorLogger : Logger {
     }
 }
 
-class HttpClientBuilder(
+open class HttpClientBuilder(
     private val buildConfigProvider: BuildConfigProvider,
 ) {
     private val httpClient by lazy {
-        createPlatformHttpClient {
+        createClient {
             expectSuccess = true
             defaultRequest {
                 contentType(ContentType.Application.Json)
@@ -50,12 +50,17 @@ class HttpClientBuilder(
                 install(Logging) {
                     logger = KermitKtorLogger
                     level = LogLevel.ALL
-                    filter { request -> !request.url.encodedPath.contains(AUTH_PATH) }
+                    filter { request ->
+                        request.url.encodedPath.let { !it.contains(AUTH_PATH) && !it.contains(ME_PATH) }
+                    }
                     sanitizeHeader { header -> header == HttpHeaders.Authorization }
                 }
             }
         }
     }
+
+    protected open fun createClient(config: HttpClientConfig<*>.() -> Unit): HttpClient =
+        createPlatformHttpClient(config)
 
     private val String.scapeCharacterTreatment
         get() = takeIf { it.isBlank() || it.endsWith(SCAPE_CHARACTER) } ?: plus(SCAPE_CHARACTER)
@@ -83,5 +88,6 @@ class HttpClientBuilder(
     private companion object {
         const val SCAPE_CHARACTER = "/"
         const val AUTH_PATH = "/v1/auth/"
+        const val ME_PATH = "/v1/me"
     }
 }

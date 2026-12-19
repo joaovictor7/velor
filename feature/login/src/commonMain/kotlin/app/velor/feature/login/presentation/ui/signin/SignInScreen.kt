@@ -39,6 +39,9 @@ import app.velor.feature.login.presentation.ui.component.LoginLayout
 import app.velor.feature.login.presentation.ui.lastaccess.LastAccessState
 import app.velor.feature.login.presentation.ui.signin.viewmodel.SignInError
 import app.velor.feature.login.presentation.ui.signin.viewmodel.SignInIntent
+import app.velor.feature.login.presentation.ui.signin.viewmodel.SignInNotice
+import app.velor.feature.login.resources.login_notice_email_pending
+import app.velor.feature.login.resources.login_notice_password_changed
 import app.velor.feature.login.presentation.ui.signin.viewmodel.SignInIntentReceiver
 import app.velor.feature.login.presentation.ui.signin.viewmodel.SignInUiEvent
 import app.velor.feature.login.presentation.ui.signin.viewmodel.SignInUiState
@@ -103,6 +106,18 @@ internal fun SignInScreen(
         onBack = onBack,
         toastState = toastState,
     ) {
+        uiState.notice?.let { notice ->
+            Text(
+                text = stringResource(
+                    when (notice) {
+                        SignInNotice.PasswordChanged -> Res.string.login_notice_password_changed
+                        SignInNotice.EmailChangePending -> Res.string.login_notice_email_pending
+                    },
+                ),
+                variant = TextVariant.BodySmall,
+                color = VelorTheme.colors.muted,
+            )
+        }
         val errorText = uiState.error?.message()
         val hasError = errorText != null
         Field(

@@ -25,3 +25,15 @@ internal fun preserveDatabaseFiles(file: Path, userId: String, label: String) {
     check(moves.none { FileSystem.SYSTEM.exists(it.second) }) { "A preserved database already exists" }
     moves.filter { FileSystem.SYSTEM.exists(it.first) }.forEach { FileSystem.SYSTEM.atomicMove(it.first, it.second) }
 }
+
+internal fun deleteDatabaseFiles(file: Path, userId: String) {
+    val system = FileSystem.SYSTEM
+    val directory = file.parent
+    val preservedPrefix = databaseFileName(userId).removeSuffix(DATABASE_EXTENSION) + ".unreadable-"
+    val preserved = if (directory != null && system.exists(directory)) {
+        system.list(directory).filter { it.name.startsWith(preservedPrefix) }
+    } else {
+        emptyList()
+    }
+    (preserved + file + SIDE_FILE_SUFFIXES.map { "$file$it".toPath() }).forEach { system.delete(it, mustExist = false) }
+}

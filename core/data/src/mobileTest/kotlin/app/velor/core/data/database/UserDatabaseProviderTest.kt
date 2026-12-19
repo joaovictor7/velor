@@ -45,6 +45,10 @@ class UserDatabaseProviderTest {
             }
         }
 
+        override suspend fun delete(userId: String) {
+            events += "delete:$userId"
+        }
+
         override suspend fun preserveUnreadable(userId: String) {
             events += "preserve:$userId"
             next = { UserDatabaseOpen.Opened(FakeDatabase(it)) }
@@ -113,6 +117,19 @@ class UserDatabaseProviderTest {
 
         assertEquals(listOf("open:A", "close:A", "open:B"), gateway.events)
         assertEquals("B", provider.readyUser())
+        provider.close()
+    }
+
+    @Test
+    fun `GIVEN a signed in user WHEN deleting that user THEN the database closes before its files are deleted`() = runTest {
+        val gateway = FakeGateway()
+        val provider = provider(FakeAuth(signedIn("A")), gateway)
+        advanceUntilIdle()
+
+        provider.deleteUser("A")
+
+        assertEquals(listOf("open:A", "close:A", "delete:A"), gateway.events)
+        assertEquals(FinanceStorageState.NoUser, provider.storageState.value)
         provider.close()
     }
 

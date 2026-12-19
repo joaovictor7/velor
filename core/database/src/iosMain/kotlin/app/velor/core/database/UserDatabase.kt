@@ -33,6 +33,12 @@ fun userDatabaseExists(userId: String): Boolean = userDatabaseExistsIn(appSuppor
 /** Moves the file of [userId] (and its `-wal`, `-shm`, `-journal`) to a preserved name for [label]; never deletes. */
 fun preserveUserDatabase(userId: String, label: String) = preserveUserDatabaseIn(appSupportDirectory(), userId, label)
 
+/** Deletes the file of [userId], its side files and its unreadable copies; the database must be closed. */
+fun deleteUserDatabase(userId: String) = deleteUserDatabaseIn(appSupportDirectory(), userId)
+
+internal fun deleteUserDatabaseIn(directory: String, userId: String) =
+    deleteDatabaseFiles("$directory/${databaseFileName(userId)}".toPath(), userId)
+
 internal fun userDatabaseExistsIn(directory: String, userId: String): Boolean =
     databaseFileExists("$directory/${databaseFileName(userId)}".toPath())
 

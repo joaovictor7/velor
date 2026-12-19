@@ -6,6 +6,7 @@ import app.velor.core.auth.usecase.SendPasswordResetUseCase
 import app.velor.core.auth.usecase.SignInUseCase
 import app.velor.core.designsystem.component.toast.enums.ToastKind
 import app.velor.core.domain.model.auth.AuthError
+import app.velor.core.domain.repository.AccountNoticeRepository
 import app.velor.core.domain.util.isValidEmail
 import app.velor.core.ui.interfaces.UiEvent
 import app.velor.core.ui.interfaces.UiState
@@ -28,6 +29,7 @@ internal class SignInViewModel(
     analyticSender: AnalyticSender,
     private val signInUseCase: SignInUseCase,
     private val sendPasswordResetUseCase: SendPasswordResetUseCase,
+    private val accountNotices: AccountNoticeRepository,
     asyncTaskUtils: AsyncTaskUtils,
 ) : LoginBaseViewModel(analyticSender, SignInScreenAnalytic, asyncTaskUtils),
     UiState<SignInUiState>, UiEvent<SignInUiEvent>, SignInIntentReceiver {
@@ -39,6 +41,20 @@ internal class SignInViewModel(
 
     private val _uiEvent = MutableSharedFlow<SignInUiEvent>()
     override val uiEvent = _uiEvent.asSharedFlow()
+
+    init {
+        viewModelScope.launch {
+            asyncTaskUtils.runAsyncTask {
+                val notices = accountNotices.get()
+                val notice = when {
+                    notices.passwordChanged -> SignInNotice.PasswordChanged
+                    notices.pendingEmailChange != null -> SignInNotice.EmailChangePending
+                    else -> null
+                }
+                _uiState.update { it.setNotice(notice) }
+            }
+        }
+    }
 
     override fun signIn(email: String, password: String) {
         if (_uiState.value.isLoading || !email.isValidEmail() || password.isEmpty()) return

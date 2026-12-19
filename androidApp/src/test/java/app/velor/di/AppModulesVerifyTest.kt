@@ -91,6 +91,7 @@ internal class AppModulesVerifyTest {
             "feature_accounts",
             "feature_categories",
             "feature_login",
+            "feature_profile",
             "feature_root",
             "feature_settings",
             "feature_transactions",

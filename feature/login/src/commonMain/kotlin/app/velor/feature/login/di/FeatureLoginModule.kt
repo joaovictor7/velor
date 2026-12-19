@@ -37,6 +37,7 @@ val featureLoginModule = module {
             analyticSender = get(),
             signInUseCase = get(),
             sendPasswordResetUseCase = get(),
+            accountNotices = get(),
             asyncTaskUtils = AsyncTaskUtils(get(), SignInScreenAnalytic),
         )
     }

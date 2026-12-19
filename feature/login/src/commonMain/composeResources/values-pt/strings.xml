@@ -82,4 +82,6 @@
     <string name="login_last_access_entry_transfer">Transferência</string>
     <string name="login_last_access_entry_expense">Saída</string>
     <string name="login_social_coming_soon">Google e Facebook em breve</string>
+    <string name="login_notice_password_changed">Sua senha foi alterada. Entre com a nova senha.</string>
+    <string name="login_notice_email_pending">Você pediu para trocar o e-mail. Se já tocou no link, entre com o novo e-mail.</string>
 </resources>

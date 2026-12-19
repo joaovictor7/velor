@@ -3,6 +3,7 @@ package app.velor.core.data.database
 import android.content.Context
 import app.velor.core.common.provider.DispatcherProvider
 import app.velor.core.database.VelorDatabase
+import app.velor.core.database.deleteUserDatabase
 import app.velor.core.database.openUserDatabase
 import app.velor.core.database.preserveUserDatabase
 import app.velor.core.database.userDatabaseExists
@@ -27,6 +28,11 @@ internal class AndroidUserDatabaseGateway(
         val label = Clock.System.now().toEpochMilliseconds().toString()
         preserveUserDatabase(context, userId, label)
         check(keys.archive(userId, label)) { "Could not set the old database key aside" }
+    }
+
+    override suspend fun delete(userId: String) = withContext(dispatchers.io) {
+        deleteUserDatabase(context, userId)
+        check(keys.delete(userId)) { "Could not delete the database key" }
     }
 
     override fun close(database: VelorDatabase) = database.close()

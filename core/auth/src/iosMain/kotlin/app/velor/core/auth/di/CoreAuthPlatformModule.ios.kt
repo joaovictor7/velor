@@ -16,4 +16,11 @@ internal actual val coreAuthPlatformModule: Module = module {
             firstLaunchKey = KeychainSecureStringStore.LAST_ACCESS_FIRST_LAUNCH_KEY,
         )
     }
+    single<SecureStringStore>(named(NOTICES_STORE)) {
+        KeychainSecureStringStore(
+            service = KeychainSecureStringStore.NOTICES_SERVICE,
+            account = KeychainSecureStringStore.NOTICES_ACCOUNT,
+            firstLaunchKey = KeychainSecureStringStore.NOTICES_FIRST_LAUNCH_KEY,
+        )
+    }
 }

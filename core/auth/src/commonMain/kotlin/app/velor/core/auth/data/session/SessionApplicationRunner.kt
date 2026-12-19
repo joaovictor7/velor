@@ -22,7 +22,7 @@ internal class SessionApplicationRunner(
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     override fun onCreate() {
-        sessionEvents.events.onEach { sessionManager.invalidate() }.launchIn(scope)
+        sessionEvents.events.onEach { sessionManager.invalidateRejected(it.rejectedToken) }.launchIn(scope)
         scope.launch {
             restoreSession()
             val state = sessionManager.state.value

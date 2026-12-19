@@ -1,0 +1,147 @@
+package app.velor.core.auth.data
+
+import app.velor.contract.auth.AuthSessionResponse
+import app.velor.contract.auth.AuthUserDto
+import app.velor.core.auth.data.remote.PublicAuthApi
+import app.velor.core.auth.data.repository.AccountNoticeRepositoryImpl
+import app.velor.core.auth.data.repository.AccountRepositoryImpl
+import app.velor.core.auth.data.session.SecureStringStore
+import app.velor.core.auth.data.session.SessionManager
+import app.velor.core.auth.data.session.SessionStorage
+import app.velor.core.common.provider.DispatcherProvider
+import app.velor.core.common.provider.NetworkProvider
+import app.velor.core.domain.enums.BuildType
+import app.velor.core.domain.enums.Flavor
+import app.velor.core.domain.model.bff.BffOverrideResult
+import app.velor.core.domain.model.buildconfig.BuildConfigModel
+import app.velor.core.domain.provider.BuildConfigProvider
+import app.velor.core.domain.repository.BffEndpointRepository
+import app.velor.core.domain.session.SessionEvents
+import app.velor.core.network.BffClient
+import app.velor.core.network.BffPublicClient
+import app.velor.core.network.HttpClientBuilder
+import app.velor.core.network.util.ApiCallUtils
+import app.velor.core.network.util.ApiHandlerUtils
+import io.ktor.client.HttpClient
+import io.ktor.client.HttpClientConfig
+import io.ktor.client.engine.mock.MockEngine
+import io.ktor.client.engine.mock.MockRequestHandleScope
+import io.ktor.client.engine.mock.respond
+import io.ktor.client.request.HttpRequestData
+import io.ktor.client.request.HttpResponseData
+import io.ktor.http.HttpHeaders
+import io.ktor.http.HttpStatusCode
+import io.ktor.http.headersOf
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.serialization.json.Json
+
+internal class FakeSecureStringStore : SecureStringStore {
+    var value: String? = null
+    override val isPersistent = true
+    override suspend fun get() = value
+    override suspend fun put(value: String) {
+        this.value = value
+    }
+
+    override suspend fun remove() {
+        value = null
+    }
+}
+
+private object FakeEndpoint : BffEndpointRepository {
+    override val isOverrideAllowed = false
+    override val baseUrl: Flow<String> = flowOf(BASE_URL)
+    override suspend fun getBaseUrl() = BASE_URL
+    override suspend fun getOverride(): String? = null
+    override suspend fun setOverride(url: String): BffOverrideResult = BffOverrideResult.NotAllowed
+    override suspend fun clearOverride() = Unit
+}
+
+private const val BASE_URL = "http://bff.test"
+
+private object FakeBuildConfig : BuildConfigProvider {
+    override val buildConfig = BuildConfigModel(
+        applicationId = "app.velor.test",
+        versionName = "1",
+        versionCode = 1,
+        buildType = BuildType.RELEASE,
+        flavor = Flavor.DEVELOP,
+        platform = "android",
+        osVersion = "1",
+    )
+}
+
+internal fun jsonResponse(
+    scope: MockRequestHandleScope,
+    status: HttpStatusCode,
+    body: String,
+    vararg extra: Pair<String, String>,
+) =
+    scope.respond(
+        content = body,
+        status = status,
+        headers = headersOf(
+            HttpHeaders.ContentType to listOf("application/json"),
+            *extra.map { it.first to listOf(it.second) }.toTypedArray(),
+        ),
+    )
+
+internal fun errorBody(code: String) = """{"code":"$code","message":"m","requestId":"r"}"""
+
+internal fun sessionBody(idToken: String, refreshToken: String) = Json.encodeToString(
+    AuthSessionResponse.serializer(),
+    sessionResponse(idToken, refreshToken),
+)
+
+internal fun sessionResponse(idToken: String, refreshToken: String) = AuthSessionResponse(
+    idToken = idToken,
+    expiresIn = 3600,
+    refreshToken = refreshToken,
+    user = AuthUserDto("user-1", "ana@email.com", "Ana", true, listOf("password")),
+)
+
+internal const val ME_BODY = """{"userId":"user-1","email":"ana@email.com","displayName":"Ana Lima",""" +
+    """"emailVerified":true,"providers":["password"],"createdAt":"2026-01-01T00:00:00Z"}"""
+
+internal fun HttpRequestData.bearer() = headers[HttpHeaders.Authorization]?.removePrefix("Bearer ")
+
+internal class AuthHarness(
+    handler: suspend MockRequestHandleScope.(HttpRequestData) -> HttpResponseData,
+) {
+    val requests = mutableListOf<HttpRequestData>()
+    val events = SessionEvents()
+    val notices = AccountNoticeRepositoryImpl(FakeSecureStringStore())
+    private val engine = MockEngine { request ->
+        requests += request
+        handler(request)
+    }
+    private val builder = object : HttpClientBuilder(FakeBuildConfig) {
+        override fun createClient(config: HttpClientConfig<*>.() -> Unit) = HttpClient(engine) { config() }
+    }
+    private val dispatchers = object : DispatcherProvider {
+        override val io: CoroutineDispatcher = Dispatchers.Unconfined
+        override val main: CoroutineDispatcher = Dispatchers.Unconfined
+        override val default: CoroutineDispatcher = Dispatchers.Unconfined
+    }
+    private val callUtils = ApiCallUtils(dispatchers)
+    private val handlerUtils = ApiHandlerUtils(object : NetworkProvider {
+        override val internetIsConnected = true
+    })
+    val store = FakeSecureStringStore()
+    val session = SessionManager(
+        PublicAuthApi(BffPublicClient(builder, FakeEndpoint, FakeBuildConfig), callUtils, handlerUtils),
+        SessionStorage(store),
+    )
+    val accounts = AccountRepositoryImpl(
+        BffClient(builder, FakeEndpoint, session, events, FakeBuildConfig),
+        callUtils,
+        handlerUtils,
+        session,
+        notices,
+    )
+
+    fun requestsTo(path: String) = requests.filter { it.url.encodedPath == path }
+}

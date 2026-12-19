@@ -64,6 +64,8 @@ abstract class RealDatabaseExchangeContract {
 
         override suspend fun preserveUnreadable(userId: String) = Unit
 
+        override suspend fun delete(userId: String) = Unit
+
         override fun close(database: VelorDatabase) = database.close()
     }
 

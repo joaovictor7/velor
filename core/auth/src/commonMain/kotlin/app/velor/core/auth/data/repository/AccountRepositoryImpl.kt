@@ -1,26 +1,85 @@
 package app.velor.core.auth.data.repository
 
 import app.velor.contract.ApiRoutes
+import app.velor.contract.account.ChangeEmailRequest
+import app.velor.contract.account.ChangePasswordRequest
+import app.velor.contract.account.DeleteAccountRequest
 import app.velor.contract.account.MeResponse
+import app.velor.contract.account.UpdateProfileRequest
+import app.velor.contract.auth.AuthSessionResponse
+import app.velor.contract.error.ApiErrorCode
 import app.velor.core.auth.data.mapper.mapAuthErrors
 import app.velor.core.auth.data.mapper.toDomain
+import app.velor.core.auth.data.session.SessionManager
 import app.velor.core.domain.model.auth.Account
+import app.velor.core.domain.model.auth.AuthError
+import app.velor.core.domain.repository.AccountNoticeRepository
 import app.velor.core.domain.repository.AccountRepository
 import app.velor.core.network.BffClient
+import app.velor.core.network.model.ApiError
 import app.velor.core.network.util.ApiCallUtils
 import app.velor.core.network.util.ApiHandlerUtils
 import io.ktor.client.call.body
 import io.ktor.client.request.get
+import io.ktor.client.request.patch
+import io.ktor.client.request.post
+import io.ktor.client.request.setBody
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.withContext
 
 internal class AccountRepositoryImpl(
     private val client: BffClient,
     private val apiCallUtils: ApiCallUtils,
     private val apiHandlerUtils: ApiHandlerUtils,
+    private val sessionManager: SessionManager,
+    private val notices: AccountNoticeRepository,
 ) : AccountRepository {
 
     override suspend fun syncAccount(): Account = mapAuthErrors {
-        apiHandlerUtils.errorHandler {
-            apiCallUtils.executeApiCall { client.http.get(ApiRoutes.ME).body<MeResponse>() }
-        }.toDomain()
+        request { client.http.get(ApiRoutes.ME).body<MeResponse>() }.toDomain()
     }
+
+    override suspend fun updateDisplayName(displayName: String) = mapAuthErrors {
+        val me = request {
+            client.http.patch(ApiRoutes.ME) { setBody(UpdateProfileRequest(displayName)) }.body<MeResponse>()
+        }
+        sessionManager.updateDisplayName(me.displayName)
+    }
+
+    override suspend fun changeEmail(newEmail: String, currentPassword: String) = mapAuthErrors {
+        request {
+            client.http.post(ApiRoutes.ME_EMAIL) { setBody(ChangeEmailRequest(newEmail, currentPassword)) }
+            Unit
+        }
+    }
+
+    override suspend fun changePassword(currentPassword: String, newPassword: String) = mapAuthErrors {
+        try {
+            sessionManager.replaceSessionAfter {
+                request {
+                    client.http.post(ApiRoutes.ME_PASSWORD) {
+                        setBody(ChangePasswordRequest(currentPassword, newPassword))
+                    }.body<AuthSessionResponse>()
+                }
+            }
+            Unit
+        } catch (error: ApiError.Server) {
+            if (error.code != ApiErrorCode.PASSWORD_CHANGED_SIGN_IN_REQUIRED) throw error
+            withContext(NonCancellable) {
+                notices.markPasswordChanged()
+                sessionManager.invalidate()
+            }
+            throw AuthError.PasswordChangedSignInRequired()
+        }
+    }
+
+    override suspend fun deleteAccount(currentPassword: String?) = mapAuthErrors {
+        request {
+            client.http.post(ApiRoutes.ME_DELETION) { setBody(DeleteAccountRequest(currentPassword)) }
+            Unit
+        }
+    }
+
+    private suspend fun <T> request(call: suspend () -> T): T =
+        apiHandlerUtils.errorHandler { apiCallUtils.executeApiCall(call) }
 }

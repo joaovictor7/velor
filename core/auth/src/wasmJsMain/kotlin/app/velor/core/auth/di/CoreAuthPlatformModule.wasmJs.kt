@@ -11,4 +11,5 @@ import org.koin.dsl.module
 internal actual val coreAuthPlatformModule: Module = module {
     singleOf(::InMemorySecureStringStore) bind SecureStringStore::class
     single<SecureStringStore>(named(LAST_ACCESS_STORE)) { InMemorySecureStringStore() }
+    single<SecureStringStore>(named(NOTICES_STORE)) { InMemorySecureStringStore() }
 }

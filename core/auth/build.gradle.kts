@@ -14,6 +14,9 @@ kotlin {
             implementation(libs.kermit)
             implementation(libs.kotlin.json.serializable)
         }
+        commonTest.dependencies {
+            implementation(libs.ktor.client.mock)
+        }
         androidMain.dependencies {
             implementation(projects.core.security)
         }

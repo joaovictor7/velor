@@ -19,6 +19,8 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.retryWhen
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
@@ -36,6 +38,12 @@ class RecordLastAccessUseCase(
     private val settleTime: Duration = 1.seconds,
     private val retryDelay: Duration = 30.seconds,
 ) {
+    private val saveLock = Mutex()
+    private var haltedUserId: String? = null
+
+    /** Waits for a save in progress and never saves for [userId] again; other users are not affected. */
+    suspend fun halt(userId: String) = saveLock.withLock { haltedUserId = userId }
+
     suspend fun discardOfOtherUsers() {
         authRepository.authState
             .map { (it as? AuthState.SignedIn)?.user?.userId }
@@ -62,7 +70,7 @@ class RecordLastAccessUseCase(
                 .map { it.toLastAccess(userId) }
                 .distinctUntilChanged()
                 .flowOn(dispatcher)
-                .map { snapshots.save(it) },
+                .map { saveLock.withLock { if (haltedUserId != userId) snapshots.save(it) } },
         )
     }.retryWhen { _, _ ->
         delay(retryDelay)

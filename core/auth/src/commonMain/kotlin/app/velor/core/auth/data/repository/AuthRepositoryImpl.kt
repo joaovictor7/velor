@@ -6,6 +6,7 @@ import app.velor.core.auth.data.remote.SecuredAuthApi
 import app.velor.core.auth.data.session.SessionManager
 import app.velor.core.domain.model.auth.AuthError
 import app.velor.core.domain.model.auth.AuthState
+import app.velor.core.domain.repository.AccountNoticeRepository
 import app.velor.core.domain.repository.AuthRepository
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.StateFlow
@@ -16,12 +17,19 @@ internal class AuthRepositoryImpl(
     private val publicApi: PublicAuthApi,
     private val securedApi: SecuredAuthApi,
     private val sessionManager: SessionManager,
+    private val notices: AccountNoticeRepository,
 ) : AuthRepository {
 
     override val authState: StateFlow<AuthState> = sessionManager.state
 
     override suspend fun signIn(email: String, password: String) = mapAuthErrors {
-        sessionManager.establish(publicApi.signIn(email, password))
+        val response = publicApi.signIn(email, password)
+        sessionManager.establish(response)
+        notices.clearPasswordChanged()
+        val pending = notices.get().pendingEmailChange
+        if (pending != null && pending.newEmail.equals(email.trim(), ignoreCase = true)) {
+            notices.clearPendingEmailChange()
+        }
     }
 
     override suspend fun signUp(displayName: String, email: String, password: String) = mapAuthErrors {

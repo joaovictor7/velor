@@ -1,6 +1,7 @@
 package app.velor.core.auth.data.session
 
 import app.velor.contract.auth.AuthSessionResponse
+import app.velor.contract.auth.AuthUserDto
 import app.velor.core.auth.data.mapper.toAuthError
 import app.velor.core.auth.data.mapper.toDomain
 import app.velor.core.auth.data.remote.PublicAuthApi
@@ -9,12 +10,15 @@ import app.velor.core.domain.model.auth.AuthSession
 import app.velor.core.domain.model.auth.AuthState
 import app.velor.core.domain.provider.AuthTokenProvider
 import app.velor.core.network.model.ApiError
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Clock
 
@@ -29,6 +33,8 @@ internal class SessionManager(
     private val session = MutableStateFlow<AuthSession?>(null)
     private val mutex = Mutex()
     private var refreshToken: String? = null
+    private var userDto: AuthUserDto? = null
+    private val credentialChanges = MutableStateFlow(0)
 
     override suspend fun getIdToken(forceRefresh: Boolean, rejectedToken: String?): String? {
         if (mutableState.value is AuthState.Loading) mutableState.first { it !is AuthState.Loading }
@@ -53,9 +59,38 @@ internal class SessionManager(
 
     suspend fun invalidate() = mutex.withLock { clearLocked() }
 
+    suspend fun invalidateRejected(rejectedToken: String?) = mutex.withLock {
+        if (credentialChanges.value > 0) return@withLock
+        val current = session.value
+        if (rejectedToken != null && current != null && current.idToken != rejectedToken) return@withLock
+        clearLocked()
+    }
+
+    // The mutex is not held during call: the request itself asks this manager for the token and would deadlock.
+    suspend fun replaceSessionAfter(call: suspend () -> AuthSessionResponse): AuthSessionResponse {
+        credentialChanges.update { it + 1 }
+        try {
+            val response = call()
+            withContext(NonCancellable) { establish(response) }
+            return response
+        } finally {
+            credentialChanges.update { it - 1 }
+        }
+    }
+
+    suspend fun updateDisplayName(displayName: String?) = mutex.withLock {
+        val current = userDto ?: return@withLock
+        if (mutableState.value !is AuthState.SignedIn) return@withLock
+        val updated = AuthUserDto(current.userId, current.email, displayName, current.emailVerified, current.providers)
+        userDto = updated
+        storage.write(StoredSession(refreshToken = refreshToken, user = updated))
+        mutableState.value = AuthState.SignedIn(updated.toDomain())
+    }
+
     private suspend fun restoreLocked() {
         val stored = storage.read()
         refreshToken = stored?.refreshToken
+        userDto = stored?.user
         if (storage.persistsRefreshToken && refreshToken == null) {
             mutableState.value = AuthState.SignedOut
             return
@@ -76,6 +111,7 @@ internal class SessionManager(
             publicApi.refresh(if (storage.persistsRefreshToken) refreshToken else null)
         } catch (error: ApiError) {
             if (error.toAuthError() is AuthError.InvalidSession) {
+                if (credentialChanges.value > 0) return session.value?.idToken
                 clearLocked()
                 return null
             }
@@ -91,6 +127,7 @@ internal class SessionManager(
             expiresAtMillis = nowMillis() + response.expiresIn * MILLIS_PER_SECOND,
         )
         if (storage.persistsRefreshToken) refreshToken = response.refreshToken ?: refreshToken
+        userDto = response.user
         storage.write(StoredSession(refreshToken = refreshToken, user = response.user))
         mutableState.value = AuthState.SignedIn(response.user.toDomain())
     }
@@ -98,6 +135,7 @@ internal class SessionManager(
     private suspend fun clearLocked() {
         session.value = null
         refreshToken = null
+        userDto = null
         storage.clear()
         mutableState.value = AuthState.SignedOut
     }

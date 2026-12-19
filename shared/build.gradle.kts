@@ -37,6 +37,7 @@ kotlin {
             implementation(projects.feature.categories)
             implementation(projects.feature.home)
             implementation(projects.feature.login)
+            implementation(projects.feature.profile)
             implementation(projects.feature.root)
             implementation(projects.feature.settings)
             implementation(projects.feature.transactions)

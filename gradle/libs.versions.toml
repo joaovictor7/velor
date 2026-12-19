@@ -20,7 +20,7 @@ turbine = "1.2.1"
 workManager = "2.12.0"
 kmpWorkManager = "3.5.0"
 ktor = "3.6.3"
-velorContract = "0.2.0"
+velorContract = "0.3.0"
 splashScreen = "1.2.0"
 coil = "3.7.0"
 kover = "0.9.11"
@@ -135,6 +135,7 @@ ktor-client-darwin = { group = "io.ktor", name = "ktor-client-darwin", version.r
 ktor-client-js = { group = "io.ktor", name = "ktor-client-js", version.ref = "ktor" }
 ktor-client-negotiation = { group = "io.ktor", name = "ktor-client-content-negotiation", version.ref = "ktor" }
 ktor-client-serialization = { group = "io.ktor", name = "ktor-serialization-kotlinx-json", version.ref = "ktor" }
+ktor-client-mock = { group = "io.ktor", name = "ktor-client-mock", version.ref = "ktor" }
 ktor-client-logging = { group = "io.ktor", name = "ktor-client-logging", version.ref = "ktor" }
 velor-contract = { group = "app.velor", name = "contract", version.ref = "velorContract" }
 

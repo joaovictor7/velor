@@ -12,6 +12,12 @@ sealed class AuthError : Throwable() {
 
     class InvalidSession : AuthError()
 
+    class CurrentPasswordIncorrect : AuthError()
+
+    class PasswordNotSet : AuthError()
+
+    class PasswordChangedSignInRequired : AuthError()
+
     class Network : AuthError()
 
     class EndpointNotConfigured : AuthError()

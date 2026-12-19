@@ -23,6 +23,10 @@ fun userDatabaseExists(context: Context, userId: String): Boolean =
 fun preserveUserDatabase(context: Context, userId: String, label: String) =
     preserveDatabaseFiles(databaseFile(context, userId).absolutePath.toPath(), userId, label)
 
+/** Deletes the file of [userId], its side files and its unreadable copies; the database must be closed. */
+fun deleteUserDatabase(context: Context, userId: String) =
+    deleteDatabaseFiles(databaseFile(context, userId).absolutePath.toPath(), userId)
+
 private fun databaseFile(context: Context, userId: String): File =
     context.applicationContext.getDatabasePath(databaseFileName(userId))
 

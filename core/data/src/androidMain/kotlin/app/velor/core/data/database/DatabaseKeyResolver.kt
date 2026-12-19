@@ -67,6 +67,8 @@ internal class DatabaseKeyResolver(
         }
     }
 
+    fun delete(userId: String): Boolean = store.remove(entryName(userId))
+
     fun archive(userId: String, label: String): Boolean = archiveEntry(entryName(userId), label)
 
     private fun persistAgain(name: String, stored: String, key: ByteArray): KeyResolution = try {

@@ -12,4 +12,7 @@ internal actual val coreAuthPlatformModule: Module = module {
     single<SecureStringStore>(named(LAST_ACCESS_STORE)) {
         AndroidSecureStringStore(get(), get(), preferencesName = "velor_last_access", key = "snapshot")
     }
+    single<SecureStringStore>(named(NOTICES_STORE)) {
+        AndroidSecureStringStore(get(), get(), preferencesName = "velor_account_notices", key = "notices")
+    }
 }

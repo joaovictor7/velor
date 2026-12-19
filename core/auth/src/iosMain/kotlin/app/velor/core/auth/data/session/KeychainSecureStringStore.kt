@@ -157,5 +157,9 @@ internal class KeychainSecureStringStore(
         const val LAST_ACCESS_SERVICE = "app.velor.lastaccess"
         const val LAST_ACCESS_ACCOUNT = "snapshot"
         const val LAST_ACCESS_FIRST_LAUNCH_KEY = "velor.keychain.lastaccess.cleared"
+
+        const val NOTICES_SERVICE = "app.velor.notices"
+        const val NOTICES_ACCOUNT = "notices"
+        const val NOTICES_FIRST_LAUNCH_KEY = "velor.keychain.notices.cleared"
     }
 }

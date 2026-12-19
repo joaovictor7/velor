@@ -42,6 +42,8 @@ internal interface UserDatabaseGateway<D : Any> {
 
     suspend fun preserveUnreadable(userId: String)
 
+    suspend fun delete(userId: String)
+
     fun close(database: D)
 }
 
@@ -137,6 +139,17 @@ internal class UserDatabaseProvider<D : Any>(
         }
         if (moved) openFor(unreadable.userId)
         moved
+    }
+
+    suspend fun deleteUser(userId: String) = lock.withLock {
+        val owner = when (val current = mutableState.value) {
+            is UserDatabaseState.Ready -> current.userId
+            is UserDatabaseState.Unreadable -> current.userId
+            is UserDatabaseState.Failed -> current.userId
+            else -> null
+        }
+        if (owner == userId) release(UserDatabaseState.NoUser)
+        withContext(NonCancellable) { gateway.delete(userId) }
     }
 
     suspend fun close() {

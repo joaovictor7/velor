@@ -104,6 +104,29 @@ class RecordLastAccessUseCaseTest {
     }
 
     @Test
+    fun `GIVEN a halted user WHEN the ledger changes THEN nothing is saved for that user but other users still are`() = runTest {
+        val recorder = useCase()
+        val job = backgroundScope.launch { recorder() }
+        runCurrent()
+        advanceTimeBy(2.seconds)
+        runCurrent()
+        val saves = snapshots.saves
+
+        recorder.halt("u1")
+        transactions.upsert(transaction(id = "t1", settledOn = TODAY))
+        advanceTimeBy(2.seconds)
+        runCurrent()
+        assertEquals(saves, snapshots.saves)
+        auth.authState.value = signedIn("u2")
+        runCurrent()
+        advanceTimeBy(2.seconds)
+        runCurrent()
+
+        assertEquals("u2", snapshots.stored?.userId)
+        job.cancel()
+    }
+
+    @Test
     fun `GIVEN the summary of another user WHEN a new user signs in with no entries THEN it is replaced`() = runTest {
         snapshots.stored = LastAccessSnapshot("u0", kotlinx.datetime.YearMonth(2026, 6), 15, emptyList(), emptyList())
         auth.authState.value = signedIn("u2")
