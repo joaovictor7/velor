@@ -1,0 +1,42 @@
+package app.velor.feature.accounts.presentation.ui.edit.viewmodel
+
+import app.velor.core.domain.finance.model.AccountKind
+import app.velor.core.domain.finance.model.Institution
+import kotlinx.datetime.LocalDate
+
+internal data class AccountForm(
+    val name: String = "",
+    val sigla: String = "",
+    val kind: AccountKind = AccountKind.CHECKING,
+    val balanceMagnitudeCents: Long = 0L,
+    val balanceNegative: Boolean = false,
+    val openingDate: LocalDate? = null,
+    val includeInTotal: Boolean = true,
+    val settleInstallments: Boolean = false,
+    val institutionIspb: String? = null,
+)
+
+internal data class AccountEditUiState(
+    val loaded: Boolean = false,
+    val notFound: Boolean = false,
+    val isNew: Boolean = true,
+    val form: AccountForm = AccountForm(),
+    val initialForm: AccountForm = AccountForm(),
+    val institutionAvailable: Boolean = false,
+    val institutionName: String? = null,
+    val institutionQuery: String = "",
+    val institutionResults: List<Institution> = emptyList(),
+    val institutionPickerVisible: Boolean = false,
+    val balanceSheetVisible: Boolean = false,
+    val datePickerVisible: Boolean = false,
+    val siglaTaken: Boolean = false,
+    val nameError: Boolean = false,
+    val siglaError: Boolean = false,
+    val saveFailed: Boolean = false,
+    val saving: Boolean = false,
+    val discardConfirmVisible: Boolean = false,
+) {
+    val dirty get() = form != initialForm
+
+    val showSettleInstallments get() = form.kind.allowsInstallmentSettlement || form.settleInstallments
+}

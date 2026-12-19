@@ -33,6 +33,7 @@ kotlin {
             implementation(projects.core.designsystem)
             implementation(projects.core.network)
             implementation(projects.core.security)
+            implementation(projects.feature.accounts)
             implementation(projects.feature.login)
             implementation(projects.feature.root)
             implementation(projects.feature.settings)

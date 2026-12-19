@@ -28,6 +28,8 @@ import app.velor.core.domain.repository.SystemBarsThemeRepository
 import dev.gitlive.firebase.Firebase
 import dev.gitlive.firebase.remoteconfig.remoteConfig
 import org.koin.core.module.Module
+import app.velor.core.data.repository.UnavailableInstitutionRepository
+import app.velor.core.domain.finance.repository.InstitutionRepository
 import org.koin.core.module.dsl.singleOf
 import org.koin.core.qualifier.named
 import org.koin.dsl.bind
@@ -48,6 +50,7 @@ private val coreDataCommonModule = module {
     singleOf(::AppPreferencesRepositoryImpl) bind AppPreferencesRepository::class
     singleOf(::BffEndpointRepositoryImpl) bind BffEndpointRepository::class
     singleOf(::LastAccessSnapshotRepositoryImpl) bind LastAccessSnapshotRepository::class
+    singleOf(::UnavailableInstitutionRepository) bind InstitutionRepository::class
     single<RemoteConfigRepository> {
         if (get<FirebaseAvailability>().isAvailable) {
             RemoteConfigRepositoryImpl(RemoteConfigDataSource(Firebase.remoteConfig, get()))

@@ -16,6 +16,10 @@ import app.velor.core.domain.finance.repository.FinanceStorageAvailability
 import app.velor.core.domain.finance.repository.FinancialAccountRepository
 import app.velor.core.domain.finance.repository.FinancialTransactionRepository
 import app.velor.core.domain.finance.repository.TransactionSeriesRepository
+import app.velor.core.domain.finance.usecase.AdjustAccountBalanceUseCase
+import app.velor.core.domain.finance.usecase.DeleteAccountUseCase
+import app.velor.core.domain.finance.usecase.ObserveLedgerUseCase
+import app.velor.core.domain.finance.usecase.SaveAccountUseCase
 import app.velor.core.domain.finance.usecase.SeedDefaultCategoriesUseCase
 import org.koin.core.module.dsl.factoryOf
 import org.koin.core.module.dsl.singleOf
@@ -34,4 +38,8 @@ internal val coreDataMobileModule = module {
     singleOf(::TransactionSeriesRepositoryImpl) bind TransactionSeriesRepository::class
 
     factoryOf(::SeedDefaultCategoriesUseCase)
+    factoryOf(::ObserveLedgerUseCase)
+    factoryOf(::SaveAccountUseCase)
+    factoryOf(::DeleteAccountUseCase)
+    factoryOf(::AdjustAccountBalanceUseCase)
 }

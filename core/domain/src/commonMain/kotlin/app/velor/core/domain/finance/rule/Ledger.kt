@@ -38,7 +38,7 @@ internal fun isOnStatement(
  * transaction not deleted; no function reads the clock.
  */
 class Ledger(
-    accounts: List<FinancialAccount>,
+    val accounts: List<FinancialAccount>,
     val transactions: List<FinancialTransaction>,
     val today: LocalDate,
 ) {

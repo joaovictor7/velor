@@ -3,6 +3,7 @@ package app.velor.core.designsystem.component.sigla
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -10,6 +11,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import app.velor.core.designsystem.component.asyncimage.AsyncImage
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import app.velor.core.designsystem.component.sigla.enums.SiglaSize
@@ -22,14 +26,11 @@ fun Sigla(
     modifier: Modifier = Modifier,
     text: String,
     size: SiglaSize = SiglaSize.Regular,
+    imageUrl: String? = null,
 ) {
     val colors = VelorTheme.colors
-    Box(
-        modifier = modifier
-            .size(size.size)
-            .background(colors.surface2, RoundedCornerShape(size.radius)),
-        contentAlignment = Alignment.Center,
-    ) {
+    val shape = RoundedCornerShape(size.radius)
+    val letters: @Composable () -> Unit = {
         Text(
             text = text.take(LETTERS).uppercase(),
             style = VelorTheme.typography.amount.copy(
@@ -39,6 +40,23 @@ fun Sigla(
             color = colors.ink,
             maxLines = 1,
         )
+    }
+    Box(
+        modifier = modifier
+            .size(size.size)
+            .clip(shape)
+            .background(if (imageUrl == null) colors.surface2 else Color.White, shape),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (imageUrl == null) {
+            letters()
+        } else {
+            AsyncImage(
+                modifier = Modifier.fillMaxSize().padding(VelorTheme.spacing.xxs),
+                url = imageUrl,
+                fallback = letters,
+            )
+        }
     }
 }
 

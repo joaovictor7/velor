@@ -14,6 +14,8 @@ kotlin {
             implementation(projects.core.router)
             implementation(libs.coil)
             implementation(libs.coil.network)
+            implementation(libs.coil.svg)
+            implementation(libs.jb.navigationevent.compose)
             implementation(project.dependencies.platform(libs.koin.bom))
             implementation(libs.koin.core)
         }

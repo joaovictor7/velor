@@ -1,0 +1,89 @@
+package app.velor.core.designsystem.component.account
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.runtime.Composable
+import androidx.compose.foundation.shape.RoundedCornerShape
+import app.velor.core.designsystem.component.divider.Divider
+import app.velor.core.designsystem.component.money.MoneyText
+import app.velor.core.designsystem.component.money.enums.MoneyType
+import app.velor.core.designsystem.component.sigla.Sigla
+import app.velor.core.designsystem.component.text.Text
+import app.velor.core.designsystem.component.text.enums.TextVariant
+import app.velor.core.designsystem.extension.pointerInteraction
+import app.velor.core.designsystem.theme.VelorTheme
+
+private val rowHorizontalPadding = VelorTheme.spacing.xxs
+private val rowVerticalPadding = VelorTheme.spacing.sm
+private val textGap = VelorTheme.spacing.xxs
+
+@Composable
+fun AccountRow(
+    modifier: Modifier = Modifier,
+    sigla: String,
+    logoUrl: String? = null,
+    name: String,
+    type: String,
+    balanceCents: Long,
+    forecastLabel: String,
+    forecastCents: Long,
+    onClick: () -> Unit,
+) {
+    val shape = RoundedCornerShape(VelorTheme.radius.small)
+    Column(modifier = modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(shape)
+                .pointerInteraction(shape = shape)
+                .clickable(role = Role.Button, onClick = onClick)
+                .defaultMinSize(minHeight = VelorTheme.sizing.controlLg)
+                .padding(horizontal = rowHorizontalPadding, vertical = rowVerticalPadding),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.sm),
+        ) {
+            Sigla(text = sigla, imageUrl = logoUrl)
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(textGap)) {
+                Text(text = name, variant = TextVariant.BodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(text = type, variant = TextVariant.Caption, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(textGap)) {
+                MoneyText(cents = balanceCents, variant = TextVariant.AmountSmall)
+                Row(horizontalArrangement = Arrangement.spacedBy(textGap)) {
+                    Text(text = forecastLabel, variant = TextVariant.MonoCaption, color = VelorTheme.colors.muted)
+                    MoneyText(cents = forecastCents, type = MoneyType.Muted, variant = TextVariant.MonoCaption)
+                }
+            }
+        }
+        Divider()
+    }
+}
+
+@Composable
+@PreviewLightDark
+private fun Preview() {
+    VelorTheme {
+        Column(modifier = Modifier.padding(VelorTheme.spacing.md)) {
+            AccountRow(
+                sigla = "nu",
+                name = "Nubank",
+                type = "Conta corrente",
+                balanceCents = 1245030,
+                forecastLabel = "prev.",
+                forecastCents = 1102000,
+                onClick = { },
+            )
+        }
+    }
+}

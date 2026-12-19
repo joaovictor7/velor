@@ -11,6 +11,9 @@ import app.velor.core.domain.finance.provider.IdGenerator
 import kotlinx.datetime.LocalDate
 import kotlin.time.Instant
 
+/** Amount that, added to the balance of [accountId] in [this], makes it equal [realBalanceCents]. */
+fun Ledger.differenceTo(accountId: String, realBalanceCents: Long): Long = realBalanceCents - balance(accountId)
+
 /**
  * Builds the settled `ADJUSTMENT` transaction, dated today, that makes the balance of [account] in
  * [ledger] equal to [realBalanceCents]; fails when there is no difference.
@@ -22,7 +25,7 @@ fun adjustBalance(
     ids: IdGenerator,
     now: Instant,
 ): FinanceResult<FinancialTransaction> {
-    val difference = realBalanceCents - ledger.balance(account.id)
+    val difference = ledger.differenceTo(account.id, realBalanceCents)
     if (difference == 0L) return FinanceError.NoBalanceDifference.failure()
     return FinancialTransaction(
         id = ids.newId(),

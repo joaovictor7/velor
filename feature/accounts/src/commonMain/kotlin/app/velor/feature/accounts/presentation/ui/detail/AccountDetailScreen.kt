@@ -1,0 +1,380 @@
+package app.velor.feature.accounts.presentation.ui.detail
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.tooling.preview.PreviewLightDark
+import app.velor.core.common.extension.fromDateToString
+import app.velor.core.designsystem.component.amount.AmountEntry
+import app.velor.core.designsystem.component.button.Button
+import app.velor.core.designsystem.component.button.IconButton
+import app.velor.core.designsystem.component.button.enums.ButtonVariant
+import app.velor.core.designsystem.component.dialog.ConfirmDialog
+import app.velor.core.designsystem.component.empty.EmptyState
+import app.velor.core.designsystem.component.header.ScreenHeader
+import app.velor.core.designsystem.component.money.MoneyText
+import app.velor.core.designsystem.component.money.enums.MoneyType
+import app.velor.core.designsystem.component.scaffold.AppScaffold
+import app.velor.core.designsystem.component.scaffold.ContentContainer
+import app.velor.core.designsystem.component.sheet.AdaptiveSheet
+import app.velor.core.designsystem.component.sigla.Sigla
+import app.velor.core.designsystem.component.sigla.enums.SiglaSize
+import app.velor.core.designsystem.component.skeleton.LedgerRowSkeleton
+import app.velor.core.designsystem.component.skeleton.Skeleton
+import app.velor.core.designsystem.component.text.Text
+import app.velor.core.designsystem.component.text.enums.TextVariant
+import app.velor.core.designsystem.resources.ic_edit
+import app.velor.core.designsystem.theme.VelorTheme
+import app.velor.core.domain.finance.model.AccountKind
+import app.velor.core.router.model.NavigationModel
+import app.velor.core.ui.interfaces.Intent
+import app.velor.core.ui.util.UiEventsObserver
+import app.velor.feature.accounts.presentation.mapper.AccountItem
+import app.velor.feature.accounts.presentation.ui.component.label
+import app.velor.feature.accounts.presentation.ui.detail.viewmodel.AccountDetailIntent
+import app.velor.feature.accounts.presentation.ui.detail.viewmodel.AccountDetailIntentReceiver
+import app.velor.feature.accounts.presentation.ui.detail.viewmodel.AccountDetailUiEvent
+import app.velor.feature.accounts.presentation.ui.detail.viewmodel.AccountDetailUiState
+import app.velor.feature.accounts.presentation.ui.detail.viewmodel.AdjustState
+import app.velor.feature.accounts.presentation.ui.detail.viewmodel.DetailMessage
+import app.velor.feature.accounts.presentation.ui.detail.viewmodel.DetailStatus
+import app.velor.feature.accounts.resources.Res
+import app.velor.feature.accounts.resources.account_adjust
+import app.velor.feature.accounts.resources.account_adjust_confirm
+import app.velor.feature.accounts.resources.account_adjust_current
+import app.velor.feature.accounts.resources.account_adjust_difference
+import app.velor.feature.accounts.resources.account_adjust_note
+import app.velor.feature.accounts.resources.account_adjust_real
+import app.velor.feature.accounts.resources.account_archive
+import app.velor.feature.accounts.resources.account_archived_badge
+import app.velor.feature.accounts.resources.account_balance_today
+import app.velor.feature.accounts.resources.account_delete
+import app.velor.feature.accounts.resources.account_delete_confirm
+import app.velor.feature.accounts.resources.account_delete_text
+import app.velor.feature.accounts.resources.account_delete_title
+import app.velor.feature.accounts.resources.account_detail_title
+import app.velor.feature.accounts.resources.account_edit
+import app.velor.feature.accounts.resources.account_forecast
+import app.velor.feature.accounts.resources.account_has_transactions_hint
+import app.velor.feature.accounts.resources.account_installments_day1
+import app.velor.feature.accounts.resources.account_message_adjusted
+import app.velor.feature.accounts.resources.account_message_archived
+import app.velor.feature.accounts.resources.account_message_delete_blocked
+import app.velor.feature.accounts.resources.account_message_deleted
+import app.velor.feature.accounts.resources.account_message_failed
+import app.velor.feature.accounts.resources.account_message_unarchived
+import app.velor.feature.accounts.resources.account_message_undo
+import app.velor.feature.accounts.resources.account_not_found
+import app.velor.feature.accounts.resources.account_outside_total
+import app.velor.feature.accounts.resources.account_unarchive
+import app.velor.feature.accounts.resources.accounts_error_text
+import app.velor.feature.accounts.resources.accounts_error_title
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.datetime.LocalDate
+import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.stringResource
+import app.velor.core.designsystem.resources.Res as DesignSystemRes
+import app.velor.core.ui.resources.Res as UiRes
+import app.velor.core.ui.resources.cancel
+
+private val contentMaxWidth = VelorTheme.sizing.maxWidthContent
+
+@Composable
+internal fun AccountDetailScreen(
+    uiState: AccountDetailUiState,
+    uiEvent: Flow<AccountDetailUiEvent> = emptyFlow(),
+    onExecuteIntent: (Intent<AccountDetailIntentReceiver>) -> Unit = {},
+    onNavigate: (NavigationModel) -> Unit = {},
+    onBack: () -> Unit = {},
+    onShowToast: (message: String, actionLabel: String?, onAction: (suspend () -> Unit)?) -> Unit = { _, _, _ -> },
+) {
+    val messages = mapOf(
+        DetailMessage.Deleted to stringResource(Res.string.account_message_deleted),
+        DetailMessage.Archived to stringResource(Res.string.account_message_archived),
+        DetailMessage.Unarchived to stringResource(Res.string.account_message_unarchived),
+        DetailMessage.BalanceAdjusted to stringResource(Res.string.account_message_adjusted),
+        DetailMessage.DeleteBlocked to stringResource(Res.string.account_message_delete_blocked),
+        DetailMessage.Failed to stringResource(Res.string.account_message_failed),
+    )
+    val undoLabel = stringResource(Res.string.account_message_undo)
+    UiEventsObserver(uiEvent) { event ->
+        when (event) {
+            is AccountDetailUiEvent.NavigateTo -> onNavigate(event.navigationModel)
+            is AccountDetailUiEvent.ShowMessage ->
+                onShowToast(messages.getValue(event.message), undoLabel.takeIf { event.undo != null }, event.undo)
+            AccountDetailUiEvent.Close -> onBack()
+        }
+    }
+    val editLabel = stringResource(Res.string.account_edit)
+    AppScaffold(
+        topBar = {
+            ContentContainer(maxWidth = contentMaxWidth) {
+                ScreenHeader(
+                    title = stringResource(Res.string.account_detail_title),
+                    compact = true,
+                    onBack = onBack,
+                    actions = if (uiState.account != null) {
+                        {
+                            IconButton(onClick = { onExecuteIntent(AccountDetailIntent.Edit) }) {
+                                Icon(
+                                    modifier = Modifier.size(VelorTheme.sizing.iconMd),
+                                    painter = painterResource(DesignSystemRes.drawable.ic_edit),
+                                    contentDescription = editLabel,
+                                )
+                            }
+                        }
+                    } else {
+                        null
+                    },
+                )
+            }
+        },
+    ) {
+        ContentContainer(
+            modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
+            maxWidth = contentMaxWidth,
+        ) {
+            when (uiState.status) {
+                DetailStatus.Loading -> Skeleton(
+                    loading = true,
+                    placeholder = { Column { repeat(2) { LedgerRowSkeleton(index = it) } } },
+                    content = {},
+                )
+                DetailStatus.NotFound -> EmptyState(title = stringResource(Res.string.account_not_found))
+                DetailStatus.Error -> EmptyState(
+                    title = stringResource(Res.string.accounts_error_title),
+                    text = stringResource(Res.string.accounts_error_text),
+                )
+                DetailStatus.Ready -> uiState.account?.let { account ->
+                    DetailContent(
+                        account = account,
+                        forecastDate = uiState.forecastDate,
+                        hasTransactions = uiState.hasTransactions,
+                        busy = uiState.busy,
+                        onExecuteIntent = onExecuteIntent,
+                    )
+                }
+            }
+        }
+    }
+    uiState.adjust?.let { adjust ->
+        AdjustSheet(adjust = adjust, onExecuteIntent = onExecuteIntent)
+    }
+    if (uiState.deleteConfirmVisible) {
+        ConfirmDialog(
+            title = stringResource(Res.string.account_delete_title),
+            text = stringResource(Res.string.account_delete_text),
+            confirmLabel = stringResource(Res.string.account_delete_confirm),
+            dismissLabel = stringResource(UiRes.string.cancel),
+            destructive = true,
+            onConfirm = { onExecuteIntent(AccountDetailIntent.ConfirmDelete) },
+            onDismiss = { onExecuteIntent(AccountDetailIntent.DismissDelete) },
+        )
+    }
+}
+
+@Composable
+private fun DetailContent(
+    account: AccountItem,
+    forecastDate: LocalDate?,
+    hasTransactions: Boolean,
+    busy: Boolean,
+    onExecuteIntent: (Intent<AccountDetailIntentReceiver>) -> Unit,
+) {
+    val colors = VelorTheme.colors
+    Column(
+        modifier = Modifier.padding(vertical = VelorTheme.spacing.md),
+        verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.lg),
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.md),
+        ) {
+            Sigla(text = account.sigla, size = SiglaSize.Large, imageUrl = account.logoUrl)
+            Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xxs)) {
+                Text(text = account.name, variant = TextVariant.Title)
+                Text(
+                    text = listOfNotNull(stringResource(account.kind.label), account.institutionName)
+                        .joinToString(" · "),
+                    variant = TextVariant.BodySmall,
+                    color = colors.muted,
+                )
+                if (account.settlesInstallments) {
+                    Text(
+                        text = stringResource(Res.string.account_installments_day1),
+                        variant = TextVariant.MonoCaption,
+                        color = colors.accent,
+                    )
+                }
+                if (account.archived) {
+                    Text(
+                        text = stringResource(Res.string.account_archived_badge),
+                        variant = TextVariant.MonoCaption,
+                        color = colors.muted,
+                    )
+                }
+                if (!account.includeInTotal) {
+                    Text(
+                        text = stringResource(Res.string.account_outside_total),
+                        variant = TextVariant.MonoCaption,
+                        color = colors.muted,
+                    )
+                }
+            }
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xxs)) {
+            Text(text = stringResource(Res.string.account_balance_today), variant = TextVariant.Kicker)
+            MoneyText(cents = account.balanceCents, variant = TextVariant.AmountLarge)
+        }
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .border(VelorTheme.stroke.hairline, colors.line, RoundedCornerShape(VelorTheme.radius.large))
+                .padding(horizontal = VelorTheme.spacing.md, vertical = VelorTheme.spacing.sm),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = stringResource(
+                    Res.string.account_forecast,
+                    forecastDate?.fromDateToString("dd/MM").orEmpty(),
+                ),
+                variant = TextVariant.Kicker,
+            )
+            MoneyText(cents = account.forecastCents, variant = TextVariant.AmountMedium)
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs)) {
+            if (!account.archived) {
+                Button(
+                    modifier = Modifier.fillMaxWidth(),
+                    text = stringResource(Res.string.account_adjust),
+                    variant = ButtonVariant.Secondary,
+                    enabled = !busy,
+                    onClick = { onExecuteIntent(AccountDetailIntent.OpenAdjust) },
+                )
+            }
+            Button(
+                modifier = Modifier.fillMaxWidth(),
+                text = stringResource(
+                    if (account.archived) Res.string.account_unarchive else Res.string.account_archive,
+                ),
+                variant = ButtonVariant.Secondary,
+                loading = busy,
+                onClick = { onExecuteIntent(AccountDetailIntent.ToggleArchive) },
+            )
+            if (hasTransactions) {
+                Text(
+                    text = stringResource(Res.string.account_has_transactions_hint),
+                    variant = TextVariant.Caption,
+                    color = colors.muted,
+                )
+            } else {
+                Button(
+                    modifier = Modifier.fillMaxWidth(),
+                    text = stringResource(Res.string.account_delete),
+                    variant = ButtonVariant.Destructive,
+                    enabled = !busy,
+                    onClick = { onExecuteIntent(AccountDetailIntent.RequestDelete) },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun AdjustSheet(
+    adjust: AdjustState,
+    onExecuteIntent: (Intent<AccountDetailIntentReceiver>) -> Unit,
+) {
+    val colors = VelorTheme.colors
+    AdaptiveSheet(
+        title = stringResource(Res.string.account_adjust),
+        onDismiss = { onExecuteIntent(AccountDetailIntent.DismissAdjust) },
+        actions = {
+            Button(
+                modifier = Modifier.weight(1f),
+                text = stringResource(UiRes.string.cancel),
+                variant = ButtonVariant.Secondary,
+                onClick = { onExecuteIntent(AccountDetailIntent.DismissAdjust) },
+            )
+            Button(
+                modifier = Modifier.weight(1f),
+                text = stringResource(Res.string.account_adjust_confirm),
+                enabled = adjust.differenceCents != 0L,
+                loading = adjust.saving,
+                onClick = { onExecuteIntent(AccountDetailIntent.ConfirmAdjust) },
+            )
+        },
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(text = stringResource(Res.string.account_adjust_current), variant = TextVariant.Kicker)
+            MoneyText(cents = adjust.currentBalanceCents, variant = TextVariant.AmountSmall)
+        }
+        Text(text = stringResource(Res.string.account_adjust_real), variant = TextVariant.Kicker)
+        AmountEntry(
+            magnitudeCents = adjust.magnitudeCents,
+            negative = adjust.negative,
+            onChange = { magnitude, negative ->
+                onExecuteIntent(AccountDetailIntent.SetAdjustAmount(magnitude, negative))
+            },
+        )
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(colors.surface2, RoundedCornerShape(VelorTheme.radius.medium))
+                .padding(VelorTheme.spacing.md),
+            verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xxs),
+        ) {
+            Row(horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs)) {
+                Text(text = stringResource(Res.string.account_adjust_difference), variant = TextVariant.BodyMedium)
+                MoneyText(
+                    cents = adjust.differenceCents,
+                    type = if (adjust.differenceCents > 0) MoneyType.Income else MoneyType.Neutral,
+                    variant = TextVariant.AmountSmall,
+                    showSign = true,
+                )
+            }
+            Text(
+                text = stringResource(Res.string.account_adjust_note),
+                variant = TextVariant.Caption,
+                color = colors.muted,
+            )
+        }
+    }
+}
+
+@Composable
+@PreviewLightDark
+private fun Preview() {
+    VelorTheme {
+        AccountDetailScreen(
+            uiState = AccountDetailUiState(
+                status = DetailStatus.Ready,
+                forecastDate = LocalDate(2026, 12, 31),
+                account = AccountItem(
+                    id = "1", sigla = "NU", name = "Nubank", kind = AccountKind.CHECKING, logoUrl = null,
+                    institutionName = null, balanceCents = 1245030, forecastCents = 1102000,
+                    includeInTotal = true, settlesInstallments = true, archived = false,
+                ),
+            ),
+        )
+    }
+}

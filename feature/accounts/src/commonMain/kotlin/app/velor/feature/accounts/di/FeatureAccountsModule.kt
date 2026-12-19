@@ -1,0 +1,55 @@
+package app.velor.feature.accounts.di
+
+import app.velor.core.domain.finance.repository.FinanceStorageAvailability
+import app.velor.core.router.interfaces.NavGraph
+import app.velor.core.router.interfaces.RootFeatureNavGraph
+import app.velor.core.ui.util.AsyncTaskUtils
+import app.velor.feature.accounts.analytic.screen.AccountDetailScreenAnalytic
+import app.velor.feature.accounts.analytic.screen.AccountEditScreenAnalytic
+import app.velor.feature.accounts.analytic.screen.AccountsScreenAnalytic
+import app.velor.feature.accounts.navigation.AccountsNavGraph
+import app.velor.feature.accounts.navigation.AccountsTabNavGraph
+import app.velor.feature.accounts.presentation.ui.accounts.viewmodel.AccountsViewModel
+import app.velor.feature.accounts.presentation.ui.detail.viewmodel.AccountDetailViewModel
+import app.velor.feature.accounts.presentation.ui.edit.viewmodel.AccountEditViewModel
+import org.koin.core.module.dsl.viewModel
+import org.koin.core.qualifier.named
+import org.koin.dsl.module
+
+val featureAccountsModule = module {
+    factory<RootFeatureNavGraph> { AccountsTabNavGraph(enabled = get<FinanceStorageAvailability>().isAvailable()) }
+    factory<NavGraph>(named("feature_accounts")) { AccountsNavGraph() }
+    viewModel {
+        AccountsViewModel(
+            analyticSender = get(),
+            observeLedger = get(),
+            institutionRepository = get(),
+            asyncTaskUtils = AsyncTaskUtils(get(), AccountsScreenAnalytic),
+        )
+    }
+    viewModel { params ->
+        AccountDetailViewModel(
+            accountId = params.get(),
+            analyticSender = get(),
+            observeLedger = get(),
+            institutionRepository = get(),
+            accounts = get(),
+            transactions = get(),
+            deleteAccount = get(),
+            adjustAccountBalance = get(),
+            clock = get(),
+            asyncTaskUtils = AsyncTaskUtils(get(), AccountDetailScreenAnalytic),
+        )
+    }
+    viewModel { params ->
+        AccountEditViewModel(
+            accountId = params.getOrNull(),
+            analyticSender = get(),
+            accounts = get(),
+            institutionRepository = get(),
+            saveAccount = get(),
+            clock = get(),
+            asyncTaskUtils = AsyncTaskUtils(get(), AccountEditScreenAnalytic),
+        )
+    }
+}

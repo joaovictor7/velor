@@ -33,6 +33,7 @@ import app.velor.feature.root.navigation.PlaceholderNavGraph
 import app.velor.feature.root.navigation.RootPlaceholderNavKey
 import app.velor.feature.root.presentation.state.RootDatabaseState
 import app.velor.feature.root.presentation.state.RootTabNavigator
+import app.velor.feature.root.presentation.state.RootTabSceneStrategy
 import app.velor.feature.root.presentation.ui.root.component.DatabaseOpening
 import app.velor.feature.root.presentation.ui.root.component.DatabaseProblem
 import app.velor.feature.root.presentation.ui.root.component.icon
@@ -162,15 +163,22 @@ private fun RootShell(
             ) { mainBackStack.navigateTo(NavigationModel(SettingsNavKey)) }
         },
     ) {
+        val provider = entryProvider {
+            graphs.forEach { graph -> graph.run { registerEntries() } }
+        }
+        val homeContentKey = remember(startKey) { provider(startKey).contentKey }
+        val sceneStrategies = remember(navigator, homeContentKey) {
+            listOf(RootTabSceneStrategy(navigator, homeContentKey))
+        }
         NavDisplay(
             backStack = backStack,
+            onBack = { navigator.back(backStack, startKey) },
             entryDecorators = listOf(
                 rememberSaveableStateHolderNavEntryDecorator(),
                 rememberViewModelStoreNavEntryDecorator(),
             ),
-            entryProvider = entryProvider {
-                graphs.forEach { graph -> graph.run { registerEntries() } }
-            },
+            sceneStrategies = sceneStrategies,
+            entryProvider = provider,
         )
     }
 }
