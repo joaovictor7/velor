@@ -1249,7 +1249,7 @@ class Component extends DCLogic {
       isInicio: s.screen === 'inicio', isExtrato: s.screen === 'extrato', isAnalises: s.screen === 'analises', isContas: s.screen === 'contas', isLancar: s.screen === 'lancar',
       isConta: s.screen === 'conta', isContaEdit: s.screen === 'contaEdit', isAjustes: s.screen === 'ajustes', isCategorias: s.screen === 'categorias', isCatEdit: s.screen === 'catEdit', isCatDet: s.screen === 'catDet',
       showNav, scrollBottom: showNav ? '84px' : '0px', anaCat: s.ana === 'cat', anaFlux: s.ana === 'flux',
-      livre: h ? 'R$ ••••' : 'R$ ' + f(sobraV / diasRest), entrouW: h ? '0%' : Math.round(entrouV / Math.max(entrouV, saiuV) * 100) + '%', saiuW: h ? '0%' : Math.round(saiuV / Math.max(entrouV, saiuV) * 100) + '%', ritmo: this.ritmo(sobraV / diasRest, saiuV / 31, h), pendChips: this.pendVals(pendAll, c), livreSub: h ? 'até 31/12 · valores ocultos' : 'até 31/12',
+      livre: h ? 'R$ ••••' : 'R$ ' + f(sobraV / diasRest), entrouW: h ? '0%' : Math.round(entrouV / Math.max(entrouV, saiuV) * 100) + '%', saiuW: h ? '0%' : Math.round(saiuV / Math.max(entrouV, saiuV) * 100) + '%', ritmo: this.ritmo(sobraV / diasRest, saiuV / 18, h), pendChips: this.pendVals(pendAll, c), livreSub: h ? 'até 31/12 · valores ocultos' : 'até 31/12',
       saldo: money(saldoTotal), entrou: h ? '••••' : '+ ' + f(entrouV), saiu: h ? '••••' : '− ' + f(saiuV), resultado: h ? '••••' : sgn(sobraV) + 'R$ ' + f(sobraV),
       hasParse: !!lp, parseBits: bits(lp), applyParse, insights, tot: totDl, cmp, noCmp: !cmp,
       isOb: s.screen === 'onboarding', isOb1: s.ob === 1, isOb2: s.ob === 2, isOb3: s.ob === 3, obN: String(s.ob), obTitle: obNames[s.ob - 1], obSub: obSubs[s.ob - 1],

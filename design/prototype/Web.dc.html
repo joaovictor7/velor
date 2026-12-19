@@ -832,7 +832,7 @@ class Component extends DCLogic {
       skCards: [{ w: '120px', n: 4 }, { w: '170px', n: 6 }, { w: '130px', n: 5 }].map((k) => ({ w: k.w, rows: Array.from({ length: k.n }, (_, i) => ({ w: ['58%', '44%', '66%', '50%', '38%', '62%'][i], w2: ['34%', '28%', '40%', '22%', '31%', '36%'][i], a: ['64px', '72px', '56px', '80px', '60px', '70px'][i] })) })),
 
       isInicio: s.screen === 'inicio' && !s.loading, saldo: money(saldoTotal), entrou: h ? '••••' : '+ R$ ' + f(entrouV), saiu: h ? '••••' : '− R$ ' + f(saiuV),
-      livre: money(sobraV / diasRest), entrouW: h ? '0%' : Math.round(entrouV / Math.max(entrouV, saiuV) * 100) + '%', saiuW: h ? '0%' : Math.round(saiuV / Math.max(entrouV, saiuV) * 100) + '%', ritmo: this.ritmo(sobraV / diasRest, saiuV / 31, h), pendChips: this.pendVals(pendAll, c), livreSub: h ? 'até 31/12 · valores ocultos' : 'até 31/12',
+      livre: money(sobraV / diasRest), entrouW: h ? '0%' : Math.round(entrouV / Math.max(entrouV, saiuV) * 100) + '%', saiuW: h ? '0%' : Math.round(saiuV / Math.max(entrouV, saiuV) * 100) + '%', ritmo: this.ritmo(sobraV / diasRest, saiuV / 18, h), pendChips: this.pendVals(pendAll, c), livreSub: h ? 'até 31/12 · valores ocultos' : 'até 31/12',
       ticks, rulerTap, pend, pendCount: pendAll.length + ' itens', recent, goExtrato: () => set({ screen: 'extrato', filter: 'pend' }), goAna: () => set({ screen: 'analises' }),
       rank5: rank.slice(0, 5), ins1: insights.slice(0, 1),
 

@@ -22,7 +22,8 @@ de layout são feitas aqui e depois levadas ao canvas.
 - **Situação com símbolo:** relógio (a pagar, a receber), cartão (na fatura), alerta (vencida) e check
   (pago). Âmbar é para hoje; vermelho só para o que venceu e para excluir. Um círculo vazio na linha
   marca como pago. Repetição é um símbolo; parcela é uma barra pequena com 4/10.
-- **Ritmo do mês:** o livre por dia é comparado com o gasto médio por dia do mês. Igual ou maior é
+- **Ritmo do mês:** o livre por dia é comparado com o gasto médio por dia até hoje (gasto do mês
+  dividido pelos dias já passados, contando hoje; não por 31). Igual ou maior é
   "Tranquilo", a partir da metade é "Atenção" e abaixo disso é "Apertado". Some com os valores ocultos.
 - **Comparação com o mês anterior:** triângulo com a porcentagem e um traço na barra, no ponto do mês
   anterior. Gasto que sobe é laranja, que cai é verde. Com filtro ativo, a comparação some.
@@ -43,4 +44,9 @@ de layout são feitas aqui e depois levadas ao canvas.
   teclado. A categoria sugerida ou escolhida em "Todas" vem para a frente; tocar num ícone não muda
   a ordem. Em tela baixa, somem nesta ordem: os nomes sob os ícones e a linha de opções (que fica
   nos detalhes); se ainda não couber, o teclado recolhe ao tocar fora do valor e o conteúdo rola.
+  Com o teclado do sistema aberto (descrição), em qualquer tamanho de tela ficam só o valor, a
+  descrição e Continuar. O protótipo não desenha o teclado do sistema, só o numérico.
+- Transferência mostra o saldo de hoje e o de depois nas duas contas. Se ela for pendente ou futura,
+  uma linha com relógio diz quando os saldos mudam e o valor de depois fica em tom neutro. Conta
+  ainda não escolhida aparece como "Escolher conta".
 - Navegação em régua central: Início · Extrato · [+] · Análises · Contas.
