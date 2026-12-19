@@ -1,8 +1,13 @@
 package app.velor.core.designsystem.component.ledger
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.unit.dp
 import app.velor.core.designsystem.theme.VelorTheme
 import app.velor.core.designsystem.component.badge.enums.DueUrgency
 import app.velor.core.designsystem.component.badge.enums.StatusType
@@ -18,6 +23,7 @@ import app.velor.core.designsystem.resources.ledger_entry_others
 import app.velor.core.designsystem.resources.ledger_entry_transfer
 import app.velor.core.designsystem.resources.status_paid
 import app.velor.core.designsystem.resources.status_received
+import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -39,7 +45,6 @@ fun LedgerEntryRow(
     val colors = VelorTheme.colors
     val title = entry.displayTitle()
     val urgency = entry.dueUrgency()
-    val income = entry.kind == LedgerEntryKind.Income
     val support = entry.supportLine()
     LedgerRow(
         modifier = modifier,
@@ -59,20 +64,23 @@ fun LedgerEntryRow(
             DueUrgency.Later -> Color.Unspecified
         },
         showSign = entry.signed,
-        payDescription = if (entry.status == LedgerEntryStatus.Settled) {
-            stringResource(if (income) Res.string.status_received else Res.string.status_paid)
-        } else {
-            stringResource(
-                if (income) Res.string.ledger_entry_mark_received else Res.string.ledger_entry_mark_paid,
-                title,
-            )
-        },
+        payDescription = entry.payDescription(title),
         onPay = if (entry.canPay) onPay else null,
         urgency = urgency,
         resolved = entry.status == LedgerEntryStatus.Settled,
         reservePayColumn = reservePayColumn,
         onClick = onClick,
     )
+}
+
+@Composable
+internal fun LedgerEntry.payDescription(title: String): String {
+    val income = kind == LedgerEntryKind.Income
+    return if (status == LedgerEntryStatus.Settled) {
+        stringResource(if (income) Res.string.status_received else Res.string.status_paid)
+    } else {
+        stringResource(if (income) Res.string.ledger_entry_mark_received else Res.string.ledger_entry_mark_paid, title)
+    }
 }
 
 @Composable
@@ -96,9 +104,9 @@ private fun LedgerEntry.supportLine(): (@Composable () -> Unit)? {
         it.isNotBlank() && (kind == LedgerEntryKind.Expense || kind == LedgerEntryKind.Income)
     }
     val account = accountName.takeIf { showAccount && it.isNotBlank() }
-        ?.let { LedgerAccountMark(it, accountLogoUrl) }
+        ?.let { LedgerAccountMark(it, accountLogoUrl, accountLogoShared) }
     val counter = counterAccountName?.takeIf { showAccount && kind == LedgerEntryKind.Transfer }
-        ?.let { LedgerAccountMark(it, counterAccountLogoUrl) }
+        ?.let { LedgerAccountMark(it, counterAccountLogoUrl, counterAccountLogoShared) }
     val repeats = installmentNumber != null && installmentCount != null || monthly
     if (category == null && account == null && counter == null && !repeats) return null
     return {
@@ -133,4 +141,55 @@ fun LedgerEntry.statusType(): StatusType? = when {
     status == LedgerEntryStatus.Pending ->
         if (kind == LedgerEntryKind.Income) StatusType.Receivable else StatusType.Pending
     else -> null
+}
+
+/** [StatusType.Received] for a settled income, [StatusType.Paid] for any other settled entry, else null. */
+fun LedgerEntry.confirmedStatusType(): StatusType? = when {
+    status != LedgerEntryStatus.Settled -> null
+    kind == LedgerEntryKind.Income -> StatusType.Received
+    else -> StatusType.Paid
+}
+
+@Composable
+@PreviewLightDark
+private fun Preview() {
+    val entry = LedgerEntry(
+        id = "1",
+        kind = LedgerEntryKind.Expense,
+        sigla = "me",
+        description = "Mercado Zona Sul",
+        categoryName = "Supermercado",
+        accountName = "Banco Inter",
+        counterAccountName = null,
+        amountCents = -123456789,
+        signed = true,
+        date = LocalDate(2026, 12, 18),
+        status = LedgerEntryStatus.Pending,
+        installmentNumber = 4,
+        installmentCount = 10,
+        monthly = false,
+        outOfCalc = false,
+        canPay = true,
+        simple = true,
+        showAccount = true,
+    )
+    VelorTheme {
+        Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.md)) {
+            listOf(320.dp, 360.dp).forEach { width ->
+                Column(modifier = Modifier.width(width)) {
+                    LedgerEntryRow(entry = entry, onPay = { }, onClick = { })
+                    LedgerEntryRow(
+                        entry = entry.copy(
+                            id = "2",
+                            accountName = "Inter",
+                            accountLogoUrl = "https://example.com/inter.svg",
+                            accountLogoShared = true,
+                        ),
+                        onPay = { },
+                        onClick = { },
+                    )
+                }
+            }
+        }
+    }
 }

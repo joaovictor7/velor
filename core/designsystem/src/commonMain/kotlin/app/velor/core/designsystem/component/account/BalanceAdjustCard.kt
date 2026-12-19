@@ -21,7 +21,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.tooling.preview.PreviewLightDark
-import androidx.compose.ui.unit.dp
 import app.velor.core.designsystem.component.chart.enums.DeltaTrend
 import app.velor.core.designsystem.component.delta.DeltaLabel
 import app.velor.core.designsystem.component.money.MoneyText
@@ -47,7 +46,7 @@ import kotlin.math.abs
 private const val STACK_FONT_SCALE = 1.3f
 private const val STACK_ROTATION = 90f
 private const val BRAND_MARK = "V"
-private val sideBySideMinWidth = 320.dp
+private val sideBySideMinWidth = VelorTheme.sizing.sideBySideMinWidth
 
 /**
  * Balance adjustment of an account: the balance in Velor beside the one at the bank, which the person types in

@@ -29,6 +29,7 @@
     <string name="account_kind_other">Outra</string>
     <string name="status_not_counted">não conta</string>
     <string name="status_received">recebido</string>
+    <string name="ledger_today_balance">saldo</string>
     <string name="ledger_transfer_description">%1$s para %2$s</string>
     <string name="category_tile_all">Todas</string>
     <string name="field_value_description">%1$s: %2$s</string>
@@ -39,4 +40,5 @@
     <string name="balance_adjust_bank">No banco</string>
     <string name="balance_adjust_not_counted">não conta nas análises</string>
     <string name="balance_adjust_matched">Os saldos batem</string>
+    <string name="transfer_choose_account">Escolher conta</string>
 </resources>

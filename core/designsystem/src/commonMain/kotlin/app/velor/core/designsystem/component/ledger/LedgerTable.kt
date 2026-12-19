@@ -53,8 +53,8 @@ private const val HEADER_KEY = "ledger-table-header"
 @Composable
 private fun PreviewTable(modifier: Modifier = Modifier) {
     LedgerTable(modifier = modifier) { level ->
-        stickyHeader(key = "day-18", contentType = "day") {
-            LedgerTableDayHeader(label = "Sex 18 dez", today = true, totalCents = -39792)
+        stickyHeader(key = "today", contentType = "today") {
+            LedgerTableTodayDivider(label = "Hoje · sex 18", balanceCents = 163425)
         }
         item(key = "r1", contentType = "row") {
             LedgerTableRow(

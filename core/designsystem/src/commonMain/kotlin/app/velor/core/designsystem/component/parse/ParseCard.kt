@@ -52,6 +52,11 @@ class ParsePiece(
     val leadingContent: (@Composable () -> Unit)? = null,
 )
 
+/**
+ * Pieces the text parser understood, with an optional apply button. Without a [title], [description] is read before
+ * the pieces (and [hiddenDescription] instead while values are hidden, so it must not carry amounts); the pieces and
+ * the button stay reachable.
+ */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ParseCard(
@@ -59,10 +64,13 @@ fun ParseCard(
     pieces: List<ParsePiece>,
     notes: List<String> = emptyList(),
     title: String? = stringResource(Res.string.parse_understood),
+    description: String? = null,
+    hiddenDescription: String? = description,
     onApply: (() -> Unit)?,
 ) {
     val colors = VelorTheme.colors
     val shape = RoundedCornerShape(VelorTheme.radius.large)
+    val spoken = if (title == null) (if (LocalPrivacy.current) hiddenDescription else description) else null
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -74,7 +82,9 @@ fun ParseCard(
         horizontalArrangement = Arrangement.spacedBy(cardOtherPadding),
     ) {
         Column(
-            modifier = Modifier.weight(1f).semantics(mergeDescendants = true) {},
+            modifier = Modifier.weight(1f).semantics(mergeDescendants = true) {
+                if (spoken != null) contentDescription = spoken
+            },
             verticalArrangement = Arrangement.spacedBy(titleGap),
         ) {
             if (title != null) Text(text = title, variant = TextVariant.Kicker)
@@ -140,6 +150,8 @@ private fun Preview() {
                 modifier = Modifier.padding(VelorTheme.spacing.md),
                 pieces = listOf(ParsePiece("R$ 48,90"), ParsePiece("Mercado")),
                 title = null,
+                description = "Saída de R$ 48,90 em Mercado",
+                hiddenDescription = "Saída em Mercado",
                 onApply = null,
             )
         }

@@ -31,6 +31,7 @@ import app.velor.core.designsystem.resources.status_out_of_calc
 import app.velor.core.designsystem.resources.status_paid
 import app.velor.core.designsystem.resources.status_pending
 import app.velor.core.designsystem.resources.status_receivable
+import app.velor.core.designsystem.resources.status_received
 import app.velor.core.designsystem.theme.VelorTheme
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
@@ -102,7 +103,7 @@ private fun StatusSymbol(status: StatusType, color: Color) {
 }
 
 private fun StatusType.icon(): DrawableResource = when (this) {
-    StatusType.Paid -> Res.drawable.ic_check
+    StatusType.Paid, StatusType.Received -> Res.drawable.ic_check
     StatusType.Pending, StatusType.Receivable, StatusType.DueToday -> Res.drawable.ic_clock
     StatusType.Overdue -> Res.drawable.ic_alert
     StatusType.OnInvoice -> Res.drawable.ic_invoice
@@ -113,7 +114,7 @@ private fun StatusType.icon(): DrawableResource = when (this) {
 private fun StatusType.color(): Color {
     val colors = VelorTheme.colors
     return when (this) {
-        StatusType.Paid -> colors.flowIncome
+        StatusType.Paid, StatusType.Received -> colors.flowIncome
         StatusType.Overdue -> colors.expense
         StatusType.DueToday -> colors.warning
         StatusType.OnInvoice -> colors.accent
@@ -125,7 +126,7 @@ private fun StatusType.color(): Color {
 private fun StatusType.softBackground(): Color {
     val colors = VelorTheme.colors
     return when (this) {
-        StatusType.Paid -> colors.successSoft
+        StatusType.Paid, StatusType.Received -> colors.successSoft
         StatusType.Overdue -> colors.dangerSoft
         StatusType.DueToday -> colors.warningSoft
         StatusType.Pending, StatusType.Receivable, StatusType.OnInvoice, StatusType.OutOfCalc -> colors.surface2
@@ -140,6 +141,7 @@ private fun StatusType.listLabel(): String =
 internal fun StatusType.label(): String = stringResource(
     when (this) {
         StatusType.Paid -> Res.string.status_paid
+        StatusType.Received -> Res.string.status_received
         StatusType.Pending -> Res.string.status_pending
         StatusType.Receivable -> Res.string.status_receivable
         StatusType.Overdue -> Res.string.status_overdue

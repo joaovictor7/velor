@@ -44,6 +44,7 @@ fun Sigla(
             ),
             color = colors.ink,
             maxLines = 1,
+            softWrap = false,
         )
     }
     Box(
@@ -57,7 +58,7 @@ fun Sigla(
             letters()
         } else {
             AsyncImage(
-                modifier = Modifier.fillMaxSize().padding(VelorTheme.spacing.xxs),
+                modifier = Modifier.fillMaxSize().padding(size.imagePadding),
                 url = imageUrl,
                 onLoaded = { loaded = true },
                 fallback = letters,

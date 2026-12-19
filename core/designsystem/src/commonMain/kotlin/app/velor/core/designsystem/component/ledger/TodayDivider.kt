@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -25,14 +26,14 @@ import app.velor.core.designsystem.theme.VelorTheme
 private val markerRadius = VelorTheme.radius.small
 private val markerHorizontalPadding = VelorTheme.spacing.xs
 private val markerVerticalPadding = VelorTheme.spacing.xxs
-private val dividerTopPadding = VelorTheme.spacing.md
-private val dividerBottomPadding = VelorTheme.spacing.xs
+private val dividerPadding = PaddingValues(top = VelorTheme.spacing.md, bottom = VelorTheme.spacing.xs)
 private val lineThickness = VelorTheme.stroke.regular
 
 @Composable
 fun TodayDivider(
     modifier: Modifier = Modifier,
     label: String,
+    contentPadding: PaddingValues = dividerPadding,
     trailing: (@Composable () -> Unit)? = null,
 ) {
     val colors = VelorTheme.colors
@@ -40,7 +41,7 @@ fun TodayDivider(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(top = dividerTopPadding, bottom = dividerBottomPadding),
+                .padding(contentPadding),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs),
         ) {

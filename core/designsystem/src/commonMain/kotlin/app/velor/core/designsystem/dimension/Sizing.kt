@@ -31,4 +31,6 @@ object Sizing {
     val maxWidthWide = 560.dp
 
     val maxHeightList = 560.dp
+
+    val sideBySideMinWidth = 320.dp
 }

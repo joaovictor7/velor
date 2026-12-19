@@ -12,12 +12,15 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
@@ -33,11 +36,17 @@ import app.velor.core.designsystem.component.money.MoneyText
 import app.velor.core.designsystem.component.money.enums.MoneyType
 import app.velor.core.designsystem.component.category.CategoryBadge
 import app.velor.core.designsystem.component.sigla.Sigla
+import app.velor.core.designsystem.component.sigla.enums.SiglaSize
 import app.velor.core.designsystem.component.text.Text
 import app.velor.core.designsystem.component.text.enums.TextVariant
 import app.velor.core.designsystem.extension.pointerInteraction
 import app.velor.core.designsystem.theme.VelorTheme
+import app.velor.core.designsystem.resources.Res
+import app.velor.core.designsystem.resources.ic_arrow_forward
+import app.velor.core.designsystem.resources.ledger_transfer_description
 import app.velor.core.domain.finance.model.CategoryIcon
+import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.stringResource
 
 private val rowMinHeight = VelorTheme.sizing.controlLg
 private val textGap = VelorTheme.spacing.xxs
@@ -45,11 +54,16 @@ private val payTouchSize = VelorTheme.sizing.controlSm
 private val accountGap = VelorTheme.spacing.xs
 private val flowIconSize = VelorTheme.sizing.iconXl
 private const val META_SEPARATOR = " · "
+private const val SIGLA_LETTERS = 2
+private const val TRANSFER_SEPARATOR = " → "
+private val transferArrowSize = VelorTheme.sizing.iconSm
 
 /**
  * Row of the ledger table. Columns hidden by [level] move to the meta line. The pay action sits
  * beside the clickable area, not inside it; a [resolved] row shows a filled check there instead. The account shows its
  * small logo when [accountLogoUrl] is set, and a repeating entry shows its installments or a symbol under the title.
+ * With [transferTo] the account column shows the two accounts as small marks (logo, or the sigla when there is none)
+ * with an arrow, and the meta line, when that column is hidden, reads "account → destination".
  */
 @Composable
 fun LedgerTableRow(
@@ -61,9 +75,14 @@ fun LedgerTableRow(
     meta: String? = null,
     category: String? = null,
     account: String? = null,
+    accountSigla: String = "",
+    transferTo: String? = null,
+    transferToSigla: String = "",
+    transferToLogoUrl: String? = null,
     status: StatusType? = null,
     amountCents: Long,
     amountType: MoneyType = MoneyType.Neutral,
+    showSign: Boolean = true,
     selected: Boolean = false,
     accountLogoUrl: String? = null,
     installmentCurrent: Int? = null,
@@ -79,10 +98,11 @@ fun LedgerTableRow(
     val colors = VelorTheme.colors
     val columns = level.columns()
     val statusLabel = status?.label()
+    val accountText = account?.let { origin -> transferTo?.let { "$origin$TRANSFER_SEPARATOR$it" } ?: origin }
     val detail = listOfNotNull(
         meta,
         category.takeUnless { level.showCategory },
-        account.takeUnless { level.showAccount },
+        accountText.takeUnless { level.showAccount },
         statusLabel.takeUnless { level.showStatus },
     ).joinToString(META_SEPARATOR).ifEmpty { null }
     Column(modifier = modifier.fillMaxWidth()) {
@@ -133,7 +153,17 @@ fun LedgerTableRow(
                 }
                 if (level.showCategory) ColumnText(modifier = Modifier.width(columns.category), text = category)
                 if (level.showAccount) {
-                    if (account != null && accountLogoUrl != null) {
+                    if (account != null && transferTo != null) {
+                        TransferAccounts(
+                            modifier = Modifier.width(columns.account),
+                            from = account,
+                            fromSigla = accountSigla,
+                            fromLogoUrl = accountLogoUrl,
+                            to = transferTo,
+                            toSigla = transferToSigla,
+                            toLogoUrl = transferToLogoUrl,
+                        )
+                    } else if (account != null && accountLogoUrl != null) {
                         Row(
                             modifier = Modifier.width(columns.account),
                             verticalAlignment = Alignment.CenterVertically,
@@ -156,7 +186,7 @@ fun LedgerTableRow(
                     cents = amountCents,
                     type = amountType,
                     variant = TextVariant.AmountSmall,
-                    showSign = true,
+                    showSign = showSign,
                     textAlign = TextAlign.End,
                 )
                 Spacer(modifier = Modifier.width(tablePayColumn))
@@ -173,6 +203,33 @@ fun LedgerTableRow(
             }
         }
         Divider()
+    }
+}
+
+@Composable
+private fun TransferAccounts(
+    modifier: Modifier,
+    from: String,
+    fromSigla: String,
+    fromLogoUrl: String?,
+    to: String,
+    toSigla: String,
+    toLogoUrl: String?,
+) {
+    val spoken = stringResource(Res.string.ledger_transfer_description, from, to)
+    Row(
+        modifier = modifier.clearAndSetSemantics { contentDescription = spoken },
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(accountGap),
+    ) {
+        Sigla(text = fromSigla.ifBlank { from }.take(SIGLA_LETTERS), size = SiglaSize.Tiny, imageUrl = fromLogoUrl)
+        Icon(
+            modifier = Modifier.size(transferArrowSize),
+            painter = painterResource(Res.drawable.ic_arrow_forward),
+            contentDescription = null,
+            tint = VelorTheme.colors.muted,
+        )
+        Sigla(text = toSigla.ifBlank { to }.take(SIGLA_LETTERS), size = SiglaSize.Tiny, imageUrl = toLogoUrl)
     }
 }
 

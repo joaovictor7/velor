@@ -45,12 +45,16 @@ data class LedgerEntry(
     val counterAccountSigla: String = "",
     val counterAccountLogoUrl: String? = null,
     val dueToday: Boolean = false,
+    val accountLogoShared: Boolean = false,
+    val counterAccountLogoShared: Boolean = false,
 )
 
 /**
  * Turns the transactions of [ledger] into [LedgerEntry]; [series] gives the installment count of each one. Without a
  * [perspectiveAccountId] a transfer is neutral and unsigned; with one it shows its effect on
- * that account. [logoOf] gives the logo link of an account, or null to show only its name.
+ * that account. [logoOf] gives the logo link of an account, or null to show only its name. An account whose logo
+ * another active account of the ledger also has is flagged ([LedgerEntry.accountLogoShared]) so the logo is never the
+ * only way to tell them apart.
  */
 class LedgerEntryFactory(
     private val ledger: Ledger,
@@ -60,6 +64,8 @@ class LedgerEntryFactory(
 ) {
     private val installmentCounts = series.mapNotNull { s -> s.installments?.let { s.id to it } }.toMap()
     private val accountsById = ledger.accounts.associateBy { it.id }
+    private val logos = ledger.accounts.associate { it.id to logoOf(it) }
+    private val sharedLogos = sharedLogoAccountIds(ledger.accounts, logos)
 
     fun create(transaction: FinancialTransaction, perspectiveAccountId: String? = null): LedgerEntry {
         val account = accountsById[transaction.accountId]
@@ -101,10 +107,12 @@ class LedgerEntryFactory(
             seriesId = seriesId,
             icon = category?.displayIcon,
             accountSigla = account?.sigla.orEmpty(),
-            accountLogoUrl = account?.let(logoOf),
+            accountLogoUrl = account?.let { logos[it.id] },
             counterAccountSigla = counter?.sigla.orEmpty(),
-            counterAccountLogoUrl = counter?.let(logoOf),
+            counterAccountLogoUrl = counter?.let { logos[it.id] },
             dueToday = status == LedgerEntryStatus.Pending && transaction.date == ledger.today,
+            accountLogoShared = account?.id in sharedLogos,
+            counterAccountLogoShared = counter?.id in sharedLogos,
         )
     }
 
@@ -114,4 +122,13 @@ class LedgerEntryFactory(
         perspectiveAccountId == transaction.counterAccountId -> -transaction.amountCents
         else -> transaction.amountCents
     }
+}
+
+internal fun sharedLogoAccountIds(accounts: List<FinancialAccount>, logos: Map<String, String?>): Set<String> {
+    val activeByLogo = accounts.filterNot { it.isArchived }.mapNotNull { logos[it.id] }.groupingBy { it }.eachCount()
+    return accounts.filter { account ->
+        val logo = logos[account.id] ?: return@filter false
+        val others = (activeByLogo[logo] ?: 0) - if (account.isArchived) 0 else 1
+        others > 0
+    }.map { it.id }.toSet()
 }

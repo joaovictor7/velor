@@ -18,12 +18,13 @@ import org.jetbrains.compose.resources.stringResource
 
 private val barWidth = VelorTheme.sizing.iconLg
 
-/** Small bar and the "4/10" count for a row of a series paid in installments. */
+/** Small bar and the "4/10" count for a row of a series paid in installments; [showBar] false keeps only the count. */
 @Composable
 fun InstallmentBadge(
     modifier: Modifier = Modifier,
     current: Int,
     total: Int,
+    showBar: Boolean = true,
 ) {
     val filled = filledMarks(current, total)
     val description = stringResource(Res.string.installment_marks_description, filled, total)
@@ -32,7 +33,7 @@ fun InstallmentBadge(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs),
     ) {
-        ProgressLine(modifier = Modifier.width(barWidth), fraction = installmentFraction(current, total))
+        if (showBar) ProgressLine(modifier = Modifier.width(barWidth), fraction = installmentFraction(current, total))
         Text(text = "$filled/$total", variant = TextVariant.MonoSmall, color = VelorTheme.colors.muted, maxLines = 1)
     }
 }

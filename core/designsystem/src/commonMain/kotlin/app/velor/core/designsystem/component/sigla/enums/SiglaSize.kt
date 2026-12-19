@@ -2,6 +2,7 @@ package app.velor.core.designsystem.component.sigla.enums
 
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.velor.core.designsystem.theme.VelorTheme
 
@@ -10,7 +11,15 @@ enum class SiglaSize(
     internal val radius: Dp,
     internal val fontSize: TextUnit,
     internal val iconSize: Dp,
+    internal val imagePadding: Dp = VelorTheme.spacing.xxs,
 ) {
+    Tiny(
+        size = VelorTheme.sizing.iconMd,
+        radius = VelorTheme.radius.tiny,
+        fontSize = 10.sp,
+        iconSize = VelorTheme.sizing.iconSm,
+        imagePadding = 0.dp,
+    ),
     Small(
         size = VelorTheme.sizing.controlXs,
         radius = VelorTheme.radius.small,
