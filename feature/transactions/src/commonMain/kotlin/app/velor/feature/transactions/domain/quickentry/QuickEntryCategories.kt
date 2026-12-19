@@ -25,7 +25,12 @@ internal class ResolvedEntry(
 
 private class CategoryChoice(val id: String, val tier: Int, val field: QuickEntryField<String>)
 
-private class FlowResolution(val choice: CategoryChoice?, val historyHit: HistoryEntry?, val ambiguous: Boolean)
+private class FlowResolution(
+    val choice: CategoryChoice?,
+    val typeChoice: CategoryChoice?,
+    val historyHit: HistoryEntry?,
+    val ambiguous: Boolean,
+)
 
 private fun QuickEntryScan.isEdgeNoise(token: Token) = when (token.kind) {
     TokenKind.PUNCT -> token.norm[0] in TRIMMABLE_PUNCTUATION
@@ -67,8 +72,12 @@ internal fun QuickEntryScan.describe(
     leftover: Leftover,
     category: QuickEntryField<String>?,
 ): QuickEntryField<String>? {
-    if (leftover.text.isNotBlank()) return QuickEntryField(leftover.text, QuickEntryOrigin.WRITTEN, leftover.ranges)
-    val named = category?.let { context.categoryById[it.value] } ?: return null
+    if (leftover.text.any { it.isLetter() }) {
+        return QuickEntryField(leftover.text, QuickEntryOrigin.WRITTEN, leftover.ranges)
+    }
+    val named = category?.let { context.categoryById[it.value] }
+        ?: return leftover.text.takeIf { it.isNotBlank() }
+            ?.let { QuickEntryField(it, QuickEntryOrigin.WRITTEN, leftover.ranges) }
     return QuickEntryField(named.name, category.origin, category.ranges)
 }
 
@@ -82,13 +91,21 @@ internal fun QuickEntryScan.resolveTypeAndCategory(leftover: Leftover): Resolved
     }
     val expense = resolveFlow(CategoryFlow.EXPENSE, leftover)
     val income = resolveFlow(CategoryFlow.INCOME, leftover)
-    val incomeChoice = income.choice
-    val expenseTier = expense.choice?.tier ?: Int.MAX_VALUE
-    if (incomeChoice != null && incomeChoice.tier != TIER_SIMILAR && incomeChoice.tier < expenseTier) {
+    val incomeChoice = income.typeChoice
+    val expenseTier = expense.typeChoice?.tier ?: Int.MAX_VALUE
+    if (incomeChoice != null && incomeChoice.tier < expenseTier) {
         val type = QuickEntryField(TransactionType.INCOME, incomeChoice.field.origin, incomeChoice.field.ranges)
         return finish(type, income)
     }
+    if (expense.choice == null && income.choice == null && leftoverIsGeneric(leftover)) {
+        warnings += QuickEntryWarning.AmbiguousType
+    }
     return finish(QuickEntryField(TransactionType.EXPENSE, QuickEntryOrigin.DEFAULT), expense)
+}
+
+private fun QuickEntryScan.leftoverIsGeneric(leftover: Leftover): Boolean {
+    val kept = leftover.tokens.filter { it.kind == TokenKind.WORD && it.norm !in words.link }
+    return kept.isNotEmpty() && kept.all { it.norm in words.generic }
 }
 
 private fun QuickEntryScan.finish(
@@ -108,11 +125,14 @@ private fun QuickEntryScan.resolveFlow(flow: CategoryFlow, leftover: Leftover): 
     }
     val written = writtenCategory(flow)
     val keyword = keywordCategory(flow)
+    val typeChoice = written.first
+        ?: exactHit?.let { historyChoice(it, TIER_EXACT, leftover) }
+        ?: keyword.first
     val choice = written.first
         ?: exactHit?.let { historyChoice(it, TIER_EXACT, leftover) }
         ?: similarHit?.let { historyChoice(it, TIER_SIMILAR, leftover) }
         ?: keyword.first
-    return FlowResolution(choice, exactHit ?: similarHit, written.second || keyword.second)
+    return FlowResolution(choice, typeChoice, exactHit ?: similarHit, written.second || keyword.second)
 }
 
 private fun historyChoice(entry: HistoryEntry, tier: Int, leftover: Leftover) =

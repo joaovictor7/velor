@@ -283,28 +283,33 @@ internal class TransactionEditViewModel(
         val form = state.form
         val today = state.today ?: return
         val series = state.canRepeat && form.repeat != EntryRepeat.None
-        val draft = form.toDraft(id = formId, creating = !editing, today = today) ?: return
+        val draft = form.toDraft(id = formId, creating = !editing, today = today)
+        if (draft == null && form.accountId != null) return
         val seriesDraft = if (series) form.toSeriesDraft(id = formId, today = today) else null
         if (series && seriesDraft == null && form.categoryId != null) return
         val missingAmount = form.amount.magnitudeCents == 0L
         val missingCategory = form.type.entryCategoryFlow() != null && form.categoryId == null
+        val missingAccount = form.accountId == null
         val missingCounter = form.type == TransactionType.TRANSFER && form.counterAccountId == null
-        if (missingAmount || missingCategory || missingCounter) {
+        if (missingAmount || missingCategory || missingAccount || missingCounter) {
             val field = when {
                 missingAmount -> EntryField.Amount
                 missingCategory -> EntryField.Category
+                missingAccount -> EntryField.Account
                 else -> EntryField.Counter
             }
             _uiState.update {
                 it.copy(
                     amountError = missingAmount,
                     categoryError = missingCategory,
+                    accountError = missingAccount,
                     counterError = missingCounter,
                     errorFocus = nextFocus(field),
                 )
             }
             return
         }
+        if (draft == null) return
         val seriesEdit = state.series
         val day = form.dayOfMonthValue
         if (seriesEdit != null && day !in 1..FinanceLimits.MAX_DAY_OF_MONTH) {

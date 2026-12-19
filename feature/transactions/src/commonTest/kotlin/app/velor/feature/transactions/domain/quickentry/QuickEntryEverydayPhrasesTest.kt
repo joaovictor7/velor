@@ -88,12 +88,12 @@ class QuickEntryEverydayPhrasesTest {
     fun giftsInstallmentsAndDatesTable() = checkTable(
         listOf(
             "presente da maria 150" to qe(15000, desc = "Presente da maria"),
-            "presente aniversário 3x 100" to qe(10000, desc = "Presente aniversário", inst = "3T"),
+            "presente aniversário 3x 100" to qe(10000, desc = "Presente aniversário", inst = "3T", warn = "InstallmentValueUnclear"),
             "passagem 1.200 em 6x" to qe(120000, desc = "Passagem", inst = "6T"),
             "hotel viagem 2.300,00 em 10 vezes" to qe(230000, desc = "Hotel viagem", inst = "10T"),
             "3x de 129,90 tênis" to qe(12990, desc = "Tênis", inst = "3P"),
-            "geladeira 4x 1.000" to qe(100000, desc = "Geladeira", inst = "4T"),
-            "empréstimo 5x 400" to qe(40000, cat = "payments(k)", desc = "Empréstimo", inst = "5T"),
+            "geladeira 4x 1.000" to qe(100000, desc = "Geladeira", inst = "4T", warn = "InstallmentValueUnclear"),
+            "empréstimo 5x 400" to qe(40000, cat = "payments(k)", desc = "Empréstimo", inst = "5T", warn = "InstallmentValueUnclear"),
             "seguro do carro 1.200 em 12x" to qe(120000, cat = "car(w)", desc = "Seguro do carro", inst = "12T"),
             "ifood 42,90 sexta" to qe(4290, date = "2026-06-12(w)", cat = "food(k)", desc = "Ifood"),
             "pizza 60 sábado" to qe(6000, date = "2026-06-13(w)", cat = "food(k)", desc = "Pizza"),

@@ -47,6 +47,8 @@
     <string name="tx_continue">Continue</string>
     <string name="tx_amount_edit">Edit amount</string>
     <string name="tx_account_error">Choose another account</string>
+    <string name="tx_account_from_error">Choose the source account</string>
+    <string name="tx_account_missing_error">Choose the account</string>
     <string name="tx_counter_error">Choose the destination account</string>
     <string name="ledger_title">Statement</string>
     <string name="ledger_search">Search</string>
@@ -190,5 +192,7 @@
     <string name="tx_quick_warning_unrecognized_date">I did not understand the date, so I left it out. Pick it after applying.</string>
     <string name="tx_quick_warning_installments_unclear">I did not take that number as installments. To split it, use the installments option.</string>
     <string name="tx_quick_warning_installment_value_not_applied">The installment value was not applied because the amount or the installments were already set by you.</string>
+    <string name="tx_quick_warning_installment_value_unclear">I could not tell whether the amount is for each installment or the total. Check after applying.</string>
+    <string name="tx_quick_not_understood">I did not understand</string>
     <string name="tx_series_differs">This one has its own values. The form shows the series values, and what you do not change stays as it is on this one.</string>
 </resources>

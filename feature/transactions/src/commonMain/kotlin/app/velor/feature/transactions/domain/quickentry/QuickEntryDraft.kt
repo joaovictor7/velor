@@ -44,6 +44,7 @@ enum class QuickEntryWarning {
     UnrecognizedDate,
     InstallmentsUnclear,
     InstallmentValueNotApplied,
+    InstallmentValueUnclear,
 }
 
 data class QuickEntryDraft(
@@ -58,6 +59,7 @@ data class QuickEntryDraft(
     val description: QuickEntryField<String>?,
     val warnings: List<QuickEntryWarning>,
     val accountRole: QuickEntryAccountRole = QuickEntryAccountRole.UNMARKED,
+    val applicable: Boolean = true,
 ) {
     override fun toString() = "QuickEntryDraft"
 }

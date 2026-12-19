@@ -579,6 +579,19 @@ class TransactionEditQuickEntryTest : BaseTest() {
     }
 
     @Test
+    fun `GIVEN a digit typed and erased on the keypad WHEN a line with an amount is typed THEN the card shows`() {
+        val vm = viewModel()
+        vm.type("5")
+        vm.pressAmountKey(AmountKey.Backspace)
+
+        vm.setDescription("mercado 50")
+
+        assertNotNull(vm.uiState.value.quickPreview)
+        vm.applyQuickEntry()
+        assertEquals(5_000L, vm.form.amount.magnitudeCents)
+    }
+
+    @Test
     fun `GIVEN an applied line WHEN the description grows with a word THEN the number already used is not an amount`() {
         val vm = viewModel()
         vm.write("2 pizzas 80")

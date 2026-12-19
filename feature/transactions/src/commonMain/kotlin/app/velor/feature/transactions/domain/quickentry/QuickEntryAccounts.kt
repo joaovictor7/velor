@@ -69,13 +69,22 @@ internal fun QuickEntryScan.recognizeAccountsAndType() {
     val isPair = ids.size == 2 && !ambiguous
     val isPattern = isPair && setOf(markers[0], markers[1]) == setOf(AccountMarker.ORIGIN, AccountMarker.DESTINATION)
     val transferWords = wordIndexes(words.transfer)
-    val incomeWords = wordIndexes(words.income).filterNot { isWeakIncomeBeforeLink(it) }
+    val withdrawWords = wordIndexes(words.withdraw)
+    val depositWords = wordIndexes(words.deposit)
+    val movementWords = wordIndexes(words.movement)
+    val receivedWords = receivedAfterReceiver()
+    val incomeWords = (wordIndexes(words.income).filterNot { isWeakIncomeBeforeLink(it) } + receivedWords).sorted()
     val expenseWords = wordIndexes(words.expense)
-    val wantsTransfer = transferWords.isNotEmpty() || isPattern
+    val strongMoves = withdrawWords + depositWords
+    val wantsTransfer = transferWords.isNotEmpty() || isPattern || strongMoves.isNotEmpty() ||
+        (movementWords.isNotEmpty() && isPair)
     if (wantsTransfer && incomeWords.isNotEmpty()) warnings += QuickEntryWarning.AmbiguousType
     when {
         wantsTransfer && incomeWords.isNotEmpty() -> assignSingleAccount(occurrences, ids, ambiguous)
-        wantsTransfer && isPair -> assignTransfer(occurrences, ids, markers, transferWords)
+        wantsTransfer && isPair ->
+            assignTransfer(occurrences, ids, markers, transferWords + strongMoves + movementWords)
+        strongMoves.isNotEmpty() && !ambiguous && transferWords.isEmpty() ->
+            assignMovement(occurrences, ids, withdrawWords, depositWords)
         wantsTransfer -> {
             warnings += QuickEntryWarning.TransferNeedsTwoAccounts
             accountBlocked = true
@@ -87,11 +96,38 @@ internal fun QuickEntryScan.recognizeAccountsAndType() {
         else -> {
             expenseForced = expenseWords.isNotEmpty()
             if (incomeWords.isNotEmpty()) {
-                val ranges = incomeWords.map { consume(it, it) }
+                val ranges = incomeWords.map { consume(if (it in receivedWords) it - 1 else it, it) }
                 explicitType = QuickEntryField(TransactionType.INCOME, QuickEntryOrigin.WRITTEN, ranges)
+            } else if (expenseWords.isEmpty() && hasTypeDoubt(movementWords, ids)) {
+                warnings += QuickEntryWarning.AmbiguousType
             }
             assignSingleAccount(occurrences, ids, ambiguous)
         }
+    }
+}
+
+private fun QuickEntryScan.hasTypeDoubt(movementWords: List<Int>, ids: List<String>): Boolean =
+    wordIndexes(words.typeDoubt).isNotEmpty() || wordIndexes(words.thirdPartyVerbs).isNotEmpty() ||
+        (movementWords.isNotEmpty() && ids.size == 1)
+
+private fun QuickEntryScan.receivedAfterReceiver(): List<Int> = tokens.indices.filter { index ->
+    index > 0 && isWordAt(index, words.receivedVerbs) && isWordAt(index - 1, words.receiverMarkers)
+}
+
+private fun QuickEntryScan.assignMovement(
+    occurrences: List<AccountOccurrence>,
+    ids: List<String>,
+    withdrawWords: List<Int>,
+    depositWords: List<Int>,
+) {
+    val ranges = (withdrawWords + depositWords).map { consume(it, it) }
+    warnings += QuickEntryWarning.TransferNeedsTwoAccounts
+    explicitType = QuickEntryField(TransactionType.TRANSFER, QuickEntryOrigin.WRITTEN, ranges)
+    val single = ids.singleOrNull() ?: return
+    when {
+        withdrawWords.isNotEmpty() && depositWords.isEmpty() -> account = fieldOf(single, occurrences)
+        depositWords.isNotEmpty() && withdrawWords.isEmpty() -> counterAccount = fieldOf(single, occurrences)
+        else -> accountBlocked = true
     }
 }
 

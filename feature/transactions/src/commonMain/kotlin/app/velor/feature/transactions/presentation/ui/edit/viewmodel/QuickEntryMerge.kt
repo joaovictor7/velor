@@ -35,6 +35,7 @@ internal class QuickEntryMerge(
     val pieces: List<QuickPiece>,
     val written: Set<QuickField> = emptySet(),
     val warnings: List<QuickEntryWarning> = emptyList(),
+    val applicable: Boolean = true,
 ) {
     override fun toString() = "QuickEntryMerge"
 }
@@ -52,6 +53,7 @@ internal fun mergeQuickEntry(
         field !in quick.touched && origin != QuickEntryOrigin.DEFAULT &&
             (origin == QuickEntryOrigin.WRITTEN || field !in quick.seeded)
 
+    if (!draft.applicable) return QuickEntryMerge(form, emptyList(), warnings = draft.warnings, applicable = false)
     var result = quick.rebased(form, today, defaultCounter)
     val written = LinkedHashSet<QuickField>()
     val warnings = ArrayList<QuickEntryWarning>()
@@ -62,10 +64,18 @@ internal fun mergeQuickEntry(
         written += QuickField.Type
     }
     val type = result.type
+    val oneSided = typeApplied && type == TransactionType.TRANSFER &&
+        (draft.accountId != null) != (draft.counterAccountId != null)
+    if (oneSided && draft.accountId == null && QuickField.Account !in quick.touched) {
+        result = result.copy(accountId = null)
+    }
+    if (oneSided && draft.counterAccountId == null && QuickField.Counter !in quick.touched) {
+        result = result.copy(counterAccountId = null)
+    }
 
     val installments = draft.installments
     val perInstallment = installments?.value?.mode == QuickInstallmentMode.PER_INSTALLMENT
-    val amountFree = QuickField.Amount !in quick.touched
+    val amountFree = !quick.amountKnown(form)
     val installmentsAllowed = installments != null && canRepeat && type == TransactionType.EXPENSE &&
         writable(QuickField.Installments, installments.origin)
     val amountApplied = amountFree && (!perInstallment || installmentsAllowed)
@@ -112,7 +122,7 @@ internal fun mergeQuickEntry(
         result = result.copy(counterAccountId = counterId)
         written += QuickField.Counter
     }
-    if (type == TransactionType.TRANSFER && result.counterAccountId == result.accountId) {
+    if (type == TransactionType.TRANSFER && result.accountId != null && result.counterAccountId == result.accountId) {
         result = result.copy(counterAccountId = defaultCounter(result.accountId))
     }
 
@@ -144,7 +154,7 @@ internal fun mergeQuickEntry(
         if (account != null && accountApplied) add(QuickPiece.Account(account.value, type == TransactionType.TRANSFER))
         if (counterId != null && counterApplied) add(QuickPiece.Counter(counterId))
         if (dateApplied) add(QuickPiece.Date(draft.date.value))
-        if (typeApplied && type != TransactionType.EXPENSE) add(QuickPiece.Type(type))
+        add(QuickPiece.Type(type))
     }
     return QuickEntryMerge(result, pieces, written, warnings)
 }

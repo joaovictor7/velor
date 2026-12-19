@@ -65,8 +65,18 @@ private fun numberEnd(text: String, start: Int): Int {
 private fun wordEnd(text: String, start: Int, previous: Token?): Int {
     val gluedToNumber = text[start] == 'x' && previous?.kind == TokenKind.NUMBER && previous.end == start &&
         start + 1 < text.length && text[start + 1].isAsciiDigit()
-    if (gluedToNumber) return start + 1
+    if (gluedToNumber || isMultiplierMark(text, start)) return start + 1
     var end = start + 1
     while (end < text.length && (text[end].isLetter() || text[end].isAsciiDigit())) end++
     return end
+}
+
+private fun isMultiplierMark(text: String, start: Int): Boolean {
+    if (text[start] != 'x' || start + 1 >= text.length || !text[start + 1].isAsciiDigit()) return false
+    var end = start + 1
+    while (end < text.length && text[end].isLetterOrDigit()) {
+        if (!text[end].isAsciiDigit()) return false
+        end++
+    }
+    return true
 }

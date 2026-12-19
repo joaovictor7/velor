@@ -45,8 +45,8 @@ class QuickEntryFixesTest {
             "aluguel 1,5 mil" to qe(150000, cat = "housing(k)", desc = "Aluguel"),
             "reforma 2 mil reais" to qe(200000, cat = "housing(k)", desc = "Reforma"),
             "sofá 10x de 2 mil" to qe(200000, desc = "Sofá", inst = "10P"),
-            "aluguel 2 mil e 500" to NONE,
-            "viagem 1 milhão" to NONE,
+            "aluguel 2 mil e 500" to qe(250000, cat = "housing(k)", desc = "Aluguel"),
+            "viagem 1 milhão" to "0 EXPENSE 2026-06-15 paid acc=- cnt=- cat=- desc=- inst=- warn=UnsupportedAmount",
             "aluguel mil" to NONE,
         ),
     )
@@ -54,8 +54,8 @@ class QuickEntryFixesTest {
     @Test
     fun interestIsNotIncomeTable() = checkTable(
         listOf(
-            "celular 3x 900 sem juros" to qe(90000, desc = "Celular sem juros", inst = "3T"),
-            "celular 3x 900 com juros" to qe(90000, desc = "Celular com juros", inst = "3T"),
+            "celular 3x 900 sem juros" to qe(90000, desc = "Celular sem juros", inst = "3T", warn = "InstallmentValueUnclear"),
+            "celular 3x 900 com juros" to qe(90000, desc = "Celular com juros", inst = "3T", warn = "InstallmentValueUnclear"),
             "juros do cheque especial 35" to qe(3500, desc = "Juros do cheque especial"),
             "rendimento 12,50" to qe(1250, type = "INCOME(k)", cat = "yields(k)", desc = "Rendimento"),
         ),
@@ -81,6 +81,46 @@ class QuickEntryFixesTest {
             qeContext(transactions = history),
         )
     }
+
+    @Test
+    fun similarIncomeHistoryDoesNotHideTheIncomeKeywordTable() {
+        val history = listOf(
+            qeTransaction("h1", "Holerite novembro", "salary", accountId = "in", type = TransactionType.INCOME),
+            qeTransaction("h2", "Dividendos petr4", "yields", accountId = "bb", type = TransactionType.INCOME),
+            qeTransaction("h3", "Estorno loja", "reimbursement", type = TransactionType.INCOME),
+            qeTransaction("h4", "Mercado do bairro", "groceries"),
+        )
+        checkTable(
+            listOf(
+                "holerite extra 5000" to qe(
+                    500000, type = "INCOME(k)", acc = "in(h)", cat = "salary(h)", desc = "Holerite extra",
+                ),
+                "dividendos itsa4 80" to qe(
+                    8000, type = "INCOME(k)", acc = "bb(h)", cat = "yields(h)", desc = "Dividendos itsa4",
+                ),
+                "estorno americanas 30" to qe(
+                    3000, type = "INCOME(k)", acc = "nu(h)", cat = "reimbursement(h)", desc = "Estorno americanas",
+                ),
+                "mercado do bairro 40" to qe(4000, acc = "nu(h)", cat = "groceries(h)", desc = "Mercado do bairro"),
+            ),
+            qeContext(transactions = history),
+        )
+    }
+
+    @Test
+    fun blindPhraseFixesTable() = checkTable(
+        listOf(
+            "apto 12 aluguel 1 milhão" to "0 EXPENSE 2026-06-15 paid acc=- cnt=- cat=- desc=- inst=- warn=UnsupportedAmount",
+            "joão me pagou 80" to qe(8000, type = "INCOME(w)", desc = "João"),
+            "vou receber 900 do seguro" to qe(90000, type = "INCOME(w)", desc = "Vou do seguro"),
+            "não comprei o tênis de 300" to NONE,
+            "gastei 1 pau e meio no conserto" to qe(150000, desc = "Gastei no conserto"),
+            "mochila 4mil dividido em 5" to qe(400000, desc = "Mochila", inst = "5T"),
+            "comprei cama duas vezes de 600" to qe(60000, desc = "Comprei cama", inst = "2P"),
+            "onibus 4,40 x2" to qe(440, desc = "Onibus x2", warn = "AmbiguousAmount+InstallmentsUnclear"),
+            "saquei 200 do inter" to qe(20000, type = "TRANSFER(w)", acc = "in(w)", warn = "TransferNeedsTwoAccounts"),
+        ),
+    )
 
     @Test
     fun spendingVerbsFixTheTypeTable() = checkTable(
@@ -110,7 +150,7 @@ class QuickEntryFixesTest {
             "3 parcelas iguais de 100" to qe(10000, inst = "3P"),
             "notebook 12x 200 por mês" to qe(20000, desc = "Notebook", inst = "12P"),
             "tv 4x 250 ao mês" to qe(25000, desc = "Tv", inst = "4P"),
-            "celular 3x 900" to qe(90000, desc = "Celular", inst = "3T"),
+            "celular 3x 900" to qe(90000, desc = "Celular", inst = "3T", warn = "InstallmentValueUnclear"),
             "celular 3x de 300" to qe(30000, desc = "Celular", inst = "3P"),
         ),
     )
@@ -204,7 +244,7 @@ class QuickEntryFixesTest {
                 90000, cat = "payments(k)", desc = "Celular em 3 vezes no cartão", warn = "InstallmentsUnclear",
             ),
             "2 vezes 900" to qe(90000, inst = "2T"),
-            "3x 900" to qe(90000, inst = "3T"),
+            "3x 900" to qe(90000, inst = "3T", warn = "InstallmentValueUnclear"),
         ),
     )
 

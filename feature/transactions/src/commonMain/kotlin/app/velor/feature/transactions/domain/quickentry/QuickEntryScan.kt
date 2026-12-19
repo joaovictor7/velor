@@ -7,6 +7,7 @@ import app.velor.core.domain.finance.rule.splitInstallments
 import kotlinx.datetime.LocalDate
 
 private const val MAX_LEFT_LINK_WORDS = 2
+private const val MAX_NEGATION_DISTANCE = 2
 
 internal class ScanResult(val draft: QuickEntryDraft?, val dropInstallments: QuickEntryWarning? = null)
 
@@ -38,7 +39,9 @@ internal class QuickEntryScan(
         for (index in first..last) consumed[index] = true
         var position = first - 1
         var extended = 0
-        while (position >= 0 && extended < MAX_LEFT_LINK_WORDS && !consumed[position] && isLinkWord(position)) {
+        while (position >= 0 && extended < MAX_LEFT_LINK_WORDS && !consumed[position] && isLinkWord(position) &&
+            !isGluedToPrevious(position)
+        ) {
             consumed[position] = true
             position--
             extended++
@@ -46,14 +49,21 @@ internal class QuickEntryScan(
         return range(first, last)
     }
 
+    private fun isGluedToPrevious(index: Int) = index > 0 && tokens[index - 1].end == tokens[index].start
+
     private fun isLinkWord(index: Int) = tokens[index].kind == TokenKind.WORD && tokens[index].norm in words.link
 
     fun interpret(extraWarning: QuickEntryWarning? = null): ScanResult {
+        if (negatesVerb()) return ScanResult(null)
         recognizeInstallments()
         recognizeDate()
         recognizeAmount()
-        val amountField = amount
-            ?: if (hints.amountKnown) QuickEntryField(0L, QuickEntryOrigin.DEFAULT) else return ScanResult(null)
+        warnQuantityMultiplier()
+        val amountField = amount ?: when {
+            hints.amountKnown -> QuickEntryField(0L, QuickEntryOrigin.DEFAULT)
+            QuickEntryWarning.UnsupportedAmount in warnings -> return ScanResult(unreadableDraft())
+            else -> return ScanResult(null)
+        }
         recognizeAccountsAndType()
         val leftover = leftover()
         val resolved = resolveTypeAndCategory(leftover)
@@ -84,6 +94,35 @@ internal class QuickEntryScan(
             ),
         )
     }
+
+    private fun negatesVerb(): Boolean = tokens.indices.any { index ->
+        isWordAt(index, words.negation) &&
+            (index + 1..index + MAX_NEGATION_DISTANCE).any { isWordAt(it, words.verbs) }
+    }
+
+    private fun warnQuantityMultiplier() {
+        for (index in 1 until tokens.size - 1) {
+            val follows = tokens[index - 1].kind == TokenKind.NUMBER && isWordAt(index, words.multipliers)
+            val next = tokens[index + 1]
+            if (follows && next.kind == TokenKind.NUMBER && !consumed[index + 1]) {
+                warnings += QuickEntryWarning.InstallmentsUnclear
+            }
+        }
+    }
+
+    private fun unreadableDraft() = QuickEntryDraft(
+        amountMagnitudeCents = QuickEntryField(0L, QuickEntryOrigin.DEFAULT),
+        type = QuickEntryField(TransactionType.EXPENSE, QuickEntryOrigin.DEFAULT),
+        date = QuickEntryField(context.today, QuickEntryOrigin.DEFAULT),
+        settled = true,
+        installments = null,
+        accountId = null,
+        counterAccountId = null,
+        categoryId = null,
+        description = null,
+        warnings = warnings.toList(),
+        applicable = false,
+    )
 
     private fun installmentsDropReason(
         amountCents: Long,

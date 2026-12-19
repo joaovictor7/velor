@@ -17,8 +17,10 @@ internal data class QuickEntryState(
     fun touching(fields: Collection<QuickField>) =
         if (touched.containsAll(fields)) this else copy(touched = touched + fields)
 
-    fun hints() = QuickEntryHints(
-        amountKnown = QuickField.Amount in touched,
+    fun amountKnown(form: EntryForm) = QuickField.Amount in touched && form.amount.magnitudeCents > 0
+
+    fun hints(form: EntryForm) = QuickEntryHints(
+        amountKnown = amountKnown(form),
         ignoredNumbers = appliedDescription?.let(::numbersIn).orEmpty(),
     )
 

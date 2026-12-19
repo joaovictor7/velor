@@ -66,6 +66,21 @@ internal class VocabularyIndex(vocabulary: QuickEntryVocabulary) {
     val unambiguousInstallmentMarkers = fold(vocabulary.unambiguousInstallmentMarkers)
     val vezesMarkers = fold(vocabulary.vezesMarkers)
     val quantityFollowers = fold(vocabulary.quantityFollowers)
+    val receiverMarkers = fold(vocabulary.receiverMarkers)
+    val receivedVerbs = fold(vocabulary.receivedVerbs)
+    val thirdPartyVerbs = fold(vocabulary.thirdPartyVerbs)
+    val typeDoubt = fold(vocabulary.typeDoubtWords)
+    val withdraw = fold(vocabulary.withdrawWords)
+    val deposit = fold(vocabulary.depositWords)
+    val movement = fold(vocabulary.movementWords)
+    val negation = fold(vocabulary.negationWords)
+    val installmentCues = fold(vocabulary.installmentCues)
+    val half = fold(vocabulary.halfWords)
+    val multipliers = fold(vocabulary.multiplierMarkers)
+    val numberWords: Map<String, Int> = vocabulary.numberWords
+        .flatMap { (number, names) -> names.map { it.foldForSearch() to number } }
+        .toMap()
+    val verbs: Set<String> = expense + income + transfer + withdraw + deposit + movement + receivedVerbs
 
     private fun phrases(list: List<String>) = PhraseIndex<Unit>(list.map { phraseWords(it) to Unit })
 
@@ -91,7 +106,8 @@ internal class VocabularyIndex(vocabulary: QuickEntryVocabulary) {
         addAll(fold(vocabulary.commonWords))
         listOf(
             today, yesterday, dayBeforeYesterday, dayMarkers, currencyPrefixes, amountSuffixes, centsSuffixes,
-            installmentMarkers, income, transfer, origin, destination, tomorrow, thousand, generic,
+            installmentMarkers, income, transfer, origin, destination, tomorrow, thousand, generic, withdraw, deposit,
+            movement, negation,
         ).forEach { addAll(it) }
     }
 

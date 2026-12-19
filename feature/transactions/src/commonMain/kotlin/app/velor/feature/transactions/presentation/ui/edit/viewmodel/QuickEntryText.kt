@@ -24,9 +24,8 @@ internal class QuickEntryText(
 
     fun touch(vararg fields: QuickField) {
         if (!enabled) return
-        val alreadyTouched = state.value.quick.touched
         state.update { it.copy(quick = it.quick.touching(fields.toList())) }
-        if (QuickField.Amount in fields && QuickField.Amount !in alreadyTouched) refresh()
+        if (QuickField.Amount in fields) refresh()
     }
 
     fun onTextChanged(text: String) {
@@ -47,13 +46,14 @@ internal class QuickEntryText(
         val current = state.value
         val text = current.form.description
         val ready = context
-        val draft = if (ready == null || text.isBlank()) null else interpret(text, ready, current.quick.hints())
+        val hints = current.quick.hints(current.form)
+        val draft = if (ready == null || text.isBlank()) null else interpret(text, ready, hints)
         state.update { if (it.quick.draft == draft) it else it.copy(quick = it.quick.copy(draft = draft)) }
     }
 
     fun apply() {
         state.update { current ->
-            val merge = current.quickPreview ?: return@update current
+            val merge = current.quickPreview?.takeIf { it.applicable } ?: return@update current
             current.copy(
                 form = merge.form,
                 picker = null,

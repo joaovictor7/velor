@@ -44,7 +44,8 @@ fun ParseCard(
     modifier: Modifier = Modifier,
     pieces: List<ParsePiece>,
     notes: List<String> = emptyList(),
-    onApply: () -> Unit,
+    title: String = stringResource(Res.string.parse_understood),
+    onApply: (() -> Unit)?,
 ) {
     val colors = VelorTheme.colors
     val shape = RoundedCornerShape(VelorTheme.radius.large)
@@ -62,7 +63,7 @@ fun ParseCard(
             modifier = Modifier.weight(1f).semantics(mergeDescendants = true) {},
             verticalArrangement = Arrangement.spacedBy(titleGap),
         ) {
-            Text(text = stringResource(Res.string.parse_understood), variant = TextVariant.Kicker)
+            Text(text = title, variant = TextVariant.Kicker)
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xxs),
                 verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xxs),
@@ -71,7 +72,7 @@ fun ParseCard(
             }
             notes.forEach { Text(text = it, variant = TextVariant.BodySmall, color = colors.muted) }
         }
-        Button(text = stringResource(Res.string.parse_apply), onClick = onApply)
+        if (onApply != null) Button(text = stringResource(Res.string.parse_apply), onClick = onApply)
     }
 }
 

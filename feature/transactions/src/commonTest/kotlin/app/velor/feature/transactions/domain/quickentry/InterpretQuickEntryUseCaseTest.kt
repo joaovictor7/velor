@@ -89,14 +89,14 @@ class InterpretQuickEntryUseCaseTest {
     @Test
     fun installmentsTable() = check(
         listOf(
-            "celular 3x 900" to e(90000, desc = "Celular", inst = "3T"),
-            "celular 3 x 900" to e(90000, desc = "Celular", inst = "3T"),
+            "celular 3x 900" to e(90000, desc = "Celular", inst = "3T", warn = "InstallmentValueUnclear"),
+            "celular 3 x 900" to e(90000, desc = "Celular", inst = "3T", warn = "InstallmentValueUnclear"),
             "celular 3x de 300" to e(30000, desc = "Celular", inst = "3P"),
             "celular em 3x de R$ 300" to e(30000, desc = "Celular", inst = "3P"),
-            "celular 10x 1.200,50" to e(120050, desc = "Celular", inst = "10T"),
-            "celular 3x 900 nubank" to e(90000, acc = "nu(w)", desc = "Celular", inst = "3T"),
+            "celular 10x 1.200,50" to e(120050, desc = "Celular", inst = "10T", warn = "InstallmentValueUnclear"),
+            "celular 3x 900 nubank" to e(90000, acc = "nu(w)", desc = "Celular", inst = "3T", warn = "InstallmentValueUnclear"),
             "celular 3x de 300 no nubank" to e(30000, acc = "nu(w)", desc = "Celular", inst = "3P"),
-            "3x 900" to e(90000, inst = "3T"),
+            "3x 900" to e(90000, inst = "3T", warn = "InstallmentValueUnclear"),
             "celular 1x 900" to e(90000, desc = "Celular 1x", warn = "InvalidInstallments"),
             "celular 100x 900" to e(90000, desc = "Celular 100x", warn = "InvalidInstallments"),
             "celular 3x 0,02" to e(2, desc = "Celular 3x", warn = "InstallmentAmountTooSmall"),
@@ -278,7 +278,7 @@ class InterpretQuickEntryUseCaseTest {
                 "aula 50" to e(5000, acc = "po(h)", cat = "housing(h)", desc = "Aula"),
                 "aula 50 saude" to e(5000, acc = "po(h)", cat = "health(w)", desc = "Aula saude"),
                 "ajuste 10" to e(1000, desc = "Ajuste"),
-                "pix 10" to e(1000, desc = "Pix"),
+                "pix 10" to e(1000, desc = "Pix", warn = "AmbiguousType"),
                 "sumida 10" to e(1000, desc = "Sumida"),
                 "cafe 10" to e(1000, cat = "food(k)", desc = "Cafe"),
             ),

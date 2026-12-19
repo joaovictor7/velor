@@ -17,6 +17,9 @@ internal enum class EntryStatus { Loading, Ready, NoAccounts, NotFound, NotEdita
 
 internal enum class EntryPicker { Category, Account, From, To }
 
+private fun QuickPiece.carriesNews() = this !is QuickPiece.Description &&
+    !(this is QuickPiece.Type && type == TransactionType.EXPENSE)
+
 internal enum class EntryField { Amount, Category, Account, Counter, Installments, Repeat, Day, Generic }
 
 internal data class SeriesEditInfo(
@@ -126,7 +129,7 @@ internal data class TransactionEditUiState(
                 categoryFlow = { id -> categories.firstOrNull { it.id == id }?.flow },
                 defaultCounter = { accountId -> onlyOtherAccountId(selectableAccounts.map { it.id }, accountId) },
             ).takeIf { merge ->
-                merge.pieces.any { it !is QuickPiece.Description } || merge.warnings.isNotEmpty() ||
+                merge.pieces.any { it.carriesNews() } || merge.warnings.isNotEmpty() ||
                     draft.warnings.isNotEmpty()
             }
         }

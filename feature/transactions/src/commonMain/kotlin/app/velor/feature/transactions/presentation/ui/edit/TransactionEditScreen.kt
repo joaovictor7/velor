@@ -74,6 +74,7 @@ import app.velor.core.designsystem.resources.ic_exchange_medium
 import app.velor.core.designsystem.theme.VelorTheme
 import app.velor.core.designsystem.util.formatBrl
 import app.velor.core.designsystem.resources.money_hidden
+import app.velor.core.designsystem.resources.parse_understood
 import app.velor.core.designsystem.util.HIDDEN_AMOUNT
 import app.velor.core.designsystem.composition.LocalPrivacy
 import app.velor.core.designsystem.util.shortMonthName
@@ -104,6 +105,8 @@ import app.velor.feature.transactions.resources.Res
 import app.velor.feature.transactions.resources.tx_account
 import app.velor.feature.transactions.resources.tx_account_error
 import app.velor.feature.transactions.resources.tx_account_from
+import app.velor.feature.transactions.resources.tx_account_from_error
+import app.velor.feature.transactions.resources.tx_account_missing_error
 import app.velor.feature.transactions.resources.tx_account_picker_from
 import app.velor.feature.transactions.resources.tx_account_picker_title
 import app.velor.feature.transactions.resources.tx_account_picker_to
@@ -160,6 +163,7 @@ import app.velor.feature.transactions.resources.tx_out_of_calc_text
 import app.velor.feature.transactions.resources.tx_quick_from
 import app.velor.feature.transactions.resources.tx_quick_installments
 import app.velor.feature.transactions.resources.tx_quick_installments_each
+import app.velor.feature.transactions.resources.tx_quick_not_understood
 import app.velor.feature.transactions.resources.tx_quick_to
 import app.velor.feature.transactions.resources.tx_quick_warning_ambiguous_account
 import app.velor.feature.transactions.resources.tx_quick_warning_ambiguous_amount
@@ -170,6 +174,7 @@ import app.velor.feature.transactions.resources.tx_quick_warning_amount_too_larg
 import app.velor.feature.transactions.resources.tx_quick_warning_description_truncated
 import app.velor.feature.transactions.resources.tx_quick_warning_installment_too_small
 import app.velor.feature.transactions.resources.tx_quick_warning_installment_value_not_applied
+import app.velor.feature.transactions.resources.tx_quick_warning_installment_value_unclear
 import app.velor.feature.transactions.resources.tx_quick_warning_installments_only_expense
 import app.velor.feature.transactions.resources.tx_quick_warning_installments_unclear
 import app.velor.feature.transactions.resources.tx_quick_warning_invalid_date
@@ -565,7 +570,13 @@ private fun EntryBody(
                 if (uiState.accountError) {
                     FieldError(
                         modifier = Modifier.bringIntoViewRequester(errorScroll.getValue(EntryField.Account)),
-                        text = stringResource(Res.string.tx_account_error),
+                        text = stringResource(
+                            when {
+                                form.accountId != null -> Res.string.tx_account_error
+                                transfer -> Res.string.tx_account_from_error
+                                else -> Res.string.tx_account_missing_error
+                            },
+                        ),
                     )
                 }
                 if (uiState.statementMoves > 0) {
@@ -631,9 +642,18 @@ private fun QuickEntryCard(
         modifier = Modifier.bringIntoViewRequester(requester),
         pieces = pieces,
         notes = notes,
-        onApply = {
-            focusManager.clearFocus()
-            onExecuteIntent(TransactionEditIntent.ApplyQuickEntry)
+        title = if (preview.applicable) {
+            stringResource(DesignSystemRes.string.parse_understood)
+        } else {
+            stringResource(Res.string.tx_quick_not_understood)
+        },
+        onApply = if (preview.applicable) {
+            {
+                focusManager.clearFocus()
+                onExecuteIntent(TransactionEditIntent.ApplyQuickEntry)
+            }
+        } else {
+            null
         },
     )
 }
@@ -668,7 +688,13 @@ private fun QuickPiece.toParsePiece(uiState: TransactionEditUiState): ParsePiece
         },
     )
     is QuickPiece.Type -> ParsePiece(
-        stringResource(if (type == TransactionType.INCOME) Res.string.tx_type_income else Res.string.tx_type_transfer),
+        stringResource(
+            when (type) {
+                TransactionType.INCOME -> Res.string.tx_type_income
+                TransactionType.TRANSFER -> Res.string.tx_type_transfer
+                else -> Res.string.tx_type_expense
+            },
+        ),
     )
 }
 
@@ -690,6 +716,7 @@ private fun QuickEntryWarning.message(): StringResource = when (this) {
     QuickEntryWarning.UnrecognizedDate -> Res.string.tx_quick_warning_unrecognized_date
     QuickEntryWarning.InstallmentsUnclear -> Res.string.tx_quick_warning_installments_unclear
     QuickEntryWarning.InstallmentValueNotApplied -> Res.string.tx_quick_warning_installment_value_not_applied
+    QuickEntryWarning.InstallmentValueUnclear -> Res.string.tx_quick_warning_installment_value_unclear
 }
 
 @Composable
