@@ -21,17 +21,20 @@ data class MonthSummary(
 
 data class FreePerDay(val cents: Long, val overspent: Boolean)
 
+/** An installment dated [date] is settled by an account with the option on since [settleFrom], up to [currentMonth]. */
+fun settlesInstallmentOn(settleFrom: LocalDate?, date: LocalDate, currentMonth: YearMonth): Boolean {
+    if (settleFrom == null) return false
+    val month = date.yearMonth
+    return month >= settleFrom.yearMonth && month <= currentMonth
+}
+
 /** The one rule for "on the statement": an installment that follows the option of [account] up to [currentMonth]. */
 internal fun isOnStatement(
     transaction: FinancialTransaction,
     account: FinancialAccount?,
     currentMonth: YearMonth,
-): Boolean {
-    if (!transaction.isInstallment || !transaction.autoSettle) return false
-    val from = account?.settleInstallmentsFrom ?: return false
-    val month = transaction.date.yearMonth
-    return month >= from.yearMonth && month <= currentMonth
-}
+): Boolean = transaction.isInstallment && transaction.autoSettle &&
+    settlesInstallmentOn(account?.settleInstallmentsFrom, transaction.date, currentMonth)
 
 /**
  * Pure view over [accounts] and [transactions] as of [today]. For balances, [transactions] must hold every

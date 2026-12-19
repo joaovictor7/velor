@@ -5,7 +5,11 @@ import app.velor.core.domain.finance.model.AmountKey
 import app.velor.core.domain.finance.model.Category
 import app.velor.core.domain.finance.model.CategoryFlow
 import app.velor.core.domain.finance.model.TransactionType
+import app.velor.core.domain.finance.model.FinanceError
+import app.velor.core.domain.finance.model.FinanceResult
+import app.velor.core.domain.finance.usecase.CreateSeriesUseCase
 import app.velor.core.domain.finance.usecase.GetDefaultEntryAccountUseCase
+import app.velor.core.domain.finance.usecase.UndoCreateSeriesUseCase
 import app.velor.core.domain.finance.usecase.SaveTransactionUseCase
 import app.velor.core.domain.finance.usecase.UndoSaveTransactionUseCase
 import app.velor.core.router.navkey.transactions.TransactionEditNavKey
@@ -15,6 +19,7 @@ import app.velor.core.testing.finance.FakeCategoryRepository
 import app.velor.core.testing.finance.FakeFinanceClock
 import app.velor.core.testing.finance.FakeFinancialAccountRepository
 import app.velor.core.testing.finance.FakeFinancialTransactionRepository
+import app.velor.core.testing.finance.FakeTransactionSeriesRepository
 import app.velor.core.testing.finance.SequentialIdGenerator
 import app.velor.core.testing.messaging.RecordingMessenger
 import app.velor.core.ui.util.AsyncTaskUtils
@@ -30,6 +35,7 @@ import dev.mokkery.mock
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.minus
 import kotlinx.datetime.plus
 import kotlinx.coroutines.flow.toList
@@ -53,6 +59,7 @@ class TransactionEditViewModelTest : BaseTest() {
         ),
     )
     private val transactions = FakeFinancialTransactionRepository()
+    private val seriesRepository = FakeTransactionSeriesRepository(transactions = transactions)
     private val clock = FakeFinanceClock(today = TEST_TODAY, now = TEST_NOW)
     private val analyticSender = mock<AnalyticSender>(MockMode.autoUnit)
     private val messenger = RecordingMessenger<TransactionMessage>()
@@ -69,6 +76,8 @@ class TransactionEditViewModelTest : BaseTest() {
         transactions = transactions,
         saveTransaction = SaveTransactionUseCase(transactions, accounts, categories, clock),
         undoSave = UndoSaveTransactionUseCase(transactions, clock),
+        createSeries = CreateSeriesUseCase(seriesRepository, accounts, categories, clock, ids),
+        undoCreateSeries = UndoCreateSeriesUseCase(seriesRepository, transactions, clock),
         formFactory = EntryFormFactory(GetDefaultEntryAccountUseCase(accounts, transactions)),
         messenger = messenger,
         clock = clock,
@@ -430,4 +439,162 @@ class TransactionEditViewModelTest : BaseTest() {
         assertEquals(EntryStatus.Ready, vm.uiState.value.status)
         assertEquals("id-2", vm.uiState.value.form.accountId)
     }
+
+    private fun TransactionEditViewModel.fill(digits: String, repeat: EntryRepeat? = null) {
+        type(digits)
+        selectCategory("food")
+        repeat?.let { setRepeat(it) }
+    }
+
+    @Test
+    fun `GIVEN a total in three installments WHEN saved THEN the preview is exact and undo removes everything`() =
+        runTest {
+            val vm = viewModel()
+            vm.fill("10000", EntryRepeat.Installments)
+            vm.setInstallmentCount("3")
+
+            val plan = (vm.uiState.value.installmentPlan as FinanceResult.Success).value
+            assertEquals(listOf(3_334L, 3_333L, 3_333L), plan.parts)
+            assertEquals(10_000L, plan.totalCents)
+            assertEquals(TEST_TODAY.plus(2, DateTimeUnit.MONTH), plan.lastDate)
+
+            vm.save()
+            vm.save()
+
+            val stored = transactions.stored.sortedBy { it.installmentNumber }
+            assertEquals(listOf(-3_334L, -3_333L, -3_333L), stored.map { it.amountCents })
+            assertEquals(TransactionMessage.InstallmentsSaved, messenger.shown.single().message)
+            assertTrue(vm.uiState.value.formStatus.closed)
+            messenger.shown.single().undo!!.invoke()
+            assertTrue(transactions.stored.isEmpty())
+            assertTrue(seriesRepository.stored.isEmpty())
+        }
+
+    @Test
+    fun `GIVEN the value of each installment WHEN saved THEN the total is the value times the count`() = runTest {
+        val vm = viewModel()
+        vm.fill("3333", EntryRepeat.Installments)
+        vm.setInstallmentCount("3")
+        vm.setInstallmentMode(InstallmentAmountMode.PerInstallment)
+
+        assertEquals(9_999L, vm.uiState.value.form.installmentTotalCents)
+        vm.save()
+
+        assertEquals(listOf(-3_333L, -3_333L, -3_333L), transactions.stored.map { it.amountCents })
+    }
+
+    @Test
+    fun `GIVEN one or one hundred installments WHEN saving THEN it shows the error and writes nothing`() = runTest {
+        val vm = viewModel()
+        vm.fill("10000", EntryRepeat.Installments)
+
+        listOf("1", "100", "").forEach { count ->
+            vm.setInstallmentCount(count)
+            assertEquals(FinanceError.InvalidInstallmentCount, vm.uiState.value.installmentError)
+            vm.save()
+            assertEquals(EntryField.Installments, vm.uiState.value.errorFocus?.field)
+        }
+        vm.setInstallmentCount("a9b9c")
+        assertEquals("99", vm.uiState.value.form.installmentCount)
+        assertNull(vm.uiState.value.installmentError)
+        assertTrue(transactions.stored.isEmpty())
+        assertTrue(messenger.shown.isEmpty())
+    }
+
+    @Test
+    fun `GIVEN a total smaller than the count in cents WHEN typed THEN the error says it is too small`() = runTest {
+        val vm = viewModel()
+        vm.fill("2", EntryRepeat.Installments)
+        vm.setInstallmentCount("3")
+
+        assertEquals(FinanceError.AmountTooSmallForInstallments, vm.uiState.value.installmentError)
+    }
+
+    @Test
+    fun `GIVEN the first installment on day thirty one WHEN previewing THEN the last date follows the short month`() =
+        runTest {
+            val vm = viewModel()
+            vm.fill("10000", EntryRepeat.Installments)
+            vm.setInstallmentCount("2")
+            vm.setDate(LocalDate(2026, 1, 31))
+            vm.setSettled(false)
+
+            val plan = (vm.uiState.value.installmentPlan as FinanceResult.Success).value
+            assertEquals(LocalDate(2026, 2, 28), plan.lastDate)
+        }
+
+    @Test
+    fun `GIVEN an income or a transfer WHEN choosing the repetition THEN installments are not offered`() = runTest {
+        val vm = viewModel()
+        vm.fill("10000", EntryRepeat.Installments)
+
+        vm.setType(TransactionType.INCOME)
+        assertEquals(EntryRepeat.None, vm.uiState.value.form.repeat)
+        vm.setRepeat(EntryRepeat.Installments)
+        assertEquals(EntryRepeat.None, vm.uiState.value.form.repeat)
+        vm.setRepeat(EntryRepeat.Monthly)
+        assertEquals(EntryRepeat.Monthly, vm.uiState.value.form.repeat)
+        vm.setType(TransactionType.TRANSFER)
+        assertEquals(EntryRepeat.None, vm.uiState.value.form.repeat)
+        assertFalse(vm.uiState.value.canRepeat)
+        vm.setRepeat(EntryRepeat.Monthly)
+        assertEquals(EntryRepeat.None, vm.uiState.value.form.repeat)
+    }
+
+    @Test
+    fun `GIVEN a paid monthly entry WHEN saved THEN twelve occurrences exist and only the first is paid`() = runTest {
+        val vm = viewModel()
+        vm.fill("5000", EntryRepeat.Monthly)
+
+        vm.save()
+
+        val stored = transactions.stored.sortedBy { it.date }
+        assertEquals(12, stored.size)
+        assertEquals(TEST_TODAY, stored.first().settledOn)
+        assertTrue(stored.drop(1).all { it.settledOn == null })
+        assertEquals(TransactionMessage.MonthlySaved, messenger.shown.single().message)
+        messenger.shown.single().undo!!.invoke()
+        assertTrue(transactions.stored.isEmpty())
+    }
+
+    @Test
+    fun `GIVEN the first installment unpaid WHEN saved THEN no installment has a payment date`() = runTest {
+        val vm = viewModel()
+        vm.fill("10000", EntryRepeat.Installments)
+        vm.setSettled(false)
+
+        vm.save()
+
+        assertTrue(transactions.stored.all { it.settledOn == null })
+    }
+
+    @Test
+    fun `GIVEN an account that settles installments WHEN the first falls on the statement THEN it is locked and unpaid`() =
+        runTest {
+            val card = testAccount("card").copy(settleInstallmentsFrom = LocalDate(2026, 6, 1))
+            val vm = viewModel(accounts = FakeFinancialAccountRepository(listOf(card)))
+            vm.fill("10000", EntryRepeat.Installments)
+
+            assertTrue(vm.uiState.value.firstOnStatement)
+            vm.save()
+
+            assertNull(transactions.stored.single { it.installmentNumber == 1 }.settledOn)
+            vm.setRepeat(EntryRepeat.Monthly)
+            assertFalse(vm.uiState.value.firstOnStatement)
+        }
+
+    @Test
+    fun `GIVEN out of the calculations WHEN saved THEN the mark is stored and the option opens for a marked entry`() =
+        runTest {
+            val vm = viewModel()
+            vm.type("2500")
+            vm.selectCategory("food")
+            vm.setExcludedFromTotals(true)
+            vm.save()
+            assertTrue(transactions.stored.single().excludedFromTotals)
+
+            val marked = viewModel(TransactionEditNavKey(transactionId = transactions.stored.single().id))
+            assertTrue(marked.uiState.value.moreOptionsOpen)
+            assertFalse(viewModel().uiState.value.moreOptionsOpen)
+        }
 }

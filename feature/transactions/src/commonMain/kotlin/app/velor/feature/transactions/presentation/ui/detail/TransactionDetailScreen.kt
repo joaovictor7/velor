@@ -67,6 +67,7 @@ import app.velor.feature.transactions.resources.detail_status_overdue
 import app.velor.feature.transactions.resources.detail_status_paid
 import app.velor.feature.transactions.resources.detail_status_pending
 import app.velor.feature.transactions.resources.detail_status_receivable
+import app.velor.feature.transactions.resources.detail_take_off_statement
 import app.velor.feature.transactions.resources.detail_status_received
 import app.velor.feature.transactions.resources.detail_title
 import app.velor.feature.transactions.resources.ledger_error_text
@@ -197,13 +198,15 @@ private fun Actions(
     onExecuteIntent: (Intent<TransactionDetailIntentReceiver>) -> Unit,
 ) {
     val settled = entry.status == LedgerEntryStatus.Settled
+    val onInvoice = entry.status == LedgerEntryStatus.OnInvoice
     val adjustment = entry.kind == LedgerEntryKind.Adjustment
     Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs)) {
-        if (!adjustment && (settled || entry.canPay)) {
+        if (!adjustment && (settled || onInvoice || entry.canPay)) {
             Button(
                 modifier = Modifier.fillMaxWidth(),
                 text = stringResource(
                     when {
+                        onInvoice -> Res.string.detail_take_off_statement
                         settled -> Res.string.detail_mark_pending
                         entry.kind == LedgerEntryKind.Income -> Res.string.detail_mark_received
                         else -> Res.string.detail_mark_paid

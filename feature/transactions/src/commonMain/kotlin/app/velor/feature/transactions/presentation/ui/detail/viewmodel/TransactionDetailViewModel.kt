@@ -99,7 +99,8 @@ internal class TransactionDetailViewModel(
         val state = _uiState.value
         val entry = state.entry ?: return
         if (state.busy) return
-        val settle = entry.status != LedgerEntryStatus.Settled
+        val onInvoice = entry.status == LedgerEntryStatus.OnInvoice
+        val settle = entry.status != LedgerEntryStatus.Settled && !onInvoice
         if (settle && !entry.canPay) return
         _uiState.update { it.copy(busy = true) }
         viewModelScope.launch {
@@ -110,6 +111,7 @@ internal class TransactionDetailViewModel(
                 when (val result = setSettled(transactionId, settle)) {
                     is FinanceResult.Success -> {
                         val message = when {
+                            onInvoice -> TransactionMessage.TakenOffStatement
                             !settle -> TransactionMessage.MarkedPending
                             entry.kind == LedgerEntryKind.Income -> TransactionMessage.MarkedReceived
                             else -> TransactionMessage.MarkedPaid

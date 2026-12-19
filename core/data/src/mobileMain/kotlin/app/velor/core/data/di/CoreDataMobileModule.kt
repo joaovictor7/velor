@@ -17,6 +17,8 @@ import app.velor.core.domain.finance.repository.FinancialAccountRepository
 import app.velor.core.domain.finance.repository.FinancialTransactionRepository
 import app.velor.core.domain.finance.repository.TransactionSeriesRepository
 import app.velor.core.domain.finance.usecase.AdjustAccountBalanceUseCase
+import app.velor.core.domain.finance.usecase.CompleteMonthlyOccurrencesUseCase
+import app.velor.core.domain.finance.usecase.CreateSeriesUseCase
 import app.velor.core.domain.finance.usecase.DeleteAccountUseCase
 import app.velor.core.domain.finance.usecase.DeleteCategoryUseCase
 import app.velor.core.domain.finance.usecase.GetCategoryUsageUseCase
@@ -26,6 +28,7 @@ import app.velor.core.domain.finance.usecase.GetDefaultEntryAccountUseCase
 import app.velor.core.domain.finance.usecase.SaveAccountUseCase
 import app.velor.core.domain.finance.usecase.SaveTransactionUseCase
 import app.velor.core.domain.finance.usecase.SetTransactionSettledUseCase
+import app.velor.core.domain.finance.usecase.UndoCreateSeriesUseCase
 import app.velor.core.domain.finance.usecase.UndoSaveTransactionUseCase
 import app.velor.core.domain.finance.usecase.SeedDefaultCategoriesUseCase
 import org.koin.core.module.dsl.factoryOf
@@ -56,5 +59,8 @@ internal val coreDataMobileModule = module {
     factoryOf(::SaveTransactionUseCase)
     factoryOf(::UndoSaveTransactionUseCase)
     factoryOf(::SetTransactionSettledUseCase)
+    factoryOf(::CreateSeriesUseCase)
+    factoryOf(::UndoCreateSeriesUseCase)
+    singleOf(::CompleteMonthlyOccurrencesUseCase)
     factory { GetDefaultEntryAccountUseCase(get(), get()) }
 }

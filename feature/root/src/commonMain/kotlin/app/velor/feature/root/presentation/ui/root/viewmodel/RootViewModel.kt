@@ -5,6 +5,8 @@ import app.velor.core.analytic.sender.AnalyticSender
 import app.velor.core.auth.usecase.SignOutUseCase
 import app.velor.core.domain.finance.repository.FinanceStorage
 import app.velor.core.domain.finance.repository.FinanceStorageState
+import app.velor.core.domain.finance.provider.FinanceClock
+import app.velor.core.domain.finance.usecase.CompleteMonthlyOccurrencesUseCase
 import app.velor.core.domain.finance.usecase.SeedDefaultCategoriesUseCase
 import app.velor.core.router.enums.RootTabSlot
 import app.velor.core.router.interfaces.RootFeatureNavGraph
@@ -16,18 +18,24 @@ import app.velor.feature.root.analytic.event.RootEventAnalytic
 import app.velor.feature.root.presentation.state.DefaultCategoryNameProvider
 import app.velor.feature.root.presentation.state.RootDatabaseState
 import app.velor.feature.root.presentation.state.toDatabaseState
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.datetime.yearMonth
 
 internal class RootViewModel(
     private val analyticSender: AnalyticSender,
     navGraphs: List<RootFeatureNavGraph>,
     private val financeStorage: FinanceStorage?,
     private val seedDefaultCategoriesUseCase: SeedDefaultCategoriesUseCase?,
+    private val completeMonthlyOccurrences: CompleteMonthlyOccurrencesUseCase?,
+    private val clock: FinanceClock?,
     private val signOutUseCase: SignOutUseCase,
     private val defaultCategoryNames: DefaultCategoryNameProvider,
     private val asyncTaskUtils: AsyncTaskUtils,
@@ -47,6 +55,7 @@ internal class RootViewModel(
 
     private var seeded = false
     private var seeding = false
+    private var occurrencesJob: Job? = null
 
     private val _uiEvent = MutableSharedFlow<RootUiEvent>()
     override val uiEvent = _uiEvent.asSharedFlow()
@@ -113,7 +122,14 @@ internal class RootViewModel(
             asyncTaskUtils.runAsyncTask {
                 storage.state.collect { state ->
                     _uiState.update { it.setDatabase(state.toDatabaseState()) }
-                    if (state == FinanceStorageState.Ready) seedDefaultCategories() else seeded = false
+                    if (state == FinanceStorageState.Ready) {
+                        seedDefaultCategories()
+                        keepOccurrencesComplete()
+                    } else {
+                        seeded = false
+                        occurrencesJob?.cancel()
+                        occurrencesJob = null
+                    }
                 }
             }
         }
@@ -127,6 +143,17 @@ internal class RootViewModel(
             val names = defaultCategoryNames.load()
             seed { category -> names.getValue(category) }
             seeded = true
+        }
+    }
+
+    private fun keepOccurrencesComplete() {
+        val complete = completeMonthlyOccurrences ?: return
+        val today = clock?.observeToday() ?: return
+        if (occurrencesJob?.isActive == true) return
+        occurrencesJob = viewModelScope.launch {
+            today.map { it.yearMonth }.distinctUntilChanged().collect {
+                asyncTaskUtils.runAsyncTask { complete() }
+            }
         }
     }
 }

@@ -24,6 +24,8 @@ import dev.mokkery.MockMode
 import dev.mokkery.mock
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.LocalDate
+import app.velor.core.designsystem.component.ledger.LedgerEntryStatus
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -53,7 +55,7 @@ class TransactionDetailViewModelTest : BaseTest() {
         categories = categories,
         series = FakeTransactionSeriesRepository(),
         transactions = transactions,
-        setSettled = SetTransactionSettledUseCase(transactions, clock),
+        setSettled = SetTransactionSettledUseCase(transactions, accounts, clock),
         undoSave = UndoSaveTransactionUseCase(transactions, clock),
         messenger = messenger,
         clock = clock,
@@ -105,4 +107,34 @@ class TransactionDetailViewModelTest : BaseTest() {
         assertNotNull(transactions.get("series"))
         assertFalse(viewModel.uiState.value.closed)
     }
+
+    private suspend fun settlingInstallment(settledOn: LocalDate?) {
+        accounts.upsert(testAccount("a").copy(settleInstallmentsFrom = LocalDate(2026, 6, 1)))
+        transactions.upsert(testTransaction("inst", seriesId = "s", settledOn = settledOn).copy(installmentNumber = 1))
+    }
+
+    @Test
+    fun `GIVEN an installment paid by hand on a settling account WHEN marking pending THEN it is really pending`() =
+        runTest {
+            settlingInstallment(TEST_TODAY)
+            val viewModel = viewModel("inst")
+
+            viewModel.togglePaid()
+
+            assertEquals(TransactionMessage.MarkedPending, messenger.shown.single().message)
+            assertEquals(LedgerEntryStatus.Pending, viewModel.uiState.value.entry?.status)
+        }
+
+    @Test
+    fun `GIVEN an installment on the statement WHEN taking it off THEN it becomes pending with its own message`() =
+        runTest {
+            settlingInstallment(null)
+            val viewModel = viewModel("inst")
+            assertEquals(LedgerEntryStatus.OnInvoice, viewModel.uiState.value.entry?.status)
+
+            viewModel.togglePaid()
+
+            assertEquals(TransactionMessage.TakenOffStatement, messenger.shown.single().message)
+            assertEquals(LedgerEntryStatus.Pending, viewModel.uiState.value.entry?.status)
+        }
 }

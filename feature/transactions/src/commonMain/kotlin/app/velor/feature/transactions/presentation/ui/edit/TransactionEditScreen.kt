@@ -25,12 +25,15 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import app.velor.core.common.extension.fromDateToString
 import app.velor.core.designsystem.component.amount.AmountEntry
@@ -57,18 +60,27 @@ import app.velor.core.designsystem.component.text.Text
 import app.velor.core.designsystem.component.text.enums.TextVariant
 import app.velor.core.designsystem.component.textfield.TextField
 import app.velor.core.designsystem.component.textfield.rememberSyncedTextFieldState
+import app.velor.core.designsystem.component.textfield.digitsLimit
 import app.velor.core.designsystem.component.textfield.textLimit
 import app.velor.core.designsystem.resources.ic_check
+import app.velor.core.designsystem.resources.ic_chevron_right
 import app.velor.core.designsystem.resources.ic_close
 import app.velor.core.designsystem.resources.ic_exchange_medium
 import app.velor.core.designsystem.theme.VelorTheme
 import app.velor.core.designsystem.util.formatBrl
+import app.velor.core.designsystem.util.shortMonthName
+import app.velor.core.domain.finance.model.FinanceError
 import app.velor.core.domain.finance.model.FinanceLimits
+import app.velor.core.domain.finance.model.FinanceResult
 import app.velor.core.domain.finance.model.TransactionType
 import app.velor.core.router.model.NavigationModel
 import app.velor.core.ui.interfaces.Intent
 import app.velor.core.ui.util.UiEventsObserver
 import app.velor.feature.transactions.presentation.ui.edit.viewmodel.AccountOption
+import app.velor.feature.transactions.presentation.ui.edit.viewmodel.EntryRepeat
+import app.velor.feature.transactions.presentation.ui.edit.viewmodel.INSTALLMENT_COUNT_MAX_DIGITS
+import app.velor.feature.transactions.presentation.ui.edit.viewmodel.InstallmentAmountMode
+import app.velor.feature.transactions.presentation.ui.edit.viewmodel.InstallmentPlan
 import app.velor.feature.transactions.presentation.ui.edit.viewmodel.EntryField
 import app.velor.feature.transactions.presentation.ui.edit.viewmodel.EntryPicker
 import app.velor.feature.transactions.presentation.ui.edit.viewmodel.EntryStatus
@@ -106,6 +118,26 @@ import app.velor.feature.transactions.resources.tx_description_expense
 import app.velor.feature.transactions.resources.tx_description_income
 import app.velor.feature.transactions.resources.tx_description_transfer
 import app.velor.feature.transactions.resources.tx_error_generic
+import app.velor.feature.transactions.resources.tx_installment_count
+import app.velor.feature.transactions.resources.tx_installment_count_hint
+import app.velor.feature.transactions.resources.tx_installment_error_count
+import app.velor.feature.transactions.resources.tx_installment_error_small
+import app.velor.feature.transactions.resources.tx_installment_mode_each
+import app.velor.feature.transactions.resources.tx_installment_mode_total
+import app.velor.feature.transactions.resources.tx_installment_preview_each
+import app.velor.feature.transactions.resources.tx_installment_preview_split
+import app.velor.feature.transactions.resources.tx_installment_preview_total
+import app.velor.feature.transactions.resources.tx_monthly_info
+import app.velor.feature.transactions.resources.tx_monthly_info_short
+import app.velor.feature.transactions.resources.tx_more_options
+import app.velor.feature.transactions.resources.tx_on_statement_text
+import app.velor.feature.transactions.resources.tx_on_statement_title
+import app.velor.feature.transactions.resources.tx_out_of_calc
+import app.velor.feature.transactions.resources.tx_out_of_calc_text
+import app.velor.feature.transactions.resources.tx_repeat
+import app.velor.feature.transactions.resources.tx_repeat_installments
+import app.velor.feature.transactions.resources.tx_repeat_monthly
+import app.velor.feature.transactions.resources.tx_repeat_none
 import app.velor.feature.transactions.resources.tx_error_load_text
 import app.velor.feature.transactions.resources.tx_error_load_title
 import app.velor.feature.transactions.resources.tx_future_pending
@@ -116,6 +148,9 @@ import app.velor.feature.transactions.resources.tx_not_editable
 import app.velor.feature.transactions.resources.tx_not_found
 import app.velor.feature.transactions.resources.tx_save
 import app.velor.feature.transactions.resources.tx_settled_expense
+import app.velor.feature.transactions.resources.tx_settled_first_expense
+import app.velor.feature.transactions.resources.tx_settled_first_income
+import app.velor.feature.transactions.resources.tx_settled_first_installment
 import app.velor.feature.transactions.resources.tx_settled_income
 import app.velor.feature.transactions.resources.tx_settled_transfer
 import app.velor.feature.transactions.resources.tx_title_edit
@@ -139,6 +174,8 @@ import app.velor.core.ui.resources.try_again
 private val contentMaxWidth = VelorTheme.sizing.maxWidthContent
 private val pickerMaxHeight = VelorTheme.sizing.maxHeightList
 private val compactHeightLimit = VelorTheme.sizing.maxHeightList
+private const val MONTH_SHORTEST_DAYS = 28
+private const val PREVIEW_LIST_MAX = 4
 private val entryTypes = listOf(TransactionType.EXPENSE, TransactionType.INCOME, TransactionType.TRANSFER)
 
 @Composable
@@ -432,19 +469,15 @@ private fun EntryBody(
                         text = stringResource(Res.string.tx_account_error),
                     )
                 }
-                if (uiState.canSettle) {
-                    SwitchRow(
-                        title = stringResource(
-                            when (form.type) {
-                                TransactionType.INCOME -> Res.string.tx_settled_income
-                                TransactionType.TRANSFER -> Res.string.tx_settled_transfer
-                                else -> Res.string.tx_settled_expense
-                            },
-                        ),
-                        checked = form.settled,
-                        onCheckedChange = { onExecuteIntent(TransactionEditIntent.SetSettled(it)) },
+                if (uiState.canRepeat) {
+                    RepeatSection(
+                        uiState = uiState,
+                        installmentsRequester = errorScroll.getValue(EntryField.Installments),
+                        onExecuteIntent = onExecuteIntent,
                     )
                 }
+                SettledRow(uiState = uiState, onExecuteIntent = onExecuteIntent)
+                if (!transfer) MoreOptions(uiState = uiState, onExecuteIntent = onExecuteIntent)
             }
             if (transfer && uiState.transferBlocked) {
                 Text(
@@ -467,6 +500,207 @@ private fun EntryBody(
                 text = stringResource(Res.string.tx_error_generic),
             )
         }
+    }
+}
+
+@Composable
+private fun SettledRow(
+    uiState: TransactionEditUiState,
+    onExecuteIntent: (Intent<TransactionEditIntentReceiver>) -> Unit,
+) {
+    val form = uiState.form
+    val date = form.date
+    if (uiState.firstOnStatement && date != null) {
+        SwitchRow(
+            title = stringResource(
+                Res.string.tx_on_statement_title,
+                shortMonthName(date.month.ordinal + 1).lowercase(),
+            ),
+            subtitle = stringResource(Res.string.tx_on_statement_text),
+            checked = true,
+            enabled = false,
+            onCheckedChange = {},
+        )
+    } else if (uiState.canSettle) {
+        val repeating = uiState.canRepeat && form.repeat != EntryRepeat.None
+        SwitchRow(
+            title = stringResource(
+                when {
+                    repeating && form.repeat == EntryRepeat.Installments -> Res.string.tx_settled_first_installment
+                    repeating && form.type == TransactionType.INCOME -> Res.string.tx_settled_first_income
+                    repeating -> Res.string.tx_settled_first_expense
+                    form.type == TransactionType.INCOME -> Res.string.tx_settled_income
+                    form.type == TransactionType.TRANSFER -> Res.string.tx_settled_transfer
+                    else -> Res.string.tx_settled_expense
+                },
+            ),
+            checked = form.settled,
+            onCheckedChange = { onExecuteIntent(TransactionEditIntent.SetSettled(it)) },
+        )
+    }
+}
+
+@Composable
+private fun MoreOptions(
+    uiState: TransactionEditUiState,
+    onExecuteIntent: (Intent<TransactionEditIntentReceiver>) -> Unit,
+) {
+    ListRow(
+        title = stringResource(Res.string.tx_more_options),
+        onClick = { onExecuteIntent(TransactionEditIntent.ToggleMoreOptions) },
+        trailing = {
+            Icon(
+                modifier = Modifier.size(VelorTheme.sizing.iconMd).rotate(if (uiState.moreOptionsOpen) -90f else 90f),
+                painter = painterResource(DesignSystemRes.drawable.ic_chevron_right),
+                contentDescription = null,
+            )
+        },
+    )
+    if (uiState.moreOptionsOpen) {
+        SwitchRow(
+            title = stringResource(Res.string.tx_out_of_calc),
+            subtitle = stringResource(Res.string.tx_out_of_calc_text),
+            checked = uiState.form.excludedFromTotals,
+            onCheckedChange = { onExecuteIntent(TransactionEditIntent.SetExcludedFromTotals(it)) },
+        )
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun RepeatSection(
+    uiState: TransactionEditUiState,
+    installmentsRequester: BringIntoViewRequester,
+    onExecuteIntent: (Intent<TransactionEditIntentReceiver>) -> Unit,
+) {
+    val form = uiState.form
+    Column(
+        modifier = Modifier.padding(vertical = VelorTheme.spacing.sm),
+        verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.sm),
+    ) {
+        Field(label = stringResource(Res.string.tx_repeat)) { fieldModifier ->
+            FlowRow(
+                modifier = fieldModifier,
+                horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs),
+                verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs),
+            ) {
+                Chip(
+                    text = stringResource(Res.string.tx_repeat_none),
+                    selected = form.repeat == EntryRepeat.None,
+                    enabled = !uiState.saving,
+                    onClick = { onExecuteIntent(TransactionEditIntent.SetRepeat(EntryRepeat.None)) },
+                )
+                if (form.type == TransactionType.EXPENSE) {
+                    Chip(
+                        text = stringResource(Res.string.tx_repeat_installments),
+                        selected = form.repeat == EntryRepeat.Installments,
+                        enabled = !uiState.saving,
+                        onClick = { onExecuteIntent(TransactionEditIntent.SetRepeat(EntryRepeat.Installments)) },
+                    )
+                }
+                Chip(
+                    text = stringResource(Res.string.tx_repeat_monthly),
+                    selected = form.repeat == EntryRepeat.Monthly,
+                    enabled = !uiState.saving,
+                    onClick = { onExecuteIntent(TransactionEditIntent.SetRepeat(EntryRepeat.Monthly)) },
+                )
+            }
+        }
+        when (form.repeat) {
+            EntryRepeat.Installments -> InstallmentFields(uiState, installmentsRequester, onExecuteIntent)
+            EntryRepeat.Monthly -> form.date?.let { date ->
+                Text(
+                    text = stringResource(
+                        if (date.day > MONTH_SHORTEST_DAYS) {
+                            Res.string.tx_monthly_info_short
+                        } else {
+                            Res.string.tx_monthly_info
+                        },
+                        date.day,
+                    ),
+                    variant = TextVariant.BodySmall,
+                    color = VelorTheme.colors.muted,
+                )
+            }
+            EntryRepeat.None -> Unit
+        }
+    }
+}
+
+@Composable
+private fun InstallmentFields(
+    uiState: TransactionEditUiState,
+    errorRequester: BringIntoViewRequester,
+    onExecuteIntent: (Intent<TransactionEditIntentReceiver>) -> Unit,
+) {
+    val form = uiState.form
+    val error = uiState.installmentError
+    val countState = rememberSyncedTextFieldState(form.installmentCount) {
+        onExecuteIntent(TransactionEditIntent.SetInstallmentCount(it))
+    }
+    Field(
+        label = stringResource(Res.string.tx_installment_count),
+        error = error?.let {
+            stringResource(
+                if (it == FinanceError.AmountTooSmallForInstallments) {
+                    Res.string.tx_installment_error_small
+                } else {
+                    Res.string.tx_installment_error_count
+                },
+            )
+        },
+    ) { fieldModifier ->
+        TextField(
+            modifier = fieldModifier.fillMaxWidth().bringIntoViewRequester(errorRequester),
+            state = countState,
+            placeholderText = stringResource(Res.string.tx_installment_count_hint),
+            isError = error != null,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            inputTransformation = digitsLimit(INSTALLMENT_COUNT_MAX_DIGITS),
+        )
+    }
+    SegmentedControl(
+        modifier = Modifier.fillMaxWidth(),
+        options = listOf(
+            stringResource(Res.string.tx_installment_mode_total),
+            stringResource(Res.string.tx_installment_mode_each),
+        ),
+        selectedIndex = InstallmentAmountMode.entries.indexOf(form.installmentMode),
+        enabled = !uiState.saving,
+        onSelect = { onExecuteIntent(TransactionEditIntent.SetInstallmentMode(InstallmentAmountMode.entries[it])) },
+    )
+    val plan = (uiState.installmentPlan as? FinanceResult.Success)?.value
+    if (plan != null) {
+        Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xxs)) {
+            Text(text = plan.partsText(), variant = TextVariant.BodyMedium)
+            Text(
+                text = stringResource(
+                    Res.string.tx_installment_preview_total,
+                    formatBrl(plan.totalCents),
+                    plan.lastDate.fromDateToString("dd/MM/yyyy"),
+                ),
+                variant = TextVariant.BodySmall,
+                color = VelorTheme.colors.muted,
+            )
+        }
+    }
+}
+
+@Composable
+private fun InstallmentPlan.partsText(): String {
+    val count = parts.size
+    val first = parts.first()
+    val firstRun = parts.takeWhile { it == first }.size
+    return when {
+        count <= PREVIEW_LIST_MAX -> parts.joinToString(" + ") { formatBrl(it) }
+        firstRun == count -> stringResource(Res.string.tx_installment_preview_each, count, formatBrl(first))
+        else -> stringResource(
+            Res.string.tx_installment_preview_split,
+            firstRun,
+            formatBrl(first),
+            count - firstRun,
+            formatBrl(parts.last()),
+        )
     }
 }
 

@@ -13,6 +13,11 @@ import app.velor.core.domain.finance.repository.CategoryRepository
 import app.velor.core.domain.finance.repository.FinanceStorage
 import app.velor.core.domain.finance.repository.FinanceStorageState
 import app.velor.core.domain.finance.usecase.SeedDefaultCategoriesUseCase
+import app.velor.core.testing.finance.FakeTransactionSeriesRepository
+import app.velor.core.testing.finance.FakeFinancialTransactionRepository
+import app.velor.core.domain.finance.usecase.CompleteMonthlyOccurrencesUseCase
+import app.velor.core.domain.finance.model.TransactionSeries
+import app.velor.core.domain.finance.model.SeriesKind
 import app.velor.core.domain.repository.AuthRepository
 import app.velor.core.router.enums.RootTabSlot
 import app.velor.core.router.interfaces.RootFeatureNavGraph
@@ -95,15 +100,28 @@ class RootViewModelTest : BaseTest() {
         override fun now() = Instant.fromEpochSeconds(0)
         override fun observeToday() = flowOf(today())
     }
-    private val seed = SeedDefaultCategoriesUseCase(
-        categories = categories,
-        ids = object : IdGenerator {
-            override fun newId() = "id"
-            override fun categoryId(systemKey: String) = "category-$systemKey"
-            override fun occurrenceId(seriesId: String, month: YearMonth) = "$seriesId@$month"
-        },
-        clock = clock,
+    private val ids = object : IdGenerator {
+        override fun newId() = "id"
+        override fun categoryId(systemKey: String) = "category-$systemKey"
+        override fun occurrenceId(seriesId: String, month: YearMonth) = "$seriesId@$month"
+    }
+    private val seed = SeedDefaultCategoriesUseCase(categories = categories, ids = ids, clock = clock)
+    private val occurrences = FakeFinancialTransactionRepository()
+    private val monthlySeries = FakeTransactionSeriesRepository(
+        listOf(
+            TransactionSeries(
+                id = "rent",
+                kind = SeriesKind.MONTHLY,
+                accountId = "a",
+                categoryId = "c",
+                amountCents = -100_000L,
+                startDate = LocalDate(2026, 12, 5),
+                createdAt = Instant.fromEpochSeconds(0),
+                updatedAt = Instant.fromEpochSeconds(0),
+            ),
+        ),
     )
+    private val complete = CompleteMonthlyOccurrencesUseCase(monthlySeries, occurrences, clock, ids)
 
     private fun viewModel(
         storage: FakeStorage?,
@@ -113,6 +131,8 @@ class RootViewModelTest : BaseTest() {
         navGraphs = graphs,
         financeStorage = storage,
         seedDefaultCategoriesUseCase = if (storage == null) null else seed,
+        completeMonthlyOccurrences = if (storage == null) null else complete,
+        clock = if (storage == null) null else clock,
         signOutUseCase = SignOutUseCase(authRepository),
         defaultCategoryNames = DefaultCategoryNameProvider { DefaultCategory.entries.associateWith { it.key } },
         asyncTaskUtils = AsyncTaskUtils(analyticSender, RootScreenAnalytic),
@@ -151,6 +171,21 @@ class RootViewModelTest : BaseTest() {
         storage.state.value = FinanceStorageState.Opening
         storage.state.value = FinanceStorageState.Ready
         assertEquals(2, categories.inserts.size)
+    }
+
+    @Test
+    fun `GIVEN a monthly series WHEN the storage becomes ready THEN the missing occurrences are created once`() {
+        val storage = FakeStorage(FinanceStorageState.NoUser)
+        viewModel(storage)
+        assertTrue(occurrences.stored.isEmpty())
+
+        storage.state.value = FinanceStorageState.Ready
+        val created = occurrences.stored.map { it.id }
+        storage.state.value = FinanceStorageState.Opening
+        storage.state.value = FinanceStorageState.Ready
+
+        assertEquals(12, created.size)
+        assertEquals(created, occurrences.stored.map { it.id })
     }
 
     @Test

@@ -54,13 +54,14 @@ fun SwitchRow(
     title: String,
     subtitle: String? = null,
     checked: Boolean,
+    enabled: Boolean = true,
     onCheckedChange: (Boolean) -> Unit,
 ) {
     Column(modifier = modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange)
+                .toggleable(value = checked, enabled = enabled, role = Role.Switch, onValueChange = onCheckedChange)
                 .defaultMinSize(minHeight = rowMinHeight)
                 .padding(vertical = rowVerticalPadding),
             verticalAlignment = Alignment.CenterVertically,
@@ -70,6 +71,7 @@ fun SwitchRow(
             Switch(
                 modifier = Modifier.clearAndSetSemantics { },
                 checked = checked,
+                enabled = enabled,
                 onCheckedChange = onCheckedChange,
             )
         }

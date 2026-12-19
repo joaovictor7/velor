@@ -1,12 +1,16 @@
 package app.velor.core.domain.finance.usecase
 
 import app.velor.core.domain.finance.TODAY
+import app.velor.core.domain.finance.account
 import app.velor.core.domain.finance.model.FinanceError
 import app.velor.core.domain.finance.model.FinanceResult
+import app.velor.core.domain.finance.model.TransactionStatus
 import app.velor.core.domain.finance.model.TransactionType
+import app.velor.core.domain.finance.rule.Ledger
 import app.velor.core.domain.finance.transaction
 import app.velor.core.testing.BaseTest
 import app.velor.core.testing.finance.FakeFinanceClock
+import app.velor.core.testing.finance.FakeFinancialAccountRepository
 import app.velor.core.testing.finance.FakeFinancialTransactionRepository
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.DateTimeUnit
@@ -15,6 +19,8 @@ import kotlinx.datetime.minus
 import kotlinx.datetime.plus
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 
@@ -22,7 +28,8 @@ class SetTransactionSettledUseCaseTest : BaseTest() {
 
     private val transactions = FakeFinancialTransactionRepository()
     private val clock = FakeFinanceClock(today = TODAY, now = app.velor.core.domain.finance.NOW)
-    private val useCase = SetTransactionSettledUseCase(transactions, clock)
+    private val accounts = FakeFinancialAccountRepository(listOf(account("a", settleInstallmentsFrom = LocalDate(2026, 6, 1))))
+    private val useCase = SetTransactionSettledUseCase(transactions, accounts, clock)
     private val undo = UndoSaveTransactionUseCase(transactions, clock)
 
     @Test
@@ -44,6 +51,35 @@ class SetTransactionSettledUseCaseTest : BaseTest() {
 
         assertNull(transactions.get("t")?.settledOn)
     }
+
+    @Test
+    fun `GIVEN an installment paid by hand on a settling account WHEN marking pending THEN it really is pending`() =
+        runTest {
+            transactions.upsert(transaction("t", settledOn = TODAY, seriesId = "s", installmentNumber = 1))
+
+            val result = useCase("t", settled = false)
+
+            val stored = transactions.get("t")!!
+            assertNull(stored.settledOn)
+            assertFalse(stored.autoSettle)
+            val ledger = Ledger(accounts.stored, listOf(stored), TODAY)
+            assertEquals(TransactionStatus.PENDING, ledger.status(stored))
+            undo((result as FinanceResult.Success).value)
+            assertEquals(TODAY, transactions.get("t")?.settledOn)
+            assertTrue(transactions.get("t")!!.autoSettle)
+        }
+
+    @Test
+    fun `GIVEN an installment on the statement WHEN taking it off THEN it becomes pending and a second ask changes nothing`() =
+        runTest {
+            transactions.upsert(transaction("t", seriesId = "s", installmentNumber = 1))
+
+            useCase("t", settled = false)
+
+            assertFalse(transactions.get("t")!!.autoSettle)
+            val again = useCase("t", settled = false)
+            assertEquals(FinanceError.NoChange, (again as FinanceResult.Failure).error)
+        }
 
     @Test
     fun `GIVEN an entry in the future WHEN marking paid THEN it fails`() = runTest {

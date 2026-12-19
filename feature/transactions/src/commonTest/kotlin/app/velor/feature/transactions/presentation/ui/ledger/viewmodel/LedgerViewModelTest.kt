@@ -54,7 +54,7 @@ class LedgerViewModelTest : BaseTest() {
         observeLedger = ObserveLedgerUseCase(accounts, transactions, clock, dispatcher),
         categories = categories,
         series = FakeTransactionSeriesRepository(),
-        setSettled = SetTransactionSettledUseCase(transactions, clock),
+        setSettled = SetTransactionSettledUseCase(transactions, accounts, clock),
         undoSave = UndoSaveTransactionUseCase(transactions, clock),
         messenger = messenger,
         clock = clock,

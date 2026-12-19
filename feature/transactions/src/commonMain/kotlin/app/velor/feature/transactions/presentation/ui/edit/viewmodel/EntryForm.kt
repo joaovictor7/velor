@@ -1,10 +1,25 @@
 package app.velor.feature.transactions.presentation.ui.edit.viewmodel
 
 import app.velor.core.domain.finance.model.AmountInput
+import app.velor.core.domain.finance.model.FinanceError
+import app.velor.core.domain.finance.model.FinanceResult
+import app.velor.core.domain.finance.model.SeriesDraft
+import app.velor.core.domain.finance.model.SeriesKind
 import app.velor.core.domain.finance.model.TransactionDraft
 import app.velor.core.domain.finance.model.TransactionType
 import app.velor.core.domain.finance.rule.canSettleEntry
+import app.velor.core.domain.finance.rule.dateInMonth
+import app.velor.core.domain.finance.rule.splitInstallments
+import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.plus
+import kotlinx.datetime.yearMonth
+
+internal enum class EntryRepeat { None, Installments, Monthly }
+
+internal enum class InstallmentAmountMode { Total, PerInstallment }
+
+internal data class InstallmentPlan(val parts: List<Long>, val totalCents: Long, val lastDate: LocalDate)
 
 internal data class EntryForm(
     val type: TransactionType = TransactionType.EXPENSE,
@@ -18,7 +33,12 @@ internal data class EntryForm(
     val expenseCategoryId: String? = null,
     val incomeCategoryId: String? = null,
     val excludedFromTotals: Boolean = false,
+    val repeat: EntryRepeat = EntryRepeat.None,
+    val installmentCount: String = DEFAULT_INSTALLMENT_COUNT,
+    val installmentMode: InstallmentAmountMode = InstallmentAmountMode.Total,
 ) {
+    val installmentCountValue get() = installmentCount.toIntOrNull()
+
     val categoryId
         get() = when (type) {
             TransactionType.EXPENSE -> expenseCategoryId
@@ -27,6 +47,28 @@ internal data class EntryForm(
         }
 
     fun withoutPrefill() = copy(amount = AmountInput(amount.magnitudeCents))
+
+    val installmentTotalCents
+        get() = when (installmentMode) {
+            InstallmentAmountMode.Total -> amount.magnitudeCents
+            InstallmentAmountMode.PerInstallment -> amount.magnitudeCents * (installmentCountValue ?: 0)
+        }
+
+    fun installmentPlan(): FinanceResult<InstallmentPlan>? {
+        val date = date ?: return null
+        if (repeat != EntryRepeat.Installments || amount.magnitudeCents == 0L) return null
+        val count = installmentCountValue ?: return FinanceResult.Failure(FinanceError.InvalidInstallmentCount)
+        return when (val split = splitInstallments(-installmentTotalCents, count)) {
+            is FinanceResult.Failure -> split
+            is FinanceResult.Success -> FinanceResult.Success(
+                InstallmentPlan(
+                    parts = split.value.map { -it },
+                    totalCents = installmentTotalCents,
+                    lastDate = dateInMonth(date.yearMonth.plus(count - 1, DateTimeUnit.MONTH), date.day),
+                ),
+            )
+        }
+    }
 
     override fun toString() = "EntryForm"
 }
@@ -48,3 +90,26 @@ internal fun EntryForm.toDraft(id: String, creating: Boolean, today: LocalDate):
         creating = creating,
     )
 }
+
+internal fun EntryForm.toSeriesDraft(id: String, today: LocalDate): SeriesDraft? {
+    val date = date ?: return null
+    val accountId = accountId ?: return null
+    val categoryId = categoryId ?: return null
+    val installments = repeat == EntryRepeat.Installments
+    return SeriesDraft(
+        id = id,
+        kind = if (installments) SeriesKind.INSTALLMENT else SeriesKind.MONTHLY,
+        type = type,
+        amountMagnitudeCents = if (installments) installmentTotalCents else amount.magnitudeCents,
+        installments = if (installments) installmentCountValue ?: 0 else null,
+        date = date,
+        firstSettled = settled && canSettleEntry(date, today),
+        accountId = accountId,
+        categoryId = categoryId,
+        description = description,
+        excludedFromTotals = excludedFromTotals,
+    )
+}
+
+internal const val DEFAULT_INSTALLMENT_COUNT = "2"
+internal const val INSTALLMENT_COUNT_MAX_DIGITS = 3

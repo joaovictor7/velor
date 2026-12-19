@@ -13,8 +13,6 @@ import app.velor.core.domain.finance.repository.TransactionSeriesRepository
 import app.velor.core.domain.finance.rule.SeriesWrite
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
-import kotlinx.datetime.LocalDate
-import kotlinx.datetime.yearMonth
 
 internal class TransactionSeriesRepositoryImpl(
     private val databases: UserDatabaseProvider<VelorDatabase>,
@@ -26,11 +24,8 @@ internal class TransactionSeriesRepositoryImpl(
     override suspend fun get(id: String): TransactionSeries? =
         databases.use { it.transactionSeriesDao().get(id)?.toDomain() }
 
-    override suspend fun getOpenMonthly(today: LocalDate): List<TransactionSeries> = databases.use { db ->
-        val firstDay = today.yearMonth.firstDay
-        db.transactionSeriesDao().getMonthly().map { it.toDomain() }
-            .filter { series -> series.endDate.let { it == null || it >= firstDay } }
-    }
+    override suspend fun getMonthly(): List<TransactionSeries> =
+        databases.use { db -> db.transactionSeriesDao().getMonthly().map { it.toDomain() } }
 
     override suspend fun apply(write: SeriesWrite) = databases.use { db ->
         db.applySeriesChange(

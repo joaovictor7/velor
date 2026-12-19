@@ -28,6 +28,29 @@ internal sealed interface TransactionEditIntent : Intent<TransactionEditIntentRe
         override fun execute(intentReceiver: TransactionEditIntentReceiver) = intentReceiver.setSettled(value)
     }
 
+    data class SetRepeat(private val repeat: EntryRepeat) : TransactionEditIntent {
+        override fun execute(intentReceiver: TransactionEditIntentReceiver) = intentReceiver.setRepeat(repeat)
+    }
+
+    data class SetInstallmentCount(private val value: String) : TransactionEditIntent {
+        override fun execute(intentReceiver: TransactionEditIntentReceiver) =
+            intentReceiver.setInstallmentCount(value)
+    }
+
+    data class SetInstallmentMode(private val mode: InstallmentAmountMode) : TransactionEditIntent {
+        override fun execute(intentReceiver: TransactionEditIntentReceiver) =
+            intentReceiver.setInstallmentMode(mode)
+    }
+
+    data class SetExcludedFromTotals(private val value: Boolean) : TransactionEditIntent {
+        override fun execute(intentReceiver: TransactionEditIntentReceiver) =
+            intentReceiver.setExcludedFromTotals(value)
+    }
+
+    data object ToggleMoreOptions : TransactionEditIntent {
+        override fun execute(intentReceiver: TransactionEditIntentReceiver) = intentReceiver.toggleMoreOptions()
+    }
+
     data class SetPicker(private val picker: EntryPicker?) : TransactionEditIntent {
         override fun execute(intentReceiver: TransactionEditIntentReceiver) = intentReceiver.setPicker(picker)
     }

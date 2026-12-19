@@ -4,6 +4,7 @@ import app.velor.core.domain.finance.model.Category
 import app.velor.core.domain.finance.model.FinancialAccount
 import app.velor.core.domain.finance.model.FinancialTransaction
 import app.velor.core.domain.finance.model.InstitutionCatalog
+import app.velor.core.domain.finance.model.SeriesKind
 import app.velor.core.domain.finance.model.TransactionSeries
 import app.velor.core.domain.finance.model.TransactionType
 import app.velor.core.domain.finance.repository.CategoryRepository
@@ -149,9 +150,20 @@ class FakeInstitutionRepository(
     override fun observeCatalog(): Flow<InstitutionCatalog> = catalog
 }
 
-/** In-memory series: [apply] writes the series of the change and drops it when the change deletes it. */
-class FakeTransactionSeriesRepository(initial: List<TransactionSeries> = emptyList()) : TransactionSeriesRepository {
+/**
+ * In-memory series: [apply] writes the series of the change and drops it when the change deletes it. With
+ * [transactions], the upserts, deletions and restorations of the change are applied to them too.
+ */
+class FakeTransactionSeriesRepository(
+    initial: List<TransactionSeries> = emptyList(),
+    private val transactions: FakeFinancialTransactionRepository? = null,
+) : TransactionSeriesRepository {
     private val rows = MutableStateFlow(initial)
+
+    /** When set, every write throws it, to exercise the error paths. */
+    var failure: Throwable? = null
+
+    val applied = mutableListOf<SeriesWrite>()
 
     val stored: List<TransactionSeries> get() = rows.value
 
@@ -159,10 +171,16 @@ class FakeTransactionSeriesRepository(initial: List<TransactionSeries> = emptyLi
 
     override suspend fun get(id: String) = rows.value.firstOrNull { it.id == id }
 
-    override suspend fun getOpenMonthly(today: LocalDate) =
-        rows.value.filter { series -> series.endDate.let { end -> end == null || end >= today } }
+    override suspend fun getMonthly() = rows.value.filter { it.kind == SeriesKind.MONTHLY }
 
     override suspend fun apply(write: SeriesWrite) {
+        failure?.let { throw it }
+        applied += write
+        transactions?.let { repository ->
+            write.restoredTransactionIds.forEach { repository.restore(it, write.at) }
+            repository.upsertAll(write.upserts)
+            write.deletedTransactionIds.forEach { repository.delete(it, write.at) }
+        }
         val series = write.series ?: return
         rows.update { list ->
             val others = list.filterNot { it.id == series.id }

@@ -1,20 +1,29 @@
 package app.velor.feature.transactions.presentation.ui.edit.viewmodel
 
 import app.velor.core.domain.finance.model.CategoryFlow
+import app.velor.core.domain.finance.model.FinanceResult
 import app.velor.core.domain.finance.model.TransactionType
 import app.velor.core.domain.finance.rule.canSettleEntry
+import app.velor.core.domain.finance.rule.settlesInstallmentOn
 import app.velor.core.ui.util.FormStatus
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.yearMonth
 
 internal enum class EntryStatus { Loading, Ready, NoAccounts, NotFound, NotEditable, Failed }
 
 internal enum class EntryPicker { Category, Account, From, To }
 
-internal enum class EntryField { Amount, Category, Account, Counter, Generic }
+internal enum class EntryField { Amount, Category, Account, Counter, Installments, Generic }
 
 internal data class ErrorFocus(val field: EntryField, val attempt: Int)
 
-internal data class AccountOption(val id: String, val name: String, val sigla: String, val archived: Boolean)
+internal data class AccountOption(
+    val id: String,
+    val name: String,
+    val sigla: String,
+    val archived: Boolean,
+    val settleInstallmentsFrom: LocalDate? = null,
+)
 
 internal data class CategoryOption(val id: String, val name: String, val sigla: String, val flow: CategoryFlow)
 
@@ -27,6 +36,7 @@ internal data class TransactionEditUiState(
     val accounts: List<AccountOption> = emptyList(),
     val categories: List<CategoryOption> = emptyList(),
     val picker: EntryPicker? = null,
+    val moreOptionsOpen: Boolean = false,
     val datePickerVisible: Boolean = false,
     val keypadVisible: Boolean = true,
     val amountError: Boolean = false,
@@ -61,6 +71,17 @@ internal data class TransactionEditUiState(
         }
 
     val selectedCategory get() = categories.firstOrNull { it.id == form.categoryId }
+
+    val canRepeat get() = isNew && form.type != TransactionType.TRANSFER
+
+    val installmentPlan get() = if (canRepeat) form.installmentPlan() else null
+
+    val installmentError
+        get() = if (canRepeat) (form.installmentPlan() as? FinanceResult.Failure)?.error else null
+
+    val firstOnStatement
+        get() = canRepeat && form.repeat == EntryRepeat.Installments && form.date != null && today != null &&
+            settlesInstallmentOn(account(form.accountId)?.settleInstallmentsFrom, form.date, today.yearMonth)
 
     val canSettle get() = form.date?.let { date -> today?.let { canSettleEntry(date, it) } } ?: false
 

@@ -10,6 +10,8 @@ import app.velor.core.domain.finance.model.FinanceError
 import app.velor.core.domain.finance.model.FinanceLimits
 import app.velor.core.domain.finance.model.FinanceResult
 import app.velor.core.domain.finance.model.FinancialAccount
+import app.velor.core.domain.finance.model.SeriesDraft
+import app.velor.core.domain.finance.model.SeriesKind
 import app.velor.core.domain.finance.model.TransactionType
 import app.velor.core.domain.finance.provider.FinanceClock
 import app.velor.core.domain.finance.provider.IdGenerator
@@ -21,7 +23,9 @@ import app.velor.core.domain.finance.rule.defaultCounterAccountId
 import app.velor.core.domain.finance.rule.entryCategoryFlow
 import app.velor.core.domain.finance.rule.isSimpleEntry
 import app.velor.core.domain.finance.rule.selectableForEntry
+import app.velor.core.domain.finance.usecase.CreateSeriesUseCase
 import app.velor.core.domain.finance.usecase.SaveTransactionUseCase
+import app.velor.core.domain.finance.usecase.UndoCreateSeriesUseCase
 import app.velor.core.domain.finance.usecase.UndoSaveTransactionUseCase
 import app.velor.core.router.model.NavigationModel
 import app.velor.core.router.navkey.accounts.AccountEditNavKey
@@ -51,6 +55,8 @@ internal class TransactionEditViewModel(
     private val transactions: FinancialTransactionRepository,
     private val saveTransaction: SaveTransactionUseCase,
     private val undoSave: UndoSaveTransactionUseCase,
+    private val createSeries: CreateSeriesUseCase,
+    private val undoCreateSeries: UndoCreateSeriesUseCase,
     private val formFactory: EntryFormFactory,
     private val messenger: Messenger<TransactionMessage>,
     private val clock: FinanceClock,
@@ -93,7 +99,12 @@ internal class TransactionEditViewModel(
         updateForm { form ->
             val counter = form.counterAccountId?.takeIf { it != form.accountId }
                 ?: defaultCounterAccountId(allAccounts, form.accountId)
-            form.copy(type = type, counterAccountId = counter)
+            val repeat = when {
+                type == TransactionType.TRANSFER -> EntryRepeat.None
+                type == TransactionType.INCOME && form.repeat == EntryRepeat.Installments -> EntryRepeat.None
+                else -> form.repeat
+            }
+            form.copy(type = type, counterAccountId = counter, repeat = repeat)
         }
         _uiState.update { it.clearErrors() }
     }
@@ -121,6 +132,33 @@ internal class TransactionEditViewModel(
     override fun setSettled(value: Boolean) {
         if (value && !_uiState.value.canSettle) return
         updateForm { it.copy(settled = value, settledChoice = value) }
+    }
+
+    override fun setRepeat(repeat: EntryRepeat) {
+        val state = _uiState.value
+        if (!state.canRepeat || repeat == state.form.repeat) return
+        if (repeat == EntryRepeat.Installments && state.form.type != TransactionType.EXPENSE) return
+        updateForm { it.copy(repeat = repeat) }
+        _uiState.update { it.copy(saveFailed = false) }
+    }
+
+    override fun setInstallmentCount(value: String) {
+        val digits = value.filter { it.isDigit() }.take(INSTALLMENT_COUNT_MAX_DIGITS)
+        if (digits == _uiState.value.form.installmentCount) return
+        updateForm { it.copy(installmentCount = digits) }
+        _uiState.update { it.copy(saveFailed = false) }
+    }
+
+    override fun setInstallmentMode(mode: InstallmentAmountMode) {
+        updateForm { it.copy(installmentMode = mode) }
+    }
+
+    override fun setExcludedFromTotals(value: Boolean) {
+        updateForm { it.copy(excludedFromTotals = value) }
+    }
+
+    override fun toggleMoreOptions() {
+        _uiState.update { it.copy(moreOptionsOpen = !it.moreOptionsOpen) }
     }
 
     override fun setPicker(picker: EntryPicker?) {
@@ -199,7 +237,10 @@ internal class TransactionEditViewModel(
         if (state.status != EntryStatus.Ready || !state.formStatus.canSave || state.transferBlocked) return
         val form = state.form
         val today = state.today ?: return
+        val series = state.canRepeat && form.repeat != EntryRepeat.None
         val draft = form.toDraft(id = formId, creating = !editing, today = today) ?: return
+        val seriesDraft = if (series) form.toSeriesDraft(id = formId, today = today) else null
+        if (series && seriesDraft == null && form.categoryId != null) return
         val missingAmount = form.amount.magnitudeCents == 0L
         val missingCategory = form.type.entryCategoryFlow() != null && form.categoryId == null
         val missingCounter = form.type == TransactionType.TRANSFER && form.counterAccountId == null
@@ -219,6 +260,10 @@ internal class TransactionEditViewModel(
             }
             return
         }
+        if (series && state.installmentError != null) {
+            _uiState.update { it.copy(errorFocus = nextFocus(EntryField.Installments)) }
+            return
+        }
         _uiState.update { it.copy(formStatus = it.formStatus.startSaving(), saveFailed = false) }
         viewModelScope.launch {
             asyncTaskUtils.runAsyncTask(
@@ -227,6 +272,10 @@ internal class TransactionEditViewModel(
                 },
                 onCompletion = { _uiState.update { it.copy(formStatus = it.formStatus.finishSaving()) } },
             ) {
+                if (seriesDraft != null) {
+                    saveSeries(seriesDraft)
+                    return@runAsyncTask
+                }
                 when (val result = saveTransaction(draft)) {
                     is FinanceResult.Success -> {
                         _uiState.update { it.copy(formStatus = it.formStatus.saveSucceeded()) }
@@ -235,6 +284,21 @@ internal class TransactionEditViewModel(
                     is FinanceResult.Failure -> _uiState.update { it.withError(result.error) }
                 }
             }
+        }
+    }
+
+    private suspend fun saveSeries(draft: SeriesDraft) {
+        when (val result = createSeries(draft)) {
+            is FinanceResult.Success -> {
+                _uiState.update { it.copy(formStatus = it.formStatus.saveSucceeded()) }
+                val message = if (draft.kind == SeriesKind.INSTALLMENT) {
+                    TransactionMessage.InstallmentsSaved
+                } else {
+                    TransactionMessage.MonthlySaved
+                }
+                messenger.show(message) { undoCreateSeries(result.value) }
+            }
+            is FinanceResult.Failure -> _uiState.update { it.withError(result.error) }
         }
     }
 
@@ -284,6 +348,7 @@ internal class TransactionEditViewModel(
                         initialForm = form,
                         today = today,
                         keypadVisible = source == null || form.amount.magnitudeCents == 0L,
+                        moreOptionsOpen = form.excludedFromTotals,
                     )
                 }
                 applyPendingCategory(categoryList)
@@ -324,7 +389,15 @@ internal class TransactionEditViewModel(
         _uiState.update {
             it.copy(
                 accounts = accountList.sortedBy { account -> account.name.lowercase() }
-                    .map { account -> AccountOption(account.id, account.name, account.sigla, account.isArchived) },
+                    .map { account ->
+                        AccountOption(
+                            account.id,
+                            account.name,
+                            account.sigla,
+                            account.isArchived,
+                            account.settleInstallmentsFrom,
+                        )
+                    },
                 categories = categoryList.sortedWith(categoryOrder)
                     .map { category -> CategoryOption(category.id, category.name, category.sigla, category.flow) },
             )
@@ -383,6 +456,8 @@ internal class TransactionEditViewModel(
         FinanceError.AccountNotFound -> copy(accountError = true, errorFocus = nextFocus(EntryField.Account))
         FinanceError.MissingCounterAccount, FinanceError.SameAccount ->
             copy(counterError = true, errorFocus = nextFocus(EntryField.Counter))
+        FinanceError.InvalidInstallmentCount, FinanceError.AmountTooSmallForInstallments ->
+            copy(errorFocus = nextFocus(EntryField.Installments))
         FinanceError.TransactionNotFound -> copy(status = EntryStatus.NotFound)
         FinanceError.NotEditableTransaction -> copy(status = EntryStatus.NotEditable)
         else -> copy(saveFailed = true, errorFocus = nextFocus(EntryField.Generic))
