@@ -16,7 +16,9 @@ import app.velor.core.domain.finance.provider.IdGenerator
 import app.velor.core.domain.finance.repository.CategoryRepository
 import app.velor.core.domain.finance.repository.InstitutionRepository
 import app.velor.core.domain.finance.repository.TransactionSeriesRepository
+import app.velor.core.domain.finance.rule.FreePerDay
 import app.velor.core.domain.finance.rule.Ledger
+import app.velor.core.domain.finance.rule.MonthSummary
 import app.velor.core.domain.finance.rule.biggestSpending
 import app.velor.core.domain.finance.rule.dailySpendingShares
 import app.velor.core.domain.finance.rule.dueDays
@@ -81,6 +83,7 @@ internal class HomeViewModel(
 
     private val institutions = MutableStateFlow<Map<String, Institution>>(emptyMap())
     private var observeJob: Job? = null
+    private var institutionsJob: Job? = null
 
     init {
         observeInstitutions()
@@ -97,6 +100,7 @@ internal class HomeViewModel(
 
     override fun retry() {
         _uiState.update { it.setLoading() }
+        observeInstitutions()
         observe()
     }
 
@@ -146,7 +150,8 @@ internal class HomeViewModel(
     }
 
     private fun observeInstitutions() {
-        viewModelScope.launch {
+        institutionsJob?.cancel()
+        institutionsJob = viewModelScope.launch {
             asyncTaskUtils.runFlowTask(
                 flow = institutionRepository.observeCatalog().map { it.byIspb() }.flowOn(computation),
                 onError = {},
@@ -198,7 +203,7 @@ internal class HomeViewModel(
             expenseCents = summary.expenseCents,
             freePerDayCents = freePerDay.cents,
             overspent = freePerDay.overspent,
-            pace = if (freePerDay.overspent) Pace.Tight else Pace.of(freePerDay.cents, ledger.averageSpendPerDay()),
+            pace = paceOf(summary, freePerDay, ledger.averageSpendPerDay()),
             forecastResultCents = summary.forecastResultCents,
             daysLeft = ledger.daysLeftInMonth(),
             rulerLevels = ledger.dailySpendingShares().map { it / FULL_SHARE },
@@ -229,6 +234,12 @@ internal class HomeViewModel(
                 TopCategory(categoryList.firstOrNull { it.id == top.categoryId }?.name, top.cents, top.percent)
             },
         )
+    }
+
+    private fun paceOf(summary: MonthSummary, freePerDay: FreePerDay, averageSpendPerDay: Long): Pace? = when {
+        summary.incomeCents == 0L && summary.expenseCents == 0L -> null
+        freePerDay.overspent || freePerDay.cents <= 0L -> Pace.Tight
+        else -> Pace.of(freePerDay.cents, averageSpendPerDay)
     }
 
     private fun dueOf(status: LedgerEntryStatus, date: LocalDate, today: LocalDate) = when {

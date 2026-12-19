@@ -102,6 +102,7 @@ internal class LedgerViewModel(
     private val queryInput = MutableStateFlow("")
     private val logos = MutableStateFlow<Map<String, String>>(emptyMap())
     private var observeJob: Job? = null
+    private var logosJob: Job? = null
     private var todayMonth = clock.today().yearMonth
 
     init {
@@ -173,6 +174,7 @@ internal class LedgerViewModel(
 
     override fun retry() {
         _uiState.update { it.copy(status = LedgerStatus.Loading) }
+        observeLogos()
         observe()
     }
 
@@ -238,7 +240,8 @@ internal class LedgerViewModel(
     }
 
     private fun observeLogos() {
-        viewModelScope.launch {
+        logosJob?.cancel()
+        logosJob = viewModelScope.launch {
             asyncTaskUtils.runFlowTask(
                 flow = institutions.observeCatalog().map { it.logosByIspb() }.flowOn(computation),
                 onError = {},

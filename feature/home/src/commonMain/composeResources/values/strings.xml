@@ -16,7 +16,11 @@
         <item quantity="other">until %1$s · expected leftover %2$s ÷ %3$d days</item>
     </plurals>
     <string name="home_resolve_title">To resolve</string>
-    <string name="home_resolve_all">See all (%1$d)</string>
+    <string name="home_resolve_all">See all</string>
+    <plurals name="home_resolve_all_description">
+        <item quantity="one">See the %1$d item to resolve</item>
+        <item quantity="other">See all %1$d items to resolve</item>
+    </plurals>
     <string name="home_resolve_empty">All settled.</string>
     <string name="home_due_overdue">overdue · %1$s</string>
     <string name="home_due_today">due today</string>

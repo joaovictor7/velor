@@ -20,8 +20,6 @@
     <string name="tx_category_error">Choose a category</string>
     <string name="tx_category_new">New category</string>
     <string name="tx_account">Account</string>
-    <string name="tx_account_from">From</string>
-    <string name="tx_account_to">To</string>
     <string name="tx_account_swap">Swap accounts</string>
     <string name="tx_account_picker_title">Account</string>
     <string name="tx_account_picker_from">Source account</string>
@@ -73,6 +71,7 @@
     <string name="ledger_error_title">Could not load the statement</string>
     <string name="ledger_error_text">Try again in a moment.</string>
     <string name="detail_title">Transaction</string>
+    <string name="detail_on_statement_note">On the statement, settled on day 1</string>
     <string name="detail_not_found">Transaction not found</string>
     <string name="detail_date">Date</string>
     <string name="detail_account">Account</string>

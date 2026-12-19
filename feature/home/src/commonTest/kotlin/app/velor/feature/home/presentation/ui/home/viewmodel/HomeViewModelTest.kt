@@ -45,6 +45,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
@@ -368,10 +369,33 @@ class HomeViewModelTest : BaseTest() {
     }
 
     @Test
-    fun `GIVEN a month without spending WHEN created THEN the pace is calm`() = runTest {
+    fun `GIVEN a month without income or spending WHEN created THEN there is no pace`() = runTest {
         givenMonth(incomeCents = 0L, spentCents = 0L)
 
-        assertEquals(Pace.Calm, viewModel().uiState.value.pace)
+        assertNull(viewModel().uiState.value.pace)
+    }
+
+    @Test
+    fun `GIVEN only pending entries that cancel out WHEN created THEN there is no pace`() = runTest {
+        givenAccount(0L)
+        val date = LocalDate(2026, 6, 20)
+        transactions.upsert(testTransaction("in", amountCents = 10_000L, date = date, settled = false))
+        transactions.upsert(testTransaction("out", amountCents = -10_000L, date = date, settled = false))
+
+        val state = viewModel().uiState.value
+
+        assertEquals(0L, state.freePerDayCents)
+        assertNull(state.pace)
+    }
+
+    @Test
+    fun `GIVEN nothing left to spend per day with movement WHEN created THEN the pace is tight`() = runTest {
+        givenMonth(incomeCents = 20_000L, spentCents = 20_000L)
+
+        val state = viewModel().uiState.value
+
+        assertEquals(0L, state.freePerDayCents)
+        assertEquals(Pace.Tight, state.pace)
     }
 
     @Test
@@ -396,9 +420,17 @@ class HomeViewModelTest : BaseTest() {
     }
 
     @Test
-    fun `GIVEN an overspent month without confirmed spending WHEN created THEN the pace is tight`() = runTest {
+    fun `GIVEN an overspent month without confirmed movement WHEN created THEN there is no pace`() = runTest {
         givenAccount()
         transactions.upsert(testTransaction("big", amountCents = -9_000L, date = LocalDate(2026, 6, 25), settled = false))
+
+        assertNull(viewModel().uiState.value.pace)
+    }
+
+    @Test
+    fun `GIVEN an overspent month with confirmed movement WHEN created THEN the pace is tight`() = runTest {
+        givenMonth(incomeCents = 20_000L, spentCents = 5_000L)
+        transactions.upsert(testTransaction("big", amountCents = -90_000L, date = LocalDate(2026, 6, 25), settled = false))
 
         assertEquals(Pace.Tight, viewModel().uiState.value.pace)
     }
@@ -432,6 +464,31 @@ class HomeViewModelTest : BaseTest() {
         assertEquals(HomeStatus.Ready, state.status)
         assertNull(state.accounts.single().logoUrl)
         assertNull(state.recent.single().accountLogoUrl)
+    }
+
+    @Test
+    fun `GIVEN a catalog that failed WHEN retrying THEN the logos are read again`() = runTest {
+        accounts.upsert(testAccount("a").copy(institutionIspb = "60701190"))
+        transactions.upsert(testTransaction("t1"))
+        var failing = true
+        val flaky = object : InstitutionRepository {
+            override fun observeCatalog(): Flow<InstitutionCatalog> = if (failing) {
+                flow { throw IllegalStateException() }
+            } else {
+                flowOf(
+                    InstitutionCatalog.Available(
+                        listOf(Institution("60701190", 341, "Itau", "Itau Unibanco", "https://logo/itau.png")),
+                    ),
+                )
+            }
+        }
+        val viewModel = viewModel(institutions = flaky)
+        assertNull(viewModel.uiState.value.recent.single().accountLogoUrl)
+
+        failing = false
+        viewModel.retry()
+
+        assertEquals("https://logo/itau.png", viewModel.uiState.value.recent.single().accountLogoUrl)
     }
 
     @Test

@@ -32,7 +32,7 @@ internal data class HomeUiState(
     val expenseCents: Long = 0L,
     val freePerDayCents: Long = 0L,
     val overspent: Boolean = false,
-    val pace: Pace = Pace.Calm,
+    val pace: Pace? = null,
     val forecastResultCents: Long = 0L,
     val daysLeft: Int = 0,
     val rulerLevels: List<Float> = emptyList(),

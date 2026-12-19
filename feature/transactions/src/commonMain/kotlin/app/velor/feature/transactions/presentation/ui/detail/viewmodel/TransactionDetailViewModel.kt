@@ -79,6 +79,7 @@ internal class TransactionDetailViewModel(
 
     private val logos = MutableStateFlow<Map<String, String>>(emptyMap())
     private var observeJob: Job? = null
+    private var logosJob: Job? = null
 
     init {
         observeLogos()
@@ -99,6 +100,7 @@ internal class TransactionDetailViewModel(
 
     override fun retry() {
         _uiState.update { it.copy(status = DetailStatus.Loading) }
+        observeLogos()
         observe()
     }
 
@@ -249,7 +251,8 @@ internal class TransactionDetailViewModel(
     }
 
     private fun observeLogos() {
-        viewModelScope.launch {
+        logosJob?.cancel()
+        logosJob = viewModelScope.launch {
             asyncTaskUtils.runFlowTask(
                 flow = institutions.observeCatalog().map { it.logosByIspb() }.flowOn(computation),
                 onError = {},

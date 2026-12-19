@@ -126,14 +126,12 @@ import app.velor.feature.transactions.presentation.ui.edit.viewmodel.TransferSid
 import app.velor.feature.transactions.resources.Res
 import app.velor.feature.transactions.resources.tx_account
 import app.velor.feature.transactions.resources.tx_account_error
-import app.velor.feature.transactions.resources.tx_account_from
 import app.velor.feature.transactions.resources.tx_account_from_error
 import app.velor.feature.transactions.resources.tx_account_missing_error
 import app.velor.feature.transactions.resources.tx_account_picker_from
 import app.velor.feature.transactions.resources.tx_account_picker_title
 import app.velor.feature.transactions.resources.tx_account_picker_to
 import app.velor.feature.transactions.resources.tx_account_swap
-import app.velor.feature.transactions.resources.tx_account_to
 import app.velor.feature.transactions.resources.tx_amount_edit
 import app.velor.feature.transactions.resources.tx_amount_error
 import app.velor.feature.transactions.resources.tx_category
@@ -247,6 +245,7 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.resources.pluralStringResource
 import app.velor.core.designsystem.resources.Res as DesignSystemRes
+import app.velor.core.designsystem.resources.parse_understood
 import app.velor.core.ui.resources.Res as UiRes
 import app.velor.core.ui.resources.try_again
 
@@ -688,48 +687,17 @@ private fun AccountsAndDate(
         Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs)) {
             if (transfer) {
                 val view = uiState.transferView
-                val hidden = LocalPrivacy.current
-                if (view != null && view.complete && !hidden && accountError == null && counterError == null) {
-                    TransferCard(
-                        from = view.from.toTransferSide(uiState),
-                        to = view.to.toTransferSide(uiState),
-                        onFromClick = { onExecuteIntent(TransactionEditIntent.SetPicker(EntryPicker.From)) },
-                        onToClick = { onExecuteIntent(TransactionEditIntent.SetPicker(EntryPicker.To)) },
-                    )
-                    if (view.pendingNote) {
-                        Text(
-                            text = stringResource(Res.string.tx_transfer_pending_note),
-                            variant = TextVariant.BodySmall,
-                            color = VelorTheme.colors.muted,
-                        )
-                    }
-                } else {
-                    FieldPair(
-                        stacked = stacked,
-                        first = { modifier ->
-                            AccountSelect(
-                                modifier = modifier.bringIntoViewRequester(errorScroll.getValue(EntryField.Account)),
-                                label = Res.string.tx_account_from,
-                                visibleLabel = true,
-                                account = uiState.account(form.accountId),
-                                logoUrl = uiState.logoUrl(uiState.account(form.accountId)),
-                                error = accountError,
-                                onClick = { onExecuteIntent(TransactionEditIntent.SetPicker(EntryPicker.From)) },
-                            )
-                        },
-                        second = { modifier ->
-                            AccountSelect(
-                                modifier = modifier.bringIntoViewRequester(errorScroll.getValue(EntryField.Counter)),
-                                label = Res.string.tx_account_to,
-                                visibleLabel = true,
-                                account = uiState.account(form.counterAccountId),
-                                logoUrl = uiState.logoUrl(uiState.account(form.counterAccountId)),
-                                error = counterError,
-                                onClick = { onExecuteIntent(TransactionEditIntent.SetPicker(EntryPicker.To)) },
-                            )
-                        },
-                    )
-                }
+                val note = stringResource(Res.string.tx_transfer_pending_note)
+                TransferCard(
+                    modifier = Modifier
+                        .bringIntoViewRequester(errorScroll.getValue(EntryField.Account))
+                        .bringIntoViewRequester(errorScroll.getValue(EntryField.Counter)),
+                    from = (view?.from ?: TransferSideView(null)).toTransferSide(uiState, accountError),
+                    to = (view?.to ?: TransferSideView(null)).toTransferSide(uiState, counterError),
+                    pendingNote = note.takeIf { view?.pendingNote == true },
+                    onFromClick = { onExecuteIntent(TransactionEditIntent.SetPicker(EntryPicker.From)) },
+                    onToClick = { onExecuteIntent(TransactionEditIntent.SetPicker(EntryPicker.To)) },
+                )
                 if (form.accountId != null && form.counterAccountId != null) {
                     val swapLabel = stringResource(Res.string.tx_account_swap)
                     val swap = { onExecuteIntent(TransactionEditIntent.SwapAccounts) }
@@ -804,29 +772,9 @@ private fun AccountSelect(
     account: AccountOption?,
     logoUrl: String?,
     error: String?,
-    visibleLabel: Boolean = false,
     enabled: Boolean = true,
     onClick: () -> Unit,
 ) {
-    if (visibleLabel) {
-        Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs)) {
-            Text(
-                modifier = Modifier.clearAndSetSemantics { },
-                text = stringResource(label),
-                variant = TextVariant.Kicker,
-            )
-            AccountSelect(
-                modifier = Modifier.fillMaxWidth(),
-                label = label,
-                account = account,
-                logoUrl = logoUrl,
-                error = error,
-                enabled = enabled,
-                onClick = onClick,
-            )
-        }
-        return
-    }
     SelectField(
         modifier = modifier,
         label = stringResource(label),
@@ -853,16 +801,14 @@ private fun dateLabel(date: LocalDate?, today: LocalDate?): String = when {
     }
 }
 
-private fun TransferSideView.toTransferSide(uiState: TransactionEditUiState): TransferSide {
-    val option = requireNotNull(account)
-    return TransferSide(
-        name = option.name,
-        sigla = option.sigla,
-        logoUrl = uiState.logoUrl(option),
-        balanceCents = requireNotNull(balanceCents),
-        balanceAfterCents = requireNotNull(balanceAfterCents),
-    )
-}
+private fun TransferSideView.toTransferSide(uiState: TransactionEditUiState, error: String?) = TransferSide(
+    name = account?.name,
+    sigla = account?.sigla.orEmpty(),
+    logoUrl = uiState.logoUrl(account),
+    balanceCents = balanceCents,
+    balanceAfterCents = balanceAfterCents,
+    error = error,
+)
 
 private fun TransactionType.flowType() = when (this) {
     TransactionType.INCOME -> FlowType.Income
@@ -917,6 +863,7 @@ private fun QuickEntryCard(
         pieces = pieces,
         notes = notes,
         title = null,
+        description = stringResource(DesignSystemRes.string.parse_understood).takeIf { preview.applicable },
         onApply = if (preview.applicable) {
             {
                 focusManager.clearFocus()
@@ -956,9 +903,14 @@ private fun QuickPiece.toParsePiece(uiState: TransactionEditUiState, flow: FlowT
     is QuickPiece.Category -> uiState.categories.firstOrNull { it.id == id }
         ?.let { ParsePiece(text = it.name, icon = it.icon.drawable()) }
     is QuickPiece.Account -> uiState.account(id)?.let {
-        ParsePiece(if (transfer) stringResource(Res.string.tx_quick_from, it.name) else it.name)
+        ParsePiece(
+            text = if (transfer) stringResource(Res.string.tx_quick_from, it.name) else it.name,
+            leadingContent = { it.tinyMark(uiState) },
+        )
     }
-    is QuickPiece.Counter -> uiState.account(id)?.let { ParsePiece(stringResource(Res.string.tx_quick_to, it.name)) }
+    is QuickPiece.Counter -> uiState.account(id)?.let {
+        ParsePiece(text = stringResource(Res.string.tx_quick_to, it.name), leadingContent = { it.tinyMark(uiState) })
+    }
     is QuickPiece.Date -> ParsePiece(
         text = dateLabel(date, uiState.today),
         icon = DesignSystemRes.drawable.ic_calendar,
@@ -968,6 +920,11 @@ private fun QuickPiece.toParsePiece(uiState: TransactionEditUiState, flow: FlowT
         icon = this.type.flowType().icon,
         color = this.type.flowType().color(),
     )
+}
+
+@Composable
+private fun AccountOption.tinyMark(uiState: TransactionEditUiState) {
+    Sigla(text = sigla, size = SiglaSize.Tiny, imageUrl = uiState.logoUrl(this))
 }
 
 private fun QuickEntryWarning.message(): StringResource = when (this) {

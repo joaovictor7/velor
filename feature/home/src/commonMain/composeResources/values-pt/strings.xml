@@ -16,7 +16,11 @@
         <item quantity="other">até %1$s · sobra prevista %2$s ÷ %3$d dias</item>
     </plurals>
     <string name="home_resolve_title">A resolver</string>
-    <string name="home_resolve_all">Ver todos (%1$d)</string>
+    <string name="home_resolve_all">Ver todos</string>
+    <plurals name="home_resolve_all_description">
+        <item quantity="one">Ver o %1$d lançamento a resolver</item>
+        <item quantity="other">Ver os %1$d lançamentos a resolver</item>
+    </plurals>
     <string name="home_resolve_empty">Tudo em dia.</string>
     <string name="home_due_overdue">vencida · %1$s</string>
     <string name="home_due_today">vence hoje</string>

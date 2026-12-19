@@ -4,6 +4,8 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -19,6 +21,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewLightDark
@@ -84,6 +87,7 @@ import app.velor.feature.home.resources.home_recent_empty_text
 import app.velor.feature.home.resources.home_recent_empty_title
 import app.velor.feature.home.resources.home_recent_title
 import app.velor.feature.home.resources.home_resolve_all
+import app.velor.feature.home.resources.home_resolve_all_description
 import app.velor.feature.home.resources.home_resolve_empty
 import app.velor.feature.home.resources.home_resolve_title
 import app.velor.feature.home.resources.home_ruler_description
@@ -240,8 +244,10 @@ private fun HomeContent(uiState: HomeUiState, onExecuteIntent: (Intent<HomeInten
                     if (count > 0) CountBadge(count = count, urgency = urgency)
                 }
             },
-            actionLabel = uiState.toResolveCount.takeIf { it > 0 }
-                ?.let { stringResource(Res.string.home_resolve_all, it) },
+            actionLabel = stringResource(Res.string.home_resolve_all).takeIf { uiState.toResolveCount > 0 },
+            actionDescription = uiState.toResolveCount.takeIf { it > 0 }?.let {
+                pluralStringResource(Res.plurals.home_resolve_all_description, it, it)
+            },
             onAction = { onExecuteIntent(HomeIntent.OpenToResolve) },
         )
         if (uiState.toResolve.isEmpty()) {
@@ -322,7 +328,6 @@ private fun TopCategoryRow(top: TopCategory, onClick: () -> Unit) {
     val hidden = LocalPrivacy.current
     val name = top.name ?: stringResource(Res.string.home_top_other)
     val title = stringResource(Res.string.home_top_title)
-    val share = stringResource(Res.string.home_top_percent, "${top.percent}%")
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -340,7 +345,13 @@ private fun TopCategoryRow(top: TopCategory, onClick: () -> Unit) {
                 variant = TextVariant.BodyMedium,
             )
         }
-        Text(text = share, variant = TextVariant.MonoCaption, color = VelorTheme.colors.muted)
+        if (!hidden) {
+            Text(
+                text = stringResource(Res.string.home_top_percent, "${top.percent}%"),
+                variant = TextVariant.MonoCaption,
+                color = VelorTheme.colors.muted,
+            )
+        }
         Icon(
             modifier = Modifier.size(VelorTheme.sizing.iconSm),
             painter = painterResource(DesignSystemRes.drawable.ic_chevron_right),
@@ -350,11 +361,13 @@ private fun TopCategoryRow(top: TopCategory, onClick: () -> Unit) {
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun SectionHeader(
     title: String,
     badges: (@Composable () -> Unit)? = null,
     actionLabel: String? = null,
+    actionDescription: String? = null,
     onAction: () -> Unit = {},
 ) {
     Column(modifier = Modifier.fillMaxWidth()) {
@@ -363,20 +376,32 @@ private fun SectionHeader(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Row(
+            FlowRow(
                 modifier = Modifier.weight(1f, fill = false),
-                horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs),
-                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xxs),
+                verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xxs),
+                itemVerticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    modifier = Modifier.semantics { heading() },
+                    modifier = Modifier
+                        .padding(end = VelorTheme.spacing.xxs)
+                        .semantics { heading() },
                     text = title,
                     variant = TextVariant.Kicker,
                 )
                 badges?.invoke()
             }
             if (actionLabel != null) {
-                Button(text = actionLabel, variant = ButtonVariant.Ghost, onClick = onAction)
+                Button(
+                    modifier = if (actionDescription != null) {
+                        Modifier.semantics { contentDescription = actionDescription }
+                    } else {
+                        Modifier
+                    },
+                    text = actionLabel,
+                    variant = ButtonVariant.Ghost,
+                    onClick = onAction,
+                )
             }
         }
         Divider()

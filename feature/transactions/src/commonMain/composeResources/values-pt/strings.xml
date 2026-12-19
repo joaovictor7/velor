@@ -20,8 +20,6 @@
     <string name="tx_category_error">Escolha uma categoria</string>
     <string name="tx_category_new">Nova categoria</string>
     <string name="tx_account">Conta</string>
-    <string name="tx_account_from">De</string>
-    <string name="tx_account_to">Para</string>
     <string name="tx_account_swap">Inverter contas</string>
     <string name="tx_account_picker_title">Conta</string>
     <string name="tx_account_picker_from">Conta de origem</string>
@@ -73,6 +71,7 @@
     <string name="ledger_error_title">Não foi possível carregar o extrato</string>
     <string name="ledger_error_text">Tente de novo em instantes.</string>
     <string name="detail_title">Lançamento</string>
+    <string name="detail_on_statement_note">Na fatura, liquidada no dia 1</string>
     <string name="detail_not_found">Lançamento não encontrado</string>
     <string name="detail_date">Data</string>
     <string name="detail_account">Conta</string>

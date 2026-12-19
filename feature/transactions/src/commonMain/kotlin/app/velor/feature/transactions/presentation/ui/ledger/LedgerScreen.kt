@@ -2,7 +2,7 @@ package app.velor.feature.transactions.presentation.ui.ledger
 
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -38,20 +38,13 @@ import app.velor.core.designsystem.component.chip.Chip
 import app.velor.core.designsystem.component.empty.EmptyState
 import app.velor.core.designsystem.component.header.MonthSwitcher
 import app.velor.core.designsystem.component.header.ScreenHeader
-import app.velor.core.designsystem.component.flow.enums.FlowType
 import app.velor.core.designsystem.component.ledger.DayHeader
-import app.velor.core.designsystem.component.ledger.LedgerEntry
-import app.velor.core.designsystem.component.ledger.LedgerEntryKind
 import app.velor.core.designsystem.component.ledger.LedgerEntryRow
-import app.velor.core.designsystem.component.ledger.LedgerEntryStatus
+import app.velor.core.designsystem.component.ledger.LedgerEntryTableRow
 import app.velor.core.designsystem.component.ledger.LedgerTable
 import app.velor.core.designsystem.component.ledger.LedgerTableDayHeader
-import app.velor.core.designsystem.component.ledger.LedgerTableRow
-import app.velor.core.designsystem.component.ledger.amountType
-import app.velor.core.designsystem.component.ledger.displayTitle
-import app.velor.core.designsystem.component.ledger.dueUrgency
+import app.velor.core.designsystem.component.ledger.LedgerTableTodayDivider
 import app.velor.core.designsystem.component.ledger.enums.LedgerTableLevel
-import app.velor.core.designsystem.component.ledger.statusType
 import app.velor.core.designsystem.component.ledger.TodayDivider
 import app.velor.core.designsystem.component.ledger.TodayPill
 import app.velor.core.designsystem.component.money.MoneyText
@@ -118,15 +111,12 @@ import app.velor.core.designsystem.resources.Res as DesignSystemRes
 import app.velor.core.designsystem.resources.ic_clock
 import app.velor.core.designsystem.resources.ic_flow_expense
 import app.velor.core.designsystem.resources.ic_flow_income
-import app.velor.core.designsystem.resources.ledger_entry_mark_paid
-import app.velor.core.designsystem.resources.ledger_entry_mark_received
-import app.velor.core.designsystem.resources.status_paid
-import app.velor.core.designsystem.resources.status_received
 import app.velor.core.ui.resources.Res as UiRes
 import app.velor.core.ui.resources.try_again
 
 private val contentMaxWidth = VelorTheme.sizing.maxWidthContent
 private const val SKELETON_ROWS = 6
+private val tableMinHeight = VelorTheme.sizing.maxHeightList
 private const val LEADING_ITEMS = 1
 
 @Composable
@@ -206,7 +196,6 @@ internal fun LedgerScreen(
             LedgerStatus.Ready -> LedgerList(
                 uiState = uiState,
                 listState = listState,
-                table = !compact,
                 onExecuteIntent = onExecuteIntent,
             )
         }
@@ -217,7 +206,6 @@ internal fun LedgerScreen(
 private fun LedgerList(
     uiState: LedgerUiState,
     listState: LazyListState,
-    table: Boolean,
     onExecuteIntent: (Intent<LedgerIntentReceiver>) -> Unit,
 ) {
     val scope = rememberCoroutineScope()
@@ -234,18 +222,25 @@ private fun LedgerList(
         uiState.items.indexOfFirst { it is LedgerListItem.DayHeader && it.today }
             .takeIf { it >= 0 }?.plus(LEADING_ITEMS)
     }
-    val todayAbove by remember(todayIndex) {
-        derivedStateOf {
-            val target = todayIndex
-            when {
-                target == null -> null
-                listState.firstVisibleItemIndex > target -> true
-                (listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0) < target -> false
-                else -> null
+    val nextHeaderIndex = remember(uiState.items) {
+        val today = uiState.items.indexOfFirst { it is LedgerListItem.DayHeader && it.today }
+        val next = if (today < 0) -1 else uiState.items.drop(today + 1).indexOfFirst { it is LedgerListItem.DayHeader }
+        next.takeIf { it >= 0 }?.plus(today + 1 + LEADING_ITEMS)
+    }
+    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+        val table = LedgerTableLevel.fromWidth(maxWidth) != LedgerTableLevel.Narrow && maxHeight >= tableMinHeight
+        val todayAbove by remember(todayIndex, nextHeaderIndex, table) {
+            derivedStateOf {
+                val target = todayIndex
+                val leaves = if (table) nextHeaderIndex else target?.plus(1)
+                when {
+                    target == null -> null
+                    leaves != null && listState.firstVisibleItemIndex >= leaves -> true
+                    (listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0) < target -> false
+                    else -> null
+                }
             }
         }
-    }
-    Box(modifier = Modifier.fillMaxSize()) {
         if (table) {
             Column(
                 modifier = Modifier.fillMaxSize(),
@@ -348,71 +343,32 @@ private fun LazyListScope.tableItem(
 ) {
     when (item) {
         is LedgerListItem.DayHeader -> stickyHeader(key = item.key, contentType = "day") {
-            val label = if (uiState.monthWide) {
-                dayLabel(item.date)
+            if (item.today) {
+                LedgerTableTodayDivider(label = todayLabel(item.date), balanceCents = uiState.balanceCents)
             } else {
-                dayMonthLabel(item.date, uiState.today?.year ?: item.date.year)
+                val label = if (uiState.monthWide) {
+                    dayLabel(item.date)
+                } else {
+                    dayMonthLabel(item.date, uiState.today?.year ?: item.date.year)
+                }
+                LedgerTableDayHeader(label = label, totalCents = item.totalCents)
             }
-            LedgerTableDayHeader(label = label, today = item.today, totalCents = item.totalCents)
         }
         is LedgerListItem.Entry -> item(key = item.key, contentType = "row") {
-            EntryTableRow(level = level, entry = item.entry, onExecuteIntent = onExecuteIntent)
+            LedgerEntryTableRow(
+                level = level,
+                entry = item.entry,
+                onPay = { onExecuteIntent(LedgerIntent.PayEntry(item.entry.id)) },
+                onClick = { onExecuteIntent(LedgerIntent.OpenEntry(item.entry.id)) },
+            )
         }
         LedgerListItem.EmptyToday -> item(key = item.key, contentType = "empty") {
-            EmptyLine(stringResource(Res.string.ledger_empty_today))
+            EmptyLine(stringResource(Res.string.ledger_empty_today), inset = VelorTheme.spacing.md)
         }
         is LedgerListItem.Empty -> item(key = item.key, contentType = "empty") {
-            EmptyLine(emptyText(item.reason))
+            EmptyLine(emptyText(item.reason), inset = VelorTheme.spacing.md)
         }
     }
-}
-
-@Composable
-private fun EntryTableRow(
-    level: LedgerTableLevel,
-    entry: LedgerEntry,
-    onExecuteIntent: (Intent<LedgerIntentReceiver>) -> Unit,
-) {
-    val title = entry.displayTitle()
-    val income = entry.kind == LedgerEntryKind.Income
-    val transfer = entry.kind == LedgerEntryKind.Transfer
-    val counter = entry.counterAccountName?.takeIf { transfer }
-    LedgerTableRow(
-        level = level,
-        sigla = entry.sigla,
-        icon = entry.icon,
-        title = title,
-        category = entry.categoryName?.takeIf { income || entry.kind == LedgerEntryKind.Expense },
-        account = if (counter != null) "${entry.accountName} → $counter" else entry.accountName,
-        status = entry.statusType(),
-        amountCents = entry.amountCents,
-        amountType = entry.amountType(),
-        accountLogoUrl = entry.accountLogoUrl.takeIf { counter == null },
-        installmentCurrent = entry.installmentNumber,
-        installmentTotal = entry.installmentCount,
-        monthly = entry.monthly,
-        flow = FlowType.Transfer.takeIf { transfer },
-        urgency = entry.dueUrgency(),
-        resolved = entry.status == LedgerEntryStatus.Settled,
-        payDescription = if (entry.status == LedgerEntryStatus.Settled) {
-            stringResource(if (income) DesignSystemRes.string.status_received else DesignSystemRes.string.status_paid)
-        } else {
-            stringResource(
-                if (income) {
-                    DesignSystemRes.string.ledger_entry_mark_received
-                } else {
-                    DesignSystemRes.string.ledger_entry_mark_paid
-                },
-                title,
-            )
-        },
-        onPay = if (entry.canPay) {
-            { onExecuteIntent(LedgerIntent.PayEntry(entry.id)) }
-        } else {
-            null
-        },
-        onClick = { onExecuteIntent(LedgerIntent.OpenEntry(entry.id)) },
-    )
 }
 
 @Composable
@@ -495,11 +451,11 @@ private fun ListItem(
 }
 
 @Composable
-private fun EmptyLine(text: String) {
+private fun EmptyLine(text: String, inset: Dp = VelorTheme.spacing.xxs) {
     Text(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = VelorTheme.spacing.md, horizontal = VelorTheme.spacing.xxs),
+            .padding(vertical = VelorTheme.spacing.md, horizontal = inset),
         text = text,
         variant = TextVariant.BodySmall,
         color = VelorTheme.colors.muted,

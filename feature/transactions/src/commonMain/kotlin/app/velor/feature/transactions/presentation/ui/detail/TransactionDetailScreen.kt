@@ -15,7 +15,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import app.velor.core.common.extension.fromDateToString
 import app.velor.core.designsystem.component.badge.StatusBadge
-import app.velor.core.designsystem.component.badge.enums.StatusType
 import app.velor.core.designsystem.component.button.Button
 import app.velor.core.designsystem.component.button.enums.ButtonVariant
 import app.velor.core.designsystem.component.dialog.ConfirmDialog
@@ -27,7 +26,9 @@ import app.velor.core.designsystem.component.ledger.LedgerEntry
 import app.velor.core.designsystem.component.ledger.LedgerEntryKind
 import app.velor.core.designsystem.component.ledger.LedgerEntryStatus
 import app.velor.core.designsystem.component.ledger.amountType
+import app.velor.core.designsystem.component.ledger.confirmedStatusType
 import app.velor.core.designsystem.component.ledger.displayTitle
+import app.velor.core.designsystem.component.ledger.statusType
 import app.velor.core.designsystem.component.ledger.repetitionText
 import app.velor.core.designsystem.component.money.MoneyText
 import app.velor.core.designsystem.component.progress.InstallmentMarks
@@ -68,6 +69,7 @@ import app.velor.feature.transactions.resources.detail_mark_paid
 import app.velor.feature.transactions.resources.detail_mark_pending
 import app.velor.feature.transactions.resources.detail_mark_received
 import app.velor.feature.transactions.resources.detail_not_found
+import app.velor.feature.transactions.resources.detail_on_statement_note
 import app.velor.feature.transactions.resources.detail_repetition
 import app.velor.feature.transactions.resources.detail_take_off_statement
 import app.velor.feature.transactions.resources.detail_stop_repeating
@@ -242,19 +244,21 @@ private fun DetailContent(
                 entry.categoryName?.let { Text(text = it, variant = TextVariant.BodySmall, color = colors.muted) }
             }
         }
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.sm),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
+        Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs)) {
             MoneyText(
-                modifier = Modifier.weight(1f, fill = false),
                 cents = entry.amountCents,
                 type = entry.amountType(),
                 variant = TextVariant.AmountLarge,
                 showSign = entry.signed,
             )
-            StatusBadge(status = entry.situation(), pill = true)
-            if (entry.outOfCalc) StatusBadge(status = StatusType.OutOfCalc, pill = true)
+            (entry.statusType() ?: entry.confirmedStatusType())?.let { StatusBadge(status = it, pill = true) }
+            if (entry.status == LedgerEntryStatus.OnInvoice) {
+                Text(
+                    text = stringResource(Res.string.detail_on_statement_note),
+                    variant = TextVariant.BodySmall,
+                    color = colors.muted,
+                )
+            }
         }
         Column {
             Divider()
@@ -325,15 +329,6 @@ private fun AccountInfoRow(label: String, name: String, sigla: String, logoUrl: 
         value = name,
         leading = { Sigla(text = sigla, size = SiglaSize.Regular, imageUrl = logoUrl) },
     )
-}
-
-private fun LedgerEntry.situation(): StatusType = when {
-    status == LedgerEntryStatus.Settled -> StatusType.Paid
-    status == LedgerEntryStatus.OnInvoice -> StatusType.OnInvoice
-    status == LedgerEntryStatus.Overdue -> StatusType.Overdue
-    dueToday -> StatusType.DueToday
-    kind == LedgerEntryKind.Income -> StatusType.Receivable
-    else -> StatusType.Pending
 }
 
 @Composable
