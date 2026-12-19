@@ -2,6 +2,7 @@ package app.velor.shared.presentation.ui.main
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.NavBackStack
@@ -13,6 +14,7 @@ import app.velor.core.designsystem.component.scaffold.rememberOpaqueNavEntryDeco
 import app.velor.core.designsystem.component.toast.ToastCenter
 import app.velor.core.designsystem.component.toast.ToastProvider
 import app.velor.core.designsystem.composition.PrivacyProvider
+import app.velor.core.designsystem.extension.dismissKeyboardOnOutsideTouch
 import app.velor.core.designsystem.theme.VelorTheme
 import app.velor.core.designsystem.window.WindowSizeProvider
 import app.velor.core.router.extension.navigateTo
@@ -55,6 +57,7 @@ private fun Navigation(
             PrivacyProvider(hidden = uiState.hideValues) {
                 ToastProvider(center = toastCenter) {
                     NavDisplay(
+                        modifier = Modifier.dismissKeyboardOnOutsideTouch(),
                         backStack = navBackStack,
                         entryDecorators = listOf(
                             rememberSaveableStateHolderNavEntryDecorator(),

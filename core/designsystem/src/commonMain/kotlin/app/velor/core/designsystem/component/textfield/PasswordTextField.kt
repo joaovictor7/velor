@@ -83,7 +83,7 @@ fun PasswordTextField(
             autoCorrectEnabled = false,
             imeAction = imeAction,
         ),
-        onKeyboardAction = onKeyboardAction,
+        onKeyboardAction = rememberKeyboardAction(onKeyboardAction, imeAction),
         cursorBrush = SolidColor(colors.accent),
         decorator = velorTextFieldDecorator(
             state = state,

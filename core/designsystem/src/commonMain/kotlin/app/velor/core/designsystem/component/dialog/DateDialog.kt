@@ -7,9 +7,12 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
 import app.velor.core.common.extension.fromUnixToDate
 import app.velor.core.designsystem.component.button.Button
 import app.velor.core.designsystem.component.button.enums.ButtonVariant
+import app.velor.core.designsystem.extension.dismissKeyboardOnOutsideTouch
+import app.velor.core.designsystem.extension.rememberKeyboardOpen
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.atStartOfDayIn
@@ -27,6 +30,7 @@ fun DateDialog(
     onConfirm: (LocalDate) -> Unit,
     onDismiss: () -> Unit,
 ) {
+    val keyboardOpen = rememberKeyboardOpen()
     val state = rememberDatePickerState(
         initialSelectedDateMillis = date.atStartOfDayIn(TimeZone.UTC).toEpochMilliseconds(),
         selectableDates = remember(minDate, maxDate) { Between(minDate, maxDate) },
@@ -44,7 +48,7 @@ fun DateDialog(
             Button(text = stringResource(UiRes.string.cancel), variant = ButtonVariant.Ghost, onClick = onDismiss)
         },
     ) {
-        DatePicker(state = state)
+        DatePicker(state = state, modifier = Modifier.dismissKeyboardOnOutsideTouch(keyboardOpen))
     }
 }
 

@@ -404,6 +404,7 @@ private fun EntryBody(
     quickPreview: QuickEntryMerge?,
     onExecuteIntent: (Intent<TransactionEditIntentReceiver>) -> Unit,
 ) {
+    val focusManager = LocalFocusManager.current
     val form = uiState.form
     val colors = VelorTheme.colors
     val transfer = form.type == TransactionType.TRANSFER
@@ -445,6 +446,7 @@ private fun EntryBody(
                 val valueModifier = Modifier
                     .fillMaxWidth()
                     .clickable(onClickLabel = stringResource(Res.string.tx_amount_edit), role = Role.Button) {
+                        focusManager.clearFocus()
                         onExecuteIntent(TransactionEditIntent.SetKeypadVisible(true))
                     }
                 if (uiState.series?.amountLocked == true) {

@@ -32,6 +32,8 @@ import app.velor.core.designsystem.component.button.enums.ButtonSize
 import app.velor.core.designsystem.component.button.enums.ButtonVariant
 import app.velor.core.designsystem.component.text.Text
 import app.velor.core.designsystem.component.text.enums.TextVariant
+import app.velor.core.designsystem.extension.dismissKeyboardOnOutsideTouch
+import app.velor.core.designsystem.extension.rememberKeyboardOpen
 import app.velor.core.designsystem.resources.Res
 import app.velor.core.designsystem.resources.bottom_sheet_close
 import app.velor.core.designsystem.resources.ic_close
@@ -60,6 +62,7 @@ fun BottomSheet(
 ) {
     val colors = VelorTheme.colors
     val dismissAllowed by rememberUpdatedState(dismissEnabled)
+    val keyboardOpen = rememberKeyboardOpen()
     ModalBottomSheet(
         modifier = modifier,
         onDismissRequest = onDismiss,
@@ -78,7 +81,13 @@ fun BottomSheet(
         scrimColor = colors.ink.copy(alpha = SCRIM_ALPHA),
         dragHandle = { SheetHandle() },
     ) {
-        BottomSheetContent(title = title, onClose = onDismiss, actions = actions, content = content)
+        BottomSheetContent(
+            title = title,
+            onClose = onDismiss,
+            keyboardOpen = keyboardOpen,
+            actions = actions,
+            content = content,
+        )
     }
 }
 
@@ -86,12 +95,14 @@ fun BottomSheet(
 internal fun BottomSheetContent(
     title: String?,
     onClose: () -> Unit,
+    keyboardOpen: () -> Boolean,
     actions: (@Composable RowScope.() -> Unit)?,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
+            .dismissKeyboardOnOutsideTouch(keyboardOpen)
             .padding(start = sheetHorizontalPadding, end = sheetHorizontalPadding, bottom = sheetBottomPadding),
         verticalArrangement = Arrangement.spacedBy(sheetGap),
     ) {
@@ -146,6 +157,7 @@ private fun Preview() {
             BottomSheetContent(
                 title = "Escolher conta",
                 onClose = { },
+                keyboardOpen = { false },
                 actions = {
                     Button(
                         modifier = Modifier.weight(1f),

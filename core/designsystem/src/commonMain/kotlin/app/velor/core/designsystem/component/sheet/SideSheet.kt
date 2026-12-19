@@ -22,7 +22,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
@@ -39,7 +38,7 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
-import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewLightDark
@@ -54,6 +53,8 @@ import app.velor.core.designsystem.component.kbd.Kbd
 import app.velor.core.designsystem.component.text.Text
 import app.velor.core.designsystem.component.text.enums.TextVariant
 import app.velor.core.designsystem.composition.LocalWindowWidthClass
+import app.velor.core.designsystem.extension.dismissKeyboardOnOutsideTouch
+import app.velor.core.designsystem.extension.rememberKeyboardOpen
 import app.velor.core.designsystem.resources.Res
 import app.velor.core.designsystem.resources.bottom_sheet_close
 import app.velor.core.designsystem.resources.ic_close
@@ -99,10 +100,12 @@ fun SideSheet(
     val slideOffset = with(LocalDensity.current) { slideDistance.roundToPx() }
     val visibleState = remember { MutableTransitionState(false).apply { targetState = true } }
     val focusRequester = remember { FocusRequester() }
+    val keyboardOpen = rememberKeyboardOpen()
     Popup(
         onDismissRequest = dismiss,
         properties = PopupProperties(focusable = true, dismissOnClickOutside = false),
     ) {
+        val focusManager = LocalFocusManager.current
         LaunchedEffect(Unit) { focusRequester.requestFocus() }
         Box(
             modifier = Modifier
@@ -126,7 +129,7 @@ fun SideSheet(
                         .clickable(
                             interactionSource = remember { MutableInteractionSource() },
                             indication = null,
-                            onClick = dismiss,
+                            onClick = { if (keyboardOpen()) focusManager.clearFocus() else dismiss() },
                         ),
                 )
             }
@@ -140,6 +143,7 @@ fun SideSheet(
                     modifier = modifier.width(width).fillMaxHeight(),
                     title = title,
                     onClose = dismiss,
+                    keyboardOpen = keyboardOpen,
                     actions = actions,
                     content = content,
                 )
@@ -153,6 +157,7 @@ internal fun SideSheetContent(
     modifier: Modifier = Modifier,
     title: String,
     onClose: () -> Unit,
+    keyboardOpen: () -> Boolean,
     actions: (@Composable RowScope.() -> Unit)?,
     content: @Composable ColumnScope.() -> Unit,
 ) {
@@ -160,7 +165,7 @@ internal fun SideSheetContent(
     Row(
         modifier = modifier
             .background(colors.bg)
-            .pointerInput(Unit) { detectTapGestures { } },
+            .dismissKeyboardOnOutsideTouch(keyboardOpen),
     ) {
         Box(modifier = Modifier.width(VelorTheme.stroke.hairline).fillMaxHeight().background(colors.line))
         Column(modifier = Modifier.weight(1f).fillMaxHeight()) {
@@ -218,6 +223,7 @@ private fun Preview() {
                     modifier = Modifier.width(mediumWidth).fillMaxHeight().align(Alignment.CenterEnd),
                     title = "Novo lançamento",
                     onClose = { },
+                    keyboardOpen = { false },
                     actions = {
                         Button(
                             modifier = Modifier.weight(1f),

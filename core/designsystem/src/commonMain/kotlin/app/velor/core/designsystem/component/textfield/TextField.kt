@@ -108,7 +108,7 @@ fun TextField(
         inputTransformation = inputTransformation,
         textStyle = VelorTheme.typography.body.copy(color = colors.ink),
         keyboardOptions = keyboardOptions,
-        onKeyboardAction = onKeyboardAction,
+        onKeyboardAction = rememberKeyboardAction(onKeyboardAction, keyboardOptions.imeAction),
         lineLimits = lineLimits,
         cursorBrush = SolidColor(colors.accent),
         outputTransformation = outputTransformation,
