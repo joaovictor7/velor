@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -28,6 +29,7 @@ import androidx.compose.ui.unit.Dp
 import app.velor.core.designsystem.component.divider.Divider
 import app.velor.core.designsystem.component.text.Text
 import app.velor.core.designsystem.component.text.enums.TextVariant
+import app.velor.core.designsystem.composition.LocalPrivacy
 import app.velor.core.designsystem.theme.VelorTheme
 
 private val barWidth = VelorTheme.spacing.lg
@@ -45,7 +47,8 @@ class BarGroup(val label: String, val bars: List<Bar>)
  * Columns grouped by [BarGroup] on a common baseline; each [Bar.fraction] (0 to 1) is a share of [height]. The chart
  * never draws a number: [contentDescription] is what a screen reader says, and the caller decides whether it may carry
  * values. [referenceFraction] (0 to 1, on the same scale as the bars) draws a dashed line across the plot, for an
- * average.
+ * average. While values are hidden every bar sits at the minimum height and the line is not drawn, with the same
+ * layout.
  */
 @Composable
 fun BarChart(
@@ -56,6 +59,7 @@ fun BarChart(
     referenceFraction: Float? = null,
 ) {
     val colors = VelorTheme.colors
+    val hidden = LocalPrivacy.current
     val shape = RoundedCornerShape(topStart = VelorTheme.radius.small, topEnd = VelorTheme.radius.small)
     val referenceColor = colors.muted
     Column(
@@ -74,7 +78,7 @@ fun BarChart(
                     .height(height)
                     .drawWithContent {
                         drawContent()
-                        if (referenceFraction != null) {
+                        if (referenceFraction != null && !hidden) {
                             val level = (minBarHeight + (height - minBarHeight) * referenceFraction.coerceIn(0f, 1f))
                             val y = size.height - level.toPx()
                             val dash = barGap.toPx()
@@ -97,10 +101,11 @@ fun BarChart(
                         verticalAlignment = Alignment.Bottom,
                     ) {
                         group.bars.forEach { bar ->
+                            val barFraction = if (hidden) 0f else bar.fraction.coerceIn(0f, 1f)
                             Box(
                                 modifier = Modifier
                                     .width(barWidth)
-                                    .height(minBarHeight + (height - minBarHeight) * bar.fraction.coerceIn(0f, 1f))
+                                    .height(minBarHeight + (height - minBarHeight) * barFraction)
                                     .background(bar.color, shape),
                             )
                         }
@@ -139,6 +144,28 @@ private fun Preview() {
                 contentDescription = "Flow",
                 referenceFraction = 0.55f,
             )
+        }
+    }
+}
+
+@Composable
+@PreviewLightDark
+private fun HiddenPreview() {
+    VelorTheme {
+        val income = VelorTheme.colors.income
+        val expense = VelorTheme.colors.expense
+        CompositionLocalProvider(LocalPrivacy provides true) {
+            Column(modifier = Modifier.padding(VelorTheme.spacing.md)) {
+                BarChart(
+                    groups = listOf(
+                        BarGroup("Out", listOf(Bar(1f, income), Bar(0.6f, expense))),
+                        BarGroup("Nov", listOf(Bar(0.7f, income), Bar(0.4f, expense))),
+                    ),
+                    height = VelorTheme.sizing.barHeight,
+                    contentDescription = "Flow, values hidden",
+                    referenceFraction = 0.55f,
+                )
+            }
         }
     }
 }

@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -27,6 +28,7 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import app.velor.core.designsystem.component.hero.HeroCard
 import app.velor.core.designsystem.component.text.Text
 import app.velor.core.designsystem.component.text.enums.TextVariant
+import app.velor.core.designsystem.composition.LocalPrivacy
 import app.velor.core.designsystem.theme.VelorTheme
 import kotlin.math.ceil
 
@@ -57,6 +59,7 @@ fun MonthRuler(
     contentDescription: String? = null,
     onDayClick: ((Int) -> Unit)? = null,
 ) {
+    val hidden = LocalPrivacy.current
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -96,7 +99,7 @@ fun MonthRuler(
                     day == today -> todayColor
                     else -> futureColor
                 }
-                val level = levels.getOrNull(day - 1)?.coerceIn(0f, 1f) ?: 0f
+                val level = if (hidden) 0f else levels.getOrNull(day - 1)?.coerceIn(0f, 1f) ?: 0f
                 Column(
                     modifier = Modifier.weight(1f).fillMaxHeight(),
                     horizontalAlignment = Alignment.CenterHorizontally,
@@ -142,6 +145,24 @@ private fun Preview() {
                 centerLabel = "hoje · 18",
                 onDayClick = { },
             )
+        }
+    }
+}
+
+@Composable
+@PreviewLightDark
+private fun HiddenPreview() {
+    VelorTheme {
+        CompositionLocalProvider(LocalPrivacy provides true) {
+            HeroCard(modifier = Modifier.padding(VelorTheme.spacing.md)) {
+                MonthRuler(
+                    days = 31,
+                    today = 18,
+                    levels = List(31) { (it % 5) / 4f },
+                    markedDays = setOf(3, 18, 27),
+                    centerLabel = "hoje · 18",
+                )
+            }
         }
     }
 }

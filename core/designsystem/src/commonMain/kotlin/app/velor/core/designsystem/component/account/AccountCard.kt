@@ -6,10 +6,15 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import app.velor.core.designsystem.component.card.Card
@@ -21,8 +26,13 @@ import app.velor.core.designsystem.component.money.enums.MoneyType
 import app.velor.core.designsystem.component.sigla.Sigla
 import app.velor.core.designsystem.component.text.Text
 import app.velor.core.designsystem.component.text.enums.TextVariant
+import app.velor.core.designsystem.composition.LocalPrivacy
+import app.velor.core.designsystem.resources.Res
+import app.velor.core.designsystem.resources.ic_invoice
 import app.velor.core.designsystem.theme.VelorTheme
 import app.velor.core.domain.finance.model.AccountKind
+import org.jetbrains.compose.resources.DrawableResource
+import org.jetbrains.compose.resources.painterResource
 
 private val cardGap = VelorTheme.spacing.md
 private val headerGap = VelorTheme.spacing.sm
@@ -31,6 +41,10 @@ private val badgeRadius = VelorTheme.radius.small
 private val badgeHorizontalPadding = VelorTheme.spacing.xs
 private val badgeVerticalPadding = VelorTheme.spacing.xxs
 
+/**
+ * Account summary card. [badge] is the short text in the corner; [badgeDescription], when set, is what a screen reader
+ * says in its place, and [badgeIcon] is drawn before the text.
+ */
 @Composable
 fun AccountCard(
     modifier: Modifier = Modifier,
@@ -39,6 +53,8 @@ fun AccountCard(
     name: String,
     type: String,
     badge: String? = null,
+    badgeDescription: String? = null,
+    badgeIcon: DrawableResource? = null,
     balanceCents: Long,
     forecastLabel: String,
     forecastCents: Long,
@@ -74,15 +90,30 @@ fun AccountCard(
                     }
                 }
                 if (badge != null) {
-                    Text(
+                    Row(
                         modifier = Modifier
+                            .then(
+                                if (badgeDescription == null) {
+                                    Modifier
+                                } else {
+                                    Modifier.clearAndSetSemantics { contentDescription = badgeDescription }
+                                },
+                            )
                             .background(colors.surface2, RoundedCornerShape(badgeRadius))
                             .padding(horizontal = badgeHorizontalPadding, vertical = badgeVerticalPadding),
-                        text = badge,
-                        variant = TextVariant.MonoSmall,
-                        color = colors.accent,
-                        maxLines = 1,
-                    )
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xxs),
+                    ) {
+                        if (badgeIcon != null) {
+                            Icon(
+                                modifier = Modifier.size(VelorTheme.sizing.iconSm),
+                                painter = painterResource(badgeIcon),
+                                contentDescription = null,
+                                tint = colors.accent,
+                            )
+                        }
+                        Text(text = badge, variant = TextVariant.MonoSmall, color = colors.accent, maxLines = 1)
+                    }
                 }
             }
             Row(
@@ -129,7 +160,9 @@ private fun Preview() {
                 sigla = "nu",
                 name = "Nubank",
                 type = "Conta corrente",
-                badge = "PARCELAS DIA 1",
+                badge = "dia 1",
+                badgeDescription = "Parcelas liquidadas no dia 1",
+                badgeIcon = Res.drawable.ic_invoice,
                 balanceCents = 1245030,
                 forecastLabel = "Previsto 31/12",
                 forecastCents = 1102000,
@@ -146,6 +179,30 @@ private fun Preview() {
                 forecastLabel = "Previsto 31/12",
                 forecastCents = -120300,
             )
+        }
+    }
+}
+
+@Composable
+@PreviewLightDark
+private fun HiddenPreview() {
+    VelorTheme {
+        CompositionLocalProvider(LocalPrivacy provides true) {
+            Column(modifier = Modifier.padding(VelorTheme.spacing.md)) {
+                AccountCard(
+                    sigla = "nu",
+                    name = "Nubank",
+                    type = "Conta corrente",
+                    badge = "dia 1",
+                    badgeIcon = Res.drawable.ic_invoice,
+                    balanceCents = 1245030,
+                    forecastLabel = "Previsto 31/12",
+                    forecastCents = 1102000,
+                    typeIcon = { AccountTypeIcon(kind = AccountKind.CHECKING) },
+                    weight = AccountWeight(fraction = 0.62f, label = "62%", description = "62% do total"),
+                    trend = AccountTrend(text = "R$ 1.430,30", trend = DeltaTrend.Down),
+                )
+            }
         }
     }
 }

@@ -17,8 +17,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text as MaterialText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -32,6 +34,7 @@ import app.velor.core.designsystem.component.icontile.IconTile
 import app.velor.core.designsystem.component.money.MoneyText
 import app.velor.core.designsystem.component.text.Text
 import app.velor.core.designsystem.component.text.enums.TextVariant
+import app.velor.core.designsystem.composition.LocalPrivacy
 import app.velor.core.designsystem.resources.Res
 import app.velor.core.designsystem.resources.ic_chevron_right
 import app.velor.core.designsystem.resources.ic_tag
@@ -50,7 +53,9 @@ private val chevronSize = VelorTheme.sizing.iconSm
 /**
  * Ranking line with the share bar. With [icon] the row gets a leading slot and no chevron; [previousFraction] draws a
  * tick on the bar at the previous period's share. When either is set, [delta] is drawn with a triangle, so it must not
- * carry its own arrow glyph; otherwise it keeps the plain coloured text.
+ * carry its own arrow glyph; otherwise it keeps the plain coloured text. While values are hidden the track is empty,
+ * without the previous tick, and [percentLabel] keeps its space but is neither drawn nor read; [delta] and
+ * [deltaDescription] are the caller's to keep free of values.
  */
 @Composable
 fun RankingBar(
@@ -67,6 +72,7 @@ fun RankingBar(
     onClick: (() -> Unit)? = null,
 ) {
     val colors = VelorTheme.colors
+    val hidden = LocalPrivacy.current
     val trackShape = RoundedCornerShape(trackRadius)
     val deltaColor = when (deltaTrend) {
         DeltaTrend.Up -> colors.expense
@@ -96,7 +102,9 @@ fun RankingBar(
                     maxLines = 1,
                 )
                 Text(
-                    modifier = Modifier.alignByBaseline(),
+                    modifier = Modifier.alignByBaseline().then(
+                        if (hidden) Modifier.alpha(0f).clearAndSetSemantics { } else Modifier,
+                    ),
                     text = percentLabel,
                     variant = TextVariant.MonoCaption,
                 )
@@ -127,14 +135,16 @@ fun RankingBar(
                             .height(trackHeight)
                             .background(colors.surface2, trackShape)
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth(fraction.coerceIn(0f, 1f))
-                                .height(trackHeight)
-                                .background(colors.primary, trackShape)
-                        )
+                        if (!hidden) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth(fraction.coerceIn(0f, 1f))
+                                    .height(trackHeight)
+                                    .background(colors.primary, trackShape)
+                            )
+                        }
                     }
-                    if (previousFraction != null) {
+                    if (previousFraction != null && !hidden) {
                         Box(
                             modifier = Modifier.fillMaxWidth(previousFraction.coerceIn(0f, 1f)),
                             contentAlignment = Alignment.CenterEnd,
@@ -208,6 +218,29 @@ private fun Preview() {
                 icon = { IconTile(icon = Res.drawable.ic_tag) },
                 onClick = { },
             )
+        }
+    }
+}
+
+@Composable
+@PreviewLightDark
+private fun HiddenPreview() {
+    VelorTheme {
+        CompositionLocalProvider(LocalPrivacy provides true) {
+            Column(modifier = Modifier.padding(VelorTheme.spacing.md)) {
+                RankingBar(
+                    name = "Mercado",
+                    valueCents = 182000,
+                    percentLabel = "11%",
+                    fraction = 0.44f,
+                    previousFraction = 0.36f,
+                    delta = "12%",
+                    deltaTrend = DeltaTrend.Up,
+                    icon = { IconTile(icon = Res.drawable.ic_tag) },
+                    onClick = { },
+                )
+                RankingBar(name = "Carro", valueCents = 210000, percentLabel = "21%", fraction = 0.46f)
+            }
         }
     }
 }

@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -32,7 +33,8 @@ private val triangleSize = VelorTheme.sizing.iconSm
 
 /**
  * Triangle and text for a change. By default a rise is orange and a fall green, as for spending; with
- * [positiveWhenUp] (balances) it is the opposite. [sensitive] hides [text] while values are hidden.
+ * [positiveWhenUp] (balances) it is the opposite. [sensitive] hides [text] while values are hidden: no triangle, muted
+ * colour, and a spoken description that does not say whether it rose or fell, even when [description] is given.
  * [coloredText] false keeps the text in ink for use over surface2, leaving the colour to the triangle.
  */
 @Composable
@@ -47,10 +49,11 @@ fun DeltaLabel(
 ) {
     val colors = VelorTheme.colors
     val masked = sensitive && LocalPrivacy.current
-    val color = when (trend) {
-        DeltaTrend.Up -> if (positiveWhenUp) colors.flowIncome else colors.flowExpense
-        DeltaTrend.Down -> if (positiveWhenUp) colors.flowExpense else colors.flowIncome
-        DeltaTrend.Flat -> colors.muted
+    val color = when {
+        masked -> colors.muted
+        trend == DeltaTrend.Up -> if (positiveWhenUp) colors.flowIncome else colors.flowExpense
+        trend == DeltaTrend.Down -> if (positiveWhenUp) colors.flowExpense else colors.flowIncome
+        else -> colors.muted
     }
     val trendWord = stringResource(
         when (trend) {
@@ -60,8 +63,8 @@ fun DeltaLabel(
         },
     )
     val spoken = when {
-        description != null && !masked -> description
-        masked -> stringResource(Res.string.delta_description, stringResource(Res.string.delta_hidden), trendWord)
+        masked -> stringResource(Res.string.delta_hidden)
+        description != null -> description
         else -> stringResource(Res.string.delta_description, text, trendWord)
     }
     Row(
@@ -69,7 +72,7 @@ fun DeltaLabel(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xxs),
     ) {
-        if (trend != DeltaTrend.Flat) {
+        if (trend != DeltaTrend.Flat && !masked) {
             Icon(
                 modifier = Modifier.size(triangleSize),
                 painter = painterResource(
@@ -97,6 +100,20 @@ private fun Preview() {
             DeltaLabel(text = "8%", trend = DeltaTrend.Down)
             DeltaLabel(text = "R$ 320,00", trend = DeltaTrend.Up, positiveWhenUp = true, sensitive = true)
             DeltaLabel(text = "igual", trend = DeltaTrend.Flat)
+        }
+    }
+}
+
+@Composable
+@PreviewLightDark
+private fun HiddenPreview() {
+    VelorTheme {
+        CompositionLocalProvider(LocalPrivacy provides true) {
+            Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs)) {
+                DeltaLabel(text = "R$ 320,00", trend = DeltaTrend.Up, positiveWhenUp = true, sensitive = true)
+                DeltaLabel(text = "R$ 80,00", trend = DeltaTrend.Down, description = "caiu", sensitive = true)
+                DeltaLabel(text = "12%", trend = DeltaTrend.Up)
+            }
         }
     }
 }
