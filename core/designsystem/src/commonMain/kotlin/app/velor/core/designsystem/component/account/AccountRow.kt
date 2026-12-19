@@ -34,7 +34,7 @@ fun AccountRow(
     sigla: String,
     logoUrl: String? = null,
     name: String,
-    type: String,
+    type: String? = null,
     balanceCents: Long,
     forecastLabel: String,
     forecastCents: Long,
@@ -56,7 +56,9 @@ fun AccountRow(
             Sigla(text = sigla, imageUrl = logoUrl)
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(textGap)) {
                 Text(text = name, variant = TextVariant.BodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(text = type, variant = TextVariant.Caption, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (!type.isNullOrBlank()) {
+                    Text(text = type, variant = TextVariant.Caption, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
             }
             Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(textGap)) {
                 MoneyText(cents = balanceCents, variant = TextVariant.AmountSmall)

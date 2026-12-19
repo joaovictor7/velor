@@ -1,0 +1,347 @@
+package app.velor.feature.home.presentation.ui.home
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.tooling.preview.PreviewLightDark
+import app.velor.core.common.extension.fromDateToString
+import app.velor.core.designsystem.component.account.AccountRow
+import app.velor.core.designsystem.component.button.Button
+import app.velor.core.designsystem.component.button.IconButton
+import app.velor.core.designsystem.component.button.enums.ButtonVariant
+import app.velor.core.designsystem.component.button.enums.IconButtonStyle
+import app.velor.core.designsystem.component.divider.Divider
+import app.velor.core.designsystem.component.empty.EmptyState
+import app.velor.core.designsystem.component.header.ScreenHeader
+import app.velor.core.designsystem.component.hero.BalanceHero
+import app.velor.core.designsystem.component.ledger.LedgerEntryRow
+import app.velor.core.designsystem.component.ruler.MonthRuler
+import app.velor.core.designsystem.component.scaffold.ContentContainer
+import app.velor.core.designsystem.component.skeleton.BalanceHeroSkeleton
+import app.velor.core.designsystem.component.skeleton.LedgerRowSkeleton
+import app.velor.core.designsystem.component.skeleton.Skeleton
+import app.velor.core.designsystem.component.text.Text
+import app.velor.core.designsystem.component.text.enums.TextVariant
+import app.velor.core.designsystem.composition.LocalPrivacy
+import app.velor.core.designsystem.composition.LocalWindowWidthClass
+import app.velor.core.designsystem.theme.VelorTheme
+import app.velor.core.designsystem.util.formatBrl
+import app.velor.core.designsystem.util.fullMonthName
+import app.velor.core.designsystem.window.WindowWidthClass
+import app.velor.core.router.enums.RootTabSlot
+import app.velor.core.router.model.NavigationModel
+import app.velor.core.router.navstack.LocalTabReselections
+import app.velor.core.ui.interfaces.Intent
+import app.velor.core.ui.util.UiEventsObserver
+import app.velor.feature.home.presentation.ui.home.viewmodel.DueKind
+import app.velor.feature.home.presentation.ui.home.viewmodel.HomeIntent
+import app.velor.feature.home.presentation.ui.home.viewmodel.HomeIntentReceiver
+import app.velor.feature.home.presentation.ui.home.viewmodel.HomeStatus
+import app.velor.feature.home.presentation.ui.home.viewmodel.HomeUiEvent
+import app.velor.feature.home.presentation.ui.home.viewmodel.HomeUiState
+import app.velor.feature.home.resources.Res
+import app.velor.feature.home.resources.home_account_outside_total
+import app.velor.feature.home.resources.home_accounts_forecast_short
+import app.velor.feature.home.resources.home_accounts_title
+import app.velor.feature.home.resources.home_due_on
+import app.velor.feature.home.resources.home_due_overdue
+import app.velor.feature.home.resources.home_due_today
+import app.velor.feature.home.resources.home_error_text
+import app.velor.feature.home.resources.home_error_title
+import app.velor.feature.home.resources.home_free_hidden
+import app.velor.feature.home.resources.home_free_hint
+import app.velor.feature.home.resources.home_free_overspent
+import app.velor.feature.home.resources.home_hide_values
+import app.velor.feature.home.resources.home_no_accounts_action
+import app.velor.feature.home.resources.home_no_accounts_text
+import app.velor.feature.home.resources.home_no_accounts_title
+import app.velor.feature.home.resources.home_recent_all
+import app.velor.feature.home.resources.home_recent_empty_action
+import app.velor.feature.home.resources.home_recent_empty_text
+import app.velor.feature.home.resources.home_recent_empty_title
+import app.velor.feature.home.resources.home_recent_title
+import app.velor.feature.home.resources.home_resolve_all
+import app.velor.feature.home.resources.home_resolve_empty
+import app.velor.feature.home.resources.home_resolve_title
+import app.velor.feature.home.resources.home_ruler_description
+import app.velor.feature.home.resources.home_ruler_today
+import app.velor.feature.home.resources.home_show_values
+import app.velor.feature.home.resources.home_title
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.yearMonth
+import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
+import app.velor.core.designsystem.resources.Res as DesignSystemRes
+import app.velor.core.designsystem.resources.ic_config_filled
+import app.velor.core.designsystem.resources.ic_visibility
+import app.velor.core.designsystem.resources.ic_visibility_off
+import app.velor.core.ui.resources.Res as UiRes
+import app.velor.core.ui.resources.settings
+import app.velor.core.ui.resources.try_again
+
+private val contentMaxWidth = VelorTheme.sizing.maxWidthContent
+private const val SKELETON_ROWS = 3
+
+@Composable
+internal fun HomeScreen(
+    uiState: HomeUiState,
+    uiEvent: Flow<HomeUiEvent> = emptyFlow(),
+    onExecuteIntent: (Intent<HomeIntentReceiver>) -> Unit = {},
+    onNavigate: (NavigationModel) -> Unit = {},
+) {
+    UiEventsObserver(uiEvent) {
+        when (it) {
+            is HomeUiEvent.NavigateTo -> onNavigate(it.navigationModel)
+        }
+    }
+    val scrollState = rememberScrollState()
+    val reselections = LocalTabReselections.current
+    LaunchedEffect(reselections, scrollState) {
+        reselections.events.collect { if (it == RootTabSlot.HOME) scrollState.animateScrollTo(0) }
+    }
+    ContentContainer(
+        modifier = Modifier.fillMaxSize().verticalScroll(scrollState),
+        maxWidth = contentMaxWidth,
+    ) {
+        HomeHeader(uiState = uiState, onExecuteIntent = onExecuteIntent)
+        Column(
+            modifier = Modifier.padding(vertical = VelorTheme.spacing.md),
+            verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.lg),
+        ) {
+            when {
+                uiState.status == HomeStatus.Error -> EmptyState(
+                    title = stringResource(Res.string.home_error_title),
+                    text = stringResource(Res.string.home_error_text),
+                    action = {
+                        Button(
+                            text = stringResource(UiRes.string.try_again),
+                            onClick = { onExecuteIntent(HomeIntent.Retry) },
+                        )
+                    },
+                )
+                uiState.status == HomeStatus.Loading -> HomeSkeleton()
+                !uiState.hasAccounts -> EmptyState(
+                    title = stringResource(Res.string.home_no_accounts_title),
+                    text = stringResource(Res.string.home_no_accounts_text),
+                    action = {
+                        Button(
+                            text = stringResource(Res.string.home_no_accounts_action),
+                            onClick = { onExecuteIntent(HomeIntent.NewAccount) },
+                        )
+                    },
+                )
+                else -> HomeContent(uiState = uiState, onExecuteIntent = onExecuteIntent)
+            }
+        }
+    }
+}
+
+@Composable
+private fun HomeHeader(uiState: HomeUiState, onExecuteIntent: (Intent<HomeIntentReceiver>) -> Unit) {
+    val hidden = LocalPrivacy.current
+    val title = uiState.today?.let { fullMonthName(it.month.ordinal + 1) } ?: stringResource(Res.string.home_title)
+    ScreenHeader(
+        title = title,
+        actions = {
+            IconButton(
+                style = if (hidden) IconButtonStyle.Filled else IconButtonStyle.Outlined,
+                onClick = { onExecuteIntent(HomeIntent.SetHideValues(!hidden)) },
+            ) {
+                Icon(
+                    painter = painterResource(
+                        if (hidden) {
+                            DesignSystemRes.drawable.ic_visibility_off
+                        } else {
+                            DesignSystemRes.drawable.ic_visibility
+                        },
+                    ),
+                    contentDescription = stringResource(
+                        if (hidden) Res.string.home_show_values else Res.string.home_hide_values,
+                    ),
+                )
+            }
+            if (LocalWindowWidthClass.current == WindowWidthClass.Compact) {
+                IconButton(onClick = { onExecuteIntent(HomeIntent.OpenSettings) }) {
+                    Icon(
+                        painter = painterResource(DesignSystemRes.drawable.ic_config_filled),
+                        contentDescription = stringResource(UiRes.string.settings),
+                    )
+                }
+            }
+        },
+    )
+}
+
+@Composable
+private fun HomeContent(uiState: HomeUiState, onExecuteIntent: (Intent<HomeIntentReceiver>) -> Unit) {
+    val today = uiState.today ?: return
+    val onPay: (String) -> Unit = { onExecuteIntent(HomeIntent.PayEntry(it)) }
+    BalanceHero(
+        balanceCents = uiState.balanceCents,
+        freePerDayCents = uiState.freePerDayCents,
+        freePerDayHint = freePerDayHint(uiState, today, hidden = LocalPrivacy.current),
+        incomeCents = uiState.incomeCents,
+        expenseCents = uiState.expenseCents,
+        ruler = {
+            MonthRuler(
+                days = today.yearMonth.numberOfDays,
+                today = today.day,
+                levels = uiState.rulerLevels,
+                markedDays = uiState.dueDays,
+                centerLabel = stringResource(Res.string.home_ruler_today, today.day),
+                contentDescription = stringResource(Res.string.home_ruler_description),
+                onDayClick = { onExecuteIntent(HomeIntent.OpenDay(it)) },
+            )
+        },
+    )
+    Column {
+        SectionHeader(
+            title = stringResource(Res.string.home_resolve_title),
+            actionLabel = uiState.toResolveCount.takeIf { it > 0 }
+                ?.let { stringResource(Res.string.home_resolve_all, it) },
+            onAction = { onExecuteIntent(HomeIntent.OpenToResolve) },
+        )
+        if (uiState.toResolve.isEmpty()) {
+            Text(
+                modifier = Modifier.padding(vertical = VelorTheme.spacing.md, horizontal = VelorTheme.spacing.xxs),
+                text = stringResource(Res.string.home_resolve_empty),
+                variant = TextVariant.Body,
+            )
+        }
+        uiState.toResolve.forEach { item ->
+            LedgerEntryRow(
+                entry = item.entry,
+                note = dueText(item.due, item.entry.date),
+                onPay = { onPay(item.entry.id) },
+                onClick = { onExecuteIntent(HomeIntent.OpenEntry(item.entry.id)) },
+            )
+        }
+    }
+    Column {
+        SectionHeader(title = stringResource(Res.string.home_accounts_title))
+        val forecastLabel = stringResource(Res.string.home_accounts_forecast_short)
+        val outsideTotal = stringResource(Res.string.home_account_outside_total)
+        uiState.accounts.forEach { account ->
+            AccountRow(
+                sigla = account.sigla,
+                logoUrl = account.logoUrl,
+                name = account.name,
+                type = listOfNotNull(account.institutionName, outsideTotal.takeIf { !account.includeInTotal })
+                    .joinToString(" · "),
+                balanceCents = account.balanceCents,
+                forecastLabel = forecastLabel,
+                forecastCents = account.forecastCents,
+                onClick = { onExecuteIntent(HomeIntent.OpenAccount(account.id)) },
+            )
+        }
+    }
+    Column {
+        SectionHeader(
+            title = stringResource(Res.string.home_recent_title),
+            actionLabel = stringResource(Res.string.home_recent_all).takeIf { uiState.recent.isNotEmpty() },
+            onAction = { onExecuteIntent(HomeIntent.OpenLedger) },
+        )
+        if (uiState.recent.isEmpty()) {
+            EmptyState(
+                title = stringResource(Res.string.home_recent_empty_title),
+                text = stringResource(Res.string.home_recent_empty_text),
+                action = {
+                    Button(
+                        text = stringResource(Res.string.home_recent_empty_action),
+                        onClick = { onExecuteIntent(HomeIntent.Launch) },
+                    )
+                },
+            )
+        }
+        uiState.recent.forEach { entry ->
+            LedgerEntryRow(
+                entry = entry,
+                onPay = { onPay(entry.id) },
+                onClick = { onExecuteIntent(HomeIntent.OpenEntry(entry.id)) },
+            )
+        }
+    }
+}
+
+@Composable
+private fun SectionHeader(title: String, actionLabel: String? = null, onAction: () -> Unit = {}) {
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                modifier = Modifier.semantics { heading() },
+                text = title,
+                variant = TextVariant.Kicker,
+            )
+            if (actionLabel != null) {
+                Button(text = actionLabel, variant = ButtonVariant.Ghost, onClick = onAction)
+            }
+        }
+        Divider()
+    }
+}
+
+@Composable
+private fun freePerDayHint(uiState: HomeUiState, today: LocalDate, hidden: Boolean): String {
+    val lastDay = today.yearMonth.lastDay.fromDateToString("dd/MM")
+    return when {
+        hidden -> stringResource(Res.string.home_free_hidden, lastDay)
+        uiState.overspent -> stringResource(Res.string.home_free_overspent, lastDay)
+        else -> pluralStringResource(
+            Res.plurals.home_free_hint,
+            uiState.daysLeft,
+            lastDay,
+            formatBrl(uiState.forecastResultCents),
+            uiState.daysLeft,
+        )
+    }
+}
+
+@Composable
+private fun dueText(due: DueKind, date: LocalDate): String = when (due) {
+    DueKind.Overdue -> stringResource(Res.string.home_due_overdue, date.fromDateToString("dd/MM"))
+    DueKind.Today -> stringResource(Res.string.home_due_today)
+    DueKind.Upcoming -> stringResource(Res.string.home_due_on, date.fromDateToString("dd/MM"))
+}
+
+@Composable
+private fun HomeSkeleton() {
+    Skeleton(
+        loading = true,
+        placeholder = {
+            Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.lg)) {
+                BalanceHeroSkeleton()
+                Column {
+                    repeat(SKELETON_ROWS) { LedgerRowSkeleton(index = it) }
+                }
+            }
+        },
+        content = {},
+    )
+}
+
+@Composable
+@PreviewLightDark
+private fun Preview() {
+    VelorTheme {
+        HomeScreen(uiState = HomeUiState())
+    }
+}

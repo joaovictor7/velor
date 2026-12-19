@@ -110,6 +110,7 @@ private fun CompactLayout(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val colors = VelorTheme.colors
+    DarkStatusBars()
     Column(modifier = Modifier.fillMaxSize()) {
         Column(
             modifier = Modifier

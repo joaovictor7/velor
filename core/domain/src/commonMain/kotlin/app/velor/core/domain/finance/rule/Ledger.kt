@@ -123,9 +123,11 @@ class Ledger(
     fun freePerDay(): FreePerDay {
         val leftover = monthSummary(currentMonth).forecastResultCents
         if (leftover < 0) return FreePerDay(cents = 0L, overspent = true)
-        val daysLeft = currentMonth.lastDay.toEpochDays() - today.toEpochDays() + 1
-        return FreePerDay(cents = leftover / daysLeft, overspent = false)
+        return FreePerDay(cents = leftover / daysLeftInMonth(), overspent = false)
     }
+
+    /** Days from today to the end of the current month, today included. */
+    fun daysLeftInMonth(): Int = (currentMonth.lastDay.toEpochDays() - today.toEpochDays() + 1).toInt()
 
     /** Pending transactions dated up to the end of the current month, earlier months included, by date. */
     fun toResolve(): List<FinancialTransaction> = pendingUpTo(currentMonth)

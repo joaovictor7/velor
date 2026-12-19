@@ -1,0 +1,326 @@
+package app.velor.feature.home.presentation.ui.home.viewmodel
+
+import app.velor.core.analytic.sender.AnalyticSender
+import app.velor.core.domain.enums.Theme
+import app.velor.core.domain.finance.model.FinancialAccount
+import app.velor.core.domain.finance.repository.FinancialAccountRepository
+import app.velor.core.domain.finance.usecase.ObserveLedgerUseCase
+import app.velor.core.domain.finance.usecase.SetTransactionSettledUseCase
+import app.velor.core.domain.finance.usecase.UndoSaveTransactionUseCase
+import app.velor.core.domain.repository.AppPreferencesRepository
+import app.velor.core.router.model.NavigationModel
+import app.velor.core.router.navkey.accounts.AccountDetailNavKey
+import app.velor.core.router.navkey.accounts.AccountEditNavKey
+import app.velor.core.router.navkey.settings.SettingsNavKey
+import app.velor.core.router.navkey.transactions.LedgerFilter
+import app.velor.core.router.navkey.transactions.LedgerNavKey
+import app.velor.core.router.navkey.transactions.TransactionDetailNavKey
+import app.velor.core.router.navkey.transactions.TransactionEditNavKey
+import app.velor.core.testing.BaseTest
+import app.velor.core.testing.finance.FakeCategoryRepository
+import app.velor.core.testing.finance.FakeFinanceClock
+import app.velor.core.testing.finance.FakeFinancialAccountRepository
+import app.velor.core.testing.finance.FakeFinancialTransactionRepository
+import app.velor.core.testing.finance.FakeInstitutionRepository
+import app.velor.core.testing.finance.FakeTransactionSeriesRepository
+import app.velor.core.testing.finance.SequentialIdGenerator
+import app.velor.core.testing.messaging.RecordingMessenger
+import app.velor.core.ui.util.AsyncTaskUtils
+import app.velor.feature.home.analytic.screen.HomeScreenAnalytic
+import app.velor.feature.home.presentation.TEST_NOW
+import app.velor.feature.home.presentation.TEST_TODAY
+import app.velor.feature.home.presentation.message.HomeMessage
+import app.velor.feature.home.presentation.testAccount
+import app.velor.feature.home.presentation.testTransaction
+import app.cash.turbine.test
+import dev.mokkery.MockMode
+import dev.mokkery.mock
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.LocalDate
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+class HomeViewModelTest : BaseTest() {
+
+    private class RecordingPreferences : AppPreferencesRepository {
+        val hidden = MutableStateFlow(false)
+        override val theme: Flow<Theme> = MutableStateFlow(Theme.AUTO)
+        override val hideValues: Flow<Boolean> = hidden
+
+        override suspend fun setTheme(theme: Theme) = Unit
+
+        override suspend fun setHideValues(hidden: Boolean) {
+            this.hidden.value = hidden
+        }
+    }
+
+    private class FlakyAccounts(private val delegate: FakeFinancialAccountRepository) :
+        FinancialAccountRepository by delegate {
+        var fail = true
+
+        override fun observeAll(): Flow<List<FinancialAccount>> =
+            if (fail) flow { error("disk") } else delegate.observeAll()
+    }
+
+    private val accounts = FakeFinancialAccountRepository()
+    private val transactions = FakeFinancialTransactionRepository()
+    private val series = FakeTransactionSeriesRepository()
+    private val preferences = RecordingPreferences()
+    private val messenger = RecordingMessenger<HomeMessage>()
+    private val clock = FakeFinanceClock(today = TEST_TODAY, now = TEST_NOW)
+    private val analyticSender = mock<AnalyticSender>(MockMode.autoUnit)
+    private val dispatcher = UnconfinedTestDispatcher()
+
+    private fun viewModel(accountRepository: FinancialAccountRepository = accounts) = HomeViewModel(
+        analyticSender = analyticSender,
+        observeLedger = ObserveLedgerUseCase(accountRepository, transactions, clock, dispatcher),
+        institutionRepository = FakeInstitutionRepository(),
+        categories = FakeCategoryRepository(),
+        series = series,
+        appPreferences = preferences,
+        setSettled = SetTransactionSettledUseCase(transactions, accountRepository, clock),
+        undoSave = UndoSaveTransactionUseCase(transactions, clock),
+        ids = SequentialIdGenerator(),
+        messenger = messenger,
+        computation = dispatcher,
+        asyncTaskUtils = AsyncTaskUtils(analyticSender, HomeScreenAnalytic),
+    )
+
+    private suspend fun givenAccount(balanceCents: Long = 100_000L) {
+        accounts.upsert(testAccount("a", openingBalanceCents = balanceCents))
+    }
+
+    @Test
+    fun `GIVEN no accounts WHEN created THEN it is ready without accounts`() {
+        val state = viewModel().uiState.value
+
+        assertEquals(HomeStatus.Ready, state.status)
+        assertFalse(state.hasAccounts)
+        assertTrue(state.recent.isEmpty())
+    }
+
+    @Test
+    fun `GIVEN only archived accounts WHEN created THEN it counts as no accounts`() = runTest {
+        accounts.upsert(testAccount("old", archived = true))
+
+        assertFalse(viewModel().uiState.value.hasAccounts)
+    }
+
+    @Test
+    fun `GIVEN an account without entries WHEN created THEN the balance is the opening one and the month is empty`() =
+        runTest {
+            givenAccount(50_000L)
+
+            val state = viewModel().uiState.value
+
+            assertTrue(state.hasAccounts)
+            assertEquals(50_000L, state.balanceCents)
+            assertEquals(0L, state.incomeCents)
+            assertEquals(0L, state.expenseCents)
+            assertEquals(0, state.toResolveCount)
+            assertTrue(state.recent.isEmpty())
+            assertEquals(TEST_TODAY, state.today)
+        }
+
+    @Test
+    fun `GIVEN confirmed and pending entries WHEN created THEN the totals follow the ledger rules`() = runTest {
+        givenAccount(100_000L)
+        accounts.upsert(testAccount("off", openingBalanceCents = 900_000L, includeInTotal = false))
+        transactions.upsert(testTransaction("spent", amountCents = -20_000L))
+        transactions.upsert(testTransaction("earned", amountCents = 50_000L))
+        transactions.upsert(testTransaction("outOfCalc", amountCents = -7_000L, excludedFromTotals = true))
+        transactions.upsert(testTransaction("outside", accountId = "off", amountCents = -3_000L))
+        transactions.upsert(
+            testTransaction("later", amountCents = -10_000L, date = LocalDate(2026, 6, 20), settled = false),
+        )
+
+        val state = viewModel().uiState.value
+
+        assertEquals(100_000L - 20_000L + 50_000L - 7_000L, state.balanceCents)
+        assertEquals(50_000L, state.incomeCents)
+        assertEquals(20_000L, state.expenseCents)
+        assertEquals(50_000L - 20_000L - 10_000L, state.forecastResultCents)
+        assertEquals(16, state.daysLeft)
+        assertEquals(1_250L, state.freePerDayCents)
+        assertFalse(state.overspent)
+    }
+
+    @Test
+    fun `GIVEN expected expenses above income WHEN created THEN the free per day is zero and overspent`() = runTest {
+        givenAccount()
+        transactions.upsert(testTransaction("big", amountCents = -9_000L, date = LocalDate(2026, 6, 25), settled = false))
+
+        val state = viewModel().uiState.value
+
+        assertEquals(0L, state.freePerDayCents)
+        assertTrue(state.overspent)
+    }
+
+    @Test
+    fun `GIVEN a negative total WHEN created THEN the balance keeps its sign`() = runTest {
+        givenAccount(-25_000L)
+
+        assertEquals(-25_000L, viewModel().uiState.value.balanceCents)
+    }
+
+    @Test
+    fun `GIVEN many pending entries WHEN created THEN three are listed oldest first with the due kind and all are counted`() =
+        runTest {
+            givenAccount()
+            transactions.upsert(testTransaction("overdue", date = LocalDate(2026, 5, 30), settled = false))
+            transactions.upsert(testTransaction("today", date = TEST_TODAY, settled = false))
+            transactions.upsert(testTransaction("soon", date = LocalDate(2026, 6, 18), settled = false))
+            transactions.upsert(testTransaction("end", date = LocalDate(2026, 6, 28), settled = false))
+            transactions.upsert(testTransaction("nextMonth", date = LocalDate(2026, 7, 2), settled = false))
+
+            val state = viewModel().uiState.value
+
+            assertEquals(4, state.toResolveCount)
+            assertEquals(listOf("overdue", "today", "soon"), state.toResolve.map { it.entry.id })
+            assertEquals(listOf(DueKind.Overdue, DueKind.Today, DueKind.Upcoming), state.toResolve.map { it.due })
+            assertEquals(setOf(15, 18, 28), state.dueDays)
+        }
+
+    @Test
+    fun `GIVEN spending on some days WHEN created THEN the ruler levels are shares of the highest day`() = runTest {
+        givenAccount()
+        transactions.upsert(testTransaction("t1", amountCents = -4_000L, date = LocalDate(2026, 6, 2)))
+        transactions.upsert(testTransaction("t2", amountCents = -2_000L, date = LocalDate(2026, 6, 3)))
+
+        val levels = viewModel().uiState.value.rulerLevels
+
+        assertEquals(30, levels.size)
+        assertEquals(1f, levels[1])
+        assertEquals(0.5f, levels[2])
+        assertEquals(0f, levels[0])
+    }
+
+    @Test
+    fun `GIVEN more than five entries WHEN created THEN the latest five are listed newest first`() = runTest {
+        givenAccount()
+        (1..7).forEach { transactions.upsert(testTransaction("t$it", date = LocalDate(2026, 6, it))) }
+
+        assertEquals(listOf("t7", "t6", "t5", "t4", "t3"), viewModel().uiState.value.recent.map { it.id })
+    }
+
+    @Test
+    fun `GIVEN archived and outside accounts WHEN created THEN the archived one is hidden and the other is flagged`() =
+        runTest {
+            givenAccount()
+            accounts.upsert(testAccount("old", archived = true))
+            accounts.upsert(testAccount("reserve", name = "Reserva", includeInTotal = false))
+
+            val state = viewModel().uiState.value
+
+            assertEquals(listOf("Conta a", "Reserva"), state.accounts.map { it.name })
+            assertFalse(state.accounts.last().includeInTotal)
+        }
+
+    @Test
+    fun `GIVEN a pending expense WHEN paying THEN it is settled and the message undoes it`() = runTest {
+        givenAccount()
+        transactions.upsert(testTransaction("bill", date = LocalDate(2026, 6, 10), settled = false))
+        val viewModel = viewModel()
+
+        viewModel.payEntry("bill")
+
+        assertNotNull(transactions.get("bill")?.settledOn)
+        assertEquals(listOf(HomeMessage.Paid), messenger.shown.map { it.message })
+        messenger.shown.single().undo?.invoke()
+        assertNull(transactions.get("bill")?.settledOn)
+        assertEquals(listOf("bill"), viewModel.uiState.value.toResolve.map { it.entry.id })
+    }
+
+    @Test
+    fun `GIVEN a pending income WHEN paying THEN the message says received`() = runTest {
+        givenAccount()
+        transactions.upsert(testTransaction("salary", amountCents = 300_000L, date = TEST_TODAY, settled = false))
+
+        viewModel().payEntry("salary")
+
+        assertEquals(listOf(HomeMessage.Received), messenger.shown.map { it.message })
+    }
+
+    @Test
+    fun `GIVEN the hide choice WHEN toggling THEN the shared preference is written`() = runTest {
+        val viewModel = viewModel()
+
+        viewModel.setHideValues(true)
+        assertTrue(preferences.hidden.value)
+        viewModel.setHideValues(false)
+        assertFalse(preferences.hidden.value)
+    }
+
+    @Test
+    fun `GIVEN the screen WHEN opening destinations THEN the right keys are navigated`() = runTest {
+        givenAccount()
+        val viewModel = viewModel()
+
+        viewModel.uiEvent.test {
+            viewModel.openSettings()
+            assertEquals(NavigationModel(SettingsNavKey), (awaitItem() as HomeUiEvent.NavigateTo).navigationModel)
+            viewModel.openDay(9)
+            assertEquals(
+                NavigationModel(LedgerNavKey(day = LocalDate(2026, 6, 9))),
+                (awaitItem() as HomeUiEvent.NavigateTo).navigationModel,
+            )
+            viewModel.openToResolve()
+            assertEquals(
+                NavigationModel(LedgerNavKey(filter = LedgerFilter.TO_RESOLVE)),
+                (awaitItem() as HomeUiEvent.NavigateTo).navigationModel,
+            )
+            viewModel.openLedger()
+            assertEquals(NavigationModel(LedgerNavKey()), (awaitItem() as HomeUiEvent.NavigateTo).navigationModel)
+            viewModel.openEntry("x")
+            assertEquals(
+                NavigationModel(TransactionDetailNavKey("x")),
+                (awaitItem() as HomeUiEvent.NavigateTo).navigationModel,
+            )
+            viewModel.openAccount("a")
+            assertEquals(
+                NavigationModel(AccountDetailNavKey("a")),
+                (awaitItem() as HomeUiEvent.NavigateTo).navigationModel,
+            )
+            viewModel.newAccount()
+            assertEquals(NavigationModel(AccountEditNavKey()), (awaitItem() as HomeUiEvent.NavigateTo).navigationModel)
+            viewModel.launch()
+            val key = (awaitItem() as HomeUiEvent.NavigateTo).navigationModel.navKey
+            assertNotNull((key as TransactionEditNavKey).entryId)
+        }
+    }
+
+    @Test
+    fun `GIVEN the data fails to load WHEN retrying THEN it shows the error and then recovers`() = runTest {
+        givenAccount()
+        val flaky = FlakyAccounts(accounts)
+        val viewModel = viewModel(flaky)
+        assertEquals(HomeStatus.Error, viewModel.uiState.value.status)
+
+        flaky.fail = false
+        viewModel.retry()
+
+        assertEquals(HomeStatus.Ready, viewModel.uiState.value.status)
+        assertTrue(viewModel.uiState.value.hasAccounts)
+    }
+
+    @Test
+    fun `GIVEN the day changes WHEN the clock moves THEN the screen renews for the new day`() = runTest {
+        givenAccount()
+        transactions.upsert(testTransaction("bill", date = LocalDate(2026, 6, 16), settled = false))
+        val viewModel = viewModel()
+        assertEquals(DueKind.Upcoming, viewModel.uiState.value.toResolve.single().due)
+
+        clock.today = LocalDate(2026, 6, 16)
+
+        assertEquals(LocalDate(2026, 6, 16), viewModel.uiState.value.today)
+        assertEquals(DueKind.Today, viewModel.uiState.value.toResolve.single().due)
+    }
+}

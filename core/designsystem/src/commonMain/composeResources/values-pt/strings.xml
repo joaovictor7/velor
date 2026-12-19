@@ -77,4 +77,16 @@
     <string name="month_short_10">Out</string>
     <string name="month_short_11">Nov</string>
     <string name="month_short_12">Dez</string>
+    <string name="month_full_1">Janeiro</string>
+    <string name="month_full_2">Fevereiro</string>
+    <string name="month_full_3">Março</string>
+    <string name="month_full_4">Abril</string>
+    <string name="month_full_5">Maio</string>
+    <string name="month_full_6">Junho</string>
+    <string name="month_full_7">Julho</string>
+    <string name="month_full_8">Agosto</string>
+    <string name="month_full_9">Setembro</string>
+    <string name="month_full_10">Outubro</string>
+    <string name="month_full_11">Novembro</string>
+    <string name="month_full_12">Dezembro</string>
 </resources>

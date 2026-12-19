@@ -1,0 +1,17 @@
+package app.velor.feature.home.presentation.ui.home.viewmodel
+
+import app.velor.core.ui.interfaces.IntentReceiver
+
+internal interface HomeIntentReceiver : IntentReceiver<HomeIntentReceiver> {
+    fun retry()
+    fun openSettings()
+    fun setHideValues(hidden: Boolean)
+    fun openDay(day: Int)
+    fun openToResolve()
+    fun openLedger()
+    fun openEntry(id: String)
+    fun payEntry(id: String)
+    fun openAccount(accountId: String)
+    fun newAccount()
+    fun launch()
+}

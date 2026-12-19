@@ -8,6 +8,7 @@ import app.velor.core.network.di.coreNetworkModule
 import app.velor.core.security.di.coreSecurityModule
 import app.velor.feature.accounts.di.featureAccountsModule
 import app.velor.feature.categories.di.featureCategoriesModule
+import app.velor.feature.home.di.featureHomeModule
 import app.velor.feature.login.di.featureLoginModule
 import app.velor.feature.root.di.featureRootModule
 import app.velor.feature.settings.di.featureSettingsModule
@@ -28,6 +29,7 @@ val sharedModules: List<Module> = listOf(
     coreSecurityModule,
     featureAccountsModule,
     featureCategoriesModule,
+    featureHomeModule,
     featureLoginModule,
     featureRootModule,
     featureSettingsModule,

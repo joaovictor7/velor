@@ -2,6 +2,8 @@ package app.velor.core.designsystem.component.ledger
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import app.velor.core.designsystem.theme.VelorTheme
 import app.velor.core.designsystem.component.badge.enums.StatusType
 import app.velor.core.designsystem.component.money.enums.MoneyType
 import app.velor.core.designsystem.resources.Res
@@ -17,11 +19,15 @@ import org.jetbrains.compose.resources.stringResource
 private const val META_SEPARATOR = " · "
 private const val TRANSFER_ARROW = " → "
 
-/** The one row every list of transactions uses; [onPay] is shown only while the entry can still be paid. */
+/**
+ * The one row every list of transactions uses; [onPay] is shown only while the entry can still be paid. A [note]
+ * (when it is due, for instance) replaces the category line and the status badge, because it already says it.
+ */
 @Composable
 fun LedgerEntryRow(
     modifier: Modifier = Modifier,
     entry: LedgerEntry,
+    note: String? = null,
     onPay: (() -> Unit)? = null,
     onClick: () -> Unit,
 ) {
@@ -34,6 +40,8 @@ fun LedgerEntryRow(
         amountCents = entry.amountCents,
         amountType = entry.amountType(),
         status = entry.statusType(),
+        note = note,
+        noteColor = if (entry.status == LedgerEntryStatus.Overdue) VelorTheme.colors.expense else Color.Unspecified,
         showSign = entry.signed,
         payDescription = stringResource(
             if (entry.kind == LedgerEntryKind.Income) {

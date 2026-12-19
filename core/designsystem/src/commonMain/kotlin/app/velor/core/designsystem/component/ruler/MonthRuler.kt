@@ -18,6 +18,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import app.velor.core.designsystem.component.hero.HeroCard
 import app.velor.core.designsystem.component.text.Text
@@ -49,10 +54,25 @@ fun MonthRuler(
     markColor: Color = VelorTheme.colors.heroExpense,
     labelColor: Color = VelorTheme.colors.heroMuted,
     centerLabelColor: Color = VelorTheme.colors.onHero,
+    contentDescription: String? = null,
     onDayClick: ((Int) -> Unit)? = null,
 ) {
     Column(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier
+            .fillMaxWidth()
+            .then(
+                if (contentDescription == null) {
+                    Modifier
+                } else {
+                    Modifier.clearAndSetSemantics {
+                        this.contentDescription = contentDescription
+                        if (onDayClick != null) {
+                            role = Role.Button
+                            onClick { onDayClick(today); true }
+                        }
+                    }
+                }
+            ),
         verticalArrangement = Arrangement.spacedBy(labelGap),
     ) {
         Row(

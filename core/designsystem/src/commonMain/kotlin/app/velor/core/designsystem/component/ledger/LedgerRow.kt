@@ -16,6 +16,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
@@ -54,6 +55,8 @@ fun LedgerRow(
     amountCents: Long,
     amountType: MoneyType = MoneyType.Neutral,
     status: StatusType? = null,
+    note: String? = null,
+    noteColor: Color = Color.Unspecified,
     showSign: Boolean = true,
     payDescription: String? = null,
     onPay: (() -> Unit)? = null,
@@ -87,7 +90,10 @@ fun LedgerRow(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
-                    if (meta != null) {
+                    if (note != null) {
+                        Text(text = note, variant = TextVariant.Caption, color = noteColor, maxLines = 1,
+                            overflow = TextOverflow.Ellipsis)
+                    } else if (meta != null) {
                         Text(
                             text = meta,
                             variant = TextVariant.Caption,
@@ -106,7 +112,7 @@ fun LedgerRow(
                         variant = TextVariant.AmountSmall,
                         showSign = showSign,
                     )
-                    if (status != null) StatusBadge(status = status)
+                    if (status != null && note == null) StatusBadge(status = status)
                 }
             }
             if (onPay != null) PayButton(description = payDescription, onClick = onPay)

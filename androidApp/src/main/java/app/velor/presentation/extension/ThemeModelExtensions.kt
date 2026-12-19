@@ -6,13 +6,10 @@ import app.velor.core.domain.enums.Theme
 import app.velor.core.domain.model.AppThemeModel
 
 val AppThemeModel.systemBarStyles
-    get() = when (statusBarsTheme) {
-        Theme.AUTO -> SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) to
-                SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT)
+    get() = statusBarsTheme.barStyle() to theme.barStyle()
 
-        Theme.DARK -> SystemBarStyle.dark(Color.TRANSPARENT) to
-                SystemBarStyle.dark(Color.TRANSPARENT)
-
-        Theme.LIGHT -> SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT) to
-                SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
-    }
+private fun Theme.barStyle() = when (this) {
+    Theme.AUTO -> SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT)
+    Theme.DARK -> SystemBarStyle.dark(Color.TRANSPARENT)
+    Theme.LIGHT -> SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
+}
