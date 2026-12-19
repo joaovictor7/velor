@@ -59,6 +59,16 @@ class CategoryIconsTest {
     }
 
     @Test
+    fun englishWordsInsidePortugueseWordsDoNotSuggestAnIcon() {
+        assertSuggests(CategoryIcon.TAG, "Fundo de emergência", "Rentabilidade", "Marketing")
+        assertSuggests(CategoryIcon.YIELD, "Interest")
+        assertSuggests(CategoryIcon.LEISURE, "Fun")
+        assertSuggests(CategoryIcon.HOME, "Rent", "Rental")
+        assertSuggests(CategoryIcon.GROCERIES, "Market")
+        assertSuggests(CategoryIcon.INTERNET, "Internet")
+    }
+
+    @Test
     fun petrolIsNotAPet() {
         assertSuggests(CategoryIcon.CAR, "Petrol")
     }

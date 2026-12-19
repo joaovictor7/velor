@@ -70,6 +70,13 @@ class CategoryUseCasesTest {
     }
 
     @Test
+    fun `GIVEN a name whose letters grow when uppercased WHEN saving THEN the sigla stays with 2 letters`() = runTest {
+        val saved = assertIs<FinanceResult.Success<Category>>(save(draft(name = "ßa"))).value
+
+        assertEquals(2, saved.sigla.length)
+    }
+
+    @Test
     fun `GIVEN a name without letters WHEN saving THEN the sigla is padded and never blocks`() = runTest {
         val saved = assertIs<FinanceResult.Success<Category>>(save(draft(name = "!"))).value
 

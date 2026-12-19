@@ -24,7 +24,7 @@ import org.koin.dsl.module
 
 val featureLoginModule = module {
     factory<NavGraph>(named("feature_login")) { NavGraphImpl(bffEndpointRepository = get()) }
-    viewModel { LastAccessViewModel(lastAccessSnapshotRepository = get(), clock = get()) }
+    viewModel { LastAccessViewModel(lastAccessSnapshotRepository = get(), clock = get(), accountNotices = get()) }
     viewModel {
         WelcomeViewModel(
             analyticSender = get(),

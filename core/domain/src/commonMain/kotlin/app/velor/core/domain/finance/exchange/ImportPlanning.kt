@@ -141,6 +141,11 @@ internal fun planImport(parsed: ParsedImport, snapshot: FinanceSnapshot, now: In
         },
         log,
         neverEdited = { it.systemKey != null && it.createdAt == it.updatedAt },
+        refines = { kept, file ->
+            kept.icon == null && file.icon != null &&
+                file.copy(icon = null, createdAt = kept.createdAt, updatedAt = kept.updatedAt).cleaned() ==
+                kept.cleaned()
+        },
     )
     val finalFlows = HashMap<String, CategoryFlow>()
     snapshot.categories.forEach { finalFlows[it.value.id] = it.value.flow }

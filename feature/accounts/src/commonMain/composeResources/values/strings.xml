@@ -62,6 +62,7 @@
     <string name="edit_error_generic">Could not save. Try again.</string>
     <string name="edit_institution">Institution</string>
     <string name="edit_institution_none">None</string>
+    <string name="edit_institution_more">There are more institutions. Keep typing to narrow the list.</string>
     <string name="edit_institution_picker_title">Choose the institution</string>
     <string name="edit_institution_search">Search by name or code</string>
     <string name="edit_institution_no_results">No institution found.</string>

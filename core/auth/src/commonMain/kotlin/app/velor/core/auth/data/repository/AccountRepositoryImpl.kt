@@ -98,12 +98,11 @@ internal class AccountRepositoryImpl(
     }
 
     private suspend fun <T> request(call: suspend () -> T): T {
-        val userId = (sessionManager.state.value as? AuthState.SignedIn)?.user?.userId
         try {
             return apiHandlerUtils.errorHandler { apiCallUtils.executeApiCall(call) }
         } catch (error: ApiError.Server) {
-            if (error.code == ApiErrorCode.ACCOUNT_NOT_FOUND && userId != null) {
-                withContext(NonCancellable) { sessionManager.accountGone(userId) }
+            if (error.code == ApiErrorCode.ACCOUNT_NOT_FOUND) {
+                withContext(NonCancellable) { sessionManager.accountGone(error.sentBearerToken) }
             }
             throw error
         }

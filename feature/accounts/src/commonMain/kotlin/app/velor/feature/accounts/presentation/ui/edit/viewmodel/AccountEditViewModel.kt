@@ -251,15 +251,17 @@ internal class AccountEditViewModel(
     private fun recompute() {
         _uiState.update { state ->
             val list = institutions
+            val matches = if (state.institutionPickerVisible && list != null) {
+                list.search(state.institutionQuery)
+            } else {
+                emptyList()
+            }
             state.copy(
                 siglaTaken = allAccounts.isSiglaTaken(state.form.sigla, accountId),
                 institutionAvailable = list != null,
                 institutionName = state.form.institutionIspb?.let { id -> list?.firstOrNull { it.ispb == id }?.name },
-                institutionResults = if (state.institutionPickerVisible && list != null) {
-                    list.search(state.institutionQuery).take(MAX_RESULTS)
-                } else {
-                    emptyList()
-                },
+                institutionResults = matches.take(MAX_RESULTS),
+                institutionResultsTruncated = matches.size > MAX_RESULTS,
             )
         }
     }

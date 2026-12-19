@@ -27,23 +27,22 @@ class AccountDataCleanup(
         val erased = attempt { eraser.erase(userId) }
         val cleaned = attempt { notices.clearForUser(userId) }
         val complete = erased && cleaned
-        if (complete) notices.clearDeletion()
+        if (complete) notices.completeDeletion(userId)
         complete
     }
 
     /** Called when the server refused the session of [userId]; erases only when a deletion was left pending. */
     suspend fun onSessionRefused(userId: String) {
-        val request = notices.get().deletion ?: return
+        val request = notices.get().deletionOf(userId) ?: return
         if (request.userId == userId && request.stage != DeletionStage.InFlight) eraseAll(userId)
     }
 
-    /** Repeats a confirmed deletion left half done and returns its user; call before the session is restored. */
-    suspend fun resumePending(): String? {
+    /** Repeats every confirmed deletion left half done and returns their users; call before the session is restored. */
+    suspend fun resumePending(): List<String> {
         notices.settleInFlightDeletion()
-        val request = notices.get().deletion
-        if (request == null || request.stage != DeletionStage.Confirmed) return null
-        eraseAll(request.userId)
-        return request.userId
+        val confirmed = notices.get().deletions.filter { it.stage == DeletionStage.Confirmed }.map { it.userId }
+        confirmed.forEach { eraseAll(it) }
+        return confirmed
     }
 
     private suspend fun attempt(step: suspend () -> Unit): Boolean = try {

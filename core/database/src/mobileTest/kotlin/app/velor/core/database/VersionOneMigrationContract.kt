@@ -1,5 +1,6 @@
 package app.velor.core.database
 
+import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.SQLiteDriver
 import androidx.sqlite.execSQL
 import app.velor.core.database.entity.AccountEntity
@@ -224,6 +225,16 @@ abstract class VersionOneMigrationContract {
         }
     }
 
+    private fun scalar(connection: SQLiteConnection, sql: String): Long {
+        val statement = connection.prepare(sql)
+        try {
+            assertTrue(statement.step())
+            return statement.getLong(0)
+        } finally {
+            statement.close()
+        }
+    }
+
     @Test
     fun failedMigrationLeavesTheFileAndItsRowsUntouched() = runTest {
         val user = "migration-failure-user"
@@ -238,16 +249,17 @@ abstract class VersionOneMigrationContract {
 
             val connection = driver().open(fileFor(user))
             try {
-                val statement = connection.prepare("SELECT COUNT(*) FROM categories")
-                try {
-                    assertTrue(statement.step())
-                    assertEquals(categories.size.toLong(), statement.getLong(0))
-                } finally {
-                    statement.close()
-                }
+                assertEquals(1L, scalar(connection, "PRAGMA user_version"))
+                assertEquals(categories.size.toLong(), scalar(connection, "SELECT COUNT(*) FROM categories"))
+                connection.execSQL("ALTER TABLE categories DROP COLUMN icon")
             } finally {
                 connection.close()
             }
+
+            val opened = open(user)
+            assertIs<DatabaseOpenResult.Opened>(opened)
+            assertEverythingStored(opened.database)
+            opened.database.close()
         } finally {
             deleteFiles(listOf(user))
         }

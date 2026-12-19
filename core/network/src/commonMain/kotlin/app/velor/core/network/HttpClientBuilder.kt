@@ -51,7 +51,7 @@ open class HttpClientBuilder(
                     logger = KermitKtorLogger
                     level = LogLevel.ALL
                     filter { request ->
-                        request.url.encodedPath.let { !it.contains(AUTH_PATH) && !it.contains(ME_PATH) }
+                        request.url.encodedPath.let { path -> LOG_EXCLUDED_PATHS.none { path.contains(it) } }
                     }
                     sanitizeHeader { header -> header == HttpHeaders.Authorization }
                 }
@@ -89,5 +89,7 @@ open class HttpClientBuilder(
         const val SCAPE_CHARACTER = "/"
         const val AUTH_PATH = "/v1/auth/"
         const val ME_PATH = "/v1/me"
+        const val INSTITUTIONS_PATH = "/v1/institutions"
+        val LOG_EXCLUDED_PATHS = listOf(AUTH_PATH, ME_PATH, INSTITUTIONS_PATH)
     }
 }

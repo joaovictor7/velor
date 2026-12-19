@@ -7,12 +7,14 @@ import app.velor.core.network.model.ApiError
 import app.velor.core.network.model.ApiFieldError
 import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsText
+import io.ktor.client.statement.request
 import io.ktor.http.HttpHeaders
 import kotlinx.serialization.json.Json
 import kotlin.coroutines.cancellation.CancellationException
 
 private val errorJson = Json { ignoreUnknownKeys = true }
 
+private const val BEARER_PREFIX = "Bearer "
 private const val TOO_MANY_REQUESTS = 429
 private const val BAD_GATEWAY = 502
 private const val GATEWAY_TIMEOUT = 504
@@ -41,5 +43,6 @@ internal suspend fun HttpResponse.toServerError(): ApiError.Server {
             ?.takeIf { it >= 0 },
         retryable = code?.retryable
             ?: (statusValue == TOO_MANY_REQUESTS || statusValue in BAD_GATEWAY..GATEWAY_TIMEOUT),
+        sentBearerToken = request.headers[HttpHeaders.Authorization]?.removePrefix(BEARER_PREFIX),
     )
 }

@@ -28,7 +28,7 @@ internal class SessionApplicationRunner(
         scope.launch { for (userId in sessionManager.refusedUsers) cleanup.onSessionRefused(userId) }
         scope.launch { for (userId in sessionManager.goneUsers) cleanup.eraseAll(userId) }
         scope.launch {
-            cleanup.resumePending()?.let { sessionManager.discardStored(it) }
+            cleanup.resumePending().forEach { sessionManager.discardStored(it) }
             restoreSession()
             val state = sessionManager.state.value
             if (state is AuthState.SignedIn && !state.user.requiresEmailVerification) syncAccountBestEffort()

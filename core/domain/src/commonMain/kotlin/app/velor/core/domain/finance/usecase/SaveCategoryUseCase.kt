@@ -52,6 +52,7 @@ class SaveCategoryUseCase(
 
     private suspend fun autoSigla(name: String): String {
         val taken = categories.observeAll().first().map { it.sigla }
-        return suggestedSigla(name.trim(), taken).padEnd(FinanceLimits.SIGLA_LENGTH, SIGLA_PADDING)
+        return suggestedSigla(name.trim(), taken).take(FinanceLimits.SIGLA_LENGTH)
+            .padEnd(FinanceLimits.SIGLA_LENGTH, SIGLA_PADDING)
     }
 }

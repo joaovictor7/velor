@@ -330,6 +330,21 @@ class AccountEditViewModelTest : BaseTest() {
     }
 
     @Test
+    fun `GIVEN more matches than the limit WHEN opening the picker THEN the list is cut and says there is more`() =
+        runTest {
+            val many = (1..60).map { ITAU.copy(ispb = "ispb-$it", name = "Banco $it") }
+            val viewModel = create()
+            institutions.catalog.value = InstitutionCatalog.Available(many)
+
+            viewModel.setInstitutionPickerVisible(true)
+
+            assertEquals(50, state.institutionResults.size)
+            assertTrue(state.institutionResultsTruncated)
+            viewModel.setInstitutionQuery("Banco 60")
+            assertFalse(state.institutionResultsTruncated)
+        }
+
+    @Test
     fun `GIVEN untouched name and sigla WHEN choosing an institution THEN both are suggested and editable`() =
         runTest {
             val viewModel = create()

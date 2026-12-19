@@ -167,11 +167,13 @@ private fun EditForm(
                 onSelect = { onExecuteIntent(CategoryEditIntent.SetIcon(it)) },
             )
         }
-        Text(
-            text = stringResource(Res.string.category_edit_icon_hint),
-            variant = TextVariant.BodySmall,
-            color = colors.muted,
-        )
+        if (uiState.isNew) {
+            Text(
+                text = stringResource(Res.string.category_edit_icon_hint),
+                variant = TextVariant.BodySmall,
+                color = colors.muted,
+            )
+        }
         if (uiState.saveFailed) {
             FieldError(text = stringResource(Res.string.category_edit_error_generic))
         }

@@ -33,16 +33,23 @@ interface AccountNoticeRepository {
      */
     suspend fun clearForUser(userId: String)
 
-    /** Written before the deletion request is sent: a refused session does not erase data while it is in flight. */
+    /**
+     * Written before the deletion request is sent: a refused session does not erase data while it is in flight.
+     * Markers are kept per user and a confirmed one is never demoted by this or [markDeletionUncertain].
+     */
     suspend fun markDeletionInFlight(userId: String)
 
     /** The attempt ended without a certain answer; a later refusal of the session erases the data of [userId]. */
     suspend fun markDeletionUncertain(userId: String)
 
-    /** The server confirmed the deletion; the local cleanup must be repeated until [clearDeletion]. */
+    /** The server confirmed the deletion; the local cleanup must be repeated until [completeDeletion]. */
     suspend fun markDeletionConfirmed(userId: String)
 
-    suspend fun clearDeletion()
+    /** Removes the marker of [userId] after a certain refusal; a confirmed marker is never removed by it. */
+    suspend fun clearDeletion(userId: String)
+
+    /** Removes the marker of [userId] whatever its stage; only the cleanup that removed everything calls it. */
+    suspend fun completeDeletion(userId: String)
 
     /** Proof that the account of [userId] exists: clears an uncertain marker if the call began after it ended. */
     suspend fun confirmAlive(userId: String, startedAtMillis: Long)

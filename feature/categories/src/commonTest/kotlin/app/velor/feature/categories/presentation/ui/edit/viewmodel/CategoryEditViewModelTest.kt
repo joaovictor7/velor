@@ -3,6 +3,7 @@ package app.velor.feature.categories.presentation.ui.edit.viewmodel
 import app.velor.core.analytic.sender.AnalyticSender
 import app.velor.core.domain.finance.model.Category
 import app.velor.core.domain.finance.model.CategoryFlow
+import app.velor.core.domain.finance.model.CategoryIcon
 import app.velor.core.domain.finance.model.SeriesKind
 import app.velor.core.domain.finance.model.TransactionSeries
 import app.velor.core.domain.finance.repository.CategoryRepository
@@ -98,6 +99,54 @@ class CategoryEditViewModelTest : BaseTest() {
         assertTrue(state.formStatus.saved)
         assertTrue(state.formStatus.closed)
         assertEquals(listOf("Pets"), categories.stored.map { it.name })
+    }
+
+    @Test
+    fun `GIVEN an empty name WHEN saving THEN the name error shows and clears when typing`() = runTest {
+        val viewModel = create()
+
+        viewModel.save()
+        assertTrue(state.nameError)
+        assertFalse(state.formStatus.saving)
+        assertTrue(categories.stored.isEmpty())
+
+        viewModel.setName("Pets")
+        assertFalse(state.nameError)
+    }
+
+    @Test
+    fun `GIVEN no chosen icon WHEN typing the name THEN the shown icon follows the name`() = runTest {
+        val viewModel = create()
+
+        viewModel.setName("Pets")
+        assertEquals(CategoryIcon.PET, state.shownIcon)
+        viewModel.setName("Carro")
+        assertEquals(CategoryIcon.CAR, state.shownIcon)
+    }
+
+    @Test
+    fun `GIVEN a chosen icon WHEN changing the name THEN the choice stays and is saved`() = runTest {
+        val viewModel = create()
+        viewModel.setIcon(CategoryIcon.GIFT)
+
+        viewModel.setName("Carro")
+        viewModel.save()
+
+        assertEquals(CategoryIcon.GIFT, state.shownIcon)
+        assertEquals(listOf("gift"), categories.stored.map { it.icon })
+    }
+
+    @Test
+    fun `GIVEN a stored icon WHEN editing and renaming THEN the stored icon is kept`() = runTest {
+        categories.upsert(testCategory("a", name = "Zzz", icon = "pet"))
+        val viewModel = create("a")
+
+        assertEquals("pet", state.form.icon)
+        viewModel.setName("Carro novo")
+        viewModel.save()
+
+        assertEquals(CategoryIcon.PET, state.shownIcon)
+        assertEquals("pet", categories.stored.single().icon)
     }
 
     @Test

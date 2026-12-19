@@ -174,10 +174,10 @@ class AccountGoneTest {
         val reopenedNotices = AccountNoticeRepositoryImpl(h.noticeStore) { h.nowMillis }
         val eraser = FakeEraser()
         val reopened = AccountDataCleanup(eraser, reopenedNotices)
-        assertEquals("user-1", reopened.resumePending())
+        assertEquals(listOf("user-1"), reopened.resumePending())
 
         assertEquals(listOf("user-1"), eraser.erased)
-        assertNull(reopenedNotices.get().deletion)
+        assertTrue(reopenedNotices.get().deletions.isEmpty())
         assertTrue(reopenedNotices.get().accountGone)
     }
 
@@ -222,5 +222,37 @@ class AccountGoneTest {
             assertFalse(h.notices.get().accountGone, name)
             listener.cancel()
         }
+    }
+
+    @Test
+    fun `the answer is attributed to the user of the token that was sent`() = runTest {
+        val h = AuthHarness { request ->
+            when (request.url.encodedPath) {
+                "/v1/auth/refresh" -> ok(sessionBodyFor("user-2", "bia@email.com", "id-2", "refresh-2"))
+                "/v1/me" -> if (request.bearer() == "id-2") refuse(HttpStatusCode.Unauthorized, GONE) else ok(ME_BODY)
+                else -> refuse(HttpStatusCode.NotFound, "NOT_FOUND")
+            }
+        }
+        h.session.establish(sessionResponseFor("user-1", "ana@email.com", "id-1", "refresh-1", expired = true))
+
+        assertFailsWith<AuthError.AccountNotFound> { h.accounts.syncAccount() }
+        h.settleGone()
+
+        assertEquals(listOf("user-2"), h.eraser.erased)
+        assertEquals(AuthState.SignedOut, h.session.state.value)
+    }
+
+    @Test
+    fun `an answer to a token this process never issued erases nothing`() = runTest {
+        val h = harness().signedIn()
+
+        h.session.accountGone("a-token-from-somewhere-else")
+        h.session.accountGone(null)
+        h.settleGone()
+
+        assertTrue(h.eraser.erased.isEmpty())
+        assertNull(h.stage())
+        assertIs<AuthState.SignedIn>(h.session.state.value)
+        assertFalse(h.notices.get().accountGone)
     }
 }

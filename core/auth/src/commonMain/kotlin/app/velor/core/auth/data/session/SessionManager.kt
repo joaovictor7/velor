@@ -38,6 +38,7 @@ internal class SessionManager(
     private val mutex = Mutex()
     private var refreshToken: String? = null
     private var userDto: AuthUserDto? = null
+    private val issuedTokens = LinkedHashMap<String, String>()
     private val credentialChanges = MutableStateFlow(0)
     private val refused = Channel<String>(Channel.UNLIMITED)
 
@@ -79,7 +80,10 @@ internal class SessionManager(
         clearLocked(refused = true)
     }
 
-    suspend fun accountGone(userId: String) = mutex.withLock { accountGoneLocked(userId) }
+    suspend fun accountGone(sentToken: String?) = mutex.withLock {
+        val userId = sentToken?.let { issuedTokens[it] } ?: return@withLock
+        accountGoneLocked(userId)
+    }
 
     suspend fun discardStored(userId: String) = mutex.withLock {
         if (storage.read()?.user?.userId == userId) clearLocked()
@@ -154,6 +158,8 @@ internal class SessionManager(
         )
         if (storage.persistsRefreshToken) refreshToken = response.refreshToken ?: refreshToken
         userDto = response.user
+        issuedTokens[response.idToken] = response.user.userId
+        if (issuedTokens.size > MAX_ISSUED_TOKENS) issuedTokens.remove(issuedTokens.keys.first())
         storage.write(StoredSession(refreshToken = refreshToken, user = response.user))
         mutableState.value = AuthState.SignedIn(response.user.toDomain())
     }
@@ -184,5 +190,6 @@ internal class SessionManager(
     private companion object {
         const val MILLIS_PER_SECOND = 1000L
         const val EXPIRY_MARGIN_MILLIS = 60_000L
+        const val MAX_ISSUED_TOKENS = 16
     }
 }

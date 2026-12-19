@@ -129,13 +129,22 @@ internal fun sessionBody(idToken: String, refreshToken: String) = Json.encodeToS
     sessionResponse(idToken, refreshToken),
 )
 
+internal fun sessionBodyFor(userId: String, email: String, idToken: String, refreshToken: String) =
+    Json.encodeToString(AuthSessionResponse.serializer(), sessionResponseFor(userId, email, idToken, refreshToken))
+
 internal fun sessionResponse(idToken: String, refreshToken: String) =
     sessionResponseFor("user-1", "ana@email.com", idToken, refreshToken)
 
-internal fun sessionResponseFor(userId: String, email: String, idToken: String, refreshToken: String) =
+internal fun sessionResponseFor(
+    userId: String,
+    email: String,
+    idToken: String,
+    refreshToken: String,
+    expired: Boolean = false,
+) =
     AuthSessionResponse(
         idToken = idToken,
-        expiresIn = 3600,
+        expiresIn = if (expired) 0 else 3600,
         refreshToken = refreshToken,
         user = AuthUserDto(userId, email, "Ana", true, listOf("password")),
     )

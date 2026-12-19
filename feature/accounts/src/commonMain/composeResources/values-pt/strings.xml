@@ -62,6 +62,7 @@
     <string name="edit_error_generic">Não foi possível salvar. Tente de novo.</string>
     <string name="edit_institution">Instituição</string>
     <string name="edit_institution_none">Nenhuma</string>
+    <string name="edit_institution_more">Há mais instituições. Continue digitando para filtrar.</string>
     <string name="edit_institution_picker_title">Escolher a instituição</string>
     <string name="edit_institution_search">Buscar por nome ou código</string>
     <string name="edit_institution_no_results">Nenhuma instituição encontrada.</string>

@@ -15,7 +15,7 @@ internal class UserDataEraserImpl(
     override suspend fun erase(userId: String) {
         recordLastAccess.halt(userId)
         var failure: Throwable? = null
-        val steps = listOf<suspend () -> Unit>({ databases.deleteUser(userId) }, { snapshots.clear() })
+        val steps = listOf<suspend () -> Unit>({ snapshots.clearOf(userId) }, { databases.deleteUser(userId) })
         steps.forEach { step ->
             try {
                 step()

@@ -5,6 +5,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import app.velor.contract.ApiRoutes
 import app.velor.contract.institution.InstitutionDto
 import app.velor.contract.institution.InstitutionsResponse
+import app.velor.core.common.provider.DispatcherProvider
 import app.velor.core.data.datasource.PreferenceDataSource
 import app.velor.core.domain.finance.model.Institution
 import app.velor.core.domain.finance.model.InstitutionCatalog
@@ -25,11 +26,12 @@ import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import kotlin.coroutines.cancellation.CancellationException
 
@@ -42,10 +44,12 @@ internal class InstitutionRepositoryImpl(
     private val apiHandlerUtils: ApiHandlerUtils,
     private val preferences: PreferenceDataSource,
     private val auth: AuthRepository,
+    private val dispatchers: DispatcherProvider,
 ) : InstitutionRepository {
 
     private val catalog = MutableStateFlow<InstitutionCatalog?>(null)
-    private val lock = Mutex()
+    private val cacheLock = Mutex()
+    private val revalidateLock = Mutex()
     private var revalidated = false
 
     override fun observeCatalog(): Flow<InstitutionCatalog> = channelFlow {
@@ -56,13 +60,18 @@ internal class InstitutionRepositoryImpl(
             }
         }
         catalog.filterNotNull().distinctUntilChanged().collect { send(it) }
+    }.flowOn(dispatchers.default)
+
+    private suspend fun loadCache() {
+        if (catalog.value != null) return
+        cacheLock.withLock {
+            if (catalog.value != null) return@withLock
+            val loaded = readStored()?.toCatalog() ?: InstitutionCatalog.Unavailable
+            catalog.update { it ?: loaded }
+        }
     }
 
-    private suspend fun loadCache() = lock.withLock {
-        if (catalog.value == null) catalog.value = readStored()?.toCatalog() ?: InstitutionCatalog.Unavailable
-    }
-
-    private suspend fun revalidate() = lock.withLock {
+    private suspend fun revalidate() = revalidateLock.withLock {
         if (revalidated || auth.authState.value !is AuthState.SignedIn) return@withLock
         val stored = readStored()
         val fresh = try {
@@ -78,20 +87,30 @@ internal class InstitutionRepositoryImpl(
         } catch (error: ApiError.Server) {
             if (error.httpStatus == NOT_MODIFIED && stored != null) revalidated = true
             return@withLock
-        } catch (error: Exception) {
+        } catch (error: ApiError) {
             return@withLock
         }
         revalidated = true
-        preferences.setData(CACHE_KEY, json.encodeToString(InstitutionsResponse.serializer(), fresh))
         catalog.value = fresh.toCatalog()
+        saveCopy(fresh)
     }
 
-    private suspend fun readStored(): InstitutionsResponse? {
-        val raw = preferences.getData { it.cached() }.first() ?: return null
-        return try {
-            json.decodeFromString(InstitutionsResponse.serializer(), raw)
-        } catch (error: SerializationException) {
-            null
+    private suspend fun readStored(): InstitutionsResponse? = try {
+        val raw = preferences.getData { it.cached() }.first()
+        raw?.let { json.decodeFromString(InstitutionsResponse.serializer(), it) }
+    } catch (error: CancellationException) {
+        throw error
+    } catch (error: Exception) {
+        null
+    }
+
+    private suspend fun saveCopy(response: InstitutionsResponse) {
+        try {
+            preferences.setData(CACHE_KEY, json.encodeToString(InstitutionsResponse.serializer(), response))
+        } catch (error: CancellationException) {
+            throw error
+        } catch (error: Exception) {
+            return
         }
     }
 

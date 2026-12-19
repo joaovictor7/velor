@@ -67,6 +67,33 @@ class ExchangeIconTest {
     }
 
     @Test
+    fun aFileWithTheIconRefinesAStoredCategoryWithoutOneAtTheSameTime() = runTest {
+        val zip = usedDevice().also { it.setIcon("cat-hobby", "leisure") }.exportData().bytes
+        val device = usedDevice()
+
+        val preview = device.prepare().invoke(zip)
+        assertEquals(0, preview.issueTotal, preview.issues.toString())
+        assertEquals(1, preview.summary.categories.updated)
+        device.importZip(zip)
+
+        assertEquals("leisure", device.categories.getValue("cat-hobby").value.icon)
+        val again = device.prepare().invoke(zip)
+        assertEquals(0, again.issueTotal, again.issues.toString())
+        assertEquals(0, again.summary.categories.updated)
+    }
+
+    @Test
+    fun differentIconsAtTheSameTimeStayAConflict() = runTest {
+        val zip = usedDevice().also { it.setIcon("cat-hobby", "leisure") }.exportData().bytes
+        val device = usedDevice().also { it.setIcon("cat-hobby", "pet") }
+
+        val preview = device.prepare().invoke(zip)
+
+        assertEquals(true, preview.issueTotal > 0)
+        assertEquals(0, preview.summary.categories.updated)
+    }
+
+    @Test
     fun anIconOnlyLivesWhereTheFileSaysSo() = runTest {
         val source = usedDevice()
         val zip = source.exportData().bytes

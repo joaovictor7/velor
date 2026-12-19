@@ -112,7 +112,6 @@ internal class CategoryInsightViewModel(
             status = CategoryInsightStatus.Ready,
             today = ledger.today,
             name = category.name,
-            sigla = category.sigla,
             icon = category.displayIcon,
             editable = !category.isProtected,
             range = detail.range,

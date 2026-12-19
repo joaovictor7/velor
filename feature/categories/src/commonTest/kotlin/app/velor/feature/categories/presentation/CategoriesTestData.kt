@@ -16,6 +16,7 @@ internal fun testCategory(
     sigla: String = "CA",
     flow: CategoryFlow = CategoryFlow.EXPENSE,
     systemKey: String? = null,
+    icon: String? = null,
 ) = Category(
     id = id,
     name = name,
@@ -24,6 +25,7 @@ internal fun testCategory(
     systemKey = systemKey,
     createdAt = TEST_NOW,
     updatedAt = TEST_NOW,
+    icon = icon,
 )
 
 internal fun testTransaction(id: String, categoryId: String) = FinancialTransaction(

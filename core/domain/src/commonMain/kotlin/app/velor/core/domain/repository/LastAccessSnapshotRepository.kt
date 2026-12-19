@@ -14,4 +14,9 @@ interface LastAccessSnapshotRepository {
 
     /** Removes the snapshot; to be called when the account is deleted. Signing out keeps it. */
     suspend fun clear()
+
+    /** Removes the snapshot only when it belongs to [userId]; the one of another user is left alone. */
+    suspend fun clearOf(userId: String) {
+        if (getSnapshot()?.userId == userId) clear()
+    }
 }

@@ -71,7 +71,7 @@ private val valueBlur = VelorTheme.spacing.xs
 private val valueBlurInset = VelorTheme.spacing.md
 private val dayWidth = VelorTheme.spacing.lg
 private val sampleDays = listOf(18, 18, 16, 15, 14)
-private val sampleSiglas = listOf("SU", "AS", "PR", "AL", "FA")
+private val sampleSiglas = listOf("NU", "IT", "NU", "BB", "IT")
 private val sampleShares = listOf(
     0, 23, 9, 0, 17, 44, 0, 30, 6, 79, 0, 19, 52, 12, 0, 36, 100, 42, 17, 0, 27, 60, 0, 15, 48, 0, 21, 37, 9, 0, 25,
 )

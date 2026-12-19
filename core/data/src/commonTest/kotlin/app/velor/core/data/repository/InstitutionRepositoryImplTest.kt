@@ -33,9 +33,12 @@ import io.ktor.client.request.HttpResponseData
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
@@ -43,6 +46,8 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
 import kotlinx.io.IOException
 import kotlinx.serialization.json.Json
 import kotlin.test.Test
@@ -50,16 +55,23 @@ import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.seconds
 
 class InstitutionRepositoryImplTest {
 
     private class MemoryPreferences : PreferenceDataSource {
         val state = MutableStateFlow<Preferences>(preferencesOf())
+        var failWrites = false
+        var failReads = false
         override suspend fun <T> setData(key: Preferences.Key<T>, value: T) {
+            if (failWrites) throw IOException("disk full")
             state.update { current -> current.toMutablePreferences().also { it[key] = value } }
         }
 
-        override fun <T> getData(onGetValue: (Preferences) -> T) = state.map(onGetValue)
+        override fun <T> getData(onGetValue: (Preferences) -> T) = state.map {
+            if (failReads) throw IOException("disk unreadable")
+            onGetValue(it)
+        }
     }
 
     private class FakeAuth(signedIn: Boolean) : AuthRepository {
@@ -126,6 +138,7 @@ class InstitutionRepositoryImplTest {
             }),
             preferences = preferences,
             auth = FakeAuth(signedIn),
+            dispatchers = dispatchers,
         )
     }
 
@@ -324,5 +337,94 @@ class InstitutionRepositoryImplTest {
         }
 
         assertTrue(setup.requests.isEmpty())
+    }
+
+    @Test
+    fun `a second subscription emits at once while the first revalidation is still waiting`() = runTest {
+        val release = CompletableDeferred<Unit>()
+        val setup = Setup { release.await(); ok(response("v1", nubank)) }
+
+        setup.repository.observeCatalog().test {
+            assertEquals(InstitutionCatalog.Unavailable, awaitItem())
+            setup.repository.observeCatalog().test {
+                assertEquals(InstitutionCatalog.Unavailable, awaitItem())
+                cancelAndIgnoreRemainingEvents()
+            }
+            release.complete(Unit)
+            assertIs<InstitutionCatalog.Available>(awaitItem())
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `the accounts list and the account detail emit while the bank request is held`() = runTest {
+        val release = CompletableDeferred<Unit>()
+        val setup = Setup { release.await(); ok(response("v1", nubank)) }
+
+        setup.repository.observeCatalog().test {
+            assertEquals(InstitutionCatalog.Unavailable, awaitItem())
+
+            combine(flowOf("ledger"), setup.repository.observeCatalog()) { ledger, catalog -> ledger to catalog }.test {
+                assertEquals("ledger" to InstitutionCatalog.Unavailable, awaitItem())
+                cancelAndIgnoreRemainingEvents()
+            }
+            combine(flowOf("ledger"), flowOf("series"), setup.repository.observeCatalog()) { ledger, _, catalog ->
+                ledger to catalog
+            }.test {
+                assertEquals("ledger" to InstitutionCatalog.Unavailable, awaitItem())
+                cancelAndIgnoreRemainingEvents()
+            }
+            release.complete(Unit)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `a failure to save the copy still shows the downloaded list`() = runTest {
+        val preferences = MemoryPreferences().apply { failWrites = true }
+        val setup = Setup(preferences) { ok(response("v1", nubank, itau)) }
+
+        setup.repository.observeCatalog().test {
+            assertEquals(InstitutionCatalog.Unavailable, awaitItem())
+            assertEquals(2, assertIs<InstitutionCatalog.Available>(awaitItem()).institutions.size)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `a failure to read the copy is the same as having no copy`() = runTest {
+        val preferences = MemoryPreferences().apply { failReads = true }
+        val setup = Setup(preferences) { ok(response("v1", nubank)) }
+
+        setup.repository.observeCatalog().test {
+            assertEquals(InstitutionCatalog.Unavailable, awaitItem())
+            assertIs<InstitutionCatalog.Available>(awaitItem())
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `a network error with a copy never fails the flow`() = runTest {
+        val preferences = MemoryPreferences()
+        Setup(preferences) { ok(response("v1", nubank)) }.repository.observeCatalog().test {
+            awaitItem()
+            awaitItem()
+            cancelAndIgnoreRemainingEvents()
+        }
+        val reached = CompletableDeferred<Unit>()
+        val offline = Setup(preferences) {
+            reached.complete(Unit)
+            throw IOException("offline")
+        }
+
+        offline.repository.observeCatalog().test {
+            assertIs<InstitutionCatalog.Available>(awaitItem())
+            withContext(Dispatchers.Default) {
+                withTimeout(5.seconds) { reached.await() }
+                delay(300)
+            }
+            expectNoEvents()
+            cancelAndIgnoreRemainingEvents()
+        }
     }
 }

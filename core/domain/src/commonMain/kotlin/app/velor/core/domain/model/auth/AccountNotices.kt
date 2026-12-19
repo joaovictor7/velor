@@ -5,8 +5,10 @@ data class AccountNotices(
     val passwordChanged: Boolean = false,
     val passwordMaybeChanged: Boolean = false,
     val accountGone: Boolean = false,
-    val deletion: DeletionRequest? = null,
+    val deletions: List<DeletionRequest> = emptyList(),
 ) {
+    fun deletionOf(userId: String): DeletionRequest? = deletions.firstOrNull { it.userId == userId }
+
     override fun toString() = "AccountNotices"
 }
 

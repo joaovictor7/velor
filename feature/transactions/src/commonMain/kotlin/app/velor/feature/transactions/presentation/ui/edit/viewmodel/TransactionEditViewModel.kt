@@ -552,7 +552,7 @@ internal class TransactionEditViewModel(
                     },
                 categories = categoryList.sortedWith(categoryOrder)
                     .map { category ->
-                        CategoryOption(category.id, category.name, category.sigla, category.flow, category.displayIcon)
+                        CategoryOption(category.id, category.name, category.flow, category.displayIcon)
                     },
             )
         }

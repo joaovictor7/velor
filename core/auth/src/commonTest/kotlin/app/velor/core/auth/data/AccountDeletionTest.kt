@@ -42,7 +42,12 @@ internal fun harness(
 
 internal suspend fun AuthHarness.signedIn() = apply { session.establish(sessionResponse("old-id", "old-refresh")) }
 
-internal suspend fun AuthHarness.stage() = notices.get().deletion?.stage
+internal suspend fun AuthHarness.stage() = stageOf("user-1")
+
+internal suspend fun AuthHarness.stageOf(userId: String) =
+    notices.get().deletionOf(userId)?.stage
+
+internal suspend fun AuthHarness.resumed(): List<String> = cleanup.resumePending()
 
 class AccountDeletionTest {
 
@@ -53,7 +58,7 @@ class AccountDeletionTest {
         h.deleteAccount("secret-pass-1")
 
         assertEquals(listOf("user-1"), h.eraser.erased)
-        assertNull(h.notices.get().deletion)
+        assertTrue(h.notices.get().deletions.isEmpty())
         assertNull(h.noticeStore.value)
         assertEquals(AuthState.SignedOut, h.session.state.value)
     }
@@ -96,7 +101,7 @@ class AccountDeletionTest {
         assertEquals(DeletionStage.Confirmed, h.stage())
         assertEquals(AuthState.SignedOut, h.session.state.value)
         h.eraser.failWith = null
-        assertEquals("user-1", h.cleanup.resumePending())
+        assertEquals(listOf("user-1"), h.resumed())
         assertEquals(2, h.eraser.erased.size)
         assertNull(h.stage())
     }
@@ -184,7 +189,7 @@ class AccountDeletionTest {
 
         h.cleanup.onSessionRefused("user-1")
         assertTrue(h.eraser.erased.isEmpty())
-        assertNull(h.cleanup.resumePending())
+        assertEquals(emptyList(), h.resumed())
         assertEquals(DeletionStage.Uncertain, h.stage())
 
         h.cleanup.onSessionRefused("user-1")
@@ -230,5 +235,85 @@ class AccountDeletionTest {
         assertEquals(listOf("user-1"), second.eraser.erased)
         assertNull(second.stage())
         secondListener.cancel()
+    }
+
+    @Test
+    fun `asking to delete an account already deleted elsewhere keeps the confirmed marker`() = runTest {
+        val h = harness(
+            deletion = { refuse(HttpStatusCode.Unauthorized, "UNAUTHENTICATED") },
+            refresh = { refuse(HttpStatusCode.Unauthorized, "ACCOUNT_NOT_FOUND") },
+        )
+        h.session.establish(sessionResponseFor("user-1", "ana@email.com", "old-id", "old-refresh", expired = true))
+        h.eraser.failWith = IllegalStateException("disk")
+
+        assertFailsWith<AuthError.InvalidSession> { h.deleteAccount("secret-pass-1") }
+
+        assertEquals(DeletionStage.Confirmed, h.stageOf("user-1"))
+        assertEquals(AuthState.SignedOut, h.session.state.value)
+    }
+
+    @Test
+    fun `an uncertain or in flight mark never demotes a confirmed marker`() = runTest {
+        val h = harness().signedIn()
+        h.notices.markDeletionConfirmed("user-1")
+
+        h.notices.markDeletionInFlight("user-1")
+        h.notices.markDeletionUncertain("user-1")
+        h.notices.clearDeletion("user-1")
+
+        assertEquals(DeletionStage.Confirmed, h.stageOf("user-1"))
+    }
+
+    @Test
+    fun `the cleanup of one user leaves the marker of another user`() = runTest {
+        val h = harness().signedIn()
+        h.notices.markDeletionUncertain("user-2")
+
+        assertTrue(h.cleanup.eraseAll("user-1"))
+
+        assertEquals(DeletionStage.Uncertain, h.stageOf("user-2"))
+        assertNull(h.stageOf("user-1"))
+        assertEquals(listOf("user-1"), h.eraser.erased)
+    }
+
+    @Test
+    fun `a new marker of another user does not replace a confirmed one that was left half done`() = runTest {
+        val h = harness().signedIn()
+        h.eraser.failWith = IllegalStateException("disk")
+        assertEquals(false, h.cleanup.eraseAll("user-1"))
+        h.eraser.failWith = null
+
+        h.notices.markDeletionInFlight("user-2")
+
+        assertEquals(DeletionStage.Confirmed, h.stageOf("user-1"))
+        assertEquals(listOf("user-1"), h.resumed())
+        assertNull(h.stageOf("user-1"))
+        assertEquals(DeletionStage.Uncertain, h.stageOf("user-2"))
+    }
+
+    @Test
+    fun `a failed cleanup of two users is repeated for both on the next opening`() = runTest {
+        val h = harness().signedIn()
+        h.eraser.failWith = IllegalStateException("disk")
+        h.cleanup.eraseAll("user-1")
+        h.cleanup.eraseAll("user-2")
+        h.eraser.failWith = null
+
+        assertEquals(setOf("user-1", "user-2"), h.resumed().toSet())
+
+        assertNull(h.stageOf("user-1"))
+        assertNull(h.stageOf("user-2"))
+    }
+
+    @Test
+    fun `an uncertain marker is cleared by a certain refusal and by completing`() = runTest {
+        val h = harness().signedIn()
+        h.notices.markDeletionUncertain("user-1")
+        h.notices.markDeletionUncertain("user-2")
+
+        h.notices.clearDeletion("user-1")
+        h.notices.completeDeletion("user-2")
+
+        assertTrue(h.notices.get().deletions.isEmpty())
     }
 }

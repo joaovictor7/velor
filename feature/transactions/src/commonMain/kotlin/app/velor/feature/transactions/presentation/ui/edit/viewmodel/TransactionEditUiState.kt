@@ -55,7 +55,6 @@ internal data class AccountOption(
 internal data class CategoryOption(
     val id: String,
     val name: String,
-    val sigla: String,
     val flow: CategoryFlow,
     val icon: CategoryIcon = CategoryIcon.TAG,
 )

@@ -15,7 +15,6 @@ internal data class CategoryInsightUiState(
     val status: CategoryInsightStatus = CategoryInsightStatus.Loading,
     val today: LocalDate? = null,
     val name: String = "",
-    val sigla: String = "",
     val icon: CategoryIcon = CategoryIcon.TAG,
     val editable: Boolean = false,
     val range: DateRange? = null,

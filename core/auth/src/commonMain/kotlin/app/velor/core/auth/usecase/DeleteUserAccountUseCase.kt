@@ -30,7 +30,7 @@ class DeleteUserAccountUseCase(
 
     private suspend fun deleteAndErase(currentPassword: String?) {
         val userId = (authRepository.authState.value as? AuthState.SignedIn)?.user?.userId
-        val earlierAttempt = userId != null && notices.get().deletion?.userId == userId
+        val earlierAttempt = userId != null && notices.get().deletionOf(userId) != null
         if (userId != null) notices.markDeletionInFlight(userId)
         try {
             accounts.deleteAccount(currentPassword)
@@ -48,8 +48,8 @@ class DeleteUserAccountUseCase(
     private suspend fun settleAfterFailure(userId: String, error: Throwable, earlierAttempt: Boolean) {
         when {
             error is AuthError.AccountNotFound -> Unit
-            error.isCertainRefusal() -> notices.clearDeletion()
-            error is AuthError.InvalidSession && !earlierAttempt -> notices.clearDeletion()
+            error.isCertainRefusal() -> notices.clearDeletion(userId)
+            error is AuthError.InvalidSession && !earlierAttempt -> notices.clearDeletion(userId)
             else -> {
                 notices.markDeletionUncertain(userId)
                 if (error is AuthError.InvalidSession) cleanup.onSessionRefused(userId)

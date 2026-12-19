@@ -51,6 +51,7 @@ import app.velor.feature.accounts.resources.edit_error_generic
 import app.velor.feature.accounts.resources.edit_include_total_text
 import app.velor.feature.accounts.resources.edit_include_total_title
 import app.velor.feature.accounts.resources.edit_institution
+import app.velor.feature.accounts.resources.edit_institution_more
 import app.velor.feature.accounts.resources.edit_institution_no_results
 import app.velor.feature.accounts.resources.edit_institution_none
 import app.velor.feature.accounts.resources.edit_institution_picker_title
@@ -288,10 +289,16 @@ private fun InstitutionPicker(
                     onExecuteIntent(AccountEditIntent.SelectInstitution(institution.ispb))
                 }
             }
-            if (uiState.institutionResults.isEmpty()) {
+            if (uiState.institutionResults.isEmpty() || uiState.institutionResultsTruncated) {
                 Text(
                     modifier = Modifier.padding(vertical = VelorTheme.spacing.md),
-                    text = stringResource(Res.string.edit_institution_no_results),
+                    text = stringResource(
+                        if (uiState.institutionResults.isEmpty()) {
+                            Res.string.edit_institution_no_results
+                        } else {
+                            Res.string.edit_institution_more
+                        },
+                    ),
                     variant = TextVariant.BodySmall,
                     color = VelorTheme.colors.muted,
                 )
