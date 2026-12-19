@@ -74,4 +74,7 @@
     <string name="insights_category_entries_empty">No entries in this period.</string>
     <string name="insights_category_not_found_title">Category not found</string>
     <string name="insights_category_not_found_text">It may have been removed.</string>
+    <string name="insights_rise_reason">Biggest rise</string>
+    <string name="insights_drop_reason">Biggest drop</string>
+    <string name="insights_previous_marker">Previous period</string>
 </resources>

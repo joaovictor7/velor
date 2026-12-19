@@ -37,6 +37,7 @@ val featureInsightsModule = module {
             observeLedger = get(),
             categories = get(),
             series = get(),
+            institutionRepository = get(),
             computation = Dispatchers.Default,
             asyncTaskUtils = AsyncTaskUtils(get(), CategoryInsightScreenAnalytic),
         )

@@ -48,6 +48,7 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
@@ -81,6 +82,8 @@ internal class AccountDetailViewModel(
     private val _uiEvent = MutableSharedFlow<AccountDetailUiEvent>()
     override val uiEvent = _uiEvent.asSharedFlow()
 
+    private val institutions = MutableStateFlow<Map<String, Institution>>(emptyMap())
+
     private var observeJob: Job? = null
 
     private class Snapshot(
@@ -94,6 +97,7 @@ internal class AccountDetailViewModel(
     )
 
     init {
+        observeInstitutions()
         observe()
     }
 
@@ -251,17 +255,26 @@ internal class AccountDetailViewModel(
         }
     }
 
+    private fun observeInstitutions() {
+        viewModelScope.launch {
+            asyncTaskUtils.runFlowTask(
+                flow = institutionRepository.observeCatalog().map { it.byIspb() }.flowOn(computation),
+                onError = {},
+            ) { institutions.value = it }
+        }
+    }
+
     private fun observe() {
         observeJob?.cancel()
         observeJob = viewModelScope.launch {
             asyncTaskUtils.runFlowTask(
                 flow = combine(
                     observeLedger(),
-                    institutionRepository.observeCatalog(),
+                    institutions,
                     categories.observeAll(),
                     series.observeAll(),
-                ) { ledger, catalog, categoryList, seriesList ->
-                    snapshotOf(ledger, catalog.byIspb(), categoryList, seriesList)
+                ) { ledger, byIspb, categoryList, seriesList ->
+                    snapshotOf(ledger, byIspb, categoryList, seriesList)
                 }.flowOn(computation),
                 onError = { _uiState.update { it.setError() } },
             ) { snapshot -> _uiState.update { it.withSnapshot(snapshot) } }
@@ -276,7 +289,12 @@ internal class AccountDetailViewModel(
     ): Snapshot {
         val account = ledger.accounts.firstOrNull { it.id == accountId }
         val month = ledger.today.yearMonth
-        val factory = LedgerEntryFactory(ledger, categoryList, seriesList)
+        val factory = LedgerEntryFactory(
+            ledger,
+            categoryList,
+            seriesList,
+            logoOf = { it.institutionIspb?.let(institutions::get)?.logoUrl },
+        )
         val monthEntries = ledger.transactions
             .filter { (it.accountId == accountId || it.counterAccountId == accountId) && it.date.yearMonth == month }
             .sortedWith(

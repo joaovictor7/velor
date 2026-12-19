@@ -38,7 +38,7 @@ internal fun Variation.label(): String? = when (this) {
     Variation.None -> null
     Variation.Flat -> stringResource(Res.string.insights_delta_flat)
     Variation.New -> stringResource(Res.string.insights_delta_new)
-    is Variation.Change -> "${if (percent > 0) "▲" else "▼"} ${abs(percent)}%"
+    is Variation.Change -> "${abs(percent)}%"
 }
 
 @Composable

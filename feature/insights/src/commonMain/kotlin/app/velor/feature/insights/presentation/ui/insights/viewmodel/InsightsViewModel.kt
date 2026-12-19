@@ -4,11 +4,13 @@ import androidx.lifecycle.viewModelScope
 import app.velor.core.analytic.event.CommonAnalyticEvent
 import app.velor.core.analytic.sender.AnalyticSender
 import app.velor.core.domain.finance.model.Category
+import app.velor.core.domain.finance.model.CategoryIcon
 import app.velor.core.domain.finance.repository.CategoryRepository
 import app.velor.core.domain.finance.rule.DateRange
 import app.velor.core.domain.finance.rule.InsightsFilter
 import app.velor.core.domain.finance.rule.InsightsPeriod
 import app.velor.core.domain.finance.rule.Ledger
+import app.velor.core.domain.finance.rule.displayIcon
 import app.velor.core.domain.finance.rule.monthlyFlow
 import app.velor.core.domain.finance.rule.spendingReport
 import app.velor.core.domain.finance.usecase.ObserveLedgerUseCase
@@ -147,6 +149,7 @@ internal class InsightsViewModel(
     private fun dataOf(ledger: Ledger, categoryList: List<Category>, filter: InsightsFilter): InsightsData {
         val report = ledger.spendingReport(filter, categoryList)
         val names = categoryList.associate { it.id to it.name }
+        val icons = categoryList.associate { it.id to it.displayIcon }
         val flow = ledger.monthlyFlow(filter)
         val flowPeak = flow.maxOf { maxOf(it.incomeCents, it.expenseCents) }.coerceAtLeast(1L)
         return InsightsData(
@@ -163,10 +166,19 @@ internal class InsightsViewModel(
                 else -> InsightsEmpty.NoSpending
             },
             ranking = report.categories.map {
-                RankedCategory(it.categoryId, names[it.categoryId], it.cents, it.percent, it.fraction, it.variation)
+                RankedCategory(
+                    id = it.categoryId,
+                    name = names[it.categoryId],
+                    cents = it.cents,
+                    percent = it.percent,
+                    fraction = it.fraction,
+                    variation = it.variation,
+                    icon = icons[it.categoryId] ?: CategoryIcon.TAG,
+                    previousFraction = it.previousFraction,
+                )
             },
-            rise = report.biggestRise?.let { Highlight(names[it.categoryId], it.deltaCents) },
-            drop = report.biggestDrop?.let { Highlight(names[it.categoryId], -it.deltaCents) },
+            rise = report.biggestRise?.let { Highlight(names[it.categoryId], it.deltaCents, it.categoryId, icons[it.categoryId] ?: CategoryIcon.TAG) },
+            drop = report.biggestDrop?.let { Highlight(names[it.categoryId], -it.deltaCents, it.categoryId, icons[it.categoryId] ?: CategoryIcon.TAG) },
             flow = flow.map {
                 FlowBar(
                     month = it.month,

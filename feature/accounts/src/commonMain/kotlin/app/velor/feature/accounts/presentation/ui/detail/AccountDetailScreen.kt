@@ -12,9 +12,6 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -23,7 +20,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import app.velor.core.common.extension.fromDateToString
-import app.velor.core.designsystem.component.amount.AmountEntry
+import app.velor.core.designsystem.component.account.BalanceAdjustCard
+import app.velor.core.designsystem.component.amount.AmountDisplay
+import app.velor.core.designsystem.component.delta.DeltaLabel
+import app.velor.core.designsystem.component.keypad.Keypad
+import app.velor.core.domain.finance.model.AmountKey
 import app.velor.core.designsystem.component.button.Button
 import app.velor.core.designsystem.component.card.AmountPair
 import app.velor.core.designsystem.component.ledger.LedgerEntryRow
@@ -35,7 +36,6 @@ import app.velor.core.designsystem.component.empty.EmptyState
 import app.velor.core.designsystem.component.header.ScreenHeader
 import app.velor.core.designsystem.composition.BackInterceptor
 import app.velor.core.designsystem.component.money.MoneyText
-import app.velor.core.designsystem.component.money.enums.MoneyType
 import app.velor.core.designsystem.component.scaffold.AppScaffold
 import app.velor.core.designsystem.component.scaffold.ContentContainer
 import app.velor.core.designsystem.component.sheet.AdaptiveSheet
@@ -53,6 +53,7 @@ import app.velor.core.ui.interfaces.Intent
 import app.velor.core.ui.util.UiEventsObserver
 import app.velor.feature.accounts.presentation.mapper.AccountItem
 import app.velor.feature.accounts.presentation.ui.component.label
+import app.velor.feature.accounts.presentation.ui.component.trendOf
 import app.velor.feature.accounts.presentation.ui.detail.viewmodel.AccountDetailIntent
 import app.velor.feature.accounts.presentation.ui.detail.viewmodel.AccountDetailIntentReceiver
 import app.velor.feature.accounts.presentation.ui.detail.viewmodel.AccountDetailUiEvent
@@ -62,10 +63,6 @@ import app.velor.feature.accounts.presentation.ui.detail.viewmodel.DetailStatus
 import app.velor.feature.accounts.resources.Res
 import app.velor.feature.accounts.resources.account_adjust
 import app.velor.feature.accounts.resources.account_adjust_confirm
-import app.velor.feature.accounts.resources.account_adjust_current
-import app.velor.feature.accounts.resources.account_adjust_difference
-import app.velor.feature.accounts.resources.account_adjust_note
-import app.velor.feature.accounts.resources.account_adjust_real
 import app.velor.feature.accounts.resources.account_archive
 import app.velor.feature.accounts.resources.account_archived_badge
 import app.velor.feature.accounts.resources.account_balance_today
@@ -94,6 +91,7 @@ import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import app.velor.core.designsystem.resources.Res as DesignSystemRes
+import app.velor.core.designsystem.resources.amount_entry_sign
 import app.velor.core.ui.resources.Res as UiRes
 import app.velor.core.ui.resources.cancel
 import app.velor.core.ui.resources.try_again
@@ -188,7 +186,7 @@ internal fun AccountDetailScreen(
         }
     }
     uiState.adjust?.let { adjust ->
-        AdjustSheet(adjust = adjust, onExecuteIntent = onExecuteIntent)
+        AdjustSheet(account = uiState.account, adjust = adjust, onExecuteIntent = onExecuteIntent)
     }
     if (uiState.deleteConfirmVisible) {
         ConfirmDialog(
@@ -214,6 +212,7 @@ private fun DetailContent(
     onExecuteIntent: (Intent<AccountDetailIntentReceiver>) -> Unit,
 ) {
     val colors = VelorTheme.colors
+    val trend = account.forecastChangeCents?.let { trendOf(it, forecastDate) }
     Column(
         verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.lg),
     ) {
@@ -265,6 +264,17 @@ private fun DetailContent(
             startCents = account.forecastCents,
             endLabel = stringResource(Res.string.account_month_result),
             endCents = monthResultCents,
+            startNote = trend?.let { change ->
+                {
+                    DeltaLabel(
+                        text = change.text,
+                        trend = change.trend,
+                        description = change.description,
+                        positiveWhenUp = true,
+                        sensitive = true,
+                    )
+                }
+            },
         )
         Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs)) {
             if (!account.archived) {
@@ -356,10 +366,10 @@ private fun LazyListScope.monthEntries(
 
 @Composable
 private fun AdjustSheet(
+    account: AccountItem?,
     adjust: AdjustState,
     onExecuteIntent: (Intent<AccountDetailIntentReceiver>) -> Unit,
 ) {
-    val colors = VelorTheme.colors
     AdaptiveSheet(
         title = stringResource(Res.string.account_adjust),
         onDismiss = { onExecuteIntent(AccountDetailIntent.DismissAdjust) },
@@ -379,43 +389,31 @@ private fun AdjustSheet(
             )
         },
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(text = stringResource(Res.string.account_adjust_current), variant = TextVariant.Kicker)
-            MoneyText(cents = adjust.currentBalanceCents, variant = TextVariant.AmountSmall)
-        }
-        Text(text = stringResource(Res.string.account_adjust_real), variant = TextVariant.Kicker)
-        AmountEntry(
-            amount = adjust.input,
-            onKey = { onExecuteIntent(AccountDetailIntent.PressAdjustKey(it)) },
+        BalanceAdjustCard(
+            bankSigla = account?.sigla.orEmpty(),
+            bankLogoUrl = account?.logoUrl,
+            velorCents = adjust.currentBalanceCents,
+            differenceCents = adjust.differenceCents.takeUnless { adjust.input.prefilled },
+            bankField = { fieldModifier -> AmountDisplay(modifier = fieldModifier, amount = adjust.input) },
         )
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(colors.surface2, RoundedCornerShape(VelorTheme.radius.medium))
-                .padding(VelorTheme.spacing.md),
-            verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xxs),
-        ) {
-            Row(horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs)) {
-                Text(text = stringResource(Res.string.account_adjust_difference), variant = TextVariant.BodyMedium)
-                MoneyText(
-                    cents = adjust.differenceCents,
-                    type = if (adjust.differenceCents > 0) MoneyType.Income else MoneyType.Neutral,
-                    variant = TextVariant.AmountSmall,
-                    showSign = true,
+        val signDescription = stringResource(DesignSystemRes.string.amount_entry_sign)
+        Keypad(
+            extraKey = SIGN_KEY,
+            extraKeyDescription = signDescription,
+            onKey = { key ->
+                onExecuteIntent(
+                    AccountDetailIntent.PressAdjustKey(
+                        if (key == SIGN_KEY) AmountKey.ToggleSign else AmountKey.Digits(key),
+                    ),
                 )
-            }
-            Text(
-                text = stringResource(Res.string.account_adjust_note),
-                variant = TextVariant.Caption,
-                color = colors.muted,
-            )
-        }
+            },
+            onBackspace = { onExecuteIntent(AccountDetailIntent.PressAdjustKey(AmountKey.Backspace)) },
+            onBackspaceLongClick = { onExecuteIntent(AccountDetailIntent.PressAdjustKey(AmountKey.Clear)) },
+        )
     }
 }
+
+private const val SIGN_KEY = "\u00B1"
 
 @Composable
 @PreviewLightDark

@@ -235,11 +235,17 @@ private fun CategoryContent(
             groups = uiState.months.mapIndexed { index, bar ->
                 BarGroup(
                     label = shortMonthName(bar.month.month.ordinal + 1),
-                    bars = listOf(Bar(bar.fraction, if (index == uiState.months.lastIndex) VelorTheme.colors.primary else soft)),
+                    bars = listOf(
+                        Bar(
+                            if (hidden) 0f else bar.fraction,
+                            if (index == uiState.months.lastIndex) VelorTheme.colors.primary else soft,
+                        ),
+                    ),
                 )
             },
             height = VelorTheme.sizing.barHeight,
             contentDescription = description,
+            referenceFraction = uiState.averageFraction.takeUnless { hidden },
         )
     }
     Column {

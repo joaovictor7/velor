@@ -47,6 +47,13 @@ import app.velor.core.designsystem.component.button.IconButton
 import app.velor.core.designsystem.component.button.enums.ButtonVariant
 import app.velor.core.designsystem.component.chart.Bar
 import app.velor.core.designsystem.component.chart.BarChart
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
+import app.velor.core.domain.finance.model.CategoryIcon
+import app.velor.core.designsystem.component.delta.DeltaLabel
+import app.velor.core.designsystem.component.change.ChangeRow
+import app.velor.core.designsystem.component.category.drawable
+import app.velor.core.designsystem.component.category.CategoryBadge
 import app.velor.core.designsystem.component.chart.BarGroup
 import app.velor.core.designsystem.component.chart.RankingBar
 import app.velor.core.designsystem.component.chart.enums.DeltaTrend
@@ -92,6 +99,9 @@ import app.velor.feature.insights.presentation.ui.insights.viewmodel.InsightsUiE
 import app.velor.feature.insights.presentation.ui.insights.viewmodel.InsightsUiState
 import app.velor.feature.insights.resources.Res
 import app.velor.feature.insights.resources.insights_accounts_all
+import app.velor.feature.insights.resources.insights_drop_reason
+import app.velor.feature.insights.resources.insights_previous_marker
+import app.velor.feature.insights.resources.insights_rise_reason
 import app.velor.feature.insights.resources.insights_accounts_title
 import app.velor.feature.insights.resources.insights_apply
 import app.velor.feature.insights.resources.insights_clear
@@ -361,18 +371,10 @@ private fun CategoriesContent(
             ) {
                 MoneyText(cents = data.totalCents, variant = TextVariant.AmountLarge)
                 data.variation.label()?.let {
-                    val description = data.variation.description(data.previousRange)
-                    Text(
-                        modifier = if (description == null) Modifier else Modifier.clearAndSetSemantics {
-                            contentDescription = description
-                        },
+                    DeltaLabel(
                         text = it,
-                        variant = TextVariant.MonoSmall,
-                        color = when (data.variation.trend()) {
-                            DeltaTrend.Up -> VelorTheme.colors.expense
-                            DeltaTrend.Down -> VelorTheme.colors.income
-                            DeltaTrend.Flat -> VelorTheme.colors.muted
-                        },
+                        trend = data.variation.trend(),
+                        description = data.variation.description(data.previousRange),
                     )
                 }
             }
@@ -391,18 +393,21 @@ private fun CategoriesContent(
         when (data.empty) {
             InsightsEmpty.None -> {
                 if (data.previousTotalCents > 0L && (data.rise != null || data.drop != null)) {
-                    WhatChanged(rise = data.rise, drop = data.drop, hidden = hidden)
+                    WhatChanged(rise = data.rise, drop = data.drop, hidden = hidden, onExecuteIntent = onExecuteIntent)
                 }
                 Column {
+                    if (!hidden && data.ranking.any { it.previousFraction != null }) PreviousMarkerLegend()
                     data.ranking.forEach { item ->
                         RankingBar(
                             name = item.name ?: stringResource(Res.string.insights_other),
                             valueCents = item.cents,
-                            percentLabel = "${item.percent}%",
-                            fraction = item.fraction,
+                            percentLabel = if (hidden) "" else "${item.percent}%",
+                            fraction = if (hidden) 0f else item.fraction,
+                            previousFraction = item.previousFraction.takeUnless { hidden },
                             delta = item.variation.label(),
                             deltaTrend = item.variation.trend(),
                             deltaDescription = item.variation.description(data.previousRange),
+                            icon = { CategoryBadge(icon = item.icon) },
                             onClick = { onExecuteIntent(InsightsIntent.OpenCategory(item.id)) },
                         )
                     }
@@ -425,46 +430,76 @@ private fun CategoriesContent(
 }
 
 @Composable
-private fun WhatChanged(rise: Highlight?, drop: Highlight?, hidden: Boolean) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(VelorTheme.colors.surface2, RoundedCornerShape(VelorTheme.radius.large))
-            .padding(horizontal = VelorTheme.spacing.md, vertical = VelorTheme.spacing.sm),
-        verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs),
-    ) {
+private fun WhatChanged(
+    rise: Highlight?,
+    drop: Highlight?,
+    hidden: Boolean,
+    onExecuteIntent: (Intent<InsightsIntentReceiver>) -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs)) {
         Text(text = stringResource(Res.string.insights_what_changed), variant = TextVariant.Kicker)
         val fallback = stringResource(Res.string.insights_other)
         if (rise != null) {
             val name = rise.name ?: fallback
-            Highlighted(
-                headline = if (hidden) {
-                    stringResource(Res.string.insights_rise_hidden, name)
-                } else {
-                    stringResource(Res.string.insights_rise, name, formatBrl(rise.deltaCents))
-                },
-                note = stringResource(Res.string.insights_rise_note),
+            val headline = if (hidden) {
+                stringResource(Res.string.insights_rise_hidden, name)
+            } else {
+                stringResource(Res.string.insights_rise, name, formatBrl(rise.deltaCents))
+            }
+            ChangeRow(
+                name = name,
+                delta = formatBrl(rise.deltaCents),
+                trend = DeltaTrend.Up,
+                icon = { ChangeIcon(rise.icon) },
+                reason = stringResource(Res.string.insights_rise_reason),
+                description = "$headline ${stringResource(Res.string.insights_rise_note)}",
+                onClick = { onExecuteIntent(InsightsIntent.OpenCategory(rise.id)) },
             )
         }
         if (drop != null) {
             val name = drop.name ?: fallback
-            Highlighted(
-                headline = if (hidden) {
-                    stringResource(Res.string.insights_drop_hidden, name)
-                } else {
-                    stringResource(Res.string.insights_drop, name, formatBrl(drop.deltaCents))
-                },
-                note = stringResource(Res.string.insights_drop_note),
+            val headline = if (hidden) {
+                stringResource(Res.string.insights_drop_hidden, name)
+            } else {
+                stringResource(Res.string.insights_drop, name, formatBrl(drop.deltaCents))
+            }
+            ChangeRow(
+                name = name,
+                delta = formatBrl(drop.deltaCents),
+                trend = DeltaTrend.Down,
+                icon = { ChangeIcon(drop.icon) },
+                reason = stringResource(Res.string.insights_drop_reason),
+                description = "$headline ${stringResource(Res.string.insights_drop_note)}",
+                onClick = { onExecuteIntent(InsightsIntent.OpenCategory(drop.id)) },
             )
         }
     }
 }
 
 @Composable
-private fun Highlighted(headline: String, note: String) {
-    Column {
-        Text(text = headline, variant = TextVariant.BodyMedium)
-        Text(text = note, variant = TextVariant.BodySmall, color = VelorTheme.colors.muted)
+private fun ChangeIcon(icon: CategoryIcon) {
+    Icon(
+        modifier = Modifier.size(VelorTheme.sizing.iconSm),
+        painter = painterResource(icon.drawable()),
+        contentDescription = null,
+        tint = VelorTheme.colors.ink,
+    )
+}
+
+@Composable
+private fun PreviousMarkerLegend() {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(bottom = VelorTheme.spacing.xxs),
+        horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs, Alignment.End),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            modifier = Modifier
+                .width(VelorTheme.stroke.regular)
+                .height(VelorTheme.spacing.sm)
+                .background(VelorTheme.colors.ink, RoundedCornerShape(VelorTheme.radius.tiny)),
+        )
+        Text(text = stringResource(Res.string.insights_previous_marker), variant = TextVariant.Caption)
     }
 }
 
@@ -512,14 +547,17 @@ private fun FlowContent(data: InsightsData) {
     }
     Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.md)) {
         Row(horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.md)) {
-            Legend(color = colors.income, text = stringResource(Res.string.insights_legend_income))
-            Legend(color = colors.expense, text = stringResource(Res.string.insights_legend_expense))
+            Legend(color = colors.flowIncome, text = stringResource(Res.string.insights_legend_income))
+            Legend(color = colors.flowExpense, text = stringResource(Res.string.insights_legend_expense))
         }
         BarChart(
             groups = data.flow.map {
                 BarGroup(
                     label = shortMonthName(it.month.month.ordinal + 1),
-                    bars = listOf(Bar(it.incomeFraction, colors.income), Bar(it.expenseFraction, colors.expense)),
+                    bars = listOf(
+                        Bar(if (hidden) 0f else it.incomeFraction, colors.flowIncome),
+                        Bar(if (hidden) 0f else it.expenseFraction, colors.flowExpense),
+                    ),
                 )
             },
             height = VelorTheme.sizing.barHeight * 2,
@@ -582,7 +620,7 @@ private fun InsightsSkeleton() {
         placeholder = {
             Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.md)) {
                 SkeletonBox(height = VelorTheme.sizing.controlLg)
-                Column { repeat(SKELETON_ROWS) { RankingBarSkeleton(index = it) } }
+                Column { repeat(SKELETON_ROWS) { RankingBarSkeleton(index = it, withIcon = true) } }
             }
         },
         content = {},

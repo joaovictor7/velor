@@ -74,4 +74,7 @@
     <string name="insights_category_entries_empty">Nenhum lançamento neste período.</string>
     <string name="insights_category_not_found_title">Categoria não encontrada</string>
     <string name="insights_category_not_found_text">Ela pode ter sido removida.</string>
+    <string name="insights_rise_reason">Maior alta</string>
+    <string name="insights_drop_reason">Maior queda</string>
+    <string name="insights_previous_marker">Período anterior</string>
 </resources>

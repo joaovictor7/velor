@@ -134,6 +134,7 @@ data class CategorySpending(
     val percent: Int,
     val fraction: Float,
     val variation: Variation,
+    val previousFraction: Float? = null,
 )
 
 data class CategoryChange(val categoryId: String, val deltaCents: Long)
@@ -154,7 +155,9 @@ data class SpendingReport(
  * Expenses that count in the period (the one rule of [Ledger.countedEntries], the same as the month totals), grouped by
  * category (a deleted one goes to "Outros"), for [filter]. Pending entries only with [InsightsFilter.includePending].
  * The total can include confirmed entries dated after today; the variations compare only what is dated up to today,
- * on both sides.
+ * on both sides. [CategorySpending.fraction] and [CategorySpending.previousFraction] share one scale (the largest value
+ * of either period), so the tick of the previous period lands on the same bar; the tick is null while the previous
+ * period spent nothing.
  */
 fun Ledger.spendingReport(filter: InsightsFilter, categories: List<Category>): SpendingReport {
     val periods = filter.periods(today)
@@ -167,7 +170,7 @@ fun Ledger.spendingReport(filter: InsightsFilter, categories: List<Category>): S
     val comparableTotal = comparable.values.sum()
     val previousTotal = previous.values.sum()
     val percents = roundedShares(ranked.map { it.second })
-    val peak = ranked.firstOrNull()?.second ?: 1L
+    val peak = maxOf(ranked.firstOrNull()?.second ?: 0L, previous.values.maxOrNull() ?: 0L).coerceAtLeast(1L)
     val changes = (comparable.keys + previous.keys).map { it to (comparable[it] ?: 0L) - (previous[it] ?: 0L) }
     return SpendingReport(
         range = periods.current,
@@ -184,6 +187,7 @@ fun Ledger.spendingReport(filter: InsightsFilter, categories: List<Category>): S
                 percent = percents[index],
                 fraction = cents.toFloat() / peak,
                 variation = variationOf(comparable[id] ?: 0L, previous[id] ?: 0L),
+                previousFraction = if (previousTotal > 0L) (previous[id] ?: 0L).toFloat() / peak else null,
             )
         },
         biggestRise = changes.filter { it.second > 0L }
@@ -211,6 +215,7 @@ data class CategoryDetail(
     val percent: Int,
     val months: List<MonthSpending>,
     val averageCents: Long?,
+    val averageFraction: Float?,
     val entries: List<FinancialTransaction>,
 )
 
@@ -218,7 +223,8 @@ data class CategoryDetail(
  * One category in [range] (the period of the row it was opened from): its total, its share of everything spent in the
  * range (the same share as the ranking), the six months up to the one where the range ends, and the entries, newest
  * first. The average counts only closed months from the first month with any entry in the ledger (a month without
- * spending after that counts as zero); it is null when there is none.
+ * spending after that counts as zero); it is null when there is none. [CategoryDetail.averageFraction] is the average
+ * on the scale of the tallest of the six months.
  */
 fun Ledger.categoryDetail(
     categoryId: String,
@@ -241,13 +247,16 @@ fun Ledger.categoryDetail(
     }
     val firstUsed = transactions.minOfOrNull { it.date }?.yearMonth
     val closed = months.filter { firstUsed != null && it.month >= firstUsed && it.month < today.yearMonth }
+    val average = if (closed.isEmpty()) null else closed.sumOf { it.cents } / closed.size
+    val monthsPeak = months.maxOf { it.cents }.coerceAtLeast(1L)
     return CategoryDetail(
         range = shown,
         cents = if (position < 0) 0L else ranked[position].second,
         rangeTotalCents = ranked.sumOf { it.second },
         percent = if (position < 0) 0 else shares[position],
         months = months,
-        averageCents = if (closed.isEmpty()) null else closed.sumOf { it.cents } / closed.size,
+        averageCents = average,
+        averageFraction = average?.let { it.toFloat() / monthsPeak },
         entries = inRange.filter { effectiveCategoryId(it, categories) == categoryId }
             .sortedWith(compareByDescending<FinancialTransaction> { it.date }.thenBy { it.id }),
     )

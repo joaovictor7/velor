@@ -10,6 +10,8 @@ import app.velor.core.domain.finance.model.TransactionSeries
 import app.velor.core.domain.finance.repository.CategoryRepository
 import app.velor.core.domain.finance.repository.TransactionSeriesRepository
 import app.velor.core.domain.finance.rule.DateRange
+import app.velor.core.domain.finance.repository.InstitutionRepository
+import app.velor.core.domain.finance.model.logosByIspb
 import app.velor.core.domain.finance.rule.InsightsFilter
 import app.velor.core.domain.finance.rule.Ledger
 import app.velor.core.domain.finance.rule.categoryDetail
@@ -31,6 +33,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -43,6 +46,7 @@ internal class CategoryInsightViewModel(
     private val observeLedger: ObserveLedgerUseCase,
     private val categories: CategoryRepository,
     private val series: TransactionSeriesRepository,
+    private val institutionRepository: InstitutionRepository,
     private val computation: CoroutineDispatcher,
     private val asyncTaskUtils: AsyncTaskUtils,
 ) : BaseViewModel(), UiState<CategoryInsightUiState>, UiEvent<CategoryInsightUiEvent>, CategoryInsightIntentReceiver {
@@ -57,9 +61,12 @@ internal class CategoryInsightViewModel(
 
     private val filter = InsightsFilter(accountIds = key.accountIds.toSet(), includePending = key.includePending)
 
+    private val logos = MutableStateFlow<Map<String, String>>(emptyMap())
+
     private var observeJob: Job? = null
 
     init {
+        observeLogos()
         observe()
     }
 
@@ -84,12 +91,26 @@ internal class CategoryInsightViewModel(
         _uiEvent.emitEvent(CategoryInsightUiEvent.NavigateTo(NavigationModel(navKey)))
     }
 
+    private fun observeLogos() {
+        viewModelScope.launch {
+            asyncTaskUtils.runFlowTask(
+                flow = institutionRepository.observeCatalog().map { it.logosByIspb() }.flowOn(computation),
+                onError = {},
+            ) { logos.value = it }
+        }
+    }
+
     private fun observe() {
         observeJob?.cancel()
         observeJob = viewModelScope.launch {
             asyncTaskUtils.runFlowTask(
-                flow = combine(observeLedger(), categories.observeAll(), series.observeAll()) { ledger, list, seriesList ->
-                    stateOf(ledger, list, seriesList)
+                flow = combine(
+                    observeLedger(),
+                    categories.observeAll(),
+                    series.observeAll(),
+                    logos,
+                ) { ledger, list, seriesList, logoByIspb ->
+                    stateOf(ledger, list, seriesList, logoByIspb)
                 }.flowOn(computation),
                 onError = { _uiState.update { it.setError() } },
             ) { state -> _uiState.value = state }
@@ -100,13 +121,19 @@ internal class CategoryInsightViewModel(
         ledger: Ledger,
         categoryList: List<Category>,
         seriesList: List<TransactionSeries>,
+        logoByIspb: Map<String, String>,
     ): CategoryInsightUiState {
         val category = categoryList.firstOrNull { it.id == key.categoryId }
             ?: return CategoryInsightUiState(status = CategoryInsightStatus.NotFound, today = ledger.today)
         val range = runCatching { DateRange(LocalDate.parse(key.start.orEmpty()), LocalDate.parse(key.end.orEmpty())) }
             .getOrNull() ?: DateRange(ledger.today.yearMonth.firstDay, ledger.today)
         val detail = ledger.categoryDetail(category.id, range, filter, categoryList)
-        val factory = LedgerEntryFactory(ledger, categoryList, seriesList)
+        val factory = LedgerEntryFactory(
+            ledger,
+            categoryList,
+            seriesList,
+            logoOf = { account -> account.institutionIspb?.let(logoByIspb::get) },
+        )
         val peak = detail.months.maxOf { it.cents }.coerceAtLeast(1L)
         return CategoryInsightUiState(
             status = CategoryInsightStatus.Ready,
@@ -120,6 +147,7 @@ internal class CategoryInsightViewModel(
             cents = detail.cents,
             percent = detail.percent,
             averageCents = detail.averageCents,
+            averageFraction = detail.averageFraction,
             months = detail.months.map { MonthBar(it.month, it.cents, it.cents.toFloat() / peak) },
             entries = detail.entries.map { factory.create(it) },
         )

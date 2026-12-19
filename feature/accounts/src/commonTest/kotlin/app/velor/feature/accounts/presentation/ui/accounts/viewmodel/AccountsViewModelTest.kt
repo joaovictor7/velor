@@ -2,7 +2,9 @@ package app.velor.feature.accounts.presentation.ui.accounts.viewmodel
 
 import app.cash.turbine.test
 import app.velor.core.analytic.sender.AnalyticSender
+import app.velor.core.domain.finance.model.FinancialAccount
 import app.velor.core.domain.finance.model.InstitutionCatalog
+import app.velor.core.domain.finance.repository.FinancialAccountRepository
 import app.velor.core.domain.finance.repository.InstitutionRepository
 import app.velor.core.domain.finance.usecase.ObserveLedgerUseCase
 import app.velor.core.router.model.NavigationModel
@@ -51,9 +53,12 @@ class AccountsViewModelTest : BaseTest() {
     private val analyticSender = mock<AnalyticSender>(MockMode.autoUnit)
     private val dispatcher = UnconfinedTestDispatcher()
 
-    private fun viewModel(repository: InstitutionRepository = institutions) = AccountsViewModel(
+    private fun viewModel(
+        repository: InstitutionRepository = institutions,
+        accountRepository: FinancialAccountRepository = accounts,
+    ) = AccountsViewModel(
         analyticSender = analyticSender,
-        observeLedger = ObserveLedgerUseCase(accounts, transactions, clock, dispatcher),
+        observeLedger = ObserveLedgerUseCase(accounts = accountRepository, transactions = transactions, clock = clock, dispatcher = dispatcher),
         institutionRepository = repository,
         computation = dispatcher,
         asyncTaskUtils = AsyncTaskUtils(analyticSender, AccountsScreenAnalytic),
@@ -130,17 +135,80 @@ class AccountsViewModelTest : BaseTest() {
     }
 
     @Test
-    fun `GIVEN the data fails to load WHEN retrying THEN the list goes back to loading and then ready`() = runTest {
+    fun `GIVEN the ledger fails to load WHEN retrying THEN the list goes back to loading and then ready`() = runTest {
         accounts.upsert(testAccount("a", openingBalanceCents = 100L))
-        val flaky = FlakyInstitutions(institutions)
-        val viewModel = viewModel(flaky)
+        val flaky = object : FinancialAccountRepository by accounts {
+            var fail = true
+
+            override fun observeAll(): Flow<List<FinancialAccount>> =
+                if (fail) flow { error("accounts failed") } else accounts.observeAll()
+        }
+        val viewModel = viewModel(accountRepository = flaky)
         assertEquals(AccountsStatus.Error, viewModel.uiState.value.status)
 
-        flaky.failing = false
+        flaky.fail = false
         viewModel.retry()
 
         assertEquals(AccountsStatus.Ready, viewModel.uiState.value.status)
         assertEquals(100L, viewModel.uiState.value.totalBalanceCents)
+    }
+
+    @Test
+    fun `GIVEN the catalog fails WHEN the list loads THEN it still shows without logos`() = runTest {
+        accounts.upsert(testAccount("a", openingBalanceCents = 100L, institutionIspb = ITAU.ispb))
+
+        val state = viewModel(FlakyInstitutions(institutions)).uiState.value
+
+        assertEquals(AccountsStatus.Ready, state.status)
+        assertNull(state.active.single().logoUrl)
+    }
+
+    @Test
+    fun `GIVEN a late catalog WHEN it arrives THEN the list already showing gets the logo`() = runTest {
+        accounts.upsert(testAccount("a", institutionIspb = ITAU.ispb))
+        val viewModel = viewModel()
+        assertNull(viewModel.uiState.value.active.single().logoUrl)
+
+        institutions.catalog.value = InstitutionCatalog.Available(listOf(ITAU))
+
+        assertEquals(ITAU.logoUrl, viewModel.uiState.value.active.single().logoUrl)
+    }
+
+    @Test
+    fun `GIVEN accounts with balances WHEN loading THEN each one carries its weight in the total`() = runTest {
+        accounts.upsert(testAccount("big", openingBalanceCents = 75_000L))
+        accounts.upsert(testAccount("small", openingBalanceCents = 25_000L))
+        accounts.upsert(testAccount("outside", openingBalanceCents = 90_000L, includeInTotal = false))
+
+        val byId = viewModel().uiState.value.active.associateBy { it.id }
+
+        assertEquals(75, byId.getValue("big").share?.percent)
+        assertEquals(25, byId.getValue("small").share?.percent)
+        assertNull(byId.getValue("outside").share)
+    }
+
+    @Test
+    fun `GIVEN a pending entry WHEN loading THEN the account and the total carry the change until month end`() =
+        runTest {
+            accounts.upsert(testAccount("a", openingBalanceCents = 10_000L))
+            accounts.upsert(testAccount("b", openingBalanceCents = 5_000L))
+            transactions.upsert(testTransaction("t", "a", amountCents = -2_000L, settled = false))
+
+            val state = viewModel().uiState.value
+
+            assertEquals(-2_000L, state.active.first { it.id == "a" }.forecastChangeCents)
+            assertNull(state.active.first { it.id == "b" }.forecastChangeCents)
+            assertEquals(-2_000L, state.totalForecastChangeCents)
+        }
+
+    @Test
+    fun `GIVEN nothing scheduled WHEN loading THEN no account and no total shows a trend`() = runTest {
+        accounts.upsert(testAccount("a", openingBalanceCents = 10_000L))
+
+        val state = viewModel().uiState.value
+
+        assertNull(state.active.single().forecastChangeCents)
+        assertNull(state.totalForecastChangeCents)
     }
 
     @Test

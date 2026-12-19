@@ -3,7 +3,9 @@ package app.velor.feature.accounts.presentation.mapper
 import app.velor.core.domain.finance.model.AccountKind
 import app.velor.core.domain.finance.model.FinancialAccount
 import app.velor.core.domain.finance.model.Institution
+import app.velor.core.domain.finance.rule.AccountShare
 import app.velor.core.domain.finance.rule.Ledger
+import app.velor.core.domain.finance.rule.forecastChange
 
 internal data class AccountItem(
     val id: String,
@@ -17,9 +19,15 @@ internal data class AccountItem(
     val includeInTotal: Boolean,
     val settlesInstallments: Boolean,
     val archived: Boolean,
+    val share: AccountShare? = null,
+    val forecastChangeCents: Long? = null,
 )
 
-internal fun FinancialAccount.toItem(ledger: Ledger, institutions: Map<String, Institution>): AccountItem {
+internal fun FinancialAccount.toItem(
+    ledger: Ledger,
+    institutions: Map<String, Institution>,
+    share: AccountShare? = null,
+): AccountItem {
     val institution = institutionIspb?.let(institutions::get)
     return AccountItem(
         id = id,
@@ -33,5 +41,7 @@ internal fun FinancialAccount.toItem(ledger: Ledger, institutions: Map<String, I
         includeInTotal = includeInTotal,
         settlesInstallments = settleInstallmentsFrom != null,
         archived = isArchived,
+        share = share,
+        forecastChangeCents = ledger.forecastChange(id),
     )
 }

@@ -13,6 +13,7 @@ import app.velor.core.testing.finance.FakeCategoryRepository
 import app.velor.core.testing.finance.FakeFinanceClock
 import app.velor.core.testing.finance.FakeFinancialAccountRepository
 import app.velor.core.testing.finance.FakeFinancialTransactionRepository
+import app.velor.core.testing.finance.FakeInstitutionRepository
 import app.velor.core.testing.finance.FakeTransactionSeriesRepository
 import app.velor.core.ui.util.AsyncTaskUtils
 import app.velor.feature.insights.TEST_NOW
@@ -50,6 +51,7 @@ class CategoryInsightViewModelTest : BaseTest() {
         observeLedger = ObserveLedgerUseCase(accounts, transactions, clock, dispatcher),
         categories = categories,
         series = FakeTransactionSeriesRepository(),
+        institutionRepository = FakeInstitutionRepository(),
         computation = dispatcher,
         asyncTaskUtils = AsyncTaskUtils(analyticSender, CategoryInsightScreenAnalytic),
     )
@@ -73,6 +75,7 @@ class CategoryInsightViewModelTest : BaseTest() {
         assertEquals(90, state.percent)
         assertEquals(6, state.months.size)
         assertEquals(12_000L, state.averageCents)
+        assertEquals(1f, state.averageFraction)
         assertEquals(listOf("jun-2", "jun-1"), state.entries.map { it.id })
         assertTrue(state.monthIsOpen)
         assertTrue(state.editable)

@@ -1,43 +1,41 @@
 package app.velor.feature.accounts.presentation.ui.accounts
 
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.unit.Dp
 import app.velor.core.common.extension.fromDateToString
+import app.velor.core.designsystem.component.account.AccountCard
 import app.velor.core.designsystem.component.account.AccountRow
+import app.velor.core.designsystem.component.account.AccountTypeIcon
 import app.velor.core.designsystem.component.button.Button
 import app.velor.core.designsystem.component.button.IconButton
+import app.velor.core.designsystem.component.card.AmountPair
+import app.velor.core.designsystem.component.delta.DeltaLabel
 import app.velor.core.designsystem.component.empty.EmptyState
 import app.velor.core.designsystem.component.header.ScreenHeader
-import app.velor.core.designsystem.component.money.MoneyText
 import app.velor.core.designsystem.component.scaffold.ContentContainer
 import app.velor.core.designsystem.component.skeleton.LedgerRowSkeleton
 import app.velor.core.designsystem.component.skeleton.Skeleton
 import app.velor.core.designsystem.component.text.Text
 import app.velor.core.designsystem.component.text.enums.TextVariant
+import app.velor.core.designsystem.composition.LocalWindowWidthClass
 import app.velor.core.designsystem.resources.ic_add
 import app.velor.core.designsystem.theme.VelorTheme
+import app.velor.core.designsystem.window.WindowWidthClass
 import app.velor.core.domain.finance.model.AccountKind
 import app.velor.core.router.model.NavigationModel
 import app.velor.core.ui.interfaces.Intent
@@ -49,7 +47,11 @@ import app.velor.feature.accounts.presentation.ui.accounts.viewmodel.AccountsSta
 import app.velor.feature.accounts.presentation.ui.accounts.viewmodel.AccountsUiEvent
 import app.velor.feature.accounts.presentation.ui.accounts.viewmodel.AccountsUiState
 import app.velor.feature.accounts.presentation.ui.component.label
+import app.velor.feature.accounts.presentation.ui.component.trend
+import app.velor.feature.accounts.presentation.ui.component.trendOf
+import app.velor.feature.accounts.presentation.ui.component.weight
 import app.velor.feature.accounts.resources.Res
+import app.velor.feature.accounts.resources.account_badge_day1
 import app.velor.feature.accounts.resources.account_outside_total
 import app.velor.feature.accounts.resources.accounts_archived
 import app.velor.feature.accounts.resources.accounts_empty_action
@@ -73,6 +75,8 @@ import app.velor.core.ui.resources.try_again
 
 private val contentMaxWidth = VelorTheme.sizing.maxWidthContent
 private const val SKELETON_ROWS = 4
+private const val MEDIUM_COLUMNS = 2
+private const val EXPANDED_COLUMNS = 3
 
 @Composable
 internal fun AccountsScreen(
@@ -87,9 +91,10 @@ internal fun AccountsScreen(
         }
     }
     val newLabel = stringResource(Res.string.accounts_new)
+    val widthClass = LocalWindowWidthClass.current
     ContentContainer(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
-        maxWidth = contentMaxWidth,
+        maxWidth = if (widthClass == WindowWidthClass.Compact) contentMaxWidth else Dp.Unspecified,
         header = {
             ScreenHeader(
                 title = stringResource(Res.string.accounts_title),
@@ -131,7 +136,11 @@ internal fun AccountsScreen(
                         )
                     },
                 )
-                else -> AccountsContent(uiState = uiState, onExecuteIntent = onExecuteIntent)
+                else -> AccountsContent(
+                    uiState = uiState,
+                    widthClass = widthClass,
+                    onExecuteIntent = onExecuteIntent,
+                )
             }
         }
     }
@@ -140,58 +149,61 @@ internal fun AccountsScreen(
 @Composable
 private fun AccountsContent(
     uiState: AccountsUiState,
+    widthClass: WindowWidthClass,
     onExecuteIntent: (Intent<AccountsIntentReceiver>) -> Unit,
 ) {
-    val forecastDate = uiState.forecastDate?.fromDateToString("dd/MM").orEmpty()
-    Totals(
-        balanceCents = uiState.totalBalanceCents,
-        forecastCents = uiState.totalForecastCents,
-        forecastLabel = stringResource(Res.string.accounts_forecast, forecastDate),
+    val forecastDate = uiState.forecastDate
+    val forecastLabel = stringResource(Res.string.accounts_forecast, forecastDate?.fromDateToString("dd/MM").orEmpty())
+    val change = uiState.totalForecastChangeCents?.let { trendOf(it, forecastDate) }
+    AmountPair(
+        startLabel = stringResource(Res.string.accounts_today),
+        startCents = uiState.totalBalanceCents,
+        endLabel = forecastLabel,
+        endCents = uiState.totalForecastCents,
+        endNote = change?.let {
+            {
+                DeltaLabel(
+                    text = it.text,
+                    trend = it.trend,
+                    description = it.description,
+                    positiveWhenUp = true,
+                    sensitive = true,
+                )
+            }
+        },
     )
-    AccountList(items = uiState.active, forecastDate = uiState.forecastDate, onExecuteIntent = onExecuteIntent)
+    AccountList(items = uiState.active, forecastDate = forecastDate, widthClass = widthClass, onExecuteIntent)
     if (uiState.archived.isNotEmpty()) {
         Text(
             modifier = Modifier.padding(top = VelorTheme.spacing.xs),
             text = stringResource(Res.string.accounts_archived),
             variant = TextVariant.Kicker,
         )
-        AccountList(items = uiState.archived, forecastDate = uiState.forecastDate, onExecuteIntent = onExecuteIntent)
-    }
-}
-
-@Composable
-private fun Totals(balanceCents: Long, forecastCents: Long, forecastLabel: String) {
-    val colors = VelorTheme.colors
-    val shape = RoundedCornerShape(VelorTheme.radius.large)
-    Row(modifier = Modifier.fillMaxWidth().border(BorderStroke(VelorTheme.stroke.hairline, colors.line), shape)) {
-        TotalCell(
-            modifier = Modifier.weight(1f),
-            label = stringResource(Res.string.accounts_today),
-            cents = balanceCents,
-        )
-        TotalCell(
-            modifier = Modifier.weight(1f).drawBehind {
-                drawLine(colors.line, Offset.Zero, Offset(0f, size.height), VelorTheme.stroke.hairline.toPx())
-            },
-            label = forecastLabel,
-            cents = forecastCents,
-        )
-    }
-}
-
-@Composable
-private fun TotalCell(modifier: Modifier, label: String, cents: Long) {
-    Column(
-        modifier = modifier.padding(horizontal = VelorTheme.spacing.md, vertical = VelorTheme.spacing.sm),
-        verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xxs),
-    ) {
-        Text(text = label, variant = TextVariant.Kicker, maxLines = 1)
-        MoneyText(cents = cents, variant = TextVariant.AmountMedium)
+        AccountList(items = uiState.archived, forecastDate = forecastDate, widthClass = widthClass, onExecuteIntent)
     }
 }
 
 @Composable
 private fun AccountList(
+    items: List<AccountItem>,
+    forecastDate: LocalDate?,
+    widthClass: WindowWidthClass,
+    onExecuteIntent: (Intent<AccountsIntentReceiver>) -> Unit,
+) {
+    if (widthClass == WindowWidthClass.Compact) {
+        CompactList(items = items, forecastDate = forecastDate, onExecuteIntent = onExecuteIntent)
+    } else {
+        CardGrid(
+            items = items,
+            forecastDate = forecastDate,
+            columns = if (widthClass == WindowWidthClass.Expanded) EXPANDED_COLUMNS else MEDIUM_COLUMNS,
+            onExecuteIntent = onExecuteIntent,
+        )
+    }
+}
+
+@Composable
+private fun CompactList(
     items: List<AccountItem>,
     forecastDate: LocalDate?,
     onExecuteIntent: (Intent<AccountsIntentReceiver>) -> Unit,
@@ -204,13 +216,58 @@ private fun AccountList(
                 sigla = item.sigla,
                 logoUrl = item.logoUrl,
                 name = item.name,
-                type = listOfNotNull(stringResource(item.kind.label), outsideTotal.takeIf { !item.includeInTotal })
-                    .joinToString(" · "),
+                type = outsideTotal.takeIf { !item.includeInTotal },
                 balanceCents = item.balanceCents,
                 forecastLabel = forecastLabel,
                 forecastCents = item.forecastCents,
+                typeIcon = { AccountTypeIcon(kind = item.kind) },
+                weight = item.weight(),
+                trend = item.trend(forecastDate),
                 onClick = { onExecuteIntent(AccountsIntent.OpenAccount(item.id)) },
             )
+        }
+    }
+}
+
+@Composable
+private fun CardGrid(
+    items: List<AccountItem>,
+    forecastDate: LocalDate?,
+    columns: Int,
+    onExecuteIntent: (Intent<AccountsIntentReceiver>) -> Unit,
+) {
+    val forecastLabel = stringResource(
+        Res.string.accounts_forecast,
+        forecastDate?.fromDateToString("dd/MM").orEmpty(),
+    )
+    val outsideTotal = stringResource(Res.string.account_outside_total)
+    val day1 = stringResource(Res.string.account_badge_day1)
+    Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.md)) {
+        items.chunked(columns).forEach { rowItems ->
+            Row(
+                modifier = Modifier.height(IntrinsicSize.Min),
+                horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.md),
+            ) {
+                rowItems.forEach { item ->
+                    AccountCard(
+                        modifier = Modifier.weight(1f).fillMaxHeight(),
+                        sigla = item.sigla,
+                        logoUrl = item.logoUrl,
+                        name = item.name,
+                        type = listOfNotNull(stringResource(item.kind.label), outsideTotal.takeIf { !item.includeInTotal })
+                            .joinToString(" · "),
+                        badge = day1.takeIf { item.settlesInstallments },
+                        balanceCents = item.balanceCents,
+                        forecastLabel = forecastLabel,
+                        forecastCents = item.forecastCents,
+                        typeIcon = { AccountTypeIcon(kind = item.kind, contentDescription = null) },
+                        weight = item.weight(),
+                        trend = item.trend(forecastDate),
+                        onClick = { onExecuteIntent(AccountsIntent.OpenAccount(item.id)) },
+                    )
+                }
+                repeat(columns - rowItems.size) { Spacer(modifier = Modifier.weight(1f)) }
+            }
         }
     }
 }

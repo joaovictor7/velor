@@ -30,10 +30,6 @@
     <string name="account_launch">Lançar</string>
     <string name="account_transfer">Transferir</string>
     <string name="account_adjust">Ajustar saldo</string>
-    <string name="account_adjust_current">Saldo no app</string>
-    <string name="account_adjust_real">Saldo real no banco</string>
-    <string name="account_adjust_difference">Diferença</string>
-    <string name="account_adjust_note">Entra como um lançamento de ajuste, fora dos cálculos: corrige o saldo sem mexer nas análises.</string>
     <string name="account_adjust_confirm">Ajustar</string>
     <string name="account_archive">Arquivar conta</string>
     <string name="account_unarchive">Desarquivar conta</string>
@@ -72,4 +68,9 @@
     <string name="account_month_result">No mês</string>
     <string name="account_month_entries">%1$s nesta conta</string>
     <string name="account_month_empty">Nada lançado neste mês.</string>
+    <string name="account_trend_up">Vai subir %1$s até %2$s</string>
+    <string name="account_trend_down">Vai cair %1$s até %2$s</string>
+    <string name="account_weight_description">%1$s do total</string>
+    <string name="account_weight_description_small">Menos de 1 por cento do total</string>
+    <string name="account_badge_day1">parcelas dia 1</string>
 </resources>

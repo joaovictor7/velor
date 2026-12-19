@@ -1,5 +1,6 @@
 package app.velor.feature.insights.presentation.ui.insights.viewmodel
 
+import app.velor.core.domain.finance.model.CategoryIcon
 import app.velor.core.domain.finance.rule.DateRange
 import app.velor.core.domain.finance.rule.InsightsFilter
 import app.velor.core.domain.finance.rule.InsightsPeriod
@@ -20,9 +21,16 @@ internal data class RankedCategory(
     val percent: Int,
     val fraction: Float,
     val variation: Variation,
+    val icon: CategoryIcon = CategoryIcon.TAG,
+    val previousFraction: Float? = null,
 )
 
-internal data class Highlight(val name: String?, val deltaCents: Long)
+internal data class Highlight(
+    val name: String?,
+    val deltaCents: Long,
+    val id: String = "",
+    val icon: CategoryIcon = CategoryIcon.TAG,
+)
 
 internal data class FlowBar(
     val month: YearMonth,

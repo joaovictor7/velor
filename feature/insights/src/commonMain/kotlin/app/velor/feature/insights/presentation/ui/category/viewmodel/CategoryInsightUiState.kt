@@ -23,6 +23,7 @@ internal data class CategoryInsightUiState(
     val cents: Long = 0L,
     val percent: Int = 0,
     val averageCents: Long? = null,
+    val averageFraction: Float? = null,
     val months: List<MonthBar> = emptyList(),
     val entries: List<LedgerEntry> = emptyList(),
 ) {

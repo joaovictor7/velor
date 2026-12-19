@@ -317,4 +317,57 @@ class InsightsTest : BaseTest() {
         assertEquals(Variation.Change(-100), variationOf(0L, 250L))
         assertEquals(Variation.Change(999), variationOf(Long.MAX_VALUE / 200, 1L))
     }
+
+    @Test
+    fun `GIVEN a previous period that spent more WHEN ranking THEN bar and tick share the larger scale`() {
+        val subject = ledger(
+            spend("now", 1_000L, "food"),
+            spend("before", 4_000L, "rent", november),
+        )
+
+        val food = subject.spendingReport(InsightsFilter(), categories).categories.single()
+
+        assertEquals(0.25f, food.fraction)
+        assertEquals(0f, food.previousFraction)
+    }
+
+    @Test
+    fun `GIVEN a category that spent last period too WHEN ranking THEN the tick sits on the same scale`() {
+        val subject = ledger(
+            spend("now", 4_000L, "food"),
+            spend("before", 2_000L, "food", november),
+        )
+
+        val food = subject.spendingReport(InsightsFilter(), categories).categories.single()
+
+        assertEquals(1f, food.fraction)
+        assertEquals(0.5f, food.previousFraction)
+    }
+
+    @Test
+    fun `GIVEN no spending in the previous period WHEN ranking THEN there is no tick`() {
+        val subject = ledger(spend("now", 4_000L, "food"))
+
+        assertNull(subject.spendingReport(InsightsFilter(), categories).categories.single().previousFraction)
+    }
+
+    @Test
+    fun `GIVEN closed months WHEN reading the detail THEN the average line is on the scale of the tallest month`() {
+        val subject = ledger(
+            spend("feb", 8_000L, "food", LocalDate(2026, 2, 10)),
+            spend("mar", 4_000L, "food", LocalDate(2026, 3, 10)),
+            spend("jun", 1_000L, "food"),
+        )
+
+        val detail = subject.categoryDetail("food", DateRange(LocalDate(2026, 6, 1), TODAY), InsightsFilter(), categories)
+
+        assertEquals(0.375f, detail.averageFraction)
+    }
+
+    @Test
+    fun `GIVEN only the open month WHEN reading the detail THEN there is no average line`() {
+        val subject = ledger(spend("jun", 1_000L, "food"))
+
+        assertNull(subject.categoryDetail("food", DateRange(LocalDate(2026, 6, 1), TODAY), InsightsFilter(), categories).averageFraction)
+    }
 }
