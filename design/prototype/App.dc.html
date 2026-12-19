@@ -33,6 +33,14 @@ body{margin:0}
 @media (prefers-reduced-motion:reduce){.sk::after{animation:none}}
 .eye{border-radius:12px;display:flex;align-items:center;justify-content:center;color:var(--mut)}
 .eye:hover,.eye:active{background:var(--sf2);color:var(--ink)}
+.tab{display:flex;flex-direction:column;align-items:center;gap:4px;height:56px}
+.pill{position:relative;width:64px;height:32px;display:flex;align-items:center;justify-content:center}
+.pill::before{content:"";position:absolute;inset:0;border-radius:16px;background:var(--pri);opacity:0;transform:scaleX(.5);transition:opacity .2s,transform .24s cubic-bezier(.2,.7,.2,1)}
+.pill[data-on="true"]::before{opacity:.14;transform:none}
+.tab:active .pill::before{opacity:.22;transform:none}
+.pill svg{transition:transform .2s cubic-bezier(.2,1.4,.4,1)}
+.tab:active .pill svg{transform:scale(.92)}
+@media (prefers-reduced-motion:reduce){.pill::before,.pill svg{transition:none}}
 .bp{height:54px;border-radius:16px;background:var(--pri);color:var(--onPri);text-align:center;font-size:16px;font-weight:700}
 .bo{height:54px;border-radius:16px;border:1px solid var(--line);text-align:center;font-size:16px;font-weight:600}
 .ov{position:absolute;inset:0;background:rgba(3,8,18,.5);display:flex;flex-direction:column;justify-content:flex-end}
@@ -73,7 +81,7 @@ body{margin:0}
     <sc-for list="{{pendTop}}" as="r" hint-placeholder-count="3">
       <div class="ln" style="padding:0 2px;gap:6px">
         <button class="b" onClick="{{r.open}}" style="flex:1;min-width:0;display:flex;align-items:center;gap:12px;padding:12px 0">
-          <span class="sg">{{r.m}}</span>
+          <span class="sg"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{r.ic}}"/></svg></span>
           <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px"><span style="font-size:15px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{r.t}}</span><span style="font-size:12px;color:{{r.dueCol}}">{{r.due}}</span></span>
           <span class="m" style="font-size:14px;font-weight:600;color:{{r.col}}">{{r.amt}}</span>
         </button>
@@ -117,7 +125,7 @@ body{margin:0}
         <sc-for list="{{g.rows}}" as="r" hint-placeholder-count="2">
           <div class="ln" style="padding:0 2px;gap:6px">
             <button class="b" onClick="{{r.open}}" style="flex:1;min-width:0;display:flex;align-items:center;gap:12px;padding:12px 0">
-              <span class="sg">{{r.m}}</span>
+              <span class="sg"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{r.ic}}"/></svg></span>
               <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px"><span style="font-size:15px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{r.t}}</span><span style="font-size:12px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{r.meta}}</span></span>
               <span style="display:flex;flex-direction:column;align-items:flex-end;gap:2px"><span class="m" style="font-size:14px;font-weight:600;color:{{r.col}}">{{r.amt}}</span><span class="m" style="font-size:11px;color:{{r.stCol}}">{{r.st}}</span></span>
             </button>
@@ -180,7 +188,7 @@ body{margin:0}
     <span class="k" style="flex:1;text-align:center">Categoria · Dezembro</span>
     <button class="b ib" aria-label="Editar categoria" onClick="{{cd.edit}}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg></button>
   </div>
-  <div style="display:flex;align-items:center;gap:14px"><span class="sg" style="width:56px;height:56px;border-radius:16px;font-size:17px">{{cd.s}}</span><div style="display:flex;flex-direction:column;gap:2px"><span style="font-size:24px;font-weight:700;letter-spacing:-.02em">{{cd.n}}</span><span style="font-size:13px;color:var(--mut)">{{cd.sub}}</span></div></div>
+  <div style="display:flex;align-items:center;gap:14px"><span class="sg" style="width:56px;height:56px;border-radius:16px;font-size:17px"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{cd.ic}}"/></svg></span><div style="display:flex;flex-direction:column;gap:2px"><span style="font-size:24px;font-weight:700;letter-spacing:-.02em">{{cd.n}}</span><span style="font-size:13px;color:var(--mut)">{{cd.sub}}</span></div></div>
   <div style="display:flex;flex-direction:column;gap:4px"><span class="k">Saiu em dezembro</span><span class="m" style="font-size:32px;font-weight:600;letter-spacing:-.03em">{{cd.v}}</span></div>
   <div style="display:flex;flex-direction:column;gap:10px;border:1px solid var(--line);border-radius:18px;padding:16px">
     <div style="display:flex;justify-content:space-between"><span class="k">Últimos 6 meses</span><span class="m" style="font-size:12px;color:var(--mut)">média {{cd.avg}}</span></div>
@@ -232,7 +240,7 @@ body{margin:0}
   <div style="display:flex;flex-direction:column">
     <span class="k" style="padding-bottom:4px">Dezembro nesta conta</span>
     <sc-for list="{{ct.rows}}" as="r" hint-placeholder-count="4">
-      <button class="b ln" onClick="{{r.open}}"><span class="sg">{{r.m}}</span><span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px"><span style="font-size:15px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{r.t}}</span><span style="font-size:12px;color:var(--mut)">{{r.meta}}</span></span><span style="display:flex;flex-direction:column;align-items:flex-end;gap:2px"><span class="m" style="font-size:14px;font-weight:600;color:{{r.col}}">{{r.amt}}</span><span class="m" style="font-size:11px;color:{{r.stCol}}">{{r.st}}</span></span></button>
+      <button class="b ln" onClick="{{r.open}}"><span class="sg"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{r.ic}}"/></svg></span><span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px"><span style="font-size:15px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{r.t}}</span><span style="font-size:12px;color:var(--mut)">{{r.meta}}</span></span><span style="display:flex;flex-direction:column;align-items:flex-end;gap:2px"><span class="m" style="font-size:14px;font-weight:600;color:{{r.col}}">{{r.amt}}</span><span class="m" style="font-size:11px;color:{{r.stCol}}">{{r.st}}</span></span></button>
     </sc-for>
     <sc-if value="{{ct.empty}}" hint-placeholder-val="{{ false }}"><p style="margin:0;padding:20px 2px;font-size:14px;color:var(--mut)">Nenhum lançamento em dezembro.</p></sc-if>
   </div>
@@ -313,10 +321,10 @@ body{margin:0}
   <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));background:var(--sf2);border-radius:14px;padding:4px"><sc-for list="{{catTabs}}" as="a" hint-placeholder-count="2"><button class="b" onClick="{{a.pick}}" style="height:38px;border-radius:11px;text-align:center;font-size:14px;font-weight:600;background:{{a.bg}};color:{{a.fg}}">{{a.label}}</button></sc-for></div>
   <div style="display:flex;flex-direction:column">
     <sc-for list="{{catList}}" as="k" hint-placeholder-count="7">
-      <button class="b ln" onClick="{{k.edit}}"><span class="sg">{{k.s}}</span><span style="flex:1;display:flex;flex-direction:column;gap:2px"><span style="font-size:15px;font-weight:500">{{k.n}}</span><span style="font-size:12px;color:var(--mut)">{{k.meta}}</span></span><span class="m" style="font-size:14px;font-weight:600">{{k.v}}</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="color:var(--mut)"><path d="M9 6l6 6-6 6"/></svg></button>
+      <button class="b ln" onClick="{{k.edit}}"><span class="sg"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{k.ic}}"/></svg></span><span style="flex:1;display:flex;flex-direction:column;gap:2px"><span style="font-size:15px;font-weight:500">{{k.n}}</span><span style="font-size:12px;color:var(--mut)">{{k.meta}}</span></span><span class="m" style="font-size:14px;font-weight:600">{{k.v}}</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="color:var(--mut)"><path d="M9 6l6 6-6 6"/></svg></button>
     </sc-for>
   </div>
-  <p style="margin:0;font-size:13px;line-height:1.45;color:var(--mut)">Ordenadas pelo uso. A sigla identifica a categoria no extrato e nas análises.</p>
+  <p style="margin:0;font-size:13px;line-height:1.45;color:var(--mut)">Ordenadas pelo uso.</p>
 </div>
 </sc-if>
 
@@ -327,14 +335,10 @@ body{margin:0}
     <h2 class="t2" style="text-align:center">{{ed.title}}</h2>
     <button class="b" onClick="{{ed.save}}" style="height:44px;padding:0 4px;font-size:15px;font-weight:700;color:var(--acc);opacity:{{ed.op}}">Salvar</button>
   </div>
-  <div style="display:flex;flex-direction:column;align-items:center;gap:10px;padding:12px 0 4px"><span class="sg" style="width:72px;height:72px;border-radius:22px;font-size:22px;background:var(--pri);color:var(--onPri)">{{ed.s}}</span><span style="font-size:20px;font-weight:700">{{ed.n}}</span></div>
+  <div style="display:flex;flex-direction:column;align-items:center;gap:10px;padding:12px 0 4px"><span class="sg" style="width:72px;height:72px;border-radius:22px;font-size:22px;background:var(--pri);color:var(--onPri)"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ed.ic}}"/></svg></span><span style="font-size:20px;font-weight:700">{{ed.n}}</span></div>
   <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));background:var(--sf2);border-radius:14px;padding:4px"><sc-for list="{{ed.tipos}}" as="a" hint-placeholder-count="2"><button class="b" onClick="{{a.pick}}" style="height:38px;border-radius:11px;text-align:center;font-size:14px;font-weight:600;background:{{a.bg}};color:{{a.fg}}">{{a.label}}</button></sc-for></div>
-  <div style="display:flex;gap:10px">
-    <label style="display:flex;flex-direction:column;gap:6px;flex:1"><span class="k">Nome</span><input class="in" value="{{ed.nRaw}}" onChange="{{ed.setN}}" placeholder="Ex.: Pets"></label>
-    <label style="display:flex;flex-direction:column;gap:6px;width:84px"><span class="k">Sigla</span><input class="in m" value="{{ed.sRaw}}" onChange="{{ed.setS}}" maxLength="2" style="text-align:center;font-weight:600;text-transform:uppercase"></label>
-  </div>
-  <sc-if value="{{ed.dup}}" hint-placeholder-val="{{ false }}"><p style="margin:-8px 0 0;font-size:13px;color:var(--exp)">{{ed.dupMsg}}</p></sc-if>
-  <p style="margin:0;font-size:13px;line-height:1.45;color:var(--mut)">A sigla é sugerida pelo nome; toque nela para trocar.</p>
+  <label style="display:flex;flex-direction:column;gap:8px"><span class="k">Nome</span><input class="in" value="{{ed.nRaw}}" onChange="{{ed.setN}}" placeholder="Ex.: Pets"></label>
+  <div style="display:flex;flex-direction:column;gap:8px"><span class="k">Ícone</span><div role="radiogroup" aria-label="Ícone" style="display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px"><sc-for list="{{ed.grid}}" as="g" hint-placeholder-count="24"><button class="b" role="radio" aria-checked="{{g.on}}" aria-label="{{g.n}}" onClick="{{g.pick}}" style="height:48px;border-radius:12px;display:flex;align-items:center;justify-content:center;background:{{g.bg}};color:{{g.fg}}"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{g.ic}}"/></svg></button></sc-for></div></div>
   <sc-if value="{{ed.editing}}" hint-placeholder-val="{{ false }}"><div style="display:flex;flex-direction:column;gap:4px;border-top:1px solid var(--line);padding-top:16px"><button class="b" onClick="{{ed.close}}" style="height:44px;font-size:15px;font-weight:600;color:var(--exp)">Excluir categoria</button><span style="font-size:12px;color:var(--mut)">Os lançamentos dela passam para Outros.</span></div></sc-if>
 </div>
 </sc-if>
@@ -375,7 +379,7 @@ body{margin:0}
 <nav style="position:absolute;left:0;right:0;bottom:0;height:84px;background:var(--sf);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:start;padding-top:8px;box-sizing:border-box">
   <sc-for list="{{nav}}" as="n" hint-placeholder-count="5">
     <sc-if value="{{n.center}}" hint-placeholder-val="{{ false }}"><button class="b" aria-label="Lançar" onClick="{{n.pick}}" style="justify-self:center;width:60px;height:46px;border-radius:16px;background:var(--pri);color:var(--onPri);display:flex;align-items:center;justify-content:center"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></sc-if>
-    <sc-if value="{{n.plain}}" hint-placeholder-val="{{ true }}"><button class="b" onClick="{{n.pick}}" style="display:flex;flex-direction:column;align-items:center;gap:5px;height:52px;color:{{n.fg}}"><span style="width:18px;height:3px;border-radius:2px;background:{{n.bar}}"></span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{n.icon}}"/></svg><span style="font-size:11px;font-weight:600">{{n.label}}</span></button></sc-if>
+    <sc-if value="{{n.plain}}" hint-placeholder-val="{{ true }}"><button class="b tab" onClick="{{n.pick}}" aria-current="{{n.cur}}" style="color:{{n.fg}}"><span class="pill" data-on="{{n.on}}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{n.icon}}"/></svg></span><span style="font-size:11px;font-weight:600">{{n.label}}</span></button></sc-if>
   </sc-for>
 </nav>
 </sc-if>
@@ -406,7 +410,7 @@ body{margin:0}
       <sc-for list="{{datas}}" as="d" hint-placeholder-count="3"><button class="b" onClick="{{d.pick}}" style="height:36px;padding:0 12px;border-radius:18px;font-size:13px;font-weight:500;background:{{d.bg}};color:{{d.fg}}">{{d.label}}</button></sc-for>
     </div>
     <sc-if value="{{notTransf}}" hint-placeholder-val="{{ true }}">
-      <button class="b" onClick="{{openCatPicker}}" style="display:flex;align-items:center;gap:10px;height:52px;width:100%;border-bottom:1px solid var(--line)"><span style="width:62px;font-size:14px;color:var(--mut)">Categoria</span><span class="sg" style="width:28px;height:28px;border-radius:8px;font-size:11px">{{catSel.s}}</span><span style="flex:1;font-size:15px;font-weight:500">{{catSel.n}}</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+      <button class="b" onClick="{{openCatPicker}}" style="display:flex;align-items:center;gap:10px;height:52px;width:100%;border-bottom:1px solid var(--line)"><span style="width:62px;font-size:14px;color:var(--mut)">Categoria</span><span class="sg" style="width:28px;height:28px;border-radius:8px;font-size:11px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{catIc}}"/></svg></span><span style="flex:1;font-size:15px;font-weight:500">{{catSel.n}}</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
       <div style="display:flex;align-items:center;gap:6px;height:52px;border-bottom:1px solid var(--line)">
         <span style="width:66px;font-size:14px;color:var(--mut)">Conta</span>
         <sc-for list="{{accChips}}" as="a" hint-placeholder-count="3"><button class="b" onClick="{{a.pick}}" style="height:36px;padding:0 12px;border-radius:18px;font-size:13px;font-weight:500;background:{{a.bg}};color:{{a.fg}}">{{a.label}}</button></sc-for>
@@ -464,7 +468,7 @@ body{margin:0}
         <div class="sc" style="flex:1;min-height:0;overflow-y:auto;scrollbar-width:none;display:flex;flex-direction:column">
           <sc-for list="{{pickList}}" as="p" hint-placeholder-count="6">
             <sc-if value="{{p.head}}" hint-placeholder-val="{{ false }}"><span class="k" style="padding:12px 2px 4px">{{p.label}}</span></sc-if>
-            <sc-if value="{{p.item}}" hint-placeholder-val="{{ true }}"><button class="b ln" onClick="{{p.pick}}"><span class="sg">{{p.s}}</span><span style="flex:1;font-size:15px;font-weight:500">{{p.n}}</span><span style="width:22px;height:22px;flex:none;border-radius:11px;border:2px solid {{p.bd}};background:{{p.bg}};box-sizing:border-box;display:flex;align-items:center;justify-content:center"><span style="width:8px;height:8px;border-radius:4px;background:{{p.dot}}"></span></span></button></sc-if>
+            <sc-if value="{{p.item}}" hint-placeholder-val="{{ true }}"><button class="b ln" onClick="{{p.pick}}"><span class="sg"><sc-if value="{{p.icOn}}" hint-placeholder-val="{{ false }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{p.ic}}"/></svg></sc-if>{{p.s}}</span><span style="flex:1;font-size:15px;font-weight:500">{{p.n}}</span><span style="width:22px;height:22px;flex:none;border-radius:11px;border:2px solid {{p.bd}};background:{{p.bg}};box-sizing:border-box;display:flex;align-items:center;justify-content:center"><span style="width:8px;height:8px;border-radius:4px;background:{{p.dot}}"></span></span></button></sc-if>
           </sc-for>
           <sc-if value="{{pickEmpty}}" hint-placeholder-val="{{ false }}"><p style="margin:0;padding:16px 2px;font-size:14px;color:var(--mut)">Nenhuma categoria com esse nome.</p></sc-if>
         </div>
@@ -569,7 +573,7 @@ body{margin:0}
     <button class="b" aria-label="Fechar detalhe" onClick="{{closeDet}}" style="flex:1"></button>
     <div class="sh" style="gap:16px">
       <span style="align-self:center;width:36px;height:5px;border-radius:3px;background:var(--line)"></span>
-      <div style="display:flex;align-items:center;gap:14px"><span class="sg" style="width:48px;height:48px;border-radius:14px;font-size:15px">{{det.m}}</span><div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px"><span style="font-size:20px;font-weight:700;letter-spacing:-.02em">{{det.t}}</span><span style="font-size:13px;color:var(--mut)">{{det.cat}}</span></div><button class="b ib" aria-label="Fechar" onClick="{{closeDet}}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+      <div style="display:flex;align-items:center;gap:14px"><span class="sg" style="width:48px;height:48px;border-radius:14px;font-size:15px"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{det.ic}}"/></svg></span><div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px"><span style="font-size:20px;font-weight:700;letter-spacing:-.02em">{{det.t}}</span><span style="font-size:13px;color:var(--mut)">{{det.cat}}</span></div><button class="b ib" aria-label="Fechar" onClick="{{closeDet}}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
       <span class="m" style="font-size:32px;font-weight:600;letter-spacing:-.03em;color:{{det.col}}">{{det.amt}}</span>
       <div style="display:flex;flex-direction:column;border-top:1px solid var(--line)">
         <sc-for list="{{det.info}}" as="i" hint-placeholder-count="4"><div class="ln" style="padding:11px 2px"><span style="width:96px;font-size:14px;color:var(--mut)">{{i.k}}</span><span style="flex:1;font-size:15px;font-weight:500;color:{{i.col}}">{{i.v}}</span></div></sc-for>
@@ -751,6 +755,27 @@ class Component extends DCLogic {
     { id: 'pp', s: 'PP', n: 'PicPay Benefícios', sn: 'PicPay', t: 'Benefício', v: 813.53, p: 2161.53, w: .15 },
     { id: 'ct', s: 'CT', n: 'Carteira', sn: 'Carteira', t: 'Dinheiro', v: 0, p: 0, w: .01 },
     { id: 'wi', s: 'WI', n: 'Wise', sn: 'Wise', t: 'Conta internacional', v: 0, p: 0, w: .01 }]; }
+  icons() { return {
+    conta: 'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6', casa: 'M4 11l8-7 8 7v9h-5v-6H9v6H4z', carro: 'M5 12l2-6h10l2 6M4 12h16v6H4zM6.5 18v2M17.5 18v2M7.5 15h.5M16 15h.5',
+    carrinho: 'M3 4h2.500l2.500 11h10l2-8H6.500M9 19v.5M17 19v.5', repete: 'M4 11a6 6 0 0 1 6-6h9M16 2l3 3-3 3M20 13a6 6 0 0 1-6 6H5M8 22l-3-3 3-3',
+    comida: 'M4.500 3v4.500a2.500 2.500 0 0 0 5 0V3M7 3v18M17 21V3c-2 1-3 4-3 8h3', cafe: 'M5 9h12v6a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4zM17 10h1a2.500 2.500 0 0 1 0 5h-1M9 3v3M13 3v3',
+    saude: 'M12 20S4 15 4 9a4 4 0 0 1 8-1.500A4 4 0 0 1 20 9c0 6-8 11-8 11z', treino: 'M3 10v4M6 7v10M18 7v10M21 10v4M6 12h12', estudo: 'M2 9l10-5 10 5-10 5zM6 11.500V17c2 2 10 2 12 0v-5.500',
+    roupa: 'M8 4l4 2.500L16 4l5 4-3 3-1-1v10H7V10l-1 1-3-3z', presente: 'M4 11h16v9H4zM3 7h18v4H3zM12 7v13M12 7S8 7 8 4.500 12 4 12 7zM12 7s4 0 4-2.500S12 4 12 7z',
+    pet: 'M12 12c-3 0-5 3-5 5.200S9 20 12 20s5-.6 5-2.800S15 12 12 12zM5 9.500v1.500M9 5.500V7M15 5.500V7M19 9.500v1.500', viagem: 'M4 8h16v12H4zM9 8V4h6v4M9 8v12M15 8v12',
+    lazer: 'M4 8h16v9a2 2 0 0 1-3.500 1L14 16h-4l-2.500 2A2 2 0 0 1 4 17zM8 10.500v3M6.500 12h3M15.500 12h1', internet: 'M3 9.500a13 13 0 0 1 18 0M6.500 13a8 8 0 0 1 11 0M10 16.500a3 3 0 0 1 4 0M12 20v.1',
+    energia: 'M13 2L5 14h6l-1 8 8-12h-6z', reparo: 'M14.500 4a5 5 0 0 0-4.500 7L4 17l3 3 6-6a5 5 0 0 0 7-4.500L17 12l-5-5z', salario: 'M3 6h18v12H3zM12 9.500a2.500 2.500 0 1 0 0 5 2.500 2.500 0 0 0 0-5zM6.500 12h.5M17 12h.5',
+    trabalho: 'M5 5h14v10H5zM2.500 19h19', volta: 'M9 5L4 10l5 5M4 10h10a5 5 0 0 1 0 10h-3', rende: 'M4 17l6-6 4 4 6-8M15 7h5v5', outros: 'M5 5h5v5H5zM14 5h5v5h-5zM5 14h5v5H5zM14 14h5v5h-5z', etiqueta: 'M4 4h8l8 8-8 8-8-8zM8 8v.1' }; }
+  iconNames() { return { conta: 'Fatura', casa: 'Casa', carro: 'Carro', carrinho: 'Carrinho', repete: 'Assinatura', comida: 'Talheres', cafe: 'Café', saude: 'Coração', treino: 'Haltere', estudo: 'Formatura', roupa: 'Camiseta', presente: 'Presente', pet: 'Pata', viagem: 'Mala', lazer: 'Videogame', internet: 'Wi-Fi', energia: 'Raio', reparo: 'Ferramenta', salario: 'Dinheiro', trabalho: 'Notebook', volta: 'Devolução', rende: 'Gráfico', outros: 'Blocos', etiqueta: 'Etiqueta' }; }
+  iconFor(name) {
+    const t = (name || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    const r = [['pet', /\b(pet|cachorr|gat[oa]|racao|veterin)/], ['casa', /\b(casa|morad|alug|condom|iptu|mora)/], ['carro', /\b(carr[oa]\b|combust|gasol|uber|taxi|transp|estacion|moto)/], ['carrinho', /\b(super|mercad|feira|compra)/],
+      ['repete', /\b(assin|stream|mensal)/], ['cafe', /\b(cafe|padar|lanch)/], ['comida', /\b(alim|comid|restau|delivery|ifood|almoc|jantar)/], ['treino', /\b(acad|trein|esport|gym)/], ['saude', /\b(saud|medic|farm|plano|dent)/],
+      ['estudo', /\b(educ|escol|facul|curso|livro|estud)/], ['roupa', /\b(roup|vestu|calcad|beleza)/], ['presente', /\b(present|doac)/], ['viagem', /\b(viag|ferias|hotel|passag)/], ['lazer', /\b(lazer|jogo|game|cinema|show|divers)/],
+      ['internet', /\b(inter|telef|celul|wifi)/], ['energia', /\b(energ|luz|agua|gas\b)/], ['reparo', /\b(manut|repar|reform|conser)/], ['salario', /\b(salar|pagto|bonus|13)/], ['trabalho', /\b(freel|trabal|projet|client)/],
+      ['volta', /\b(reemb|devol|estorn)/], ['rende', /\b(rend|invest|divid|juros)/], ['conta', /\b(pagam|conta|fatur|bolet|tax|impost)/], ['outros', /\b(outr)/]].find((x) => x[1].test(t));
+    return r ? r[0] : 'etiqueta';
+  }
+  icoOf(k) { return this.icons()[k.i || this.iconFor(k.n)]; }
   baseCats() { return [
     { id: 'pg', s: 'PG', n: 'Pagamentos', tipo: 'saida', q: 2, v: 2600.79 }, { id: 'mo', s: 'MO', n: 'Moradia', tipo: 'saida', q: 5, v: 2337.05 },
     { id: 'ca', s: 'CA', n: 'Carro', tipo: 'saida', q: 4, v: 2196.98 }, { id: 'ou', s: 'OU', n: 'Outros', tipo: 'saida', q: 2, v: 1256.81 },
@@ -898,7 +923,7 @@ class Component extends DCLogic {
     const pay = (x) => () => { updTx(x.id, { ok: true }); set({ toast: { msg: x.t + ' marcado como pago', kind: 'pay', id: x.id } }); };
     const isPend = (x) => !x.ok && !x.fat;
 
-    const row = (x) => { const k = catOf(x.cat); return { m: k.s, t: x.t, meta: [k.n, accOf(x.acc).sn, x.extra].filter(Boolean).join(' · '),
+    const row = (x) => { const k = catOf(x.cat); return { m: k.s, ic: this.icoOf(k), t: x.t, meta: [k.n, accOf(x.acc).sn, x.extra].filter(Boolean).join(' · '),
       amt: h ? '••••' : sgn(x.v) + 'R$ ' + f(x.v), col: x.fora ? c.mut : x.v > 0 ? c.inc : c.ink,
       st: x.fora ? 'fora dos cálculos' : x.fat ? 'na fatura' : x.ok ? '' : (x.v > 0 ? 'a receber' : 'a pagar'),
       stCol: x.fora ? c.mut : x.fat ? c.acc : c.exp, canPay: isPend(x), pay: pay(x), open: () => set({ det: x.id }) }; };
@@ -954,11 +979,11 @@ class Component extends DCLogic {
     const sts = [['tudo', 'Tudo'], ['conf', 'Só confirmados']].map(([id, label]) => Object.assign({ label, pick: () => set({ fSt: id }) }, seg(s.fSt === id)));
 
     const kd = catOf(s.catDet), mult = [.82, .95, 1.1, .9, 1.05, 1], months = ['Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
-    const cd = { s: kd.s, n: kd.n, v: money(kd.v), sub: Math.round(kd.v / tot * 100) + '% do que saiu no mês',
+    const cd = { s: kd.s, ic: this.icoOf(kd), n: kd.n, v: money(kd.v), sub: Math.round(kd.v / tot * 100) + '% do que saiu no mês',
       avg: money(kd.v * mult.reduce((a, b) => a + b, 0) / 6),
       bars: mult.map((m, i) => ({ l: months[i], h: Math.round(m / 1.1 * 100) + 'px', c: i === 5 ? c.pri : mix(30) })),
       rows: (this.drill()[kd.id] || []).map(([t, meta, v]) => ({ t, meta, v: money(v) })),
-      edit: () => set({ screen: 'catEdit', ed: { id: kd.id, n: kd.n, s: kd.s, tipo: kd.tipo, touched: true }, edBack: 'catDet' }) };
+      edit: () => set({ screen: 'catEdit', ed: { id: kd.id, n: kd.n, s: kd.s, i: kd.i, tipo: kd.tipo, touched: true }, edBack: 'catDet' }) };
     const split = [['Pagamentos', 25, 100], ['Moradia', 23, 70], ['Carro', 21, 46], ['Demais', 31, 24]].map(([n, p, k]) => ({ n, p: p + '%', w: p + '%', c: mix(k) }));
     const flux = [['Outubro', 33000, 21400], ['Novembro', 23712.15, 13269.30], ['Dezembro', 33210.32, 10330.82]].map(([n, i, o]) => ({ n, hi: Math.round(i / 35000 * 190) + 'px', ho: Math.round(o / 35000 * 190) + 'px', s: money(i - o) }));
     const anaTabs = [['cat', 'Categorias'], ['flux', 'Fluxo']].map(([id, label]) => Object.assign({ label, pick: () => set({ ana: id }) }, seg(s.ana === id)));
@@ -974,7 +999,7 @@ class Component extends DCLogic {
     const ced = s.ce || { id: null, n: '', s: '', t: 'Conta corrente', ini: '0,00', soma: true, liq: false };
     const upCe = (o) => set({ ce: Object.assign({}, this.state.ce || ced, o) });
     const ce = { title: ced.id ? 'Editar conta' : 'Nova conta', n: ced.n, s: ced.s, ini: ced.ini, editing: !!ced.id,
-      setN: (e) => upCe({ n: e.target.value }), setS: (e) => upCe({ s: e.target.value.toUpperCase().slice(0, 2) }), setIni: (e) => upCe({ ini: e.target.value }),
+      setN: (e) => { const n = e.target.value, cur = this.state.ce || ced; upCe(cur.id || cur.touched ? { n } : { n, s: auto(n) }); }, setS: (e) => { const v = e.target.value.toUpperCase().slice(0, 2); upCe({ s: v, touched: !!v }); }, setIni: (e) => upCe({ ini: e.target.value }),
       toggle: () => upCe({ soma: !ced.soma }), swBg: ced.soma ? c.pri : c.line, swJust: ced.soma ? 'flex-end' : 'flex-start',
       toggleLiq: () => upCe({ liq: !ced.liq }), liqBg: ced.liq ? c.pri : c.line, liqJust: ced.liq ? 'flex-end' : 'flex-start',
       tipos: ['Conta corrente', 'Investimentos', 'Dinheiro', 'Benefício', 'Cripto', 'Conta internacional'].map((t) => Object.assign({ label: t, pick: () => upCe({ t }) }, chip(ced.t === t))),
@@ -985,24 +1010,23 @@ class Component extends DCLogic {
     const adj = adjAcc ? { n: adjAcc.sn, cur: 'R$ ' + f(adjAcc.v), diff: (adjDiff === 0 ? '' : sgn(adjDiff)) + 'R$ ' + f(adjDiff), col: adjDiff > 0 ? c.inc : adjDiff < 0 ? c.exp : c.mut } : {};
 
     const catTabs = [['saida', 'Saídas'], ['entrada', 'Entradas']].map(([id, label]) => Object.assign({ label, pick: () => set({ catTab: id }) }, seg(s.catTab === id)));
-    const catList = cats.filter((k) => k.tipo === s.catTab).sort(byUse).map((k) => ({ s: k.s, n: k.n, v: k.v ? money(k.v) : '—',
+    const catList = cats.filter((k) => k.tipo === s.catTab).sort(byUse).map((k) => ({ s: k.s, ic: this.icoOf(k), n: k.n, v: k.v ? money(k.v) : '—',
       meta: (use[k.id] || k.q) ? (use[k.id] || k.q) + ((use[k.id] || k.q) > 1 ? ' lançamentos' : ' lançamento') + ' em dezembro' : 'sem lançamentos no mês',
-      edit: () => set({ screen: 'catEdit', ed: { id: k.id, n: k.n, s: k.s, tipo: k.tipo, touched: true }, edBack: 'categorias' }) }));
+      edit: () => set({ screen: 'catEdit', ed: { id: k.id, n: k.n, s: k.s, i: k.i, tipo: k.tipo, touched: true }, edBack: 'categorias' }) }));
     const edd = s.ed || { id: null, n: '', s: '', tipo: 'saida', touched: false };
     const upEd = (o) => set({ ed: Object.assign({}, this.state.ed || edd, o) });
-    const auto = (n) => { const w = n.trim().split(/\s+/).filter(Boolean); return (w.length > 1 ? w[0][0] + w[1][0] : n.trim().slice(0, 2)).toUpperCase(); };
-    const dupK = cats.find((k) => k.s === edd.s && k.id !== edd.id && edd.s);
-    const ed = { title: edd.id ? 'Editar categoria' : 'Nova categoria', n: edd.n || 'Nome da categoria', s: edd.s || '··', nRaw: edd.n, sRaw: edd.s,
-      editing: !!edd.id, dup: !!dupK, dupMsg: dupK ? 'A sigla ' + edd.s + ' já é usada por ' + dupK.n + '.' : '', op: edd.n && !dupK ? 1 : .4,
-      setN: (e) => { const n = e.target.value; const cur = this.state.ed || edd; upEd(cur.touched ? { n } : { n, s: auto(n) }); },
-      setS: (e) => upEd({ s: e.target.value.toUpperCase().slice(0, 2), touched: true }),
+    const auto = (n) => { const w = n.normalize('NFD').replace(/[\u0300-\u036f]/g, '').split(/\s+/).map((x) => x.replace(/[^a-zA-Z0-9]/g, '')).filter(Boolean), m = w.filter((x) => !/^(de|da|do|das|dos|e|of|the|and)$/i.test(x)), u = m.length ? m : w; return (u.length > 1 ? u[0][0] + u[1][0] : (u[0] || '').slice(0, 2)).toUpperCase(); };
+    const edIc = edd.i || this.iconFor(edd.n), lib = this.icons(), libN = this.iconNames();
+    const ed = { title: edd.id ? 'Editar categoria' : 'Nova categoria', n: edd.n || 'Nome da categoria', nRaw: edd.n, ic: lib[edIc], editing: !!edd.id, op: edd.n ? 1 : .4,
+      setN: (e) => upEd({ n: e.target.value }),
+      grid: Object.keys(lib).map((g) => ({ n: libN[g], ic: lib[g], on: g === edIc ? 'true' : 'false', bg: g === edIc ? c.pri : c.sf2, fg: g === edIc ? c.onPri : c.ink, pick: () => upEd({ i: g }) })),
       tipos: [['saida', 'Saída'], ['entrada', 'Entrada']].map(([id, label]) => Object.assign({ label, pick: () => upEd({ tipo: id }) }, seg(edd.tipo === id))),
       close: () => set({ screen: s.edBack }),
       save: () => {
-        if (!edd.n || dupK) return;
-        if (edd.id) { set({ screen: s.edBack, ov: Object.assign({}, s.ov, { [edd.id]: { n: edd.n, s: edd.s, tipo: edd.tipo } }) }); return; }
+        if (!edd.n) return;
+        if (edd.id) { set({ screen: s.edBack, ov: Object.assign({}, s.ov, { [edd.id]: { n: edd.n, i: edIc, tipo: edd.tipo } }) }); return; }
         const id = 'c' + (s.custom.length + 1);
-        set(Object.assign({ custom: s.custom.concat({ id, s: edd.s, n: edd.n, tipo: edd.tipo, q: 0, v: 0 }), screen: s.edBack, catTab: edd.tipo }, s.edBack === 'lancar' ? { cat: id } : {}));
+        set(Object.assign({ custom: s.custom.concat({ id, s: auto(edd.n), i: edIc, n: edd.n, tipo: edd.tipo, q: 0, v: 0 }), screen: s.edBack, catTab: edd.tipo }, s.edBack === 'lancar' ? { cat: id } : {}));
       } };
 
     const curTipo = s.tipo === 'entrada' ? 'entrada' : 'saida';
@@ -1010,13 +1034,13 @@ class Component extends DCLogic {
     let pickList = [];
     if (s.picker === 'cat') {
       const pool = cats.filter((k) => k.tipo === curTipo && (!ql || k.n.toLowerCase().includes(ql)));
-      const it = (k) => { const on = k.id === s.cat; return { item: true, head: false, s: k.s, n: k.n, bd: on ? c.pri : c.line, bg: on ? c.pri : 'transparent', dot: on ? c.onPri : 'transparent', pick: () => set({ cat: k.id, picker: null, q: '' }) }; };
+      const it = (k) => { const on = k.id === s.cat; return { item: true, head: false, s: '', icOn: true, ic: this.icoOf(k), n: k.n, bd: on ? c.pri : c.line, bg: on ? c.pri : 'transparent', dot: on ? c.onPri : 'transparent', pick: () => set({ cat: k.id, picker: null, q: '' }) }; };
       if (ql) pickList = pool.map(it);
       else { const top = pool.slice().sort(byUse).slice(0, 3);
         pickList = [{ head: true, item: false, label: 'Mais usadas' }].concat(top.map(it), [{ head: true, item: false, label: 'Todas' }], pool.slice().sort((a, b) => a.n.localeCompare(b.n)).map(it)); }
     } else if (s.picker) {
       const cur = s.picker === 'para' ? s.to : s.acc;
-      pickList = accs.map((a) => { const on = a.id === cur; return { item: true, head: false, s: a.s, n: a.n, bd: on ? c.pri : c.line, bg: on ? c.pri : 'transparent', dot: on ? c.onPri : 'transparent',
+      pickList = accs.map((a) => { const on = a.id === cur; return { item: true, head: false, s: a.s, icOn: false, ic: '', n: a.n, bd: on ? c.pri : c.line, bg: on ? c.pri : 'transparent', dot: on ? c.onPri : 'transparent',
         pick: () => { if (s.picker === 'para') set(a.id === s.acc ? { to: a.id, acc: s.to, picker: null } : { to: a.id, picker: null });
           else if (s.picker === 'de') set(a.id === s.to ? { acc: a.id, to: s.acc, picker: null } : { acc: a.id, picker: null });
           else set({ acc: a.id, picker: null }); } }; });
@@ -1026,7 +1050,7 @@ class Component extends DCLogic {
     const dq = s.desc.trim().toLowerCase();
     const seen = {};
     const sug = dq.length >= 2 ? history.filter((x) => x.t.toLowerCase().includes(dq) && x.t.toLowerCase() !== dq && !seen[x.t] && (seen[x.t] = true)).slice(0, 3)
-      .map((x) => ({ t: x.t, meta: catOf(x.cat).s + ' · ' + accOf(x.acc).sn, pick: () => set({ desc: x.t, cat: x.cat, acc: x.acc }) })) : [];
+      .map((x) => ({ t: x.t, meta: catOf(x.cat).n + ' · ' + accOf(x.acc).sn, pick: () => set({ desc: x.t, cat: x.cat, acc: x.acc }) })) : [];
 
     const kw = { mercado: 'su', supermercado: 'su', 'atacadão': 'su', uber: 'ca', gasolina: 'ca', posto: 'ca', ifood: 'al', restaurante: 'al', lanche: 'al', 'farmácia': 'ou', farmacia: 'ou', aluguel: 'mo', luz: 'mo', energia: 'mo', internet: 'mo', 'salário': 'sl', salario: 'sl', freela: 'fr' };
     const parse = (txt) => {
@@ -1061,13 +1085,13 @@ class Component extends DCLogic {
       set({ screen: 'inicio', ob: 1, toast: { msg: op ? 'Tudo pronto · primeiro gasto lançado' : 'Tudo pronto', kind: 'info' } });
     };
     const lgRows = tx.filter((x) => x.n <= 18).sort((a, b) => b.n - a.n || (+b.id.slice(1) || 0) - (+a.id.slice(1) || 0)).slice(0, 5)
-      .map((x, i) => ({ d: String(x.n).padStart(2, '0'), s: catOf(x.cat).s, n: x.t, v: sgn(x.v) + f(x.v), c: x.v > 0 ? '#5FD6AA' : '#FFFFFF', dl: (0.15 + i * 0.12).toFixed(2) + 's' }));
+      .map((x, i) => ({ d: String(x.n).padStart(2, '0'), s: accOf(x.acc).s, n: x.t, v: sgn(x.v) + f(x.v), c: x.v > 0 ? '#5FD6AA' : '#FFFFFF', dl: (0.15 + i * 0.12).toFixed(2) + 's' }));
     const lgTicks = ticks.map((t, i) => ({ h: Math.round(parseInt(t.h) * 1.7) + 'px', c: i === 17 ? '#5FD6AA' : i < 17 ? 'rgba(255,255,255,.6)' : 'rgba(255,255,255,.2)', dl: (0.6 + i * 0.02).toFixed(2) + 's' }));
     const icons = { inicio: 'M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z', extrato: 'M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01', analises: 'M4 20V10M10 20V4M16 20v-7M22 20H2', contas: 'M3 7h18v12H3zM3 11h18M7 15h3' };
     const navOn = { catDet: 'analises', conta: 'contas' }[s.screen] || s.screen;
     const nav = [['inicio', 'Início'], ['extrato', 'Extrato'], ['lancar', ''], ['analises', 'Análises'], ['contas', 'Contas']].map(([id, label]) => {
       const on = navOn === id;
-      return { label, center: id === 'lancar', plain: id !== 'lancar', icon: icons[id] || '', fg: on ? c.ink : c.mut, bar: on ? c.pri : 'transparent',
+      return { label, center: id === 'lancar', plain: id !== 'lancar', icon: icons[id] || '', fg: on ? c.ink : c.mut, cur: on ? 'page' : 'false', on: on ? 'true' : 'false',
         pick: () => set(id === 'lancar' ? { screen: 'lancar', prev: s.screen, tipo: 'saida', cents: '', desc: '', rep: 'nao', fora: false, mais: false, kp: true, data: 'hoje', pago: true, editId: null }
           : id === 'extrato' && s.screen === 'extrato' ? { jump: s.jump + 1 } : { screen: id }) };
     });
@@ -1117,7 +1141,7 @@ class Component extends DCLogic {
       const editLike = (keepId) => set({ det: null, screen: 'lancar', prev: 'extrato', tipo: dx.v > 0 ? 'entrada' : 'saida', cents: String(Math.round(Math.abs(dx.v) * 100)),
         desc: dx.t, cat: dx.cat, acc: dx.acc, data: keepId ? (dx.n === 18 ? 'hoje' : dx.n === 17 ? 'ontem' : 'outro') : 'hoje', pago: keepId ? !!dx.ok : true,
         rep: 'nao', fora: !!dx.fora, mais: !!dx.fora, kp: false, editId: keepId ? dx.id : null });
-      det = { m: r.m, t: dx.t, cat: catOf(dx.cat).n, amt: r.amt, col: r.col, info,
+      det = { m: r.m, ic: r.ic, t: dx.t, cat: catOf(dx.cat).n, amt: r.amt, col: r.col, info,
         primLabel: dx.fat ? 'Tirar da fatura' : dx.ok ? 'Marcar como pendente' : dx.v > 0 ? 'Marcar como recebido' : 'Marcar como pago',
         prim: () => { updTx(dx.id, dx.fat ? { fat: false, ok: false } : { ok: !dx.ok }); set({ det: null, toast: { msg: dx.fat ? 'Parcela fora da fatura' : dx.ok ? 'Marcado como pendente' : 'Marcado como pago', kind: 'info' } }); },
         edit: () => editLike(true), dup: () => editLike(false),
@@ -1197,7 +1221,7 @@ class Component extends DCLogic {
       sug, hasSug: sug.length > 0 && !lp,
       kp: s.kp, noKp: !s.kp, showKp: () => set({ kp: true }), hideKp: () => set({ kp: false }),
       notTransf: s.tipo !== 'transf', isTransf: s.tipo === 'transf', showRep: s.tipo !== 'transf',
-      catSel: catOf(s.cat), accSel: accOf(s.acc), toSel: accOf(s.to), accChips,
+      catSel: catOf(s.cat), catIc: this.icoOf(catOf(s.cat)), accSel: accOf(s.acc), toSel: accOf(s.to), accChips,
       openCatPicker: () => set({ picker: 'cat' }), openAccPicker: () => set({ picker: 'acc' }), openDePicker: () => set({ picker: 'de' }), openParaPicker: () => set({ picker: 'para' }),
       pickerOpen: !!s.picker, pickIsCat: s.picker === 'cat', closePicker: () => set({ picker: null, q: '' }), setQ: (e) => set({ q: e.target.value }), q: s.q,
       pickEmpty: s.picker === 'cat' && pickList.length === 0,
