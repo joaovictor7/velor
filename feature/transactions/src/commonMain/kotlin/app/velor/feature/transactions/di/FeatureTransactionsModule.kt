@@ -9,6 +9,8 @@ import app.velor.core.router.navkey.transactions.LedgerNavKey
 import app.velor.core.router.navkey.transactions.TransactionEditNavKey
 import app.velor.feature.transactions.analytic.screen.LedgerScreenAnalytic
 import app.velor.feature.transactions.analytic.screen.TransactionDetailScreenAnalytic
+import app.velor.feature.transactions.domain.quickentry.GetQuickEntryContextUseCase
+import app.velor.feature.transactions.domain.quickentry.InterpretQuickEntryUseCase
 import app.velor.feature.transactions.navigation.TransactionsTabNavGraph
 import app.velor.feature.transactions.presentation.ui.detail.viewmodel.TransactionDetailViewModel
 import app.velor.feature.transactions.presentation.ui.ledger.viewmodel.LedgerViewModel
@@ -36,6 +38,16 @@ val featureTransactionsModule = module {
     }
     factory<NavGraph>(named("feature_transactions")) { TransactionsNavGraph() }
     factory { EntryFormFactory(defaultAccount = get()) }
+    factory { InterpretQuickEntryUseCase() }
+    factory {
+        GetQuickEntryContextUseCase(
+            accounts = get(),
+            categories = get(),
+            transactions = get(),
+            clock = get(),
+            dispatcher = Dispatchers.Default,
+        )
+    }
     viewModel { params ->
         LedgerViewModel(
             key = params.getOrNull<LedgerNavKey>(),
@@ -95,6 +107,8 @@ val featureTransactionsModule = module {
             messenger = ToastCenterMessenger(get()),
             clock = get(),
             ids = get(),
+            interpretQuickEntry = get(),
+            quickEntryContext = get(),
             asyncTaskUtils = AsyncTaskUtils(get(), TransactionEditScreenAnalytic),
         )
     }

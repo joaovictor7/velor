@@ -168,4 +168,22 @@
     <string name="tx_message_series_saved">Lançamentos salvos</string>
     <string name="tx_message_series_deleted">Lançamentos excluídos</string>
     <string name="tx_message_series_stopped">Repetição encerrada</string>
+    <string name="tx_description_quick">Ex.: mercado ou “mercado 160 inter”</string>
+    <string name="tx_quick_installments">%1$d×</string>
+    <string name="tx_quick_installments_each">%1$d× de %2$s</string>
+    <string name="tx_quick_from">de %1$s</string>
+    <string name="tx_quick_to">para %1$s</string>
+    <string name="tx_quick_warning_ambiguous_amount">Vi mais de um valor. Confira se o valor está certo.</string>
+    <string name="tx_quick_warning_amount_too_large">Um dos números é grande demais e ficou de fora.</string>
+    <string name="tx_quick_warning_invalid_installments">Não entendi as parcelas. Use de 2 a 99.</string>
+    <string name="tx_quick_warning_installments_only_expense">Parcelas só existem em saídas, então não usei.</string>
+    <string name="tx_quick_warning_installment_too_small">O valor é pequeno demais para dividir nessa quantidade de parcelas.</string>
+    <string name="tx_quick_warning_invalid_date">Essa data não existe, então ela ficou na descrição.</string>
+    <string name="tx_quick_warning_ambiguous_date">Achei mais de uma data. Escolha a certa depois de aplicar.</string>
+    <string name="tx_quick_warning_ambiguous_account">Achei mais de uma conta. Escolha a certa depois de aplicar.</string>
+    <string name="tx_quick_warning_transfer_needs_two">Para transferir, escreva as duas contas.</string>
+    <string name="tx_quick_warning_transfer_direction">Não deu para saber qual conta envia e qual recebe. Confira depois de aplicar.</string>
+    <string name="tx_quick_warning_ambiguous_type">Não ficou claro se é entrada, saída ou transferência.</string>
+    <string name="tx_quick_warning_ambiguous_category">Mais de uma categoria combina. Escolha a certa depois de aplicar.</string>
+    <string name="tx_quick_warning_description_truncated">A descrição ficou longa e foi cortada.</string>
 </resources>

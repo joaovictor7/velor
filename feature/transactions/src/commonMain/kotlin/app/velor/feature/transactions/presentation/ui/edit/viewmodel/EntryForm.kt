@@ -78,6 +78,19 @@ internal data class EntryForm(
     override fun toString() = "EntryForm"
 }
 
+internal fun EntryForm.withType(newType: TransactionType, defaultCounter: (String?) -> String?): EntryForm {
+    val counter = counterAccountId?.takeIf { it != accountId } ?: defaultCounter(accountId)
+    val newRepeat = when {
+        newType == TransactionType.TRANSFER -> EntryRepeat.None
+        newType == TransactionType.INCOME && repeat == EntryRepeat.Installments -> EntryRepeat.None
+        else -> repeat
+    }
+    return copy(type = newType, counterAccountId = counter, repeat = newRepeat)
+}
+
+internal fun EntryForm.withDate(newDate: LocalDate, today: LocalDate) =
+    copy(date = newDate, settled = canSettleEntry(newDate, today) && settledChoice)
+
 internal fun EntryForm.toDraft(id: String, creating: Boolean, today: LocalDate): TransactionDraft? {
     val date = date ?: return null
     val accountId = accountId ?: return null

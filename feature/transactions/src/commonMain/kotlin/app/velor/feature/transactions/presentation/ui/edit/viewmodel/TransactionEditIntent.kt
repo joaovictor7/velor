@@ -92,6 +92,10 @@ internal sealed interface TransactionEditIntent : Intent<TransactionEditIntentRe
         override fun execute(intentReceiver: TransactionEditIntentReceiver) = intentReceiver.createAccount()
     }
 
+    data object ApplyQuickEntry : TransactionEditIntent {
+        override fun execute(intentReceiver: TransactionEditIntentReceiver) = intentReceiver.applyQuickEntry()
+    }
+
     data object Save : TransactionEditIntent {
         override fun execute(intentReceiver: TransactionEditIntentReceiver) = intentReceiver.save()
     }

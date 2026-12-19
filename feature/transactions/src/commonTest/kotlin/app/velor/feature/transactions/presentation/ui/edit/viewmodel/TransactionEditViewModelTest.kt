@@ -36,7 +36,10 @@ import app.velor.feature.transactions.presentation.message.TransactionMessage
 import app.velor.feature.transactions.presentation.testAccount
 import app.velor.feature.transactions.presentation.testCategory
 import app.velor.feature.transactions.presentation.testTransaction
+import app.velor.feature.transactions.domain.quickentry.GetQuickEntryContextUseCase
+import app.velor.feature.transactions.domain.quickentry.InterpretQuickEntryUseCase
 import dev.mokkery.MockMode
+import kotlinx.coroutines.Dispatchers
 import dev.mokkery.mock
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
@@ -92,6 +95,8 @@ class TransactionEditViewModelTest : BaseTest() {
         messenger = messenger,
         clock = clock,
         ids = ids,
+        interpretQuickEntry = InterpretQuickEntryUseCase(),
+        quickEntryContext = GetQuickEntryContextUseCase(accounts, categories, transactions, clock, Dispatchers.Unconfined),
         asyncTaskUtils = AsyncTaskUtils(analyticSender, TransactionEditScreenAnalytic),
     )
 

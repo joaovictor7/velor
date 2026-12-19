@@ -14,6 +14,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -51,6 +53,8 @@ import app.velor.core.designsystem.component.form.FormCloseGuard
 import app.velor.core.designsystem.component.list.ListRow
 import app.velor.core.designsystem.component.list.SwitchRow
 import app.velor.core.designsystem.component.money.MoneyText
+import app.velor.core.designsystem.component.parse.ParseCard
+import app.velor.core.designsystem.component.parse.ParsePiece
 import app.velor.core.designsystem.component.scaffold.AppScaffold
 import app.velor.core.designsystem.component.scaffold.ContentContainer
 import app.velor.core.designsystem.component.scaffold.rememberHeaderInScroll
@@ -82,7 +86,10 @@ import app.velor.core.router.navkey.transactions.SeriesEditScope
 import app.velor.core.ui.interfaces.Intent
 import app.velor.core.ui.util.UiEventsObserver
 import app.velor.feature.transactions.presentation.ui.edit.viewmodel.AccountOption
+import app.velor.feature.transactions.domain.quickentry.QuickEntryWarning
 import app.velor.feature.transactions.presentation.ui.edit.viewmodel.EntryRepeat
+import app.velor.feature.transactions.presentation.ui.edit.viewmodel.QuickEntryMerge
+import app.velor.feature.transactions.presentation.ui.edit.viewmodel.QuickPiece
 import app.velor.feature.transactions.presentation.ui.edit.viewmodel.INSTALLMENT_COUNT_MAX_DIGITS
 import app.velor.feature.transactions.presentation.ui.edit.viewmodel.InstallmentAmountMode
 import app.velor.feature.transactions.presentation.ui.edit.viewmodel.InstallmentPlan
@@ -121,6 +128,24 @@ import app.velor.feature.transactions.resources.tx_date_yesterday
 import app.velor.feature.transactions.resources.tx_description
 import app.velor.feature.transactions.resources.tx_description_expense
 import app.velor.feature.transactions.resources.tx_description_income
+import app.velor.feature.transactions.resources.tx_description_quick
+import app.velor.feature.transactions.resources.tx_quick_from
+import app.velor.feature.transactions.resources.tx_quick_installments
+import app.velor.feature.transactions.resources.tx_quick_installments_each
+import app.velor.feature.transactions.resources.tx_quick_to
+import app.velor.feature.transactions.resources.tx_quick_warning_ambiguous_account
+import app.velor.feature.transactions.resources.tx_quick_warning_ambiguous_amount
+import app.velor.feature.transactions.resources.tx_quick_warning_ambiguous_category
+import app.velor.feature.transactions.resources.tx_quick_warning_ambiguous_date
+import app.velor.feature.transactions.resources.tx_quick_warning_ambiguous_type
+import app.velor.feature.transactions.resources.tx_quick_warning_amount_too_large
+import app.velor.feature.transactions.resources.tx_quick_warning_description_truncated
+import app.velor.feature.transactions.resources.tx_quick_warning_installment_too_small
+import app.velor.feature.transactions.resources.tx_quick_warning_installments_only_expense
+import app.velor.feature.transactions.resources.tx_quick_warning_invalid_date
+import app.velor.feature.transactions.resources.tx_quick_warning_invalid_installments
+import app.velor.feature.transactions.resources.tx_quick_warning_transfer_direction
+import app.velor.feature.transactions.resources.tx_quick_warning_transfer_needs_two
 import app.velor.feature.transactions.resources.tx_description_transfer
 import app.velor.feature.transactions.resources.tx_error_generic
 import app.velor.feature.transactions.resources.tx_installment_count
@@ -221,6 +246,8 @@ internal fun TransactionEditScreen(
         compactHeightLimit.toPx()
     }
     val focusManager = LocalFocusManager.current
+    val quickPreview = uiState.quickPreview
+    val imeOpen = WindowInsets.ime.getBottom(LocalDensity.current) > 0
     val saveButton: @Composable () -> Unit = {
         if (uiState.keypadVisible) {
             Button(
@@ -241,7 +268,8 @@ internal fun TransactionEditScreen(
             )
         }
     }
-    val headerInScroll = rememberHeaderInScroll()
+    val typingQuick = imeOpen && quickPreview != null
+    val headerInScroll = rememberHeaderInScroll() || typingQuick
     val header: @Composable () -> Unit = {
         EntryHeader(uiState = uiState, ready = ready, compact = compactHeight, onExecuteIntent = onExecuteIntent)
     }
@@ -257,7 +285,11 @@ internal fun TransactionEditScreen(
                     if (headerInScroll) header()
                     when (uiState.status) {
                         EntryStatus.Loading -> Unit
-                        EntryStatus.Ready -> EntryBody(uiState = uiState, onExecuteIntent = onExecuteIntent)
+                        EntryStatus.Ready -> EntryBody(
+                            uiState = uiState,
+                            quickPreview = quickPreview,
+                            onExecuteIntent = onExecuteIntent,
+                        )
                         EntryStatus.Failed -> EmptyState(
                             title = stringResource(Res.string.tx_error_load_title),
                             text = stringResource(Res.string.tx_error_load_text),
@@ -283,7 +315,7 @@ internal fun TransactionEditScreen(
                     }
                     if (ready && compactHeight) saveButton()
                 }
-                if (ready && !compactHeight) saveButton()
+                if (ready && !compactHeight && !typingQuick) saveButton()
             }
         }
     }
@@ -347,6 +379,7 @@ private fun EntryHeader(
 @Composable
 private fun EntryBody(
     uiState: TransactionEditUiState,
+    quickPreview: QuickEntryMerge?,
     onExecuteIntent: (Intent<TransactionEditIntentReceiver>) -> Unit,
 ) {
     val form = uiState.form
@@ -438,14 +471,18 @@ private fun EntryBody(
                 },
                 state = descriptionState,
                 placeholderText = stringResource(
-                    when (form.type) {
-                        TransactionType.INCOME -> Res.string.tx_description_income
-                        TransactionType.TRANSFER -> Res.string.tx_description_transfer
+                    when {
+                        form.type == TransactionType.INCOME -> Res.string.tx_description_income
+                        form.type == TransactionType.TRANSFER -> Res.string.tx_description_transfer
+                        uiState.quick.enabled -> Res.string.tx_description_quick
                         else -> Res.string.tx_description_expense
                     },
                 ),
                 inputTransformation = textLimit(FinanceLimits.DESCRIPTION_MAX_LENGTH),
             )
+        }
+        if (quickPreview != null) {
+            QuickEntryCard(uiState = uiState, preview = quickPreview, onExecuteIntent = onExecuteIntent)
         }
         if (!uiState.keypadVisible) {
             if (uiState.series != null) {
@@ -564,6 +601,78 @@ private fun EntryBody(
             )
         }
     }
+}
+
+@Composable
+private fun QuickEntryCard(
+    uiState: TransactionEditUiState,
+    preview: QuickEntryMerge,
+    onExecuteIntent: (Intent<TransactionEditIntentReceiver>) -> Unit,
+) {
+    val focusManager = LocalFocusManager.current
+    val requester = remember { BringIntoViewRequester() }
+    val pieces = preview.pieces.mapNotNull { it.toParsePiece(uiState) }
+    val notes = uiState.quick.draft?.warnings.orEmpty().map { stringResource(it.message()) }
+    LaunchedEffect(pieces.size, notes.size) { requester.bringIntoView() }
+    ParseCard(
+        modifier = Modifier.bringIntoViewRequester(requester),
+        pieces = pieces,
+        notes = notes,
+        onApply = {
+            focusManager.clearFocus()
+            onExecuteIntent(TransactionEditIntent.ApplyQuickEntry)
+        },
+    )
+}
+
+@Composable
+private fun QuickPiece.toParsePiece(uiState: TransactionEditUiState): ParsePiece? = when (this) {
+    is QuickPiece.Amount -> {
+        val hiddenLabel = stringResource(DesignSystemRes.string.money_hidden)
+        val value = formatBrl(cents)
+        if (installmentsEach == null) {
+            ParsePiece(text = value, hiddenText = HIDDEN_AMOUNT, hiddenLabel = hiddenLabel)
+        } else {
+            ParsePiece(
+                text = stringResource(Res.string.tx_quick_installments_each, installmentsEach, value),
+                hiddenText = stringResource(Res.string.tx_quick_installments_each, installmentsEach, HIDDEN_AMOUNT),
+                hiddenLabel = stringResource(Res.string.tx_quick_installments_each, installmentsEach, hiddenLabel),
+            )
+        }
+    }
+    is QuickPiece.Installments -> ParsePiece(stringResource(Res.string.tx_quick_installments, count))
+    is QuickPiece.Description -> ParsePiece(text)
+    is QuickPiece.Category -> uiState.categories.firstOrNull { it.id == id }?.let { ParsePiece(it.name) }
+    is QuickPiece.Account -> uiState.account(id)?.let {
+        ParsePiece(if (transfer) stringResource(Res.string.tx_quick_from, it.name) else it.name)
+    }
+    is QuickPiece.Counter -> uiState.account(id)?.let { ParsePiece(stringResource(Res.string.tx_quick_to, it.name)) }
+    is QuickPiece.Date -> ParsePiece(
+        when (date) {
+            uiState.today -> stringResource(Res.string.tx_date_today)
+            uiState.today?.minus(1, DateTimeUnit.DAY) -> stringResource(Res.string.tx_date_yesterday)
+            else -> date.fromDateToString("dd/MM/yyyy")
+        },
+    )
+    is QuickPiece.Type -> ParsePiece(
+        stringResource(if (type == TransactionType.INCOME) Res.string.tx_type_income else Res.string.tx_type_transfer),
+    )
+}
+
+private fun QuickEntryWarning.message(): StringResource = when (this) {
+    QuickEntryWarning.AmbiguousAmount -> Res.string.tx_quick_warning_ambiguous_amount
+    QuickEntryWarning.AmountTooLarge -> Res.string.tx_quick_warning_amount_too_large
+    QuickEntryWarning.InvalidInstallments -> Res.string.tx_quick_warning_invalid_installments
+    QuickEntryWarning.InstallmentsOnlyForExpense -> Res.string.tx_quick_warning_installments_only_expense
+    QuickEntryWarning.InstallmentAmountTooSmall -> Res.string.tx_quick_warning_installment_too_small
+    QuickEntryWarning.InvalidDate -> Res.string.tx_quick_warning_invalid_date
+    QuickEntryWarning.AmbiguousDate -> Res.string.tx_quick_warning_ambiguous_date
+    QuickEntryWarning.AmbiguousAccount -> Res.string.tx_quick_warning_ambiguous_account
+    QuickEntryWarning.TransferNeedsTwoAccounts -> Res.string.tx_quick_warning_transfer_needs_two
+    QuickEntryWarning.TransferDirectionUnclear -> Res.string.tx_quick_warning_transfer_direction
+    QuickEntryWarning.AmbiguousType -> Res.string.tx_quick_warning_ambiguous_type
+    QuickEntryWarning.AmbiguousCategory -> Res.string.tx_quick_warning_ambiguous_category
+    QuickEntryWarning.DescriptionTruncated -> Res.string.tx_quick_warning_description_truncated
 }
 
 @Composable

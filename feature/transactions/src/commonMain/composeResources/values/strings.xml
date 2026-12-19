@@ -168,4 +168,22 @@
     <string name="tx_message_series_saved">Transactions saved</string>
     <string name="tx_message_series_deleted">Transactions deleted</string>
     <string name="tx_message_series_stopped">Repetition stopped</string>
+    <string name="tx_description_quick">E.g. groceries</string>
+    <string name="tx_quick_installments">%1$d×</string>
+    <string name="tx_quick_installments_each">%1$d× of %2$s</string>
+    <string name="tx_quick_from">from %1$s</string>
+    <string name="tx_quick_to">to %1$s</string>
+    <string name="tx_quick_warning_ambiguous_amount">I saw more than one amount. Check that the amount is right.</string>
+    <string name="tx_quick_warning_amount_too_large">One of the numbers is too large and was left out.</string>
+    <string name="tx_quick_warning_invalid_installments">I did not understand the installments. Use 2 to 99.</string>
+    <string name="tx_quick_warning_installments_only_expense">Installments only exist for expenses, so I did not use them.</string>
+    <string name="tx_quick_warning_installment_too_small">The amount is too small to split into that many installments.</string>
+    <string name="tx_quick_warning_invalid_date">That date does not exist, so it stayed in the description.</string>
+    <string name="tx_quick_warning_ambiguous_date">I found more than one date. Pick the right one after applying.</string>
+    <string name="tx_quick_warning_ambiguous_account">I found more than one account. Pick the right one after applying.</string>
+    <string name="tx_quick_warning_transfer_needs_two">To transfer, write both accounts.</string>
+    <string name="tx_quick_warning_transfer_direction">I could not tell which account sends and which receives. Check after applying.</string>
+    <string name="tx_quick_warning_ambiguous_type">It was not clear whether this is an income, an expense or a transfer.</string>
+    <string name="tx_quick_warning_ambiguous_category">More than one category fits. Pick the right one after applying.</string>
+    <string name="tx_quick_warning_description_truncated">The description was long and got cut.</string>
 </resources>

@@ -304,3 +304,47 @@ suspend fun Koin.sampleBlock7(extra: Int = 0) {
         transactions.upsertAll(bulk)
     }
 }
+
+suspend fun Koin.sampleBlock9() {
+    val categories = get<CategoryRepository>()
+    val accounts = get<FinancialAccountRepository>()
+    val transactions = get<FinancialTransactionRepository>()
+    val ids = get<IdGenerator>()
+    val now = Instant.fromEpochMilliseconds(1_781_000_000_000)
+    clearFinance()
+    categories.observeAll().first().filter { it.systemKey == null }.forEach { categories.delete(it.id, now) }
+    DefaultCategory.entries.forEach { categories.restore(ids.categoryId(it.key), now) }
+    listOf("b9-nu" to "Nubank", "b9-in" to "Inter", "b9-po" to "Poupança").forEach { (id, name) ->
+        accounts.restore(id, now)
+        accounts.upsert(
+            FinancialAccount(
+                id = id,
+                name = name,
+                sigla = name.take(2).uppercase(),
+                kind = AccountKind.CHECKING,
+                openingBalanceCents = 300_000L,
+                openingDate = LocalDate(2026, 6, 1),
+                createdAt = now,
+                updatedAt = now,
+            ),
+        )
+    }
+    val food = ids.categoryId(DefaultCategory.FOOD.key)
+    listOf("b9-t1" to "Padaria", "b9-t2" to "Padaria").forEachIndexed { index, (id, description) ->
+        transactions.restore(id, now)
+        transactions.upsert(
+            FinancialTransaction(
+                id = id,
+                type = TransactionType.EXPENSE,
+                amountCents = -1_850L,
+                date = LocalDate(2026, 6, 2 + index),
+                settledOn = LocalDate(2026, 6, 2 + index),
+                accountId = "b9-nu",
+                categoryId = food,
+                description = description,
+                createdAt = now,
+                updatedAt = now,
+            ),
+        )
+    }
+}

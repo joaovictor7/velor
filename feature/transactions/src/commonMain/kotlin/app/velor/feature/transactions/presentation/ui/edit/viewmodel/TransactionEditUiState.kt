@@ -54,6 +54,7 @@ internal data class TransactionEditUiState(
     val errorFocus: ErrorFocus? = null,
     val saveFailed: Boolean = false,
     val formStatus: FormStatus = FormStatus(),
+    val quick: QuickEntryState = QuickEntryState(),
 ) {
     val saving get() = formStatus.saving
 
@@ -104,6 +105,23 @@ internal data class TransactionEditUiState(
         } ?: 0
 
     val canSettle get() = form.date?.let { date -> today?.let { canSettleEntry(date, it) } } ?: false
+
+    val quickPreview: QuickEntryMerge?
+        get() {
+            val draft = quick.draft
+            val today = today
+            val showing = quick.enabled && status == EntryStatus.Ready && !saving && !formStatus.saved
+            if (draft == null || today == null || !showing || form.description == quick.appliedDescription) return null
+            return mergeQuickEntry(
+                form = form,
+                draft = draft,
+                quick = quick,
+                today = today,
+                canRepeat = isNew && series == null,
+                categoryFlow = { id -> categories.firstOrNull { it.id == id }?.flow },
+                defaultCounter = { accountId -> selectableAccounts.filter { it.id != accountId }.singleOrNull()?.id },
+            ).takeIf { it.pieces.isNotEmpty() }
+        }
 
     fun account(id: String?) = accounts.firstOrNull { it.id == id }
 }

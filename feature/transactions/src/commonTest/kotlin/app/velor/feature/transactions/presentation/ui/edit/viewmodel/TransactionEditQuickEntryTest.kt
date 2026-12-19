@@ -1,0 +1,418 @@
+package app.velor.feature.transactions.presentation.ui.edit.viewmodel
+
+import app.velor.core.analytic.sender.AnalyticSender
+import app.velor.core.domain.finance.model.AmountKey
+import app.velor.core.domain.finance.model.DefaultCategory
+import app.velor.core.domain.finance.model.FinancialTransaction
+import app.velor.core.domain.finance.model.TransactionType
+import app.velor.core.domain.finance.usecase.CreateSeriesUseCase
+import app.velor.core.domain.finance.usecase.EditSeriesOccurrenceUseCase
+import app.velor.core.domain.finance.usecase.GetDefaultEntryAccountUseCase
+import app.velor.core.domain.finance.usecase.SaveTransactionUseCase
+import app.velor.core.domain.finance.usecase.UndoCreateSeriesUseCase
+import app.velor.core.domain.finance.usecase.UndoSaveTransactionUseCase
+import app.velor.core.domain.finance.usecase.UndoSeriesChangeUseCase
+import app.velor.core.router.navkey.transactions.TransactionEditNavKey
+import app.velor.core.testing.BaseTest
+import app.velor.core.testing.finance.FakeCategoryRepository
+import app.velor.core.testing.finance.FakeFinanceClock
+import app.velor.core.testing.finance.FakeFinancialAccountRepository
+import app.velor.core.testing.finance.FakeFinancialTransactionRepository
+import app.velor.core.testing.finance.FakeTransactionSeriesRepository
+import app.velor.core.testing.finance.SequentialIdGenerator
+import app.velor.core.testing.messaging.RecordingMessenger
+import app.velor.core.ui.util.AsyncTaskUtils
+import app.velor.feature.transactions.analytic.screen.TransactionEditScreenAnalytic
+import app.velor.feature.transactions.domain.quickentry.GetQuickEntryContextUseCase
+import app.velor.feature.transactions.domain.quickentry.InterpretQuickEntryUseCase
+import app.velor.feature.transactions.domain.quickentry.QE_ACCOUNTS
+import app.velor.feature.transactions.domain.quickentry.QE_CATEGORIES
+import app.velor.feature.transactions.domain.quickentry.QuickEntryWarning
+import app.velor.feature.transactions.domain.quickentry.qeTransaction
+import app.velor.feature.transactions.presentation.TEST_NOW
+import app.velor.feature.transactions.presentation.TEST_TODAY
+import app.velor.feature.transactions.presentation.message.TransactionMessage
+import app.velor.feature.transactions.presentation.testTransaction
+import dev.mokkery.MockMode
+import dev.mokkery.mock
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.minus
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+class TransactionEditQuickEntryTest : BaseTest() {
+
+    private val accounts = FakeFinancialAccountRepository(QE_ACCOUNTS)
+    private val categories = FakeCategoryRepository(QE_CATEGORIES)
+    private val transactions = FakeFinancialTransactionRepository()
+    private val seriesRepository = FakeTransactionSeriesRepository(transactions = transactions)
+    private val clock = FakeFinanceClock(today = TEST_TODAY, now = TEST_NOW)
+    private val analyticSender = mock<AnalyticSender>(MockMode.autoUnit)
+    private val messenger = RecordingMessenger<TransactionMessage>()
+    private val ids = SequentialIdGenerator()
+
+    private fun viewModel(key: TransactionEditNavKey = TransactionEditNavKey()) = TransactionEditViewModel(
+        key = key,
+        analyticSender = analyticSender,
+        accounts = accounts,
+        categories = categories,
+        transactions = transactions,
+        seriesRepository = seriesRepository,
+        saveTransaction = SaveTransactionUseCase(transactions, accounts, categories, clock),
+        undoSave = UndoSaveTransactionUseCase(transactions, clock),
+        createSeries = CreateSeriesUseCase(seriesRepository, accounts, categories, clock, ids),
+        undoCreateSeries = UndoCreateSeriesUseCase(seriesRepository, transactions, clock),
+        editSeries = EditSeriesOccurrenceUseCase(seriesRepository, transactions, accounts, categories, clock),
+        undoSeries = UndoSeriesChangeUseCase(seriesRepository, clock),
+        formFactory = EntryFormFactory(GetDefaultEntryAccountUseCase(accounts, transactions)),
+        messenger = messenger,
+        clock = clock,
+        ids = ids,
+        interpretQuickEntry = InterpretQuickEntryUseCase(),
+        quickEntryContext = GetQuickEntryContextUseCase(accounts, categories, transactions, clock, Dispatchers.Unconfined),
+        asyncTaskUtils = AsyncTaskUtils(analyticSender, TransactionEditScreenAnalytic),
+    )
+
+    private val TransactionEditViewModel.form get() = uiState.value.form
+
+    private fun TransactionEditViewModel.type(digits: String) = digits.forEach { pressAmountKey(AmountKey.Digits("$it")) }
+
+    private fun TransactionEditViewModel.write(text: String) {
+        setDescription(text)
+        applyQuickEntry()
+    }
+
+    @Test
+    fun `GIVEN a typed line WHEN nothing is applied THEN the form keeps its values and only the card shows`() {
+        val vm = viewModel()
+
+        vm.setDescription("mercado 160 inter")
+
+        assertEquals(0L, vm.form.amount.magnitudeCents)
+        assertEquals("bb", vm.form.accountId)
+        assertNotNull(vm.uiState.value.quickPreview)
+        assertEquals("mercado 160 inter", vm.form.description)
+    }
+
+    @Test
+    fun `GIVEN a typed line WHEN applied THEN the same form is filled and the card goes away`() {
+        val vm = viewModel()
+        vm.setDescription("mercado 160 inter")
+
+        vm.applyQuickEntry()
+
+        assertEquals(16_000L, vm.form.amount.magnitudeCents)
+        assertEquals("Mercado", vm.form.description)
+        assertEquals("in", vm.form.accountId)
+        assertEquals(DefaultCategory.GROCERIES.key, vm.form.categoryId)
+        assertFalse(vm.uiState.value.keypadVisible)
+        assertNull(vm.uiState.value.quickPreview)
+    }
+
+    @Test
+    fun `GIVEN a pizza line WHEN applied THEN the cleaned description is not read as a new amount`() {
+        val vm = viewModel()
+
+        vm.write("2 pizzas 80")
+
+        assertEquals(8_000L, vm.form.amount.magnitudeCents)
+        assertEquals("2 pizzas", vm.form.description)
+        assertNull(vm.uiState.value.quickPreview)
+    }
+
+    @Test
+    fun `GIVEN an account picked by hand WHEN the text names another THEN the hand choice stays`() {
+        val vm = viewModel()
+        vm.setPicker(EntryPicker.Account)
+        vm.selectAccount("nu")
+        vm.setDescription("mercado 160 inter")
+
+        assertTrue(vm.uiState.value.quickPreview!!.pieces.none { it is QuickPiece.Account })
+        vm.applyQuickEntry()
+
+        assertEquals("nu", vm.form.accountId)
+        assertEquals(16_000L, vm.form.amount.magnitudeCents)
+    }
+
+    @Test
+    fun `GIVEN an amount typed on the keypad WHEN the text has another THEN the typed amount stays`() {
+        val vm = viewModel()
+        vm.type("5000")
+        vm.setDescription("mercado 160 inter")
+
+        vm.applyQuickEntry()
+
+        assertEquals(5_000L, vm.form.amount.magnitudeCents)
+        assertEquals("in", vm.form.accountId)
+    }
+
+    @Test
+    fun `GIVEN an applied line WHEN the text is cleared THEN the card goes away and the filled form stays`() {
+        val vm = viewModel()
+        vm.write("mercado 160 inter")
+
+        vm.setDescription("mercado 170 inter")
+        assertNotNull(vm.uiState.value.quickPreview)
+        vm.setDescription("")
+
+        assertNull(vm.uiState.value.quick.draft)
+        assertNull(vm.uiState.value.quickPreview)
+        assertEquals(16_000L, vm.form.amount.magnitudeCents)
+        assertEquals("in", vm.form.accountId)
+    }
+
+    @Test
+    fun `GIVEN an applied line WHEN the amount is edited in the text and applied again THEN it follows the text`() {
+        val vm = viewModel()
+        vm.write("mercado 160 inter")
+
+        vm.write("mercado 170 inter")
+
+        assertEquals(17_000L, vm.form.amount.magnitudeCents)
+    }
+
+    @Test
+    fun `GIVEN an applied line WHEN the amount is then typed by hand THEN a second apply keeps it`() {
+        val vm = viewModel()
+        vm.write("mercado 160 inter")
+        vm.pressAmountKey(AmountKey.Backspace)
+
+        vm.write("mercado 170 inter")
+
+        assertEquals(1_600L, vm.form.amount.magnitudeCents)
+    }
+
+    @Test
+    fun `GIVEN two numbers WHEN typed THEN the warning is on the draft in plain codes`() {
+        val vm = viewModel()
+
+        vm.setDescription("mercado 160 50")
+
+        assertTrue(QuickEntryWarning.AmbiguousAmount in vm.uiState.value.quick.draft!!.warnings)
+        assertNotNull(vm.uiState.value.quickPreview)
+    }
+
+    @Test
+    fun `GIVEN only a number WHEN typed THEN nothing is understood`() {
+        val vm = viewModel()
+
+        vm.setDescription("160")
+
+        assertNull(vm.uiState.value.quickPreview)
+    }
+
+    @Test
+    fun `GIVEN a total in installments WHEN applied THEN the repeat is set and saving creates the series with undo`() =
+        runTest {
+            val vm = viewModel()
+
+            vm.write("mercado 3x 900 inter")
+
+            assertEquals(EntryRepeat.Installments, vm.form.repeat)
+            assertEquals("3", vm.form.installmentCount)
+            assertEquals(InstallmentAmountMode.Total, vm.form.installmentMode)
+            assertEquals(90_000L, vm.form.amount.magnitudeCents)
+            vm.save()
+            assertEquals(TransactionMessage.InstallmentsSaved, messenger.shown.single().message)
+            assertEquals(3, transactions.stored.size)
+            messenger.shown.single().undo!!.invoke()
+            assertTrue(transactions.stored.isEmpty())
+        }
+
+    @Test
+    fun `GIVEN an installment each WHEN applied THEN the mode is per installment`() {
+        val vm = viewModel()
+
+        vm.write("celular 3x de 300")
+
+        assertEquals(InstallmentAmountMode.PerInstallment, vm.form.installmentMode)
+        assertEquals(30_000L, vm.form.amount.magnitudeCents)
+        assertEquals(90_000L, vm.form.installmentTotalCents)
+    }
+
+    @Test
+    fun `GIVEN a transfer line WHEN applied THEN the type and both accounts come from the text`() {
+        val vm = viewModel()
+
+        vm.write("transferi 500 do inter para poupança")
+
+        assertEquals(TransactionType.TRANSFER, vm.form.type)
+        assertEquals("in", vm.form.accountId)
+        assertEquals("po", vm.form.counterAccountId)
+        assertEquals(50_000L, vm.form.amount.magnitudeCents)
+    }
+
+    @Test
+    fun `GIVEN an account from the navigation WHEN the text has none THEN it stays`() {
+        val vm = viewModel(TransactionEditNavKey(accountId = "nu"))
+
+        vm.write("mercado 160")
+
+        assertEquals("nu", vm.form.accountId)
+        assertEquals(16_000L, vm.form.amount.magnitudeCents)
+    }
+
+    @Test
+    fun `GIVEN an account from the navigation WHEN only the history knows another THEN the navigation wins`() {
+        val history = qeTransaction("h1", "mercado", DefaultCategory.GROCERIES.key, accountId = "dn")
+        val vm = withHistory(history, TransactionEditNavKey(accountId = "nu"))
+
+        vm.write("mercado 160")
+
+        assertEquals("nu", vm.form.accountId)
+    }
+
+    @Test
+    fun `GIVEN no account chosen WHEN the history knows one THEN it fills the account`() {
+        val history = qeTransaction("h1", "mercado", DefaultCategory.GROCERIES.key, accountId = "dn")
+        val vm = withHistory(history, TransactionEditNavKey())
+
+        vm.write("mercado 160")
+
+        assertEquals("dn", vm.form.accountId)
+    }
+
+    @Test
+    fun `GIVEN an account from the navigation WHEN the text writes another THEN the written one wins`() {
+        val vm = viewModel(TransactionEditNavKey(accountId = "nu"))
+
+        vm.write("mercado 160 inter")
+
+        assertEquals("in", vm.form.accountId)
+    }
+
+    @Test
+    fun `GIVEN the type chosen by hand WHEN the text says nothing about it THEN the type and the other flow stay`() {
+        val vm = viewModel()
+        vm.setType(TransactionType.INCOME)
+
+        vm.write("mercado 160")
+
+        assertEquals(TransactionType.INCOME, vm.form.type)
+        assertEquals(16_000L, vm.form.amount.magnitudeCents)
+        assertNull(vm.form.expenseCategoryId)
+        assertNull(vm.form.incomeCategoryId)
+    }
+
+    @Test
+    fun `GIVEN an income line WHEN applied THEN the income category goes to its own flow`() {
+        val vm = viewModel()
+
+        vm.write("recebi 1000 salário")
+
+        assertEquals(TransactionType.INCOME, vm.form.type)
+        assertEquals(DefaultCategory.SALARY.key, vm.form.incomeCategoryId)
+        assertNull(vm.form.expenseCategoryId)
+    }
+
+    @Test
+    fun `GIVEN a date chosen by hand WHEN the text has no date THEN the date stays and a written one is ignored`() {
+        val vm = viewModel()
+        val picked = TEST_TODAY.minus(5, DateTimeUnit.DAY)
+        vm.setDate(picked)
+
+        vm.write("mercado 160 ontem")
+
+        assertEquals(picked, vm.form.date)
+    }
+
+    @Test
+    fun `GIVEN a written date WHEN applied THEN the date follows and a future one is pending`() {
+        val vm = viewModel()
+
+        vm.write("mercado 160 dia 25")
+
+        assertEquals(LocalDate(2026, 6, 25), vm.form.date)
+        assertFalse(vm.form.settled)
+    }
+
+    @Test
+    fun `GIVEN a yesterday line WHEN applied THEN it is dated yesterday and paid`() {
+        val vm = viewModel()
+
+        vm.write("mercado 160 ontem")
+
+        assertEquals(TEST_TODAY.minus(1, DateTimeUnit.DAY), vm.form.date)
+        assertTrue(vm.form.settled)
+    }
+
+    @Test
+    fun `GIVEN an applied line WHEN saved THEN there is one write and the toast undo deletes it`() = runTest {
+        val vm = viewModel()
+        vm.write("mercado 160 inter")
+
+        vm.save()
+        vm.save()
+
+        assertEquals(1, transactions.stored.size)
+        assertEquals(-16_000L, transactions.stored.single().amountCents)
+        assertEquals("Mercado", transactions.stored.single().description)
+        assertEquals("in", transactions.stored.single().accountId)
+        assertEquals(TransactionMessage.Saved, messenger.shown.single().message)
+        messenger.shown.single().undo!!.invoke()
+        assertTrue(transactions.stored.isEmpty())
+    }
+
+    @Test
+    fun `GIVEN an edit or a duplicate WHEN text is typed THEN the quick entry stays off`() = runTest {
+        transactions.upsert(testTransaction("t1", amountCents = -900L))
+
+        val edit = viewModel(TransactionEditNavKey(transactionId = "t1"))
+        val duplicate = viewModel(TransactionEditNavKey(duplicateOfId = "t1"))
+        edit.setDescription("mercado 160 inter")
+        duplicate.setDescription("mercado 160 inter")
+
+        assertNull(edit.uiState.value.quickPreview)
+        assertNull(duplicate.uiState.value.quickPreview)
+        assertFalse(edit.uiState.value.quick.enabled)
+    }
+
+    @Test
+    fun `GIVEN typed text WHEN the state and the intents print THEN the text is not in them`() {
+        val vm = viewModel()
+        vm.setDescription("zzpadaria 7351 inter")
+
+        val printed = listOf(
+            vm.uiState.value,
+            vm.uiState.value.quick,
+            vm.uiState.value.quickPreview,
+            TransactionEditIntent.SetDescription("zzpadaria 7351 inter"),
+            TransactionEditIntent.ApplyQuickEntry,
+        ).joinToString()
+        assertTrue(vm.uiState.value.quickPreview != null)
+        assertFalse("zzpadaria" in printed.lowercase())
+        assertFalse("7351" in printed)
+    }
+
+    private fun withHistory(history: FinancialTransaction, key: TransactionEditNavKey): TransactionEditViewModel {
+        val repository = FakeFinancialTransactionRepository(listOf(history))
+        return TransactionEditViewModel(
+            key = key,
+            analyticSender = analyticSender,
+            accounts = accounts,
+            categories = categories,
+            transactions = repository,
+            seriesRepository = seriesRepository,
+            saveTransaction = SaveTransactionUseCase(repository, accounts, categories, clock),
+            undoSave = UndoSaveTransactionUseCase(repository, clock),
+            createSeries = CreateSeriesUseCase(seriesRepository, accounts, categories, clock, ids),
+            undoCreateSeries = UndoCreateSeriesUseCase(seriesRepository, repository, clock),
+            editSeries = EditSeriesOccurrenceUseCase(seriesRepository, repository, accounts, categories, clock),
+            undoSeries = UndoSeriesChangeUseCase(seriesRepository, clock),
+            formFactory = EntryFormFactory(GetDefaultEntryAccountUseCase(accounts, repository)),
+            messenger = messenger,
+            clock = clock,
+            ids = ids,
+            interpretQuickEntry = InterpretQuickEntryUseCase(),
+            quickEntryContext = GetQuickEntryContextUseCase(accounts, categories, repository, clock, Dispatchers.Unconfined),
+            asyncTaskUtils = AsyncTaskUtils(analyticSender, TransactionEditScreenAnalytic),
+        )
+    }
+}

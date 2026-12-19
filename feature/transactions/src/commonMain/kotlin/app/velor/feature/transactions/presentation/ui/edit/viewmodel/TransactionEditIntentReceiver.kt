@@ -26,6 +26,7 @@ internal interface TransactionEditIntentReceiver : IntentReceiver<TransactionEdi
     fun continueFromAmount()
     fun createCategory()
     fun createAccount()
+    fun applyQuickEntry()
     fun save()
     fun retry()
     fun requestClose()
