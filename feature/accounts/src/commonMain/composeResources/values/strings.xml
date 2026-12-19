@@ -66,4 +66,8 @@
     <string name="edit_institution_search">Search by name or code</string>
     <string name="edit_institution_no_results">No institution found.</string>
     <string name="edit_warning_settle_turns_off">This option does not apply to this kind of account and will be turned off when you save.</string>
+    <string name="account_message_entry_paid">Marked as paid</string>
+    <string name="account_month_result">This month</string>
+    <string name="account_month_entries">%1$s in this account</string>
+    <string name="account_month_empty">Nothing posted this month.</string>
 </resources>

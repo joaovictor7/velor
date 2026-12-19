@@ -10,7 +10,14 @@ import app.velor.core.router.extension.navigateBack
 import app.velor.core.router.extension.navigateTo
 import app.velor.core.router.interfaces.NavGraph
 import app.velor.core.router.interfaces.RootFeatureNavGraph
+import app.velor.core.router.navkey.transactions.LedgerNavKey
+import app.velor.core.router.navkey.transactions.TransactionDetailNavKey
 import app.velor.core.router.navkey.transactions.TransactionEditNavKey
+import app.velor.core.designsystem.component.scaffold.AppScaffold
+import app.velor.feature.transactions.presentation.ui.detail.TransactionDetailScreen
+import app.velor.feature.transactions.presentation.ui.detail.viewmodel.TransactionDetailViewModel
+import app.velor.feature.transactions.presentation.ui.ledger.LedgerScreen
+import app.velor.feature.transactions.presentation.ui.ledger.viewmodel.LedgerViewModel
 import app.velor.core.router.navstack.LocalMainNavBackStack
 import app.velor.feature.transactions.presentation.ui.edit.TransactionEditScreen
 import app.velor.feature.transactions.presentation.ui.edit.viewmodel.TransactionEditViewModel
@@ -45,9 +52,39 @@ internal class TransactionsNavGraph : NavGraph {
                 onBack = navBackStack::navigateBack,
             )
         }
+        entry<LedgerNavKey> { key ->
+            val navBackStack = LocalMainNavBackStack.current
+            val viewModel = koinViewModel<LedgerViewModel>(parameters = { parametersOf(key) })
+            val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+            LaunchedEffect(viewModel) { viewModel.sendOpenScreenAnalytic() }
+            AppScaffold {
+                LedgerScreen(
+                    uiState = uiState,
+                    uiEvent = viewModel.uiEvent,
+                    onExecuteIntent = viewModel::executeIntent,
+                    onNavigate = navBackStack::navigateTo,
+                    onBack = navBackStack::navigateBack,
+                )
+            }
+        }
+        entry<TransactionDetailNavKey> { key ->
+            val navBackStack = LocalMainNavBackStack.current
+            val viewModel = koinViewModel<TransactionDetailViewModel>(parameters = { parametersOf(key.transactionId) })
+            val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+            LaunchedEffect(viewModel) { viewModel.sendOpenScreenAnalytic() }
+            TransactionDetailScreen(
+                uiState = uiState,
+                uiEvent = viewModel.uiEvent,
+                onExecuteIntent = viewModel::executeIntent,
+                onNavigate = navBackStack::navigateTo,
+                onBack = navBackStack::navigateBack,
+            )
+        }
     }
 
     override fun PolymorphicModuleBuilder<NavKey>.registerNavKeys() {
         subclass(TransactionEditNavKey::class, TransactionEditNavKey.serializer())
+        subclass(LedgerNavKey::class, LedgerNavKey.serializer())
+        subclass(TransactionDetailNavKey::class, TransactionDetailNavKey.serializer())
     }
 }

@@ -12,6 +12,9 @@ import app.velor.core.domain.finance.repository.FinancialTransactionRepository
 import app.velor.core.domain.finance.model.FinancialAccount
 import app.velor.core.domain.finance.repository.FinancialAccountRepository
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.plus
+import kotlinx.datetime.yearMonth
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.flow.first
 import org.koin.core.Koin
 import kotlin.time.Instant
@@ -205,5 +208,95 @@ suspend fun Koin.sampleBlock6() {
                 updatedAt = now,
             ),
         )
+    }
+}
+
+private fun Koin.dateRelativeToToday(days: Int): LocalDate =
+    get<app.velor.core.domain.finance.provider.FinanceClock>().today().plus(days, kotlinx.datetime.DateTimeUnit.DAY)
+
+/**
+ * Two accounts (the first settles installments), the default categories and one entry of each kind around today:
+ * paid, income, pending, overdue (this month and a previous one), transfer, adjustment, installment on the statement
+ * and a monthly repetition. [extra] adds that many small paid expenses over the last 200 days.
+ */
+suspend fun Koin.sampleBlock7(extra: Int = 0) {
+    val categories = get<CategoryRepository>()
+    val accounts = get<FinancialAccountRepository>()
+    val transactions = get<FinancialTransactionRepository>()
+    val seriesRepository = get<app.velor.core.domain.finance.repository.TransactionSeriesRepository>()
+    val ids = get<IdGenerator>()
+    val now = Instant.fromEpochMilliseconds(1_781_000_000_000)
+    val today = get<app.velor.core.domain.finance.provider.FinanceClock>().today()
+    clearFinance()
+    categories.observeAll().first().filter { it.systemKey == null }.forEach { categories.delete(it.id, now) }
+    DefaultCategory.entries.forEach { categories.restore(ids.categoryId(it.key), now) }
+    listOf("b7-a", "b7-b").forEach { accounts.restore(it, now) }
+    accounts.upsert(
+        FinancialAccount(
+            id = "b7-a", name = "Conta corrente", sigla = "CC", kind = AccountKind.CHECKING,
+            openingBalanceCents = 500_000L, openingDate = LocalDate(2026, 1, 1),
+            settleInstallmentsFrom = LocalDate(today.year, today.month, 1), createdAt = now, updatedAt = now,
+        ),
+    )
+    accounts.upsert(
+        FinancialAccount(
+            id = "b7-b", name = "Carteira", sigla = "CA", kind = AccountKind.CASH,
+            openingBalanceCents = 20_000L, openingDate = LocalDate(2026, 1, 1), createdAt = now, updatedAt = now,
+        ),
+    )
+    val expense = ids.categoryId(DefaultCategory.entries.first { it.flow == CategoryFlow.EXPENSE }.key)
+    val income = ids.categoryId(DefaultCategory.entries.first { it.flow == CategoryFlow.INCOME }.key)
+    fun tx(
+        id: String, type: TransactionType, cents: Long, offset: Int, description: String, paid: Boolean,
+        category: String? = if (type == TransactionType.INCOME) income else expense,
+        counter: String? = null, seriesId: String? = null, installment: Int? = null,
+    ) = FinancialTransaction(
+        id = id, type = type, amountCents = cents, date = today.plus(offset, kotlinx.datetime.DateTimeUnit.DAY),
+        settledOn = if (paid) today.plus(offset, kotlinx.datetime.DateTimeUnit.DAY) else null,
+        accountId = "b7-a", counterAccountId = counter,
+        categoryId = if (type == TransactionType.TRANSFER || type == TransactionType.ADJUSTMENT) null else category,
+        description = description, seriesId = seriesId, installmentNumber = installment,
+        occurrenceMonth = if (seriesId != null && installment == null) today.yearMonth else null,
+        createdAt = now.plus(offset.toLong().coerceAtLeast(0L).seconds + (extra + offset).seconds), updatedAt = now,
+    )
+    val list = listOf(
+        tx("b7-t1", TransactionType.EXPENSE, -18_742L, 0, "Mercado Zona Sul", paid = true),
+        tx("b7-t2", TransactionType.INCOME, 450_000L, -1, "Salário", paid = true),
+        tx("b7-t3", TransactionType.EXPENSE, -150_000L, 2, "Aluguel", paid = false),
+        tx("b7-t4", TransactionType.EXPENSE, -21_050L, -3, "Conta de luz", paid = false),
+        tx("b7-t5", TransactionType.EXPENSE, -9_990L, -40, "Internet", paid = false),
+        tx("b7-t6", TransactionType.TRANSFER, -50_000L, -2, "Reserva", paid = true, counter = "b7-b"),
+        tx("b7-t7", TransactionType.ADJUSTMENT, 1_234L, 0, "", paid = true),
+        tx("b7-t8", TransactionType.EXPENSE, -12_000L, 0, "Notebook", paid = false, seriesId = "b7-inst", installment = 3),
+        tx("b7-t9", TransactionType.EXPENSE, -5_590L, 1, "Streaming", paid = false, seriesId = "b7-mon"),
+    )
+    list.forEach { transactions.restore(it.id, now) }
+    transactions.upsertAll(list)
+    seriesRepository.apply(
+        app.velor.core.domain.finance.rule.SeriesWrite(
+            series = app.velor.core.domain.finance.model.TransactionSeries(
+                id = "b7-inst", kind = app.velor.core.domain.finance.model.SeriesKind.INSTALLMENT,
+                description = "Notebook", accountId = "b7-a", categoryId = expense, amountCents = -120_000L,
+                installments = 10, startDate = today, createdAt = now, updatedAt = now,
+            ),
+            at = now,
+        ),
+    )
+    seriesRepository.apply(
+        app.velor.core.domain.finance.rule.SeriesWrite(
+            series = app.velor.core.domain.finance.model.TransactionSeries(
+                id = "b7-mon", kind = app.velor.core.domain.finance.model.SeriesKind.MONTHLY,
+                description = "Streaming", accountId = "b7-a", categoryId = expense, amountCents = -5_590L,
+                startDate = today, createdAt = now, updatedAt = now,
+            ),
+            at = now,
+        ),
+    )
+    if (extra > 0) {
+        val bulk = (1..extra).map { index ->
+            tx("b7-x$index", TransactionType.EXPENSE, -(100L + index % 900), -(index % 200) - 5,
+                if (index % 7 == 0) "Mercado $index" else "Compra $index", paid = true)
+        }
+        transactions.upsertAll(bulk)
     }
 }

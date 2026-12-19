@@ -9,6 +9,7 @@ import app.velor.core.designsystem.component.text.Text
 import app.velor.core.designsystem.component.text.enums.TextVariant
 import app.velor.core.designsystem.resources.Res
 import app.velor.core.designsystem.resources.status_on_invoice
+import app.velor.core.designsystem.resources.status_overdue
 import app.velor.core.designsystem.resources.status_out_of_calc
 import app.velor.core.designsystem.resources.status_paid
 import app.velor.core.designsystem.resources.status_pending
@@ -24,7 +25,7 @@ fun StatusBadge(
     val colors = VelorTheme.colors
     val color = when (status) {
         StatusType.Paid, StatusType.Receivable -> colors.income
-        StatusType.Pending -> colors.expense
+        StatusType.Pending, StatusType.Overdue -> colors.expense
         StatusType.OnInvoice -> colors.accent
         StatusType.OutOfCalc -> colors.muted
     }
@@ -43,6 +44,7 @@ internal fun StatusType.label(): String = stringResource(
         StatusType.Paid -> Res.string.status_paid
         StatusType.Pending -> Res.string.status_pending
         StatusType.Receivable -> Res.string.status_receivable
+        StatusType.Overdue -> Res.string.status_overdue
         StatusType.OnInvoice -> Res.string.status_on_invoice
         StatusType.OutOfCalc -> Res.string.status_out_of_calc
     }

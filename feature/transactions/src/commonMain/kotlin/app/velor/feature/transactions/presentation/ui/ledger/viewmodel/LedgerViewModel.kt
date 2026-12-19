@@ -1,0 +1,298 @@
+package app.velor.feature.transactions.presentation.ui.ledger.viewmodel
+
+import androidx.lifecycle.viewModelScope
+import app.velor.core.analytic.event.CommonAnalyticEvent
+import app.velor.core.analytic.sender.AnalyticSender
+import app.velor.core.common.messaging.Messenger
+import app.velor.core.designsystem.component.ledger.LedgerEntryFactory
+import app.velor.core.domain.finance.model.Category
+import app.velor.core.domain.finance.model.FinanceResult
+import app.velor.core.domain.finance.model.TransactionSeries
+import app.velor.core.domain.finance.model.TransactionType
+import app.velor.core.domain.finance.provider.FinanceClock
+import app.velor.core.domain.finance.repository.CategoryRepository
+import app.velor.core.domain.finance.repository.TransactionSeriesRepository
+import app.velor.core.domain.finance.rule.Ledger
+import app.velor.core.domain.finance.rule.StatementDay
+import app.velor.core.domain.finance.rule.StatementFilter
+import app.velor.core.domain.finance.rule.TransactionSearch
+import app.velor.core.domain.finance.rule.statementDays
+import app.velor.core.domain.finance.usecase.ObserveLedgerUseCase
+import app.velor.core.domain.finance.usecase.SetTransactionSettledUseCase
+import app.velor.core.domain.finance.usecase.UndoSaveTransactionUseCase
+import app.velor.core.router.model.NavigationModel
+import app.velor.core.router.navkey.transactions.LedgerFilter
+import app.velor.core.router.navkey.transactions.LedgerNavKey
+import app.velor.core.router.navkey.transactions.TransactionDetailNavKey
+import app.velor.core.ui.base.BaseViewModel
+import app.velor.core.ui.interfaces.UiEvent
+import app.velor.core.ui.interfaces.UiState
+import app.velor.core.ui.util.AsyncTaskUtils
+import app.velor.feature.transactions.analytic.screen.LedgerScreenAnalytic
+import app.velor.feature.transactions.presentation.message.TransactionMessage
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.YearMonth
+import kotlinx.datetime.minus
+import kotlinx.datetime.plus
+import kotlinx.datetime.yearMonth
+
+private const val SEARCH_DEBOUNCE_MILLIS = 200L
+
+internal class LedgerViewModel(
+    key: LedgerNavKey?,
+    private val analyticSender: AnalyticSender,
+    private val observeLedger: ObserveLedgerUseCase,
+    private val categories: CategoryRepository,
+    private val series: TransactionSeriesRepository,
+    private val setSettled: SetTransactionSettledUseCase,
+    private val undoSave: UndoSaveTransactionUseCase,
+    private val messenger: Messenger<TransactionMessage>,
+    private val clock: FinanceClock,
+    private val computation: CoroutineDispatcher,
+    private val asyncTaskUtils: AsyncTaskUtils,
+) : BaseViewModel(), UiState<LedgerUiState>, UiEvent<LedgerUiEvent>, LedgerIntentReceiver {
+
+    override val intentReceiver = this
+
+    private data class Selection(
+        val month: YearMonth,
+        val filter: StatementFilter,
+        val query: String,
+        val scroll: ScrollRequest,
+    )
+
+    private class Snapshot(
+        val balanceCents: Long,
+        val resultCents: Long,
+        val forecastResultCents: Long,
+        val today: LocalDate,
+        val items: List<LedgerListItem>,
+        val monthWide: Boolean,
+        val scroll: ScrollRequest,
+    )
+
+    private val initial = initialSelection(key)
+    private val selection = MutableStateFlow(initial)
+
+    private val _uiState = MutableStateFlow(
+        LedgerUiState(month = initial.month, filter = initial.filter, standalone = key != null),
+    )
+    override val uiState = _uiState.asStateFlow()
+
+    private val _uiEvent = MutableSharedFlow<LedgerUiEvent>()
+    override val uiEvent = _uiEvent.asSharedFlow()
+
+    private val queryInput = MutableStateFlow("")
+    private var observeJob: Job? = null
+
+    init {
+        observe()
+        observeQuery()
+    }
+
+    override fun sendOpenScreenAnalytic() {
+        viewModelScope.launch {
+            asyncTaskUtils.runAsyncTask {
+                analyticSender.sendEvent(CommonAnalyticEvent.OpenScreen(LedgerScreenAnalytic))
+            }
+        }
+    }
+
+    override fun previousMonth() = moveMonth(-1)
+
+    override fun nextMonth() = moveMonth(1)
+
+    override fun selectFilter(filter: StatementFilter) {
+        _uiState.update { it.copy(filter = filter) }
+        changeSelection { it.copy(filter = filter) }
+    }
+
+    override fun toggleSearch() {
+        val searching = !_uiState.value.searching
+        _uiState.update { it.copy(searching = searching, query = "") }
+        queryInput.value = ""
+        if (!searching) changeSelection { it.copy(query = "") }
+    }
+
+    override fun setQuery(query: String) {
+        if (!_uiState.value.searching) return
+        _uiState.update { it.copy(query = query) }
+        queryInput.value = query
+    }
+
+    override fun returnToToday() {
+        val month = clock.today().yearMonth
+        _uiState.update { it.copy(month = month, filter = StatementFilter.ALL, searching = false, query = "") }
+        queryInput.value = ""
+        selection.update {
+            Selection(month, StatementFilter.ALL, "", ScrollRequest(it.scroll.id + 1, ScrollTarget.Today))
+        }
+    }
+
+    override fun openEntry(id: String) {
+        _uiEvent.emitEvent(LedgerUiEvent.NavigateTo(NavigationModel(TransactionDetailNavKey(id))))
+    }
+
+    override fun payEntry(id: String) {
+        viewModelScope.launch {
+            asyncTaskUtils.runAsyncTask(onError = { messenger.show(TransactionMessage.Failed) }) {
+                when (val result = setSettled(id, true)) {
+                    is FinanceResult.Success ->
+                        messenger.show(TransactionMessage.MarkedPaid, undo = { undoSave(result.value) })
+                    is FinanceResult.Failure -> messenger.show(TransactionMessage.Failed)
+                }
+            }
+        }
+    }
+
+    override fun retry() {
+        _uiState.update { it.copy(status = LedgerStatus.Loading) }
+        observe()
+    }
+
+    private fun initialSelection(key: LedgerNavKey?): Selection {
+        val day = key?.day
+        val month = key?.month?.let(YearMonth::parse) ?: day?.yearMonth ?: clock.today().yearMonth
+        val filter = key?.filter?.toStatementFilter() ?: StatementFilter.ALL
+        val target = if (day != null) ScrollTarget.Day(day) else defaultTarget(month, filter, "")
+        return Selection(month, filter, "", ScrollRequest(1, target))
+    }
+
+    private fun moveMonth(delta: Int) {
+        val month = if (delta < 0) {
+            _uiState.value.month.minus(1, DateTimeUnit.MONTH)
+        } else {
+            _uiState.value.month.plus(1, DateTimeUnit.MONTH)
+        }
+        _uiState.update { it.copy(month = month) }
+        changeSelection { it.copy(month = month) }
+    }
+
+    private fun changeSelection(change: (Selection) -> Selection) {
+        selection.update { current ->
+            val next = change(current)
+            next.copy(scroll = ScrollRequest(current.scroll.id + 1, ScrollTarget.Top))
+        }
+    }
+
+    private fun defaultTarget(month: YearMonth, filter: StatementFilter, query: String): ScrollTarget =
+        if (filter != StatementFilter.TO_RESOLVE && query.isBlank() && month == clock.today().yearMonth) {
+            ScrollTarget.Today
+        } else {
+            ScrollTarget.Top
+        }
+
+    @OptIn(FlowPreview::class)
+    private fun observeQuery() {
+        viewModelScope.launch {
+            queryInput
+                .debounce { if (it.isEmpty()) 0L else SEARCH_DEBOUNCE_MILLIS }
+                .distinctUntilChanged()
+                .collect { query -> if (selection.value.query != query) changeSelection { it.copy(query = query) } }
+        }
+    }
+
+    private fun observe() {
+        observeJob?.cancel()
+        observeJob = viewModelScope.launch {
+            asyncTaskUtils.runFlowTask(
+                flow = combine(
+                    observeLedger(),
+                    categories.observeAll(),
+                    series.observeAll(),
+                    selection,
+                ) { ledger, categoryList, seriesList, current -> snapshotOf(ledger, categoryList, seriesList, current) }
+                    .flowOn(computation),
+                onError = { _uiState.update { it.copy(status = LedgerStatus.Error) } },
+            ) { snapshot ->
+                _uiState.update {
+                    it.copy(
+                        status = LedgerStatus.Ready,
+                        balanceCents = snapshot.balanceCents,
+                        resultCents = snapshot.resultCents,
+                        forecastResultCents = snapshot.forecastResultCents,
+                        today = snapshot.today,
+                        items = snapshot.items,
+                        monthWide = snapshot.monthWide,
+                        scroll = snapshot.scroll,
+                    )
+                }
+            }
+        }
+    }
+
+    private fun snapshotOf(
+        ledger: Ledger,
+        categoryList: List<Category>,
+        seriesList: List<TransactionSeries>,
+        current: Selection,
+    ): Snapshot {
+        val search = TransactionSearch(current.query, ledger.accounts, categoryList)
+        val days = ledger.statementDays(current.month, current.filter, search)
+        val factory = LedgerEntryFactory(
+            ledger = ledger,
+            categories = categoryList,
+            installmentCounts = seriesList.mapNotNull { s -> s.installments?.let { s.id to it } }.toMap(),
+        )
+        val monthWide = current.filter != StatementFilter.TO_RESOLVE && search == null
+        val today = ledger.today
+        val showToday = monthWide && current.month == today.yearMonth
+        val items = buildList {
+            val shown = if (showToday && days.none { it.date == today }) {
+                (days + StatementDay(today, emptyList())).sortedByDescending { it.date }
+            } else {
+                days
+            }
+            shown.forEach { day ->
+                add(LedgerListItem.DayHeader(day.date, today = day.date == today && search == null, dayTotal(day)))
+                day.transactions.forEach { add(LedgerListItem.Entry(factory.create(it))) }
+                if (day.date == today && day.transactions.isEmpty() && showToday) add(LedgerListItem.EmptyToday)
+            }
+            if (days.isEmpty() && !showToday) add(LedgerListItem.Empty(emptyReason(current, search != null)))
+        }
+        val summary = ledger.monthSummary(current.month)
+        return Snapshot(
+            balanceCents = ledger.totalBalance(),
+            resultCents = summary.resultCents,
+            forecastResultCents = summary.forecastResultCents,
+            today = today,
+            items = items,
+            monthWide = monthWide,
+            scroll = current.scroll,
+        )
+    }
+
+    private fun dayTotal(day: StatementDay): Long? {
+        val counted = day.transactions.filter {
+            !it.excludedFromTotals && (it.type == TransactionType.INCOME || it.type == TransactionType.EXPENSE)
+        }
+        return if (counted.isEmpty()) null else counted.sumOf { it.amountCents }
+    }
+
+    private fun emptyReason(current: Selection, searching: Boolean) = when {
+        searching -> EmptyReason.NoResults
+        current.filter == StatementFilter.TO_RESOLVE -> EmptyReason.AllResolved
+        else -> EmptyReason.Month
+    }
+
+    private fun LedgerFilter.toStatementFilter() = when (this) {
+        LedgerFilter.ALL -> StatementFilter.ALL
+        LedgerFilter.TO_RESOLVE -> StatementFilter.TO_RESOLVE
+        LedgerFilter.INCOME -> StatementFilter.INCOME
+        LedgerFilter.EXPENSE -> StatementFilter.EXPENSE
+    }
+}

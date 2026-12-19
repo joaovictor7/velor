@@ -1,0 +1,97 @@
+package app.velor.core.designsystem.component.ledger
+
+import app.velor.core.domain.finance.model.Category
+import app.velor.core.domain.finance.model.FinancialTransaction
+import app.velor.core.domain.finance.model.TransactionStatus
+import app.velor.core.domain.finance.model.TransactionType
+import app.velor.core.domain.finance.rule.Ledger
+import app.velor.core.domain.finance.rule.canSettleEntry
+import app.velor.core.domain.finance.rule.isSimpleEntry
+import app.velor.core.domain.finance.rule.resolveCategory
+import kotlinx.datetime.LocalDate
+
+enum class LedgerEntryKind { Expense, Income, Transfer, Adjustment }
+
+enum class LedgerEntryStatus { Settled, Pending, Overdue, OnInvoice }
+
+/** A transaction as the lists and the detail show it; [amountCents] follows the point of view it was built for. */
+data class LedgerEntry(
+    val id: String,
+    val kind: LedgerEntryKind,
+    val sigla: String,
+    val description: String,
+    val categoryName: String?,
+    val accountName: String,
+    val counterAccountName: String?,
+    val amountCents: Long,
+    val signed: Boolean,
+    val date: LocalDate,
+    val status: LedgerEntryStatus,
+    val installmentNumber: Int?,
+    val installmentCount: Int?,
+    val monthly: Boolean,
+    val outOfCalc: Boolean,
+    val canPay: Boolean,
+    val simple: Boolean,
+    val showAccount: Boolean,
+)
+
+/**
+ * Turns the transactions of [ledger] into [LedgerEntry]. [installmentCounts] maps a series to its number of
+ * installments. Without a [perspectiveAccountId] a transfer is neutral and unsigned; with one it shows its effect on
+ * that account.
+ */
+class LedgerEntryFactory(
+    private val ledger: Ledger,
+    private val categories: List<Category>,
+    private val installmentCounts: Map<String, Int>,
+) {
+    private val accountsById = ledger.accounts.associateBy { it.id }
+
+    fun create(transaction: FinancialTransaction, perspectiveAccountId: String? = null): LedgerEntry {
+        val account = accountsById[transaction.accountId]
+        val counter = transaction.counterAccountId?.let(accountsById::get)
+        val category = resolveCategory(transaction, categories)
+        val kind = when (transaction.type) {
+            TransactionType.EXPENSE -> LedgerEntryKind.Expense
+            TransactionType.INCOME -> LedgerEntryKind.Income
+            TransactionType.TRANSFER -> LedgerEntryKind.Transfer
+            TransactionType.ADJUSTMENT -> LedgerEntryKind.Adjustment
+        }
+        val status = when (ledger.status(transaction)) {
+            TransactionStatus.SETTLED -> LedgerEntryStatus.Settled
+            TransactionStatus.ON_STATEMENT -> LedgerEntryStatus.OnInvoice
+            TransactionStatus.PENDING ->
+                if (transaction.date < ledger.today) LedgerEntryStatus.Overdue else LedgerEntryStatus.Pending
+        }
+        val pending = status == LedgerEntryStatus.Pending || status == LedgerEntryStatus.Overdue
+        val seriesId = transaction.seriesId
+        return LedgerEntry(
+            id = transaction.id,
+            kind = kind,
+            sigla = category?.sigla ?: account?.sigla.orEmpty(),
+            description = transaction.description,
+            categoryName = category?.name,
+            accountName = account?.name.orEmpty(),
+            counterAccountName = counter?.name,
+            amountCents = displayAmount(transaction, perspectiveAccountId),
+            signed = kind != LedgerEntryKind.Transfer || perspectiveAccountId != null,
+            date = transaction.date,
+            status = status,
+            installmentNumber = transaction.installmentNumber,
+            installmentCount = seriesId?.let(installmentCounts::get),
+            monthly = seriesId != null && transaction.installmentNumber == null,
+            outOfCalc = transaction.excludedFromTotals,
+            canPay = pending && kind != LedgerEntryKind.Adjustment && canSettleEntry(transaction.date, ledger.today),
+            simple = transaction.isSimpleEntry(),
+            showAccount = perspectiveAccountId == null,
+        )
+    }
+
+    private fun displayAmount(transaction: FinancialTransaction, perspectiveAccountId: String?): Long = when {
+        transaction.type != TransactionType.TRANSFER -> transaction.amountCents
+        perspectiveAccountId == null -> -transaction.amountCents
+        perspectiveAccountId == transaction.counterAccountId -> -transaction.amountCents
+        else -> transaction.amountCents
+    }
+}

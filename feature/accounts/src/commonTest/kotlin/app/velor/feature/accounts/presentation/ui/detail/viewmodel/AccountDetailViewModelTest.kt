@@ -18,7 +18,10 @@ import app.velor.core.domain.finance.usecase.ObserveLedgerUseCase
 import app.velor.core.router.model.NavigationModel
 import app.velor.core.router.navkey.accounts.AccountEditNavKey
 import app.velor.core.testing.BaseTest
+import app.velor.core.testing.finance.FakeCategoryRepository
 import app.velor.core.testing.finance.FakeFinanceClock
+import app.velor.core.domain.finance.usecase.SetTransactionSettledUseCase
+import app.velor.core.domain.finance.usecase.UndoSaveTransactionUseCase
 import app.velor.core.testing.finance.FakeFinancialAccountRepository
 import app.velor.core.testing.finance.FakeFinancialTransactionRepository
 import app.velor.core.testing.finance.FakeInstitutionRepository
@@ -62,6 +65,11 @@ class AccountDetailViewModelTest : BaseTest() {
         transactions = transactions,
         deleteAccount = DeleteAccountUseCase(accounts, transactions, series, clock),
         adjustAccountBalance = AdjustAccountBalanceUseCase(accounts, transactions, clock, SequentialIdGenerator()),
+        categories = FakeCategoryRepository(),
+        series = series,
+        setSettled = SetTransactionSettledUseCase(transactions, clock),
+        undoSave = UndoSaveTransactionUseCase(transactions, clock),
+        ids = SequentialIdGenerator(),
         messenger = messenger,
         clock = clock,
         computation = dispatcher,
@@ -349,6 +357,11 @@ class AccountDetailViewModelTest : BaseTest() {
             transactions = transactions,
             deleteAccount = DeleteAccountUseCase(accounts, transactions, series, clock),
             adjustAccountBalance = AdjustAccountBalanceUseCase(accounts, transactions, clock, SequentialIdGenerator()),
+            categories = FakeCategoryRepository(),
+            series = series,
+            setSettled = SetTransactionSettledUseCase(transactions, clock),
+            undoSave = UndoSaveTransactionUseCase(transactions, clock),
+            ids = SequentialIdGenerator(),
             messenger = messenger,
             clock = clock,
             computation = dispatcher,

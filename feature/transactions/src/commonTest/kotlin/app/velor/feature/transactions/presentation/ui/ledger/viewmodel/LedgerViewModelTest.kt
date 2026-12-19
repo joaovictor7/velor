@@ -1,0 +1,128 @@
+package app.velor.feature.transactions.presentation.ui.ledger.viewmodel
+
+import app.velor.core.analytic.sender.AnalyticSender
+import app.velor.core.domain.finance.model.CategoryFlow
+import app.velor.core.domain.finance.rule.StatementFilter
+import app.velor.core.domain.finance.usecase.ObserveLedgerUseCase
+import app.velor.core.domain.finance.usecase.SetTransactionSettledUseCase
+import app.velor.core.domain.finance.usecase.UndoSaveTransactionUseCase
+import app.velor.core.testing.BaseTest
+import app.velor.core.testing.finance.FakeCategoryRepository
+import app.velor.core.testing.finance.FakeFinanceClock
+import app.velor.core.testing.finance.FakeFinancialAccountRepository
+import app.velor.core.testing.finance.FakeFinancialTransactionRepository
+import app.velor.core.testing.finance.FakeTransactionSeriesRepository
+import app.velor.core.testing.messaging.RecordingMessenger
+import app.velor.core.ui.util.AsyncTaskUtils
+import app.velor.feature.transactions.analytic.screen.LedgerScreenAnalytic
+import app.velor.feature.transactions.presentation.TEST_NOW
+import app.velor.feature.transactions.presentation.TEST_TODAY
+import app.velor.feature.transactions.presentation.message.TransactionMessage
+import app.velor.feature.transactions.presentation.testAccount
+import app.velor.feature.transactions.presentation.testCategory
+import app.velor.feature.transactions.presentation.testTransaction
+import dev.mokkery.MockMode
+import dev.mokkery.mock
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.YearMonth
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+class LedgerViewModelTest : BaseTest() {
+
+    private val accounts = FakeFinancialAccountRepository(listOf(testAccount("a")))
+    private val categories = FakeCategoryRepository(listOf(testCategory("food"), testCategory("pay", CategoryFlow.INCOME)))
+    private val transactions = FakeFinancialTransactionRepository(
+        listOf(
+            testTransaction("paid"),
+            testTransaction("pending", settledOn = null),
+        ),
+    )
+    private val clock = FakeFinanceClock(today = TEST_TODAY, now = TEST_NOW)
+    private val messenger = RecordingMessenger<TransactionMessage>()
+    private val dispatcher = UnconfinedTestDispatcher()
+    private val analyticSender = mock<AnalyticSender>(MockMode.autoUnit)
+
+    private fun viewModel() = LedgerViewModel(
+        key = null,
+        analyticSender = analyticSender,
+        observeLedger = ObserveLedgerUseCase(accounts, transactions, clock, dispatcher),
+        categories = categories,
+        series = FakeTransactionSeriesRepository(),
+        setSettled = SetTransactionSettledUseCase(transactions, clock),
+        undoSave = UndoSaveTransactionUseCase(transactions, clock),
+        messenger = messenger,
+        clock = clock,
+        computation = dispatcher,
+        asyncTaskUtils = AsyncTaskUtils(analyticSender, LedgerScreenAnalytic),
+    )
+
+    private fun LedgerViewModel.entryIds() = uiState.value.items
+        .filterIsInstance<LedgerListItem.Entry>().map { it.entry.id }
+
+    @Test
+    fun `GIVEN entries of the month WHEN opening THEN the current month shows with the today day and a scroll to today`() =
+        runTest {
+            val viewModel = viewModel()
+
+            val state = viewModel.uiState.value
+            assertEquals(LedgerStatus.Ready, state.status)
+            assertEquals(YearMonth(2026, 6), state.month)
+            assertEquals(ScrollTarget.Today, state.scroll.target)
+            assertEquals(setOf("paid", "pending"), viewModel.entryIds().toSet())
+            assertTrue(state.items.any { it is LedgerListItem.DayHeader && it.today })
+        }
+
+    @Test
+    fun `GIVEN the to resolve filter WHEN selecting it THEN only pending entries stay and the list is not tied to the month`() =
+        runTest {
+            val viewModel = viewModel()
+
+            viewModel.selectFilter(StatementFilter.TO_RESOLVE)
+
+            assertEquals(listOf("pending"), viewModel.entryIds())
+            assertTrue(!viewModel.uiState.value.monthWide)
+        }
+
+    @Test
+    fun `GIVEN another month WHEN going next THEN the list is empty and the scroll goes to the top`() = runTest {
+        val viewModel = viewModel()
+
+        viewModel.nextMonth()
+
+        assertEquals(YearMonth(2026, 7), viewModel.uiState.value.month)
+        assertEquals(ScrollTarget.Top, viewModel.uiState.value.scroll.target)
+        assertTrue(viewModel.uiState.value.items.single() is LedgerListItem.Empty)
+    }
+
+    @Test
+    fun `GIVEN a month away WHEN returning to today THEN month and filter reset and a new scroll is requested`() = runTest {
+        val viewModel = viewModel()
+        viewModel.nextMonth()
+        viewModel.selectFilter(StatementFilter.INCOME)
+        val before = viewModel.uiState.value.scroll.id
+
+        viewModel.returnToToday()
+
+        val state = viewModel.uiState.value
+        assertEquals(YearMonth(2026, 6), state.month)
+        assertEquals(StatementFilter.ALL, state.filter)
+        assertTrue(state.scroll.id > before)
+        assertEquals(ScrollTarget.Today, state.scroll.target)
+    }
+
+    @Test
+    fun `GIVEN a pending entry WHEN paying THEN it is settled and undo makes it pending again`() = runTest {
+        val viewModel = viewModel()
+
+        viewModel.payEntry("pending")
+
+        assertEquals(TEST_TODAY, transactions.get("pending")?.settledOn)
+        assertEquals(TransactionMessage.MarkedPaid, messenger.shown.single().message)
+        messenger.shown.single().undo?.invoke()
+        assertNull(transactions.get("pending")?.settledOn)
+    }
+}

@@ -1,8 +1,10 @@
 package app.velor.feature.accounts.presentation.ui.detail.viewmodel
 
+import app.velor.core.designsystem.component.ledger.LedgerEntry
 import app.velor.core.domain.finance.model.AmountInput
 import app.velor.feature.accounts.presentation.mapper.AccountItem
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.YearMonth
 
 internal enum class DetailStatus { Loading, Ready, NotFound, Error }
 
@@ -17,6 +19,9 @@ internal data class AccountDetailUiState(
     val status: DetailStatus = DetailStatus.Loading,
     val account: AccountItem? = null,
     val forecastDate: LocalDate? = null,
+    val month: YearMonth? = null,
+    val monthResultCents: Long = 0L,
+    val monthEntries: List<LedgerEntry> = emptyList(),
     val hasTransactions: Boolean = false,
     val canTransfer: Boolean = false,
     val adjust: AdjustState? = null,

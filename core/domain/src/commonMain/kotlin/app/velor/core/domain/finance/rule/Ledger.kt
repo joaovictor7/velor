@@ -95,6 +95,29 @@ class Ledger(
         return MonthSummary(income, expense, pendingIncome, pendingExpense)
     }
 
+    /**
+     * Confirmed and pending income and expense of one account in [month], as that account sees it: no transfers or
+     * adjustments, and entries left out of the totals stay out, but the account does not need to count in the balance.
+     */
+    fun accountMonthSummary(accountId: String, month: YearMonth): MonthSummary {
+        var income = 0L
+        var expense = 0L
+        var pendingIncome = 0L
+        var pendingExpense = 0L
+        transactions.filter {
+            it.accountId == accountId && it.date.yearMonth == month && !it.excludedFromTotals &&
+                (it.type == TransactionType.INCOME || it.type == TransactionType.EXPENSE)
+        }.forEach {
+            val settled = isSettled(it)
+            if (it.type == TransactionType.INCOME) {
+                if (settled) income += it.amountCents else pendingIncome += it.amountCents
+            } else {
+                if (settled) expense -= it.amountCents else pendingExpense -= it.amountCents
+            }
+        }
+        return MonthSummary(income, expense, pendingIncome, pendingExpense)
+    }
+
     /** Expected leftover of the current month spread over the days left, today included; never below zero. */
     fun freePerDay(): FreePerDay {
         val leftover = monthSummary(currentMonth).forecastResultCents

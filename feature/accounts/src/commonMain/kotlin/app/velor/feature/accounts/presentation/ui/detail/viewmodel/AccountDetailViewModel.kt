@@ -3,7 +3,17 @@ package app.velor.feature.accounts.presentation.ui.detail.viewmodel
 import androidx.lifecycle.viewModelScope
 import app.velor.core.analytic.event.CommonAnalyticEvent
 import app.velor.core.analytic.sender.AnalyticSender
+import app.velor.core.designsystem.component.ledger.LedgerEntry
+import app.velor.core.designsystem.component.ledger.LedgerEntryFactory
 import app.velor.core.domain.finance.model.AmountInput
+import app.velor.core.domain.finance.model.Category
+import app.velor.core.domain.finance.model.FinancialTransaction
+import app.velor.core.domain.finance.model.TransactionSeries
+import app.velor.core.domain.finance.provider.IdGenerator
+import app.velor.core.domain.finance.repository.CategoryRepository
+import app.velor.core.domain.finance.repository.TransactionSeriesRepository
+import app.velor.core.domain.finance.usecase.SetTransactionSettledUseCase
+import app.velor.core.domain.finance.usecase.UndoSaveTransactionUseCase
 import app.velor.core.domain.finance.model.AmountKey
 import app.velor.core.domain.finance.model.FinanceError
 import app.velor.core.domain.finance.model.FinanceResult
@@ -18,6 +28,7 @@ import app.velor.core.domain.finance.usecase.DeleteAccountUseCase
 import app.velor.core.domain.finance.usecase.ObserveLedgerUseCase
 import app.velor.core.router.model.NavigationModel
 import app.velor.core.router.navkey.accounts.AccountEditNavKey
+import app.velor.core.router.navkey.transactions.TransactionDetailNavKey
 import app.velor.core.router.navkey.transactions.TransactionEditNavKey
 import app.velor.core.router.navkey.transactions.TransactionEntryKind
 import app.velor.core.ui.base.BaseViewModel
@@ -41,6 +52,7 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.YearMonth
 import kotlinx.datetime.yearMonth
 
 internal class AccountDetailViewModel(
@@ -52,6 +64,11 @@ internal class AccountDetailViewModel(
     private val transactions: FinancialTransactionRepository,
     private val deleteAccount: DeleteAccountUseCase,
     private val adjustAccountBalance: AdjustAccountBalanceUseCase,
+    private val categories: CategoryRepository,
+    private val series: TransactionSeriesRepository,
+    private val setSettled: SetTransactionSettledUseCase,
+    private val undoSave: UndoSaveTransactionUseCase,
+    private val ids: IdGenerator,
     private val messenger: Messenger<AccountMessage>,
     private val clock: FinanceClock,
     private val computation: CoroutineDispatcher,
@@ -73,6 +90,9 @@ internal class AccountDetailViewModel(
         val hasTransactions: Boolean,
         val canTransfer: Boolean,
         val forecastDate: LocalDate,
+        val month: YearMonth,
+        val monthResultCents: Long,
+        val monthEntries: List<LedgerEntry>,
     )
 
     init {
@@ -97,13 +117,33 @@ internal class AccountDetailViewModel(
     }
 
     override fun launch() {
-        val key = TransactionEditNavKey(accountId = accountId)
+        val key = TransactionEditNavKey(accountId = accountId, entryId = ids.newId())
         _uiEvent.emitEvent(AccountDetailUiEvent.NavigateTo(NavigationModel(key)))
     }
 
     override fun transfer() {
-        val key = TransactionEditNavKey(accountId = accountId, kind = TransactionEntryKind.TRANSFER)
+        val key = TransactionEditNavKey(
+            accountId = accountId,
+            kind = TransactionEntryKind.TRANSFER,
+            entryId = ids.newId(),
+        )
         _uiEvent.emitEvent(AccountDetailUiEvent.NavigateTo(NavigationModel(key)))
+    }
+
+    override fun openEntry(id: String) {
+        _uiEvent.emitEvent(AccountDetailUiEvent.NavigateTo(NavigationModel(TransactionDetailNavKey(id))))
+    }
+
+    override fun payEntry(id: String) {
+        viewModelScope.launch {
+            asyncTaskUtils.runAsyncTask(onError = { messenger.show(AccountMessage.Failed) }) {
+                when (val result = setSettled(id, true)) {
+                    is FinanceResult.Success ->
+                        messenger.show(AccountMessage.EntryPaid, undo = { undoSave(result.value) })
+                    is FinanceResult.Failure -> messenger.show(AccountMessage.Failed)
+                }
+            }
+        }
     }
 
     override fun openAdjust() {
@@ -216,17 +256,40 @@ internal class AccountDetailViewModel(
         observeJob?.cancel()
         observeJob = viewModelScope.launch {
             asyncTaskUtils.runFlowTask(
-                flow = combine(observeLedger(), institutionRepository.observeCatalog()) { ledger, catalog ->
-                    snapshotOf(ledger, catalog.byIspb())
+                flow = combine(
+                    observeLedger(),
+                    institutionRepository.observeCatalog(),
+                    categories.observeAll(),
+                    series.observeAll(),
+                ) { ledger, catalog, categoryList, seriesList ->
+                    snapshotOf(ledger, catalog.byIspb(), categoryList, seriesList)
                 }.flowOn(computation),
                 onError = { _uiState.update { it.setError() } },
             ) { snapshot -> _uiState.update { it.withSnapshot(snapshot) } }
         }
     }
 
-    private fun snapshotOf(ledger: Ledger, institutions: Map<String, Institution>): Snapshot {
+    private fun snapshotOf(
+        ledger: Ledger,
+        institutions: Map<String, Institution>,
+        categoryList: List<Category>,
+        seriesList: List<TransactionSeries>,
+    ): Snapshot {
         val account = ledger.accounts.firstOrNull { it.id == accountId }
+        val month = ledger.today.yearMonth
+        val factory = LedgerEntryFactory(
+            ledger = ledger,
+            categories = categoryList,
+            installmentCounts = seriesList.mapNotNull { s -> s.installments?.let { s.id to it } }.toMap(),
+        )
+        val monthEntries = ledger.transactions
+            .filter { (it.accountId == accountId || it.counterAccountId == accountId) && it.date.yearMonth == month }
+            .sortedWith(compareByDescending<FinancialTransaction> { it.date }.thenByDescending { it.createdAt }.thenBy { it.id })
+            .map { factory.create(it, perspectiveAccountId = accountId) }
         return Snapshot(
+            month = month,
+            monthResultCents = ledger.accountMonthSummary(accountId, month).resultCents,
+            monthEntries = monthEntries,
             item = account?.toItem(ledger, institutions),
             hasTransactions = ledger.transactions.any { it.accountId == accountId || it.counterAccountId == accountId },
             canTransfer = ledger.accounts.count { !it.isArchived } >= 2,
@@ -240,6 +303,9 @@ internal class AccountDetailViewModel(
             status = DetailStatus.Ready,
             account = item,
             forecastDate = snapshot.forecastDate,
+            month = snapshot.month,
+            monthResultCents = snapshot.monthResultCents,
+            monthEntries = snapshot.monthEntries,
             hasTransactions = snapshot.hasTransactions,
             canTransfer = snapshot.canTransfer,
             adjust = adjust?.copy(

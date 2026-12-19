@@ -1,6 +1,7 @@
 package app.velor.feature.root.presentation.ui.root
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.key.Key
@@ -27,6 +28,8 @@ import app.velor.core.router.interfaces.RootFeatureNavGraph
 import app.velor.core.router.model.NavigationModel
 import app.velor.core.router.navkey.settings.SettingsNavKey
 import app.velor.core.router.navstack.LocalMainNavBackStack
+import app.velor.core.router.navstack.LocalTabReselections
+import app.velor.core.router.navstack.TabReselections
 import app.velor.core.router.navstack.rememberNavGraphBackStack
 import app.velor.core.ui.interfaces.Intent
 import app.velor.core.ui.util.UiEventsObserver
@@ -133,6 +136,7 @@ private fun RootShell(
     val startKey = tabKeys.first()
     val backStack = rememberNavGraphBackStack(graphs, startKey)
     val navigator = remember { RootTabNavigator() }
+    val reselections = remember { TabReselections() }
     val selectedKey = backStack.lastOrNull()
     val destinations = RootTabSlot.entries.mapIndexed { index, slot ->
         val key = tabKeys[index]
@@ -142,8 +146,12 @@ private fun RootShell(
             selected = key == selectedKey,
             shortcut = (index + 1).toString(),
         ) {
-            navigator.select(backStack, key)
-            onExecuteIntent(RootIntent.TabSelected(slot))
+            if (key == selectedKey) {
+                reselections.emit(slot)
+            } else {
+                navigator.select(backStack, key)
+                onExecuteIntent(RootIntent.TabSelected(slot))
+            }
         }
     }
     val tabShortcuts = tabShortcutKeys.zip(destinations.map { it.onClick }).toMap()
@@ -175,16 +183,18 @@ private fun RootShell(
         val sceneStrategies = remember(navigator, homeContentKey) {
             listOf(RootTabSceneStrategy(navigator, homeContentKey))
         }
-        NavDisplay(
-            backStack = backStack,
-            onBack = { navigator.back(backStack, startKey) },
-            entryDecorators = listOf(
-                rememberSaveableStateHolderNavEntryDecorator(),
-                rememberViewModelStoreNavEntryDecorator(),
-            ),
-            sceneStrategies = sceneStrategies,
-            entryProvider = provider,
-        )
+        CompositionLocalProvider(LocalTabReselections provides reselections) {
+            NavDisplay(
+                backStack = backStack,
+                onBack = { navigator.back(backStack, startKey) },
+                entryDecorators = listOf(
+                    rememberSaveableStateHolderNavEntryDecorator(),
+                    rememberViewModelStoreNavEntryDecorator(),
+                ),
+                sceneStrategies = sceneStrategies,
+                entryProvider = provider,
+            )
+        }
     }
 }
 

@@ -7,6 +7,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.background
@@ -22,6 +25,9 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import app.velor.core.common.extension.fromDateToString
 import app.velor.core.designsystem.component.amount.AmountEntry
 import app.velor.core.designsystem.component.button.Button
+import app.velor.core.designsystem.component.card.AmountPair
+import app.velor.core.designsystem.component.ledger.LedgerEntryRow
+import app.velor.core.designsystem.util.monthYearLabel
 import app.velor.core.designsystem.component.button.IconButton
 import app.velor.core.designsystem.component.button.enums.ButtonVariant
 import app.velor.core.designsystem.component.dialog.ConfirmDialog
@@ -72,6 +78,9 @@ import app.velor.feature.accounts.resources.account_edit
 import app.velor.feature.accounts.resources.account_forecast
 import app.velor.feature.accounts.resources.account_has_transactions_hint
 import app.velor.feature.accounts.resources.account_launch
+import app.velor.feature.accounts.resources.account_month_empty
+import app.velor.feature.accounts.resources.account_month_entries
+import app.velor.feature.accounts.resources.account_month_result
 import app.velor.feature.accounts.resources.account_transfer
 import app.velor.feature.accounts.resources.account_installments_day1
 import app.velor.feature.accounts.resources.account_not_found
@@ -132,7 +141,11 @@ internal fun AccountDetailScreen(
         },
     ) {
         ContentContainer(
-            modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
+            modifier = if (uiState.status == DetailStatus.Ready) {
+                Modifier.fillMaxSize()
+            } else {
+                Modifier.fillMaxSize().verticalScroll(rememberScrollState())
+            },
             maxWidth = contentMaxWidth,
         ) {
             when (uiState.status) {
@@ -153,14 +166,20 @@ internal fun AccountDetailScreen(
                     },
                 )
                 DetailStatus.Ready -> uiState.account?.let { account ->
-                    DetailContent(
-                        account = account,
-                        forecastDate = uiState.forecastDate,
-                        hasTransactions = uiState.hasTransactions,
-                        canTransfer = uiState.canTransfer,
-                        busy = uiState.busy,
-                        onExecuteIntent = onExecuteIntent,
-                    )
+                    LazyColumn(modifier = Modifier.fillMaxSize()) {
+                        item(key = "detail") {
+                            DetailContent(
+                                account = account,
+                                forecastDate = uiState.forecastDate,
+                                monthResultCents = uiState.monthResultCents,
+                                hasTransactions = uiState.hasTransactions,
+                                canTransfer = uiState.canTransfer,
+                                busy = uiState.busy,
+                                onExecuteIntent = onExecuteIntent,
+                            )
+                        }
+                        monthEntries(uiState = uiState, onExecuteIntent = onExecuteIntent)
+                    }
                 }
             }
         }
@@ -185,6 +204,7 @@ internal fun AccountDetailScreen(
 private fun DetailContent(
     account: AccountItem,
     forecastDate: LocalDate?,
+    monthResultCents: Long,
     hasTransactions: Boolean,
     canTransfer: Boolean,
     busy: Boolean,
@@ -192,7 +212,7 @@ private fun DetailContent(
 ) {
     val colors = VelorTheme.colors
     Column(
-        modifier = Modifier.padding(vertical = VelorTheme.spacing.md),
+        modifier = Modifier.padding(top = VelorTheme.spacing.md),
         verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.lg),
     ) {
         Row(
@@ -235,28 +255,15 @@ private fun DetailContent(
             Text(text = stringResource(Res.string.account_balance_today), variant = TextVariant.Kicker)
             MoneyText(cents = account.balanceCents, variant = TextVariant.AmountLarge)
         }
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .border(VelorTheme.stroke.hairline, colors.line, RoundedCornerShape(VelorTheme.radius.large))
-                .padding(horizontal = VelorTheme.spacing.md, vertical = VelorTheme.spacing.sm),
-            horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.sm),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = stringResource(
-                    Res.string.account_forecast,
-                    forecastDate?.fromDateToString("dd/MM").orEmpty(),
-                ),
-                variant = TextVariant.Kicker,
-            )
-            MoneyText(
-                modifier = Modifier.weight(1f),
-                cents = account.forecastCents,
-                variant = TextVariant.AmountMedium,
-                textAlign = TextAlign.End,
-            )
-        }
+        AmountPair(
+            startLabel = stringResource(
+                Res.string.account_forecast,
+                forecastDate?.fromDateToString("dd/MM").orEmpty(),
+            ),
+            startCents = account.forecastCents,
+            endLabel = stringResource(Res.string.account_month_result),
+            endCents = monthResultCents,
+        )
         Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs)) {
             if (!account.archived) {
                 Row(horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs)) {
@@ -309,6 +316,36 @@ private fun DetailContent(
                 )
             }
         }
+    }
+}
+
+private fun LazyListScope.monthEntries(
+    uiState: AccountDetailUiState,
+    onExecuteIntent: (Intent<AccountDetailIntentReceiver>) -> Unit,
+) {
+    item(key = "month-title") {
+        Text(
+            modifier = Modifier.padding(top = VelorTheme.spacing.lg, bottom = VelorTheme.spacing.xs),
+            text = stringResource(Res.string.account_month_entries, uiState.month?.let { monthYearLabel(it) }.orEmpty()),
+            variant = TextVariant.Kicker,
+        )
+    }
+    if (uiState.monthEntries.isEmpty()) {
+        item(key = "month-empty") {
+            Text(
+                modifier = Modifier.padding(vertical = VelorTheme.spacing.md),
+                text = stringResource(Res.string.account_month_empty),
+                variant = TextVariant.BodySmall,
+                color = VelorTheme.colors.muted,
+            )
+        }
+    }
+    items(items = uiState.monthEntries, key = { it.id }) { entry ->
+        LedgerEntryRow(
+            entry = entry,
+            onPay = { onExecuteIntent(AccountDetailIntent.PayEntry(entry.id)) },
+            onClick = { onExecuteIntent(AccountDetailIntent.OpenEntry(entry.id)) },
+        )
     }
 }
 

@@ -29,6 +29,16 @@ internal sealed interface AccountDetailIntent : Intent<AccountDetailIntentReceiv
         override fun toString() = "PressAdjustKey"
     }
 
+    data class OpenEntry(private val id: String) : AccountDetailIntent {
+        override fun execute(intentReceiver: AccountDetailIntentReceiver) = intentReceiver.openEntry(id)
+        override fun toString() = "OpenEntry"
+    }
+
+    data class PayEntry(private val id: String) : AccountDetailIntent {
+        override fun execute(intentReceiver: AccountDetailIntentReceiver) = intentReceiver.payEntry(id)
+        override fun toString() = "PayEntry"
+    }
+
     data object Retry : AccountDetailIntent {
         override fun execute(intentReceiver: AccountDetailIntentReceiver) = intentReceiver.retry()
     }

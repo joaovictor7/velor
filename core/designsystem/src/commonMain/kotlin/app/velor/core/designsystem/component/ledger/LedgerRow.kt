@@ -54,6 +54,8 @@ fun LedgerRow(
     amountCents: Long,
     amountType: MoneyType = MoneyType.Neutral,
     status: StatusType? = null,
+    showSign: Boolean = true,
+    payDescription: String? = null,
     onPay: (() -> Unit)? = null,
     onClick: () -> Unit,
 ) {
@@ -102,12 +104,12 @@ fun LedgerRow(
                         cents = amountCents,
                         type = amountType,
                         variant = TextVariant.AmountSmall,
-                        showSign = true,
+                        showSign = showSign,
                     )
                     if (status != null) StatusBadge(status = status)
                 }
             }
-            if (onPay != null) PayButton(onClick = onPay)
+            if (onPay != null) PayButton(description = payDescription, onClick = onPay)
         }
         Divider()
     }
@@ -118,6 +120,7 @@ internal fun PayButton(
     modifier: Modifier = Modifier,
     touchSize: Dp = payTouchSize,
     circleSize: Dp = payCircleSize,
+    description: String? = null,
     onClick: () -> Unit,
 ) {
     val colors = VelorTheme.colors
@@ -138,7 +141,7 @@ internal fun PayButton(
             Icon(
                 modifier = Modifier.size(payIconSize),
                 painter = painterResource(Res.drawable.ic_check),
-                contentDescription = stringResource(Res.string.ledger_mark_as_paid),
+                contentDescription = description ?: stringResource(Res.string.ledger_mark_as_paid),
                 tint = colors.muted,
             )
         }

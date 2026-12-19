@@ -1,0 +1,56 @@
+package app.velor.feature.transactions.presentation.ui.ledger.viewmodel
+
+import app.velor.core.designsystem.component.ledger.LedgerEntry
+import app.velor.core.domain.finance.rule.StatementFilter
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.YearMonth
+
+internal enum class LedgerStatus { Loading, Ready, Error }
+
+internal sealed interface ScrollTarget {
+    data object Today : ScrollTarget
+    data object Top : ScrollTarget
+    data class Day(val date: LocalDate) : ScrollTarget
+}
+
+internal data class ScrollRequest(val id: Int, val target: ScrollTarget)
+
+internal enum class EmptyReason { Month, NoResults, AllResolved }
+
+internal sealed interface LedgerListItem {
+    val key: String
+
+    data class DayHeader(val date: LocalDate, val today: Boolean, val totalCents: Long?) : LedgerListItem {
+        override val key = "day-${date.toEpochDays()}"
+    }
+
+    data class Entry(val entry: LedgerEntry) : LedgerListItem {
+        override val key = "tx-${entry.id}"
+    }
+
+    data object EmptyToday : LedgerListItem {
+        override val key = "empty-today"
+    }
+
+    data class Empty(val reason: EmptyReason) : LedgerListItem {
+        override val key = "empty"
+    }
+}
+
+internal data class LedgerUiState(
+    val status: LedgerStatus = LedgerStatus.Loading,
+    val month: YearMonth,
+    val filter: StatementFilter = StatementFilter.ALL,
+    val searching: Boolean = false,
+    val query: String = "",
+    val balanceCents: Long = 0L,
+    val resultCents: Long = 0L,
+    val forecastResultCents: Long = 0L,
+    val today: LocalDate? = null,
+    val items: List<LedgerListItem> = emptyList(),
+    val monthWide: Boolean = true,
+    val scroll: ScrollRequest = ScrollRequest(1, ScrollTarget.Today),
+    val standalone: Boolean = false,
+) {
+    val hasForecast get() = forecastResultCents != resultCents
+}

@@ -4,7 +4,14 @@ import app.velor.core.designsystem.component.toast.ToastCenterMessenger
 import app.velor.core.domain.finance.repository.FinanceStorageAvailability
 import app.velor.core.router.interfaces.NavGraph
 import app.velor.core.router.interfaces.RootFeatureNavGraph
+import app.velor.core.router.navkey.transactions.LedgerNavKey
 import app.velor.core.router.navkey.transactions.TransactionEditNavKey
+import app.velor.feature.transactions.analytic.screen.LedgerScreenAnalytic
+import app.velor.feature.transactions.analytic.screen.TransactionDetailScreenAnalytic
+import app.velor.feature.transactions.navigation.TransactionsTabNavGraph
+import app.velor.feature.transactions.presentation.ui.detail.viewmodel.TransactionDetailViewModel
+import app.velor.feature.transactions.presentation.ui.ledger.viewmodel.LedgerViewModel
+import kotlinx.coroutines.Dispatchers
 import app.velor.core.ui.util.AsyncTaskUtils
 import app.velor.feature.transactions.analytic.screen.TransactionEditScreenAnalytic
 import app.velor.feature.transactions.navigation.TransactionsLaunchNavGraph
@@ -19,8 +26,43 @@ val featureTransactionsModule = module {
     factory<RootFeatureNavGraph>(named("feature_transactions_launch")) {
         TransactionsLaunchNavGraph(enabled = get<FinanceStorageAvailability>().isAvailable(), ids = get())
     }
+    factory<RootFeatureNavGraph>(named("feature_transactions_tab")) {
+        TransactionsTabNavGraph(enabled = get<FinanceStorageAvailability>().isAvailable())
+    }
     factory<NavGraph>(named("feature_transactions")) { TransactionsNavGraph() }
     factory { EntryFormFactory(defaultAccount = get()) }
+    viewModel { params ->
+        LedgerViewModel(
+            key = params.getOrNull<LedgerNavKey>(),
+            analyticSender = get(),
+            observeLedger = get(),
+            categories = get(),
+            series = get(),
+            setSettled = get(),
+            undoSave = get(),
+            messenger = ToastCenterMessenger(get()),
+            clock = get(),
+            computation = Dispatchers.Default,
+            asyncTaskUtils = AsyncTaskUtils(get(), LedgerScreenAnalytic),
+        )
+    }
+    viewModel { params ->
+        TransactionDetailViewModel(
+            transactionId = params.get(),
+            analyticSender = get(),
+            observeLedger = get(),
+            categories = get(),
+            series = get(),
+            transactions = get(),
+            setSettled = get(),
+            undoSave = get(),
+            messenger = ToastCenterMessenger(get()),
+            clock = get(),
+            ids = get(),
+            computation = Dispatchers.Default,
+            asyncTaskUtils = AsyncTaskUtils(get(), TransactionDetailScreenAnalytic),
+        )
+    }
     viewModel { params ->
         TransactionEditViewModel(
             key = params.get<TransactionEditNavKey>(),
