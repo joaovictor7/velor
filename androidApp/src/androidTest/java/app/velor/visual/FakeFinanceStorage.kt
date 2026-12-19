@@ -13,6 +13,8 @@ class FakeFinanceStorage(initial: FinanceStorageState) : FinanceStorage {
 
     override val state: StateFlow<FinanceStorageState> = mutableState
 
+    override val generation: StateFlow<Long> = MutableStateFlow(0L)
+
     override suspend fun retry() {
         retryCalls++
     }

@@ -108,9 +108,11 @@ internal class UserDatabaseProvider<D : Any>(
     private val lock = Mutex()
     private val mutableState = MutableStateFlow<UserDatabaseState<D>>(UserDatabaseState.Opening)
     private val mutableStorageState = MutableStateFlow<FinanceStorageState>(FinanceStorageState.Opening)
+    private val mutableGeneration = MutableStateFlow(0L)
 
     val state: StateFlow<UserDatabaseState<D>> = mutableState.asStateFlow()
     val storageState: StateFlow<FinanceStorageState> = mutableStorageState.asStateFlow()
+    val generation: StateFlow<Long> = mutableGeneration.asStateFlow()
 
     init {
         scope.launch {
@@ -204,6 +206,7 @@ internal class UserDatabaseProvider<D : Any>(
     private fun publish(next: UserDatabaseState<D>) {
         mutableState.value = next
         mutableStorageState.value = next.toStorageState()
+        mutableGeneration.update { it + 1 }
     }
 
     private companion object {

@@ -2,12 +2,16 @@ package app.velor.core.domain.repository
 
 import app.velor.core.domain.model.lastaccess.LastAccessSnapshot
 
-/** Local cache of the last signed-in user's activity, shown before sign-in. */
+/**
+ * What the sign-in screen shows about the last user who signed in on this device. It holds no amounts, only the share
+ * of each day against the highest one, and is stored protected like the session. A failure to read or write is never
+ * thrown: reading returns null and writing does nothing.
+ */
 interface LastAccessSnapshotRepository {
-
-    /**
-     * Up to 5 latest entries and the spending of each day of the current month (index 0 is day 1),
-     * or null when nothing is cached.
-     */
     suspend fun getSnapshot(): LastAccessSnapshot?
+
+    suspend fun save(snapshot: LastAccessSnapshot)
+
+    /** Removes the snapshot; to be called when the account is deleted. Signing out keeps it. */
+    suspend fun clear()
 }

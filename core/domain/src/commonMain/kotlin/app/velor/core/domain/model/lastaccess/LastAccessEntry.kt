@@ -4,5 +4,5 @@ data class LastAccessEntry(
     val day: Int,
     val sigla: String,
     val name: String,
-    val amountCents: Long,
+    val income: Boolean,
 )

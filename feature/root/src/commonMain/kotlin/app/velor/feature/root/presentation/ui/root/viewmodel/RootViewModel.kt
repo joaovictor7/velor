@@ -7,6 +7,7 @@ import app.velor.core.domain.finance.repository.FinanceStorage
 import app.velor.core.domain.finance.repository.FinanceStorageState
 import app.velor.core.domain.finance.provider.FinanceClock
 import app.velor.core.domain.finance.usecase.CompleteMonthlyOccurrencesUseCase
+import app.velor.core.domain.finance.usecase.RecordLastAccessUseCase
 import app.velor.core.domain.finance.usecase.SeedDefaultCategoriesUseCase
 import app.velor.core.router.enums.RootTabSlot
 import app.velor.core.router.interfaces.RootFeatureNavGraph
@@ -39,6 +40,7 @@ internal class RootViewModel(
     private val signOutUseCase: SignOutUseCase,
     private val defaultCategoryNames: DefaultCategoryNameProvider,
     private val asyncTaskUtils: AsyncTaskUtils,
+    private val recordLastAccess: RecordLastAccessUseCase? = null,
 ) : BaseViewModel(), UiState<RootUiState>, UiEvent<RootUiEvent>, RootIntentReceiver {
 
     override val intentReceiver = this
@@ -56,6 +58,7 @@ internal class RootViewModel(
     private var seeded = false
     private var seeding = false
     private var occurrencesJob: Job? = null
+    private var lastAccessJob: Job? = null
 
     private val _uiEvent = MutableSharedFlow<RootUiEvent>()
     override val uiEvent = _uiEvent.asSharedFlow()
@@ -125,7 +128,10 @@ internal class RootViewModel(
                     if (state == FinanceStorageState.Ready) {
                         seedDefaultCategories()
                         keepOccurrencesComplete()
+                        keepLastAccessRecorded()
                     } else {
+                        lastAccessJob?.cancel()
+                        lastAccessJob = null
                         seeded = false
                         occurrencesJob?.cancel()
                         occurrencesJob = null
@@ -144,6 +150,12 @@ internal class RootViewModel(
             seed { category -> names.getValue(category) }
             seeded = true
         }
+    }
+
+    private fun keepLastAccessRecorded() {
+        val record = recordLastAccess ?: return
+        if (lastAccessJob?.isActive == true) return
+        lastAccessJob = viewModelScope.launch { asyncTaskUtils.runAsyncTask { record() } }
     }
 
     private fun keepOccurrencesComplete() {

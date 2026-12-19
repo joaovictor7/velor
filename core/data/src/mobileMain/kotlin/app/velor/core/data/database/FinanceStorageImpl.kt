@@ -11,6 +11,8 @@ internal class FinanceStorageImpl(
 
     override val state: StateFlow<FinanceStorageState> = databases.storageState
 
+    override val generation: StateFlow<Long> = databases.generation
+
     override suspend fun retry() = databases.retry()
 
     override suspend fun recoverUnreadable(): Boolean = databases.recoverUnreadable()

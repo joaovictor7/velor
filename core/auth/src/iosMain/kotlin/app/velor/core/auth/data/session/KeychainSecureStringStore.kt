@@ -48,7 +48,11 @@ import platform.Security.kSecMatchLimitOne
 import platform.Security.kSecReturnData
 import platform.Security.kSecValueData
 
-internal class KeychainSecureStringStore : SecureStringStore {
+internal class KeychainSecureStringStore(
+    private val service: String = SERVICE,
+    private val account: String = ACCOUNT,
+    private val firstLaunchKey: String = FIRST_LAUNCH_DONE_KEY,
+) : SecureStringStore {
 
     override val isPersistent = true
 
@@ -100,17 +104,17 @@ internal class KeychainSecureStringStore : SecureStringStore {
 
     private fun clearOnFirstLaunch() {
         val defaults = NSUserDefaults.standardUserDefaults
-        if (defaults.boolForKey(FIRST_LAUNCH_DONE_KEY)) return
+        if (defaults.boolForKey(firstLaunchKey)) return
         deleteItem()
-        defaults.setBool(true, forKey = FIRST_LAUNCH_DONE_KEY)
+        defaults.setBool(true, forKey = firstLaunchKey)
     }
 
     private fun <T> withIdentity(
         vararg extra: Pair<CFStringRef?, CFTypeRef?>,
         block: (CFDictionaryRef?) -> T,
     ): T {
-        val service = CFStringCreateWithCString(kCFAllocatorDefault, SERVICE, kCFStringEncodingUTF8)
-        val account = CFStringCreateWithCString(kCFAllocatorDefault, ACCOUNT, kCFStringEncodingUTF8)
+        val service = CFStringCreateWithCString(kCFAllocatorDefault, service, kCFStringEncodingUTF8)
+        val account = CFStringCreateWithCString(kCFAllocatorDefault, account, kCFStringEncodingUTF8)
         try {
             return withDictionary(
                 kSecClass to kSecClassGenericPassword,
@@ -146,9 +150,12 @@ internal class KeychainSecureStringStore : SecureStringStore {
         }
     }
 
-    private companion object {
+    companion object {
         const val SERVICE = "app.velor.session"
         const val ACCOUNT = "session"
         const val FIRST_LAUNCH_DONE_KEY = "velor.keychain.cleared"
+        const val LAST_ACCESS_SERVICE = "app.velor.lastaccess"
+        const val LAST_ACCESS_ACCOUNT = "snapshot"
+        const val LAST_ACCESS_FIRST_LAUNCH_KEY = "velor.keychain.lastaccess.cleared"
     }
 }

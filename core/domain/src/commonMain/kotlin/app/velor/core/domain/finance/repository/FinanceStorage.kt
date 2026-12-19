@@ -29,6 +29,13 @@ class FinanceStorageUnavailableException(val state: FinanceStorageState) :
 interface FinanceStorage {
     val state: StateFlow<FinanceStorageState>
 
+    /**
+     * Grows every time [state] changes, never repeating, so a cache of data read from the database can tell that the
+     * database in use is no longer the one it read from (even a switch from one user to another that
+     * [state] shows as `Ready` before and after).
+     */
+    val generation: StateFlow<Long>
+
     /** Tries to open again after [FinanceStorageState.Failed]; does nothing in other states. */
     suspend fun retry()
 

@@ -27,6 +27,7 @@ val featureRootModule = module {
             signOutUseCase = get(),
             defaultCategoryNames = get(),
             asyncTaskUtils = AsyncTaskUtils(get(), RootScreenAnalytic),
+            recordLastAccess = if (hasFinanceStorage) get() else null,
         )
     }
 }

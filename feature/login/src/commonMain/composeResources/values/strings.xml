@@ -77,5 +77,8 @@
     <string name="login_terms_privacy">%1$s · %2$s</string>
     <string name="login_sample_name_5">Pharmacy</string>
     <string name="login_spending_chart_description">Spending per day this month</string>
+    <string name="login_last_access_value_hidden">Hidden value</string>
+    <string name="login_last_access_entry_income">Income</string>
+    <string name="login_last_access_entry_expense">Expense</string>
     <string name="login_social_coming_soon">Google and Facebook coming soon</string>
 </resources>

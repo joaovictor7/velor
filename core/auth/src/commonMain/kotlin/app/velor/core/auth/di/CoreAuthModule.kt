@@ -4,6 +4,7 @@ import app.velor.core.auth.data.remote.PublicAuthApi
 import app.velor.core.auth.data.remote.SecuredAuthApi
 import app.velor.core.auth.data.repository.AccountRepositoryImpl
 import app.velor.core.auth.data.repository.AuthRepositoryImpl
+import app.velor.core.auth.data.repository.LastAccessSnapshotRepositoryImpl
 import app.velor.core.auth.data.session.SessionApplicationRunner
 import app.velor.core.auth.data.session.SessionManager
 import app.velor.core.auth.data.session.SessionStorage
@@ -22,6 +23,7 @@ import app.velor.core.common.application.ApplicationRunner
 import app.velor.core.domain.provider.AuthTokenProvider
 import app.velor.core.domain.repository.AccountRepository
 import app.velor.core.domain.repository.AuthRepository
+import app.velor.core.domain.repository.LastAccessSnapshotRepository
 import org.koin.core.module.Module
 import org.koin.core.module.dsl.singleOf
 import org.koin.core.qualifier.named
@@ -29,6 +31,8 @@ import org.koin.dsl.bind
 import org.koin.dsl.module
 
 internal expect val coreAuthPlatformModule: Module
+
+internal const val LAST_ACCESS_STORE = "core_auth_last_access_store"
 
 private val coreAuthCommonModule = module {
     singleOf(::PublicAuthApi)
@@ -39,6 +43,7 @@ private val coreAuthCommonModule = module {
 
     singleOf(::AuthRepositoryImpl) bind AuthRepository::class
     singleOf(::AccountRepositoryImpl) bind AccountRepository::class
+    single<LastAccessSnapshotRepository> { LastAccessSnapshotRepositoryImpl(get(named(LAST_ACCESS_STORE))) }
 
     singleOf(::SignInUseCase)
     singleOf(::SignUpUseCase)
