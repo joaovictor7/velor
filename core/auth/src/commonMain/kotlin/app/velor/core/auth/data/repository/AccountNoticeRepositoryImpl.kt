@@ -40,6 +40,10 @@ internal class AccountNoticeRepositoryImpl(
     override suspend fun clearPasswordChanged() =
         update { it.copy(passwordChanged = false, passwordMaybeChanged = false) }
 
+    override suspend fun markAccountGone() = update { it.copy(accountGone = true) }
+
+    override suspend fun clearAccountGone() = update { it.copy(accountGone = false) }
+
     override suspend fun clearForUser(userId: String) = update {
         val cleaned = if (it.pendingUserId == userId) it.withoutPending() else it
         cleaned.copy(passwordChanged = false, passwordMaybeChanged = false)
@@ -101,6 +105,7 @@ internal class AccountNoticeRepositoryImpl(
         val pendingAtMillis: Long? = null,
         val passwordChanged: Boolean = false,
         val passwordMaybeChanged: Boolean = false,
+        val accountGone: Boolean = false,
         val deletionUserId: String? = null,
         val deletionStage: String? = null,
         val deletionEndedAtMillis: Long? = null,
@@ -123,6 +128,7 @@ internal class AccountNoticeRepositoryImpl(
                 },
                 passwordChanged = passwordChanged,
                 passwordMaybeChanged = passwordMaybeChanged,
+                accountGone = accountGone,
                 deletion = if (deletionUserId != null && stage != null) {
                     DeletionRequest(deletionUserId, stage)
                 } else {

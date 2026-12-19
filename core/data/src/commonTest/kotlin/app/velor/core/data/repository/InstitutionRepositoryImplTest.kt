@@ -1,0 +1,328 @@
+package app.velor.core.data.repository
+
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.preferencesOf
+import app.cash.turbine.test
+import app.velor.contract.institution.InstitutionDto
+import app.velor.contract.institution.InstitutionsResponse
+import app.velor.core.common.provider.DispatcherProvider
+import app.velor.core.common.provider.NetworkProvider
+import app.velor.core.data.datasource.PreferenceDataSource
+import app.velor.core.domain.enums.BuildType
+import app.velor.core.domain.enums.Flavor
+import app.velor.core.domain.finance.model.InstitutionCatalog
+import app.velor.core.domain.model.auth.AuthState
+import app.velor.core.domain.model.bff.BffOverrideResult
+import app.velor.core.domain.model.buildconfig.BuildConfigModel
+import app.velor.core.domain.provider.AuthTokenProvider
+import app.velor.core.domain.provider.BuildConfigProvider
+import app.velor.core.domain.repository.AuthRepository
+import app.velor.core.domain.repository.BffEndpointRepository
+import app.velor.core.domain.session.SessionEvents
+import app.velor.core.network.BffClient
+import app.velor.core.network.HttpClientBuilder
+import app.velor.core.network.util.ApiCallUtils
+import app.velor.core.network.util.ApiHandlerUtils
+import io.ktor.client.HttpClient
+import io.ktor.client.HttpClientConfig
+import io.ktor.client.engine.mock.MockEngine
+import io.ktor.client.engine.mock.MockRequestHandleScope
+import io.ktor.client.engine.mock.respond
+import io.ktor.client.request.HttpRequestData
+import io.ktor.client.request.HttpResponseData
+import io.ktor.http.HttpHeaders
+import io.ktor.http.HttpStatusCode
+import io.ktor.http.headersOf
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.test.runTest
+import kotlinx.io.IOException
+import kotlinx.serialization.json.Json
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+class InstitutionRepositoryImplTest {
+
+    private class MemoryPreferences : PreferenceDataSource {
+        val state = MutableStateFlow<Preferences>(preferencesOf())
+        override suspend fun <T> setData(key: Preferences.Key<T>, value: T) {
+            state.update { current -> current.toMutablePreferences().also { it[key] = value } }
+        }
+
+        override fun <T> getData(onGetValue: (Preferences) -> T) = state.map(onGetValue)
+    }
+
+    private class FakeAuth(signedIn: Boolean) : AuthRepository {
+        override val authState: StateFlow<AuthState> = MutableStateFlow(
+            if (signedIn) {
+                AuthState.SignedIn(
+                    app.velor.core.domain.model.auth.AuthUser("user-1", "ana@email.com", "Ana", true, emptyList()),
+                )
+            } else {
+                AuthState.SignedOut
+            },
+        )
+
+        override suspend fun signIn(email: String, password: String) = Unit
+        override suspend fun signUp(displayName: String, email: String, password: String) = Unit
+        override suspend fun resendVerification() = Unit
+        override suspend fun refreshEmailVerified() = true
+        override suspend fun sendPasswordReset(email: String) = Unit
+        override suspend fun signOut() = Unit
+        override suspend fun invalidateSession() = Unit
+    }
+
+    private object Endpoint : BffEndpointRepository {
+        override val isOverrideAllowed = false
+        override val baseUrl: Flow<String> = flowOf("http://bff.test")
+        override suspend fun getBaseUrl() = "http://bff.test"
+        override suspend fun getOverride(): String? = null
+        override suspend fun setOverride(url: String): BffOverrideResult = BffOverrideResult.NotAllowed
+        override suspend fun clearOverride() = Unit
+    }
+
+    private object Config : BuildConfigProvider {
+        override val buildConfig =
+            BuildConfigModel("app.velor.test", "1", 1, BuildType.RELEASE, Flavor.DEVELOP, "android", "1")
+    }
+
+    private object Token : AuthTokenProvider {
+        override suspend fun getIdToken(forceRefresh: Boolean, rejectedToken: String?) = "id-token"
+    }
+
+    private class Setup(
+        val preferences: MemoryPreferences = MemoryPreferences(),
+        signedIn: Boolean = true,
+        handler: suspend MockRequestHandleScope.(HttpRequestData) -> HttpResponseData,
+    ) {
+        val requests = mutableListOf<HttpRequestData>()
+        private val engine = MockEngine { request ->
+            requests += request
+            handler(request)
+        }
+        private val builder = object : HttpClientBuilder(Config) {
+            override fun createClient(config: HttpClientConfig<*>.() -> Unit) = HttpClient(engine) { config() }
+        }
+        private val dispatchers = object : DispatcherProvider {
+            override val io: CoroutineDispatcher = Dispatchers.Unconfined
+            override val main: CoroutineDispatcher = Dispatchers.Unconfined
+            override val default: CoroutineDispatcher = Dispatchers.Unconfined
+        }
+        val repository = InstitutionRepositoryImpl(
+            client = BffClient(builder, Endpoint, Token, SessionEvents(), Config),
+            apiCallUtils = ApiCallUtils(dispatchers),
+            apiHandlerUtils = ApiHandlerUtils(object : NetworkProvider {
+                override val internetIsConnected = true
+            }),
+            preferences = preferences,
+            auth = FakeAuth(signedIn),
+        )
+    }
+
+    private fun institution(ispb: String, name: String, code: String? = null, logo: String? = null) =
+        InstitutionDto(ispb, code, name, "$name S.A.", logo)
+
+    private fun response(version: String, vararg items: InstitutionDto) =
+        InstitutionsResponse(version, items.toList())
+
+    private fun MockRequestHandleScope.ok(body: InstitutionsResponse) = respond(
+        content = Json.encodeToString(InstitutionsResponse.serializer(), body),
+        status = HttpStatusCode.OK,
+        headers = headersOf(
+            HttpHeaders.ContentType to listOf("application/json"),
+            HttpHeaders.ETag to listOf("\"${body.version}\""),
+        ),
+    )
+
+    private fun MockRequestHandleScope.status(code: HttpStatusCode, body: String = "") = respond(
+        content = body,
+        status = code,
+        headers = headersOf(HttpHeaders.ContentType to listOf("application/json")),
+    )
+
+    private val nubank = institution("18236120", "Nubank", code = "260", logo = "https://logos.test/nu.png")
+    private val itau = institution("60701190", "Itaú", code = "341")
+
+    @Test
+    fun `mapping reads the code as a number and keeps only https logos and named entries`() {
+        val catalog = response(
+            "v1",
+            nubank,
+            institution("00000001", "Banco Antigo", logo = "http://logos.test/old.png"),
+            institution("00000002", "Sem Codigo", code = "abc"),
+            institution("00000003", " "),
+            institution(" ", "Sem Ispb"),
+        ).toCatalog()
+
+        val items = assertIs<InstitutionCatalog.Available>(catalog).institutions
+        assertEquals(listOf("18236120", "00000001", "00000002"), items.map { it.ispb })
+        assertEquals(260, items[0].code)
+        assertEquals("https://logos.test/nu.png", items[0].logoUrl)
+        assertNull(items[1].logoUrl)
+        assertNull(items[2].code)
+        assertEquals(InstitutionCatalog.Unavailable, response("v1").toCatalog())
+    }
+
+    @Test
+    fun `a 200 without a copy is fetched with the bearer and no condition and kept for later`() = runTest {
+        val setup = Setup { ok(response("v1", nubank, itau)) }
+
+        setup.repository.observeCatalog().test {
+            assertEquals(InstitutionCatalog.Unavailable, awaitItem())
+            val available = assertIs<InstitutionCatalog.Available>(awaitItem())
+            assertEquals(listOf("18236120", "60701190"), available.institutions.map { it.ispb })
+            cancelAndIgnoreRemainingEvents()
+        }
+
+        val request = setup.requests.single()
+        assertEquals("/v1/institutions", request.url.encodedPath)
+        assertEquals("Bearer id-token", request.headers[HttpHeaders.Authorization])
+        assertNull(request.headers[HttpHeaders.IfNoneMatch])
+        assertTrue(setup.preferences.state.value.asMap().values.single().toString().contains("\"v1\""))
+    }
+
+    @Test
+    fun `a 304 keeps the copy and sends the version with quotes`() = runTest {
+        val preferences = MemoryPreferences()
+        Setup(preferences) { ok(response("v1", nubank)) }.repository.observeCatalog().test {
+            awaitItem()
+            awaitItem()
+            cancelAndIgnoreRemainingEvents()
+        }
+        val before = preferences.state.value
+        val setup = Setup(preferences) { status(HttpStatusCode.NotModified) }
+
+        setup.repository.observeCatalog().test {
+            val available = assertIs<InstitutionCatalog.Available>(awaitItem())
+            assertEquals(listOf("18236120"), available.institutions.map { it.ispb })
+            expectNoEvents()
+            cancelAndIgnoreRemainingEvents()
+        }
+
+        assertEquals("\"v1\"", setup.requests.single().headers[HttpHeaders.IfNoneMatch])
+        assertEquals(before, preferences.state.value)
+    }
+
+    @Test
+    fun `a newer version replaces the copy`() = runTest {
+        val preferences = MemoryPreferences()
+        Setup(preferences) { ok(response("v1", nubank)) }.repository.observeCatalog().test {
+            awaitItem()
+            awaitItem()
+            cancelAndIgnoreRemainingEvents()
+        }
+
+        Setup(preferences) { ok(response("v2", nubank, itau)) }.repository.observeCatalog().test {
+            assertEquals(1, assertIs<InstitutionCatalog.Available>(awaitItem()).institutions.size)
+            assertEquals(2, assertIs<InstitutionCatalog.Available>(awaitItem()).institutions.size)
+            cancelAndIgnoreRemainingEvents()
+        }
+
+        val reopened = Setup(preferences) { status(HttpStatusCode.NotModified) }.repository
+        assertEquals(2, assertIs<InstitutionCatalog.Available>(reopened.observeCatalog().first()).institutions.size)
+    }
+
+    @Test
+    fun `the copy works with no network and after reopening`() = runTest {
+        val preferences = MemoryPreferences()
+        Setup(preferences) { ok(response("v1", nubank)) }.repository.observeCatalog().test {
+            awaitItem()
+            awaitItem()
+            cancelAndIgnoreRemainingEvents()
+        }
+
+        val offline = Setup(preferences) { throw IOException("offline") }
+
+        val catalog = offline.repository.observeCatalog().first()
+        assertEquals(listOf("18236120"), assertIs<InstitutionCatalog.Available>(catalog).institutions.map { it.ispb })
+    }
+
+    @Test
+    fun `a failure with a copy keeps the copy`() = runTest {
+        val preferences = MemoryPreferences()
+        Setup(preferences) { ok(response("v1", nubank)) }.repository.observeCatalog().test {
+            awaitItem()
+            awaitItem()
+            cancelAndIgnoreRemainingEvents()
+        }
+        val failing = Setup(preferences) { status(HttpStatusCode.InternalServerError, """{"code":"INTERNAL"}""") }
+
+        failing.repository.observeCatalog().test {
+            assertIs<InstitutionCatalog.Available>(awaitItem())
+            expectNoEvents()
+            cancelAndIgnoreRemainingEvents()
+        }
+
+        assertEquals(1, failing.requests.size)
+    }
+
+    @Test
+    fun `a failure without a copy leaves the catalog unavailable and a later try can still succeed`() = runTest {
+        var failing = true
+        val setup = Setup {
+            if (failing) status(HttpStatusCode.ServiceUnavailable, """{"code":"SERVICE_UNAVAILABLE"}""")
+            else ok(response("v1", nubank))
+        }
+
+        setup.repository.observeCatalog().test {
+            assertEquals(InstitutionCatalog.Unavailable, awaitItem())
+            expectNoEvents()
+            cancelAndIgnoreRemainingEvents()
+        }
+        failing = false
+        setup.repository.observeCatalog().test {
+            assertIs<InstitutionCatalog.Unavailable>(awaitItem())
+            assertIs<InstitutionCatalog.Available>(awaitItem())
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `a network error without a copy leaves the catalog unavailable`() = runTest {
+        val setup = Setup { throw IOException("offline") }
+
+        setup.repository.observeCatalog().test {
+            assertEquals(InstitutionCatalog.Unavailable, awaitItem())
+            expectNoEvents()
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `an unreadable copy is ignored and replaced`() = runTest {
+        val preferences = MemoryPreferences()
+        preferences.setData(androidx.datastore.preferences.core.stringPreferencesKey("institutions_cache"), "{broken")
+        val setup = Setup(preferences) { ok(response("v1", nubank)) }
+
+        setup.repository.observeCatalog().test {
+            assertEquals(InstitutionCatalog.Unavailable, awaitItem())
+            assertIs<InstitutionCatalog.Available>(awaitItem())
+            cancelAndIgnoreRemainingEvents()
+        }
+
+        assertNull(setup.requests.single().headers[HttpHeaders.IfNoneMatch])
+    }
+
+    @Test
+    fun `without a session nothing is requested`() = runTest {
+        val setup = Setup(signedIn = false) { ok(response("v1", nubank)) }
+
+        setup.repository.observeCatalog().test {
+            assertEquals(InstitutionCatalog.Unavailable, awaitItem())
+            expectNoEvents()
+            cancelAndIgnoreRemainingEvents()
+        }
+
+        assertTrue(setup.requests.isEmpty())
+    }
+}

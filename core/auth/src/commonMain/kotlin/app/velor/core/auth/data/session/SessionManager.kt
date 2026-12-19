@@ -5,6 +5,7 @@ import app.velor.contract.auth.AuthUserDto
 import app.velor.core.auth.data.mapper.toAuthError
 import app.velor.core.auth.data.mapper.toDomain
 import app.velor.core.auth.data.remote.PublicAuthApi
+import app.velor.contract.error.ApiErrorCode
 import app.velor.core.domain.model.auth.AuthError
 import app.velor.core.domain.model.auth.AuthSession
 import app.velor.core.domain.model.auth.AuthState
@@ -42,6 +43,10 @@ internal class SessionManager(
 
     val refusedUsers: Channel<String> get() = refused
 
+    private val gone = Channel<String>(Channel.UNLIMITED)
+
+    val goneUsers: Channel<String> get() = gone
+
     fun currentIdToken(): String? = session.value?.idToken
 
     override suspend fun getIdToken(forceRefresh: Boolean, rejectedToken: String?): String? {
@@ -73,6 +78,8 @@ internal class SessionManager(
         if (current != null && (rejectedToken == null || current.idToken != rejectedToken)) return@withLock
         clearLocked(refused = true)
     }
+
+    suspend fun accountGone(userId: String) = mutex.withLock { accountGoneLocked(userId) }
 
     suspend fun discardStored(userId: String) = mutex.withLock {
         if (storage.read()?.user?.userId == userId) clearLocked()
@@ -120,9 +127,14 @@ internal class SessionManager(
 
     private suspend fun refreshLocked(): String? {
         val startedAt = nowMillis()
+        val userId = userDto?.userId
         val response = try {
             publicApi.refresh(if (storage.persistsRefreshToken) refreshToken else null)
         } catch (error: ApiError) {
+            if (error is ApiError.Server && error.code == ApiErrorCode.ACCOUNT_NOT_FOUND) {
+                accountGoneLocked(userId)
+                return null
+            }
             if (error.toAuthError() is AuthError.InvalidSession) {
                 if (credentialChanges.value > 0) return session.value?.idToken
                 clearLocked(refused = true)
@@ -144,6 +156,15 @@ internal class SessionManager(
         userDto = response.user
         storage.write(StoredSession(refreshToken = refreshToken, user = response.user))
         mutableState.value = AuthState.SignedIn(response.user.toDomain())
+    }
+
+    private suspend fun accountGoneLocked(userId: String?) {
+        if (userId != null) notices.markDeletionConfirmed(userId)
+        if (userId == null || userDto?.userId == userId) {
+            notices.markAccountGone()
+            clearLocked()
+        }
+        if (userId != null) gone.trySend(userId)
     }
 
     private suspend fun clearLocked(refused: Boolean = false) {

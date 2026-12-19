@@ -47,6 +47,7 @@ internal class SignInViewModel(
             asyncTaskUtils.runAsyncTask {
                 val notices = accountNotices.get()
                 val notice = when {
+                    notices.accountGone -> SignInNotice.AccountGone
                     notices.passwordChanged -> SignInNotice.PasswordChanged
                     notices.passwordMaybeChanged -> SignInNotice.PasswordMaybeChanged
                     notices.pendingEmailChange != null -> SignInNotice.EmailChangePending

@@ -183,7 +183,11 @@ internal class ProfileViewModel(
         if (!started) return
         viewModelScope.launch {
             asyncTaskUtils.runAsyncTask(
-                onError = { error -> _uiState.update { it.copy(error = error.toProfileError(kind)) } },
+                onError = { error ->
+                    if (error !is AuthError.AccountNotFound) {
+                        _uiState.update { it.copy(error = error.toProfileError(kind)) }
+                    }
+                },
                 onCompletion = { _uiState.update { it.copy(submitting = false) } },
             ) {
                 block()

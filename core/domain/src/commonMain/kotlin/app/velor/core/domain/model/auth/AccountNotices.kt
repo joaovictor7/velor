@@ -4,6 +4,7 @@ data class AccountNotices(
     val pendingEmailChange: PendingEmailChange? = null,
     val passwordChanged: Boolean = false,
     val passwordMaybeChanged: Boolean = false,
+    val accountGone: Boolean = false,
     val deletion: DeletionRequest? = null,
 ) {
     override fun toString() = "AccountNotices"

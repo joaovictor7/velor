@@ -29,6 +29,7 @@ internal class AuthRepositoryImpl(
         withContext(NonCancellable) {
             sessionManager.establish(response)
             notices.clearPasswordChanged()
+            notices.clearAccountGone()
             notices.confirmAlive(response.user.userId, startedAt)
             val pending = notices.get().pendingEmailChange
             val anotherUser = pending?.userId != response.user.userId
@@ -43,6 +44,7 @@ internal class AuthRepositoryImpl(
         withContext(NonCancellable) {
             sessionManager.establish(response)
             notices.clearPasswordChanged()
+            notices.clearAccountGone()
         }
     }
 

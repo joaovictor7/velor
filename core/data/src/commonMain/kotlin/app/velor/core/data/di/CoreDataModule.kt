@@ -14,11 +14,13 @@ import app.velor.core.data.provider.FinanceClockImpl
 import app.velor.core.data.provider.IdGeneratorImpl
 import app.velor.core.data.repository.AppPreferencesRepositoryImpl
 import app.velor.core.data.repository.BffEndpointRepositoryImpl
+import app.velor.core.data.repository.InstitutionRepositoryImpl
 import app.velor.core.data.repository.NoOpRemoteConfigRepository
 import app.velor.core.data.repository.RemoteConfigRepositoryImpl
 import app.velor.core.data.repository.SystemBarsThemeRepositoryImpl
 import app.velor.core.domain.finance.provider.FinanceClock
 import app.velor.core.domain.finance.provider.IdGenerator
+import app.velor.core.domain.finance.repository.InstitutionRepository
 import app.velor.core.domain.repository.AppPreferencesRepository
 import app.velor.core.domain.repository.BffEndpointRepository
 import app.velor.core.domain.repository.RemoteConfigRepository
@@ -26,8 +28,6 @@ import app.velor.core.domain.repository.SystemBarsThemeRepository
 import dev.gitlive.firebase.Firebase
 import dev.gitlive.firebase.remoteconfig.remoteConfig
 import org.koin.core.module.Module
-import app.velor.core.data.repository.UnavailableInstitutionRepository
-import app.velor.core.domain.finance.repository.InstitutionRepository
 import org.koin.core.module.dsl.singleOf
 import org.koin.core.qualifier.named
 import org.koin.dsl.bind
@@ -47,7 +47,7 @@ private val coreDataCommonModule = module {
     singleOf(::SystemBarsThemeRepositoryImpl) bind SystemBarsThemeRepository::class
     singleOf(::AppPreferencesRepositoryImpl) bind AppPreferencesRepository::class
     singleOf(::BffEndpointRepositoryImpl) bind BffEndpointRepository::class
-    singleOf(::UnavailableInstitutionRepository) bind InstitutionRepository::class
+    singleOf(::InstitutionRepositoryImpl) bind InstitutionRepository::class
     single<RemoteConfigRepository> {
         if (get<FirebaseAvailability>().isAvailable) {
             RemoteConfigRepositoryImpl(RemoteConfigDataSource(Firebase.remoteConfig, get()))

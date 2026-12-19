@@ -26,6 +26,7 @@ internal class SessionApplicationRunner(
     override fun onCreate() {
         sessionEvents.events.onEach { sessionManager.invalidateRejected(it.rejectedToken) }.launchIn(scope)
         scope.launch { for (userId in sessionManager.refusedUsers) cleanup.onSessionRefused(userId) }
+        scope.launch { for (userId in sessionManager.goneUsers) cleanup.eraseAll(userId) }
         scope.launch {
             cleanup.resumePending()?.let { sessionManager.discardStored(it) }
             restoreSession()

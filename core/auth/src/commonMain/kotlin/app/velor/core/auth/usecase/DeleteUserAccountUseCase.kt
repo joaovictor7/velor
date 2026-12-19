@@ -47,6 +47,7 @@ class DeleteUserAccountUseCase(
 
     private suspend fun settleAfterFailure(userId: String, error: Throwable, earlierAttempt: Boolean) {
         when {
+            error is AuthError.AccountNotFound -> Unit
             error.isCertainRefusal() -> notices.clearDeletion()
             error is AuthError.InvalidSession && !earlierAttempt -> notices.clearDeletion()
             else -> {

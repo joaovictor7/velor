@@ -22,6 +22,7 @@ private fun ApiError.Server.serverToAuthError(): AuthError = when {
     code == ApiErrorCode.CURRENT_PASSWORD_INCORRECT -> AuthError.CurrentPasswordIncorrect()
     code == ApiErrorCode.PASSWORD_NOT_SET -> AuthError.PasswordNotSet()
     code == ApiErrorCode.PASSWORD_CHANGED_SIGN_IN_REQUIRED -> AuthError.PasswordChangedSignInRequired()
+    code == ApiErrorCode.ACCOUNT_NOT_FOUND -> AuthError.AccountNotFound()
     code == ApiErrorCode.INVALID_REFRESH_TOKEN -> AuthError.InvalidSession()
     code == ApiErrorCode.UNAUTHENTICATED || code == ApiErrorCode.TOKEN_EXPIRED -> AuthError.InvalidSession()
     code == ApiErrorCode.RATE_LIMITED || httpStatus == TOO_MANY_REQUESTS -> AuthError.TooManyRequests(retryAfterSeconds)

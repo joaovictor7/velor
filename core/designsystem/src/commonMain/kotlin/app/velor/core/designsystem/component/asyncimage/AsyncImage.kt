@@ -17,6 +17,8 @@ import io.ktor.client.HttpClient
 
 private const val HTTPS_SCHEME = "https://"
 
+internal fun isHttpsImageUrl(url: String?): Boolean = url != null && url.startsWith(HTTPS_SCHEME, ignoreCase = true)
+
 private var loader: ImageLoader? = null
 
 private fun remoteImageLoader(context: PlatformContext): ImageLoader =
@@ -42,7 +44,7 @@ fun AsyncImage(
     onLoaded: () -> Unit = {},
     fallback: @Composable () -> Unit,
 ) {
-    if (isPreview || url == null || !url.startsWith(HTTPS_SCHEME, ignoreCase = true)) {
+    if (isPreview || url == null || !isHttpsImageUrl(url)) {
         fallback()
         return
     }

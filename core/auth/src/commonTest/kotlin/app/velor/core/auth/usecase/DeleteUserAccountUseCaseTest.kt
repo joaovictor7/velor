@@ -48,6 +48,8 @@ class DeleteUserAccountUseCaseTest {
 
     private val notices = object : AccountNoticeRepository {
         override suspend fun get() = AccountNotices()
+        override suspend fun markAccountGone() = Unit
+        override suspend fun clearAccountGone() = Unit
         override suspend fun savePendingEmailChange(change: PendingEmailChange) = Unit
         override suspend fun clearPendingEmailChange() = Unit
         override suspend fun markPasswordChanged() = Unit

@@ -22,7 +22,15 @@ interface AccountNoticeRepository {
 
     suspend fun clearPasswordChanged()
 
-    /** Removes what is kept for [userId] (pending e-mail change and password notices), never the deletion marker. */
+    /** The server said the account no longer exists and the session was ended; shown by the sign-in screen. */
+    suspend fun markAccountGone()
+
+    suspend fun clearAccountGone()
+
+    /**
+     * Removes what is kept for [userId] (pending e-mail change and password notices), never the deletion marker nor
+     * the account-gone notice.
+     */
     suspend fun clearForUser(userId: String)
 
     /** Written before the deletion request is sent: a refused session does not erase data while it is in flight. */

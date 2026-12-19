@@ -86,6 +86,8 @@ class ProfileViewModelTest : BaseTest() {
 
         override suspend fun markPasswordChanged() = Unit
         override suspend fun clearPasswordChanged() = Unit
+        override suspend fun markAccountGone() = Unit
+        override suspend fun clearAccountGone() = Unit
         override suspend fun markPasswordMaybeChanged() = Unit
         override suspend fun clearForUser(userId: String) {
             events += "notices"

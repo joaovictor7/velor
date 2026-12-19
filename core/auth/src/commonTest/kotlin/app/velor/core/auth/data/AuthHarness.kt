@@ -76,7 +76,9 @@ internal class FakeSecureStringStore : SecureStringStore {
 internal class FakeEraser : UserDataEraser {
     val erased = mutableListOf<String>()
     var failWith: Exception? = null
+    var onErase: (suspend (String) -> Unit)? = null
     override suspend fun erase(userId: String) {
+        onErase?.invoke(userId)
         erased += userId
         failWith?.let { throw it }
     }
@@ -127,12 +129,16 @@ internal fun sessionBody(idToken: String, refreshToken: String) = Json.encodeToS
     sessionResponse(idToken, refreshToken),
 )
 
-internal fun sessionResponse(idToken: String, refreshToken: String) = AuthSessionResponse(
-    idToken = idToken,
-    expiresIn = 3600,
-    refreshToken = refreshToken,
-    user = AuthUserDto("user-1", "ana@email.com", "Ana", true, listOf("password")),
-)
+internal fun sessionResponse(idToken: String, refreshToken: String) =
+    sessionResponseFor("user-1", "ana@email.com", idToken, refreshToken)
+
+internal fun sessionResponseFor(userId: String, email: String, idToken: String, refreshToken: String) =
+    AuthSessionResponse(
+        idToken = idToken,
+        expiresIn = 3600,
+        refreshToken = refreshToken,
+        user = AuthUserDto(userId, email, "Ana", true, listOf("password")),
+    )
 
 internal const val ME_BODY = """{"userId":"user-1","email":"ana@email.com","displayName":"Ana Lima",""" +
     """"emailVerified":true,"providers":["password"],"createdAt":"2026-01-01T00:00:00Z"}"""
@@ -183,6 +189,13 @@ internal class AuthHarness(
     suspend fun awaitRefusal() {
         val userId = withContext(Dispatchers.Default) { withTimeout(5.seconds) { session.refusedUsers.receive() } }
         cleanup.onSessionRefused(userId)
+    }
+
+    suspend fun settleGone() {
+        while (true) {
+            val userId = session.goneUsers.tryReceive().getOrNull() ?: break
+            cleanup.eraseAll(userId)
+        }
     }
 
     fun requestsTo(path: String) = requests.filter { it.url.encodedPath == path }

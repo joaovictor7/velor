@@ -12,6 +12,8 @@ sealed class AuthError : Throwable() {
 
     class InvalidSession : AuthError()
 
+    class AccountNotFound : AuthError()
+
     class CurrentPasswordIncorrect : AuthError()
 
     class PasswordNotSet : AuthError()
