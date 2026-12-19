@@ -1,12 +1,12 @@
 package app.velor.core.ui.file
 
 import android.app.Activity
+import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.Context
 import android.content.ContextWrapper
 import android.content.Intent
 import android.net.Uri
-import android.provider.DocumentsContract
 import android.provider.OpenableColumns
 import androidx.activity.compose.ManagedActivityResultLauncher
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -76,11 +76,7 @@ private class AndroidFileExchange(private val context: Context) : FileExchange {
     fun created(uri: Uri?) {
         val waiting = pendingCreate
         pendingCreate = null
-        if (waiting != null) {
-            waiting.complete(uri)
-        } else if (uri != null) {
-            runCatching { DocumentsContract.deleteDocument(context.contentResolver, uri) }
-        }
+        waiting?.complete(uri)
     }
 
     override suspend fun pick(mimeTypes: List<String>, maxBytes: Int): PickResult {
@@ -88,7 +84,12 @@ private class AndroidFileExchange(private val context: Context) : FileExchange {
         val answer = CompletableDeferred<Uri?>()
         pendingOpen?.cancel()
         pendingOpen = answer
-        launcher.launch(mimeTypes.toTypedArray())
+        try {
+            launcher.launch(mimeTypes.toTypedArray())
+        } catch (_: ActivityNotFoundException) {
+            pendingOpen = null
+            return PickResult.Unreadable
+        }
         val uri = answer.await() ?: return PickResult.Cancelled
         return withContext(Dispatchers.IO) { read(uri, maxBytes) }
     }
@@ -98,18 +99,25 @@ private class AndroidFileExchange(private val context: Context) : FileExchange {
         val answer = CompletableDeferred<Uri?>()
         pendingCreate?.cancel()
         pendingCreate = answer
-        launcher.launch(CreateDocumentRequest(fileName, mimeType))
+        try {
+            launcher.launch(CreateDocumentRequest(fileName, mimeType))
+        } catch (_: ActivityNotFoundException) {
+            pendingCreate = null
+            return HandOffResult.Failed
+        }
         val uri = answer.await() ?: return HandOffResult.Cancelled
         return withContext(Dispatchers.IO) {
+            var opened = false
             try {
                 val stream = context.contentResolver.openOutputStream(uri, "wt")
                     ?: return@withContext HandOffResult.Failed
+                opened = true
                 stream.use { it.write(bytes) }
                 HandOffResult.Done
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
-                HandOffResult.Failed
+                if (opened) HandOffResult.Incomplete else HandOffResult.Failed
             }
         }
     }

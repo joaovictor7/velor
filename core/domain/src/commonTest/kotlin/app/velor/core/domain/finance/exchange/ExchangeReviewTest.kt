@@ -331,4 +331,77 @@ class ExchangeReviewTest {
         val monthPreview = MemoryStore().prepare().invoke(month)
         assertTrue(monthPreview.issues.any { it.column == "occurrence_month" })
     }
+
+    private suspend fun seededRentDevice(series: TransactionSeries): MemoryStore {
+        val house = Category("cat-1", "Casa", "CS", CategoryFlow.EXPENSE, null, STAMP, STAMP)
+        return MemoryStore().also {
+            it.seedDefaults()
+            it.load(snapshotOf(accountOf("acc-1", "AA"), house, series))
+            it.completeMonthlyAt()
+        }
+    }
+
+    @Test
+    fun anOlderBackupAfterTheLatestOneDoesNotRebuildTheOccurrencesAfterTheEnd() = runTest {
+        val rent = rentSeries("ser-end")
+        val device = seededRentDevice(rent)
+        val older = exportOf(device)
+        val end = LocalDate(2026, 9, 30)
+        device.series["ser-end"] = StoredRecord(rent.copy(endDate = end, updatedAt = STAMP + 30.days))
+        device.transactions.values.filter { it.value.date > end }.forEach { device.delete(it.value.id) }
+        val latest = exportOf(device)
+        val phone = newDevice()
+        importInto(phone, latest)
+        fun liveAfterEnd() = phone.transactions.values.count { it.deletedAt == null && it.value.date > end }
+        assertEquals(0, liveAfterEnd())
+        val preview = phone.prepare().invoke(older)
+        assertEquals(0, preview.issueTotal, preview.issues.toString())
+        assertIs<ImportResult.Imported>(phone.apply().invoke(preview))
+        assertEquals(0, liveAfterEnd())
+        assertEquals(end, phone.series.getValue("ser-end").value.endDate)
+    }
+
+    @Test
+    fun aRepetitionWhoseCategoryChangedFlowComesInUnderOthers() = runTest {
+        val device = seededRentDevice(rentSeries("ser-end"))
+        val zip = exportOf(device)
+        device.series["ser-end"] = StoredRecord(rentSeries("ser-end"), CLOCK_NOW)
+        device.transactions.keys.toList().forEach { device.delete(it) }
+        val house = device.categories.getValue("cat-1").value
+        device.categories["cat-1"] = StoredRecord(house.copy(flow = CategoryFlow.INCOME, updatedAt = STAMP + 30.days))
+        val preview = device.prepare().invoke(zip)
+        assertEquals(0, preview.issueTotal, preview.issues.toString())
+        assertEquals(1, preview.summary.movedSeries)
+        assertIs<ImportResult.Imported>(device.apply().invoke(preview))
+        val others = device.categories.values.first { it.value.systemKey == DefaultCategory.OTHER_EXPENSE.key }
+        assertEquals(others.value.id, device.series.getValue("ser-end").value.categoryId)
+        assertEquals(0, device.prepare().invoke(zip).summary.series.changed)
+    }
+
+    @Test
+    fun fixingTheCategoryFlowAfterTheWarningLetsTheSameFileLinkTheCategory() = runTest {
+        val car = "category-${DefaultCategory.CAR.key}"
+        val spent = FinancialTransaction(
+            id = "tx-car", type = TransactionType.EXPENSE, amountCents = -5_000, date = LocalDate(2026, 4, 2),
+            accountId = "acc-1", categoryId = car, createdAt = STAMP, updatedAt = STAMP,
+        )
+        val source = MemoryStore().also {
+            it.seedDefaults()
+            it.load(snapshotOf(accountOf("acc-1", "AA"), spent))
+        }
+        val zip = exportOf(source)
+        val phone = newDevice()
+        val stored = phone.categories.getValue(car).value
+        phone.categories[car] = StoredRecord(stored.copy(flow = CategoryFlow.INCOME, updatedAt = CLOCK_NOW + 30.days))
+        val first = phone.prepare().invoke(zip)
+        assertEquals(1, first.summary.uncategorizedTransactions)
+        assertIs<ImportResult.Imported>(phone.apply().invoke(first))
+        assertEquals(null, phone.transactions.getValue("tx-car").value.categoryId)
+        phone.categories[car] = StoredRecord(stored.copy(updatedAt = CLOCK_NOW + 60.days))
+        val second = phone.prepare().invoke(zip)
+        assertEquals(0, second.issueTotal, second.issues.toString())
+        assertEquals(1, second.summary.transactions.updated)
+        assertIs<ImportResult.Imported>(phone.apply().invoke(second))
+        assertEquals(car, phone.transactions.getValue("tx-car").value.categoryId)
+    }
 }

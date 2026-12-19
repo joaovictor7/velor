@@ -30,6 +30,7 @@ import app.velor.core.designsystem.theme.VelorTheme
 import app.velor.core.ui.file.HandOffResult
 import app.velor.core.ui.file.rememberFileExchange
 import app.velor.core.ui.interfaces.Intent
+import app.velor.feature.settings.presentation.component.Alert
 import app.velor.feature.settings.presentation.component.CountRow
 import app.velor.feature.settings.presentation.component.FileCard
 import app.velor.feature.settings.presentation.component.IssueList
@@ -47,6 +48,8 @@ import app.velor.feature.settings.resources.exchange_unavailable_text
 import app.velor.feature.settings.resources.exchange_unavailable_title
 import app.velor.feature.settings.resources.exchange_warning
 import app.velor.feature.settings.resources.export_delivery_failed
+import app.velor.feature.settings.resources.export_delivery_incomplete
+import app.velor.feature.settings.resources.export_deleted_note
 import app.velor.feature.settings.resources.export_deleted
 import app.velor.feature.settings.resources.export_failed_text
 import app.velor.feature.settings.resources.export_failed_title
@@ -93,50 +96,64 @@ internal fun ExportScreen(
             }
         },
     ) {
-        ContentContainer(
-            modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
-            maxWidth = contentMaxWidth,
-        ) {
-            Column(
-                modifier = Modifier.fillMaxWidth().padding(vertical = VelorTheme.spacing.md),
-                verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.md),
-            ) {
-                when (uiState.step) {
-                    ExportStep.Intro -> {
-                        Muted(stringResource(Res.string.export_intro))
-                        Muted(stringResource(Res.string.exchange_warning))
-                        Button(
-                            modifier = Modifier.fillMaxWidth(),
-                            text = stringResource(Res.string.export_generate),
-                            onClick = { onExecuteIntent(ExportIntent.Generate) },
-                        )
-                    }
-                    ExportStep.Preparing -> Working(stringResource(Res.string.export_preparing))
-                    ExportStep.Ready -> Ready(
-                        uiState = uiState,
-                        onSave = { onExecuteIntent(ExportIntent.Save) },
-                        onShare = { onExecuteIntent(ExportIntent.Share(shareAnchor)) },
-                        onShareAnchor = { shareAnchor = it },
-                    )
-                    ExportStep.Failed -> {
-                        Text(text = stringResource(Res.string.export_failed_title), variant = TextVariant.Subtitle)
-                        Muted(stringResource(Res.string.export_failed_text))
-                        IssueList(uiState.issues, uiState.issueTotal)
-                        Retry(onExecuteIntent)
-                    }
-                    ExportStep.Unavailable -> {
-                        EmptyState(
+        ContentContainer(modifier = Modifier.fillMaxSize(), maxWidth = contentMaxWidth) {
+            Column(modifier = Modifier.fillMaxSize()) {
+                Column(
+                    modifier = Modifier.weight(1f, fill = true).verticalScroll(rememberScrollState())
+                        .padding(vertical = VelorTheme.spacing.md),
+                    verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.md),
+                ) {
+                    when (uiState.step) {
+                        ExportStep.Intro -> {
+                            Muted(stringResource(Res.string.export_intro))
+                            Muted(stringResource(Res.string.exchange_warning))
+                        }
+                        ExportStep.Preparing -> Working(stringResource(Res.string.export_preparing))
+                        ExportStep.Ready -> Ready(uiState)
+                        ExportStep.Failed -> {
+                            Text(text = stringResource(Res.string.export_failed_title), variant = TextVariant.Subtitle)
+                            Muted(stringResource(Res.string.export_failed_text))
+                            IssueList(uiState.issues, uiState.issueTotal)
+                        }
+                        ExportStep.Unavailable -> EmptyState(
                             title = stringResource(Res.string.exchange_unavailable_title),
                             text = stringResource(Res.string.exchange_unavailable_text),
                         )
-                        Retry(onExecuteIntent)
-                    }
-                    ExportStep.Error -> {
-                        EmptyState(
+                        ExportStep.Error -> EmptyState(
                             title = stringResource(Res.string.exchange_error_title),
                             text = stringResource(Res.string.exchange_error_text),
                         )
-                        Retry(onExecuteIntent)
+                    }
+                }
+                if (uiState.step != ExportStep.Preparing) {
+                    Column(
+                        modifier = Modifier.fillMaxWidth().padding(vertical = VelorTheme.spacing.md),
+                        verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.sm),
+                    ) {
+                        when (uiState.step) {
+                            ExportStep.Intro -> Button(
+                                modifier = Modifier.fillMaxWidth(),
+                                text = stringResource(Res.string.export_generate),
+                                onClick = { onExecuteIntent(ExportIntent.Generate) },
+                            )
+                            ExportStep.Ready -> {
+                                Button(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    text = stringResource(Res.string.export_save),
+                                    enabled = !uiState.delivering,
+                                    onClick = { onExecuteIntent(ExportIntent.Save) },
+                                )
+                                Button(
+                                    modifier = Modifier.fillMaxWidth()
+                                        .onGloballyPositioned { shareAnchor = it.boundsInWindow() },
+                                    text = stringResource(Res.string.export_share),
+                                    variant = ButtonVariant.Secondary,
+                                    enabled = !uiState.delivering,
+                                    onClick = { onExecuteIntent(ExportIntent.Share(shareAnchor)) },
+                                )
+                            }
+                            else -> Retry(onExecuteIntent)
+                        }
                     }
                 }
             }
@@ -154,12 +171,7 @@ private fun Retry(onExecuteIntent: (Intent<ExportIntentReceiver>) -> Unit) {
 }
 
 @Composable
-private fun Ready(
-    uiState: ExportUiState,
-    onSave: () -> Unit,
-    onShare: () -> Unit,
-    onShareAnchor: (Rect) -> Unit,
-) {
+private fun Ready(uiState: ExportUiState) {
     val file = uiState.file
     val counts = uiState.counts
     if (file != null) FileCard(file.name)
@@ -171,26 +183,15 @@ private fun Ready(
             CountRow(stringResource(Res.string.exchange_transactions), counts.transactions)
             if (counts.deletedOccurrences > 0) {
                 CountRow(stringResource(Res.string.export_deleted), counts.deletedOccurrences)
+                Muted(stringResource(Res.string.export_deleted_note))
             }
         }
     }
     Muted(stringResource(Res.string.exchange_warning))
     when (uiState.lastDelivery) {
         HandOffResult.Done -> Muted(stringResource(Res.string.export_saved))
-        HandOffResult.Failed -> Muted(stringResource(Res.string.export_delivery_failed))
+        HandOffResult.Failed -> Alert(stringResource(Res.string.export_delivery_failed))
+        HandOffResult.Incomplete -> Alert(stringResource(Res.string.export_delivery_incomplete))
         else -> Unit
     }
-    Button(
-        modifier = Modifier.fillMaxWidth(),
-        text = stringResource(Res.string.export_save),
-        enabled = !uiState.delivering,
-        onClick = onSave,
-    )
-    Button(
-        modifier = Modifier.fillMaxWidth().onGloballyPositioned { onShareAnchor(it.boundsInWindow()) },
-        text = stringResource(Res.string.export_share),
-        variant = ButtonVariant.Secondary,
-        enabled = !uiState.delivering,
-        onClick = onShare,
-    )
 }

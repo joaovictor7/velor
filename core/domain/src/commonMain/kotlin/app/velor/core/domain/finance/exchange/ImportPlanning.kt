@@ -2,6 +2,7 @@ package app.velor.core.domain.finance.exchange
 
 import app.velor.core.domain.finance.model.Category
 import app.velor.core.domain.finance.model.CategoryFlow
+import app.velor.core.domain.finance.model.DefaultCategory
 import app.velor.core.domain.finance.model.FinancialAccount
 import app.velor.core.domain.finance.model.FinancialTransaction
 import app.velor.core.domain.finance.model.SeriesKind
@@ -35,12 +36,15 @@ private fun <T> classify(
     log: IssueLog,
     neverEdited: (T) -> Boolean = { false },
     blocksRestore: (T) -> Boolean = { false },
+    blocksNew: (T) -> Boolean = { false },
+    refines: (stored: T, file: T) -> Boolean = { _, _ -> false },
 ): List<Entry<T>> = rows.map { parsed ->
     val value = parsed.value
     val current = stored[versioning.id(value)]
     val kept = current?.value
     when {
-        current == null || kept == null -> Entry(parsed.row, value, Change.NEW, null)
+        current == null || kept == null ->
+            Entry(parsed.row, value, if (blocksNew(value)) Change.OLDER else Change.NEW, null)
         current.deletedAt != null && blocksRestore(value) -> Entry(parsed.row, kept, Change.OLDER, current)
         current.deletedAt != null ->
             Entry(parsed.row, versioning.stamp(value, versioning.createdAt(kept), now), Change.RESTORED, current)
@@ -55,6 +59,10 @@ private fun <T> classify(
             Change.UPDATED, current,
         )
         versioning.updatedAt(value) < versioning.updatedAt(kept) -> Entry(parsed.row, kept, Change.OLDER, current)
+        refines(kept, value) -> Entry(
+            parsed.row, versioning.stamp(value, versioning.createdAt(kept), versioning.updatedAt(value)),
+            Change.UPDATED, current,
+        )
         else -> {
             log.add(ImportIssue(file, parsed.row, "updated_at", ImportIssueReason.SameTimestampDifferentContent))
             Entry(parsed.row, kept, Change.OLDER, current)
@@ -130,8 +138,28 @@ internal fun planImport(parsed: ParsedImport, snapshot: FinanceSnapshot, now: In
         log,
         neverEdited = { it.systemKey != null && it.createdAt == it.updatedAt },
     )
+    val finalFlows = HashMap<String, CategoryFlow>()
+    snapshot.categories.forEach { finalFlows[it.value.id] = it.value.flow }
+    categories.filter { it.written }.forEach { finalFlows[it.value.id] = it.value.flow }
+    fun otherIdOf(flow: CategoryFlow): String? {
+        val key = DefaultCategory.otherFor(flow).key
+        return byKey[key]?.minWithOrNull(compareBy({ it.deletedAt != null }, { it.value.createdAt }, { it.value.id }))
+            ?.value?.id ?: fileCategories.firstOrNull { it.value.systemKey == key }?.value?.id
+    }
+    val movedSeries = HashSet<Int>()
+    val seriesToCompare = fileSeries.map { row ->
+        val expected = if (row.value.amountCents < 0) CategoryFlow.EXPENSE else CategoryFlow.INCOME
+        val flow = finalFlows[row.value.categoryId]
+        val other = if (flow != null && flow != expected) otherIdOf(expected) else null
+        if (other != null) {
+            movedSeries.add(row.row)
+            Parsed(row.row, row.value.copy(categoryId = other))
+        } else {
+            row
+        }
+    }
     val series = classify(
-        ExchangeFile.SERIES, fileSeries, snapshot.series.associateBy { it.value.id }, now,
+        ExchangeFile.SERIES, seriesToCompare, snapshot.series.associateBy { it.value.id }, now,
         Versioning({ it.id }, { it.createdAt }, { it.updatedAt }, { it.cleaned() }) { v, created, updated ->
             v.copy(createdAt = created, updatedAt = updated)
         },
@@ -140,9 +168,7 @@ internal fun planImport(parsed: ParsedImport, snapshot: FinanceSnapshot, now: In
     val finalSeries = HashMap<String, TransactionSeries>()
     snapshot.series.filter { it.deletedAt == null }.forEach { finalSeries[it.value.id] = it.value }
     series.filter { it.written }.forEach { finalSeries[it.value.id] = it.value }
-    val finalFlows = HashMap<String, CategoryFlow>()
-    snapshot.categories.forEach { finalFlows[it.value.id] = it.value.flow }
-    categories.filter { it.written }.forEach { finalFlows[it.value.id] = it.value.flow }
+    val keptSeries = finalSeries - series.filter { it.written }.map { it.value.id }.toSet()
     val withoutCategory = HashSet<Int>()
     val fileTransactions = remappedTransactions.map { row ->
         val flow = row.value.categoryId?.let { finalFlows[it] }
@@ -160,6 +186,12 @@ internal fun planImport(parsed: ParsedImport, snapshot: FinanceSnapshot, now: In
         },
         log,
         blocksRestore = { endedBefore(it, finalSeries) },
+        blocksNew = { endedBefore(it, keptSeries) },
+        refines = { kept, file ->
+            kept.categoryId == null && file.categoryId != null &&
+                file.copy(categoryId = null, createdAt = kept.createdAt, updatedAt = kept.updatedAt).cleaned() ==
+                kept.cleaned()
+        },
     )
     val deletedOccurrences = planDeletedOccurrences(parsed.tombstones, snapshot, finalSeries, transactions, now, log)
 
@@ -168,6 +200,7 @@ internal fun planImport(parsed: ParsedImport, snapshot: FinanceSnapshot, now: In
     val summary = ImportSummary(
         accounts.counts(), categories.counts(), series.counts(), transactions.counts(), mapped, repeatedSiglas,
         deletedOccurrences.size, transactions.count { it.written && it.row in withoutCategory },
+        series.count { it.written && it.row in movedSeries },
     )
     val writes = ImportWrites(
         accounts.rows(), categories.rows(), series.rows(), transactions.rows() + deletedOccurrences, now,

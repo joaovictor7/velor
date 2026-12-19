@@ -99,6 +99,16 @@ internal fun Muted(text: String) {
 }
 
 @Composable
+internal fun Alert(text: String) {
+    Text(
+        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive },
+        text = text,
+        variant = TextVariant.BodySmall,
+        color = VelorTheme.colors.expense,
+    )
+}
+
+@Composable
 internal fun Working(text: String) {
     Row(
         modifier = Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },

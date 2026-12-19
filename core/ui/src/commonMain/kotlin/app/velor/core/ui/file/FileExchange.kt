@@ -15,7 +15,8 @@ sealed interface PickResult {
     data object Unreadable : PickResult
 }
 
-enum class HandOffResult { Done, Cancelled, Failed }
+/** [Incomplete]: writing started and failed, so the chosen file may be empty or cut short. */
+enum class HandOffResult { Done, Cancelled, Failed, Incomplete }
 
 /**
  * Opens and hands off whole files through the system, with no storage permission. Content never reaches a log.
