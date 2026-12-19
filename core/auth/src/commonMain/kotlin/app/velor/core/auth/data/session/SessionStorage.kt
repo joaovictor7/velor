@@ -1,7 +1,7 @@
 package app.velor.core.auth.data.session
 
 import co.touchlab.kermit.Logger
-import kotlinx.serialization.json.Json
+import app.velor.core.common.serialization.velorJson
 import kotlin.coroutines.cancellation.CancellationException
 
 internal class SessionStorage(private val store: SecureStringStore) {
@@ -30,7 +30,7 @@ internal class SessionStorage(private val store: SecureStringStore) {
     }
 
     private companion object {
-        val json = Json { ignoreUnknownKeys = true }
+        val json = velorJson
         val logger = Logger.withTag("SessionStorage")
     }
 }

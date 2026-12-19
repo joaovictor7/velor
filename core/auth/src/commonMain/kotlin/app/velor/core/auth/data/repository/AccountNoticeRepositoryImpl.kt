@@ -10,7 +10,7 @@ import co.touchlab.kermit.Logger
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.Json
+import app.velor.core.common.serialization.velorJson
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.days
@@ -164,7 +164,7 @@ internal class AccountNoticeRepositoryImpl(
     private data class StoredDeletion(val stage: String, val endedAtMillis: Long? = null)
 
     private companion object {
-        val json = Json { ignoreUnknownKeys = true }
+        val json = velorJson
         val logger = Logger.withTag("AccountNotices")
         val PENDING_VALIDITY_MILLIS = 3.days.inWholeMilliseconds
     }

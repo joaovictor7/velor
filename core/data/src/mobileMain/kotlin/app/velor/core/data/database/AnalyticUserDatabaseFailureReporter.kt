@@ -3,6 +3,7 @@ package app.velor.core.data.database
 import app.velor.core.analytic.event.ErrorAnalyticEvent
 import app.velor.core.analytic.screen.ScreenAnalytic
 import app.velor.core.analytic.sender.AnalyticSender
+import app.velor.core.common.error.ReportableMessage
 
 internal class AnalyticUserDatabaseFailureReporter(
     private val sender: AnalyticSender,
@@ -16,7 +17,7 @@ internal class AnalyticUserDatabaseFailureReporter(
         sender.sendErrorEvent(ErrorAnalyticEvent(error, SCREEN))
     }
 
-    private class StorageFailureException(description: String) : Exception(description)
+    private class StorageFailureException(description: String) : Exception(description), ReportableMessage
 
     private companion object {
         const val MAX_CHAIN_DEPTH = 8

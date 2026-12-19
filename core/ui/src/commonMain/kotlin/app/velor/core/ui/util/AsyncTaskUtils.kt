@@ -2,6 +2,7 @@ package app.velor.core.ui.util
 
 import co.touchlab.kermit.Logger
 import app.velor.core.analytic.event.ErrorAnalyticEvent
+import app.velor.core.analytic.event.sanitizedForReport
 import app.velor.core.analytic.screen.ScreenAnalytic
 import app.velor.core.analytic.sender.AnalyticSender
 import kotlinx.coroutines.flow.Flow
@@ -54,7 +55,8 @@ class AsyncTaskUtils(
         error: Throwable,
         onError: (suspend (Throwable) -> Unit)? = null
     ) {
-        Logger.e(error, "AsyncTaskError") { error.message.orEmpty() }
+        val sanitized = error.sanitizedForReport()
+        Logger.e(sanitized, "AsyncTaskError") { sanitized.message.orEmpty() }
         analyticSender.sendErrorEvent(ErrorAnalyticEvent(error, screenAnalytic))
         onError?.invoke(error)
     }

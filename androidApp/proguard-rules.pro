@@ -32,3 +32,5 @@
 -keepclassmembers class * extends androidx.datastore.preferences.protobuf.GeneratedMessageLite {
     <fields>;
 }
+
+-keepnames class * extends java.lang.Throwable

@@ -1,31 +1,18 @@
 package app.velor.core.network
 
+import app.velor.core.common.serialization.velorJson
 import app.velor.core.domain.provider.BuildConfigProvider
-import co.touchlab.kermit.Logger as KermitLogger
 import io.ktor.client.HttpClient
 import io.ktor.client.HttpClientConfig
 import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.plugins.defaultRequest
-import io.ktor.client.plugins.logging.LogLevel
-import io.ktor.client.plugins.logging.Logger
-import io.ktor.client.plugins.logging.Logging
 import io.ktor.http.ContentType
-import io.ktor.http.HttpHeaders
 import io.ktor.http.appendPathSegments
-import io.ktor.http.encodedPath
 import io.ktor.http.contentType
 import io.ktor.serialization.kotlinx.json.json
 import kotlinx.serialization.json.Json
 import kotlin.time.Duration.Companion.seconds
-
-private object KermitKtorLogger : Logger {
-    private val logger = KermitLogger.withTag("Ktor")
-
-    override fun log(message: String) {
-        logger.d { message }
-    }
-}
 
 open class HttpClientBuilder(
     private val buildConfigProvider: BuildConfigProvider,
@@ -40,20 +27,14 @@ open class HttpClientBuilder(
                 requestTimeoutMillis = 20.seconds.inWholeMilliseconds
             }
             install(ContentNegotiation) {
-                json(Json {
+                json(Json(from = velorJson) {
                     prettyPrint = true
                     isLenient = true
-                    ignoreUnknownKeys = true
                 })
             }
             if (!buildConfigProvider.buildConfig.isRelease) {
-                install(Logging) {
-                    logger = KermitKtorLogger
-                    level = LogLevel.ALL
-                    filter { request ->
-                        request.url.encodedPath.let { path -> LOG_EXCLUDED_PATHS.none { path.contains(it) } }
-                    }
-                    sanitizeHeader { header -> header == HttpHeaders.Authorization }
+                install(RouteLogging) {
+                    bodyPaths = LOGGED_BODY_PATHS
                 }
             }
         }
@@ -87,9 +68,6 @@ open class HttpClientBuilder(
 
     private companion object {
         const val SCAPE_CHARACTER = "/"
-        const val AUTH_PATH = "/v1/auth/"
-        const val ME_PATH = "/v1/me"
-        const val INSTITUTIONS_PATH = "/v1/institutions"
-        val LOG_EXCLUDED_PATHS = listOf(AUTH_PATH, ME_PATH, INSTITUTIONS_PATH)
+        val LOGGED_BODY_PATHS = setOf("/health")
     }
 }

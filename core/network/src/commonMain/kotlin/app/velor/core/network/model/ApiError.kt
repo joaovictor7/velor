@@ -1,6 +1,7 @@
 package app.velor.core.network.model
 
 import app.velor.contract.error.ApiErrorCode
+import app.velor.core.common.error.ReportableMessage
 
 sealed class ApiError : Throwable() {
 
@@ -11,11 +12,11 @@ sealed class ApiError : Throwable() {
         override val message = error.message
     }
 
-    class Network : ApiError() {
+    class Network : ApiError(), ReportableMessage {
         override val message = "Network request failed"
     }
 
-    class EndpointNotConfigured : ApiError() {
+    class EndpointNotConfigured : ApiError(), ReportableMessage {
         override val message = "BFF base URL is not configured"
     }
 
@@ -27,7 +28,7 @@ sealed class ApiError : Throwable() {
         val retryAfterSeconds: Int?,
         val retryable: Boolean,
         val sentBearerToken: String? = null,
-    ) : ApiError() {
+    ) : ApiError(), ReportableMessage {
         override val message = "BFF error: status=$httpStatus code=${code ?: "UNKNOWN"} requestId=$requestId"
     }
 }

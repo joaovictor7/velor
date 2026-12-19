@@ -1,5 +1,6 @@
 plugins {
     alias(libs.plugins.velor.kmp.library)
+    alias(libs.plugins.velor.kmp.test)
 }
 
 kotlin {
@@ -14,7 +15,9 @@ kotlin {
             api(libs.velor.contract)
             implementation(libs.ktor.client.negotiation)
             implementation(libs.ktor.client.serialization)
-            implementation(libs.ktor.client.logging)
+        }
+        commonTest.dependencies {
+            implementation(libs.ktor.client.mock)
         }
         androidMain.dependencies {
             implementation(libs.ktor.client.okhttp)

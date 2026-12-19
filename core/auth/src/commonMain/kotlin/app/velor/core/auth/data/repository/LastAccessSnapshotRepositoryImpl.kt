@@ -10,7 +10,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.datetime.YearMonth
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.Json
+import app.velor.core.common.serialization.velorJson
 import kotlin.coroutines.cancellation.CancellationException
 
 internal class LastAccessSnapshotRepositoryImpl(private val store: SecureStringStore) : LastAccessSnapshotRepository {
@@ -78,7 +78,7 @@ internal class LastAccessSnapshotRepositoryImpl(private val store: SecureStringS
     )
 
     private companion object {
-        val json = Json { ignoreUnknownKeys = true }
+        val json = velorJson
         val logger = Logger.withTag("LastAccess")
     }
 }

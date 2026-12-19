@@ -32,7 +32,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import kotlinx.serialization.json.Json
+import app.velor.core.common.serialization.velorJson
 import kotlin.coroutines.cancellation.CancellationException
 
 private const val NOT_MODIFIED = 304
@@ -118,7 +118,7 @@ internal class InstitutionRepositoryImpl(
 
     private companion object {
         val CACHE_KEY = stringPreferencesKey("institutions_cache")
-        val json = Json { ignoreUnknownKeys = true }
+        val json = velorJson
     }
 }
 

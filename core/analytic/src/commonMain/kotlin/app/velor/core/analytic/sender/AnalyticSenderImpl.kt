@@ -3,7 +3,7 @@ package app.velor.core.analytic.sender
 import app.velor.core.analytic.event.AnalyticEvent
 import app.velor.core.analytic.event.ErrorAnalyticEvent
 import app.velor.core.analytic.event.isExpectedAuthError
-import app.velor.core.analytic.event.sanitizedForReport
+import app.velor.core.analytic.event.sanitize
 import app.velor.core.analytic.repository.AnalyticsRepository
 import app.velor.core.domain.provider.BuildConfigProvider
 import kotlin.time.Clock
@@ -19,7 +19,7 @@ internal class AnalyticSenderImpl(
 
     override suspend fun sendErrorEvent(event: ErrorAnalyticEvent) {
         if (event.error.isExpectedAuthError()) return
-        analyticsRepository.logNonFatalError(event.tag, event.error.sanitizedForReport(), createParams(event))
+        analyticsRepository.logNonFatalError(event.tag, event.error.sanitize(), createParams(event))
     }
 
     private fun createParams(event: AnalyticEvent): Map<String, String> {

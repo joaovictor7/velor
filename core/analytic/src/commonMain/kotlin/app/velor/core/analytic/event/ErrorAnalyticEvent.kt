@@ -11,6 +11,6 @@ open class ErrorAnalyticEvent(
 ) : AnalyticEvent, ScreenAnalytic by screenAnalytic {
     final override val tag = "error"
     final override val params = mapOf(
-        "message" to (error.sanitizedForReport().message ?: "No error message")
+        "message" to error.sanitize().description
     )
 }
