@@ -21,7 +21,7 @@ import app.velor.core.designsystem.component.text.Text
 import app.velor.core.designsystem.component.text.enums.TextVariant
 import app.velor.core.designsystem.theme.VelorTheme
 
-/** Two labelled amounts side by side in one outlined box; [endNote] sits under the second one. */
+/** Two labelled amounts side by side in one outlined box; [startNote] and [endNote] sit under each amount. */
 @Composable
 fun AmountPair(
     modifier: Modifier = Modifier,
@@ -29,6 +29,7 @@ fun AmountPair(
     startCents: Long,
     endLabel: String,
     endCents: Long,
+    startNote: (@Composable () -> Unit)? = null,
     endNote: (@Composable () -> Unit)? = null,
 ) {
     val colors = VelorTheme.colors
@@ -39,7 +40,7 @@ fun AmountPair(
             .height(IntrinsicSize.Min)
             .border(BorderStroke(VelorTheme.stroke.hairline, colors.line), shape),
     ) {
-        PairCell(modifier = Modifier.weight(1f), label = startLabel, cents = startCents)
+        PairCell(modifier = Modifier.weight(1f), label = startLabel, cents = startCents, note = startNote)
         Column(modifier = Modifier.fillMaxHeight().width(VelorTheme.stroke.hairline).background(colors.line)) {}
         PairCell(modifier = Modifier.weight(1f), label = endLabel, cents = endCents, note = endNote)
     }
@@ -67,6 +68,7 @@ private fun Preview() {
             startCents = 1245030,
             endLabel = "Resultado do mês",
             endCents = -32050,
+            startNote = { Text(text = "em 3 contas", variant = TextVariant.Caption) },
             endNote = { Text(text = "previsto R$ 120,00", variant = TextVariant.Caption) },
         )
     }

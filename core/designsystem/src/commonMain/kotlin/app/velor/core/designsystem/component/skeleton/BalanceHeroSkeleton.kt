@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -27,6 +28,7 @@ private val balanceHeight = VelorTheme.spacing.xl
 private val rulerHeight = VelorTheme.spacing.lg
 private val rulerShape = RoundedCornerShape(VelorTheme.radius.small)
 private val flowValueHeight = VelorTheme.spacing.md
+private val flowTrackHeight = VelorTheme.spacing.xs
 
 @Composable
 fun BalanceHeroSkeleton(
@@ -46,6 +48,10 @@ fun BalanceHeroSkeleton(
             )
         }
         if (showRuler) SkeletonBox(height = rulerHeight, shape = rulerShape, tone = tone)
+        Column(verticalArrangement = Arrangement.spacedBy(flowGap)) {
+            FlowSkeleton(labelWidth = 50.dp, valueWidth = 110.dp)
+            FlowSkeleton(labelWidth = 40.dp, valueWidth = 96.dp)
+        }
         Column(modifier = Modifier.fillMaxWidth()) {
             Divider(color = colors.onHero.copy(alpha = DIVIDER_ALPHA))
             Row(
@@ -57,22 +63,29 @@ fun BalanceHeroSkeleton(
                 SkeletonBox(width = 120.dp, height = VelorTheme.spacing.lg, tone = tone)
             }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.sm)) {
-            FlowSkeleton(modifier = Modifier.weight(1f), labelWidth = 50.dp, valueWidth = 110.dp)
-            FlowSkeleton(modifier = Modifier.weight(1f), labelWidth = 40.dp, valueWidth = 96.dp)
-        }
     }
 }
 
 @Composable
 private fun FlowSkeleton(
-    modifier: Modifier,
     labelWidth: Dp,
     valueWidth: Dp,
 ) {
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(flowGap)) {
-        SkeletonBox(width = labelWidth, height = kickerHeight, tone = SkeletonTone.OnHero)
-        SkeletonBox(width = valueWidth, height = flowValueHeight, tone = SkeletonTone.OnHero)
+    val tone = SkeletonTone.OnHero
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(flowGap),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        SkeletonBox(
+            width = VelorTheme.sizing.iconMd,
+            height = VelorTheme.sizing.iconMd,
+            shape = CircleShape,
+            tone = tone,
+        )
+        SkeletonBox(width = labelWidth, height = kickerHeight, tone = tone)
+        SkeletonBox(modifier = Modifier.weight(1f), height = flowTrackHeight, shape = CircleShape, tone = tone)
+        SkeletonBox(width = valueWidth, height = flowValueHeight, tone = tone)
     }
 }
 

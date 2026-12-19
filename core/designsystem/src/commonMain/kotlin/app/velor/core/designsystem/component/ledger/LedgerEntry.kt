@@ -2,6 +2,7 @@ package app.velor.core.designsystem.component.ledger
 
 import app.velor.core.domain.finance.model.Category
 import app.velor.core.domain.finance.model.CategoryIcon
+import app.velor.core.domain.finance.model.FinancialAccount
 import app.velor.core.domain.finance.model.FinancialTransaction
 import app.velor.core.domain.finance.model.TransactionSeries
 import app.velor.core.domain.finance.model.TransactionStatus
@@ -39,17 +40,23 @@ data class LedgerEntry(
     val showAccount: Boolean,
     val seriesId: String? = null,
     val icon: CategoryIcon? = null,
+    val accountSigla: String = "",
+    val accountLogoUrl: String? = null,
+    val counterAccountSigla: String = "",
+    val counterAccountLogoUrl: String? = null,
+    val dueToday: Boolean = false,
 )
 
 /**
  * Turns the transactions of [ledger] into [LedgerEntry]; [series] gives the installment count of each one. Without a
  * [perspectiveAccountId] a transfer is neutral and unsigned; with one it shows its effect on
- * that account.
+ * that account. [logoOf] gives the logo link of an account, or null to show only its name.
  */
 class LedgerEntryFactory(
     private val ledger: Ledger,
     private val categories: List<Category>,
     series: List<TransactionSeries>,
+    private val logoOf: (FinancialAccount) -> String? = { null },
 ) {
     private val installmentCounts = series.mapNotNull { s -> s.installments?.let { s.id to it } }.toMap()
     private val accountsById = ledger.accounts.associateBy { it.id }
@@ -93,6 +100,11 @@ class LedgerEntryFactory(
             showAccount = perspectiveAccountId == null,
             seriesId = seriesId,
             icon = category?.displayIcon,
+            accountSigla = account?.sigla.orEmpty(),
+            accountLogoUrl = account?.let(logoOf),
+            counterAccountSigla = counter?.sigla.orEmpty(),
+            counterAccountLogoUrl = counter?.let(logoOf),
+            dueToday = status == LedgerEntryStatus.Pending && transaction.date == ledger.today,
         )
     }
 

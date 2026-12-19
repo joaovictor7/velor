@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredHeight
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
@@ -26,11 +27,14 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import app.velor.core.designsystem.component.chart.enums.DeltaTrend
+import app.velor.core.designsystem.component.delta.DeltaLabel
+import app.velor.core.designsystem.component.icontile.IconTile
 import app.velor.core.designsystem.component.money.MoneyText
 import app.velor.core.designsystem.component.text.Text
 import app.velor.core.designsystem.component.text.enums.TextVariant
 import app.velor.core.designsystem.resources.Res
 import app.velor.core.designsystem.resources.ic_chevron_right
+import app.velor.core.designsystem.resources.ic_tag
 import app.velor.core.designsystem.theme.VelorTheme
 import org.jetbrains.compose.resources.painterResource
 
@@ -43,6 +47,11 @@ private val trackHeight = VelorTheme.spacing.xs
 private val trackRadius = VelorTheme.radius.tiny
 private val chevronSize = VelorTheme.sizing.iconSm
 
+/**
+ * Ranking line with the share bar. With [icon] the row gets a leading slot and no chevron; [previousFraction] draws a
+ * tick on the bar at the previous period's share. When either is set, [delta] is drawn with a triangle, so it must not
+ * carry its own arrow glyph; otherwise it keeps the plain coloured text.
+ */
 @Composable
 fun RankingBar(
     modifier: Modifier = Modifier,
@@ -53,6 +62,8 @@ fun RankingBar(
     delta: String? = null,
     deltaTrend: DeltaTrend = DeltaTrend.Flat,
     deltaDescription: String? = null,
+    icon: (@Composable () -> Unit)? = null,
+    previousFraction: Float? = null,
     onClick: (() -> Unit)? = null,
 ) {
     val colors = VelorTheme.colors
@@ -62,77 +73,101 @@ fun RankingBar(
         DeltaTrend.Down -> colors.income
         DeltaTrend.Flat -> colors.muted
     }
-    Column(
+    val comparison = icon != null || previousFraction != null
+    Row(
         modifier = modifier
             .fillMaxWidth()
             .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)
             .padding(vertical = rowVerticalPadding),
-        verticalArrangement = Arrangement.spacedBy(sectionGap),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.sm),
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.Bottom,
-            horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs),
-        ) {
-            Text(
-                modifier = Modifier.weight(1f).alignByBaseline(),
-                text = name,
-                variant = TextVariant.BodyMedium,
-                maxLines = 1,
-            )
-            Text(
-                modifier = Modifier.alignByBaseline(),
-                text = percentLabel,
-                variant = TextVariant.MonoCaption,
-            )
-            MoneyText(
-                modifier = Modifier.widthIn(min = valueMinWidth).alignByBaseline(),
-                cents = valueCents,
-                variant = TextVariant.AmountSmall,
-                textAlign = TextAlign.End,
-            )
-            if (onClick != null) {
-                Icon(
-                    modifier = Modifier.size(chevronSize),
-                    painter = painterResource(Res.drawable.ic_chevron_right),
-                    contentDescription = null,
-                    tint = colors.muted,
-                )
-            }
-        }
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(barGap),
-        ) {
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .height(trackHeight)
-                    .background(colors.surface2, trackShape)
+        icon?.invoke()
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(sectionGap)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.Bottom,
+                horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs),
             ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth(fraction.coerceIn(0f, 1f))
-                        .height(trackHeight)
-                        .background(colors.primary, trackShape)
-                )
-            }
-            if (delta != null) {
-                MaterialText(
-                    modifier = Modifier.width(deltaWidth).then(
-                        if (deltaDescription == null) {
-                            Modifier
-                        } else {
-                            Modifier.clearAndSetSemantics { contentDescription = deltaDescription }
-                        },
-                    ),
-                    text = delta,
-                    style = VelorTheme.typography.monoSmall.copy(fontWeight = FontWeight.SemiBold),
-                    color = deltaColor,
-                    textAlign = TextAlign.End,
+                Text(
+                    modifier = Modifier.weight(1f).alignByBaseline(),
+                    text = name,
+                    variant = TextVariant.BodyMedium,
                     maxLines = 1,
                 )
+                Text(
+                    modifier = Modifier.alignByBaseline(),
+                    text = percentLabel,
+                    variant = TextVariant.MonoCaption,
+                )
+                MoneyText(
+                    modifier = Modifier.widthIn(min = valueMinWidth).alignByBaseline(),
+                    cents = valueCents,
+                    variant = TextVariant.AmountSmall,
+                    textAlign = TextAlign.End,
+                )
+                if (onClick != null && icon == null) {
+                    Icon(
+                        modifier = Modifier.size(chevronSize),
+                        painter = painterResource(Res.drawable.ic_chevron_right),
+                        contentDescription = null,
+                        tint = colors.muted,
+                    )
+                }
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(barGap),
+            ) {
+                Box(modifier = Modifier.weight(1f).height(trackHeight)) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(trackHeight)
+                            .background(colors.surface2, trackShape)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth(fraction.coerceIn(0f, 1f))
+                                .height(trackHeight)
+                                .background(colors.primary, trackShape)
+                        )
+                    }
+                    if (previousFraction != null) {
+                        Box(
+                            modifier = Modifier.fillMaxWidth(previousFraction.coerceIn(0f, 1f)),
+                            contentAlignment = Alignment.CenterEnd,
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .requiredHeight(trackHeight * 2)
+                                    .width(VelorTheme.stroke.regular)
+                                    .background(colors.ink, trackShape)
+                            )
+                        }
+                    }
+                }
+                if (delta != null && comparison) {
+                    Box(modifier = Modifier.width(deltaWidth), contentAlignment = Alignment.CenterEnd) {
+                        DeltaLabel(text = delta, trend = deltaTrend, description = deltaDescription)
+                    }
+                } else if (delta != null) {
+                    MaterialText(
+                        modifier = Modifier.width(deltaWidth).then(
+                            if (deltaDescription == null) {
+                                Modifier
+                            } else {
+                                Modifier.clearAndSetSemantics { contentDescription = deltaDescription }
+                            },
+                        ),
+                        text = delta,
+                        style = VelorTheme.typography.monoSmall.copy(fontWeight = FontWeight.SemiBold),
+                        color = deltaColor,
+                        textAlign = TextAlign.End,
+                        maxLines = 1,
+                    )
+                }
             }
         }
     }
@@ -162,6 +197,17 @@ private fun Preview() {
                 onClick = { },
             )
             RankingBar(name = "Carro", valueCents = 210000, percentLabel = "21%", fraction = 0.46f, delta = "novo")
+            RankingBar(
+                name = "Mercado",
+                valueCents = 182000,
+                percentLabel = "11%",
+                fraction = 0.44f,
+                previousFraction = 0.36f,
+                delta = "12%",
+                deltaTrend = DeltaTrend.Up,
+                icon = { IconTile(icon = Res.drawable.ic_tag) },
+                onClick = { },
+            )
         }
     }
 }

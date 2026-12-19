@@ -15,6 +15,10 @@ object Sizing {
 
     val barHeight = 80.dp
 
+    val tileWidth = 80.dp
+    val tileMinWidth = 96.dp
+    val tileMinHeight = 96.dp
+
     val chartHeightMd = 48.dp
     val chartHeightLg = 64.dp
 

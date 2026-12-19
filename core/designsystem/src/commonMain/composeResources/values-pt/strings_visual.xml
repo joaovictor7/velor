@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="flow_income">Entrada</string>
+    <string name="flow_expense">Saída</string>
+    <string name="flow_transfer">Transferência</string>
+    <string name="delta_trend_up">subiu</string>
+    <string name="delta_trend_down">caiu</string>
+    <string name="delta_trend_flat">igual</string>
+    <string name="delta_description">%1$s, %2$s</string>
+    <string name="delta_hidden">valor oculto</string>
+    <string name="installment_marks_description">Parcela %1$d de %2$d</string>
+    <string name="pace_calm">Tranquilo</string>
+    <string name="pace_attention">Atenção</string>
+    <string name="pace_tight">Apertado</string>
+    <string name="due_day_description">%1$s %2$s</string>
+    <string name="due_overdue">em atraso</string>
+    <string name="due_today">vence hoje</string>
+    <string name="due_later">vence depois</string>
+    <string name="count_overdue">%1$d em atraso</string>
+    <string name="count_today">%1$d para hoje</string>
+    <string name="count_later">%1$d para depois</string>
+    <string name="account_kind_checking">Conta corrente</string>
+    <string name="account_kind_savings">Poupança</string>
+    <string name="account_kind_cash">Dinheiro</string>
+    <string name="account_kind_benefit">Benefício</string>
+    <string name="account_kind_investment">Investimentos</string>
+    <string name="account_kind_crypto">Cripto</string>
+    <string name="account_kind_international">Conta internacional</string>
+    <string name="account_kind_other">Outra</string>
+    <string name="status_not_counted">não conta</string>
+    <string name="status_received">recebido</string>
+    <string name="ledger_transfer_description">%1$s para %2$s</string>
+    <string name="category_tile_all">Todas</string>
+    <string name="field_value_description">%1$s: %2$s</string>
+    <string name="transfer_from">De</string>
+    <string name="transfer_to">Para</string>
+    <string name="transfer_balance_today">hoje %1$s</string>
+    <string name="balance_adjust_velor">No Velor</string>
+    <string name="balance_adjust_bank">No banco</string>
+    <string name="balance_adjust_not_counted">não conta nas análises</string>
+    <string name="balance_adjust_matched">Os saldos batem</string>
+</resources>

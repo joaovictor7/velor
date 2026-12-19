@@ -7,12 +7,14 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -23,14 +25,21 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import app.velor.core.designsystem.component.button.enums.ButtonSize
 import app.velor.core.designsystem.component.button.enums.ButtonVariant
+import app.velor.core.designsystem.component.flow.color
+import app.velor.core.designsystem.component.flow.enums.FlowType
 import app.velor.core.designsystem.component.text.Text
 import app.velor.core.designsystem.component.text.enums.TextVariant
 import app.velor.core.designsystem.extension.pointerInteraction
+import app.velor.core.designsystem.resources.Res
+import app.velor.core.designsystem.resources.ic_check
 import app.velor.core.designsystem.theme.VelorTheme
+import org.jetbrains.compose.resources.DrawableResource
+import org.jetbrains.compose.resources.painterResource
 
 private const val DISABLED_ALPHA = 0.4f
 private const val DESTRUCTIVE_CONTAINER_ALPHA = 0.12f
 private const val HOVER_OVERLAY_ALPHA = 0.12f
+private val iconSize = VelorTheme.sizing.iconMd
 private val loadingIndicatorSize = VelorTheme.sizing.iconMd
 private val loadingIndicatorStroke = VelorTheme.stroke.regular
 
@@ -42,18 +51,21 @@ fun Button(
     size: ButtonSize = ButtonSize.Medium,
     enabled: Boolean = true,
     loading: Boolean = false,
+    icon: DrawableResource? = null,
+    flow: FlowType? = null,
     onClick: () -> Unit,
 ) {
     val colors = VelorTheme.colors
+    val flowColor = flow?.color()
     val container: Color
     val content: Color
     val hover: Color
     var border: BorderStroke? = null
     when (variant) {
         ButtonVariant.Primary -> {
-            container = colors.primary
-            content = colors.onPrimary
-            hover = colors.onPrimary.copy(alpha = HOVER_OVERLAY_ALPHA)
+            container = flowColor ?: colors.primary
+            content = if (flowColor != null) colors.onFlow else colors.onPrimary
+            hover = content.copy(alpha = HOVER_OVERLAY_ALPHA)
         }
         ButtonVariant.Secondary -> {
             container = colors.surface
@@ -91,13 +103,26 @@ fun Button(
             .padding(horizontal = size.horizontalPadding),
         contentAlignment = Alignment.Center,
     ) {
-        Text(
+        Row(
             modifier = Modifier.alpha(if (loading) 0f else 1f),
-            text = text,
-            variant = if (size == ButtonSize.Large) TextVariant.Subtitle else TextVariant.Label,
-            color = content,
-            maxLines = 1,
-        )
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs),
+        ) {
+            if (icon != null) {
+                Icon(
+                    modifier = Modifier.size(iconSize),
+                    painter = painterResource(icon),
+                    contentDescription = null,
+                    tint = content,
+                )
+            }
+            Text(
+                text = text,
+                variant = if (size == ButtonSize.Large) TextVariant.Subtitle else TextVariant.Label,
+                color = content,
+                maxLines = 1,
+            )
+        }
         if (loading) {
             CircularProgressIndicator(
                 modifier = Modifier.size(loadingIndicatorSize),
@@ -119,6 +144,10 @@ private fun Preview() {
             ButtonVariant.entries.forEach {
                 Button(modifier = Modifier.fillMaxWidth(), text = it.name, variant = it, size = ButtonSize.Large) { }
                 Button(text = it.name, variant = it) { }
+            }
+            Button(modifier = Modifier.fillMaxWidth(), text = "Icon", icon = Res.drawable.ic_check) { }
+            FlowType.entries.forEach {
+                Button(modifier = Modifier.fillMaxWidth(), text = it.name, size = ButtonSize.Large, flow = it) { }
             }
             Button(modifier = Modifier.fillMaxWidth(), text = "Loading", size = ButtonSize.Large, loading = true) { }
             Button(modifier = Modifier.fillMaxWidth(), text = "Disabled", size = ButtonSize.Large, enabled = false) { }

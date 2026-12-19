@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
@@ -14,29 +15,47 @@ import app.velor.core.designsystem.theme.VelorTheme
 
 private val rowVerticalPadding = VelorTheme.spacing.xs
 private val sectionGap = VelorTheme.spacing.xs
+private val iconGap = VelorTheme.spacing.sm
 private val textHeight = VelorTheme.spacing.sm
 private val valueWidth = 70.dp
 private val trackHeight = VelorTheme.spacing.xs
 private val trackShape = RoundedCornerShape(VelorTheme.radius.tiny)
 private val nameFractions = listOf(0.38f, 0.3f, 0.46f, 0.26f, 0.34f)
 
-/** [index] picks one of five name widths, so a list of skeleton bars does not look uniform. */
+/**
+ * [index] picks one of five name widths, so a list of skeleton bars does not look uniform; [withIcon] reserves the
+ * leading tile of a bar that has an icon.
+ */
 @Composable
 fun RankingBarSkeleton(
     modifier: Modifier = Modifier,
     index: Int = 0,
+    withIcon: Boolean = false,
 ) {
-    Column(
+    val bar: @Composable (Modifier) -> Unit = { barModifier ->
+        Column(modifier = barModifier, verticalArrangement = Arrangement.spacedBy(sectionGap)) {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                SkeletonLine(height = textHeight, widthFraction = nameFractions[index.mod(nameFractions.size)])
+                SkeletonBox(width = valueWidth, height = textHeight)
+            }
+            SkeletonBox(height = trackHeight, shape = trackShape)
+        }
+    }
+    Row(
         modifier = modifier
             .fillMaxWidth()
             .padding(vertical = rowVerticalPadding),
-        verticalArrangement = Arrangement.spacedBy(sectionGap),
+        horizontalArrangement = Arrangement.spacedBy(iconGap),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            SkeletonLine(height = textHeight, widthFraction = nameFractions[index.mod(nameFractions.size)])
-            SkeletonBox(width = valueWidth, height = textHeight)
+        if (withIcon) {
+            SkeletonBox(
+                width = VelorTheme.sizing.controlSm,
+                height = VelorTheme.sizing.controlSm,
+                shape = RoundedCornerShape(VelorTheme.radius.medium),
+            )
         }
-        SkeletonBox(height = trackHeight, shape = trackShape)
+        bar(Modifier.weight(1f))
     }
 }
 
@@ -47,6 +66,7 @@ private fun Preview() {
         ShimmerProvider {
             Column(modifier = Modifier.padding(VelorTheme.spacing.md)) {
                 repeat(3) { RankingBarSkeleton(index = it) }
+                RankingBarSkeleton(withIcon = true)
             }
         }
     }

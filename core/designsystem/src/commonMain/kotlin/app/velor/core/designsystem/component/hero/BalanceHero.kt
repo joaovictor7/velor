@@ -1,22 +1,36 @@
 package app.velor.core.designsystem.component.hero
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import app.velor.core.designsystem.component.divider.Divider
+import app.velor.core.designsystem.component.flow.FlowIcon
+import app.velor.core.designsystem.component.flow.enums.FlowType
 import app.velor.core.designsystem.component.money.MoneyText
+import app.velor.core.designsystem.component.pace.PaceIndicator
+import app.velor.core.designsystem.component.pace.enums.Pace
+import app.velor.core.designsystem.component.progress.ProgressLine
+import app.velor.core.designsystem.component.progress.enums.ProgressThickness
 import app.velor.core.designsystem.component.ruler.MonthRuler
 import app.velor.core.designsystem.component.text.Text
 import app.velor.core.designsystem.component.text.enums.TextVariant
+import app.velor.core.designsystem.composition.LocalPrivacy
 import app.velor.core.designsystem.composition.LocalWindowWidthClass
 import app.velor.core.designsystem.resources.Res
 import app.velor.core.designsystem.resources.hero_balance
@@ -29,12 +43,22 @@ import app.velor.core.designsystem.window.WindowWidthClass
 import org.jetbrains.compose.resources.stringResource
 
 private const val DIVIDER_ALPHA = 0.16f
+private const val TRACK_ALPHA = 0.1f
 private val freePerDayTopPadding = VelorTheme.spacing.md
 private val headerGap = VelorTheme.spacing.xs
 private val wideHeroPadding = PaddingValues(VelorTheme.spacing.xl)
 private val wideHeroSpacing = VelorTheme.spacing.lg
-private val wideFlowsGap = VelorTheme.spacing.xl
+private const val FLOW_CELLS = 4
+private const val ICON_CELL = 0
+private const val LABEL_CELL = 1
+private const val TRACK_CELL = 2
+private const val VALUE_CELL = 3
 
+/**
+ * Month summary on the dark hero. [incomeCents] and [expenseCents] are drawn as bars on the same scale (the larger one
+ * fills the track) and stay empty while values are hidden. [pace] sits beside the free-per-day hint and is also hidden
+ * with the values.
+ */
 @Composable
 fun BalanceHero(
     modifier: Modifier = Modifier,
@@ -44,9 +68,9 @@ fun BalanceHero(
     incomeCents: Long,
     expenseCents: Long,
     wide: Boolean = LocalWindowWidthClass.current == WindowWidthClass.Expanded,
+    pace: Pace? = null,
     ruler: (@Composable () -> Unit)? = null,
 ) {
-    val colors = VelorTheme.colors
     if (wide) {
         HeroCard(modifier = modifier, contentPadding = wideHeroPadding, spacing = wideHeroSpacing) {
             Row(
@@ -55,41 +79,21 @@ fun BalanceHero(
                 verticalAlignment = Alignment.Bottom,
             ) {
                 HeroBalance(balanceCents = balanceCents)
-                Row(horizontalArrangement = Arrangement.spacedBy(wideFlowsGap)) {
-                    HeroFlow(
-                        label = stringResource(Res.string.hero_income),
-                        cents = incomeCents,
-                        color = colors.heroIncome,
-                    )
-                    HeroFlow(
-                        label = stringResource(Res.string.hero_expense),
-                        cents = expenseCents,
-                        color = colors.heroExpense,
-                    )
-                }
+                HeroFlows(
+                    modifier = Modifier.width(VelorTheme.sizing.maxWidthFormNarrow),
+                    incomeCents = incomeCents,
+                    expenseCents = expenseCents,
+                )
             }
             ruler?.invoke()
-            HeroFreePerDay(freePerDayCents = freePerDayCents, freePerDayHint = freePerDayHint)
+            HeroFreePerDay(freePerDayCents = freePerDayCents, freePerDayHint = freePerDayHint, pace = pace)
         }
     } else {
         HeroCard(modifier = modifier) {
             HeroBalance(balanceCents = balanceCents)
             ruler?.invoke()
-            HeroFreePerDay(freePerDayCents = freePerDayCents, freePerDayHint = freePerDayHint)
-            Row(horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.sm)) {
-                HeroFlow(
-                    modifier = Modifier.weight(1f),
-                    label = stringResource(Res.string.hero_income),
-                    cents = incomeCents,
-                    color = colors.heroIncome,
-                )
-                HeroFlow(
-                    modifier = Modifier.weight(1f),
-                    label = stringResource(Res.string.hero_expense),
-                    cents = expenseCents,
-                    color = colors.heroExpense,
-                )
-            }
+            HeroFlows(incomeCents = incomeCents, expenseCents = expenseCents)
+            HeroFreePerDay(freePerDayCents = freePerDayCents, freePerDayHint = freePerDayHint, pace = pace)
         }
     }
 }
@@ -104,13 +108,13 @@ private fun HeroBalance(balanceCents: Long) {
 }
 
 @Composable
-private fun HeroFreePerDay(freePerDayCents: Long, freePerDayHint: String) {
+private fun HeroFreePerDay(freePerDayCents: Long, freePerDayHint: String, pace: Pace?) {
     val colors = VelorTheme.colors
     Column(modifier = Modifier.fillMaxWidth()) {
         Divider(color = colors.onHero.copy(alpha = DIVIDER_ALPHA))
         Column(
             modifier = Modifier.padding(top = freePerDayTopPadding),
-            verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xxs),
+            verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs),
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -124,21 +128,111 @@ private fun HeroFreePerDay(freePerDayCents: Long, freePerDayHint: String) {
                 )
                 MoneyText(cents = freePerDayCents, variant = TextVariant.AmountMedium, color = colors.onHero)
             }
-            Text(text = freePerDayHint, variant = TextVariant.Caption, color = colors.heroMuted)
+            if (pace != null && !LocalPrivacy.current) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.sm),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    PaceIndicator(pace = pace)
+                    Text(
+                        modifier = Modifier.weight(1f),
+                        text = freePerDayHint,
+                        variant = TextVariant.Caption,
+                        color = colors.heroMuted,
+                        textAlign = TextAlign.End,
+                    )
+                }
+            } else {
+                Text(text = freePerDayHint, variant = TextVariant.Caption, color = colors.heroMuted)
+            }
         }
     }
 }
 
 @Composable
+private fun HeroFlows(modifier: Modifier = Modifier, incomeCents: Long, expenseCents: Long) {
+    val colors = VelorTheme.colors
+    val peak = maxOf(incomeCents, expenseCents, 0L)
+    val hidden = LocalPrivacy.current
+    fun share(cents: Long): Float = if (hidden || peak == 0L) 0f else cents.coerceAtLeast(0L).toFloat() / peak
+    HeroFlowTable(modifier = modifier.fillMaxWidth().semantics(mergeDescendants = true) {}) {
+        HeroFlow(
+            flow = FlowType.Income,
+            label = stringResource(Res.string.hero_income),
+            cents = incomeCents,
+            fraction = share(incomeCents),
+            color = colors.heroIncome,
+        )
+        HeroFlow(
+            flow = FlowType.Expense,
+            label = stringResource(Res.string.hero_expense),
+            cents = expenseCents,
+            fraction = share(expenseCents),
+            color = colors.heroExpense,
+        )
+    }
+}
+
+@Composable
 private fun HeroFlow(
-    modifier: Modifier = Modifier,
+    flow: FlowType,
     label: String,
     cents: Long,
+    fraction: Float,
     color: Color,
 ) {
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xxs)) {
-        Text(text = label, variant = TextVariant.Kicker, color = VelorTheme.colors.heroMuted)
-        MoneyText(cents = cents, variant = TextVariant.Amount, color = color)
+    val colors = VelorTheme.colors
+    FlowIcon(flow = flow, contentDescription = null, tint = color)
+    Text(text = label, variant = TextVariant.Caption, color = colors.heroMuted, maxLines = 1)
+    Box(modifier = Modifier.clearAndSetSemantics { }) {
+        ProgressLine(
+            fraction = fraction,
+            thickness = ProgressThickness.Regular,
+            color = color,
+            trackColor = colors.onHero.copy(alpha = TRACK_ALPHA),
+        )
+    }
+    MoneyText(cents = cents, variant = TextVariant.AmountSmall, color = color, textAlign = TextAlign.End)
+}
+
+@Composable
+private fun HeroFlowTable(modifier: Modifier, content: @Composable () -> Unit) {
+    Layout(modifier = modifier, content = content) { measurables, constraints ->
+        val rows = measurables.chunked(FLOW_CELLS)
+        val gap = VelorTheme.spacing.xs.roundToPx()
+        val minTrack = VelorTheme.spacing.xxl.roundToPx()
+        val icons = rows.map { it[ICON_CELL].measure(Constraints()) }
+        val iconWidth = icons.maxOfOrNull { it.width } ?: 0
+        val labelNatural = rows.maxOfOrNull { it[LABEL_CELL].maxIntrinsicWidth(0) } ?: 0
+        val valueNatural = rows.maxOfOrNull { it[VALUE_CELL].maxIntrinsicWidth(0) } ?: 0
+        val room = (constraints.maxWidth - iconWidth - gap * (FLOW_CELLS - 1) - minTrack).coerceAtLeast(0)
+        val labelWidth = if (labelNatural + valueNatural <= room) labelNatural else minOf(labelNatural, room / 3)
+        val valueWidth = minOf(valueNatural, room - labelWidth)
+        val trackWidth = (constraints.maxWidth - iconWidth - gap * (FLOW_CELLS - 1) - labelWidth - valueWidth)
+            .coerceAtLeast(0)
+        val placeables = rows.mapIndexed { index, row ->
+            listOf(
+                icons[index],
+                row[LABEL_CELL].measure(Constraints(minWidth = labelWidth, maxWidth = labelWidth)),
+                row[TRACK_CELL].measure(Constraints(minWidth = trackWidth, maxWidth = trackWidth)),
+                row[VALUE_CELL].measure(Constraints(minWidth = valueWidth, maxWidth = valueWidth)),
+            )
+        }
+        val rowHeights = placeables.map { cells -> cells.maxOf { it.height } }
+        val rowGap = VelorTheme.spacing.xs.roundToPx()
+        val height = rowHeights.sum() + rowGap * (rowHeights.size - 1).coerceAtLeast(0)
+        layout(constraints.maxWidth, height) {
+            var y = 0
+            placeables.forEachIndexed { index, cells ->
+                var x = 0
+                cells.forEach { cell ->
+                    cell.placeRelative(x, y + (rowHeights[index] - cell.height) / 2)
+                    x += cell.width + gap
+                }
+                y += rowHeights[index] + rowGap
+            }
+        }
     }
 }
 
@@ -155,6 +249,7 @@ private fun Preview() {
             incomeCents = 2371215,
             expenseCents = 1326930,
             ruler = { PreviewRuler() },
+            pace = Pace.Attention,
         )
     }
 }
@@ -173,6 +268,7 @@ private fun WidePreview() {
                 incomeCents = 2371215,
                 expenseCents = 1326930,
                 ruler = { PreviewRuler() },
+                pace = Pace.Calm,
             )
         }
     }

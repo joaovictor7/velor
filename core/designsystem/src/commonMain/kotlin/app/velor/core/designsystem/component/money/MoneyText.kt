@@ -32,7 +32,7 @@ fun MoneyText(
 ) {
     val colors = VelorTheme.colors
     val typeColor = when (type) {
-        MoneyType.Income -> colors.income
+        MoneyType.Income -> colors.flowIncome
         MoneyType.Expense, MoneyType.Neutral -> colors.ink
         MoneyType.Muted -> colors.muted
     }

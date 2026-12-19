@@ -16,10 +16,14 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import app.velor.core.designsystem.component.divider.Divider
+import app.velor.core.designsystem.component.icontile.IconTile
 import app.velor.core.designsystem.component.switches.Switch
 import app.velor.core.designsystem.component.text.Text
 import app.velor.core.designsystem.component.text.enums.TextVariant
+import app.velor.core.designsystem.resources.Res
+import app.velor.core.designsystem.resources.ic_lock
 import app.velor.core.designsystem.theme.VelorTheme
+import org.jetbrains.compose.resources.DrawableResource
 
 private val rowMinHeight = VelorTheme.sizing.controlLg
 private val rowVerticalPadding = VelorTheme.spacing.sm
@@ -32,6 +36,7 @@ fun ListRow(
     subtitle: String? = null,
     onClick: (() -> Unit)? = null,
     enabled: Boolean = true,
+    icon: DrawableResource? = null,
     trailing: (@Composable () -> Unit)? = null,
 ) {
     Column(modifier = modifier.fillMaxWidth()) {
@@ -51,6 +56,7 @@ fun ListRow(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.sm),
         ) {
+            if (icon != null) IconTile(icon = icon)
             RowText(modifier = Modifier.weight(1f), title = title, subtitle = subtitle)
             trailing?.invoke()
         }
@@ -65,6 +71,7 @@ fun SwitchRow(
     subtitle: String? = null,
     checked: Boolean,
     enabled: Boolean = true,
+    icon: DrawableResource? = null,
     onCheckedChange: (Boolean) -> Unit,
 ) {
     Column(modifier = modifier.fillMaxWidth()) {
@@ -77,6 +84,7 @@ fun SwitchRow(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.sm),
         ) {
+            if (icon != null) IconTile(icon = icon)
             RowText(modifier = Modifier.weight(1f), title = title, subtitle = subtitle)
             Switch(
                 modifier = Modifier.clearAndSetSemantics { },
@@ -106,6 +114,7 @@ private fun Preview() {
         Column(modifier = Modifier.padding(VelorTheme.spacing.md)) {
             ListRow(
                 title = "Categorias",
+                icon = Res.drawable.ic_lock,
                 onClick = { },
                 trailing = { Text(text = "13", variant = TextVariant.MonoCaption) },
             )

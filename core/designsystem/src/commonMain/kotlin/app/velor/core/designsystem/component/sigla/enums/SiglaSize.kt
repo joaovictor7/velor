@@ -23,6 +23,12 @@ enum class SiglaSize(
         fontSize = 12.sp,
         iconSize = VelorTheme.sizing.iconMd,
     ),
+    Medium(
+        size = VelorTheme.sizing.controlMd,
+        radius = VelorTheme.radius.medium,
+        fontSize = 14.sp,
+        iconSize = VelorTheme.sizing.iconLg,
+    ),
     Large(
         size = VelorTheme.sizing.controlLg,
         radius = VelorTheme.radius.large,

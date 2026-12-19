@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -21,9 +22,12 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import app.velor.core.designsystem.component.badge.StatusBadge
+import app.velor.core.designsystem.component.badge.enums.DueUrgency
 import app.velor.core.designsystem.component.badge.enums.StatusType
 import app.velor.core.designsystem.component.badge.label
 import app.velor.core.designsystem.component.divider.Divider
+import app.velor.core.designsystem.component.flow.FlowIcon
+import app.velor.core.designsystem.component.flow.enums.FlowType
 import app.velor.core.designsystem.component.ledger.enums.LedgerTableLevel
 import app.velor.core.designsystem.component.money.MoneyText
 import app.velor.core.designsystem.component.money.enums.MoneyType
@@ -38,12 +42,14 @@ import app.velor.core.domain.finance.model.CategoryIcon
 private val rowMinHeight = VelorTheme.sizing.controlLg
 private val textGap = VelorTheme.spacing.xxs
 private val payTouchSize = VelorTheme.sizing.controlSm
-private val payCircleSize = VelorTheme.sizing.controlXs
+private val accountGap = VelorTheme.spacing.xs
+private val flowIconSize = VelorTheme.sizing.iconXl
 private const val META_SEPARATOR = " · "
 
 /**
  * Row of the ledger table. Columns hidden by [level] move to the meta line. The pay action sits
- * beside the clickable area, not inside it.
+ * beside the clickable area, not inside it; a [resolved] row shows a filled check there instead. The account shows its
+ * small logo when [accountLogoUrl] is set, and a repeating entry shows its installments or a symbol under the title.
  */
 @Composable
 fun LedgerTableRow(
@@ -59,6 +65,14 @@ fun LedgerTableRow(
     amountCents: Long,
     amountType: MoneyType = MoneyType.Neutral,
     selected: Boolean = false,
+    accountLogoUrl: String? = null,
+    installmentCurrent: Int? = null,
+    installmentTotal: Int? = null,
+    monthly: Boolean = false,
+    flow: FlowType? = null,
+    urgency: DueUrgency = DueUrgency.Later,
+    resolved: Boolean = false,
+    payDescription: String? = null,
     onPay: (() -> Unit)? = null,
     onClick: () -> Unit,
 ) {
@@ -88,20 +102,50 @@ fun LedgerTableRow(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(tableColumnGap),
             ) {
-                if (icon != null) CategoryBadge(icon = icon) else Sigla(text = sigla)
+                when {
+                    flow != null -> Box(
+                        modifier = Modifier.size(tableSiglaColumn),
+                        contentAlignment = Alignment.Center,
+                    ) { FlowIcon(flow = flow, size = flowIconSize) }
+                    icon != null -> CategoryBadge(icon = icon)
+                    else -> Sigla(text = sigla)
+                }
                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(textGap)) {
                     Text(text = title, variant = TextVariant.BodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    if (detail != null) {
-                        Text(
-                            text = detail,
-                            variant = TextVariant.Caption,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
+                    val repeats = installmentCurrent != null && installmentTotal != null || monthly
+                    if (detail != null || repeats) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(accountGap),
+                        ) {
+                            if (detail != null) {
+                                Text(
+                                    modifier = Modifier.weight(1f, fill = false),
+                                    text = detail,
+                                    variant = TextVariant.Caption,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                            Repetition(current = installmentCurrent, total = installmentTotal, monthly = monthly)
+                        }
                     }
                 }
                 if (level.showCategory) ColumnText(modifier = Modifier.width(columns.category), text = category)
-                if (level.showAccount) ColumnText(modifier = Modifier.width(columns.account), text = account)
+                if (level.showAccount) {
+                    if (account != null && accountLogoUrl != null) {
+                        Row(
+                            modifier = Modifier.width(columns.account),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(accountGap),
+                        ) {
+                            AccountLogo(name = account, logoUrl = accountLogoUrl)
+                            ColumnText(modifier = Modifier.weight(1f), text = account)
+                        }
+                    } else {
+                        ColumnText(modifier = Modifier.width(columns.account), text = account)
+                    }
+                }
                 if (level.showStatus) {
                     Box(modifier = Modifier.width(columns.status)) {
                         if (status != null) StatusBadge(status = status)
@@ -117,11 +161,13 @@ fun LedgerTableRow(
                 )
                 Spacer(modifier = Modifier.width(tablePayColumn))
             }
-            if (onPay != null) {
+            if (onPay != null || resolved) {
                 PayButton(
                     modifier = Modifier.align(Alignment.CenterEnd).padding(end = tableRowHorizontalPadding),
                     touchSize = payTouchSize,
-                    circleSize = payCircleSize,
+                    description = payDescription,
+                    urgency = urgency,
+                    resolved = resolved && onPay == null,
                     onClick = onPay,
                 )
             }
@@ -153,9 +199,11 @@ private fun Preview() {
                         level = level,
                         sigla = "in",
                         title = "Mercado Zona Sul",
-                        meta = "parcela 4/10",
                         category = "Mercado",
                         account = "Inter",
+                        accountLogoUrl = "https://example.com/inter.svg",
+                        installmentCurrent = 4,
+                        installmentTotal = 10,
                         status = StatusType.Pending,
                         amountCents = -18742,
                         onPay = { },

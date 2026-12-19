@@ -14,7 +14,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -41,7 +44,8 @@ class BarGroup(val label: String, val bars: List<Bar>)
 /**
  * Columns grouped by [BarGroup] on a common baseline; each [Bar.fraction] (0 to 1) is a share of [height]. The chart
  * never draws a number: [contentDescription] is what a screen reader says, and the caller decides whether it may carry
- * values.
+ * values. [referenceFraction] (0 to 1, on the same scale as the bars) draws a dashed line across the plot, for an
+ * average.
  */
 @Composable
 fun BarChart(
@@ -49,9 +53,11 @@ fun BarChart(
     groups: List<BarGroup>,
     height: Dp,
     contentDescription: String,
+    referenceFraction: Float? = null,
 ) {
     val colors = VelorTheme.colors
     val shape = RoundedCornerShape(topStart = VelorTheme.radius.small, topEnd = VelorTheme.radius.small)
+    val referenceColor = colors.muted
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -63,7 +69,24 @@ fun BarChart(
     ) {
         Column {
             Row(
-                modifier = Modifier.fillMaxWidth().height(height),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(height)
+                    .drawWithContent {
+                        drawContent()
+                        if (referenceFraction != null) {
+                            val level = (minBarHeight + (height - minBarHeight) * referenceFraction.coerceIn(0f, 1f))
+                            val y = size.height - level.toPx()
+                            val dash = barGap.toPx()
+                            drawLine(
+                                color = referenceColor,
+                                start = Offset(0f, y),
+                                end = Offset(size.width, y),
+                                strokeWidth = VelorTheme.stroke.regular.toPx(),
+                                pathEffect = PathEffect.dashPathEffect(floatArrayOf(dash, dash)),
+                            )
+                        }
+                    },
                 horizontalArrangement = Arrangement.spacedBy(groupGap),
                 verticalAlignment = Alignment.Bottom,
             ) {
@@ -114,6 +137,7 @@ private fun Preview() {
                 ),
                 height = VelorTheme.sizing.barHeight,
                 contentDescription = "Flow",
+                referenceFraction = 0.55f,
             )
         }
     }

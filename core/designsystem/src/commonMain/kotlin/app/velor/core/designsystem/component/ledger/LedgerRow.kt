@@ -1,11 +1,13 @@
 package app.velor.core.designsystem.component.ledger
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -18,22 +20,29 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.Dp
 import app.velor.core.designsystem.component.badge.StatusBadge
+import app.velor.core.designsystem.component.badge.enums.DueUrgency
 import app.velor.core.designsystem.component.badge.enums.StatusType
+import app.velor.core.designsystem.component.badge.foreground
+import app.velor.core.designsystem.component.category.CategoryBadge
 import app.velor.core.designsystem.component.divider.Divider
+import app.velor.core.designsystem.component.flow.FlowIcon
+import app.velor.core.designsystem.component.flow.enums.FlowType
 import app.velor.core.designsystem.component.money.MoneyText
 import app.velor.core.designsystem.component.money.enums.MoneyType
-import app.velor.core.designsystem.component.category.CategoryBadge
 import app.velor.core.designsystem.component.sigla.Sigla
+import app.velor.core.designsystem.component.sigla.enums.SiglaSize
 import app.velor.core.designsystem.component.text.Text
 import app.velor.core.designsystem.component.text.enums.TextVariant
+import app.velor.core.designsystem.extension.pointerInteraction
 import app.velor.core.designsystem.resources.Res
 import app.velor.core.designsystem.resources.ic_check
 import app.velor.core.designsystem.resources.ledger_mark_as_paid
-import app.velor.core.designsystem.extension.pointerInteraction
 import app.velor.core.designsystem.theme.VelorTheme
 import app.velor.core.domain.finance.model.CategoryIcon
 import org.jetbrains.compose.resources.painterResource
@@ -44,10 +53,17 @@ private val rowVerticalPadding = VelorTheme.spacing.sm
 private val rowGap = VelorTheme.spacing.xs
 private val textGap = VelorTheme.spacing.xxs
 private val payTouchSize = VelorTheme.sizing.controlMd
-private val payCircleSize = VelorTheme.sizing.controlXs
+private val payCircleSize = VelorTheme.sizing.iconMd
 private val payBorderWidth = VelorTheme.stroke.regular
 private val payIconSize = VelorTheme.sizing.iconSm
+private val flowIconSize = VelorTheme.sizing.iconXl
 
+/**
+ * Row of a transaction list. The leading mark is, in order of precedence, [leading], the [flow] icon (transfers), the
+ * category [icon] or the [sigla]. [supporting] replaces [meta]; a [note] replaces both and the status badge. The
+ * column of the pay button is kept free when there is none ([reservePayColumn]), so amounts line up; a [resolved]
+ * row shows a filled check there instead.
+ */
 @Composable
 fun LedgerRow(
     modifier: Modifier = Modifier,
@@ -63,6 +79,12 @@ fun LedgerRow(
     showSign: Boolean = true,
     payDescription: String? = null,
     onPay: (() -> Unit)? = null,
+    flow: FlowType? = null,
+    leading: (@Composable () -> Unit)? = null,
+    supporting: (@Composable () -> Unit)? = null,
+    urgency: DueUrgency = DueUrgency.Later,
+    resolved: Boolean = false,
+    reservePayColumn: Boolean = true,
     onClick: () -> Unit,
 ) {
     val rowShape = RoundedCornerShape(VelorTheme.radius.small)
@@ -82,7 +104,17 @@ fun LedgerRow(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.sm),
             ) {
-                if (icon != null) CategoryBadge(icon = icon) else Sigla(text = sigla)
+                when {
+                    leading != null -> leading()
+                    flow != null -> Box(
+                        modifier = Modifier.size(SiglaSize.Regular.size),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        FlowIcon(flow = flow, size = flowIconSize)
+                    }
+                    icon != null -> CategoryBadge(icon = icon)
+                    else -> Sigla(text = sigla)
+                }
                 Column(
                     modifier = Modifier.weight(1f),
                     verticalArrangement = Arrangement.spacedBy(textGap),
@@ -96,6 +128,8 @@ fun LedgerRow(
                     if (note != null) {
                         Text(text = note, variant = TextVariant.Caption, color = noteColor, maxLines = 1,
                             overflow = TextOverflow.Ellipsis)
+                    } else if (supporting != null) {
+                        supporting()
                     } else if (meta != null) {
                         Text(
                             text = meta,
@@ -118,7 +152,11 @@ fun LedgerRow(
                     if (status != null && note == null) StatusBadge(status = status)
                 }
             }
-            if (onPay != null) PayButton(description = payDescription, onClick = onPay)
+            when {
+                onPay != null -> PayButton(description = payDescription, urgency = urgency, onClick = onPay)
+                resolved -> PayButton(description = payDescription, resolved = true)
+                reservePayColumn -> Spacer(modifier = Modifier.size(payTouchSize))
+            }
         }
         Divider()
     }
@@ -130,30 +168,43 @@ internal fun PayButton(
     touchSize: Dp = payTouchSize,
     circleSize: Dp = payCircleSize,
     description: String? = null,
-    onClick: () -> Unit,
+    urgency: DueUrgency = DueUrgency.Later,
+    resolved: Boolean = false,
+    onClick: (() -> Unit)? = null,
 ) {
     val colors = VelorTheme.colors
+    val spoken = description ?: stringResource(Res.string.ledger_mark_as_paid)
+    if (resolved || onClick == null) {
+        Box(
+            modifier = modifier
+                .size(touchSize)
+                .semantics { if (description != null) contentDescription = description },
+            contentAlignment = Alignment.Center,
+        ) {
+            Box(
+                modifier = Modifier.size(circleSize).background(colors.flowIncome, CircleShape),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    modifier = Modifier.size(payIconSize),
+                    painter = painterResource(Res.drawable.ic_check),
+                    contentDescription = null,
+                    tint = colors.onFlow,
+                )
+            }
+        }
+        return
+    }
     Box(
         modifier = modifier
             .size(touchSize)
             .clip(CircleShape)
             .pointerInteraction(shape = CircleShape)
+            .semantics { contentDescription = spoken }
             .clickable(role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Box(
-            modifier = Modifier
-                .size(circleSize)
-                .border(payBorderWidth, colors.line, CircleShape),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                modifier = Modifier.size(payIconSize),
-                painter = painterResource(Res.drawable.ic_check),
-                contentDescription = description ?: stringResource(Res.string.ledger_mark_as_paid),
-                tint = colors.muted,
-            )
-        }
+        Box(modifier = Modifier.size(circleSize).border(payBorderWidth, urgency.foreground(), CircleShape))
     }
 }
 
@@ -175,7 +226,8 @@ private fun Preview() {
                 title = "Conta de luz",
                 meta = "vence hoje",
                 amountCents = -21050,
-                status = StatusType.Pending,
+                status = StatusType.DueToday,
+                urgency = DueUrgency.Today,
                 onPay = { },
                 onClick = { },
             )
@@ -184,6 +236,20 @@ private fun Preview() {
                 title = "Salário",
                 amountCents = 450000,
                 amountType = MoneyType.Income,
+                resolved = true,
+                onClick = { },
+            )
+            LedgerRow(
+                sigla = "tr",
+                title = "Transferência",
+                amountCents = -100000,
+                flow = FlowType.Transfer,
+                supporting = {
+                    LedgerSupportLine(
+                        account = LedgerAccountMark("Inter", null),
+                        transferTo = LedgerAccountMark("Nubank", null),
+                    )
+                },
                 onClick = { },
             )
         }
