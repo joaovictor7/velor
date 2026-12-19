@@ -1,6 +1,5 @@
 package app.velor.feature.transactions.presentation.ui.edit.viewmodel
 
-import androidx.lifecycle.SavedStateHandle
 import app.velor.core.analytic.sender.AnalyticSender
 import app.velor.core.domain.finance.model.AmountKey
 import app.velor.core.domain.finance.model.Category
@@ -28,10 +27,13 @@ import app.velor.feature.transactions.presentation.testCategory
 import app.velor.feature.transactions.presentation.testTransaction
 import dev.mokkery.MockMode
 import dev.mokkery.mock
-import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.minus
 import kotlinx.datetime.plus
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.launch
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -55,21 +57,19 @@ class TransactionEditViewModelTest : BaseTest() {
     private val analyticSender = mock<AnalyticSender>(MockMode.autoUnit)
     private val messenger = RecordingMessenger<TransactionMessage>()
     private val ids = SequentialIdGenerator()
-    private val savedState = SavedStateHandle()
 
     private fun viewModel(
         key: TransactionEditNavKey = TransactionEditNavKey(),
-        handle: SavedStateHandle = savedState,
+        accounts: FakeFinancialAccountRepository = this.accounts,
     ) = TransactionEditViewModel(
         key = key,
-        savedState = handle,
         analyticSender = analyticSender,
         accounts = accounts,
         categories = categories,
         transactions = transactions,
         saveTransaction = SaveTransactionUseCase(transactions, accounts, categories, clock),
         undoSave = UndoSaveTransactionUseCase(transactions, clock),
-        defaultAccount = GetDefaultEntryAccountUseCase(accounts, transactions, Dispatchers.Unconfined),
+        formFactory = EntryFormFactory(GetDefaultEntryAccountUseCase(accounts, transactions)),
         messenger = messenger,
         clock = clock,
         ids = ids,
@@ -189,13 +189,7 @@ class TransactionEditViewModelTest : BaseTest() {
     fun `GIVEN no active account WHEN opened THEN the state asks for an account and a transfer needs two`() {
         val empty = FakeFinancialAccountRepository(listOf(testAccount("old", archived = true)))
         val single = FakeFinancialAccountRepository(listOf(testAccount("a")))
-        fun open(repository: FakeFinancialAccountRepository, key: TransactionEditNavKey) = TransactionEditViewModel(
-            key, SavedStateHandle(), analyticSender, repository, categories, transactions,
-            SaveTransactionUseCase(transactions, repository, categories, clock),
-            UndoSaveTransactionUseCase(transactions, clock),
-            GetDefaultEntryAccountUseCase(repository, transactions, Dispatchers.Unconfined),
-            messenger, clock, ids, AsyncTaskUtils(analyticSender, TransactionEditScreenAnalytic),
-        )
+        fun open(repository: FakeFinancialAccountRepository, key: TransactionEditNavKey) = viewModel(key, repository)
 
         assertEquals(EntryStatus.NoAccounts, open(empty, TransactionEditNavKey()).uiState.value.status)
         val transfer = open(single, TransactionEditNavKey(kind = TransactionEntryKind.TRANSFER))
@@ -206,30 +200,171 @@ class TransactionEditViewModelTest : BaseTest() {
     }
 
     @Test
-    fun `GIVEN a draft in the saved state WHEN the view model is recreated THEN it is restored and discard clears it`() {
-        val first = viewModel()
-        first.type("777")
-        first.setDescription("padaria")
-        first.selectCategory("food")
-
-        val second = viewModel()
-
-        assertEquals(777L, second.uiState.value.form.amount.magnitudeCents)
-        assertEquals("padaria", second.uiState.value.form.description)
-        assertEquals("food", second.uiState.value.form.categoryId)
-        assertTrue(second.uiState.value.dirty)
-        second.discard()
-        assertEquals(0L, viewModel().uiState.value.form.amount.magnitudeCents)
-    }
-
-    @Test
     fun `GIVEN a category created on the way WHEN it appears in the repository THEN it is selected`() = runTest {
         val vm = viewModel()
+        vm.setPicker(EntryPicker.Category)
         vm.createCategory()
         val newId = "id-2"
 
         categories.upsert(Category(newId, "Pets", "PT", CategoryFlow.EXPENSE, createdAt = TEST_NOW, updatedAt = TEST_NOW))
 
         assertEquals(newId, vm.uiState.value.form.categoryId)
+    }
+
+    @Test
+    fun `GIVEN the amount keypad WHEN continuing THEN a zero amount shows the error and a value shows the rows`() {
+        val vm = viewModel()
+
+        vm.continueFromAmount()
+        assertTrue(vm.uiState.value.amountError)
+        assertTrue(vm.uiState.value.keypadVisible)
+        assertEquals(EntryField.Amount, vm.uiState.value.errorFocus?.field)
+        vm.type("500")
+        vm.continueFromAmount()
+
+        assertFalse(vm.uiState.value.keypadVisible)
+        assertFalse(vm.uiState.value.amountError)
+    }
+
+    @Test
+    fun `GIVEN three active accounts WHEN a transfer is opened THEN the destination is empty and required`() = runTest {
+        accounts.upsert(testAccount("c", "Gama"))
+        val vm = viewModel(TransactionEditNavKey(kind = TransactionEntryKind.TRANSFER))
+
+        assertNull(vm.uiState.value.form.counterAccountId)
+        assertFalse(vm.uiState.value.transferBlocked)
+        vm.type("100")
+        vm.save()
+
+        assertTrue(vm.uiState.value.counterError)
+        assertEquals(EntryField.Counter, vm.uiState.value.errorFocus?.field)
+        assertTrue(transactions.stored.isEmpty())
+        vm.setPicker(EntryPicker.To)
+        vm.selectAccount("b")
+        vm.save()
+
+        assertEquals("b", transactions.stored.single().counterAccountId)
+    }
+
+    @Test
+    fun `GIVEN a key with an entry id WHEN saved THEN the entry is stored under that id`() {
+        val vm = viewModel(TransactionEditNavKey(entryId = "fresh"))
+        vm.type("100")
+        vm.selectCategory("food")
+
+        vm.save()
+
+        assertEquals("fresh", transactions.stored.single().id)
+    }
+
+    @Test
+    fun `GIVEN a pending stored entry WHEN its date moves to the past THEN it is not marked as paid`() = runTest {
+        val future = TEST_TODAY.plus(10, DateTimeUnit.DAY)
+        transactions.upsert(testTransaction("t1", date = future, settledOn = null))
+        val vm = viewModel(TransactionEditNavKey(transactionId = "t1"))
+
+        vm.setDate(TEST_TODAY.minus(1, DateTimeUnit.DAY))
+
+        assertFalse(vm.uiState.value.form.settled)
+    }
+
+    @Test
+    fun `GIVEN a new entry WHEN the person turned the switch off THEN passing by a future date keeps it off`() {
+        val vm = viewModel()
+
+        vm.setSettled(false)
+        vm.setDate(TEST_TODAY.plus(3, DateTimeUnit.DAY))
+        vm.setDate(TEST_TODAY)
+
+        assertFalse(vm.uiState.value.form.settled)
+    }
+
+    @Test
+    fun `GIVEN today moving back WHEN saving a paid entry THEN it is saved as pending`() = runTest {
+        val vm = viewModel()
+        vm.type("100")
+        vm.selectCategory("food")
+        clock.today = TEST_TODAY.minus(1, DateTimeUnit.DAY)
+
+        vm.save()
+
+        assertFalse(vm.uiState.value.form.settled)
+        assertNull(transactions.stored.single().settledOn)
+    }
+
+    @Test
+    fun `GIVEN a duplicate of an archived account entry WHEN opened THEN it moves to an active account`() = runTest {
+        transactions.upsert(
+            testTransaction("t1", accountId = "old", excludedFromTotals = true),
+        )
+
+        val state = viewModel(TransactionEditNavKey(duplicateOfId = "t1")).uiState.value
+
+        assertEquals("a", state.form.accountId)
+        assertTrue(state.form.excludedFromTotals)
+    }
+
+    @Test
+    fun `GIVEN a transfer between an active and an archived account WHEN edited THEN it is not blocked and swaps`() =
+        runTest {
+            val single = FakeFinancialAccountRepository(listOf(testAccount("a"), testAccount("old", archived = true)))
+            transactions.upsert(
+                testTransaction(
+                    "t1",
+                    categoryId = null,
+                    type = TransactionType.TRANSFER,
+                    counterAccountId = "old",
+                ),
+            )
+            val vm = viewModel(TransactionEditNavKey(transactionId = "t1"), single)
+
+            assertFalse(vm.uiState.value.transferBlocked)
+            vm.swapAccounts()
+            vm.setDescription("troca")
+            vm.save()
+
+            assertEquals("old", transactions.get("t1")!!.accountId)
+            assertEquals("a", transactions.get("t1")!!.counterAccountId)
+        }
+
+    @Test
+    fun `GIVEN a stored entry that disappeared WHEN saving THEN the state is not found and nothing is dirty`() = runTest {
+        transactions.upsert(testTransaction("t1"))
+        val vm = viewModel(TransactionEditNavKey(transactionId = "t1"))
+        vm.setDescription("novo")
+        assertTrue(vm.uiState.value.dirty)
+        transactions.delete("t1", TEST_NOW)
+
+        vm.save()
+
+        assertEquals(EntryStatus.NotFound, vm.uiState.value.status)
+        assertFalse(vm.uiState.value.dirty)
+    }
+
+    @Test
+    fun `GIVEN the category picker closed WHEN asking for a new category THEN nothing is opened`() = runTest {
+        val vm = viewModel()
+        val events = mutableListOf<TransactionEditUiEvent>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.uiEvent.toList(events) }
+
+        vm.createCategory()
+        vm.setPicker(EntryPicker.Category)
+        vm.createCategory()
+        vm.createCategory()
+
+        assertEquals(1, events.size)
+    }
+
+    @Test
+    fun `GIVEN no account WHEN one is created on the way THEN the form opens with it selected`() = runTest {
+        val empty = FakeFinancialAccountRepository()
+        val vm = viewModel(accounts = empty)
+        assertEquals(EntryStatus.NoAccounts, vm.uiState.value.status)
+
+        vm.createAccount()
+        empty.upsert(testAccount("id-2", "Nova"))
+
+        assertEquals(EntryStatus.Ready, vm.uiState.value.status)
+        assertEquals("id-2", vm.uiState.value.form.accountId)
     }
 }

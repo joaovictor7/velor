@@ -5,6 +5,7 @@ import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
+import app.velor.core.domain.finance.provider.IdGenerator
 import app.velor.core.router.extension.navigateBack
 import app.velor.core.router.extension.navigateTo
 import app.velor.core.router.interfaces.NavGraph
@@ -17,9 +18,12 @@ import kotlinx.serialization.modules.PolymorphicModuleBuilder
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
-internal class TransactionsLaunchNavGraph(enabled: Boolean) : RootFeatureNavGraph {
+internal class TransactionsLaunchNavGraph(
+    private val enabled: Boolean,
+    private val ids: IdGenerator,
+) : RootFeatureNavGraph {
 
-    override val launchNavKey: NavKey? = if (enabled) TransactionEditNavKey() else null
+    override val launchNavKey: NavKey? get() = if (enabled) TransactionEditNavKey(entryId = ids.newId()) else null
 
     override fun EntryProviderScope<NavKey>.registerEntries() = Unit
 

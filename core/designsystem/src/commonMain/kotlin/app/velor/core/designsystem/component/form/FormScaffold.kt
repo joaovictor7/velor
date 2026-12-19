@@ -12,6 +12,7 @@ import app.velor.core.designsystem.component.button.enums.ButtonVariant
 import app.velor.core.designsystem.component.header.ScreenHeader
 import app.velor.core.designsystem.component.scaffold.AppScaffold
 import app.velor.core.designsystem.component.scaffold.ContentContainer
+import app.velor.core.designsystem.component.scaffold.rememberHeaderInScroll
 import app.velor.core.designsystem.resources.Res
 import app.velor.core.designsystem.resources.form_save
 import app.velor.core.designsystem.theme.VelorTheme
@@ -48,34 +49,36 @@ fun FormScaffold(
         onDiscard = onDiscard,
         onClosed = onClosed,
     )
+    val header: @Composable () -> Unit = {
+        ScreenHeader(
+            title = title,
+            compact = true,
+            onBack = onRequestClose,
+            actions = if (showSave) {
+                {
+                    Button(
+                        text = stringResource(Res.string.form_save),
+                        variant = ButtonVariant.Ghost,
+                        enabled = saveEnabled,
+                        loading = status.saving,
+                        onClick = onSave,
+                    )
+                }
+            } else {
+                null
+            },
+        )
+    }
+    val headerInScroll = rememberHeaderInScroll()
     AppScaffold(
-        topBar = {
-            ContentContainer(maxWidth = contentMaxWidth) {
-                ScreenHeader(
-                    title = title,
-                    compact = true,
-                    onBack = onRequestClose,
-                    actions = if (showSave) {
-                        {
-                            Button(
-                                text = stringResource(Res.string.form_save),
-                                variant = ButtonVariant.Ghost,
-                                enabled = saveEnabled,
-                                loading = status.saving,
-                                onClick = onSave,
-                            )
-                        }
-                    } else {
-                        null
-                    },
-                )
-            }
-        },
+        topBar = { if (!headerInScroll) ContentContainer(maxWidth = contentMaxWidth) { header() } },
     ) {
         ContentContainer(
             modifier = Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()),
             maxWidth = contentMaxWidth,
-            content = content,
-        )
+        ) {
+            if (headerInScroll) header()
+            content()
+        }
     }
 }

@@ -40,6 +40,12 @@ interface TransactionDao {
     @Query("SELECT * FROM transactions WHERE id = :id AND deleted_at IS NULL")
     suspend fun get(id: String): TransactionEntity?
 
+    @Query(
+        "SELECT account_id FROM transactions WHERE deleted_at IS NULL AND type != 'ADJUSTMENT' " +
+            "AND series_id IS NULL AND account_id IN (:among) ORDER BY created_at DESC, id DESC LIMIT 1",
+    )
+    suspend fun lastUsedAccountId(among: List<String>): String?
+
     /** Includes rows marked as deleted. */
     @Query("SELECT * FROM transactions WHERE id = :id")
     suspend fun find(id: String): TransactionEntity?

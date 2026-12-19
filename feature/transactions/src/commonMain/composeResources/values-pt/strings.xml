@@ -10,7 +10,6 @@
     <string name="tx_amount_income">Quanto entrou</string>
     <string name="tx_amount_transfer">Quanto transferir</string>
     <string name="tx_amount_error">Digite um valor primeiro</string>
-    <string name="tx_amount_done">Pronto</string>
     <string name="tx_description">Descrição</string>
     <string name="tx_description_expense">Ex.: mercado</string>
     <string name="tx_description_income">Ex.: salário</string>
@@ -45,4 +44,8 @@
     <string name="tx_no_accounts_text">Cada lançamento precisa de uma conta.</string>
     <string name="tx_no_accounts_action">Nova conta</string>
     <string name="tx_message_saved">Lançamento salvo</string>
+    <string name="tx_continue">Continuar</string>
+    <string name="tx_amount_edit">Editar valor</string>
+    <string name="tx_account_error">Escolha outra conta</string>
+    <string name="tx_counter_error">Escolha a conta de destino</string>
 </resources>

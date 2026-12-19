@@ -54,5 +54,5 @@ internal val coreDataMobileModule = module {
     factoryOf(::DeleteCategoryUseCase)
     factoryOf(::SaveTransactionUseCase)
     factoryOf(::UndoSaveTransactionUseCase)
-    factory { GetDefaultEntryAccountUseCase(get(), get(), Dispatchers.Default) }
+    factory { GetDefaultEntryAccountUseCase(get(), get()) }
 }

@@ -39,6 +39,9 @@ internal class FinancialTransactionRepositoryImpl(
     override suspend fun get(id: String): FinancialTransaction? =
         databases.use { it.transactionDao().get(id)?.toDomain() }
 
+    override suspend fun lastUsedAccountId(among: Set<String>): String? =
+        if (among.isEmpty()) null else databases.use { it.transactionDao().lastUsedAccountId(among.toList()) }
+
     override suspend fun getBySeries(seriesId: String): List<FinancialTransaction> =
         databases.use { db -> db.transactionDao().getBySeries(seriesId).map { it.toDomain() } }
 

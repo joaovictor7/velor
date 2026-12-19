@@ -12,6 +12,7 @@ data class TransactionDraft(
     val counterAccountId: String? = null,
     val categoryId: String? = null,
     val description: String = "",
+    val excludedFromTotals: Boolean = false,
     val creating: Boolean = true,
 )
 

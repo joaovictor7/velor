@@ -24,6 +24,7 @@ import app.velor.core.domain.repository.AccountRepository
 import app.velor.core.domain.repository.AuthRepository
 import org.koin.core.module.Module
 import org.koin.core.module.dsl.singleOf
+import org.koin.core.qualifier.named
 import org.koin.dsl.bind
 import org.koin.dsl.module
 
@@ -34,7 +35,7 @@ private val coreAuthCommonModule = module {
     singleOf(::SecuredAuthApi)
     singleOf(::SessionStorage)
     singleOf(::SessionManager) bind AuthTokenProvider::class
-    singleOf(::SessionApplicationRunner) bind ApplicationRunner::class
+    single<ApplicationRunner>(named("core_auth_session")) { SessionApplicationRunner(get(), get(), get()) }
 
     singleOf(::AuthRepositoryImpl) bind AuthRepository::class
     singleOf(::AccountRepositoryImpl) bind AccountRepository::class

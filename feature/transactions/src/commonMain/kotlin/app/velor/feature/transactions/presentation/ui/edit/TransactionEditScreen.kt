@@ -1,8 +1,13 @@
 package app.velor.feature.transactions.presentation.ui.edit
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -16,12 +21,16 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import app.velor.core.common.extension.fromDateToString
 import app.velor.core.designsystem.component.amount.AmountEntry
@@ -40,6 +49,7 @@ import app.velor.core.designsystem.component.list.SwitchRow
 import app.velor.core.designsystem.component.money.MoneyText
 import app.velor.core.designsystem.component.scaffold.AppScaffold
 import app.velor.core.designsystem.component.scaffold.ContentContainer
+import app.velor.core.designsystem.component.scaffold.rememberHeaderInScroll
 import app.velor.core.designsystem.component.segmented.SegmentedControl
 import app.velor.core.designsystem.component.sheet.AdaptiveSheet
 import app.velor.core.designsystem.component.sigla.Sigla
@@ -52,12 +62,14 @@ import app.velor.core.designsystem.resources.ic_check
 import app.velor.core.designsystem.resources.ic_close
 import app.velor.core.designsystem.resources.ic_exchange_medium
 import app.velor.core.designsystem.theme.VelorTheme
+import app.velor.core.designsystem.util.formatBrl
 import app.velor.core.domain.finance.model.FinanceLimits
 import app.velor.core.domain.finance.model.TransactionType
 import app.velor.core.router.model.NavigationModel
 import app.velor.core.ui.interfaces.Intent
 import app.velor.core.ui.util.UiEventsObserver
 import app.velor.feature.transactions.presentation.ui.edit.viewmodel.AccountOption
+import app.velor.feature.transactions.presentation.ui.edit.viewmodel.EntryField
 import app.velor.feature.transactions.presentation.ui.edit.viewmodel.EntryPicker
 import app.velor.feature.transactions.presentation.ui.edit.viewmodel.EntryStatus
 import app.velor.feature.transactions.presentation.ui.edit.viewmodel.TransactionEditIntent
@@ -67,12 +79,13 @@ import app.velor.feature.transactions.presentation.ui.edit.viewmodel.Transaction
 import app.velor.feature.transactions.resources.Res
 import app.velor.feature.transactions.resources.tx_account
 import app.velor.feature.transactions.resources.tx_account_from
+import app.velor.feature.transactions.resources.tx_account_error
 import app.velor.feature.transactions.resources.tx_account_picker_from
 import app.velor.feature.transactions.resources.tx_account_picker_title
 import app.velor.feature.transactions.resources.tx_account_picker_to
 import app.velor.feature.transactions.resources.tx_account_swap
 import app.velor.feature.transactions.resources.tx_account_to
-import app.velor.feature.transactions.resources.tx_amount_done
+import app.velor.feature.transactions.resources.tx_amount_edit
 import app.velor.feature.transactions.resources.tx_amount_error
 import app.velor.feature.transactions.resources.tx_amount_expense
 import app.velor.feature.transactions.resources.tx_amount_income
@@ -82,6 +95,8 @@ import app.velor.feature.transactions.resources.tx_category_choose
 import app.velor.feature.transactions.resources.tx_category_error
 import app.velor.feature.transactions.resources.tx_category_new
 import app.velor.feature.transactions.resources.tx_close
+import app.velor.feature.transactions.resources.tx_continue
+import app.velor.feature.transactions.resources.tx_counter_error
 import app.velor.feature.transactions.resources.tx_date
 import app.velor.feature.transactions.resources.tx_date_other
 import app.velor.feature.transactions.resources.tx_date_today
@@ -151,26 +166,33 @@ internal fun TransactionEditScreen(
     val compactHeight = LocalWindowInfo.current.containerSize.height < with(LocalDensity.current) {
         compactHeightLimit.toPx()
     }
+    val focusManager = LocalFocusManager.current
     val saveButton: @Composable () -> Unit = {
-        Button(
-            modifier = Modifier.fillMaxWidth().padding(vertical = VelorTheme.spacing.sm),
-            text = stringResource(Res.string.tx_save),
-            enabled = !uiState.transferBlocked,
-            loading = uiState.saving,
-            onClick = { onExecuteIntent(TransactionEditIntent.Save) },
-        )
+        if (uiState.keypadVisible) {
+            Button(
+                modifier = Modifier.fillMaxWidth().padding(vertical = VelorTheme.spacing.sm),
+                text = stringResource(Res.string.tx_continue),
+                onClick = { onExecuteIntent(TransactionEditIntent.ContinueFromAmount) },
+            )
+        } else {
+            Button(
+                modifier = Modifier.fillMaxWidth().padding(vertical = VelorTheme.spacing.sm),
+                text = stringResource(Res.string.tx_save),
+                enabled = !uiState.transferBlocked,
+                loading = uiState.saving,
+                onClick = {
+                    focusManager.clearFocus()
+                    onExecuteIntent(TransactionEditIntent.Save)
+                },
+            )
+        }
+    }
+    val headerInScroll = rememberHeaderInScroll()
+    val header: @Composable () -> Unit = {
+        EntryHeader(uiState = uiState, ready = ready, compact = compactHeight, onExecuteIntent = onExecuteIntent)
     }
     AppScaffold(
-        topBar = {
-            ContentContainer(maxWidth = contentMaxWidth) {
-                EntryHeader(
-                    uiState = uiState,
-                    ready = ready,
-                    compact = compactHeight,
-                    onExecuteIntent = onExecuteIntent,
-                )
-            }
-        },
+        topBar = { if (!headerInScroll) ContentContainer(maxWidth = contentMaxWidth) { header() } },
     ) {
         ContentContainer(modifier = Modifier.fillMaxSize().imePadding(), maxWidth = contentMaxWidth) {
             Column(modifier = Modifier.fillMaxSize()) {
@@ -178,6 +200,7 @@ internal fun TransactionEditScreen(
                     modifier = Modifier.weight(1f, fill = true).verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.md),
                 ) {
+                    if (headerInScroll) header()
                     when (uiState.status) {
                         EntryStatus.Loading -> Unit
                         EntryStatus.Ready -> EntryBody(uiState = uiState, onExecuteIntent = onExecuteIntent)
@@ -281,6 +304,10 @@ private fun EntryBody(
             else -> Res.string.tx_amount_expense
         },
     )
+    val errorScroll = remember { EntryField.entries.associateWith { BringIntoViewRequester() } }
+    LaunchedEffect(uiState.errorFocus) {
+        uiState.errorFocus?.let { errorScroll.getValue(it.field).bringIntoView() }
+    }
     Column(
         modifier = Modifier.padding(top = VelorTheme.spacing.xs),
         verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.md),
@@ -293,24 +320,34 @@ private fun EntryBody(
                     signed = false,
                     onKey = { onExecuteIntent(TransactionEditIntent.PressAmountKey(it)) },
                 )
-                Button(
-                    modifier = Modifier.fillMaxWidth(),
-                    text = stringResource(Res.string.tx_amount_done),
-                    variant = ButtonVariant.Ghost,
-                    onClick = { onExecuteIntent(TransactionEditIntent.SetKeypadVisible(false)) },
-                )
             } else {
-                MoneyText(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable(role = Role.Button) {
-                            onExecuteIntent(TransactionEditIntent.SetKeypadVisible(true))
-                        },
-                    cents = form.amount.magnitudeCents,
-                    variant = TextVariant.AmountLarge,
+                val valueModifier = Modifier
+                    .fillMaxWidth()
+                    .clickable(onClickLabel = stringResource(Res.string.tx_amount_edit), role = Role.Button) {
+                        onExecuteIntent(TransactionEditIntent.SetKeypadVisible(true))
+                    }
+                if (form.amount.prefilled) {
+                    MoneyText(
+                        modifier = valueModifier,
+                        cents = form.amount.magnitudeCents,
+                        variant = TextVariant.AmountLarge,
+                    )
+                } else {
+                    Text(
+                        modifier = valueModifier,
+                        text = formatBrl(form.amount.magnitudeCents),
+                        variant = TextVariant.AmountLarge,
+                        maxLines = 1,
+                        shrinkToFit = true,
+                    )
+                }
+            }
+            if (uiState.amountError) {
+                FieldError(
+                    modifier = Modifier.bringIntoViewRequester(errorScroll.getValue(EntryField.Amount)),
+                    text = stringResource(Res.string.tx_amount_error),
                 )
             }
-            if (uiState.amountError) FieldError(text = stringResource(Res.string.tx_amount_error))
         }
         val descriptionState = rememberSyncedTextFieldState(form.description) {
             onExecuteIntent(TransactionEditIntent.SetDescription(it))
@@ -345,7 +382,7 @@ private fun EntryBody(
                                 onExecuteIntent(TransactionEditIntent.SetPicker(EntryPicker.To))
                             }
                         }
-                        if (!uiState.transferBlocked) {
+                        if (form.accountId != null && form.counterAccountId != null) {
                             val swapLabel = stringResource(Res.string.tx_account_swap)
                             IconButton(onClick = { onExecuteIntent(TransactionEditIntent.SwapAccounts) }) {
                                 Icon(
@@ -355,6 +392,12 @@ private fun EntryBody(
                                 )
                             }
                         }
+                    }
+                    if (uiState.counterError) {
+                        FieldError(
+                            modifier = Modifier.bringIntoViewRequester(errorScroll.getValue(EntryField.Counter)),
+                            text = stringResource(Res.string.tx_counter_error),
+                        )
                     }
                 } else {
                     ListRow(
@@ -373,10 +416,21 @@ private fun EntryBody(
                             }
                         },
                     )
-                    if (uiState.categoryError) FieldError(text = stringResource(Res.string.tx_category_error))
+                    if (uiState.categoryError) {
+                        FieldError(
+                            modifier = Modifier.bringIntoViewRequester(errorScroll.getValue(EntryField.Category)),
+                            text = stringResource(Res.string.tx_category_error),
+                        )
+                    }
                     AccountRow(Res.string.tx_account, uiState.account(form.accountId)) {
                         onExecuteIntent(TransactionEditIntent.SetPicker(EntryPicker.Account))
                     }
+                }
+                if (uiState.accountError) {
+                    FieldError(
+                        modifier = Modifier.bringIntoViewRequester(errorScroll.getValue(EntryField.Account)),
+                        text = stringResource(Res.string.tx_account_error),
+                    )
                 }
                 if (uiState.canSettle) {
                     SwitchRow(
@@ -407,7 +461,12 @@ private fun EntryBody(
                 )
             }
         }
-        if (uiState.saveFailed) FieldError(text = stringResource(Res.string.tx_error_generic))
+        if (uiState.saveFailed) {
+            FieldError(
+                modifier = Modifier.bringIntoViewRequester(errorScroll.getValue(EntryField.Generic)),
+                text = stringResource(Res.string.tx_error_generic),
+            )
+        }
     }
 }
 
@@ -421,8 +480,9 @@ private fun DateField(
     val date = uiState.form.date ?: return
     val yesterday: LocalDate = today.minus(1, DateTimeUnit.DAY)
     val custom = date != today && date != yesterday
-    Field(label = stringResource(Res.string.tx_date)) {
+    Field(label = stringResource(Res.string.tx_date)) { fieldModifier ->
         FlowRow(
+            modifier = fieldModifier,
             horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs),
             verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs),
         ) {
@@ -450,7 +510,17 @@ private fun AccountRow(title: StringResource, account: AccountOption?, onClick: 
     ListRow(
         title = stringResource(title),
         onClick = onClick,
-        trailing = { account?.let { SiglaValue(sigla = it.sigla, name = it.name) } },
+        trailing = {
+            if (account == null) {
+                Text(
+                    text = stringResource(Res.string.tx_category_choose),
+                    variant = TextVariant.BodySmall,
+                    color = VelorTheme.colors.muted,
+                )
+            } else {
+                SiglaValue(sigla = account.sigla, name = account.name)
+            }
+        },
     )
 }
 
@@ -530,28 +600,27 @@ private fun Overlays(
 
 @Composable
 private fun PickerRow(sigla: String, name: String, selected: Boolean, onClick: () -> Unit) {
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(vertical = VelorTheme.spacing.xs),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.sm),
-    ) {
-        Sigla(text = sigla)
-        ListRow(
-            modifier = Modifier.weight(1f),
-            title = name,
-            onClick = onClick,
-            trailing = if (selected) {
-                {
-                    Icon(
-                        modifier = Modifier.size(VelorTheme.sizing.iconMd),
-                        painter = painterResource(DesignSystemRes.drawable.ic_check),
-                        contentDescription = null,
-                    )
-                }
-            } else {
-                null
-            },
-        )
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
+                .defaultMinSize(minHeight = VelorTheme.sizing.controlLg)
+                .padding(vertical = VelorTheme.spacing.xs),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.sm),
+        ) {
+            Box(modifier = Modifier.clearAndSetSemantics {}) { Sigla(text = sigla) }
+            Text(modifier = Modifier.weight(1f), text = name, variant = TextVariant.BodyMedium)
+            if (selected) {
+                Icon(
+                    modifier = Modifier.size(VelorTheme.sizing.iconMd),
+                    painter = painterResource(DesignSystemRes.drawable.ic_check),
+                    contentDescription = null,
+                )
+            }
+        }
+        Divider()
     }
 }
 

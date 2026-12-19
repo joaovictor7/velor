@@ -17,7 +17,6 @@ import app.velor.core.testing.finance.FakeCategoryRepository
 import app.velor.core.testing.finance.FakeFinanceClock
 import app.velor.core.testing.finance.FakeFinancialAccountRepository
 import app.velor.core.testing.finance.FakeFinancialTransactionRepository
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.plus
@@ -52,6 +51,7 @@ class TransactionEntryUseCasesTest {
         date: kotlinx.datetime.LocalDate = TODAY,
         creating: Boolean = true,
         id: String = "t1",
+        excluded: Boolean = false,
     ) = TransactionDraft(
         id = id,
         type = type,
@@ -62,6 +62,7 @@ class TransactionEntryUseCasesTest {
         counterAccountId = counter,
         categoryId = categoryId,
         description = " lunch ",
+        excludedFromTotals = excluded,
         creating = creating,
     )
 
@@ -181,7 +182,69 @@ class TransactionEntryUseCasesTest {
         assertEquals("a", defaultEntryAccountId(list, null))
 
         transactions.upsert(transaction("t1", accountId = "b"))
-        val defaults = GetDefaultEntryAccountUseCase(accounts, transactions, Dispatchers.Unconfined)
+        val defaults = GetDefaultEntryAccountUseCase(accounts, transactions)
         assertEquals("b", defaults())
+    }
+
+    @Test
+    fun `GIVEN adjustments and series entries WHEN choosing the default account THEN only plain entries count`() =
+        runTest {
+            transactions.upsert(transaction("t1", accountId = "b"))
+            transactions.upsert(transaction("adj", type = TransactionType.ADJUSTMENT, accountId = "a", categoryId = null))
+            transactions.upsert(transaction("ser", accountId = "a", seriesId = "s"))
+            val defaults = GetDefaultEntryAccountUseCase(accounts, transactions)
+            assertEquals("b", defaults())
+
+            val onlyArchived = FakeFinancialTransactionRepository(listOf(transaction("o", accountId = "old")))
+            assertEquals("a", GetDefaultEntryAccountUseCase(accounts, onlyArchived)())
+        }
+
+    @Test
+    fun `GIVEN a transfer between an active and an archived account WHEN inverted THEN it is saved`() = runTest {
+        transactions.upsert(
+            transaction("x", type = TransactionType.TRANSFER, accountId = "a", counterAccountId = "old", categoryId = null),
+        )
+
+        val result = save(draft(TransactionType.TRANSFER, accountId = "old", counter = "a", id = "x", creating = false))
+
+        assertIs<FinanceResult.Success<*>>(result)
+        assertEquals("old", transactions.get("x")!!.accountId)
+        assertEquals(FinanceError.AccountNotFound, save(draft(accountId = "old", id = "y")).errorOrNull())
+    }
+
+    @Test
+    fun `GIVEN an account in another currency WHEN an entry is created THEN it takes the currency of the account`() =
+        runTest {
+            accounts.upsert(account("usd").copy(currency = "USD"))
+
+            val created = save(draft(accountId = "usd")).getOrNull()!!.transaction
+
+            assertEquals("USD", created.currency)
+        }
+
+    @Test
+    fun `GIVEN entries WHEN saved THEN the payment date follows the entry date only when both were equal`() = runTest {
+        val old = TODAY.plus(-5, DateTimeUnit.DAY)
+        val older = TODAY.plus(-7, DateTimeUnit.DAY)
+        transactions.upsert(transaction("pending", date = old, settledOn = null))
+        transactions.upsert(transaction("same", date = old, settledOn = old))
+        transactions.upsert(transaction("apart", date = old, settledOn = TODAY.plus(-1, DateTimeUnit.DAY)))
+
+        save(draft(id = "pending", creating = false, date = old))
+        save(draft(id = "same", creating = false, date = older))
+        save(draft(id = "apart", creating = false, date = older))
+        val created = save(draft(id = "new", date = old)).getOrNull()!!.transaction
+
+        assertEquals(TODAY, transactions.get("pending")!!.settledOn)
+        assertEquals(older, transactions.get("same")!!.settledOn)
+        assertEquals(TODAY.plus(-1, DateTimeUnit.DAY), transactions.get("apart")!!.settledOn)
+        assertEquals(old, created.settledOn)
+    }
+
+    @Test
+    fun `GIVEN a draft that is outside the totals WHEN saved THEN the flag is written`() = runTest {
+        val created = save(draft(excluded = true)).getOrNull()!!.transaction
+
+        assertTrue(created.excludedFromTotals)
     }
 }

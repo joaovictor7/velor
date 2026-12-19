@@ -1,0 +1,79 @@
+package app.velor.feature.transactions.presentation.ui.edit.viewmodel
+
+import app.velor.core.domain.finance.model.AmountInput
+import app.velor.core.domain.finance.model.Category
+import app.velor.core.domain.finance.model.FinancialAccount
+import app.velor.core.domain.finance.model.FinancialTransaction
+import app.velor.core.domain.finance.model.TransactionType
+import app.velor.core.domain.finance.rule.defaultCounterAccountId
+import app.velor.core.domain.finance.rule.resolveCategory
+import app.velor.core.domain.finance.rule.selectableForEntry
+import app.velor.core.domain.finance.usecase.GetDefaultEntryAccountUseCase
+import app.velor.core.router.navkey.transactions.TransactionEditNavKey
+import app.velor.core.router.navkey.transactions.TransactionEntryKind
+import kotlinx.datetime.LocalDate
+import kotlin.math.abs
+
+internal class EntryFormFactory(private val defaultAccount: GetDefaultEntryAccountUseCase) {
+
+    suspend fun create(
+        key: TransactionEditNavKey,
+        source: FinancialTransaction?,
+        today: LocalDate,
+        accounts: List<FinancialAccount>,
+        categories: List<Category>,
+        preferredAccountId: String?,
+    ): EntryForm = if (source == null) {
+        newEntry(key, today, accounts, preferredAccountId)
+    } else {
+        fromStored(source, editing = key.transactionId != null, today, accounts, categories)
+    }
+
+    private suspend fun newEntry(
+        key: TransactionEditNavKey,
+        today: LocalDate,
+        accounts: List<FinancialAccount>,
+        preferredAccountId: String?,
+    ): EntryForm {
+        val selectable = accounts.selectableForEntry()
+        val accountId = preferredAccountId?.takeIf { id -> selectable.any { it.id == id } } ?: defaultAccount()
+        return EntryForm(
+            type = when (key.kind) {
+                TransactionEntryKind.INCOME -> TransactionType.INCOME
+                TransactionEntryKind.TRANSFER -> TransactionType.TRANSFER
+                else -> TransactionType.EXPENSE
+            },
+            date = today,
+            accountId = accountId,
+            counterAccountId = defaultCounterAccountId(accounts, accountId),
+        )
+    }
+
+    private suspend fun fromStored(
+        source: FinancialTransaction,
+        editing: Boolean,
+        today: LocalDate,
+        accounts: List<FinancialAccount>,
+        categories: List<Category>,
+    ): EntryForm {
+        val selectable = accounts.selectableForEntry().map { it.id }.toSet()
+        val accountId = if (editing || source.accountId in selectable) source.accountId else defaultAccount()
+        val counterId = source.counterAccountId?.takeIf { editing || it in selectable }
+            ?: defaultCounterAccountId(accounts, accountId)
+        val categoryId = resolveCategory(source, categories)?.id
+        val settled = if (editing) source.settledOn != null else true
+        return EntryForm(
+            type = source.type,
+            amount = AmountInput(magnitudeCents = abs(source.amountCents), prefilled = true),
+            description = source.description,
+            date = if (editing) source.date else today,
+            settled = settled,
+            settledChoice = settled,
+            accountId = accountId,
+            counterAccountId = counterId,
+            expenseCategoryId = categoryId.takeIf { source.type == TransactionType.EXPENSE },
+            incomeCategoryId = categoryId.takeIf { source.type == TransactionType.INCOME },
+            excludedFromTotals = source.excludedFromTotals,
+        )
+    }
+}

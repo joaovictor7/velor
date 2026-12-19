@@ -9,6 +9,7 @@ import app.velor.core.ui.util.AsyncTaskUtils
 import app.velor.feature.transactions.analytic.screen.TransactionEditScreenAnalytic
 import app.velor.feature.transactions.navigation.TransactionsLaunchNavGraph
 import app.velor.feature.transactions.navigation.TransactionsNavGraph
+import app.velor.feature.transactions.presentation.ui.edit.viewmodel.EntryFormFactory
 import app.velor.feature.transactions.presentation.ui.edit.viewmodel.TransactionEditViewModel
 import org.koin.core.module.dsl.viewModel
 import org.koin.core.qualifier.named
@@ -16,20 +17,20 @@ import org.koin.dsl.module
 
 val featureTransactionsModule = module {
     factory<RootFeatureNavGraph>(named("feature_transactions_launch")) {
-        TransactionsLaunchNavGraph(enabled = get<FinanceStorageAvailability>().isAvailable())
+        TransactionsLaunchNavGraph(enabled = get<FinanceStorageAvailability>().isAvailable(), ids = get())
     }
     factory<NavGraph>(named("feature_transactions")) { TransactionsNavGraph() }
+    factory { EntryFormFactory(defaultAccount = get()) }
     viewModel { params ->
         TransactionEditViewModel(
             key = params.get<TransactionEditNavKey>(),
-            savedState = get(),
             analyticSender = get(),
             accounts = get(),
             categories = get(),
             transactions = get(),
             saveTransaction = get(),
             undoSave = get(),
-            defaultAccount = get(),
+            formFactory = get(),
             messenger = ToastCenterMessenger(get()),
             clock = get(),
             ids = get(),

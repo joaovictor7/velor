@@ -38,6 +38,7 @@ private const val MAX_RESULTS = 50
 
 internal class AccountEditViewModel(
     private val accountId: String?,
+    newAccountId: String? = null,
     private val analyticSender: AnalyticSender,
     private val accounts: FinancialAccountRepository,
     institutionRepository: InstitutionRepository,
@@ -52,7 +53,7 @@ internal class AccountEditViewModel(
     private val _uiState = MutableStateFlow(AccountEditUiState(isNew = accountId == null))
     override val uiState = _uiState.asStateFlow()
 
-    private val formId = accountId ?: ids.newId()
+    private val formId = accountId ?: newAccountId ?: ids.newId()
     private var allAccounts: List<FinancialAccount> = emptyList()
     private var institutions: List<Institution>? = null
     private var nameTouched = accountId != null

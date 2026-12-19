@@ -17,6 +17,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import app.velor.core.common.extension.fromDateToString
 import app.velor.core.designsystem.component.amount.AmountEntry
@@ -239,7 +240,7 @@ private fun DetailContent(
                 .fillMaxWidth()
                 .border(VelorTheme.stroke.hairline, colors.line, RoundedCornerShape(VelorTheme.radius.large))
                 .padding(horizontal = VelorTheme.spacing.md, vertical = VelorTheme.spacing.sm),
-            horizontalArrangement = Arrangement.SpaceBetween,
+            horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.sm),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
@@ -249,7 +250,12 @@ private fun DetailContent(
                 ),
                 variant = TextVariant.Kicker,
             )
-            MoneyText(cents = account.forecastCents, variant = TextVariant.AmountMedium)
+            MoneyText(
+                modifier = Modifier.weight(1f),
+                cents = account.forecastCents,
+                variant = TextVariant.AmountMedium,
+                textAlign = TextAlign.End,
+            )
         }
         Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs)) {
             if (!account.archived) {

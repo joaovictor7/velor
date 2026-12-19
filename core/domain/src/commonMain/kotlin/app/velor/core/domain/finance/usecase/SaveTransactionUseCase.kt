@@ -1,8 +1,8 @@
 package app.velor.core.domain.finance.usecase
 
 import app.velor.core.domain.finance.model.FinanceError
-import app.velor.core.domain.finance.model.FinanceLimits
 import app.velor.core.domain.finance.model.FinanceResult
+import app.velor.core.domain.finance.model.FinancialAccount
 import app.velor.core.domain.finance.model.FinancialTransaction
 import app.velor.core.domain.finance.model.SavedTransaction
 import app.velor.core.domain.finance.model.TransactionDraft
@@ -22,11 +22,12 @@ import kotlinx.coroutines.flow.first
 
 /**
  * Creates the simple transaction of the draft, or updates the stored one when the draft is not
- * [TransactionDraft.creating], in a single write. The sign comes from the type. When the stored category was deleted
- * and the draft still carries the "Outros" the screen showed in its place, the original category id is kept, so a
- * restored category shows again. Returns the validation error without writing anything when the entry is invalid,
- * [FinanceError.AccountNotFound] for a missing account or an archived one that the stored entry did not already use,
- * [FinanceError.CategoryNotFound] for a missing category or one of the other flow,
+ * [TransactionDraft.creating], in a single write. The sign comes from the type, a new entry uses the currency of its
+ * account and the payment date follows [settledOnForEntry]. When the stored category was deleted and the draft still
+ * carries the "Outros" the screen showed in its place, the original category id is kept, so a restored category shows
+ * again. Returns the validation error without writing anything when the entry is invalid,
+ * [FinanceError.AccountNotFound] for a missing account or an archived one that the stored entry did not already use
+ * (either of its two accounts), [FinanceError.CategoryNotFound] for a missing category or one of the other flow,
  * [FinanceError.FutureSettlement] for a paid entry dated in the future, [FinanceError.TransactionNotFound] when editing
  * one that is gone and [FinanceError.NotEditableTransaction] for installments, repetitions and adjustments.
  */
@@ -44,9 +45,10 @@ class SaveTransactionUseCase(
         }
         val notEditable = (stored != null && !stored.isSimpleEntry()) || draft.type == TransactionType.ADJUSTMENT
         if (notEditable) return FinanceError.NotEditableTransaction.failure()
-        if (!usable(draft.accountId, stored?.accountId)) return FinanceError.AccountNotFound.failure()
+        val storedAccountIds = setOfNotNull(stored?.accountId, stored?.counterAccountId)
+        val account = usableAccount(draft.accountId, storedAccountIds) ?: return FinanceError.AccountNotFound.failure()
         val counterId = draft.counterAccountId.takeIf { draft.type == TransactionType.TRANSFER }
-        if (counterId != null && !usable(counterId, stored?.counterAccountId)) {
+        if (counterId != null && usableAccount(counterId, storedAccountIds) == null) {
             return FinanceError.AccountNotFound.failure()
         }
         val flow = draft.type.entryCategoryFlow()
@@ -55,20 +57,21 @@ class SaveTransactionUseCase(
         if (keptCategoryId == null && categoryId != null && categories.get(categoryId)?.flow != flow) {
             return FinanceError.CategoryNotFound.failure()
         }
-        if (draft.settled && !canSettleEntry(draft.date, clock.today())) return FinanceError.FutureSettlement.failure()
+        val today = clock.today()
+        if (draft.settled && !canSettleEntry(draft.date, today)) return FinanceError.FutureSettlement.failure()
         val now = clock.now()
         val base = FinancialTransaction(
             id = draft.id,
             type = draft.type,
             amountCents = signedEntryAmount(draft.type, draft.amountMagnitudeCents),
             date = draft.date,
-            settledOn = settledOnForEntry(draft.settled, draft.date, stored?.settledOn),
+            settledOn = settledOnForEntry(draft.settled, draft.date, today, stored),
             accountId = draft.accountId,
             counterAccountId = counterId,
             categoryId = categoryId,
-            currency = stored?.currency ?: FinanceLimits.DEFAULT_CURRENCY,
+            currency = stored?.currency ?: account.currency,
             description = draft.description,
-            excludedFromTotals = stored?.excludedFromTotals ?: false,
+            excludedFromTotals = draft.excludedFromTotals,
             autoSettle = stored?.autoSettle ?: true,
             createdAt = stored?.createdAt ?: now,
             updatedAt = now,
@@ -89,8 +92,6 @@ class SaveTransactionUseCase(
         return storedCategoryId.takeIf { resolveCategory(stored, categories.observeAll().first())?.id == shown }
     }
 
-    private suspend fun usable(accountId: String, storedAccountId: String?): Boolean {
-        val account = accounts.get(accountId) ?: return false
-        return !account.isArchived || accountId == storedAccountId
-    }
+    private suspend fun usableAccount(accountId: String, storedAccountIds: Set<String>): FinancialAccount? =
+        accounts.get(accountId)?.takeIf { !it.isArchived || accountId in storedAccountIds }
 }

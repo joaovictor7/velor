@@ -24,17 +24,22 @@ fun signedEntryAmount(type: TransactionType, magnitudeCents: Long): Long =
 /** A transaction can only be marked as paid when its date is not in the future. */
 fun canSettleEntry(date: LocalDate, today: LocalDate): Boolean = date <= today
 
-/** The payment date to store: none when pending, the previous one when it was already paid, else the entry date. */
-fun settledOnForEntry(settled: Boolean, date: LocalDate, previousSettledOn: LocalDate?): LocalDate? =
-    if (settled) previousSettledOn ?: date else null
+/**
+ * The payment date to store: none when pending. A new paid entry is paid on its own date. An entry that was pending
+ * is paid [today]. One already paid keeps its payment date, which follows the entry date only when both were equal.
+ */
+fun settledOnForEntry(settled: Boolean, date: LocalDate, today: LocalDate, stored: FinancialTransaction?): LocalDate? =
+    when {
+        !settled -> null
+        stored == null -> date
+        stored.settledOn == null -> today
+        stored.settledOn == stored.date -> date
+        else -> stored.settledOn
+    }
 
 /** Only simple entries are edited as such: not part of a series and not a balance adjustment. */
 fun FinancialTransaction.isSimpleEntry(): Boolean =
     seriesId == null && type != TransactionType.ADJUSTMENT
-
-/** The account of the most recently created transaction, balance adjustments aside. */
-fun lastUsedAccountId(transactions: List<FinancialTransaction>): String? =
-    transactions.filter { it.type != TransactionType.ADJUSTMENT }.maxByOrNull { it.createdAt }?.accountId
 
 /** The last used account while it is selectable, otherwise the first selectable one. */
 fun defaultEntryAccountId(accounts: List<FinancialAccount>, lastUsedId: String?): String? {
@@ -42,6 +47,6 @@ fun defaultEntryAccountId(accounts: List<FinancialAccount>, lastUsedId: String?)
     return selectable.firstOrNull { it.id == lastUsedId }?.id ?: selectable.firstOrNull()?.id
 }
 
-/** The first selectable account other than [accountId], the default destination of a transfer. */
+/** The default destination of a transfer: the only selectable account other than [accountId], else none. */
 fun defaultCounterAccountId(accounts: List<FinancialAccount>, accountId: String?): String? =
-    accounts.selectableForEntry().firstOrNull { it.id != accountId }?.id
+    accounts.selectableForEntry().filter { it.id != accountId }.singleOrNull()?.id

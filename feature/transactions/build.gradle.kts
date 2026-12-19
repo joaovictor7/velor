@@ -15,7 +15,6 @@ kotlin {
             implementation(projects.core.domain)
             implementation(libs.jb.navigation3.ui)
             implementation(libs.jb.lifecycle.viewmodel.navigation3)
-            implementation(libs.jb.lifecycle.viewmodel.savedstate)
             implementation(project.dependencies.platform(libs.koin.bom))
             implementation(libs.koin.core)
             implementation(libs.koin.core.viewmodel)

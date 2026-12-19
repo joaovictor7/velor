@@ -10,6 +10,7 @@ import app.velor.feature.accounts.analytic.screen.AccountsScreenAnalytic
 import app.velor.feature.accounts.navigation.AccountsNavGraph
 import app.velor.feature.accounts.navigation.AccountsTabNavGraph
 import app.velor.core.designsystem.component.toast.ToastCenterMessenger
+import app.velor.core.router.navkey.accounts.AccountEditNavKey
 import app.velor.feature.accounts.presentation.ui.accounts.viewmodel.AccountsViewModel
 import app.velor.feature.accounts.presentation.ui.detail.viewmodel.AccountDetailViewModel
 import app.velor.feature.accounts.presentation.ui.edit.viewmodel.AccountEditViewModel
@@ -50,7 +51,8 @@ val featureAccountsModule = module {
     }
     viewModel { params ->
         AccountEditViewModel(
-            accountId = params.getOrNull(),
+            accountId = params.get<AccountEditNavKey>().accountId,
+            newAccountId = params.get<AccountEditNavKey>().newAccountId,
             analyticSender = get(),
             accounts = get(),
             institutionRepository = get(),

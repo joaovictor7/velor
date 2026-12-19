@@ -5,6 +5,7 @@ import app.velor.core.domain.finance.model.FinancialAccount
 import app.velor.core.domain.finance.model.FinancialTransaction
 import app.velor.core.domain.finance.model.InstitutionCatalog
 import app.velor.core.domain.finance.model.TransactionSeries
+import app.velor.core.domain.finance.model.TransactionType
 import app.velor.core.domain.finance.repository.CategoryRepository
 import app.velor.core.domain.finance.repository.FinancialAccountRepository
 import app.velor.core.domain.finance.repository.FinancialTransactionRepository
@@ -101,6 +102,10 @@ class FakeFinancialTransactionRepository(initial: List<FinancialTransaction> = e
     }
 
     override suspend fun get(id: String) = snapshot.value.let { it.rows[id]?.takeIf { _ -> id !in it.deleted } }
+
+    override suspend fun lastUsedAccountId(among: Set<String>) = stored
+        .filter { it.type != TransactionType.ADJUSTMENT && it.seriesId == null && it.accountId in among }
+        .maxByOrNull { it.createdAt }?.accountId
 
     override suspend fun getBySeries(seriesId: String) = stored.filter { it.seriesId == seriesId }
 

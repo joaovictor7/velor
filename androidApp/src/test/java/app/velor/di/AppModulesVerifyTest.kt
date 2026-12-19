@@ -9,6 +9,7 @@ import app.velor.core.router.navkey.transactions.TransactionEditNavKey
 import app.velor.core.common.messaging.Messenger
 import app.velor.core.ui.util.AsyncTaskUtils
 import kotlinx.coroutines.CoroutineDispatcher
+import org.koin.dsl.koinApplication
 import org.koin.dsl.module
 import org.koin.test.verify.verify
 import kotlin.reflect.KClass
@@ -21,6 +22,15 @@ internal class AppModulesVerifyTest {
         module { includes(appModules) }.verify(
             extraTypes = providedByTheSystem + builtInline + collectedWithGetAll + passedAsParameter,
         )
+    }
+
+    @Test
+    fun `GIVEN all aggregated modules WHEN loading without overrides THEN no registration replaces another`() {
+        val koinApp = koinApplication {
+            allowOverride(false)
+            modules(appModules)
+        }
+        koinApp.close()
     }
 
     private companion object {

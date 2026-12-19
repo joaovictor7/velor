@@ -44,5 +44,5 @@ internal actual val coreDataPlatformModule: Module = module {
     single<BackgroundScheduler> {
         KmpBackgroundScheduler { KmpWorkManager.getInstance().backgroundTaskScheduler }
     }
-    singleOf(::BackgroundApplicationRunner) bind ApplicationRunner::class
+    single<ApplicationRunner>(named("core_data_background")) { BackgroundApplicationRunner(get()) }
 }

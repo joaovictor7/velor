@@ -10,4 +10,4 @@ data object AccountsNavKey : NavKey
 data class AccountDetailNavKey(val accountId: String) : NavKey
 
 @Serializable
-data class AccountEditNavKey(val accountId: String? = null) : NavKey
+data class AccountEditNavKey(val accountId: String? = null, val newAccountId: String? = null) : NavKey

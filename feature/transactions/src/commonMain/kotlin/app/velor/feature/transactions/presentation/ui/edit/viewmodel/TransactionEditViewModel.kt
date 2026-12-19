@@ -1,19 +1,15 @@
 package app.velor.feature.transactions.presentation.ui.edit.viewmodel
 
-import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import app.velor.core.analytic.event.CommonAnalyticEvent
 import app.velor.core.analytic.sender.AnalyticSender
 import app.velor.core.common.messaging.Messenger
-import app.velor.core.domain.finance.model.AmountInput
 import app.velor.core.domain.finance.model.AmountKey
 import app.velor.core.domain.finance.model.Category
 import app.velor.core.domain.finance.model.FinanceError
 import app.velor.core.domain.finance.model.FinanceLimits
 import app.velor.core.domain.finance.model.FinanceResult
 import app.velor.core.domain.finance.model.FinancialAccount
-import app.velor.core.domain.finance.model.FinancialTransaction
-import app.velor.core.domain.finance.model.TransactionDraft
 import app.velor.core.domain.finance.model.TransactionType
 import app.velor.core.domain.finance.provider.FinanceClock
 import app.velor.core.domain.finance.provider.IdGenerator
@@ -24,17 +20,13 @@ import app.velor.core.domain.finance.rule.canSettleEntry
 import app.velor.core.domain.finance.rule.defaultCounterAccountId
 import app.velor.core.domain.finance.rule.entryCategoryFlow
 import app.velor.core.domain.finance.rule.isSimpleEntry
-import app.velor.core.domain.finance.rule.resolveCategory
 import app.velor.core.domain.finance.rule.selectableForEntry
-import app.velor.core.domain.finance.usecase.GetDefaultEntryAccountUseCase
 import app.velor.core.domain.finance.usecase.SaveTransactionUseCase
 import app.velor.core.domain.finance.usecase.UndoSaveTransactionUseCase
-import app.velor.core.router.enums.NavigationMode
 import app.velor.core.router.model.NavigationModel
 import app.velor.core.router.navkey.accounts.AccountEditNavKey
 import app.velor.core.router.navkey.categories.CategoryEditNavKey
 import app.velor.core.router.navkey.transactions.TransactionEditNavKey
-import app.velor.core.router.navkey.transactions.TransactionEntryKind
 import app.velor.core.ui.base.BaseViewModel
 import app.velor.core.ui.interfaces.UiEvent
 import app.velor.core.ui.interfaces.UiState
@@ -50,35 +42,16 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
-import kotlin.math.abs
-
-private const val KEY_ID = "id"
-private const val KEY_TYPE = "type"
-private const val KEY_AMOUNT = "amount"
-private const val KEY_PREFILLED = "prefilled"
-private const val KEY_DESCRIPTION = "description"
-private const val KEY_DATE = "date"
-private const val KEY_SETTLED = "settled"
-private const val KEY_ACCOUNT = "account"
-private const val KEY_COUNTER = "counter"
-private const val KEY_EXPENSE_CATEGORY = "expense_category"
-private const val KEY_INCOME_CATEGORY = "income_category"
-private const val KEY_PENDING_CATEGORY = "pending_category"
-private val DRAFT_KEYS = listOf(
-    KEY_ID, KEY_TYPE, KEY_AMOUNT, KEY_PREFILLED, KEY_DESCRIPTION, KEY_DATE, KEY_SETTLED, KEY_ACCOUNT, KEY_COUNTER,
-    KEY_EXPENSE_CATEGORY, KEY_INCOME_CATEGORY, KEY_PENDING_CATEGORY,
-)
 
 internal class TransactionEditViewModel(
     private val key: TransactionEditNavKey,
-    private val savedState: SavedStateHandle,
     private val analyticSender: AnalyticSender,
     private val accounts: FinancialAccountRepository,
     private val categories: CategoryRepository,
     private val transactions: FinancialTransactionRepository,
     private val saveTransaction: SaveTransactionUseCase,
     private val undoSave: UndoSaveTransactionUseCase,
-    private val defaultAccount: GetDefaultEntryAccountUseCase,
+    private val formFactory: EntryFormFactory,
     private val messenger: Messenger<TransactionMessage>,
     private val clock: FinanceClock,
     private val ids: IdGenerator,
@@ -94,11 +67,12 @@ internal class TransactionEditViewModel(
     private val _uiEvent = MutableSharedFlow<TransactionEditUiEvent>()
     override val uiEvent = _uiEvent.asSharedFlow()
 
-    private val formId = key.transactionId
-        ?: savedState.get<String>(KEY_ID)
-        ?: ids.newId().also { savedState[KEY_ID] = it }
+    private val formId = key.transactionId ?: key.entryId ?: ids.newId()
     private var allAccounts: List<FinancialAccount> = emptyList()
-    private var pendingCategoryId: String? = savedState[KEY_PENDING_CATEGORY]
+    private var pendingCategoryId: String? = null
+    private var pendingAccountId: String? = null
+    private var preferredAccountId: String? = key.accountId
+    private var errorAttempts = 0
 
     init {
         load()
@@ -117,11 +91,11 @@ internal class TransactionEditViewModel(
     override fun setType(type: TransactionType) {
         if (type == _uiState.value.form.type) return
         updateForm { form ->
-            val counter = form.counterAccountId.takeIf { it != form.accountId }
+            val counter = form.counterAccountId?.takeIf { it != form.accountId }
                 ?: defaultCounterAccountId(allAccounts, form.accountId)
             form.copy(type = type, counterAccountId = counter)
         }
-        _uiState.update { it.copy(categoryError = false, saveFailed = false) }
+        _uiState.update { it.clearErrors() }
     }
 
     override fun pressAmountKey(key: AmountKey) {
@@ -138,20 +112,19 @@ internal class TransactionEditViewModel(
     override fun setDate(date: LocalDate) {
         val today = _uiState.value.today ?: return
         updateForm { form ->
-            val previous = form.date
             val settled = when {
                 !canSettleEntry(date, today) -> false
-                previous != null && !canSettleEntry(previous, today) -> true
-                else -> form.settled
+                editing -> form.settled
+                else -> form.settledChoice
             }
             form.copy(date = date, settled = settled)
         }
-        _uiState.update { it.copy(datePickerVisible = false) }
+        _uiState.update { it.copy(datePickerVisible = false, saveFailed = false) }
     }
 
     override fun setSettled(value: Boolean) {
         if (value && !_uiState.value.canSettle) return
-        updateForm { it.copy(settled = value) }
+        updateForm { it.copy(settled = value, settledChoice = value) }
     }
 
     override fun setPicker(picker: EntryPicker?) {
@@ -168,24 +141,28 @@ internal class TransactionEditViewModel(
         val state = _uiState.value
         if (state.selectableAccounts.none { it.id == id }) return
         updateForm { form ->
+            val counter = form.counterAccountId
             when (state.picker) {
-                EntryPicker.To -> if (id == form.accountId) {
-                    form.copy(accountId = form.counterAccountId, counterAccountId = id)
+                EntryPicker.To -> if (id == form.accountId && counter != null) {
+                    form.copy(accountId = counter, counterAccountId = id)
                 } else {
                     form.copy(counterAccountId = id)
                 }
-                else -> if (id == form.counterAccountId) {
+                else -> if (id == counter) {
                     form.copy(accountId = id, counterAccountId = form.accountId)
                 } else {
                     form.copy(accountId = id)
                 }
             }
         }
-        _uiState.update { it.copy(picker = null, saveFailed = false) }
+        _uiState.update { it.copy(picker = null, saveFailed = false, accountError = false, counterError = false) }
     }
 
     override fun swapAccounts() {
-        updateForm { it.copy(accountId = it.counterAccountId, counterAccountId = it.accountId) }
+        updateForm { form ->
+            val counter = form.counterAccountId ?: return@updateForm form
+            form.copy(accountId = counter, counterAccountId = form.accountId)
+        }
     }
 
     override fun setDatePickerVisible(visible: Boolean) {
@@ -196,55 +173,66 @@ internal class TransactionEditViewModel(
         _uiState.update { if (it.keypadVisible == visible) it else it.copy(keypadVisible = visible) }
     }
 
+    override fun continueFromAmount() {
+        val state = _uiState.value
+        if (state.form.amount.magnitudeCents == 0L) {
+            _uiState.update { it.copy(amountError = true, errorFocus = nextFocus(EntryField.Amount)) }
+        } else {
+            setKeypadVisible(false)
+        }
+    }
+
     override fun createCategory() {
+        if (_uiState.value.picker != EntryPicker.Category) return
         val income = _uiState.value.form.type == TransactionType.INCOME
         val newId = ids.newId()
         pendingCategoryId = newId
-        savedState[KEY_PENDING_CATEGORY] = newId
         _uiState.update { it.copy(picker = null) }
         val navKey = CategoryEditNavKey(incomeFlow = income, newCategoryId = newId)
         _uiEvent.emitEvent(TransactionEditUiEvent.NavigateTo(NavigationModel(navKey)))
     }
 
     override fun createAccount() {
-        val navigation = NavigationModel(AccountEditNavKey(), NavigationMode.REMOVE_CURRENT_SCREEN)
-        _uiEvent.emitEvent(TransactionEditUiEvent.NavigateTo(navigation))
+        val newId = ids.newId()
+        pendingAccountId = newId
+        _uiEvent.emitEvent(TransactionEditUiEvent.NavigateTo(NavigationModel(AccountEditNavKey(newAccountId = newId))))
     }
 
     override fun save() {
         val state = _uiState.value
         if (state.status != EntryStatus.Ready || !state.formStatus.canSave || state.transferBlocked) return
         val form = state.form
-        val date = form.date
-        val accountId = form.accountId
-        if (date == null || accountId == null) return
+        val today = state.today ?: return
+        val draft = form.toDraft(id = formId, creating = !editing, today = today) ?: return
         val missingAmount = form.amount.magnitudeCents == 0L
         val missingCategory = form.type.entryCategoryFlow() != null && form.categoryId == null
-        if (missingAmount || missingCategory) {
-            _uiState.update { it.copy(amountError = missingAmount, categoryError = missingCategory) }
+        val missingCounter = form.type == TransactionType.TRANSFER && form.counterAccountId == null
+        if (missingAmount || missingCategory || missingCounter) {
+            val field = when {
+                missingAmount -> EntryField.Amount
+                missingCategory -> EntryField.Category
+                else -> EntryField.Counter
+            }
+            _uiState.update {
+                it.copy(
+                    amountError = missingAmount,
+                    categoryError = missingCategory,
+                    counterError = missingCounter,
+                    errorFocus = nextFocus(field),
+                )
+            }
             return
         }
         _uiState.update { it.copy(formStatus = it.formStatus.startSaving(), saveFailed = false) }
         viewModelScope.launch {
             asyncTaskUtils.runAsyncTask(
-                onError = { _uiState.update { it.copy(saveFailed = true) } },
+                onError = {
+                    _uiState.update { it.copy(saveFailed = true, errorFocus = nextFocus(EntryField.Generic)) }
+                },
                 onCompletion = { _uiState.update { it.copy(formStatus = it.formStatus.finishSaving()) } },
             ) {
-                val draft = TransactionDraft(
-                    id = formId,
-                    type = form.type,
-                    amountMagnitudeCents = form.amount.magnitudeCents,
-                    date = date,
-                    settled = form.settled,
-                    accountId = accountId,
-                    counterAccountId = form.counterAccountId,
-                    categoryId = form.categoryId,
-                    description = form.description,
-                    creating = !editing,
-                )
                 when (val result = saveTransaction(draft)) {
                     is FinanceResult.Success -> {
-                        clearDraft()
                         _uiState.update { it.copy(formStatus = it.formStatus.saveSucceeded()) }
                         messenger.show(TransactionMessage.Saved) { undoSave(result.value) }
                     }
@@ -268,7 +256,6 @@ internal class TransactionEditViewModel(
     }
 
     override fun discard() {
-        clearDraft()
         _uiState.update { it.copy(formStatus = it.formStatus.discard()) }
     }
 
@@ -293,13 +280,12 @@ internal class TransactionEditViewModel(
                     _uiState.update { it.copy(status = status, today = today) }
                     return@runAsyncTask
                 }
-                val base = source?.toForm(today, accountList, categoryList) ?: newForm(today, accountList)
-                val form = restored(base, accountList)
+                val form = formFactory.create(key, source, today, accountList, categoryList, preferredAccountId)
                 _uiState.update {
                     it.copy(
                         status = EntryStatus.Ready,
                         form = form,
-                        initialForm = base,
+                        initialForm = form,
                         today = today,
                         keypadVisible = source == null || form.amount.magnitudeCents == 0L,
                     )
@@ -307,61 +293,6 @@ internal class TransactionEditViewModel(
                 applyPendingCategory(categoryList)
             }
         }
-    }
-
-    private suspend fun newForm(today: LocalDate, accountList: List<FinancialAccount>): EntryForm {
-        val selectable = accountList.selectableForEntry()
-        val accountId = key.accountId?.takeIf { id -> selectable.any { it.id == id } } ?: defaultAccount()
-        return EntryForm(
-            type = when (key.kind) {
-                TransactionEntryKind.INCOME -> TransactionType.INCOME
-                TransactionEntryKind.TRANSFER -> TransactionType.TRANSFER
-                else -> TransactionType.EXPENSE
-            },
-            date = today,
-            settled = true,
-            accountId = accountId,
-            counterAccountId = defaultCounterAccountId(accountList, accountId),
-        )
-    }
-
-    private fun FinancialTransaction.toForm(
-        today: LocalDate,
-        accountList: List<FinancialAccount>,
-        categoryList: List<Category>,
-    ): EntryForm {
-        val categoryId = resolveCategory(this, categoryList)?.id
-        return EntryForm(
-            type = type,
-            amount = AmountInput(magnitudeCents = abs(amountCents), prefilled = true),
-            description = description,
-            date = if (editing) date else today,
-            settled = if (editing) settledOn != null else true,
-            accountId = accountId,
-            counterAccountId = counterAccountId ?: defaultCounterAccountId(accountList, accountId),
-            expenseCategoryId = categoryId.takeIf { type == TransactionType.EXPENSE },
-            incomeCategoryId = categoryId.takeIf { type == TransactionType.INCOME },
-        )
-    }
-
-    private fun restored(base: EntryForm, accountList: List<FinancialAccount>): EntryForm {
-        val type = TransactionType.entries.firstOrNull { it.name == savedState.get<String>(KEY_TYPE) } ?: return base
-        val known = accountList.map { it.id }.toSet()
-        return EntryForm(
-            type = type,
-            amount = AmountInput(
-                magnitudeCents = savedState.get<Long>(KEY_AMOUNT) ?: 0L,
-                prefilled = savedState.get<Boolean>(KEY_PREFILLED) ?: false,
-            ),
-            description = savedState.get<String>(KEY_DESCRIPTION).orEmpty(),
-            date = savedState.get<String>(KEY_DATE)?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
-                ?: base.date,
-            settled = savedState.get<Boolean>(KEY_SETTLED) ?: base.settled,
-            accountId = savedState.get<String>(KEY_ACCOUNT)?.takeIf { it in known } ?: base.accountId,
-            counterAccountId = savedState.get<String>(KEY_COUNTER)?.takeIf { it in known } ?: base.counterAccountId,
-            expenseCategoryId = savedState.get<String>(KEY_EXPENSE_CATEGORY),
-            incomeCategoryId = savedState.get<String>(KEY_INCOME_CATEGORY),
-        )
     }
 
     private fun observeLists() {
@@ -372,6 +303,7 @@ internal class TransactionEditViewModel(
             asyncTaskUtils.runFlowTask(flow = flow) {
                 applyLists(it.first, it.second)
                 applyPendingCategory(it.second)
+                applyPendingAccount(it.first)
             }
         }
     }
@@ -379,7 +311,13 @@ internal class TransactionEditViewModel(
     private fun observeToday() {
         viewModelScope.launch {
             asyncTaskUtils.runFlowTask(flow = clock.observeToday()) { today ->
-                _uiState.update { it.copy(today = today) }
+                _uiState.update { state ->
+                    val date = state.form.date
+                    val stale = state.status == EntryStatus.Ready && state.form.settled &&
+                        date != null && !canSettleEntry(date, today)
+                    val form = if (stale) state.form.copy(settled = false) else state.form
+                    state.copy(today = today, form = form)
+                }
             }
         }
     }
@@ -402,8 +340,17 @@ internal class TransactionEditViewModel(
         if (_uiState.value.status != EntryStatus.Ready) return
         val category = categoryList.firstOrNull { it.id == id } ?: return
         pendingCategoryId = null
-        savedState.remove<String>(KEY_PENDING_CATEGORY)
         if (category.flow == _uiState.value.form.type.entryCategoryFlow()) applyCategory(id)
+    }
+
+    private fun applyPendingAccount(accountList: List<FinancialAccount>) {
+        val id = pendingAccountId ?: return
+        if (_uiState.value.status != EntryStatus.NoAccounts) return
+        if (accountList.none { it.id == id && !it.isArchived }) return
+        pendingAccountId = null
+        preferredAccountId = id
+        _uiState.update { it.copy(status = EntryStatus.Loading) }
+        load()
     }
 
     private fun applyCategory(id: String) {
@@ -417,38 +364,30 @@ internal class TransactionEditViewModel(
     }
 
     private fun updateForm(transform: (EntryForm) -> EntryForm) {
-        var next: EntryForm? = null
         _uiState.update { state ->
-            if (state.status != EntryStatus.Ready) return@update state
-            val form = transform(state.form)
-            next = form
-            state.copy(form = form)
+            if (state.status != EntryStatus.Ready) state else state.copy(form = transform(state.form))
         }
-        next?.let(::persist)
     }
 
-    private fun persist(form: EntryForm) {
-        savedState[KEY_TYPE] = form.type.name
-        savedState[KEY_AMOUNT] = form.amount.magnitudeCents
-        savedState[KEY_PREFILLED] = form.amount.prefilled
-        savedState[KEY_DESCRIPTION] = form.description
-        savedState[KEY_DATE] = form.date?.toString()
-        savedState[KEY_SETTLED] = form.settled
-        savedState[KEY_ACCOUNT] = form.accountId
-        savedState[KEY_COUNTER] = form.counterAccountId
-        savedState[KEY_EXPENSE_CATEGORY] = form.expenseCategoryId
-        savedState[KEY_INCOME_CATEGORY] = form.incomeCategoryId
-    }
+    private fun nextFocus(field: EntryField) = ErrorFocus(field, ++errorAttempts)
 
-    private fun clearDraft() {
-        DRAFT_KEYS.forEach { savedState.remove<Any>(it) }
-    }
+    private fun TransactionEditUiState.clearErrors() = copy(
+        amountError = false,
+        categoryError = false,
+        accountError = false,
+        counterError = false,
+        saveFailed = false,
+        errorFocus = null,
+    )
 
     private fun TransactionEditUiState.withError(error: FinanceError) = when (error) {
-        FinanceError.ZeroAmount -> copy(amountError = true)
-        FinanceError.MissingCategory, FinanceError.CategoryNotFound -> copy(categoryError = true)
+        FinanceError.ZeroAmount -> copy(amountError = true, errorFocus = nextFocus(EntryField.Amount))
+        FinanceError.MissingCategory, FinanceError.CategoryNotFound ->
+            copy(categoryError = true, errorFocus = nextFocus(EntryField.Category))
+        FinanceError.AccountNotFound -> copy(accountError = true, errorFocus = nextFocus(EntryField.Account))
+        FinanceError.MissingCounterAccount -> copy(counterError = true, errorFocus = nextFocus(EntryField.Counter))
         FinanceError.TransactionNotFound -> copy(status = EntryStatus.NotFound)
         FinanceError.NotEditableTransaction -> copy(status = EntryStatus.NotEditable)
-        else -> copy(saveFailed = true)
+        else -> copy(saveFailed = true, errorFocus = nextFocus(EntryField.Generic))
     }
 }

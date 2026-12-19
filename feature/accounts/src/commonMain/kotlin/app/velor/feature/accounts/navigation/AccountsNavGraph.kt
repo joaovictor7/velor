@@ -37,7 +37,7 @@ internal class AccountsNavGraph : NavGraph {
         entry<AccountEditNavKey> { key ->
             val navBackStack = LocalMainNavBackStack.current
             val viewModel = koinViewModel<AccountEditViewModel>(
-                parameters = { parametersOf(*listOfNotNull(key.accountId).toTypedArray()) },
+                parameters = { parametersOf(key) },
             )
             val uiState by viewModel.uiState.collectAsStateWithLifecycle()
             LaunchedEffect(viewModel) { viewModel.sendOpenScreenAnalytic() }

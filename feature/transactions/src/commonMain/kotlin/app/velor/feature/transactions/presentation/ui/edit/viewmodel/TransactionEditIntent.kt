@@ -49,6 +49,10 @@ internal sealed interface TransactionEditIntent : Intent<TransactionEditIntentRe
         override fun execute(intentReceiver: TransactionEditIntentReceiver) = intentReceiver.setKeypadVisible(visible)
     }
 
+    data object ContinueFromAmount : TransactionEditIntent {
+        override fun execute(intentReceiver: TransactionEditIntentReceiver) = intentReceiver.continueFromAmount()
+    }
+
     data object SwapAccounts : TransactionEditIntent {
         override fun execute(intentReceiver: TransactionEditIntentReceiver) = intentReceiver.swapAccounts()
     }

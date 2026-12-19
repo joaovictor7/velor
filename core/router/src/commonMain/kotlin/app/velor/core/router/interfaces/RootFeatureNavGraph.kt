@@ -17,6 +17,7 @@ interface RootFeatureNavGraph : NavGraph {
     /**
      * Screen opened by the primary action of the root navigation. It must be registered by a [NavGraph] of the main
      * display; the action is hidden while no graph declares it.
+     * It is read again at every tap, so a graph can hand out a new key each time.
      */
     val launchNavKey: NavKey? get() = null
 }

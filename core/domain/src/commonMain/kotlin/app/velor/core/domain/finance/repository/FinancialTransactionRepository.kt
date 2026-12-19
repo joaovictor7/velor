@@ -25,6 +25,12 @@ interface FinancialTransactionRepository {
 
     suspend fun get(id: String): FinancialTransaction?
 
+    /**
+     * The account of the most recently created entry whose account is in [among], skipping balance adjustments and
+     * entries that belong to a series. Null when there is none.
+     */
+    suspend fun lastUsedAccountId(among: Set<String>): String?
+
     suspend fun getBySeries(seriesId: String): List<FinancialTransaction>
 
     suspend fun hasTransactions(accountId: String): Boolean
