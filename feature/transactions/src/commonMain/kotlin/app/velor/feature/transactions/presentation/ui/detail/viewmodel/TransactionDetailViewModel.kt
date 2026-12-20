@@ -264,7 +264,7 @@ internal class TransactionDetailViewModel(
         val onInvoice = entry.status == LedgerEntryStatus.OnInvoice
         val paid = entry.status == LedgerEntryStatus.Settled || entry.status == LedgerEntryStatus.NextInvoicePaid
         val settle = !paid && !onInvoice
-        val payable = entry.canPay || (entry.status == LedgerEntryStatus.NextInvoice && state.canPayAhead)
+        val payable = entry.canPay || (entry.paysAhead() && state.canPayAhead)
         if (settle && !payable) return
         _uiState.update { it.copy(busy = true) }
         viewModelScope.launch {
@@ -379,7 +379,7 @@ internal class TransactionDetailViewModel(
                             transfer = transfer,
                             invoice = invoiceOf(ledger, seriesList, it, entry),
                             editScopes = scopes,
-                            canPayAhead = canSettleEntry(it.date, ledger.today),
+                            canPayAhead = canSettleEntry(it.date, ledger.today, it.isInstallment),
                         )
                     }
                 }.flowOn(computation),

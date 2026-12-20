@@ -199,6 +199,53 @@ class SeriesUseCasesTest : BaseTest() {
         assertTrue(transactions.stored.isEmpty())
     }
 
+    private suspend fun assertFirstPaidAhead(date: LocalDate, accountId: String) {
+        val result = create(installments(date = date, firstSettled = true, accountId = accountId))
+
+        assertIs<FinanceResult.Success<SavedSeries>>(result)
+        val stored = transactions.stored.sortedBy { it.installmentNumber }
+        assertEquals(TODAY, stored.first().settledOn)
+        assertEquals(date, stored.first().date)
+        assertTrue(stored.drop(1).all { it.settledOn == null })
+    }
+
+    @Test
+    fun `GIVEN a paid first installment dated tomorrow WHEN creating THEN it is paid today with its own date`() =
+        runTest { assertFirstPaidAhead(LocalDate(2026, 6, 16), "a") }
+
+    @Test
+    fun `GIVEN a paid first installment dated next month WHEN creating THEN it is paid today with its own date`() =
+        runTest { assertFirstPaidAhead(LocalDate(2026, 7, 15), "card") }
+
+    @Test
+    fun `GIVEN a paid first installment marked for the next statement WHEN creating THEN it is paid today and keeps the mark`() =
+        runTest {
+            val result = create(installments(firstSettled = true, accountId = "card", afterClosing = true))
+
+            assertIs<FinanceResult.Success<SavedSeries>>(result)
+            val stored = transactions.stored.sortedBy { it.installmentNumber }
+            assertTrue(stored.all { it.onNextStatement })
+            assertEquals(TODAY, stored.first().date)
+            assertEquals(TODAY, stored.first().settledOn)
+            assertTrue(stored.drop(1).all { it.settledOn == null })
+        }
+
+    @Test
+    fun `GIVEN a first installment marked for the next statement and not paid WHEN creating THEN nothing is paid`() =
+        runTest {
+            create(installments(accountId = "card", afterClosing = true))
+
+            assertTrue(transactions.stored.all { it.onNextStatement && it.settledOn == null })
+        }
+
+    @Test
+    fun `GIVEN a paid first monthly entry dated tomorrow WHEN creating THEN it still fails`() = runTest {
+        val result = create(monthly(date = LocalDate(2026, 6, 16), firstSettled = true))
+
+        assertEquals(FinanceError.FutureSettlement, (result as FinanceResult.Failure).error)
+        assertTrue(transactions.stored.isEmpty())
+    }
+
     @Test
     fun `GIVEN a failing repository WHEN creating THEN the error comes out and nothing is kept`() = runTest {
         seriesRepository.failure = IllegalStateException("write")

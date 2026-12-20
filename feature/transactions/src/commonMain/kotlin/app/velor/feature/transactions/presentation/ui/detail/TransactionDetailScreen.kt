@@ -62,6 +62,7 @@ import app.velor.feature.transactions.presentation.ui.detail.viewmodel.Transacti
 import app.velor.feature.transactions.presentation.ui.detail.viewmodel.TransactionDetailUiEvent
 import app.velor.feature.transactions.presentation.ui.detail.viewmodel.TransactionDetailUiState
 import app.velor.feature.transactions.presentation.ui.detail.viewmodel.TransferAmounts
+import app.velor.feature.transactions.presentation.ui.detail.viewmodel.paysAhead
 import app.velor.feature.transactions.presentation.ui.series.SeriesAction
 import app.velor.feature.transactions.presentation.ui.series.SeriesEditScopeSheet
 import app.velor.feature.transactions.presentation.ui.series.SeriesScopeSheet
@@ -443,7 +444,7 @@ private fun Actions(
 ) {
     val settled = entry.status == LedgerEntryStatus.Settled || entry.status == LedgerEntryStatus.NextInvoicePaid
     val onInvoice = entry.status == LedgerEntryStatus.OnInvoice
-    val payable = entry.canPay || (entry.status == LedgerEntryStatus.NextInvoice && canPayAhead)
+    val payable = entry.canPay || (entry.paysAhead() && canPayAhead)
     val adjustment = entry.kind == LedgerEntryKind.Adjustment
     Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs)) {
         if (!adjustment && (settled || onInvoice || payable)) {

@@ -22,19 +22,25 @@ fun TransactionType.entryCategoryFlow(): CategoryFlow? = when (this) {
 fun signedEntryAmount(type: TransactionType, magnitudeCents: Long): Long =
     if (type == TransactionType.INCOME) magnitudeCents else -magnitudeCents
 
-/** A transaction can only be marked as paid when its date is not in the future. */
-fun canSettleEntry(date: LocalDate, today: LocalDate): Boolean = date <= today
+/**
+ * Whether an entry dated [date] can be marked as paid: its date must not be in the future, except for an [installment]
+ * of a purchase, which can be paid ahead (the payment is dated today, see [settledOnForEntry]). Without [installment]
+ * this also tells whether the date has been reached.
+ */
+fun canSettleEntry(date: LocalDate, today: LocalDate, installment: Boolean = false): Boolean =
+    installment || date <= today
 
 /**
  * The payment date to store: none when pending. A new paid entry is paid on its own date. An entry that was pending
  * is paid [today]. One already paid keeps its payment date, which follows the entry date only when both were equal.
+ * Never later than [today]: an installment paid ahead is paid today, whatever its date.
  */
 fun settledOnForEntry(settled: Boolean, date: LocalDate, today: LocalDate, stored: FinancialTransaction?): LocalDate? =
     when {
         !settled -> null
-        stored == null -> date
+        stored == null -> minOf(date, today)
         stored.settledOn == null -> today
-        stored.settledOn == stored.date -> date
+        stored.settledOn == stored.date -> minOf(date, today)
         else -> stored.settledOn
     }
 

@@ -46,9 +46,12 @@ internal class SeriesCreator(
             ?: return FinanceError.AccountNotFound.failure()
         if (categories.get(draft.categoryId)?.flow != flow) return FinanceError.CategoryNotFound.failure()
         val today = clock.today()
-        if (draft.firstSettled && !canSettleEntry(draft.date, today)) return FinanceError.FutureSettlement.failure()
+        val installments = draft.kind == SeriesKind.INSTALLMENT
+        if (draft.firstSettled && !canSettleEntry(draft.date, today, installments)) {
+            return FinanceError.FutureSettlement.failure()
+        }
         val now = clock.now()
-        val nextStatement = draft.kind == SeriesKind.INSTALLMENT && draft.afterStatementClosing &&
+        val nextStatement = installments && draft.afterStatementClosing &&
             firstInstallmentLandsOnStatement(account.settleInstallmentsFrom, draft.date, afterClosing = true)
         val template = TransactionSeries(
             id = draft.id,
@@ -78,8 +81,7 @@ internal class SeriesCreator(
             } else {
                 planned
             }
-            marked.withFirstSettled(draft.firstSettled && (!nextStatement || stored != null), account, today, stored)
-                .success()
+            marked.withFirstSettled(draft.firstSettled, account, today, stored).success()
         }
     }
 

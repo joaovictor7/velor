@@ -85,8 +85,10 @@ fun SeriesImpact.fullReach(scope: SeriesScope): SeriesEditReach =
  * later follow the new values; paid ones (settled or on the statement) never change, and [OccurrenceEdit.date] and
  * [OccurrenceEdit.settled] are refused there with [FinanceError.ScopeNotAllowed]. A type or an installment count
  * that differs from the series' fails with [FinanceError.SeriesTypeLocked] or [FinanceError.InstallmentCountLocked].
- * Marking as paid, from not paid, something dated in the future fails with [FinanceError.FutureSettlement]. A
- * purchase total above [FinanceLimits.MAX_AMOUNT_CENTS] fails with [FinanceError.AmountTooLarge]. A day moves each
+ * Marking as paid, from not paid, something dated in the future fails with [FinanceError.FutureSettlement], except an
+ * installment, which is paid today (paid ahead) and keeps its date and statement mark; a paid one whose date moves to
+ * the future keeps its payment date. A purchase total above [FinanceLimits.MAX_AMOUNT_CENTS] fails with
+ * [FinanceError.AmountTooLarge]. A day moves each
  * affected transaction inside the month of its current date. A transaction on the next statement keeps the mark
  * when its date or day changes (it counts in the month after the new date) and when the account stays; moved to
  * another account it keeps the mark only if that account has a statement valid for the month it would count in
@@ -242,10 +244,13 @@ private fun settlementAfterEdit(
             (if (isOnStatement(pending, account, month)) pending.copy(autoSettle = false) else pending).success()
         }
         settled == null && !wasPaid -> moved.success()
+        settled == true && wasPaid && before.settledOn == null && moved.isInstallment &&
+            !canSettleEntry(moved.date, today) && !isOnStatement(moved, account, month) ->
+            moved.copy(settledOn = settledOnForEntry(true, moved.date, today, before)).success()
         wasPaid -> keepPaid(before, moved, account, today).success()
         isOnStatement(moved, account, month) && before.settledOn == null -> moved.success()
         before.settledOn != null && !dateChanged -> moved.success()
-        !canSettleEntry(moved.date, today) -> FinanceError.FutureSettlement.failure()
+        !canSettleEntry(moved.date, today, moved.isInstallment) -> FinanceError.FutureSettlement.failure()
         else -> moved.copy(settledOn = settledOnForEntry(true, moved.date, today, before)).success()
     }
 }

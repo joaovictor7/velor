@@ -169,7 +169,7 @@ internal fun EntryForm.toSeriesDraft(id: String, today: LocalDate, firstOnStatem
         amountMagnitudeCents = if (installments) installmentTotalCents else amount.magnitudeCents,
         installments = if (installments) installmentCountValue ?: 0 else null,
         date = date,
-        firstSettled = settled && canSettleEntry(date, today),
+        firstSettled = settled && canSettleEntry(date, today, installments),
         afterStatementClosing = installments && !firstOnStatement,
         accountId = accountId,
         categoryId = categoryId,

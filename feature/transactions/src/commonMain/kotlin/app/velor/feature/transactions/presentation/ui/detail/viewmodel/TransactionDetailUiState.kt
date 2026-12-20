@@ -1,6 +1,7 @@
 package app.velor.feature.transactions.presentation.ui.detail.viewmodel
 
 import app.velor.core.designsystem.component.ledger.LedgerEntry
+import app.velor.core.designsystem.component.ledger.LedgerEntryStatus
 import app.velor.core.domain.finance.rule.SeriesImpact
 import app.velor.feature.transactions.presentation.ui.series.EditScopes
 import app.velor.feature.transactions.presentation.ui.series.SeriesAction
@@ -42,3 +43,5 @@ internal data class TransactionDetailUiState(
 
     val canChangeSeries get() = impact != null
 }
+
+internal fun LedgerEntry.paysAhead() = status == LedgerEntryStatus.NextInvoice || status == LedgerEntryStatus.Pending

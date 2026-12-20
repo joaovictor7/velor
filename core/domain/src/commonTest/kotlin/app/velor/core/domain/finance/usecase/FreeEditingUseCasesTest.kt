@@ -172,7 +172,7 @@ class FreeEditingUseCasesTest : BaseTest() {
         }
 
     @Test
-    fun `GIVEN a pending installment WHEN marking it paid and back THEN the balance follows and a future date is refused`() =
+    fun `GIVEN a pending installment WHEN marking it paid and back THEN the balance follows and a future date is paid ahead`() =
         runTest {
             createInstallments()
             val second = rows()[1]
@@ -186,7 +186,11 @@ class FreeEditingUseCasesTest : BaseTest() {
                 OccurrenceEdit(settled = true, date = LocalDate(2026, 8, 1)),
             )
 
-            assertEquals(FinanceError.FutureSettlement, future.error())
+            val ahead = future.value()
+            assertEquals(LocalDate(2026, 8, 1), transactions.get(second.id)?.date)
+            assertEquals(TODAY, transactions.get(second.id)?.settledOn)
+            assertEquals(-20_000L, balance("a"))
+            undo(ahead)
             undo(pending)
             undo(paid)
             assertEquals(-10_000L, balance("a"))

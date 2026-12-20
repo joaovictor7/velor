@@ -226,13 +226,15 @@ internal class TransactionEditViewModel(
     override fun setSettled(value: Boolean) {
         val state = _uiState.value
         if (value && state.series?.thisOnly != true && !state.canSettle) return
-        updateForm { it.copy(settled = value, settledChoice = value, settledTouched = state.series != null) }
+        updateState(tapped = true) {
+            it.copy(form = it.form.copy(settled = value, settledChoice = value, settledTouched = state.series != null))
+        }
         _uiState.update { it.copy(saveIssue = null) }
         refreshStatementMoves()
     }
 
     override fun setFirstOnStatement(value: Boolean) {
-        _uiState.update {
+        updateState {
             if (it.offersStatementChoice) it.copy(statementChoice = value, saveFailed = false) else it
         }
     }
@@ -697,7 +699,7 @@ internal class TransactionEditViewModel(
                     val date = state.form.date
                     val next = state.copy(today = today)
                     val stale = state.status == EntryStatus.Ready && state.series?.thisOnly != true &&
-                        state.form.settled && date != null && !canSettleEntry(date, today)
+                        state.form.settled && date != null && !canSettleEntry(date, today, state.settlesAsInstallment)
                     next.copy(form = if (stale) state.form.copy(settled = false) else state.form)
                         .withOccurrencePayment(allAccounts)
                 }
@@ -768,12 +770,13 @@ internal class TransactionEditViewModel(
         updateState { it.copy(form = transform(it.form)) }
     }
 
-    private fun updateState(transform: (TransactionEditUiState) -> TransactionEditUiState) {
+    private fun updateState(tapped: Boolean = false, transform: (TransactionEditUiState) -> TransactionEditUiState) {
         _uiState.update { state ->
             if (state.status != EntryStatus.Ready) {
                 state
             } else {
-                transform(state).withCounterNormalized().withStatementChoiceKept(from = state).withCategoryLead()
+                transform(state).withCounterNormalized().withStatementChoiceKept(from = state)
+                    .withPaidAheadKept(from = state, tapped = tapped).withCategoryLead()
                     .withOccurrencePayment(allAccounts)
             }
         }

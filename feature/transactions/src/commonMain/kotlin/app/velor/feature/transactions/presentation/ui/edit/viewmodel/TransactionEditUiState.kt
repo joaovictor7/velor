@@ -381,7 +381,7 @@ internal data class TransactionEditUiState(
                 purchase = date,
                 count = count,
                 today = today,
-                keepFirst = !isNew && form.settled && canSettle,
+                keepFirst = form.settled && canSettle,
             )
         }
 
@@ -414,7 +414,7 @@ internal data class TransactionEditUiState(
             isAdjustment -> false
             series != null ->
                 series.thisOnly && payment != null && (payable || payment != OccurrencePayment.PENDING)
-            else -> canSettle && (!offersStatementChoice || firstMonthHasNoStatement)
+            else -> (canSettle && (!offersStatementChoice || firstMonthHasNoStatement)) || firstInstallmentPaysAhead
         }
 
     val canStepToPreviousDay: Boolean
@@ -431,7 +431,32 @@ internal data class TransactionEditUiState(
             return !isAdjustment || date < today
         }
 
-    val canSettle get() = form.date?.let { date -> today?.let { canSettleEntry(date, it) } } ?: false
+    val settlesAsInstallment
+        get() = if (series != null) series.installment else canRepeat && form.repeat == EntryRepeat.Installments
+
+    val canSettle
+        get() = form.date?.let { date -> today?.let { canSettleEntry(date, it, settlesAsInstallment) } } ?: false
+
+    val dateInFuture get() = form.date?.let { date -> today?.let { date > it } } ?: false
+
+    val firstInstallmentPaysAhead
+        get() = canRepeat && form.repeat == EntryRepeat.Installments && form.date != null && today != null &&
+            !firstInstallmentCountsAsPaid && (form.date > today || (offersStatementChoice && !firstOnStatement))
+
+    fun withPaidAheadKept(from: TransactionEditUiState, tapped: Boolean): TransactionEditUiState {
+        if (tapped) return this
+        val ahead = firstInstallmentPaysAhead
+        val sameContext = from.firstInstallmentPaysAhead && form.date == from.form.date &&
+            form.accountId == from.form.accountId && form.repeat == from.form.repeat &&
+            firstOnStatement == from.firstOnStatement
+        return when {
+            ahead && isNew && form.settled && !(sameContext && from.form.settled) ->
+                copy(form = form.copy(settled = false))
+            !ahead && from.firstInstallmentPaysAhead ->
+                copy(form = form.copy(settled = form.settledChoice && !dateInFuture))
+            else -> this
+        }
+    }
 
     val quickPreview: QuickEntryMerge?
         get() {

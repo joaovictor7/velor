@@ -89,9 +89,12 @@ class NextStatementUseCasesTest {
                 parcels().map { it.date },
             )
             assertTrue(parcels().all { it.onNextStatement })
-            assertEquals(setOf<LocalDate?>(null), parcels().map { it.settledOn }.toSet())
+            assertEquals(listOf<LocalDate?>(LocalDate(2026, 6, 10), null, null), parcels().map { it.settledOn })
             val ledger = Ledger(accounts.stored, transactions.stored, TODAY)
-            assertEquals(setOf(TransactionStatus.PENDING), parcels().map { ledger.status(it) }.toSet())
+            assertEquals(
+                listOf(TransactionStatus.SETTLED, TransactionStatus.PENDING, TransactionStatus.PENDING),
+                parcels().map { ledger.status(it) },
+            )
             assertEquals(LocalDate(2026, 6, 10), seriesRepository.stored.single().startDate)
         }
 
@@ -371,12 +374,12 @@ class NextStatementUseCasesTest {
         }
 
     @Test
-    fun `GIVEN a purchase whose statement month is the current one WHEN choosing the next statement THEN all are pending`() =
+    fun `GIVEN a purchase whose statement month is the current one WHEN choosing the next statement THEN only the paid first is paid`() =
         runTest {
             create(purchase(LocalDate(2026, 5, 20), firstSettled = true))
 
-            assertTrue(parcels().all { it.settledOn == null })
-            assertEquals(0L, ledger().balance("a"))
+            assertEquals(listOf<LocalDate?>(LocalDate(2026, 5, 20), null, null), parcels().map { it.settledOn })
+            assertEquals(-10_000L, ledger().balance("a"))
         }
 
     @Test

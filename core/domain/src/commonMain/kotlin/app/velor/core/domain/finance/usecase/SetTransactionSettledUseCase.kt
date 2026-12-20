@@ -18,7 +18,9 @@ import app.velor.core.domain.finance.rule.settledOnForEntry
  * would fall back on the statement of its account leaves the statement (`autoSettle` off), so it really is pending;
  * asking for pending on one that is on the statement does exactly that. Fails with [FinanceError.TransactionNotFound],
  * [FinanceError.NotEditableTransaction] for balance adjustments and [FinanceError.FutureSettlement] when paying one
- * dated in the future. Asking for the state it already has writes nothing and fails with [FinanceError.NoChange].
+ * dated in the future, except an installment of a purchase, which can be paid ahead: it is paid today and keeps its
+ * date and the month it counts in. Asking for the state it already has writes nothing and fails with
+ * [FinanceError.NoChange].
  * The result feeds [UndoSaveTransactionUseCase].
  */
 class SetTransactionSettledUseCase(
@@ -33,7 +35,9 @@ class SetTransactionSettledUseCase(
         val now = clock.now()
         val updated = if (settled) {
             if (stored.settledOn != null) return FinanceError.NoChange.failure()
-            if (!canSettleEntry(stored.date, today)) return FinanceError.FutureSettlement.failure()
+            if (!canSettleEntry(stored.date, today, stored.isInstallment)) {
+                return FinanceError.FutureSettlement.failure()
+            }
             stored.copy(settledOn = settledOnForEntry(true, stored.date, today, stored), updatedAt = now)
         } else {
             val ledger = Ledger(listOfNotNull(accounts.get(stored.accountId)), listOf(stored), today)

@@ -15,6 +15,7 @@ import app.velor.core.testing.finance.FakeFinancialTransactionRepository
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.YearMonth
 import kotlinx.datetime.minus
 import kotlinx.datetime.plus
 import kotlin.test.Test
@@ -88,6 +89,52 @@ class SetTransactionSettledUseCaseTest : BaseTest() {
         val result = useCase("t", settled = true)
 
         assertEquals(FinanceError.FutureSettlement, (result as FinanceResult.Failure).error)
+    }
+
+    @Test
+    fun `GIVEN an installment dated in the future WHEN marking paid THEN it is paid today and keeps its date and mark`() =
+        runTest {
+            listOf(
+                TODAY.plus(1, DateTimeUnit.DAY),
+                TODAY.plus(1, DateTimeUnit.MONTH),
+            ).forEachIndexed { index, date ->
+                val id = "t$index"
+                transactions.upsert(
+                    transaction(id, date = date, seriesId = "s", installmentNumber = index + 1, onNextStatement = index == 1),
+                )
+
+                val result = useCase(id, settled = true)
+
+                val stored = transactions.get(id)!!
+                assertEquals(TODAY, stored.settledOn)
+                assertEquals(date, stored.date)
+                assertEquals(index == 1, stored.onNextStatement)
+                assertIs<FinanceResult.Success<*>>(result)
+                undo((result as FinanceResult.Success).value)
+                assertNull(transactions.get(id)?.settledOn)
+            }
+        }
+
+    @Test
+    fun `GIVEN an installment paid ahead WHEN marking pending THEN it is pending with the same date`() = runTest {
+        val date = TODAY.plus(1, DateTimeUnit.MONTH)
+        transactions.upsert(transaction("t", date = date, settledOn = TODAY, seriesId = "s", installmentNumber = 2))
+
+        useCase("t", settled = false)
+
+        assertNull(transactions.get("t")?.settledOn)
+        assertEquals(date, transactions.get("t")?.date)
+    }
+
+    @Test
+    fun `GIVEN a monthly occurrence or a plain entry in the future WHEN marking paid THEN it still fails`() = runTest {
+        val tomorrow = TODAY.plus(1, DateTimeUnit.DAY)
+        transactions.upsert(transaction("m", date = tomorrow, seriesId = "s", occurrenceMonth = YearMonth(2026, 6)))
+        transactions.upsert(transaction("p", date = TODAY.plus(1, DateTimeUnit.MONTH)))
+
+        assertEquals(FinanceError.FutureSettlement, (useCase("m", settled = true) as FinanceResult.Failure).error)
+        assertEquals(FinanceError.FutureSettlement, (useCase("p", settled = true) as FinanceResult.Failure).error)
+        assertNull(transactions.get("m")?.settledOn)
     }
 
     @Test

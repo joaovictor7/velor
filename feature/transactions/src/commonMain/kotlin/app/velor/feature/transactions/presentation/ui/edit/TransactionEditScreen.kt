@@ -678,7 +678,10 @@ private fun EntryBody(
         }
         val seriesInfo = uiState.series
         val staysPending = seriesInfo == null || (seriesInfo.thisOnly && uiState.payment == OccurrencePayment.PENDING)
-        if (!uiState.canSettle && staysPending && !uiState.isAdjustment && !uiState.firstInstallmentCountsAsPaid) {
+        val paidAhead = uiState.offersSettledChoice && uiState.form.settled
+        if (uiState.dateInFuture && staysPending && !uiState.isAdjustment && !uiState.firstInstallmentCountsAsPaid &&
+            !paidAhead
+        ) {
             Text(
                 text = stringResource(Res.string.tx_future_pending),
                 variant = TextVariant.BodySmall,
