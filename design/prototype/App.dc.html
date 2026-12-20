@@ -431,10 +431,10 @@ body{margin:0}
           <button class="b" aria-haspopup="dialog" aria-label="Parcelas: {{parcN}}" onClick="{{openParcPicker}}" style="display:flex;align-items:center;justify-content:space-between;width:104px;flex:none;height:44px;padding:0 12px;box-sizing:border-box;border:1px solid var(--line);border-radius:14px;background:var(--sf)"><span class="m" style="font-size:15px;font-weight:600">{{parcN}}</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
           <div style="flex:1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));background:var(--sf2);border-radius:12px;padding:3px"><sc-for list="{{parcModes}}" as="p" hint-placeholder-count="2"><button class="b" onClick="{{p.pick}}" style="height:34px;border-radius:9px;text-align:center;font-size:12px;font-weight:600;background:{{p.bg}};color:{{p.fg}}">{{p.label}}</button></sc-for></div>
         </div>
-        <div role="img" aria-label="{{parcInfo}}" style="display:flex;flex-direction:column;gap:8px;padding:4px 0 12px;border-bottom:1px solid var(--line)"><span style="display:flex;gap:{{parcGap}};height:16px"><sc-for list="{{parcMarks}}" as="q" hint-placeholder-count="10"><span style="flex:1;border-radius:4px;background:{{q.bg}}"></span></sc-for></span><span class="m" style="display:flex;justify-content:space-between;font-size:12px;color:var(--mut)"><span>dez</span><span style="color:var(--ink);font-weight:600">{{parcShort}}</span><span>{{parcEnd}}</span></span></div>
+        <div role="img" aria-label="{{parcInfo}}" style="display:flex;flex-direction:column;gap:8px;padding:4px 0 12px;border-bottom:1px solid var(--line)"><span style="display:flex;gap:{{parcGap}};height:16px"><sc-for list="{{parcMarks}}" as="q" hint-placeholder-count="10"><span style="flex:1;border-radius:4px;background:{{q.bg}}"></span></sc-for></span><span class="m" style="display:flex;justify-content:space-between;font-size:12px;color:var(--mut)"><span>{{parcIni}}</span><span style="color:var(--ink);font-weight:600">{{parcShort}}</span><span>{{parcEnd}}</span></span></div>
       </sc-if>
       <sc-if value="{{isFixa}}" hint-placeholder-val="{{ false }}"><p style="margin:0;padding:10px 0;font-size:13px;color:var(--mut);border-bottom:1px solid var(--line)">Repete todo dia {{diaN}}, até você encerrar.</p></sc-if>
-      <button class="b" onClick="{{togglePago}}" style="display:flex;align-items:center;height:52px;width:100%;border-bottom:1px solid var(--line)"><span style="flex:1;font-size:15px;font-weight:500">{{pagoLabel}}</span><span style="width:46px;height:28px;border-radius:14px;background:{{swBg}};display:flex;align-items:center;justify-content:{{swJust}};padding:3px;box-sizing:border-box"><span style="width:22px;height:22px;border-radius:11px;background:#FFFFFF"></span></span></button>
+      <button class="b" onClick="{{togglePago}}" style="display:flex;align-items:center;height:52px;width:100%;border-bottom:1px solid var(--line)"><span style="flex:1;display:flex;flex-direction:column;gap:1px"><span style="font-size:15px;font-weight:500">{{pagoLabel}}</span><sc-if value="{{hasPagoSub}}" hint-placeholder-val="{{ false }}"><span style="font-size:12px;color:var(--mut)">{{pagoSub}}</span></sc-if></span><span style="width:46px;height:28px;border-radius:14px;background:{{swBg}};display:flex;align-items:center;justify-content:{{swJust}};padding:3px;box-sizing:border-box"><span style="width:22px;height:22px;border-radius:11px;background:#FFFFFF"></span></span></button>
       <sc-if value="{{notTransf}}" hint-placeholder-val="{{ true }}">
         <button class="b" onClick="{{toggleMais}}" style="display:flex;align-items:center;gap:8px;height:44px;width:100%;color:var(--mut);font-size:14px;font-weight:600">Mais opções<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="{{maisIcon}}"/></svg></button>
         <sc-if value="{{mais}}" hint-placeholder-val="{{ false }}"><button class="b" onClick="{{toggleFora}}" style="display:flex;align-items:center;gap:10px;height:52px;width:100%;border-top:1px solid var(--line);border-bottom:1px solid var(--line)"><span style="flex:1;display:flex;flex-direction:column;gap:1px"><span style="font-size:15px;font-weight:500">Fora dos cálculos</span><span style="font-size:12px;color:var(--mut)">Conta no saldo, não nas análises</span></span><span style="width:46px;height:28px;flex:none;border-radius:14px;background:{{foraBg}};display:flex;align-items:center;justify-content:{{foraJust}};padding:3px;box-sizing:border-box"><span style="width:22px;height:22px;border-radius:11px;background:#FFFFFF"></span></span></button></sc-if>
@@ -1188,9 +1188,9 @@ class Component extends DCLogic {
     const isParc = s.rep === 'parc' && s.tipo === 'saida';
     const perParc = isParc ? (s.parcMode === 'total' ? val / s.parc : val) : val;
     const totParc = isParc ? (s.parcMode === 'total' ? val : val * s.parc) : val;
-    const fatura = isParc && !!accOf(s.acc).liq;
+    const liqP = isParc && !!accOf(s.acc).liq, fatura = liqP && s.fat1 !== false, parcJan = liqP && !fatura;
     const side = (a, sign) => { const nv = a.v + sign * val; return { s: a.s, lb: a.lb, lf: a.lf, sn: a.sn, before: val ? 'hoje ' + money(a.v) : 'saldo hoje', after: (nv < 0 && !h ? '− ' : '') + money(nv), afterCol: nv < 0 && !h ? c.exp : c.ink }; };
-    const pgOn = s.pago || fatura, parcLast = s.parc - 1;
+    const pgOn = liqP ? fatura : s.pago, parcLast = s.parc - 1 + (parcJan ? 1 : 0);
     const parcEnd = ['dez', 'jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov'][parcLast % 12] + '/' + (26 + Math.floor((parcLast + 11) / 12));
     const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '00', '0', '⌫'].map((k) => ({ label: k, aria: k === '⌫' ? 'Apagar' : k,
       press: () => { const cur = this.state.cents; if (k === '⌫') set({ cents: cur.slice(0, -1) }); else if (cur.length < 7) set({ cents: (cur + k).replace(/^0+/, '') }); } }));
@@ -1200,6 +1200,7 @@ class Component extends DCLogic {
       const back = s.prev === 'conta' ? 'conta' : 'extrato';
       if (s.tipo === 'transf') { set({ screen: back, toast: { msg: 'Transferência salva', kind: 'info' }, cents: '' }); return; }
       const sign = s.tipo === 'entrada' ? 1 : -1;
+      if (parcJan && !s.editId) { set({ screen: back, toast: { msg: 'Lançamento salvo · começa em janeiro', kind: 'info' }, cents: '', desc: '', rep: 'nao', fora: false, mais: false, kp: true, fat1: true }); return; }
       const nt = { n: dataN, t: s.desc.trim() || catOf(s.cat).n, cat: s.cat, acc: s.acc, v: Math.round(sign * perParc * 100) / 100,
         ok: fatura ? false : (dataN <= 18 ? s.pago : false), fat: fatura, fora: s.fora,
         extra: isParc ? 'parcela 1/' + s.parc : s.rep === 'mes' ? 'fixa' : '' };
@@ -1208,7 +1209,7 @@ class Component extends DCLogic {
       } else {
         const id = 'n' + s.seq;
         set({ tx: [Object.assign({ id }, nt)].concat(s.tx), seq: s.seq + 1, screen: back, filter: 'tudo', dia: back === 'extrato' ? dataN : null, picker: null,
-          toast: { msg: 'Lançamento salvo', kind: 'add', id }, cents: '', desc: '', rep: 'nao', fora: false, mais: false, kp: true });
+          toast: { msg: 'Lançamento salvo', kind: 'add', id }, cents: '', desc: '', rep: 'nao', fora: false, mais: false, kp: true, fat1: true });
       }
     };
 
@@ -1302,10 +1303,10 @@ class Component extends DCLogic {
       de: side(accOf(s.acc), -1), para: side(accOf(s.to), 1), tipoIc: tIcons[s.tipo],
       showOpts: s.kp || s.tipo === 'transf', showDet: !s.kp && s.tipo !== 'transf', openRep: () => set({ kp: false }), openMais: () => set({ kp: false, mais: true }),
       pagoOn: pgOn ? 'true' : 'false', optBg: pgOn ? c.sf2 : 'transparent', optIfg: pgOn ? c.tin : c.mut,
-      optIc: fatura ? 'M3 6h18v12H3zM3 10h18M7 15h3' : pgOn ? 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM8 12l3 3 5-6' : 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 2',
-      optLabel: fatura ? 'Na fatura' : s.tipo === 'entrada' ? (pgOn ? 'Já recebi' : 'A receber') : s.tipo === 'saida' ? (pgOn ? 'Já paguei' : 'A pagar') : (pgOn ? 'Já transferi' : 'Agendada'),
+      optIc: liqP ? 'M3 6h18v12H3zM3 10h18M7 15h3' : pgOn ? 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM8 12l3 3 5-6' : 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 2',
+      optLabel: liqP ? (fatura ? 'Na fatura' : 'Em janeiro') : s.tipo === 'entrada' ? (pgOn ? 'Já recebi' : 'A receber') : s.tipo === 'saida' ? (pgOn ? 'Já paguei' : 'A pagar') : (pgOn ? 'Já transferi' : 'Agendada'),
       repLabel: isParc ? s.parc + '×' : s.rep === 'mes' ? 'Todo mês' : 'Não repete',
-      parcMarks: Array.from({ length: s.parc }, (_, i) => ({ bg: i === 0 ? tipoCol : c.line })), parcGap: s.parc > 24 ? '2px' : '4px', parcEnd, parcShort: s.parc + '× de R$ ' + f(perParc),
+      parcMarks: Array.from({ length: s.parc }, (_, i) => ({ bg: i === 0 ? tipoCol : c.line })), parcGap: s.parc > 24 ? '2px' : '4px', parcEnd, parcIni: parcJan ? 'jan' : 'dez', parcShort: s.parc + '× de R$ ' + f(perParc),
       notTransf: s.tipo !== 'transf', isTransf: s.tipo === 'transf', showRep: s.tipo !== 'transf',
       accSel: accOf(s.acc),
       openCatPicker: () => set({ picker: 'cat' }), openAccPicker: () => set({ picker: 'acc' }), openDePicker: () => set({ picker: 'de' }), openParaPicker: () => set({ picker: 'para' }),
@@ -1319,8 +1320,8 @@ class Component extends DCLogic {
       parcN: s.parc + '×', openParcPicker: () => set({ picker: 'parc' }), pickIsParc: s.picker === 'parc', parcList,
       parcModes: [['total', 'Valor total'], ['parc', 'Valor da parcela']].map(([id, label]) => Object.assign({ label, pick: () => set({ parcMode: id }) }, seg(s.parcMode === id))),
       parcInfo: s.parc + '× de R$ ' + f(perParc) + ' · total R$ ' + f(totParc),
-      pagoLabel: fatura ? 'Parcela de dezembro: na fatura' : s.tipo === 'entrada' ? 'Já recebi' : s.tipo === 'saida' ? 'Já paguei' : 'Já transferi',
-      swBg: (s.pago || fatura) ? c.pri : c.line, swJust: (s.pago || fatura) ? 'flex-end' : 'flex-start', togglePago: () => { if (!fatura) set({ pago: !s.pago }); },
+      pagoSub: fatura ? 'Dezembro' : 'Começa em janeiro', hasPagoSub: liqP, pagoLabel: liqP ? 'Primeira parcela nesta fatura' : s.tipo === 'entrada' ? 'Já recebi' : s.tipo === 'saida' ? 'Já paguei' : 'Já transferi',
+      swBg: pgOn ? c.pri : c.line, swJust: pgOn ? 'flex-end' : 'flex-start', togglePago: () => set(liqP ? { fat1: !fatura } : { pago: !s.pago }),
       mais: s.mais, toggleMais: () => set({ mais: !s.mais }), maisIcon: s.mais ? 'M6 15l6-6 6 6' : 'M6 9l6 6 6-6',
       foraBg: s.fora ? c.pri : c.line, foraJust: s.fora ? 'flex-end' : 'flex-start', toggleFora: () => set({ fora: !s.fora }),
       saveLabel: s.editId ? 'Salvar alterações' : s.tipo === 'entrada' ? 'Salvar entrada' : s.tipo === 'saida' ? 'Salvar saída' : 'Transferir',

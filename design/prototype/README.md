@@ -64,6 +64,8 @@ de layout são feitas aqui e depois levadas ao canvas.
   descrição e Continuar. O protótipo não desenha o teclado do sistema, só o numérico.
 - Parcelas se escolhem numa lista de 2× a 99×, sem digitar. Cada linha mostra o valor da parcela, ou o
   total quando o valor digitado é o da parcela.
+- Em conta com "Parcelas no dia 1", o interruptor "Primeira parcela nesta fatura" vem ligado e pode ser
+  desligado: a primeira parcela vai para o mês seguinte, e o texto de apoio e a barra mostram o novo mês.
 - Transferência mostra o saldo de hoje e o de depois nas duas contas. Se ela for pendente ou futura,
   uma linha com relógio diz quando os saldos mudam e o valor de depois fica em tom neutro. Conta
   ainda não escolhida aparece como "Escolher conta".
