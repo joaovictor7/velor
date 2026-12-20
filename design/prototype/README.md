@@ -81,6 +81,10 @@ de layout são feitas aqui e depois levadas ao canvas.
   previsão: em mês curto vale o último dia. Conta que já usava as parcelas no
   dia 1 continua igual, com o mesmo selo, até a pessoa escolher um dia. Nada cobra o preenchimento, e conta sem fatura
   não tem selo.
+- Ao lançar, a data muda no próprio campo: cada seta anda um dia ("Ontem", "Hoje", "Amanhã" ou "Seg, 28/12") e tocar na
+  data abre direto o calendário. Não há folha só para escolher entre hoje, ontem e outra data.
+- Parcelas seguem a mesma ideia: "−" e "+" ao lado de "10×"; tocar no número abre a lista inteira.
+- Conta, De e Para continuam na folha, porque podem ser muitas.
 - Ao parcelar, o interruptor "Primeira parcela nesta fatura" já vem ligado ou desligado conforme o dia da compra e o
   fechamento; mudar conta ou data recalcula. Desligado, a data não muda, mas cada parcela só conta no mês seguinte.
 - Parcela da próxima fatura fica no Extrato na data dela, apagada e com o selo "fatura de jan". Não entra nas somas nem em
