@@ -12,6 +12,7 @@ import app.velor.core.testing.finance.FakeFinanceClock
 import app.velor.core.testing.finance.FakeFinancialAccountRepository
 import app.velor.core.testing.finance.FakeFinancialTransactionRepository
 import app.velor.core.testing.finance.FakeInstitutionRepository
+import app.velor.core.testing.finance.FakePrincipalCurrencyRepository
 import app.velor.core.testing.finance.SequentialIdGenerator
 import app.velor.core.ui.util.AsyncTaskUtils
 import app.velor.feature.accounts.analytic.screen.AccountEditScreenAnalytic
@@ -24,6 +25,7 @@ import app.velor.feature.accounts.presentation.SANTANDER
 import app.velor.feature.accounts.presentation.TEST_NOW
 import app.velor.feature.accounts.presentation.TEST_TODAY
 import app.velor.feature.accounts.presentation.testAccount
+import app.velor.feature.accounts.presentation.testTransaction
 import dev.mokkery.MockMode
 import dev.mokkery.mock
 import kotlinx.coroutines.CompletableDeferred
@@ -37,8 +39,9 @@ import kotlin.test.assertTrue
 
 class AccountEditViewModelTest : BaseTest() {
 
-    private val accounts = FakeFinancialAccountRepository()
     private val transactions = FakeFinancialTransactionRepository()
+    private val accounts = FakeFinancialAccountRepository(transactions = transactions)
+    private val principal = FakePrincipalCurrencyRepository()
     private val institutions = FakeInstitutionRepository()
     private val clock = FakeFinanceClock(today = TEST_TODAY, now = TEST_NOW)
     private val analyticSender = mock<AnalyticSender>(MockMode.autoUnit)
@@ -49,6 +52,7 @@ class AccountEditViewModelTest : BaseTest() {
         analyticSender = analyticSender,
         accounts = accounts,
         institutionRepository = institutions,
+        principalCurrency = principal,
         saveAccount = SaveAccountUseCase(accounts, transactions, clock, ids),
         clock = clock,
         ids = ids,
@@ -543,6 +547,7 @@ class AccountEditViewModelTest : BaseTest() {
             analyticSender = analyticSender,
             accounts = gated,
             institutionRepository = institutions,
+            principalCurrency = principal,
             saveAccount = SaveAccountUseCase(gated, transactions, clock, ids),
             clock = clock,
             ids = ids,
@@ -606,6 +611,7 @@ class AccountEditViewModelTest : BaseTest() {
                 analyticSender = analyticSender,
                 accounts = failing,
                 institutionRepository = institutions,
+                principalCurrency = principal,
                 saveAccount = SaveAccountUseCase(accounts, transactions, clock, ids),
                 clock = clock,
                 ids = ids,
@@ -707,5 +713,111 @@ class AccountEditViewModelTest : BaseTest() {
 
         assertEquals(NUBANK.ispb, state.form.institutionIspb)
         assertEquals(0, state.selectedBankIndex)
+    }
+
+    @Test
+    fun `GIVEN a new account WHEN created THEN it starts in the principal currency and is not dirty`() {
+        principal.current.value = "USD"
+
+        create()
+
+        assertEquals("USD", state.form.currency)
+        assertFalse(state.currencyLocked)
+        assertFalse(state.dirty)
+    }
+
+    @Test
+    fun `GIVEN a typed balance WHEN choosing another currency THEN the number is kept and the form changes`() {
+        val viewModel = create()
+        viewModel.pressBalanceKey(AmountKey.Digits("1"))
+        viewModel.pressBalanceKey(AmountKey.Digits("5"))
+        viewModel.setCurrencySheetVisible(true)
+        assertTrue(state.currencySheetVisible)
+
+        viewModel.selectCurrency("EUR")
+
+        assertEquals("EUR", state.form.currency)
+        assertEquals(15L, state.form.balanceMagnitudeCents)
+        assertFalse(state.currencySheetVisible)
+        assertTrue(state.dirty)
+    }
+
+    @Test
+    fun `GIVEN a code that is not supported WHEN choosing it THEN the currency does not change`() {
+        val viewModel = create()
+
+        viewModel.selectCurrency("JPY")
+
+        assertEquals("BRL", state.form.currency)
+        assertFalse(state.dirty)
+    }
+
+    @Test
+    fun `GIVEN a new account in euros WHEN saving THEN the account is stored in euros`() = runTest {
+        val viewModel = create()
+        viewModel.setName("Wise")
+        viewModel.selectCurrency("EUR")
+
+        viewModel.save()
+
+        assertTrue(state.saved)
+        assertEquals("EUR", accounts.stored.single().currency)
+    }
+
+    @Test
+    fun `GIVEN an account with records WHEN created THEN the currency is locked and cannot be picked`() = runTest {
+        accounts.upsert(testAccount("a", currency = "USD"))
+        transactions.upsert(testTransaction("t", "a"))
+        val viewModel = create("a")
+
+        assertTrue(state.currencyLocked)
+        assertEquals("USD", state.form.currency)
+        viewModel.setCurrencySheetVisible(true)
+        assertFalse(state.currencySheetVisible)
+        viewModel.selectCurrency("EUR")
+        assertEquals("USD", state.form.currency)
+    }
+
+    @Test
+    fun `GIVEN an account without records WHEN created THEN the currency is free to change`() = runTest {
+        accounts.upsert(testAccount("a", currency = "USD"))
+
+        val viewModel = create("a")
+        viewModel.selectCurrency("EUR")
+
+        assertFalse(state.currencyLocked)
+        assertEquals("EUR", state.form.currency)
+        viewModel.save()
+        assertEquals("EUR", accounts.stored.single().currency)
+    }
+
+    @Test
+    fun `GIVEN a record created after opening WHEN saving another currency THEN the form locks`() =
+        runTest {
+            accounts.upsert(testAccount("a", currency = "USD"))
+            val viewModel = create("a")
+            viewModel.selectCurrency("EUR")
+            transactions.upsert(testTransaction("t", "a"))
+
+            viewModel.save()
+
+            assertFalse(state.saved)
+            assertFalse(state.saveFailed)
+            assertTrue(state.currencyLocked)
+            assertEquals("USD", state.form.currency)
+            assertEquals("USD", accounts.stored.single().currency)
+        }
+
+    @Test
+    fun `GIVEN a stored currency this version does not know WHEN saving THEN it is kept`() = runTest {
+        accounts.upsert(testAccount("a", currency = "JPY"))
+        val viewModel = create("a")
+        assertEquals("JPY", state.form.currency)
+        viewModel.setName("Outra")
+
+        viewModel.save()
+
+        assertTrue(state.saved)
+        assertEquals("JPY", accounts.stored.single().currency)
     }
 }

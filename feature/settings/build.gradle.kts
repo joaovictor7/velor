@@ -7,6 +7,7 @@ plugins {
 kotlin {
     sourceSets {
         commonMain.dependencies {
+            implementation(projects.core.common)
             implementation(projects.core.router)
             implementation(projects.core.designsystem)
             implementation(projects.core.ui)

@@ -1,6 +1,10 @@
 package app.velor.feature.accounts.presentation.ui.edit
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -9,19 +13,33 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import app.velor.core.designsystem.component.amount.AmountEntry
 import app.velor.core.designsystem.component.account.icon
 import app.velor.core.designsystem.component.bank.BankTileGrid
 import app.velor.core.designsystem.component.bank.BankTileItem
 import app.velor.core.designsystem.component.button.Button
+import app.velor.core.designsystem.component.currency.CurrencyField
+import app.velor.core.designsystem.component.currency.CurrencyList
+import app.velor.core.designsystem.component.currency.CurrencyLockedNote
+import app.velor.core.designsystem.composition.LocalPrivacy
+import app.velor.core.designsystem.extension.pointerInteraction
+import app.velor.core.designsystem.util.formatMoney
+import app.velor.core.designsystem.resources.field_value_description
 import app.velor.core.designsystem.resources.ic_house_filled
+import app.velor.core.designsystem.resources.money_hidden
 import app.velor.core.designsystem.resources.ic_invoice
-import app.velor.core.designsystem.resources.ic_money
 import app.velor.core.domain.finance.rule.suggestedSigla
 import app.velor.core.designsystem.component.field.NameSiglaFields
 import app.velor.core.designsystem.component.form.FormScaffold
@@ -52,6 +70,8 @@ import app.velor.feature.accounts.presentation.ui.edit.viewmodel.AccountEditUiSt
 import app.velor.feature.accounts.presentation.ui.edit.viewmodel.AccountForm
 import app.velor.feature.accounts.resources.Res
 import app.velor.feature.accounts.resources.account_not_found
+import app.velor.feature.accounts.resources.edit_currency
+import app.velor.feature.accounts.resources.edit_currency_sheet_title
 import app.velor.feature.accounts.resources.edit_error_generic
 import app.velor.feature.accounts.resources.edit_include_total_text
 import app.velor.feature.accounts.resources.edit_include_total_title
@@ -84,6 +104,7 @@ import app.velor.core.ui.resources.try_again
 
 private val pickerMaxHeight = VelorTheme.sizing.maxHeightList
 private const val OTHER_BANK_MARK = "+"
+private const val STACK_FONT_SCALE = 1.3f
 
 @Composable
 internal fun AccountEditScreen(
@@ -146,7 +167,19 @@ private fun EditOverlays(
                     prefilled = uiState.balancePrefilled,
                     signChosen = uiState.balanceSignChosen,
                 ),
+                currencyCode = form.currency,
                 onKey = { onExecuteIntent(AccountEditIntent.PressBalanceKey(it)) },
+            )
+        }
+    }
+    if (uiState.currencySheetVisible) {
+        AdaptiveSheet(
+            title = stringResource(Res.string.edit_currency_sheet_title),
+            onDismiss = { onExecuteIntent(AccountEditIntent.SetCurrencySheetVisible(false)) },
+        ) {
+            CurrencyList(
+                selected = form.currency,
+                onSelect = { onExecuteIntent(AccountEditIntent.SelectCurrency(it)) },
             )
         }
     }
@@ -202,19 +235,9 @@ private fun EditForm(
         if (uiState.institutionAvailable) {
             InstitutionGrid(uiState = uiState, onExecuteIntent = onExecuteIntent)
         }
+        CurrencyAndBalance(uiState = uiState, onExecuteIntent = onExecuteIntent)
         Column {
             Divider()
-            ListRow(
-                title = stringResource(Res.string.edit_opening_balance),
-                icon = DesignSystemRes.drawable.ic_money,
-                onClick = { onExecuteIntent(AccountEditIntent.SetBalanceSheetVisible(true)) },
-                trailing = {
-                    MoneyText(
-                        cents = signedAmount(form.balanceMagnitudeCents, form.balanceNegative),
-                        variant = TextVariant.AmountSmall,
-                    )
-                },
-            )
             SwitchRow(
                 title = stringResource(Res.string.edit_include_total_title),
                 subtitle = stringResource(Res.string.edit_include_total_text),
@@ -248,6 +271,83 @@ private fun EditForm(
         }
         if (uiState.saveFailed) {
             FieldError(text = stringResource(Res.string.edit_error_generic))
+        }
+    }
+}
+
+@Composable
+private fun CurrencyAndBalance(
+    uiState: AccountEditUiState,
+    onExecuteIntent: (Intent<AccountEditIntentReceiver>) -> Unit,
+) {
+    val stacked = LocalDensity.current.fontScale >= STACK_FONT_SCALE
+    Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs)) {
+        if (stacked) {
+            Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.md)) {
+                CurrencyBlock(modifier = Modifier, uiState = uiState, onExecuteIntent = onExecuteIntent)
+                BalanceBlock(modifier = Modifier, uiState = uiState, onExecuteIntent = onExecuteIntent)
+            }
+        } else {
+            Row(horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.sm)) {
+                CurrencyBlock(modifier = Modifier.weight(1f), uiState = uiState, onExecuteIntent = onExecuteIntent)
+                BalanceBlock(modifier = Modifier.weight(1f), uiState = uiState, onExecuteIntent = onExecuteIntent)
+            }
+        }
+        if (uiState.currencyLocked) CurrencyLockedNote()
+    }
+}
+
+@Composable
+private fun CurrencyBlock(
+    modifier: Modifier,
+    uiState: AccountEditUiState,
+    onExecuteIntent: (Intent<AccountEditIntentReceiver>) -> Unit,
+) {
+    val label = stringResource(Res.string.edit_currency)
+    Field(modifier = modifier, label = label) { fieldModifier ->
+        CurrencyField(
+            modifier = fieldModifier,
+            label = label,
+            currencyCode = uiState.form.currency,
+            locked = uiState.currencyLocked,
+            onClick = { onExecuteIntent(AccountEditIntent.SetCurrencySheetVisible(true)) },
+        )
+    }
+}
+
+@Composable
+private fun BalanceBlock(
+    modifier: Modifier,
+    uiState: AccountEditUiState,
+    onExecuteIntent: (Intent<AccountEditIntentReceiver>) -> Unit,
+) {
+    val form = uiState.form
+    val label = stringResource(Res.string.edit_opening_balance)
+    val cents = signedAmount(form.balanceMagnitudeCents, form.balanceNegative)
+    val hiddenLabel = stringResource(DesignSystemRes.string.money_hidden)
+    val shown = if (LocalPrivacy.current) hiddenLabel else formatMoney(cents, form.currency)
+    val spoken = stringResource(DesignSystemRes.string.field_value_description, label, shown)
+    val shape = RoundedCornerShape(VelorTheme.radius.large)
+    Field(modifier = modifier, label = label) { fieldModifier ->
+        Box(
+            modifier = fieldModifier
+                .fillMaxWidth()
+                .heightIn(min = VelorTheme.sizing.controlMd)
+                .clip(shape)
+                .background(VelorTheme.colors.surface, shape)
+                .border(VelorTheme.stroke.hairline, VelorTheme.colors.line, shape)
+                .pointerInteraction(shape = shape)
+                .semantics(mergeDescendants = true) { contentDescription = spoken }
+                .clickable(role = Role.Button) { onExecuteIntent(AccountEditIntent.SetBalanceSheetVisible(true)) }
+                .padding(horizontal = VelorTheme.spacing.sm, vertical = VelorTheme.spacing.xs),
+            contentAlignment = Alignment.CenterStart,
+        ) {
+            MoneyText(
+                modifier = Modifier.clearAndSetSemantics { },
+                cents = cents,
+                currencyCode = form.currency,
+                variant = TextVariant.AmountSmall,
+            )
         }
     }
 }

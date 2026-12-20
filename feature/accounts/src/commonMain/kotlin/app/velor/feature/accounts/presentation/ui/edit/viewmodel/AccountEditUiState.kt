@@ -1,6 +1,7 @@
 package app.velor.feature.accounts.presentation.ui.edit.viewmodel
 
 import app.velor.core.domain.finance.model.AccountKind
+import app.velor.core.domain.finance.model.FinanceLimits
 import app.velor.core.domain.finance.model.Institution
 import app.velor.core.ui.util.FormStatus
 
@@ -8,6 +9,7 @@ internal data class AccountForm(
     val name: String = "",
     val sigla: String = "",
     val kind: AccountKind = AccountKind.CHECKING,
+    val currency: String = FinanceLimits.DEFAULT_CURRENCY,
     val balanceMagnitudeCents: Long = 0L,
     val balanceNegative: Boolean = false,
     val includeInTotal: Boolean = true,
@@ -31,6 +33,8 @@ internal data class AccountEditUiState(
     val institutionResultsTruncated: Boolean = false,
     val institutionPickerVisible: Boolean = false,
     val balanceSheetVisible: Boolean = false,
+    val currencySheetVisible: Boolean = false,
+    val currencyLocked: Boolean = false,
     val siglaTaken: Boolean = false,
     val nameError: Boolean = false,
     val siglaError: Boolean = false,

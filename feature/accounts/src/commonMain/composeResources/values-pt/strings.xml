@@ -49,6 +49,8 @@
     <string name="edit_name_placeholder">Ex.: Nubank</string>
     <string name="edit_kind">Tipo</string>
     <string name="edit_opening_balance">Saldo inicial</string>
+    <string name="edit_currency">Moeda</string>
+    <string name="edit_currency_sheet_title">Moeda da conta</string>
     <string name="edit_include_total_title">Somar no saldo do Início</string>
     <string name="edit_include_total_text">Desligue para contas de reserva ou de terceiros.</string>
     <string name="edit_settle_text">As parcelas do mês entram como pagas, na fatura, a partir do mês em que você escolhe tudo no dia 1. Recorrentes seguem normais.</string>

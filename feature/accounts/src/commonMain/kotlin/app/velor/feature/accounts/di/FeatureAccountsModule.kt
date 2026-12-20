@@ -60,6 +60,7 @@ val featureAccountsModule = module {
             analyticSender = get(),
             accounts = get(),
             institutionRepository = get(),
+            principalCurrency = get(),
             saveAccount = get(),
             clock = get(),
             ids = get(),

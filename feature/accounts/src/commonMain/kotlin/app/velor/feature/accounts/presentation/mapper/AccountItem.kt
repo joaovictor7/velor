@@ -1,6 +1,7 @@
 package app.velor.feature.accounts.presentation.mapper
 
 import app.velor.core.domain.finance.model.AccountKind
+import app.velor.core.domain.finance.model.FinanceLimits
 import app.velor.core.domain.finance.model.FinancialAccount
 import app.velor.core.domain.finance.model.Institution
 import app.velor.core.domain.finance.rule.AccountShare
@@ -21,6 +22,7 @@ internal data class AccountItem(
     val archived: Boolean,
     val share: AccountShare? = null,
     val forecastChangeCents: Long? = null,
+    val currency: String = FinanceLimits.DEFAULT_CURRENCY,
 )
 
 internal fun FinancialAccount.toItem(
@@ -43,5 +45,6 @@ internal fun FinancialAccount.toItem(
         archived = isArchived,
         share = share,
         forecastChangeCents = ledger.forecastChange(id),
+        currency = currency,
     )
 }

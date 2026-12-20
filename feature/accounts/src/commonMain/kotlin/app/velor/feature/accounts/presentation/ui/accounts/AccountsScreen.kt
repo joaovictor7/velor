@@ -24,6 +24,7 @@ import app.velor.core.designsystem.component.account.AccountRow
 import app.velor.core.designsystem.component.account.AccountTypeIcon
 import app.velor.core.designsystem.component.button.Button
 import app.velor.core.designsystem.component.button.IconButton
+import app.velor.core.designsystem.component.currency.CurrencyGroupHeader
 import app.velor.core.designsystem.component.card.AmountPair
 import app.velor.core.designsystem.component.delta.DeltaLabel
 import app.velor.core.designsystem.component.empty.EmptyState
@@ -47,6 +48,7 @@ import app.velor.feature.accounts.presentation.ui.accounts.viewmodel.AccountsInt
 import app.velor.feature.accounts.presentation.ui.accounts.viewmodel.AccountsStatus
 import app.velor.feature.accounts.presentation.ui.accounts.viewmodel.AccountsUiEvent
 import app.velor.feature.accounts.presentation.ui.accounts.viewmodel.AccountsUiState
+import app.velor.feature.accounts.presentation.ui.accounts.viewmodel.CurrencyGroup
 import app.velor.feature.accounts.presentation.ui.component.label
 import app.velor.feature.accounts.presentation.ui.component.trend
 import app.velor.feature.accounts.presentation.ui.component.trendOf
@@ -157,25 +159,37 @@ private fun AccountsContent(
 ) {
     val forecastDate = uiState.forecastDate
     val forecastLabel = stringResource(Res.string.accounts_forecast, forecastDate?.fromDateToString("dd/MM").orEmpty())
-    val change = uiState.totalForecastChangeCents?.let { trendOf(it, forecastDate) }
-    AmountPair(
-        startLabel = stringResource(Res.string.accounts_today),
-        startCents = uiState.totalBalanceCents,
-        endLabel = forecastLabel,
-        endCents = uiState.totalForecastCents,
-        endNote = change?.let {
-            {
-                DeltaLabel(
-                    text = it.text,
-                    trend = it.trend,
-                    description = it.description,
-                    positiveWhenUp = true,
-                    sensitive = true,
-                )
-            }
-        },
-    )
-    AccountList(items = uiState.active, forecastDate = forecastDate, widthClass = widthClass, onExecuteIntent)
+    val change = uiState.totalForecastChangeCents?.let { trendOf(it, forecastDate, uiState.principalCurrency) }
+    if (uiState.hasPrincipalAccounts) {
+        AmountPair(
+            startLabel = stringResource(Res.string.accounts_today),
+            startCents = uiState.totalBalanceCents,
+            endLabel = forecastLabel,
+            endCents = uiState.totalForecastCents,
+            currencyCode = uiState.principalCurrency,
+            endNote = change?.let {
+                {
+                    DeltaLabel(
+                        text = it.text,
+                        trend = it.trend,
+                        description = it.description,
+                        positiveWhenUp = true,
+                        sensitive = true,
+                    )
+                }
+            },
+        )
+    }
+    if (uiState.active.isNotEmpty()) {
+        AccountList(items = uiState.active, forecastDate = forecastDate, widthClass = widthClass, onExecuteIntent)
+    }
+    uiState.otherGroups.forEach { group ->
+        CurrencyGroupHeader(
+            currencyCode = group.currency,
+            totalCents = group.totalBalanceCents.takeIf { group.showTotal },
+        )
+        AccountList(items = group.items, forecastDate = forecastDate, widthClass = widthClass, onExecuteIntent)
+    }
     if (uiState.archived.isNotEmpty()) {
         Text(
             modifier = Modifier.padding(top = VelorTheme.spacing.xs),
@@ -221,6 +235,7 @@ private fun CompactList(
                 name = item.name,
                 type = outsideTotal.takeIf { !item.includeInTotal },
                 balanceCents = item.balanceCents,
+                currencyCode = item.currency,
                 forecastLabel = forecastLabel,
                 forecastCents = item.forecastCents,
                 typeIcon = { AccountTypeIcon(kind = item.kind) },
@@ -265,6 +280,7 @@ private fun CardGrid(
                         badge = day1.takeIf { item.settlesInstallments },
                         badgeDescription = day1Description.takeIf { item.settlesInstallments },
                         balanceCents = item.balanceCents,
+                        currencyCode = item.currency,
                         forecastLabel = forecastLabel,
                         forecastCents = item.forecastCents,
                         typeIcon = { AccountTypeIcon(kind = item.kind, contentDescription = null) },

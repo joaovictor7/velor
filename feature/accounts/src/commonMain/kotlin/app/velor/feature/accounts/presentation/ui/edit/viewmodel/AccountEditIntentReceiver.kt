@@ -8,6 +8,8 @@ internal interface AccountEditIntentReceiver : IntentReceiver<AccountEditIntentR
     fun setName(value: String)
     fun setSigla(value: String)
     fun setKind(kind: AccountKind)
+    fun setCurrencySheetVisible(visible: Boolean)
+    fun selectCurrency(currency: String)
     fun pressBalanceKey(key: AmountKey)
     fun setIncludeInTotal(value: Boolean)
     fun setSettleInstallments(value: Boolean)

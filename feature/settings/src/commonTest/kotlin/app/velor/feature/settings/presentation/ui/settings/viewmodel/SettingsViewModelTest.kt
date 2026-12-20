@@ -6,6 +6,8 @@ import app.velor.core.auth.usecase.SignOutUseCase
 import app.velor.core.domain.enums.BuildType
 import app.velor.core.domain.enums.Flavor
 import app.velor.core.domain.enums.Theme
+import app.velor.core.domain.finance.repository.FinanceStorageAvailability
+import app.velor.core.domain.finance.repository.PrincipalCurrencyRepository
 import app.velor.core.domain.model.buildconfig.BuildConfigModel
 import app.velor.core.domain.provider.BuildConfigProvider
 import app.velor.core.domain.repository.AppPreferencesRepository
@@ -17,8 +19,11 @@ import app.velor.core.router.model.SettingsEntry
 import app.velor.core.router.navkey.settings.SettingsNavKey
 import app.velor.core.router.navkey.login.DevServerNavKey
 import app.velor.core.testing.BaseTest
+import app.velor.core.testing.finance.FakePrincipalCurrencyRepository
+import app.velor.core.testing.messaging.RecordingMessenger
 import app.velor.core.ui.util.AsyncTaskUtils
 import app.velor.feature.settings.analytic.screen.SettingsScreenAnalytic
+import app.velor.feature.settings.presentation.message.SettingsMessage
 import app.velor.feature.settings.resources.Res
 import app.velor.feature.settings.resources.settings_version
 import dev.mokkery.MockMode
@@ -27,6 +32,7 @@ import dev.mokkery.every
 import dev.mokkery.mock
 import dev.mokkery.verifySuspend
 import dev.mokkery.verify.VerifyMode
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -49,13 +55,23 @@ class SettingsViewModelTest : BaseTest() {
         }
     }
 
+    private class FailingPrincipalCurrency : PrincipalCurrencyRepository {
+        override fun observe(): Flow<String> = MutableStateFlow("BRL")
+
+        override suspend fun set(currency: String) = error("storage failed")
+    }
+
     private val preferences = FakePreferences()
+    private val principal = FakePrincipalCurrencyRepository()
+    private val messenger = RecordingMessenger<SettingsMessage>()
     private val authRepository = mock<AuthRepository>(MockMode.autoUnit)
     private val analyticSender = mock<AnalyticSender>(MockMode.autoUnit)
 
     private fun viewModel(
         devServerAllowed: Boolean = false,
         entryProviders: List<SettingsEntryProvider> = emptyList(),
+        principalCurrency: PrincipalCurrencyRepository = principal,
+        financeAvailable: Boolean = true,
     ) = SettingsViewModel(
         analyticSender = analyticSender,
         appPreferencesRepository = preferences,
@@ -71,6 +87,9 @@ class SettingsViewModelTest : BaseTest() {
             )
         },
         bffEndpointRepository = mock<BffEndpointRepository> { every { isOverrideAllowed } returns devServerAllowed },
+        principalCurrency = principalCurrency,
+        storageAvailability = FinanceStorageAvailability { financeAvailable },
+        messenger = messenger,
         signOutUseCase = SignOutUseCase(authRepository),
         entryProviders = entryProviders,
         asyncTaskUtils = AsyncTaskUtils(analyticSender, SettingsScreenAnalytic),
@@ -174,4 +193,64 @@ class SettingsViewModelTest : BaseTest() {
             expectNoEvents()
         }
     }
+
+    @Test
+    fun `GIVEN a stored principal currency WHEN created THEN the state shows it`() {
+        principal.current.value = "EUR"
+
+        val state = viewModel().uiState.value
+
+        assertTrue(state.principalCurrencyAvailable)
+        assertEquals("EUR", state.principalCurrency)
+    }
+
+    @Test
+    fun `GIVEN the currency list WHEN choosing another currency THEN it is saved at once and the list closes`() =
+        runTest {
+            val viewModel = viewModel()
+            viewModel.setCurrencySheetVisible(true)
+            assertTrue(viewModel.uiState.value.currencySheetVisible)
+
+            viewModel.selectPrincipalCurrency("USD")
+
+            assertEquals("USD", principal.current.value)
+            assertEquals("USD", viewModel.uiState.value.principalCurrency)
+            assertFalse(viewModel.uiState.value.currencySheetVisible)
+            assertTrue(messenger.shown.isEmpty())
+        }
+
+    @Test
+    fun `GIVEN a write that fails WHEN choosing a currency THEN a warning shows and the old one stays`() = runTest {
+        val viewModel = viewModel(principalCurrency = FailingPrincipalCurrency())
+
+        viewModel.selectPrincipalCurrency("USD")
+
+        assertEquals("BRL", viewModel.uiState.value.principalCurrency)
+        assertEquals(listOf(SettingsMessage.PrincipalCurrencyFailed), messenger.shown.map { it.message })
+    }
+
+    @Test
+    fun `GIVEN a code that is not supported WHEN choosing it THEN nothing is written`() = runTest {
+        val viewModel = viewModel()
+
+        viewModel.selectPrincipalCurrency("JPY")
+
+        assertEquals("BRL", principal.current.value)
+        assertTrue(messenger.shown.isEmpty())
+    }
+
+    @Test
+    fun `GIVEN a platform without the financial database WHEN created THEN the currency row is not available`() =
+        runTest {
+            val viewModel = viewModel(financeAvailable = false)
+
+            viewModel.setCurrencySheetVisible(true)
+            viewModel.selectPrincipalCurrency("USD")
+
+            val state = viewModel.uiState.value
+            assertFalse(state.principalCurrencyAvailable)
+            assertEquals(null, state.principalCurrency)
+            assertFalse(state.currencySheetVisible)
+            assertEquals("BRL", principal.current.value)
+        }
 }

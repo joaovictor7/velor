@@ -49,6 +49,8 @@
     <string name="edit_name_placeholder">E.g.: Nubank</string>
     <string name="edit_kind">Type</string>
     <string name="edit_opening_balance">Opening balance</string>
+    <string name="edit_currency">Currency</string>
+    <string name="edit_currency_sheet_title">Account currency</string>
     <string name="edit_include_total_title">Add to the Home balance</string>
     <string name="edit_include_total_text">Turn off for reserve or third-party accounts.</string>
     <string name="edit_settle_text">Installments of the month count as paid, on the statement, from the month you choose all on day 1. Recurring ones stay normal.</string>

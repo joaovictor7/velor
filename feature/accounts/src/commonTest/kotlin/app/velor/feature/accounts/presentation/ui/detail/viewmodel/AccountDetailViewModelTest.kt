@@ -10,6 +10,7 @@ import app.velor.core.domain.finance.model.FinancialAccount
 import app.cash.turbine.test
 import app.velor.core.analytic.sender.AnalyticSender
 import app.velor.core.domain.finance.model.AmountKey
+import app.velor.core.domain.finance.model.FinancialTransaction
 import app.velor.core.domain.finance.model.TransactionType
 import app.velor.core.domain.finance.model.TransactionSeries
 import app.velor.core.domain.finance.usecase.AdjustAccountBalanceUseCase
@@ -402,4 +403,62 @@ class AccountDetailViewModelTest : BaseTest() {
             assertEquals(AccountDetailUiEvent.NavigateTo(NavigationModel(AccountEditNavKey("a"))), awaitItem())
         }
     }
+
+    @Test
+    fun `GIVEN an account in another currency WHEN created THEN the item and its entries carry that currency`() =
+        runTest {
+            accounts.upsert(testAccount("a", currency = "USD", openingBalanceCents = 10_000L))
+            transactions.upsert(testTransaction("t1", "a", amountCents = -1_500L))
+
+            val state = viewModel().uiState.value
+
+            assertEquals("USD", state.account?.currency)
+            assertEquals(listOf("USD"), state.monthEntries.map { it.currencyCode })
+        }
+
+    @Test
+    fun `GIVEN a transfer between currencies WHEN seen from the destination THEN it shows the amount that arrived`() =
+        runTest {
+            accounts.upsert(testAccount("a", currency = "USD", openingBalanceCents = 0L))
+            accounts.upsert(testAccount("b", currency = "BRL", openingBalanceCents = 100_000L))
+            transactions.upsert(
+                FinancialTransaction(
+                    id = "tr",
+                    type = TransactionType.TRANSFER,
+                    amountCents = -54_000L,
+                    date = TEST_TODAY,
+                    settledOn = TEST_TODAY,
+                    accountId = "b",
+                    counterAccountId = "a",
+                    counterAmountCents = 10_000L,
+                    createdAt = TEST_NOW,
+                    updatedAt = TEST_NOW,
+                ),
+            )
+
+            val entry = viewModel("a").uiState.value.monthEntries.single()
+            val origin = viewModel("b").uiState.value.monthEntries.single()
+
+            assertEquals(10_000L, entry.amountCents)
+            assertEquals("USD", entry.currencyCode)
+            assertEquals(-54_000L, origin.amountCents)
+            assertEquals("BRL", origin.currencyCode)
+        }
+
+    @Test
+    fun `GIVEN an account in another currency WHEN adjusting the balance THEN the sheet works in that currency`() =
+        runTest {
+            accounts.upsert(testAccount("a", currency = "EUR", openingBalanceCents = 10_000L))
+            val viewModel = viewModel()
+            viewModel.openAdjust()
+
+            viewModel.type("1", "2", "0", "0", "0")
+
+            val state = viewModel.uiState.value
+            assertEquals("EUR", state.account?.currency)
+            assertEquals(2_000L, assertNotNull(state.adjust).differenceCents)
+            viewModel.confirmAdjust()
+            assertEquals("EUR", accounts.stored.single().currency)
+            assertEquals(listOf("EUR"), transactions.stored.map { it.currency })
+        }
 }

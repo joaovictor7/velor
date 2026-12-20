@@ -19,6 +19,15 @@ internal sealed interface AccountEditIntent : Intent<AccountEditIntentReceiver> 
         override fun execute(intentReceiver: AccountEditIntentReceiver) = intentReceiver.setKind(kind)
     }
 
+    data class SetCurrencySheetVisible(private val visible: Boolean) : AccountEditIntent {
+        override fun execute(intentReceiver: AccountEditIntentReceiver) =
+            intentReceiver.setCurrencySheetVisible(visible)
+    }
+
+    data class SelectCurrency(private val currency: String) : AccountEditIntent {
+        override fun execute(intentReceiver: AccountEditIntentReceiver) = intentReceiver.selectCurrency(currency)
+    }
+
     data class PressBalanceKey(private val key: AmountKey) : AccountEditIntent {
         override fun execute(intentReceiver: AccountEditIntentReceiver) = intentReceiver.pressBalanceKey(key)
         override fun toString() = "PressBalanceKey"

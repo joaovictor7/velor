@@ -19,6 +19,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.PreviewLightDark
+import app.velor.core.designsystem.component.currency.CurrencyList
 import app.velor.core.designsystem.component.dialog.ConfirmDialog
 import app.velor.core.designsystem.component.divider.Divider
 import app.velor.core.designsystem.component.header.ScreenHeader
@@ -27,6 +28,7 @@ import app.velor.core.designsystem.component.list.ListRow
 import app.velor.core.designsystem.component.list.SwitchRow
 import app.velor.core.designsystem.component.scaffold.AppScaffold
 import app.velor.core.designsystem.component.scaffold.ContentContainer
+import app.velor.core.designsystem.component.sheet.AdaptiveSheet
 import app.velor.core.designsystem.component.segmented.SegmentedControl
 import app.velor.core.designsystem.component.segmented.SegmentedOption
 import app.velor.core.designsystem.component.text.Text
@@ -36,6 +38,7 @@ import app.velor.core.designsystem.resources.ic_bedtime
 import app.velor.core.designsystem.resources.ic_chevron_right
 import app.velor.core.designsystem.resources.ic_config_filled
 import app.velor.core.designsystem.resources.ic_info
+import app.velor.core.designsystem.resources.ic_money
 import app.velor.core.designsystem.resources.ic_monitor
 import app.velor.core.designsystem.resources.ic_sign_out
 import app.velor.core.designsystem.resources.ic_sunny
@@ -55,6 +58,8 @@ import app.velor.feature.settings.resources.settings_appearance_dark
 import app.velor.feature.settings.resources.settings_appearance_light
 import app.velor.feature.settings.resources.settings_appearance_system
 import app.velor.feature.settings.resources.settings_dev_server
+import app.velor.feature.settings.resources.settings_principal_currency
+import app.velor.feature.settings.resources.settings_principal_currency_sheet_title
 import app.velor.feature.settings.resources.settings_privacy_title
 import app.velor.feature.settings.resources.settings_sign_out_confirm
 import app.velor.feature.settings.resources.settings_sign_out_text
@@ -140,6 +145,31 @@ internal fun SettingsScreen(
                     onSelect = { onExecuteIntent(SettingsIntent.SetTheme(it)) },
                 )
             }
+            if (uiState.principalCurrencyAvailable && uiState.principalCurrency != null) {
+                ListRow(
+                    title = stringResource(Res.string.settings_principal_currency),
+                    icon = DesignSystemRes.drawable.ic_money,
+                    onClick = { onExecuteIntent(SettingsIntent.SetCurrencySheetVisible(true)) },
+                    trailing = {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs),
+                        ) {
+                            Text(
+                                text = uiState.principalCurrency.uppercase(),
+                                variant = TextVariant.MonoCaption,
+                                color = VelorTheme.colors.muted,
+                            )
+                            Icon(
+                                modifier = Modifier.size(VelorTheme.sizing.iconSm),
+                                painter = painterResource(DesignSystemRes.drawable.ic_chevron_right),
+                                contentDescription = null,
+                                tint = VelorTheme.colors.muted,
+                            )
+                        }
+                    },
+                )
+            }
             if (uiState.showDevServer) {
                 ListRow(
                     title = stringResource(Res.string.settings_dev_server),
@@ -188,6 +218,17 @@ internal fun SettingsScreen(
                 } else {
                     null
                 },
+            )
+        }
+    }
+    if (uiState.currencySheetVisible) {
+        AdaptiveSheet(
+            title = stringResource(Res.string.settings_principal_currency_sheet_title),
+            onDismiss = { onExecuteIntent(SettingsIntent.SetCurrencySheetVisible(false)) },
+        ) {
+            CurrencyList(
+                selected = uiState.principalCurrency,
+                onSelect = { onExecuteIntent(SettingsIntent.SelectPrincipalCurrency(it)) },
             )
         }
     }

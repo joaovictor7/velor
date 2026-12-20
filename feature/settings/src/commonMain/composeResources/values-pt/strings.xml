@@ -5,6 +5,9 @@
     <string name="settings_appearance_system">Sistema</string>
     <string name="settings_appearance_light">Claro</string>
     <string name="settings_appearance_dark">Escuro</string>
+    <string name="settings_principal_currency">Moeda principal</string>
+    <string name="settings_principal_currency_sheet_title">Moeda principal</string>
+    <string name="settings_principal_currency_failed">Não foi possível trocar a moeda principal. Tente de novo.</string>
     <string name="settings_dev_server">Servidor de desenvolvimento</string>
     <string name="settings_version">Versão</string>
     <string name="settings_version_value">%1$s (%2$d)</string>

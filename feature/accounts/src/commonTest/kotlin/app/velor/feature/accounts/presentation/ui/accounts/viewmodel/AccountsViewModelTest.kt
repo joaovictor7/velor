@@ -15,6 +15,7 @@ import app.velor.core.testing.finance.FakeFinanceClock
 import app.velor.core.testing.finance.FakeFinancialAccountRepository
 import app.velor.core.testing.finance.FakeFinancialTransactionRepository
 import app.velor.core.testing.finance.FakeInstitutionRepository
+import app.velor.core.testing.finance.FakePrincipalCurrencyRepository
 import app.velor.core.ui.util.AsyncTaskUtils
 import app.velor.feature.accounts.analytic.screen.AccountsScreenAnalytic
 import app.velor.feature.accounts.presentation.ITAU
@@ -32,6 +33,7 @@ import kotlinx.datetime.LocalDate
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -49,6 +51,7 @@ class AccountsViewModelTest : BaseTest() {
     private val accounts = FakeFinancialAccountRepository()
     private val transactions = FakeFinancialTransactionRepository()
     private val institutions = FakeInstitutionRepository()
+    private val principal = FakePrincipalCurrencyRepository()
     private val clock = FakeFinanceClock(today = TEST_TODAY, now = TEST_NOW)
     private val analyticSender = mock<AnalyticSender>(MockMode.autoUnit)
     private val dispatcher = UnconfinedTestDispatcher()
@@ -63,6 +66,7 @@ class AccountsViewModelTest : BaseTest() {
             transactions = transactions,
             clock = clock,
             dispatcher = dispatcher,
+            principalCurrency = principal.observe(),
         ),
         institutionRepository = repository,
         computation = dispatcher,
@@ -231,5 +235,88 @@ class AccountsViewModelTest : BaseTest() {
                 viewModel.newAccount()
                 assertEquals(AccountsUiEvent.NavigateTo(NavigationModel(AccountEditNavKey())), awaitItem())
             }
+        }
+
+    @Test
+    fun `GIVEN accounts in two currencies WHEN created THEN the principal comes first and each other has a group`() =
+        runTest {
+            accounts.upsert(testAccount("brl", name = "Nubank", openingBalanceCents = 100_000L))
+            accounts.upsert(testAccount("eur", name = "N26", currency = "EUR", openingBalanceCents = 30_000L))
+            accounts.upsert(testAccount("usd1", name = "Wise", currency = "USD", openingBalanceCents = 120_050L))
+            accounts.upsert(testAccount("usd2", name = "Nomad", currency = "USD", openingBalanceCents = 86_000L))
+
+            val state = viewModel().uiState.value
+
+            assertEquals("BRL", state.principalCurrency)
+            assertTrue(state.hasPrincipalAccounts)
+            assertEquals(listOf("Nubank"), state.active.map { it.name })
+            assertEquals(100_000L, state.totalBalanceCents)
+            assertEquals(listOf("EUR", "USD"), state.otherGroups.map { it.currency })
+            assertEquals(listOf("Nomad", "Wise"), state.otherGroups.last().items.map { it.name })
+            assertEquals(listOf("USD", "USD"), state.otherGroups.last().items.map { it.currency })
+        }
+
+    @Test
+    fun `GIVEN a group WHEN it has one account or more THEN the total shows only with more than one`() = runTest {
+        accounts.upsert(testAccount("eur", currency = "EUR", openingBalanceCents = 30_000L))
+        accounts.upsert(testAccount("usd1", name = "A", currency = "USD", openingBalanceCents = 120_050L))
+        accounts.upsert(testAccount("usd2", name = "B", currency = "USD", openingBalanceCents = 86_000L))
+
+        val groups = viewModel().uiState.value.otherGroups.associateBy { it.currency }
+
+        assertFalse(groups.getValue("EUR").showTotal)
+        assertTrue(groups.getValue("USD").showTotal)
+        assertEquals(206_050L, groups.getValue("USD").totalBalanceCents)
+    }
+
+    @Test
+    fun `GIVEN no account in the principal currency WHEN created THEN there is no principal total`() = runTest {
+        accounts.upsert(testAccount("usd", currency = "USD", openingBalanceCents = 120_050L))
+
+        val state = viewModel().uiState.value
+
+        assertFalse(state.hasPrincipalAccounts)
+        assertTrue(state.active.isEmpty())
+        assertFalse(state.isEmpty)
+        assertEquals(listOf("USD"), state.otherGroups.map { it.currency })
+    }
+
+    @Test
+    fun `GIVEN accounts in two currencies WHEN weighing THEN each weighs inside its own currency`() = runTest {
+        accounts.upsert(testAccount("brl", currency = "BRL", openingBalanceCents = 100_000L))
+        accounts.upsert(testAccount("usd", currency = "USD", openingBalanceCents = 5_000L))
+
+        val state = viewModel().uiState.value
+
+        assertEquals(100, state.active.single().share?.percent)
+        assertEquals(100, state.otherGroups.single().items.single().share?.percent)
+    }
+
+    @Test
+    fun `GIVEN an archived account in another currency WHEN created THEN it stays archived with its currency`() =
+        runTest {
+            accounts.upsert(testAccount("brl", openingBalanceCents = 100_000L))
+            accounts.upsert(testAccount("usd", currency = "USD", openingBalanceCents = 5_000L, archived = true))
+
+            val state = viewModel().uiState.value
+
+            assertTrue(state.otherGroups.isEmpty())
+            assertEquals(listOf("USD"), state.archived.map { it.currency })
+        }
+
+    @Test
+    fun `GIVEN the principal currency changes WHEN observing THEN the groups are rebuilt without changing accounts`() =
+        runTest {
+            accounts.upsert(testAccount("brl", openingBalanceCents = 100_000L))
+            accounts.upsert(testAccount("usd", currency = "USD", openingBalanceCents = 5_000L))
+            val viewModel = viewModel()
+
+            principal.set("USD")
+
+            val state = viewModel.uiState.value
+            assertEquals("USD", state.principalCurrency)
+            assertEquals(listOf("usd"), state.active.map { it.id })
+            assertEquals(5_000L, state.totalBalanceCents)
+            assertEquals(listOf("BRL"), state.otherGroups.map { it.currency })
         }
 }

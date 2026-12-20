@@ -1,5 +1,6 @@
 package app.velor.feature.settings.di
 
+import app.velor.core.designsystem.component.toast.ToastCenterMessenger
 import app.velor.core.router.interfaces.NavGraph
 import app.velor.core.ui.util.AsyncTaskUtils
 import app.velor.core.domain.finance.repository.FinanceStorageAvailability
@@ -44,6 +45,9 @@ val featureSettingsModule = module {
             appPreferencesRepository = get(),
             buildConfigProvider = get(),
             bffEndpointRepository = get(),
+            principalCurrency = get(),
+            storageAvailability = get(),
+            messenger = ToastCenterMessenger(get()),
             signOutUseCase = get(),
             entryProviders = getAll(),
             asyncTaskUtils = AsyncTaskUtils(get(), SettingsScreenAnalytic),

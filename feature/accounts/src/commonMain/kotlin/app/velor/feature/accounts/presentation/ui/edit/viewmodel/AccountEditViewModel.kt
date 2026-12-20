@@ -13,11 +13,13 @@ import app.velor.core.domain.finance.model.FinanceResult
 import app.velor.core.domain.finance.model.FinancialAccount
 import app.velor.core.domain.finance.model.Institution
 import app.velor.core.domain.finance.model.InstitutionCatalog
+import app.velor.core.domain.finance.model.SupportedCurrencies
 import app.velor.core.domain.finance.model.signedAmount
 import app.velor.core.domain.finance.provider.FinanceClock
 import app.velor.core.domain.finance.provider.IdGenerator
 import app.velor.core.domain.finance.repository.FinancialAccountRepository
 import app.velor.core.domain.finance.repository.InstitutionRepository
+import app.velor.core.domain.finance.repository.PrincipalCurrencyRepository
 import app.velor.core.domain.finance.rule.isSiglaTaken
 import app.velor.core.domain.finance.rule.search
 import app.velor.core.domain.finance.rule.suggestedName
@@ -43,6 +45,7 @@ internal class AccountEditViewModel(
     private val analyticSender: AnalyticSender,
     private val accounts: FinancialAccountRepository,
     institutionRepository: InstitutionRepository,
+    private val principalCurrency: PrincipalCurrencyRepository,
     private val saveAccount: SaveAccountUseCase,
     private val clock: FinanceClock,
     ids: IdGenerator,
@@ -104,6 +107,17 @@ internal class AccountEditViewModel(
 
     override fun setKind(kind: AccountKind) {
         updateForm { it.copy(kind = kind) }
+    }
+
+    override fun setCurrencySheetVisible(visible: Boolean) {
+        if (visible && _uiState.value.currencyLocked) return
+        _uiState.update { it.copy(currencySheetVisible = visible) }
+    }
+
+    override fun selectCurrency(currency: String) {
+        if (_uiState.value.currencyLocked || !SupportedCurrencies.isSupported(currency)) return
+        updateForm { it.copy(currency = currency) }
+        _uiState.update { it.copy(currencySheetVisible = false, saveFailed = false) }
     }
 
     override fun pressBalanceKey(key: AmountKey) {
@@ -176,6 +190,7 @@ internal class AccountEditViewModel(
                     name = form.name,
                     sigla = form.sigla,
                     kind = form.kind,
+                    currency = form.currency,
                     openingBalanceCents = signedAmount(form.balanceMagnitudeCents, form.balanceNegative),
                     openingDate = storedOpeningDate ?: clock.today(),
                     includeInTotal = form.includeInTotal,
@@ -218,11 +233,18 @@ internal class AccountEditViewModel(
                     _uiState.update { it.copy(loaded = true, notFound = true) }
                     return@runAsyncTask
                 }
-                val form = stored?.toForm() ?: AccountForm()
+                val form = stored?.toForm() ?: AccountForm(currency = principalCurrency.get())
+                val locked = stored != null && accounts.hasRecords(stored.id)
                 storedOpeningDate = stored?.openingDate
                 form.institutionIspb?.let { pin(it) }
                 _uiState.update {
-                    it.copy(loaded = true, form = form, initialForm = form, balancePrefilled = stored != null)
+                    it.copy(
+                        loaded = true,
+                        form = form,
+                        initialForm = form,
+                        balancePrefilled = stored != null,
+                        currencyLocked = locked,
+                    )
                 }
                 recompute()
             }
@@ -280,6 +302,11 @@ internal class AccountEditViewModel(
         FinanceError.InvalidName -> copy(nameError = true)
         FinanceError.InvalidSigla -> copy(siglaError = true)
         FinanceError.AccountNotFound -> copy(notFound = true)
+        FinanceError.CurrencyLocked -> copy(
+            currencyLocked = true,
+            currencySheetVisible = false,
+            form = form.copy(currency = initialForm.currency),
+        )
         else -> copy(saveFailed = true)
     }
 
@@ -287,6 +314,7 @@ internal class AccountEditViewModel(
         name = name,
         sigla = sigla,
         kind = kind,
+        currency = currency,
         balanceMagnitudeCents = abs(openingBalanceCents),
         balanceNegative = openingBalanceCents < 0,
         includeInTotal = includeInTotal,

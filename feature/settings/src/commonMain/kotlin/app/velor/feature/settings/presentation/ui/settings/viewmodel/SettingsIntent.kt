@@ -17,6 +17,18 @@ internal sealed interface SettingsIntent : Intent<SettingsIntentReceiver> {
         }
     }
 
+    data class SetCurrencySheetVisible(private val visible: Boolean) : SettingsIntent {
+        override fun execute(intentReceiver: SettingsIntentReceiver) {
+            intentReceiver.setCurrencySheetVisible(visible)
+        }
+    }
+
+    data class SelectPrincipalCurrency(private val currency: String) : SettingsIntent {
+        override fun execute(intentReceiver: SettingsIntentReceiver) {
+            intentReceiver.selectPrincipalCurrency(currency)
+        }
+    }
+
     data class OpenEntry(private val navKey: NavKey) : SettingsIntent {
         override fun execute(intentReceiver: SettingsIntentReceiver) {
             intentReceiver.openEntry(navKey)

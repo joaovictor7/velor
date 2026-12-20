@@ -47,6 +47,7 @@ import app.velor.core.designsystem.component.text.Text
 import app.velor.core.designsystem.component.text.enums.TextVariant
 import app.velor.core.designsystem.resources.ic_edit
 import app.velor.core.designsystem.theme.VelorTheme
+import app.velor.core.designsystem.util.DEFAULT_CURRENCY_CODE
 import app.velor.core.domain.finance.model.AccountKind
 import app.velor.core.router.model.NavigationModel
 import app.velor.core.ui.interfaces.Intent
@@ -212,7 +213,7 @@ private fun DetailContent(
     onExecuteIntent: (Intent<AccountDetailIntentReceiver>) -> Unit,
 ) {
     val colors = VelorTheme.colors
-    val trend = account.forecastChangeCents?.let { trendOf(it, forecastDate) }
+    val trend = account.forecastChangeCents?.let { trendOf(it, forecastDate, account.currency) }
     Column(
         verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.lg),
     ) {
@@ -254,7 +255,11 @@ private fun DetailContent(
         }
         Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xxs)) {
             Text(text = stringResource(Res.string.account_balance_today), variant = TextVariant.Kicker)
-            MoneyText(cents = account.balanceCents, variant = TextVariant.AmountLarge)
+            MoneyText(
+                cents = account.balanceCents,
+                currencyCode = account.currency,
+                variant = TextVariant.AmountLarge,
+            )
         }
         AmountPair(
             startLabel = stringResource(
@@ -264,6 +269,7 @@ private fun DetailContent(
             startCents = account.forecastCents,
             endLabel = stringResource(Res.string.account_month_result),
             endCents = monthResultCents,
+            currencyCode = account.currency,
             startNote = trend?.let { change ->
                 {
                     DeltaLabel(
@@ -370,6 +376,7 @@ private fun AdjustSheet(
     adjust: AdjustState,
     onExecuteIntent: (Intent<AccountDetailIntentReceiver>) -> Unit,
 ) {
+    val currencyCode = account?.currency ?: DEFAULT_CURRENCY_CODE
     AdaptiveSheet(
         title = stringResource(Res.string.account_adjust),
         onDismiss = { onExecuteIntent(AccountDetailIntent.DismissAdjust) },
@@ -394,7 +401,10 @@ private fun AdjustSheet(
             bankLogoUrl = account?.logoUrl,
             velorCents = adjust.currentBalanceCents,
             differenceCents = adjust.shownDifferenceCents,
-            bankField = { fieldModifier -> AmountDisplay(modifier = fieldModifier, amount = adjust.input) },
+            currencyCode = currencyCode,
+            bankField = { fieldModifier ->
+                AmountDisplay(modifier = fieldModifier, amount = adjust.input, currencyCode = currencyCode)
+            },
         )
         val signDescription = stringResource(DesignSystemRes.string.amount_entry_sign)
         Keypad(

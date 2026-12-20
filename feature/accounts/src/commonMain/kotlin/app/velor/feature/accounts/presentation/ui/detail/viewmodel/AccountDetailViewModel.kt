@@ -305,7 +305,14 @@ internal class AccountDetailViewModel(
                     .thenByDescending { it.createdAt }
                     .thenBy { it.id },
             )
-            .map { factory.create(it, perspectiveAccountId = accountId) }
+            .map { transaction ->
+                val entry = factory.create(transaction, perspectiveAccountId = accountId)
+                val atDestination = transaction.counterAccountId == accountId && transaction.accountId != accountId
+                entry.copy(
+                    amountCents = if (atDestination) transaction.counterEffectCents else entry.amountCents,
+                    currencyCode = account?.currency ?: entry.currencyCode,
+                )
+            }
         return Snapshot(
             month = month,
             monthResultCents = ledger.accountMonthSummary(accountId, month).resultCents,

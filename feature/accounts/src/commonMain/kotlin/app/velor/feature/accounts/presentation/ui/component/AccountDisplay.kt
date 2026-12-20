@@ -5,7 +5,7 @@ import app.velor.core.common.extension.fromDateToString
 import app.velor.core.designsystem.component.account.AccountTrend
 import app.velor.core.designsystem.component.account.AccountWeight
 import app.velor.core.designsystem.component.chart.enums.DeltaTrend
-import app.velor.core.designsystem.util.formatBrl
+import app.velor.core.designsystem.util.formatMoney
 import app.velor.feature.accounts.presentation.mapper.AccountItem
 import app.velor.feature.accounts.resources.Res
 import app.velor.feature.accounts.resources.account_trend_down
@@ -36,11 +36,11 @@ internal fun AccountItem.weight(): AccountWeight? {
 
 @Composable
 internal fun AccountItem.trend(forecastDate: LocalDate?): AccountTrend? =
-    forecastChangeCents?.let { trendOf(it, forecastDate) }
+    forecastChangeCents?.let { trendOf(it, forecastDate, currency) }
 
 @Composable
-internal fun trendOf(changeCents: Long, forecastDate: LocalDate?): AccountTrend {
-    val text = formatBrl(abs(changeCents))
+internal fun trendOf(changeCents: Long, forecastDate: LocalDate?, currencyCode: String): AccountTrend {
+    val text = formatMoney(abs(changeCents), currencyCode)
     return AccountTrend(
         text = text,
         trend = if (changeCents > 0L) DeltaTrend.Up else DeltaTrend.Down,
