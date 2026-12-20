@@ -81,6 +81,7 @@ de layout são feitas aqui e depois levadas ao canvas.
   previsão: em mês curto vale o último dia. Conta que já usava as parcelas no
   dia 1 continua igual, com o mesmo selo, até a pessoa escolher um dia. Nada cobra o preenchimento, e conta sem fatura
   não tem selo.
+- No Extrato, tocar no check de um item pago o devolve para pendente, com Desfazer. Ajuste de saldo não mostra check.
 - Ao lançar, a data muda no próprio campo: cada seta anda um dia ("Ontem", "Hoje", "Amanhã" ou "Seg, 28/12") e tocar na
   data abre direto o calendário. Não há folha só para escolher entre hoje, ontem e outra data.
 - Parcelas seguem a mesma ideia: "−" e "+" ao lado de "10×"; tocar no número abre a lista inteira.

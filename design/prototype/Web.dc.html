@@ -202,7 +202,7 @@ body{margin:0}
           <span style="visibility:{{r.stVis}};overflow:hidden;white-space:nowrap"><span class="stp" style="background:{{r.sBg}};color:{{r.sFg}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{r.sIc}}"/></svg>{{r.st}}</span></span>
           <span class="m" style="text-align:right;font-size:15px;font-weight:600;color:{{r.col}}">{{r.amt}}</span>
           <span></span>
-        </button><sc-if value="{{r.canPay}}" hint-placeholder-val="{{ false }}"><button class="b pay" onClick="{{r.pay}}" aria-label="{{r.payL}}" style="position:absolute;right:26px;top:19px;border-color:{{r.payBd}}"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg></button></sc-if></div></sc-for>
+        </button><sc-if value="{{r.canUn}}" hint-placeholder-val="{{ false }}"><button class="b" onClick="{{r.unpay}}" aria-label="{{r.unL}}" style="position:absolute;right:26px;top:19px;width:20px;height:20px;border-radius:10px;background:{{r.sBg}};color:{{r.sFg}};display:flex;align-items:center;justify-content:center"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg></button></sc-if><sc-if value="{{r.canPay}}" hint-placeholder-val="{{ false }}"><button class="b pay" onClick="{{r.pay}}" aria-label="{{r.payL}}" style="position:absolute;right:26px;top:19px;border-color:{{r.payBd}}"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg></button></sc-if></div></sc-for>
       </sc-for>
       <sc-if value="{{exEmpty}}" hint-placeholder-val="{{ false }}"><div style="padding:48px 16px;text-align:center;display:flex;flex-direction:column;gap:6px"><span style="font-size:16px;font-weight:600">Nada por aqui</span><span style="font-size:14px;color:var(--mut)">{{exVz}}</span></div></sc-if>
     </div>
@@ -752,13 +752,15 @@ class Component extends DCLogic {
     const isPend = (x) => !x.ok && !x.fat && !x.prox;
     const updTx = (id, o) => set({ tx: this.state.tx.map((x) => (x.id === id ? Object.assign({}, x, o) : x)) });
     const pay = (x) => (e) => { if (e && e.stopPropagation) e.stopPropagation(); updTx(x.id, { ok: true, was: true }); set({ toast: { msg: x.t + (x.v > 0 ? ' marcado como recebido' : ' marcado como pago'), kind: 'pay', id: x.id } }); };
+    const podeDesf = (x) => ['ok', 'prox'].includes(this.stat(x, c).k) && x.ok && x.t !== 'Ajuste de saldo';
+    const desf = (x) => (e) => { if (e && e.stopPropagation) e.stopPropagation(); updTx(x.id, { ok: false }); set({ toast: { msg: x.t + ' marcado como pendente', kind: 'unpay', id: x.id } }); };
     const status = (x) => { const q = this.stat(x, c); return [q.t, q.bg, q.col]; };
     const detOpen = !!s.det && s.screen === 'extrato', lvl = !medium && !detOpen ? 0 : medium && detOpen ? 2 : 1;
     const cols = ['36px minmax(0,1fr) 150px 120px 150px 140px 40px', medium ? '36px minmax(0,1fr) 0px 96px 128px 120px 40px' : '36px minmax(0,1fr) 0px 0px 128px 130px 40px', '36px minmax(0,1fr) 0px 0px 0px 112px 40px'][lvl];
     const catVis = lvl ? 'hidden' : 'visible', accVis = lvl === 2 || (lvl === 1 && !medium) ? 'hidden' : 'visible', stVis = lvl === 2 ? 'hidden' : 'visible';
     const row = (x) => { const k = catOf(x.cat), st = status(x), a = accOf(x.acc), q = this.stat(x, c), meta = lvl || x.ant ? [x.ant ? x.n + ' nov' : '', lvl ? k.n : '', lvl && accVis === 'hidden' ? a.sn : '', lvl && stVis === 'hidden' ? q.t : ''].filter(Boolean).join(' · ') : /^para /.test(x.extra || '') ? x.extra : ''; return Object.assign({ hasMeta: !!meta, cat: a.lg ? k.n : k.n + ' · ' + a.sn, acc: a.sn, lg: a.lg, lb: a.lb, dd: pad(x.n), due: this.dueTxt(x), sIc: q.i, sBg: q.bg, sFg: q.col, payBd: q.k === 'venc' || q.k === 'hoje' ? q.col : c.mut, ic: this.icoOf(k), t: x.t, meta, catN: k.n, accN: accOf(x.acc).sn,
       amt: h ? '••••' : sgn(x.v) + sy(a.cur) + f(x.v), col: x.fora || x.prox ? c.mut : x.v > 0 ? c.inc : c.ink, st: st[0], stBg: st[1], stFg: st[2], cols, catVis, accVis, stVis,
-      canPay: isPend(x), pay: pay(x), payL: x.v > 0 ? 'Marcar como recebido' : 'Marcar como pago', bg: s.det === x.id ? c.sf2 : '', d: pad(x.n) + ' DEZ',
+      canUn: podeDesf(x), unpay: desf(x), unL: 'Marcar ' + x.t + ' como pendente', canPay: isPend(x), pay: pay(x), payL: x.v > 0 ? 'Marcar como recebido' : 'Marcar como pago', bg: s.det === x.id ? c.sf2 : '', d: pad(x.n) + ' DEZ',
       open: () => set({ screen: 'extrato', det: x.id }) }, this.rep(x)); };
 
     // ruler
@@ -861,7 +863,7 @@ class Component extends DCLogic {
       del: () => set({ det: null, tx: tx.filter((x) => x.id !== det.id), toast: { msg: det.t + ' excluído', kind: 'del', x: det } }) }; })();
 
     const t = s.toast;
-    const undo = () => { if (!t) return; if (t.kind === 'add') set({ tx: tx.filter((x) => x.id !== t.id), toast: null }); else if (t.kind === 'del') set({ tx: [t.x].concat(tx), toast: null }); else if (t.kind === 'pay') { updTx(t.id, { ok: false }); set({ toast: null }); } else if (t.kind === 'fat') { updTx(t.id, { fat: t.p, prox: !t.p }); set({ toast: null }); } };
+    const undo = () => { if (!t) return; if (t.kind === 'add') set({ tx: tx.filter((x) => x.id !== t.id), toast: null }); else if (t.kind === 'del') set({ tx: [t.x].concat(tx), toast: null }); else if (t.kind === 'unpay') { updTx(t.id, { ok: true }); set({ toast: null }); } else if (t.kind === 'pay') { updTx(t.id, { ok: false }); set({ toast: null }); } else if (t.kind === 'fat') { updTx(t.id, { fat: t.p, prox: !t.p }); set({ toast: null }); } };
     const sideW = medium ? '84px' : '256px';
     const W = '100%', H = medium ? '768px' : '900px';
     const titles = { inicio: 'Início', extrato: 'Extrato', analises: 'Análises', contas: 'Contas', ajustes: 'Ajustes', perfil: 'Perfil' };
@@ -918,7 +920,7 @@ class Component extends DCLogic {
       toggleFora: () => set({ fora: !s.fora }), foraBg: fo.bg, foraJust: fo.just, save: () => this.saveL(),
       saveLabel: s.editId ? 'Salvar alterações' : s.tipo === 'entrada' ? 'Salvar entrada' : s.tipo === 'saida' ? 'Salvar saída' : 'Transferir',
 
-      hasToast: !!t, toastMsg: t ? t.msg : '', toastUndo: !!t && ['add', 'del', 'pay', 'fat'].includes(t.kind), undo, toastLeft: s.screen === 'login' ? 'calc(50% - 210px)' : 'calc(' + sideW + ' + 24px)', toastLink: dark ? '#0B2545' : '#9DB8FF'
+      hasToast: !!t, toastMsg: t ? t.msg : '', toastUndo: !!t && ['add', 'del', 'pay', 'unpay', 'fat'].includes(t.kind), undo, toastLeft: s.screen === 'login' ? 'calc(50% - 210px)' : 'calc(' + sideW + ' + 24px)', toastLink: dark ? '#0B2545' : '#9DB8FF'
     };
   }
 }
