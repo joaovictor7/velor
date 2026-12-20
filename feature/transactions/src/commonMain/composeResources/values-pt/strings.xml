@@ -129,7 +129,7 @@
     <string name="tx_settled_first_expense">Já paguei o primeiro</string>
     <string name="tx_settled_first_income">Já recebi o primeiro</string>
     <string name="tx_on_statement_title">Primeira parcela nesta fatura</string>
-    <string name="tx_on_statement_off">Começa em %1$s</string>
+    <string name="tx_on_statement_off">Conta em %1$s. A data não muda.</string>
     <string name="tx_on_statement_none">Sem fatura em %1$s</string>
     <string name="tx_month_with_year">%1$s de %2$d</string>
     <string name="tx_months_lowercase">true</string>
@@ -234,7 +234,6 @@
     <string name="tx_invoice_outside">Fora da fatura</string>
     <string name="tx_invoice_last">Última parcela.</string>
     <string name="tx_message_statement_moved">Parcela na fatura de %1$s</string>
-    <string name="tx_message_installment_moved">Parcela movida para %1$s</string>
     <string name="tx_message_statement_blocked">Esta parcela não pode ir para essa fatura.</string>
     <string name="tx_message_statement_off">Esta conta não tem mais fatura.</string>
     <string-array name="tx_invoice_months">

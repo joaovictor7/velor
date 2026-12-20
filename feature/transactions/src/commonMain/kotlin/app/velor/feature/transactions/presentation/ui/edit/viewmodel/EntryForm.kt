@@ -65,7 +65,7 @@ internal data class EntryForm(
             InstallmentAmountMode.PerInstallment -> amount.magnitudeCents * (installmentCountValue ?: 0)
         }
 
-    fun installmentPlan(afterClosing: Boolean = false): FinanceResult<InstallmentPlan>? {
+    fun installmentPlan(): FinanceResult<InstallmentPlan>? {
         val date = date ?: return null
         if (repeat != EntryRepeat.Installments || amount.magnitudeCents == 0L) return null
         val count = installmentCountValue ?: return FinanceResult.Failure(FinanceError.InvalidInstallmentCount)
@@ -75,7 +75,7 @@ internal data class EntryForm(
                 InstallmentPlan(
                     parts = split.value.map { -it },
                     totalCents = installmentTotalCents,
-                    lastDate = installmentDate(date, count, afterClosing),
+                    lastDate = installmentDate(date, count),
                 ),
             )
         }

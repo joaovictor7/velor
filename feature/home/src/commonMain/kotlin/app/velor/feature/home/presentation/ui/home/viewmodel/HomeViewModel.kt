@@ -25,6 +25,7 @@ import app.velor.core.domain.finance.rule.MonthSummary
 import app.velor.core.domain.finance.rule.biggestSpending
 import app.velor.core.domain.finance.rule.dailySpendingShares
 import app.velor.core.domain.finance.rule.dueDays
+import app.velor.core.domain.finance.rule.dueDate
 import app.velor.core.domain.finance.rule.isOverdue
 import app.velor.core.domain.finance.rule.latestTransactions
 import app.velor.core.domain.finance.usecase.ObserveLedgerUseCase
@@ -204,13 +205,24 @@ internal class HomeViewModel(
             logoOf = { account -> account.institutionIspb?.let(institutions::get)?.logoUrl },
         )
         val principal = ledger.principalCurrency
-        fun entryOf(transaction: FinancialTransaction): LedgerEntry = factory.create(transaction)
+        fun entryOf(transaction: FinancialTransaction): LedgerEntry = factory.create(transaction).let { entry ->
+            val pending = entry.status == LedgerEntryStatus.Pending || entry.status == LedgerEntryStatus.Overdue
+            if (transaction.onNextStatement && pending) {
+                val overdue = ledger.isOverdue(transaction)
+                entry.copy(
+                    status = if (overdue) LedgerEntryStatus.Overdue else LedgerEntryStatus.Pending,
+                    dueToday = !overdue && transaction.dueDate == ledger.today,
+                )
+            } else {
+                entry
+            }
+        }
         val toResolve = ledger.toResolve()
         val summary = ledger.monthSummary()
         val freePerDay = ledger.freePerDay()
         val activeAccounts = ledger.accounts.filterNot { it.isArchived }
         val overdueCount = toResolve.count { ledger.isOverdue(it) }
-        val todayCount = toResolve.count { it.date == ledger.today }
+        val todayCount = toResolve.count { it.dueDate == ledger.today }
         return HomeUiState(
             status = HomeStatus.Ready,
             today = ledger.today,
@@ -238,8 +250,7 @@ internal class HomeViewModel(
             rulerLevels = ledger.dailySpendingShares().map { it / FULL_SHARE },
             dueDays = ledger.dueDays(),
             toResolve = toResolve.take(RESOLVE_LIMIT).map {
-                val entry = entryOf(it)
-                ResolveItem(entry, dueOf(entry.status, entry.date, ledger.today))
+                ResolveItem(entryOf(it), dueOf(ledger, it), it.dueDate)
             },
             toResolveCount = toResolve.size,
             overdueCount = overdueCount,
@@ -275,9 +286,9 @@ internal class HomeViewModel(
         else -> Pace.of(freePerDay.cents, averageSpendPerDay)
     }
 
-    private fun dueOf(status: LedgerEntryStatus, date: LocalDate, today: LocalDate) = when {
-        status == LedgerEntryStatus.Overdue -> DueKind.Overdue
-        date == today -> DueKind.Today
+    private fun dueOf(ledger: Ledger, transaction: FinancialTransaction) = when {
+        ledger.isOverdue(transaction) -> DueKind.Overdue
+        transaction.dueDate == ledger.today -> DueKind.Today
         else -> DueKind.Upcoming
     }
 }

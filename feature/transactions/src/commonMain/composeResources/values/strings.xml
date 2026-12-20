@@ -129,7 +129,7 @@
     <string name="tx_settled_first_expense">I already paid the first one</string>
     <string name="tx_settled_first_income">I already received the first one</string>
     <string name="tx_on_statement_title">First installment on this statement</string>
-    <string name="tx_on_statement_off">Starts in %1$s</string>
+    <string name="tx_on_statement_off">Counts in %1$s. The date does not change.</string>
     <string name="tx_on_statement_none">No statement in %1$s</string>
     <string name="tx_month_with_year">%1$s %2$d</string>
     <string name="tx_months_lowercase">false</string>
@@ -234,7 +234,6 @@
     <string name="tx_invoice_outside">Off the statement</string>
     <string name="tx_invoice_last">Last installment.</string>
     <string name="tx_message_statement_moved">Installment moved to the %1$s statement</string>
-    <string name="tx_message_installment_moved">Installment moved to %1$s</string>
     <string name="tx_message_statement_blocked">This installment cannot go to that statement.</string>
     <string name="tx_message_statement_off">This account no longer has a statement.</string>
     <string-array name="tx_invoice_months">

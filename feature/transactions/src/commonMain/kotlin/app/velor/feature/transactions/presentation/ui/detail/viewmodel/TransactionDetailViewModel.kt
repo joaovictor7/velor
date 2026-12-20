@@ -24,6 +24,9 @@ import app.velor.core.domain.finance.model.TransactionType
 import app.velor.core.domain.finance.rule.Ledger
 import app.velor.core.domain.finance.rule.SeriesImpact
 import app.velor.core.domain.finance.rule.SeriesScope
+import app.velor.core.domain.finance.rule.countingMonth
+import app.velor.core.domain.finance.rule.dueDate
+import app.velor.core.domain.finance.rule.isOverdue
 import app.velor.core.domain.finance.rule.StatementDirection
 import app.velor.core.domain.finance.rule.statementMoveAvailability
 import app.velor.core.domain.finance.rule.seriesImpact
@@ -59,9 +62,7 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.YearMonth
-import kotlinx.datetime.plus
 import kotlinx.datetime.yearMonth
 
 internal class TransactionDetailViewModel(
@@ -166,16 +167,9 @@ internal class TransactionDetailViewModel(
             ) {
                 when (val result = moveInstallment(transactionId, direction)) {
                     is FinanceResult.Success -> {
-                        val target = invoice.month.plus(if (forward) 1 else -1, DateTimeUnit.MONTH)
+                        val target = result.value.write.upserts.first { it.id == transactionId }.countingMonth
                         val name = statementMonthName(target, target.year != clock.today().year)
-                        messenger.show(
-                            if (invoice.followsStatementAt(target)) {
-                                TransactionMessage.StatementMoved(name)
-                            } else {
-                                TransactionMessage.InstallmentMoved(name)
-                            },
-                            undo = { undoSeries(result.value) },
-                        )
+                        messenger.show(TransactionMessage.StatementMoved(name), undo = { undoSeries(result.value) })
                         _uiState.update { it.copy(closed = true, finished = true) }
                     }
                     is FinanceResult.Failure -> messenger.show(
@@ -361,7 +355,7 @@ internal class TransactionDetailViewModel(
                             seriesList,
                             logoOf = { account -> account.institutionIspb?.let(logoByIspb::get) },
                         )
-                        val entry = factory.create(it)
+                        val entry = factory.create(it).withDueRule(ledger, it)
                         val scopes = seriesList.firstOrNull { series -> series.id == it.seriesId }?.let { series ->
                             val members = ledger.transactions.filter { member -> member.seriesId == series.id }
                             editScopesOf(series, members, it, ledger)
@@ -430,16 +424,24 @@ internal class TransactionDetailViewModel(
         val settleFrom = account?.settleInstallmentsFrom?.yearMonth ?: return null
         val members = ledger.transactions.filter { it.seriesId == series.id }
         val moves = statementMoveAvailability(series, members, transaction.id, account, ledger.today, clock.now())
-        val month = transaction.date.yearMonth
+        val month = transaction.countingMonth
         return StatementInvoice(
             month = month,
-            onStatement = transaction.autoSettle && month >= settleFrom,
+            onStatement = (transaction.onNextStatement || transaction.autoSettle) && month >= settleFrom,
             showYear = month.year != ledger.today.year,
             lastInstallment = entry.installmentNumber != null && entry.installmentNumber == entry.installmentCount,
             canGoBack = moves.canGoBack,
             canGoForward = moves.canGoForward,
-            settleFrom = settleFrom,
-            rejoinsOnMove = transaction.autoSettle || transaction.settledOn == null,
+        )
+    }
+
+    private fun LedgerEntry.withDueRule(ledger: Ledger, transaction: FinancialTransaction): LedgerEntry {
+        val pending = status == LedgerEntryStatus.Pending || status == LedgerEntryStatus.Overdue
+        if (!transaction.onNextStatement || !pending) return this
+        val overdue = ledger.isOverdue(transaction)
+        return copy(
+            status = if (overdue) LedgerEntryStatus.Overdue else LedgerEntryStatus.Pending,
+            dueToday = !overdue && transaction.dueDate == ledger.today,
         )
     }
 

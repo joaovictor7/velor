@@ -1,6 +1,7 @@
 package app.velor.feature.transactions.presentation.ui.detail.viewmodel
 
 import app.velor.core.analytic.sender.AnalyticSender
+import app.velor.core.designsystem.component.ledger.LedgerEntryStatus
 import app.velor.core.domain.finance.model.SeriesDraft
 import app.velor.core.domain.finance.model.SeriesKind
 import app.velor.core.domain.finance.model.TransactionType
@@ -71,6 +72,7 @@ class TransactionDetailStatementTest : BaseTest() {
         accountId: String = "a",
         kind: SeriesKind = SeriesKind.INSTALLMENT,
         date: LocalDate = LocalDate(2026, 8, 10),
+        nextStatement: Boolean = false,
     ) {
         create(
             SeriesDraft(
@@ -81,6 +83,7 @@ class TransactionDetailStatementTest : BaseTest() {
                 installments = if (kind == SeriesKind.INSTALLMENT) 3 else null,
                 date = date,
                 firstSettled = false,
+                afterStatementClosing = nextStatement,
                 accountId = accountId,
                 categoryId = "food",
             ),
@@ -92,6 +95,9 @@ class TransactionDetailStatementTest : BaseTest() {
 
     private fun dates(seriesId: String = "s1") =
         transactions.stored.filter { it.seriesId == seriesId }.sortedBy { it.installmentNumber }.map { it.date }
+
+    private fun marks(seriesId: String = "s1") =
+        transactions.stored.filter { it.seriesId == seriesId }.sortedBy { it.installmentNumber }.map { it.onNextStatement }
 
     private fun viewModel(
         id: String,
@@ -151,7 +157,7 @@ class TransactionDetailStatementTest : BaseTest() {
         }
 
     @Test
-    fun `GIVEN an installment right after another one WHEN opening THEN the back arrow is off and the next is on`() =
+    fun `GIVEN installments that count in their own month WHEN opening THEN the back arrows are off and the next are on`() =
         runTest {
             purchase()
 
@@ -160,12 +166,37 @@ class TransactionDetailStatementTest : BaseTest() {
 
             assertFalse(second.canGoBack)
             assertTrue(second.canGoForward)
-            assertTrue(first.canGoBack)
+            assertFalse(first.canGoBack)
             assertTrue(first.canGoForward)
         }
 
     @Test
-    fun `GIVEN an installment WHEN moving to the next statement THEN it and the next ones move and it can be undone`() =
+    fun `GIVEN an installment on the next statement WHEN opening THEN the row names the month it counts in`() =
+        runTest {
+            purchase(nextStatement = true)
+
+            val invoice = viewModel(installmentId(1)).uiState.value.invoice!!
+
+            assertEquals(YearMonth(2026, 9), invoice.month)
+            assertTrue(invoice.onStatement)
+            assertTrue(invoice.canGoBack)
+            assertFalse(invoice.canGoForward)
+        }
+
+    @Test
+    fun `GIVEN a pending installment on the next statement WHEN its month is the current one THEN it is not overdue`() =
+        runTest {
+            purchase(date = LocalDate(2026, 5, 20), nextStatement = true)
+            purchase(id = "plain", accountId = "plain", date = LocalDate(2026, 5, 20))
+            val marked = installmentId(1)
+            val unmarked = installmentId(1, "plain")
+
+            assertEquals(LedgerEntryStatus.Pending, viewModel(marked).uiState.value.entry!!.status)
+            assertEquals(LedgerEntryStatus.Overdue, viewModel(unmarked).uiState.value.entry!!.status)
+        }
+
+    @Test
+    fun `GIVEN an installment WHEN moving to the next statement THEN it and the next ones keep their dates and it can be undone`() =
         runTest {
             purchase()
             val viewModel = viewModel(installmentId(2))
@@ -173,9 +204,10 @@ class TransactionDetailStatementTest : BaseTest() {
             viewModel.moveStatement(StatementDirection.NEXT)
 
             assertEquals(
-                listOf(LocalDate(2026, 8, 10), LocalDate(2026, 10, 10), LocalDate(2026, 11, 10)),
+                listOf(LocalDate(2026, 8, 10), LocalDate(2026, 9, 10), LocalDate(2026, 10, 10)),
                 dates(),
             )
+            assertEquals(listOf(false, true, true), marks())
             assertEquals(TransactionMessage.StatementMoved("2026-10"), messenger.shown.single().message)
             assertTrue(viewModel.uiState.value.closed)
             assertFalse(viewModel.uiState.value.busy)
@@ -186,20 +218,22 @@ class TransactionDetailStatementTest : BaseTest() {
                 listOf(LocalDate(2026, 8, 10), LocalDate(2026, 9, 10), LocalDate(2026, 10, 10)),
                 dates(),
             )
+            assertEquals(listOf(false, false, false), marks())
         }
 
     @Test
-    fun `GIVEN the first installment WHEN moving back THEN all of them move to the previous month`() = runTest {
-        purchase()
+    fun `GIVEN the first installment on the next statement WHEN moving back THEN all of them return to their own month`() = runTest {
+        purchase(nextStatement = true)
         val viewModel = viewModel(installmentId(1))
 
         viewModel.moveStatement(StatementDirection.PREVIOUS)
 
         assertEquals(
-            listOf(LocalDate(2026, 7, 10), LocalDate(2026, 8, 10), LocalDate(2026, 9, 10)),
+            listOf(LocalDate(2026, 8, 10), LocalDate(2026, 9, 10), LocalDate(2026, 10, 10)),
             dates(),
         )
-        assertEquals(TransactionMessage.StatementMoved("2026-07"), messenger.shown.single().message)
+        assertEquals(listOf(false, false, false), marks())
+        assertEquals(TransactionMessage.StatementMoved("2026-08"), messenger.shown.single().message)
     }
 
     @Test
@@ -211,6 +245,7 @@ class TransactionDetailStatementTest : BaseTest() {
         viewModel.moveStatement(StatementDirection.PREVIOUS)
 
         assertEquals(before, dates())
+        assertEquals(listOf(false, false, false), marks())
         assertTrue(messenger.shown.isEmpty())
         assertFalse(viewModel.uiState.value.closed)
     }
@@ -236,7 +271,8 @@ class TransactionDetailStatementTest : BaseTest() {
 
         assertEquals(writes + 1, seriesRepository.applied.size)
         assertEquals(1, messenger.shown.size)
-        assertEquals(LocalDate(2026, 9, 10), dates().first())
+        assertEquals(LocalDate(2026, 8, 10), dates().first())
+        assertEquals(listOf(true, true, true), marks())
         assertFalse(viewModel.uiState.value.busy)
     }
 
@@ -256,16 +292,16 @@ class TransactionDetailStatementTest : BaseTest() {
     @Test
     fun `GIVEN a statement that no longer accepts the move WHEN moving back THEN the blocked message shows`() =
         runTest {
-            purchase()
+            purchase(nextStatement = true)
             val stale = FakeFinancialAccountRepository(
-                listOf(testAccount("a").copy(settleInstallmentsFrom = LocalDate(2026, 8, 1), statementClosingDay = 20)),
+                listOf(testAccount("a").copy(settleInstallmentsFrom = LocalDate(2026, 9, 1), statementClosingDay = 20)),
             )
             val viewModel = viewModel(installmentId(1), moveAccounts = stale)
 
             viewModel.moveStatement(StatementDirection.PREVIOUS)
 
             assertEquals(TransactionMessage.StatementMoveBlocked, messenger.shown.single().message)
-            assertEquals(LocalDate(2026, 8, 10), dates().first())
+            assertEquals(listOf(true, true, true), marks())
         }
 
     @Test
@@ -318,25 +354,28 @@ class TransactionDetailStatementTest : BaseTest() {
     }
 
     @Test
-    fun `GIVEN an installment off the statement WHEN moved to a statement THEN it rejoins and the message says statement`() =
+    fun `GIVEN an installment off the statement WHEN moved to the next statement THEN it is marked and the message says statement`() =
         runTest {
             purchase()
             takeOffStatement(installmentId(2))
 
             viewModel(installmentId(2)).moveStatement(StatementDirection.NEXT)
 
-            assertTrue(transactions.stored.first { it.id == installmentId(2) }.autoSettle)
+            assertTrue(transactions.stored.first { it.id == installmentId(2) }.onNextStatement)
             assertEquals(TransactionMessage.StatementMoved("2026-10"), messenger.shown.single().message)
         }
 
     @Test
-    fun `GIVEN an installment before the statement starts WHEN moved to a month still without one THEN the message is neutral`() =
+    fun `GIVEN an installment before the statement starts WHEN the next statement is still without one THEN the arrow is off and nothing happens`() =
         runTest {
             purchase(accountId = "late", date = LocalDate(2026, 5, 10))
+            val viewModel = viewModel(installmentId(1))
 
-            viewModel(installmentId(1)).moveStatement(StatementDirection.NEXT)
+            assertFalse(viewModel.uiState.value.invoice!!.canGoForward)
+            viewModel.moveStatement(StatementDirection.NEXT)
 
-            assertEquals(TransactionMessage.InstallmentMoved("2026-06"), messenger.shown.single().message)
+            assertTrue(messenger.shown.isEmpty())
+            assertEquals(listOf(false, false, false), marks())
         }
 
     @Test
@@ -378,7 +417,8 @@ class TransactionDetailStatementTest : BaseTest() {
             viewModel.edit()
             viewModel.togglePaid()
 
-            assertEquals(LocalDate(2026, 9, 10), dates().first())
+            assertEquals(LocalDate(2026, 8, 10), dates().first())
+            assertEquals(listOf(true, true, true), marks())
             assertEquals(1, messenger.shown.size)
             assertNull(viewModel.uiState.value.sheet)
             assertTrue(viewModel.uiState.value.locked)
@@ -395,7 +435,7 @@ class TransactionDetailStatementTest : BaseTest() {
 
         assertTrue(reopened.uiState.value.finished)
         assertEquals(2, messenger.shown.size)
-        assertEquals(LocalDate(2026, 9, 10), dates().first())
+        assertEquals(listOf(true, true, true), marks())
     }
 
     @Test
@@ -409,7 +449,7 @@ class TransactionDetailStatementTest : BaseTest() {
         seriesRepository.failure = null
         viewModel.moveStatement(StatementDirection.NEXT)
 
-        assertEquals(LocalDate(2026, 9, 10), dates().first())
+        assertEquals(listOf(true, true, true), marks())
         assertTrue(viewModel.uiState.value.finished)
     }
 }

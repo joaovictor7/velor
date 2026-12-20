@@ -20,11 +20,7 @@ internal data class StatementInvoice(
     val lastInstallment: Boolean,
     val canGoBack: Boolean,
     val canGoForward: Boolean,
-    private val settleFrom: YearMonth,
-    private val rejoinsOnMove: Boolean,
-) {
-    fun followsStatementAt(target: YearMonth) = rejoinsOnMove && target >= settleFrom
-}
+)
 
 internal enum class DetailStatus { Loading, Ready, NotFound, Error }
 

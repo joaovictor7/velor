@@ -717,10 +717,10 @@ class TransactionEditQuickEntryTest : BaseTest() {
 
             assertEquals("in", vm.form.accountId)
             assertTrue(vm.uiState.value.offersStatementChoice)
-            assertTrue(vm.uiState.value.afterClosing)
+            assertFalse(vm.uiState.value.firstOnStatement)
             vm.save()
             assertEquals(
-                listOf(LocalDate(2026, 7, 15), LocalDate(2026, 8, 15), LocalDate(2026, 9, 15)),
+                listOf(LocalDate(2026, 6, 15), LocalDate(2026, 7, 15), LocalDate(2026, 8, 15)),
                 transactions.stored.sortedBy { it.installmentNumber }.map { it.date },
             )
         }

@@ -311,11 +311,11 @@ private fun HomeContent(
         uiState.toResolve.forEach { item ->
             LedgerEntryRow(
                 entry = item.entry,
-                note = dueText(item.due, item.entry.date),
+                note = dueText(item.due, item.dueDate),
                 leading = {
                     DueDayBadge(
-                        day = item.entry.date.day,
-                        month = shortMonthName(item.entry.date.month.ordinal + 1).uppercase(),
+                        day = item.dueDate.day,
+                        month = shortMonthName(item.dueDate.month.ordinal + 1).uppercase(),
                         urgency = item.due.urgency(),
                     )
                 },

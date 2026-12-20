@@ -22,7 +22,6 @@ import app.velor.core.domain.finance.rule.overdueOnMonthlyCreation
 import app.velor.core.domain.finance.rule.previewTransfer
 import app.velor.core.domain.finance.rule.firstInstallmentLandsOnStatement
 import app.velor.core.domain.finance.rule.firstInstallmentOnStatementByDefault
-import app.velor.core.domain.finance.rule.installmentDate
 import app.velor.core.domain.finance.rule.occurrencePaymentAfterEdit
 import app.velor.core.domain.finance.rule.settlesInstallmentOn
 import app.velor.core.router.navkey.transactions.SeriesEditScope
@@ -345,10 +344,10 @@ internal data class TransactionEditUiState(
 
     val canRepeat get() = series == null && !isAdjustment && form.type != TransactionType.TRANSFER
 
-    val installmentPlan get() = if (canRepeat) form.installmentPlan(afterClosing) else null
+    val installmentPlan get() = if (canRepeat) form.installmentPlan() else null
 
     val installmentError
-        get() = if (canRepeat) (form.installmentPlan(afterClosing) as? FinanceResult.Failure)?.error else null
+        get() = if (canRepeat) (form.installmentPlan() as? FinanceResult.Failure)?.error else null
 
     val offersStatementChoice
         get() = canRepeat && form.repeat == EntryRepeat.Installments && form.date != null &&
@@ -364,8 +363,6 @@ internal data class TransactionEditUiState(
 
     val firstOnStatement get() = !offersStatementChoice || (statementChoice ?: defaultFirstOnStatement)
 
-    val afterClosing get() = !firstOnStatement
-
     val firstMonthHasNoStatement
         get() = offersStatementChoice && firstOnStatement && form.date?.let {
             !firstInstallmentLandsOnStatement(account(form.accountId)?.settleInstallmentsFrom, it, afterClosing = false)
@@ -373,11 +370,8 @@ internal data class TransactionEditUiState(
 
     val firstInstallmentCountsAsPaid
         get() = canRepeat && form.repeat == EntryRepeat.Installments && form.date != null && today != null &&
-            settlesInstallmentOn(
-                account(form.accountId)?.settleInstallmentsFrom,
-                installmentDate(form.date, 1, afterClosing),
-                today.yearMonth,
-            )
+            firstOnStatement &&
+            settlesInstallmentOn(account(form.accountId)?.settleInstallmentsFrom, form.date, today.yearMonth)
 
     fun withStatementChoiceKept(from: TransactionEditUiState) =
         if (statementChoice != null && (form.accountId != from.form.accountId || form.date != from.form.date)) {

@@ -10,7 +10,7 @@ internal enum class HomeStatus { Loading, Ready, Error }
 
 internal enum class DueKind { Overdue, Today, Upcoming }
 
-internal data class ResolveItem(val entry: LedgerEntry, val due: DueKind)
+internal data class ResolveItem(val entry: LedgerEntry, val due: DueKind, val dueDate: LocalDate)
 
 internal data class TopCategory(val name: String?, val cents: Long, val percent: Int)
 

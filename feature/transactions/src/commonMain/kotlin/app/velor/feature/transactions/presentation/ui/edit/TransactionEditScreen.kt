@@ -122,7 +122,7 @@ import app.velor.core.domain.finance.model.FinanceResult
 import app.velor.core.domain.finance.model.TransactionType
 import app.velor.core.domain.finance.rule.OccurrencePayment
 import app.velor.core.router.model.NavigationModel
-import app.velor.core.domain.finance.rule.installmentDate
+import app.velor.core.domain.finance.rule.countingMonth
 import app.velor.core.router.navkey.transactions.SeriesEditScope
 import app.velor.core.ui.interfaces.Intent
 import app.velor.core.ui.util.UiEventsObserver
@@ -280,7 +280,9 @@ import kotlin.math.abs
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.YearMonth
 import kotlinx.datetime.minus
+import kotlinx.datetime.yearMonth
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
@@ -1272,18 +1274,18 @@ private fun SettledRow(
     val date = form.date
     if (uiState.offersStatementChoice && date != null) {
         val onStatement = uiState.firstOnStatement
-        val shifted = installmentDate(date, 1, afterClosing = true)
+        val counting = countingMonth(date, onNextStatement = true)
         SwitchRow(
             title = stringResource(Res.string.tx_on_statement_title),
             subtitle = when {
                 uiState.firstMonthHasNoStatement -> stringResource(
                     Res.string.tx_on_statement_none,
-                    statementMonthLabel(date, uiState.today, inSentence = true),
+                    statementMonthLabel(date.yearMonth, uiState.today, inSentence = true),
                 )
-                onStatement -> statementMonthLabel(date, uiState.today, inSentence = false)
+                onStatement -> statementMonthLabel(date.yearMonth, uiState.today, inSentence = false)
                 else -> stringResource(
                     Res.string.tx_on_statement_off,
-                    statementMonthLabel(shifted, uiState.today, inSentence = true),
+                    statementMonthLabel(counting, uiState.today, inSentence = true),
                 )
             },
             checked = onStatement,
@@ -1295,7 +1297,7 @@ private fun SettledRow(
         SwitchRow(
             title = stringResource(uiState.settledLabel()),
             subtitle = if (uiState.payment == OccurrencePayment.ON_STATEMENT && date != null) {
-                statementMonthLabel(date, uiState.today, inSentence = false)
+                statementMonthLabel(date.yearMonth, uiState.today, inSentence = false)
             } else {
                 null
             },
@@ -1319,13 +1321,13 @@ private fun TransactionEditUiState.settledLabel(): StringResource {
 }
 
 @Composable
-private fun statementMonthLabel(date: LocalDate, today: LocalDate?, inSentence: Boolean): String {
-    val name = fullMonthName(date.month.ordinal + 1)
-    val month = if (inSentence && stringResource(Res.string.tx_months_lowercase).toBoolean()) name.lowercase() else name
-    return if (today != null && date.year != today.year) {
-        stringResource(Res.string.tx_month_with_year, month, date.year)
+private fun statementMonthLabel(month: YearMonth, today: LocalDate?, inSentence: Boolean): String {
+    val name = fullMonthName(month.month.ordinal + 1)
+    val shown = if (inSentence && stringResource(Res.string.tx_months_lowercase).toBoolean()) name.lowercase() else name
+    return if (today != null && month.year != today.year) {
+        stringResource(Res.string.tx_month_with_year, shown, month.year)
     } else {
-        month
+        shown
     }
 }
 
