@@ -269,13 +269,13 @@ private fun EditForm(
                     color = colors.muted,
                 )
             }
-            if (uiState.statementTurnsOff) {
-                Text(
-                    text = stringResource(Res.string.edit_statement_turns_off),
-                    variant = TextVariant.BodySmall,
-                    color = colors.muted,
-                )
-            }
+        }
+        if (uiState.statementTurnsOff) {
+            Text(
+                text = stringResource(Res.string.edit_statement_turns_off),
+                variant = TextVariant.BodySmall,
+                color = colors.muted,
+            )
         }
         if (uiState.settleWillTurnOff) {
             Text(

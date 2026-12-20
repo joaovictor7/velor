@@ -14,10 +14,16 @@ internal data class TransferAmounts(
 
 internal data class StatementInvoice(
     val month: YearMonth,
+    val onStatement: Boolean,
+    val showYear: Boolean,
     val lastInstallment: Boolean,
     val canGoBack: Boolean,
     val canGoForward: Boolean,
-)
+    private val settleFrom: YearMonth,
+    private val rejoinsOnMove: Boolean,
+) {
+    fun followsStatementAt(target: YearMonth) = rejoinsOnMove && target >= settleFrom
+}
 
 internal enum class DetailStatus { Loading, Ready, NotFound, Error }
 
@@ -31,6 +37,9 @@ internal data class TransactionDetailUiState(
     val confirmDeleteAll: Boolean = false,
     val busy: Boolean = false,
     val closed: Boolean = false,
+    val finished: Boolean = false,
 ) {
+    val locked get() = busy || finished
+
     val canChangeSeries get() = impact != null
 }

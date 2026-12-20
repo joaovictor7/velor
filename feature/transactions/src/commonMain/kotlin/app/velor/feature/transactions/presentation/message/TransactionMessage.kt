@@ -5,6 +5,7 @@ import app.velor.core.designsystem.component.toast.enums.ToastKind
 import app.velor.feature.transactions.resources.Res
 import app.velor.feature.transactions.resources.tx_message_deleted
 import app.velor.feature.transactions.resources.tx_message_failed
+import app.velor.feature.transactions.resources.tx_message_installment_moved
 import app.velor.feature.transactions.resources.tx_message_installments_saved
 import app.velor.feature.transactions.resources.tx_message_monthly_saved
 import app.velor.feature.transactions.resources.tx_message_off_statement
@@ -42,4 +43,7 @@ internal sealed class TransactionMessage(
 
     data class StatementMoved(val monthName: String) :
         TransactionMessage(Res.string.tx_message_statement_moved, ToastKind.Success, listOf(monthName))
+
+    data class InstallmentMoved(val monthName: String) :
+        TransactionMessage(Res.string.tx_message_installment_moved, ToastKind.Success, listOf(monthName))
 }

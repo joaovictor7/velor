@@ -23,6 +23,7 @@ import app.velor.feature.transactions.presentation.ui.edit.viewmodel.EntryFormFa
 import app.velor.feature.transactions.presentation.ui.edit.viewmodel.TransactionEditViewModel
 import app.velor.feature.transactions.resources.Res
 import app.velor.feature.transactions.resources.tx_invoice_months
+import app.velor.feature.transactions.resources.tx_month_with_year
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.getStringArray
 import org.koin.core.module.dsl.viewModel
@@ -90,7 +91,10 @@ val featureTransactionsModule = module {
             messenger = ToastCenterMessenger(get()),
             clock = get(),
             ids = get(),
-            statementMonthName = { month -> getStringArray(Res.array.tx_invoice_months)[month.month.ordinal] },
+            statementMonthName = { month, withYear ->
+                val name = getStringArray(Res.array.tx_invoice_months)[month.month.ordinal]
+                if (withYear) getString(Res.string.tx_month_with_year, name, month.year) else name
+            },
             computation = Dispatchers.Default,
             asyncTaskUtils = AsyncTaskUtils(get(), TransactionDetailScreenAnalytic),
         )

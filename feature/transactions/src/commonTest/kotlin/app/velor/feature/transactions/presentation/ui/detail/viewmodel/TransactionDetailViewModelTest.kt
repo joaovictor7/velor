@@ -90,7 +90,7 @@ class TransactionDetailViewModelTest : BaseTest() {
         messenger = messenger,
         clock = clock,
         ids = SequentialIdGenerator(),
-        statementMonthName = { it.toString() },
+        statementMonthName = { month, withYear -> if (withYear) "$month+year" else month.toString() },
         computation = dispatcher,
         asyncTaskUtils = AsyncTaskUtils(analyticSender, TransactionDetailScreenAnalytic),
     )

@@ -20,9 +20,12 @@ import app.velor.core.domain.finance.rule.overdueOnMonthlyCreation
 import app.velor.core.domain.finance.rule.previewTransfer
 import app.velor.core.domain.finance.rule.firstInstallmentLandsOnStatement
 import app.velor.core.domain.finance.rule.firstInstallmentOnStatementByDefault
+import app.velor.core.domain.finance.rule.installmentDate
+import app.velor.core.domain.finance.rule.settlesInstallmentOn
 import app.velor.core.router.navkey.transactions.SeriesEditScope
 import app.velor.core.ui.util.FormStatus
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.yearMonth
 
 internal enum class EntryStatus { Loading, Ready, NoAccounts, NotFound, NotEditable, Failed }
 
@@ -307,6 +310,19 @@ internal data class TransactionEditUiState(
 
     val afterClosing get() = !firstOnStatement
 
+    val firstMonthHasNoStatement
+        get() = offersStatementChoice && firstOnStatement && form.date?.let {
+            !firstInstallmentLandsOnStatement(account(form.accountId)?.settleInstallmentsFrom, it, afterClosing = false)
+        } == true
+
+    val firstInstallmentCountsAsPaid
+        get() = canRepeat && form.repeat == EntryRepeat.Installments && form.date != null && today != null &&
+            settlesInstallmentOn(
+                account(form.accountId)?.settleInstallmentsFrom,
+                installmentDate(form.date, 1, afterClosing),
+                today.yearMonth,
+            )
+
     fun withStatementChoiceKept(from: TransactionEditUiState) =
         if (statementChoice != null && (form.accountId != from.form.accountId || form.date != from.form.date)) {
             copy(statementChoice = null)
@@ -326,7 +342,8 @@ internal data class TransactionEditUiState(
             today?.let { overdueOnMonthlyCreation(start, it, firstSettled = form.settled && canSettle) }
         } ?: 0
 
-    val offersSettledChoice get() = series == null && !offersStatementChoice && canSettle
+    val offersSettledChoice
+        get() = series == null && canSettle && (!offersStatementChoice || firstMonthHasNoStatement)
 
     val canSettle get() = form.date?.let { date -> today?.let { canSettleEntry(date, it) } } ?: false
 

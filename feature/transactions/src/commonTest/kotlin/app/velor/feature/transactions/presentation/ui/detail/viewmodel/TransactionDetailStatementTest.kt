@@ -52,6 +52,7 @@ class TransactionDetailStatementTest : BaseTest() {
     private val accounts = FakeFinancialAccountRepository(
         listOf(
             testAccount("a").copy(settleInstallmentsFrom = LocalDate(2026, 1, 1), statementClosingDay = 20),
+            testAccount("late").copy(settleInstallmentsFrom = LocalDate(2026, 8, 1), statementClosingDay = 20),
             testAccount("plain"),
         ),
     )
@@ -113,7 +114,7 @@ class TransactionDetailStatementTest : BaseTest() {
         messenger = messenger,
         clock = clock,
         ids = ids,
-        statementMonthName = { it.toString() },
+        statementMonthName = { month, withYear -> if (withYear) "$month+year" else month.toString() },
         computation = dispatcher,
         asyncTaskUtils = AsyncTaskUtils(analyticSender, TransactionDetailScreenAnalytic),
     )
@@ -276,5 +277,139 @@ class TransactionDetailStatementTest : BaseTest() {
         viewModel.moveStatement(StatementDirection.NEXT)
 
         assertEquals(TransactionMessage.StatementOff, messenger.shown.single().message)
+    }
+
+    private suspend fun takeOffStatement(id: String) {
+        transactions.upsert(transactions.stored.first { it.id == id }.copy(autoSettle = false))
+    }
+
+    @Test
+    fun `GIVEN an installment before the statement starts WHEN opened THEN it is off the statement with the arrows by the move rules`() =
+        runTest {
+            purchase(accountId = "late", date = LocalDate(2026, 7, 10))
+
+            val before = viewModel(installmentId(1)).uiState.value.invoice!!
+
+            assertFalse(before.onStatement)
+            assertFalse(before.canGoBack)
+            assertTrue(before.canGoForward)
+        }
+
+    @Test
+    fun `GIVEN an installment in the month the statement starts WHEN opened THEN the row names its statement`() =
+        runTest {
+            purchase(accountId = "late", date = LocalDate(2026, 7, 10))
+
+            val first = viewModel(installmentId(2)).uiState.value.invoice!!
+
+            assertTrue(first.onStatement)
+            assertEquals(YearMonth(2026, 8), first.month)
+        }
+
+    @Test
+    fun `GIVEN an installment taken off the statement WHEN opened THEN it is off the statement`() = runTest {
+        purchase()
+        takeOffStatement(installmentId(2))
+
+        val invoice = viewModel(installmentId(2)).uiState.value.invoice!!
+
+        assertFalse(invoice.onStatement)
+        assertTrue(invoice.canGoForward)
+    }
+
+    @Test
+    fun `GIVEN an installment off the statement WHEN moved to a statement THEN it rejoins and the message says statement`() =
+        runTest {
+            purchase()
+            takeOffStatement(installmentId(2))
+
+            viewModel(installmentId(2)).moveStatement(StatementDirection.NEXT)
+
+            assertTrue(transactions.stored.first { it.id == installmentId(2) }.autoSettle)
+            assertEquals(TransactionMessage.StatementMoved("2026-10"), messenger.shown.single().message)
+        }
+
+    @Test
+    fun `GIVEN an installment before the statement starts WHEN moved to a month still without one THEN the message is neutral`() =
+        runTest {
+            purchase(accountId = "late", date = LocalDate(2026, 5, 10))
+
+            viewModel(installmentId(1)).moveStatement(StatementDirection.NEXT)
+
+            assertEquals(TransactionMessage.InstallmentMoved("2026-06"), messenger.shown.single().message)
+        }
+
+    @Test
+    fun `GIVEN an installment before the statement starts WHEN moved into the month it starts THEN the message names the statement`() =
+        runTest {
+            purchase(accountId = "late", date = LocalDate(2026, 5, 10))
+
+            viewModel(installmentId(3)).moveStatement(StatementDirection.NEXT)
+
+            assertEquals(TransactionMessage.StatementMoved("2026-08"), messenger.shown.single().message)
+        }
+
+    @Test
+    fun `GIVEN a purchase across the year WHEN opened and moved THEN the year shows only outside the current one`() =
+        runTest {
+            purchase(date = LocalDate(2026, 12, 10))
+
+            val december = viewModel(installmentId(1))
+            val january = viewModel(installmentId(2)).uiState.value.invoice!!
+            assertFalse(december.uiState.value.invoice!!.showYear)
+            assertTrue(january.showYear)
+
+            december.moveStatement(StatementDirection.NEXT)
+
+            assertEquals(TransactionMessage.StatementMoved("2027-01+year"), messenger.shown.single().message)
+        }
+
+    @Test
+    fun `GIVEN a move that succeeded WHEN tapping again after the screen is told to close THEN nothing else is accepted`() =
+        runTest {
+            purchase()
+            val viewModel = viewModel(installmentId(1))
+
+            viewModel.moveStatement(StatementDirection.NEXT)
+            viewModel.closeHandled()
+            viewModel.moveStatement(StatementDirection.NEXT)
+            viewModel.moveStatement(StatementDirection.PREVIOUS)
+            viewModel.delete()
+            viewModel.edit()
+            viewModel.togglePaid()
+
+            assertEquals(LocalDate(2026, 9, 10), dates().first())
+            assertEquals(1, messenger.shown.size)
+            assertNull(viewModel.uiState.value.sheet)
+            assertTrue(viewModel.uiState.value.locked)
+        }
+
+    @Test
+    fun `GIVEN a move that was undone WHEN the installment is opened again THEN a new move is accepted`() = runTest {
+        purchase()
+        viewModel(installmentId(1)).moveStatement(StatementDirection.NEXT)
+        messenger.shown.single().undo?.invoke()
+
+        val reopened = viewModel(installmentId(1))
+        reopened.moveStatement(StatementDirection.NEXT)
+
+        assertTrue(reopened.uiState.value.finished)
+        assertEquals(2, messenger.shown.size)
+        assertEquals(LocalDate(2026, 9, 10), dates().first())
+    }
+
+    @Test
+    fun `GIVEN a move that failed WHEN tapping again THEN the screen is free and the move goes through`() = runTest {
+        purchase()
+        val viewModel = viewModel(installmentId(1))
+        seriesRepository.failure = IllegalStateException("boom")
+        viewModel.moveStatement(StatementDirection.NEXT)
+        assertFalse(viewModel.uiState.value.locked)
+
+        seriesRepository.failure = null
+        viewModel.moveStatement(StatementDirection.NEXT)
+
+        assertEquals(LocalDate(2026, 9, 10), dates().first())
+        assertTrue(viewModel.uiState.value.finished)
     }
 }

@@ -79,7 +79,7 @@ internal class TransactionDetailViewModel(
     private val messenger: Messenger<TransactionMessage>,
     private val clock: FinanceClock,
     private val ids: IdGenerator,
-    private val statementMonthName: suspend (YearMonth) -> String,
+    private val statementMonthName: suspend (YearMonth, Boolean) -> String,
     private val computation: CoroutineDispatcher,
     private val asyncTaskUtils: AsyncTaskUtils,
 ) : BaseViewModel(), UiState<TransactionDetailUiState>, UiEvent<TransactionDetailUiEvent>,
@@ -129,6 +129,7 @@ internal class TransactionDetailViewModel(
 
     override fun edit() {
         val state = _uiState.value
+        if (state.locked) return
         val entry = state.entry ?: return
         when {
             entry.simple -> navigate(TransactionEditNavKey(transactionId = entry.id, entryId = ids.newId()))
@@ -140,7 +141,7 @@ internal class TransactionDetailViewModel(
         val state = _uiState.value
         val invoice = state.invoice ?: return
         val forward = direction == StatementDirection.NEXT
-        if (state.busy || !(if (forward) invoice.canGoForward else invoice.canGoBack)) return
+        if (state.locked || !(if (forward) invoice.canGoForward else invoice.canGoBack)) return
         _uiState.update { it.copy(busy = true) }
         viewModelScope.launch {
             asyncTaskUtils.runAsyncTask(
@@ -150,11 +151,16 @@ internal class TransactionDetailViewModel(
                 when (val result = moveInstallment(transactionId, direction)) {
                     is FinanceResult.Success -> {
                         val target = invoice.month.plus(if (forward) 1 else -1, DateTimeUnit.MONTH)
+                        val name = statementMonthName(target, target.year != clock.today().year)
                         messenger.show(
-                            TransactionMessage.StatementMoved(statementMonthName(target)),
+                            if (invoice.followsStatementAt(target)) {
+                                TransactionMessage.StatementMoved(name)
+                            } else {
+                                TransactionMessage.InstallmentMoved(name)
+                            },
                             undo = { undoSeries(result.value) },
                         )
-                        _uiState.update { it.copy(closed = true) }
+                        _uiState.update { it.copy(closed = true, finished = true) }
                     }
                     is FinanceResult.Failure -> messenger.show(
                         when (result.error) {
@@ -169,13 +175,14 @@ internal class TransactionDetailViewModel(
     }
 
     override fun duplicate() {
+        if (_uiState.value.locked) return
         val entry = _uiState.value.entry?.takeIf { it.simple || it.seriesId != null } ?: return
         navigate(TransactionEditNavKey(duplicateOfId = entry.id, entryId = ids.newId()))
     }
 
     override fun stopRepeating() {
         val state = _uiState.value
-        if (state.busy || state.entry?.monthly != true || state.impact?.canStop != true) return
+        if (state.locked || state.entry?.monthly != true || state.impact?.canStop != true) return
         _uiState.update { it.copy(sheet = SeriesAction.Stop) }
     }
 
@@ -193,7 +200,7 @@ internal class TransactionDetailViewModel(
             SeriesScope.THIS_AND_NEXT -> deleting && impact.changeable == 0
             SeriesScope.WHOLE_SERIES -> !deleting
         }
-        if (state.busy || blocked) return
+        if (state.locked || blocked) return
         if (scope == SeriesScope.WHOLE_SERIES) {
             _uiState.update { it.copy(sheet = null, confirmDeleteAll = true) }
             return
@@ -220,7 +227,7 @@ internal class TransactionDetailViewModel(
 
     override fun confirmDeleteAll() {
         val state = _uiState.value
-        if (!state.confirmDeleteAll || state.busy) return
+        if (!state.confirmDeleteAll || state.locked) return
         _uiState.update { it.copy(confirmDeleteAll = false) }
         changeSeries(TransactionMessage.SeriesDeleted) { deleteSeries(transactionId, SeriesScope.WHOLE_SERIES) }
     }
@@ -232,7 +239,7 @@ internal class TransactionDetailViewModel(
     override fun togglePaid() {
         val state = _uiState.value
         val entry = state.entry ?: return
-        if (state.busy) return
+        if (state.locked) return
         val onInvoice = entry.status == LedgerEntryStatus.OnInvoice
         val settle = entry.status != LedgerEntryStatus.Settled && !onInvoice
         if (settle && !entry.canPay) return
@@ -251,7 +258,7 @@ internal class TransactionDetailViewModel(
                             else -> TransactionMessage.MarkedPaid
                         }
                         messenger.show(message, undo = { undoSave(result.value) })
-                        _uiState.update { it.copy(closed = true) }
+                        _uiState.update { it.copy(closed = true, finished = true) }
                     }
                     is FinanceResult.Failure ->
                         if (result.error != FinanceError.NoChange) messenger.show(TransactionMessage.Failed)
@@ -263,7 +270,7 @@ internal class TransactionDetailViewModel(
     override fun delete() {
         val state = _uiState.value
         val entry = state.entry ?: return
-        if (state.busy) return
+        if (state.locked) return
         if (entry.seriesId != null) {
             if (state.canChangeSeries) _uiState.update { it.copy(sheet = SeriesAction.Delete) }
             return
@@ -277,7 +284,7 @@ internal class TransactionDetailViewModel(
             ) {
                 transactions.delete(transactionId, clock.now())
                 messenger.show(TransactionMessage.Deleted, undo = { transactions.restore(transactionId, clock.now()) })
-                _uiState.update { it.copy(closed = true) }
+                _uiState.update { it.copy(closed = true, finished = true) }
             }
         }
     }
@@ -292,7 +299,7 @@ internal class TransactionDetailViewModel(
                 when (val result = change()) {
                     is FinanceResult.Success -> {
                         messenger.show(message, undo = { undoSeries(result.value) })
-                        _uiState.update { it.copy(closed = true) }
+                        _uiState.update { it.copy(closed = true, finished = true) }
                     }
                     is FinanceResult.Failure ->
                         if (result.error != FinanceError.NoChange) messenger.show(TransactionMessage.Failed)
@@ -346,7 +353,7 @@ internal class TransactionDetailViewModel(
             ) { found ->
                 _uiState.update {
                     if (found == null) {
-                        if (it.busy) {
+                        if (it.locked) {
                             it
                         } else {
                             it.copy(
@@ -380,14 +387,19 @@ internal class TransactionDetailViewModel(
         val series = seriesList.firstOrNull { it.id == transaction.seriesId && it.kind == SeriesKind.INSTALLMENT }
             ?: return null
         val account = ledger.accounts.firstOrNull { it.id == transaction.accountId }
-        if (account?.settleInstallmentsFrom == null) return null
+        val settleFrom = account?.settleInstallmentsFrom?.yearMonth ?: return null
         val members = ledger.transactions.filter { it.seriesId == series.id }
         val moves = statementMoveAvailability(series, members, transaction.id, account, ledger.today, clock.now())
+        val month = transaction.date.yearMonth
         return StatementInvoice(
-            month = transaction.date.yearMonth,
+            month = month,
+            onStatement = transaction.autoSettle && month >= settleFrom,
+            showYear = month.year != ledger.today.year,
             lastInstallment = entry.installmentNumber != null && entry.installmentNumber == entry.installmentCount,
             canGoBack = moves.canGoBack,
             canGoForward = moves.canGoForward,
+            settleFrom = settleFrom,
+            rejoinsOnMove = transaction.autoSettle || transaction.settledOn == null,
         )
     }
 

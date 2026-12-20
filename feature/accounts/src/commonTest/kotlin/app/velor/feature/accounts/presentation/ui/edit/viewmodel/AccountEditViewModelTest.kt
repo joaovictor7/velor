@@ -560,6 +560,32 @@ class AccountEditViewModelTest : BaseTest() {
     }
 
     @Test
+    fun `GIVEN an account with a statement WHEN the kind stops accepting one and the statement is cleared THEN the turn off warning stays`() =
+        runTest {
+            accounts.upsert(
+                testAccount(
+                    "a",
+                    kind = AccountKind.CHECKING,
+                    settleInstallmentsFrom = LocalDate(2026, 3, 1),
+                    statementClosingDay = 25,
+                ),
+            )
+            val viewModel = create("a")
+
+            viewModel.setKind(AccountKind.CASH)
+            assertTrue(state.showSettleInstallments)
+            assertTrue(state.settleWillTurnOff)
+            viewModel.clearStatement()
+
+            assertFalse(state.showSettleInstallments)
+            assertFalse(state.settleWillTurnOff)
+            assertTrue(state.statementTurnsOff)
+            viewModel.save()
+            assertNull(accounts.get("a")!!.settleInstallmentsFrom)
+            assertNull(accounts.get("a")!!.statementClosingDay)
+        }
+
+    @Test
     fun `GIVEN a picked day WHEN the sheet opens and closes THEN the draft is kept and an invalid day is ignored`() =
         runTest {
             val viewModel = create()

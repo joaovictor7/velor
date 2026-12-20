@@ -1542,4 +1542,121 @@ class TransactionEditViewModelTest : BaseTest() {
             assertEquals(TEST_TODAY, vm.uiState.value.form.date)
             assertTrue(vm.uiState.value.afterClosing)
         }
+
+    private fun cardFrom(settleFrom: LocalDate, closingDay: Int = 25) = FakeFinancialAccountRepository(
+        listOf(
+            testAccount("card", "Alfa").copy(settleInstallmentsFrom = settleFrom, statementClosingDay = closingDay),
+            testAccount("plain", "Beta"),
+        ),
+    )
+
+    private fun cardViewModel(purchase: LocalDate, settleFrom: LocalDate = LocalDate(2026, 6, 1)) =
+        viewModel(accounts = cardFrom(settleFrom)).also {
+            it.fill("10000", EntryRepeat.Installments)
+            it.setDate(purchase)
+        }
+
+    @Test
+    fun `GIVEN a future date in the current month WHEN the first installment counts as paid THEN the pending note is not needed`() {
+        val vm = cardViewModel(LocalDate(2026, 6, 22))
+
+        assertFalse(vm.uiState.value.canSettle)
+        assertTrue(vm.uiState.value.firstOnStatement)
+        assertTrue(vm.uiState.value.firstInstallmentCountsAsPaid)
+    }
+
+    @Test
+    fun `GIVEN a future date WHEN the first installment really stays pending THEN the pending note is kept`() {
+        val nextMonth = cardViewModel(LocalDate(2026, 7, 10))
+        assertFalse(nextMonth.uiState.value.canSettle)
+        assertFalse(nextMonth.uiState.value.firstInstallmentCountsAsPaid)
+
+        val afterClosingDay = cardViewModel(LocalDate(2026, 6, 28))
+        assertFalse(afterClosingDay.uiState.value.canSettle)
+        assertTrue(afterClosingDay.uiState.value.afterClosing)
+        assertFalse(afterClosingDay.uiState.value.firstInstallmentCountsAsPaid)
+
+        val chosenNext = cardViewModel(LocalDate(2026, 6, 22))
+        chosenNext.setFirstOnStatement(false)
+        assertFalse(chosenNext.uiState.value.firstInstallmentCountsAsPaid)
+
+        val monthly = cardViewModel(LocalDate(2026, 6, 22))
+        monthly.setRepeat(EntryRepeat.Monthly)
+        assertFalse(monthly.uiState.value.firstInstallmentCountsAsPaid)
+    }
+
+    @Test
+    fun `GIVEN dates around the closing day WHEN the first installment is checked THEN only the days before it count as paid`() {
+        assertTrue(cardViewModel(LocalDate(2026, 6, 24)).uiState.value.firstInstallmentCountsAsPaid)
+        assertFalse(cardViewModel(LocalDate(2026, 6, 25)).uiState.value.firstInstallmentCountsAsPaid)
+        assertFalse(cardViewModel(LocalDate(2026, 6, 26)).uiState.value.firstInstallmentCountsAsPaid)
+    }
+
+    @Test
+    fun `GIVEN an account without a statement WHEN installments are chosen on a future date THEN the first stays pending`() {
+        val vm = cardViewModel(LocalDate(2026, 6, 22))
+        vm.selectAccount("plain")
+
+        assertFalse(vm.uiState.value.firstInstallmentCountsAsPaid)
+    }
+
+    @Test
+    fun `GIVEN a purchase in the month before the statement starts WHEN opened THEN the default is off and no paid row`() {
+        val vm = cardViewModel(LocalDate(2026, 5, 28))
+
+        assertTrue(vm.uiState.value.offersStatementChoice)
+        assertFalse(vm.uiState.value.firstOnStatement)
+        assertFalse(vm.uiState.value.firstMonthHasNoStatement)
+        assertFalse(vm.uiState.value.offersSettledChoice)
+    }
+
+    @Test
+    fun `GIVEN a purchase in the month before the statement starts WHEN the switch is turned on THEN the paid row appears`() {
+        val vm = cardViewModel(LocalDate(2026, 5, 28))
+
+        vm.setFirstOnStatement(true)
+
+        assertTrue(vm.uiState.value.firstMonthHasNoStatement)
+        assertTrue(vm.uiState.value.offersSettledChoice)
+        vm.setFirstOnStatement(false)
+        assertFalse(vm.uiState.value.firstMonthHasNoStatement)
+        assertFalse(vm.uiState.value.offersSettledChoice)
+    }
+
+    @Test
+    fun `GIVEN a month before the statement with the switch on WHEN saved paid THEN the first installment is paid by hand`() =
+        runTest {
+            val vm = cardViewModel(LocalDate(2026, 5, 28))
+            vm.setFirstOnStatement(true)
+            vm.setSettled(true)
+
+            vm.save()
+
+            val first = transactions.stored.single { it.installmentNumber == 1 }
+            assertEquals(LocalDate(2026, 5, 28), first.date)
+            assertNotNull(first.settledOn)
+        }
+
+    @Test
+    fun `GIVEN a month before the statement with the switch on WHEN saved unpaid THEN the first installment is pending`() =
+        runTest {
+            val vm = cardViewModel(LocalDate(2026, 5, 28))
+            vm.setFirstOnStatement(true)
+            vm.setSettled(false)
+
+            vm.save()
+
+            val first = transactions.stored.single { it.installmentNumber == 1 }
+            assertEquals(LocalDate(2026, 5, 28), first.date)
+            assertNull(first.settledOn)
+        }
+
+    @Test
+    fun `GIVEN the month the statement starts WHEN the switch is on THEN it is a real statement and there is no paid row`() {
+        val vm = cardViewModel(LocalDate(2026, 6, 10))
+
+        assertTrue(vm.uiState.value.firstOnStatement)
+        assertFalse(vm.uiState.value.firstMonthHasNoStatement)
+        assertFalse(vm.uiState.value.offersSettledChoice)
+    }
 }

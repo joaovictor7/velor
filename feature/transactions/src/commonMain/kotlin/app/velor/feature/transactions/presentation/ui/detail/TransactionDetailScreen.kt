@@ -82,7 +82,9 @@ import app.velor.feature.transactions.resources.detail_take_off_statement
 import app.velor.feature.transactions.resources.tx_invoice_last
 import app.velor.feature.transactions.resources.tx_invoice_months
 import app.velor.feature.transactions.resources.tx_invoice_next_together
+import app.velor.feature.transactions.resources.tx_invoice_outside
 import app.velor.feature.transactions.resources.tx_invoice_title
+import app.velor.feature.transactions.resources.tx_month_with_year
 import app.velor.feature.transactions.resources.detail_stop_repeating
 import app.velor.feature.transactions.resources.detail_transfer_received
 import app.velor.feature.transactions.resources.detail_transfer_sent
@@ -357,9 +359,14 @@ private fun InvoiceRow(
     invoice: StatementInvoice,
     onExecuteIntent: (Intent<TransactionDetailIntentReceiver>) -> Unit,
 ) {
-    val month = stringArrayResource(Res.array.tx_invoice_months)[invoice.month.month.ordinal]
+    val name = stringArrayResource(Res.array.tx_invoice_months)[invoice.month.month.ordinal]
+    val month = if (invoice.showYear) stringResource(Res.string.tx_month_with_year, name, invoice.month.year) else name
     InstallmentInvoiceRow(
-        title = stringResource(Res.string.tx_invoice_title, month),
+        title = if (invoice.onStatement) {
+            stringResource(Res.string.tx_invoice_title, month)
+        } else {
+            stringResource(Res.string.tx_invoice_outside)
+        },
         supportingText = stringResource(
             if (invoice.lastInstallment) Res.string.tx_invoice_last else Res.string.tx_invoice_next_together,
         ),

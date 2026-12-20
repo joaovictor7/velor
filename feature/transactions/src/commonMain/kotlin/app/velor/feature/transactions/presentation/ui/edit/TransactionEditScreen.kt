@@ -204,6 +204,7 @@ import app.velor.feature.transactions.resources.tx_not_found
 import app.velor.feature.transactions.resources.tx_month_with_year
 import app.velor.feature.transactions.resources.tx_months_lowercase
 import app.velor.feature.transactions.resources.tx_on_statement_off
+import app.velor.feature.transactions.resources.tx_on_statement_none
 import app.velor.feature.transactions.resources.tx_on_statement_title
 import app.velor.feature.transactions.resources.tx_out_of_calc
 import app.velor.feature.transactions.resources.tx_out_of_calc_text
@@ -631,7 +632,7 @@ private fun EntryBody(
                 color = colors.muted,
             )
         }
-        if (!uiState.canSettle && uiState.series == null) {
+        if (!uiState.canSettle && uiState.series == null && !uiState.firstInstallmentCountsAsPaid) {
             Text(
                 text = stringResource(Res.string.tx_future_pending),
                 variant = TextVariant.BodySmall,
@@ -1249,10 +1250,13 @@ private fun SettledRow(
         val shifted = installmentDate(date, 1, afterClosing = true)
         SwitchRow(
             title = stringResource(Res.string.tx_on_statement_title),
-            subtitle = if (onStatement) {
-                statementMonthLabel(date, uiState.today, inSentence = false)
-            } else {
-                stringResource(
+            subtitle = when {
+                uiState.firstMonthHasNoStatement -> stringResource(
+                    Res.string.tx_on_statement_none,
+                    statementMonthLabel(date, uiState.today, inSentence = true),
+                )
+                onStatement -> statementMonthLabel(date, uiState.today, inSentence = false)
+                else -> stringResource(
                     Res.string.tx_on_statement_off,
                     statementMonthLabel(shifted, uiState.today, inSentence = true),
                 )
@@ -1261,7 +1265,8 @@ private fun SettledRow(
             enabled = !uiState.saving,
             onCheckedChange = { onExecuteIntent(TransactionEditIntent.SetFirstOnStatement(it)) },
         )
-    } else if (uiState.offersSettledChoice) {
+    }
+    if (uiState.offersSettledChoice) {
         SwitchRow(
             title = stringResource(uiState.settledLabel()),
             checked = form.settled,
