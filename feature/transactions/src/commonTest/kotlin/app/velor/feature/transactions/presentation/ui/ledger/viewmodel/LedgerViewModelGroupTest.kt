@@ -36,6 +36,7 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.YearMonth
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class LedgerViewModelGroupTest : BaseTest() {
@@ -96,7 +97,7 @@ class LedgerViewModelGroupTest : BaseTest() {
             assertEquals(listOf("june"), viewModel.groupIds())
             val entry = (items[1] as LedgerListItem.GroupEntry).entry
             assertEquals(LedgerEntryStatus.Pending, entry.status)
-            assertTrue(entry.canPay)
+            assertFalse(entry.canPay)
             assertEquals(LocalDate(2026, 6, 10), entry.date)
             assertTrue(items.none { it is LedgerListItem.Empty })
         }

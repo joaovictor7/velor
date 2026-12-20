@@ -125,4 +125,28 @@ class StatementGroupTest {
         assertTrue(plain.listedInMonth(plain.date.yearMonth))
         assertFalse(plain.listedInMonth(january))
     }
+
+    @Test
+    fun `GIVEN several accounts WHEN grouping one account THEN only its installments are in the group`() {
+        val ledger = ledger(marked("h1", LocalDate(2025, 12, 22), accountId = "hidden"))
+
+        val all = ledger.statementGroup(january, StatementFilter.ALL)?.transactions?.map { it.id }
+        val hiddenOnly = ledger.statementGroup(january, StatementFilter.ALL, accountId = "hidden")?.transactions
+        val cardOnly = ledger.statementGroup(january, StatementFilter.ALL, accountId = "a")?.transactions?.map { it.id }
+
+        assertEquals(listOf("p2", "h1", "p1"), all)
+        assertEquals(listOf("h1"), hiddenOnly?.map { it.id })
+        assertEquals(listOf("p2", "p1"), cardOnly)
+        assertNull(ledger.statementGroup(january, StatementFilter.ALL, accountId = "usd"))
+    }
+
+    @Test
+    fun `GIVEN an account out of the totals WHEN totalling its group THEN it follows the account month summary`() {
+        val ledger = ledger(marked("h1", LocalDate(2025, 12, 22), amount = -4_000L, accountId = "hidden"))
+        val group = ledger.statementGroup(january, StatementFilter.ALL, accountId = "hidden")!!
+
+        assertTrue(ledger.groupTotals(group).isEmpty())
+        assertEquals(-4_000L, ledger.accountGroupTotal(group))
+        assertEquals(-4_000L, ledger.accountMonthSummary("hidden", january).forecastResultCents)
+    }
 }

@@ -23,7 +23,9 @@ import app.velor.core.domain.finance.repository.FinancialAccountRepository
 import app.velor.core.domain.finance.repository.FinancialTransactionRepository
 import app.velor.core.domain.finance.repository.InstitutionRepository
 import app.velor.core.domain.finance.rule.Ledger
+import app.velor.core.domain.finance.rule.StatementFilter
 import app.velor.core.domain.finance.rule.listedInMonth
+import app.velor.core.domain.finance.rule.statementGroup
 import app.velor.core.domain.finance.usecase.AdjustAccountBalanceUseCase
 import app.velor.core.domain.finance.usecase.DeleteAccountUseCase
 import app.velor.core.domain.finance.usecase.ObserveLedgerUseCase
@@ -95,6 +97,9 @@ internal class AccountDetailViewModel(
         val month: YearMonth,
         val monthResultCents: Long,
         val monthEntries: List<LedgerEntry>,
+        val groupEntries: List<LedgerEntry>,
+        val groupPurchaseMonth: YearMonth?,
+        val groupTotalCents: Long?,
     )
 
     init {
@@ -299,8 +304,13 @@ internal class AccountDetailViewModel(
             seriesList,
             logoOf = { it.institutionIspb?.let(institutions::get)?.logoUrl },
         )
+        val group = ledger.statementGroup(month, StatementFilter.ALL, accountId = accountId)
+        val groupIds = group?.transactions?.map { it.id }?.toSet().orEmpty()
         val monthEntries = ledger.transactions
-            .filter { (it.accountId == accountId || it.counterAccountId == accountId) && it.listedInMonth(month) }
+            .filter {
+                (it.accountId == accountId || it.counterAccountId == accountId) &&
+                    it.listedInMonth(month) && it.id !in groupIds
+            }
             .sortedWith(
                 compareByDescending<FinancialTransaction> { it.date }
                     .thenByDescending { it.createdAt }
@@ -311,6 +321,10 @@ internal class AccountDetailViewModel(
             month = month,
             monthResultCents = ledger.accountMonthSummary(accountId, month).resultCents,
             monthEntries = monthEntries,
+            groupEntries = group?.transactions.orEmpty()
+                .map { factory.create(it, perspectiveAccountId = accountId) },
+            groupPurchaseMonth = group?.purchaseMonth,
+            groupTotalCents = group?.let(ledger::accountGroupTotal),
             item = account?.toItem(ledger, institutions),
             hasTransactions = ledger.transactions.any { it.accountId == accountId || it.counterAccountId == accountId },
             canTransfer = ledger.accounts.count { !it.isArchived } >= 2,
@@ -327,6 +341,9 @@ internal class AccountDetailViewModel(
             month = snapshot.month,
             monthResultCents = snapshot.monthResultCents,
             monthEntries = snapshot.monthEntries,
+            groupEntries = snapshot.groupEntries,
+            groupPurchaseMonth = snapshot.groupPurchaseMonth,
+            groupTotalCents = snapshot.groupTotalCents,
             hasTransactions = snapshot.hasTransactions,
             canTransfer = snapshot.canTransfer,
             adjust = adjust?.copy(

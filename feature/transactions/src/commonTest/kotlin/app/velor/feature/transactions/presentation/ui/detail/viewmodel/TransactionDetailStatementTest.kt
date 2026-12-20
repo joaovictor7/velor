@@ -513,6 +513,17 @@ class TransactionDetailStatementTest : BaseTest() {
         }
 
     @Test
+    fun `GIVEN a pending marked installment in its statement month WHEN opened THEN it can be paid from the detail`() =
+        runTest {
+            purchase(date = LocalDate(2026, 5, 20), nextStatement = true)
+
+            val state = viewModel(installmentId(1)).uiState.value
+
+            assertEquals(LedgerEntryStatus.Pending, state.entry!!.status)
+            assertTrue(state.entry!!.canPay)
+        }
+
+    @Test
     fun `GIVEN a pending marked installment WHEN paying ahead THEN it is paid today and counts in its statement month`() =
         runTest {
             purchase(date = TEST_TODAY, nextStatement = true)

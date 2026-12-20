@@ -110,7 +110,6 @@ import app.velor.feature.transactions.resources.ledger_search_close
 import app.velor.feature.transactions.resources.ledger_search_hint
 import app.velor.feature.transactions.resources.ledger_title
 import app.velor.feature.transactions.resources.tx_invoice_months
-import app.velor.feature.transactions.resources.tx_month_with_year
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.launch
@@ -418,7 +417,7 @@ private fun LazyListScope.tableItem(
         }
         is LedgerListItem.GroupHeader -> stickyHeader(key = item.key, contentType = "group") {
             LedgerTableDayHeader(
-                label = groupTitle(item.purchaseMonth, uiState.today?.year),
+                label = groupTitle(item.purchaseMonth),
                 totalCents = item.totalCents,
                 currencyCode = uiState.currencyCode,
                 otherTotals = item.otherTotals,
@@ -527,7 +526,7 @@ private fun ListItem(
             onClick = { onExecuteIntent(LedgerIntent.OpenEntry(item.entry.id)) },
         )
         is LedgerListItem.GroupHeader -> DayHeader(
-            label = groupTitle(item.purchaseMonth, currentYear),
+            label = groupTitle(item.purchaseMonth),
             totalCents = item.totalCents,
             currencyCode = currencyCode,
             otherTotals = item.otherTotals,
@@ -543,14 +542,9 @@ private fun ListItem(
 }
 
 @Composable
-private fun groupTitle(purchaseMonth: YearMonth, currentYear: Int?): String {
+private fun groupTitle(purchaseMonth: YearMonth): String {
     val name = stringArrayResource(Res.array.tx_invoice_months)[purchaseMonth.month.ordinal]
-    val month = if (currentYear != null && purchaseMonth.year != currentYear) {
-        stringResource(Res.string.tx_month_with_year, name, purchaseMonth.year)
-    } else {
-        name
-    }
-    return stringResource(Res.string.ledger_group_title, month)
+    return stringResource(Res.string.ledger_group_title, name)
 }
 
 @Composable

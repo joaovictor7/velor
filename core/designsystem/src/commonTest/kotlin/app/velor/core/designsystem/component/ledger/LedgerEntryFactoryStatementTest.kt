@@ -232,4 +232,27 @@ class LedgerEntryFactoryStatementTest {
         assertEquals(LedgerEntryStatus.Pending, entry.status)
         assertFalse(entry.canPay)
     }
+
+    @Test
+    fun `GIVEN a marked installment dated today WHEN the open month is its statement month THEN it is not due today`() {
+        val entry = entry(installment(), today = purchase, shownMonth = YearMonth(2027, 1))
+
+        assertEquals(LedgerEntryStatus.Pending, entry.status)
+        assertFalse(entry.dueToday)
+    }
+
+    @Test
+    fun `GIVEN a marked installment WHEN today is before its statement month THEN the open statement month has no pay circle`() {
+        val entry = entry(installment(), today = LocalDate(2026, 12, 29), shownMonth = YearMonth(2027, 1))
+
+        assertEquals(LedgerEntryStatus.Pending, entry.status)
+        assertFalse(entry.canPay)
+    }
+
+    @Test
+    fun `GIVEN a marked installment WHEN today is in its statement month THEN it has the pay circle`() {
+        val entry = entry(installment(), today = LocalDate(2027, 1, 1), shownMonth = YearMonth(2027, 1))
+
+        assertTrue(entry.canPay)
+    }
 }

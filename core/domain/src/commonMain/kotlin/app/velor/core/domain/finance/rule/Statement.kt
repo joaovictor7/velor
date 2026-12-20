@@ -149,20 +149,22 @@ fun Ledger.statementDays(
 /**
  * The marked installments that count in [month], newest first, or null when there are none. Only a statement by month
  * has one: "to resolve" and a [search] list the installment on its own date, so they never repeat it. The income and
- * expense filters apply to its type.
+ * expense filters apply to its type. With [accountId], only the installments of that account.
  */
 fun Ledger.statementGroup(
     month: YearMonth,
     filter: StatementFilter,
     search: TransactionSearch? = null,
+    accountId: String? = null,
 ): StatementGroup? {
     if (filter == StatementFilter.TO_RESOLVE || search != null) return null
     val kept = transactions.filter {
-        it.onNextStatement && it.countingMonth == month && when (filter) {
-            StatementFilter.INCOME -> it.type == TransactionType.INCOME
-            StatementFilter.EXPENSE -> it.type == TransactionType.EXPENSE
-            else -> true
-        }
+        it.onNextStatement && it.countingMonth == month && (accountId == null || it.accountId == accountId) &&
+            when (filter) {
+                StatementFilter.INCOME -> it.type == TransactionType.INCOME
+                StatementFilter.EXPENSE -> it.type == TransactionType.EXPENSE
+                else -> true
+            }
     }
     if (kept.isEmpty()) return null
     val newestFirst = compareByDescending<FinancialTransaction> { it.date }

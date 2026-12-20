@@ -27,6 +27,7 @@ import app.velor.core.designsystem.component.keypad.Keypad
 import app.velor.core.domain.finance.model.AmountKey
 import app.velor.core.designsystem.component.button.Button
 import app.velor.core.designsystem.component.card.AmountPair
+import app.velor.core.designsystem.component.ledger.DayHeader
 import app.velor.core.designsystem.component.ledger.LedgerEntryRow
 import app.velor.core.designsystem.util.monthYearLabel
 import app.velor.core.designsystem.component.button.IconButton
@@ -74,7 +75,9 @@ import app.velor.feature.accounts.resources.account_delete_title
 import app.velor.feature.accounts.resources.account_detail_title
 import app.velor.feature.accounts.resources.account_edit
 import app.velor.feature.accounts.resources.account_forecast
+import app.velor.feature.accounts.resources.account_group_title
 import app.velor.feature.accounts.resources.account_has_transactions_hint
+import app.velor.feature.accounts.resources.account_invoice_months
 import app.velor.feature.accounts.resources.account_launch
 import app.velor.feature.accounts.resources.account_month_empty
 import app.velor.feature.accounts.resources.account_month_entries
@@ -91,6 +94,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.stringArrayResource
 import org.jetbrains.compose.resources.stringResource
 import app.velor.core.designsystem.resources.Res as DesignSystemRes
 import app.velor.core.designsystem.resources.amount_entry_sign
@@ -354,7 +358,29 @@ private fun LazyListScope.monthEntries(
             variant = TextVariant.Kicker,
         )
     }
-    if (uiState.monthEntries.isEmpty()) {
+    if (uiState.groupEntries.isNotEmpty()) {
+        item(key = "group-header") {
+            DayHeader(
+                label = stringResource(
+                    Res.string.account_group_title,
+                    stringArrayResource(Res.array.account_invoice_months)[
+                        uiState.groupPurchaseMonth?.month?.ordinal ?: 0
+                    ],
+                ),
+                totalCents = uiState.groupTotalCents,
+                currencyCode = uiState.account?.currency ?: DEFAULT_CURRENCY_CODE,
+            )
+        }
+        items(items = uiState.groupEntries, key = { "group-${it.id}" }) { entry ->
+            LedgerEntryRow(
+                entry = entry,
+                showDate = true,
+                onPay = { onExecuteIntent(AccountDetailIntent.PayEntry(entry.id)) },
+                onClick = { onExecuteIntent(AccountDetailIntent.OpenEntry(entry.id)) },
+            )
+        }
+    }
+    if (uiState.monthEntries.isEmpty() && uiState.groupEntries.isEmpty()) {
         item(key = "month-empty") {
             Text(
                 modifier = Modifier.padding(vertical = VelorTheme.spacing.md),

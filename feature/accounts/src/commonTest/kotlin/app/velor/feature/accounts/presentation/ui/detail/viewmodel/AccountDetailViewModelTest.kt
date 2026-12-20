@@ -42,6 +42,7 @@ import dev.mokkery.mock
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.YearMonth
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -465,7 +466,7 @@ class AccountDetailViewModelTest : BaseTest() {
         }
 
     @Test
-    fun `GIVEN a marked installment of last month WHEN opening the detail THEN it is listed in the month it counts in`() =
+    fun `GIVEN a marked installment of last month WHEN opening the detail THEN it leads in its own group and leaves the list`() =
         runTest {
             givenAccount()
             transactions.upsert(
@@ -479,8 +480,25 @@ class AccountDetailViewModelTest : BaseTest() {
             val viewModel = viewModel()
 
             val state = viewModel.uiState.value
-            assertEquals(listOf("next", "last"), state.monthEntries.map { it.id })
-            assertEquals(LedgerEntryStatus.Pending, state.monthEntries.first { it.id == "last" }.status)
-            assertTrue(state.monthEntries.first { it.id == "last" }.canPay)
+            assertEquals(listOf("next"), state.monthEntries.map { it.id })
+            assertEquals(listOf("last"), state.groupEntries.map { it.id })
+            assertEquals(YearMonth(2026, 5), state.groupPurchaseMonth)
+            assertEquals(LedgerEntryStatus.Pending, state.groupEntries.single().status)
+            assertTrue(state.groupEntries.single().canPay)
+            assertEquals(-1_000L, state.groupTotalCents)
+        }
+
+    @Test
+    fun `GIVEN an account out of the totals WHEN opening the detail THEN the group still has its total`() =
+        runTest {
+            accounts.upsert(testAccount("a", includeInTotal = false))
+            transactions.upsert(
+                testTransaction("last", "a", amountCents = -4_000L, date = LocalDate(2026, 5, 20), settled = false)
+                    .copy(onNextStatement = true, seriesId = "s", installmentNumber = 1),
+            )
+
+            val state = viewModel().uiState.value
+
+            assertEquals(-4_000L, state.groupTotalCents)
         }
 }

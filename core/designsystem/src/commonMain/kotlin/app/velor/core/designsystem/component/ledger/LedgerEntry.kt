@@ -72,7 +72,9 @@ data class LedgerEntry(
  * [shownMonth] is the month the list counts its entries in (today's month by default; the statement passes the open
  * month). An entry on the next statement that does not count yet in [shownMonth] is [LedgerEntryStatus.NextInvoice]
  * or [LedgerEntryStatus.NextInvoicePaid], never payable from the list, even when its statement month is already over;
- * from its statement month on it is pending or settled like any other, and overdue by [isOverdue].
+ * from its statement month on it is pending or settled like any other, and overdue by [isOverdue]. A marked
+ * installment is never due today and can only be paid from the list once today is in its statement month; before that
+ * it is paid ahead from its detail.
  */
 class LedgerEntryFactory(
     private val ledger: Ledger,
@@ -126,7 +128,8 @@ class LedgerEntryFactory(
             installmentCount = seriesId?.let(installmentCounts::get),
             monthly = seriesId != null && transaction.installmentNumber == null,
             outOfCalc = transaction.excludedFromTotals,
-            canPay = pending && kind != LedgerEntryKind.Adjustment && canSettleEntry(transaction.date, ledger.today),
+            canPay = pending && kind != LedgerEntryKind.Adjustment && canSettleEntry(transaction.date, ledger.today) &&
+                (!transaction.onNextStatement || ledger.today.yearMonth >= transaction.countingMonth),
             simple = transaction.isSimpleEntry(),
             showAccount = perspectiveAccountId == null,
             seriesId = seriesId,
@@ -135,7 +138,9 @@ class LedgerEntryFactory(
             accountLogoUrl = account?.let { logos[it.id] },
             counterAccountSigla = counter?.sigla.orEmpty(),
             counterAccountLogoUrl = counter?.let { logos[it.id] },
-            dueToday = status == LedgerEntryStatus.Pending && transaction.date == ledger.today,
+            dueToday = status == LedgerEntryStatus.Pending &&
+                !transaction.onNextStatement &&
+                transaction.date == ledger.today,
             accountLogoShared = account?.id in sharedLogos,
             counterAccountLogoShared = counter?.id in sharedLogos,
             currencyCode = shownAccount?.currency ?: ledger.principalCurrency,

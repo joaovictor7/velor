@@ -136,11 +136,15 @@ class Ledger(
      * adjustments, and entries left out of the totals stay out, but the account does not need to count in the balance.
      */
     fun accountMonthSummary(accountId: String, month: YearMonth): MonthSummary = summarize(
-        transactions.filter {
-            it.accountId == accountId && it.countingMonth == month && !it.excludedFromTotals &&
-                (it.type == TransactionType.INCOME || it.type == TransactionType.EXPENSE)
-        },
+        transactions.filter { it.accountId == accountId && it.countingMonth == month && it.countsInAccountSummary() },
     )
+
+    /** Net of the [group] as [accountMonthSummary] counts it, or null when none of it counts. */
+    fun accountGroupTotal(group: StatementGroup): Long? =
+        group.transactions.filter { it.countsInAccountSummary() }.takeIf { it.isNotEmpty() }?.sumOf { it.amountCents }
+
+    private fun FinancialTransaction.countsInAccountSummary() =
+        !excludedFromTotals && (type == TransactionType.INCOME || type == TransactionType.EXPENSE)
 
     /**
      * Net of the income and expense among [entries] that count in the month totals (same rule as [monthSummary]),
