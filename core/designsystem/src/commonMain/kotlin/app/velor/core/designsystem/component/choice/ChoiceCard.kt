@@ -91,7 +91,12 @@ private fun Preview() {
             modifier = Modifier.padding(VelorTheme.spacing.md),
             verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.sm),
         ) {
-            ChoiceCard(title = "Tudo no dia 1", text = "Já contam como pagas.", selected = true, onClick = {})
+            ChoiceCard(
+                title = "Na fatura do cartão",
+                text = "Contam quando a fatura fecha.",
+                selected = true,
+                onClick = {},
+            )
             ChoiceCard(title = "Uma a uma", text = "Você marca cada uma.", selected = false, onClick = {})
         }
     }

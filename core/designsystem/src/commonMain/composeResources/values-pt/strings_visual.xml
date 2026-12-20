@@ -43,4 +43,12 @@
     <string name="balance_adjust_more">O banco tem %1$s a mais que o Velor</string>
     <string name="balance_adjust_less">O banco tem %1$s a menos que o Velor</string>
     <string name="transfer_choose_account">Escolher conta</string>
+    <string name="statement_closing_question">Em que dia a fatura costuma fechar?</string>
+    <string name="statement_closing_this_statement">Nesta fatura</string>
+    <string name="statement_closing_next_statement">Do dia em diante, na próxima</string>
+    <string name="statement_closing_note">É uma previsão, só para compras parceladas. Em mês curto, vale o último dia.</string>
+    <string name="statement_closing_clear">Sem fatura</string>
+    <string name="statement_closing_day_description">Dia %1$d</string>
+    <string name="statement_invoice_previous">Voltar para a fatura anterior</string>
+    <string name="statement_invoice_next">Passar para a próxima fatura</string>
 </resources>

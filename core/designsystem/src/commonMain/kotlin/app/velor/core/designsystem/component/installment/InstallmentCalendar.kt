@@ -39,9 +39,9 @@ private val cellHeight = VelorTheme.sizing.iconLg + VelorTheme.spacing.xxs
 class InstallmentCalendarDay(val day: Int, val mark: CalendarMark)
 
 /**
- * Three-week miniature that shows where the installments fall. Days 1 and up start after [leadingBlanks] empty
- * cells (the weekday offset); [marks] gives the marked days, drawn as an icon in place of the number. The
- * whole thing reads as one image with [description], since the colours carry the meaning.
+ * Three-week miniature that shows where the installments fall. Days from [firstDay] (1 by default) start after
+ * [leadingBlanks] empty cells (the weekday offset); [marks] gives the marked days, drawn as an icon in place of the
+ * number. The whole thing reads as one image with [description], since the colours carry the meaning.
  */
 @Composable
 fun InstallmentCalendar(
@@ -49,6 +49,7 @@ fun InstallmentCalendar(
     marks: List<InstallmentCalendarDay>,
     description: String,
     leadingBlanks: Int = 0,
+    firstDay: Int = 1,
 ) {
     val byDay = marks.associateBy { it.day }
     Column(
@@ -60,7 +61,7 @@ fun InstallmentCalendar(
             },
         verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xxs),
     ) {
-        calendarCells(leadingBlanks).chunked(CALENDAR_COLUMNS).forEach { week ->
+        calendarCells(leadingBlanks, firstDay).chunked(CALENDAR_COLUMNS).forEach { week ->
             Row(horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xxs)) {
                 week.forEach { day ->
                     Cell(modifier = Modifier.weight(1f), day = day, mark = day?.let { byDay[it]?.mark })
@@ -130,16 +131,16 @@ private fun Preview() {
             modifier = Modifier.padding(VelorTheme.spacing.md).selectableGroup(),
             verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.sm),
         ) {
-            ChoiceCard(title = "Tudo no dia 1", text = "Já contam como pagas.", selected = true, onClick = {}) {
+            ChoiceCard(
+                title = "Na fatura do cartão",
+                text = "Contam quando a fatura fecha.",
+                selected = true,
+                onClick = {},
+            ) {
                 InstallmentCalendar(
-                    marks = listOf(
-                        InstallmentCalendarDay(1, CalendarMark.Invoice),
-                        InstallmentCalendarDay(5, CalendarMark.Paid),
-                        InstallmentCalendarDay(12, CalendarMark.Paid),
-                        InstallmentCalendarDay(19, CalendarMark.Paid),
-                    ),
-                    description = "Parcelas em 1, 5, 12 e 19",
-                    leadingBlanks = 2,
+                    marks = listOf(InstallmentCalendarDay(25, CalendarMark.Invoice)),
+                    description = "Fatura fecha no dia 25",
+                    firstDay = 11,
                 )
             }
             ChoiceCard(title = "Uma a uma, no dia", text = "Você marca cada uma.", selected = false, onClick = {}) {

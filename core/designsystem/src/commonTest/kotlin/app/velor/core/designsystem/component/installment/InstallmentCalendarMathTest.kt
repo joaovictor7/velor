@@ -21,4 +21,16 @@ class InstallmentCalendarMathTest {
         assertEquals(1, calendarCells(leadingBlanks = -3).first())
         assertEquals(1, calendarCells(leadingBlanks = 9)[6])
     }
+
+    @Test
+    fun `GIVEN a later first day WHEN building cells THEN they go from it to the end of the month`() {
+        assertEquals((11..31).toList(), calendarCells(leadingBlanks = 0, firstDay = 11))
+    }
+
+    @Test
+    fun `GIVEN a first day near the end WHEN building cells THEN nothing goes past day 31`() {
+        val cells = calendarCells(leadingBlanks = 0, firstDay = 25)
+        assertEquals((25..31).toList(), cells.filterNotNull())
+        assertEquals(21, cells.size)
+    }
 }

@@ -7,7 +7,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -21,9 +23,12 @@ import app.velor.core.designsystem.component.switches.Switch
 import app.velor.core.designsystem.component.text.Text
 import app.velor.core.designsystem.component.text.enums.TextVariant
 import app.velor.core.designsystem.resources.Res
+import app.velor.core.designsystem.resources.ic_chevron_right
+import app.velor.core.designsystem.resources.ic_invoice
 import app.velor.core.designsystem.resources.ic_lock
 import app.velor.core.designsystem.theme.VelorTheme
 import org.jetbrains.compose.resources.DrawableResource
+import org.jetbrains.compose.resources.painterResource
 
 private val rowMinHeight = VelorTheme.sizing.controlLg
 private val rowVerticalPadding = VelorTheme.spacing.sm
@@ -117,6 +122,26 @@ private fun Preview() {
                 icon = Res.drawable.ic_lock,
                 onClick = { },
                 trailing = { Text(text = "13", variant = TextVariant.MonoCaption) },
+            )
+            ListRow(
+                title = "Fechamento da fatura",
+                subtitle = "Opcional. Hoje as parcelas contam no dia 1.",
+                icon = Res.drawable.ic_invoice,
+                onClick = { },
+                trailing = {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs),
+                    ) {
+                        Text(text = "Dia 25", variant = TextVariant.AmountSmall)
+                        Icon(
+                            modifier = Modifier.size(VelorTheme.sizing.iconMd),
+                            painter = painterResource(Res.drawable.ic_chevron_right),
+                            contentDescription = null,
+                            tint = VelorTheme.colors.muted,
+                        )
+                    }
+                },
             )
             SwitchRow(
                 title = "Modo privacidade",
