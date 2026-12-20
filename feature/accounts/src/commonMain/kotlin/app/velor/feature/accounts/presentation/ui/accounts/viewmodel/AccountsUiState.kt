@@ -17,7 +17,7 @@ internal data class CurrencyGroup(
     val items: List<AccountItem>,
     val totalBalanceCents: Long,
 ) {
-    val showTotal get() = items.size > 1
+    val showTotal get() = items.size > 1 && items.any { it.includeInTotal }
 }
 
 internal data class AccountsUiState(
@@ -47,7 +47,7 @@ internal data class AccountsUiState(
         return copy(
             status = AccountsStatus.Ready,
             principalCurrency = principal,
-            hasPrincipalAccounts = items.any { it.currency == principal },
+            hasPrincipalAccounts = activeItems.any { it.currency == principal },
             totalBalanceCents = ledger.totalBalance(),
             totalForecastCents = ledger.totalForecast(),
             totalForecastChangeCents = ledger.totalForecastChange(),

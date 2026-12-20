@@ -111,6 +111,7 @@ internal data class TransactionEditUiState(
     val counterAmountError: Boolean = false,
     val counterTargeted: Boolean = false,
     val currencyNotice: String? = null,
+    val currencyNoticeFrom: String? = null,
     val currencyIssue: CurrencyIssue? = null,
     val dayError: Boolean = false,
     val series: SeriesEditInfo? = null,
@@ -162,6 +163,46 @@ internal data class TransactionEditUiState(
             counterTargeted = false,
             counterAmountError = false,
         )
+    }
+
+    fun withAccountsSwapped(): TransactionEditUiState {
+        val counter = form.counterAccountId ?: return this
+        val swapped = form.copy(accountId = counter, counterAccountId = form.accountId)
+        return if (crossCurrency && form.counterAmount.magnitudeCents > 0L) {
+            copy(
+                form = swapped.copy(amount = form.counterAmount, counterAmount = form.amount),
+                currencyNotice = null,
+                currencyNoticeFrom = null,
+                counterTargeted = false,
+                amountError = false,
+                counterAmountError = false,
+            )
+        } else {
+            copy(form = swapped).withAccountChange(from = this)
+        }
+    }
+
+    fun withAccountChange(from: TransactionEditUiState, amountWritten: Boolean = false): TransactionEditUiState {
+        val cleared = if (counterCurrency != from.counterCurrency && form.counterAmount.magnitudeCents > 0L) {
+            copy(form = form.copy(counterAmount = AmountInput()))
+        } else {
+            this
+        }
+        val originChanged = account(form.accountId) != null && from.account(from.form.accountId) != null &&
+            currency != from.currency
+        return when {
+            amountWritten -> cleared.copy(currencyNotice = null, currencyNoticeFrom = null)
+            !originChanged -> cleared
+            form.amount.magnitudeCents == 0L -> cleared.copy(currencyNotice = null, currencyNoticeFrom = null)
+            else -> {
+                val base = from.currencyNoticeFrom ?: from.currency
+                if (currency == base) {
+                    cleared.copy(currencyNotice = null, currencyNoticeFrom = null)
+                } else {
+                    cleared.copy(currencyNotice = currency, currencyNoticeFrom = base)
+                }
+            }
+        }
     }
 
     val transferBlocked

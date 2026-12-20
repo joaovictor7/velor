@@ -409,6 +409,161 @@ class TransactionEditCurrencyTest : BaseTest() {
         assertTrue(transactions.stored.isEmpty())
     }
 
+    @Test
+    fun `GIVEN both amounts WHEN the origin picker chooses the destination THEN the amounts go along`() {
+        val vm = transferToDollars()
+        vm.type("54000")
+        vm.setCounterAmountTargeted(true)
+        vm.type("10000")
+
+        vm.chooseOrigin("w")
+
+        val state = vm.uiState.value
+        assertEquals("w", state.form.accountId)
+        assertEquals("a", state.form.counterAccountId)
+        assertEquals(10_000L, state.form.amount.magnitudeCents)
+        assertEquals(54_000L, state.form.counterAmount.magnitudeCents)
+        assertFalse(state.counterTargeted)
+        assertNull(state.currencyNotice)
+    }
+
+    @Test
+    fun `GIVEN both amounts WHEN the destination picker chooses the origin THEN the amounts go along`() {
+        val vm = transferToDollars()
+        vm.type("54000")
+        vm.setCounterAmountTargeted(true)
+        vm.type("10000")
+
+        vm.chooseDestination("a")
+
+        val state = vm.uiState.value
+        assertEquals("w", state.form.accountId)
+        assertEquals("a", state.form.counterAccountId)
+        assertEquals(10_000L, state.form.amount.magnitudeCents)
+        assertEquals(54_000L, state.form.counterAmount.magnitudeCents)
+    }
+
+    @Test
+    fun `GIVEN a second amount WHEN the destination changes to another currency THEN the second amount is cleared`() {
+        val vm = transferToDollars()
+        vm.type("54000")
+        vm.setCounterAmountTargeted(true)
+        vm.type("10000")
+
+        vm.chooseDestination("e")
+
+        assertTrue(vm.uiState.value.crossCurrency)
+        assertEquals(0L, vm.uiState.value.form.counterAmount.magnitudeCents)
+        assertEquals(54_000L, vm.uiState.value.form.amount.magnitudeCents)
+    }
+
+    @Test
+    fun `GIVEN a second amount WHEN the destination keeps its currency THEN the second amount stays`() {
+        val vm = transferToDollars()
+        vm.type("54000")
+        vm.setCounterAmountTargeted(true)
+        vm.type("10000")
+
+        vm.chooseDestination("w2")
+
+        assertEquals(10_000L, vm.uiState.value.form.counterAmount.magnitudeCents)
+    }
+
+    @Test
+    fun `GIVEN a notice from the origin WHEN the destination is chosen THEN the notice stays`() {
+        val vm = viewModel()
+        vm.setType(TransactionType.TRANSFER)
+        vm.chooseDestination("b")
+        vm.type("1000")
+        vm.chooseOrigin("w")
+        assertEquals("USD", vm.uiState.value.currencyNotice)
+
+        vm.chooseDestination("w2")
+        assertEquals("USD", vm.uiState.value.currencyNotice)
+        vm.chooseOrigin("w")
+        assertEquals("USD", vm.uiState.value.currencyNotice)
+
+        vm.chooseOrigin("e")
+        assertEquals("EUR", vm.uiState.value.currencyNotice)
+
+        vm.chooseOrigin("a")
+        assertNull(vm.uiState.value.currencyNotice)
+    }
+
+    @Test
+    fun `GIVEN a typed amount WHEN the type changes THEN the currency notice stays`() {
+        val vm = viewModel()
+        vm.type("1000")
+        vm.chooseOrigin("w")
+
+        vm.setType(TransactionType.INCOME)
+
+        assertEquals("USD", vm.uiState.value.currencyNotice)
+    }
+
+    @Test
+    fun `GIVEN a text with a dollar account WHEN applied over a typed amount THEN the notice shows`() {
+        val vm = viewModel()
+        vm.type("10000")
+
+        vm.setDescription("mercado wise")
+        vm.applyQuickEntry()
+
+        assertEquals("w", vm.uiState.value.form.accountId)
+        assertEquals(10_000L, vm.uiState.value.form.amount.magnitudeCents)
+        assertEquals("USD", vm.uiState.value.currencyNotice)
+    }
+
+    @Test
+    fun `GIVEN a text with an amount and a dollar account WHEN applied THEN there is no notice`() {
+        val vm = viewModel()
+
+        vm.setDescription("mercado 50 wise")
+        vm.applyQuickEntry()
+
+        assertEquals("w", vm.uiState.value.form.accountId)
+        assertEquals(5000L, vm.uiState.value.form.amount.magnitudeCents)
+        assertNull(vm.uiState.value.currencyNotice)
+    }
+
+    @Test
+    fun `GIVEN an expense on an archived account WHEN duplicated into a foreign account THEN the amount is cleared`() =
+        runTest {
+            transactions.upsert(testTransaction("t1", accountId = "a", amountCents = -5000L))
+            accounts.upsert(testAccount("a", "Alfa", archived = true))
+            accounts.upsert(testAccount("b", archived = true))
+
+            val state = viewModel(TransactionEditNavKey(duplicateOfId = "t1")).uiState.value
+
+            assertEquals("e", state.form.accountId)
+            assertEquals(0L, state.form.amount.magnitudeCents)
+        }
+
+    @Test
+    fun `GIVEN a duplicate WHEN the account keeps its currency THEN the amount is kept`() = runTest {
+        transactions.upsert(testTransaction("t1", accountId = "a", amountCents = -5000L))
+        accounts.upsert(testAccount("a", "Alfa", archived = true))
+
+        val state = viewModel(TransactionEditNavKey(duplicateOfId = "t1")).uiState.value
+
+        assertEquals("b", state.form.accountId)
+        assertEquals(5000L, state.form.amount.magnitudeCents)
+    }
+
+    @Test
+    fun `GIVEN a transfer from an archived account WHEN duplicated in another currency THEN both clear`() =
+        runTest {
+            transactions.upsert(storedCrossTransfer())
+            accounts.upsert(testAccount("a", "Alfa", archived = true))
+            accounts.upsert(testAccount("b", archived = true))
+
+            val state = viewModel(TransactionEditNavKey(duplicateOfId = "t1")).uiState.value
+
+            assertEquals("e", state.form.accountId)
+            assertEquals(0L, state.form.amount.magnitudeCents)
+            assertEquals(0L, state.form.counterAmount.magnitudeCents)
+        }
+
     private fun dollarSeries() = TransactionSeries(
         id = "s", kind = SeriesKind.MONTHLY, accountId = "w", categoryId = "food", amountCents = -10_000L,
         description = "mercado", startDate = LocalDate(2026, 1, 31), dayOfMonth = 31,

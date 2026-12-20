@@ -18,8 +18,11 @@ import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import app.velor.core.designsystem.component.currency.CurrencyList
+import app.velor.core.designsystem.component.currency.currencyName
 import app.velor.core.designsystem.component.dialog.ConfirmDialog
 import app.velor.core.designsystem.component.divider.Divider
 import app.velor.core.designsystem.component.header.ScreenHeader
@@ -155,7 +158,9 @@ internal fun SettingsScreen(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs),
                         ) {
+                            val currencyDescription = currencyName(uiState.principalCurrency)
                             Text(
+                                modifier = Modifier.semantics { contentDescription = currencyDescription },
                                 text = uiState.principalCurrency.uppercase(),
                                 variant = TextVariant.MonoCaption,
                                 color = VelorTheme.colors.muted,

@@ -270,6 +270,29 @@ class AccountsViewModelTest : BaseTest() {
     }
 
     @Test
+    fun `GIVEN a group with accounts outside the total WHEN created THEN there is no group total`() = runTest {
+        accounts.upsert(
+            testAccount("usd1", name = "A", currency = "USD", openingBalanceCents = 100L).copy(includeInTotal = false),
+        )
+        accounts.upsert(
+            testAccount("usd2", name = "B", currency = "USD", openingBalanceCents = 200L).copy(includeInTotal = false),
+        )
+
+        val group = viewModel().uiState.value.otherGroups.single()
+
+        assertFalse(group.showTotal)
+    }
+
+    @Test
+    fun `GIVEN the principal currency with only archived accounts WHEN created THEN there is no principal total`() =
+        runTest {
+            accounts.upsert(testAccount("brl", name = "Old", openingBalanceCents = 100L, archived = true))
+            accounts.upsert(testAccount("usd", currency = "USD", openingBalanceCents = 120_050L))
+
+            assertFalse(viewModel().uiState.value.hasPrincipalAccounts)
+        }
+
+    @Test
     fun `GIVEN no account in the principal currency WHEN created THEN there is no principal total`() = runTest {
         accounts.upsert(testAccount("usd", currency = "USD", openingBalanceCents = 120_050L))
 

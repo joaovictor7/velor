@@ -20,9 +20,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import app.velor.core.designsystem.component.amount.AmountEntry
@@ -293,7 +295,9 @@ private fun CurrencyAndBalance(
                 BalanceBlock(modifier = Modifier.weight(1f), uiState = uiState, onExecuteIntent = onExecuteIntent)
             }
         }
-        if (uiState.currencyLocked) CurrencyLockedNote()
+        if (uiState.currencyLocked) {
+            Box(modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }) { CurrencyLockedNote() }
+        }
     }
 }
 

@@ -139,10 +139,11 @@ internal class TransactionEditViewModel(
         if (type == _uiState.value.form.type) return
         updateForm { it.withType(type) { accountId -> defaultCounterAccountId(allAccounts, accountId) } }
         quickText.touch(QuickField.Type)
-        _uiState.update { it.clearErrors().copy(currencyNotice = null).withCategoryLead(reveal = true) }
+        _uiState.update { it.clearErrors().withCategoryLead(reveal = true) }
     }
 
     override fun pressAmountKey(key: AmountKey) {
+        if (_uiState.value.saving) return
         val toCounter = _uiState.value.counterAmountActive
         if (!toCounter && _uiState.value.series?.amountLocked == true) return
         updateState { state ->
@@ -158,6 +159,7 @@ internal class TransactionEditViewModel(
                     form = state.form.copy(amount = state.form.amount.press(key, signAllowed = false)),
                     amountError = false,
                     currencyNotice = null,
+                    currencyNoticeFrom = null,
                     currencyIssue = null,
                     saveFailed = false,
                 )
@@ -246,24 +248,21 @@ internal class TransactionEditViewModel(
     override fun selectAccount(id: String) {
         val state = _uiState.value
         if (state.pickableAccounts.none { it.id == id }) return
-        updateForm { form ->
+        updateState { current ->
+            val form = current.form
             val counter = form.counterAccountId
-            when (state.picker) {
-                EntryPicker.To -> if (id == form.accountId && counter != null) {
-                    form.copy(accountId = counter, counterAccountId = id)
-                } else {
-                    form.copy(counterAccountId = id)
-                }
-                else -> if (id == counter) {
-                    form.copy(accountId = id, counterAccountId = form.accountId)
-                } else {
-                    form.copy(accountId = id)
-                }
+            val toPicker = current.picker == EntryPicker.To
+            val swaps = if (toPicker) id == form.accountId && counter != null else id == counter
+            when {
+                swaps -> current.withAccountsSwapped()
+                toPicker -> current.copy(form = form.copy(counterAccountId = id)).withAccountChange(from = current)
+                else -> current.copy(form = form.copy(accountId = id)).withAccountChange(from = current)
             }
         }
         quickText.touch(if (state.picker == EntryPicker.To) QuickField.Counter else QuickField.Account)
         if (_uiState.value.form.counterAccountId != state.form.counterAccountId) quickText.touch(QuickField.Counter)
         if (_uiState.value.form.accountId != state.form.accountId) quickText.touch(QuickField.Account)
+        if (valuesMovedBetween(state, _uiState.value)) quickText.touch(QuickField.Amount)
         _uiState.update {
             it.copy(
                 picker = null,
@@ -271,27 +270,21 @@ internal class TransactionEditViewModel(
                 accountError = false,
                 counterError = false,
                 currencyIssue = null,
-            ).withCurrencyNotice(from = state)
+            )
         }
         refreshStatementMoves()
     }
 
     override fun swapAccounts() {
-        updateState { state ->
-            val form = state.form
-            val counter = form.counterAccountId ?: return@updateState state
-            val swapped = form.copy(accountId = counter, counterAccountId = form.accountId)
-            if (state.crossCurrency && form.counterAmount.magnitudeCents > 0L) {
-                state.copy(
-                    form = swapped.copy(amount = form.counterAmount, counterAmount = form.amount),
-                    currencyNotice = null,
-                )
-            } else {
-                state.copy(form = swapped).withCurrencyNotice(from = state)
-            }
-        }
+        val before = _uiState.value
+        updateState { it.withAccountsSwapped() }
         quickText.touch(QuickField.Account, QuickField.Counter)
+        if (valuesMovedBetween(before, _uiState.value)) quickText.touch(QuickField.Amount)
     }
+
+    private fun valuesMovedBetween(before: TransactionEditUiState, after: TransactionEditUiState) =
+        before.crossCurrency && before.form.counterAmount.magnitudeCents > 0L &&
+            after.form.amount == before.form.counterAmount && after.form.accountId == before.form.counterAccountId
 
     override fun setCounterAmountTargeted(targeted: Boolean) {
         _uiState.update { state ->
@@ -687,12 +680,6 @@ internal class TransactionEditViewModel(
                 transform(state).withCounterNormalized().withStatementChoiceReset().withCategoryLead()
             }
         }
-    }
-
-    private fun TransactionEditUiState.withCurrencyNotice(from: TransactionEditUiState): TransactionEditUiState {
-        val changed = account(form.accountId) != null && from.account(from.form.accountId) != null &&
-            currency != from.currency && form.amount.magnitudeCents > 0L
-        return copy(currencyNotice = currency.takeIf { changed })
     }
 
     private fun FinancialTransaction.canOpenInForm() = when {

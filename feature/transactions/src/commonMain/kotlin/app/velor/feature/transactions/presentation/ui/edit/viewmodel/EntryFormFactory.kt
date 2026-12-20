@@ -67,16 +67,24 @@ internal class EntryFormFactory(private val defaultAccount: GetDefaultEntryAccou
             ?: defaultCounterAccountId(accounts, accountId)
         val categoryId = resolveCategory(source, categories)?.id
         val settled = if (editing) source.settledOn != null else true
+        fun currencyOf(id: String?) = accounts.firstOrNull { it.id == id }?.currency
+        val originMoved = currencyOf(source.accountId) != currencyOf(accountId)
+        val counterMoved = originMoved || currencyOf(source.counterAccountId) != currencyOf(counterId)
         return EntryForm(
             type = source.type,
-            amount = AmountInput(magnitudeCents = abs(source.amountCents), prefilled = true),
+            amount = if (originMoved) {
+                AmountInput()
+            } else {
+                AmountInput(magnitudeCents = abs(source.amountCents), prefilled = true)
+            },
             description = source.description,
             date = if (editing) source.date else today,
             settled = settled,
             settledChoice = settled,
             accountId = accountId,
             counterAccountId = counterId,
-            counterAmount = source.counterAmountCents?.let { AmountInput(magnitudeCents = abs(it), prefilled = true) }
+            counterAmount = source.counterAmountCents?.takeUnless { counterMoved }
+                ?.let { AmountInput(magnitudeCents = abs(it), prefilled = true) }
                 ?: AmountInput(),
             expenseCategoryId = categoryId.takeIf { source.type == TransactionType.EXPENSE },
             incomeCategoryId = categoryId.takeIf { source.type == TransactionType.INCOME },

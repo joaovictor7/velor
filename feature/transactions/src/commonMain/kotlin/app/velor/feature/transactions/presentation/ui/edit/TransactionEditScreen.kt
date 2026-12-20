@@ -19,14 +19,19 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.foundation.lazy.LazyColumn
@@ -276,12 +281,10 @@ import app.velor.core.ui.resources.try_again
 
 private val contentMaxWidth = VelorTheme.sizing.maxWidthContent
 private val pickerMaxHeight = VelorTheme.sizing.maxHeightList
-private val compactHeightLimit = VelorTheme.sizing.maxHeightList
 private const val MONTH_SHORTEST_DAYS = 28
 private const val DAY_MAX_DIGITS = 2
 private const val PREVIEW_LIST_MAX = 4
 private const val TIMES_SIGN = "\u00D7"
-private const val STACK_FONT_SCALE = 1.3f
 private const val ICON_FONT_SCALE_LIMIT = 1.3f
 private val pairFieldChrome = VelorTheme.spacing.xs * 3 + VelorTheme.spacing.sm +
     VelorTheme.sizing.controlXs + VelorTheme.sizing.iconSm
@@ -311,8 +314,14 @@ internal fun TransactionEditScreen(
         onClosed = onBack,
     )
     val ready = uiState.status == EntryStatus.Ready
-    val compactHeight = LocalWindowInfo.current.containerSize.height < with(LocalDensity.current) {
-        compactHeightLimit.toPx()
+    val density = LocalDensity.current
+    val systemBars = WindowInsets.systemBars
+    val compactHeight = with(density) {
+        entryNeedsCompactLayout(
+            windowHeight = LocalWindowInfo.current.containerSize.height.toDp(),
+            systemBarsHeight = (systemBars.getTop(density) + systemBars.getBottom(density)).toDp(),
+            fontScale = fontScale,
+        )
     }
     val focusManager = LocalFocusManager.current
     val quickPreview = uiState.quickPreview
@@ -371,6 +380,7 @@ internal fun TransactionEditScreen(
                 ) {
                     if (headerInScroll) HeaderSlot(header)
                     Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.md)) {
+                        if (ready && compactHeight && showKeypad) keypad(Modifier)
                         when (uiState.status) {
                             EntryStatus.Loading -> Unit
                             EntryStatus.Ready -> EntryBody(
@@ -402,10 +412,7 @@ internal fun TransactionEditScreen(
                                 },
                             )
                         }
-                        if (ready && compactHeight) {
-                            if (showKeypad) keypad(Modifier)
-                            saveButton()
-                        }
+                        if (ready && compactHeight) saveButton()
                     }
                 }
                 if (ready && !compactHeight && !typingQuick) {
@@ -417,6 +424,9 @@ internal fun TransactionEditScreen(
     }
     if (ready) Overlays(uiState = uiState, onExecuteIntent = onExecuteIntent)
 }
+
+private fun String.inSentence(code: String) =
+    if (this == code || getOrNull(1)?.isUpperCase() == true) this else replaceFirstChar { it.lowercase() }
 
 private fun TransactionEditUiState.saveLabel(): StringResource = when {
     !isNew || series != null -> Res.string.tx_save_changes
@@ -597,7 +607,7 @@ private fun EntryBody(
                 color = colors.muted,
             )
         }
-        if (!keypad && !uiState.canSettle && uiState.series == null && !uiState.offersStatementChoice) {
+        if (!uiState.canSettle && uiState.series == null && !uiState.offersStatementChoice) {
             Text(
                 text = stringResource(Res.string.tx_future_pending),
                 variant = TextVariant.BodySmall,
@@ -669,7 +679,7 @@ private fun AmountSection(
         uiState.currencyNotice?.let { code ->
             Text(
                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                text = stringResource(Res.string.tx_currency_changed, currencyName(code).lowercase()),
+                text = stringResource(Res.string.tx_currency_changed, currencyName(code).inSentence(code)),
                 variant = TextVariant.BodySmall,
                 color = VelorTheme.colors.muted,
             )
@@ -751,8 +761,19 @@ private fun QuickOptions(
             )
         }
         if (showMore) {
+            val moreLabel = stringResource(Res.string.tx_more)
             Chip(
-                text = stringResource(Res.string.tx_more),
+                modifier = Modifier.clearAndSetSemantics {
+                    contentDescription = moreLabel
+                    role = Role.Button
+                    if (!uiState.saving) {
+                        onClick {
+                            closeKeypad()
+                            true
+                        }
+                    }
+                },
+                text = moreLabel,
                 selected = false,
                 enabled = !uiState.saving,
                 leadingIcon = DesignSystemRes.drawable.ic_more,
@@ -913,14 +934,24 @@ private fun CounterAmountField(
 ) {
     val focusManager = LocalFocusManager.current
     val name = uiState.account(uiState.form.counterAccountId)?.name.orEmpty()
+    val fieldRequester = remember { BringIntoViewRequester() }
+    var taps by remember { mutableIntStateOf(0) }
+    LaunchedEffect(uiState.counterAmountActive, taps) {
+        if (uiState.counterAmountActive) {
+            withFrameNanos { }
+            fieldRequester.bringIntoView()
+        }
+    }
     Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs)) {
         AmountField(
+            modifier = Modifier.bringIntoViewRequester(fieldRequester),
             label = stringResource(Res.string.tx_counter_amount_label, name),
             amount = uiState.form.counterAmount,
             currencyCode = uiState.counterCurrency,
             active = uiState.counterAmountActive,
             onClick = {
                 focusManager.clearFocus()
+                taps++
                 onExecuteIntent(TransactionEditIntent.SetCounterAmountTargeted(true))
             },
         )
@@ -1042,7 +1073,8 @@ private fun QuickEntryCard(
     val focusManager = LocalFocusManager.current
     val requester = remember { BringIntoViewRequester() }
     val flow = preview.form.type.flowType()
-    val pieces = preview.pieces.mapNotNull { it.toParsePiece(uiState, flow) }
+    val currency = uiState.account(preview.form.accountId)?.currency ?: uiState.currency
+    val pieces = preview.pieces.mapNotNull { it.toParsePiece(uiState, flow, currency) }
     val warnings = (uiState.quick.draft?.warnings.orEmpty() + preview.warnings).distinct()
         .map { stringResource(it.message()) }
     val notUnderstood = stringResource(Res.string.tx_quick_not_understood)
@@ -1066,10 +1098,14 @@ private fun QuickEntryCard(
 }
 
 @Composable
-private fun QuickPiece.toParsePiece(uiState: TransactionEditUiState, flow: FlowType): ParsePiece? = when (this) {
+private fun QuickPiece.toParsePiece(
+    uiState: TransactionEditUiState,
+    flow: FlowType,
+    currency: String,
+): ParsePiece? = when (this) {
     is QuickPiece.Amount -> {
         val hiddenLabel = stringResource(DesignSystemRes.string.money_hidden)
-        val value = formatMoney(cents, uiState.currency)
+        val value = formatMoney(cents, currency)
         if (installmentsEach == null) {
             ParsePiece(
                 text = value,

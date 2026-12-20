@@ -58,14 +58,18 @@ internal class QuickEntryText(
                 form = merge.form,
                 picker = null,
                 keypadVisible = false,
+                counterTargeted = false,
                 amountError = false,
                 categoryError = false,
                 accountError = false,
                 counterError = false,
+                counterAmountError = false,
+                currencyIssue = null,
                 saveFailed = false,
                 errorFocus = null,
                 quick = current.quick.appliedWith(merge, current.form),
-            ).withStatementChoiceReset()
+            ).withAccountChange(from = current, amountWritten = QuickField.Amount in merge.written)
+                .withStatementChoiceReset()
         }
         refresh()
     }
