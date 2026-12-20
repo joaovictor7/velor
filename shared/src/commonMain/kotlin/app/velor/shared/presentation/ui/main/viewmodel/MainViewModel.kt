@@ -76,6 +76,7 @@ class MainViewModel internal constructor(
             ) { navKey ->
                 if (navKey != currentNavKey) {
                     currentNavKey = navKey
+                    if (navKey == RootNavKey) toastCenter.state.clear()
                     navigateWhenCollected(navKey)
                 }
             }

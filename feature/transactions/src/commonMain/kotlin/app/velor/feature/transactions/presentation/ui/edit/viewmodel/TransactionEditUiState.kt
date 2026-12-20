@@ -67,7 +67,7 @@ internal data class SeriesEditInfo(
 ) {
     val thisOnly get() = scope == SeriesEditScope.THIS_ONLY
 
-    val seriesScope get() = if (thisOnly) SeriesScope.THIS_ONLY else SeriesScope.THIS_AND_NEXT
+    val seriesScope get() = scope.toSeriesScope()
 }
 
 internal data class TransferSideView(
@@ -493,3 +493,6 @@ internal data class TransactionEditUiState(
         }
     }
 }
+
+internal fun SeriesEditScope.toSeriesScope() =
+    if (this == SeriesEditScope.THIS_ONLY) SeriesScope.THIS_ONLY else SeriesScope.THIS_AND_NEXT

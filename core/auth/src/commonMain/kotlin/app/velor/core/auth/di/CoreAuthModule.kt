@@ -44,7 +44,9 @@ private val coreAuthCommonModule = module {
     singleOf(::SecuredAuthApi)
     singleOf(::SessionStorage)
     singleOf(::SessionManager) bind AuthTokenProvider::class
-    single<ApplicationRunner>(named("core_auth_session")) { SessionApplicationRunner(get(), get(), get(), get()) }
+    single<ApplicationRunner>(named("core_auth_session")) {
+        SessionApplicationRunner(get(), get(), get(), get(), get())
+    }
 
     singleOf(::AuthRepositoryImpl) bind AuthRepository::class
     single<AccountNoticeRepository> { AccountNoticeRepositoryImpl(get(named(NOTICES_STORE))) }

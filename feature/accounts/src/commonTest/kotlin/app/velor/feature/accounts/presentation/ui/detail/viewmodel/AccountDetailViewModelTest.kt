@@ -246,6 +246,24 @@ class AccountDetailViewModelTest : BaseTest() {
         }
 
     @Test
+    fun `GIVEN an unreadable entry in the account WHEN confirming the adjustment THEN it warns and keeps what was typed`() =
+        runTest {
+            givenAccount()
+            val viewModel = viewModel()
+            viewModel.openAdjust()
+            viewModel.type("1", "5", "0", "0", "0")
+            transactions.unreadableAccountIds += "a"
+
+            viewModel.confirmAdjust()
+
+            assertEquals(listOf(AccountMessage.UnreadableRecords), messages)
+            assertTrue(transactions.stored.isEmpty())
+            val adjust = assertNotNull(viewModel.uiState.value.adjust)
+            assertFalse(adjust.saving)
+            assertEquals(15_000L, adjust.input.cents)
+        }
+
+    @Test
     fun `GIVEN an active account WHEN toggling the archive THEN it is archived with undo and then brought back`() =
         runTest {
             givenAccount()

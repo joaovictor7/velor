@@ -5,6 +5,7 @@ import app.velor.core.auth.data.session.SessionApplicationRunner
 import app.velor.core.auth.usecase.AccountDataCleanup
 import app.velor.core.auth.usecase.SyncAccountBestEffortUseCase
 import app.velor.core.auth.usecase.SyncAccountUseCase
+import app.velor.core.common.provider.DispatcherProvider
 import app.velor.core.domain.model.auth.AuthError
 import app.velor.core.domain.model.auth.AuthState
 import app.velor.core.domain.model.auth.DeletionStage
@@ -100,6 +101,11 @@ class AccountGoneTest {
             h.events,
             SyncAccountBestEffortUseCase(SyncAccountUseCase(h.accounts)),
             h.cleanup,
+            object : DispatcherProvider {
+                override val io = Dispatchers.Default
+                override val main = Dispatchers.Default
+                override val default = Dispatchers.Default
+            },
         )
 
         runner.onCreate()

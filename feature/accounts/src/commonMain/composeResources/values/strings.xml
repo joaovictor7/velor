@@ -29,7 +29,7 @@
     <string name="account_delete_title">Delete this account?</string>
     <string name="account_delete_text">The account will be removed. You can undo it right after.</string>
     <string name="account_delete_confirm">Delete</string>
-    <string name="account_has_transactions_hint">Accounts with entries cannot be deleted, only archived.</string>
+    <string name="account_has_transactions_hint">Accounts with entries or a monthly repeat cannot be deleted, only archived.</string>
     <string name="account_message_deleted">Account deleted</string>
     <string name="account_message_archived">Account archived</string>
     <string name="account_message_unarchived">Account unarchived</string>
@@ -75,18 +75,4 @@
     <string name="edit_statement_turns_off">When you save, the installments that were on the statement stay as paid and the next ones go back to being marked by hand.</string>
     <string name="account_badge_closing">closes day %1$d</string>
     <string name="account_closing_day">statement closes day %1$d</string>
-    <string-array name="account_invoice_months">
-        <item>January</item>
-        <item>February</item>
-        <item>March</item>
-        <item>April</item>
-        <item>May</item>
-        <item>June</item>
-        <item>July</item>
-        <item>August</item>
-        <item>September</item>
-        <item>October</item>
-        <item>November</item>
-        <item>December</item>
-    </string-array>
 </resources>

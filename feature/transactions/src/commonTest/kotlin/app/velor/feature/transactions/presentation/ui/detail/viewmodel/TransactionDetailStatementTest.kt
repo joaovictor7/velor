@@ -291,6 +291,21 @@ class TransactionDetailStatementTest : BaseTest() {
     }
 
     @Test
+    fun `GIVEN an unreadable installment in the series WHEN moving THEN it warns and nothing moves`() = runTest {
+        purchase()
+        val before = dates()
+        transactions.unreadableSeriesIds += "s1"
+        val viewModel = viewModel(installmentId(2))
+
+        viewModel.moveStatement(StatementDirection.NEXT)
+
+        assertEquals(TransactionMessage.UnreadableRecords, messenger.shown.single().message)
+        assertEquals(before, dates())
+        assertFalse(viewModel.uiState.value.busy)
+        assertFalse(viewModel.uiState.value.closed)
+    }
+
+    @Test
     fun `GIVEN a statement that no longer accepts the move WHEN moving forward THEN the blocked message shows`() =
         runTest {
             purchase()

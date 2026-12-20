@@ -15,7 +15,6 @@ import app.velor.core.domain.finance.model.SeriesDraft
 import app.velor.core.domain.finance.model.SeriesKind
 import app.velor.core.domain.finance.model.TransactionSeries
 import app.velor.core.domain.finance.model.TransactionType
-import app.velor.core.domain.finance.rule.SeriesScope
 import app.velor.core.domain.finance.rule.displayIcon
 import app.velor.core.domain.finance.rule.OccurrencePayment
 import app.velor.core.domain.finance.rule.seriesScopeReaches
@@ -591,16 +590,13 @@ internal class TransactionEditViewModel(
                 0
             } else {
                 installmentsMovingToStatement(
-                    series, seriesMembers, target, info.scope.toSeriesScope(), accountId, allAccounts, today,
+                    series, seriesMembers, target, info.seriesScope, accountId, allAccounts, today,
                     date.takeIf { info.thisOnly },
                 )
             }
             if (moves == state.statementMoves) state else state.copy(statementMoves = moves)
         }
     }
-
-    private fun SeriesEditScope.toSeriesScope() =
-        if (this == SeriesEditScope.THIS_ONLY) SeriesScope.THIS_ONLY else SeriesScope.THIS_AND_NEXT
 
     private fun observeLists() {
         viewModelScope.launch {

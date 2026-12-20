@@ -29,7 +29,7 @@
     <string name="account_delete_title">Excluir esta conta?</string>
     <string name="account_delete_text">A conta será removida. Você pode desfazer logo depois.</string>
     <string name="account_delete_confirm">Excluir</string>
-    <string name="account_has_transactions_hint">Contas com lançamentos não podem ser excluídas, só arquivadas.</string>
+    <string name="account_has_transactions_hint">Contas com lançamentos ou repetição mensal não podem ser excluídas, só arquivadas.</string>
     <string name="account_message_deleted">Conta excluída</string>
     <string name="account_message_archived">Conta arquivada</string>
     <string name="account_message_unarchived">Conta desarquivada</string>
@@ -75,18 +75,4 @@
     <string name="edit_statement_turns_off">Ao salvar, as parcelas que estavam na fatura ficam como pagas e as próximas voltam a ser marcadas à mão.</string>
     <string name="account_badge_closing">fecha dia %1$d</string>
     <string name="account_closing_day">fatura fecha dia %1$d</string>
-    <string-array name="account_invoice_months">
-        <item>janeiro</item>
-        <item>fevereiro</item>
-        <item>março</item>
-        <item>abril</item>
-        <item>maio</item>
-        <item>junho</item>
-        <item>julho</item>
-        <item>agosto</item>
-        <item>setembro</item>
-        <item>outubro</item>
-        <item>novembro</item>
-        <item>dezembro</item>
-    </string-array>
 </resources>
