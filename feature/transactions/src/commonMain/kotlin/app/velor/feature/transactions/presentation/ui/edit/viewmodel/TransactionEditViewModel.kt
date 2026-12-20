@@ -64,7 +64,9 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.plus
 
 internal class TransactionEditViewModel(
     private val key: TransactionEditNavKey,
@@ -182,17 +184,31 @@ internal class TransactionEditViewModel(
         quickText.onTextChanged(description)
     }
 
-    override fun setDate(date: LocalDate) {
-        val today = _uiState.value.today ?: return
-        if (_uiState.value.isAdjustment && date > today) return
+    override fun setDate(date: LocalDate) = applyDate { date }
+
+    override fun stepDate(forward: Boolean) = applyDate { state ->
+        val allowed = state.formStatus.canSave && if (forward) state.canStepToNextDay else state.canStepToPreviousDay
+        state.form.date?.takeIf { allowed }?.plus(if (forward) 1 else -1, DateTimeUnit.DAY)
+    }
+
+    private fun applyDate(target: (TransactionEditUiState) -> LocalDate?) {
+        var applied = false
         updateState { state ->
-            val form = if (state.series?.thisOnly == true) {
-                state.form.copy(date = date)
+            val today = state.today
+            val date = target(state)
+            applied = date != null && today != null && !(state.isAdjustment && date > today)
+            if (date == null || today == null || !applied) {
+                state
             } else {
-                state.form.withDate(date, today)
+                val form = if (state.series?.thisOnly == true) {
+                    state.form.copy(date = date)
+                } else {
+                    state.form.withDate(date, today)
+                }
+                state.copy(form = form)
             }
-            state.copy(form = form)
         }
+        if (!applied) return
         refreshStatementMoves()
         quickText.touch(QuickField.Date)
         _uiState.update {
@@ -246,6 +262,20 @@ internal class TransactionEditViewModel(
         updateForm { it.copy(installmentCount = digits) }
         quickText.touch(QuickField.Installments)
         _uiState.update { it.copy(saveFailed = false) }
+    }
+
+    override fun stepInstallments(forward: Boolean) {
+        var applied = false
+        updateState { state ->
+            val count = state.form.steppedInstallments(forward)
+            applied = count != null && state.formStatus.canSave
+            if (count == null || !applied) {
+                state
+            } else {
+                state.copy(form = state.form.copy(installmentCount = count.toString()), saveFailed = false)
+            }
+        }
+        if (applied) quickText.touch(QuickField.Installments)
     }
 
     override fun setInstallmentMode(mode: InstallmentAmountMode) {

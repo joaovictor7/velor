@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
@@ -83,6 +84,8 @@ import app.velor.core.designsystem.component.category.CategoryTileItem
 import app.velor.core.designsystem.component.category.CategoryTileRow
 import app.velor.core.designsystem.component.category.drawable
 import app.velor.core.designsystem.component.field.SelectField
+import app.velor.core.designsystem.component.field.StepperField
+import app.velor.core.designsystem.component.field.enums.StepperSymbols
 import app.velor.core.designsystem.component.installment.InstallmentPurchaseSummary
 import app.velor.core.designsystem.component.installment.InstallmentRangeMarks
 import app.velor.core.designsystem.component.flow.color
@@ -168,7 +171,9 @@ import app.velor.feature.transactions.resources.tx_currency_changed
 import app.velor.feature.transactions.resources.tx_error_counter_unexpected
 import app.velor.feature.transactions.resources.tx_error_currency_mismatch
 import app.velor.feature.transactions.resources.tx_date
-import app.velor.feature.transactions.resources.tx_date_other
+import app.velor.feature.transactions.resources.tx_date_next
+import app.velor.feature.transactions.resources.tx_date_previous
+import app.velor.feature.transactions.resources.tx_date_tomorrow
 import app.velor.feature.transactions.resources.tx_date_today
 import app.velor.feature.transactions.resources.tx_date_yesterday
 import app.velor.feature.transactions.resources.tx_description
@@ -181,6 +186,8 @@ import app.velor.feature.transactions.resources.tx_error_load_text
 import app.velor.feature.transactions.resources.tx_error_load_title
 import app.velor.feature.transactions.resources.tx_future_pending
 import app.velor.feature.transactions.resources.tx_installment_count
+import app.velor.feature.transactions.resources.tx_installment_less
+import app.velor.feature.transactions.resources.tx_installment_more
 import app.velor.feature.transactions.resources.tx_installment_option_spoken
 import app.velor.feature.transactions.resources.tx_installment_option_spoken_plain
 import app.velor.feature.transactions.resources.tx_installment_option_total
@@ -283,6 +290,7 @@ import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.YearMonth
 import kotlinx.datetime.minus
+import kotlinx.datetime.plus
 import kotlinx.datetime.yearMonth
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
@@ -302,9 +310,11 @@ private const val MONTHLY_MARK_FROM = 4
 private const val PREVIEW_LIST_MAX = 4
 private const val TIMES_SIGN = "\u00D7"
 private const val ICON_FONT_SCALE_LIMIT = 1.3f
+private const val DATE_FIELD_WEIGHT = 1.3f
 private val pairFieldChrome = VelorTheme.spacing.xs * 3 + VelorTheme.spacing.sm +
     VelorTheme.sizing.controlXs + VelorTheme.sizing.iconSm
 private val pairFieldText = VelorTheme.sizing.controlLg
+private val installmentStepperWidth = VelorTheme.sizing.controlSm * 2 + VelorTheme.sizing.controlMd
 private val iconsMinWidth = VelorTheme.sizing.maxWidthForm / 4 * 3
 private val entryTypes = listOf(TransactionType.EXPENSE, TransactionType.INCOME, TransactionType.TRANSFER)
 
@@ -916,16 +926,28 @@ private fun AccountsAndDate(
     val counterError = if (uiState.counterError) stringResource(Res.string.tx_counter_error) else null
     BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
         val fontScale = LocalDensity.current.fontScale
-        val pairMinWidth = (pairFieldChrome + pairFieldText * fontScale.coerceAtLeast(1f)) * 2 + VelorTheme.spacing.xs
+        val pairMinWidth = (pairFieldChrome + pairFieldText * fontScale.coerceAtLeast(1f)) * (1 + DATE_FIELD_WEIGHT) +
+            VelorTheme.spacing.xs
         val stacked = fontScale >= STACK_FONT_SCALE || maxWidth < pairMinWidth
         val date: @Composable (Modifier) -> Unit = { modifier ->
-            SelectField(
+            StepperField(
                 modifier = modifier,
                 label = stringResource(Res.string.tx_date),
                 value = dateLabel(form.date, uiState.today),
-                icon = DesignSystemRes.drawable.ic_calendar,
+                previousDescription = stringResource(Res.string.tx_date_previous),
+                nextDescription = stringResource(Res.string.tx_date_next),
+                onPrevious = if (uiState.canStepToPreviousDay) {
+                    { onExecuteIntent(TransactionEditIntent.StepDate(forward = false)) }
+                } else {
+                    null
+                },
+                onNext = if (uiState.canStepToNextDay) {
+                    { onExecuteIntent(TransactionEditIntent.StepDate(forward = true)) }
+                } else {
+                    null
+                },
                 enabled = !uiState.saving,
-                onClick = { onExecuteIntent(TransactionEditIntent.SetPicker(EntryPicker.Date)) },
+                onClick = { onExecuteIntent(TransactionEditIntent.SetDatePickerVisible(true)) },
             )
         }
         Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs)) {
@@ -1027,7 +1049,7 @@ private fun FieldPair(
     } else {
         Row(horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs)) {
             first(Modifier.weight(1f))
-            second(Modifier.weight(1f))
+            second(Modifier.weight(DATE_FIELD_WEIGHT))
         }
     }
 }
@@ -1062,6 +1084,7 @@ private fun dateLabel(date: LocalDate?, today: LocalDate?): String = when {
     date == null -> stringResource(Res.string.tx_category_choose)
     date == today -> stringResource(Res.string.tx_date_today)
     date == today?.minus(1, DateTimeUnit.DAY) -> stringResource(Res.string.tx_date_yesterday)
+    date == today?.plus(1, DateTimeUnit.DAY) -> stringResource(Res.string.tx_date_tomorrow)
     else -> {
         val dayAndMonth = "${date.day} ${shortMonthName(date.month.ordinal + 1).lowercase()}"
         if (today == null || date.year != today.year) "$dayAndMonth ${date.year}" else dayAndMonth
@@ -1469,11 +1492,25 @@ private fun InstallmentFields(
             },
         )
     }
-    Field(label = label, error = errorText) { fieldModifier ->
-        SelectField(
-            modifier = fieldModifier.fillMaxWidth().bringIntoViewRequester(errorRequester),
+    val stacked = LocalDensity.current.fontScale >= STACK_FONT_SCALE
+    val stepper: @Composable () -> Unit = {
+        StepperField(
+            modifier = Modifier.width(installmentStepperWidth).bringIntoViewRequester(errorRequester),
             label = label,
             value = form.installmentCount.takeIf { it.isNotEmpty() }?.let { "$it$TIMES_SIGN" }.orEmpty(),
+            symbols = StepperSymbols.PlusMinus,
+            previousDescription = stringResource(Res.string.tx_installment_less),
+            nextDescription = stringResource(Res.string.tx_installment_more),
+            onPrevious = if (form.steppedInstallments(forward = false) != null) {
+                { onExecuteIntent(TransactionEditIntent.StepInstallments(forward = false)) }
+            } else {
+                null
+            },
+            onNext = if (form.steppedInstallments(forward = true) != null) {
+                { onExecuteIntent(TransactionEditIntent.StepInstallments(forward = true)) }
+            } else {
+                null
+            },
             error = errorText,
             showError = false,
             enabled = !uiState.saving,
@@ -1483,16 +1520,33 @@ private fun InstallmentFields(
             },
         )
     }
-    SegmentedControl(
-        modifier = Modifier.fillMaxWidth(),
-        options = listOf(
-            stringResource(Res.string.tx_installment_mode_total),
-            stringResource(Res.string.tx_installment_mode_each),
-        ),
-        selectedIndex = InstallmentAmountMode.entries.indexOf(form.installmentMode),
-        enabled = !uiState.saving,
-        onSelect = { onExecuteIntent(TransactionEditIntent.SetInstallmentMode(InstallmentAmountMode.entries[it])) },
-    )
+    val modes: @Composable (Modifier) -> Unit = { modifier ->
+        SegmentedControl(
+            modifier = modifier,
+            options = listOf(
+                stringResource(Res.string.tx_installment_mode_total),
+                stringResource(Res.string.tx_installment_mode_each),
+            ),
+            selectedIndex = InstallmentAmountMode.entries.indexOf(form.installmentMode),
+            enabled = !uiState.saving,
+            onSelect = { onExecuteIntent(TransactionEditIntent.SetInstallmentMode(InstallmentAmountMode.entries[it])) },
+        )
+    }
+    if (stacked) {
+        Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs)) {
+            stepper()
+            modes(Modifier.fillMaxWidth())
+        }
+    } else {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.sm),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            stepper()
+            modes(Modifier.weight(1f))
+        }
+    }
+    if (errorText != null) FieldError(text = errorText)
     val plan = (uiState.installmentPlan as? FinanceResult.Success)?.value
     if (plan != null) {
         val masked = LocalPrivacy.current && form.amount.prefilled
@@ -1546,38 +1600,6 @@ private fun InstallmentPlan.partsText(currencyCode: String): String {
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun DateChoices(
-    uiState: TransactionEditUiState,
-    onExecuteIntent: (Intent<TransactionEditIntentReceiver>) -> Unit,
-) {
-    val today = uiState.today ?: return
-    val date = uiState.form.date ?: return
-    val yesterday: LocalDate = today.minus(1, DateTimeUnit.DAY)
-    val custom = date != today && date != yesterday
-    FlowRow(
-        horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs),
-        verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs),
-    ) {
-        Chip(
-            text = stringResource(Res.string.tx_date_today),
-            selected = date == today,
-            onClick = { onExecuteIntent(TransactionEditIntent.SetDate(today)) },
-        )
-        Chip(
-            text = stringResource(Res.string.tx_date_yesterday),
-            selected = date == yesterday,
-            onClick = { onExecuteIntent(TransactionEditIntent.SetDate(yesterday)) },
-        )
-        Chip(
-            text = if (custom) date.fromDateToString("dd/MM/yyyy") else stringResource(Res.string.tx_date_other),
-            selected = custom,
-            onClick = { onExecuteIntent(TransactionEditIntent.SetDatePickerVisible(true)) },
-        )
-    }
-}
-
 @Composable
 private fun Overlays(
     uiState: TransactionEditUiState,
@@ -1618,9 +1640,6 @@ private fun Overlays(
                     )
                 }
             }
-        }
-        EntryPicker.Date -> AdaptiveSheet(title = stringResource(Res.string.tx_date), onDismiss = dismiss) {
-            DateChoices(uiState = uiState, onExecuteIntent = onExecuteIntent)
         }
         EntryPicker.Account, EntryPicker.From, EntryPicker.To -> {
             val selectedId = if (uiState.picker == EntryPicker.To) form.counterAccountId else form.accountId

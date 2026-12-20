@@ -2,6 +2,7 @@ package app.velor.feature.transactions.presentation.ui.edit.viewmodel
 
 import app.velor.core.domain.finance.model.AmountInput
 import app.velor.core.domain.finance.model.FinanceError
+import app.velor.core.domain.finance.model.FinanceLimits
 import app.velor.core.domain.finance.model.FinanceResult
 import app.velor.core.domain.finance.model.SeriesDraft
 import app.velor.core.domain.finance.model.SeriesKind
@@ -64,6 +65,17 @@ internal data class EntryForm(
             InstallmentAmountMode.Total -> amount.magnitudeCents
             InstallmentAmountMode.PerInstallment -> amount.magnitudeCents * (installmentCountValue ?: 0)
         }
+
+    fun steppedInstallments(forward: Boolean): Int? {
+        val count = installmentCountValue
+        return when {
+            count == null -> FinanceLimits.INSTALLMENTS_MIN.takeIf { forward }
+            forward -> (count + 1).takeIf { count < FinanceLimits.INSTALLMENTS_MAX }
+                ?.coerceAtLeast(FinanceLimits.INSTALLMENTS_MIN)
+            else -> (count - 1).takeIf { count > FinanceLimits.INSTALLMENTS_MIN }
+                ?.coerceAtMost(FinanceLimits.INSTALLMENTS_MAX)
+        }
+    }
 
     fun installmentPlan(): FinanceResult<InstallmentPlan>? {
         val date = date ?: return null

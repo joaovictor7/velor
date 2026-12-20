@@ -14,7 +14,9 @@
     <string name="tx_date">Data</string>
     <string name="tx_date_today">Hoje</string>
     <string name="tx_date_yesterday">Ontem</string>
-    <string name="tx_date_other">Outra data</string>
+    <string name="tx_date_tomorrow">Amanhã</string>
+    <string name="tx_date_previous">Dia anterior</string>
+    <string name="tx_date_next">Dia seguinte</string>
     <string name="tx_category">Categoria</string>
     <string name="tx_category_choose">Escolher</string>
     <string name="tx_category_error">Escolha uma categoria</string>
@@ -104,6 +106,8 @@
     <string name="tx_repeat_installments">Parcelar</string>
     <string name="tx_repeat_monthly">Todo mês</string>
     <string name="tx_installment_count">Parcelas</string>
+    <string name="tx_installment_less">Menos uma parcela</string>
+    <string name="tx_installment_more">Mais uma parcela</string>
     <string name="tx_installment_option_spoken">%1$d parcelas, %2$s</string>
     <string name="tx_installment_option_spoken_plain">%1$d parcelas</string>
     <string name="tx_installment_option_total">total %1$s</string>

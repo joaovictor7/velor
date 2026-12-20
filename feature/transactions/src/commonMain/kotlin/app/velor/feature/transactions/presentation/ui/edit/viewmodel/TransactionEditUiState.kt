@@ -32,7 +32,7 @@ import kotlinx.datetime.yearMonth
 
 internal enum class EntryStatus { Loading, Ready, NoAccounts, NotFound, NotEditable, Failed }
 
-internal enum class EntryPicker { Category, Account, From, To, Date, Installments }
+internal enum class EntryPicker { Category, Account, From, To, Installments }
 
 private const val CATEGORY_TILE_LIMIT = 8
 private const val CATEGORY_LEAD_FROM = 4
@@ -415,6 +415,20 @@ internal data class TransactionEditUiState(
             series != null ->
                 series.thisOnly && payment != null && (payable || payment != OccurrencePayment.PENDING)
             else -> canSettle && (!offersStatementChoice || firstMonthHasNoStatement)
+        }
+
+    val canStepToPreviousDay: Boolean
+        get() {
+            val date = form.date ?: return false
+            val limit = earliestStart ?: return true
+            return date > limit
+        }
+
+    val canStepToNextDay: Boolean
+        get() {
+            val date = form.date ?: return false
+            val today = today ?: return false
+            return !isAdjustment || date < today
         }
 
     val canSettle get() = form.date?.let { date -> today?.let { canSettleEntry(date, it) } } ?: false

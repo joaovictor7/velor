@@ -10,6 +10,7 @@ import app.velor.core.domain.finance.model.FinanceResult
 import app.velor.core.domain.finance.model.SeriesKind
 import app.velor.core.domain.finance.model.TransactionSeries
 import app.velor.core.domain.finance.rule.SeriesWrite
+import app.velor.core.domain.finance.rule.earliestMonthlyStart
 import app.velor.core.router.navkey.transactions.SeriesEditScope
 import app.velor.core.domain.finance.usecase.CreateSeriesUseCase
 import app.velor.core.domain.finance.usecase.GetDefaultEntryAccountUseCase
@@ -1761,9 +1762,9 @@ class TransactionEditViewModelTest : BaseTest() {
     }
 
     @Test
-    fun `GIVEN the date sheet open WHEN the calendar opens THEN the sheet closes`() {
+    fun `GIVEN a sheet open WHEN the calendar opens THEN the sheet closes`() {
         val vm = viewModel()
-        vm.setPicker(EntryPicker.Date)
+        vm.setPicker(EntryPicker.Account)
 
         vm.setDatePickerVisible(true)
 
@@ -1827,10 +1828,10 @@ class TransactionEditViewModelTest : BaseTest() {
     }
 
     @Test
-    fun `GIVEN the date picker open WHEN a date is chosen THEN the picker closes`() {
+    fun `GIVEN the calendar open WHEN a date is chosen THEN the calendar closes`() {
         val vm = viewModel()
-        vm.setPicker(EntryPicker.Date)
-        assertEquals(EntryPicker.Date, vm.uiState.value.picker)
+        vm.setDatePickerVisible(true)
+        assertTrue(vm.uiState.value.datePickerVisible)
 
         vm.setDate(TEST_TODAY)
 
@@ -2174,5 +2175,219 @@ class TransactionEditViewModelTest : BaseTest() {
         vm.setFirstOnStatement(true)
 
         assertEquals(0, vm.uiState.value.installmentsPaidOnCreation)
+    }
+
+    @Test
+    fun `GIVEN a new entry WHEN the date steps THEN it moves one day from the current state and fast taps never lose a step`() {
+        val vm = viewModel()
+
+        repeat(3) { vm.stepDate(forward = true) }
+        assertEquals(TEST_TODAY.plus(3, DateTimeUnit.DAY), vm.uiState.value.form.date)
+        vm.setDate(TEST_TODAY.minus(10, DateTimeUnit.DAY))
+        vm.stepDate(forward = false)
+
+        assertEquals(TEST_TODAY.minus(11, DateTimeUnit.DAY), vm.uiState.value.form.date)
+    }
+
+    @Test
+    fun `GIVEN a paid entry WHEN the date steps into the future and back THEN it turns pending and paid again like a chosen date`() {
+        val vm = viewModel()
+
+        vm.stepDate(forward = true)
+        assertFalse(vm.uiState.value.form.settled)
+        vm.stepDate(forward = false)
+
+        assertTrue(vm.uiState.value.form.settled)
+    }
+
+    @Test
+    fun `GIVEN the person turned the switch off WHEN the date steps over a future day THEN it stays pending`() {
+        val vm = viewModel()
+        vm.setSettled(false)
+
+        vm.stepDate(forward = true)
+        vm.stepDate(forward = false)
+
+        assertFalse(vm.uiState.value.form.settled)
+    }
+
+    @Test
+    fun `GIVEN a calendar or sheet open WHEN the date steps THEN they close and the failure marks clear`() {
+        val vm = viewModel()
+        vm.setDatePickerVisible(true)
+
+        vm.stepDate(forward = false)
+
+        assertFalse(vm.uiState.value.datePickerVisible)
+        assertNull(vm.uiState.value.picker)
+    }
+
+    @Test
+    fun `GIVEN a balance adjustment dated today WHEN the date steps THEN it cannot go forward and can go back`() = runTest {
+        seedAdjustment()
+        val viewModel = viewModel(key("adj"))
+        assertFalse(viewModel.uiState.value.canStepToNextDay)
+        assertTrue(viewModel.uiState.value.canStepToPreviousDay)
+
+        viewModel.stepDate(forward = true)
+        assertEquals(TEST_TODAY, viewModel.uiState.value.form.date)
+        viewModel.stepDate(forward = false)
+        assertTrue(viewModel.uiState.value.canStepToNextDay)
+        viewModel.stepDate(forward = true)
+
+        assertEquals(TEST_TODAY, viewModel.uiState.value.form.date)
+    }
+
+    @Test
+    fun `GIVEN a monthly entry on the earliest start WHEN the date steps THEN it cannot go back and can go forward`() {
+        val vm = viewModel()
+        vm.fill("5000", EntryRepeat.Monthly)
+        val earliest = earliestMonthlyStart(TEST_TODAY)
+        vm.setDate(earliest)
+        assertFalse(vm.uiState.value.canStepToPreviousDay)
+
+        vm.stepDate(forward = false)
+        assertEquals(earliest, vm.uiState.value.form.date)
+        vm.stepDate(forward = true)
+
+        assertEquals(earliest.plus(1, DateTimeUnit.DAY), vm.uiState.value.form.date)
+        assertTrue(vm.uiState.value.canStepToPreviousDay)
+    }
+
+    @Test
+    fun `GIVEN a plain entry WHEN reading the step limits THEN both directions are open`() {
+        val vm = viewModel()
+
+        assertTrue(vm.uiState.value.canStepToPreviousDay)
+        assertTrue(vm.uiState.value.canStepToNextDay)
+    }
+
+    @Test
+    fun `GIVEN a stored entry WHEN its date steps THEN the form is dirty and saving writes the new date`() = runTest {
+        transactions.upsert(testTransaction("t1"))
+        val vm = viewModel(TransactionEditNavKey(transactionId = "t1"))
+        assertFalse(vm.uiState.value.dirty)
+
+        vm.stepDate(forward = false)
+
+        assertTrue(vm.uiState.value.dirty)
+        vm.save()
+        assertEquals(TEST_TODAY.minus(1, DateTimeUnit.DAY), transactions.get("t1")!!.date)
+    }
+
+    @Test
+    fun `GIVEN a duplicate WHEN its date steps THEN the copy moves and the original stays`() = runTest {
+        transactions.upsert(testTransaction("t1"))
+        val vm = viewModel(TransactionEditNavKey(duplicateOfId = "t1"))
+
+        vm.stepDate(forward = false)
+
+        assertEquals(TEST_TODAY.minus(1, DateTimeUnit.DAY), vm.uiState.value.form.date)
+        assertEquals(TEST_TODAY, transactions.get("t1")!!.date)
+    }
+
+    @Test
+    fun `GIVEN an occurrence edited only itself WHEN the date steps THEN the occurrence moves one day`() = runTest {
+        seedWithPaid()
+        val viewModel = viewModel(key("p2", SeriesEditScope.THIS_ONLY))
+        val start = viewModel.uiState.value.form.date!!
+
+        viewModel.stepDate(forward = true)
+        viewModel.stepDate(forward = true)
+        viewModel.stepDate(forward = false)
+
+        assertEquals(start.plus(1, DateTimeUnit.DAY), viewModel.uiState.value.form.date)
+        assertTrue(viewModel.uiState.value.dirty)
+    }
+
+    @Test
+    fun `GIVEN installments WHEN the count steps THEN it moves one at a time inside two to ninety nine`() {
+        val vm = viewModel()
+        vm.fill("3000", EntryRepeat.Installments)
+        assertNull(vm.uiState.value.form.steppedInstallments(forward = false))
+
+        vm.stepInstallments(forward = false)
+        assertEquals("2", vm.uiState.value.form.installmentCount)
+        repeat(3) { vm.stepInstallments(forward = true) }
+        assertEquals("5", vm.uiState.value.form.installmentCount)
+        vm.stepInstallments(forward = false)
+        assertEquals("4", vm.uiState.value.form.installmentCount)
+        vm.setInstallmentCount("99")
+        assertNull(vm.uiState.value.form.steppedInstallments(forward = true))
+        vm.stepInstallments(forward = true)
+        assertEquals("99", vm.uiState.value.form.installmentCount)
+        vm.stepInstallments(forward = false)
+
+        assertEquals("98", vm.uiState.value.form.installmentCount)
+    }
+
+    @Test
+    fun `GIVEN an invalid installment count WHEN it steps THEN it comes back inside the limits`() {
+        val vm = viewModel()
+        vm.fill("3000", EntryRepeat.Installments)
+        vm.setInstallmentCount("150")
+        assertNotNull(vm.uiState.value.installmentError)
+
+        vm.stepInstallments(forward = true)
+        assertEquals("150", vm.uiState.value.form.installmentCount)
+        vm.stepInstallments(forward = false)
+
+        assertEquals("99", vm.uiState.value.form.installmentCount)
+        assertNull(vm.uiState.value.installmentError)
+    }
+
+    @Test
+    fun `GIVEN an empty installment count WHEN it steps THEN it starts at the minimum`() {
+        val vm = viewModel()
+        vm.fill("3000", EntryRepeat.Installments)
+        vm.setInstallmentCount("")
+        assertNull(vm.uiState.value.form.steppedInstallments(forward = false))
+
+        vm.stepInstallments(forward = true)
+
+        assertEquals("2", vm.uiState.value.form.installmentCount)
+    }
+
+    @Test
+    fun `GIVEN an installment purchase WHEN the count steps THEN the preview and the last installment follow`() {
+        val vm = viewModel()
+        vm.fill("3000", EntryRepeat.Installments)
+        val before = (vm.uiState.value.installmentPlan as FinanceResult.Success).value
+
+        vm.stepInstallments(forward = true)
+        vm.stepInstallments(forward = true)
+
+        val after = (vm.uiState.value.installmentPlan as FinanceResult.Success).value
+        assertEquals(2, before.parts.size)
+        assertEquals(4, after.parts.size)
+        assertEquals(3_000L, after.totalCents)
+        assertTrue(after.lastDate > before.lastDate)
+    }
+
+    @Test
+    fun `GIVEN a stored plain entry WHEN it becomes installments and the count steps THEN the conversion uses the stepped count`() =
+        runTest {
+            transactions.upsert(testTransaction("t1", amountCents = -3_000L))
+            val vm = viewModel(TransactionEditNavKey(transactionId = "t1"))
+            vm.setRepeat(EntryRepeat.Installments)
+
+            vm.stepInstallments(forward = true)
+
+            assertEquals("3", vm.uiState.value.form.installmentCount)
+            assertEquals(3, (vm.uiState.value.installmentPlan as FinanceResult.Success).value.parts.size)
+        }
+
+    @Test
+    fun `GIVEN an entry saved WHEN the stepper taps again THEN nothing changes`() {
+        val vm = viewModel()
+        vm.fill("3000", EntryRepeat.Installments)
+        vm.save()
+        assertTrue(vm.uiState.value.formStatus.saved)
+        val saved = vm.uiState.value.form
+
+        vm.stepInstallments(forward = true)
+        vm.stepDate(forward = true)
+
+        assertEquals(saved, vm.uiState.value.form)
     }
 }

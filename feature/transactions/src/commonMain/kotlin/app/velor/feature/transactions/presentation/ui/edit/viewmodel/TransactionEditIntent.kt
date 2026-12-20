@@ -24,6 +24,10 @@ internal sealed interface TransactionEditIntent : Intent<TransactionEditIntentRe
         override fun execute(intentReceiver: TransactionEditIntentReceiver) = intentReceiver.setDate(date)
     }
 
+    data class StepDate(private val forward: Boolean) : TransactionEditIntent {
+        override fun execute(intentReceiver: TransactionEditIntentReceiver) = intentReceiver.stepDate(forward)
+    }
+
     data class SetSettled(private val value: Boolean) : TransactionEditIntent {
         override fun execute(intentReceiver: TransactionEditIntentReceiver) = intentReceiver.setSettled(value)
     }
@@ -44,6 +48,10 @@ internal sealed interface TransactionEditIntent : Intent<TransactionEditIntentRe
     data class SetInstallmentCount(private val value: String) : TransactionEditIntent {
         override fun execute(intentReceiver: TransactionEditIntentReceiver) =
             intentReceiver.setInstallmentCount(value)
+    }
+
+    data class StepInstallments(private val forward: Boolean) : TransactionEditIntent {
+        override fun execute(intentReceiver: TransactionEditIntentReceiver) = intentReceiver.stepInstallments(forward)
     }
 
     data class SetInstallmentMode(private val mode: InstallmentAmountMode) : TransactionEditIntent {
