@@ -23,6 +23,7 @@ import app.velor.core.domain.finance.repository.FinancialAccountRepository
 import app.velor.core.domain.finance.repository.FinancialTransactionRepository
 import app.velor.core.domain.finance.repository.InstitutionRepository
 import app.velor.core.domain.finance.rule.Ledger
+import app.velor.core.domain.finance.rule.listedInMonth
 import app.velor.core.domain.finance.usecase.AdjustAccountBalanceUseCase
 import app.velor.core.domain.finance.usecase.DeleteAccountUseCase
 import app.velor.core.domain.finance.usecase.ObserveLedgerUseCase
@@ -299,7 +300,7 @@ internal class AccountDetailViewModel(
             logoOf = { it.institutionIspb?.let(institutions::get)?.logoUrl },
         )
         val monthEntries = ledger.transactions
-            .filter { (it.accountId == accountId || it.counterAccountId == accountId) && it.date.yearMonth == month }
+            .filter { (it.accountId == accountId || it.counterAccountId == accountId) && it.listedInMonth(month) }
             .sortedWith(
                 compareByDescending<FinancialTransaction> { it.date }
                     .thenByDescending { it.createdAt }

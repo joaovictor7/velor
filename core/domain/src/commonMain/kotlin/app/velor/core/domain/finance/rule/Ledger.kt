@@ -155,6 +155,9 @@ class Ledger(
     fun countedTotals(entries: List<FinancialTransaction>): List<CurrencyAmount> =
         totalsByCurrency(entries.filter { it.countsInFlow() && !it.onNextStatement })
 
+    internal fun nextStatementTotals(entries: List<FinancialTransaction>): List<CurrencyAmount> =
+        totalsByCurrency(entries.filter { it.countsInFlow() })
+
     /**
      * Net of the pending income and expense that count in the month totals ([toResolve] without transfers), by
      * currency, the principal first and then by code.

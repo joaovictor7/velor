@@ -35,6 +35,18 @@ internal sealed interface LedgerListItem {
         override val key = "tx-${entry.id}"
     }
 
+    data class GroupHeader(
+        val purchaseMonth: YearMonth,
+        val totalCents: Long?,
+        val otherTotals: List<CurrencyAmount> = emptyList(),
+    ) : LedgerListItem {
+        override val key = "group-${purchaseMonth.year}-${purchaseMonth.month.ordinal}"
+    }
+
+    data class GroupEntry(val entry: LedgerEntry) : LedgerListItem {
+        override val key = "group-tx-${entry.id}"
+    }
+
     data object EmptyToday : LedgerListItem {
         override val key = "empty-today"
     }

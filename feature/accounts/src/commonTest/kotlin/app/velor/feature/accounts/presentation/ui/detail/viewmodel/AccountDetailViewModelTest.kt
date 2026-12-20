@@ -3,6 +3,7 @@ package app.velor.feature.accounts.presentation.ui.detail.viewmodel
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.Flow
 import app.velor.feature.accounts.presentation.message.AccountMessage
+import app.velor.core.designsystem.component.ledger.LedgerEntryStatus
 import app.velor.core.domain.finance.rule.SeriesWrite
 import app.velor.core.domain.finance.repository.FinancialAccountRepository
 import app.velor.core.domain.finance.model.SeriesKind
@@ -40,6 +41,7 @@ import dev.mokkery.MockMode
 import dev.mokkery.mock
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -460,5 +462,25 @@ class AccountDetailViewModelTest : BaseTest() {
             viewModel.confirmAdjust()
             assertEquals("EUR", accounts.stored.single().currency)
             assertEquals(listOf("EUR"), transactions.stored.map { it.currency })
+        }
+
+    @Test
+    fun `GIVEN a marked installment of last month WHEN opening the detail THEN it is listed in the month it counts in`() =
+        runTest {
+            givenAccount()
+            transactions.upsert(
+                testTransaction("last", "a", date = LocalDate(2026, 5, 20), settled = false)
+                    .copy(onNextStatement = true, seriesId = "s", installmentNumber = 1),
+            )
+            transactions.upsert(
+                testTransaction("next", "a", date = LocalDate(2026, 6, 10), settled = false)
+                    .copy(onNextStatement = true, seriesId = "s", installmentNumber = 2),
+            )
+            val viewModel = viewModel()
+
+            val state = viewModel.uiState.value
+            assertEquals(listOf("next", "last"), state.monthEntries.map { it.id })
+            assertEquals(LedgerEntryStatus.Pending, state.monthEntries.first { it.id == "last" }.status)
+            assertTrue(state.monthEntries.first { it.id == "last" }.canPay)
         }
 }

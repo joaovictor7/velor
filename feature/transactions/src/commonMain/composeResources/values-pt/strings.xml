@@ -68,6 +68,7 @@
     <string name="ledger_all_months">Em todos os meses</string>
     <string name="ledger_pick_month">Escolher mês</string>
     <string name="ledger_month_description">%1$s de %2$d</string>
+    <string name="ledger_group_title">Compras de %1$s</string>
     <string name="ledger_empty_today">Nada lançado hoje.</string>
     <string name="ledger_empty_month">Nada lançado neste mês.</string>
     <string name="ledger_empty_search">Nada encontrado para essa busca.</string>

@@ -6,8 +6,10 @@ import app.velor.core.domain.finance.model.DefaultCategory
 import app.velor.core.domain.finance.model.FinancialAccount
 import app.velor.core.domain.finance.model.FinancialTransaction
 import app.velor.core.domain.finance.model.TransactionType
+import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.YearMonth
+import kotlinx.datetime.minus
 import kotlinx.datetime.yearMonth
 
 enum class StatementFilter { ALL, TO_RESOLVE, INCOME, EXPENSE }
@@ -19,6 +21,21 @@ fun Ledger.dayTotal(day: StatementDay): Long? = countedTotal(day.transactions)
 
 /** [dayTotal] of each currency of the day, the principal first and then by code; empty when nothing counts. */
 fun Ledger.dayTotals(day: StatementDay): List<CurrencyAmount> = countedTotals(day.transactions)
+
+/**
+ * The marked installments that count in [month] (their statement), dated in the month before. They are listed on
+ * top of the statement of [month] and their [Ledger.groupTotals] is what the days leave out of that month.
+ */
+data class StatementGroup(val month: YearMonth, val transactions: List<FinancialTransaction>) {
+    val purchaseMonth: YearMonth get() = month.minus(1, DateTimeUnit.MONTH)
+}
+
+/** Total of the [group] by currency, the principal first; empty when nothing in it counts in the totals. */
+fun Ledger.groupTotals(group: StatementGroup): List<CurrencyAmount> = nextStatementTotals(group.transactions)
+
+/** Whether a list of [month] shows this transaction: dated in it, or counting in it as a marked installment. */
+fun FinancialTransaction.listedInMonth(month: YearMonth): Boolean =
+    date.yearMonth == month || (onNextStatement && countingMonth == month)
 
 /** The titles a row shows for a transfer without description and for a balance adjustment (from the app texts). */
 data class GenericEntryTitles(val transfer: String, val adjustment: String)
@@ -127,4 +144,28 @@ fun Ledger.statementDays(
             StatementDay(date, list.sortedWith(newestFirst))
         }
         .sortedByDescending { it.date }
+}
+
+/**
+ * The marked installments that count in [month], newest first, or null when there are none. Only a statement by month
+ * has one: "to resolve" and a [search] list the installment on its own date, so they never repeat it. The income and
+ * expense filters apply to its type.
+ */
+fun Ledger.statementGroup(
+    month: YearMonth,
+    filter: StatementFilter,
+    search: TransactionSearch? = null,
+): StatementGroup? {
+    if (filter == StatementFilter.TO_RESOLVE || search != null) return null
+    val kept = transactions.filter {
+        it.onNextStatement && it.countingMonth == month && when (filter) {
+            StatementFilter.INCOME -> it.type == TransactionType.INCOME
+            StatementFilter.EXPENSE -> it.type == TransactionType.EXPENSE
+            else -> true
+        }
+    }
+    if (kept.isEmpty()) return null
+    val newestFirst = compareByDescending<FinancialTransaction> { it.date }
+        .thenByDescending { it.createdAt }.thenBy { it.id }
+    return StatementGroup(month, kept.sortedWith(newestFirst))
 }

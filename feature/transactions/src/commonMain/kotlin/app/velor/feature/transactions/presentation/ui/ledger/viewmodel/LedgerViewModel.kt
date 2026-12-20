@@ -19,6 +19,8 @@ import app.velor.core.domain.finance.rule.StatementDay
 import app.velor.core.domain.finance.rule.StatementFilter
 import app.velor.core.domain.finance.rule.TransactionSearch
 import app.velor.core.domain.finance.rule.dayTotals
+import app.velor.core.domain.finance.rule.groupTotals
+import app.velor.core.domain.finance.rule.statementGroup
 import app.velor.core.domain.finance.rule.statementDays
 import app.velor.core.domain.finance.usecase.ObserveLedgerUseCase
 import app.velor.core.domain.finance.usecase.PayEntryUseCase
@@ -319,7 +321,20 @@ internal class LedgerViewModel(
         val today = ledger.today
         val principal = ledger.principalCurrency
         val showToday = monthWide && current.filter == StatementFilter.ALL && current.month == today.yearMonth
+        val group = ledger.statementGroup(current.month, current.filter, search)
         val items = buildList {
+            if (group != null) {
+                val totals = ledger.groupTotals(group)
+                add(
+                    LedgerListItem.GroupHeader(
+                        purchaseMonth = group.purchaseMonth,
+                        totalCents = totals.firstOrNull { it.currency == principal }?.cents,
+                        otherTotals = totals.filter { it.currency != principal }
+                            .map { CurrencyAmount(cents = it.cents, currencyCode = it.currency) },
+                    ),
+                )
+                group.transactions.forEach { add(LedgerListItem.GroupEntry(factory.create(it))) }
+            }
             val shown = if (showToday && days.none { it.date == today }) {
                 (days + StatementDay(today, emptyList())).sortedByDescending { it.date }
             } else {
@@ -340,7 +355,7 @@ internal class LedgerViewModel(
                 day.transactions.forEach { add(LedgerListItem.Entry(factory.create(it))) }
                 if (day.date == today && day.transactions.isEmpty() && showToday) add(LedgerListItem.EmptyToday)
             }
-            if (days.isEmpty() && !showToday) add(LedgerListItem.Empty(emptyReason(current, search != null)))
+            if (days.isEmpty() && group == null && !showToday) add(LedgerListItem.Empty(emptyReason(current, search != null)))
         }
         val summary = ledger.monthSummary(current.month)
         return Snapshot(

@@ -103,11 +103,14 @@ import app.velor.feature.transactions.resources.ledger_filter_expense
 import app.velor.feature.transactions.resources.ledger_filter_income
 import app.velor.feature.transactions.resources.ledger_filter_to_resolve
 import app.velor.feature.transactions.resources.ledger_forecast
+import app.velor.feature.transactions.resources.ledger_group_title
 import app.velor.feature.transactions.resources.ledger_result
 import app.velor.feature.transactions.resources.ledger_search
 import app.velor.feature.transactions.resources.ledger_search_close
 import app.velor.feature.transactions.resources.ledger_search_hint
 import app.velor.feature.transactions.resources.ledger_title
+import app.velor.feature.transactions.resources.tx_invoice_months
+import app.velor.feature.transactions.resources.tx_month_with_year
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.launch
@@ -115,6 +118,7 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.YearMonth
 import kotlinx.datetime.yearMonth
 import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.stringArrayResource
 import org.jetbrains.compose.resources.stringResource
 import app.velor.core.designsystem.resources.Res as DesignSystemRes
 import app.velor.core.designsystem.resources.ic_clock
@@ -305,10 +309,12 @@ private fun LedgerList(
     }
 }
 
-private fun scrollIndexOf(items: List<LedgerListItem>, target: ScrollTarget): Int = when (target) {
+internal fun scrollIndexOf(items: List<LedgerListItem>, target: ScrollTarget): Int = when (target) {
     ScrollTarget.Top -> -1
     ScrollTarget.Today -> items.indexOfFirst { it is LedgerListItem.DayHeader && it.today }
-    is ScrollTarget.Day -> {
+    is ScrollTarget.Day -> if (target.date.day == 1 && items.any { it is LedgerListItem.GroupHeader }) {
+        -1
+    } else {
         val headers = items.withIndex().filter { it.value is LedgerListItem.DayHeader }
         val hit = headers.firstOrNull { (it.value as LedgerListItem.DayHeader).date <= target.date }
             ?: headers.lastOrNull()
@@ -410,6 +416,22 @@ private fun LazyListScope.tableItem(
                 onClick = { onExecuteIntent(LedgerIntent.OpenEntry(item.entry.id)) },
             )
         }
+        is LedgerListItem.GroupHeader -> stickyHeader(key = item.key, contentType = "group") {
+            LedgerTableDayHeader(
+                label = groupTitle(item.purchaseMonth, uiState.today?.year),
+                totalCents = item.totalCents,
+                currencyCode = uiState.currencyCode,
+                otherTotals = item.otherTotals,
+            )
+        }
+        is LedgerListItem.GroupEntry -> item(key = item.key, contentType = "group-row") {
+            GroupEntryTableRow(
+                level = level,
+                entry = item.entry,
+                onPay = { onExecuteIntent(LedgerIntent.PayEntry(item.entry.id)) },
+                onClick = { onExecuteIntent(LedgerIntent.OpenEntry(item.entry.id)) },
+            )
+        }
         LedgerListItem.EmptyToday -> item(key = item.key, contentType = "empty") {
             EmptyLine(stringResource(Res.string.ledger_empty_today), inset = VelorTheme.spacing.md)
         }
@@ -504,9 +526,31 @@ private fun ListItem(
             onPay = { onExecuteIntent(LedgerIntent.PayEntry(item.entry.id)) },
             onClick = { onExecuteIntent(LedgerIntent.OpenEntry(item.entry.id)) },
         )
+        is LedgerListItem.GroupHeader -> DayHeader(
+            label = groupTitle(item.purchaseMonth, currentYear),
+            totalCents = item.totalCents,
+            currencyCode = currencyCode,
+            otherTotals = item.otherTotals,
+        )
+        is LedgerListItem.GroupEntry -> GroupEntryRow(
+            entry = item.entry,
+            onPay = { onExecuteIntent(LedgerIntent.PayEntry(item.entry.id)) },
+            onClick = { onExecuteIntent(LedgerIntent.OpenEntry(item.entry.id)) },
+        )
         LedgerListItem.EmptyToday -> EmptyLine(stringResource(Res.string.ledger_empty_today))
         is LedgerListItem.Empty -> EmptyLine(emptyText(item.reason))
     }
+}
+
+@Composable
+private fun groupTitle(purchaseMonth: YearMonth, currentYear: Int?): String {
+    val name = stringArrayResource(Res.array.tx_invoice_months)[purchaseMonth.month.ordinal]
+    val month = if (currentYear != null && purchaseMonth.year != currentYear) {
+        stringResource(Res.string.tx_month_with_year, name, purchaseMonth.year)
+    } else {
+        name
+    }
+    return stringResource(Res.string.ledger_group_title, month)
 }
 
 @Composable
