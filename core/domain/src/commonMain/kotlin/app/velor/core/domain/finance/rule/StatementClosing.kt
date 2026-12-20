@@ -32,11 +32,39 @@ fun purchaseEntersStatementOfItsMonth(closingDay: Int, purchase: LocalDate): Boo
  * purchase). Only meaningful for an account that settles installments in the month of the purchase.
  */
 fun FinancialAccount.firstInstallmentOnStatementByDefault(purchase: LocalDate): Boolean =
-    statementClosingDay?.let { purchaseEntersStatementOfItsMonth(it, purchase) } ?: true
+    firstInstallmentOnStatementByDefault(statementClosingDay, purchase)
 
-/** Whether a purchase dated [purchase] can be placed on a statement of an account that settles from [settleFrom]. */
-fun settlesInstallmentsAt(settleFrom: LocalDate?, purchase: LocalDate): Boolean =
-    settleFrom != null && purchase.yearMonth >= settleFrom.yearMonth
+/** Same default for an account whose closing day is [closingDay] (null: the old mode, always on). */
+fun firstInstallmentOnStatementByDefault(closingDay: Int?, purchase: LocalDate): Boolean =
+    closingDay?.let { purchaseEntersStatementOfItsMonth(it, purchase) } ?: true
+
+/**
+ * Whether the first installment of a purchase dated [purchase] lands on a statement of an account that settles from
+ * [settleFrom]: the statement decides by the month the first installment falls in, one month after the purchase when
+ * [afterClosing].
+ */
+fun firstInstallmentLandsOnStatement(settleFrom: LocalDate?, purchase: LocalDate, afterClosing: Boolean): Boolean =
+    settleFrom != null &&
+        purchase.yearMonth.plus(if (afterClosing) 1 else 0, DateTimeUnit.MONTH) >= settleFrom.yearMonth
+
+data class StatementMoveAvailability(val canGoBack: Boolean, val canGoForward: Boolean)
+
+/** Which moves [planStatementMove] accepts for [targetId], so the screen can disable the arrow that would fail. */
+fun statementMoveAvailability(
+    series: TransactionSeries,
+    transactions: List<FinancialTransaction>,
+    targetId: String,
+    account: FinancialAccount?,
+    today: LocalDate,
+    now: Instant,
+): StatementMoveAvailability {
+    fun accepted(direction: StatementDirection) =
+        planStatementMove(series, transactions, targetId, direction, account, today, now) is FinanceResult.Success
+    return StatementMoveAvailability(
+        canGoBack = accepted(StatementDirection.PREVIOUS),
+        canGoForward = accepted(StatementDirection.NEXT),
+    )
+}
 
 /**
  * Moves the installment [targetId] and the following ones to the next or to the previous statement, one month each,
@@ -44,7 +72,9 @@ fun settlesInstallmentsAt(settleFrom: LocalDate?, purchase: LocalDate): Boolean 
  * dates, ids and everything else. Fails with [FinanceError.InvalidSeriesLink] for series that are not installments,
  * [FinanceError.OccurrenceNotInSeries] for an unknown target, [FinanceError.StatementNotEnabled] when the account does
  * not settle installments on a statement and [FinanceError.StatementMoveBlocked] when the target would reach the month
- * of the previous installment or, for the first installment, go back more than [earliestMonthlyStart] allows.
+ * of the previous installment, go back to a month before the statement is valid, or, for the first installment, go
+ * back more than [earliestMonthlyStart] allows. The chosen installment goes back to settling with the statement unless
+ * it was paid by hand.
  */
 fun planStatementMove(
     series: TransactionSeries,
@@ -58,13 +88,20 @@ fun planStatementMove(
     if (series.kind != SeriesKind.INSTALLMENT) return FinanceError.InvalidSeriesLink.failure()
     val target = transactions.firstOrNull { it.id == targetId && it.seriesId == series.id }
     val number = target?.installmentNumber ?: return FinanceError.OccurrenceNotInSeries.failure()
-    if (account?.settleInstallmentsFrom == null) return FinanceError.StatementNotEnabled.failure()
-    val moved = transactions.filter { (it.installmentNumber ?: 0) >= number }
-        .map { it.copy(date = it.shiftedBy(direction.months, series), updatedAt = now) }
+    val settleFrom = account?.settleInstallmentsFrom ?: return FinanceError.StatementNotEnabled.failure()
+    val moved = transactions.filter { (it.installmentNumber ?: 0) >= number }.map {
+        val rejoins = it.id == targetId && it.settledOn == null
+        it.copy(
+            date = it.shiftedBy(direction.months, series),
+            autoSettle = it.autoSettle || rejoins,
+            updatedAt = now,
+        )
+    }
     val newMonth = moved.first { it.id == targetId }.date.yearMonth
     val previousMonth = transactions.filter { (it.installmentNumber ?: 0) < number }
         .maxByOrNull { it.installmentNumber ?: 0 }?.date?.yearMonth
-    val blocked = if (previousMonth != null) {
+    val beforeStatement = direction == StatementDirection.PREVIOUS && newMonth < settleFrom.yearMonth
+    val blocked = beforeStatement || if (previousMonth != null) {
         newMonth <= previousMonth
     } else {
         newMonth < earliestMonthlyStart(today).yearMonth

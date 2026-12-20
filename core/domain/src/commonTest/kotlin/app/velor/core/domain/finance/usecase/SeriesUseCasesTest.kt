@@ -225,12 +225,23 @@ class SeriesUseCasesTest : BaseTest() {
         }
 
     @Test
-    fun `GIVEN a month before the account settles WHEN bought after the closing THEN nothing moves`() =
+    fun `GIVEN the month before the account settles WHEN bought after the closing THEN it lands on the first statement`() =
         runTest {
             create(installments(accountId = "card", date = LocalDate(2026, 5, 10), afterClosing = true))
 
             assertEquals(
-                listOf(LocalDate(2026, 5, 10), LocalDate(2026, 6, 10), LocalDate(2026, 7, 10)),
+                listOf(LocalDate(2026, 6, 10), LocalDate(2026, 7, 10), LocalDate(2026, 8, 10)),
+                installmentDates(),
+            )
+        }
+
+    @Test
+    fun `GIVEN two months before the account settles WHEN bought after the closing THEN nothing moves`() =
+        runTest {
+            create(installments(accountId = "card", date = LocalDate(2026, 4, 10), afterClosing = true))
+
+            assertEquals(
+                listOf(LocalDate(2026, 4, 10), LocalDate(2026, 5, 10), LocalDate(2026, 6, 10)),
                 installmentDates(),
             )
         }

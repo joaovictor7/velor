@@ -39,6 +39,7 @@ class StatementClosingUseCasesTest {
             account("usd", settleInstallmentsFrom = LocalDate(2026, 1, 1), statementClosingDay = 10, currency = "USD"),
             account("plain"),
             account("old", settleInstallmentsFrom = LocalDate(2026, 3, 1)),
+            account("late", settleInstallmentsFrom = LocalDate(2026, 12, 1), statementClosingDay = 25),
         ),
     )
     private val categories = FakeCategoryRepository(
@@ -304,4 +305,66 @@ class StatementClosingUseCasesTest {
         assertNull(stored.statementClosingDay)
         assertNull(stored.settleInstallmentsFrom)
     }
+
+    @Test
+    fun `GIVEN a purchase the month before the statement starts WHEN choosing the next statement THEN it lands in the first one`() =
+        runTest {
+            create(purchase(LocalDate(2026, 11, 28), accountId = "late", count = 2, afterClosing = true))
+
+            assertEquals(listOf(LocalDate(2026, 12, 28), LocalDate(2027, 1, 28)), dates())
+            assertEquals(setOf<LocalDate?>(null), transactions.stored.map { it.settledOn }.toSet())
+            assertEquals(setOf(true), transactions.stored.map { it.autoSettle }.toSet())
+        }
+
+    @Test
+    fun `GIVEN a purchase two months before the statement WHEN choosing the next statement THEN the choice is ignored`() =
+        runTest {
+            create(purchase(LocalDate(2026, 10, 28), accountId = "late", count = 2, afterClosing = true))
+
+            assertEquals(listOf(LocalDate(2026, 10, 28), LocalDate(2026, 11, 28)), dates())
+        }
+
+    @Test
+    fun `GIVEN a purchase the month before the statement WHEN keeping its own month THEN it stays`() =
+        runTest {
+            create(purchase(LocalDate(2026, 11, 28), accountId = "late", count = 2, afterClosing = false))
+            assertEquals(LocalDate(2026, 11, 28), dates().first())
+        }
+
+    @Test
+    fun `GIVEN a purchase in the first month of the statement WHEN keeping its month THEN it stays`() = runTest {
+        create(purchase(LocalDate(2026, 12, 10), accountId = "late", count = 2, afterClosing = false))
+
+        assertEquals(listOf(LocalDate(2026, 12, 10), LocalDate(2027, 1, 10)), dates())
+    }
+
+    @Test
+    fun `GIVEN an installment taken off the statement WHEN moving and undoing THEN it joins and then returns`() =
+        runTest {
+            create(purchase(LocalDate(2026, 8, 10)))
+            val second = transactions.stored.first { it.installmentNumber == 2 }
+            transactions.upsert(second.copy(autoSettle = false))
+
+            val saved = (move(second.id, StatementDirection.NEXT) as FinanceResult.Success).value
+            assertEquals(true, transactions.stored.first { it.id == second.id }.autoSettle)
+            assertEquals(true, transactions.stored.first { it.installmentNumber == 3 }.autoSettle)
+
+            undo(saved)
+
+            assertEquals(false, transactions.stored.first { it.id == second.id }.autoSettle)
+            assertEquals(second.date, transactions.stored.first { it.id == second.id }.date)
+        }
+
+    @Test
+    fun `GIVEN the first installment at the start of the statement WHEN moving back THEN the use case fails`() =
+        runTest {
+            create(purchase(LocalDate(2026, 12, 10), accountId = "late", count = 2))
+            val before = transactions.stored.sortedBy { it.id }
+
+            val result = move(transactions.stored.first { it.installmentNumber == 1 }.id, StatementDirection.PREVIOUS)
+
+            assertIs<FinanceResult.Failure>(result)
+            assertEquals(FinanceError.StatementMoveBlocked, result.error)
+            assertEquals(before, transactions.stored.sortedBy { it.id })
+        }
 }

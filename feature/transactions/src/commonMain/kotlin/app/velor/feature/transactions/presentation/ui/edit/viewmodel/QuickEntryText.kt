@@ -69,7 +69,7 @@ internal class QuickEntryText(
                 errorFocus = null,
                 quick = current.quick.appliedWith(merge, current.form),
             ).withAccountChange(from = current, amountWritten = QuickField.Amount in merge.written)
-                .withStatementChoiceReset()
+                .withStatementChoiceKept(from = current)
         }
         refresh()
     }

@@ -692,4 +692,30 @@ class TransactionEditQuickEntryTest : BaseTest() {
 
             assertFalse(vm.uiState.value.series!!.differsFromSeries)
         }
+
+    @Test
+    fun `GIVEN an account with a closing day WHEN installments are typed THEN the default follows the account and the date`() =
+        runTest {
+            val card = FakeFinancialAccountRepository(
+                QE_ACCOUNTS.map {
+                    if (it.id == "in") {
+                        it.copy(settleInstallmentsFrom = LocalDate(2026, 1, 1), statementClosingDay = 10)
+                    } else {
+                        it
+                    }
+                },
+            )
+            val vm = viewModel(accounts = card)
+
+            vm.write("mercado 3x 900 inter")
+
+            assertEquals("in", vm.form.accountId)
+            assertTrue(vm.uiState.value.offersStatementChoice)
+            assertTrue(vm.uiState.value.afterClosing)
+            vm.save()
+            assertEquals(
+                listOf(LocalDate(2026, 7, 15), LocalDate(2026, 8, 15), LocalDate(2026, 9, 15)),
+                transactions.stored.sortedBy { it.installmentNumber }.map { it.date },
+            )
+        }
 }

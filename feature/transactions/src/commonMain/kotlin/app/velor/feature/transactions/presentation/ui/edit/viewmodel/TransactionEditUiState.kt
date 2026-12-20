@@ -18,11 +18,11 @@ import app.velor.core.domain.finance.rule.onlyOtherAccountId
 import app.velor.core.domain.finance.rule.earliestMonthlyStart
 import app.velor.core.domain.finance.rule.overdueOnMonthlyCreation
 import app.velor.core.domain.finance.rule.previewTransfer
-import app.velor.core.domain.finance.rule.settlesInstallmentOn
+import app.velor.core.domain.finance.rule.firstInstallmentLandsOnStatement
+import app.velor.core.domain.finance.rule.firstInstallmentOnStatementByDefault
 import app.velor.core.router.navkey.transactions.SeriesEditScope
 import app.velor.core.ui.util.FormStatus
 import kotlinx.datetime.LocalDate
-import kotlinx.datetime.yearMonth
 
 internal enum class EntryStatus { Loading, Ready, NoAccounts, NotFound, NotEditable, Failed }
 
@@ -83,6 +83,7 @@ internal data class AccountOption(
     val settleInstallmentsFrom: LocalDate? = null,
     val institutionIspb: String? = null,
     val currency: String = FinanceLimits.DEFAULT_CURRENCY,
+    val statementClosingDay: Int? = null,
 )
 
 internal data class CategoryOption(
@@ -116,6 +117,7 @@ internal data class TransactionEditUiState(
     val dayError: Boolean = false,
     val series: SeriesEditInfo? = null,
     val statementMoves: Int = 0,
+    val statementChoice: Boolean? = null,
     val errorFocus: ErrorFocus? = null,
     val saveFailed: Boolean = false,
     val formStatus: FormStatus = FormStatus(),
@@ -290,13 +292,27 @@ internal data class TransactionEditUiState(
         get() = if (canRepeat) (form.installmentPlan(afterClosing) as? FinanceResult.Failure)?.error else null
 
     val offersStatementChoice
-        get() = canRepeat && form.repeat == EntryRepeat.Installments && form.date != null && today != null &&
-            settlesInstallmentOn(account(form.accountId)?.settleInstallmentsFrom, form.date, today.yearMonth)
+        get() = canRepeat && form.repeat == EntryRepeat.Installments && form.date != null &&
+            account(form.accountId)?.settleInstallmentsFrom.let { from ->
+                firstInstallmentLandsOnStatement(from, form.date, afterClosing = false) ||
+                    (!defaultFirstOnStatement && firstInstallmentLandsOnStatement(from, form.date, afterClosing = true))
+            }
 
-    val afterClosing get() = offersStatementChoice && !form.firstOnStatement
+    private val defaultFirstOnStatement
+        get() = form.date?.let {
+            firstInstallmentOnStatementByDefault(account(form.accountId)?.statementClosingDay, it)
+        } ?: true
 
-    fun withStatementChoiceReset() =
-        if (offersStatementChoice || form.firstOnStatement) this else copy(form = form.copy(firstOnStatement = true))
+    val firstOnStatement get() = !offersStatementChoice || (statementChoice ?: defaultFirstOnStatement)
+
+    val afterClosing get() = !firstOnStatement
+
+    fun withStatementChoiceKept(from: TransactionEditUiState) =
+        if (statementChoice != null && (form.accountId != from.form.accountId || form.date != from.form.date)) {
+            copy(statementChoice = null)
+        } else {
+            this
+        }
 
     val monthlyStart
         get() = form.date.takeIf { canRepeat && form.repeat == EntryRepeat.Monthly }

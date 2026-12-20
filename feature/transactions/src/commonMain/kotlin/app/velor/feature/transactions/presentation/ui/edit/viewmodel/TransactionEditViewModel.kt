@@ -196,9 +196,9 @@ internal class TransactionEditViewModel(
     }
 
     override fun setFirstOnStatement(value: Boolean) {
-        if (!_uiState.value.offersStatementChoice) return
-        updateForm { it.copy(firstOnStatement = value) }
-        _uiState.update { it.copy(saveFailed = false) }
+        _uiState.update {
+            if (it.offersStatementChoice) it.copy(statementChoice = value, saveFailed = false) else it
+        }
     }
 
     override fun setRepeat(repeat: EntryRepeat) {
@@ -338,7 +338,11 @@ internal class TransactionEditViewModel(
         val series = state.canRepeat && form.repeat != EntryRepeat.None
         val draft = form.toDraft(id = formId, creating = !editing, today = today)
         if (draft == null && form.accountId != null) return
-        val seriesDraft = if (series) form.toSeriesDraft(id = formId, today = today) else null
+        val seriesDraft = if (series) {
+            form.toSeriesDraft(id = formId, today = today, firstOnStatement = state.firstOnStatement)
+        } else {
+            null
+        }
         if (series && seriesDraft == null && form.categoryId != null) return
         val missingAmount = form.amount.magnitudeCents == 0L
         val missingCategory = form.type.entryCategoryFlow() != null && form.categoryId == null
@@ -604,7 +608,7 @@ internal class TransactionEditViewModel(
                     val stale = state.status == EntryStatus.Ready && state.form.settled &&
                         date != null && !canSettleEntry(date, today)
                     val form = if (stale) state.form.copy(settled = false) else state.form
-                    state.copy(today = today, form = form).withStatementChoiceReset()
+                    state.copy(today = today, form = form)
                 }
             }
         }
@@ -618,20 +622,21 @@ internal class TransactionEditViewModel(
                 accounts = accountList.sortedBy { account -> account.name.lowercase() }
                     .map { account ->
                         AccountOption(
-                            account.id,
-                            account.name,
-                            account.sigla,
-                            account.isArchived,
-                            account.settleInstallmentsFrom,
-                            account.institutionIspb,
-                            account.currency,
+                            id = account.id,
+                            name = account.name,
+                            sigla = account.sigla,
+                            archived = account.isArchived,
+                            settleInstallmentsFrom = account.settleInstallmentsFrom,
+                            institutionIspb = account.institutionIspb,
+                            currency = account.currency,
+                            statementClosingDay = account.statementClosingDay,
                         )
                     },
                 categories = categoryList.sortedWith(categoryOrder)
                     .map { category ->
                         CategoryOption(category.id, category.name, category.flow, category.displayIcon)
                     },
-            ).withStatementChoiceReset().withCategoryLead()
+            ).withCategoryLead()
         }
     }
 
@@ -677,7 +682,7 @@ internal class TransactionEditViewModel(
             if (state.status != EntryStatus.Ready) {
                 state
             } else {
-                transform(state).withCounterNormalized().withStatementChoiceReset().withCategoryLead()
+                transform(state).withCounterNormalized().withStatementChoiceKept(from = state).withCategoryLead()
             }
         }
     }

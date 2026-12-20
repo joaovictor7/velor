@@ -686,7 +686,7 @@ class TransactionEditViewModelTest : BaseTest() {
             vm.fill("10000", EntryRepeat.Installments)
 
             assertTrue(vm.uiState.value.offersStatementChoice)
-            assertTrue(vm.uiState.value.form.firstOnStatement)
+            assertTrue(vm.uiState.value.firstOnStatement)
             assertFalse(vm.uiState.value.afterClosing)
             vm.save()
 
@@ -781,41 +781,46 @@ class TransactionEditViewModelTest : BaseTest() {
         }
 
     @Test
-    fun `GIVEN a date in a month the account does not settle yet WHEN picked THEN the choice is not offered`() {
-        val vm = viewModel(accounts = cardAccounts())
+    fun `GIVEN a date in a month before the account settles WHEN picked THEN the choice is not offered`() {
+        val vm = viewModel(accounts = cardAccounts(LocalDate(2026, 6, 1)))
         vm.fill("10000", EntryRepeat.Installments)
-        vm.setDate(LocalDate(2026, 7, 10))
+        vm.setDate(LocalDate(2026, 5, 10))
 
         assertFalse(vm.uiState.value.offersStatementChoice)
         assertFalse(vm.uiState.value.afterClosing)
     }
 
     @Test
-    fun `GIVEN the choice turned off WHEN the account the repeat or the date stop it applying THEN it goes back to on`() {
+    fun `GIVEN a manual choice WHEN the account or the date change THEN the default comes back`() {
         val vm = viewModel(accounts = cardAccounts())
         vm.fill("10000", EntryRepeat.Installments)
 
         vm.setFirstOnStatement(false)
         vm.selectAccount("plain")
-        assertTrue(vm.uiState.value.form.firstOnStatement)
+        assertTrue(vm.uiState.value.firstOnStatement)
         vm.selectAccount("card")
         assertTrue(vm.uiState.value.offersStatementChoice)
         assertFalse(vm.uiState.value.afterClosing)
 
         vm.setFirstOnStatement(false)
+        vm.setDate(LocalDate(2026, 6, 10))
+        assertTrue(vm.uiState.value.firstOnStatement)
+    }
+
+    @Test
+    fun `GIVEN a manual choice WHEN the repeat or the type change and come back THEN the choice is kept`() {
+        val vm = viewModel(accounts = cardAccounts())
+        vm.fill("10000", EntryRepeat.Installments)
+        vm.setFirstOnStatement(false)
+
         vm.setRepeat(EntryRepeat.Monthly)
         vm.setRepeat(EntryRepeat.Installments)
-        assertTrue(vm.uiState.value.form.firstOnStatement)
+        assertTrue(vm.uiState.value.afterClosing)
 
-        vm.setFirstOnStatement(false)
-        vm.setDate(LocalDate(2026, 7, 10))
-        vm.setDate(TEST_TODAY)
-        assertTrue(vm.uiState.value.form.firstOnStatement)
-
-        vm.setFirstOnStatement(false)
         vm.setType(TransactionType.INCOME)
         vm.setType(TransactionType.EXPENSE)
-        assertTrue(vm.uiState.value.form.firstOnStatement)
+        vm.setRepeat(EntryRepeat.Installments)
+        assertTrue(vm.uiState.value.afterClosing)
     }
 
     @Test
@@ -826,7 +831,7 @@ class TransactionEditViewModelTest : BaseTest() {
 
         vm.setFirstOnStatement(false)
 
-        assertTrue(vm.uiState.value.form.firstOnStatement)
+        assertTrue(vm.uiState.value.firstOnStatement)
         assertFalse(vm.uiState.value.afterClosing)
     }
 
@@ -1379,4 +1384,162 @@ class TransactionEditViewModelTest : BaseTest() {
 
         assertEquals("https://logo/nu.png", vm.uiState.value.logoUrl(vm.uiState.value.account("n")))
     }
+
+    private fun closingAccounts(closingDay: Int?) = FakeFinancialAccountRepository(
+        listOf(
+            testAccount("card", "Alfa").copy(
+                settleInstallmentsFrom = LocalDate(2026, 1, 1),
+                statementClosingDay = closingDay,
+            ),
+            testAccount("plain", "Beta"),
+        ),
+    )
+
+    private fun closingViewModel(closingDay: Int?, purchase: LocalDate): TransactionEditViewModel {
+        val vm = viewModel(accounts = closingAccounts(closingDay))
+        vm.fill("10000", EntryRepeat.Installments)
+        vm.setDate(purchase)
+        return vm
+    }
+
+    @Test
+    fun `GIVEN a purchase the day before the closing WHEN opened THEN the first installment is on this statement`() =
+        runTest {
+            val vm = closingViewModel(15, LocalDate(2026, 6, 14))
+
+            assertTrue(vm.uiState.value.offersStatementChoice)
+            assertTrue(vm.uiState.value.firstOnStatement)
+            assertFalse(vm.uiState.value.afterClosing)
+            vm.save()
+
+            assertEquals(listOf(LocalDate(2026, 6, 14), LocalDate(2026, 7, 14)), vm.installmentDates())
+            assertTrue(transactions.stored.all { it.settledOn == null })
+        }
+
+    @Test
+    fun `GIVEN a purchase on the closing day WHEN opened THEN the first installment goes to the next statement`() =
+        runTest {
+            val vm = closingViewModel(15, LocalDate(2026, 6, 15))
+
+            assertFalse(vm.uiState.value.firstOnStatement)
+            assertTrue(vm.uiState.value.afterClosing)
+            vm.save()
+
+            assertEquals(listOf(LocalDate(2026, 7, 15), LocalDate(2026, 8, 15)), vm.installmentDates())
+            assertTrue(transactions.stored.all { it.settledOn == null })
+        }
+
+    @Test
+    fun `GIVEN a purchase the day after the closing WHEN opened THEN the first installment goes to the next statement`() {
+        val vm = closingViewModel(15, LocalDate(2026, 6, 16))
+
+        assertTrue(vm.uiState.value.afterClosing)
+    }
+
+    @Test
+    fun `GIVEN a closing day beyond a short month WHEN the purchase is on its last day THEN it goes to the next statement`() =
+        runTest {
+            val vm = closingViewModel(31, LocalDate(2026, 2, 27))
+            assertFalse(vm.uiState.value.afterClosing)
+
+            vm.setDate(LocalDate(2026, 2, 28))
+            assertTrue(vm.uiState.value.afterClosing)
+            vm.save()
+
+            assertEquals(listOf(LocalDate(2026, 3, 28), LocalDate(2026, 4, 28)), vm.installmentDates())
+        }
+
+    @Test
+    fun `GIVEN an account in the old mode without a day WHEN opened THEN the choice is on at any date`() {
+        val vm = closingViewModel(null, LocalDate(2026, 6, 30))
+
+        assertTrue(vm.uiState.value.offersStatementChoice)
+        assertTrue(vm.uiState.value.firstOnStatement)
+        assertFalse(vm.uiState.value.afterClosing)
+    }
+
+    @Test
+    fun `GIVEN an account without a statement WHEN installments are chosen THEN the paid first installment stays`() {
+        val vm = closingViewModel(15, LocalDate(2026, 6, 10))
+        vm.selectAccount("plain")
+
+        assertFalse(vm.uiState.value.offersStatementChoice)
+        assertTrue(vm.uiState.value.offersSettledChoice)
+        assertTrue(vm.uiState.value.firstOnStatement)
+        assertFalse(vm.uiState.value.afterClosing)
+    }
+
+    @Test
+    fun `GIVEN a purchase in a future month WHEN opened THEN the choice follows the closing day and saves consistently`() =
+        runTest {
+            val vm = closingViewModel(15, LocalDate(2026, 8, 10))
+            assertTrue(vm.uiState.value.offersStatementChoice)
+            assertFalse(vm.uiState.value.afterClosing)
+
+            vm.setDate(LocalDate(2026, 8, 20))
+            assertTrue(vm.uiState.value.offersStatementChoice)
+            assertTrue(vm.uiState.value.afterClosing)
+            val plan = (vm.uiState.value.installmentPlan as FinanceResult.Success).value
+            vm.save()
+
+            assertEquals(listOf(LocalDate(2026, 9, 20), LocalDate(2026, 10, 20)), vm.installmentDates())
+            assertEquals(plan.lastDate, vm.installmentDates().last())
+            assertTrue(transactions.stored.all { it.settledOn == null })
+        }
+
+    @Test
+    fun `GIVEN a manual choice WHEN other fields change THEN it is respected until the account or the date change`() {
+        val vm = closingViewModel(15, LocalDate(2026, 6, 20))
+        assertTrue(vm.uiState.value.afterClosing)
+
+        vm.setFirstOnStatement(true)
+        vm.type("500")
+        vm.setInstallmentCount("4")
+        assertTrue(vm.uiState.value.firstOnStatement)
+
+        vm.setDate(LocalDate(2026, 6, 21))
+        assertTrue(vm.uiState.value.afterClosing)
+
+        vm.setFirstOnStatement(true)
+        vm.selectAccount("plain")
+        vm.selectAccount("card")
+        assertTrue(vm.uiState.value.afterClosing)
+    }
+
+    @Test
+    fun `GIVEN a manual choice WHEN the repeat goes back to none THEN the form is not dirty`() {
+        val vm = viewModel(accounts = closingAccounts(15))
+        vm.setRepeat(EntryRepeat.Installments)
+        assertTrue(vm.uiState.value.afterClosing)
+
+        vm.setFirstOnStatement(true)
+        vm.setRepeat(EntryRepeat.None)
+
+        assertFalse(vm.uiState.value.dirty)
+    }
+
+    @Test
+    fun `GIVEN a manual choice WHEN the day turns over with the form open THEN the choice stays`() {
+        val vm = closingViewModel(15, LocalDate(2026, 6, 14))
+        vm.setFirstOnStatement(false)
+        assertTrue(vm.uiState.value.afterClosing)
+
+        clock.today = LocalDate(2026, 6, 16)
+
+        assertTrue(vm.uiState.value.afterClosing)
+        assertEquals(LocalDate(2026, 6, 16), vm.uiState.value.today)
+        assertEquals(LocalDate(2026, 6, 14), vm.uiState.value.form.date)
+    }
+
+    @Test
+    fun `GIVEN a duplicate WHEN installments are chosen THEN the default follows the closing day of its account`() =
+        runTest {
+            transactions.upsert(testTransaction("t1", accountId = "card"))
+            val vm = viewModel(TransactionEditNavKey(duplicateOfId = "t1"), accounts = closingAccounts(15))
+
+            vm.setRepeat(EntryRepeat.Installments)
+
+            assertEquals(TEST_TODAY, vm.uiState.value.form.date)
+            assertTrue(vm.uiState.value.afterClosing)
+        }
 }

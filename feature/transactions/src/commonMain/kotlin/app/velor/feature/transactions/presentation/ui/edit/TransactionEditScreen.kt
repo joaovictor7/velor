@@ -631,7 +631,7 @@ private fun EntryBody(
                 color = colors.muted,
             )
         }
-        if (!uiState.canSettle && uiState.series == null && !uiState.offersStatementChoice) {
+        if (!uiState.canSettle && uiState.series == null) {
             Text(
                 text = stringResource(Res.string.tx_future_pending),
                 variant = TextVariant.BodySmall,
@@ -1245,7 +1245,7 @@ private fun SettledRow(
     val form = uiState.form
     val date = form.date
     if (uiState.offersStatementChoice && date != null) {
-        val onStatement = form.firstOnStatement
+        val onStatement = uiState.firstOnStatement
         val shifted = installmentDate(date, 1, afterClosing = true)
         SwitchRow(
             title = stringResource(Res.string.tx_on_statement_title),

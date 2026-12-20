@@ -211,4 +211,80 @@ class StatementClosingTest {
         assertIs<FinanceResult.Failure>(result)
         assertEquals(FinanceError.InvalidSeriesLink, result.error)
     }
+
+    @Test
+    fun `GIVEN a statement valid from december WHEN the first installment falls before it THEN it does not land`() {
+        val from = LocalDate(2026, 12, 1)
+
+        assertTrue(firstInstallmentLandsOnStatement(from, LocalDate(2026, 11, 28), afterClosing = true))
+        assertFalse(firstInstallmentLandsOnStatement(from, LocalDate(2026, 11, 28), afterClosing = false))
+        assertFalse(firstInstallmentLandsOnStatement(from, LocalDate(2026, 10, 31), afterClosing = true))
+        assertTrue(firstInstallmentLandsOnStatement(from, LocalDate(2026, 12, 1), afterClosing = false))
+        assertTrue(firstInstallmentLandsOnStatement(from, LocalDate(2027, 3, 5), afterClosing = false))
+        assertFalse(firstInstallmentLandsOnStatement(null, LocalDate(2026, 12, 1), afterClosing = true))
+    }
+
+    @Test
+    fun `GIVEN the first installment in the first month of the statement WHEN moving back THEN the move is blocked`() {
+        val blocked = plan(StatementDirection.PREVIOUS, "t1", installments(LocalDate(2026, 1, 10)), day = 10)
+        val allowed = plan(StatementDirection.PREVIOUS, "t1", installments(LocalDate(2026, 2, 10)), day = 10)
+
+        assertIs<FinanceResult.Failure>(blocked)
+        assertEquals(FinanceError.StatementMoveBlocked, blocked.error)
+        assertEquals(LocalDate(2026, 1, 10), allowed.upserts().single().date)
+    }
+
+    @Test
+    fun `GIVEN an installment right at the start of the statement WHEN moving forward THEN it is allowed`() {
+        val moved = plan(StatementDirection.NEXT, "t1", installments(LocalDate(2026, 1, 10)), day = 10).upserts()
+
+        assertEquals(LocalDate(2026, 2, 10), moved.single().date)
+    }
+
+    @Test
+    fun `GIVEN installments around the limits WHEN asking the availability THEN each arrow matches the move`() {
+        val items = installments(LocalDate(2026, 1, 10), LocalDate(2026, 2, 10), LocalDate(2026, 4, 10))
+        fun availability(target: String, account: FinancialAccount? = settling) = statementMoveAvailability(
+            series = series(kind = SeriesKind.INSTALLMENT, installments = items.size, dayOfMonth = 10),
+            transactions = items,
+            targetId = target,
+            account = account,
+            today = TODAY,
+            now = NOW,
+        )
+
+        assertEquals(StatementMoveAvailability(canGoBack = false, canGoForward = true), availability("t1"))
+        assertEquals(StatementMoveAvailability(canGoBack = false, canGoForward = true), availability("t2"))
+        assertEquals(StatementMoveAvailability(canGoBack = true, canGoForward = true), availability("t3"))
+        assertEquals(StatementMoveAvailability(canGoBack = false, canGoForward = false), availability("t1", account("a")))
+    }
+
+    @Test
+    fun `GIVEN installments taken off the statement WHEN moving one THEN only the chosen one joins it again`() {
+        val items = listOf(
+            transaction("t1", date = LocalDate(2026, 8, 10), seriesId = "s", installmentNumber = 1, autoSettle = false),
+            transaction("t2", date = LocalDate(2026, 9, 10), seriesId = "s", installmentNumber = 2, autoSettle = false),
+        )
+
+        val moved = plan(StatementDirection.NEXT, "t1", items, day = 10).upserts()
+
+        assertEquals(listOf(true, false), moved.map { it.autoSettle })
+    }
+
+    @Test
+    fun `GIVEN an installment paid by hand and off the statement WHEN moving it THEN it does not join the statement`() {
+        val paid = transaction(
+            "t1",
+            date = LocalDate(2026, 8, 10),
+            settledOn = LocalDate(2026, 8, 12),
+            seriesId = "s",
+            installmentNumber = 1,
+            autoSettle = false,
+        )
+
+        val moved = plan(StatementDirection.NEXT, "t1", listOf(paid), day = 10).upserts().single()
+
+        assertFalse(moved.autoSettle)
+        assertEquals(LocalDate(2026, 8, 12), moved.settledOn)
+    }
 }

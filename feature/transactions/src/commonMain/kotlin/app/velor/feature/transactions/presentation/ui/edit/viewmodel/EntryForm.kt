@@ -27,7 +27,6 @@ internal data class EntryForm(
     val date: LocalDate? = null,
     val settled: Boolean = true,
     val settledChoice: Boolean = true,
-    val firstOnStatement: Boolean = true,
     val accountId: String? = null,
     val counterAccountId: String? = null,
     val counterAmount: AmountInput = AmountInput(),
@@ -126,7 +125,7 @@ internal fun EntryForm.toOccurrenceEdit(initial: EntryForm, installment: Boolean
     dayOfMonth = dayOfMonthValue.takeIf { dayOfMonth != initial.dayOfMonth },
 )
 
-internal fun EntryForm.toSeriesDraft(id: String, today: LocalDate): SeriesDraft? {
+internal fun EntryForm.toSeriesDraft(id: String, today: LocalDate, firstOnStatement: Boolean): SeriesDraft? {
     val date = date ?: return null
     val accountId = accountId ?: return null
     val categoryId = categoryId ?: return null
