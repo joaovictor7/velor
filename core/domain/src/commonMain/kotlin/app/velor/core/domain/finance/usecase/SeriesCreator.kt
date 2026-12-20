@@ -2,7 +2,6 @@ package app.velor.core.domain.finance.usecase
 
 import app.velor.core.domain.finance.model.FinanceError
 import app.velor.core.domain.finance.model.FinanceResult
-import app.velor.core.domain.finance.model.FinancialAccount
 import app.velor.core.domain.finance.model.FinancialTransaction
 import app.velor.core.domain.finance.model.SeriesDraft
 import app.velor.core.domain.finance.model.SeriesKind
@@ -15,18 +14,18 @@ import app.velor.core.domain.finance.provider.FinanceClock
 import app.velor.core.domain.finance.provider.IdGenerator
 import app.velor.core.domain.finance.repository.CategoryRepository
 import app.velor.core.domain.finance.repository.FinancialAccountRepository
+import app.velor.core.domain.finance.rule.FirstInstallmentOutcome
+import app.velor.core.domain.finance.rule.InstallmentStart
 import app.velor.core.domain.finance.rule.SeriesWrite
 import app.velor.core.domain.finance.rule.canSettleEntry
 import app.velor.core.domain.finance.rule.entryCategoryFlow
-import app.velor.core.domain.finance.rule.firstInstallmentLandsOnStatement
-import app.velor.core.domain.finance.rule.isOnStatement
 import app.velor.core.domain.finance.rule.nextStatementMonthEnded
 import app.velor.core.domain.finance.rule.paymentDateOnOwnDate
+import app.velor.core.domain.finance.rule.planInstallmentStart
 import app.velor.core.domain.finance.rule.planNewSeries
 import app.velor.core.domain.finance.rule.settledOnForEntry
 import app.velor.core.domain.finance.rule.signedEntryAmount
 import kotlinx.datetime.LocalDate
-import kotlinx.datetime.yearMonth
 
 internal class SeriesCreator(
     private val accounts: FinancialAccountRepository,
@@ -52,8 +51,20 @@ internal class SeriesCreator(
             return FinanceError.FutureSettlement.failure()
         }
         val now = clock.now()
-        val nextStatement = installments && draft.afterStatementClosing &&
-            firstInstallmentLandsOnStatement(account.settleInstallmentsFrom, draft.date, afterClosing = true)
+        val start = if (installments) {
+            planInstallmentStart(
+                purchase = draft.date,
+                count = draft.installments,
+                settleFrom = account.settleInstallmentsFrom,
+                closingDay = account.statementClosingDay,
+                today = today,
+                afterClosing = draft.afterStatementClosing,
+                settled = draft.firstSettled,
+            )
+        } else {
+            null
+        }
+        val nextStatement = start?.onNextStatement == true
         val template = TransactionSeries(
             id = draft.id,
             kind = draft.kind,
@@ -83,18 +94,18 @@ internal class SeriesCreator(
             } else {
                 planned
             }
-            marked.withFirstSettled(draft.firstSettled, account, today, stored).success()
+            marked.withFirstSettled(draft.firstSettled, start, today, stored).success()
         }
     }
 
     private fun SeriesWrite.withFirstSettled(
         settled: Boolean,
-        account: FinancialAccount,
+        start: InstallmentStart?,
         today: LocalDate,
         stored: FinancialTransaction?,
     ): SeriesWrite {
         val first = upserts.firstOrNull() ?: return this
-        val onStatement = isOnStatement(first, account, today.yearMonth)
+        val onStatement = start?.outcome == FirstInstallmentOutcome.ON_STATEMENT
         val settledFirst = if (settled && !onStatement) {
             first.copy(settledOn = settledOnForEntry(true, first.date, today, stored))
         } else {

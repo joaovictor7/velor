@@ -8,7 +8,6 @@ import app.velor.core.common.messaging.Messenger
 import app.velor.core.designsystem.component.ledger.LedgerEntryFactory
 import app.velor.core.designsystem.component.ledger.LedgerEntry
 import app.velor.core.designsystem.component.ledger.LedgerEntryKind
-import app.velor.core.designsystem.component.ledger.LedgerEntryStatus
 import app.velor.core.domain.finance.model.FinanceResult
 import app.velor.core.domain.finance.model.logosByIspb
 import app.velor.core.domain.finance.repository.InstitutionRepository
@@ -17,19 +16,20 @@ import app.velor.core.domain.finance.provider.IdGenerator
 import app.velor.core.domain.finance.repository.CategoryRepository
 import app.velor.core.domain.finance.repository.FinancialTransactionRepository
 import app.velor.core.domain.finance.model.FinanceError
-import app.velor.core.domain.finance.model.FinancialAccount
 import app.velor.core.domain.finance.model.FinancialTransaction
 import app.velor.core.domain.finance.model.SeriesKind
 import app.velor.core.domain.finance.model.TransactionSeries
 import app.velor.core.domain.finance.model.TransactionType
+import app.velor.core.domain.finance.rule.EntryOutcome
+import app.velor.core.domain.finance.rule.EntryState
 import app.velor.core.domain.finance.rule.Ledger
 import app.velor.core.domain.finance.rule.SeriesImpact
 import app.velor.core.domain.finance.rule.SeriesScope
-import app.velor.core.domain.finance.rule.canSettleEntry
 import app.velor.core.domain.finance.rule.countingMonth
-import app.velor.core.domain.finance.rule.dueDate
 import app.velor.core.domain.finance.rule.StatementDirection
-import app.velor.core.domain.finance.rule.statementMoveAvailability
+import app.velor.core.domain.finance.rule.statementPositionOf
+import app.velor.core.domain.finance.rule.followsStatement
+import app.velor.core.domain.finance.rule.outcomeOf
 import app.velor.core.domain.finance.rule.seriesImpact
 import app.velor.core.domain.finance.rule.seriesScopeReaches
 import app.velor.core.domain.finance.usecase.DeleteSeriesOccurrenceUseCase
@@ -65,7 +65,6 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.datetime.YearMonth
-import kotlinx.datetime.yearMonth
 
 internal class TransactionDetailViewModel(
     private val transactionId: String,
@@ -96,7 +95,7 @@ internal class TransactionDetailViewModel(
         val transfer: TransferAmounts?,
         val invoice: StatementInvoice?,
         val editScopes: EditScopes?,
-        val canPayAhead: Boolean,
+        val outcome: EntryOutcome,
     )
 
     override val intentReceiver = this
@@ -173,7 +172,7 @@ internal class TransactionDetailViewModel(
                         val moved = result.value.write.upserts.first { it.id == transactionId }
                         val target = moved.countingMonth
                         val account = observeLedger().first().accounts.firstOrNull { it.id == moved.accountId }
-                        val message = if (isOnStatement(account, moved)) {
+                        val message = if (followsStatement(account, moved)) {
                             TransactionMessage.StatementMoved(
                                 statementMonthName(target, target.year != clock.today().year),
                             )
@@ -261,11 +260,10 @@ internal class TransactionDetailViewModel(
         val state = _uiState.value
         val entry = state.entry ?: return
         if (state.locked) return
-        val onInvoice = entry.status == LedgerEntryStatus.OnInvoice
-        val paid = entry.status == LedgerEntryStatus.Settled || entry.status == LedgerEntryStatus.NextInvoicePaid
-        val settle = !paid && !onInvoice
-        val payable = entry.canPay || (entry.paysAhead() && state.canPayAhead)
-        if (settle && !payable) return
+        val outcome = state.outcome ?: return
+        val onInvoice = outcome.state == EntryState.ON_STATEMENT
+        val settle = outcome.state != EntryState.PAID && !onInvoice
+        if (settle && !outcome.canPay) return
         _uiState.update { it.copy(busy = true) }
         viewModelScope.launch {
             asyncTaskUtils.runAsyncTask(
@@ -356,30 +354,25 @@ internal class TransactionDetailViewModel(
                     logos,
                 ) { ledger, cats, seriesList, logoByIspb ->
                     val transaction = ledger.transactions.firstOrNull { it.id == transactionId }
-                    transaction?.let {
-                        val transfer = transferAmountsOf(ledger, it)
-                        val impact = seriesList.firstOrNull { series -> series.id == it.seriesId }?.let { series ->
-                            val members = ledger.transactions.filter { member -> member.seriesId == series.id }
-                            seriesImpact(series, members, it.id, ledger.accounts, ledger.today)
-                        }
+                    transaction?.let { tx ->
+                        val transfer = transferAmountsOf(ledger, tx)
+                        val owner = seriesList.firstOrNull { it.id == tx.seriesId }
+                        val members = owner?.let { one -> ledger.transactions.filter { m -> m.seriesId == one.id } }
+                            .orEmpty()
                         val factory = LedgerEntryFactory(
                             ledger,
                             cats,
                             seriesList,
                             logoOf = { account -> account.institutionIspb?.let(logoByIspb::get) },
                         )
-                        val entry = factory.create(it)
-                        val scopes = seriesList.firstOrNull { series -> series.id == it.seriesId }?.let { series ->
-                            val members = ledger.transactions.filter { member -> member.seriesId == series.id }
-                            editScopesOf(series, members, it, ledger)
-                        }
+                        val entry = factory.create(tx)
                         Loaded(
                             entry = entry,
-                            impact = impact,
+                            impact = owner?.let { seriesImpact(it, members, tx.id, ledger.accounts, ledger.today) },
                             transfer = transfer,
-                            invoice = invoiceOf(ledger, seriesList, it, entry),
-                            editScopes = scopes,
-                            canPayAhead = canSettleEntry(it.date, ledger.today, it.isInstallment),
+                            invoice = owner?.let { one -> invoiceOf(ledger, one, members, tx, entry) },
+                            editScopes = owner?.let { one -> editScopesOf(one, members, tx, ledger) },
+                            outcome = ledger.outcomeOf(tx),
                         )
                     }
                 }.flowOn(computation),
@@ -397,7 +390,7 @@ internal class TransactionDetailViewModel(
                                 transfer = null,
                                 invoice = null,
                                 editScopes = null,
-                                canPayAhead = false,
+                                outcome = null,
                             )
                         }
                     } else {
@@ -408,7 +401,7 @@ internal class TransactionDetailViewModel(
                             transfer = found.transfer,
                             invoice = found.invoice,
                             editScopes = found.editScopes,
-                            canPayAhead = found.canPayAhead,
+                            outcome = found.outcome,
                         )
                     }
                 }
@@ -436,31 +429,22 @@ internal class TransactionDetailViewModel(
 
     private fun invoiceOf(
         ledger: Ledger,
-        seriesList: List<TransactionSeries>,
+        series: TransactionSeries,
+        members: List<FinancialTransaction>,
         transaction: FinancialTransaction,
         entry: LedgerEntry,
     ): StatementInvoice? {
-        val series = seriesList.firstOrNull { it.id == transaction.seriesId && it.kind == SeriesKind.INSTALLMENT }
-            ?: return null
         val account = ledger.accounts.firstOrNull { it.id == transaction.accountId }
-        val settleFrom = account?.settleInstallmentsFrom?.yearMonth
-        if (settleFrom == null && !transaction.onNextStatement) return null
-        val members = ledger.transactions.filter { it.seriesId == series.id }
-        val moves = statementMoveAvailability(series, members, transaction.id, account, ledger.today, clock.now())
-        val month = transaction.countingMonth
+        val position = statementPositionOf(series, members, transaction, account, ledger.today, clock.now())
+            ?: return null
         return StatementInvoice(
-            month = month,
-            onStatement = isOnStatement(account, transaction),
-            showYear = month.year != ledger.today.year,
+            month = position.month,
+            followsStatement = position.followsStatement,
+            showYear = position.month.year != ledger.today.year,
             lastInstallment = entry.installmentNumber != null && entry.installmentNumber == entry.installmentCount,
-            canGoBack = moves.canGoBack,
-            canGoForward = moves.canGoForward,
+            canGoBack = position.canGoBack,
+            canGoForward = position.canGoForward,
         )
-    }
-
-    private fun isOnStatement(account: FinancialAccount?, transaction: FinancialTransaction): Boolean {
-        val settleFrom = account?.settleInstallmentsFrom?.yearMonth ?: return transaction.onNextStatement
-        return (transaction.onNextStatement || transaction.autoSettle) && transaction.countingMonth >= settleFrom
     }
 
     private fun transferAmountsOf(ledger: Ledger, transaction: FinancialTransaction): TransferAmounts? {

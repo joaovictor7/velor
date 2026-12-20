@@ -179,7 +179,7 @@ class TransactionDetailStatementTest : BaseTest() {
             val invoice = viewModel(installmentId(1)).uiState.value.invoice!!
 
             assertEquals(YearMonth(2026, 9), invoice.month)
-            assertTrue(invoice.onStatement)
+            assertTrue(invoice.followsStatement)
             assertTrue(invoice.canGoBack)
             assertFalse(invoice.canGoForward)
         }
@@ -325,7 +325,7 @@ class TransactionDetailStatementTest : BaseTest() {
             val invoice = viewModel(installmentId(1)).uiState.value.invoice!!
 
             assertEquals(YearMonth(2026, 9), invoice.month)
-            assertTrue(invoice.onStatement)
+            assertTrue(invoice.followsStatement)
             assertTrue(invoice.canGoBack)
             assertFalse(invoice.canGoForward)
         }
@@ -349,7 +349,7 @@ class TransactionDetailStatementTest : BaseTest() {
 
             val before = viewModel(installmentId(1)).uiState.value.invoice!!
 
-            assertFalse(before.onStatement)
+            assertFalse(before.followsStatement)
             assertFalse(before.canGoBack)
             assertTrue(before.canGoForward)
         }
@@ -361,7 +361,7 @@ class TransactionDetailStatementTest : BaseTest() {
 
             val first = viewModel(installmentId(2)).uiState.value.invoice!!
 
-            assertTrue(first.onStatement)
+            assertTrue(first.followsStatement)
             assertEquals(YearMonth(2026, 8), first.month)
         }
 
@@ -372,7 +372,7 @@ class TransactionDetailStatementTest : BaseTest() {
 
         val invoice = viewModel(installmentId(2)).uiState.value.invoice!!
 
-        assertFalse(invoice.onStatement)
+        assertFalse(invoice.followsStatement)
         assertTrue(invoice.canGoForward)
     }
 

@@ -11,6 +11,7 @@ import app.velor.core.domain.finance.model.flatMap
 import app.velor.core.domain.finance.model.success
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.YearMonth
 import kotlinx.datetime.plus
 import kotlinx.datetime.yearMonth
 import kotlin.time.Instant
@@ -61,6 +62,46 @@ fun nextStatementInstallmentsPaidOnCreation(
     keepFirst: Boolean,
 ): Int = (1..count).count { number ->
     (keepFirst && number == 1) || nextStatementMonthEnded(installmentDate(purchase, number), today)
+}
+
+/**
+ * Whether [transaction] follows the statement of [account]: a marked installment, or one that follows the account
+ * option, counting from the first statement month. Unlike the ledger rule behind [Ledger.isSettled], it does not stop
+ * at the current month, so a future installment also follows it.
+ */
+fun followsStatement(account: FinancialAccount?, transaction: FinancialTransaction): Boolean {
+    val settleFrom = account?.settleInstallmentsFrom?.yearMonth ?: return transaction.onNextStatement
+    return (transaction.onNextStatement || transaction.autoSettle) && transaction.countingMonth >= settleFrom
+}
+
+data class StatementPosition(
+    val month: YearMonth,
+    val followsStatement: Boolean,
+    val canGoBack: Boolean,
+    val canGoForward: Boolean,
+)
+
+/**
+ * Where the installment [transaction] of [series] sits in the statements of [account], or null for what is not an
+ * installment or has no statement to be in. [members] are the transactions of the series.
+ */
+fun statementPositionOf(
+    series: TransactionSeries,
+    members: List<FinancialTransaction>,
+    transaction: FinancialTransaction,
+    account: FinancialAccount?,
+    today: LocalDate,
+    now: Instant,
+): StatementPosition? {
+    if (series.kind != SeriesKind.INSTALLMENT) return null
+    if (account?.settleInstallmentsFrom == null && !transaction.onNextStatement) return null
+    val moves = statementMoveAvailability(series, members, transaction.id, account, today, now)
+    return StatementPosition(
+        month = transaction.countingMonth,
+        followsStatement = followsStatement(account, transaction),
+        canGoBack = moves.canGoBack,
+        canGoForward = moves.canGoForward,
+    )
 }
 
 data class StatementMoveAvailability(val canGoBack: Boolean, val canGoForward: Boolean)

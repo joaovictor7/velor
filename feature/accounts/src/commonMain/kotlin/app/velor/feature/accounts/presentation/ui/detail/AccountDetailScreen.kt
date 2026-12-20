@@ -179,7 +179,7 @@ internal fun AccountDetailScreen(
                                 account = account,
                                 forecastDate = uiState.forecastDate,
                                 monthResultCents = uiState.monthResultCents,
-                                hasTransactions = uiState.hasTransactions,
+                                canDelete = uiState.canDelete,
                                 canTransfer = uiState.canTransfer,
                                 busy = uiState.busy,
                                 onExecuteIntent = onExecuteIntent,
@@ -212,7 +212,7 @@ private fun DetailContent(
     account: AccountItem,
     forecastDate: LocalDate?,
     monthResultCents: Long,
-    hasTransactions: Boolean,
+    canDelete: Boolean,
     canTransfer: Boolean,
     busy: Boolean,
     onExecuteIntent: (Intent<AccountDetailIntentReceiver>) -> Unit,
@@ -325,7 +325,7 @@ private fun DetailContent(
                 loading = busy,
                 onClick = { onExecuteIntent(AccountDetailIntent.ToggleArchive) },
             )
-            if (hasTransactions) {
+            if (!canDelete) {
                 Text(
                     text = stringResource(Res.string.account_has_transactions_hint),
                     variant = TextVariant.Caption,

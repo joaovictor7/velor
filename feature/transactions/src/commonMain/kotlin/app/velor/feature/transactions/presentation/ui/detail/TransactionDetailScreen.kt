@@ -49,6 +49,9 @@ import app.velor.core.designsystem.util.dayLabel
 import app.velor.core.designsystem.util.DEFAULT_CURRENCY_CODE
 import app.velor.core.designsystem.util.formatMoney
 import app.velor.core.designsystem.component.statement.InstallmentInvoiceRow
+import app.velor.core.domain.finance.rule.EntryDue
+import app.velor.core.domain.finance.rule.EntryOutcome
+import app.velor.core.domain.finance.rule.EntryState
 import app.velor.core.domain.finance.rule.SeriesImpact
 import app.velor.core.domain.finance.rule.StatementDirection
 import app.velor.core.router.model.NavigationModel
@@ -62,7 +65,6 @@ import app.velor.feature.transactions.presentation.ui.detail.viewmodel.Transacti
 import app.velor.feature.transactions.presentation.ui.detail.viewmodel.TransactionDetailUiEvent
 import app.velor.feature.transactions.presentation.ui.detail.viewmodel.TransactionDetailUiState
 import app.velor.feature.transactions.presentation.ui.detail.viewmodel.TransferAmounts
-import app.velor.feature.transactions.presentation.ui.detail.viewmodel.paysAhead
 import app.velor.feature.transactions.presentation.ui.series.SeriesAction
 import app.velor.feature.transactions.presentation.ui.series.SeriesEditScopeSheet
 import app.velor.feature.transactions.presentation.ui.series.SeriesScopeSheet
@@ -185,7 +187,7 @@ internal fun TransactionDetailScreen(
                         transfer = uiState.transfer,
                         canChangeSeries = uiState.canChangeSeries,
                         canStop = uiState.impact?.canStop == true,
-                        canPayAhead = uiState.canPayAhead,
+                        outcome = uiState.outcome,
                         invoice = uiState.invoice,
                         busy = uiState.busy,
                         onExecuteIntent = onExecuteIntent,
@@ -252,7 +254,7 @@ private fun DetailContent(
     transfer: TransferAmounts?,
     canChangeSeries: Boolean,
     canStop: Boolean,
-    canPayAhead: Boolean,
+    outcome: EntryOutcome?,
     invoice: StatementInvoice?,
     busy: Boolean,
     onExecuteIntent: (Intent<TransactionDetailIntentReceiver>) -> Unit,
@@ -362,7 +364,7 @@ private fun DetailContent(
             entry = entry,
             canChangeSeries = canChangeSeries,
             canStop = canStop,
-            canPayAhead = canPayAhead,
+            outcome = outcome,
             busy = busy,
             onExecuteIntent = onExecuteIntent,
         )
@@ -377,7 +379,7 @@ private fun InvoiceRow(
     val name = stringArrayResource(Res.array.tx_invoice_months)[invoice.month.month.ordinal]
     val month = if (invoice.showYear) stringResource(Res.string.tx_month_with_year, name, invoice.month.year) else name
     InstallmentInvoiceRow(
-        title = if (invoice.onStatement) {
+        title = if (invoice.followsStatement) {
             stringResource(Res.string.tx_invoice_title, month)
         } else {
             stringResource(Res.string.tx_invoice_outside)
@@ -438,13 +440,13 @@ private fun Actions(
     entry: LedgerEntry,
     canChangeSeries: Boolean,
     canStop: Boolean,
-    canPayAhead: Boolean,
+    outcome: EntryOutcome?,
     busy: Boolean,
     onExecuteIntent: (Intent<TransactionDetailIntentReceiver>) -> Unit,
 ) {
-    val settled = entry.status == LedgerEntryStatus.Settled || entry.status == LedgerEntryStatus.NextInvoicePaid
-    val onInvoice = entry.status == LedgerEntryStatus.OnInvoice
-    val payable = entry.canPay || (entry.paysAhead() && canPayAhead)
+    val settled = outcome?.state == EntryState.PAID
+    val onInvoice = outcome?.state == EntryState.ON_STATEMENT
+    val payable = outcome?.canPay == true
     val adjustment = entry.kind == LedgerEntryKind.Adjustment
     Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs)) {
         if (!adjustment && (settled || onInvoice || payable)) {
@@ -531,6 +533,10 @@ private fun Preview() {
                     amountCents = -18742, signed = true, date = LocalDate(2026, 12, 18),
                     status = LedgerEntryStatus.Pending, installmentNumber = null, installmentCount = null,
                     monthly = false, outOfCalc = false, canPay = true, simple = true, showAccount = true,
+                ),
+                outcome = EntryOutcome(
+                    state = EntryState.PENDING, countsLater = false, due = EntryDue.UPCOMING, dueToday = false,
+                    canPayFromList = true, canPayAhead = false,
                 ),
             ),
         )

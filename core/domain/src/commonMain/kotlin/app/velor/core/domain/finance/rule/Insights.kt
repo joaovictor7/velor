@@ -1,6 +1,7 @@
 package app.velor.core.domain.finance.rule
 
 import app.velor.core.domain.finance.model.Category
+import app.velor.core.domain.finance.model.FinancialAccount
 import app.velor.core.domain.finance.model.FinancialTransaction
 import app.velor.core.domain.finance.model.TransactionType
 import kotlinx.datetime.DateTimeUnit
@@ -35,6 +36,20 @@ data class InsightsFilter(
     val accountIds: Set<String> = emptySet(),
     val includePending: Boolean = false,
 )
+
+/** The accounts an analysis can be limited to: the ones in the month flow, in the principal currency. */
+val Ledger.insightsAccounts: List<FinancialAccount>
+    get() = accounts.filter { it.countsInMonthFlow && it.currency == principalCurrency }
+
+/** Whether some account in the month flow is in a currency other than the principal. */
+val Ledger.hasOtherFlowCurrencies: Boolean
+    get() = accounts.any { it.countsInMonthFlow && it.currency != principalCurrency }
+
+/** [filter] without the accounts that [insightsAccounts] does not have. */
+fun Ledger.scopedInsightsFilter(filter: InsightsFilter): InsightsFilter {
+    val known = insightsAccounts.mapTo(mutableSetOf()) { it.id }
+    return filter.copy(accountIds = filter.accountIds.filterTo(mutableSetOf()) { it in known })
+}
 
 data class InsightsPeriods(val current: DateRange, val previous: DateRange)
 

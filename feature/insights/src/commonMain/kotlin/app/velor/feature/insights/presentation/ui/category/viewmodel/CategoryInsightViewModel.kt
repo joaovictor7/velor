@@ -15,6 +15,8 @@ import app.velor.core.domain.finance.model.logosByIspb
 import app.velor.core.domain.finance.rule.InsightsFilter
 import app.velor.core.domain.finance.rule.Ledger
 import app.velor.core.domain.finance.rule.categoryDetail
+import app.velor.core.domain.finance.rule.hasOtherFlowCurrencies
+import app.velor.core.domain.finance.rule.scopedInsightsFilter
 import app.velor.core.domain.finance.rule.displayIcon
 import app.velor.core.domain.finance.usecase.ObserveLedgerUseCase
 import app.velor.core.router.model.NavigationModel
@@ -128,9 +130,7 @@ internal class CategoryInsightViewModel(
         val range = runCatching { DateRange(LocalDate.parse(key.start.orEmpty()), LocalDate.parse(key.end.orEmpty())) }
             .getOrNull() ?: DateRange(ledger.today.yearMonth.firstDay, ledger.today)
         val principal = ledger.principalCurrency
-        val flowAccounts = ledger.accounts.filter { it.countsInMonthFlow }
-        val known = flowAccounts.filter { it.currency == principal }.mapTo(mutableSetOf()) { it.id }
-        val scoped = filter.copy(accountIds = filter.accountIds.filterTo(mutableSetOf()) { it in known })
+        val scoped = ledger.scopedInsightsFilter(filter)
         val detail = ledger.categoryDetail(category.id, range, scoped, categoryList)
         val factory = LedgerEntryFactory(
             ledger,
@@ -143,7 +143,7 @@ internal class CategoryInsightViewModel(
             status = CategoryInsightStatus.Ready,
             today = ledger.today,
             currencyCode = principal,
-            hasOtherCurrencies = flowAccounts.any { it.currency != principal },
+            hasOtherCurrencies = ledger.hasOtherFlowCurrencies,
             name = category.name,
             icon = category.displayIcon,
             editable = !category.isProtected,

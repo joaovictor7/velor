@@ -1,7 +1,7 @@
 package app.velor.feature.transactions.presentation.ui.detail.viewmodel
 
 import app.velor.core.designsystem.component.ledger.LedgerEntry
-import app.velor.core.designsystem.component.ledger.LedgerEntryStatus
+import app.velor.core.domain.finance.rule.EntryOutcome
 import app.velor.core.domain.finance.rule.SeriesImpact
 import app.velor.feature.transactions.presentation.ui.series.EditScopes
 import app.velor.feature.transactions.presentation.ui.series.SeriesAction
@@ -16,7 +16,7 @@ internal data class TransferAmounts(
 
 internal data class StatementInvoice(
     val month: YearMonth,
-    val onStatement: Boolean,
+    val followsStatement: Boolean,
     val showYear: Boolean,
     val lastInstallment: Boolean,
     val canGoBack: Boolean,
@@ -32,7 +32,7 @@ internal data class TransactionDetailUiState(
     val transfer: TransferAmounts? = null,
     val invoice: StatementInvoice? = null,
     val editScopes: EditScopes? = null,
-    val canPayAhead: Boolean = false,
+    val outcome: EntryOutcome? = null,
     val sheet: SeriesAction? = null,
     val confirmDeleteAll: Boolean = false,
     val busy: Boolean = false,
@@ -42,6 +42,6 @@ internal data class TransactionDetailUiState(
     val locked get() = busy || finished
 
     val canChangeSeries get() = impact != null
-}
 
-internal fun LedgerEntry.paysAhead() = status == LedgerEntryStatus.NextInvoice || status == LedgerEntryStatus.Pending
+    val canPayAhead get() = outcome?.canPayAhead == true
+}

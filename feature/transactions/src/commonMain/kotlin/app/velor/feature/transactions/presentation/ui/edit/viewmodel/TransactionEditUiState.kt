@@ -9,6 +9,8 @@ import app.velor.core.domain.finance.model.FinancialAccount
 import app.velor.core.domain.finance.model.FinancialTransaction
 import app.velor.core.domain.finance.model.TransactionSeries
 import app.velor.core.domain.finance.model.TransactionType
+import app.velor.core.domain.finance.rule.FirstInstallmentOutcome
+import app.velor.core.domain.finance.rule.InstallmentStart
 import app.velor.core.domain.finance.rule.Ledger
 import app.velor.core.domain.finance.rule.InstallmentPurchaseTotals
 import app.velor.core.domain.finance.rule.OccurrencePayment
@@ -19,17 +21,12 @@ import app.velor.core.domain.finance.rule.signedEntryAmount
 import app.velor.core.domain.finance.rule.onlyOtherAccountId
 import app.velor.core.domain.finance.rule.earliestMonthlyStart
 import app.velor.core.domain.finance.rule.overdueOnMonthlyCreation
+import app.velor.core.domain.finance.rule.planInstallmentStart
 import app.velor.core.domain.finance.rule.previewTransfer
-import app.velor.core.domain.finance.rule.firstInstallmentLandsOnStatement
-import app.velor.core.domain.finance.rule.nextStatementInstallmentsPaidOnCreation
-import app.velor.core.domain.finance.rule.nextStatementMonthEnded
-import app.velor.core.domain.finance.rule.firstInstallmentOnStatementByDefault
 import app.velor.core.domain.finance.rule.occurrencePaymentAfterEdit
-import app.velor.core.domain.finance.rule.settlesInstallmentOn
 import app.velor.core.router.navkey.transactions.SeriesEditScope
 import app.velor.core.ui.util.FormStatus
 import kotlinx.datetime.LocalDate
-import kotlinx.datetime.yearMonth
 
 internal enum class EntryStatus { Loading, Ready, NoAccounts, NotFound, NotEditable, Failed }
 
@@ -351,45 +348,32 @@ internal data class TransactionEditUiState(
     val installmentError
         get() = if (canRepeat) (form.installmentPlan() as? FinanceResult.Failure)?.error else null
 
-    val offersStatementChoice
-        get() = canRepeat && form.repeat == EntryRepeat.Installments && form.date != null &&
-            account(form.accountId)?.settleInstallmentsFrom.let { from ->
-                firstInstallmentLandsOnStatement(from, form.date, afterClosing = false) ||
-                    (!defaultFirstOnStatement && firstInstallmentLandsOnStatement(from, form.date, afterClosing = true))
-            }
-
-    private val defaultFirstOnStatement
-        get() = form.date?.let {
-            firstInstallmentOnStatementByDefault(account(form.accountId)?.statementClosingDay, it)
-        } ?: true
-
-    val firstOnStatement get() = !offersStatementChoice || (statementChoice ?: defaultFirstOnStatement)
-
-    val firstMonthHasNoStatement
-        get() = offersStatementChoice && firstOnStatement && form.date?.let {
-            !firstInstallmentLandsOnStatement(account(form.accountId)?.settleInstallmentsFrom, it, afterClosing = false)
-        } == true
-
-    val installmentsPaidOnCreation: Int
+    private val installmentStart: InstallmentStart?
         get() {
             val date = form.date
-            val count = form.installmentCountValue
             val today = today
-            val markedForNext = canRepeat && form.repeat == EntryRepeat.Installments && offersStatementChoice &&
-                !firstOnStatement
-            if (!markedForNext || date == null || count == null || today == null) return 0
-            return nextStatementInstallmentsPaidOnCreation(
+            if (!canRepeat || form.repeat != EntryRepeat.Installments || date == null || today == null) return null
+            val account = account(form.accountId)
+            return planInstallmentStart(
                 purchase = date,
-                count = count,
+                count = form.installmentCountValue,
+                settleFrom = account?.settleInstallmentsFrom,
+                closingDay = account?.statementClosingDay,
                 today = today,
-                keepFirst = form.settled && canSettle,
+                afterClosing = statementChoice?.not(),
+                settled = form.settled,
             )
         }
 
-    val firstInstallmentCountsAsPaid
-        get() = canRepeat && form.repeat == EntryRepeat.Installments && form.date != null && today != null &&
-            firstOnStatement &&
-            settlesInstallmentOn(account(form.accountId)?.settleInstallmentsFrom, form.date, today.yearMonth)
+    val offersStatementChoice get() = installmentStart?.offersStatementChoice == true
+
+    val firstOnStatement get() = installmentStart?.firstOnStatement ?: true
+
+    val firstMonthHasNoStatement get() = installmentStart?.firstMonthHasNoStatement == true
+
+    val installmentsPaidOnCreation get() = installmentStart?.paidOnCreation ?: 0
+
+    val firstInstallmentCountsAsPaid get() = installmentStart?.outcome == FirstInstallmentOutcome.ON_STATEMENT
 
     fun withStatementChoiceKept(from: TransactionEditUiState) =
         if (statementChoice != null && (form.accountId != from.form.accountId || form.date != from.form.date)) {
@@ -415,7 +399,7 @@ internal data class TransactionEditUiState(
             isAdjustment -> false
             series != null ->
                 series.thisOnly && payment != null && (payable || payment != OccurrencePayment.PENDING)
-            else -> (canSettle && (!offersStatementChoice || firstMonthHasNoStatement)) || firstInstallmentPaysAhead
+            else -> installmentStart?.offersSettledChoice ?: canSettle
         }
 
     val canStepToPreviousDay: Boolean
@@ -440,10 +424,7 @@ internal data class TransactionEditUiState(
 
     val dateInFuture get() = form.date?.let { date -> today?.let { date > it } } ?: false
 
-    val firstInstallmentPaysAhead
-        get() = canRepeat && form.repeat == EntryRepeat.Installments && form.date != null && today != null &&
-            !firstInstallmentCountsAsPaid && !nextStatementMonthEnded(form.date, today) &&
-            (form.date > today || (offersStatementChoice && !firstOnStatement))
+    val firstInstallmentPaysAhead get() = installmentStart?.canPayAhead == true
 
     fun withPaidAheadKept(from: TransactionEditUiState, tapped: Boolean): TransactionEditUiState {
         if (tapped) return this

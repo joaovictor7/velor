@@ -42,6 +42,7 @@ val featureAccountsModule = module {
             accounts = get(),
             transactions = get(),
             deleteAccount = get(),
+            archiveAccount = get(),
             adjustAccountBalance = get(),
             categories = get(),
             series = get(),

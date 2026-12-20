@@ -164,7 +164,23 @@ fun Ledger.statementGroup(
             }
     }
     if (kept.isEmpty()) return null
-    val newestFirst = compareByDescending<FinancialTransaction> { it.date }
-        .thenByDescending { it.createdAt }.thenBy { it.id }
-    return StatementGroup(month, kept.sortedWith(newestFirst))
+    return StatementGroup(month, kept.sortedWith(newestDateFirst))
+}
+
+private val newestDateFirst = compareByDescending<FinancialTransaction> { it.date }
+    .thenByDescending { it.createdAt }.thenBy { it.id }
+
+/**
+ * What the list of [accountId] shows for [month] outside its statement group: the transactions of the account, as
+ * origin or destination, that [listedInMonth], newest first.
+ */
+fun Ledger.accountMonthEntries(accountId: String, month: YearMonth): List<FinancialTransaction> {
+    val grouped = statementGroup(month, StatementFilter.ALL, accountId = accountId)?.transactions
+        ?.map { it.id }?.toSet().orEmpty()
+    return transactions
+        .filter {
+            (it.accountId == accountId || it.counterAccountId == accountId) && it.listedInMonth(month) &&
+                it.id !in grouped
+        }
+        .sortedWith(newestDateFirst)
 }

@@ -12,6 +12,9 @@ import app.velor.core.domain.finance.rule.InsightsPeriod
 import app.velor.core.domain.finance.rule.Ledger
 import app.velor.core.domain.finance.rule.displayIcon
 import app.velor.core.domain.finance.rule.monthlyFlow
+import app.velor.core.domain.finance.rule.hasOtherFlowCurrencies
+import app.velor.core.domain.finance.rule.insightsAccounts
+import app.velor.core.domain.finance.rule.scopedInsightsFilter
 import app.velor.core.domain.finance.rule.spendingReport
 import app.velor.core.domain.finance.usecase.ObserveLedgerUseCase
 import app.velor.core.router.model.NavigationModel
@@ -152,11 +155,9 @@ internal class InsightsViewModel(
 
     private fun dataOf(ledger: Ledger, categoryList: List<Category>, filter: InsightsFilter): InsightsData {
         val principal = ledger.principalCurrency
-        val flowAccounts = ledger.accounts.filter { it.countsInMonthFlow }
-        val principalAccounts = flowAccounts.filter { it.currency == principal }
-        val known = principalAccounts.mapTo(mutableSetOf()) { it.id }
-        val scoped = filter.copy(accountIds = filter.accountIds.filterTo(mutableSetOf()) { it in known })
-        val hasOtherCurrencies = flowAccounts.any { it.currency != principal }
+        val principalAccounts = ledger.insightsAccounts
+        val scoped = ledger.scopedInsightsFilter(filter)
+        val hasOtherCurrencies = ledger.hasOtherFlowCurrencies
         val onlyOtherCurrencies = ledger.accounts.none { it.currency == principal } &&
             ledger.accounts.any { it.currency != principal }
         val report = ledger.spendingReport(scoped, categoryList)

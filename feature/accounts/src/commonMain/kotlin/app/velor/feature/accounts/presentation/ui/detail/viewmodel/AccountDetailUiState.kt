@@ -27,7 +27,7 @@ internal data class AccountDetailUiState(
     val groupEntries: List<LedgerEntry> = emptyList(),
     val groupPurchaseMonth: YearMonth? = null,
     val groupTotalCents: Long? = null,
-    val hasTransactions: Boolean = false,
+    val canDelete: Boolean = false,
     val canTransfer: Boolean = false,
     val adjust: AdjustState? = null,
     val deleteConfirmVisible: Boolean = false,

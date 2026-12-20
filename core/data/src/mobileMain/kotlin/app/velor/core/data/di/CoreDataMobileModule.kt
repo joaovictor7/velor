@@ -39,6 +39,7 @@ import app.velor.core.domain.finance.usecase.MoveInstallmentStatementUseCase
 import app.velor.core.domain.finance.usecase.StopSeriesRepeatingUseCase
 import app.velor.core.domain.finance.usecase.UndoSeriesChangeUseCase
 import app.velor.core.domain.finance.usecase.ApplyFinanceImportUseCase
+import app.velor.core.domain.finance.usecase.ArchiveAccountUseCase
 import app.velor.core.domain.finance.usecase.DeleteAccountUseCase
 import app.velor.core.domain.finance.usecase.ExportFinanceDataUseCase
 import app.velor.core.domain.finance.usecase.PrepareFinanceImportUseCase
@@ -91,6 +92,7 @@ internal val coreDataMobileModule = module {
     single { RecordLastAccessUseCase(get(), get(), get(), get<DispatcherProvider>().default) }
     singleOf(::UserDataEraserImpl) bind UserDataEraser::class
     factoryOf(::SaveAccountUseCase)
+    factoryOf(::ArchiveAccountUseCase)
     factoryOf(::DeleteAccountUseCase)
     factoryOf(::AdjustAccountBalanceUseCase)
     factoryOf(::GetCategoryUsageUseCase)

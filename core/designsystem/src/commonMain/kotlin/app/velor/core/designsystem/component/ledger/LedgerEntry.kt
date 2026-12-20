@@ -6,15 +6,14 @@ import app.velor.core.domain.finance.model.CategoryIcon
 import app.velor.core.domain.finance.model.FinancialAccount
 import app.velor.core.domain.finance.model.FinancialTransaction
 import app.velor.core.domain.finance.model.TransactionSeries
-import app.velor.core.domain.finance.model.TransactionStatus
 import app.velor.core.domain.finance.model.TransactionType
+import app.velor.core.domain.finance.rule.EntryOutcome
+import app.velor.core.domain.finance.rule.EntryState
 import app.velor.core.domain.finance.rule.Ledger
-import app.velor.core.domain.finance.rule.canSettleEntry
 import app.velor.core.domain.finance.rule.countingMonth
 import app.velor.core.domain.finance.rule.displayIcon
-import app.velor.core.domain.finance.rule.isDueToday
-import app.velor.core.domain.finance.rule.isOverdue
 import app.velor.core.domain.finance.rule.isSimpleEntry
+import app.velor.core.domain.finance.rule.outcomeOf
 import app.velor.core.domain.finance.rule.resolveCategory
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.YearMonth
@@ -75,7 +74,7 @@ data class LedgerEntry(
  * or [LedgerEntryStatus.NextInvoicePaid], never payable from the list, even when its statement month is already over;
  * from its statement month on it is pending or settled like any other, and overdue by [isOverdue]. A marked
  * installment is never due today and can only be paid from the list once today is in its statement month; before that
- * it is paid ahead from its detail.
+ * it is paid ahead from its detail ([EntryOutcome.canPayAhead]). The rules are in [outcomeOf]; this only translates.
  */
 class LedgerEntryFactory(
     private val ledger: Ledger,
@@ -100,18 +99,13 @@ class LedgerEntryFactory(
             TransactionType.TRANSFER -> LedgerEntryKind.Transfer
             TransactionType.ADJUSTMENT -> LedgerEntryKind.Adjustment
         }
-        val countsLater = transaction.onNextStatement && shownMonth < transaction.countingMonth
-        val status = when (ledger.status(transaction)) {
-            TransactionStatus.SETTLED ->
-                if (countsLater) LedgerEntryStatus.NextInvoicePaid else LedgerEntryStatus.Settled
-            TransactionStatus.ON_STATEMENT -> LedgerEntryStatus.OnInvoice
-            TransactionStatus.PENDING -> when {
-                countsLater -> LedgerEntryStatus.NextInvoice
-                ledger.isOverdue(transaction) -> LedgerEntryStatus.Overdue
-                else -> LedgerEntryStatus.Pending
-            }
+        val outcome = ledger.outcomeOf(transaction, shownMonth)
+        val status = when (outcome.state) {
+            EntryState.PAID -> if (outcome.countsLater) LedgerEntryStatus.NextInvoicePaid else LedgerEntryStatus.Settled
+            EntryState.ON_STATEMENT -> LedgerEntryStatus.OnInvoice
+            EntryState.PENDING -> if (outcome.countsLater) LedgerEntryStatus.NextInvoice else LedgerEntryStatus.Pending
+            EntryState.OVERDUE -> LedgerEntryStatus.Overdue
         }
-        val pending = status == LedgerEntryStatus.Pending || status == LedgerEntryStatus.Overdue
         val seriesId = transaction.seriesId
         return LedgerEntry(
             id = transaction.id,
@@ -129,8 +123,7 @@ class LedgerEntryFactory(
             installmentCount = seriesId?.let(installmentCounts::get),
             monthly = seriesId != null && transaction.installmentNumber == null,
             outOfCalc = transaction.excludedFromTotals,
-            canPay = pending && kind != LedgerEntryKind.Adjustment && canSettleEntry(transaction.date, ledger.today) &&
-                (!transaction.onNextStatement || ledger.today.yearMonth >= transaction.countingMonth),
+            canPay = outcome.canPayFromList,
             simple = transaction.isSimpleEntry(),
             showAccount = perspectiveAccountId == null,
             seriesId = seriesId,
@@ -139,7 +132,7 @@ class LedgerEntryFactory(
             accountLogoUrl = account?.let { logos[it.id] },
             counterAccountSigla = counter?.sigla.orEmpty(),
             counterAccountLogoUrl = counter?.let { logos[it.id] },
-            dueToday = status == LedgerEntryStatus.Pending && ledger.isDueToday(transaction),
+            dueToday = outcome.dueToday,
             accountLogoShared = account?.id in sharedLogos,
             counterAccountLogoShared = counter?.id in sharedLogos,
             currencyCode = shownAccount?.currency ?: ledger.principalCurrency,

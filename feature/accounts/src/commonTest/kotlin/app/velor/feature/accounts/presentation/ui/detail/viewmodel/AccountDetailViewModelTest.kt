@@ -15,6 +15,7 @@ import app.velor.core.domain.finance.model.FinancialTransaction
 import app.velor.core.domain.finance.model.TransactionType
 import app.velor.core.domain.finance.model.TransactionSeries
 import app.velor.core.domain.finance.usecase.AdjustAccountBalanceUseCase
+import app.velor.core.domain.finance.usecase.ArchiveAccountUseCase
 import app.velor.core.domain.finance.usecase.DeleteAccountUseCase
 import app.velor.core.domain.finance.usecase.ObserveLedgerUseCase
 import app.velor.core.router.model.NavigationModel
@@ -70,6 +71,7 @@ class AccountDetailViewModelTest : BaseTest() {
         accounts = accounts,
         transactions = transactions,
         deleteAccount = DeleteAccountUseCase(accounts, transactions, series, clock),
+        archiveAccount = ArchiveAccountUseCase(accounts, clock),
         adjustAccountBalance = AdjustAccountBalanceUseCase(accounts, transactions, clock, SequentialIdGenerator()),
         categories = FakeCategoryRepository(),
         series = series,
@@ -102,7 +104,7 @@ class AccountDetailViewModelTest : BaseTest() {
 
         assertEquals(DetailStatus.Ready, state.status)
         assertEquals(10_000L, state.account?.balanceCents)
-        assertFalse(state.hasTransactions)
+        assertTrue(state.canDelete)
         assertNull(state.adjust)
     }
 
@@ -286,7 +288,7 @@ class AccountDetailViewModelTest : BaseTest() {
 
         viewModel.requestDelete()
 
-        assertTrue(viewModel.uiState.value.hasTransactions)
+        assertFalse(viewModel.uiState.value.canDelete)
         assertFalse(viewModel.uiState.value.deleteConfirmVisible)
     }
 
@@ -377,6 +379,7 @@ class AccountDetailViewModelTest : BaseTest() {
             accounts = accounts,
             transactions = transactions,
             deleteAccount = DeleteAccountUseCase(accounts, transactions, series, clock),
+            archiveAccount = ArchiveAccountUseCase(accounts, clock),
             adjustAccountBalance = AdjustAccountBalanceUseCase(accounts, transactions, clock, SequentialIdGenerator()),
             categories = FakeCategoryRepository(),
             series = series,
