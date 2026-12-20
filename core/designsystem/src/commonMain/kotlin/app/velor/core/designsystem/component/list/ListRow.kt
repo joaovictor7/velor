@@ -13,10 +13,12 @@ import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.tooling.preview.PreviewLightDark
+import app.velor.core.designsystem.component.badge.AttentionDotBox
 import app.velor.core.designsystem.component.divider.Divider
 import app.velor.core.designsystem.component.icontile.IconTile
 import app.velor.core.designsystem.component.switches.Switch
@@ -42,6 +44,8 @@ fun ListRow(
     onClick: (() -> Unit)? = null,
     enabled: Boolean = true,
     icon: DrawableResource? = null,
+    subtitleColor: Color = Color.Unspecified,
+    attention: Boolean = false,
     trailing: (@Composable () -> Unit)? = null,
 ) {
     Column(modifier = modifier.fillMaxWidth()) {
@@ -61,8 +65,15 @@ fun ListRow(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.sm),
         ) {
-            if (icon != null) IconTile(icon = icon)
-            RowText(modifier = Modifier.weight(1f), title = title, subtitle = subtitle)
+            if (icon != null) {
+                AttentionDotBox(visible = attention) { IconTile(icon = icon) }
+            }
+            RowText(
+                modifier = Modifier.weight(1f),
+                title = title,
+                subtitle = subtitle,
+                subtitleColor = subtitleColor,
+            )
             trailing?.invoke()
         }
         Divider()
@@ -103,11 +114,20 @@ fun SwitchRow(
 }
 
 @Composable
-private fun RowText(modifier: Modifier, title: String, subtitle: String?) {
+private fun RowText(
+    modifier: Modifier,
+    title: String,
+    subtitle: String?,
+    subtitleColor: Color = Color.Unspecified,
+) {
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xxs)) {
         Text(text = title, variant = TextVariant.BodyMedium)
         if (subtitle != null) {
-            Text(text = subtitle, variant = TextVariant.Caption, color = VelorTheme.colors.muted)
+            Text(
+                text = subtitle,
+                variant = TextVariant.Caption,
+                color = if (subtitleColor == Color.Unspecified) VelorTheme.colors.muted else subtitleColor,
+            )
         }
     }
 }

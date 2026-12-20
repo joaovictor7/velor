@@ -85,6 +85,16 @@ internal class SyncLocalStoreImpl(
             .distinctUntilChanged()
     }
 
+    override fun observePendingStamp(): Flow<Long> = databases.observe { db ->
+        combine(
+            db.categoryDao().observePendingStamp(),
+            db.accountDao().observePendingStamp(),
+            db.transactionSeriesDao().observePendingStamp(),
+            db.transactionDao().observePendingStamp(),
+        ) { categories, accounts, series, transactions -> categories + accounts + series + transactions }
+            .distinctUntilChanged()
+    }
+
     override suspend fun confirmSent(owner: StorageOwner, rows: SentRows): Int? =
         databases.useOwned { userId, db ->
             if (StorageOwner(userId) != owner) return@useOwned null
@@ -185,17 +195,21 @@ private fun DatabaseSnapshot.toSync(): SyncSnapshot {
     )
 }
 
-private fun ServerRecord<FinancialAccount>.toAccountEntity() =
-    value.toEntity().copy(deletedAt = deletedAt?.toEpochMilliseconds(), version = version)
+private fun ServerRecord<FinancialAccount>.toAccountEntity() = value.toEntity()
+    .copy(deletedAt = deletedAt?.toEpochMilliseconds(), version = version)
+    .let { entity -> rawKind?.let { entity.copy(kind = it) } ?: entity }
 
-private fun ServerRecord<Category>.toCategoryEntity() =
-    value.toEntity().copy(deletedAt = deletedAt?.toEpochMilliseconds(), version = version)
+private fun ServerRecord<Category>.toCategoryEntity() = value.toEntity()
+    .copy(deletedAt = deletedAt?.toEpochMilliseconds(), version = version)
+    .let { entity -> rawKind?.let { entity.copy(flow = it) } ?: entity }
 
-private fun ServerRecord<TransactionSeries>.toSeriesEntity() =
-    value.toEntity().copy(deletedAt = deletedAt?.toEpochMilliseconds(), version = version)
+private fun ServerRecord<TransactionSeries>.toSeriesEntity() = value.toEntity()
+    .copy(deletedAt = deletedAt?.toEpochMilliseconds(), version = version)
+    .let { entity -> rawKind?.let { entity.copy(kind = it) } ?: entity }
 
-private fun ServerRecord<FinancialTransaction>.toTransactionEntity() =
-    value.toEntity().copy(deletedAt = deletedAt?.toEpochMilliseconds(), version = version)
+private fun ServerRecord<FinancialTransaction>.toTransactionEntity() = value.toEntity()
+    .copy(deletedAt = deletedAt?.toEpochMilliseconds(), version = version)
+    .let { entity -> rawKind?.let { entity.copy(type = it) } ?: entity }
 
 private fun SentRow.toEntityRow() = SentEntityRow(id, pendingChange, version)
 

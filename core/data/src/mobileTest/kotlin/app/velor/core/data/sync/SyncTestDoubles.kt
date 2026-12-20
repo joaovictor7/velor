@@ -57,3 +57,11 @@ internal class RecordingScheduler : BackgroundScheduler {
         cancelled += id
     }
 }
+
+internal class RecordingReporter : SyncFailureReporter {
+    val errors = mutableListOf<Throwable>()
+
+    override suspend fun report(error: Throwable) {
+        errors += error
+    }
+}

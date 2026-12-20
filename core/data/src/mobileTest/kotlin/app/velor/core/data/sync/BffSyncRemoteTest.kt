@@ -254,6 +254,7 @@ class BffSyncRemoteTest {
         assertEquals("c-2", page.nextCursor)
         assertTrue(page.hasMore)
         val category = page.categories.single()
+        assertNull(category.rawKind)
         assertEquals(41L, category.version)
         assertEquals(CategoryFlow.EXPENSE, category.value.flow)
         assertEquals(at(20), category.value.updatedAt)
@@ -290,15 +291,27 @@ class BffSyncRemoteTest {
     }
 
     @Test
-    fun `a value of a row that this app does not know asks for an update instead of being rewritten`() = runTest {
+    fun `a value of a row that this app does not know is kept as it came and the page goes on`() = runTest {
         val setup = Setup {
             json(
                 """{"categories":[{"id":"c1","name":"x","sigla":"X","flow":"SAVING","createdAt":1,"updatedAt":1,
-                "version":1}],"nextCursor":"c","hasMore":false}""",
+                "version":1}],
+                "accounts":[{"id":"a1","name":"x","sigla":"X","kind":"PREPAID","currency":"BRL",
+                "openingBalanceCents":0,"openingDate":"2026-01-01","includeInTotal":true,"createdAt":1,"updatedAt":1,
+                "version":2}],
+                "transactions":[{"id":"t1","type":"REFUND","amountCents":-1250,"date":"2026-06-10","accountId":"a1",
+                "currency":"BRL","description":"x","excludedFromTotals":false,"autoSettle":true,
+                "onNextStatement":false,"createdAt":5,"updatedAt":6,"version":3}],
+                "nextCursor":"c","hasMore":false}""",
             )
         }
 
-        assertFailsWith<SyncRemoteException.UpdateRequired> { setup.remote.pull(null, 10) }
+        val page = setup.remote.pull(null, 10)
+
+        assertEquals("SAVING", page.categories.single().rawKind)
+        assertEquals("PREPAID", page.accounts.single().rawKind)
+        assertEquals("REFUND", page.transactions.single().rawKind)
+        assertEquals("c", page.nextCursor)
     }
 
     @Test

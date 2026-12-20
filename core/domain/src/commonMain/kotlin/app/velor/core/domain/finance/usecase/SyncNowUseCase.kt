@@ -26,6 +26,8 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -97,6 +99,7 @@ class SyncNowUseCase(
     private var lastKey: LotKey? = null
     private var blocked: Blocked? = null
     private val unsendable = MutableStateFlow(0)
+    private val _isRunning = MutableStateFlow(false)
     private var unsendableOwner: StorageOwner? = null
 
     private class LotKey(val fingerprint: List<String>, val key: String)
@@ -114,9 +117,18 @@ class SyncNowUseCase(
         SyncPending(total, blocked.coerceIn(0, total))
     }
 
+    /** True while a run is in progress, whoever started it. */
+    val isRunning: StateFlow<Boolean> = _isRunning.asStateFlow()
+
     suspend operator fun invoke(): SyncOutcome {
         val mine = CompletableDeferred<SyncOutcome>()
-        val joined = lock.withLock { running ?: run { running = mine; null } }
+        val joined = lock.withLock {
+            running ?: run {
+                running = mine
+                _isRunning.value = true
+                null
+            }
+        }
         if (joined != null) return joined.await()
         val outcome = try {
             execute()
@@ -133,7 +145,10 @@ class SyncNowUseCase(
 
     private suspend fun release(mine: CompletableDeferred<SyncOutcome>, outcome: SyncOutcome) =
         withContext(NonCancellable) {
-            lock.withLock { running = null }
+            lock.withLock {
+                running = null
+                _isRunning.value = false
+            }
             mine.complete(outcome)
         }
 

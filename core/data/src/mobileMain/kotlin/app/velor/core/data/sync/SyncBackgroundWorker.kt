@@ -8,6 +8,7 @@ import app.velor.core.domain.finance.usecase.SyncOutcome
 import app.velor.core.domain.model.auth.AuthState
 import app.velor.core.domain.repository.AuthRepository
 import kotlinx.coroutines.flow.first
+import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
@@ -21,13 +22,29 @@ internal class SyncBackgroundWorker(
     private val auth: AuthRepository,
     private val storage: FinanceStorage,
     private val sync: suspend () -> SyncOutcome,
+    private val reporter: SyncFailureReporter,
     private val budget: Duration = DEFAULT_BUDGET,
 ) : BackgroundWorker {
 
     override val key = SYNC_WORKER_KEY
 
-    override suspend fun doWork(input: Map<String, String>): WorkResult = withTimeoutOrNull(budget) { run() }
+    override suspend fun doWork(input: Map<String, String>): WorkResult = withTimeoutOrNull(budget) { guarded() }
         ?: WorkResult.Retry
+
+    private suspend fun guarded(): WorkResult = try {
+        run()
+    } catch (error: CancellationException) {
+        throw error
+    } catch (error: Exception) {
+        try {
+            reporter.report(error)
+        } catch (reporting: CancellationException) {
+            throw reporting
+        } catch (reporting: Exception) {
+            Unit
+        }
+        WorkResult.Success
+    }
 
     private suspend fun run(): WorkResult {
         val user = (auth.authState.first { it !is AuthState.Loading } as? AuthState.SignedIn)?.user

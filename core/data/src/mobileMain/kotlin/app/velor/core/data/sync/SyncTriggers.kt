@@ -28,7 +28,7 @@ import kotlin.time.Duration.Companion.seconds
 
 /**
  * Starts the synchronization while the app is open: once the session is ready with a verified e-mail, when the app
- * comes back to the foreground and [debounce] after the pending changes grow. Nothing runs without a signed-in user
+ * comes back to the foreground and [debounce] after a local write. Nothing runs without a signed-in user
  * with a ready database. Also keeps the periodic background run scheduled while such a user is signed in and cancels
  * it otherwise. The engine joins overlapping runs and keeps the wait of a 429, so triggers never pile up requests.
  */
@@ -38,6 +38,7 @@ internal class SyncTriggers(
     private val store: SyncLocalStore,
     private val background: SyncBackgroundSchedule,
     private val sync: suspend () -> SyncOutcome,
+    private val reporter: SyncFailureReporter,
     private val scope: CoroutineScope,
     private val debounce: Duration = DEBOUNCE,
 ) : ApplicationRunner, SyncTrigger {
@@ -69,7 +70,7 @@ internal class SyncTriggers(
                 } catch (error: CancellationException) {
                     throw error
                 } catch (error: Exception) {
-                    return@collect
+                    report(error)
                 }
             }
     }
@@ -91,15 +92,15 @@ internal class SyncTriggers(
     private suspend fun triggerWhileReady() = coroutineScope {
         launch { run() }
         launch { resumed.collect { run() } }
-        launch { pendingGrowth().debounce(debounce).collect { run() } }
+        launch { localWrites().debounce(debounce).collect { run() } }
     }
 
-    private fun pendingGrowth(): Flow<Unit> = flow {
-        var previous: Int? = null
-        store.observePendingCount().collect { count ->
+    private fun localWrites(): Flow<Unit> = flow {
+        var previous: Long? = null
+        store.observePendingStamp().collect { stamp ->
             val before = previous
-            previous = count
-            if (before != null && count > before) emit(Unit)
+            previous = stamp
+            if (before != null && stamp > before) emit(Unit)
         }
     }
 
@@ -109,6 +110,16 @@ internal class SyncTriggers(
         } catch (error: CancellationException) {
             throw error
         } catch (error: Exception) {
+            report(error)
+        }
+    }
+
+    private suspend fun report(error: Exception) {
+        try {
+            reporter.report(error)
+        } catch (reporting: CancellationException) {
+            throw reporting
+        } catch (reporting: Exception) {
             return
         }
     }

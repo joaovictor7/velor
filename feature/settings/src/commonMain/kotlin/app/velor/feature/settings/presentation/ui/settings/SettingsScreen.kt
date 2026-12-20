@@ -17,6 +17,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewLightDark
@@ -43,13 +44,17 @@ import app.velor.core.designsystem.resources.ic_info
 import app.velor.core.designsystem.resources.ic_money
 import app.velor.core.designsystem.resources.ic_monitor
 import app.velor.core.designsystem.resources.ic_sign_out
+import app.velor.core.designsystem.resources.ic_sync_cloud
 import app.velor.core.designsystem.resources.ic_sunny
 import app.velor.core.designsystem.resources.ic_visibility_off
 import app.velor.core.designsystem.theme.VelorTheme
 import app.velor.core.domain.enums.Theme
 import app.velor.core.router.model.NavigationModel
+import app.velor.core.router.model.SettingsEntry
 import app.velor.core.ui.interfaces.Intent
 import app.velor.core.ui.util.UiEventsObserver
+import app.velor.feature.settings.presentation.component.isAlert
+import app.velor.feature.settings.presentation.component.syncRowSubtitle
 import app.velor.feature.settings.presentation.ui.settings.viewmodel.SettingsIntent
 import app.velor.feature.settings.presentation.ui.settings.viewmodel.SettingsIntentReceiver
 import app.velor.feature.settings.presentation.ui.settings.viewmodel.SettingsUiEvent
@@ -67,6 +72,7 @@ import app.velor.feature.settings.resources.settings_sign_out_confirm
 import app.velor.feature.settings.resources.settings_sign_out_text
 import app.velor.feature.settings.resources.settings_sign_out_title
 import app.velor.feature.settings.resources.settings_version
+import app.velor.feature.settings.resources.sync_title
 import app.velor.feature.settings.resources.settings_version_value
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
@@ -119,21 +125,7 @@ internal fun SettingsScreen(
             maxWidth = VelorTheme.sizing.maxWidthContent,
         ) {
             Divider()
-            uiState.entries.forEach { entry ->
-                ListRow(
-                    title = stringResource(entry.title),
-                    icon = entry.icon,
-                    onClick = { onExecuteIntent(SettingsIntent.OpenEntry(entry.navKey)) },
-                    trailing = {
-                        Icon(
-                            modifier = Modifier.size(VelorTheme.sizing.iconSm),
-                            painter = painterResource(DesignSystemRes.drawable.ic_chevron_right),
-                            contentDescription = null,
-                            tint = VelorTheme.colors.muted,
-                        )
-                    },
-                )
-            }
+            EntryRows(uiState.entriesBeforePreferences, onExecuteIntent)
             if (uiState.preferencesLoaded) {
                 SwitchRow(
                     title = stringResource(Res.string.settings_privacy_title),
@@ -173,6 +165,18 @@ internal fun SettingsScreen(
                     },
                 )
             }
+            uiState.sync?.let { sync ->
+                ListRow(
+                    title = stringResource(Res.string.sync_title),
+                    subtitle = syncRowSubtitle(sync),
+                    subtitleColor = if (sync.isAlert) VelorTheme.colors.expense else Color.Unspecified,
+                    icon = DesignSystemRes.drawable.ic_sync_cloud,
+                    attention = sync.attention,
+                    onClick = { onExecuteIntent(SettingsIntent.OpenSync) },
+                    trailing = { Chevron() },
+                )
+            }
+            EntryRows(uiState.entriesAfterPreferences, onExecuteIntent)
             if (uiState.showDevServer) {
                 ListRow(
                     title = stringResource(Res.string.settings_dev_server),
@@ -246,6 +250,28 @@ internal fun SettingsScreen(
             onDismiss = { onExecuteIntent(SettingsIntent.DismissSignOut) },
         )
     }
+}
+
+@Composable
+private fun EntryRows(entries: List<SettingsEntry>, onExecuteIntent: (Intent<SettingsIntentReceiver>) -> Unit) {
+    entries.forEach { entry ->
+        ListRow(
+            title = stringResource(entry.title),
+            icon = entry.icon,
+            onClick = { onExecuteIntent(SettingsIntent.OpenEntry(entry.navKey)) },
+            trailing = { Chevron() },
+        )
+    }
+}
+
+@Composable
+private fun Chevron() {
+    Icon(
+        modifier = Modifier.size(VelorTheme.sizing.iconSm),
+        painter = painterResource(DesignSystemRes.drawable.ic_chevron_right),
+        contentDescription = null,
+        tint = VelorTheme.colors.muted,
+    )
 }
 
 @OptIn(ExperimentalLayoutApi::class)

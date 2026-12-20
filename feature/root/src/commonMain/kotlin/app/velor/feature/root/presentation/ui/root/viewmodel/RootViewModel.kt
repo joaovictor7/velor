@@ -20,6 +20,7 @@ import app.velor.feature.root.presentation.state.DefaultCategoryNameProvider
 import app.velor.feature.root.presentation.state.RootDatabaseState
 import app.velor.feature.root.presentation.state.toDatabaseState
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asSharedFlow
@@ -41,6 +42,7 @@ internal class RootViewModel(
     private val defaultCategoryNames: DefaultCategoryNameProvider,
     private val asyncTaskUtils: AsyncTaskUtils,
     private val recordLastAccess: RecordLastAccessUseCase? = null,
+    syncAttention: Flow<Boolean>? = null,
 ) : BaseViewModel(), UiState<RootUiState>, UiEvent<RootUiEvent>, RootIntentReceiver {
 
     override val intentReceiver = this
@@ -66,6 +68,16 @@ internal class RootViewModel(
     init {
         discardLastAccessOfOtherUsers()
         observeDatabase()
+        observeSyncAttention(syncAttention)
+    }
+
+    private fun observeSyncAttention(attention: Flow<Boolean>?) {
+        if (attention == null) return
+        viewModelScope.launch {
+            asyncTaskUtils.runFlowTask(flow = attention) { current ->
+                _uiState.update { it.copy(syncAttention = current) }
+            }
+        }
     }
 
     override fun tabSelected(slot: RootTabSlot) {

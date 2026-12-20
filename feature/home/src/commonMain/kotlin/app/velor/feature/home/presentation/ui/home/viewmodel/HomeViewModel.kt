@@ -50,11 +50,13 @@ import app.velor.feature.home.analytic.screen.HomeScreenAnalytic
 import app.velor.feature.home.presentation.message.HomeMessage
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
@@ -81,6 +83,7 @@ internal class HomeViewModel(
     private val messenger: Messenger<HomeMessage>,
     private val computation: CoroutineDispatcher,
     private val asyncTaskUtils: AsyncTaskUtils,
+    syncAttention: Flow<Boolean> = emptyFlow(),
 ) : BaseViewModel(), UiState<HomeUiState>, UiEvent<HomeUiEvent>, HomeIntentReceiver {
 
     override val intentReceiver = this
@@ -92,9 +95,11 @@ internal class HomeViewModel(
     override val uiEvent = _uiEvent.asSharedFlow()
 
     private var observeJob: Job? = null
+    private var syncAttention = false
 
     init {
         observe()
+        observeSyncAttention(syncAttention)
     }
 
     override fun sendOpenScreenAnalytic() {
@@ -176,7 +181,16 @@ internal class HomeViewModel(
                     stateOf(ledger, institutionList, categoryList, seriesList)
                 }.flowOn(computation),
                 onError = { _uiState.update { it.setError() } },
-            ) { state -> _uiState.value = state }
+            ) { state -> _uiState.value = state.copy(syncAttention = syncAttention) }
+        }
+    }
+
+    private fun observeSyncAttention(attention: Flow<Boolean>) {
+        viewModelScope.launch {
+            asyncTaskUtils.runFlowTask(flow = attention) { current ->
+                syncAttention = current
+                _uiState.update { it.copy(syncAttention = current) }
+            }
         }
     }
 

@@ -31,6 +31,13 @@ interface SyncLocalStore {
     fun observePendingCount(): Flow<Int>
 
     /**
+     * A stamp that rises with every local write that leaves a row pending, edits of a row that already was pending
+     * included, and falls only when a mark is cleared or overwritten by the server. Emits only while the storage is
+     * ready.
+     */
+    fun observePendingStamp(): Flow<Long>
+
+    /**
      * Records the version the server gave each row and clears the pending mark only of the rows that did not change
      * since they were read. Returns how many marks were cleared, or null for a different [owner].
      */

@@ -126,6 +126,9 @@ interface TransactionDao {
     @Query("SELECT COUNT(*) FROM transactions WHERE pending_seq > 0")
     fun observePendingCount(): Flow<Int>
 
+    @Query("SELECT COALESCE(SUM(pending_seq), 0) FROM transactions")
+    fun observePendingStamp(): Flow<Long>
+
     @Query("UPDATE transactions SET pending_seq = 0 WHERE id = :id AND pending_seq = :seen")
     suspend fun clearPending(id: String, seen: Long): Int
 

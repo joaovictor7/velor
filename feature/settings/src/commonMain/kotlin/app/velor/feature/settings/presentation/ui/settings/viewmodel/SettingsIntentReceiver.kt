@@ -10,6 +10,7 @@ internal interface SettingsIntentReceiver : IntentReceiver<SettingsIntentReceive
     fun setCurrencySheetVisible(visible: Boolean)
     fun selectPrincipalCurrency(currency: String)
     fun openDevServer()
+    fun openSync()
     fun openEntry(navKey: NavKey)
     fun requestSignOut()
     fun dismissSignOut()

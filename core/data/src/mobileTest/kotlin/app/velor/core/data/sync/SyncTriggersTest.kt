@@ -18,23 +18,26 @@ import kotlin.time.Duration.Companion.seconds
 
 class SyncTriggersTest {
 
-    private class CountedStore(val count: MutableStateFlow<Int>) : SyncLocalStore by FakeSyncLocalStore() {
-        override fun observePendingCount(): Flow<Int> = count
+    private class StampedStore(val stamp: MutableStateFlow<Long>) : SyncLocalStore by FakeSyncLocalStore() {
+        override fun observePendingStamp(): Flow<Long> = stamp
     }
 
     private class Setup(scope: CoroutineScope, auth: AuthState = verifiedUser()) {
         val auth = FakeAuth(auth)
         val storage = FakeStorage()
-        val count = MutableStateFlow(0)
+        val stamp = MutableStateFlow(0L)
+        val reporter = RecordingReporter()
         val scheduler = RecordingScheduler()
         var runs = 0
+        var failure: Exception? = null
         var outcome: SyncOutcome = SyncOutcome.Completed(0, 0, emptyList())
         val triggers = SyncTriggers(
             auth = this.auth,
             storage = storage,
-            store = CountedStore(count),
+            store = StampedStore(stamp),
             background = SyncBackgroundSchedule(scheduler),
-            sync = { runs++; outcome },
+            sync = { runs++; failure?.let { throw it }; outcome },
+            reporter = reporter,
             scope = scope,
         )
     }
@@ -59,8 +62,8 @@ class SyncTriggersTest {
         listOf(AuthState.SignedOut, unverifiedUser()).forEach { state ->
             val setup = setup(state)
             setup.triggers.onAppResumed()
-            setup.count.value = 5
-            setup.count.value = 6
+            setup.stamp.value = 5
+            setup.stamp.value = 6
             advanceTimeBy(30.seconds)
 
             assertEquals(0, setup.runs)
@@ -117,12 +120,12 @@ class SyncTriggersTest {
     }
 
     @Test
-    fun `growing pending changes synchronize once after ten seconds of quiet`() = runTest {
+    fun `local writes synchronize once after ten seconds of quiet`() = runTest {
         val setup = setup()
 
-        setup.count.value = 1
+        setup.stamp.value = 1
         advanceTimeBy(6.seconds)
-        setup.count.value = 2
+        setup.stamp.value = 2
         advanceTimeBy(9.seconds)
         runCurrent()
         assertEquals(1, setup.runs)
@@ -133,16 +136,16 @@ class SyncTriggersTest {
     }
 
     @Test
-    fun `equal or falling pending counts never synchronize so stuck rows cannot loop`() = runTest {
+    fun `an equal or falling stamp never synchronizes so stuck rows cannot loop`() = runTest {
         val setup = setup()
-        setup.count.value = 4
+        setup.stamp.value = 4
         advanceTimeBy(11.seconds)
         runCurrent()
         val afterRise = setup.runs
 
-        setup.count.value = 4
-        setup.count.value = 3
-        setup.count.value = 3
+        setup.stamp.value = 4
+        setup.stamp.value = 3
+        setup.stamp.value = 3
         advanceTimeBy(60.seconds)
         runCurrent()
 
@@ -159,5 +162,34 @@ class SyncTriggersTest {
         runCurrent()
 
         assertEquals(1, setup.runs)
+    }
+
+    @Test
+    fun `editing a row that was already pending raises the stamp and synchronizes`() = runTest {
+        val setup = setup()
+        setup.stamp.value = 3
+        advanceTimeBy(11.seconds)
+        runCurrent()
+        val afterFirst = setup.runs
+
+        setup.stamp.value = 4
+        advanceTimeBy(11.seconds)
+        runCurrent()
+
+        assertEquals(afterFirst + 1, setup.runs)
+    }
+
+    @Test
+    fun `an unexpected failure of a run is reported by type and later triggers still run`() = runTest {
+        val setup = Setup(backgroundScope)
+        setup.failure = IllegalStateException("secret@email.com")
+        setup.triggers.onCreate()
+        runCurrent()
+
+        assertEquals(listOf("IllegalStateException"), setup.reporter.errors.map { it::class.simpleName })
+        setup.failure = null
+        setup.triggers.onAppResumed()
+        runCurrent()
+        assertEquals(2, setup.runs)
     }
 }

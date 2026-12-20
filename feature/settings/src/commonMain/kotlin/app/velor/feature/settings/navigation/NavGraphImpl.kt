@@ -11,6 +11,7 @@ import app.velor.core.router.interfaces.NavGraph
 import app.velor.core.router.navkey.settings.ExportDataNavKey
 import app.velor.core.router.navkey.settings.ImportDataNavKey
 import app.velor.core.router.navkey.settings.SettingsNavKey
+import app.velor.core.router.navkey.settings.SyncNavKey
 import app.velor.core.router.navstack.LocalMainNavBackStack
 import app.velor.feature.settings.presentation.ui.dataexport.ExportScreen
 import app.velor.feature.settings.presentation.ui.dataexport.ExportViewModel
@@ -18,6 +19,8 @@ import app.velor.feature.settings.presentation.ui.dataimport.ImportScreen
 import app.velor.feature.settings.presentation.ui.dataimport.ImportViewModel
 import app.velor.feature.settings.presentation.ui.settings.SettingsScreen
 import app.velor.feature.settings.presentation.ui.settings.viewmodel.SettingsViewModel
+import app.velor.feature.settings.presentation.ui.sync.SyncScreen
+import app.velor.feature.settings.presentation.ui.sync.viewmodel.SyncViewModel
 import kotlinx.serialization.modules.PolymorphicModuleBuilder
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -29,6 +32,19 @@ internal class NavGraphImpl : NavGraph {
             val uiState by viewModel.uiState.collectAsStateWithLifecycle()
             LaunchedEffect(viewModel) { viewModel.sendOpenScreenAnalytic() }
             SettingsScreen(
+                uiState = uiState,
+                uiEvent = viewModel.uiEvent,
+                onExecuteIntent = viewModel::executeIntent,
+                onNavigate = navBackStack::navigateTo,
+                onBack = navBackStack::navigateBack,
+            )
+        }
+        entry<SyncNavKey> { _ ->
+            val navBackStack = LocalMainNavBackStack.current
+            val viewModel = koinViewModel<SyncViewModel>()
+            val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+            LaunchedEffect(viewModel) { viewModel.sendOpenScreenAnalytic() }
+            SyncScreen(
                 uiState = uiState,
                 uiEvent = viewModel.uiEvent,
                 onExecuteIntent = viewModel::executeIntent,
@@ -62,6 +78,7 @@ internal class NavGraphImpl : NavGraph {
 
     override fun PolymorphicModuleBuilder<NavKey>.registerNavKeys() {
         subclass(SettingsNavKey::class, SettingsNavKey.serializer())
+        subclass(SyncNavKey::class, SyncNavKey.serializer())
         subclass(ExportDataNavKey::class, ExportDataNavKey.serializer())
         subclass(ImportDataNavKey::class, ImportDataNavKey.serializer())
     }

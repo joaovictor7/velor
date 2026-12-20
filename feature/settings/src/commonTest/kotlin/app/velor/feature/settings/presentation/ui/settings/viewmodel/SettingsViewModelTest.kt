@@ -23,7 +23,10 @@ import app.velor.core.testing.finance.FakePrincipalCurrencyRepository
 import app.velor.core.testing.messaging.RecordingMessenger
 import app.velor.core.ui.util.AsyncTaskUtils
 import app.velor.feature.settings.analytic.screen.SettingsScreenAnalytic
+import app.velor.core.domain.finance.sync.SyncPhase
+import app.velor.core.router.navkey.settings.SyncNavKey
 import app.velor.feature.settings.presentation.message.SettingsMessage
+import app.velor.feature.settings.presentation.model.SyncStatusUi
 import app.velor.feature.settings.resources.Res
 import app.velor.feature.settings.resources.settings_version
 import dev.mokkery.MockMode
@@ -74,6 +77,7 @@ class SettingsViewModelTest : BaseTest() {
         entryProviders: List<SettingsEntryProvider> = emptyList(),
         principalCurrency: PrincipalCurrencyRepository = principal,
         financeAvailable: Boolean = true,
+        syncStatus: Flow<SyncStatusUi>? = null,
     ) = SettingsViewModel(
         analyticSender = analyticSender,
         appPreferencesRepository = preferences,
@@ -95,6 +99,7 @@ class SettingsViewModelTest : BaseTest() {
         signOutUseCase = SignOutUseCase(authRepository),
         entryProviders = entryProviders,
         asyncTaskUtils = AsyncTaskUtils(analyticSender, SettingsScreenAnalytic),
+        syncStatus = syncStatus,
     )
 
     @Test
@@ -255,4 +260,27 @@ class SettingsViewModelTest : BaseTest() {
             assertFalse(state.currencySheetVisible)
             assertEquals("BRL", principal.current.value)
         }
+
+    @Test
+    fun `GIVEN a sync status WHEN created THEN the state carries it and opening sync navigates`() = runTest {
+        val status = SyncStatusUi(SyncPhase.Failed, failure = null, sendable = 2, lastSync = null, attention = true)
+        val viewModel = viewModel(syncStatus = MutableStateFlow(status))
+
+        assertEquals(status, viewModel.uiState.value.sync)
+        viewModel.uiEvent.test {
+            viewModel.openSync()
+            assertEquals(SettingsUiEvent.NavigateTo(NavigationModel(SyncNavKey)), awaitItem())
+        }
+    }
+
+    @Test
+    fun `GIVEN no sync status WHEN created THEN there is no sync row and opening sync does nothing`() = runTest {
+        val viewModel = viewModel()
+
+        assertEquals(null, viewModel.uiState.value.sync)
+        viewModel.uiEvent.test {
+            viewModel.openSync()
+            expectNoEvents()
+        }
+    }
 }

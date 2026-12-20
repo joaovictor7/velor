@@ -77,6 +77,7 @@ import app.velor.core.designsystem.resources.Res as DesignSystemRes
 import app.velor.core.ui.resources.Res as UiRes
 import app.velor.core.ui.resources.cancel
 import app.velor.core.ui.resources.settings
+import app.velor.core.ui.resources.settings_attention
 import app.velor.core.ui.resources.sign_out
 import app.velor.core.ui.resources.try_again
 
@@ -175,6 +176,7 @@ private fun RootShell(
     val tabShortcuts = tabShortcutKeys.zip(destinations.map { it.onClick }).toMap()
     val launchLabel = stringResource(Res.string.root_launch)
     val settingsLabel = stringResource(UiRes.string.settings)
+    val attentionLabel = stringResource(UiRes.string.settings_attention)
     AppScaffold(
         modifier = Modifier.keyboardShortcuts(tabShortcuts),
         destinations = destinations,
@@ -192,6 +194,8 @@ private fun RootShell(
                 label = settingsLabel,
                 compact = compact,
                 role = Role.Button,
+                attention = uiState.syncAttention,
+                attentionLabel = attentionLabel,
             ) { mainBackStack.navigateTo(NavigationModel(SettingsNavKey)) }
         },
     ) {

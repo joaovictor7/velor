@@ -11,6 +11,8 @@ import app.velor.core.designsystem.resources.Res as DesignSystemRes
 import app.velor.core.designsystem.resources.ic_export
 import app.velor.core.designsystem.resources.ic_import
 
+internal const val DATA_EXCHANGE_FIRST_ORDER = 20
+
 internal class DataExchangeSettingsEntries(enabled: Boolean) : SettingsEntryProvider {
     override val entries = if (enabled) {
         listOf(
@@ -32,7 +34,7 @@ internal class DataExchangeSettingsEntries(enabled: Boolean) : SettingsEntryProv
     }
 
     private companion object {
-        const val EXPORT_ORDER = 20
+        const val EXPORT_ORDER = DATA_EXCHANGE_FIRST_ORDER
         const val IMPORT_ORDER = 21
     }
 }

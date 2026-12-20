@@ -93,6 +93,9 @@ class FakeSyncLocalStore(var userId: String = "user-1") : SyncLocalStore {
 
     val pendingCount get() = listOf(categories, accounts, series, transactions).sumOf { it.pending(emptySet()).size }
 
+    val pendingStamp
+        get() = listOf(categories, accounts, series, transactions).sumOf { it.rows.values.sumOf { row -> row.pending } }
+
     override suspend fun owner(): StorageOwner {
         if (unavailable) throw FinanceStorageUnavailableException(FinanceStorageState.Opening)
         return StorageOwner(userId)
@@ -108,6 +111,8 @@ class FakeSyncLocalStore(var userId: String = "user-1") : SyncLocalStore {
     }
 
     override fun observePendingCount(): Flow<Int> = flow { emit(pendingCount) }
+
+    override fun observePendingStamp(): Flow<Long> = flow { emit(pendingStamp) }
 
     override suspend fun confirmSent(owner: StorageOwner, rows: SentRows): Int? {
         if (StorageOwner(userId) != owner) return null

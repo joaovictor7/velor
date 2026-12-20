@@ -8,6 +8,9 @@ object Sizing {
     val iconLg = 24.dp
     val iconXl = 28.dp
 
+    val dot = 8.dp
+    val statusIcon = 64.dp
+
     val controlXs = 32.dp
     val controlSm = 40.dp
     val controlMd = 48.dp

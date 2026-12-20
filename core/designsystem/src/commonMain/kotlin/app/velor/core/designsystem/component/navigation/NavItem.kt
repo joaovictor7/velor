@@ -18,9 +18,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.sp
+import app.velor.core.designsystem.component.badge.AttentionDotBox
 import app.velor.core.designsystem.component.kbd.Kbd
 import app.velor.core.designsystem.extension.pointerInteraction
 import app.velor.core.designsystem.resources.Res
@@ -45,6 +48,8 @@ fun NavItem(
     shortcut: String? = null,
     compact: Boolean = false,
     role: Role = Role.Tab,
+    attention: Boolean = false,
+    attentionLabel: String? = null,
     onClick: () -> Unit,
 ) {
     val colors = VelorTheme.colors
@@ -62,15 +67,19 @@ fun NavItem(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = if (compact) Arrangement.Center else Arrangement.spacedBy(itemGap),
     ) {
-        Icon(
-            modifier = Modifier.size(itemIconSize),
-            painter = painterResource(icon),
-            contentDescription = if (compact) label else null,
-            tint = contentColor,
-        )
+        AttentionDotBox(visible = attention, description = attentionLabel.takeIf { compact }) {
+            Icon(
+                modifier = Modifier.size(itemIconSize),
+                painter = painterResource(icon),
+                contentDescription = if (compact) label else null,
+                tint = contentColor,
+            )
+        }
         if (!compact) {
             MaterialText(
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.weight(1f).semantics {
+                    if (attention && attentionLabel != null) contentDescription = attentionLabel
+                },
                 text = label,
                 style = VelorTheme.typography.body.copy(
                     fontSize = labelFontSize,

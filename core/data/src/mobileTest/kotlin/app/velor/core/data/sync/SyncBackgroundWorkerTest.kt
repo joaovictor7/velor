@@ -25,7 +25,9 @@ class SyncBackgroundWorkerTest {
         val auth = FakeAuth(auth)
         val storage = FakeStorage(storage)
         var runs = 0
-        val worker = SyncBackgroundWorker(this.auth, this.storage, { runs++; outcome() }, budget = 20.seconds)
+        val reporter = RecordingReporter()
+        val worker =
+            SyncBackgroundWorker(this.auth, this.storage, { runs++; outcome() }, reporter, budget = 20.seconds)
     }
 
     private val completed = SyncOutcome.Completed(1, 1, emptyList())
@@ -36,6 +38,14 @@ class SyncBackgroundWorkerTest {
 
         assertEquals(WorkResult.Success, setup.worker.doWork(emptyMap()))
         assertEquals(1, setup.runs)
+    }
+
+    @Test
+    fun `an unexpected failure is reported by type and does not crash the worker`() = runTest {
+        val setup = Setup(outcome = { throw IllegalStateException("secret@email.com") })
+
+        assertEquals(WorkResult.Success, setup.worker.doWork(emptyMap()))
+        assertEquals(listOf("IllegalStateException"), setup.reporter.errors.map { it::class.simpleName })
     }
 
     @Test

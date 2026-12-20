@@ -377,6 +377,58 @@ abstract class RealSyncLocalStoreContract {
         }
     }
 
+    @Test
+    fun aRowWithATypeThisAppDoesNotKnowIsStoredAsItCameAndStaysUnreadable() = realTime {
+        try {
+            val device = device()
+            val owner = device.store.owner()
+            val unknown = ServerRecord(account("a1"), deletedAt = null, version = 7, rawKind = "PREPAID")
+
+            device.store.applyFromServer(owner, SyncIds(accounts = setOf("a1"))) {
+                ServerDecision(ServerWrites(accounts = listOf(unknown), cursor = "c1"), result = Unit)
+            }
+
+            val stored = device.provider.use { db -> db.accountDao().find("a1") }
+            assertEquals("PREPAID", stored?.kind)
+            assertEquals(7L, stored?.version)
+            assertEquals(0L, stored?.pendingSeq)
+            assertEquals("c1", device.store.readState().cursor)
+            assertEquals(0, device.store.readPending(limit = 10).size)
+            var seen: SyncSnapshot? = null
+            device.store.applyFromServer(owner, SyncIds(accounts = setOf("a1"))) {
+                seen = it
+                ServerDecision(ServerWrites(), result = Unit)
+            }
+            assertEquals(setOf("a1"), seen?.unreadIds)
+        } finally {
+            finish()
+        }
+    }
+
+    @Test
+    fun pendingStampRisesWhenARowThatWasAlreadyPendingIsEditedAndFallsWhenConfirmed() = realTime {
+        try {
+            val device = device()
+            val stamp = device.store.observePendingStamp()
+            assertEquals(0L, withTimeout(WAIT_MS) { stamp.first() })
+            device.provider.use { db -> db.accountDao().upsert(accountEntity("a1")) }
+            assertEquals(1L, withTimeout(WAIT_MS) { stamp.first { it == 1L } })
+
+            device.provider.use { db -> db.accountDao().upsert(accountEntity("a1").copy(name = "Edited")) }
+            assertEquals(2L, withTimeout(WAIT_MS) { stamp.first { it == 2L } })
+            assertEquals(1, device.store.readPending(limit = 10).size)
+
+            val batch = device.store.readPending(limit = 10)
+            device.store.confirmSent(
+                device.store.owner(),
+                SentRows(accounts = batch.accounts.map { SentRow(it.value.id, it.pendingChange, 3) }),
+            )
+            assertEquals(0L, withTimeout(WAIT_MS) { stamp.first { it == 0L } })
+        } finally {
+            finish()
+        }
+    }
+
     private companion object {
         const val WAIT_MS = 10_000L
         const val HOLD_MS = 300L

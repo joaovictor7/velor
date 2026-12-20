@@ -22,8 +22,10 @@ import app.velor.core.data.repository.SyncLocalStoreImpl
 import app.velor.core.data.repository.TransactionSeriesRepositoryImpl
 import app.velor.core.data.sync.BffSyncRemote
 import app.velor.core.data.sync.SYNC_WORKER_KEY
+import app.velor.core.data.sync.AnalyticSyncFailureReporter
 import app.velor.core.data.sync.SyncBackgroundSchedule
 import app.velor.core.data.sync.SyncBackgroundWorker
+import app.velor.core.data.sync.SyncFailureReporter
 import app.velor.core.data.sync.SyncTriggers
 import app.velor.core.database.VelorDatabase
 import app.velor.core.domain.finance.repository.CategoryRepository
@@ -38,6 +40,7 @@ import app.velor.core.domain.finance.repository.SyncLocalStore
 import app.velor.core.domain.finance.repository.TransactionSeriesRepository
 import app.velor.core.domain.finance.sync.SyncRemote
 import app.velor.core.domain.finance.sync.SyncTrigger
+import app.velor.core.domain.finance.usecase.ObserveSyncStatusUseCase
 import app.velor.core.domain.finance.usecase.SyncNowUseCase
 import app.velor.core.domain.repository.UserDataEraser
 import app.velor.core.domain.finance.usecase.AdjustAccountBalanceUseCase
@@ -145,10 +148,12 @@ internal val coreDataMobileModule = module {
             completeOccurrences = { completeOccurrences() },
         )
     }
+    single { ObserveSyncStatusUseCase(auth = get(), store = get(), sync = get(), clock = get()) }
+    single<SyncFailureReporter> { AnalyticSyncFailureReporter(get()) }
     single { SyncBackgroundSchedule(get()) }
     single<BackgroundWorker>(named(SYNC_WORKER_KEY)) {
         val syncNow = get<SyncNowUseCase>()
-        SyncBackgroundWorker(auth = get(), storage = get(), sync = { syncNow() })
+        SyncBackgroundWorker(auth = get(), storage = get(), sync = { syncNow() }, reporter = get())
     }
     single {
         val syncNow = get<SyncNowUseCase>()
@@ -158,6 +163,7 @@ internal val coreDataMobileModule = module {
             store = get(),
             background = get(),
             sync = { syncNow() },
+            reporter = get(),
             scope = CoroutineScope(SupervisorJob() + get<DispatcherProvider>().default),
         )
     }

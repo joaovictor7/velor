@@ -11,3 +11,6 @@ data object ExportDataNavKey : NavKey
 
 @Serializable
 data object ImportDataNavKey : NavKey
+
+@Serializable
+data object SyncNavKey : NavKey

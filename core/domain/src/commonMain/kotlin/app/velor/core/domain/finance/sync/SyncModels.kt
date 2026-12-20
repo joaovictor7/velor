@@ -73,8 +73,12 @@ class SyncSnapshot(
             "transactions=${transactions.size})"
 }
 
-/** A row exactly as the server sent it. Never prints its content. */
-class ServerRecord<out T>(val value: T, val deletedAt: Instant?, val version: Long) {
+/**
+ * A row exactly as the server sent it. [rawKind] is the stored value of the row's type column (flow, kind or type)
+ * when this app does not know it: [value] then carries a placeholder there and the row is written with [rawKind], which
+ * makes it an unreadable row. Never prints its content.
+ */
+class ServerRecord<out T>(val value: T, val deletedAt: Instant?, val version: Long, val rawKind: String? = null) {
     override fun toString() = "ServerRecord(version=$version, deleted=${deletedAt != null})"
 }
 

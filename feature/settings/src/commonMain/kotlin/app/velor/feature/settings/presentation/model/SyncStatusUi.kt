@@ -1,0 +1,37 @@
+package app.velor.feature.settings.presentation.model
+
+import app.velor.core.domain.finance.provider.FinanceClock
+import app.velor.core.domain.finance.sync.SyncFailure
+import app.velor.core.domain.finance.sync.SyncPhase
+import app.velor.core.domain.finance.sync.SyncStatus
+import app.velor.core.domain.finance.usecase.ObserveSyncStatusUseCase
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
+
+internal data class LastSync(val date: LocalDate, val hour: Int, val minute: Int, val today: Boolean)
+
+internal data class SyncStatusUi(
+    val phase: SyncPhase,
+    val failure: SyncFailure?,
+    val sendable: Int,
+    val lastSync: LastSync?,
+    val attention: Boolean,
+)
+
+internal fun SyncStatus.toUi(today: LocalDate, zone: TimeZone) = SyncStatusUi(
+    phase = phase,
+    failure = failure,
+    sendable = sendable,
+    lastSync = lastSuccessAt?.toLocalDateTime(zone)?.let {
+        LastSync(it.date, it.hour, it.minute, today = it.date == today)
+    },
+    attention = needsAttention,
+)
+
+internal fun ObserveSyncStatusUseCase.observeUi(
+    clock: FinanceClock,
+    zone: TimeZone = TimeZone.currentSystemDefault(),
+): Flow<SyncStatusUi> = combine(observe(), clock.observeToday()) { status, today -> status.toUi(today, zone) }

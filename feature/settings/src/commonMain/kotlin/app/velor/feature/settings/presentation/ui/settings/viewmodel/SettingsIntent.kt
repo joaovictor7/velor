@@ -35,6 +35,12 @@ internal sealed interface SettingsIntent : Intent<SettingsIntentReceiver> {
         }
     }
 
+    data object OpenSync : SettingsIntent {
+        override fun execute(intentReceiver: SettingsIntentReceiver) {
+            intentReceiver.openSync()
+        }
+    }
+
     data object OpenDevServer : SettingsIntent {
         override fun execute(intentReceiver: SettingsIntentReceiver) {
             intentReceiver.openDevServer()

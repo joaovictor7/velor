@@ -7,4 +7,5 @@
     <string name="cancel">Cancelar</string>
     <string name="sign_out">Sair da conta</string>
     <string name="settings">Ajustes</string>
+    <string name="settings_attention">Ajustes. A sincronização precisa de atenção</string>
 </resources>

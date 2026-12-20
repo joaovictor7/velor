@@ -16,6 +16,7 @@ import app.velor.core.common.messaging.Messenger
 import app.velor.core.ui.util.AsyncTaskUtils
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.Flow
 import org.koin.core.annotation.KoinInternalApi
 import org.koin.core.qualifier.StringQualifier
 import org.koin.dsl.koinApplication
@@ -80,6 +81,7 @@ internal class AppModulesVerifyTest {
             CoroutineDispatcher::class,
             CoroutineScope::class,
             Duration::class,
+            Flow::class,
             Function1::class,
             Function3::class,
             Messenger::class,

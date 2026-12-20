@@ -180,7 +180,7 @@ private fun SyncCategoryRecord.toDomain() = ServerRecord(
         id = id,
         name = name,
         sigla = sigla,
-        flow = known(CategoryFlow.entries, flow),
+        flow = kindOf(CategoryFlow.entries, flow).value,
         systemKey = systemKey,
         createdAt = instant(createdAt),
         updatedAt = instant(updatedAt),
@@ -188,6 +188,7 @@ private fun SyncCategoryRecord.toDomain() = ServerRecord(
     ),
     deletedAt = deletedAt?.let(::instant),
     version = version,
+    rawKind = kindOf(CategoryFlow.entries, flow).raw,
 )
 
 private fun SyncAccountRecord.toDomain() = ServerRecord(
@@ -195,7 +196,7 @@ private fun SyncAccountRecord.toDomain() = ServerRecord(
         id = id,
         name = name,
         sigla = sigla,
-        kind = known(AccountKind.entries, kind),
+        kind = kindOf(AccountKind.entries, kind).value,
         currency = currency,
         openingBalanceCents = openingBalanceCents,
         openingDate = date(openingDate),
@@ -209,12 +210,13 @@ private fun SyncAccountRecord.toDomain() = ServerRecord(
     ),
     deletedAt = deletedAt?.let(::instant),
     version = version,
+    rawKind = kindOf(AccountKind.entries, kind).raw,
 )
 
 private fun SyncSeriesRecord.toDomain() = ServerRecord(
     value = TransactionSeries(
         id = id,
-        kind = known(SeriesKind.entries, kind),
+        kind = kindOf(SeriesKind.entries, kind).value,
         description = description,
         accountId = accountId,
         categoryId = categoryId,
@@ -230,12 +232,13 @@ private fun SyncSeriesRecord.toDomain() = ServerRecord(
     ),
     deletedAt = deletedAt?.let(::instant),
     version = version,
+    rawKind = kindOf(SeriesKind.entries, kind).raw,
 )
 
 private fun SyncTransactionRecord.toDomain() = ServerRecord(
     value = FinancialTransaction(
         id = id,
-        type = known(TransactionType.entries, type),
+        type = kindOf(TransactionType.entries, type).value,
         amountCents = amountCents,
         date = date(date),
         settledOn = settledOn?.let(::date),
@@ -256,10 +259,15 @@ private fun SyncTransactionRecord.toDomain() = ServerRecord(
     ),
     deletedAt = deletedAt?.let(::instant),
     version = version,
+    rawKind = kindOf(TransactionType.entries, type).raw,
 )
 
-private fun <E : Enum<E>> known(entries: List<E>, value: String): E =
-    entries.firstOrNull { it.name == value } ?: throw SyncRemoteException.UpdateRequired()
+private class Kind<E>(val value: E, val raw: String?)
+
+private fun <E : Enum<E>> kindOf(entries: List<E>, stored: String): Kind<E> {
+    val known = entries.firstOrNull { it.name == stored }
+    return if (known != null) Kind(known, null) else Kind(entries.first(), stored)
+}
 
 private fun instant(millis: Long) = Instant.fromEpochMilliseconds(millis)
 

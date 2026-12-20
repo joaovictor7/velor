@@ -15,13 +15,16 @@ import app.velor.core.domain.repository.BffEndpointRepository
 import app.velor.core.router.interfaces.SettingsEntryProvider
 import app.velor.core.router.model.NavigationModel
 import app.velor.core.router.navkey.login.DevServerNavKey
+import app.velor.core.router.navkey.settings.SyncNavKey
 import app.velor.core.ui.base.BaseViewModel
 import app.velor.core.ui.interfaces.UiEvent
 import app.velor.core.ui.interfaces.UiState
 import app.velor.core.ui.util.AsyncTaskUtils
 import app.velor.feature.settings.analytic.screen.SettingsScreenAnalytic
 import app.velor.feature.settings.presentation.message.SettingsMessage
+import app.velor.feature.settings.presentation.model.SyncStatusUi
 import androidx.navigation3.runtime.NavKey
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asSharedFlow
@@ -41,6 +44,7 @@ internal class SettingsViewModel(
     private val signOutUseCase: SignOutUseCase,
     entryProviders: List<SettingsEntryProvider>,
     private val asyncTaskUtils: AsyncTaskUtils,
+    syncStatus: Flow<SyncStatusUi>? = null,
 ) : BaseViewModel(), UiState<SettingsUiState>, UiEvent<SettingsUiEvent>, SettingsIntentReceiver {
 
     override val intentReceiver = this
@@ -62,6 +66,7 @@ internal class SettingsViewModel(
     init {
         observePreferences()
         observePrincipalCurrency()
+        observeSync(syncStatus)
     }
 
     override fun sendOpenScreenAnalytic() {
@@ -106,6 +111,11 @@ internal class SettingsViewModel(
         _uiEvent.emitEvent(SettingsUiEvent.NavigateTo(NavigationModel(DevServerNavKey)))
     }
 
+    override fun openSync() {
+        if (_uiState.value.sync == null) return
+        _uiEvent.emitEvent(SettingsUiEvent.NavigateTo(NavigationModel(SyncNavKey)))
+    }
+
     override fun openEntry(navKey: NavKey) {
         if (_uiState.value.entries.none { it.navKey == navKey }) return
         _uiEvent.emitEvent(SettingsUiEvent.NavigateTo(NavigationModel(navKey)))
@@ -135,6 +145,13 @@ internal class SettingsViewModel(
             asyncTaskUtils.runFlowTask(flow = principalCurrency.observe()) { currency ->
                 _uiState.update { it.copy(principalCurrency = currency) }
             }
+        }
+    }
+
+    private fun observeSync(status: Flow<SyncStatusUi>?) {
+        if (status == null) return
+        viewModelScope.launch {
+            asyncTaskUtils.runFlowTask(flow = status) { current -> _uiState.update { it.copy(sync = current) } }
         }
     }
 

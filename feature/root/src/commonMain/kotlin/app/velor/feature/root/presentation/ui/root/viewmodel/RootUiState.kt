@@ -12,6 +12,7 @@ internal data class RootUiState(
     val launchNavKey: NavKey? = null,
     val recoverConfirmVisible: Boolean = false,
     val isSigningOut: Boolean = false,
+    val syncAttention: Boolean = false,
 ) {
     fun setDatabase(database: RootDatabaseState) = copy(database = database, recoverConfirmVisible = false)
 
