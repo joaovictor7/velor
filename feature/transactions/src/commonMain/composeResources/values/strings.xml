@@ -75,7 +75,7 @@
     <string name="ledger_error_title">Could not load the statement</string>
     <string name="ledger_error_text">Try again in a moment.</string>
     <string name="detail_title">Transaction</string>
-    <string name="detail_on_statement_note">On the statement, settled on day 1</string>
+    <string name="detail_on_statement_note">On the statement, already counted as paid</string>
     <string name="detail_not_found">Transaction not found</string>
     <string name="detail_date">Date</string>
     <string name="detail_account">Account</string>
@@ -225,4 +225,24 @@
     <string name="tx_quick_warning_installment_value_unclear">I could not tell whether the amount is for each installment or the total. Check after applying.</string>
     <string name="tx_quick_not_understood">I did not understand</string>
     <string name="tx_series_differs">This one has its own values. The form shows the series values, and what you do not change stays as it is on this one.</string>
+    <string name="tx_invoice_title">%1$s invoice</string>
+    <string name="tx_invoice_next_together">The next ones go along.</string>
+    <string name="tx_invoice_last">Last installment.</string>
+    <string name="tx_message_statement_moved">Installment moved to the %1$s invoice</string>
+    <string name="tx_message_statement_blocked">This installment cannot go to that invoice.</string>
+    <string name="tx_message_statement_off">This account no longer has an invoice.</string>
+    <string-array name="tx_invoice_months">
+        <item>January</item>
+        <item>February</item>
+        <item>March</item>
+        <item>April</item>
+        <item>May</item>
+        <item>June</item>
+        <item>July</item>
+        <item>August</item>
+        <item>September</item>
+        <item>October</item>
+        <item>November</item>
+        <item>December</item>
+    </string-array>
 </resources>

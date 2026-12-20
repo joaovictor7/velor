@@ -80,6 +80,7 @@ import app.velor.feature.accounts.resources.account_month_empty
 import app.velor.feature.accounts.resources.account_month_entries
 import app.velor.feature.accounts.resources.account_month_result
 import app.velor.feature.accounts.resources.account_transfer
+import app.velor.feature.accounts.resources.account_closing_day
 import app.velor.feature.accounts.resources.account_installments_day1
 import app.velor.feature.accounts.resources.account_not_found
 import app.velor.feature.accounts.resources.account_outside_total
@@ -232,7 +233,9 @@ private fun DetailContent(
                 )
                 if (account.settlesInstallments) {
                     Text(
-                        text = stringResource(Res.string.account_installments_day1),
+                        text = account.statementClosingDay
+                            ?.let { stringResource(Res.string.account_closing_day, it) }
+                            ?: stringResource(Res.string.account_installments_day1),
                         variant = TextVariant.MonoCaption,
                         color = colors.accent,
                     )

@@ -29,6 +29,7 @@ internal fun testAccount(
     includeInTotal: Boolean = true,
     archived: Boolean = false,
     settleInstallmentsFrom: LocalDate? = null,
+    statementClosingDay: Int? = null,
     institutionIspb: String? = null,
 ) = FinancialAccount(
     id = id,
@@ -40,6 +41,7 @@ internal fun testAccount(
     openingDate = LocalDate(2026, 1, 1),
     includeInTotal = includeInTotal,
     settleInstallmentsFrom = settleInstallmentsFrom,
+    statementClosingDay = statementClosingDay,
     institutionIspb = institutionIspb,
     archivedAt = if (archived) TEST_NOW else null,
     createdAt = TEST_NOW,

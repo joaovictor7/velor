@@ -141,8 +141,20 @@ internal class AccountEditViewModel(
         updateForm { it.copy(includeInTotal = value) }
     }
 
-    override fun setSettleInstallments(value: Boolean) {
-        updateForm { it.copy(settleInstallments = value) }
+    override fun setClosingSheetVisible(visible: Boolean) {
+        if (visible && !_uiState.value.showSettleInstallments) return
+        _uiState.update { it.copy(closingSheetVisible = visible) }
+    }
+
+    override fun selectClosingDay(day: Int) {
+        if (day !in 1..FinanceLimits.MAX_DAY_OF_MONTH) return
+        updateForm { it.copy(settleInstallments = true, statementClosingDay = day) }
+        _uiState.update { it.copy(closingSheetVisible = false, saveFailed = false) }
+    }
+
+    override fun clearStatement() {
+        updateForm { it.copy(settleInstallments = false, statementClosingDay = null) }
+        _uiState.update { it.copy(closingSheetVisible = false, saveFailed = false) }
     }
 
     override fun setBalanceSheetVisible(visible: Boolean) {

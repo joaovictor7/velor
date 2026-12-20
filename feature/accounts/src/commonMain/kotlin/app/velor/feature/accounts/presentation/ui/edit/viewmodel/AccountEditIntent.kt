@@ -37,8 +37,17 @@ internal sealed interface AccountEditIntent : Intent<AccountEditIntentReceiver> 
         override fun execute(intentReceiver: AccountEditIntentReceiver) = intentReceiver.setIncludeInTotal(value)
     }
 
-    data class SetSettleInstallments(private val value: Boolean) : AccountEditIntent {
-        override fun execute(intentReceiver: AccountEditIntentReceiver) = intentReceiver.setSettleInstallments(value)
+    data class SetClosingSheetVisible(private val visible: Boolean) : AccountEditIntent {
+        override fun execute(intentReceiver: AccountEditIntentReceiver) =
+            intentReceiver.setClosingSheetVisible(visible)
+    }
+
+    data class SelectClosingDay(private val day: Int) : AccountEditIntent {
+        override fun execute(intentReceiver: AccountEditIntentReceiver) = intentReceiver.selectClosingDay(day)
+    }
+
+    data object ClearStatement : AccountEditIntent {
+        override fun execute(intentReceiver: AccountEditIntentReceiver) = intentReceiver.clearStatement()
     }
 
     data class SetBalanceSheetVisible(private val visible: Boolean) : AccountEditIntent {

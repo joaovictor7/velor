@@ -423,35 +423,175 @@ class AccountEditViewModelTest : BaseTest() {
         }
 
     @Test
-    fun `GIVEN the day 1 option WHEN turned on and saved THEN it starts at the first day of the month`() = runTest {
-        val viewModel = create()
-        viewModel.setName("Corrente")
-        viewModel.setSigla("co")
-        assertTrue(state.showSettleInstallments)
+    fun `GIVEN a new account WHEN created THEN it starts without a statement and saving never asks for one`() =
+        runTest {
+            val viewModel = create()
+            viewModel.setName("Corrente")
+            viewModel.setSigla("co")
 
-        viewModel.setSettleInstallments(true)
+            assertTrue(state.showSettleInstallments)
+            assertFalse(state.form.settleInstallments)
+            assertNull(state.form.statementClosingDay)
+            assertFalse(state.statementTurnsOn)
+            assertFalse(state.statementTurnsOff)
+
+            viewModel.save()
+
+            assertTrue(state.saved)
+            assertNull(accounts.stored.single().settleInstallmentsFrom)
+            assertNull(accounts.stored.single().statementClosingDay)
+        }
+
+    @Test
+    fun `GIVEN a new account WHEN a closing day is picked and saved THEN the statement starts this month with it`() =
+        runTest {
+            val viewModel = create()
+            viewModel.setName("Corrente")
+            viewModel.setSigla("co")
+            viewModel.setClosingSheetVisible(true)
+
+            viewModel.selectClosingDay(25)
+
+            assertEquals(25, state.form.statementClosingDay)
+            assertTrue(state.form.settleInstallments)
+            assertFalse(state.closingSheetVisible)
+            assertFalse(state.statementTurnsOn)
+            viewModel.save()
+
+            assertEquals(LocalDate(2026, 6, 1), accounts.stored.single().settleInstallmentsFrom)
+            assertEquals(25, accounts.stored.single().statementClosingDay)
+        }
+
+    @Test
+    fun `GIVEN an account without a statement WHEN a day is picked THEN it warns that this month counts as paid`() =
+        runTest {
+            accounts.upsert(testAccount("a"))
+            val viewModel = create("a")
+            assertFalse(state.statementTurnsOn)
+
+            viewModel.selectClosingDay(10)
+
+            assertTrue(state.statementTurnsOn)
+            assertFalse(state.statementTurnsOff)
+            assertTrue(state.dirty)
+            viewModel.save()
+            assertEquals(LocalDate(2026, 6, 1), accounts.get("a")!!.settleInstallmentsFrom)
+            assertEquals(10, accounts.get("a")!!.statementClosingDay)
+        }
+
+    @Test
+    fun `GIVEN an account in the old mode WHEN opened and saved untouched THEN it stays as it was`() = runTest {
+        accounts.upsert(testAccount("a", settleInstallmentsFrom = LocalDate(2026, 3, 1)))
+        val viewModel = create("a")
+
+        assertTrue(state.form.settleInstallments)
+        assertNull(state.form.statementClosingDay)
+        assertFalse(state.dirty)
+        assertFalse(state.statementTurnsOn)
+        assertFalse(state.statementTurnsOff)
+
+        viewModel.setName("Outro nome")
         viewModel.save()
 
-        assertEquals(LocalDate(2026, 6, 1), accounts.stored.single().settleInstallmentsFrom)
+        assertEquals(LocalDate(2026, 3, 1), accounts.get("a")!!.settleInstallmentsFrom)
+        assertNull(accounts.get("a")!!.statementClosingDay)
     }
 
     @Test
-    fun `GIVEN the day 1 option on WHEN turned off and saved THEN it is cleared`() = runTest {
+    fun `GIVEN an account in the old mode WHEN a day is informed THEN there is no warning and the start is kept`() =
+        runTest {
+            accounts.upsert(testAccount("a", settleInstallmentsFrom = LocalDate(2026, 3, 1)))
+            val viewModel = create("a")
+
+            viewModel.selectClosingDay(10)
+
+            assertFalse(state.statementTurnsOn)
+            assertFalse(state.statementTurnsOff)
+            viewModel.save()
+            assertEquals(LocalDate(2026, 3, 1), accounts.get("a")!!.settleInstallmentsFrom)
+            assertEquals(10, accounts.get("a")!!.statementClosingDay)
+        }
+
+    @Test
+    fun `GIVEN an account in the old mode WHEN cleared and saved THEN it warns and the statement is gone`() = runTest {
         accounts.upsert(testAccount("a", settleInstallmentsFrom = LocalDate(2026, 3, 1)))
         val viewModel = create("a")
-        assertTrue(state.form.settleInstallments)
 
-        viewModel.setSettleInstallments(false)
+        viewModel.clearStatement()
+
+        assertFalse(state.form.settleInstallments)
+        assertNull(state.form.statementClosingDay)
+        assertTrue(state.statementTurnsOff)
         viewModel.save()
-
         assertNull(accounts.get("a")!!.settleInstallmentsFrom)
+        assertNull(accounts.get("a")!!.statementClosingDay)
+    }
+
+    @Test
+    fun `GIVEN an account with a day WHEN the day changes THEN there is no warning and the start is kept`() = runTest {
+        accounts.upsert(
+            testAccount("a", settleInstallmentsFrom = LocalDate(2026, 3, 1), statementClosingDay = 25),
+        )
+        val viewModel = create("a")
+        assertEquals(25, state.form.statementClosingDay)
+
+        viewModel.selectClosingDay(5)
+
+        assertFalse(state.statementTurnsOn)
+        assertFalse(state.statementTurnsOff)
+        viewModel.save()
+        assertEquals(LocalDate(2026, 3, 1), accounts.get("a")!!.settleInstallmentsFrom)
+        assertEquals(5, accounts.get("a")!!.statementClosingDay)
+    }
+
+    @Test
+    fun `GIVEN an account with a day WHEN cleared and saved THEN it warns and the day is gone`() = runTest {
+        accounts.upsert(
+            testAccount("a", settleInstallmentsFrom = LocalDate(2026, 3, 1), statementClosingDay = 25),
+        )
+        val viewModel = create("a")
+
+        viewModel.clearStatement()
+
+        assertTrue(state.statementTurnsOff)
+        viewModel.save()
+        assertNull(accounts.get("a")!!.settleInstallmentsFrom)
+        assertNull(accounts.get("a")!!.statementClosingDay)
+    }
+
+    @Test
+    fun `GIVEN a picked day WHEN the sheet opens and closes THEN the draft is kept and an invalid day is ignored`() =
+        runTest {
+            val viewModel = create()
+            viewModel.selectClosingDay(12)
+
+            viewModel.setClosingSheetVisible(true)
+            assertTrue(state.closingSheetVisible)
+            viewModel.selectClosingDay(0)
+            viewModel.selectClosingDay(32)
+            viewModel.setClosingSheetVisible(false)
+
+            assertFalse(state.closingSheetVisible)
+            assertEquals(12, state.form.statementClosingDay)
+            assertTrue(state.form.settleInstallments)
+        }
+
+    @Test
+    fun `GIVEN a kind that does not allow the statement WHEN opening the sheet THEN it stays closed`() = runTest {
+        val viewModel = create()
+        viewModel.setKind(AccountKind.CASH)
+
+        assertFalse(state.showSettleInstallments)
+        viewModel.setClosingSheetVisible(true)
+
+        assertFalse(state.closingSheetVisible)
     }
 
     @Test
     fun `GIVEN the option on WHEN changing to a kind that does not allow it THEN it stays on with a warning`() =
         runTest {
             val viewModel = create()
-            viewModel.setSettleInstallments(true)
+            viewModel.selectClosingDay(10)
 
             viewModel.setKind(AccountKind.CASH)
 

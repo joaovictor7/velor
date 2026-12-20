@@ -21,7 +21,10 @@ import app.velor.feature.transactions.navigation.TransactionsLaunchNavGraph
 import app.velor.feature.transactions.navigation.TransactionsNavGraph
 import app.velor.feature.transactions.presentation.ui.edit.viewmodel.EntryFormFactory
 import app.velor.feature.transactions.presentation.ui.edit.viewmodel.TransactionEditViewModel
+import app.velor.feature.transactions.resources.Res
+import app.velor.feature.transactions.resources.tx_invoice_months
 import org.jetbrains.compose.resources.getString
+import org.jetbrains.compose.resources.getStringArray
 import org.koin.core.module.dsl.viewModel
 import org.koin.core.qualifier.named
 import org.koin.dsl.module
@@ -83,9 +86,11 @@ val featureTransactionsModule = module {
             deleteSeries = get(),
             stopSeries = get(),
             undoSeries = get(),
+            moveInstallment = get(),
             messenger = ToastCenterMessenger(get()),
             clock = get(),
             ids = get(),
+            statementMonthName = { month -> getStringArray(Res.array.tx_invoice_months)[month.month.ordinal] },
             computation = Dispatchers.Default,
             asyncTaskUtils = AsyncTaskUtils(get(), TransactionDetailScreenAnalytic),
         )

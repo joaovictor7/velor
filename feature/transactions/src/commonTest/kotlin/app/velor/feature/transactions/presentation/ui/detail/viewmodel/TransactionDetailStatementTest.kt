@@ -1,0 +1,280 @@
+package app.velor.feature.transactions.presentation.ui.detail.viewmodel
+
+import app.velor.core.analytic.sender.AnalyticSender
+import app.velor.core.domain.finance.model.SeriesDraft
+import app.velor.core.domain.finance.model.SeriesKind
+import app.velor.core.domain.finance.model.TransactionType
+import app.velor.core.domain.finance.repository.FinancialAccountRepository
+import app.velor.core.domain.finance.repository.TransactionSeriesRepository
+import app.velor.core.domain.finance.rule.SeriesWrite
+import app.velor.core.domain.finance.rule.StatementDirection
+import app.velor.core.domain.finance.usecase.CreateSeriesUseCase
+import app.velor.core.domain.finance.usecase.DeleteSeriesOccurrenceUseCase
+import app.velor.core.domain.finance.usecase.MoveInstallmentStatementUseCase
+import app.velor.core.domain.finance.usecase.ObserveLedgerUseCase
+import app.velor.core.domain.finance.usecase.SetTransactionSettledUseCase
+import app.velor.core.domain.finance.usecase.StopSeriesRepeatingUseCase
+import app.velor.core.domain.finance.usecase.UndoSaveTransactionUseCase
+import app.velor.core.domain.finance.usecase.UndoSeriesChangeUseCase
+import app.velor.core.testing.BaseTest
+import app.velor.core.testing.finance.FakeCategoryRepository
+import app.velor.core.testing.finance.FakeFinanceClock
+import app.velor.core.testing.finance.FakeFinancialAccountRepository
+import app.velor.core.testing.finance.FakeFinancialTransactionRepository
+import app.velor.core.testing.finance.FakeInstitutionRepository
+import app.velor.core.testing.finance.FakeTransactionSeriesRepository
+import app.velor.core.testing.finance.SequentialIdGenerator
+import app.velor.core.testing.messaging.RecordingMessenger
+import app.velor.core.ui.util.AsyncTaskUtils
+import app.velor.feature.transactions.analytic.screen.TransactionDetailScreenAnalytic
+import app.velor.feature.transactions.presentation.TEST_NOW
+import app.velor.feature.transactions.presentation.TEST_TODAY
+import app.velor.feature.transactions.presentation.message.TransactionMessage
+import app.velor.feature.transactions.presentation.testAccount
+import app.velor.feature.transactions.presentation.testCategory
+import app.velor.feature.transactions.presentation.testTransaction
+import dev.mokkery.MockMode
+import dev.mokkery.mock
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.YearMonth
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+class TransactionDetailStatementTest : BaseTest() {
+
+    private val accounts = FakeFinancialAccountRepository(
+        listOf(
+            testAccount("a").copy(settleInstallmentsFrom = LocalDate(2026, 1, 1), statementClosingDay = 20),
+            testAccount("plain"),
+        ),
+    )
+    private val categories = FakeCategoryRepository(listOf(testCategory("food")))
+    private val transactions = FakeFinancialTransactionRepository()
+    private val seriesRepository = FakeTransactionSeriesRepository(transactions = transactions)
+    private val clock = FakeFinanceClock(today = TEST_TODAY, now = TEST_NOW)
+    private val messenger = RecordingMessenger<TransactionMessage>()
+    private val dispatcher = UnconfinedTestDispatcher()
+    private val analyticSender = mock<AnalyticSender>(MockMode.autoUnit)
+    private val ids = SequentialIdGenerator()
+    private val create = CreateSeriesUseCase(seriesRepository, accounts, categories, clock, ids)
+
+    private suspend fun purchase(
+        id: String = "s1",
+        accountId: String = "a",
+        kind: SeriesKind = SeriesKind.INSTALLMENT,
+        date: LocalDate = LocalDate(2026, 8, 10),
+    ) {
+        create(
+            SeriesDraft(
+                id = id,
+                kind = kind,
+                type = TransactionType.EXPENSE,
+                amountMagnitudeCents = 30_000L,
+                installments = if (kind == SeriesKind.INSTALLMENT) 3 else null,
+                date = date,
+                firstSettled = false,
+                accountId = accountId,
+                categoryId = "food",
+            ),
+        )
+    }
+
+    private fun installmentId(number: Int, seriesId: String = "s1") =
+        transactions.stored.first { it.seriesId == seriesId && it.installmentNumber == number }.id
+
+    private fun dates(seriesId: String = "s1") =
+        transactions.stored.filter { it.seriesId == seriesId }.sortedBy { it.installmentNumber }.map { it.date }
+
+    private fun viewModel(
+        id: String,
+        moveAccounts: FinancialAccountRepository = accounts,
+        moveSeries: TransactionSeriesRepository = seriesRepository,
+    ) = TransactionDetailViewModel(
+        transactionId = id,
+        analyticSender = analyticSender,
+        observeLedger = ObserveLedgerUseCase(accounts, transactions, clock, dispatcher),
+        categories = categories,
+        series = seriesRepository,
+        institutions = FakeInstitutionRepository(),
+        transactions = transactions,
+        setSettled = SetTransactionSettledUseCase(transactions, accounts, clock),
+        undoSave = UndoSaveTransactionUseCase(transactions, clock),
+        deleteSeries = DeleteSeriesOccurrenceUseCase(seriesRepository, transactions, accounts, clock),
+        stopSeries = StopSeriesRepeatingUseCase(seriesRepository, transactions, accounts, clock),
+        undoSeries = UndoSeriesChangeUseCase(seriesRepository, clock),
+        moveInstallment = MoveInstallmentStatementUseCase(moveSeries, transactions, moveAccounts, clock),
+        messenger = messenger,
+        clock = clock,
+        ids = ids,
+        statementMonthName = { it.toString() },
+        computation = dispatcher,
+        asyncTaskUtils = AsyncTaskUtils(analyticSender, TransactionDetailScreenAnalytic),
+    )
+
+    @Test
+    fun `GIVEN an installment of an account with a statement WHEN opening THEN the invoice row shows its month`() =
+        runTest {
+            purchase()
+
+            val invoice = viewModel(installmentId(2)).uiState.value.invoice
+
+            assertNotNull(invoice)
+            assertEquals(YearMonth(2026, 9), invoice.month)
+            assertFalse(invoice.lastInstallment)
+        }
+
+    @Test
+    fun `GIVEN the last installment WHEN opening THEN the row knows it is the last one`() = runTest {
+        purchase()
+
+        assertTrue(viewModel(installmentId(3)).uiState.value.invoice!!.lastInstallment)
+    }
+
+    @Test
+    fun `GIVEN entries that are not installments of an account with a statement WHEN opening THEN there is no row`() =
+        runTest {
+            purchase(id = "plain", accountId = "plain")
+            purchase(id = "monthly", kind = SeriesKind.MONTHLY, date = TEST_TODAY)
+            transactions.upsert(testTransaction("simple", accountId = "a"))
+
+            assertNull(viewModel(installmentId(1, "plain")).uiState.value.invoice)
+            assertNull(viewModel(transactions.stored.first { it.seriesId == "monthly" }.id).uiState.value.invoice)
+            assertNull(viewModel("simple").uiState.value.invoice)
+        }
+
+    @Test
+    fun `GIVEN an installment right after another one WHEN opening THEN the back arrow is off and the next is on`() =
+        runTest {
+            purchase()
+
+            val second = viewModel(installmentId(2)).uiState.value.invoice!!
+            val first = viewModel(installmentId(1)).uiState.value.invoice!!
+
+            assertFalse(second.canGoBack)
+            assertTrue(second.canGoForward)
+            assertTrue(first.canGoBack)
+            assertTrue(first.canGoForward)
+        }
+
+    @Test
+    fun `GIVEN an installment WHEN moving to the next statement THEN it and the next ones move and it can be undone`() =
+        runTest {
+            purchase()
+            val viewModel = viewModel(installmentId(2))
+
+            viewModel.moveStatement(StatementDirection.NEXT)
+
+            assertEquals(
+                listOf(LocalDate(2026, 8, 10), LocalDate(2026, 10, 10), LocalDate(2026, 11, 10)),
+                dates(),
+            )
+            assertEquals(TransactionMessage.StatementMoved("2026-10"), messenger.shown.single().message)
+            assertTrue(viewModel.uiState.value.closed)
+            assertFalse(viewModel.uiState.value.busy)
+
+            messenger.shown.single().undo?.invoke()
+
+            assertEquals(
+                listOf(LocalDate(2026, 8, 10), LocalDate(2026, 9, 10), LocalDate(2026, 10, 10)),
+                dates(),
+            )
+        }
+
+    @Test
+    fun `GIVEN the first installment WHEN moving back THEN all of them move to the previous month`() = runTest {
+        purchase()
+        val viewModel = viewModel(installmentId(1))
+
+        viewModel.moveStatement(StatementDirection.PREVIOUS)
+
+        assertEquals(
+            listOf(LocalDate(2026, 7, 10), LocalDate(2026, 8, 10), LocalDate(2026, 9, 10)),
+            dates(),
+        )
+        assertEquals(TransactionMessage.StatementMoved("2026-07"), messenger.shown.single().message)
+    }
+
+    @Test
+    fun `GIVEN a back arrow that is off WHEN moving back THEN nothing happens`() = runTest {
+        purchase()
+        val before = dates()
+        val viewModel = viewModel(installmentId(2))
+
+        viewModel.moveStatement(StatementDirection.PREVIOUS)
+
+        assertEquals(before, dates())
+        assertTrue(messenger.shown.isEmpty())
+        assertFalse(viewModel.uiState.value.closed)
+    }
+
+    @Test
+    fun `GIVEN a move in progress WHEN tapping again THEN only one move is written`() = runTest {
+        purchase()
+        val writes = seriesRepository.applied.size
+        val gate = CompletableDeferred<Unit>()
+        val gated = object : TransactionSeriesRepository by seriesRepository {
+            override suspend fun apply(write: SeriesWrite) {
+                gate.await()
+                seriesRepository.apply(write)
+            }
+        }
+        val viewModel = viewModel(installmentId(1), moveSeries = gated)
+
+        viewModel.moveStatement(StatementDirection.NEXT)
+        viewModel.moveStatement(StatementDirection.NEXT)
+
+        assertTrue(viewModel.uiState.value.busy)
+        gate.complete(Unit)
+
+        assertEquals(writes + 1, seriesRepository.applied.size)
+        assertEquals(1, messenger.shown.size)
+        assertEquals(LocalDate(2026, 9, 10), dates().first())
+        assertFalse(viewModel.uiState.value.busy)
+    }
+
+    @Test
+    fun `GIVEN a write that fails WHEN moving THEN the generic error shows and the row is usable again`() = runTest {
+        purchase()
+        val viewModel = viewModel(installmentId(1))
+        seriesRepository.failure = IllegalStateException("boom")
+
+        viewModel.moveStatement(StatementDirection.NEXT)
+
+        assertEquals(TransactionMessage.Failed, messenger.shown.single().message)
+        assertFalse(viewModel.uiState.value.busy)
+        assertFalse(viewModel.uiState.value.closed)
+    }
+
+    @Test
+    fun `GIVEN a statement that no longer accepts the move WHEN moving back THEN the blocked message shows`() =
+        runTest {
+            purchase()
+            val stale = FakeFinancialAccountRepository(
+                listOf(testAccount("a").copy(settleInstallmentsFrom = LocalDate(2026, 8, 1), statementClosingDay = 20)),
+            )
+            val viewModel = viewModel(installmentId(1), moveAccounts = stale)
+
+            viewModel.moveStatement(StatementDirection.PREVIOUS)
+
+            assertEquals(TransactionMessage.StatementMoveBlocked, messenger.shown.single().message)
+            assertEquals(LocalDate(2026, 8, 10), dates().first())
+        }
+
+    @Test
+    fun `GIVEN an account that lost its statement WHEN moving THEN the no statement message shows`() = runTest {
+        purchase()
+        val stale = FakeFinancialAccountRepository(listOf(testAccount("a")))
+        val viewModel = viewModel(installmentId(1), moveAccounts = stale)
+
+        viewModel.moveStatement(StatementDirection.NEXT)
+
+        assertEquals(TransactionMessage.StatementOff, messenger.shown.single().message)
+    }
+}

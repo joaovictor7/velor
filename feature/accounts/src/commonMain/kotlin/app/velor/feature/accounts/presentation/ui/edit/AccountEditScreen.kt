@@ -9,8 +9,10 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -28,6 +30,7 @@ import app.velor.core.designsystem.component.amount.AmountValueField
 import app.velor.core.designsystem.component.currency.CurrencyField
 import app.velor.core.designsystem.component.currency.CurrencyList
 import app.velor.core.designsystem.component.currency.CurrencyLockedNote
+import app.velor.core.designsystem.resources.ic_chevron_right
 import app.velor.core.designsystem.resources.ic_house_filled
 import app.velor.core.designsystem.resources.ic_invoice
 import app.velor.core.domain.finance.rule.suggestedSigla
@@ -38,6 +41,7 @@ import app.velor.core.designsystem.component.divider.Divider
 import app.velor.core.designsystem.component.empty.EmptyState
 import app.velor.core.designsystem.component.list.ListRow
 import app.velor.core.designsystem.component.list.SwitchRow
+import app.velor.core.designsystem.component.statement.ClosingDayPicker
 import app.velor.core.designsystem.component.sheet.AdaptiveSheet
 import app.velor.core.designsystem.component.sigla.Sigla
 import app.velor.core.designsystem.component.text.Text
@@ -75,15 +79,21 @@ import app.velor.feature.accounts.resources.edit_institution_search
 import app.velor.feature.accounts.resources.edit_kind
 import app.velor.feature.accounts.resources.edit_name_placeholder
 import app.velor.feature.accounts.resources.edit_opening_balance
-import app.velor.feature.accounts.resources.edit_settle_subtitle
-import app.velor.feature.accounts.resources.edit_settle_text
-import app.velor.feature.accounts.resources.edit_settle_title
+import app.velor.feature.accounts.resources.edit_statement_hint_day
+import app.velor.feature.accounts.resources.edit_statement_hint_legacy
+import app.velor.feature.accounts.resources.edit_statement_hint_none
+import app.velor.feature.accounts.resources.edit_statement_title
+import app.velor.feature.accounts.resources.edit_statement_turns_off
+import app.velor.feature.accounts.resources.edit_statement_turns_on
+import app.velor.feature.accounts.resources.edit_statement_value_day
+import app.velor.feature.accounts.resources.edit_statement_value_none
 import app.velor.feature.accounts.resources.edit_title_edit
 import app.velor.feature.accounts.resources.edit_title_new
 import app.velor.feature.accounts.resources.edit_warning_settle_turns_off
 import app.velor.feature.accounts.resources.edit_warning_sigla_taken
 import app.velor.feature.accounts.resources.accounts_error_text
 import app.velor.feature.accounts.resources.accounts_error_title
+import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import app.velor.core.designsystem.resources.Res as DesignSystemRes
 import app.velor.core.ui.resources.Res as UiRes
@@ -171,6 +181,22 @@ private fun EditOverlays(
             )
         }
     }
+    if (uiState.closingSheetVisible) {
+        AdaptiveSheet(
+            title = stringResource(Res.string.edit_statement_title),
+            onDismiss = { onExecuteIntent(AccountEditIntent.SetClosingSheetVisible(false)) },
+        ) {
+            ClosingDayPicker(
+                selectedDay = form.statementClosingDay,
+                onSelect = { onExecuteIntent(AccountEditIntent.SelectClosingDay(it)) },
+                onClear = if (form.settleInstallments) {
+                    { onExecuteIntent(AccountEditIntent.ClearStatement) }
+                } else {
+                    null
+                },
+            )
+        }
+    }
     if (uiState.institutionPickerVisible) {
         InstitutionPicker(uiState = uiState, onExecuteIntent = onExecuteIntent)
     }
@@ -235,16 +261,17 @@ private fun EditForm(
             )
         }
         if (uiState.showSettleInstallments) {
-            SwitchRow(
-                title = stringResource(Res.string.edit_settle_title),
-                subtitle = stringResource(Res.string.edit_settle_subtitle),
-                icon = DesignSystemRes.drawable.ic_invoice,
-                checked = form.settleInstallments,
-                onCheckedChange = { onExecuteIntent(AccountEditIntent.SetSettleInstallments(it)) },
-            )
-            if (form.settleInstallments) {
+            StatementRow(form = form, onClick = { onExecuteIntent(AccountEditIntent.SetClosingSheetVisible(true)) })
+            if (uiState.statementTurnsOn) {
                 Text(
-                    text = stringResource(Res.string.edit_settle_text),
+                    text = stringResource(Res.string.edit_statement_turns_on),
+                    variant = TextVariant.BodySmall,
+                    color = colors.muted,
+                )
+            }
+            if (uiState.statementTurnsOff) {
+                Text(
+                    text = stringResource(Res.string.edit_statement_turns_off),
                     variant = TextVariant.BodySmall,
                     color = colors.muted,
                 )
@@ -261,6 +288,48 @@ private fun EditForm(
             FieldError(text = stringResource(Res.string.edit_error_generic))
         }
     }
+}
+
+@Composable
+private fun StatementRow(form: AccountForm, onClick: () -> Unit) {
+    val day = form.statementClosingDay
+    val value = when {
+        day != null -> stringResource(Res.string.edit_statement_value_day, day)
+        form.settleInstallments -> null
+        else -> stringResource(Res.string.edit_statement_value_none)
+    }
+    ListRow(
+        title = stringResource(Res.string.edit_statement_title),
+        subtitle = stringResource(
+            when {
+                day != null -> Res.string.edit_statement_hint_day
+                form.settleInstallments -> Res.string.edit_statement_hint_legacy
+                else -> Res.string.edit_statement_hint_none
+            },
+        ),
+        icon = DesignSystemRes.drawable.ic_invoice,
+        onClick = onClick,
+        trailing = {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs),
+            ) {
+                if (value != null) {
+                    Text(
+                        text = value,
+                        variant = TextVariant.AmountSmall,
+                        color = if (day != null) VelorTheme.colors.ink else VelorTheme.colors.muted,
+                    )
+                }
+                Icon(
+                    modifier = Modifier.size(VelorTheme.sizing.iconMd),
+                    painter = painterResource(DesignSystemRes.drawable.ic_chevron_right),
+                    contentDescription = null,
+                    tint = VelorTheme.colors.muted,
+                )
+            }
+        },
+    )
 }
 
 @Composable

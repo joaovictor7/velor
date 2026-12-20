@@ -18,12 +18,17 @@ import app.velor.core.domain.finance.repository.CategoryRepository
 import app.velor.core.domain.finance.repository.FinancialTransactionRepository
 import app.velor.core.domain.finance.model.FinanceError
 import app.velor.core.domain.finance.model.FinancialTransaction
+import app.velor.core.domain.finance.model.SeriesKind
+import app.velor.core.domain.finance.model.TransactionSeries
 import app.velor.core.domain.finance.model.TransactionType
 import app.velor.core.domain.finance.rule.Ledger
 import app.velor.core.domain.finance.rule.SeriesImpact
 import app.velor.core.domain.finance.rule.SeriesScope
+import app.velor.core.domain.finance.rule.StatementDirection
+import app.velor.core.domain.finance.rule.statementMoveAvailability
 import app.velor.core.domain.finance.rule.seriesImpact
 import app.velor.core.domain.finance.usecase.DeleteSeriesOccurrenceUseCase
+import app.velor.core.domain.finance.usecase.MoveInstallmentStatementUseCase
 import app.velor.core.domain.finance.usecase.SavedSeries
 import app.velor.core.domain.finance.usecase.StopSeriesRepeatingUseCase
 import app.velor.core.domain.finance.usecase.UndoSeriesChangeUseCase
@@ -52,6 +57,10 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.YearMonth
+import kotlinx.datetime.plus
+import kotlinx.datetime.yearMonth
 
 internal class TransactionDetailViewModel(
     private val transactionId: String,
@@ -66,15 +75,22 @@ internal class TransactionDetailViewModel(
     private val deleteSeries: DeleteSeriesOccurrenceUseCase,
     private val stopSeries: StopSeriesRepeatingUseCase,
     private val undoSeries: UndoSeriesChangeUseCase,
+    private val moveInstallment: MoveInstallmentStatementUseCase,
     private val messenger: Messenger<TransactionMessage>,
     private val clock: FinanceClock,
     private val ids: IdGenerator,
+    private val statementMonthName: suspend (YearMonth) -> String,
     private val computation: CoroutineDispatcher,
     private val asyncTaskUtils: AsyncTaskUtils,
 ) : BaseViewModel(), UiState<TransactionDetailUiState>, UiEvent<TransactionDetailUiEvent>,
     TransactionDetailIntentReceiver {
 
-    private class Loaded(val entry: LedgerEntry, val impact: SeriesImpact?, val transfer: TransferAmounts?)
+    private class Loaded(
+        val entry: LedgerEntry,
+        val impact: SeriesImpact?,
+        val transfer: TransferAmounts?,
+        val invoice: StatementInvoice?,
+    )
 
     override val intentReceiver = this
 
@@ -117,6 +133,38 @@ internal class TransactionDetailViewModel(
         when {
             entry.simple -> navigate(TransactionEditNavKey(transactionId = entry.id, entryId = ids.newId()))
             state.canChangeSeries -> _uiState.update { it.copy(sheet = SeriesAction.Edit) }
+        }
+    }
+
+    override fun moveStatement(direction: StatementDirection) {
+        val state = _uiState.value
+        val invoice = state.invoice ?: return
+        val forward = direction == StatementDirection.NEXT
+        if (state.busy || !(if (forward) invoice.canGoForward else invoice.canGoBack)) return
+        _uiState.update { it.copy(busy = true) }
+        viewModelScope.launch {
+            asyncTaskUtils.runAsyncTask(
+                onError = { messenger.show(TransactionMessage.Failed) },
+                onCompletion = { _uiState.update { it.copy(busy = false) } },
+            ) {
+                when (val result = moveInstallment(transactionId, direction)) {
+                    is FinanceResult.Success -> {
+                        val target = invoice.month.plus(if (forward) 1 else -1, DateTimeUnit.MONTH)
+                        messenger.show(
+                            TransactionMessage.StatementMoved(statementMonthName(target)),
+                            undo = { undoSeries(result.value) },
+                        )
+                        _uiState.update { it.copy(closed = true) }
+                    }
+                    is FinanceResult.Failure -> messenger.show(
+                        when (result.error) {
+                            FinanceError.StatementMoveBlocked -> TransactionMessage.StatementMoveBlocked
+                            FinanceError.StatementNotEnabled -> TransactionMessage.StatementOff
+                            else -> TransactionMessage.Failed
+                        },
+                    )
+                }
+            }
         }
     }
 
@@ -290,7 +338,8 @@ internal class TransactionDetailViewModel(
                             seriesList,
                             logoOf = { account -> account.institutionIspb?.let(logoByIspb::get) },
                         )
-                        Loaded(factory.create(it), impact, transfer)
+                        val entry = factory.create(it)
+                        Loaded(entry, impact, transfer, invoiceOf(ledger, seriesList, it, entry))
                     }
                 }.flowOn(computation),
                 onError = { _uiState.update { it.copy(status = DetailStatus.Error) } },
@@ -300,7 +349,13 @@ internal class TransactionDetailViewModel(
                         if (it.busy) {
                             it
                         } else {
-                            it.copy(status = DetailStatus.NotFound, entry = null, impact = null, transfer = null)
+                            it.copy(
+                                status = DetailStatus.NotFound,
+                                entry = null,
+                                impact = null,
+                                transfer = null,
+                                invoice = null,
+                            )
                         }
                     } else {
                         it.copy(
@@ -308,11 +363,32 @@ internal class TransactionDetailViewModel(
                             entry = found.entry,
                             impact = found.impact,
                             transfer = found.transfer,
+                            invoice = found.invoice,
                         )
                     }
                 }
             }
         }
+    }
+
+    private fun invoiceOf(
+        ledger: Ledger,
+        seriesList: List<TransactionSeries>,
+        transaction: FinancialTransaction,
+        entry: LedgerEntry,
+    ): StatementInvoice? {
+        val series = seriesList.firstOrNull { it.id == transaction.seriesId && it.kind == SeriesKind.INSTALLMENT }
+            ?: return null
+        val account = ledger.accounts.firstOrNull { it.id == transaction.accountId }
+        if (account?.settleInstallmentsFrom == null) return null
+        val members = ledger.transactions.filter { it.seriesId == series.id }
+        val moves = statementMoveAvailability(series, members, transaction.id, account, ledger.today, clock.now())
+        return StatementInvoice(
+            month = transaction.date.yearMonth,
+            lastInstallment = entry.installmentNumber != null && entry.installmentNumber == entry.installmentCount,
+            canGoBack = moves.canGoBack,
+            canGoForward = moves.canGoForward,
+        )
     }
 
     private fun transferAmountsOf(ledger: Ledger, transaction: FinancialTransaction): TransferAmounts? {

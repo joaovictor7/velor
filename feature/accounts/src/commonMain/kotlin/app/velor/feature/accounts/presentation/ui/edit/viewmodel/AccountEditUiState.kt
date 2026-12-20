@@ -35,6 +35,7 @@ internal data class AccountEditUiState(
     val institutionPickerVisible: Boolean = false,
     val balanceSheetVisible: Boolean = false,
     val currencySheetVisible: Boolean = false,
+    val closingSheetVisible: Boolean = false,
     val currencyLocked: Boolean = false,
     val siglaTaken: Boolean = false,
     val nameError: Boolean = false,
@@ -57,4 +58,10 @@ internal data class AccountEditUiState(
     val showSettleInstallments get() = form.kind.allowsInstallmentSettlement || form.settleInstallments
 
     val settleWillTurnOff get() = form.settleInstallments && !form.kind.allowsInstallmentSettlement
+
+    val statementTurnsOn
+        get() = !isNew && form.settleInstallments && !initialForm.settleInstallments &&
+            form.kind.allowsInstallmentSettlement
+
+    val statementTurnsOff get() = !isNew && initialForm.settleInstallments && !form.settleInstallments
 }

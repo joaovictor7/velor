@@ -54,7 +54,9 @@ import app.velor.feature.accounts.presentation.ui.component.trend
 import app.velor.feature.accounts.presentation.ui.component.trendOf
 import app.velor.feature.accounts.presentation.ui.component.weight
 import app.velor.feature.accounts.resources.Res
+import app.velor.feature.accounts.resources.account_badge_closing
 import app.velor.feature.accounts.resources.account_badge_day1
+import app.velor.feature.accounts.resources.account_closing_day
 import app.velor.feature.accounts.resources.account_installments_day1
 import app.velor.feature.accounts.resources.account_outside_total
 import app.velor.feature.accounts.resources.accounts_archived
@@ -277,8 +279,11 @@ private fun CardGrid(
                             stringResource(item.kind.label),
                             outsideTotal.takeIf { !item.includeInTotal },
                         ).joinToString(" · "),
-                        badge = day1.takeIf { item.settlesInstallments },
-                        badgeDescription = day1Description.takeIf { item.settlesInstallments },
+                        badge = item.statementClosingDay?.let { stringResource(Res.string.account_badge_closing, it) }
+                            ?: day1.takeIf { item.settlesInstallments },
+                        badgeDescription = item.statementClosingDay
+                            ?.let { stringResource(Res.string.account_closing_day, it) }
+                            ?: day1Description.takeIf { item.settlesInstallments },
                         balanceCents = item.balanceCents,
                         currencyCode = item.currency,
                         forecastLabel = forecastLabel,

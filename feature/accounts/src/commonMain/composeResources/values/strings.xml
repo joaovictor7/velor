@@ -53,7 +53,6 @@
     <string name="edit_currency_sheet_title">Account currency</string>
     <string name="edit_include_total_title">Add to the Home balance</string>
     <string name="edit_include_total_text">Turn off for reserve or third-party accounts.</string>
-    <string name="edit_settle_text">Installments of the month count as paid, on the statement, from the month you choose all on day 1. Recurring ones stay normal.</string>
     <string name="edit_warning_sigla_taken">Another account already uses these initials. In text entry, the two can be mixed up.</string>
     <string name="edit_error_generic">Could not save. Try again.</string>
     <string name="edit_institution">Institution</string>
@@ -74,8 +73,16 @@
     <string name="account_weight_description_small">Under 1 percent of the positive balance</string>
     <string name="account_badge_day1">installments day 1</string>
     <string name="edit_institution_other">Other</string>
-    <string name="edit_settle_title">Installments on day 1</string>
-    <string name="edit_settle_subtitle">They already count as paid, as on the statement.</string>
     <string name="edit_institution_hint">Tap Other to search the list or choose none.</string>
     <string name="edit_institution_hint_none">No institution. Tap Other to search the list.</string>
+    <string name="edit_statement_title">Statement closing</string>
+    <string name="edit_statement_value_day">Day %1$d</string>
+    <string name="edit_statement_value_none">No statement</string>
+    <string name="edit_statement_hint_none">Optional, only for installments.</string>
+    <string name="edit_statement_hint_legacy">Optional. Today installments count on day 1.</string>
+    <string name="edit_statement_hint_day">Only for installment purchases.</string>
+    <string name="edit_statement_turns_on">When you save, this month's pending installments start to count as paid, on the statement. Recurring ones stay normal.</string>
+    <string name="edit_statement_turns_off">When you save, the installments that were on the statement stay as paid and the next ones go back to being marked by hand.</string>
+    <string name="account_badge_closing">closes day %1$d</string>
+    <string name="account_closing_day">statement closes day %1$d</string>
 </resources>

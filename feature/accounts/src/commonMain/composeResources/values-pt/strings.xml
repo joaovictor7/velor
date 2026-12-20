@@ -53,7 +53,6 @@
     <string name="edit_currency_sheet_title">Moeda da conta</string>
     <string name="edit_include_total_title">Somar no saldo do Início</string>
     <string name="edit_include_total_text">Desligue para contas de reserva ou de terceiros.</string>
-    <string name="edit_settle_text">As parcelas do mês entram como pagas, na fatura, a partir do mês em que você escolhe tudo no dia 1. Recorrentes seguem normais.</string>
     <string name="edit_warning_sigla_taken">Outra conta já usa esta sigla. No lançamento por texto, as duas podem se confundir.</string>
     <string name="edit_error_generic">Não foi possível salvar. Tente de novo.</string>
     <string name="edit_institution">Instituição</string>
@@ -74,8 +73,16 @@
     <string name="account_weight_description_small">Menos de 1 por cento do saldo positivo</string>
     <string name="account_badge_day1">parcelas dia 1</string>
     <string name="edit_institution_other">Outro</string>
-    <string name="edit_settle_title">Parcelas no dia 1</string>
-    <string name="edit_settle_subtitle">Já contam como pagas, como na fatura.</string>
     <string name="edit_institution_hint">Toque em Outro para buscar na lista ou escolher nenhuma.</string>
     <string name="edit_institution_hint_none">Sem instituição. Toque em Outro para buscar na lista.</string>
+    <string name="edit_statement_title">Fechamento da fatura</string>
+    <string name="edit_statement_value_day">Dia %1$d</string>
+    <string name="edit_statement_value_none">Sem fatura</string>
+    <string name="edit_statement_hint_none">Opcional, só para parcelas.</string>
+    <string name="edit_statement_hint_legacy">Opcional. Hoje as parcelas contam no dia 1.</string>
+    <string name="edit_statement_hint_day">Só para compras parceladas.</string>
+    <string name="edit_statement_turns_on">Ao salvar, as parcelas pendentes deste mês passam a contar como pagas, na fatura. Recorrentes seguem normais.</string>
+    <string name="edit_statement_turns_off">Ao salvar, as parcelas que estavam na fatura ficam como pagas e as próximas voltam a ser marcadas à mão.</string>
+    <string name="account_badge_closing">fecha dia %1$d</string>
+    <string name="account_closing_day">fatura fecha dia %1$d</string>
 </resources>
