@@ -14,13 +14,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.PreviewLightDark
-import app.velor.core.common.extension.fromDateToString
 import app.velor.core.designsystem.component.amount.AmountEntry
 import app.velor.core.designsystem.component.account.icon
 import app.velor.core.designsystem.component.bank.BankTileGrid
 import app.velor.core.designsystem.component.bank.BankTileItem
 import app.velor.core.designsystem.component.button.Button
-import app.velor.core.designsystem.resources.ic_calendar
 import app.velor.core.designsystem.resources.ic_house_filled
 import app.velor.core.designsystem.resources.ic_invoice
 import app.velor.core.designsystem.resources.ic_money
@@ -28,7 +26,6 @@ import app.velor.core.domain.finance.rule.suggestedSigla
 import app.velor.core.designsystem.component.field.NameSiglaFields
 import app.velor.core.designsystem.component.form.FormScaffold
 import app.velor.core.designsystem.component.chip.Chip
-import app.velor.core.designsystem.component.dialog.DateDialog
 import app.velor.core.designsystem.component.divider.Divider
 import app.velor.core.designsystem.component.empty.EmptyState
 import app.velor.core.designsystem.component.list.ListRow
@@ -70,7 +67,6 @@ import app.velor.feature.accounts.resources.edit_institution_search
 import app.velor.feature.accounts.resources.edit_kind
 import app.velor.feature.accounts.resources.edit_name_placeholder
 import app.velor.feature.accounts.resources.edit_opening_balance
-import app.velor.feature.accounts.resources.edit_opening_date
 import app.velor.feature.accounts.resources.edit_settle_subtitle
 import app.velor.feature.accounts.resources.edit_settle_text
 import app.velor.feature.accounts.resources.edit_settle_title
@@ -80,7 +76,6 @@ import app.velor.feature.accounts.resources.edit_warning_settle_turns_off
 import app.velor.feature.accounts.resources.edit_warning_sigla_taken
 import app.velor.feature.accounts.resources.accounts_error_text
 import app.velor.feature.accounts.resources.accounts_error_title
-import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.stringResource
 import app.velor.core.designsystem.resources.Res as DesignSystemRes
 import app.velor.core.ui.resources.Res as UiRes
@@ -155,15 +150,6 @@ private fun EditOverlays(
             )
         }
     }
-    val date = form.openingDate
-    if (uiState.datePickerVisible && date != null) {
-        DateDialog(
-            date = date,
-            maxDate = uiState.maxDate,
-            onConfirm = { onExecuteIntent(AccountEditIntent.SetOpeningDate(it)) },
-            onDismiss = { onExecuteIntent(AccountEditIntent.SetDatePickerVisible(false)) },
-        )
-    }
     if (uiState.institutionPickerVisible) {
         InstitutionPicker(uiState = uiState, onExecuteIntent = onExecuteIntent)
     }
@@ -226,17 +212,6 @@ private fun EditForm(
                     MoneyText(
                         cents = signedAmount(form.balanceMagnitudeCents, form.balanceNegative),
                         variant = TextVariant.AmountSmall,
-                    )
-                },
-            )
-            ListRow(
-                title = stringResource(Res.string.edit_opening_date),
-                icon = DesignSystemRes.drawable.ic_calendar,
-                onClick = { onExecuteIntent(AccountEditIntent.SetDatePickerVisible(true)) },
-                trailing = {
-                    Text(
-                        text = form.openingDate?.fromDateToString("dd/MM/yyyy").orEmpty(),
-                        variant = TextVariant.MonoCaption,
                     )
                 },
             )
@@ -388,7 +363,7 @@ private fun Preview() {
         AccountEditScreen(
             uiState = AccountEditUiState(
                 loaded = true,
-                form = AccountForm(name = "Nubank", sigla = "NU", openingDate = LocalDate(2026, 12, 1)),
+                form = AccountForm(name = "Nubank", sigla = "NU"),
             ),
         )
     }

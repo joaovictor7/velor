@@ -3,7 +3,6 @@ package app.velor.feature.accounts.presentation.ui.edit.viewmodel
 import app.velor.core.domain.finance.model.AccountKind
 import app.velor.core.domain.finance.model.AmountKey
 import app.velor.core.ui.interfaces.Intent
-import kotlinx.datetime.LocalDate
 
 internal sealed interface AccountEditIntent : Intent<AccountEditIntentReceiver> {
     data class SetName(private val value: String) : AccountEditIntent {
@@ -25,10 +24,6 @@ internal sealed interface AccountEditIntent : Intent<AccountEditIntentReceiver> 
         override fun toString() = "PressBalanceKey"
     }
 
-    data class SetOpeningDate(private val date: LocalDate) : AccountEditIntent {
-        override fun execute(intentReceiver: AccountEditIntentReceiver) = intentReceiver.setOpeningDate(date)
-    }
-
     data class SetIncludeInTotal(private val value: Boolean) : AccountEditIntent {
         override fun execute(intentReceiver: AccountEditIntentReceiver) = intentReceiver.setIncludeInTotal(value)
     }
@@ -40,11 +35,6 @@ internal sealed interface AccountEditIntent : Intent<AccountEditIntentReceiver> 
     data class SetBalanceSheetVisible(private val visible: Boolean) : AccountEditIntent {
         override fun execute(intentReceiver: AccountEditIntentReceiver) =
             intentReceiver.setBalanceSheetVisible(visible)
-    }
-
-    data class SetDatePickerVisible(private val visible: Boolean) : AccountEditIntent {
-        override fun execute(intentReceiver: AccountEditIntentReceiver) =
-            intentReceiver.setDatePickerVisible(visible)
     }
 
     data class SetInstitutionPickerVisible(private val visible: Boolean) : AccountEditIntent {

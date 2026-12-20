@@ -28,8 +28,6 @@ import dev.mokkery.MockMode
 import dev.mokkery.mock
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.test.runTest
-import kotlinx.datetime.DateTimeUnit
-import kotlinx.datetime.plus
 import kotlinx.datetime.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -67,13 +65,12 @@ class AccountEditViewModelTest : BaseTest() {
     }
 
     @Test
-    fun `GIVEN a new account WHEN created THEN the form is empty and dated today and not dirty`() {
+    fun `GIVEN a new account WHEN created THEN the form is empty and not dirty`() {
         create()
 
         assertTrue(state.loaded)
         assertTrue(state.isNew)
         assertEquals("", state.form.name)
-        assertEquals(TEST_TODAY, state.form.openingDate)
         assertTrue(state.form.includeInTotal)
         assertFalse(state.dirty)
     }
@@ -567,14 +564,16 @@ class AccountEditViewModelTest : BaseTest() {
     }
 
     @Test
-    fun `GIVEN a future date WHEN picking the opening date THEN it is refused`() = runTest {
-        val viewModel = create()
+    fun `GIVEN a stored account WHEN saving an edit THEN its opening date is preserved`() = runTest {
+        accounts.upsert(testAccount("a"))
+        val viewModel = create("a")
+        viewModel.setName("Outro nome")
 
-        viewModel.setOpeningDate(TEST_TODAY.plus(1, DateTimeUnit.DAY))
-        assertEquals(TEST_TODAY, state.form.openingDate)
+        viewModel.save()
 
-        viewModel.setOpeningDate(LocalDate(2026, 6, 1))
-        assertEquals(LocalDate(2026, 6, 1), state.form.openingDate)
+        val stored = accounts.stored.single()
+        assertEquals("Outro nome", stored.name)
+        assertEquals(LocalDate(2026, 1, 1), stored.openingDate)
     }
 
     @Test

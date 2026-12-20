@@ -60,6 +60,7 @@ internal class AccountEditViewModel(
     private val pinnedIspbs = mutableListOf<String>()
     private var nameTouched = accountId != null
     private var siglaTouched = accountId != null
+    private var storedOpeningDate: LocalDate? = null
 
     init {
         load()
@@ -122,12 +123,6 @@ internal class AccountEditViewModel(
         }
     }
 
-    override fun setOpeningDate(date: LocalDate) {
-        if (date > clock.today()) return
-        updateForm { it.copy(openingDate = date) }
-        _uiState.update { it.copy(datePickerVisible = false) }
-    }
-
     override fun setIncludeInTotal(value: Boolean) {
         updateForm { it.copy(includeInTotal = value) }
     }
@@ -138,10 +133,6 @@ internal class AccountEditViewModel(
 
     override fun setBalanceSheetVisible(visible: Boolean) {
         _uiState.update { it.copy(balanceSheetVisible = visible) }
-    }
-
-    override fun setDatePickerVisible(visible: Boolean) {
-        _uiState.update { it.copy(datePickerVisible = visible, maxDate = if (visible) clock.today() else it.maxDate) }
     }
 
     override fun setInstitutionPickerVisible(visible: Boolean) {
@@ -173,7 +164,6 @@ internal class AccountEditViewModel(
     override fun save() {
         val state = _uiState.value
         val form = state.form
-        val openingDate = form.openingDate ?: return
         if (state.saving || state.saved || !state.loaded || state.notFound || state.loadFailed) return
         _uiState.update { it.copy(formStatus = it.formStatus.startSaving(), saveFailed = false) }
         viewModelScope.launch {
@@ -187,7 +177,7 @@ internal class AccountEditViewModel(
                     sigla = form.sigla,
                     kind = form.kind,
                     openingBalanceCents = signedAmount(form.balanceMagnitudeCents, form.balanceNegative),
-                    openingDate = openingDate,
+                    openingDate = storedOpeningDate ?: clock.today(),
                     includeInTotal = form.includeInTotal,
                     settleInstallments = form.settleInstallments && form.kind.allowsInstallmentSettlement,
                     institutionIspb = form.institutionIspb,
@@ -228,7 +218,8 @@ internal class AccountEditViewModel(
                     _uiState.update { it.copy(loaded = true, notFound = true) }
                     return@runAsyncTask
                 }
-                val form = stored?.toForm() ?: AccountForm(openingDate = clock.today())
+                val form = stored?.toForm() ?: AccountForm()
+                storedOpeningDate = stored?.openingDate
                 form.institutionIspb?.let { pin(it) }
                 _uiState.update {
                     it.copy(loaded = true, form = form, initialForm = form, balancePrefilled = stored != null)
@@ -298,7 +289,6 @@ internal class AccountEditViewModel(
         kind = kind,
         balanceMagnitudeCents = abs(openingBalanceCents),
         balanceNegative = openingBalanceCents < 0,
-        openingDate = openingDate,
         includeInTotal = includeInTotal,
         settleInstallments = settleInstallmentsFrom != null,
         institutionIspb = institutionIspb,

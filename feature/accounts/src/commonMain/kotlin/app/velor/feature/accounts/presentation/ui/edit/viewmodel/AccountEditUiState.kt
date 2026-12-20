@@ -3,7 +3,6 @@ package app.velor.feature.accounts.presentation.ui.edit.viewmodel
 import app.velor.core.domain.finance.model.AccountKind
 import app.velor.core.domain.finance.model.Institution
 import app.velor.core.ui.util.FormStatus
-import kotlinx.datetime.LocalDate
 
 internal data class AccountForm(
     val name: String = "",
@@ -11,7 +10,6 @@ internal data class AccountForm(
     val kind: AccountKind = AccountKind.CHECKING,
     val balanceMagnitudeCents: Long = 0L,
     val balanceNegative: Boolean = false,
-    val openingDate: LocalDate? = null,
     val includeInTotal: Boolean = true,
     val settleInstallments: Boolean = false,
     val institutionIspb: String? = null,
@@ -26,7 +24,6 @@ internal data class AccountEditUiState(
     val initialForm: AccountForm = AccountForm(),
     val balancePrefilled: Boolean = false,
     val balanceSignChosen: Boolean = false,
-    val maxDate: LocalDate? = null,
     val institutionAvailable: Boolean = false,
     val bankGrid: List<Institution> = emptyList(),
     val institutionQuery: String = "",
@@ -34,7 +31,6 @@ internal data class AccountEditUiState(
     val institutionResultsTruncated: Boolean = false,
     val institutionPickerVisible: Boolean = false,
     val balanceSheetVisible: Boolean = false,
-    val datePickerVisible: Boolean = false,
     val siglaTaken: Boolean = false,
     val nameError: Boolean = false,
     val siglaError: Boolean = false,
