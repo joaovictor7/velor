@@ -31,9 +31,9 @@ private fun remoteImageLoader(context: PlatformContext): ImageLoader =
         .also { loader = it }
 
 /**
- * Image downloaded from [url] (PNG or SVG, up to 1 MB), only over https and without credentials. While it loads, when
- * the link is missing or not https, and when the download fails, [fallback] is drawn instead; [onLoaded] runs once it
- * shows.
+ * Image downloaded from [url] (PNG or SVG, up to 1 MB), only over https and without credentials. It shimmers while it
+ * loads. When the link is missing or not https, when the download fails and when it takes too long, [fallback] is drawn
+ * instead; [onLoaded] runs once the image shows.
  */
 @Composable
 fun AsyncImage(
@@ -57,7 +57,7 @@ fun AsyncImage(
         alignment = alignment,
         contentScale = contentScale,
         onSuccess = { onLoaded() },
-        loading = { fallback() },
+        loading = { ImageShimmer(fallback = fallback) },
         error = { fallback() },
     )
 }
