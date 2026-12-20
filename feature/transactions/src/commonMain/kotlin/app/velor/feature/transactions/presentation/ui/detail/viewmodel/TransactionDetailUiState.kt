@@ -2,6 +2,7 @@ package app.velor.feature.transactions.presentation.ui.detail.viewmodel
 
 import app.velor.core.designsystem.component.ledger.LedgerEntry
 import app.velor.core.domain.finance.rule.SeriesImpact
+import app.velor.feature.transactions.presentation.ui.series.EditScopes
 import app.velor.feature.transactions.presentation.ui.series.SeriesAction
 import kotlinx.datetime.YearMonth
 
@@ -33,6 +34,7 @@ internal data class TransactionDetailUiState(
     val impact: SeriesImpact? = null,
     val transfer: TransferAmounts? = null,
     val invoice: StatementInvoice? = null,
+    val editScopes: EditScopes? = null,
     val sheet: SeriesAction? = null,
     val confirmDeleteAll: Boolean = false,
     val busy: Boolean = false,

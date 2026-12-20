@@ -141,22 +141,12 @@
     <string name="tx_message_monthly_saved">Lançamento mensal salvo</string>
     <string name="tx_message_off_statement">Parcela fora da fatura</string>
     <string name="detail_take_off_statement">Tirar da fatura</string>
-    <string name="series_sheet_edit_title">Editar lançamento da série</string>
     <string name="series_sheet_delete_title">Excluir da série</string>
     <string name="series_sheet_stop_title">Parar de repetir</string>
     <string name="series_scope_only_this">Só esta</string>
     <string name="series_scope_only_this_text">As outras não mudam.</string>
     <string name="series_scope_only_this_paid">Esta já está paga e não pode ser excluída sozinha.</string>
-    <string name="series_scope_only_this_paid_edit">Esta já está paga: só descrição e categoria mudam.</string>
     <string name="series_scope_this_and_next">Esta e as próximas</string>
-    <plurals name="series_scope_edit_count">
-        <item quantity="one">%1$d lançamento será alterado.</item>
-        <item quantity="other">%1$d lançamentos serão alterados.</item>
-    </plurals>
-    <plurals name="series_scope_paid_partial">
-        <item quantity="one">%1$d lançamento pago muda só descrição e categoria.</item>
-        <item quantity="other">%1$d lançamentos pagos mudam só descrição e categoria.</item>
-    </plurals>
     <string name="series_scope_whole">Excluir a série inteira</string>
     <string name="series_scope_whole_text">Remove todos os lançamentos da série, também os pagos. Pede confirmação.</string>
     <string name="series_delete_all_title">Excluir a série inteira?</string>
@@ -186,20 +176,30 @@
     </plurals>
     <string name="series_stop_none">Este e os anteriores ficam. Nenhum lançamento novo será criado.</string>
     <string name="series_stop_action">Parar de repetir a partir daqui</string>
-    <string name="detail_stop_repeating">Parar de repetir</string>
-    <string name="tx_series_only_this">Alterando só este lançamento.</string>
-    <string name="tx_series_this_and_next">Alterando este e os próximos.</string>
-    <string name="tx_series_only_this_paid">Este lançamento já está pago: só descrição e categoria mudam.</string>
-    <string name="tx_series_paid_locked">Valor, dia, conta e opções não mudam em lançamento pago.</string>
-    <plurals name="tx_series_reach_full">
-        <item quantity="one">%1$d lançamento pendente muda por inteiro.</item>
-        <item quantity="other">%1$d lançamentos pendentes mudam por inteiro.</item>
+    <string name="series_edit_sheet_title">O que você quer editar?</string>
+    <string name="series_edit_only_this">Só esta</string>
+    <string name="series_edit_only_this_text">As outras não mudam</string>
+    <string name="series_edit_this_and_next">Esta e as próximas</string>
+    <string name="series_edit_next_monthly_text">As já pagas não mudam</string>
+    <plurals name="series_edit_next_count">
+        <item quantity="one">%1$d parcela</item>
+        <item quantity="other">%1$d parcelas</item>
     </plurals>
+    <string name="tx_series_title_installment">Parcela %1$d de %2$d</string>
+    <string name="tx_series_title_monthly">Todo mês</string>
+    <string name="tx_series_monthly_marks_spoken">Todo mês. %1$s</string>
+    <string name="tx_adjustment_title">Ajuste de saldo</string>
+    <string name="tx_settled_on_statement">Na fatura</string>
+    <string name="tx_installment_becomes_first">Este lançamento vira a 1ª parcela.</string>
+    <string name="tx_monthly_info_from_this">Repete todo dia %1$d, a partir deste.</string>
+    <string name="tx_monthly_info_short_from_this">Repete todo dia %1$d, no último dia nos meses mais curtos, a partir deste.</string>
+    <string name="tx_error_future_settlement">Data futura não pode ficar como paga. Mude a data ou deixe pendente.</string>
+    <string name="tx_error_nothing_pending">Não restam lançamentos pendentes para alterar.</string>
+    <string name="detail_stop_repeating">Parar de repetir</string>
     <string name="tx_series_day">Dia do mês</string>
     <string name="tx_series_day_hint">1 a 31</string>
     <string name="tx_series_day_short">Meses mais curtos usam o último dia.</string>
     <string name="tx_series_day_error">Informe um dia de 1 a 31.</string>
-    <string name="tx_series_amount_locked">As parcelas mantêm o valor e a quantidade. Para mudar, exclua a série e crie de novo.</string>
     <string name="tx_message_series_saved">Lançamentos salvos</string>
     <string name="tx_message_series_deleted">Lançamentos excluídos</string>
     <string name="tx_message_series_stopped">Repetição encerrada</string>

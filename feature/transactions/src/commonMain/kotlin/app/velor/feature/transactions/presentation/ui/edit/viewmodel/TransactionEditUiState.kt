@@ -5,15 +5,15 @@ import app.velor.core.domain.finance.model.AmountInput
 import app.velor.core.domain.finance.model.CategoryIcon
 import app.velor.core.domain.finance.model.FinanceLimits
 import app.velor.core.domain.finance.model.FinanceResult
+import app.velor.core.domain.finance.model.FinancialTransaction
+import app.velor.core.domain.finance.model.TransactionSeries
 import app.velor.core.domain.finance.model.TransactionType
 import app.velor.core.domain.finance.rule.Ledger
-import app.velor.core.domain.finance.rule.OccurrenceEdit
-import app.velor.core.domain.finance.rule.SeriesEditReach
-import app.velor.core.domain.finance.rule.SeriesImpact
+import app.velor.core.domain.finance.rule.InstallmentPurchaseTotals
 import app.velor.core.domain.finance.rule.SeriesScope
 import app.velor.core.domain.finance.rule.canSettleEntry
-import app.velor.core.domain.finance.rule.editReach
-import app.velor.core.domain.finance.rule.fullReach
+import app.velor.core.domain.finance.rule.installmentPurchaseTotals
+import app.velor.core.domain.finance.rule.signedEntryAmount
 import app.velor.core.domain.finance.rule.onlyOtherAccountId
 import app.velor.core.domain.finance.rule.earliestMonthlyStart
 import app.velor.core.domain.finance.rule.overdueOnMonthlyCreation
@@ -37,7 +37,7 @@ private const val CATEGORY_LEAD_FROM = 4
 private fun QuickPiece.carriesNews() = this !is QuickPiece.Description &&
     !(this is QuickPiece.Type && type == TransactionType.EXPENSE)
 
-internal enum class CurrencyIssue { Mismatch, UnexpectedCounterAmount }
+internal enum class SaveIssue { Mismatch, UnexpectedCounterAmount, FutureSettlement, NothingPending }
 
 internal enum class EntryField(val hiddenWithKeypad: Boolean = false) {
     Amount,
@@ -54,14 +54,18 @@ internal enum class EntryField(val hiddenWithKeypad: Boolean = false) {
 internal data class SeriesEditInfo(
     val scope: SeriesEditScope,
     val installment: Boolean,
+    val targetId: String,
+    val stored: TransactionSeries,
+    val members: List<FinancialTransaction>,
+    val position: Int? = null,
+    val count: Int? = null,
     val differsFromSeries: Boolean = false,
-    val impact: SeriesImpact? = null,
+    val statement: Boolean = false,
+    val highlighted: Set<Int> = emptySet(),
 ) {
-    val seriesScope get() = if (scope == SeriesEditScope.THIS_ONLY) SeriesScope.THIS_ONLY else SeriesScope.THIS_AND_NEXT
+    val thisOnly get() = scope == SeriesEditScope.THIS_ONLY
 
-    val paidOnly get() = scope == SeriesEditScope.THIS_ONLY && impact?.thisOnly == false
-
-    val amountLocked get() = installment || paidOnly
+    val seriesScope get() = if (thisOnly) SeriesScope.THIS_ONLY else SeriesScope.THIS_AND_NEXT
 }
 
 internal data class TransferSideView(
@@ -116,7 +120,7 @@ internal data class TransactionEditUiState(
     val counterTargeted: Boolean = false,
     val currencyNotice: String? = null,
     val currencyNoticeFrom: String? = null,
-    val currencyIssue: CurrencyIssue? = null,
+    val saveIssue: SaveIssue? = null,
     val dayError: Boolean = false,
     val series: SeriesEditInfo? = null,
     val statementMoves: Int = 0,
@@ -279,15 +283,37 @@ internal data class TransactionEditUiState(
 
     val selectedCategory get() = categories.firstOrNull { it.id == form.categoryId }
 
-    val seriesReach: SeriesEditReach?
+    val isAdjustment get() = form.type == TransactionType.ADJUSTMENT
+
+    val installmentsCountingAsPaid: Int
         get() {
-            val info = series ?: return null
-            val impact = info.impact ?: return null
-            val edit = form.toOccurrenceEdit(initialForm, info.amountLocked)
-            return if (edit.isEmpty) impact.fullReach(info.seriesScope) else impact.editReach(info.seriesScope, edit)
+            val info = series ?: return 0
+            if (!info.thisOnly) return statementMoves
+            val target = info.members.firstOrNull { it.id == info.targetId } ?: return 0
+            val date = form.date ?: return 0
+            val today = today ?: return 0
+            val changed = form.accountId != initialForm.accountId || date != initialForm.date
+            if (!info.installment || !target.autoSettle || initialForm.settled || form.settled || !changed) return 0
+            val from = account(form.accountId)?.settleInstallmentsFrom
+            return if (settlesInstallmentOn(from, date, today.yearMonth)) 1 else 0
         }
 
-    val canRepeat get() = isNew && series == null && form.type != TransactionType.TRANSFER
+    val purchaseTotals: InstallmentPurchaseTotals?
+        get() {
+            val info = series?.takeIf { it.installment } ?: return null
+            val ledger = ledger ?: return null
+            return installmentPurchaseTotals(
+                series = info.stored,
+                transactions = info.members,
+                targetId = info.targetId,
+                scope = info.seriesScope,
+                newAmountCents = signedEntryAmount(form.type, form.amount.magnitudeCents),
+                accounts = ledger.accounts,
+                today = ledger.today,
+            )
+        }
+
+    val canRepeat get() = series == null && !isAdjustment && form.type != TransactionType.TRANSFER
 
     val installmentPlan get() = if (canRepeat) form.installmentPlan(afterClosing) else null
 
@@ -343,7 +369,11 @@ internal data class TransactionEditUiState(
         } ?: 0
 
     val offersSettledChoice
-        get() = series == null && canSettle && (!offersStatementChoice || firstMonthHasNoStatement)
+        get() = when {
+            isAdjustment -> false
+            series != null -> series.thisOnly && (canSettle || series.statement)
+            else -> canSettle && (!offersStatementChoice || firstMonthHasNoStatement)
+        }
 
     val canSettle get() = form.date?.let { date -> today?.let { canSettleEntry(date, it) } } ?: false
 

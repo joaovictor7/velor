@@ -37,6 +37,11 @@ import dev.mokkery.MockMode
 import dev.mokkery.mock
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.launch
+import app.velor.core.domain.finance.model.TransactionType
+import app.velor.core.domain.finance.rule.SeriesWrite
+import app.velor.core.router.navkey.transactions.SeriesEditScope
+import app.velor.core.router.navkey.transactions.TransactionEditNavKey
 import kotlinx.datetime.LocalDate
 import app.velor.core.designsystem.component.ledger.LedgerEntryStatus
 import kotlin.test.Test
@@ -197,6 +202,64 @@ class TransactionDetailViewModelTest : BaseTest() {
 
         viewModel.dismissSheet()
         assertNull(viewModel.uiState.value.sheet)
+    }
+
+    private suspend fun seedLastInstallment() {
+        val rows = (1..2).map { number ->
+            testTransaction(
+                "i$number", amountCents = -3_000L, seriesId = "i",
+                settledOn = TEST_TODAY.takeIf { number == 1 },
+            ).copy(occurrenceMonth = null, installmentNumber = number, date = TEST_TODAY.plus(number - 1, DateTimeUnit.MONTH))
+        }
+        val series = TransactionSeries(
+            id = "i", kind = SeriesKind.INSTALLMENT, accountId = "a", categoryId = "food", amountCents = -6_000L,
+            installments = 2, startDate = TEST_TODAY, createdAt = TEST_NOW, updatedAt = TEST_NOW,
+        )
+        seriesRepository.apply(SeriesWrite(series = series, upserts = rows, at = TEST_NOW))
+    }
+
+    @Test
+    fun `GIVEN the last pending installment WHEN editing THEN it goes straight to only this`() = runTest {
+        seedLastInstallment()
+        val viewModel = viewModel("i2")
+        val events = mutableListOf<TransactionDetailUiEvent>()
+        val job = launch(dispatcher) { viewModel.uiEvent.collect { events += it } }
+
+        viewModel.edit()
+
+        job.cancel()
+        assertEquals(false, viewModel.uiState.value.editScopes?.nextAvailable)
+        assertNull(viewModel.uiState.value.sheet)
+        val navigation = (events.single() as TransactionDetailUiEvent.NavigateTo).navigationModel
+        assertEquals(SeriesEditScope.THIS_ONLY, (navigation.navKey as TransactionEditNavKey).seriesScope)
+    }
+
+    @Test
+    fun `GIVEN a series with pending ones after WHEN editing THEN the sheet carries what each option changes`() =
+        runTest {
+            val viewModel = viewModel("m1")
+
+            viewModel.edit()
+
+            assertEquals(SeriesAction.Edit, viewModel.uiState.value.sheet)
+            assertEquals(true, viewModel.uiState.value.editScopes?.monthly)
+            assertEquals(true, viewModel.uiState.value.editScopes?.nextAvailable)
+        }
+
+    @Test
+    fun `GIVEN a balance adjustment WHEN editing THEN the form opens for it`() = runTest {
+        transactions.upsert(
+            testTransaction("adj", categoryId = null, amountCents = 5_000L, type = TransactionType.ADJUSTMENT),
+        )
+        val viewModel = viewModel("adj")
+        val events = mutableListOf<TransactionDetailUiEvent>()
+        val job = launch(dispatcher) { viewModel.uiEvent.collect { events += it } }
+
+        viewModel.edit()
+
+        job.cancel()
+        val navigation = (events.single() as TransactionDetailUiEvent.NavigateTo).navigationModel
+        assertEquals("adj", (navigation.navKey as TransactionEditNavKey).transactionId)
     }
 
     @Test

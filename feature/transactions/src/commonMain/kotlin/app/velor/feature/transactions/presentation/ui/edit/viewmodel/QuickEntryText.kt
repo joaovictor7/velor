@@ -64,7 +64,7 @@ internal class QuickEntryText(
                 accountError = false,
                 counterError = false,
                 counterAmountError = false,
-                currencyIssue = null,
+                saveIssue = null,
                 saveFailed = false,
                 errorFocus = null,
                 quick = current.quick.appliedWith(merge, current.form),

@@ -27,12 +27,14 @@ import app.velor.core.domain.finance.rule.SeriesScope
 import app.velor.core.domain.finance.rule.StatementDirection
 import app.velor.core.domain.finance.rule.statementMoveAvailability
 import app.velor.core.domain.finance.rule.seriesImpact
+import app.velor.core.domain.finance.rule.seriesScopeReaches
 import app.velor.core.domain.finance.usecase.DeleteSeriesOccurrenceUseCase
 import app.velor.core.domain.finance.usecase.MoveInstallmentStatementUseCase
 import app.velor.core.domain.finance.usecase.SavedSeries
 import app.velor.core.domain.finance.usecase.StopSeriesRepeatingUseCase
 import app.velor.core.domain.finance.usecase.UndoSeriesChangeUseCase
 import app.velor.core.router.navkey.transactions.SeriesEditScope
+import app.velor.feature.transactions.presentation.ui.series.EditScopes
 import app.velor.feature.transactions.presentation.ui.series.SeriesAction
 import app.velor.core.domain.finance.repository.TransactionSeriesRepository
 import app.velor.core.domain.finance.usecase.ObserveLedgerUseCase
@@ -90,6 +92,7 @@ internal class TransactionDetailViewModel(
         val impact: SeriesImpact?,
         val transfer: TransferAmounts?,
         val invoice: StatementInvoice?,
+        val editScopes: EditScopes?,
     )
 
     override val intentReceiver = this
@@ -132,8 +135,21 @@ internal class TransactionDetailViewModel(
         if (state.locked) return
         val entry = state.entry ?: return
         when {
-            entry.simple -> navigate(TransactionEditNavKey(transactionId = entry.id, entryId = ids.newId()))
-            state.canChangeSeries -> _uiState.update { it.copy(sheet = SeriesAction.Edit) }
+            entry.simple || entry.kind == LedgerEntryKind.Adjustment ->
+                navigate(TransactionEditNavKey(transactionId = entry.id, entryId = ids.newId()))
+            state.canChangeSeries -> {
+                if (state.editScopes?.nextAvailable == false) {
+                    navigate(
+                        TransactionEditNavKey(
+                            transactionId = entry.id,
+                            entryId = ids.newId(),
+                            seriesScope = SeriesEditScope.THIS_ONLY,
+                        ),
+                    )
+                } else {
+                    _uiState.update { it.copy(sheet = SeriesAction.Edit) }
+                }
+            }
         }
     }
 
@@ -346,7 +362,11 @@ internal class TransactionDetailViewModel(
                             logoOf = { account -> account.institutionIspb?.let(logoByIspb::get) },
                         )
                         val entry = factory.create(it)
-                        Loaded(entry, impact, transfer, invoiceOf(ledger, seriesList, it, entry))
+                        val scopes = seriesList.firstOrNull { series -> series.id == it.seriesId }?.let { series ->
+                            val members = ledger.transactions.filter { member -> member.seriesId == series.id }
+                            editScopesOf(series, members, it, ledger)
+                        }
+                        Loaded(entry, impact, transfer, invoiceOf(ledger, seriesList, it, entry), scopes)
                     }
                 }.flowOn(computation),
                 onError = { _uiState.update { it.copy(status = DetailStatus.Error) } },
@@ -362,6 +382,7 @@ internal class TransactionDetailViewModel(
                                 impact = null,
                                 transfer = null,
                                 invoice = null,
+                                editScopes = null,
                             )
                         }
                     } else {
@@ -371,11 +392,30 @@ internal class TransactionDetailViewModel(
                             impact = found.impact,
                             transfer = found.transfer,
                             invoice = found.invoice,
+                            editScopes = found.editScopes,
                         )
                     }
                 }
             }
         }
+    }
+
+    private fun editScopesOf(
+        series: TransactionSeries,
+        members: List<FinancialTransaction>,
+        target: FinancialTransaction,
+        ledger: Ledger,
+    ): EditScopes? {
+        val reaches = seriesScopeReaches(series, members, target.id, ledger.accounts, ledger.today) ?: return null
+        val only = reaches.firstOrNull { it.scope == SeriesScope.THIS_ONLY } ?: return null
+        val next = reaches.firstOrNull { it.scope == SeriesScope.THIS_AND_NEXT } ?: return null
+        return EditScopes(
+            monthly = series.kind == SeriesKind.MONTHLY,
+            total = series.installments ?: 0,
+            onlyThis = only.changed.mapNotNull { it.installmentNumber }.toSet(),
+            nextOnes = next.changed.mapNotNull { it.installmentNumber }.toSet(),
+            nextAvailable = next.changed.any { it.id != target.id } || next.followsFuture,
+        )
     }
 
     private fun invoiceOf(

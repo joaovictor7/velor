@@ -6,6 +6,8 @@ import app.velor.core.domain.finance.model.DefaultCategory
 import app.velor.core.domain.finance.model.FinancialTransaction
 import app.velor.core.domain.finance.model.TransactionType
 import app.velor.core.domain.finance.usecase.CreateSeriesUseCase
+import app.velor.core.domain.finance.usecase.ConvertToSeriesUseCase
+import app.velor.core.domain.finance.usecase.EditBalanceAdjustmentUseCase
 import app.velor.core.domain.finance.usecase.EditSeriesOccurrenceUseCase
 import app.velor.core.domain.finance.usecase.ObserveLedgerUseCase
 import app.velor.core.domain.finance.usecase.GetDefaultEntryAccountUseCase
@@ -83,6 +85,8 @@ class TransactionEditQuickEntryTest : BaseTest() {
         createSeries = CreateSeriesUseCase(seriesRepository, accounts, categories, clock, ids),
         undoCreateSeries = UndoCreateSeriesUseCase(seriesRepository, transactions, clock),
         editSeries = EditSeriesOccurrenceUseCase(seriesRepository, transactions, accounts, categories, clock),
+        convertToSeries = ConvertToSeriesUseCase(seriesRepository, transactions, accounts, categories, clock, SequentialIdGenerator()),
+        editAdjustment = EditBalanceAdjustmentUseCase(transactions, clock),
         undoSeries = UndoSeriesChangeUseCase(seriesRepository, clock),
         formFactory = EntryFormFactory(GetDefaultEntryAccountUseCase(accounts, transactions)),
         messenger = messenger,
@@ -464,6 +468,8 @@ class TransactionEditQuickEntryTest : BaseTest() {
             createSeries = CreateSeriesUseCase(seriesRepository, accounts, categories, clock, ids),
             undoCreateSeries = UndoCreateSeriesUseCase(seriesRepository, repository, clock),
             editSeries = EditSeriesOccurrenceUseCase(seriesRepository, repository, accounts, categories, clock),
+            convertToSeries = ConvertToSeriesUseCase(seriesRepository, repository, accounts, categories, clock, SequentialIdGenerator()),
+            editAdjustment = EditBalanceAdjustmentUseCase(repository, clock),
             undoSeries = UndoSeriesChangeUseCase(seriesRepository, clock),
             formFactory = EntryFormFactory(GetDefaultEntryAccountUseCase(accounts, repository)),
             messenger = messenger,

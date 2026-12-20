@@ -83,6 +83,8 @@ import app.velor.core.designsystem.component.category.CategoryTileItem
 import app.velor.core.designsystem.component.category.CategoryTileRow
 import app.velor.core.designsystem.component.category.drawable
 import app.velor.core.designsystem.component.field.SelectField
+import app.velor.core.designsystem.component.installment.InstallmentPurchaseSummary
+import app.velor.core.designsystem.component.installment.InstallmentRangeMarks
 import app.velor.core.designsystem.component.flow.color
 import app.velor.core.designsystem.component.flow.enums.FlowType
 import app.velor.core.designsystem.component.flow.icon
@@ -119,14 +121,13 @@ import app.velor.core.domain.finance.model.FinanceLimits
 import app.velor.core.domain.finance.model.FinanceResult
 import app.velor.core.domain.finance.model.TransactionType
 import app.velor.core.router.model.NavigationModel
-import app.velor.core.domain.finance.rule.SeriesEditReach
 import app.velor.core.domain.finance.rule.installmentDate
 import app.velor.core.router.navkey.transactions.SeriesEditScope
 import app.velor.core.ui.interfaces.Intent
 import app.velor.core.ui.util.UiEventsObserver
 import app.velor.feature.transactions.presentation.ui.edit.viewmodel.AccountOption
 import app.velor.feature.transactions.presentation.ui.edit.viewmodel.CategoryOption
-import app.velor.feature.transactions.presentation.ui.edit.viewmodel.CurrencyIssue
+import app.velor.feature.transactions.presentation.ui.edit.viewmodel.SaveIssue
 import app.velor.feature.transactions.presentation.ui.edit.viewmodel.EntryForm
 import app.velor.feature.transactions.domain.quickentry.QuickEntryWarning
 import app.velor.feature.transactions.presentation.ui.edit.viewmodel.EntryRepeat
@@ -240,19 +241,25 @@ import app.velor.feature.transactions.resources.tx_save_expense
 import app.velor.feature.transactions.resources.tx_save_income
 import app.velor.feature.transactions.resources.tx_save_transfer
 import app.velor.feature.transactions.resources.tx_transfer_pending_note
-import app.velor.feature.transactions.resources.series_scope_paid_partial
-import app.velor.feature.transactions.resources.series_scope_paid_stay
-import app.velor.feature.transactions.resources.tx_series_amount_locked
-import app.velor.feature.transactions.resources.tx_series_only_this_paid
-import app.velor.feature.transactions.resources.tx_series_paid_locked
-import app.velor.feature.transactions.resources.tx_series_reach_full
+import app.velor.feature.transactions.resources.series_edit_next_monthly_text
+import app.velor.feature.transactions.resources.series_edit_only_this
+import app.velor.feature.transactions.resources.series_edit_only_this_text
+import app.velor.feature.transactions.resources.series_edit_this_and_next
+import app.velor.feature.transactions.resources.tx_adjustment_title
+import app.velor.feature.transactions.resources.tx_error_future_settlement
+import app.velor.feature.transactions.resources.tx_error_nothing_pending
+import app.velor.feature.transactions.resources.tx_installment_becomes_first
+import app.velor.feature.transactions.resources.tx_monthly_info_from_this
+import app.velor.feature.transactions.resources.tx_monthly_info_short_from_this
+import app.velor.feature.transactions.resources.tx_series_monthly_marks_spoken
+import app.velor.feature.transactions.resources.tx_series_title_installment
+import app.velor.feature.transactions.resources.tx_series_title_monthly
+import app.velor.feature.transactions.resources.tx_settled_on_statement
 import app.velor.feature.transactions.resources.tx_series_day
 import app.velor.feature.transactions.resources.tx_series_day_error
 import app.velor.feature.transactions.resources.tx_series_day_hint
 import app.velor.feature.transactions.resources.tx_series_day_short
 import app.velor.feature.transactions.resources.tx_series_differs
-import app.velor.feature.transactions.resources.tx_series_only_this
-import app.velor.feature.transactions.resources.tx_series_this_and_next
 import app.velor.feature.transactions.resources.tx_series_to_statement
 import app.velor.feature.transactions.resources.tx_settled_expense
 import app.velor.feature.transactions.resources.tx_settled_first_expense
@@ -267,6 +274,7 @@ import app.velor.feature.transactions.resources.tx_type_expense
 import app.velor.feature.transactions.resources.tx_type_income
 import app.velor.feature.transactions.resources.tx_type_transfer
 import kotlinx.coroutines.flow.Flow
+import kotlin.math.abs
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
@@ -284,6 +292,8 @@ private val contentMaxWidth = VelorTheme.sizing.maxWidthContent
 private val pickerMaxHeight = VelorTheme.sizing.maxHeightList
 private const val MONTH_SHORTEST_DAYS = 28
 private const val DAY_MAX_DIGITS = 2
+private const val MONTHLY_MARKS = 12
+private const val MONTHLY_MARK_FROM = 4
 private const val PREVIEW_LIST_MAX = 4
 private const val TIMES_SIGN = "\u00D7"
 private const val ICON_FONT_SCALE_LIMIT = 1.3f
@@ -346,7 +356,7 @@ internal fun TransactionEditScreen(
     val keypad: @Composable (Modifier) -> Unit = { keypadModifier ->
         AmountKeypad(
             modifier = keypadModifier,
-            signed = false,
+            signed = uiState.isAdjustment,
             onKey = { onExecuteIntent(TransactionEditIntent.PressAmountKey(it)) },
         )
     }
@@ -453,6 +463,18 @@ private fun TransactionEditUiState.saveLabel(): StringResource = when {
 }
 
 @Composable
+private fun TransactionEditUiState.headerTitle(): String {
+    val info = series
+    return when {
+        info != null && info.installment && info.position != null && info.count != null ->
+            stringResource(Res.string.tx_series_title_installment, info.position, info.count)
+        info != null -> stringResource(Res.string.tx_series_title_monthly)
+        isAdjustment -> stringResource(Res.string.tx_adjustment_title)
+        else -> stringResource(if (isNew) Res.string.tx_title_new else Res.string.tx_title_edit)
+    }
+}
+
+@Composable
 private fun EntryHeader(
     uiState: TransactionEditUiState,
     ready: Boolean,
@@ -489,12 +511,20 @@ private fun EntryHeader(
             )
         }
     }
-    val showTypes = uiState.series == null
+    val showTypes = uiState.series == null && !uiState.isAdjustment
     val title: @Composable () -> Unit = {
-        Text(
-            text = stringResource(if (uiState.isNew) Res.string.tx_title_new else Res.string.tx_title_edit),
-            variant = TextVariant.Title,
-        )
+        Column {
+            Text(text = uiState.headerTitle(), variant = TextVariant.Title)
+            uiState.series?.let { info ->
+                Text(
+                    text = stringResource(
+                        if (info.thisOnly) Res.string.series_edit_only_this else Res.string.series_edit_this_and_next,
+                    ),
+                    variant = TextVariant.Caption,
+                    color = VelorTheme.colors.muted,
+                )
+            }
+        }
     }
     Column(
         modifier = Modifier.fillMaxWidth(),
@@ -525,19 +555,12 @@ private fun EntryBody(
     val transfer = form.type == TransactionType.TRANSFER
     val keypad = uiState.keypadVisible
     Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.md)) {
-        uiState.series?.let { info ->
+        if (uiState.series?.differsFromSeries == true) {
             Text(
-                text = seriesNotice(info, uiState.seriesReach),
+                text = stringResource(Res.string.tx_series_differs),
                 variant = TextVariant.BodySmall,
                 color = colors.muted,
             )
-            if (info.differsFromSeries) {
-                Text(
-                    text = stringResource(Res.string.tx_series_differs),
-                    variant = TextVariant.BodySmall,
-                    color = colors.muted,
-                )
-            }
         }
         if (!keypad) {
             AmountSection(
@@ -587,24 +610,19 @@ private fun EntryBody(
             QuickOptions(uiState = uiState, onExecuteIntent = onExecuteIntent)
         } else {
             SwapChip(uiState = uiState, onExecuteIntent = onExecuteIntent)
-            if (uiState.series?.paidOnly == true) {
-                ListRow(
-                    title = stringResource(Res.string.tx_series_day),
-                    trailing = { Text(text = form.dayOfMonth, variant = TextVariant.BodyMedium) },
-                )
-            } else if (uiState.series != null) {
+            if (uiState.series?.thisOnly == false) {
                 DayField(
                     uiState = uiState,
                     requester = errorScroll.getValue(EntryField.Day),
                     onExecuteIntent = onExecuteIntent,
                 )
             }
-            if (uiState.statementMoves > 0) {
+            if (uiState.installmentsCountingAsPaid > 0) {
                 Text(
                     text = pluralStringResource(
                         Res.plurals.tx_series_to_statement,
-                        uiState.statementMoves,
-                        uiState.statementMoves,
+                        uiState.installmentsCountingAsPaid,
+                        uiState.installmentsCountingAsPaid,
                         uiState.account(form.accountId)?.name.orEmpty(),
                     ),
                     variant = TextVariant.BodySmall,
@@ -619,8 +637,9 @@ private fun EntryBody(
                         onExecuteIntent = onExecuteIntent,
                     )
                 }
-                if (uiState.series == null) SettledRow(uiState = uiState, onExecuteIntent = onExecuteIntent)
-                if (!transfer && uiState.series?.paidOnly != true) {
+                SeriesSummary(uiState = uiState)
+                SettledRow(uiState = uiState, onExecuteIntent = onExecuteIntent)
+                if (!transfer && !uiState.isAdjustment) {
                     MoreOptions(uiState = uiState, onExecuteIntent = onExecuteIntent)
                 }
             }
@@ -632,20 +651,24 @@ private fun EntryBody(
                 color = colors.muted,
             )
         }
-        if (!uiState.canSettle && uiState.series == null && !uiState.firstInstallmentCountsAsPaid) {
+        val seriesInfo = uiState.series
+        val staysPending = seriesInfo == null || (seriesInfo.thisOnly && !seriesInfo.statement)
+        if (!uiState.canSettle && staysPending && !uiState.isAdjustment && !uiState.firstInstallmentCountsAsPaid) {
             Text(
                 text = stringResource(Res.string.tx_future_pending),
                 variant = TextVariant.BodySmall,
                 color = colors.muted,
             )
         }
-        if (uiState.saveFailed || uiState.currencyIssue != null) {
+        if (uiState.saveFailed || uiState.saveIssue != null) {
             FieldError(
                 modifier = Modifier.bringIntoViewRequester(errorScroll.getValue(EntryField.Generic)),
                 text = stringResource(
-                    when (uiState.currencyIssue) {
-                        CurrencyIssue.Mismatch -> Res.string.tx_error_currency_mismatch
-                        CurrencyIssue.UnexpectedCounterAmount -> Res.string.tx_error_counter_unexpected
+                    when (uiState.saveIssue) {
+                        SaveIssue.Mismatch -> Res.string.tx_error_currency_mismatch
+                        SaveIssue.UnexpectedCounterAmount -> Res.string.tx_error_counter_unexpected
+                        SaveIssue.FutureSettlement -> Res.string.tx_error_future_settlement
+                        SaveIssue.NothingPending -> Res.string.tx_error_nothing_pending
                         null -> Res.string.tx_error_generic
                     },
                 ),
@@ -678,19 +701,6 @@ private fun AmountSection(
             counterField?.invoke()
         } else if (uiState.keypadVisible) {
             AmountDisplay(amount = form.amount, flow = flow, currencyCode = uiState.currency)
-        } else if (uiState.series?.amountLocked == true) {
-            EntryAmountDisplay(uiState = uiState, flow = flow)
-            Text(
-                text = stringResource(
-                    if (uiState.series?.paidOnly == true) {
-                        Res.string.tx_series_paid_locked
-                    } else {
-                        Res.string.tx_series_amount_locked
-                    },
-                ),
-                variant = TextVariant.BodySmall,
-                color = VelorTheme.colors.muted,
-            )
         } else {
             Box(
                 modifier = Modifier
@@ -754,7 +764,7 @@ private fun QuickOptions(
     val form = uiState.form
     val showSettled = uiState.offersSettledChoice
     val showRepeat = uiState.canRepeat
-    val showMore = form.type != TransactionType.TRANSFER && uiState.series?.paidOnly != true
+    val showMore = form.type != TransactionType.TRANSFER && !uiState.isAdjustment
     val showSwap = form.type == TransactionType.TRANSFER && form.accountId != null && form.counterAccountId != null
     if (!showSettled && !showRepeat && !showMore && !showSwap) return
     val closeKeypad = { onExecuteIntent(TransactionEditIntent.SetKeypadVisible(false)) }
@@ -874,7 +884,6 @@ private fun AccountsAndDate(
 ) {
     val form = uiState.form
     val transfer = form.type == TransactionType.TRANSFER
-    val paidOnly = uiState.series?.paidOnly == true
     val accountError = if (uiState.accountError) {
         stringResource(
             when {
@@ -932,24 +941,14 @@ private fun AccountsAndDate(
                         account = uiState.account(form.accountId),
                         logoUrl = uiState.logoUrl(uiState.account(form.accountId)),
                         error = accountError,
-                        enabled = !paidOnly,
+                        enabled = !uiState.isAdjustment,
                         onClick = { onExecuteIntent(TransactionEditIntent.SetPicker(EntryPicker.Account)) },
                     )
                 }
-                if (uiState.series == null) {
-                    FieldPair(stacked = stacked, first = account, second = date)
-                } else if (paidOnly) {
-                    ListRow(
-                        title = stringResource(Res.string.tx_account),
-                        trailing = {
-                            Text(
-                                text = uiState.account(form.accountId)?.name.orEmpty(),
-                                variant = TextVariant.BodyMedium,
-                            )
-                        },
-                    )
-                } else {
+                if (uiState.series?.thisOnly == false) {
                     account(Modifier.fillMaxWidth())
+                } else {
+                    FieldPair(stacked = stacked, first = account, second = date)
                 }
             }
         }
@@ -1071,26 +1070,6 @@ private fun TransactionType.label(): StringResource = when (this) {
     TransactionType.INCOME -> Res.string.tx_type_income
     TransactionType.TRANSFER -> Res.string.tx_type_transfer
     else -> Res.string.tx_type_expense
-}
-
-@Composable
-private fun seriesNotice(info: SeriesEditInfo, reach: SeriesEditReach?): String {
-    if (info.scope == SeriesEditScope.THIS_ONLY) {
-        return stringResource(
-            if (info.paidOnly) Res.string.tx_series_only_this_paid else Res.string.tx_series_only_this,
-        )
-    }
-    val parts = mutableListOf(stringResource(Res.string.tx_series_this_and_next))
-    if (reach != null) {
-        if (reach.full > 0) {
-            parts += pluralStringResource(Res.plurals.tx_series_reach_full, reach.full, reach.full)
-        }
-        val settledInRange = info.impact?.settledInRange ?: 0
-        if (settledInRange > 0) {
-            parts += pluralStringResource(Res.plurals.series_scope_paid_stay, settledInRange, settledInRange)
-        }
-    }
-    return parts.joinToString(" ")
 }
 
 @Composable
@@ -1236,6 +1215,48 @@ private fun DayField(
 }
 
 @Composable
+private fun SeriesSummary(uiState: TransactionEditUiState) {
+    val info = uiState.series ?: return
+    val color = uiState.form.type.flowType().color()
+    if (info.installment) {
+        val count = info.count ?: return
+        val totals = uiState.purchaseTotals ?: return
+        InstallmentPurchaseSummary(
+            highlighted = info.highlighted,
+            total = count,
+            totalCents = abs(totals.newCents),
+            previousTotalCents = abs(totals.currentCents),
+            currencyCode = uiState.currency,
+            color = color,
+        )
+    } else {
+        val text = stringResource(
+            if (info.thisOnly) Res.string.series_edit_only_this_text else Res.string.series_edit_next_monthly_text,
+        )
+        val spoken = stringResource(Res.string.tx_series_monthly_marks_spoken, text)
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clearAndSetSemantics { contentDescription = spoken }
+                .padding(vertical = VelorTheme.spacing.sm),
+            verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.sm),
+        ) {
+            InstallmentRangeMarks(
+                highlighted = if (info.thisOnly) {
+                    setOf(MONTHLY_MARK_FROM)
+                } else {
+                    (MONTHLY_MARK_FROM..MONTHLY_MARKS).toSet()
+                },
+                total = MONTHLY_MARKS,
+                color = color,
+            )
+            Text(text = text, variant = TextVariant.Caption, color = VelorTheme.colors.muted)
+        }
+        Divider()
+    }
+}
+
+@Composable
 private fun SettledRow(
     uiState: TransactionEditUiState,
     onExecuteIntent: (Intent<TransactionEditIntentReceiver>) -> Unit,
@@ -1266,6 +1287,11 @@ private fun SettledRow(
     if (uiState.offersSettledChoice) {
         SwitchRow(
             title = stringResource(uiState.settledLabel()),
+            subtitle = if (uiState.series?.statement == true && date != null) {
+                statementMonthLabel(date, uiState.today, inSentence = false)
+            } else {
+                null
+            },
             checked = form.settled,
             onCheckedChange = { onExecuteIntent(TransactionEditIntent.SetSettled(it)) },
         )
@@ -1275,6 +1301,7 @@ private fun SettledRow(
 private fun TransactionEditUiState.settledLabel(): StringResource {
     val repeating = canRepeat && form.repeat != EntryRepeat.None
     return when {
+        series?.statement == true -> Res.string.tx_settled_on_statement
         repeating && form.repeat == EntryRepeat.Installments -> Res.string.tx_settled_first_installment
         repeating && form.type == TransactionType.INCOME -> Res.string.tx_settled_first_income
         repeating -> Res.string.tx_settled_first_expense
@@ -1367,10 +1394,12 @@ private fun RepeatSection(
             EntryRepeat.Monthly -> form.date?.let { date ->
                 Text(
                     text = stringResource(
-                        if (date.day > MONTH_SHORTEST_DAYS) {
-                            Res.string.tx_monthly_info_short
-                        } else {
-                            Res.string.tx_monthly_info
+                        when {
+                            date.day > MONTH_SHORTEST_DAYS && !uiState.isNew ->
+                                Res.string.tx_monthly_info_short_from_this
+                            date.day > MONTH_SHORTEST_DAYS -> Res.string.tx_monthly_info_short
+                            !uiState.isNew -> Res.string.tx_monthly_info_from_this
+                            else -> Res.string.tx_monthly_info
                         },
                         date.day,
                     ),
@@ -1467,6 +1496,13 @@ private fun InstallmentFields(
                 variant = TextVariant.BodySmall,
                 color = VelorTheme.colors.muted,
             )
+            if (!uiState.isNew) {
+                Text(
+                    text = stringResource(Res.string.tx_installment_becomes_first),
+                    variant = TextVariant.BodySmall,
+                    color = VelorTheme.colors.muted,
+                )
+            }
         }
     }
 }
@@ -1533,6 +1569,7 @@ private fun Overlays(
         DateDialog(
             date = date,
             minDate = uiState.earliestStart,
+            maxDate = uiState.today.takeIf { uiState.isAdjustment },
             onConfirm = { onExecuteIntent(TransactionEditIntent.SetDate(it)) },
             onDismiss = { onExecuteIntent(TransactionEditIntent.SetDatePickerVisible(false)) },
         )

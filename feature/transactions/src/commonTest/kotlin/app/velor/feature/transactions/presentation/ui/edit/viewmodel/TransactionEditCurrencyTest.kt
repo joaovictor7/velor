@@ -8,6 +8,8 @@ import app.velor.core.domain.finance.model.TransactionSeries
 import app.velor.core.domain.finance.model.TransactionType
 import app.velor.core.domain.finance.rule.SeriesWrite
 import app.velor.core.domain.finance.usecase.CreateSeriesUseCase
+import app.velor.core.domain.finance.usecase.ConvertToSeriesUseCase
+import app.velor.core.domain.finance.usecase.EditBalanceAdjustmentUseCase
 import app.velor.core.domain.finance.usecase.EditSeriesOccurrenceUseCase
 import app.velor.core.domain.finance.usecase.GetDefaultEntryAccountUseCase
 import app.velor.core.domain.finance.usecase.ObserveLedgerUseCase
@@ -83,6 +85,8 @@ class TransactionEditCurrencyTest : BaseTest() {
         createSeries = CreateSeriesUseCase(seriesRepository, accounts, categories, clock, ids),
         undoCreateSeries = UndoCreateSeriesUseCase(seriesRepository, transactions, clock),
         editSeries = EditSeriesOccurrenceUseCase(seriesRepository, transactions, accounts, categories, clock),
+        convertToSeries = ConvertToSeriesUseCase(seriesRepository, transactions, accounts, categories, clock, SequentialIdGenerator()),
+        editAdjustment = EditBalanceAdjustmentUseCase(transactions, clock),
         undoSeries = UndoSeriesChangeUseCase(seriesRepository, clock),
         formFactory = EntryFormFactory(GetDefaultEntryAccountUseCase(accounts, transactions)),
         messenger = messenger,
@@ -197,11 +201,11 @@ class TransactionEditCurrencyTest : BaseTest() {
             vm.save()
 
             val state = vm.uiState.value
-            assertEquals(CurrencyIssue.Mismatch, state.currencyIssue)
+            assertEquals(SaveIssue.Mismatch, state.saveIssue)
             assertFalse(state.saveFailed)
             assertEquals(EntryField.Generic, state.errorFocus?.field)
             vm.type("1")
-            assertNull(vm.uiState.value.currencyIssue)
+            assertNull(vm.uiState.value.saveIssue)
         }
 
     @Test

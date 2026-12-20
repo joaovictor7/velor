@@ -9,11 +9,12 @@ import app.velor.core.domain.finance.model.FinanceError
 import app.velor.core.domain.finance.model.FinanceResult
 import app.velor.core.domain.finance.model.SeriesKind
 import app.velor.core.domain.finance.model.TransactionSeries
-import app.velor.core.domain.finance.rule.SeriesEditReach
 import app.velor.core.domain.finance.rule.SeriesWrite
 import app.velor.core.router.navkey.transactions.SeriesEditScope
 import app.velor.core.domain.finance.usecase.CreateSeriesUseCase
 import app.velor.core.domain.finance.usecase.GetDefaultEntryAccountUseCase
+import app.velor.core.domain.finance.usecase.ConvertToSeriesUseCase
+import app.velor.core.domain.finance.usecase.EditBalanceAdjustmentUseCase
 import app.velor.core.domain.finance.usecase.EditSeriesOccurrenceUseCase
 import app.velor.core.domain.finance.usecase.ObserveLedgerUseCase
 import app.velor.core.domain.finance.usecase.UndoCreateSeriesUseCase
@@ -101,6 +102,8 @@ class TransactionEditViewModelTest : BaseTest() {
         createSeries = CreateSeriesUseCase(seriesRepository, accounts, categories, clock, ids),
         undoCreateSeries = UndoCreateSeriesUseCase(seriesRepository, transactions, clock),
         editSeries = EditSeriesOccurrenceUseCase(seriesRepository, transactions, accounts, categories, clock),
+        convertToSeries = ConvertToSeriesUseCase(seriesRepository, transactions, accounts, categories, clock, SequentialIdGenerator()),
+        editAdjustment = EditBalanceAdjustmentUseCase(transactions, clock),
         undoSeries = UndoSeriesChangeUseCase(seriesRepository, clock),
         formFactory = EntryFormFactory(GetDefaultEntryAccountUseCase(accounts, transactions)),
         messenger = messenger,
@@ -324,7 +327,7 @@ class TransactionEditViewModelTest : BaseTest() {
     fun `GIVEN the amount keypad WHEN the day of a series edit is empty THEN the keypad closes and focuses it`() =
         runTest {
             seedMonthly()
-            val vm = viewModel(TransactionEditNavKey(transactionId = "m1", seriesScope = SeriesEditScope.THIS_ONLY))
+            val vm = viewModel(TransactionEditNavKey(transactionId = "m1", seriesScope = SeriesEditScope.THIS_AND_NEXT))
             vm.setKeypadVisible(true)
             vm.setDayOfMonth("")
 
@@ -1084,49 +1087,345 @@ class TransactionEditViewModelTest : BaseTest() {
         seriesRepository.apply(SeriesWrite(series = seriesOf(day = 15), upserts = rows, at = TEST_NOW))
     }
 
+    private fun key(id: String, scope: SeriesEditScope? = null) =
+        TransactionEditNavKey(transactionId = id, entryId = "new-series", seriesScope = scope)
+
+    private suspend fun seedInstallments(
+        account: String = "a",
+        firstPaid: Boolean = false,
+        currency: String = "BRL",
+    ) {
+        val rows = (1..3).map { number ->
+            testTransaction(
+                "i$number", accountId = account, amountCents = -3_000L, seriesId = "i", currency = currency,
+                settledOn = LocalDate(2026, 5, 10).takeIf { firstPaid && number == 1 },
+            ).copy(occurrenceMonth = null, installmentNumber = number, date = LocalDate(2026, 4 + number, 10))
+        }
+        val series = TransactionSeries(
+            id = "i", kind = SeriesKind.INSTALLMENT, accountId = account, categoryId = "food", amountCents = -9_000L,
+            installments = 3, startDate = LocalDate(2026, 5, 10), currency = currency,
+            createdAt = TEST_NOW, updatedAt = TEST_NOW,
+        )
+        seriesRepository.apply(SeriesWrite(series = series, upserts = rows, at = TEST_NOW))
+    }
+
     @Test
-    fun `GIVEN a paid occurrence WHEN editing only it THEN only description and category can change and undo is exact`() =
+    fun `GIVEN a paid occurrence WHEN editing only it THEN every field can change and undo is exact`() = runTest {
+        seedWithPaid()
+        val before = transactions.getBySeries("s").sortedBy { it.id }
+        val viewModel = viewModel(key("p1", SeriesEditScope.THIS_ONLY))
+        assertFalse(viewModel.uiState.value.dirty)
+
+        viewModel.pressAmountKey(AmountKey.Digits("9"))
+        viewModel.setExcludedFromTotals(true)
+        viewModel.setDate(LocalDate(2026, 5, 10))
+        viewModel.setDescription("fixed")
+        viewModel.setPicker(EntryPicker.Account)
+        assertEquals(EntryPicker.Account, viewModel.uiState.value.picker)
+        viewModel.setPicker(null)
+        viewModel.save()
+
+        val saved = transactions.get("p1")!!
+        assertEquals("fixed", saved.description)
+        assertEquals(-9L, saved.amountCents)
+        assertTrue(saved.excludedFromTotals)
+        assertEquals(LocalDate(2026, 5, 10), saved.date)
+        assertNotNull(saved.settledOn)
+        assertEquals(TransactionMessage.Saved, messenger.shown.single().message)
+        messenger.shown.single().undo?.invoke()
+        assertEquals(before, transactions.getBySeries("s").sortedBy { it.id })
+    }
+
+    @Test
+    fun `GIVEN a pending occurrence WHEN marking it as paid in only this THEN it is saved as paid`() = runTest {
+        seedWithPaid()
+        val viewModel = viewModel(key("p2", SeriesEditScope.THIS_ONLY))
+        assertFalse(viewModel.uiState.value.form.settled)
+
+        viewModel.setSettled(true)
+        viewModel.save()
+
+        assertNotNull(transactions.get("p2")!!.settledOn)
+    }
+
+    @Test
+    fun `GIVEN a paid occurrence WHEN leaving it unpaid in only this THEN it goes back to pending`() = runTest {
+        seedWithPaid()
+        val viewModel = viewModel(key("p1", SeriesEditScope.THIS_ONLY))
+        assertTrue(viewModel.uiState.value.form.settled)
+
+        viewModel.setSettled(false)
+        viewModel.save()
+
+        assertNull(transactions.get("p1")!!.settledOn)
+    }
+
+    @Test
+    fun `GIVEN a paid occurrence WHEN moving it to a future date THEN it saves as pending`() = runTest {
+        seedWithPaid()
+        val viewModel = viewModel(key("p1", SeriesEditScope.THIS_ONLY))
+
+        viewModel.setDate(TEST_TODAY.plus(10, DateTimeUnit.DAY))
+        assertFalse(viewModel.uiState.value.form.settled)
+        viewModel.save()
+
+        assertNull(transactions.get("p1")!!.settledOn)
+    }
+
+    @Test
+    fun `GIVEN this and the next WHEN opened THEN there is no paid switch and the date is the day`() = runTest {
+        seedWithPaid()
+        val viewModel = viewModel(key("p2", SeriesEditScope.THIS_AND_NEXT))
+
+        val state = viewModel.uiState.value
+        assertFalse(state.offersSettledChoice)
+        assertFalse(state.series?.thisOnly == true)
+        assertFalse(state.dirty)
+        viewModel.setDayOfMonth("20")
+        viewModel.setDate(LocalDate(2026, 6, 1))
+        viewModel.save()
+        assertEquals(20, seriesRepository.stored.single().dayOfMonth)
+    }
+
+    @Test
+    fun `GIVEN a series WHEN the type is changed THEN it stays as it is`() = runTest {
+        seedWithPaid()
+        val viewModel = viewModel(key("p2", SeriesEditScope.THIS_ONLY))
+
+        viewModel.setType(TransactionType.INCOME)
+
+        assertEquals(TransactionType.EXPENSE, viewModel.uiState.value.form.type)
+    }
+
+    @Test
+    fun `GIVEN a series edit WHEN saving twice THEN it is written once`() = runTest {
+        seedWithPaid()
+        val viewModel = viewModel(key("p2", SeriesEditScope.THIS_ONLY))
+        viewModel.setDescription("fixed")
+
+        viewModel.save()
+        viewModel.save()
+
+        assertEquals(1, messenger.shown.size)
+    }
+
+    @Test
+    fun `GIVEN an installment WHEN changing the value of only this THEN the total follows and undo is exact`() =
         runTest {
-            seedWithPaid()
-            val before = transactions.getBySeries("s").sortedBy { it.id }
-            val viewModel = viewModel(
-                TransactionEditNavKey(transactionId = "p1", seriesScope = SeriesEditScope.THIS_ONLY),
-            )
-            assertEquals(true, viewModel.uiState.value.series?.paidOnly)
+            seedInstallments()
+            val before = transactions.getBySeries("i").sortedBy { it.id }
+            val viewModel = viewModel(key("i2", SeriesEditScope.THIS_ONLY))
+            val info = viewModel.uiState.value.series
+            assertEquals(2, info?.position)
+            assertEquals(3, info?.count)
+            assertEquals(setOf(2), info?.highlighted)
 
-            viewModel.pressAmountKey(AmountKey.Digits("9"))
-            viewModel.setDayOfMonth("20")
-            viewModel.setExcludedFromTotals(true)
-            viewModel.setPicker(EntryPicker.Account)
-            assertNull(viewModel.uiState.value.picker)
-            viewModel.setPicker(EntryPicker.Category)
-            assertEquals(EntryPicker.Category, viewModel.uiState.value.picker)
-            viewModel.setDescription("fixed")
+            "4000".forEach { viewModel.pressAmountKey(AmountKey.Digits("$it")) }
+
+            assertEquals(-9_000L, viewModel.uiState.value.purchaseTotals?.currentCents)
+            assertEquals(-10_000L, viewModel.uiState.value.purchaseTotals?.newCents)
             viewModel.save()
-
-            val saved = transactions.get("p1")!!
-            assertEquals("fixed", saved.description)
-            assertEquals(before.first().copy(description = "fixed", updatedAt = saved.updatedAt), saved)
-            assertNotNull(saved.settledOn)
+            assertEquals(-4_000L, transactions.get("i2")!!.amountCents)
+            assertEquals(-3_000L, transactions.get("i1")!!.amountCents)
+            assertEquals(-10_000L, seriesRepository.stored.single().amountCents)
             assertEquals(TransactionMessage.Saved, messenger.shown.single().message)
             messenger.shown.single().undo?.invoke()
-            assertEquals(before, transactions.getBySeries("s").sortedBy { it.id })
+            assertEquals(before, transactions.getBySeries("i").sortedBy { it.id })
+            assertEquals(-9_000L, seriesRepository.stored.single().amountCents)
         }
 
     @Test
-    fun `GIVEN a paid occurrence WHEN editing this and the next THEN the reach follows the fields changed`() = runTest {
-        seedWithPaid()
-        val viewModel = viewModel(
-            TransactionEditNavKey(transactionId = "p1", seriesScope = SeriesEditScope.THIS_AND_NEXT),
-        )
-        assertEquals(SeriesEditReach(2), viewModel.uiState.value.seriesReach)
+    fun `GIVEN an installment WHEN changing the value of this and the next THEN every pending one changes`() =
+        runTest {
+            seedInstallments(firstPaid = true)
+            val viewModel = viewModel(key("i2", SeriesEditScope.THIS_AND_NEXT))
+            assertEquals(setOf(2, 3), viewModel.uiState.value.series?.highlighted)
 
-        viewModel.pressAmountKey(AmountKey.Digits("5"))
-        assertEquals(SeriesEditReach(2), viewModel.uiState.value.seriesReach)
+            "4000".forEach { viewModel.pressAmountKey(AmountKey.Digits("$it")) }
 
-        viewModel.setDescription("fixed")
-        assertEquals(SeriesEditReach(2), viewModel.uiState.value.seriesReach)
+            assertEquals(-11_000L, viewModel.uiState.value.purchaseTotals?.newCents)
+            viewModel.save()
+            assertEquals(-3_000L, transactions.get("i1")!!.amountCents)
+            assertEquals(-4_000L, transactions.get("i2")!!.amountCents)
+            assertEquals(-4_000L, transactions.get("i3")!!.amountCents)
+            assertEquals(TransactionMessage.SeriesSaved, messenger.shown.single().message)
+        }
+
+    @Test
+    fun `GIVEN an installment in another currency WHEN opened THEN the values use that currency`() = runTest {
+        val usd = FakeFinancialAccountRepository(listOf(testAccount("usd", currency = "USD"), testAccount("a")))
+        seedInstallments(account = "usd", currency = "USD")
+        val viewModel = viewModel(key("i2", SeriesEditScope.THIS_ONLY), accounts = usd)
+
+        assertEquals("USD", viewModel.uiState.value.currency)
+        assertEquals(-9_000L, viewModel.uiState.value.purchaseTotals?.currentCents)
     }
+
+    @Test
+    fun `GIVEN every installment paid WHEN editing this and the next THEN saving reports nothing pending`() =
+        runTest {
+            seedInstallments()
+            listOf("i1", "i2", "i3").forEach { id ->
+                transactions.upsert(transactions.get(id)!!.copy(settledOn = LocalDate(2026, 6, 1)))
+            }
+            val viewModel = viewModel(key("i1", SeriesEditScope.THIS_AND_NEXT))
+            viewModel.setDescription("fixed")
+
+            viewModel.save()
+
+            assertEquals(SaveIssue.NothingPending, viewModel.uiState.value.saveIssue)
+            assertTrue(messenger.shown.isEmpty())
+        }
+
+    @Test
+    fun `GIVEN a pending installment WHEN the new date lands on a statement THEN the form warns`() = runTest {
+        val card = testAccount("card", "Cartao").copy(settleInstallmentsFrom = LocalDate(2026, 5, 1))
+        val withCard = FakeFinancialAccountRepository(listOf(testAccount("a", "Alfa"), card))
+        seedInstallments(account = "card")
+        transactions.upsert(transactions.get("i3")!!.copy(date = LocalDate(2026, 8, 10)))
+        val viewModel = viewModel(key("i3", SeriesEditScope.THIS_ONLY), accounts = withCard)
+        assertEquals(0, viewModel.uiState.value.installmentsCountingAsPaid)
+
+        viewModel.setDate(LocalDate(2026, 6, 20))
+
+        assertEquals(1, viewModel.uiState.value.installmentsCountingAsPaid)
+    }
+
+    @Test
+    fun `GIVEN an installment on the statement WHEN opened THEN it is paid and can leave the statement`() = runTest {
+        val card = testAccount("card", "Cartao").copy(settleInstallmentsFrom = LocalDate(2026, 5, 1))
+        val withCard = FakeFinancialAccountRepository(listOf(testAccount("a", "Alfa"), card))
+        seedInstallments(account = "card")
+        val viewModel = viewModel(key("i2", SeriesEditScope.THIS_ONLY), accounts = withCard)
+        assertTrue(viewModel.uiState.value.series?.statement == true)
+        assertTrue(viewModel.uiState.value.form.settled)
+        assertFalse(viewModel.uiState.value.dirty)
+
+        viewModel.setSettled(false)
+        viewModel.save()
+
+        assertFalse(transactions.get("i2")!!.autoSettle)
+        assertNull(transactions.get("i2")!!.settledOn)
+    }
+
+    @Test
+    fun `GIVEN a saved entry WHEN repeating it in installments THEN it becomes the first one and undo gives it back`() =
+        runTest {
+            transactions.upsert(testTransaction("t1", amountCents = -9_000L))
+            val before = transactions.get("t1")
+            val viewModel = viewModel(key("t1"))
+            assertTrue(viewModel.uiState.value.canRepeat)
+            assertFalse(viewModel.uiState.value.dirty)
+
+            viewModel.setRepeat(EntryRepeat.Installments)
+            viewModel.setInstallmentCount("3")
+            viewModel.save()
+
+            assertEquals(SeriesKind.INSTALLMENT, seriesRepository.stored.single().kind)
+            assertEquals(1, transactions.get("t1")!!.installmentNumber)
+            assertEquals(3, transactions.getBySeries(seriesRepository.stored.single().id).size)
+            assertEquals(TransactionMessage.InstallmentsSaved, messenger.shown.single().message)
+            messenger.shown.single().undo?.invoke()
+            assertEquals(before, transactions.get("t1"))
+            assertTrue(seriesRepository.stored.isEmpty())
+        }
+
+    @Test
+    fun `GIVEN a saved entry WHEN repeating it every month THEN it becomes the first month`() = runTest {
+        transactions.upsert(testTransaction("t1"))
+        val viewModel = viewModel(key("t1"))
+
+        viewModel.setRepeat(EntryRepeat.Monthly)
+        viewModel.save()
+
+        assertEquals(SeriesKind.MONTHLY, seriesRepository.stored.single().kind)
+        assertEquals(seriesRepository.stored.single().id, transactions.get("t1")!!.seriesId)
+        assertEquals(TransactionMessage.MonthlySaved, messenger.shown.single().message)
+    }
+
+    @Test
+    fun `GIVEN a saved transfer WHEN opened THEN it cannot repeat`() = runTest {
+        transactions.upsert(
+            testTransaction("t1", type = TransactionType.TRANSFER, counterAccountId = "b", categoryId = null),
+        )
+
+        assertFalse(viewModel(key("t1")).uiState.value.canRepeat)
+    }
+
+    @Test
+    fun `GIVEN a saved entry WHEN changing its type THEN the type changes and the form is not dirty at first`() =
+        runTest {
+            transactions.upsert(testTransaction("t1"))
+            val viewModel = viewModel(key("t1"))
+            assertFalse(viewModel.uiState.value.dirty)
+
+            viewModel.setType(TransactionType.INCOME)
+
+            assertEquals(TransactionType.INCOME, viewModel.uiState.value.form.type)
+        }
+
+    private suspend fun seedAdjustment() {
+        transactions.upsert(
+            testTransaction("adj", categoryId = null, amountCents = 5_000L, type = TransactionType.ADJUSTMENT),
+        )
+    }
+
+    @Test
+    fun `GIVEN a balance adjustment WHEN editing THEN value date and description change and undo is exact`() =
+        runTest {
+            seedAdjustment()
+            val before = transactions.get("adj")
+            val viewModel = viewModel(key("adj"))
+            val state = viewModel.uiState.value
+            assertEquals(EntryStatus.Ready, state.status)
+            assertTrue(state.isAdjustment)
+            assertFalse(state.canRepeat)
+            assertFalse(state.dirty)
+            assertEquals(5_000L, state.form.amount.cents)
+
+            viewModel.pressAmountKey(AmountKey.Digits("7"))
+            viewModel.pressAmountKey(AmountKey.Digits("0"))
+            viewModel.pressAmountKey(AmountKey.Digits("0"))
+            viewModel.pressAmountKey(AmountKey.ToggleSign)
+            viewModel.setDate(TEST_TODAY.minus(2, DateTimeUnit.DAY))
+            viewModel.setDescription("ajuste")
+            viewModel.save()
+
+            val saved = transactions.get("adj")!!
+            assertEquals(-700L, saved.amountCents)
+            assertEquals(TEST_TODAY.minus(2, DateTimeUnit.DAY), saved.date)
+            assertEquals("ajuste", saved.description)
+            assertEquals("a", saved.accountId)
+            assertEquals(TransactionMessage.Saved, messenger.shown.single().message)
+            messenger.shown.single().undo?.invoke()
+            assertEquals(before, transactions.get("adj"))
+        }
+
+    @Test
+    fun `GIVEN a balance adjustment WHEN the type or a future date is tried THEN they are ignored`() = runTest {
+        seedAdjustment()
+        val viewModel = viewModel(key("adj"))
+
+        viewModel.setType(TransactionType.INCOME)
+        viewModel.setDate(TEST_TODAY.plus(1, DateTimeUnit.DAY))
+
+        assertEquals(TransactionType.ADJUSTMENT, viewModel.uiState.value.form.type)
+        assertEquals(TEST_TODAY, viewModel.uiState.value.form.date)
+    }
+
+    @Test
+    fun `GIVEN a balance adjustment WHEN the clock goes back before saving THEN the future date is reported`() =
+        runTest {
+            seedAdjustment()
+            val viewModel = viewModel(key("adj"))
+            viewModel.setDescription("ajuste")
+
+            clock.today = TEST_TODAY.minus(1, DateTimeUnit.DAY)
+            viewModel.save()
+
+            assertEquals(SaveIssue.FutureSettlement, viewModel.uiState.value.saveIssue)
+            assertTrue(messenger.shown.isEmpty())
+        }
 
     @Test
     fun `GIVEN a mixed change from a paid occurrence WHEN saving THEN each field reaches its range and undo is exact`() =
@@ -1171,7 +1470,7 @@ class TransactionEditViewModelTest : BaseTest() {
     @Test
     fun `GIVEN an empty day WHEN saving a series edit THEN the day is flagged and nothing is written`() = runTest {
         seedMonthly()
-        val viewModel = viewModel(TransactionEditNavKey(transactionId = "m1", seriesScope = SeriesEditScope.THIS_ONLY))
+        val viewModel = viewModel(TransactionEditNavKey(transactionId = "m1", seriesScope = SeriesEditScope.THIS_AND_NEXT))
 
         viewModel.setDayOfMonth("")
         viewModel.save()
@@ -1181,7 +1480,7 @@ class TransactionEditViewModelTest : BaseTest() {
     }
 
     @Test
-    fun `GIVEN an installment WHEN editing THEN the amount is locked`() = runTest {
+    fun `GIVEN an installment WHEN editing THEN the amount can change`() = runTest {
         val installment = testTransaction("i1", amountCents = -3_000L, settledOn = null, seriesId = "i")
             .copy(occurrenceMonth = null, installmentNumber = 1)
         val series = TransactionSeries(
@@ -1195,8 +1494,8 @@ class TransactionEditViewModelTest : BaseTest() {
         viewModel.setKeypadVisible(true)
 
         assertEquals(true, viewModel.uiState.value.series?.installment)
-        assertEquals(3_000L, viewModel.uiState.value.form.amount.magnitudeCents)
-        assertFalse(viewModel.uiState.value.keypadVisible)
+        assertEquals(5L, viewModel.uiState.value.form.amount.magnitudeCents)
+        assertTrue(viewModel.uiState.value.keypadVisible)
     }
 
     @Test

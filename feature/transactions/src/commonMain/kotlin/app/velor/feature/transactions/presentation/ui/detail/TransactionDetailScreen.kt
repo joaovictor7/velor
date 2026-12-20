@@ -62,6 +62,8 @@ import app.velor.feature.transactions.presentation.ui.detail.viewmodel.Transacti
 import app.velor.feature.transactions.presentation.ui.detail.viewmodel.TransactionDetailUiEvent
 import app.velor.feature.transactions.presentation.ui.detail.viewmodel.TransactionDetailUiState
 import app.velor.feature.transactions.presentation.ui.detail.viewmodel.TransferAmounts
+import app.velor.feature.transactions.presentation.ui.series.SeriesAction
+import app.velor.feature.transactions.presentation.ui.series.SeriesEditScopeSheet
 import app.velor.feature.transactions.presentation.ui.series.SeriesScopeSheet
 import app.velor.feature.transactions.resources.Res
 import app.velor.feature.transactions.resources.detail_account
@@ -203,7 +205,14 @@ internal fun TransactionDetailScreen(
             onDismiss = { onExecuteIntent(TransactionDetailIntent.DismissDeleteAll) },
         )
     }
-    if (sheet != null && impact != null) {
+    val editScopes = uiState.editScopes
+    if (sheet == SeriesAction.Edit && editScopes != null) {
+        SeriesEditScopeSheet(
+            scopes = editScopes,
+            onSelect = { onExecuteIntent(TransactionDetailIntent.SelectScope(it)) },
+            onDismiss = { onExecuteIntent(TransactionDetailIntent.DismissSheet) },
+        )
+    } else if (sheet != null && sheet != SeriesAction.Edit && impact != null) {
         SeriesScopeSheet(
             action = sheet,
             impact = impact,
@@ -451,9 +460,9 @@ private fun Actions(
             )
         }
         val inSeries = entry.seriesId != null
-        if (entry.simple || inSeries) {
+        if (entry.simple || inSeries || adjustment) {
             Row(horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs)) {
-                if (entry.simple || canChangeSeries) {
+                if (entry.simple || adjustment || canChangeSeries) {
                     Button(
                         modifier = Modifier.weight(1f),
                         text = stringResource(Res.string.detail_edit),
@@ -463,14 +472,16 @@ private fun Actions(
                         onClick = { onExecuteIntent(TransactionDetailIntent.Edit) },
                     )
                 }
-                Button(
-                    modifier = Modifier.weight(1f),
-                    text = stringResource(Res.string.detail_duplicate),
-                    variant = ButtonVariant.Secondary,
-                    icon = DesignSystemRes.drawable.ic_duplicate,
-                    enabled = !busy,
-                    onClick = { onExecuteIntent(TransactionDetailIntent.Duplicate) },
-                )
+                if (!adjustment) {
+                    Button(
+                        modifier = Modifier.weight(1f),
+                        text = stringResource(Res.string.detail_duplicate),
+                        variant = ButtonVariant.Secondary,
+                        icon = DesignSystemRes.drawable.ic_duplicate,
+                        enabled = !busy,
+                        onClick = { onExecuteIntent(TransactionDetailIntent.Duplicate) },
+                    )
+                }
             }
         }
         if (inSeries && canStop && entry.monthly) {

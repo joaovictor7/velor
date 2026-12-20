@@ -141,22 +141,12 @@
     <string name="tx_message_monthly_saved">Monthly entry saved</string>
     <string name="tx_message_off_statement">Installment taken off the statement</string>
     <string name="detail_take_off_statement">Take off the statement</string>
-    <string name="series_sheet_edit_title">Edit transaction of the series</string>
     <string name="series_sheet_delete_title">Delete from the series</string>
     <string name="series_sheet_stop_title">Stop repeating</string>
     <string name="series_scope_only_this">Only this one</string>
     <string name="series_scope_only_this_text">The others stay as they are.</string>
     <string name="series_scope_only_this_paid">This one is already paid and cannot be deleted alone.</string>
-    <string name="series_scope_only_this_paid_edit">This one is already paid: only description and category change.</string>
     <string name="series_scope_this_and_next">This one and the next ones</string>
-    <plurals name="series_scope_edit_count">
-        <item quantity="one">%1$d transaction will change.</item>
-        <item quantity="other">%1$d transactions will change.</item>
-    </plurals>
-    <plurals name="series_scope_paid_partial">
-        <item quantity="one">%1$d paid transaction changes only description and category.</item>
-        <item quantity="other">%1$d paid transactions change only description and category.</item>
-    </plurals>
     <string name="series_scope_whole">Delete the whole series</string>
     <string name="series_scope_whole_text">Removes every transaction of the series, paid ones included. Asks for confirmation.</string>
     <string name="series_delete_all_title">Delete the whole series?</string>
@@ -186,20 +176,30 @@
     </plurals>
     <string name="series_stop_none">This one and the earlier ones stay. No new transaction will be created.</string>
     <string name="series_stop_action">Stop repeating from here</string>
-    <string name="detail_stop_repeating">Stop repeating</string>
-    <string name="tx_series_only_this">Changing only this transaction.</string>
-    <string name="tx_series_this_and_next">Changing this one and the next ones.</string>
-    <string name="tx_series_only_this_paid">This transaction is already paid: only description and category change.</string>
-    <string name="tx_series_paid_locked">Value, day, account and options do not change on a paid transaction.</string>
-    <plurals name="tx_series_reach_full">
-        <item quantity="one">%1$d pending transaction changes entirely.</item>
-        <item quantity="other">%1$d pending transactions change entirely.</item>
+    <string name="series_edit_sheet_title">What do you want to edit?</string>
+    <string name="series_edit_only_this">Only this</string>
+    <string name="series_edit_only_this_text">The others do not change</string>
+    <string name="series_edit_this_and_next">This and next</string>
+    <string name="series_edit_next_monthly_text">Paid ones do not change</string>
+    <plurals name="series_edit_next_count">
+        <item quantity="one">%1$d installment</item>
+        <item quantity="other">%1$d installments</item>
     </plurals>
+    <string name="tx_series_title_installment">Installment %1$d of %2$d</string>
+    <string name="tx_series_title_monthly">Every month</string>
+    <string name="tx_series_monthly_marks_spoken">Every month. %1$s</string>
+    <string name="tx_adjustment_title">Balance adjustment</string>
+    <string name="tx_settled_on_statement">On the statement</string>
+    <string name="tx_installment_becomes_first">This transaction becomes the 1st installment.</string>
+    <string name="tx_monthly_info_from_this">Repeats on day %1$d every month, starting with this one.</string>
+    <string name="tx_monthly_info_short_from_this">Repeats on day %1$d every month, on the last day of shorter months, starting with this one.</string>
+    <string name="tx_error_future_settlement">A future date cannot be marked as paid. Change the date or leave it pending.</string>
+    <string name="tx_error_nothing_pending">There are no pending transactions left to change.</string>
+    <string name="detail_stop_repeating">Stop repeating</string>
     <string name="tx_series_day">Day of the month</string>
     <string name="tx_series_day_hint">1 to 31</string>
     <string name="tx_series_day_short">Shorter months use their last day.</string>
     <string name="tx_series_day_error">Enter a day from 1 to 31.</string>
-    <string name="tx_series_amount_locked">Installments keep their value and count. To change them, delete the series and create it again.</string>
     <string name="tx_message_series_saved">Transactions saved</string>
     <string name="tx_message_series_deleted">Transactions deleted</string>
     <string name="tx_message_series_stopped">Repetition stopped</string>

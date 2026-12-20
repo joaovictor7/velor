@@ -12,6 +12,8 @@ import app.velor.core.domain.finance.rule.canSettleEntry
 import app.velor.core.domain.finance.rule.installmentDate
 import app.velor.core.domain.finance.rule.signedEntryAmount
 import app.velor.core.domain.finance.rule.splitInstallments
+import app.velor.core.domain.finance.usecase.AdjustmentEdit
+import app.velor.core.router.navkey.transactions.SeriesEditScope
 import kotlinx.datetime.LocalDate
 
 internal enum class EntryRepeat { None, Installments, Monthly }
@@ -115,15 +117,30 @@ internal fun EntryForm.toDraft(id: String, creating: Boolean, today: LocalDate):
     )
 }
 
-internal fun EntryForm.toOccurrenceEdit(initial: EntryForm, installment: Boolean) = OccurrenceEdit(
-    description = description.takeIf { it != initial.description },
-    categoryId = categoryId.takeIf { it != initial.categoryId },
-    accountId = accountId.takeIf { it != initial.accountId },
-    excludedFromTotals = excludedFromTotals.takeIf { it != initial.excludedFromTotals },
-    amountCents = signedEntryAmount(type, amount.magnitudeCents)
-        .takeIf { !installment && amount.magnitudeCents != initial.amount.magnitudeCents },
-    dayOfMonth = dayOfMonthValue.takeIf { dayOfMonth != initial.dayOfMonth },
-)
+internal fun EntryForm.toOccurrenceEdit(initial: EntryForm, scope: SeriesEditScope): OccurrenceEdit {
+    val onlyThis = scope == SeriesEditScope.THIS_ONLY
+    return OccurrenceEdit(
+        description = description.takeIf { it != initial.description },
+        categoryId = categoryId.takeIf { it != initial.categoryId },
+        accountId = accountId.takeIf { it != initial.accountId },
+        excludedFromTotals = excludedFromTotals.takeIf { it != initial.excludedFromTotals },
+        amountCents = signedEntryAmount(type, amount.magnitudeCents)
+            .takeIf { amount.magnitudeCents != initial.amount.magnitudeCents },
+        dayOfMonth = dayOfMonthValue.takeIf { !onlyThis && dayOfMonth != initial.dayOfMonth },
+        date = date.takeIf { onlyThis && it != initial.date },
+        settled = settled.takeIf { onlyThis && it != initial.settled },
+    )
+}
+
+internal fun EntryForm.toAdjustmentEdit(id: String) = date?.let { adjustmentDate ->
+    AdjustmentEdit(
+        id = id,
+        amountCents = amount.cents,
+        date = adjustmentDate,
+        description = description,
+        accountId = accountId,
+    )
+}
 
 internal fun EntryForm.toSeriesDraft(id: String, today: LocalDate, firstOnStatement: Boolean): SeriesDraft? {
     val date = date ?: return null

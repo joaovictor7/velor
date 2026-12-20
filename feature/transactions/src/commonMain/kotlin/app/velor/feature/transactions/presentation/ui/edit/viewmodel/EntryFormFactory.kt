@@ -7,6 +7,7 @@ import app.velor.core.domain.finance.model.FinancialTransaction
 import app.velor.core.domain.finance.model.SeriesKind
 import app.velor.core.domain.finance.model.TransactionSeries
 import app.velor.core.domain.finance.model.TransactionType
+import app.velor.core.domain.finance.rule.Ledger
 import app.velor.core.domain.finance.rule.defaultCounterAccountId
 import app.velor.core.domain.finance.rule.resolveCategory
 import app.velor.core.domain.finance.rule.selectableForEntry
@@ -71,14 +72,17 @@ internal class EntryFormFactory(private val defaultAccount: GetDefaultEntryAccou
         } else {
             defaultAccount()
         }
+        val adjustment = source.type == TransactionType.ADJUSTMENT
         val counterId = if (transfer) {
             usable(source.counterAccountId)
+        } else if (adjustment) {
+            null
         } else {
             source.counterAccountId?.takeIf { (editing || it in selectable) && it != accountId }
                 ?: defaultCounterAccountId(accounts, accountId)
         }
         val categoryId = resolveCategory(source, categories)?.id
-        val settled = if (editing) source.settledOn != null else true
+        val settled = !editing || source.settledOn != null || Ledger(accounts, listOf(source), today).isSettled(source)
         fun currencyOf(id: String?) = accounts.firstOrNull { it.id == id }?.currency
         val originEmptied = transfer && accountId == null
         val counterEmptied = transfer && counterId == null
@@ -87,7 +91,9 @@ internal class EntryFormFactory(private val defaultAccount: GetDefaultEntryAccou
             (!counterEmptied && currencyOf(source.counterAccountId) != currencyOf(counterId))
         return EntryForm(
             type = source.type,
-            amount = if (originMoved) {
+            amount = if (adjustment) {
+                AmountInput.prefilled(source.amountCents)
+            } else if (originMoved) {
                 AmountInput()
             } else {
                 AmountInput(magnitudeCents = abs(source.amountCents), prefilled = true)
