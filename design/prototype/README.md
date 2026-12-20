@@ -66,8 +66,15 @@ de layout são feitas aqui e depois levadas ao canvas.
   descrição e Salvar. O protótipo não desenha o teclado do sistema nem a versão de tela baixa.
 - Parcelas se escolhem numa lista de 2× a 99×, sem digitar. Cada linha mostra o valor da parcela, ou o
   total quando o valor digitado é o da parcela.
-- Em conta com "Parcelas no dia 1", o interruptor "Primeira parcela nesta fatura" vem ligado e pode ser
-  desligado: a primeira parcela vai para o mês seguinte, e o texto de apoio e a barra mostram o novo mês.
+- **Fechamento da fatura:** um dia do mês na conta, opcional e só para compras parceladas. O calendário pinta os dias
+  cuja compra entra na fatura do mês, até a véspera; compra no próprio dia do fechamento já vai para a próxima. É uma
+  previsão: em mês curto vale o último dia. Conta que já usava as parcelas no
+  dia 1 continua igual, com o mesmo selo, até a pessoa escolher um dia. Nada cobra o preenchimento, e conta sem fatura
+  não tem selo.
+- Ao parcelar, o interruptor "Primeira parcela nesta fatura" já vem ligado ou desligado conforme o dia da compra e o
+  fechamento; mudar conta ou data recalcula. Desligado, a primeira parcela vai para o mês seguinte.
+- No detalhe da parcela, as setas ao lado de "Fatura de dezembro" passam esta e as próximas parcelas para o mês seguinte
+  ou o anterior, com Desfazer. A seta fica apagada quando o mês já tem a parcela anterior.
 - **Várias moedas, sem conversão:** o app nunca soma moedas diferentes. Os totais usam só a moeda principal
   (em Ajustes). Em Contas, cada outra moeda tem o seu grupo, com o total quando há mais de uma conta; no Início
   aparece uma etiqueta por moeda com "fora do total"; nas Análises, "Só contas em R$". Quem só tem contas na

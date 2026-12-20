@@ -151,7 +151,7 @@
       "page": "celular"
     },
     "CarregandoExtrato.dc.html": {
-      "x": 940,
+      "x": 1410,
       "y": 3492,
       "w": 390,
       "h": 844,
@@ -268,7 +268,7 @@
       "page": "celular"
     },
     "AjusteSaldo.dc.html": {
-      "x": 2350,
+      "x": 2820,
       "y": 6984,
       "w": 390,
       "h": 844,
@@ -686,6 +686,24 @@
       "title": "Contas · várias moedas",
       "is_interactive": true,
       "page": "web"
+    },
+    "ParcelaFatura.dc.html": {
+      "x": 940,
+      "y": 3492,
+      "w": 390,
+      "h": 844,
+      "title": "Parcela · trocar de fatura",
+      "is_interactive": true,
+      "page": "celular"
+    },
+    "ContaFechamento.dc.html": {
+      "x": 2350,
+      "y": 6984,
+      "w": 390,
+      "h": 844,
+      "title": "Conta · fechamento da fatura",
+      "is_interactive": true,
+      "page": "celular"
     }
   },
   "order": [
@@ -704,6 +722,7 @@
     "InicioMoedas.dc.html",
     "ExtratoHoje.dc.html",
     "LancamentoDetalhe.dc.html",
+    "ParcelaFatura.dc.html",
     "CarregandoExtrato.dc.html",
     "LancamentoRapido.dc.html",
     "LancamentoTexto.dc.html",
@@ -720,6 +739,7 @@
     "ContaDetalhe.dc.html",
     "ContaEditar.dc.html",
     "ContaMoeda.dc.html",
+    "ContaFechamento.dc.html",
     "AjusteSaldo.dc.html",
     "Ajustes.dc.html",
     "MoedaPrincipal.dc.html",
@@ -796,7 +816,7 @@
       "kind": "section",
       "x": -80,
       "y": 3412,
-      "w": 1490,
+      "w": 1960,
       "h": 1004,
       "name": "4 · Extrato",
       "page": "celular"
@@ -823,7 +843,7 @@
       "kind": "section",
       "x": -80,
       "y": 6904,
-      "w": 2900,
+      "w": 3370,
       "h": 1004,
       "name": "7 · Contas",
       "page": "celular"
