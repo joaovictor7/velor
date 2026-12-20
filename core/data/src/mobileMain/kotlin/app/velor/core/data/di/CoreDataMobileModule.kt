@@ -18,6 +18,7 @@ import app.velor.core.domain.finance.repository.FinanceStorage
 import app.velor.core.domain.finance.repository.FinanceStorageAvailability
 import app.velor.core.domain.finance.repository.FinancialAccountRepository
 import app.velor.core.domain.finance.repository.FinancialTransactionRepository
+import app.velor.core.domain.finance.repository.PrincipalCurrencyRepository
 import app.velor.core.domain.finance.repository.TransactionSeriesRepository
 import app.velor.core.domain.repository.UserDataEraser
 import app.velor.core.domain.finance.usecase.AdjustAccountBalanceUseCase
@@ -63,7 +64,16 @@ internal val coreDataMobileModule = module {
     singleOf(::FinanceDataRepositoryImpl) bind FinanceDataRepository::class
 
     factoryOf(::SeedDefaultCategoriesUseCase)
-    single { ObserveLedgerUseCase(get(), get(), get(), Dispatchers.Default, get<FinanceStorage>().generation) }
+    single {
+        ObserveLedgerUseCase(
+            accounts = get(),
+            transactions = get(),
+            clock = get(),
+            dispatcher = Dispatchers.Default,
+            generation = get<FinanceStorage>().generation,
+            principalCurrency = get<PrincipalCurrencyRepository>().observe(),
+        )
+    }
     single { RecordLastAccessUseCase(get(), get(), get(), Dispatchers.Default) }
     singleOf(::UserDataEraserImpl) bind UserDataEraser::class
     factoryOf(::SaveAccountUseCase)

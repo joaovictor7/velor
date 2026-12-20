@@ -13,6 +13,7 @@ import app.velor.core.domain.finance.repository.CategoryRepository
 import app.velor.core.domain.finance.repository.FinancialAccountRepository
 import app.velor.core.domain.finance.repository.FinancialTransactionRepository
 import app.velor.core.domain.finance.rule.canSettleEntry
+import app.velor.core.domain.finance.rule.counterAmountError
 import app.velor.core.domain.finance.rule.entryCategoryFlow
 import app.velor.core.domain.finance.rule.isSimpleEntry
 import app.velor.core.domain.finance.rule.resolveCategory
@@ -22,8 +23,11 @@ import kotlinx.coroutines.flow.first
 
 /**
  * Creates the simple transaction of the draft, or updates the stored one when the draft is not
- * [TransactionDraft.creating], in a single write. The sign comes from the type, a new entry uses the currency of its
- * account and the payment date follows [settledOnForEntry]. When the stored category was deleted and the draft still
+ * [TransactionDraft.creating], in a single write. The sign comes from the type, the entry always takes the currency of
+ * its account (the origin one in a transfer) and the payment date follows [settledOnForEntry]. A transfer between
+ * accounts of different currencies needs the destination amount, and one between accounts of the same currency
+ * cannot have it ([FinanceError.MissingCounterAmount], [FinanceError.InvalidCounterAmount],
+ * [FinanceError.UnexpectedCounterAmount]). When the stored category was deleted and the draft still
  * carries the "Outros" the screen showed in its place, the original category id is kept, so a restored category shows
  * again. Returns the validation error without writing anything when the entry is invalid,
  * [FinanceError.AccountNotFound] for a missing account or an archived one that the stored entry did not already use
@@ -48,9 +52,8 @@ class SaveTransactionUseCase(
         val storedAccountIds = setOfNotNull(stored?.accountId, stored?.counterAccountId)
         val account = usableAccount(draft.accountId, storedAccountIds) ?: return FinanceError.AccountNotFound.failure()
         val counterId = draft.counterAccountId.takeIf { draft.type == TransactionType.TRANSFER }
-        if (counterId != null && usableAccount(counterId, storedAccountIds) == null) {
-            return FinanceError.AccountNotFound.failure()
-        }
+        val counterAccount = counterId?.let { usableAccount(it, storedAccountIds) }
+        if (counterId != null && counterAccount == null) return FinanceError.AccountNotFound.failure()
         val flow = draft.type.entryCategoryFlow()
         val keptCategoryId = deletedCategoryShownAsOthers(draft, stored)
         val categoryId = keptCategoryId ?: draft.categoryId.takeIf { flow != null }
@@ -68,14 +71,16 @@ class SaveTransactionUseCase(
             settledOn = settledOnForEntry(draft.settled, draft.date, today, stored),
             accountId = draft.accountId,
             counterAccountId = counterId,
+            counterAmountCents = draft.counterAmountMagnitudeCents,
             categoryId = categoryId,
-            currency = stored?.currency ?: account.currency,
+            currency = account.currency,
             description = draft.description,
             excludedFromTotals = draft.excludedFromTotals,
             autoSettle = stored?.autoSettle ?: true,
             createdAt = stored?.createdAt ?: now,
             updatedAt = now,
         )
+        base.counterAmountError(account, counterAccount)?.let { return it.failure() }
         return when (val validated = base.validated()) {
             is FinanceResult.Failure -> validated
             is FinanceResult.Success -> {

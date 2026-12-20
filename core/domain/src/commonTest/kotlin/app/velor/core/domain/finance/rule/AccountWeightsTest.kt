@@ -61,10 +61,29 @@ class AccountWeightsTest : BaseTest() {
     }
 
     @Test
-    fun `GIVEN an account in another currency WHEN weighing THEN it is left out`() {
-        val shares = ledger(listOf(account("a", 1_000L), account("usd", 9_000L).copy(currency = "USD"))).accountShares()
+    fun `GIVEN accounts in two currencies WHEN weighing THEN each currency adds up to 100 on its own`() {
+        val shares = ledger(
+            listOf(
+                account("a", 7_500L),
+                account("b", 2_500L),
+                account("usd1", 1_000L, currency = "USD"),
+                account("usd2", 3_000L, currency = "USD"),
+            ),
+        ).accountShares()
 
-        assertEquals(setOf("a"), shares.keys)
+        assertEquals(setOf("a", "b", "usd1", "usd2"), shares.keys)
+        assertEquals(75, shares.getValue("a").percent)
+        assertEquals(25, shares.getValue("b").percent)
+        assertEquals(25, shares.getValue("usd1").percent)
+        assertEquals(75, shares.getValue("usd2").percent)
+    }
+
+    @Test
+    fun `GIVEN a lone account in another currency WHEN weighing THEN it weighs all of its currency`() {
+        val shares = ledger(listOf(account("a", 1_000L), account("usd", 9_000L, currency = "USD"))).accountShares()
+
+        assertEquals(100, shares.getValue("usd").percent)
+        assertEquals(100, shares.getValue("a").percent)
     }
 
     @Test

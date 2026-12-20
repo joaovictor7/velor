@@ -53,8 +53,9 @@ class FinanceMappersTest {
             id = "t2", type = TransactionType.TRANSFER, amountCents = -500, date = LocalDate(2026, 6, 11),
             accountId = "a1", counterAccountId = "a2", createdAt = created, updatedAt = updated,
         )
+        val crossCurrency = transfer.copy(id = "t3", counterAmountCents = 97)
 
-        listOf(installment, occurrence, transfer).forEach { assertEquals(it, it.toEntity().toDomain()) }
+        listOf(installment, occurrence, transfer, crossCurrency).forEach { assertEquals(it, it.toEntity().toDomain()) }
     }
 
     @Test

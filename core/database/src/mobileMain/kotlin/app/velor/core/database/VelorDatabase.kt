@@ -20,7 +20,7 @@ import app.velor.core.database.entity.TransactionSeriesEntity
         TransactionEntity::class,
         TransactionSeriesEntity::class,
     ],
-    version = 2,
+    version = 3,
     exportSchema = true,
 )
 @ConstructedBy(VelorDatabaseConstructor::class)

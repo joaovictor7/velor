@@ -1,5 +1,6 @@
 package app.velor.core.domain.finance.rule
 
+import app.velor.core.domain.finance.model.FinanceLimits
 import app.velor.core.domain.finance.model.FinancialAccount
 import app.velor.core.domain.finance.model.FinancialTransaction
 import app.velor.core.domain.finance.model.TransactionStatus
@@ -21,6 +22,10 @@ data class MonthSummary(
 
 data class FreePerDay(val cents: Long, val overspent: Boolean)
 
+data class CurrencyAmount(val currency: String, val cents: Long)
+
+data class CurrencyTotal(val currency: String, val balanceCents: Long, val forecastCents: Long)
+
 /** An installment dated [date] is settled by an account with the option on since [settleFrom], up to [currentMonth]. */
 fun settlesInstallmentOn(settleFrom: LocalDate?, date: LocalDate, currentMonth: YearMonth): Boolean {
     if (settleFrom == null) return false
@@ -38,12 +43,16 @@ internal fun isOnStatement(
 
 /**
  * Pure view over [accounts] and [transactions] as of [today]. For balances, [transactions] must hold every
- * transaction not deleted; no function reads the clock.
+ * transaction not deleted; no function reads the clock. Amounts of different currencies are never added: totals,
+ * month summaries and rankings take only the accounts in [principalCurrency] unless a currency is given, and the
+ * other currencies have one total each ([otherCurrencyTotals]). The currency of a transaction is the one of its
+ * account.
  */
 class Ledger(
     val accounts: List<FinancialAccount>,
     val transactions: List<FinancialTransaction>,
     val today: LocalDate,
+    val principalCurrency: String = FinanceLimits.DEFAULT_CURRENCY,
 ) {
     private val accountsById = accounts.associateBy { it.id }
     private val currentMonth = today.yearMonth
@@ -77,7 +86,18 @@ class Ledger(
         return balance(accountId) - effectOn(excluded, accountId)
     }
 
-    fun totalBalance(): Long = accountsById.values.filter { it.countsInBalance }.sumOf { balance(it.id) }
+    fun totalBalance(currency: String = principalCurrency): Long =
+        accountsById.values.filter { it.countsInBalance && it.currency == currency }.sumOf { balance(it.id) }
+
+    /** Currencies other than the principal that have an account counting in the balance, in code order. */
+    fun otherCurrencies(): List<String> = accounts
+        .filter { it.countsInBalance && it.currency != principalCurrency }
+        .map { it.currency }.distinct().sorted()
+
+    /** Balance and forecast of each currency other than the principal, in code order. */
+    fun otherCurrencyTotals(month: YearMonth = currentMonth): List<CurrencyTotal> = otherCurrencies().map {
+        CurrencyTotal(it, totalBalance(it), totalForecast(month, it))
+    }
 
     /** Balance plus every pending transaction dated up to the end of [month], overdue ones included. */
     fun forecastBalance(accountId: String, month: YearMonth = currentMonth): Long {
@@ -85,22 +105,27 @@ class Ledger(
         return balance(accountId) + pendingUpTo(month).sumOf { effectOn(it, accountId) }
     }
 
-    fun totalForecast(month: YearMonth = currentMonth): Long =
-        accountsById.values.filter { it.countsInBalance }.sumOf { forecastBalance(it.id, month) }
+    fun totalForecast(month: YearMonth = currentMonth, currency: String = principalCurrency): Long =
+        accountsById.values.filter { it.countsInBalance && it.currency == currency }
+            .sumOf { forecastBalance(it.id, month) }
 
-    fun monthSummary(month: YearMonth = currentMonth): MonthSummary =
-        summarize(countedEntries(DateRange(month.firstDay, month.lastDay)))
+    fun monthSummary(month: YearMonth = currentMonth, currency: String = principalCurrency): MonthSummary =
+        summarize(countedEntries(DateRange(month.firstDay, month.lastDay), currency = currency))
 
     /**
      * The one rule behind every income and expense total: entries that count in the totals ([countsInTotals]) dated
      * from [range] start. A confirmed one counts up to the end of the month when [range] reaches today (it can be dated
      * later: an installment on the statement, a payment made in advance); a pending one only up to the [range] end, and
-     * not at all without [includePending].
+     * not at all without [includePending]. Only the accounts in [currency] take part.
      */
-    internal fun countedEntries(range: DateRange, includePending: Boolean = true): List<FinancialTransaction> {
+    internal fun countedEntries(
+        range: DateRange,
+        includePending: Boolean = true,
+        currency: String = principalCurrency,
+    ): List<FinancialTransaction> {
         val confirmedEnd = if (range.end >= today) range.end.yearMonth.lastDay else range.end
         return transactions.filter {
-            it.countsInTotals() && it.date >= range.start &&
+            it.countsInTotals(currency) && it.date >= range.start &&
                 if (isSettled(it)) it.date <= confirmedEnd else includePending && it.date <= range.end
         }
     }
@@ -118,10 +143,27 @@ class Ledger(
 
     /**
      * Net of the income and expense among [entries] that count in the month totals (same rule as [monthSummary]),
-     * pending ones included; null when none counts.
+     * pending ones included, in the principal currency; null when none counts.
      */
     fun countedTotal(entries: List<FinancialTransaction>): Long? =
         entries.filter { it.countsInTotals() }.takeIf { it.isNotEmpty() }?.sumOf { it.amountCents }
+
+    /** [countedTotal] of each currency that has entries counting, the principal first and then by code. */
+    fun countedTotals(entries: List<FinancialTransaction>): List<CurrencyAmount> =
+        totalsByCurrency(entries.filter { it.countsInFlow() })
+
+    /**
+     * Net of the pending income and expense that count in the month totals ([toResolve] without transfers), by
+     * currency, the principal first and then by code.
+     */
+    fun toResolveTotals(): List<CurrencyAmount> = totalsByCurrency(toResolve().filter { it.countsInFlow() })
+
+    private fun totalsByCurrency(entries: List<FinancialTransaction>): List<CurrencyAmount> {
+        val sums = entries.groupBy { accountsById[it.accountId]?.currency.orEmpty() }
+            .mapValues { entry -> entry.value.sumOf { it.amountCents } }
+        return sums.keys.sortedWith(compareBy({ it != principalCurrency }, { it }))
+            .map { CurrencyAmount(it, sums.getValue(it)) }
+    }
 
     private fun summarize(entries: List<FinancialTransaction>): MonthSummary {
         var income = 0L
@@ -173,22 +215,27 @@ class Ledger(
     private fun pendingUpTo(month: YearMonth) =
         transactions.filter { !isSettled(it) && it.date <= month.lastDay }
 
-    internal fun FinancialTransaction.countsInTotals() =
+    internal fun FinancialTransaction.countsInFlow() =
         (type == TransactionType.INCOME || type == TransactionType.EXPENSE) &&
             !excludedFromTotals &&
             accountsById[accountId]?.countsInMonthFlow == true
+
+    internal fun FinancialTransaction.countsInTotals(currency: String = principalCurrency) =
+        countsInFlow() && accountsById[accountId]?.currency == currency
+
+    internal fun FinancialTransaction.inPrincipalCurrency() = accountsById[accountId]?.currency == principalCurrency
 
     private fun apply(totals: MutableMap<String, Long>, transaction: FinancialTransaction) {
         totals[transaction.accountId]?.let { totals[transaction.accountId] = it + transaction.amountCents }
         val counter = transaction.counterAccountId
         if (counter != null && counter != transaction.accountId) {
-            totals[counter]?.let { totals[counter] = it - transaction.amountCents }
+            totals[counter]?.let { totals[counter] = it + transaction.counterEffectCents }
         }
     }
 
     private fun effectOn(transaction: FinancialTransaction, accountId: String): Long = when (accountId) {
         transaction.accountId -> transaction.amountCents
-        transaction.counterAccountId -> -transaction.amountCents
+        transaction.counterAccountId -> transaction.counterEffectCents
         else -> 0L
     }
 }

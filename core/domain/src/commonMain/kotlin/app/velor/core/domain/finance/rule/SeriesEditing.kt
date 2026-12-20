@@ -277,7 +277,8 @@ fun seriesImpact(
         nextPending = nextPending,
         seriesCount = transactions.size,
         seriesSettled = transactions.count { ledger.isSettled(it) },
-        balanceChangeIfDeletedCents = withoutSeries.totalBalance() - ledger.totalBalance(),
+        balanceChangeIfDeletedCents =
+            withoutSeries.totalBalance(series.currency) - ledger.totalBalance(series.currency),
         balanceChangeOutsideTotalCents = accounts.filterNot { it.countsInBalance }
             .sumOf { withoutSeries.balance(it.id) - ledger.balance(it.id) },
     )

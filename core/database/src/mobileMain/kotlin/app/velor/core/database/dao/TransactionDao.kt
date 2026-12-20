@@ -69,6 +69,12 @@ interface TransactionDao {
     )
     suspend fun hasTransactions(accountId: String): Boolean
 
+    /** Includes rows marked as deleted. */
+    @Query(
+        "SELECT EXISTS(SELECT 1 FROM transactions WHERE account_id = :accountId OR counter_account_id = :accountId)",
+    )
+    suspend fun hasAnyRecord(accountId: String): Boolean
+
     @Query("SELECT COUNT(*) FROM transactions WHERE deleted_at IS NULL AND category_id = :categoryId")
     suspend fun countByCategory(categoryId: String): Int
 

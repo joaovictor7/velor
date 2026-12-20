@@ -7,6 +7,7 @@ data class AccountDraft(
     val name: String,
     val sigla: String,
     val kind: AccountKind,
+    val currency: String? = null,
     val openingBalanceCents: Long,
     val openingDate: LocalDate,
     val includeInTotal: Boolean,

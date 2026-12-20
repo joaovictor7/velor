@@ -12,6 +12,7 @@ data class FinancialTransaction(
     val settledOn: LocalDate? = null,
     val accountId: String,
     val counterAccountId: String? = null,
+    val counterAmountCents: Long? = null,
     val categoryId: String? = null,
     val currency: String = FinanceLimits.DEFAULT_CURRENCY,
     val description: String = "",
@@ -24,6 +25,8 @@ data class FinancialTransaction(
     val updatedAt: Instant,
 ) {
     val isInstallment get() = installmentNumber != null
+
+    val counterEffectCents get() = counterAmountCents ?: -amountCents
 
     /** Trims the description and checks the transaction invariants. */
     fun validated(): FinanceResult<FinancialTransaction> {
@@ -42,6 +45,8 @@ data class FinancialTransaction(
         type == TransactionType.TRANSFER && counterAccountId == null -> FinanceError.MissingCounterAccount
         type != TransactionType.TRANSFER && counterAccountId != null -> FinanceError.UnexpectedCounterAccount
         counterAccountId == accountId -> FinanceError.SameAccount
+        counterAmountCents != null && type != TransactionType.TRANSFER -> FinanceError.UnexpectedCounterAmount
+        counterAmountCents != null && counterAmountCents <= 0L -> FinanceError.InvalidCounterAmount
         !hasValidSeriesLink() -> FinanceError.InvalidSeriesLink
         else -> null
     }

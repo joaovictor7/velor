@@ -32,7 +32,8 @@ class TransferPreviewTest : BaseTest() {
         date: kotlinx.datetime.LocalDate? = TODAY,
         settled: Boolean = true,
         editing: String? = null,
-    ) = ledger.previewTransfer(from, to, amount, date, settled, editing)
+        counterAmount: Long? = null,
+    ) = ledger.previewTransfer(from, to, amount, date, settled, editing, counterAmount)
 
     private fun storedTransfer(id: String = "t", from: String = "nu", to: String = "in", settled: Boolean = true) =
         transaction(
@@ -201,20 +202,44 @@ class TransferPreviewTest : BaseTest() {
     }
 
     @Test
-    fun `GIVEN an account in a foreign currency WHEN previewing THEN there is no preview`() {
+    fun `GIVEN accounts in different currencies WHEN previewing THEN the destination gains the destination amount`() {
         val dollars = inter.copy(currency = "USD")
-        val result = preview(ledger(listOf(nubank, dollars)))
+        val result = preview(ledger(listOf(nubank, dollars)), counterAmount = 5_500L)
 
-        assertNull(result.from)
-        assertNull(result.to)
+        assertEquals(TransferSideBalance(100_000L, 70_000L), result.from)
+        assertEquals(TransferSideBalance(20_000L, 25_500L), result.to)
     }
 
     @Test
-    fun `GIVEN two accounts in the same foreign currency WHEN previewing THEN there is no preview`() {
-        val result = preview(ledger(listOf(nubank.copy(currency = "USD"), inter.copy(currency = "USD"))))
+    fun `GIVEN different currencies without the destination amount WHEN previewing THEN only the origin shows`() {
+        val dollars = inter.copy(currency = "USD")
+        val withoutAmount = preview(ledger(listOf(nubank, dollars)))
+        val zeroAmount = preview(ledger(listOf(nubank, dollars)), counterAmount = 0L)
 
-        assertNull(result.from)
-        assertNull(result.to)
+        assertEquals(TransferSideBalance(100_000L, 70_000L), withoutAmount.from)
+        assertNull(withoutAmount.to)
+        assertNull(zeroAmount.to)
+    }
+
+    @Test
+    fun `GIVEN two accounts in the same foreign currency WHEN previewing THEN the same amount moves`() {
+        val result = preview(
+            ledger(listOf(nubank.copy(currency = "USD"), inter.copy(currency = "USD"))),
+            counterAmount = 999L,
+        )
+
+        assertEquals(TransferSideBalance(100_000L, 70_000L), result.from)
+        assertEquals(TransferSideBalance(20_000L, 50_000L), result.to)
+    }
+
+    @Test
+    fun `GIVEN a stored transfer between currencies WHEN editing it THEN its own amount leaves the balance`() {
+        val dollars = inter.copy(currency = "USD")
+        val stored = storedTransfer().copy(counterAmountCents = 5_500L)
+        val result = preview(ledger(listOf(nubank, dollars), stored), editing = "t", counterAmount = 6_000L)
+
+        assertEquals(TransferSideBalance(25_500L, 26_000L), result.to)
+        assertEquals(TransferSideBalance(70_000L, 70_000L), result.from)
     }
 
     @Test

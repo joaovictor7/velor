@@ -5,6 +5,7 @@ import app.velor.core.domain.finance.model.FinanceError
 import app.velor.core.domain.finance.model.FinanceLimits
 import app.velor.core.domain.finance.model.FinanceResult
 import app.velor.core.domain.finance.model.FinancialAccount
+import app.velor.core.domain.finance.model.SupportedCurrencies
 import app.velor.core.domain.finance.provider.FinanceClock
 import app.velor.core.domain.finance.provider.IdGenerator
 import app.velor.core.domain.finance.repository.FinancialAccountRepository
@@ -17,8 +18,11 @@ import kotlinx.coroutines.flow.first
 /**
  * Creates the account, or updates the stored one when the draft has an id, in a single atomic write. Turning the
  * "installments on day 1" option on starts it at the current month; turning it off also settles the installments it
- * had settled; a kind that does not allow it always ends with the option off. Returns the validation error without
- * writing anything when the account is invalid, and [FinanceError.AccountNotFound] when editing one that is gone.
+ * had settled; a kind that does not allow it always ends with the option off. The currency of a new account is the
+ * one of the draft (the default one when absent) and must be supported; an existing one keeps its own unless the draft
+ * names another, which is refused with [FinanceError.CurrencyLocked] once any transaction or series, deleted ones
+ * included, uses the account. Returns the validation error without writing anything when the account is invalid, and
+ * [FinanceError.AccountNotFound] when editing one that is gone.
  */
 class SaveAccountUseCase(
     private val accounts: FinancialAccountRepository,
@@ -32,12 +36,17 @@ class SaveAccountUseCase(
         val stored = draft.id?.let { accounts.get(it) }
         if (stored == null && !draft.creating) return FinanceError.AccountNotFound.failure()
         val settleInstallments = draft.settleInstallments && draft.kind.allowsInstallmentSettlement
+        val currency = draft.currency ?: stored?.currency ?: FinanceLimits.DEFAULT_CURRENCY
+        if (stored == null || currency != stored.currency) {
+            if (!SupportedCurrencies.isSupported(currency)) return FinanceError.InvalidCurrency.failure()
+            if (stored != null && accounts.hasRecords(stored.id)) return FinanceError.CurrencyLocked.failure()
+        }
         val base = FinancialAccount(
             id = stored?.id ?: draft.id ?: ids.newId(),
             name = draft.name,
             sigla = draft.sigla,
             kind = draft.kind,
-            currency = stored?.currency ?: FinanceLimits.DEFAULT_CURRENCY,
+            currency = currency,
             openingBalanceCents = draft.openingBalanceCents,
             openingDate = draft.openingDate,
             includeInTotal = draft.includeInTotal,

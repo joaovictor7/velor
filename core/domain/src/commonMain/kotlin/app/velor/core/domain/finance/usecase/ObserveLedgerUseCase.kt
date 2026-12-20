@@ -1,5 +1,6 @@
 package app.velor.core.domain.finance.usecase
 
+import app.velor.core.domain.finance.model.FinanceLimits
 import app.velor.core.domain.finance.provider.FinanceClock
 import app.velor.core.domain.finance.repository.FinancialAccountRepository
 import app.velor.core.domain.finance.repository.FinancialTransactionRepository
@@ -20,6 +21,7 @@ import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -35,7 +37,8 @@ import kotlin.time.Duration.Companion.seconds
  * The read is shared: however many collectors there are, accounts and transactions are read once and one [Ledger] is
  * built for each change. The read stops [idleTimeout] after the last collector leaves, and its result is dropped.
  * Whatever was read from a database other than the current one (the user left or changed, see [generation]) is never
- * delivered. A read error is thrown to every collector at the time, and collecting again reads anew.
+ * delivered. The ledger carries the [principalCurrency] and is rebuilt when it changes. A read error is thrown to
+ * every collector at the time, and collecting again reads anew.
  */
 class ObserveLedgerUseCase(
     private val accounts: FinancialAccountRepository,
@@ -44,6 +47,7 @@ class ObserveLedgerUseCase(
     dispatcher: CoroutineDispatcher,
     private val generation: StateFlow<Long> = MutableStateFlow(0L),
     private val idleTimeout: Duration = 5.seconds,
+    private val principalCurrency: Flow<String> = flowOf(FinanceLimits.DEFAULT_CURRENCY),
 ) {
     private sealed class Reading(val generation: Long) {
         class Success(generation: Long, val ledger: Ledger) : Reading(generation)
@@ -106,8 +110,13 @@ class ObserveLedgerUseCase(
 
     @OptIn(ExperimentalCoroutinesApi::class)
     private fun read(): Flow<Reading> = generation.flatMapLatest { current ->
-        combine(accounts.observeAll(), transactions.observeAll(), clock.observeToday()) { accountList, list, today ->
-            Ledger(accountList, list, today)
+        combine(
+            accounts.observeAll(),
+            transactions.observeAll(),
+            clock.observeToday(),
+            principalCurrency,
+        ) { accountList, list, today, currency ->
+            Ledger(accountList, list, today, currency)
         }
             .map<Ledger, Reading> { Reading.Success(current, it) }
             .catch { emit(Reading.Failure(current, it)) }

@@ -394,6 +394,34 @@ abstract class FinanceDatabaseContract {
     }
 
     @Test
+    fun destinationAmountIsStoredAndRecordLookupsSeeDeletedRows() = runTest {
+        val user = "user-counter-amount"
+        val db = database(user)
+        db.accountDao().upsertAll(listOf(account("a1"), account("a2").copy(currency = "USD")))
+        val crossCurrency = transfer("t1", "a1", "a2", "2026-06-10").copy(counterAmountCents = 700)
+        db.transactionDao().upsert(crossCurrency)
+        db.transactionDao().upsert(expense("t2", "a1", "2026-06-11"))
+
+        assertEquals(700L, db.transactionDao().find("t1")?.counterAmountCents)
+        assertNull(db.transactionDao().find("t2")?.counterAmountCents)
+        db.transactionDao().rawUpsert(crossCurrency.copy(counterAmountCents = 900))
+        assertEquals(900L, db.transactionDao().find("t1")?.counterAmountCents)
+
+        assertTrue(db.transactionDao().hasAnyRecord("a2"))
+        db.transactionDao().softDelete("t1", 5_000)
+        assertFalse(db.transactionDao().hasTransactions("a2"))
+        assertTrue(db.transactionDao().hasAnyRecord("a2"))
+        assertFalse(db.transactionDao().hasAnyRecord("a3"))
+
+        db.transactionSeriesDao().upsert(series("s1").copy(accountId = "a3"))
+        assertTrue(db.transactionSeriesDao().hasAnyOnAccount("a3"))
+        db.transactionSeriesDao().softDelete("s1", 6_000)
+        assertTrue(db.transactionSeriesDao().hasAnyOnAccount("a3"))
+        assertFalse(db.transactionSeriesDao().hasAnyOnAccount("a4"))
+        finish(user)
+    }
+
+    @Test
     fun preservingMovesTheFileAndStartsAnEmptyDatabase() = runTest {
         val user = "user-preserve"
         val db = database(user)

@@ -1,6 +1,7 @@
 package app.velor.core.domain.finance.rule
 
 import app.velor.core.domain.finance.model.CategoryFlow
+import app.velor.core.domain.finance.model.FinanceError
 import app.velor.core.domain.finance.model.FinancialAccount
 import app.velor.core.domain.finance.model.FinancialTransaction
 import app.velor.core.domain.finance.model.TransactionType
@@ -54,3 +55,23 @@ fun defaultCounterAccountId(accounts: List<FinancialAccount>, accountId: String?
 /** The only id of [selectableIds] other than [accountId], else none. */
 fun onlyOtherAccountId(selectableIds: List<String>, accountId: String?): String? =
     selectableIds.filter { it != accountId }.singleOrNull()
+
+/**
+ * The error of the destination amount of a transfer between [account] and [counterAccount]: required and above zero
+ * when their currencies differ, absent when they are the same, and never present outside a transfer.
+ */
+fun FinancialTransaction.counterAmountError(
+    account: FinancialAccount,
+    counterAccount: FinancialAccount?,
+): FinanceError? {
+    val amount = counterAmountCents
+    return when {
+        type != TransactionType.TRANSFER || counterAccount == null ->
+            if (amount != null) FinanceError.UnexpectedCounterAmount else null
+        account.currency == counterAccount.currency ->
+            if (amount != null) FinanceError.UnexpectedCounterAmount else null
+        amount == null -> FinanceError.MissingCounterAmount
+        amount <= 0L -> FinanceError.InvalidCounterAmount
+        else -> null
+    }
+}

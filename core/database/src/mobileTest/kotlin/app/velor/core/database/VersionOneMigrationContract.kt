@@ -196,7 +196,7 @@ abstract class VersionOneMigrationContract {
     }
 
     @Test
-    fun realVersionOneFileOpensInVersionTwoWithEverythingEqual() = runTest {
+    fun realVersionOneFileOpensInVersionThreeWithEverythingEqual() = runTest {
         val user = "migration-user"
         deleteFiles(listOf(user))
         try {
@@ -206,6 +206,11 @@ abstract class VersionOneMigrationContract {
             val database = opened.database
             assertEverythingStored(database)
             assertEquals(null, database.categoryDao().find("category-groceries")?.icon)
+            val transfer = database.transactionDao().find("tx-transfer")!!
+            assertEquals(null, transfer.counterAmountCents)
+            database.transactionDao().upsert(transfer.copy(counterAmountCents = 500))
+            assertEquals(500L, database.transactionDao().find("tx-transfer")?.counterAmountCents)
+            database.transactionDao().upsert(transfer)
 
             val groceries = database.categoryDao().find("category-groceries")!!
             database.categoryDao().upsert(groceries.copy(icon = "groceries"))

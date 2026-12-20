@@ -25,7 +25,11 @@ import kotlinx.datetime.YearMonth
 import kotlin.time.Instant
 
 /** In-memory accounts: deleted rows are hidden and only restore brings them back, as in the real repository. */
-class FakeFinancialAccountRepository(initial: List<FinancialAccount> = emptyList()) : FinancialAccountRepository {
+class FakeFinancialAccountRepository(
+    initial: List<FinancialAccount> = emptyList(),
+    private val transactions: FakeFinancialTransactionRepository? = null,
+    private val series: FakeTransactionSeriesRepository? = null,
+) : FinancialAccountRepository {
     private data class Snapshot(val rows: Map<String, FinancialAccount>, val deleted: Set<String>) {
         val visible get() = rows.values.filter { it.id !in deleted }
     }
@@ -58,6 +62,9 @@ class FakeFinancialAccountRepository(initial: List<FinancialAccount> = emptyList
         snapshot.update { it.copy(rows = it.rows + (change.account.id to change.account)) }
         settledInstallments += change.settledInstallments
     }
+
+    override suspend fun hasRecords(accountId: String) =
+        transactions?.everUsed(accountId) == true || series?.everUsed(accountId) == true
 
     /** Installments that received a payment date through [applyInstallmentSettlement]. */
     val settledInstallments = mutableListOf<FinancialTransaction>()
@@ -118,6 +125,9 @@ class FakeFinancialTransactionRepository(initial: List<FinancialTransaction> = e
 
     override suspend fun getBySeries(seriesId: String) = stored.filter { it.seriesId == seriesId }
 
+    internal fun everUsed(accountId: String) =
+        snapshot.value.rows.values.any { it.accountId == accountId || it.counterAccountId == accountId }
+
     override suspend fun hasTransactions(accountId: String) =
         stored.any { it.accountId == accountId || it.counterAccountId == accountId }
 
@@ -168,6 +178,9 @@ class FakeTransactionSeriesRepository(
 ) : TransactionSeriesRepository {
     private val rows = MutableStateFlow(initial)
     private val lock = Mutex()
+    private val everUsedAccountIds = initial.mapTo(mutableSetOf()) { it.accountId }
+
+    internal fun everUsed(accountId: String) = accountId in everUsedAccountIds
 
     /** When set, every write throws it, to exercise the error paths. */
     var failure: Throwable? = null
@@ -198,6 +211,7 @@ class FakeTransactionSeriesRepository(
     override suspend fun apply(write: SeriesWrite) {
         failure?.let { throw it }
         applied += write
+        write.series?.let { everUsedAccountIds += it.accountId }
         transactions?.let { repository ->
             write.restoredTransactionIds.forEach { repository.restore(it, write.at) }
             repository.upsertAll(write.upserts)

@@ -22,6 +22,7 @@ data class TransactionEntity(
     @ColumnInfo(name = "settled_on") val settledOn: String?,
     @ColumnInfo(name = "account_id") val accountId: String,
     @ColumnInfo(name = "counter_account_id") val counterAccountId: String?,
+    @ColumnInfo(name = "counter_amount_cents") val counterAmountCents: Long? = null,
     @ColumnInfo(name = "category_id") val categoryId: String?,
     val currency: String,
     val description: String,

@@ -21,6 +21,12 @@ interface FinancialAccountRepository {
     /** Writes the account and the installments that received a payment date together, in one atomic operation. */
     suspend fun applyInstallmentSettlement(change: InstallmentSettlementChange)
 
+    /**
+     * Whether any transaction (as origin or transfer destination) or series uses the account, deleted ones
+     * included: an undo can bring them back.
+     */
+    suspend fun hasRecords(accountId: String): Boolean
+
     /** Marks the account as deleted; the caller guarantees it has no transactions. */
     suspend fun delete(id: String, deletedAt: Instant)
 

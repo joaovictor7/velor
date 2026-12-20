@@ -34,6 +34,10 @@ internal class FinancialAccountRepositoryImpl(
         db.applyInstallmentSettlement(change.account.toEntity(), change.settledInstallments.map { it.toEntity() })
     }
 
+    override suspend fun hasRecords(accountId: String): Boolean = databases.use {
+        it.transactionDao().hasAnyRecord(accountId) || it.transactionSeriesDao().hasAnyOnAccount(accountId)
+    }
+
     override suspend fun delete(id: String, deletedAt: Instant) =
         databases.use { it.accountDao().softDelete(id, deletedAt.toEpochMilliseconds()) }
 
