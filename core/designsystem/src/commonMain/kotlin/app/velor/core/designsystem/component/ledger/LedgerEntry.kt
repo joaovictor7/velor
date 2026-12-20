@@ -54,7 +54,8 @@ data class LedgerEntry(
 /**
  * Turns the transactions of [ledger] into [LedgerEntry]; [series] gives the installment count of each one. Without a
  * [perspectiveAccountId] a transfer is neutral and unsigned; with one it shows its effect on
- * that account. [logoOf] gives the logo link of an account, or null to show only its name. An account whose logo
+ * that account, in the currency and with the amount of that account; any other entry is in the currency of its own
+ * account. [logoOf] gives the logo link of an account, or null to show only its name. An account whose logo
  * another active account of the ledger also has is flagged ([LedgerEntry.accountLogoShared]) so the logo is never the
  * only way to tell them apart.
  */
@@ -73,6 +74,7 @@ class LedgerEntryFactory(
         val account = accountsById[transaction.accountId]
         val counter = transaction.counterAccountId?.let(accountsById::get)
         val category = resolveCategory(transaction, categories)
+        val shownAccount = if (counter != null && counter.id == perspectiveAccountId) counter else account
         val kind = when (transaction.type) {
             TransactionType.EXPENSE -> LedgerEntryKind.Expense
             TransactionType.INCOME -> LedgerEntryKind.Income
@@ -115,13 +117,14 @@ class LedgerEntryFactory(
             dueToday = status == LedgerEntryStatus.Pending && transaction.date == ledger.today,
             accountLogoShared = account?.id in sharedLogos,
             counterAccountLogoShared = counter?.id in sharedLogos,
+            currencyCode = shownAccount?.currency ?: ledger.principalCurrency,
         )
     }
 
     private fun displayAmount(transaction: FinancialTransaction, perspectiveAccountId: String?): Long = when {
         transaction.type != TransactionType.TRANSFER -> transaction.amountCents
         perspectiveAccountId == null -> -transaction.amountCents
-        perspectiveAccountId == transaction.counterAccountId -> -transaction.amountCents
+        perspectiveAccountId == transaction.counterAccountId -> transaction.counterEffectCents
         else -> transaction.amountCents
     }
 }

@@ -17,13 +17,14 @@ class LedgerEntryFactoryTest {
     private val now = Instant.fromEpochSeconds(1_700_000_000)
     private val today = LocalDate(2026, 12, 18)
 
-    private fun account(id: String, archived: Boolean = false) = FinancialAccount(
+    private fun account(id: String, archived: Boolean = false, currency: String = "BRL") = FinancialAccount(
         id = id,
         name = "Account $id",
         sigla = id.uppercase(),
         kind = AccountKind.CHECKING,
         openingBalanceCents = 0L,
         openingDate = LocalDate(2026, 1, 1),
+        currency = currency,
         archivedAt = if (archived) now else null,
         createdAt = now,
         updatedAt = now,
@@ -39,6 +40,12 @@ class LedgerEntryFactoryTest {
         counterAccountId = to,
         createdAt = now,
         updatedAt = now,
+    )
+
+    private fun currencyFactory() = LedgerEntryFactory(
+        Ledger(listOf(account("a"), account("b", currency = "USD"), account("c")), emptyList(), today),
+        emptyList(),
+        emptyList(),
     )
 
     private fun entry(accounts: List<FinancialAccount>, logos: Map<String, String?>): LedgerEntry {
@@ -87,5 +94,48 @@ class LedgerEntryFactoryTest {
         assertTrue(entry.accountLogoShared)
         assertFalse(entry.counterAccountLogoShared)
         assertEquals("x.svg", entry.accountLogoUrl)
+    }
+
+    @Test
+    fun `GIVEN a transfer between currencies WHEN seen from the origin THEN it shows what left in its currency`() {
+        val entry = currencyFactory().create(transfer("a", "b").copy(counterAmountCents = 200L), "a")
+
+        assertEquals("BRL", entry.currencyCode)
+        assertEquals(-1_000L, entry.amountCents)
+    }
+
+    @Test
+    fun `GIVEN a transfer between currencies WHEN seen from the destination THEN it shows what arrived there`() {
+        val entry = currencyFactory().create(transfer("a", "b").copy(counterAmountCents = 200L), "b")
+
+        assertEquals("USD", entry.currencyCode)
+        assertEquals(200L, entry.amountCents)
+        assertTrue(entry.signed)
+    }
+
+    @Test
+    fun `GIVEN a transfer between currencies WHEN seen without an account THEN it is unsigned as it left`() {
+        val entry = currencyFactory().create(transfer("a", "b").copy(counterAmountCents = 200L))
+
+        assertEquals("BRL", entry.currencyCode)
+        assertEquals(1_000L, entry.amountCents)
+        assertFalse(entry.signed)
+    }
+
+    @Test
+    fun `GIVEN a transfer in one currency WHEN seen from the destination THEN it shows the same amount arriving`() {
+        val entry = currencyFactory().create(transfer("a", "c"), "c")
+
+        assertEquals("BRL", entry.currencyCode)
+        assertEquals(1_000L, entry.amountCents)
+    }
+
+    @Test
+    fun `GIVEN an expense in another currency WHEN creating THEN it uses the currency of its account`() {
+        val expense = transfer("b", "a").copy(type = TransactionType.EXPENSE, counterAccountId = null)
+        val entry = currencyFactory().create(expense)
+
+        assertEquals("USD", entry.currencyCode)
+        assertEquals(-1_000L, entry.amountCents)
     }
 }
