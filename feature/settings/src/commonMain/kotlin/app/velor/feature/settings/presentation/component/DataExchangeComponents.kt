@@ -32,6 +32,8 @@ import app.velor.feature.settings.resources.import_problems_shown
 import app.velor.feature.settings.resources.issue_broken_rule
 import app.velor.feature.settings.resources.issue_columns
 import app.velor.feature.settings.resources.issue_conflict
+import app.velor.feature.settings.resources.issue_currency_locked
+import app.velor.feature.settings.resources.issue_currency_mismatch
 import app.velor.feature.settings.resources.issue_damaged
 import app.velor.feature.settings.resources.issue_duplicate_file
 import app.velor.feature.settings.resources.issue_duplicate_slot
@@ -40,6 +42,7 @@ import app.velor.feature.settings.resources.issue_flow
 import app.velor.feature.settings.resources.issue_flow_in_use
 import app.velor.feature.settings.resources.issue_format
 import app.velor.feature.settings.resources.issue_invalid_choice
+import app.velor.feature.settings.resources.issue_invalid_counter_amount
 import app.velor.feature.settings.resources.issue_invalid_date
 import app.velor.feature.settings.resources.issue_invalid_id
 import app.velor.feature.settings.resources.issue_invalid_number
@@ -47,6 +50,7 @@ import app.velor.feature.settings.resources.issue_invalid_text
 import app.velor.feature.settings.resources.issue_invalid_time
 import app.velor.feature.settings.resources.issue_location
 import app.velor.feature.settings.resources.issue_malformed
+import app.velor.feature.settings.resources.issue_missing_counter_amount
 import app.velor.feature.settings.resources.issue_missing_file
 import app.velor.feature.settings.resources.issue_missing_value
 import app.velor.feature.settings.resources.issue_newer_version
@@ -59,7 +63,9 @@ import app.velor.feature.settings.resources.issue_settlement
 import app.velor.feature.settings.resources.issue_storage_changed
 import app.velor.feature.settings.resources.issue_system_category
 import app.velor.feature.settings.resources.issue_too_large
+import app.velor.feature.settings.resources.issue_unexpected_counter_amount
 import app.velor.feature.settings.resources.issue_unknown_reference
+import app.velor.feature.settings.resources.issue_unsupported_currency
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -186,6 +192,12 @@ internal fun ImportIssueReason.message(): StringResource = when (this) {
         Res.string.issue_duplicate_slot
     ImportIssueReason.SameTimestampDifferentContent -> Res.string.issue_conflict
     ImportIssueReason.SettlementNotAllowed -> Res.string.issue_settlement
+    ImportIssueReason.UnsupportedCurrency -> Res.string.issue_unsupported_currency
+    ImportIssueReason.CurrencyLocked -> Res.string.issue_currency_locked
+    ImportIssueReason.CurrencyMismatch -> Res.string.issue_currency_mismatch
+    ImportIssueReason.MissingCounterAmount -> Res.string.issue_missing_counter_amount
+    ImportIssueReason.InvalidCounterAmount -> Res.string.issue_invalid_counter_amount
+    ImportIssueReason.UnexpectedCounterAmount -> Res.string.issue_unexpected_counter_amount
     ImportIssueReason.StorageChanged -> Res.string.issue_storage_changed
     ImportIssueReason.NotReadBack -> Res.string.issue_not_read_back
 }

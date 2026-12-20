@@ -6,6 +6,7 @@ import app.velor.core.domain.finance.model.DefaultCategory
 import app.velor.core.domain.finance.model.FinancialAccount
 import app.velor.core.domain.finance.model.FinancialTransaction
 import app.velor.core.domain.finance.model.SeriesKind
+import app.velor.core.domain.finance.model.SupportedCurrencies
 import app.velor.core.domain.finance.model.TransactionSeries
 import app.velor.core.domain.finance.model.TransactionType
 import app.velor.core.domain.finance.rule.occurrenceOf
@@ -179,11 +180,22 @@ internal fun planImport(parsed: ParsedImport, snapshot: FinanceSnapshot, now: In
     series.filter { it.written }.forEach { finalSeries[it.value.id] = it.value }
     val keptSeries = finalSeries - series.filter { it.written }.map { it.value.id }.toSet()
     val withoutCategory = HashSet<Int>()
+    val storedTransactions = snapshot.transactions.associateBy { it.value.id }
     val fileTransactions = remappedTransactions.map { row ->
         val flow = row.value.categoryId?.let { finalFlows[it] }
         if (flow != null && flow != expectedFlow(row.value.type)) {
             withoutCategory.add(row.row)
             Parsed(row.row, row.value.copy(categoryId = null))
+        } else {
+            row
+        }
+    }.map { row ->
+        val kept = storedTransactions[row.value.id]?.value
+        val keptAmount = kept?.counterAmountCents
+        val sameAccounts = kept != null && kept.accountId == row.value.accountId &&
+            kept.counterAccountId == row.value.counterAccountId
+        if (row.value.counterAmountCents == null && keptAmount != null && sameAccounts) {
+            Parsed(row.row, row.value.copy(counterAmountCents = keptAmount))
         } else {
             row
         }
@@ -293,10 +305,31 @@ private fun checkCoherence(
         log.add(ImportIssue(file, row, column, reason))
     fun accountKnown(id: String) = id in finalAccounts || id in badAccounts
 
+    fun hasRecords(accountId: String) =
+        snapshot.transactions.any { it.value.accountId == accountId || it.value.counterAccountId == accountId } ||
+            snapshot.series.any { it.value.accountId == accountId }
+    for (entry in accounts.filter { it.written }) {
+        val stored = entry.stored?.value
+        val currency = entry.value.currency
+        if (stored == null || currency != stored.currency) {
+            when {
+                !SupportedCurrencies.isSupported(currency) ->
+                    issue(ExchangeFile.ACCOUNTS, entry.row, "currency", ImportIssueReason.UnsupportedCurrency)
+                stored != null && hasRecords(stored.id) ->
+                    issue(ExchangeFile.ACCOUNTS, entry.row, "currency", ImportIssueReason.CurrencyLocked)
+            }
+        }
+    }
+
     for (entry in series.filter { it.written }) {
         val s = entry.value
         if (!accountKnown(s.accountId)) {
             issue(ExchangeFile.SERIES, entry.row, "account_id", ImportIssueReason.UnknownAccount)
+        }
+        finalAccounts[s.accountId]?.let {
+            if (it.currency != s.currency) {
+                issue(ExchangeFile.SERIES, entry.row, "currency", ImportIssueReason.CurrencyMismatch)
+            }
         }
         val flow = finalFlows[s.categoryId]
         val expected = if (s.amountCents < 0) CategoryFlow.EXPENSE else CategoryFlow.INCOME
@@ -313,6 +346,25 @@ private fun checkCoherence(
         t.counterAccountId?.let {
             if (!accountKnown(it)) {
                 issue(ExchangeFile.TRANSACTIONS, entry.row, "counter_account_id", ImportIssueReason.UnknownAccount)
+            }
+        }
+        val origin = finalAccounts[t.accountId]
+        if (origin != null && origin.currency != t.currency) {
+            issue(ExchangeFile.TRANSACTIONS, entry.row, "currency", ImportIssueReason.CurrencyMismatch)
+        }
+        val destination = t.counterAccountId?.let { finalAccounts[it] }
+        if (t.type == TransactionType.TRANSFER && origin != null && destination != null) {
+            val crossCurrency = origin.currency != destination.currency
+            val counterAmount = t.counterAmountCents
+            when {
+                crossCurrency && counterAmount == null -> issue(
+                    ExchangeFile.TRANSACTIONS, entry.row, "counter_amount_cents",
+                    ImportIssueReason.MissingCounterAmount,
+                )
+                !crossCurrency && counterAmount != null -> issue(
+                    ExchangeFile.TRANSACTIONS, entry.row, "counter_amount_cents",
+                    ImportIssueReason.UnexpectedCounterAmount,
+                )
             }
         }
         val seriesId = t.seriesId

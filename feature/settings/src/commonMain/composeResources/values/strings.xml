@@ -98,6 +98,12 @@
     <string name="issue_duplicate_slot">Installment or month repeated.</string>
     <string name="issue_conflict">Same record with different content and the same change date.</string>
     <string name="issue_settlement">Payment not allowed for this account kind.</string>
+    <string name="issue_unsupported_currency">Currency Velor does not support.</string>
+    <string name="issue_currency_locked">The account already has entries, so its currency cannot change.</string>
+    <string name="issue_currency_mismatch">The currency differs from the one of the account.</string>
+    <string name="issue_missing_counter_amount">Transfer between currencies without the amount received.</string>
+    <string name="issue_invalid_counter_amount">The amount received must be above zero.</string>
+    <string name="issue_unexpected_counter_amount">Amount received only fits a transfer between accounts in different currencies.</string>
     <string name="issue_storage_changed">The data on this device changed.</string>
     <string name="issue_not_read_back">The file did not pass the final check.</string>
     <plurals name="import_warning_siglas">

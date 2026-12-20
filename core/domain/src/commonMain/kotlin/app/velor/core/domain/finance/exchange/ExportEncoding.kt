@@ -96,7 +96,7 @@ internal fun encodeExport(content: ExportContent, today: LocalDate): Pair<Export
                 csvText(it.categoryId), csvText(it.currency), csvText(it.description), it.excludedFromTotals.text(),
                 csvText(it.seriesId), it.installmentNumber?.toString().orEmpty(),
                 it.occurrenceMonth?.toString().orEmpty(), it.autoSettle.text(), it.createdAt.toExchangeText(),
-                it.updatedAt.toExchangeText(), "",
+                it.updatedAt.toExchangeText(), "", it.counterAmountCents?.toString().orEmpty(),
             ),
         )
     }
@@ -104,7 +104,7 @@ internal fun encodeExport(content: ExportContent, today: LocalDate): Pair<Export
         val blank = List(TOMBSTONE_BLANKS_BEFORE_SERIES) { "" }
         transactions.appendCsvRow(
             listOf(version, csvText(it.id)) + blank + listOf(csvText(it.seriesId), "", it.month.toString()) +
-                List(TOMBSTONE_BLANKS_BEFORE_DELETED) { "" } + it.deletedAt.toExchangeText(),
+                List(TOMBSTONE_BLANKS_BEFORE_DELETED) { "" } + it.deletedAt.toExchangeText() + "",
         )
     }
     content.series.forEach {

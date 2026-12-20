@@ -294,6 +294,17 @@ private class Cells(
         return value
     }
 
+    fun counterAmount(column: String): Long? {
+        if (column !in index) return null
+        val value = long(column, required = false) ?: return null
+        when {
+            value <= 0L -> fail(column, ImportIssueReason.InvalidCounterAmount)
+            value > FinanceLimits.MAX_AMOUNT_CENTS -> fail(column, ImportIssueReason.AmountOutOfRange)
+            else -> return value
+        }
+        return null
+    }
+
     fun int(column: String, required: Boolean = true): Int? {
         val value = long(column, required) ?: return null
         if (value !in 0..MAX_SMALL_INT) {
@@ -512,10 +523,16 @@ private fun transactionOf(c: Cells): TransactionRow? {
     val autoSettle = c.bool("auto_settle")
     val created = c.instant("created_at")
     val updated = c.instant("updated_at")
+    val counterAmount = c.counterAmount("counter_amount_cents")
     if (!c.ok) return null
+    if (counterAmount != null && type != TransactionType.TRANSFER) {
+        c.fail("counter_amount_cents", ImportIssueReason.UnexpectedCounterAmount)
+        return null
+    }
     val transaction = FinancialTransaction(
         id = id!!, type = type!!, amountCents = amount!!, date = date!!, settledOn = settled, accountId = account!!,
-        counterAccountId = counter, categoryId = category, currency = currency!!, description = description,
+        counterAccountId = counter, counterAmountCents = counterAmount, categoryId = category, currency = currency!!,
+        description = description,
         excludedFromTotals = excluded!!, seriesId = seriesId, installmentNumber = installment,
         occurrenceMonth = month, autoSettle = autoSettle!!, createdAt = created!!, updatedAt = updated!!,
     )
