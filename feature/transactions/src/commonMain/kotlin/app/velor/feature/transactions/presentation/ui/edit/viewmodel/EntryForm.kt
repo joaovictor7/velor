@@ -29,6 +29,7 @@ internal data class EntryForm(
     val date: LocalDate? = null,
     val settled: Boolean = true,
     val settledChoice: Boolean = true,
+    val settledTouched: Boolean = false,
     val accountId: String? = null,
     val counterAccountId: String? = null,
     val counterAmount: AmountInput = AmountInput(),
@@ -54,8 +55,8 @@ internal data class EntryForm(
         }
 
     fun withoutPrefill() = copy(
-        amount = AmountInput(amount.magnitudeCents),
-        counterAmount = AmountInput(counterAmount.magnitudeCents),
+        amount = AmountInput(amount.magnitudeCents, amount.negative),
+        counterAmount = AmountInput(counterAmount.magnitudeCents, counterAmount.negative),
     )
 
     val installmentTotalCents
@@ -124,11 +125,13 @@ internal fun EntryForm.toOccurrenceEdit(initial: EntryForm, scope: SeriesEditSco
         categoryId = categoryId.takeIf { it != initial.categoryId },
         accountId = accountId.takeIf { it != initial.accountId },
         excludedFromTotals = excludedFromTotals.takeIf { it != initial.excludedFromTotals },
-        amountCents = signedEntryAmount(type, amount.magnitudeCents)
-            .takeIf { amount.magnitudeCents != initial.amount.magnitudeCents },
+        amountCents = signedEntryAmount(type, amount.magnitudeCents).takeIf {
+            amount.magnitudeCents != initial.amount.magnitudeCents ||
+                (!onlyThis && initial.amount.prefilled && !amount.prefilled)
+        },
         dayOfMonth = dayOfMonthValue.takeIf { !onlyThis && dayOfMonth != initial.dayOfMonth },
         date = date.takeIf { onlyThis && it != initial.date },
-        settled = settled.takeIf { onlyThis && it != initial.settled },
+        settled = settled.takeIf { onlyThis && settledTouched },
     )
 }
 

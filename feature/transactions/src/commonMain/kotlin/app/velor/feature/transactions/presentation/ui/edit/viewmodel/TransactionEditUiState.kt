@@ -5,11 +5,13 @@ import app.velor.core.domain.finance.model.AmountInput
 import app.velor.core.domain.finance.model.CategoryIcon
 import app.velor.core.domain.finance.model.FinanceLimits
 import app.velor.core.domain.finance.model.FinanceResult
+import app.velor.core.domain.finance.model.FinancialAccount
 import app.velor.core.domain.finance.model.FinancialTransaction
 import app.velor.core.domain.finance.model.TransactionSeries
 import app.velor.core.domain.finance.model.TransactionType
 import app.velor.core.domain.finance.rule.Ledger
 import app.velor.core.domain.finance.rule.InstallmentPurchaseTotals
+import app.velor.core.domain.finance.rule.OccurrencePayment
 import app.velor.core.domain.finance.rule.SeriesScope
 import app.velor.core.domain.finance.rule.canSettleEntry
 import app.velor.core.domain.finance.rule.installmentPurchaseTotals
@@ -21,6 +23,7 @@ import app.velor.core.domain.finance.rule.previewTransfer
 import app.velor.core.domain.finance.rule.firstInstallmentLandsOnStatement
 import app.velor.core.domain.finance.rule.firstInstallmentOnStatementByDefault
 import app.velor.core.domain.finance.rule.installmentDate
+import app.velor.core.domain.finance.rule.occurrencePaymentAfterEdit
 import app.velor.core.domain.finance.rule.settlesInstallmentOn
 import app.velor.core.router.navkey.transactions.SeriesEditScope
 import app.velor.core.ui.util.FormStatus
@@ -60,7 +63,6 @@ internal data class SeriesEditInfo(
     val position: Int? = null,
     val count: Int? = null,
     val differsFromSeries: Boolean = false,
-    val statement: Boolean = false,
     val highlighted: Set<Int> = emptySet(),
 ) {
     val thisOnly get() = scope == SeriesEditScope.THIS_ONLY
@@ -132,12 +134,20 @@ internal data class TransactionEditUiState(
     val categoryLeadId: String? = null,
     val categoryStripVersion: Int = 0,
     val ledger: Ledger? = null,
+    val payment: OccurrencePayment? = null,
     val editingId: String? = null,
     val logos: Map<String, String> = emptyMap(),
 ) {
     val saving get() = formStatus.saving
 
-    val dirty get() = status == EntryStatus.Ready && form.withoutPrefill() != initialForm.withoutPrefill()
+    private val amountTypedOverSeries
+        get() = series?.thisOnly == false && initialForm.amount.prefilled && !form.amount.prefilled
+
+    val dirty
+        get() = status == EntryStatus.Ready &&
+            (form.withoutPrefill() != initialForm.withoutPrefill() || amountTypedOverSeries)
+
+    val showsSignedAmount get() = isAdjustment
 
     val selectableAccounts get() = accounts.filterNot { it.archived }
 
@@ -287,25 +297,34 @@ internal data class TransactionEditUiState(
 
     val installmentsCountingAsPaid get() = statementMoves
 
-    val keepsPaid: Boolean
-        get() {
-            val info = series ?: return false
-            val today = today ?: return false
-            val futureAtLoad = initialForm.date?.let { !canSettleEntry(it, today) } == true
-            return info.thisOnly && initialForm.settled && (info.statement || futureAtLoad)
+    fun withOccurrencePayment(accounts: List<FinancialAccount>): TransactionEditUiState {
+        val info = series?.takeIf { it.thisOnly }
+        val today = today
+        val target = info?.let { one -> one.members.firstOrNull { it.id == one.targetId } }
+        val accountId = form.accountId
+        val date = form.date
+        if (status != EntryStatus.Ready || target == null || today == null || accountId == null || date == null) {
+            return this
         }
-
-    val paidKept: Boolean
-        get() {
-            val date = form.date ?: return false
-            val today = today ?: return false
-            return keepsPaid && !(series?.statement == true && date.yearMonth > today.yearMonth)
+        fun paymentFor(settled: Boolean?) =
+            occurrencePaymentAfterEdit(target, accountId, date, settled, accounts, today)
+        val chosen = if (form.settledTouched && form.settled && paymentFor(true) == OccurrencePayment.PENDING) {
+            form.copy(settled = initialForm.settled, settledTouched = false)
+        } else {
+            form
         }
+        val payment = paymentFor(chosen.settled.takeIf { chosen.settledTouched })
+        return copy(form = chosen.copy(settled = payment != OccurrencePayment.PENDING), payment = payment)
+    }
 
     val purchaseTotals: InstallmentPurchaseTotals?
         get() {
             val info = series?.takeIf { it.installment } ?: return null
             val ledger = ledger ?: return null
+            if (form.amount.prefilled) {
+                val current = info.members.sumOf { it.amountCents }
+                return InstallmentPurchaseTotals(current, current)
+            }
             return installmentPurchaseTotals(
                 series = info.stored,
                 transactions = info.members,
@@ -375,7 +394,8 @@ internal data class TransactionEditUiState(
     val offersSettledChoice
         get() = when {
             isAdjustment -> false
-            series != null -> series.thisOnly && (canSettle || paidKept)
+            series != null ->
+                series.thisOnly && payment != null && (canSettle || payment != OccurrencePayment.PENDING)
             else -> canSettle && (!offersStatementChoice || firstMonthHasNoStatement)
         }
 

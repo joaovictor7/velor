@@ -11,8 +11,10 @@ import app.velor.core.domain.finance.model.SeriesKind
 import app.velor.core.domain.finance.series
 import app.velor.core.domain.finance.transaction
 import app.velor.core.testing.BaseTest
+import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.YearMonth
+import kotlinx.datetime.plus
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -827,5 +829,22 @@ class SeriesEditingTest : BaseTest() {
         ).getOrNull()!!
 
         assertEquals(left[0].amountCents - 3_750L, write.series?.amountCents)
+    }
+
+    @Test
+    fun `GIVEN a paid by hand occurrence WHEN moved to a future date THEN the payment follows what the plan writes`() {
+        val paid = monthlyTransactions.first { it.settledOn != null }
+        val future = TODAY.plus(20, DateTimeUnit.DAY)
+
+        val payment = occurrencePaymentAfterEdit(paid, paid.accountId, future, null, accounts, TODAY)
+        val written = planOccurrenceEdit(
+            monthly, monthlyTransactions, paid.id, SeriesScope.THIS_ONLY, OccurrenceEdit(date = future), accounts,
+            TODAY, NOW,
+        ).getOrNull()!!.upserts.single()
+        val turnedOff = occurrencePaymentAfterEdit(paid, paid.accountId, future, false, accounts, TODAY)
+
+        assertEquals(OccurrencePayment.PAID, payment)
+        assertNotNull(written.settledOn)
+        assertEquals(OccurrencePayment.PENDING, turnedOff)
     }
 }

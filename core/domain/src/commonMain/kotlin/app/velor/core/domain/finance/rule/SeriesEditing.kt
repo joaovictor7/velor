@@ -167,6 +167,33 @@ private fun planEditOfOne(
     }
 }
 
+enum class OccurrencePayment { PAID, ON_STATEMENT, PENDING }
+
+/**
+ * The payment [target] has once "only this" moves it to [accountId] and [date], with the paid choice [settled]
+ * (null when the person did not touch it): the same plan [planOccurrenceEdit] writes. [OccurrencePayment.PENDING]
+ * also when the chosen payment is refused.
+ */
+fun occurrencePaymentAfterEdit(
+    target: FinancialTransaction,
+    accountId: String,
+    date: LocalDate,
+    settled: Boolean?,
+    accounts: List<FinancialAccount>,
+    today: LocalDate,
+): OccurrencePayment {
+    val account = accounts.firstOrNull { it.id == accountId }
+    val moved = target.copy(accountId = accountId, date = date)
+    val wasPaid = Ledger(accounts, listOf(target), today).isSettled(target)
+    val edited = (settlementAfterEdit(target, moved, settled, wasPaid, account, today) as? FinanceResult.Success)
+        ?.value ?: return OccurrencePayment.PENDING
+    return when {
+        edited.settledOn != null -> OccurrencePayment.PAID
+        isOnStatement(edited, account, today.yearMonth) -> OccurrencePayment.ON_STATEMENT
+        else -> OccurrencePayment.PENDING
+    }
+}
+
 private fun settlementAfterEdit(
     before: FinancialTransaction,
     moved: FinancialTransaction,

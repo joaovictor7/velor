@@ -15,11 +15,10 @@ import app.velor.core.domain.finance.model.byIspb
 import app.velor.core.domain.finance.model.SeriesDraft
 import app.velor.core.domain.finance.model.SeriesKind
 import app.velor.core.domain.finance.model.TransactionSeries
-import app.velor.core.domain.finance.model.TransactionStatus
 import app.velor.core.domain.finance.model.TransactionType
 import app.velor.core.domain.finance.rule.SeriesScope
 import app.velor.core.domain.finance.rule.displayIcon
-import app.velor.core.domain.finance.rule.Ledger
+import app.velor.core.domain.finance.rule.OccurrencePayment
 import app.velor.core.domain.finance.rule.seriesScopeReaches
 import app.velor.core.domain.finance.rule.earliestMonthlyStart
 import app.velor.core.domain.finance.rule.installmentsMovingToStatement
@@ -66,7 +65,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
-import kotlinx.datetime.yearMonth
 
 internal class TransactionEditViewModel(
     private val key: TransactionEditNavKey,
@@ -188,11 +186,10 @@ internal class TransactionEditViewModel(
         val today = _uiState.value.today ?: return
         if (_uiState.value.isAdjustment && date > today) return
         updateState { state ->
-            val form = when {
-                !state.keepsPaid -> state.form.withDate(date, today)
-                state.series?.statement == true && date.yearMonth > today.yearMonth ->
-                    state.form.copy(date = date, settled = false)
-                else -> state.form.copy(date = date, settled = state.form.settledChoice)
+            val form = if (state.series?.thisOnly == true) {
+                state.form.copy(date = date)
+            } else {
+                state.form.withDate(date, today)
             }
             state.copy(form = form)
         }
@@ -212,8 +209,8 @@ internal class TransactionEditViewModel(
 
     override fun setSettled(value: Boolean) {
         val state = _uiState.value
-        if (value && !state.canSettle && !state.paidKept) return
-        updateForm { it.copy(settled = value, settledChoice = value) }
+        if (value && state.series?.thisOnly != true && !state.canSettle) return
+        updateForm { it.copy(settled = value, settledChoice = value, settledTouched = state.series != null) }
         _uiState.update { it.copy(saveIssue = null) }
         refreshStatementMoves()
     }
@@ -228,7 +225,17 @@ internal class TransactionEditViewModel(
         val state = _uiState.value
         if (!state.canRepeat || repeat == state.form.repeat) return
         if (repeat == EntryRepeat.Installments && state.form.type != TransactionType.EXPENSE) return
-        updateForm { it.copy(repeat = repeat) }
+        updateForm {
+            if (repeat == EntryRepeat.None) {
+                it.copy(
+                    repeat = repeat,
+                    installmentCount = DEFAULT_INSTALLMENT_COUNT,
+                    installmentMode = InstallmentAmountMode.Total,
+                )
+            } else {
+                it.copy(repeat = repeat)
+            }
+        }
         if (repeat != EntryRepeat.Installments) quickText.touch(QuickField.Installments)
         _uiState.update { it.copy(saveFailed = false) }
     }
@@ -423,7 +430,11 @@ internal class TransactionEditViewModel(
                 onCompletion = { _uiState.update { it.copy(formStatus = it.formStatus.finishSaving()) } },
             ) {
                 if (adjustment != null) {
-                    saveAdjustment(adjustment)
+                    if (state.dirty) {
+                        saveAdjustment(adjustment)
+                    } else {
+                        _uiState.update { it.copy(formStatus = it.formStatus.saveSucceeded()) }
+                    }
                     return@runAsyncTask
                 }
                 if (seriesEdit != null) {
@@ -563,8 +574,6 @@ internal class TransactionEditViewModel(
                         position = source.installmentNumber,
                         count = series.installments,
                         differsFromSeries = differs,
-                        statement = Ledger(accountList, listOf(source), today).status(source) ==
-                            TransactionStatus.ON_STATEMENT,
                         highlighted = reach?.changed?.mapNotNull { it.installmentNumber }?.toSet().orEmpty(),
                     )
                 }
@@ -577,7 +586,8 @@ internal class TransactionEditViewModel(
                         keypadVisible = source == null || form.amount.magnitudeCents == 0L,
                         moreOptionsOpen = form.excludedFromTotals,
                     ).withCounterNormalized()
-                    loaded.copy(initialForm = loaded.form).withCategoryLead(reveal = true)
+                    val reconciled = loaded.withOccurrencePayment(accountList)
+                    reconciled.copy(initialForm = reconciled.form).withCategoryLead(reveal = true)
                 }
                 applyPendingCategory(categoryList)
                 refreshStatementMoves()
@@ -596,7 +606,7 @@ internal class TransactionEditViewModel(
             val unchanged = accountId == state.initialForm.accountId && date == state.initialForm.date
             val moves = if (
                 info == null || !info.installment || series == null || target == null || today == null ||
-                accountId == null || unchanged || (info.thisOnly && state.form.settled)
+                accountId == null || unchanged || (info.thisOnly && state.payment != OccurrencePayment.ON_STATEMENT)
             ) {
                 0
             } else {
@@ -621,6 +631,7 @@ internal class TransactionEditViewModel(
                 applyLists(it.first, it.second)
                 applyPendingCategory(it.second)
                 applyPendingAccount(it.first)
+                _uiState.update { state -> state.withOccurrencePayment(allAccounts) }
                 refreshStatementMoves()
             }
         }
@@ -651,9 +662,10 @@ internal class TransactionEditViewModel(
                 _uiState.update { state ->
                     val date = state.form.date
                     val next = state.copy(today = today)
-                    val stale = state.status == EntryStatus.Ready && state.form.settled &&
-                        !next.paidKept && date != null && !canSettleEntry(date, today)
+                    val stale = state.status == EntryStatus.Ready && state.series?.thisOnly != true &&
+                        state.form.settled && date != null && !canSettleEntry(date, today)
                     next.copy(form = if (stale) state.form.copy(settled = false) else state.form)
+                        .withOccurrencePayment(allAccounts)
                 }
             }
         }
@@ -728,6 +740,7 @@ internal class TransactionEditViewModel(
                 state
             } else {
                 transform(state).withCounterNormalized().withStatementChoiceKept(from = state).withCategoryLead()
+                    .withOccurrencePayment(allAccounts)
             }
         }
     }

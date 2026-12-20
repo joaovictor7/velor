@@ -57,6 +57,7 @@ import kotlinx.datetime.plus
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import kotlin.test.Test
+import app.velor.core.domain.finance.rule.OccurrencePayment
 import kotlin.test.assertNotNull
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -1161,16 +1162,101 @@ class TransactionEditViewModelTest : BaseTest() {
     }
 
     @Test
-    fun `GIVEN a paid occurrence WHEN moving it to a future date THEN it saves as pending`() = runTest {
-        seedWithPaid()
-        val viewModel = viewModel(key("p1", SeriesEditScope.THIS_ONLY))
+    fun `GIVEN a paid occurrence WHEN moving it to a future date THEN it stays paid until the person turns it off`() =
+        runTest {
+            seedWithPaid()
+            val viewModel = viewModel(key("p1", SeriesEditScope.THIS_ONLY))
 
-        viewModel.setDate(TEST_TODAY.plus(10, DateTimeUnit.DAY))
-        assertFalse(viewModel.uiState.value.form.settled)
-        viewModel.save()
+            viewModel.setDate(TEST_TODAY.plus(10, DateTimeUnit.DAY))
+            assertTrue(viewModel.uiState.value.form.settled)
+            assertEquals(OccurrencePayment.PAID, viewModel.uiState.value.payment)
+            assertTrue(viewModel.uiState.value.offersSettledChoice)
+            viewModel.save()
 
-        assertNull(transactions.get("p1")!!.settledOn)
-    }
+            assertNotNull(transactions.get("p1")!!.settledOn)
+            assertEquals(TEST_TODAY.plus(10, DateTimeUnit.DAY), transactions.get("p1")!!.date)
+        }
+
+    @Test
+    fun `GIVEN a paid occurrence on a future date WHEN the person turns the switch off THEN it saves as pending`() =
+        runTest {
+            seedWithPaid()
+            val viewModel = viewModel(key("p1", SeriesEditScope.THIS_ONLY))
+            viewModel.setDate(TEST_TODAY.plus(10, DateTimeUnit.DAY))
+
+            viewModel.setSettled(false)
+            viewModel.save()
+
+            assertNull(transactions.get("p1")!!.settledOn)
+        }
+
+    @Test
+    fun `GIVEN an installment on the statement WHEN the account has no statement THEN the form shows paid by hand and saves it`() =
+        runTest {
+            val card = testAccount("card", "Cartao").copy(settleInstallmentsFrom = LocalDate(2026, 5, 1))
+            val withCard = FakeFinancialAccountRepository(listOf(testAccount("a", "Alfa"), card))
+            seedInstallments(account = "card")
+            val viewModel = viewModel(key("i2", SeriesEditScope.THIS_ONLY), accounts = withCard)
+            assertEquals(OccurrencePayment.ON_STATEMENT, viewModel.uiState.value.payment)
+
+            viewModel.selectAccount("a")
+
+            assertEquals(OccurrencePayment.PAID, viewModel.uiState.value.payment)
+            assertTrue(viewModel.uiState.value.form.settled)
+            viewModel.save()
+            assertNotNull(transactions.get("i2")!!.settledOn)
+        }
+
+    @Test
+    fun `GIVEN a pending installment moved to a statement WHEN the person turns paid off THEN it stays pending`() =
+        runTest {
+            val card = testAccount("card", "Cartao").copy(settleInstallmentsFrom = LocalDate(2026, 5, 1))
+            val withCard = FakeFinancialAccountRepository(listOf(testAccount("a", "Alfa"), card))
+            seedInstallments(account = "card")
+            transactions.upsert(transactions.get("i3")!!.copy(date = LocalDate(2026, 8, 10)))
+            val viewModel = viewModel(key("i3", SeriesEditScope.THIS_ONLY), accounts = withCard)
+
+            viewModel.setDate(LocalDate(2026, 6, 20))
+            assertEquals(OccurrencePayment.ON_STATEMENT, viewModel.uiState.value.payment)
+            viewModel.setSettled(false)
+
+            assertEquals(OccurrencePayment.PENDING, viewModel.uiState.value.payment)
+            assertEquals(0, viewModel.uiState.value.installmentsCountingAsPaid)
+            viewModel.save()
+            assertFalse(transactions.get("i3")!!.autoSettle)
+        }
+
+    @Test
+    fun `GIVEN installments with an amount of their own WHEN editing this and the next untouched THEN nothing changes`() =
+        runTest {
+            seedInstallments()
+            transactions.upsert(transactions.get("i3")!!.copy(amountCents = -5_000L))
+            val before = transactions.getBySeries("i").sortedBy { it.id }
+            val viewModel = viewModel(key("i2", SeriesEditScope.THIS_AND_NEXT))
+
+            val totals = viewModel.uiState.value.purchaseTotals
+            assertEquals(totals?.currentCents, totals?.newCents)
+            assertFalse(viewModel.uiState.value.dirty)
+            viewModel.save()
+
+            assertEquals(before, transactions.getBySeries("i").sortedBy { it.id })
+            assertTrue(messenger.shown.isEmpty())
+        }
+
+    @Test
+    fun `GIVEN installments with an amount of their own WHEN typing the opening value THEN it is written to the next ones`() =
+        runTest {
+            seedInstallments()
+            transactions.upsert(transactions.get("i3")!!.copy(amountCents = -5_000L))
+            val viewModel = viewModel(key("i2", SeriesEditScope.THIS_AND_NEXT))
+
+            viewModel.type("3000")
+            assertTrue(viewModel.uiState.value.dirty)
+            viewModel.save()
+
+            assertEquals(-3_000L, transactions.get("i3")!!.amountCents)
+            assertEquals(TransactionMessage.SeriesSaved, messenger.shown.single().message)
+        }
 
     @Test
     fun `GIVEN this and the next WHEN opened THEN there is no paid switch and the date is the day`() = runTest {
@@ -1297,7 +1383,7 @@ class TransactionEditViewModelTest : BaseTest() {
         val withCard = FakeFinancialAccountRepository(listOf(testAccount("a", "Alfa"), card))
         seedInstallments(account = "card")
         val viewModel = viewModel(key("i2", SeriesEditScope.THIS_ONLY), accounts = withCard)
-        assertTrue(viewModel.uiState.value.series?.statement == true)
+        assertEquals(OccurrencePayment.ON_STATEMENT, viewModel.uiState.value.payment)
         assertTrue(viewModel.uiState.value.form.settled)
         assertFalse(viewModel.uiState.value.dirty)
 
@@ -1384,6 +1470,47 @@ class TransactionEditViewModelTest : BaseTest() {
 
             assertEquals(TransactionType.INCOME, viewModel.uiState.value.form.type)
         }
+
+    @Test
+    fun `GIVEN a positive adjustment WHEN the sign is toggled THEN the signed value is shown and saved and the form is dirty`() =
+        runTest {
+            seedAdjustment()
+            val viewModel = viewModel(key("adj"))
+            assertTrue(viewModel.uiState.value.showsSignedAmount)
+            assertFalse(viewModel.uiState.value.dirty)
+
+            viewModel.pressAmountKey(AmountKey.ToggleSign)
+
+            assertEquals(-5_000L, viewModel.uiState.value.form.amount.cents)
+            assertTrue(viewModel.uiState.value.dirty)
+            viewModel.save()
+            assertEquals(-5_000L, transactions.get("adj")!!.amountCents)
+        }
+
+    @Test
+    fun `GIVEN an adjustment WHEN saving without a change THEN nothing is written and no toast is shown`() = runTest {
+        seedAdjustment()
+        val before = transactions.get("adj")
+        val viewModel = viewModel(key("adj"))
+
+        viewModel.save()
+
+        assertEquals(before, transactions.get("adj"))
+        assertTrue(messenger.shown.isEmpty())
+        assertTrue(viewModel.uiState.value.formStatus.saved)
+    }
+
+    @Test
+    fun `GIVEN a new entry WHEN installments are set and repeat goes back to none THEN the form is not dirty`() {
+        val viewModel = viewModel()
+        viewModel.setRepeat(EntryRepeat.Installments)
+        viewModel.setInstallmentCount("5")
+        viewModel.setInstallmentMode(InstallmentAmountMode.PerInstallment)
+
+        viewModel.setRepeat(EntryRepeat.None)
+
+        assertFalse(viewModel.uiState.value.dirty)
+    }
 
     private suspend fun seedAdjustment() {
         transactions.upsert(

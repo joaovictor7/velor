@@ -120,6 +120,7 @@ import app.velor.core.domain.finance.model.FinanceError
 import app.velor.core.domain.finance.model.FinanceLimits
 import app.velor.core.domain.finance.model.FinanceResult
 import app.velor.core.domain.finance.model.TransactionType
+import app.velor.core.domain.finance.rule.OccurrencePayment
 import app.velor.core.router.model.NavigationModel
 import app.velor.core.domain.finance.rule.installmentDate
 import app.velor.core.router.navkey.transactions.SeriesEditScope
@@ -337,7 +338,7 @@ internal fun TransactionEditScreen(
     }
     val focusManager = LocalFocusManager.current
     val quickPreview = uiState.quickPreview
-    val flow = uiState.form.type.flowType()
+    val flow = uiState.amountFlow()
     val imeOpen = WindowInsets.ime.getBottom(LocalDensity.current) > 0
     val saveButton: @Composable () -> Unit = {
         Button(
@@ -346,7 +347,7 @@ internal fun TransactionEditScreen(
             enabled = !uiState.transferBlocked,
             loading = uiState.saving,
             flow = flow,
-            icon = flow.icon,
+            icon = flow?.icon,
             onClick = {
                 focusManager.clearFocus()
                 onExecuteIntent(TransactionEditIntent.Save)
@@ -570,7 +571,7 @@ private fun EntryBody(
                 onExecuteIntent = onExecuteIntent,
             )
         }
-        if (!transfer) {
+        if (!transfer && !uiState.isAdjustment) {
             CategoryChoice(
                 uiState = uiState,
                 requester = errorScroll.getValue(EntryField.Category),
@@ -618,17 +619,6 @@ private fun EntryBody(
                     onExecuteIntent = onExecuteIntent,
                 )
             }
-            if (uiState.installmentsCountingAsPaid > 0) {
-                Text(
-                    text = pluralStringResource(
-                        Res.plurals.tx_series_to_statement,
-                        uiState.installmentsCountingAsPaid,
-                        uiState.installmentsCountingAsPaid,
-                        uiState.account(form.accountId)?.name.orEmpty(),
-                    ),
-                    variant = TextVariant.BodySmall,
-                )
-            }
             Column {
                 if (uiState.canRepeat) {
                     RepeatSection(
@@ -645,6 +635,17 @@ private fun EntryBody(
                 }
             }
         }
+        if (uiState.installmentsCountingAsPaid > 0) {
+            Text(
+                text = pluralStringResource(
+                    Res.plurals.tx_series_to_statement,
+                    uiState.installmentsCountingAsPaid,
+                    uiState.installmentsCountingAsPaid,
+                    uiState.account(form.accountId)?.name.orEmpty(),
+                ),
+                variant = TextVariant.BodySmall,
+            )
+        }
         if (transfer && uiState.transferBlocked) {
             Text(
                 text = stringResource(Res.string.tx_transfer_needs_two),
@@ -653,7 +654,7 @@ private fun EntryBody(
             )
         }
         val seriesInfo = uiState.series
-        val staysPending = seriesInfo == null || (seriesInfo.thisOnly && !uiState.paidKept)
+        val staysPending = seriesInfo == null || (seriesInfo.thisOnly && uiState.payment == OccurrencePayment.PENDING)
         if (!uiState.canSettle && staysPending && !uiState.isAdjustment && !uiState.firstInstallmentCountsAsPaid) {
             Text(
                 text = stringResource(Res.string.tx_future_pending),
@@ -688,7 +689,7 @@ private fun AmountSection(
 ) {
     val focusManager = LocalFocusManager.current
     val form = uiState.form
-    val flow = form.type.flowType()
+    val flow = uiState.amountFlow()
     Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs)) {
         if (uiState.keypadVisible && uiState.counterAmountActive) {
             Box(
@@ -823,13 +824,15 @@ private fun QuickOptions(
 }
 
 @Composable
-private fun EntryAmountDisplay(uiState: TransactionEditUiState, flow: FlowType, active: Boolean = true) {
+private fun EntryAmountDisplay(uiState: TransactionEditUiState, flow: FlowType?, active: Boolean = true) {
     val masked = LocalPrivacy.current && uiState.form.amount.prefilled
-    val spoken = stringResource(
-        DesignSystemRes.string.field_value_description,
-        stringResource(uiState.form.type.label()),
-        stringResource(DesignSystemRes.string.money_hidden),
-    )
+    val hidden = stringResource(DesignSystemRes.string.money_hidden)
+    val spoken = if (flow == null) {
+        hidden
+    } else {
+        val type = stringResource(uiState.form.type.label())
+        stringResource(DesignSystemRes.string.field_value_description, type, hidden)
+    }
     Box(modifier = if (masked) Modifier.clearAndSetSemantics { contentDescription = spoken } else Modifier) {
         AmountDisplay(
             amount = uiState.form.amount,
@@ -1062,6 +1065,8 @@ private fun TransferSideView.toTransferSide(uiState: TransactionEditUiState, err
     currencyCode = account?.currency ?: FinanceLimits.DEFAULT_CURRENCY,
 )
 
+private fun TransactionEditUiState.amountFlow() = if (showsSignedAmount) null else form.type.flowType()
+
 private fun TransactionType.flowType() = when (this) {
     TransactionType.INCOME -> FlowType.Income
     TransactionType.TRANSFER -> FlowType.Transfer
@@ -1289,7 +1294,7 @@ private fun SettledRow(
     if (uiState.offersSettledChoice) {
         SwitchRow(
             title = stringResource(uiState.settledLabel()),
-            subtitle = if (uiState.series?.statement == true && date != null) {
+            subtitle = if (uiState.payment == OccurrencePayment.ON_STATEMENT && date != null) {
                 statementMonthLabel(date, uiState.today, inSentence = false)
             } else {
                 null
@@ -1303,7 +1308,7 @@ private fun SettledRow(
 private fun TransactionEditUiState.settledLabel(): StringResource {
     val repeating = canRepeat && form.repeat != EntryRepeat.None
     return when {
-        series?.statement == true -> Res.string.tx_settled_on_statement
+        payment == OccurrencePayment.ON_STATEMENT -> Res.string.tx_settled_on_statement
         repeating && form.repeat == EntryRepeat.Installments -> Res.string.tx_settled_first_installment
         repeating && form.type == TransactionType.INCOME -> Res.string.tx_settled_first_income
         repeating -> Res.string.tx_settled_first_expense

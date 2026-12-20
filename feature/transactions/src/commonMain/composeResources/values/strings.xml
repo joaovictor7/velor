@@ -234,6 +234,7 @@
     <string name="tx_invoice_outside">Off the statement</string>
     <string name="tx_invoice_last">Last installment.</string>
     <string name="tx_message_statement_moved">Installment moved to the %1$s statement</string>
+    <string name="tx_message_installment_moved">Installment moved to %1$s</string>
     <string name="tx_message_statement_blocked">This installment cannot go to that statement.</string>
     <string name="tx_message_statement_off">This account no longer has a statement.</string>
     <string-array name="tx_invoice_months">
