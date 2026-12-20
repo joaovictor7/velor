@@ -30,9 +30,8 @@ import org.jetbrains.compose.resources.stringResource
 /**
  * The one row every list of transactions uses; [onPay] is shown only while the entry can still be paid. A [note]
  * (when it is due, for instance) replaces the supporting line and the status badge, because it already says it.
- * [leading] replaces the mark of the entry (a due-day badge, for instance); [reservePayColumn] false drops the free
- * space kept for the pay button on rows that have none. [showDate] puts the date of the entry in the place of the
- * category, for groups whose header is not a day; the category is still spoken.
+ * [leading] replaces the mark of the entry (a due-day badge, for instance). [showDate] puts the date of the entry in
+ * the place of the category, for groups whose header is not a day; the category is still spoken.
  */
 @Composable
 fun LedgerEntryRow(
@@ -41,7 +40,6 @@ fun LedgerEntryRow(
     note: String? = null,
     onPay: (() -> Unit)? = null,
     leading: (@Composable () -> Unit)? = null,
-    reservePayColumn: Boolean = true,
     showDate: Boolean = false,
     onClick: () -> Unit,
 ) {
@@ -73,7 +71,6 @@ fun LedgerEntryRow(
         onPay = if (entry.canPay) onPay else null,
         urgency = urgency,
         resolved = entry.isPaid,
-        reservePayColumn = reservePayColumn,
         onClick = onClick,
     )
 }

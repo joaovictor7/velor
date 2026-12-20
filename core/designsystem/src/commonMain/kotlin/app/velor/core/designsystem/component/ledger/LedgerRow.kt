@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -61,9 +60,8 @@ private val flowIconSize = VelorTheme.sizing.iconXl
 
 /**
  * Row of a transaction list. The leading mark is, in order of precedence, [leading], the [flow] icon (transfers), the
- * category [icon] or the [sigla]. [supporting] replaces [meta]; a [note] replaces both and the status badge. The
- * column of the pay button is kept free when there is none ([reservePayColumn]), so amounts line up; a [resolved]
- * row shows a filled check there instead.
+ * category [icon] or the [sigla]. [supporting] replaces [meta]; a [note] replaces both and the status badge. A
+ * [resolved] row shows a filled check in the place of the pay button; with neither, the amount goes up to the edge.
  */
 @Composable
 fun LedgerRow(
@@ -86,7 +84,6 @@ fun LedgerRow(
     supporting: (@Composable () -> Unit)? = null,
     urgency: DueUrgency = DueUrgency.Later,
     resolved: Boolean = false,
-    reservePayColumn: Boolean = true,
     statementMonth: Int? = null,
     onClick: () -> Unit,
 ) {
@@ -159,7 +156,6 @@ fun LedgerRow(
             when {
                 onPay != null -> PayButton(description = payDescription, urgency = urgency, onClick = onPay)
                 resolved -> PayButton(description = payDescription, resolved = true)
-                reservePayColumn -> Spacer(modifier = Modifier.size(payTouchSize))
             }
         }
         Divider()
