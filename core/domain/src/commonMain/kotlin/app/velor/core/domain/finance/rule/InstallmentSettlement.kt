@@ -34,7 +34,8 @@ fun withoutInstallmentSettlement(
     val settled = transactions
         .filter { it.accountId == account.id && it.settledOn == null && isOnStatement(it, account, current) }
         .map { it.copy(settledOn = it.date.yearMonth.firstDay, updatedAt = now) }
-    return InstallmentSettlementChange(account.copy(settleInstallmentsFrom = null, updatedAt = now), settled)
+    val off = account.copy(settleInstallmentsFrom = null, statementClosingDay = null, updatedAt = now)
+    return InstallmentSettlementChange(off, settled)
 }
 
 fun FinancialTransaction.markSettled(on: LocalDate, now: Instant) = copy(settledOn = on, updatedAt = now)

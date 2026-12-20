@@ -32,6 +32,7 @@ enum class ExchangeFile(
             "include_in_total", "settle_installments_from", "institution_ispb", "archived_at", "created_at",
             "updated_at",
         ),
+        optionalColumns = listOf("statement_closing_day"),
     ),
     CATEGORIES(
         "categorias.csv",

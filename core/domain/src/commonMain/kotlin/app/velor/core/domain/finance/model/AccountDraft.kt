@@ -12,6 +12,7 @@ data class AccountDraft(
     val openingDate: LocalDate,
     val includeInTotal: Boolean,
     val settleInstallments: Boolean,
+    val statementClosingDay: Int? = null,
     val institutionIspb: String?,
     val creating: Boolean = id == null,
 )

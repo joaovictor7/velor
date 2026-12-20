@@ -101,6 +101,7 @@
     <string name="issue_duplicate_slot">Parcela ou mês repetido.</string>
     <string name="issue_conflict">Mesmo registro com conteúdo diferente e a mesma data de alteração.</string>
     <string name="issue_settlement">Pagamento não permitido para este tipo de conta.</string>
+    <string name="issue_closing_day">O dia de fechamento da fatura deve ser de 1 a 31 e precisa da data de início do pagamento.</string>
     <string name="issue_unsupported_currency">Moeda que o Velor não aceita.</string>
     <string name="issue_currency_locked">A conta já tem lançamentos, então a moeda dela não pode mudar.</string>
     <string name="issue_currency_mismatch">A moeda é diferente da moeda da conta.</string>

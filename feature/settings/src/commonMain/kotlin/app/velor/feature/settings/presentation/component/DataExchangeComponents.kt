@@ -30,6 +30,7 @@ import app.velor.feature.settings.resources.exchange_series
 import app.velor.feature.settings.resources.exchange_transactions
 import app.velor.feature.settings.resources.import_problems_shown
 import app.velor.feature.settings.resources.issue_broken_rule
+import app.velor.feature.settings.resources.issue_closing_day
 import app.velor.feature.settings.resources.issue_columns
 import app.velor.feature.settings.resources.issue_conflict
 import app.velor.feature.settings.resources.issue_currency_locked
@@ -192,6 +193,7 @@ internal fun ImportIssueReason.message(): StringResource = when (this) {
         Res.string.issue_duplicate_slot
     ImportIssueReason.SameTimestampDifferentContent -> Res.string.issue_conflict
     ImportIssueReason.SettlementNotAllowed -> Res.string.issue_settlement
+    ImportIssueReason.InvalidClosingDay -> Res.string.issue_closing_day
     ImportIssueReason.UnsupportedCurrency -> Res.string.issue_unsupported_currency
     ImportIssueReason.CurrencyLocked -> Res.string.issue_currency_locked
     ImportIssueReason.CurrencyMismatch -> Res.string.issue_currency_mismatch

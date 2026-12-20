@@ -14,6 +14,7 @@ internal data class AccountForm(
     val balanceNegative: Boolean = false,
     val includeInTotal: Boolean = true,
     val settleInstallments: Boolean = false,
+    val statementClosingDay: Int? = null,
     val institutionIspb: String? = null,
 )
 

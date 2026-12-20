@@ -76,6 +76,7 @@ internal fun encodeExport(content: ExportContent, today: LocalDate): Pair<Export
                 it.openingBalanceCents.toString(), it.openingDate.toString(), it.includeInTotal.text(),
                 it.settleInstallmentsFrom?.toString().orEmpty(), csvText(it.institutionIspb),
                 it.archivedAt.orEmpty(), it.createdAt.toExchangeText(), it.updatedAt.toExchangeText(),
+                it.statementClosingDay?.toString().orEmpty(),
             ),
         )
     }

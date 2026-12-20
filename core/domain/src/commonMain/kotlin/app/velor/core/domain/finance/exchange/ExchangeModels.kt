@@ -115,6 +115,7 @@ enum class ImportIssueReason {
     DuplicateOccurrenceMonth,
     SameTimestampDifferentContent,
     SettlementNotAllowed,
+    InvalidClosingDay,
     UnsupportedCurrency,
     CurrencyLocked,
     CurrencyMismatch,

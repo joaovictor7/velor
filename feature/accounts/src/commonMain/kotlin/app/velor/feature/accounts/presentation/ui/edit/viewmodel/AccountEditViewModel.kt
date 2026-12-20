@@ -195,6 +195,9 @@ internal class AccountEditViewModel(
                     openingDate = storedOpeningDate ?: clock.today(),
                     includeInTotal = form.includeInTotal,
                     settleInstallments = form.settleInstallments && form.kind.allowsInstallmentSettlement,
+                    statementClosingDay = form.statementClosingDay.takeIf {
+                        form.settleInstallments && form.kind.allowsInstallmentSettlement
+                    },
                     institutionIspb = form.institutionIspb,
                     creating = accountId == null,
                 )
@@ -319,6 +322,7 @@ internal class AccountEditViewModel(
         balanceNegative = openingBalanceCents < 0,
         includeInTotal = includeInTotal,
         settleInstallments = settleInstallmentsFrom != null,
+        statementClosingDay = statementClosingDay,
         institutionIspb = institutionIspb,
     )
 }

@@ -101,6 +101,7 @@
     <string name="issue_duplicate_slot">Installment or month repeated.</string>
     <string name="issue_conflict">Same record with different content and the same change date.</string>
     <string name="issue_settlement">Payment not allowed for this account kind.</string>
+    <string name="issue_closing_day">Statement closing day must be a day from 1 to 31 and needs the payment start date.</string>
     <string name="issue_unsupported_currency">Currency Velor does not support.</string>
     <string name="issue_currency_locked">The account already has entries, so its currency cannot change.</string>
     <string name="issue_currency_mismatch">The currency differs from the one of the account.</string>

@@ -254,6 +254,15 @@ private class Cells(
         return value
     }
 
+    fun closingDay(column: String): Int? {
+        if (column !in index) return null
+        val value = raw(column).trim()
+        if (value.isEmpty()) return null
+        val day = value.toIntOrNull()
+        if (day == null || day !in 1..FinanceLimits.MAX_DAY_OF_MONTH) fail(column, ImportIssueReason.InvalidClosingDay)
+        return day
+    }
+
     fun iconKey(column: String): String? {
         if (column !in index) return null
         val value = unprotectFormula(raw(column)).trim()
@@ -435,19 +444,25 @@ private fun accountOf(c: Cells): FinancialAccount? {
     val openingDate = c.date("opening_date")
     val include = c.bool("include_in_total")
     val settle = c.date("settle_installments_from", required = false)
+    val closingDay = c.closingDay("statement_closing_day")
     val ispb = c.text("institution_ispb", required = false)
     val archived = c.instant("archived_at", required = false)
     val created = c.instant("created_at")
     val updated = c.instant("updated_at")
     if (!c.ok) return null
-    if (settle != null && !kind!!.allowsInstallmentSettlement) {
+    if ((settle != null || closingDay != null) && !kind!!.allowsInstallmentSettlement) {
         c.fail("settle_installments_from", ImportIssueReason.SettlementNotAllowed)
+        return null
+    }
+    if (closingDay != null && settle == null) {
+        c.fail("statement_closing_day", ImportIssueReason.InvalidClosingDay)
         return null
     }
     val account = FinancialAccount(
         id = id!!, name = name!!, sigla = sigla!!, kind = kind!!, currency = currency!!,
         openingBalanceCents = opening!!, openingDate = openingDate!!, includeInTotal = include!!,
-        settleInstallmentsFrom = settle, institutionIspb = ispb, archivedAt = archived,
+        settleInstallmentsFrom = settle, statementClosingDay = closingDay, institutionIspb = ispb,
+        archivedAt = archived,
         createdAt = created!!, updatedAt = updated!!,
     )
     return account.validated().orFail(c)

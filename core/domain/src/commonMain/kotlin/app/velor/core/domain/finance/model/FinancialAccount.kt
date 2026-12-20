@@ -13,6 +13,7 @@ data class FinancialAccount(
     val openingDate: LocalDate,
     val includeInTotal: Boolean = true,
     val settleInstallmentsFrom: LocalDate? = null,
+    val statementClosingDay: Int? = null,
     val institutionIspb: String? = null,
     val archivedAt: Instant? = null,
     val createdAt: Instant,
@@ -35,6 +36,8 @@ data class FinancialAccount(
             ?: when {
                 !normalized.currency.isIsoCurrency() -> FinanceError.InvalidCurrency
                 settleInstallmentsFrom != null && settleInstallmentsFrom.day != 1 -> FinanceError.InvalidSettleFrom
+                statementClosingDay != null && statementClosingDay !in 1..FinanceLimits.MAX_DAY_OF_MONTH ->
+                    FinanceError.InvalidStatementClosingDay
                 normalized.institutionIspb?.isIspb() == false -> FinanceError.InvalidInstitution
                 else -> null
             }

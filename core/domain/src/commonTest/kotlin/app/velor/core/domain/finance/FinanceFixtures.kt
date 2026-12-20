@@ -31,6 +31,7 @@ internal fun account(
     settleInstallmentsFrom: LocalDate? = null,
     archived: Boolean = false,
     currency: String = "BRL",
+    statementClosingDay: Int? = null,
 ) = FinancialAccount(
     id = id,
     currency = currency,
@@ -41,6 +42,7 @@ internal fun account(
     openingDate = LocalDate(2026, 1, 1),
     includeInTotal = includeInTotal,
     settleInstallmentsFrom = settleInstallmentsFrom,
+    statementClosingDay = statementClosingDay,
     archivedAt = if (archived) NOW else null,
     createdAt = NOW,
     updatedAt = NOW,
