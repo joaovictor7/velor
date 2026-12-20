@@ -11,6 +11,7 @@ import app.velor.core.domain.finance.transaction
 import app.velor.core.testing.finance.FakeFinanceClock
 import app.velor.core.testing.finance.FakeFinancialAccountRepository
 import app.velor.core.testing.finance.FakeFinancialTransactionRepository
+import app.velor.core.testing.finance.FakeLedgerReadingRepository
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
@@ -66,8 +67,7 @@ class ObserveLedgerUseCaseTest {
     private val clock = FakeFinanceClock(today = TODAY)
 
     private fun TestScope.useCase(generation: MutableStateFlow<Long> = MutableStateFlow(0L)) = ObserveLedgerUseCase(
-        accounts = accounts,
-        transactions = transactions,
+        readings = FakeLedgerReadingRepository(accounts, transactions),
         clock = clock,
         dispatcher = StandardTestDispatcher(testScheduler),
         generation = generation,
@@ -124,7 +124,11 @@ class ObserveLedgerUseCaseTest {
                     gate.flatMapLatest { open -> if (open) owner else emptyFlow() }
             }
             val useCase = ObserveLedgerUseCase(
-                gated, transactions, clock, StandardTestDispatcher(testScheduler), generation, 5.seconds,
+                FakeLedgerReadingRepository(gated, transactions),
+                clock,
+                StandardTestDispatcher(testScheduler),
+                generation,
+                5.seconds,
             )
             val seen = mutableListOf<Ledger>()
             collect(useCase, seen)

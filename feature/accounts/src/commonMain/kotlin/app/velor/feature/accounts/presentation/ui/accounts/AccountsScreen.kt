@@ -123,6 +123,7 @@ internal fun AccountsScreen(
             modifier = Modifier.padding(bottom = VelorTheme.spacing.md),
             verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.md),
         ) {
+            if (uiState.status == AccountsStatus.Ready && uiState.hasUnreadRecords) UnreadRecordsNotice()
             when {
                 uiState.status == AccountsStatus.Error -> EmptyState(
                     title = stringResource(Res.string.accounts_error_title),
@@ -156,6 +157,13 @@ internal fun AccountsScreen(
 }
 
 @Composable
+private fun UnreadRecordsNotice() {
+    Card {
+        Text(text = stringResource(UiRes.string.unread_records_notice), variant = TextVariant.Caption)
+    }
+}
+
+@Composable
 private fun AccountsContent(
     uiState: AccountsUiState,
     widthClass: WindowWidthClass,
@@ -164,11 +172,6 @@ private fun AccountsContent(
     val forecastDate = uiState.forecastDate
     val forecastLabel = stringResource(Res.string.accounts_forecast, forecastDate?.fromDateToString("dd/MM").orEmpty())
     val change = uiState.totalForecastChangeCents?.let { trendOf(it, forecastDate, uiState.principalCurrency) }
-    if (uiState.hasUnreadRecords) {
-        Card {
-            Text(text = stringResource(UiRes.string.unread_records_notice), variant = TextVariant.Caption)
-        }
-    }
     if (uiState.hasPrincipalAccounts) {
         AmountPair(
             startLabel = stringResource(Res.string.accounts_today),

@@ -54,6 +54,7 @@ internal class MemoryStore : FinanceDataRepository, TransactionSeriesRepository 
     private var data = Data().also { users[user] = it }
     private val lock = Mutex()
     var completions = 0
+    var unreadRecords = 0
 
     val accounts get() = data.accounts
     val categories get() = data.categories
@@ -74,7 +75,7 @@ internal class MemoryStore : FinanceDataRepository, TransactionSeriesRepository 
 
     fun snapshot() = FinanceSnapshot(
         accounts.values.toList(), categories.values.toList(), series.values.toList(), transactions.values.toList(),
-        StorageOwner(user),
+        StorageOwner(user), unreadRecords,
     )
 
     fun delete(transactionId: String) {

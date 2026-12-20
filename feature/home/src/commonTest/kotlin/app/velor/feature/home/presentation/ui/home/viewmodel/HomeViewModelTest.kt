@@ -32,6 +32,7 @@ import app.velor.core.testing.finance.FakeFinanceClock
 import app.velor.core.testing.finance.FakeFinancialAccountRepository
 import app.velor.core.testing.finance.FakeFinancialTransactionRepository
 import app.velor.core.testing.finance.FakeInstitutionRepository
+import app.velor.core.testing.finance.FakeLedgerReadingRepository
 import app.velor.core.testing.finance.FakeTransactionSeriesRepository
 import app.velor.core.testing.finance.SequentialIdGenerator
 import app.velor.core.testing.messaging.RecordingMessenger
@@ -97,11 +98,11 @@ class HomeViewModelTest : BaseTest() {
         accountRepository: FinancialAccountRepository = accounts,
         institutions: InstitutionRepository = FakeInstitutionRepository(),
         principal: Flow<String> = flowOf("BRL"),
+        unreadRecords: Int = 0,
     ) = HomeViewModel(
         analyticSender = analyticSender,
         observeLedger = ObserveLedgerUseCase(
-            accountRepository,
-            transactions,
+            FakeLedgerReadingRepository(accountRepository, transactions, unreadRecords),
             clock,
             dispatcher,
             principalCurrency = principal,
@@ -132,6 +133,31 @@ class HomeViewModelTest : BaseTest() {
         assertEquals(HomeStatus.Ready, state.status)
         assertFalse(state.hasAccounts)
         assertTrue(state.recent.isEmpty())
+    }
+
+    @Test
+    fun `GIVEN rows that could not be read and no accounts WHEN created THEN there are no accounts and the notice shows`() {
+        val state = viewModel(unreadRecords = 3).uiState.value
+
+        assertFalse(state.hasAccounts)
+        assertTrue(state.hasUnreadRecords)
+    }
+
+    @Test
+    fun `GIVEN rows that could not be read and an account WHEN created THEN the account and the notice show`() = runTest {
+        givenAccount()
+
+        val state = viewModel(unreadRecords = 1).uiState.value
+
+        assertTrue(state.hasAccounts)
+        assertTrue(state.hasUnreadRecords)
+    }
+
+    @Test
+    fun `GIVEN every row readable WHEN created THEN there is no notice`() = runTest {
+        givenAccount()
+
+        assertFalse(viewModel().uiState.value.hasUnreadRecords)
     }
 
     @Test

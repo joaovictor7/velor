@@ -20,6 +20,7 @@ import app.velor.core.domain.finance.transaction
 import app.velor.core.testing.finance.FakeFinanceClock
 import app.velor.core.testing.finance.FakeFinancialAccountRepository
 import app.velor.core.testing.finance.FakeFinancialTransactionRepository
+import app.velor.core.testing.finance.FakeLedgerReadingRepository
 import app.velor.core.testing.finance.FakeTransactionSeriesRepository
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.Dispatchers
@@ -44,7 +45,11 @@ class AccountUseCasesTest {
     private val save = SaveAccountUseCase(accounts, transactions, clock, ids)
     private val delete = DeleteAccountUseCase(accounts, transactions, series, clock)
     private val adjust = AdjustAccountBalanceUseCase(accounts, transactions, clock, ids)
-    private val observeLedger = ObserveLedgerUseCase(accounts, transactions, clock, Dispatchers.Unconfined)
+    private val observeLedger = ObserveLedgerUseCase(
+        FakeLedgerReadingRepository(accounts, transactions),
+        clock,
+        Dispatchers.Unconfined,
+    )
 
     private fun draft(
         id: String? = null,

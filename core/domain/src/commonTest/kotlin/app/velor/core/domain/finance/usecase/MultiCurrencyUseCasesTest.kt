@@ -23,6 +23,7 @@ import app.velor.core.testing.finance.FakeCategoryRepository
 import app.velor.core.testing.finance.FakeFinanceClock
 import app.velor.core.testing.finance.FakeFinancialAccountRepository
 import app.velor.core.testing.finance.FakeFinancialTransactionRepository
+import app.velor.core.testing.finance.FakeLedgerReadingRepository
 import app.velor.core.testing.finance.FakePrincipalCurrencyRepository
 import app.velor.core.testing.finance.FakeTransactionSeriesRepository
 import kotlinx.coroutines.Dispatchers
@@ -309,8 +310,7 @@ class MultiCurrencyUseCasesTest : BaseTest() {
     fun `GIVEN a principal currency WHEN observing the ledger THEN it carries it and follows the changes`() = runTest {
         val principal = FakePrincipalCurrencyRepository()
         val observe = ObserveLedgerUseCase(
-            accounts = accounts,
-            transactions = transactions,
+            readings = FakeLedgerReadingRepository(accounts, transactions),
             clock = clock,
             dispatcher = Dispatchers.Unconfined,
             principalCurrency = principal.observe(),
@@ -322,7 +322,11 @@ class MultiCurrencyUseCasesTest : BaseTest() {
             assertEquals("USD", awaitItem().principalCurrency)
             cancelAndIgnoreRemainingEvents()
         }
-        val withoutPreference = ObserveLedgerUseCase(accounts, transactions, clock, Dispatchers.Unconfined)
+        val withoutPreference = ObserveLedgerUseCase(
+            FakeLedgerReadingRepository(accounts, transactions),
+            clock,
+            Dispatchers.Unconfined,
+        )
         assertEquals("BRL", withoutPreference().first().principalCurrency)
     }
 }

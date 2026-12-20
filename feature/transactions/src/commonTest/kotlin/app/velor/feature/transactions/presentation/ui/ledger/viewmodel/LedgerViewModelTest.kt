@@ -19,6 +19,7 @@ import app.velor.core.testing.finance.FakeFinanceClock
 import app.velor.core.testing.finance.FakeFinancialAccountRepository
 import app.velor.core.testing.finance.FakeFinancialTransactionRepository
 import app.velor.core.testing.finance.FakeInstitutionRepository
+import app.velor.core.testing.finance.FakeLedgerReadingRepository
 import app.velor.core.testing.finance.FakeTransactionSeriesRepository
 import app.velor.core.testing.messaging.RecordingMessenger
 import app.velor.core.ui.util.AsyncTaskUtils
@@ -64,7 +65,7 @@ class LedgerViewModelTest : BaseTest() {
     private fun viewModel(institutions: InstitutionRepository = FakeInstitutionRepository()) = LedgerViewModel(
         key = null,
         analyticSender = analyticSender,
-        observeLedger = ObserveLedgerUseCase(accounts, transactions, clock, dispatcher),
+        observeLedger = ObserveLedgerUseCase(FakeLedgerReadingRepository(accounts, transactions), clock, dispatcher),
         categories = categories,
         series = FakeTransactionSeriesRepository(),
         institutions = institutions,

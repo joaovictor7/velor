@@ -166,6 +166,7 @@ internal fun HomeScreen(
             modifier = Modifier.padding(bottom = VelorTheme.spacing.md),
             verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.lg),
         ) {
+            if (uiState.status == HomeStatus.Ready && uiState.hasUnreadRecords) UnreadRecordsNotice()
             when {
                 uiState.status == HomeStatus.Error -> EmptyState(
                     title = stringResource(Res.string.home_error_title),
@@ -250,7 +251,6 @@ private fun HomeContent(
     val onPay: (String) -> Unit = { onExecuteIntent(HomeIntent.PayEntry(it)) }
     val onMarkPending: (String) -> Unit = { onExecuteIntent(HomeIntent.MarkEntryPending(it)) }
     val openAccounts = { onExecuteIntent(HomeIntent.OpenAccounts) }
-    if (uiState.hasUnreadRecords) UnreadRecordsNotice()
     if (uiState.noPrincipalAccounts) {
         NoPrincipalHero(uiState = uiState, onOtherCurrenciesClick = openAccounts)
     } else {

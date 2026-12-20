@@ -22,6 +22,7 @@ import app.velor.core.testing.finance.FakeFinanceClock
 import app.velor.core.testing.finance.FakeFinancialAccountRepository
 import app.velor.core.testing.finance.FakeFinancialTransactionRepository
 import app.velor.core.testing.finance.FakeInstitutionRepository
+import app.velor.core.testing.finance.FakeLedgerReadingRepository
 import app.velor.core.testing.finance.FakeTransactionSeriesRepository
 import app.velor.core.testing.finance.SequentialIdGenerator
 import app.velor.core.testing.messaging.RecordingMessenger
@@ -78,7 +79,11 @@ class TransactionEditQuickEntryTest : BaseTest() {
         categories = categories,
         transactions = transactions,
         institutions = institutions,
-        observeLedger = ObserveLedgerUseCase(accounts, transactions, clock, Dispatchers.Unconfined),
+        observeLedger = ObserveLedgerUseCase(
+            FakeLedgerReadingRepository(accounts, transactions),
+            clock,
+            Dispatchers.Unconfined,
+        ),
         seriesRepository = seriesRepository,
         saveTransaction = SaveTransactionUseCase(transactions, accounts, categories, clock),
         undoSave = UndoSaveTransactionUseCase(transactions, clock),
@@ -461,7 +466,11 @@ class TransactionEditQuickEntryTest : BaseTest() {
             categories = categories,
             transactions = repository,
             institutions = institutions,
-            observeLedger = ObserveLedgerUseCase(accounts, repository, clock, Dispatchers.Unconfined),
+            observeLedger = ObserveLedgerUseCase(
+                FakeLedgerReadingRepository(accounts, repository),
+                clock,
+                Dispatchers.Unconfined,
+            ),
             seriesRepository = seriesRepository,
             saveTransaction = SaveTransactionUseCase(repository, accounts, categories, clock),
             undoSave = UndoSaveTransactionUseCase(repository, clock),

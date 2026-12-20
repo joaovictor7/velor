@@ -15,6 +15,7 @@ import app.velor.core.testing.finance.FakeFinanceClock
 import app.velor.core.testing.finance.FakeFinancialAccountRepository
 import app.velor.core.testing.finance.FakeFinancialTransactionRepository
 import app.velor.core.testing.finance.FakeInstitutionRepository
+import app.velor.core.testing.finance.FakeLedgerReadingRepository
 import app.velor.core.testing.finance.FakeTransactionSeriesRepository
 import app.velor.core.testing.messaging.RecordingMessenger
 import app.velor.core.ui.util.AsyncTaskUtils
@@ -60,7 +61,12 @@ class LedgerViewModelCurrencyTest : BaseTest() {
     private fun viewModel(principal: Flow<String> = flowOf("BRL")) = LedgerViewModel(
         key = null,
         analyticSender = analyticSender,
-        observeLedger = ObserveLedgerUseCase(accounts, transactions, clock, dispatcher, principalCurrency = principal),
+        observeLedger = ObserveLedgerUseCase(
+            FakeLedgerReadingRepository(accounts, transactions),
+            clock,
+            dispatcher,
+            principalCurrency = principal,
+        ),
         categories = categories,
         series = FakeTransactionSeriesRepository(),
         institutions = FakeInstitutionRepository(),

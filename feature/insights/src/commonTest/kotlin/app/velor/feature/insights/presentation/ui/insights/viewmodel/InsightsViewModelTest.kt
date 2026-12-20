@@ -14,6 +14,7 @@ import app.velor.core.testing.finance.FakeCategoryRepository
 import app.velor.core.testing.finance.FakeFinanceClock
 import app.velor.core.testing.finance.FakeFinancialAccountRepository
 import app.velor.core.testing.finance.FakeFinancialTransactionRepository
+import app.velor.core.testing.finance.FakeLedgerReadingRepository
 import app.velor.core.ui.util.AsyncTaskUtils
 import app.velor.feature.insights.TEST_NOW
 import app.velor.feature.insights.TEST_TODAY
@@ -61,8 +62,7 @@ class InsightsViewModelTest : BaseTest() {
     ) = InsightsViewModel(
         analyticSender = analyticSender,
         observeLedger = ObserveLedgerUseCase(
-            accountRepository,
-            transactions,
+            FakeLedgerReadingRepository(accountRepository, transactions),
             clock,
             dispatcher,
             principalCurrency = principal,

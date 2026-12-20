@@ -81,13 +81,11 @@ internal val coreDataMobileModule = module {
     factoryOf(::SeedDefaultCategoriesUseCase)
     single {
         ObserveLedgerUseCase(
-            accounts = get(),
-            transactions = get(),
+            readings = get(),
             clock = get(),
             dispatcher = get<DispatcherProvider>().default,
             generation = get<FinanceStorage>().generation,
             principalCurrency = get<PrincipalCurrencyRepository>().observe(),
-            readings = get(),
         )
     }
     single { RecordLastAccessUseCase(get(), get(), get(), get<DispatcherProvider>().default) }

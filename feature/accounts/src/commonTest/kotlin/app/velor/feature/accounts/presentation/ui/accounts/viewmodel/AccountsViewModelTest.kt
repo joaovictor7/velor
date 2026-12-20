@@ -15,6 +15,7 @@ import app.velor.core.testing.finance.FakeFinanceClock
 import app.velor.core.testing.finance.FakeFinancialAccountRepository
 import app.velor.core.testing.finance.FakeFinancialTransactionRepository
 import app.velor.core.testing.finance.FakeInstitutionRepository
+import app.velor.core.testing.finance.FakeLedgerReadingRepository
 import app.velor.core.testing.finance.FakePrincipalCurrencyRepository
 import app.velor.core.ui.util.AsyncTaskUtils
 import app.velor.feature.accounts.analytic.screen.AccountsScreenAnalytic
@@ -59,11 +60,11 @@ class AccountsViewModelTest : BaseTest() {
     private fun viewModel(
         repository: InstitutionRepository = institutions,
         accountRepository: FinancialAccountRepository = accounts,
+        unreadRecords: Int = 0,
     ) = AccountsViewModel(
         analyticSender = analyticSender,
         observeLedger = ObserveLedgerUseCase(
-            accounts = accountRepository,
-            transactions = transactions,
+            readings = FakeLedgerReadingRepository(accountRepository, transactions, unreadRecords),
             clock = clock,
             dispatcher = dispatcher,
             principalCurrency = principal.observe(),
@@ -80,6 +81,29 @@ class AccountsViewModelTest : BaseTest() {
         assertEquals(AccountsStatus.Ready, state.status)
         assertTrue(state.isEmpty)
         assertEquals(0L, state.totalBalanceCents)
+    }
+
+    @Test
+    fun `GIVEN rows that could not be read and no accounts WHEN created THEN the list is empty and the notice shows`() {
+        val state = viewModel(unreadRecords = 2).uiState.value
+
+        assertTrue(state.isEmpty)
+        assertTrue(state.hasUnreadRecords)
+    }
+
+    @Test
+    fun `GIVEN rows that could not be read and accounts WHEN created THEN the accounts and the notice show`() = runTest {
+        accounts.upsert(testAccount("a", name = "Nubank", openingBalanceCents = 100_000L))
+
+        val state = viewModel(unreadRecords = 1).uiState.value
+
+        assertEquals(listOf("Nubank"), state.active.map { it.name })
+        assertTrue(state.hasUnreadRecords)
+    }
+
+    @Test
+    fun `GIVEN every row readable WHEN created THEN there is no notice`() {
+        assertFalse(viewModel().uiState.value.hasUnreadRecords)
     }
 
     @Test

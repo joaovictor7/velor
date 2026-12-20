@@ -158,4 +158,23 @@ class DatabaseKeyResolverTest {
         assertContentEquals(random, assertIs<KeyResolution.Found>(resolver.resolve("user", fileExists = false)).key)
         assertEquals(2, store.values.size)
     }
+
+    @Test
+    fun `GIVEN archived keys of two users WHEN deleting one THEN its current and archived keys go and the other stays`() {
+        resolver.resolve("user", fileExists = false)
+        resolver.archive("user", "1")
+        resolver.resolve("user", fileExists = false)
+        resolver.archive("user", "2")
+        resolver.resolve("user", fileExists = false)
+        resolver.resolve("other", fileExists = false)
+        resolver.archive("other", "1")
+        resolver.resolve("other", fileExists = false)
+        assertEquals(5, store.memory.size)
+
+        assertTrue(resolver.delete("user"))
+
+        assertEquals(2, store.memory.size)
+        assertIs<KeyResolution.Found>(resolver.resolve("other", fileExists = true))
+        assertIs<KeyResolution.Unreadable>(resolver.resolve("user", fileExists = true))
+    }
 }

@@ -17,8 +17,11 @@ import app.velor.core.testing.finance.SequentialIdGenerator
 import app.velor.core.ui.file.PickResult
 import app.velor.core.ui.util.AsyncTaskUtils
 import app.velor.feature.settings.analytic.screen.ImportDataScreenAnalytic
+import app.velor.feature.settings.presentation.component.message
 import app.velor.feature.settings.presentation.ui.dataimport.ImportStep
 import app.velor.feature.settings.presentation.ui.dataimport.ImportViewModel
+import app.velor.feature.settings.resources.Res
+import app.velor.feature.settings.resources.issue_unread_records
 import dev.mokkery.MockMode
 import dev.mokkery.mock
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -81,6 +84,20 @@ class ImportViewModelTest : BaseTest() {
         assertTrue(step.preview.summary.transactions.created > 0)
         assertEquals("velor.zip", step.fileName)
     }
+
+    @Test
+    fun `GIVEN rows that could not be read WHEN a backup is picked THEN the import is refused with the unread records message`() =
+        runTest {
+            val file = backup()
+            data.snapshot = emptySnapshot().withUnreadRecords()
+            val viewModel = viewModel()
+
+            viewModel.pick(file)
+
+            val step = assertIs<ImportStep.Problems>(viewModel.uiState.value.step)
+            assertEquals(ImportIssueReason.UnreadRecords, step.issues.first().reason)
+            assertEquals(Res.string.issue_unread_records, step.issues.first().reason.message())
+        }
 
     @Test
     fun `GIVEN a preview WHEN the second picker is cancelled THEN the preview stays`() = runTest {

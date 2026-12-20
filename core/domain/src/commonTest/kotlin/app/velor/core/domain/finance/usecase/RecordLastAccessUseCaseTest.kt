@@ -11,6 +11,7 @@ import app.velor.core.domain.repository.LastAccessSnapshotRepository
 import app.velor.core.testing.finance.FakeFinanceClock
 import app.velor.core.testing.finance.FakeFinancialAccountRepository
 import app.velor.core.testing.finance.FakeFinancialTransactionRepository
+import app.velor.core.testing.finance.FakeLedgerReadingRepository
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -73,7 +74,11 @@ class RecordLastAccessUseCaseTest {
     private fun TestScope.useCase(): RecordLastAccessUseCase {
         val dispatcher = StandardTestDispatcher(testScheduler)
         return RecordLastAccessUseCase(
-            observeLedger = ObserveLedgerUseCase(accounts, transactions, FakeFinanceClock(today = TODAY), dispatcher),
+            observeLedger = ObserveLedgerUseCase(
+                FakeLedgerReadingRepository(accounts, transactions),
+                FakeFinanceClock(today = TODAY),
+                dispatcher,
+            ),
             snapshots = snapshots,
             authRepository = auth,
             dispatcher = dispatcher,

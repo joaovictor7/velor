@@ -28,6 +28,7 @@ import app.velor.core.domain.finance.usecase.UndoSaveTransactionUseCase
 import app.velor.core.testing.finance.FakeFinancialAccountRepository
 import app.velor.core.testing.finance.FakeFinancialTransactionRepository
 import app.velor.core.testing.finance.FakeInstitutionRepository
+import app.velor.core.testing.finance.FakeLedgerReadingRepository
 import app.velor.core.testing.finance.FakeTransactionSeriesRepository
 import app.velor.core.testing.finance.SequentialIdGenerator
 import app.velor.core.ui.util.AsyncTaskUtils
@@ -64,7 +65,7 @@ class AccountDetailViewModelTest : BaseTest() {
     private fun viewModel(accountId: String = "a") = AccountDetailViewModel(
         accountId = accountId,
         analyticSender = analyticSender,
-        observeLedger = ObserveLedgerUseCase(accounts, transactions, clock, dispatcher),
+        observeLedger = ObserveLedgerUseCase(FakeLedgerReadingRepository(accounts, transactions), clock, dispatcher),
         institutionRepository = institutions,
         accounts = accounts,
         transactions = transactions,
@@ -371,7 +372,7 @@ class AccountDetailViewModelTest : BaseTest() {
         val viewModel = AccountDetailViewModel(
             accountId = "a",
             analyticSender = analyticSender,
-            observeLedger = ObserveLedgerUseCase(flaky, transactions, clock, dispatcher),
+            observeLedger = ObserveLedgerUseCase(FakeLedgerReadingRepository(flaky, transactions), clock, dispatcher),
             institutionRepository = institutions,
             accounts = accounts,
             transactions = transactions,

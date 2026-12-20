@@ -2,9 +2,6 @@ package app.velor.core.domain.finance.usecase
 
 import app.velor.core.domain.finance.model.FinanceLimits
 import app.velor.core.domain.finance.provider.FinanceClock
-import app.velor.core.domain.finance.repository.FinancialAccountRepository
-import app.velor.core.domain.finance.repository.FinancialTransactionRepository
-import app.velor.core.domain.finance.repository.LedgerReading
 import app.velor.core.domain.finance.repository.LedgerReadingRepository
 import app.velor.core.domain.finance.rule.Ledger
 import kotlinx.coroutines.CoroutineDispatcher
@@ -42,18 +39,16 @@ import kotlin.time.Duration.Companion.seconds
  * delivered. The ledger carries the [principalCurrency] and is rebuilt when it changes. A read error is thrown to
  * every collector at the time, and collecting again reads anew.
  *
- * With [readings], accounts and transactions come from one read of both, so the ledger never mixes the two moments of a
- * write that changes both; without it each is observed on its own.
+ * Accounts and transactions come from one read of both ([readings]), so the ledger never mixes the two moments of a
+ * write that changes both.
  */
 class ObserveLedgerUseCase(
-    private val accounts: FinancialAccountRepository,
-    private val transactions: FinancialTransactionRepository,
+    private val readings: LedgerReadingRepository,
     private val clock: FinanceClock,
     dispatcher: CoroutineDispatcher,
     private val generation: StateFlow<Long> = MutableStateFlow(0L),
     private val idleTimeout: Duration = 5.seconds,
     private val principalCurrency: Flow<String> = flowOf(FinanceLimits.DEFAULT_CURRENCY),
-    private val readings: LedgerReadingRepository? = null,
 ) {
     private sealed class Reading(val generation: Long) {
         class Success(generation: Long, val ledger: Ledger) : Reading(generation)
@@ -117,10 +112,7 @@ class ObserveLedgerUseCase(
     @OptIn(ExperimentalCoroutinesApi::class)
     private fun read(): Flow<Reading> = generation.flatMapLatest { current ->
         combine(
-            readings?.observe()
-                ?: combine(accounts.observeAll(), transactions.observeAll()) { list, entries ->
-                    LedgerReading(list, entries)
-                },
+            readings.observe(),
             clock.observeToday(),
             principalCurrency,
         ) { reading, today, currency ->

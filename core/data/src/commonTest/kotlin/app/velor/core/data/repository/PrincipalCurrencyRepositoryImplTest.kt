@@ -112,6 +112,35 @@ class PrincipalCurrencyRepositoryImplTest : BaseTest() {
     }
 
     @Test
+    fun `GIVEN two users with a chosen currency WHEN clearing one THEN only that one goes back to the default`() =
+        runTest {
+            repository.set("USD")
+            auth.authState.value = signedIn("user-2")
+            repository.set("GBP")
+
+            repository.clearOf("user-1")
+
+            assertEquals("GBP", repository.get())
+            auth.authState.value = signedIn("user-1")
+            assertEquals("BRL", repository.get())
+            auth.authState.value = signedIn("user-2")
+            assertEquals("GBP", repository.get())
+        }
+
+    @Test
+    fun `GIVEN the signed-in user with a chosen currency WHEN clearing it THEN the default is emitted and nothing stays stored`() =
+        runTest {
+            repository.set("USD")
+
+            repository.observe().test {
+                assertEquals("USD", awaitItem())
+                repository.clearOf("user-1")
+                assertEquals("BRL", awaitItem())
+            }
+            assertTrue(preferences.state.value.asMap().isEmpty())
+        }
+
+    @Test
     fun `GIVEN no signed-in user WHEN observing THEN the default is emitted and choosing is refused`() = runTest {
         auth.authState.value = AuthState.SignedOut
 

@@ -5,9 +5,12 @@ import app.velor.core.database.entity.CategoryEntity
 import app.velor.core.database.entity.TransactionEntity
 import app.velor.core.database.entity.TransactionSeriesEntity
 import androidx.room3.useWriterConnection
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
@@ -240,6 +243,96 @@ abstract class FinanceDatabaseContract {
         assertEquals("2026-06-01", db.transactionDao().get("p1")?.settledOn)
         finish(user)
     }
+
+    @Test
+    fun turningTheStatementOffIsSeenWholeByTheLedgerFlow() = runTest {
+        val user = "user-ledger-settlement"
+        val db = database(user)
+        seedBeforeState(db)
+
+        db.writesAreSeenWhole {
+            applyInstallmentSettlement(
+                account("a1", name = AFTER),
+                listOf(
+                    expense("p1", "a1", "2026-06-01", settledOn = "2026-06-01", description = AFTER),
+                    expense("p2", "a1", "2026-07-01", settledOn = "2026-07-01", description = AFTER),
+                ),
+            )
+        }
+        finish(user)
+    }
+
+    @Test
+    fun anImportIsSeenWholeByTheLedgerFlow() = runTest {
+        val user = "user-ledger-import"
+        val db = database(user)
+        seedBeforeState(db)
+
+        db.writesAreSeenWhole {
+            importInTransaction { _ ->
+                ImportChange(
+                    accounts = listOf(RowChange(account("a1", name = AFTER), false)),
+                    categories = emptyList(),
+                    series = emptyList(),
+                    transactions = listOf(
+                        RowChange(expense("p1", "a1", "2026-06-01", description = AFTER), false),
+                        RowChange(expense("p2", "a1", "2026-07-01", description = AFTER), false),
+                    ),
+                    at = 9_000,
+                    result = Unit,
+                )
+            }
+        }
+        finish(user)
+    }
+
+    @Test
+    fun theLedgerFlowLeavesOutDeletedRows() = runTest {
+        val user = "user-ledger-deleted"
+        val db = database(user)
+        seedBeforeState(db)
+        db.transactionDao().softDelete("p2", deletedAt = 5_000)
+
+        val rows = withContext(Dispatchers.Default) { withTimeout(WAIT_MS) { db.observeLedgerRows().first() } }
+
+        assertEquals(listOf("a1"), rows.accounts.map { it.id })
+        assertEquals(listOf("p1"), rows.transactions.map { it.id })
+        finish(user)
+    }
+
+    private suspend fun seedBeforeState(db: VelorDatabase) {
+        db.accountDao().upsert(account("a1", name = BEFORE))
+        db.transactionDao().upsertAll(
+            listOf(
+                expense("p1", "a1", "2026-06-01", description = BEFORE),
+                expense("p2", "a1", "2026-07-01", description = BEFORE),
+            ),
+        )
+    }
+
+    private suspend fun VelorDatabase.writesAreSeenWhole(write: suspend VelorDatabase.() -> Unit) =
+        withContext(Dispatchers.Default) {
+            val emitted = Channel<LedgerRows>(Channel.UNLIMITED)
+            val collecting = CoroutineScope(Dispatchers.Default).launch {
+                observeLedgerRows().collect { emitted.send(it) }
+            }
+            try {
+                withTimeout(WAIT_MS) {
+                    assertEquals(setOf(BEFORE), emitted.receive().marks())
+                    write()
+                    val seen = mutableListOf<Set<String>>()
+                    do {
+                        val marks = emitted.receive().marks()
+                        seen += marks
+                    } while (marks != setOf(AFTER))
+                    assertTrue(seen.all { it == setOf(BEFORE) || it == setOf(AFTER) }, "half-applied write seen: $seen")
+                }
+            } finally {
+                collecting.cancel()
+            }
+        }
+
+    private fun LedgerRows.marks() = (accounts.map { it.name } + transactions.map { it.description }).toSet()
 
     @Test
     fun snapshotReadsEveryRowIncludingDeletedOnes() = runTest {
@@ -483,5 +576,7 @@ abstract class FinanceDatabaseContract {
 
     private companion object {
         const val WAIT_MS = 10_000L
+        const val BEFORE = "Before"
+        const val AFTER = "After"
     }
 }
