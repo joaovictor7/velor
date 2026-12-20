@@ -14,9 +14,6 @@ permissions:
   contents: read
   pull-requests: read
 
-env:
-  CI_XCODE_VERSION: '26.6'
-
 jobs:
   changes:
     name: Changes
@@ -73,9 +70,9 @@ jobs:
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v7
-      - name: Select Xcode
-        run: sudo xcode-select -s "/Applications/Xcode_${CI_XCODE_VERSION}.app"
       - uses: ./.github/actions/setup-build
+        with:
+          xcode: 'true'
       - uses: actions/cache@v6
         with:
           path: build/SourcePackages

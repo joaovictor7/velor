@@ -1,10 +1,8 @@
 import appconfig.AppConfig
+import modularization.configureComposeResources
 import org.gradle.api.Plugin
 import org.gradle.api.Project
-import org.gradle.api.plugins.ExtensionAware
 import org.gradle.kotlin.dsl.configure
-import org.jetbrains.compose.ComposeExtension
-import org.jetbrains.compose.resources.ResourcesExtension
 import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
 import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
 
@@ -29,10 +27,8 @@ internal class WebApplicationConventionPlugin : Plugin<Project> {
                     binaries.executable()
                 }
             }
-            extensions.configure<ComposeExtension> {
-                (this as ExtensionAware).extensions.configure<ResourcesExtension> {
-                    generateResClass = never
-                }
+            configureComposeResources {
+                generateResClass = never
             }
         }
     }

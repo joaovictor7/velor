@@ -13,7 +13,6 @@ permissions:
   contents: read
 
 env:
-  CI_XCODE_VERSION: '26.6'
   MERGE_SHA: ${{ github.event.pull_request.merge_commit_sha }}
 
 jobs:
@@ -88,7 +87,7 @@ jobs:
           fetch-depth: 0
       - uses: ./.github/actions/setup-build
         with:
-          xcode-version: ${{ env.CI_XCODE_VERSION }}
+          xcode: 'true'
           ruby: 'true'
           resolve-version: 'true'
           firebase-plist-base64: ${{ secrets.GOOGLE_SERVICE_INFO_PLIST_BASE64 }}

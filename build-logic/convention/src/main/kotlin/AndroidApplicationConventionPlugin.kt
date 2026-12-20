@@ -5,6 +5,7 @@ import modularization.configureReleaseSigning
 import modularization.disableCrashlyticsMappingUpload
 import modularization.hasGoogleServicesJson
 import modularization.hasReleaseGoogleServicesJson
+import modularization.velorCompileSdk
 import modularization.velorVersionCode
 import modularization.velorVersionName
 import modularization.warnOnMissingGoogleServices
@@ -34,11 +35,7 @@ internal class AndroidApplicationConventionPlugin : Plugin<Project> {
             }
             extensions.configure<ApplicationExtension> {
                 namespace = AppConfig.APPLICATION_ID
-                compileSdk {
-                    version = release(AppConfig.COMPILE_SDK_VERSION) {
-                        minorApiLevel = AppConfig.COMPILE_SDK_MINOR_VERSION
-                    }
-                }
+                compileSdk(velorCompileSdk)
                 defaultConfig {
                     applicationId = AppConfig.APPLICATION_ID
                     minSdk = AppConfig.MIN_SDK_VERSION

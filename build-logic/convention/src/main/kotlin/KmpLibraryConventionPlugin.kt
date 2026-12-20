@@ -2,6 +2,7 @@ import appconfig.AppConfig
 import com.android.build.api.dsl.KotlinMultiplatformAndroidLibraryTarget
 import extension.getLibrary
 import extension.velorNamespace
+import modularization.velorCompileSdk
 import org.gradle.api.Plugin
 import org.gradle.api.Project
 import org.gradle.api.tasks.testing.Test
@@ -37,11 +38,7 @@ internal class KmpLibraryConventionPlugin : Plugin<Project> {
                 }
                 targets.withType<KotlinMultiplatformAndroidLibraryTarget>().configureEach {
                     namespace = androidNamespace
-                    compileSdk {
-                        version = release(AppConfig.COMPILE_SDK_VERSION) {
-                            minorApiLevel = AppConfig.COMPILE_SDK_MINOR_VERSION
-                        }
-                    }
+                    compileSdk(velorCompileSdk)
                     minSdk = AppConfig.MIN_SDK_VERSION
                     withHostTest { }
                 }

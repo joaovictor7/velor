@@ -19,7 +19,6 @@ internal class EnvironmentConfigConventionPlugin : Plugin<Project> {
 
     override fun apply(target: Project) {
         with(target) {
-            pluginManager.apply("org.jetbrains.kotlin.multiplatform")
             val flavor = webEnvironment()
             val generate = tasks.register<GenerateEnvironmentConfigTask>("generateEnvironmentConfig") {
                 packageName.set("$velorNamespace.config")
@@ -43,15 +42,26 @@ internal class EnvironmentConfigConventionPlugin : Plugin<Project> {
             }
             tasks.matching { it.name == "prepareKotlinIdeaImport" }.configureEach { dependsOn(generate) }
             tasks.withType<KotlinCompilationTask<*>>().configureEach { dependsOn(generate) }
-            extensions.configure<KotlinMultiplatformExtension> {
-                sourceSets.matching { it.name == "commonMain" }.configureEach {
-                    kotlin.srcDir(generate.flatMap { it.commonOutputDirectory })
+            pluginManager.withPlugin(KOTLIN_MULTIPLATFORM_ID) {
+                extensions.configure<KotlinMultiplatformExtension> {
+                    sourceSets.matching { it.name == "commonMain" }.configureEach {
+                        kotlin.srcDir(generate.flatMap { it.commonOutputDirectory })
+                    }
+                    sourceSets.matching { it.name == "wasmJsMain" }.configureEach {
+                        kotlin.srcDir(generate.flatMap { it.wasmJsOutputDirectory })
+                    }
                 }
-                sourceSets.matching { it.name == "wasmJsMain" }.configureEach {
-                    kotlin.srcDir(generate.flatMap { it.wasmJsOutputDirectory })
+            }
+            afterEvaluate {
+                check(pluginManager.hasPlugin(KOTLIN_MULTIPLATFORM_ID)) {
+                    "velor.environment.config requires velor.kmp.library (Kotlin Multiplatform) in $path"
                 }
             }
         }
+    }
+
+    private companion object {
+        const val KOTLIN_MULTIPLATFORM_ID = "org.jetbrains.kotlin.multiplatform"
     }
 
     private fun Flavor.suffixed(base: String, separator: String) =

@@ -1,3 +1,7 @@
 for_platform :android do
   package_name("app.velor")
 end
+
+for_platform :ios do
+  app_identifier("app.velor")
+end

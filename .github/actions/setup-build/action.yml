@@ -2,9 +2,9 @@ name: Setup build
 description: JDK 25, Gradle and Kotlin/Native caches, with optional Xcode, Ruby, version and credentials
 
 inputs:
-  xcode-version:
-    description: Xcode version to select; empty keeps the runner default
-    default: ''
+  xcode:
+    description: Select the Xcode pinned in this action when 'true'; otherwise keep the runner default
+    default: 'false'
   ruby:
     description: Install Ruby and the bundle for fastlane when 'true'
     default: 'false'
@@ -25,10 +25,10 @@ runs:
   using: composite
   steps:
     - name: Select Xcode
-      if: inputs.xcode-version != ''
+      if: inputs.xcode == 'true'
       shell: bash
       env:
-        XCODE_VERSION: ${{ inputs.xcode-version }}
+        XCODE_VERSION: '26.6'
       run: sudo xcode-select -s "/Applications/Xcode_${XCODE_VERSION}.app"
     - uses: actions/setup-java@v6
       with:
