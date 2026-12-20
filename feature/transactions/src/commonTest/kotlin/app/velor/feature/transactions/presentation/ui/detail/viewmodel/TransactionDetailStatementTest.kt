@@ -411,6 +411,30 @@ class TransactionDetailStatementTest : BaseTest() {
         }
 
     @Test
+    fun `GIVEN a marked installment whose statement month is over WHEN opening THEN the detail shows it overdue`() =
+        runTest {
+            purchase(date = LocalDate(2026, 6, 10), nextStatement = true)
+            clock.today = LocalDate(2026, 8, 5)
+
+            val entry = viewModel(installmentId(1)).uiState.value.entry!!
+
+            assertEquals(LedgerEntryStatus.Overdue, entry.status)
+            assertNull(entry.statementMonth)
+        }
+
+    @Test
+    fun `GIVEN a marked installment of an account without a statement WHEN moving back THEN the off statement message shows`() =
+        runTest {
+            purchase(nextStatement = true)
+            accounts.upsert(testAccount("a"))
+
+            viewModel(installmentId(1)).moveStatement(StatementDirection.PREVIOUS)
+
+            assertEquals(listOf(false, false, false), marks())
+            assertEquals(TransactionMessage.TakenOffStatement, messenger.shown.single().message)
+        }
+
+    @Test
     fun `GIVEN a purchase across the year WHEN opened and moved THEN the year shows only outside the current one`() =
         runTest {
             purchase(date = LocalDate(2026, 12, 10))

@@ -127,8 +127,8 @@
         <item quantity="other">%1$d parcelas pendentes entram na fatura de %2$s: saem de A resolver e contam como pagas.</item>
     </plurals>
     <plurals name="tx_series_paid_on_creation">
-        <item quantity="one">%1$d parcela é criada como paga: o mês da fatura dela já acabou.</item>
-        <item quantity="other">%1$d parcelas são criadas como pagas: os meses das faturas delas já acabaram.</item>
+        <item quantity="one">%1$d parcela é criada como paga.</item>
+        <item quantity="other">%1$d parcelas são criadas como pagas.</item>
     </plurals>
     <string name="tx_settled_first_installment">Já paguei a primeira parcela</string>
     <string name="tx_settled_first_expense">Já paguei o primeiro</string>

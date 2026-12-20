@@ -154,11 +154,32 @@ class LedgerEntryFactoryStatementTest {
     }
 
     @Test
-    fun `GIVEN an overdue marked installment WHEN the open month is the purchase one THEN overdue wins`() {
+    fun `GIVEN a marked installment past its statement month WHEN the open month is the purchase one THEN it stays on the next invoice`() {
         val entry = entry(installment(), today = LocalDate(2027, 3, 1), shownMonth = YearMonth(2026, 12))
 
+        assertEquals(LedgerEntryStatus.NextInvoice, entry.status)
+        assertEquals(1, entry.statementMonth)
+        assertFalse(entry.canPay)
+    }
+
+    @Test
+    fun `GIVEN a marked installment past its statement month WHEN the open month is the statement one THEN it is overdue`() {
+        val entry = entry(installment(), today = LocalDate(2027, 3, 1), shownMonth = YearMonth(2027, 1))
+
         assertEquals(LedgerEntryStatus.Overdue, entry.status)
+        assertNull(entry.statementMonth)
         assertTrue(entry.canPay)
+    }
+
+    @Test
+    fun `GIVEN a paid marked installment past its statement month WHEN the open month is the purchase one THEN it stays on the next invoice`() {
+        val entry = entry(
+            installment(settledOn = LocalDate(2026, 12, 29)),
+            today = LocalDate(2027, 3, 1),
+            shownMonth = YearMonth(2026, 12),
+        )
+
+        assertEquals(LedgerEntryStatus.NextInvoicePaid, entry.status)
     }
 
     @Test

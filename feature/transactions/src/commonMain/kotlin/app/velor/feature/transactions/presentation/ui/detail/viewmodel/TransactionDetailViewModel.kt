@@ -17,6 +17,7 @@ import app.velor.core.domain.finance.provider.IdGenerator
 import app.velor.core.domain.finance.repository.CategoryRepository
 import app.velor.core.domain.finance.repository.FinancialTransactionRepository
 import app.velor.core.domain.finance.model.FinanceError
+import app.velor.core.domain.finance.model.FinancialAccount
 import app.velor.core.domain.finance.model.FinancialTransaction
 import app.velor.core.domain.finance.model.SeriesKind
 import app.velor.core.domain.finance.model.TransactionSeries
@@ -58,6 +59,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
@@ -168,9 +170,17 @@ internal class TransactionDetailViewModel(
             ) {
                 when (val result = moveInstallment(transactionId, direction)) {
                     is FinanceResult.Success -> {
-                        val target = result.value.write.upserts.first { it.id == transactionId }.countingMonth
-                        val name = statementMonthName(target, target.year != clock.today().year)
-                        messenger.show(TransactionMessage.StatementMoved(name), undo = { undoSeries(result.value) })
+                        val moved = result.value.write.upserts.first { it.id == transactionId }
+                        val target = moved.countingMonth
+                        val account = observeLedger().first().accounts.firstOrNull { it.id == moved.accountId }
+                        val message = if (isOnStatement(account, moved)) {
+                            TransactionMessage.StatementMoved(
+                                statementMonthName(target, target.year != clock.today().year),
+                            )
+                        } else {
+                            TransactionMessage.TakenOffStatement
+                        }
+                        messenger.show(message, undo = { undoSeries(result.value) })
                         _uiState.update { it.copy(closed = true, finished = true) }
                     }
                     is FinanceResult.Failure -> messenger.show(
@@ -440,16 +450,17 @@ internal class TransactionDetailViewModel(
         val month = transaction.countingMonth
         return StatementInvoice(
             month = month,
-            onStatement = if (settleFrom == null) {
-                transaction.onNextStatement
-            } else {
-                (transaction.onNextStatement || transaction.autoSettle) && month >= settleFrom
-            },
+            onStatement = isOnStatement(account, transaction),
             showYear = month.year != ledger.today.year,
             lastInstallment = entry.installmentNumber != null && entry.installmentNumber == entry.installmentCount,
             canGoBack = moves.canGoBack,
             canGoForward = moves.canGoForward,
         )
+    }
+
+    private fun isOnStatement(account: FinancialAccount?, transaction: FinancialTransaction): Boolean {
+        val settleFrom = account?.settleInstallmentsFrom?.yearMonth ?: return transaction.onNextStatement
+        return (transaction.onNextStatement || transaction.autoSettle) && transaction.countingMonth >= settleFrom
     }
 
     private fun transferAmountsOf(ledger: Ledger, transaction: FinancialTransaction): TransferAmounts? {
