@@ -56,7 +56,7 @@
 | Ciclo de vida e ViewModel | JetBrains lifecycle | 2.11.0 |
 | Navegação | Navigation3 (runtime AndroidX / UI JetBrains) | 1.2.2 / 1.2.0 |
 | Back (navigationevent) | navigationevent-compose | 1.1.0 |
-| DI | Koin (BOM) | 4.2.2 |
+| DI | Koin | 4.2.2 |
 | Rede | Ktor (engines OkHttp, Darwin e Js) | 3.6.3 |
 | Imagens | Coil 3 | 3.7.0 |
 | Persistência | DataStore Preferences + Okio | 1.3.0 / 3.18.2 |
@@ -151,15 +151,13 @@ O `build-logic/convention` é um build incluído (`includeBuild`) que registra o
 |---|---|
 | `velor.kmp.library` | Kotlin Multiplatform + Android KMP library + serialization; alvos Android, `iosArm64`, `iosSimulatorArm64` e `wasmJs { browser() }`; namespace derivado do caminho; `compileSdk` 37.1, `minSdk` 31; host test do Android; hierarquia com `mobileMain`; `coroutines-core` e `kotlinx-datetime` como `api` |
 | `velor.kmp.compose` | Compose Multiplatform + compiler; runtime, foundation, ui, material3, previews, lifecycle e `components-resources` no `commonMain`; `Res` pública no pacote `<namespace>.resources` (só gerada se existir `src/commonMain/composeResources`) |
-| `velor.kmp.test` | Mokkery, `velor.kover` e, no `commonTest`, kotlin-test, coroutines-test, Turbine e `:core:testing` |
-| `velor.kover` | Kover (JaCoCo) com relatório HTML em `kover/<módulo>`; filtros por `app.velor.*` (Provider, Utils, Extensions, ViewModel, UseCase, Repository) |
-| `velor.android.application` | `com.android.application` + compiler Compose; flavors `develop`/`production` (dimensão `environment`); release com R8 e `shrinkResources`; signing; Firebase condicional |
+| `velor.kmp.test` | Mokkery, `velor.kover` e, no `commonTest`, `:core:testing` (que expõe kotlin-test, coroutines-test e Turbine) |
+| `velor.kover` | Kover (JaCoCo) com relatório HTML em `kover/<módulo>`; filtros por `app.velor.*` (Provider, Utils, Extensions, ViewModel, UseCase, Repository, Impl) e pelo pacote `app.velor.core.domain.finance` |
+| `velor.android.application` | `com.android.application` + compiler Compose; `namespace` e `applicationId` do `AppConfig`; flavors `develop`/`production` (dimensão `environment`); release com R8 e `shrinkResources`; signing; Firebase condicional |
 | `velor.web.application` | Kotlin Multiplatform só com `wasmJs` executável (`webApp.js`) + Compose |
-| `velor.web.buildconfig` | Gera o `WebBuildConfig` a partir de `-Pvelor.env` (aplicado em `shared`) |
-| `velor.environment.config` | Gera o `EnvironmentConfig` (hosts do BFF de develop e production) em `commonMain` (aplicado em `core:domain`) |
-| `velor.web.firebase` | Gera o `WebFirebaseConfig` a partir de propriedades opcionais (aplicado em `core:data`) |
+| `velor.environment.config` | Aplicado em `core:domain`; a task `generateEnvironmentConfig` gera `EnvironmentConfig` (hosts do BFF de develop e production) em `commonMain` e `WebBuildConfig` (a partir de `-Pvelor.env`) e `WebFirebaseConfig` (a partir de propriedades opcionais) em `wasmJsMain`, todos no pacote `app.velor.core.domain.config` |
 
-Helpers em `build-logic`: `AppConfig` (versões de SDK, `CODE_VERSION`, `NAME_VERSION`, `APP_NAME`, `APPLICATION_ID`, JDK), `Flavor` (DEVELOP/PRODUCTION), `GoogleServices.kt` (detecção do `google-services.json`), `Signing.kt` (assinatura) e `WebGeneratedSources.kt` (tasks geradoras da Web).
+Helpers em `build-logic`: `AppConfig` (versões de SDK, `CODE_VERSION`, `NAME_VERSION`, `APP_NAME`, `APPLICATION_ID`, JDK), `Flavor` (DEVELOP/PRODUCTION), `GoogleServices.kt` (detecção do `google-services.json`), `Signing.kt` (assinatura), `ProjectProperties.kt` (leitura de `-P`, `local.properties` e variáveis de ambiente) e `EnvironmentConfigSources.kt` (task geradora). Os plugins do Kotlin serialization, google-services e Crashlytics vêm como dependências do `build-logic`; o `build.gradle.kts` da raiz só declara um `velor.*` para carregar o plugin uma vez.
 
 ---
 
@@ -268,7 +266,7 @@ O app **funciona sem Firebase**: quando a plataforma não tem configuração, An
 | `velor.firebase.web.projectId` | `VELOR_FIREBASE_WEB_PROJECT_ID` | não |
 | `velor.firebase.web.measurementId` | `VELOR_FIREBASE_WEB_MEASUREMENT_ID` | não (Analytics) |
 
-A task `generateWebFirebaseConfig` (em `core:data`) gera `WebFirebaseConfig` em `build/generated` e `webFirebaseOptions()` devolve `null` se `apiKey` ou `applicationId` faltarem.
+A task `generateEnvironmentConfig` (em `core:domain`) gera `WebFirebaseConfig` em `build/generated` e `webFirebaseOptions()` devolve `null` se `apiKey` ou `applicationId` faltarem.
 
 **Projetos Firebase.** Há dois: `velor-dev-app` (develop, uso local) e `velor-82437` (production, usado pela CI), cada um com seus apps Android, iOS e Web. As propriedades `velor.firebase.web.*` são uma só configuração, não por ambiente. Por convenção, o `~/.gradle/gradle.properties` local guarda a configuração do app Web de develop; para um build Web de produção, passe os valores do app Web de produção com `-P`. A propriedade Gradle (`-P` ou `gradle.properties`) tem precedência sobre a variável de ambiente, que só vale quando a propriedade não está definida; por isso, com a configuração de develop no `~/.gradle/gradle.properties`, a variável de ambiente não a substitui.
 
@@ -329,7 +327,7 @@ A fase "Compile Kotlin Framework" executa `:shared:embedAndSignAppleFrameworkFor
 ./gradlew :webApp:wasmJsBrowserDistribution -Pvelor.env=production
 ```
 
-- `-Pvelor.env=develop|production` (padrão `develop`; outro valor falha o build) define o `WebBuildConfig` gerado em `shared`: `ENVIRONMENT`, `IS_DEBUG` (falso em produção), `APPLICATION_ID` (`app.velor` ou `app.velor.develop`), `VERSION_NAME` e `VERSION_CODE`.
+- `-Pvelor.env=develop|production` (padrão `develop`; outro valor falha o build) define o `WebBuildConfig` gerado em `core:domain`: `ENVIRONMENT`, `IS_DEBUG` (falso em produção), `APPLICATION_ID` (`app.velor` ou `app.velor.develop`), `VERSION_NAME` e `VERSION_CODE`.
 - A saída de distribuição fica em `webApp/build/dist/wasmJs/productionExecutable`, com `index.html` e `webApp.js`.
 - O `main()` do `webApp` faz `initKoin { }`, `initApp()` e `ComposeViewport(document.body!!) { App() }`.
 - Como o `settings.gradle.kts` usa `RepositoriesMode.FAIL_ON_PROJECT_REPOS`, os downloads do Node, do Yarn e do Binaryen vêm de repositórios ivy declarados no próprio `settings.gradle.kts`, e o `build.gradle.kts` da raiz zera o `downloadBaseUrl` desses ambientes (assim o KGP não adiciona repositório de projeto).

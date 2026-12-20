@@ -4,8 +4,10 @@ import org.gradle.api.DefaultTask
 import org.gradle.api.file.DirectoryProperty
 import org.gradle.api.provider.Property
 import org.gradle.api.tasks.Input
+import org.gradle.api.tasks.Optional
 import org.gradle.api.tasks.OutputDirectory
 import org.gradle.api.tasks.TaskAction
+import java.io.File
 
 internal abstract class GenerateEnvironmentConfigTask : DefaultTask() {
 
@@ -18,19 +20,49 @@ internal abstract class GenerateEnvironmentConfigTask : DefaultTask() {
     @get:Input
     abstract val productionBffUrl: Property<String>
 
+    @get:Input
+    abstract val webApplicationId: Property<String>
+
+    @get:Input
+    abstract val webVersionName: Property<String>
+
+    @get:Input
+    abstract val webVersionCode: Property<Int>
+
+    @get:Input
+    abstract val webEnvironment: Property<String>
+
+    @get:Input
+    abstract val webDebuggable: Property<Boolean>
+
+    @get:Input
+    @get:Optional
+    abstract val firebaseApiKey: Property<String>
+
+    @get:Input
+    @get:Optional
+    abstract val firebaseApplicationId: Property<String>
+
+    @get:Input
+    @get:Optional
+    abstract val firebaseProjectId: Property<String>
+
+    @get:Input
+    @get:Optional
+    abstract val firebaseMeasurementId: Property<String>
+
     @get:OutputDirectory
-    abstract val outputDirectory: DirectoryProperty
+    abstract val commonOutputDirectory: DirectoryProperty
+
+    @get:OutputDirectory
+    abstract val wasmJsOutputDirectory: DirectoryProperty
 
     @TaskAction
     fun generate() {
-        val directory = outputDirectory.get().asFile
-        directory.deleteRecursively()
-        val file = directory.resolve(packageName.get().replace('.', '/')).resolve("EnvironmentConfig.kt")
-        file.parentFile.mkdirs()
-        file.writeText(
+        write(
+            commonOutputDirectory.get().asFile,
+            "EnvironmentConfig",
             """
-            |package ${packageName.get()}
-            |
             |import app.velor.core.domain.enums.Flavor
             |
             |object EnvironmentConfig {
@@ -42,8 +74,47 @@ internal abstract class GenerateEnvironmentConfigTask : DefaultTask() {
             |        Flavor.PRODUCTION -> PRODUCTION_BFF_URL
             |    }
             |}
-            |
             """.trimMargin(),
         )
+        val wasmJsDirectory = wasmJsOutputDirectory.get().asFile
+        write(
+            wasmJsDirectory,
+            "WebBuildConfig",
+            """
+            |object WebBuildConfig {
+            |    const val APPLICATION_ID = ${webApplicationId.get().asKotlinLiteral()}
+            |    const val VERSION_NAME = ${webVersionName.get().asKotlinLiteral()}
+            |    const val VERSION_CODE = ${webVersionCode.get()}
+            |    const val ENVIRONMENT = ${webEnvironment.get().asKotlinLiteral()}
+            |    const val IS_DEBUG = ${webDebuggable.get()}
+            |}
+            """.trimMargin(),
+            clean = true,
+        )
+        write(
+            wasmJsDirectory,
+            "WebFirebaseConfig",
+            """
+            |object WebFirebaseConfig {
+            |    val API_KEY: String? = ${firebaseApiKey.orNull.asNullableKotlinLiteral()}
+            |    val APPLICATION_ID: String? = ${firebaseApplicationId.orNull.asNullableKotlinLiteral()}
+            |    val PROJECT_ID: String? = ${firebaseProjectId.orNull.asNullableKotlinLiteral()}
+            |    val MEASUREMENT_ID: String? = ${firebaseMeasurementId.orNull.asNullableKotlinLiteral()}
+            |}
+            """.trimMargin(),
+            clean = false,
+        )
+    }
+
+    private fun write(directory: File, name: String, body: String, clean: Boolean = true) {
+        if (clean) directory.deleteRecursively()
+        val file = directory.resolve(packageName.get().replace('.', '/')).resolve("$name.kt")
+        file.parentFile.mkdirs()
+        file.writeText("package ${packageName.get()}\n\n$body\n")
     }
 }
+
+internal fun String.asKotlinLiteral(): String =
+    "\"" + replace("\\", "\\\\").replace("\"", "\\\"").replace("$", "\\$").replace("\n", "").replace("\r", "") + "\""
+
+private fun String?.asNullableKotlinLiteral(): String = this?.asKotlinLiteral() ?: "null"

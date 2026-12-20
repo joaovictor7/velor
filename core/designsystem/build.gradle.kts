@@ -16,7 +16,6 @@ kotlin {
             implementation(libs.coil.network)
             implementation(libs.coil.svg)
             implementation(libs.jb.navigationevent.compose)
-            implementation(project.dependencies.platform(libs.koin.bom))
             implementation(libs.koin.core)
         }
     }

@@ -33,12 +33,14 @@ internal class AndroidApplicationConventionPlugin : Plugin<Project> {
                 jvmToolchain(AppConfig.JDK_TARGET)
             }
             extensions.configure<ApplicationExtension> {
+                namespace = AppConfig.APPLICATION_ID
                 compileSdk {
                     version = release(AppConfig.COMPILE_SDK_VERSION) {
                         minorApiLevel = AppConfig.COMPILE_SDK_MINOR_VERSION
                     }
                 }
                 defaultConfig {
+                    applicationId = AppConfig.APPLICATION_ID
                     minSdk = AppConfig.MIN_SDK_VERSION
                     targetSdk = AppConfig.TARGET_SDK_VERSION
                     versionCode = velorVersionCode().get()

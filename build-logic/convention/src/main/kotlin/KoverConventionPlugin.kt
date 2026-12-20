@@ -54,6 +54,8 @@ internal class KoverConventionPlugin : Plugin<Project> {
                             classes("app.velor.*ViewModel")
                             classes("app.velor.*UseCase")
                             classes("app.velor.*Repository")
+                            classes("app.velor.*Impl")
+                            classes("app.velor.core.domain.finance.*")
                         }
                     }
                 }

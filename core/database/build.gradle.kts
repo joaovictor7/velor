@@ -29,13 +29,13 @@ kotlin {
         iosMain.dependencies {
             implementation(libs.sqlite.bundled)
         }
+        getByName("iosTest").kotlin.srcDir("src/databaseTest/kotlin")
         getByName("androidDeviceTest").apply {
-            kotlin.srcDir("src/mobileTest/kotlin")
+            kotlin.srcDir("src/databaseTest/kotlin")
             dependencies {
+                implementation(projects.core.testing)
                 implementation(libs.kotlin.test.junit)
-                implementation(libs.kotlin.coroutines.test)
                 implementation(libs.androidx.test.runner)
-                implementation(libs.androidx.test.ext.junit)
             }
         }
     }
