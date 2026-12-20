@@ -151,7 +151,7 @@
       "page": "celular"
     },
     "CarregandoExtrato.dc.html": {
-      "x": 1880,
+      "x": 2350,
       "y": 3492,
       "w": 390,
       "h": 844,
@@ -196,7 +196,7 @@
       "page": "celular"
     },
     "Transferencia.dc.html": {
-      "x": 1880,
+      "x": 2820,
       "y": 4656,
       "w": 390,
       "h": 844,
@@ -634,7 +634,7 @@
       "page": "celular"
     },
     "TransferenciaMoedas.dc.html": {
-      "x": 2350,
+      "x": 3290,
       "y": 4656,
       "w": 390,
       "h": 844,
@@ -688,7 +688,7 @@
       "page": "web"
     },
     "ParcelaFatura.dc.html": {
-      "x": 1410,
+      "x": 1880,
       "y": 3492,
       "w": 390,
       "h": 844,
@@ -722,6 +722,33 @@
       "title": "Extrato · escolher mês",
       "is_interactive": true,
       "page": "celular"
+    },
+    "EditarSerie.dc.html": {
+      "x": 1410,
+      "y": 3492,
+      "w": 390,
+      "h": 844,
+      "title": "Editar · só esta ou as próximas",
+      "is_interactive": true,
+      "page": "celular"
+    },
+    "EditarParcela.dc.html": {
+      "x": 1880,
+      "y": 4656,
+      "w": 390,
+      "h": 844,
+      "title": "Editar · parcela",
+      "is_interactive": true,
+      "page": "celular"
+    },
+    "EditarAvulso.dc.html": {
+      "x": 2350,
+      "y": 4656,
+      "w": 390,
+      "h": 844,
+      "title": "Editar · virar parcelado",
+      "is_interactive": true,
+      "page": "celular"
     }
   },
   "order": [
@@ -742,12 +769,15 @@
     "ExtratoHoje.dc.html",
     "ExtratoMes.dc.html",
     "LancamentoDetalhe.dc.html",
+    "EditarSerie.dc.html",
     "ParcelaFatura.dc.html",
     "CarregandoExtrato.dc.html",
     "LancamentoRapido.dc.html",
     "LancamentoTexto.dc.html",
     "CategoriaSeletor.dc.html",
     "LancamentoParcelado.dc.html",
+    "EditarParcela.dc.html",
+    "EditarAvulso.dc.html",
     "Transferencia.dc.html",
     "TransferenciaMoedas.dc.html",
     "AnalisesExplicam.dc.html",
@@ -836,7 +866,7 @@
       "kind": "section",
       "x": -80,
       "y": 3412,
-      "w": 2430,
+      "w": 2900,
       "h": 1004,
       "name": "4 · Extrato",
       "page": "celular"
@@ -845,7 +875,7 @@
       "kind": "section",
       "x": -80,
       "y": 4576,
-      "w": 2900,
+      "w": 3840,
       "h": 1004,
       "name": "5 · Lançar",
       "page": "celular"
