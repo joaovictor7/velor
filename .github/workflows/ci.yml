@@ -42,7 +42,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup-build
@@ -52,9 +52,9 @@ jobs:
           PACKAGES_READ_TOKEN: ${{ secrets.PACKAGES_READ_TOKEN }}
         run: >
           ./gradlew
+          --continue
+          testAndroidHostTest
           :androidApp:testDevelopDebugUnitTest
-          :core:data:testAndroidHostTest
-          :core:analytic:testAndroidHostTest
           :androidApp:assembleDevelopDebug
       - name: Upload test reports
         if: failure()
@@ -71,7 +71,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.code == 'true'
     runs-on: macos-26
-    timeout-minutes: 90
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v7
       - name: Select Xcode
@@ -86,7 +86,14 @@ jobs:
         env:
           GITHUB_ACTOR: ${{ github.actor }}
           PACKAGES_READ_TOKEN: ${{ secrets.PACKAGES_READ_TOKEN }}
-        run: ./gradlew :shared:iosSimulatorArm64Test :core:router:iosSimulatorArm64Test
+        run: >
+          ./gradlew
+          --continue
+          :shared:iosSimulatorArm64Test
+          :core:router:iosSimulatorArm64Test
+          :core:domain:iosSimulatorArm64Test
+          :core:database:iosSimulatorArm64Test
+          :core:data:iosSimulatorArm64Test
       - name: Build Velor Dev for the simulator
         env:
           GITHUB_ACTOR: ${{ github.actor }}
@@ -130,6 +137,7 @@ jobs:
           PACKAGES_READ_TOKEN: ${{ secrets.PACKAGES_READ_TOKEN }}
         run: >
           ./gradlew
+          --continue
           :webApp:wasmJsBrowserDistribution
           :core:data:wasmJsBrowserTest
           :shared:wasmJsBrowserTest
