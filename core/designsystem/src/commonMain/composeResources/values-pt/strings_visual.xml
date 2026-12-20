@@ -51,4 +51,24 @@
     <string name="statement_closing_day_description">Dia %1$d</string>
     <string name="statement_invoice_previous">Voltar para a fatura anterior</string>
     <string name="statement_invoice_next">Passar para a próxima fatura</string>
+    <string name="free_breakdown_pending_income">Falta receber</string>
+    <string name="free_breakdown_pending_expense">Falta pagar</string>
+    <string name="free_breakdown_today">hoje</string>
+    <plurals name="free_breakdown_divided_by">
+        <item quantity="one">÷ %1$d dia</item>
+        <item quantity="other">÷ %1$d dias</item>
+    </plurals>
+    <plurals name="free_breakdown_bar_description">
+        <item quantity="one">Dividido por %1$d dia, de hoje até %2$s</item>
+        <item quantity="other">Dividido por %1$d dias, de hoje até %2$s</item>
+    </plurals>
+    <string name="free_breakdown_note">Conta só o mês, sem o saldo das contas.</string>
+    <string name="free_breakdown_note_negative">As saídas do mês passam das entradas.</string>
+    <string name="hero_free_per_day_action">%1$s, %2$s. Ver a conta</string>
+    <string name="month_switcher_label_action">%1$s. Escolher mês</string>
+    <string name="month_picker_previous_year">Ano anterior</string>
+    <string name="month_picker_next_year">Próximo ano</string>
+    <string name="month_picker_month">%1$s de %2$d</string>
+    <string name="month_picker_month_current">%1$s de %2$d, mês atual</string>
+    <string name="month_picker_back_to_current">Voltar ao mês atual</string>
 </resources>

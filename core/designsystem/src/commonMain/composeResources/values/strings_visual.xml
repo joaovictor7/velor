@@ -43,12 +43,32 @@
     <string name="balance_adjust_more">The bank has %1$s more than Velor</string>
     <string name="balance_adjust_less">The bank has %1$s less than Velor</string>
     <string name="transfer_choose_account">Choose account</string>
-    <string name="statement_closing_question">On which day does the invoice usually close?</string>
-    <string name="statement_closing_this_statement">This invoice</string>
+    <string name="statement_closing_question">On which day does the statement usually close?</string>
+    <string name="statement_closing_this_statement">This statement</string>
     <string name="statement_closing_next_statement">From that day on, the next one</string>
     <string name="statement_closing_note">It is an estimate, only for installment purchases. In a short month, the last day applies.</string>
-    <string name="statement_closing_clear">No invoice</string>
+    <string name="statement_closing_clear">No statement</string>
     <string name="statement_closing_day_description">Day %1$d</string>
-    <string name="statement_invoice_previous">Back to the previous invoice</string>
-    <string name="statement_invoice_next">Go to the next invoice</string>
+    <string name="statement_invoice_previous">Back to the previous statement</string>
+    <string name="statement_invoice_next">Go to the next statement</string>
+    <string name="free_breakdown_pending_income">Still to receive</string>
+    <string name="free_breakdown_pending_expense">Still to pay</string>
+    <string name="free_breakdown_today">today</string>
+    <plurals name="free_breakdown_divided_by">
+        <item quantity="one">÷ %1$d day</item>
+        <item quantity="other">÷ %1$d days</item>
+    </plurals>
+    <plurals name="free_breakdown_bar_description">
+        <item quantity="one">Divided by %1$d day, from today to %2$s</item>
+        <item quantity="other">Divided by %1$d days, from today to %2$s</item>
+    </plurals>
+    <string name="free_breakdown_note">It only counts the month, not the balance of the accounts.</string>
+    <string name="free_breakdown_note_negative">The expenses of the month are above the income.</string>
+    <string name="hero_free_per_day_action">%1$s, %2$s. See the breakdown</string>
+    <string name="month_switcher_label_action">%1$s. Choose month</string>
+    <string name="month_picker_previous_year">Previous year</string>
+    <string name="month_picker_next_year">Next year</string>
+    <string name="month_picker_month">%1$s %2$d</string>
+    <string name="month_picker_month_current">%1$s %2$d, current month</string>
+    <string name="month_picker_back_to_current">Back to the current month</string>
 </resources>
