@@ -288,8 +288,13 @@ private fun planEditFromHere(
         now,
     )
     if (abs(updatedSeries.amountCents) > FinanceLimits.MAX_AMOUNT_CENTS) return FinanceError.AmountTooLarge.failure()
+    val seriesChanged = updatedSeries.copy(updatedAt = series.updatedAt) != series
     return updated.validatedAll().flatMap { valid ->
-        updatedSeries.validated().flatMap { SeriesWrite(series = it, upserts = valid, at = now).success() }
+        if (!seriesChanged) {
+            SeriesWrite(series = null, upserts = valid, at = now).success()
+        } else {
+            updatedSeries.validated().flatMap { SeriesWrite(series = it, upserts = valid, at = now).success() }
+        }
     }
 }
 
@@ -297,7 +302,8 @@ private fun planEditFromHere(
  * Plans the deletion of the transaction [targetId] of [series] without touching settled ones, except with
  * [SeriesScope.WHOLE_SERIES], which deletes the series and every transaction it has, paid ones included, so the
  * monthly generator has nothing left to complete. A monthly series deleted "this and next" ends before the target; a
- * series left with no transaction is deleted. Installment series keep their original count and total.
+ * series left with no transaction is deleted. Installment series keep their original count and their purchase total
+ * becomes the sum of the installments that are left ([withInstallmentTotals]), which the undo restores.
  */
 fun planOccurrenceDeletion(
     series: TransactionSeries,
@@ -327,7 +333,12 @@ fun planOccurrenceDeletion(
     } else {
         null
     }
-    return SeriesWrite(series = updatedSeries, deletedTransactionIds = removedIds, at = now).success()
+    val withTotals = (updatedSeries ?: series).withInstallmentTotals(transactions.filter { it.id !in removedIds }, now)
+    return SeriesWrite(
+        series = withTotals.takeIf { it != series },
+        deletedTransactionIds = removedIds,
+        at = now,
+    ).success()
 }
 
 /**
@@ -440,7 +451,8 @@ fun seriesImpact(
 
 /**
  * The one place that derives what an installment series stores about its installments: the purchase total is the sum
- * of [installments] and the start date is the date of the first one. Any other kind of series is returned as it is.
+ * of [installments] (the ones alive) and the start date is the date of the first one. Any other kind of series is
+ * returned as it is.
  */
 internal fun TransactionSeries.withInstallmentTotals(
     installments: List<FinancialTransaction>,

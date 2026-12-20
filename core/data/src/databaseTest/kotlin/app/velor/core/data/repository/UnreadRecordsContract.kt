@@ -167,7 +167,7 @@ abstract class UnreadRecordsContract {
 
             assertEquals(listOf("a1"), reading.accounts.map { it.id })
             assertEquals(listOf("t1"), reading.transactions.map { it.id })
-            assertEquals(3, reading.unreadRecords)
+            assertEquals(5, reading.unreadRecords)
             assertEquals(listOf("c1"), device.categories.observeAll().first().map { it.id })
             assertEquals(listOf("s1"), device.series.observeAll().first().map { it.id })
             assertEquals(listOf("t1"), device.transactions.getByAccount("a1").map { it.id })
@@ -212,6 +212,62 @@ abstract class UnreadRecordsContract {
             }
             val everything = device.reports.calls.flatten().joinToString()
             assertFalse("Maria" in everything || "Secret" in everything, everything)
+        } finally {
+            finish()
+        }
+    }
+
+    @Test
+    fun transactionsOfAnAccountThatCannotBeReadLeaveTheLedger() = runTest(timeout = 5.minutes) {
+        try {
+            val device = device("orphans")
+            device.raw { db ->
+                db.accountDao().upsert(account("a1"))
+                db.accountDao().upsert(account("a-bad", openingDate = "someday"))
+                db.transactionDao().upsert(transaction("t1"))
+                db.transactionDao().upsert(transaction("t-orphan", accountId = "a-bad"))
+            }
+
+            val reading = device.ledger.observe().first()
+
+            assertEquals(listOf("t1"), reading.transactions.map { it.id })
+            assertEquals(1, reading.unreadRecords)
+        } finally {
+            finish()
+        }
+    }
+
+    @Test
+    fun subscribingAgainDoesNotReportTheSameErrorTwice() = runTest(timeout = 5.minutes) {
+        try {
+            val device = device("resubscribe")
+            device.raw { db ->
+                db.accountDao().upsert(account("a1"))
+                db.transactionDao().upsert(transaction("t-type", type = "ALIEN"))
+            }
+
+            device.ledger.observe().first()
+            device.ledger.observe().first()
+
+            assertEquals(1, device.reports.calls.size)
+        } finally {
+            finish()
+        }
+    }
+
+    @Test
+    fun theRepositoryTellsWhenAnAccountHasATransactionThatCannotBeRead() = runTest(timeout = 5.minutes) {
+        try {
+            val device = device("has-unreadable")
+            device.raw { db ->
+                db.accountDao().upsert(account("a1"))
+                db.accountDao().upsert(account("a2"))
+                db.transactionDao().upsert(transaction("t-type", type = "ALIEN"))
+                db.transactionDao().upsert(transaction("t2", accountId = "a2"))
+            }
+
+            assertTrue(device.transactions.hasUnreadable("a1"))
+            assertFalse(device.transactions.hasUnreadable("a2"))
         } finally {
             finish()
         }
@@ -307,8 +363,9 @@ abstract class UnreadRecordsContract {
         type: String = "EXPENSE",
         date: String = "2026-06-10",
         description: String = "",
+        accountId: String = "a1",
     ) = TransactionEntity(
-        id = id, type = type, amountCents = -1000, date = date, settledOn = null, accountId = "a1",
+        id = id, type = type, amountCents = -1000, date = date, settledOn = null, accountId = accountId,
         counterAccountId = null, categoryId = "c1", currency = "BRL", description = description,
         excludedFromTotals = false, seriesId = null, installmentNumber = null, occurrenceMonth = null,
         autoSettle = true, createdAt = 1, updatedAt = 1,

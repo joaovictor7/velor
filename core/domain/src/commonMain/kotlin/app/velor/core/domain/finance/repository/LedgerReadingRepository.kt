@@ -5,8 +5,9 @@ import app.velor.core.domain.finance.model.FinancialTransaction
 import kotlinx.coroutines.flow.Flow
 
 /**
- * Accounts and transactions not deleted, as they were at one moment. [unreadRecords] counts the stored rows that could
- * not be read and are left out.
+ * Accounts and transactions not deleted, as they were at one moment. [unreadRecords] counts the stored rows of
+ * accounts, transactions, categories and series that could not be read and are left out; the transactions of an
+ * account that could not be read are left out too.
  */
 class LedgerReading(
     val accounts: List<FinancialAccount>,

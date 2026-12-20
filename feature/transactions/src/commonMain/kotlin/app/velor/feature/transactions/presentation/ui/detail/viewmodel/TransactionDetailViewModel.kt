@@ -181,6 +181,7 @@ internal class TransactionDetailViewModel(
                         when (result.error) {
                             FinanceError.StatementMoveBlocked -> TransactionMessage.StatementMoveBlocked
                             FinanceError.StatementNotEnabled -> TransactionMessage.StatementOff
+                            FinanceError.UnreadableRecords -> TransactionMessage.UnreadableRecords
                             else -> TransactionMessage.Failed
                         },
                     )
@@ -317,8 +318,11 @@ internal class TransactionDetailViewModel(
                         messenger.show(message, undo = { undoSeries(result.value) })
                         _uiState.update { it.copy(closed = true, finished = true) }
                     }
-                    is FinanceResult.Failure ->
-                        if (result.error != FinanceError.NoChange) messenger.show(TransactionMessage.Failed)
+                    is FinanceResult.Failure -> when (result.error) {
+                        FinanceError.NoChange -> Unit
+                        FinanceError.UnreadableRecords -> messenger.show(TransactionMessage.UnreadableRecords)
+                        else -> messenger.show(TransactionMessage.Failed)
+                    }
                 }
             }
         }

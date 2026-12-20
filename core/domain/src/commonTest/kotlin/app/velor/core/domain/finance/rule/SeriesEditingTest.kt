@@ -335,7 +335,7 @@ class SeriesEditingTest : BaseTest() {
     }
 
     @Test
-    fun `GIVEN installments WHEN deleting one THEN the series keeps its count and total`() {
+    fun `GIVEN installments WHEN deleting one THEN the series keeps its count and the total is what is left`() {
         val write = planOccurrenceDeletion(
             installments,
             installmentTransactions,
@@ -347,12 +347,13 @@ class SeriesEditingTest : BaseTest() {
         ).getOrNull()
 
         assertNotNull(write)
-        assertNull(write.series)
+        assertEquals(installments.installments, write.series?.installments)
+        assertEquals(installmentTransactions.filterIndexed { i, _ -> i != 2 }.sumOf { it.amountCents }, write.series?.amountCents)
         assertEquals(setOf(installmentTransactions[2].id), write.deletedTransactionIds)
     }
 
     @Test
-    fun `GIVEN installments WHEN deleting this and the next THEN does not shorten the series`() {
+    fun `GIVEN installments WHEN deleting this and the next THEN does not shorten the series and the total follows`() {
         val write = planOccurrenceDeletion(
             installments,
             installmentTransactions,
@@ -365,7 +366,8 @@ class SeriesEditingTest : BaseTest() {
 
         assertNotNull(write)
         assertEquals(installmentTransactions.drop(2).map { it.id }.toSet(), write.deletedTransactionIds)
-        assertNull(write.series)
+        assertEquals(installments.installments, write.series?.installments)
+        assertEquals(installmentTransactions.take(2).sumOf { it.amountCents }, write.series?.amountCents)
     }
 
     @Test

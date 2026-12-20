@@ -16,8 +16,10 @@ import kotlinx.datetime.YearMonth
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
 class ExchangeReviewTest {
@@ -209,14 +211,27 @@ class ExchangeReviewTest {
     }
 
     @Test
-    fun aDeletedMarkNeverDeletesALiveRow() = runTest {
+    fun aDeletedMarkNeverDeletesALiveRowThatWasEdited() = runTest {
+        val old = rentDevice()
+        val march = ExchangeScenario.occurrenceId("ser-end", YearMonth(2026, 3))
+        old.delete(march)
+        val zip = exportOf(old)
+        val target = rentDevice()
+        val stored = target.transactions.getValue(march).value
+        target.transactions[march] = StoredRecord(stored.copy(updatedAt = stored.createdAt + 1.seconds))
+        importInto(target, zip)
+        assertEquals(null, target.transactions.getValue(march).deletedAt)
+    }
+
+    @Test
+    fun aDeletedMarkDeletesALiveRowThatWasGeneratedAndNeverEdited() = runTest {
         val old = rentDevice()
         val march = ExchangeScenario.occurrenceId("ser-end", YearMonth(2026, 3))
         old.delete(march)
         val zip = exportOf(old)
         val target = rentDevice()
         importInto(target, zip)
-        assertEquals(null, target.transactions.getValue(march).deletedAt)
+        assertNotNull(target.transactions.getValue(march).deletedAt)
     }
 
     @Test

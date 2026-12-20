@@ -13,6 +13,9 @@ interface TransactionSeriesDao {
     @Query("SELECT * FROM transaction_series WHERE deleted_at IS NULL ORDER BY created_at, id")
     fun observeAll(): Flow<List<TransactionSeriesEntity>>
 
+    @Query("SELECT * FROM transaction_series WHERE deleted_at IS NULL ORDER BY created_at, id")
+    suspend fun getAll(): List<TransactionSeriesEntity>
+
     @Query("SELECT * FROM transaction_series WHERE id = :id AND deleted_at IS NULL")
     suspend fun get(id: String): TransactionSeriesEntity?
 

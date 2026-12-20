@@ -85,7 +85,7 @@ class SeriesInstallmentTotalsTest : BaseTest() {
 
         val write = edit(left[1].id, SeriesScope.THIS_ONLY, OccurrenceEdit(amountCents = -3_000L), left)
 
-        assertNull(deleted.series)
+        assertEquals(left.sumOf { it.amountCents }, deleted.series?.amountCents)
         assertEquals(3, left.size)
         assertEquals(left[0].amountCents - 3_000L + left[2].amountCents, write.series?.amountCents)
         assertNotNull(write.series)

@@ -86,6 +86,10 @@ class FakeFinancialTransactionRepository(initial: List<FinancialTransaction> = e
     /** When set, every write throws it, to exercise the error paths. */
     var failure: Throwable? = null
 
+    val unreadableAccountIds = mutableSetOf<String>()
+
+    val unreadableSeriesIds = mutableSetOf<String>()
+
     val deletedIds: Set<String> get() = snapshot.value.deleted
 
     val stored: List<FinancialTransaction> get() = snapshot.value.visible
@@ -101,6 +105,10 @@ class FakeFinancialTransactionRepository(initial: List<FinancialTransaction> = e
         stored.filter { it.accountId == accountId || it.counterAccountId == accountId }
 
     override suspend fun get(id: String) = snapshot.value.let { it.rows[id]?.takeIf { _ -> id !in it.deleted } }
+
+    override suspend fun hasUnreadable(accountId: String) = accountId in unreadableAccountIds
+
+    override suspend fun hasUnreadableInSeries(seriesId: String) = seriesId in unreadableSeriesIds
 
     override suspend fun lastUsedAccountId(among: Set<String>) = stored
         .filter { it.type != TransactionType.ADJUSTMENT && it.seriesId == null && it.accountId in among }

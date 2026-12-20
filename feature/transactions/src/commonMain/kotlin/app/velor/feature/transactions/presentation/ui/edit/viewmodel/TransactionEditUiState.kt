@@ -38,7 +38,9 @@ private const val CATEGORY_LEAD_FROM = 4
 private fun QuickPiece.carriesNews() = this !is QuickPiece.Description &&
     !(this is QuickPiece.Type && type == TransactionType.EXPENSE)
 
-internal enum class SaveIssue { Mismatch, UnexpectedCounterAmount, FutureSettlement, NothingPending, AmountTooLarge }
+internal enum class SaveIssue {
+    Mismatch, UnexpectedCounterAmount, FutureSettlement, NothingPending, AmountTooLarge, UnreadableRecords
+}
 
 internal enum class EntryField(val hiddenWithKeypad: Boolean = false) {
     Amount,

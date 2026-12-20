@@ -7,6 +7,7 @@ import app.velor.core.designsystem.resources.toast_marked_paid
 import app.velor.core.designsystem.resources.toast_marked_pending
 import app.velor.core.designsystem.resources.toast_marked_received
 import app.velor.core.designsystem.resources.toast_read_failed
+import app.velor.core.designsystem.resources.toast_unreadable_records
 import app.velor.feature.transactions.resources.Res
 import app.velor.feature.transactions.resources.tx_message_deleted
 import app.velor.feature.transactions.resources.tx_message_installments_saved
@@ -41,6 +42,8 @@ internal sealed class TransactionMessage(
     data object StatementMoveBlocked : TransactionMessage(Res.string.tx_message_statement_blocked, ToastKind.Error)
     data object StatementOff : TransactionMessage(Res.string.tx_message_statement_off, ToastKind.Error)
     data object Failed : TransactionMessage(DsRes.string.toast_action_failed, ToastKind.Error)
+    data object UnreadableRecords :
+        TransactionMessage(DsRes.string.toast_unreadable_records, ToastKind.Error)
     data object ReadFailed : TransactionMessage(DsRes.string.toast_read_failed, ToastKind.Error)
 
     data class StatementMoved(val monthName: String) :

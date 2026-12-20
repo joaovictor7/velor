@@ -15,6 +15,9 @@ interface CategoryDao {
     @Query("SELECT * FROM categories WHERE deleted_at IS NULL ORDER BY created_at, id")
     fun observeAll(): Flow<List<CategoryEntity>>
 
+    @Query("SELECT * FROM categories WHERE deleted_at IS NULL ORDER BY created_at, id")
+    suspend fun getAll(): List<CategoryEntity>
+
     @Query("SELECT * FROM categories WHERE id = :id AND deleted_at IS NULL")
     suspend fun get(id: String): CategoryEntity?
 

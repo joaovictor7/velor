@@ -56,7 +56,10 @@ private fun <T> classify(
         versioning.stamp(value, versioning.createdAt(kept), versioning.updatedAt(kept)) == versioning.clean(kept) ->
             Entry(parsed.row, kept, Change.SAME, current)
         neverEdited(kept, value) -> Entry(
-            parsed.row, versioning.stamp(value, versioning.createdAt(kept), versioning.updatedAt(value)),
+            parsed.row,
+            versioning.stamp(
+                value, minOf(versioning.createdAt(kept), versioning.createdAt(value)), versioning.updatedAt(value),
+            ),
             Change.UPDATED, current,
         )
         keepsEdited(kept, value) -> Entry(parsed.row, kept, Change.OLDER, current)
@@ -88,10 +91,11 @@ private fun <T> List<Entry<T>>.rows() = filter { it.written }.map { ImportRow(it
 
 /**
  * Compares the parsed file with [snapshot] and reports in [log] everything that stops it. Nothing in the database is
- * ever deleted: rows missing from the file stay. A system category whose id differs from the one stored for the same
- * key is the stored one; a row deleted in the database that the file has comes back; of two versions the later
- * `updated_at` wins, except that a monthly occurrence never edited (`created_at` equal to `updated_at`) loses to one
- * that was edited, even a later one; equal content is left alone.
+ * ever deleted, except that a deletion recorded in the file reaches the monthly occurrence of the same series and
+ * month generated here and never edited: rows missing from the file stay. A system category whose id differs from the
+ * one stored for the same key is the stored one; a row deleted in the database that the file has comes back; of two
+ * versions the later `updated_at` wins, except that a monthly occurrence never edited (`created_at` equal to
+ * `updated_at`) loses to one that was edited, even a later one; equal content is left alone.
  */
 internal fun planImport(parsed: ParsedImport, snapshot: FinanceSnapshot, now: Instant, log: IssueLog): PlanOutcome {
     if (snapshot.unreadRecords > 0) log.add(ImportIssue(null, null, null, ImportIssueReason.UnreadRecords))
@@ -277,6 +281,15 @@ private fun planDeletedOccurrences(
         taken += row.id
         slotOf(row)?.let { slots += it }
     }
+    val writtenIds = transactions.filter { it.written }.map { it.value.id }.toSet()
+    val untouched = HashMap<String, FinancialTransaction>()
+    snapshot.transactions.forEach { stored ->
+        val row = stored.value
+        val slot = slotOf(row)
+        if (slot != null && stored.deletedAt == null && row.isGeneratedOccurrence() && row.id !in writtenIds) {
+            untouched[slot] = row
+        }
+    }
     return tombstones.mapNotNull { row ->
         val tombstone = row.value
         val owner = finalSeries[tombstone.seriesId]
@@ -290,6 +303,10 @@ private fun planDeletedOccurrences(
             return@mapNotNull null
         }
         val key = "${tombstone.seriesId}|${tombstone.month}"
+        val generated = untouched.remove(key)
+        if (generated != null) {
+            return@mapNotNull ImportRow(generated, restore = false, deletedAt = tombstone.deletedAt)
+        }
         val placeholder = owner?.occurrenceOf(tombstone.month, tombstone.id, now)
         if (placeholder == null || tombstone.id in taken || key in slots) {
             null

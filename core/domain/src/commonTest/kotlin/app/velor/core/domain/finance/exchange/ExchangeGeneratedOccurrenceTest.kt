@@ -4,7 +4,9 @@ import app.velor.core.testing.finance.ExchangeScenario
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlin.time.Instant
 
 class ExchangeGeneratedOccurrenceTest {
@@ -109,5 +111,50 @@ class ExchangeGeneratedOccurrenceTest {
         assertNull(device.transactions.getValue(id).deletedAt)
         assertEquals(original * 2, device.amountOf(id))
         assertEquals(1, preview.summary.transactions.restored)
+    }
+
+    @Test
+    fun aDeletionInTheFileReachesAGeneratedOccurrenceNeverEdited() = runTest {
+        val source = usedDevice()
+        val device = usedDevice()
+        val id = source.occurrenceId()
+        device.stamp(id, created = early, updated = early)
+        source.delete(id)
+
+        val preview = importFrom(source, device)
+
+        assertNotNull(device.transactions.getValue(id).deletedAt)
+        assertEquals(1, preview.summary.deletedOccurrences)
+    }
+
+    @Test
+    fun aDeletionInTheFileLeavesAnEditedOccurrenceAlive() = runTest {
+        val source = usedDevice()
+        val device = usedDevice()
+        val id = source.occurrenceId()
+        device.stamp(id, created = early, updated = edited, amountFactor = 2)
+        source.delete(id)
+
+        val preview = importFrom(source, device)
+
+        assertNull(device.transactions.getValue(id).deletedAt)
+        assertEquals(0, preview.summary.deletedOccurrences)
+    }
+
+    @Test
+    fun anEditedOccurrenceTakenFromTheFileIsStampedWithoutUpdatingBeforeCreating() = runTest {
+        val source = usedDevice()
+        val device = usedDevice()
+        val id = source.occurrenceId()
+        source.stamp(id, created = early, updated = edited, amountFactor = 2)
+        device.stamp(id, created = late, updated = late)
+
+        importFrom(source, device)
+
+        val row = device.transactions.getValue(id).value
+        assertTrue(row.createdAt <= row.updatedAt)
+        assertEquals(early, row.createdAt)
+        assertEquals(edited, row.updatedAt)
+        assertEquals(0, importFrom(source, device).summary.transactions.updated)
     }
 }

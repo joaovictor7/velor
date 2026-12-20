@@ -172,7 +172,8 @@ class Ledger(
     fun toResolveTotals(): List<CurrencyAmount> = totalsByCurrency(toResolve().filter { it.countsInFlow() })
 
     private fun totalsByCurrency(entries: List<FinancialTransaction>): List<CurrencyAmount> {
-        val sums = entries.groupBy { accountsById[it.accountId]?.currency.orEmpty() }
+        val sums = entries.filter { it.accountId in accountsById }
+            .groupBy { accountsById.getValue(it.accountId).currency }
             .mapValues { entry -> entry.value.sumOf { it.amountCents } }
         return sums.keys.sortedWith(compareBy({ it != principalCurrency }, { it }))
             .map { CurrencyAmount(it, sums.getValue(it)) }

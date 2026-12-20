@@ -3,6 +3,7 @@ package app.velor.core.data.repository
 import app.velor.core.data.database.UserDatabaseProvider
 import app.velor.core.data.database.observe
 import app.velor.core.data.database.use
+import app.velor.core.data.mapper.readable
 import app.velor.core.data.mapper.toDomain
 import app.velor.core.data.mapper.readableOrNull
 import app.velor.core.data.mapper.readableOrSkipped
@@ -36,6 +37,14 @@ internal class FinancialTransactionRepositoryImpl(
 
     override suspend fun hasTransactions(accountId: String): Boolean =
         databases.use { it.transactionDao().hasTransactions(accountId) }
+
+    override suspend fun hasUnreadable(accountId: String): Boolean = databases.use { db ->
+        db.transactionDao().getByAccount(accountId).readable("transactions") { it.toDomain() }.errorTypes.isNotEmpty()
+    }
+
+    override suspend fun hasUnreadableInSeries(seriesId: String): Boolean = databases.use { db ->
+        db.transactionDao().getBySeries(seriesId).readable("transactions") { it.toDomain() }.errorTypes.isNotEmpty()
+    }
 
     override suspend fun countByCategory(categoryId: String): Int =
         databases.use { it.transactionDao().countByCategory(categoryId) }

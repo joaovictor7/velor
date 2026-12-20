@@ -780,6 +780,8 @@ internal class TransactionEditViewModel(
             copy(saveIssue = SaveIssue.AmountTooLarge, errorFocus = nextFocus(EntryField.Generic))
         FinanceError.OccurrenceSettled ->
             copy(saveIssue = SaveIssue.NothingPending, errorFocus = nextFocus(EntryField.Generic))
+        FinanceError.UnreadableRecords ->
+            copy(saveIssue = SaveIssue.UnreadableRecords, errorFocus = nextFocus(EntryField.Generic))
         FinanceError.CurrencyMismatch ->
             copy(saveIssue = SaveIssue.Mismatch, errorFocus = nextFocus(EntryField.Generic))
         FinanceError.UnexpectedCounterAmount ->

@@ -26,6 +26,12 @@ interface FinancialTransactionRepository {
 
     suspend fun countByCategory(categoryId: String): Int
 
+    /** Whether a stored transaction of the account, as origin or destination, cannot be read and is left out. */
+    suspend fun hasUnreadable(accountId: String): Boolean = false
+
+    /** Whether a stored transaction of the series cannot be read and is left out. */
+    suspend fun hasUnreadableInSeries(seriesId: String): Boolean = false
+
     /** Writes the row but keeps it deleted if it was: only [restore] brings a deleted one back. */
     suspend fun upsert(transaction: FinancialTransaction)
 
