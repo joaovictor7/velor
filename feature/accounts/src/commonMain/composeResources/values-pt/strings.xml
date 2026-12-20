@@ -1,13 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="account_kind_checking">Conta corrente</string>
-    <string name="account_kind_savings">Poupança</string>
-    <string name="account_kind_cash">Dinheiro</string>
-    <string name="account_kind_benefit">Benefício</string>
-    <string name="account_kind_investment">Investimentos</string>
-    <string name="account_kind_crypto">Cripto</string>
-    <string name="account_kind_international">Conta internacional</string>
-    <string name="account_kind_other">Outra</string>
     <string name="accounts_title">Contas</string>
     <string name="accounts_new">Nova conta</string>
     <string name="accounts_today">Hoje</string>
@@ -42,8 +34,7 @@
     <string name="account_message_archived">Conta arquivada</string>
     <string name="account_message_unarchived">Conta desarquivada</string>
     <string name="account_message_adjusted">Saldo ajustado</string>
-    <string name="account_message_delete_blocked">Esta conta tem lançamentos e só pode ser arquivada.</string>
-    <string name="account_message_failed">Não foi possível concluir. Tente de novo.</string>
+    <string name="account_message_delete_blocked">Esta conta tem lançamentos ou uma repetição mensal e só pode ser arquivada.</string>
     <string name="edit_title_new">Nova conta</string>
     <string name="edit_title_edit">Editar conta</string>
     <string name="edit_name_placeholder">Ex.: Nubank</string>
@@ -62,9 +53,6 @@
     <string name="edit_institution_search">Buscar por nome ou código</string>
     <string name="edit_institution_no_results">Nenhuma instituição encontrada.</string>
     <string name="edit_warning_settle_turns_off">Esta opção não vale para este tipo de conta e será desligada ao salvar.</string>
-    <string name="account_message_entry_paid">Marcado como pago</string>
-    <string name="account_message_entry_received">Marcado como recebido</string>
-    <string name="account_message_entry_pending">Marcado como pendente</string>
     <string name="account_month_result">No mês</string>
     <string name="account_month_entries">%1$s nesta conta</string>
     <string name="account_month_empty">Nada lançado neste mês.</string>

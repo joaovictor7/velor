@@ -54,8 +54,6 @@ import app.velor.feature.login.resources.login_dev_server_url_label
 import app.velor.feature.login.resources.login_dev_server_url_placeholder
 import org.jetbrains.compose.resources.stringResource
 
-private val contentMaxWidth = VelorTheme.sizing.maxWidthContent
-
 @Composable
 internal fun DevServerScreen(
     uiState: DevServerUiState,
@@ -67,7 +65,7 @@ internal fun DevServerScreen(
     AppScaffold(
         topBar = {
             ContentContainer(
-                maxWidth = contentMaxWidth,
+                maxWidth = VelorTheme.sizing.maxWidthContent,
                 header = {
                     ScreenHeader(
                         title = stringResource(Res.string.login_dev_server_title),
@@ -80,7 +78,7 @@ internal fun DevServerScreen(
     ) {
         ContentContainer(
             modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
-            maxWidth = contentMaxWidth,
+            maxWidth = VelorTheme.sizing.maxWidthContent,
         ) {
             Column(
                 modifier = Modifier.padding(bottom = VelorTheme.spacing.md),

@@ -62,8 +62,6 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import app.velor.core.designsystem.resources.Res as DesignSystemRes
 
-private val contentMaxWidth = VelorTheme.sizing.maxWidthContent
-
 @Composable
 internal fun ProfileScreen(
     uiState: ProfileUiState,
@@ -81,7 +79,7 @@ internal fun ProfileScreen(
     AppScaffold(
         topBar = {
             ContentContainer(
-                maxWidth = contentMaxWidth,
+                maxWidth = VelorTheme.sizing.maxWidthContent,
                 header = {
                     ScreenHeader(
                         title = stringResource(Res.string.profile_title),
@@ -94,7 +92,7 @@ internal fun ProfileScreen(
     ) {
         ContentContainer(
             modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
-            maxWidth = contentMaxWidth,
+            maxWidth = VelorTheme.sizing.maxWidthContent,
         ) {
             ProfileHeader(uiState)
             uiState.pendingEmail?.let { PendingEmailNotice(email = it, onExecuteIntent = onExecuteIntent) }

@@ -1,7 +1,7 @@
 package app.velor.core.designsystem.component.ledger
 
-import app.velor.core.designsystem.component.currency.CurrencyAmount
 import app.velor.core.designsystem.util.formatBrl
+import app.velor.core.domain.finance.rule.CurrencyAmount
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -16,7 +16,7 @@ class DayTotalsTextTest {
 
     @Test
     fun `GIVEN the main total and others WHEN joining THEN they are separated by a dot and signed`() {
-        val others = listOf(CurrencyAmount(12_050L, "USD"), CurrencyAmount(-9_900L, "EUR"))
+        val others = listOf(CurrencyAmount("USD", 12_050L), CurrencyAmount("EUR", -9_900L))
 
         assertEquals(
             "\u2212R$\u00A045,00 \u00B7 +US$\u00A0120,50 \u00B7 \u2212\u20AC\u00A099,00",
@@ -28,7 +28,7 @@ class DayTotalsTextTest {
     fun `GIVEN a day with only other currencies WHEN joining THEN only they appear`() {
         assertEquals(
             "+CHF\u00A0120,50",
-            dayTotalsText(null, "BRL", listOf(CurrencyAmount(12_050L, "CHF"))),
+            dayTotalsText(null, "BRL", listOf(CurrencyAmount("CHF", 12_050L))),
         )
     }
 

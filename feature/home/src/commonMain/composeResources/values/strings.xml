@@ -43,10 +43,6 @@
     <string name="home_no_accounts_action">New account</string>
     <string name="home_error_title">Could not load your overview</string>
     <string name="home_error_text">Try again in a moment.</string>
-    <string name="home_message_paid">Marked as paid</string>
-    <string name="home_message_received">Marked as received</string>
-    <string name="home_message_pending">Marked as pending</string>
-    <string name="home_message_failed">Could not finish. Try again.</string>
     <string name="home_top_title">Biggest expense of the month</string>
     <string name="home_top_value">%1$s · %2$s</string>
     <string name="home_top_percent">%1$s of the month</string>

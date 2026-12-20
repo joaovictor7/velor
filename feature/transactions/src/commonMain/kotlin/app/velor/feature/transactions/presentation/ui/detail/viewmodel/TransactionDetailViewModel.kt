@@ -9,8 +9,8 @@ import app.velor.core.designsystem.component.ledger.LedgerEntryFactory
 import app.velor.core.designsystem.component.ledger.LedgerEntry
 import app.velor.core.designsystem.component.ledger.LedgerEntryKind
 import app.velor.core.domain.finance.model.FinanceResult
-import app.velor.core.domain.finance.model.logosByIspb
 import app.velor.core.domain.finance.repository.InstitutionRepository
+import app.velor.core.domain.finance.repository.observeLogos
 import app.velor.core.domain.finance.provider.FinanceClock
 import app.velor.core.domain.finance.provider.IdGenerator
 import app.velor.core.domain.finance.repository.CategoryRepository
@@ -61,7 +61,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.datetime.YearMonth
@@ -106,12 +105,9 @@ internal class TransactionDetailViewModel(
     private val _uiEvent = MutableSharedFlow<TransactionDetailUiEvent>()
     override val uiEvent = _uiEvent.asSharedFlow()
 
-    private val logos = MutableStateFlow<Map<String, String>>(emptyMap())
     private var observeJob: Job? = null
-    private var logosJob: Job? = null
 
     init {
-        observeLogos()
         observe()
     }
 
@@ -129,7 +125,6 @@ internal class TransactionDetailViewModel(
 
     override fun retry() {
         _uiState.update { it.copy(status = DetailStatus.Loading) }
-        observeLogos()
         observe()
     }
 
@@ -333,16 +328,6 @@ internal class TransactionDetailViewModel(
         _uiEvent.emitEvent(TransactionDetailUiEvent.NavigateTo(NavigationModel(navKey)))
     }
 
-    private fun observeLogos() {
-        logosJob?.cancel()
-        logosJob = viewModelScope.launch {
-            asyncTaskUtils.runFlowTask(
-                flow = institutions.observeCatalog().map { it.logosByIspb() }.flowOn(computation),
-                onError = {},
-            ) { logos.value = it }
-        }
-    }
-
     private fun observe() {
         observeJob?.cancel()
         observeJob = viewModelScope.launch {
@@ -351,7 +336,7 @@ internal class TransactionDetailViewModel(
                     observeLedger(),
                     categories.observeAll(),
                     series.observeAll(),
-                    logos,
+                    institutions.observeLogos(),
                 ) { ledger, cats, seriesList, logoByIspb ->
                     val transaction = ledger.transactions.firstOrNull { it.id == transactionId }
                     transaction?.let { tx ->

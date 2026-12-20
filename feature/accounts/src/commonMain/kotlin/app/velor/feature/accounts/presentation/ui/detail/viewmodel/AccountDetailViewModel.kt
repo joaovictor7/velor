@@ -11,16 +11,18 @@ import app.velor.core.domain.finance.model.TransactionSeries
 import app.velor.core.domain.finance.provider.IdGenerator
 import app.velor.core.domain.finance.repository.CategoryRepository
 import app.velor.core.domain.finance.repository.TransactionSeriesRepository
+import app.velor.core.designsystem.component.toast.SettleMessages
+import app.velor.core.designsystem.component.toast.settleWithMessage
 import app.velor.core.domain.finance.usecase.SettleEntryUseCase
 import app.velor.core.domain.finance.model.AmountKey
 import app.velor.core.domain.finance.model.FinanceError
 import app.velor.core.domain.finance.model.FinanceResult
 import app.velor.core.domain.finance.model.Institution
-import app.velor.core.domain.finance.model.byIspb
 import app.velor.core.domain.finance.provider.FinanceClock
 import app.velor.core.domain.finance.repository.FinancialAccountRepository
 import app.velor.core.domain.finance.repository.FinancialTransactionRepository
 import app.velor.core.domain.finance.repository.InstitutionRepository
+import app.velor.core.domain.finance.repository.observeByIspb
 import app.velor.core.domain.finance.rule.Ledger
 import app.velor.core.domain.finance.rule.StatementFilter
 import app.velor.core.domain.finance.rule.accountMonthEntries
@@ -87,8 +89,6 @@ internal class AccountDetailViewModel(
     private val _uiEvent = MutableSharedFlow<AccountDetailUiEvent>()
     override val uiEvent = _uiEvent.asSharedFlow()
 
-    private val institutions = MutableStateFlow<Map<String, Institution>>(emptyMap())
-
     private var observeJob: Job? = null
 
     private class Snapshot(
@@ -105,7 +105,6 @@ internal class AccountDetailViewModel(
     )
 
     init {
-        observeInstitutions()
         observe()
     }
 
@@ -144,21 +143,20 @@ internal class AccountDetailViewModel(
         _uiEvent.emitEvent(AccountDetailUiEvent.NavigateTo(NavigationModel(TransactionDetailNavKey(id))))
     }
 
+    private val settleMessages = SettleMessages(
+        paid = AccountMessage.EntryPaid,
+        received = AccountMessage.EntryReceived,
+        pending = AccountMessage.EntryPending,
+        failed = AccountMessage.Failed,
+    )
+
     override fun payEntry(id: String) = settle(id, paid = true)
 
     override fun markEntryPending(id: String) = settle(id, paid = false)
 
     private fun settle(id: String, paid: Boolean) {
         viewModelScope.launch {
-            asyncTaskUtils.runAsyncTask(onError = { messenger.show(AccountMessage.Failed) }) {
-                when (val outcome = settleEntry(id, paid)) {
-                    is SettleEntryUseCase.Outcome.Paid ->
-                        messenger.show(if (outcome.income) AccountMessage.EntryReceived else AccountMessage.EntryPaid, undo = outcome.undo)
-                    is SettleEntryUseCase.Outcome.MarkedPending -> messenger.show(AccountMessage.EntryPending, undo = outcome.undo)
-                    SettleEntryUseCase.Outcome.Failed -> messenger.show(AccountMessage.Failed)
-                    SettleEntryUseCase.Outcome.InProgress, SettleEntryUseCase.Outcome.Unchanged -> Unit
-                }
-            }
+            settleEntry.settleWithMessage(id, paid, messenger, asyncTaskUtils, settleMessages)
         }
     }
 
@@ -265,22 +263,13 @@ internal class AccountDetailViewModel(
         }
     }
 
-    private fun observeInstitutions() {
-        viewModelScope.launch {
-            asyncTaskUtils.runFlowTask(
-                flow = institutionRepository.observeCatalog().map { it.byIspb() }.flowOn(computation),
-                onError = {},
-            ) { institutions.value = it }
-        }
-    }
-
     private fun observe() {
         observeJob?.cancel()
         observeJob = viewModelScope.launch {
             asyncTaskUtils.runFlowTask(
                 flow = combine(
                     observeLedger(),
-                    institutions,
+                    institutionRepository.observeByIspb(),
                     categories.observeAll(),
                     series.observeAll(),
                 ) { ledger, byIspb, categoryList, seriesList ->

@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -27,9 +26,9 @@ import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -41,7 +40,6 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewLightDark
-import app.velor.core.common.extension.fromDateToString
 import app.velor.core.designsystem.component.button.Button
 import app.velor.core.designsystem.component.button.IconButton
 import app.velor.core.designsystem.component.button.enums.ButtonVariant
@@ -162,13 +160,14 @@ import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
-import app.velor.core.designsystem.resources.Res as DesignSystemRes
 import app.velor.core.designsystem.resources.ic_chevron_right
 import app.velor.core.designsystem.resources.ic_filter
-import app.velor.core.ui.resources.Res as UiRes
 import app.velor.core.ui.resources.try_again
+import app.velor.core.designsystem.util.dayMonthText
+import app.velor.core.designsystem.util.dayMonthYearText
+import app.velor.core.designsystem.resources.Res as DesignSystemRes
+import app.velor.core.ui.resources.Res as UiRes
 
-private val contentMaxWidth = VelorTheme.sizing.maxWidthContent
 private const val SKELETON_ROWS = 5
 private const val QUARTER_TURN = 90f
 
@@ -192,7 +191,7 @@ internal fun InsightsScreen(
     }
     ContentContainer(
         modifier = Modifier.fillMaxSize().verticalScroll(scrollState),
-        maxWidth = contentMaxWidth,
+        maxWidth = VelorTheme.sizing.maxWidthContent,
         header = { InsightsHeader(uiState = uiState, onBack = onBack, onExecuteIntent = onExecuteIntent) },
     ) {
         Column(
@@ -406,10 +405,10 @@ private fun CategoriesContent(
             Text(
                 text = stringResource(
                     Res.string.insights_compare,
-                    data.range.start.fromDateToString("dd/MM/yy"),
-                    data.range.end.fromDateToString("dd/MM/yy"),
-                    data.previousRange.start.fromDateToString("dd/MM/yy"),
-                    data.previousRange.end.fromDateToString("dd/MM/yy"),
+                    dayMonthYearText(data.range.start, shortYear = true),
+                    dayMonthYearText(data.range.end, shortYear = true),
+                    dayMonthYearText(data.previousRange.start, shortYear = true),
+                    dayMonthYearText(data.previousRange.end, shortYear = true),
                 ),
                 variant = TextVariant.Caption,
                 color = VelorTheme.colors.muted,
@@ -619,7 +618,7 @@ private fun FlowContent(data: InsightsData) {
                 ) }
         }
         Text(
-            text = stringResource(Res.string.insights_flow_note, data.today.fromDateToString("dd/MM")),
+            text = stringResource(Res.string.insights_flow_note, dayMonthText(data.today)),
             variant = TextVariant.Caption,
             color = colors.muted,
         )
@@ -821,7 +820,7 @@ private fun DateField(modifier: Modifier, label: String, date: LocalDate, onClic
         verticalArrangement = Arrangement.Center,
     ) {
         Text(text = label, variant = TextVariant.Kicker)
-        Text(text = date.fromDateToString("dd/MM/yyyy"), variant = TextVariant.MonoCaption)
+        Text(text = dayMonthYearText(date), variant = TextVariant.MonoCaption)
     }
 }
 

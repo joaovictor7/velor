@@ -3,9 +3,8 @@ package app.velor.feature.accounts.presentation.ui.accounts.viewmodel
 import androidx.lifecycle.viewModelScope
 import app.velor.core.analytic.event.CommonAnalyticEvent
 import app.velor.core.analytic.sender.AnalyticSender
-import app.velor.core.domain.finance.model.Institution
-import app.velor.core.domain.finance.model.byIspb
 import app.velor.core.domain.finance.repository.InstitutionRepository
+import app.velor.core.domain.finance.repository.observeByIspb
 import app.velor.core.domain.finance.usecase.ObserveLedgerUseCase
 import app.velor.core.router.model.NavigationModel
 import app.velor.core.router.navkey.accounts.AccountDetailNavKey
@@ -23,7 +22,6 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -43,12 +41,9 @@ internal class AccountsViewModel(
     private val _uiEvent = MutableSharedFlow<AccountsUiEvent>()
     override val uiEvent = _uiEvent.asSharedFlow()
 
-    private val institutions = MutableStateFlow<Map<String, Institution>>(emptyMap())
-
     private var observeJob: Job? = null
 
     init {
-        observeInstitutions()
         observe()
     }
 
@@ -77,20 +72,11 @@ internal class AccountsViewModel(
         observeJob?.cancel()
         observeJob = viewModelScope.launch {
             asyncTaskUtils.runFlowTask(
-                flow = combine(observeLedger(), institutions) { ledger, byIspb ->
+                flow = combine(observeLedger(), institutionRepository.observeByIspb()) { ledger, byIspb ->
                     AccountsUiState().setAccounts(ledger, byIspb)
                 }.flowOn(computation),
                 onError = { _uiState.update { it.setError() } },
             ) { state -> _uiState.value = state }
-        }
-    }
-
-    private fun observeInstitutions() {
-        viewModelScope.launch {
-            asyncTaskUtils.runFlowTask(
-                flow = institutionRepository.observeCatalog().map { it.byIspb() }.flowOn(computation),
-                onError = {},
-            ) { institutions.value = it }
         }
     }
 }

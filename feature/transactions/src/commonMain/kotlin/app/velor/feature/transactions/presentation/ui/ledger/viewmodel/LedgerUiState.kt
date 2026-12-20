@@ -1,8 +1,8 @@
 package app.velor.feature.transactions.presentation.ui.ledger.viewmodel
 
-import app.velor.core.designsystem.component.currency.CurrencyAmount
 import app.velor.core.designsystem.component.ledger.LedgerEntry
 import app.velor.core.designsystem.util.DEFAULT_CURRENCY_CODE
+import app.velor.core.domain.finance.rule.CurrencyAmount
 import app.velor.core.domain.finance.rule.StatementFilter
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.YearMonth

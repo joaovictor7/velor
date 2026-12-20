@@ -5,7 +5,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextAlign
-import app.velor.core.designsystem.component.currency.CurrencyAmount
 import app.velor.core.designsystem.component.money.MoneyText
 import app.velor.core.designsystem.component.money.enums.MoneyType
 import app.velor.core.designsystem.component.text.Text
@@ -16,6 +15,7 @@ import app.velor.core.designsystem.resources.money_hidden
 import app.velor.core.designsystem.theme.VelorTheme
 import app.velor.core.designsystem.util.HIDDEN_AMOUNT
 import app.velor.core.designsystem.util.formatMoney
+import app.velor.core.domain.finance.rule.CurrencyAmount
 import org.jetbrains.compose.resources.stringResource
 
 private const val TOTALS_SEPARATOR = " · "
@@ -23,7 +23,7 @@ private const val TOTALS_SEPARATOR = " · "
 internal fun dayTotalsText(totalCents: Long?, currencyCode: String, others: List<CurrencyAmount>): String? =
     buildList {
         if (totalCents != null) add(formatMoney(totalCents, currencyCode, showPlus = true))
-        others.forEach { add(formatMoney(it.cents, it.currencyCode, showPlus = true)) }
+        others.forEach { add(formatMoney(it.cents, it.currency, showPlus = true)) }
     }.joinToString(TOTALS_SEPARATOR).ifEmpty { null }
 
 @Composable

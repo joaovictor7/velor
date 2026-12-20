@@ -4,14 +4,13 @@ import androidx.lifecycle.viewModelScope
 import app.velor.core.analytic.event.CommonAnalyticEvent
 import app.velor.core.analytic.sender.AnalyticSender
 import app.velor.core.common.messaging.Messenger
-import app.velor.core.designsystem.component.currency.CurrencyAmount
 import app.velor.core.designsystem.component.ledger.LedgerEntryFactory
 import app.velor.core.domain.finance.model.Category
 import app.velor.core.domain.finance.model.TransactionSeries
-import app.velor.core.domain.finance.model.logosByIspb
 import app.velor.core.domain.finance.provider.FinanceClock
 import app.velor.core.domain.finance.repository.CategoryRepository
 import app.velor.core.domain.finance.repository.InstitutionRepository
+import app.velor.core.domain.finance.repository.observeLogos
 import app.velor.core.domain.finance.repository.TransactionSeriesRepository
 import app.velor.core.domain.finance.rule.Ledger
 import app.velor.core.domain.finance.rule.GenericEntryTitles
@@ -20,9 +19,12 @@ import app.velor.core.domain.finance.rule.StatementFilter
 import app.velor.core.domain.finance.rule.TransactionSearch
 import app.velor.core.domain.finance.rule.dayTotals
 import app.velor.core.domain.finance.rule.groupTotals
+import app.velor.core.domain.finance.rule.splitByPrincipal
 import app.velor.core.domain.finance.rule.statementGroup
 import app.velor.core.domain.finance.rule.statementDays
 import app.velor.core.domain.finance.usecase.ObserveLedgerUseCase
+import app.velor.core.designsystem.component.toast.SettleMessages
+import app.velor.core.designsystem.component.toast.settleWithMessage
 import app.velor.core.domain.finance.usecase.SettleEntryUseCase
 import app.velor.core.router.model.NavigationModel
 import app.velor.core.router.navkey.transactions.LedgerFilter
@@ -105,13 +107,10 @@ internal class LedgerViewModel(
     override val uiEvent = _uiEvent.asSharedFlow()
 
     private val queryInput = MutableStateFlow("")
-    private val logos = MutableStateFlow<Map<String, String>>(emptyMap())
     private var observeJob: Job? = null
-    private var logosJob: Job? = null
     private var todayMonth = clock.today().yearMonth
 
     init {
-        observeLogos()
         observe()
         observeQuery()
         observeToday()
@@ -173,27 +172,25 @@ internal class LedgerViewModel(
         _uiState.update { if (id > it.scrollHandled) it.copy(scrollHandled = id) else it }
     }
 
+    private val settleMessages = SettleMessages(
+        paid = TransactionMessage.MarkedPaid,
+        received = TransactionMessage.MarkedReceived,
+        pending = TransactionMessage.MarkedPending,
+        failed = TransactionMessage.Failed,
+    )
+
     override fun payEntry(id: String) = settle(id, paid = true)
 
     override fun markEntryPending(id: String) = settle(id, paid = false)
 
     private fun settle(id: String, paid: Boolean) {
         viewModelScope.launch {
-            asyncTaskUtils.runAsyncTask(onError = { messenger.show(TransactionMessage.Failed) }) {
-                when (val outcome = settleEntry(id, paid)) {
-                    is SettleEntryUseCase.Outcome.Paid ->
-                        messenger.show(if (outcome.income) TransactionMessage.MarkedReceived else TransactionMessage.MarkedPaid, undo = outcome.undo)
-                    is SettleEntryUseCase.Outcome.MarkedPending -> messenger.show(TransactionMessage.MarkedPending, undo = outcome.undo)
-                    SettleEntryUseCase.Outcome.Failed -> messenger.show(TransactionMessage.Failed)
-                    SettleEntryUseCase.Outcome.InProgress, SettleEntryUseCase.Outcome.Unchanged -> Unit
-                }
-            }
+            settleEntry.settleWithMessage(id, paid, messenger, asyncTaskUtils, settleMessages)
         }
     }
 
     override fun retry() {
         _uiState.update { it.copy(status = LedgerStatus.Loading) }
-        observeLogos()
         observe()
     }
 
@@ -258,16 +255,6 @@ internal class LedgerViewModel(
         }
     }
 
-    private fun observeLogos() {
-        logosJob?.cancel()
-        logosJob = viewModelScope.launch {
-            asyncTaskUtils.runFlowTask(
-                flow = institutions.observeCatalog().map { it.logosByIspb() }.flowOn(computation),
-                onError = {},
-            ) { logos.value = it }
-        }
-    }
-
     private fun observe() {
         observeJob?.cancel()
         observeJob = viewModelScope.launch {
@@ -278,7 +265,7 @@ internal class LedgerViewModel(
                     categories.observeAll(),
                     series.observeAll(),
                     selection,
-                    logos,
+                    institutions.observeLogos(),
                 ) { ledger, categoryList, seriesList, current, logoByIspb ->
                     snapshotOf(ledger, categoryList, seriesList, current, titles, logoByIspb)
                 }.flowOn(computation),
@@ -326,13 +313,12 @@ internal class LedgerViewModel(
         val group = ledger.statementGroup(current.month, current.filter, search)
         val items = buildList {
             if (group != null) {
-                val totals = ledger.groupTotals(group)
+                val totals = ledger.groupTotals(group).splitByPrincipal(principal)
                 add(
                     LedgerListItem.GroupHeader(
                         purchaseMonth = group.purchaseMonth,
-                        totalCents = totals.firstOrNull { it.currency == principal }?.cents,
-                        otherTotals = totals.filter { it.currency != principal }
-                            .map { CurrencyAmount(cents = it.cents, currencyCode = it.currency) },
+                        totalCents = totals.principalCents,
+                        otherTotals = totals.others,
                     ),
                 )
                 group.transactions.forEach { add(LedgerListItem.GroupEntry(factory.create(it))) }
@@ -344,14 +330,13 @@ internal class LedgerViewModel(
             }
             shown.forEach { day ->
                 val isToday = day.date == today && search == null
-                val totals = ledger.dayTotals(day)
+                val totals = ledger.dayTotals(day).splitByPrincipal(principal)
                 add(
                     LedgerListItem.DayHeader(
                         date = day.date,
                         today = isToday,
-                        totalCents = totals.firstOrNull { it.currency == principal }?.cents,
-                        otherTotals = totals.filter { it.currency != principal }
-                            .map { CurrencyAmount(cents = it.cents, currencyCode = it.currency) },
+                        totalCents = totals.principalCents,
+                        otherTotals = totals.others,
                     ),
                 )
                 day.transactions.forEach { add(LedgerListItem.Entry(factory.create(it))) }

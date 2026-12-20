@@ -11,7 +11,7 @@ import app.velor.core.domain.finance.repository.CategoryRepository
 import app.velor.core.domain.finance.repository.TransactionSeriesRepository
 import app.velor.core.domain.finance.rule.DateRange
 import app.velor.core.domain.finance.repository.InstitutionRepository
-import app.velor.core.domain.finance.model.logosByIspb
+import app.velor.core.domain.finance.repository.observeLogos
 import app.velor.core.domain.finance.rule.InsightsFilter
 import app.velor.core.domain.finance.rule.Ledger
 import app.velor.core.domain.finance.rule.categoryDetail
@@ -63,12 +63,9 @@ internal class CategoryInsightViewModel(
 
     private val filter = InsightsFilter(accountIds = key.accountIds.toSet(), includePending = key.includePending)
 
-    private val logos = MutableStateFlow<Map<String, String>>(emptyMap())
-
     private var observeJob: Job? = null
 
     init {
-        observeLogos()
         observe()
     }
 
@@ -93,15 +90,6 @@ internal class CategoryInsightViewModel(
         _uiEvent.emitEvent(CategoryInsightUiEvent.NavigateTo(NavigationModel(navKey)))
     }
 
-    private fun observeLogos() {
-        viewModelScope.launch {
-            asyncTaskUtils.runFlowTask(
-                flow = institutionRepository.observeCatalog().map { it.logosByIspb() }.flowOn(computation),
-                onError = {},
-            ) { logos.value = it }
-        }
-    }
-
     private fun observe() {
         observeJob?.cancel()
         observeJob = viewModelScope.launch {
@@ -110,7 +98,7 @@ internal class CategoryInsightViewModel(
                     observeLedger(),
                     categories.observeAll(),
                     series.observeAll(),
-                    logos,
+                    institutionRepository.observeLogos(),
                 ) { ledger, list, seriesList, logoByIspb ->
                     stateOf(ledger, list, seriesList, logoByIspb)
                 }.flowOn(computation),

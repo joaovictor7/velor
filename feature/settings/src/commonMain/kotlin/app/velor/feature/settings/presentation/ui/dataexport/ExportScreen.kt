@@ -10,9 +10,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
@@ -61,10 +61,9 @@ import app.velor.feature.settings.resources.export_saved
 import app.velor.feature.settings.resources.export_share
 import app.velor.feature.settings.resources.settings_export_title
 import org.jetbrains.compose.resources.stringResource
-import app.velor.core.ui.resources.Res as UiRes
 import app.velor.core.ui.resources.try_again
+import app.velor.core.ui.resources.Res as UiRes
 
-private val contentMaxWidth = VelorTheme.sizing.maxWidthContent
 private const val ZIP_MIME = "application/zip"
 
 @Composable
@@ -92,7 +91,7 @@ internal fun ExportScreen(
     AppScaffold(
         topBar = {
             ContentContainer(
-                maxWidth = contentMaxWidth,
+                maxWidth = VelorTheme.sizing.maxWidthContent,
                 header = {
                     ScreenHeader(
                         title = stringResource(Res.string.settings_export_title),
@@ -103,7 +102,7 @@ internal fun ExportScreen(
             )
         },
     ) {
-        ContentContainer(modifier = Modifier.fillMaxSize(), maxWidth = contentMaxWidth) {
+        ContentContainer(modifier = Modifier.fillMaxSize(), maxWidth = VelorTheme.sizing.maxWidthContent) {
             Column(modifier = Modifier.fillMaxSize()) {
                 Column(
                     modifier = Modifier.weight(1f, fill = true).verticalScroll(rememberScrollState())

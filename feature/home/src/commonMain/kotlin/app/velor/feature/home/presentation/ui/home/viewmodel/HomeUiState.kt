@@ -1,9 +1,9 @@
 package app.velor.feature.home.presentation.ui.home.viewmodel
 
-import app.velor.core.designsystem.component.currency.CurrencyAmount
 import app.velor.core.designsystem.component.ledger.LedgerEntry
 import app.velor.core.designsystem.component.pace.enums.Pace
 import app.velor.core.domain.finance.model.FinanceLimits
+import app.velor.core.domain.finance.rule.CurrencyAmount
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.YearMonth
 

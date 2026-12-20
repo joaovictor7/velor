@@ -2,6 +2,9 @@ package app.velor.core.designsystem.util
 
 import androidx.compose.runtime.Composable
 import app.velor.core.designsystem.resources.Res
+import app.velor.core.designsystem.resources.date_day_month
+import app.velor.core.designsystem.resources.date_day_month_short_year
+import app.velor.core.designsystem.resources.date_day_month_year
 import app.velor.core.designsystem.resources.ledger_today_day
 import app.velor.core.designsystem.resources.month_full_1
 import app.velor.core.designsystem.resources.month_full_2
@@ -15,7 +18,9 @@ import app.velor.core.designsystem.resources.month_full_9
 import app.velor.core.designsystem.resources.month_full_10
 import app.velor.core.designsystem.resources.month_full_11
 import app.velor.core.designsystem.resources.month_full_12
+import app.velor.core.designsystem.resources.month_in_sentence
 import app.velor.core.designsystem.resources.month_short_1
+import app.velor.core.designsystem.resources.month_short_in_text
 import app.velor.core.designsystem.resources.month_short_10
 import app.velor.core.designsystem.resources.month_short_11
 import app.velor.core.designsystem.resources.month_short_12
@@ -27,6 +32,7 @@ import app.velor.core.designsystem.resources.month_short_6
 import app.velor.core.designsystem.resources.month_short_7
 import app.velor.core.designsystem.resources.month_short_8
 import app.velor.core.designsystem.resources.month_short_9
+import app.velor.core.designsystem.resources.month_with_year
 import app.velor.core.designsystem.resources.weekday_short_fri
 import app.velor.core.designsystem.resources.weekday_short_mon
 import app.velor.core.designsystem.resources.weekday_short_sat
@@ -37,6 +43,9 @@ import app.velor.core.designsystem.resources.weekday_short_wed
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.YearMonth
+import org.jetbrains.compose.resources.getString
+import org.jetbrains.compose.resources.getStringArray
+import org.jetbrains.compose.resources.stringArrayResource
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -96,15 +105,59 @@ fun dayLabel(date: LocalDate): String = "${shortWeekdayName(date.dayOfWeek)} ${d
 
 /** Day and short month ("28 nov"), for rows whose header does not say the date. */
 @Composable
-fun dayShortMonthLabel(date: LocalDate): String =
-    "${date.day} ${shortMonthName(date.month.ordinal + 1).lowercase()}"
+fun dayShortMonthLabel(date: LocalDate): String = "${date.day} ${shortMonthInText(date)}"
+
+@Composable
+private fun shortMonthInText(date: LocalDate): String {
+    val name = shortMonthName(date.month.ordinal + 1)
+    return stringResource(Res.string.month_short_in_text, name.lowercase(), name)
+}
 
 /** [dayLabel] with the month, and the year when it is not [currentYear]; for lists that span several months. */
 @Composable
 fun dayMonthLabel(date: LocalDate, currentYear: Int): String {
-    val base = "${dayLabel(date)} ${shortMonthName(date.month.ordinal + 1).lowercase()}"
+    val base = "${dayLabel(date)} ${shortMonthInText(date)}"
     return if (date.year == currentYear) base else "$base ${date.year}"
 }
 
 @Composable
 fun todayLabel(date: LocalDate): String = stringResource(Res.string.ledger_today_day, dayLabel(date).lowercase())
+
+/** Day and month as the language writes them: "12/12" in Portuguese, "12 Dec" in English. */
+@Composable
+fun dayMonthText(date: LocalDate): String = stringResource(
+    Res.string.date_day_month,
+    *dateArguments(date, shortMonthName(date.month.ordinal + 1)),
+)
+
+/** [dayMonthText] with the year ("12/12/2026", "12 Dec 2026"); [shortYear] gives "12/12/26" in Portuguese. */
+@Composable
+fun dayMonthYearText(date: LocalDate, shortYear: Boolean = false): String = stringResource(
+    if (shortYear) Res.string.date_day_month_short_year else Res.string.date_day_month_year,
+    *dateArguments(date, shortMonthName(date.month.ordinal + 1)),
+)
+
+private fun dateArguments(date: LocalDate, monthName: String): Array<Any> = arrayOf(
+    date.day.toString().padStart(2, '0'),
+    (date.month.ordinal + 1).toString().padStart(2, '0'),
+    monthName,
+    date.day.toString(),
+    date.year.toString(),
+    (date.year % 100).toString().padStart(2, '0'),
+)
+
+/** The month inside a sentence ("in December" / "em dezembro"), with the year when [showYear]. */
+@Composable
+fun monthInSentence(month: YearMonth, showYear: Boolean = false): String {
+    val name = stringArrayResource(Res.array.month_in_sentence)[month.month.ordinal]
+    return if (showYear) stringResource(Res.string.month_with_year, name, month.year) else name
+}
+
+suspend fun monthInSentenceText(month: YearMonth, showYear: Boolean = false): String {
+    val name = getStringArray(Res.array.month_in_sentence)[month.month.ordinal]
+    return if (showYear) getString(Res.string.month_with_year, name, month.year) else name
+}
+
+/** A month name that is not inside a sentence ([fullMonthName]) with the year. */
+@Composable
+fun monthNameWithYear(name: String, year: Int): String = stringResource(Res.string.month_with_year, name, year)

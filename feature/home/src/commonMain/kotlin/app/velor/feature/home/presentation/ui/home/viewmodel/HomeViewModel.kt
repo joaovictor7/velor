@@ -5,16 +5,16 @@ import androidx.navigation3.runtime.NavKey
 import app.velor.core.analytic.event.CommonAnalyticEvent
 import app.velor.core.analytic.sender.AnalyticSender
 import app.velor.core.common.messaging.Messenger
-import app.velor.core.designsystem.component.currency.CurrencyAmount
+import app.velor.core.domain.finance.rule.CurrencyAmount
 import app.velor.core.designsystem.component.ledger.LedgerEntryFactory
 import app.velor.core.designsystem.component.pace.enums.Pace
 import app.velor.core.domain.finance.model.Category
 import app.velor.core.domain.finance.model.Institution
-import app.velor.core.domain.finance.model.byIspb
 import app.velor.core.domain.finance.model.TransactionSeries
 import app.velor.core.domain.finance.provider.IdGenerator
 import app.velor.core.domain.finance.repository.CategoryRepository
 import app.velor.core.domain.finance.repository.InstitutionRepository
+import app.velor.core.domain.finance.repository.observeByIspb
 import app.velor.core.domain.finance.repository.TransactionSeriesRepository
 import app.velor.core.domain.finance.rule.EntryDue
 import app.velor.core.domain.finance.rule.FreePerDay
@@ -28,6 +28,8 @@ import app.velor.core.domain.finance.rule.dueDate
 import app.velor.core.domain.finance.rule.latestTransactions
 import app.velor.core.domain.finance.rule.outcomeOf
 import app.velor.core.domain.finance.usecase.ObserveLedgerUseCase
+import app.velor.core.designsystem.component.toast.SettleMessages
+import app.velor.core.designsystem.component.toast.settleWithMessage
 import app.velor.core.domain.finance.usecase.SettleEntryUseCase
 import app.velor.core.domain.repository.AppPreferencesRepository
 import app.velor.core.router.enums.RootTabSlot
@@ -89,12 +91,9 @@ internal class HomeViewModel(
     private val _uiEvent = MutableSharedFlow<HomeUiEvent>()
     override val uiEvent = _uiEvent.asSharedFlow()
 
-    private val institutions = MutableStateFlow<Map<String, Institution>>(emptyMap())
     private var observeJob: Job? = null
-    private var institutionsJob: Job? = null
 
     init {
-        observeInstitutions()
         observe()
     }
 
@@ -108,7 +107,6 @@ internal class HomeViewModel(
 
     override fun retry() {
         _uiState.update { it.setLoading() }
-        observeInstitutions()
         observe()
     }
 
@@ -144,36 +142,25 @@ internal class HomeViewModel(
 
     override fun launch() = navigate(TransactionEditNavKey(entryId = ids.newId()))
 
+    private val settleMessages = SettleMessages(
+        paid = HomeMessage.Paid,
+        received = HomeMessage.Received,
+        pending = HomeMessage.Pending,
+        failed = HomeMessage.Failed,
+    )
+
     override fun payEntry(id: String) = settle(id, paid = true)
 
     override fun markEntryPending(id: String) = settle(id, paid = false)
 
     private fun settle(id: String, paid: Boolean) {
         viewModelScope.launch {
-            asyncTaskUtils.runAsyncTask(onError = { messenger.show(HomeMessage.Failed) }) {
-                when (val outcome = settleEntry(id, paid)) {
-                    is SettleEntryUseCase.Outcome.Paid ->
-                        messenger.show(if (outcome.income) HomeMessage.Received else HomeMessage.Paid, undo = outcome.undo)
-                    is SettleEntryUseCase.Outcome.MarkedPending -> messenger.show(HomeMessage.Pending, undo = outcome.undo)
-                    SettleEntryUseCase.Outcome.Failed -> messenger.show(HomeMessage.Failed)
-                    SettleEntryUseCase.Outcome.InProgress, SettleEntryUseCase.Outcome.Unchanged -> Unit
-                }
-            }
+            settleEntry.settleWithMessage(id, paid, messenger, asyncTaskUtils, settleMessages)
         }
     }
 
     private fun navigate(key: NavKey) {
         _uiEvent.emitEvent(HomeUiEvent.NavigateTo(NavigationModel(key)))
-    }
-
-    private fun observeInstitutions() {
-        institutionsJob?.cancel()
-        institutionsJob = viewModelScope.launch {
-            asyncTaskUtils.runFlowTask(
-                flow = institutionRepository.observeCatalog().map { it.byIspb() }.flowOn(computation),
-                onError = {},
-            ) { institutions.value = it }
-        }
     }
 
     private fun observe() {
@@ -182,7 +169,7 @@ internal class HomeViewModel(
             asyncTaskUtils.runFlowTask(
                 flow = combine(
                     observeLedger(),
-                    institutions,
+                    institutionRepository.observeByIspb(),
                     categories.observeAll(),
                     series.observeAll(),
                 ) { ledger, institutionList, categoryList, seriesList ->
@@ -222,12 +209,8 @@ internal class HomeViewModel(
             noPrincipalAccounts = activeAccounts.isNotEmpty() &&
                 activeAccounts.none { it.currency == principal } &&
                 summary.hasNoMovement(),
-            otherCurrencies = ledger.otherCurrencyTotals().map {
-                CurrencyAmount(cents = it.balanceCents, currencyCode = it.currency)
-            },
-            toResolveTotals = ledger.toResolveTotals().map {
-                CurrencyAmount(cents = it.cents, currencyCode = it.currency)
-            },
+            otherCurrencies = ledger.otherCurrencyTotals().map { CurrencyAmount(it.currency, it.balanceCents) },
+            toResolveTotals = ledger.toResolveTotals(),
             balanceCents = ledger.totalBalance(),
             incomeCents = summary.incomeCents,
             expenseCents = summary.expenseCents,

@@ -231,6 +231,13 @@ Exemplo real: `MainViewModel` (`shared`) e `RootViewModel` (`feature:root`).
 
 **Relatório de erros**: nenhum erro sai com a mensagem original. `sanitizedForReport()` (`core:analytic`) troca cada exceção, suas causas e os `suppressed` por uma `SanitizedException` com o nome do tipo e a pilha (Android copia a pilha; iOS leva os quadros na mensagem; web não envia pilha) e só mantém a mensagem de tipos que implementam `ReportableMessage` (`core:common`, texto fixo sem dado de resposta, usuário ou valores: `ApiError.Network`, `EndpointNotConfigured`, `Server` e a falha de armazenamento do banco). A regra é por tipo, não por nome de classe, então vale com o R8. Vale para o Crashlytics, para o parâmetro `message` do evento e para o log local do `AsyncTaskUtils`. Na origem, todo `Json` que lê resposta ou dado guardado é o `velorJson` (`core:common`), com `exceptionsWithDebugInfo = false`: uma falha de decodificação não leva trecho do JSON.
 
+**Comportamento repetido nas telas (um lugar só)**:
+- *Pagar e despagar pela lista:* `SettleEntryUseCase` (domínio) guarda a trava contra toque duplo; `settleWithMessage` (`core:designsystem`, `SettleEntryMessages.kt`) transforma o resultado em aviso com Desfazer e é o que Extrato, Início e conta usam, cada um com o seu `SettleMessages` (as mensagens apontam para os textos únicos `toast_marked_*` e `toast_action_failed` do design system). O detalhe do lançamento usa os mesmos textos.
+- *Logos das instituições:* `InstitutionRepository.observeByIspb()` e `observeLogos()` (domínio) entregam o mapa pronto para o `combine` da tela: começa vazio (a tela nunca espera o catálogo) e uma falha do catálogo só deixa o mapa como está. Como entram no `combine`, "Tentar de novo" os religa em todas as telas. Edição de conta, que precisa do catálogo inteiro, continua com `observeCatalog()`.
+- *Mês e data:* `DateLabels.kt` (`core:designsystem`) tem o único jeito de escrever o mês dentro da frase (`monthInSentence`: "em dezembro", "in December") e as datas numéricas por idioma (`dayMonthText`: "12/12" em português, "12 Dec" em inglês; `dayMonthYearText`, com ano). Os formatos ficam nos recursos (`date_*`), então um idioma novo não mexe nas telas. O CSV e o que a pessoa digita não passam por aí.
+- *Moeda principal e as outras:* `CurrencyAmount` é só o do domínio (`finance.rule`); `splitByPrincipal` separa o total da moeda principal dos demais. A busca por valor ignora o símbolo de qualquer moeda de `SupportedCurrencies` (que guarda os códigos e os símbolos).
+- *Falha da leitura contínua em formulário (Lançar e edição de conta):* a tela não troca para erro (perderia o que foi digitado): o aviso `ReadFailed` aparece uma vez e o formulário continua.
+
 ---
 
 ## 9. Recursos (Compose Resources)

@@ -31,6 +31,7 @@ import app.velor.core.designsystem.theme.VelorTheme
 import app.velor.core.designsystem.util.HIDDEN_AMOUNT
 import app.velor.core.designsystem.util.currencySymbol
 import app.velor.core.designsystem.util.formatMoney
+import app.velor.core.domain.finance.rule.CurrencyAmount
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -57,16 +58,16 @@ fun OtherCurrencies(
     val shape = RoundedCornerShape(VelorTheme.radius.small)
     val tags = amounts.map { amount ->
         if (hidden) {
-            currencySymbol(amount.currencyCode) + NO_BREAK_SPACE + HIDDEN_AMOUNT
+            currencySymbol(amount.currency) + NO_BREAK_SPACE + HIDDEN_AMOUNT
         } else {
-            formatMoney(amount.cents, amount.currencyCode)
+            formatMoney(amount.cents, amount.currency)
         }
     }
     val spoken = amounts.map { amount ->
         if (hidden) {
-            currencySymbol(amount.currencyCode) + NO_BREAK_SPACE + hiddenLabel
+            currencySymbol(amount.currency) + NO_BREAK_SPACE + hiddenLabel
         } else {
-            formatMoney(amount.cents, amount.currencyCode)
+            formatMoney(amount.cents, amount.currency)
         }
     }
     val description = stringResource(Res.string.currency_others_description, spoken.joinToString(", "))
@@ -111,9 +112,9 @@ private fun Preview() {
         Box(modifier = Modifier.background(VelorTheme.colors.hero).padding(VelorTheme.spacing.md)) {
             OtherCurrencies(
                 amounts = listOf(
-                    CurrencyAmount(cents = 210050, currencyCode = "USD"),
-                    CurrencyAmount(cents = 32000, currencyCode = "EUR"),
-                    CurrencyAmount(cents = 123456789, currencyCode = "CHF"),
+                    CurrencyAmount(currency = "USD", cents = 210050),
+                    CurrencyAmount(currency = "EUR", cents = 32000),
+                    CurrencyAmount(currency = "CHF", cents = 123456789),
                 ),
                 onClick = {},
             )
@@ -129,8 +130,8 @@ private fun HiddenPreview() {
             CompositionLocalProvider(LocalPrivacy provides true) {
                 OtherCurrencies(
                     amounts = listOf(
-                        CurrencyAmount(cents = 210050, currencyCode = "USD"),
-                        CurrencyAmount(cents = 32000, currencyCode = "EUR"),
+                        CurrencyAmount(currency = "USD", cents = 210050),
+                        CurrencyAmount(currency = "EUR", cents = 32000),
                     ),
                 )
             }

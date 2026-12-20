@@ -1,6 +1,7 @@
 package app.velor.core.designsystem.util
 
 import app.velor.core.domain.finance.model.AmountInput
+import app.velor.core.domain.finance.model.SupportedCurrencies
 
 private const val NO_BREAK_SPACE = "\u00A0"
 private const val MINUS_SIGN = "\u2212"
@@ -10,18 +11,9 @@ private const val CENTS_PER_UNIT = 100
 const val HIDDEN_AMOUNT = "••••"
 const val DEFAULT_CURRENCY_CODE = "BRL"
 
-private val currencySymbols = mapOf(
-    "BRL" to "R$",
-    "USD" to "US$",
-    "EUR" to "€",
-    "GBP" to "£",
-    "CAD" to "C$",
-    "AUD" to "A$",
-    "CHF" to "CHF",
-    "ARS" to "AR$",
-)
+private val currencySymbols = SupportedCurrencies.symbols
 
-val SUPPORTED_CURRENCY_CODES: List<String> = currencySymbols.keys.toList()
+val SUPPORTED_CURRENCY_CODES: List<String> = SupportedCurrencies.codes
 
 /** The symbol shown for the ISO 4217 [code]; a code without a known symbol is shown as itself, in upper case. */
 fun currencySymbol(code: String): String = code.uppercase().let { currencySymbols[it] ?: it }

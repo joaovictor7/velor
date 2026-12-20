@@ -18,10 +18,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.Dp
-import app.velor.core.common.extension.fromDateToString
 import app.velor.core.designsystem.component.account.AccountCard
 import app.velor.core.designsystem.component.account.AccountRow
 import app.velor.core.designsystem.component.account.AccountTypeIcon
+import app.velor.core.designsystem.component.account.label
 import app.velor.core.designsystem.component.button.Button
 import app.velor.core.designsystem.component.button.IconButton
 import app.velor.core.designsystem.component.currency.CurrencyGroupHeader
@@ -49,8 +49,6 @@ import app.velor.feature.accounts.presentation.ui.accounts.viewmodel.AccountsInt
 import app.velor.feature.accounts.presentation.ui.accounts.viewmodel.AccountsStatus
 import app.velor.feature.accounts.presentation.ui.accounts.viewmodel.AccountsUiEvent
 import app.velor.feature.accounts.presentation.ui.accounts.viewmodel.AccountsUiState
-import app.velor.feature.accounts.presentation.ui.accounts.viewmodel.CurrencyGroup
-import app.velor.feature.accounts.presentation.ui.component.label
 import app.velor.feature.accounts.presentation.ui.component.trend
 import app.velor.feature.accounts.presentation.ui.component.trendOf
 import app.velor.feature.accounts.presentation.ui.component.weight
@@ -76,12 +74,12 @@ import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
-import app.velor.core.designsystem.resources.Res as DesignSystemRes
-import app.velor.core.ui.resources.Res as UiRes
 import app.velor.core.ui.resources.try_again
 import app.velor.core.ui.resources.unread_records_notice
+import app.velor.core.designsystem.util.dayMonthText
+import app.velor.core.designsystem.resources.Res as DesignSystemRes
+import app.velor.core.ui.resources.Res as UiRes
 
-private val contentMaxWidth = VelorTheme.sizing.maxWidthContent
 private const val SKELETON_ROWS = 4
 private const val MIN_GRID_COLUMNS = 2
 private const val MAX_GRID_COLUMNS = 3
@@ -103,7 +101,7 @@ internal fun AccountsScreen(
     val widthClass = LocalWindowWidthClass.current
     ContentContainer(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
-        maxWidth = if (widthClass == WindowWidthClass.Compact) contentMaxWidth else Dp.Unspecified,
+        maxWidth = if (widthClass == WindowWidthClass.Compact) VelorTheme.sizing.maxWidthContent else Dp.Unspecified,
         header = {
             ScreenHeader(
                 title = stringResource(Res.string.accounts_title),
@@ -170,7 +168,7 @@ private fun AccountsContent(
     onExecuteIntent: (Intent<AccountsIntentReceiver>) -> Unit,
 ) {
     val forecastDate = uiState.forecastDate
-    val forecastLabel = stringResource(Res.string.accounts_forecast, forecastDate?.fromDateToString("dd/MM").orEmpty())
+    val forecastLabel = stringResource(Res.string.accounts_forecast, forecastDate?.let { dayMonthText(it) }.orEmpty())
     val change = uiState.totalForecastChangeCents?.let { trendOf(it, forecastDate, uiState.principalCurrency) }
     if (uiState.hasPrincipalAccounts) {
         AmountPair(
@@ -268,7 +266,7 @@ private fun CardGrid(
 ) {
     val forecastLabel = stringResource(
         Res.string.accounts_forecast,
-        forecastDate?.fromDateToString("dd/MM").orEmpty(),
+        forecastDate?.let { dayMonthText(it) }.orEmpty(),
     )
     val outsideTotal = stringResource(Res.string.account_outside_total)
     val day1 = stringResource(Res.string.account_badge_day1)
@@ -286,7 +284,7 @@ private fun CardGrid(
                         logoUrl = item.logoUrl,
                         name = item.name,
                         type = listOfNotNull(
-                            stringResource(item.kind.label),
+                            item.kind.label(),
                             outsideTotal.takeIf { !item.includeInTotal },
                         ).joinToString(" · "),
                         badge = item.statementClosingDay?.let { stringResource(Res.string.account_badge_closing, it) }

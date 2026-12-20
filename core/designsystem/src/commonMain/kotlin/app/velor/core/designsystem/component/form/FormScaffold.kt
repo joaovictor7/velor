@@ -19,8 +19,6 @@ import app.velor.core.designsystem.theme.VelorTheme
 import app.velor.core.ui.util.FormStatus
 import org.jetbrains.compose.resources.stringResource
 
-private val contentMaxWidth = VelorTheme.sizing.maxWidthContent
-
 /**
  * Screen of a form: header with back and save, scrolling body, back interception while [dirty], saving or [busy] and
  * the discard dialog. [onClosed] runs once [FormStatus.closed] turns true.
@@ -73,12 +71,12 @@ fun FormScaffold(
     val topBar: (@Composable () -> Unit)? = if (headerInScroll) {
         null
     } else {
-        { ContentContainer(maxWidth = contentMaxWidth, header = header) }
+        { ContentContainer(maxWidth = VelorTheme.sizing.maxWidthContent, header = header) }
     }
     AppScaffold(topBar = topBar) {
         ContentContainer(
             modifier = Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()),
-            maxWidth = contentMaxWidth,
+            maxWidth = VelorTheme.sizing.maxWidthContent,
             header = if (headerInScroll) header else null,
             content = content,
         )

@@ -5,6 +5,7 @@ import app.velor.core.domain.finance.model.CategoryFlow
 import app.velor.core.domain.finance.model.DefaultCategory
 import app.velor.core.domain.finance.model.FinancialAccount
 import app.velor.core.domain.finance.model.FinancialTransaction
+import app.velor.core.domain.finance.model.SupportedCurrencies
 import app.velor.core.domain.finance.model.TransactionType
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
@@ -81,7 +82,7 @@ class TransactionSearch private constructor(
         ): TransactionSearch? {
             val folded = text.trim().foldForSearch()
             if (folded.isEmpty()) return null
-            val amount = folded.removePrefix("r$").filterNot { it == ' ' || it == '-' || it == '+' }
+            val amount = folded.filterNot { it == ' ' || it == '-' || it == '+' }.removeCurrencySymbol()
             val amountQuery = amount.takeIf {
                 it.isNotEmpty() && it.all { char -> char.isDigit() || char == ',' || char == '.' }
             }
@@ -104,6 +105,14 @@ class TransactionSearch private constructor(
 
 private const val CENTS_PER_UNIT = 100
 private const val GROUP_SIZE = 3
+
+private val searchSymbols =
+    SupportedCurrencies.symbols.values.map { it.foldForSearch() }.sortedByDescending { it.length }
+
+private fun String.removeCurrencySymbol(): String {
+    val symbol = searchSymbols.firstOrNull { startsWith(it) } ?: return this
+    return removePrefix(symbol)
+}
 
 private fun amountTexts(cents: Long): List<String> {
     val absolute = if (cents < 0) -cents else cents

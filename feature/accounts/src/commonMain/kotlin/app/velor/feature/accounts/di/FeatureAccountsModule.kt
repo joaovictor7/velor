@@ -65,6 +65,7 @@ val featureAccountsModule = module {
             saveAccount = get(),
             clock = get(),
             ids = get(),
+            messenger = ToastCenterMessenger(get()),
             asyncTaskUtils = AsyncTaskUtils(get(), AccountEditScreenAnalytic),
         )
     }

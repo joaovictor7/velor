@@ -12,10 +12,12 @@ import app.velor.core.testing.finance.FakeFinanceClock
 import app.velor.core.testing.finance.FakeFinancialAccountRepository
 import app.velor.core.testing.finance.FakeFinancialTransactionRepository
 import app.velor.core.testing.finance.FakeInstitutionRepository
+import app.velor.core.testing.messaging.RecordingMessenger
 import app.velor.core.testing.finance.FakePrincipalCurrencyRepository
 import app.velor.core.testing.finance.SequentialIdGenerator
 import app.velor.core.ui.util.AsyncTaskUtils
 import app.velor.feature.accounts.analytic.screen.AccountEditScreenAnalytic
+import app.velor.feature.accounts.presentation.message.AccountMessage
 import app.velor.feature.accounts.presentation.BRADESCO
 import app.velor.feature.accounts.presentation.CAIXA
 import app.velor.feature.accounts.presentation.INTER
@@ -29,6 +31,8 @@ import app.velor.feature.accounts.presentation.testTransaction
 import dev.mokkery.MockMode
 import dev.mokkery.mock
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
 import kotlin.test.Test
@@ -46,6 +50,7 @@ class AccountEditViewModelTest : BaseTest() {
     private val clock = FakeFinanceClock(today = TEST_TODAY, now = TEST_NOW)
     private val analyticSender = mock<AnalyticSender>(MockMode.autoUnit)
     private val ids = SequentialIdGenerator()
+    private val messenger = RecordingMessenger<AccountMessage>()
 
     private fun viewModel(accountId: String? = null) = AccountEditViewModel(
         accountId = accountId,
@@ -56,6 +61,7 @@ class AccountEditViewModelTest : BaseTest() {
         saveAccount = SaveAccountUseCase(accounts, transactions, clock, ids),
         clock = clock,
         ids = ids,
+        messenger = messenger,
         asyncTaskUtils = AsyncTaskUtils(analyticSender, AccountEditScreenAnalytic),
     )
 
@@ -717,6 +723,7 @@ class AccountEditViewModelTest : BaseTest() {
             saveAccount = SaveAccountUseCase(gated, transactions, clock, ids),
             clock = clock,
             ids = ids,
+            messenger = messenger,
             asyncTaskUtils = AsyncTaskUtils(analyticSender, AccountEditScreenAnalytic),
         )
         viewModel.setName("Nubank")
@@ -781,6 +788,7 @@ class AccountEditViewModelTest : BaseTest() {
                 saveAccount = SaveAccountUseCase(accounts, transactions, clock, ids),
                 clock = clock,
                 ids = ids,
+                messenger = messenger,
                 asyncTaskUtils = AsyncTaskUtils(analyticSender, AccountEditScreenAnalytic),
             )
             assertTrue(viewModel.uiState.value.loadFailed)
@@ -986,4 +994,29 @@ class AccountEditViewModelTest : BaseTest() {
         assertTrue(state.saved)
         assertEquals("JPY", accounts.stored.single().currency)
     }
+
+    @Test
+    fun `GIVEN the accounts read fails WHEN the form is open THEN the person is told once and keeps what was typed`() =
+        runTest {
+            val broken = object : FinancialAccountRepository by accounts {
+                override fun observeAll(): Flow<List<FinancialAccount>> = flow { throw IllegalStateException("read") }
+            }
+            val viewModel = AccountEditViewModel(
+                accountId = null,
+                analyticSender = analyticSender,
+                accounts = broken,
+                institutionRepository = institutions,
+                principalCurrency = principal,
+                saveAccount = SaveAccountUseCase(accounts, transactions, clock, ids),
+                clock = clock,
+                ids = ids,
+                messenger = messenger,
+                asyncTaskUtils = AsyncTaskUtils(analyticSender, AccountEditScreenAnalytic),
+            )
+
+            viewModel.setName("Nubank")
+
+            assertEquals("Nubank", viewModel.uiState.value.form.name)
+            assertEquals(listOf(AccountMessage.ReadFailed), messenger.shown.map { it.message })
+        }
 }

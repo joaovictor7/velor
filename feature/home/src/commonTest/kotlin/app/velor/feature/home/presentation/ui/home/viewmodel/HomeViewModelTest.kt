@@ -1,7 +1,7 @@
 package app.velor.feature.home.presentation.ui.home.viewmodel
 
 import app.velor.core.analytic.sender.AnalyticSender
-import app.velor.core.designsystem.component.currency.CurrencyAmount
+import app.velor.core.domain.finance.rule.CurrencyAmount
 import app.velor.core.designsystem.component.ledger.LedgerEntryStatus
 import app.velor.core.designsystem.component.pace.enums.Pace
 import app.velor.core.domain.enums.Theme
@@ -643,7 +643,7 @@ class HomeViewModelTest : BaseTest() {
             assertEquals("BRL", state.currencyCode)
             assertEquals(80_000L, state.balanceCents)
             assertEquals(20_000L, state.expenseCents)
-            assertEquals(listOf(CurrencyAmount(cents = 25_000L, currencyCode = "USD")), state.otherCurrencies)
+            assertEquals(listOf(CurrencyAmount(currency = "USD", cents = 25_000L)), state.otherCurrencies)
             assertFalse(state.noPrincipalAccounts)
         }
 
@@ -655,7 +655,7 @@ class HomeViewModelTest : BaseTest() {
         val state = viewModel().uiState.value
 
         assertTrue(state.otherCurrencies.isEmpty())
-        assertEquals(listOf(CurrencyAmount(cents = -1_000L, currencyCode = "BRL")), state.toResolveTotals)
+        assertEquals(listOf(CurrencyAmount(currency = "BRL", cents = -1_000L)), state.toResolveTotals)
         assertTrue(state.toResolve.all { it.entry.currencyCode == "BRL" })
         assertTrue(state.accounts.all { it.currencyCode == "BRL" })
     }
@@ -675,7 +675,7 @@ class HomeViewModelTest : BaseTest() {
             val state = viewModel.uiState.value
             assertEquals("USD", state.currencyCode)
             assertEquals(30_000L, state.balanceCents)
-            assertEquals(listOf(CurrencyAmount(cents = 100_000L, currencyCode = "BRL")), state.otherCurrencies)
+            assertEquals(listOf(CurrencyAmount(currency = "BRL", cents = 100_000L)), state.otherCurrencies)
         }
 
     @Test
@@ -687,7 +687,7 @@ class HomeViewModelTest : BaseTest() {
 
             assertTrue(state.hasAccounts)
             assertTrue(state.noPrincipalAccounts)
-            assertEquals(listOf(CurrencyAmount(cents = 30_000L, currencyCode = "USD")), state.otherCurrencies)
+            assertEquals(listOf(CurrencyAmount(currency = "USD", cents = 30_000L)), state.otherCurrencies)
         }
 
     @Test
@@ -737,7 +737,7 @@ class HomeViewModelTest : BaseTest() {
                 state.toResolve.associate { it.entry.id to it.entry.currencyCode },
             )
             assertEquals(
-                listOf(CurrencyAmount(-4_000L, "BRL"), CurrencyAmount(-9_000L, "EUR")),
+                listOf(CurrencyAmount("BRL", -4_000L), CurrencyAmount("EUR", -9_000L)),
                 state.toResolveTotals,
             )
             assertEquals(2, state.toResolveCount)

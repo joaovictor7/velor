@@ -22,7 +22,6 @@ import app.velor.core.designsystem.component.chart.BarChart
 import app.velor.core.designsystem.component.currency.CurrencyScopeNote
 import app.velor.core.designsystem.component.chart.BarGroup
 import app.velor.core.designsystem.component.empty.EmptyState
-import app.velor.core.common.extension.fromDateToString
 import app.velor.core.designsystem.component.header.ScreenHeader
 import app.velor.core.designsystem.component.ledger.LedgerEntryRow
 import app.velor.core.designsystem.component.money.MoneyText
@@ -72,12 +71,11 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
-import app.velor.core.designsystem.resources.Res as DesignSystemRes
 import app.velor.core.designsystem.resources.ic_edit
-import app.velor.core.ui.resources.Res as UiRes
 import app.velor.core.ui.resources.try_again
-
-private val contentMaxWidth = VelorTheme.sizing.maxWidthContent
+import app.velor.core.designsystem.util.dayMonthYearText
+import app.velor.core.designsystem.resources.Res as DesignSystemRes
+import app.velor.core.ui.resources.Res as UiRes
 
 @Composable
 internal fun CategoryInsightScreen(
@@ -94,7 +92,7 @@ internal fun CategoryInsightScreen(
     }
     ContentContainer(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
-        maxWidth = contentMaxWidth,
+        maxWidth = VelorTheme.sizing.maxWidthContent,
         header = {
             ScreenHeader(
                 title = stringResource(Res.string.insights_category_title),
@@ -172,8 +170,8 @@ private fun CategoryContent(
             } else {
                 stringResource(
                     Res.string.insights_category_spent_range,
-                    range.start.fromDateToString("dd/MM/yy"),
-                    range.end.fromDateToString("dd/MM/yy"),
+                    dayMonthYearText(range.start, shortYear = true),
+                    dayMonthYearText(range.end, shortYear = true),
                 )
             },
             variant = TextVariant.Kicker,

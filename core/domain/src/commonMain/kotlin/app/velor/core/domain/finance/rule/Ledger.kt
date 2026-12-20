@@ -24,6 +24,12 @@ data class FreePerDay(val cents: Long, val overspent: Boolean)
 
 data class CurrencyAmount(val currency: String, val cents: Long)
 
+/** The total in the principal currency, if any, apart from the totals in every other currency. */
+data class SplitTotals(val principalCents: Long?, val others: List<CurrencyAmount>)
+
+fun List<CurrencyAmount>.splitByPrincipal(principal: String) =
+    SplitTotals(firstOrNull { it.currency == principal }?.cents, filter { it.currency != principal })
+
 data class CurrencyTotal(val currency: String, val balanceCents: Long, val forecastCents: Long)
 
 /** An installment dated [date] is settled by an account with the option on since [settleFrom], up to [currentMonth]. */

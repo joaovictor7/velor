@@ -28,8 +28,6 @@ import app.velor.core.ui.resources.sign_out
 import org.jetbrains.compose.resources.stringResource
 import app.velor.core.ui.resources.Res as UiRes
 
-private val contentMaxWidth = VelorTheme.sizing.maxWidthContent
-
 @Composable
 internal fun DatabaseOpening() {
     AppScaffold {
@@ -59,7 +57,7 @@ internal fun DatabaseProblem(
             modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
             contentAlignment = Alignment.Center,
         ) {
-            ContentContainer(maxWidth = contentMaxWidth) {
+            ContentContainer(maxWidth = VelorTheme.sizing.maxWidthContent) {
                 EmptyState(
                     title = title,
                     text = text,

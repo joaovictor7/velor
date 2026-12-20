@@ -1,7 +1,6 @@
 package app.velor.feature.insights.presentation.ui.insights
 
 import androidx.compose.runtime.Composable
-import app.velor.core.common.extension.fromDateToString
 import app.velor.core.designsystem.component.chart.enums.DeltaTrend
 import app.velor.core.designsystem.util.fullMonthName
 import app.velor.core.designsystem.util.shortMonthName
@@ -18,6 +17,8 @@ import app.velor.feature.insights.resources.insights_delta_up
 import app.velor.feature.insights.resources.insights_period_range
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.abs
+import app.velor.core.designsystem.util.dayMonthText
+import app.velor.core.designsystem.util.dayMonthYearText
 
 @Composable
 internal fun periodLabel(period: InsightsPeriod, range: DateRange): String = when (period) {
@@ -30,8 +31,8 @@ internal fun periodLabel(period: InsightsPeriod, range: DateRange): String = whe
     InsightsPeriod.THIS_YEAR -> range.end.year.toString()
     InsightsPeriod.CUSTOM -> stringResource(
         Res.string.insights_period_range,
-        range.start.fromDateToString("dd/MM"),
-        range.end.fromDateToString("dd/MM"),
+        dayMonthText(range.start),
+        dayMonthText(range.end),
     )
 }
 
@@ -45,8 +46,8 @@ internal fun Variation.label(): String? = when (this) {
 
 @Composable
 internal fun Variation.description(previous: DateRange): String? {
-    val start = previous.start.fromDateToString("dd/MM/yy")
-    val end = previous.end.fromDateToString("dd/MM/yy")
+    val start = dayMonthYearText(previous.start, shortYear = true)
+    val end = dayMonthYearText(previous.end, shortYear = true)
     return when (this) {
         Variation.None -> null
         Variation.Flat -> stringResource(Res.string.insights_delta_flat_description, start, end)

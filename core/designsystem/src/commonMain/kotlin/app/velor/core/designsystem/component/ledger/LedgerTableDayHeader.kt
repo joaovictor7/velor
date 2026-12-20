@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Text as MaterialText
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -18,13 +17,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
-import app.velor.core.designsystem.component.currency.CurrencyAmount
 import app.velor.core.designsystem.component.divider.Divider
 import app.velor.core.designsystem.resources.Res
 import app.velor.core.designsystem.resources.ledger_today_marker
 import app.velor.core.designsystem.theme.VelorTheme
 import app.velor.core.designsystem.util.DEFAULT_CURRENCY_CODE
+import app.velor.core.domain.finance.rule.CurrencyAmount
 import org.jetbrains.compose.resources.stringResource
+import androidx.compose.material3.Text as MaterialText
 
 private val dayHeaderHeight = VelorTheme.sizing.controlSm
 private val dayHeaderGap = VelorTheme.spacing.sm
@@ -97,13 +97,13 @@ private fun Preview() {
                 label = "Qua 16 dez",
                 totalCents = -4500,
                 otherTotals = listOf(
-                    CurrencyAmount(cents = 12050, currencyCode = "USD"),
-                    CurrencyAmount(cents = -9900, currencyCode = "EUR"),
+                    CurrencyAmount(currency = "USD", cents = 12050),
+                    CurrencyAmount(currency = "EUR", cents = -9900),
                 ),
             )
             LedgerTableDayHeader(
                 label = "Ter 15 dez",
-                otherTotals = listOf(CurrencyAmount(cents = 12050, currencyCode = "CHF")),
+                otherTotals = listOf(CurrencyAmount(currency = "CHF", cents = 12050)),
             )
         }
     }

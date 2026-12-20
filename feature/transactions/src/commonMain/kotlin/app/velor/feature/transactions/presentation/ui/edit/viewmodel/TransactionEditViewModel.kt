@@ -11,7 +11,6 @@ import app.velor.core.domain.finance.model.FinanceLimits
 import app.velor.core.domain.finance.model.FinanceResult
 import app.velor.core.domain.finance.model.FinancialAccount
 import app.velor.core.domain.finance.model.FinancialTransaction
-import app.velor.core.domain.finance.model.byIspb
 import app.velor.core.domain.finance.model.SeriesDraft
 import app.velor.core.domain.finance.model.SeriesKind
 import app.velor.core.domain.finance.model.TransactionSeries
@@ -20,7 +19,6 @@ import app.velor.core.domain.finance.rule.SeriesScope
 import app.velor.core.domain.finance.rule.displayIcon
 import app.velor.core.domain.finance.rule.OccurrencePayment
 import app.velor.core.domain.finance.rule.seriesScopeReaches
-import app.velor.core.domain.finance.rule.earliestMonthlyStart
 import app.velor.core.domain.finance.rule.installmentsMovingToStatement
 import app.velor.core.domain.finance.usecase.ConvertToSeriesUseCase
 import app.velor.core.domain.finance.usecase.AdjustmentEdit
@@ -34,6 +32,7 @@ import app.velor.core.domain.finance.provider.IdGenerator
 import app.velor.core.domain.finance.repository.CategoryRepository
 import app.velor.core.domain.finance.repository.FinancialAccountRepository
 import app.velor.core.domain.finance.repository.InstitutionRepository
+import app.velor.core.domain.finance.repository.observeLogos
 import app.velor.core.domain.finance.repository.FinancialTransactionRepository
 import app.velor.core.domain.finance.repository.TransactionSeriesRepository
 import app.velor.core.domain.finance.rule.canSettleEntry
@@ -123,6 +122,7 @@ internal class TransactionEditViewModel(
     private var pendingAccountId: String? = null
     private var preferredAccountId: String? = key.accountId
     private var errorAttempts = 0
+    private var readFailureShown = false
     private var storedSeries: TransactionSeries? = null
     private var seriesMembers: List<FinancialTransaction> = emptyList()
     private val quickText =
@@ -663,7 +663,7 @@ internal class TransactionEditViewModel(
             val flow = combine(accounts.observeAll(), categories.observeAll()) { accountList, categoryList ->
                 accountList to categoryList
             }
-            asyncTaskUtils.runFlowTask(flow = flow) {
+            asyncTaskUtils.runFlowTask(flow = flow, onError = { readFailed() }) {
                 applyLists(it.first, it.second)
                 applyPendingCategory(it.second)
                 applyPendingAccount(it.first)
@@ -673,20 +673,23 @@ internal class TransactionEditViewModel(
         }
     }
 
+    private suspend fun readFailed() {
+        if (readFailureShown) return
+        readFailureShown = true
+        messenger.show(TransactionMessage.ReadFailed)
+    }
+
     private fun observeInstitutions() {
         viewModelScope.launch {
-            asyncTaskUtils.runFlowTask(flow = institutions.observeCatalog()) { catalog ->
-                val logos = catalog.byIspb().mapNotNull { (ispb, institution) ->
-                    institution.logoUrl?.let { ispb to it }
-                }
-                _uiState.update { it.copy(logos = logos.toMap()) }
+            asyncTaskUtils.runFlowTask(flow = institutions.observeLogos()) { logos ->
+                _uiState.update { it.copy(logos = logos) }
             }
         }
     }
 
     private fun observeLedgerBalances() {
         viewModelScope.launch {
-            asyncTaskUtils.runFlowTask(flow = observeLedger()) { ledger ->
+            asyncTaskUtils.runFlowTask(flow = observeLedger(), onError = { readFailed() }) { ledger ->
                 _uiState.update { it.copy(ledger = ledger) }
             }
         }
@@ -694,7 +697,7 @@ internal class TransactionEditViewModel(
 
     private fun observeToday() {
         viewModelScope.launch {
-            asyncTaskUtils.runFlowTask(flow = clock.observeToday()) { today ->
+            asyncTaskUtils.runFlowTask(flow = clock.observeToday(), onError = { readFailed() }) { today ->
                 _uiState.update { state ->
                     val date = state.form.date
                     val next = state.copy(today = today)

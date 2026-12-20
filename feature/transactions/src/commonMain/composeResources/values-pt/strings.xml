@@ -96,11 +96,7 @@
     <string name="detail_edit">Editar</string>
     <string name="detail_duplicate">Duplicar</string>
     <string name="detail_delete">Excluir</string>
-    <string name="tx_message_paid">Marcado como pago</string>
-    <string name="tx_message_received">Marcado como recebido</string>
-    <string name="tx_message_pending">Marcado como pendente</string>
     <string name="tx_message_deleted">Lançamento excluído</string>
-    <string name="tx_message_failed">Não foi possível concluir. Tente de novo.</string>
     <string name="tx_repeat">Repetir</string>
     <string name="tx_repeat_none">Não repete</string>
     <string name="tx_repeat_installments">Parcelar</string>

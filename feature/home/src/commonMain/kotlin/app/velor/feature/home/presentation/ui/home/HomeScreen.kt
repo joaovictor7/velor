@@ -17,9 +17,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -29,7 +29,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewLightDark
-import app.velor.core.common.extension.fromDateToString
 import app.velor.core.designsystem.component.account.AccountRow
 import app.velor.core.designsystem.component.badge.CountBadge
 import app.velor.core.designsystem.component.badge.DueDayBadge
@@ -90,7 +89,6 @@ import app.velor.feature.home.resources.home_free_hint
 import app.velor.feature.home.resources.home_leftover_negative
 import app.velor.feature.home.resources.home_leftover_positive
 import app.velor.feature.home.resources.home_hide_values
-import app.velor.feature.home.resources.home_months_lowercase
 import app.velor.feature.home.resources.home_no_accounts_action
 import app.velor.feature.home.resources.home_no_accounts_text
 import app.velor.feature.home.resources.home_no_accounts_title
@@ -123,18 +121,19 @@ import kotlinx.datetime.yearMonth
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
-import app.velor.core.designsystem.resources.Res as DesignSystemRes
 import app.velor.core.designsystem.resources.hero_free_per_day
 import app.velor.core.designsystem.resources.ic_chevron_right
 import app.velor.core.designsystem.resources.ic_config_filled
 import app.velor.core.designsystem.resources.ic_visibility
 import app.velor.core.designsystem.resources.ic_visibility_off
-import app.velor.core.ui.resources.Res as UiRes
 import app.velor.core.ui.resources.settings
 import app.velor.core.ui.resources.try_again
 import app.velor.core.ui.resources.unread_records_notice
+import app.velor.core.designsystem.util.dayMonthText
+import app.velor.core.designsystem.util.monthInSentence
+import app.velor.core.designsystem.resources.Res as DesignSystemRes
+import app.velor.core.ui.resources.Res as UiRes
 
-private val contentMaxWidth = VelorTheme.sizing.maxWidthContent
 private const val SKELETON_ROWS = 3
 
 @Composable
@@ -159,7 +158,7 @@ internal fun HomeScreen(
     }
     ContentContainer(
         modifier = Modifier.fillMaxSize().verticalScroll(scrollState),
-        maxWidth = contentMaxWidth,
+        maxWidth = VelorTheme.sizing.maxWidthContent,
         header = { HomeHeader(uiState = uiState, onExecuteIntent = onExecuteIntent) },
     ) {
         Column(
@@ -306,7 +305,7 @@ private fun HomeContent(
         }
         if (uiState.toResolveTotals.size > 1 && !LocalPrivacy.current) {
             val totals = uiState.toResolveTotals.joinToString(" · ") {
-                formatMoney(it.cents, it.currencyCode, showPlus = true)
+                formatMoney(it.cents, it.currency, showPlus = true)
             }
             Text(
                 modifier = Modifier.padding(start = VelorTheme.spacing.xxs, top = VelorTheme.spacing.xs, end = VelorTheme.spacing.xxs),
@@ -519,7 +518,7 @@ private fun rulerDescription(dueDays: Int): String =
 
 @Composable
 private fun FreePerDaySheet(uiState: HomeUiState, today: LocalDate, onDismiss: () -> Unit) {
-    val monthName = fullMonthName(today.month.ordinal + 1).lowercase()
+    val monthName = monthInSentence(today.yearMonth)
     val shortfall = !LocalPrivacy.current && uiState.forecastResultCents < 0L
     AdaptiveSheet(title = stringResource(DesignSystemRes.string.hero_free_per_day), onDismiss = onDismiss) {
         FreePerDayBreakdown(
@@ -533,7 +532,7 @@ private fun FreePerDaySheet(uiState: HomeUiState, today: LocalDate, onDismiss: (
                 if (shortfall) Res.string.home_leftover_negative else Res.string.home_leftover_positive,
                 monthName,
             ),
-            lastDayLabel = today.yearMonth.lastDay.fromDateToString("dd/MM"),
+            lastDayLabel = dayMonthText(today.yearMonth.lastDay),
             currencyCode = uiState.currencyCode,
         )
     }
@@ -541,13 +540,11 @@ private fun FreePerDaySheet(uiState: HomeUiState, today: LocalDate, onDismiss: (
 
 @Composable
 private fun dueText(due: DueKind, date: LocalDate, statementMonth: YearMonth?): String = when (due) {
-    DueKind.Overdue -> stringResource(Res.string.home_due_overdue, date.fromDateToString("dd/MM"))
+    DueKind.Overdue -> stringResource(Res.string.home_due_overdue, dayMonthText(date))
     DueKind.Today -> stringResource(Res.string.home_due_today)
-    DueKind.Upcoming -> stringResource(Res.string.home_due_on, date.fromDateToString("dd/MM"))
+    DueKind.Upcoming -> stringResource(Res.string.home_due_on, dayMonthText(date))
     DueKind.Statement -> statementMonth?.let { month ->
-        val name = fullMonthName(month.month.ordinal + 1)
-        val shown = if (stringResource(Res.string.home_months_lowercase).toBoolean()) name.lowercase() else name
-        stringResource(Res.string.home_due_statement, shown)
+        stringResource(Res.string.home_due_statement, monthInSentence(month))
     }.orEmpty()
 }
 

@@ -31,8 +31,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.foundation.lazy.LazyColumn
@@ -54,7 +54,6 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.PreviewLightDark
-import app.velor.core.common.extension.fromDateToString
 import app.velor.core.designsystem.component.amount.AmountDisplay
 import app.velor.core.designsystem.component.amount.AmountField
 import app.velor.core.designsystem.component.amount.AmountKeypad
@@ -116,7 +115,6 @@ import app.velor.core.designsystem.resources.money_hidden
 import app.velor.core.designsystem.util.HIDDEN_AMOUNT
 import app.velor.core.designsystem.composition.LocalPrivacy
 import app.velor.core.designsystem.util.fullMonthName
-import app.velor.core.designsystem.util.shortMonthName
 import app.velor.core.domain.finance.model.AmountInput
 import app.velor.core.domain.finance.model.CategoryFlow
 import app.velor.core.domain.finance.model.FinanceError
@@ -126,7 +124,6 @@ import app.velor.core.domain.finance.model.TransactionType
 import app.velor.core.domain.finance.rule.OccurrencePayment
 import app.velor.core.router.model.NavigationModel
 import app.velor.core.domain.finance.rule.countingMonth
-import app.velor.core.router.navkey.transactions.SeriesEditScope
 import app.velor.core.ui.interfaces.Intent
 import app.velor.core.ui.util.UiEventsObserver
 import app.velor.feature.transactions.presentation.ui.edit.viewmodel.AccountOption
@@ -136,7 +133,6 @@ import app.velor.feature.transactions.presentation.ui.edit.viewmodel.EntryForm
 import app.velor.feature.transactions.domain.quickentry.QuickEntryWarning
 import app.velor.feature.transactions.presentation.ui.edit.viewmodel.EntryRepeat
 import app.velor.feature.transactions.presentation.ui.edit.viewmodel.QuickEntryMerge
-import app.velor.feature.transactions.presentation.ui.edit.viewmodel.SeriesEditInfo
 import app.velor.feature.transactions.presentation.ui.edit.viewmodel.QuickPiece
 import app.velor.feature.transactions.presentation.ui.edit.viewmodel.InstallmentAmountMode
 import app.velor.feature.transactions.presentation.ui.edit.viewmodel.InstallmentPlan
@@ -210,8 +206,6 @@ import app.velor.feature.transactions.resources.tx_no_accounts_text
 import app.velor.feature.transactions.resources.tx_no_accounts_title
 import app.velor.feature.transactions.resources.tx_not_editable
 import app.velor.feature.transactions.resources.tx_not_found
-import app.velor.feature.transactions.resources.tx_month_with_year
-import app.velor.feature.transactions.resources.tx_months_lowercase
 import app.velor.feature.transactions.resources.tx_on_statement_off
 import app.velor.feature.transactions.resources.tx_on_statement_none
 import app.velor.feature.transactions.resources.tx_on_statement_title
@@ -296,12 +290,15 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.resources.pluralStringResource
-import app.velor.core.designsystem.resources.Res as DesignSystemRes
 import app.velor.core.designsystem.resources.parse_understood
-import app.velor.core.ui.resources.Res as UiRes
 import app.velor.core.ui.resources.try_again
+import app.velor.core.designsystem.util.dayMonthYearText
+import app.velor.core.designsystem.util.monthInSentence
+import app.velor.core.designsystem.util.monthNameWithYear
+import app.velor.core.designsystem.util.dayShortMonthLabel
+import app.velor.core.designsystem.resources.Res as DesignSystemRes
+import app.velor.core.ui.resources.Res as UiRes
 
-private val contentMaxWidth = VelorTheme.sizing.maxWidthContent
 private val pickerMaxHeight = VelorTheme.sizing.maxHeightList
 private const val MONTH_SHORTEST_DAYS = 28
 private const val DAY_MAX_DIGITS = 2
@@ -389,10 +386,10 @@ internal fun TransactionEditScreen(
     val topBar: (@Composable () -> Unit)? = if (headerInScroll) {
         null
     } else {
-        { ContentContainer(maxWidth = contentMaxWidth, header = header) }
+        { ContentContainer(maxWidth = VelorTheme.sizing.maxWidthContent, header = header) }
     }
     AppScaffold(topBar = topBar) {
-        ContentContainer(modifier = Modifier.fillMaxSize().imePadding(), maxWidth = contentMaxWidth) {
+        ContentContainer(modifier = Modifier.fillMaxSize().imePadding(), maxWidth = VelorTheme.sizing.maxWidthContent) {
             Column(modifier = Modifier.fillMaxSize()) {
                 if (ready && uiState.keypadVisible) {
                     Box(modifier = Modifier.padding(bottom = VelorTheme.spacing.md)) {
@@ -1089,7 +1086,7 @@ private fun dateLabel(date: LocalDate?, today: LocalDate?): String = when {
     date == today?.minus(1, DateTimeUnit.DAY) -> stringResource(Res.string.tx_date_yesterday)
     date == today?.plus(1, DateTimeUnit.DAY) -> stringResource(Res.string.tx_date_tomorrow)
     else -> {
-        val dayAndMonth = "${date.day} ${shortMonthName(date.month.ordinal + 1).lowercase()}"
+        val dayAndMonth = dayShortMonthLabel(date)
         if (today == null || date.year != today.year) "$dayAndMonth ${date.year}" else dayAndMonth
     }
 }
@@ -1359,12 +1356,13 @@ private fun TransactionEditUiState.settledLabel(): StringResource {
 
 @Composable
 private fun statementMonthLabel(month: YearMonth, today: LocalDate?, inSentence: Boolean): String {
-    val name = fullMonthName(month.month.ordinal + 1)
-    val shown = if (inSentence && stringResource(Res.string.tx_months_lowercase).toBoolean()) name.lowercase() else name
-    return if (today != null && month.year != today.year) {
-        stringResource(Res.string.tx_month_with_year, shown, month.year)
+    val showYear = today != null && month.year != today.year
+    return if (inSentence) {
+        monthInSentence(month, showYear)
+    } else if (showYear) {
+        monthNameWithYear(fullMonthName(month.month.ordinal + 1), month.year)
     } else {
-        shown
+        fullMonthName(month.month.ordinal + 1)
     }
 }
 
@@ -1554,7 +1552,7 @@ private fun InstallmentFields(
     if (plan != null) {
         val masked = LocalPrivacy.current && form.amount.prefilled
         val hiddenLabel = stringResource(DesignSystemRes.string.money_hidden)
-        val lastDate = plan.lastDate.fromDateToString("dd/MM/yyyy")
+        val lastDate = dayMonthYearText(plan.lastDate)
         Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xxs)) {
             Text(
                 modifier = if (masked) Modifier.clearAndSetSemantics { contentDescription = hiddenLabel } else Modifier,

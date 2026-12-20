@@ -4,11 +4,13 @@ import app.velor.core.analytic.sender.AnalyticSender
 import app.velor.core.domain.finance.model.AmountKey
 import app.velor.core.domain.finance.model.Category
 import app.velor.core.domain.finance.model.CategoryFlow
+import app.velor.core.domain.finance.model.FinancialAccount
 import app.velor.core.domain.finance.model.TransactionType
 import app.velor.core.domain.finance.model.FinanceError
 import app.velor.core.domain.finance.model.FinanceResult
 import app.velor.core.domain.finance.model.SeriesKind
 import app.velor.core.domain.finance.model.TransactionSeries
+import app.velor.core.domain.finance.repository.FinancialAccountRepository
 import app.velor.core.domain.finance.rule.SeriesWrite
 import app.velor.core.domain.finance.rule.earliestMonthlyStart
 import app.velor.core.router.navkey.transactions.SeriesEditScope
@@ -49,6 +51,9 @@ import app.velor.feature.transactions.domain.quickentry.InterpretQuickEntryUseCa
 import dev.mokkery.MockMode
 import kotlinx.coroutines.Dispatchers
 import dev.mokkery.mock
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.DateTimeUnit
@@ -88,7 +93,7 @@ class TransactionEditViewModelTest : BaseTest() {
 
     private fun viewModel(
         key: TransactionEditNavKey = TransactionEditNavKey(),
-        accounts: FakeFinancialAccountRepository = this.accounts,
+        accounts: FinancialAccountRepository = this.accounts,
         categories: FakeCategoryRepository = this.categories,
         institutions: FakeInstitutionRepository = this.institutions,
     ) = TransactionEditViewModel(
@@ -2579,5 +2584,22 @@ class TransactionEditViewModelTest : BaseTest() {
 
             assertEquals(TEST_TODAY, transactions.get("t1")!!.settledOn)
             assertEquals(aheadDate, transactions.get("t1")!!.date)
+        }
+
+    @Test
+    fun `GIVEN the accounts read fails WHEN the form is open THEN the person is told once and keeps what was typed`() =
+        runTest {
+            val broken = object : FinancialAccountRepository by accounts {
+                override fun observeAll(): Flow<List<FinancialAccount>> = flow {
+                    emit(accounts.observeAll().first())
+                    throw IllegalStateException("read")
+                }
+            }
+            val viewModel = viewModel(accounts = broken)
+
+            viewModel.type("1250")
+
+            assertEquals(1_250L, viewModel.uiState.value.form.amount.magnitudeCents)
+            assertEquals(listOf(TransactionMessage.ReadFailed), messenger.shown.map { it.message })
         }
 }

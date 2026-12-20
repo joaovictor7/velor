@@ -19,12 +19,12 @@ import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -109,7 +109,6 @@ import app.velor.feature.transactions.resources.ledger_search
 import app.velor.feature.transactions.resources.ledger_search_close
 import app.velor.feature.transactions.resources.ledger_search_hint
 import app.velor.feature.transactions.resources.ledger_title
-import app.velor.feature.transactions.resources.tx_invoice_months
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.launch
@@ -117,16 +116,15 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.YearMonth
 import kotlinx.datetime.yearMonth
 import org.jetbrains.compose.resources.painterResource
-import org.jetbrains.compose.resources.stringArrayResource
 import org.jetbrains.compose.resources.stringResource
-import app.velor.core.designsystem.resources.Res as DesignSystemRes
 import app.velor.core.designsystem.resources.ic_clock
 import app.velor.core.designsystem.resources.ic_flow_expense
 import app.velor.core.designsystem.resources.ic_flow_income
-import app.velor.core.ui.resources.Res as UiRes
 import app.velor.core.ui.resources.try_again
+import app.velor.core.designsystem.util.monthInSentence
+import app.velor.core.designsystem.resources.Res as DesignSystemRes
+import app.velor.core.ui.resources.Res as UiRes
 
-private val contentMaxWidth = VelorTheme.sizing.maxWidthContent
 private const val SKELETON_ROWS = 6
 private val tableMinHeight = VelorTheme.sizing.maxHeightList
 private const val LEADING_ITEMS = 1
@@ -157,7 +155,7 @@ internal fun LedgerScreen(
     val compact = LocalWindowWidthClass.current == WindowWidthClass.Compact
     ContentContainer(
         modifier = Modifier.fillMaxSize(),
-        maxWidth = if (compact) contentMaxWidth else Dp.Unspecified,
+        maxWidth = if (compact) VelorTheme.sizing.maxWidthContent else Dp.Unspecified,
         header = {
             ScreenHeader(
                 title = stringResource(Res.string.ledger_title),
@@ -547,8 +545,7 @@ private fun ListItem(
 
 @Composable
 private fun groupTitle(purchaseMonth: YearMonth): String {
-    val name = stringArrayResource(Res.array.tx_invoice_months)[purchaseMonth.month.ordinal]
-    return stringResource(Res.string.ledger_group_title, name)
+    return stringResource(Res.string.ledger_group_title, monthInSentence(purchaseMonth))
 }
 
 @Composable

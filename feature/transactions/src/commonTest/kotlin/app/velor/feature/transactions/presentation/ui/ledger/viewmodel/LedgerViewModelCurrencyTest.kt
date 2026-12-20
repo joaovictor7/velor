@@ -1,7 +1,7 @@
 package app.velor.feature.transactions.presentation.ui.ledger.viewmodel
 
 import app.velor.core.analytic.sender.AnalyticSender
-import app.velor.core.designsystem.component.currency.CurrencyAmount
+import app.velor.core.domain.finance.rule.CurrencyAmount
 import app.velor.core.domain.finance.model.CategoryFlow
 import app.velor.core.domain.finance.model.TransactionType
 import app.velor.core.domain.finance.rule.GenericEntryTitles
@@ -117,7 +117,7 @@ class LedgerViewModelCurrencyTest : BaseTest() {
             val header = viewModel().header(earlier)
 
             assertEquals(-2_000L, header.totalCents)
-            assertEquals(listOf(CurrencyAmount(cents = -700L, currencyCode = "USD")), header.otherTotals)
+            assertEquals(listOf(CurrencyAmount(currency = "USD", cents = -700L)), header.otherTotals)
         }
 
     @Test
@@ -132,7 +132,7 @@ class LedgerViewModelCurrencyTest : BaseTest() {
         val header = viewModel().header(earlier)
 
         assertNull(header.totalCents)
-        assertEquals(listOf(CurrencyAmount(cents = -700L, currencyCode = "USD")), header.otherTotals)
+        assertEquals(listOf(CurrencyAmount(currency = "USD", cents = -700L)), header.otherTotals)
     }
 
     @Test
@@ -182,7 +182,7 @@ class LedgerViewModelCurrencyTest : BaseTest() {
         assertEquals(-900L, state.resultCents)
         val today = viewModel.header(TEST_TODAY)
         assertEquals(-900L, today.totalCents)
-        assertEquals(listOf(CurrencyAmount(cents = -400L, currencyCode = "BRL")), today.otherTotals)
+        assertEquals(listOf(CurrencyAmount(currency = "BRL", cents = -400L)), today.otherTotals)
     }
 
     @Test

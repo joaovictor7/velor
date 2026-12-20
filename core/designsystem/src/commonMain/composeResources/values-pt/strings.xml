@@ -36,6 +36,10 @@
     <string name="discard_changes_confirm">Descartar</string>
     <string name="discard_changes_keep">Continuar editando</string>
     <string name="toast_undo">Desfazer</string>
+    <string name="toast_marked_paid">Marcado como pago</string>
+    <string name="toast_marked_received">Marcado como recebido</string>
+    <string name="toast_marked_pending">Marcado como pendente</string>
+    <string name="toast_read_failed">Não foi possível atualizar os dados. O que você digitou continua aqui.</string>
     <string name="form_save">Salvar</string>
     <string name="field_name">Nome</string>
     <string name="field_sigla">Sigla</string>
@@ -86,6 +90,25 @@
     <string name="month_full_10">Outubro</string>
     <string name="month_full_11">Novembro</string>
     <string name="month_full_12">Dezembro</string>
+    <string-array name="month_in_sentence">
+        <item>janeiro</item>
+        <item>fevereiro</item>
+        <item>março</item>
+        <item>abril</item>
+        <item>maio</item>
+        <item>junho</item>
+        <item>julho</item>
+        <item>agosto</item>
+        <item>setembro</item>
+        <item>outubro</item>
+        <item>novembro</item>
+        <item>dezembro</item>
+    </string-array>
+    <string name="month_short_in_text">%1$s</string>
+    <string name="month_with_year">%1$s de %2$d</string>
+    <string name="date_day_month">%1$s/%2$s</string>
+    <string name="date_day_month_year">%1$s/%2$s/%5$s</string>
+    <string name="date_day_month_short_year">%1$s/%2$s/%6$s</string>
     <string name="category_icon_group">Ícone</string>
     <string name="category_icon_bill">Fatura</string>
     <string name="category_icon_home">Casa</string>

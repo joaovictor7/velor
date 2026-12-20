@@ -157,4 +157,18 @@ class StatementTest : BaseTest() {
         assertEquals(-2_500L, mixed.dayTotals(day).single().cents)
         assertEquals(emptyList(), mixed.dayTotals(StatementDay(TODAY, mixed.transactions.filter { it.id == "out" })))
     }
+
+    @Test
+    fun `GIVEN the symbol of any supported currency WHEN searching by value THEN it is ignored`() {
+        val typed = listOf("R$ 1.500,00", "-US$ 1500,00", "ar$1500", "€ 1.500,00", "£1500,00", "C$ 1500", "CHF 1500,00")
+        (typed + "a$ 1.500").forEach { text ->
+            val search = TransactionSearch(text, ledger.accounts, categories)
+
+            assertEquals(
+                listOf("transfer"),
+                ledger.statementDays(june, StatementFilter.ALL, search).flatMap { it.transactions }.map { it.id },
+                text,
+            )
+        }
+    }
 }

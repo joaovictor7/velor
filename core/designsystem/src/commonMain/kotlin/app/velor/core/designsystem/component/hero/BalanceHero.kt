@@ -28,7 +28,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.Constraints
-import app.velor.core.designsystem.component.currency.CurrencyAmount
 import app.velor.core.designsystem.component.currency.OtherCurrencies
 import app.velor.core.designsystem.component.divider.Divider
 import app.velor.core.designsystem.component.flow.FlowIcon
@@ -54,6 +53,7 @@ import app.velor.core.designsystem.theme.VelorTheme
 import app.velor.core.designsystem.util.DEFAULT_CURRENCY_CODE
 import app.velor.core.designsystem.window.WindowSizeProvider
 import app.velor.core.designsystem.window.WindowWidthClass
+import app.velor.core.domain.finance.rule.CurrencyAmount
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -419,7 +419,7 @@ private fun WideNarrowPreview() {
             freePerDayHint = "por 14 dias",
             incomeCents = 2371215,
             expenseCents = 1326930,
-            otherCurrencies = listOf(CurrencyAmount(120000, "USD"), CurrencyAmount(85000, "EUR")),
+            otherCurrencies = listOf(CurrencyAmount("USD", 120000), CurrencyAmount("EUR", 85000)),
             ruler = { PreviewRuler() },
             pace = Pace.Calm,
         )

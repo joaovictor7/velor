@@ -3,6 +3,7 @@ package app.velor.feature.accounts.presentation.ui.edit.viewmodel
 import androidx.lifecycle.viewModelScope
 import app.velor.core.analytic.event.CommonAnalyticEvent
 import app.velor.core.analytic.sender.AnalyticSender
+import app.velor.core.common.messaging.Messenger
 import app.velor.core.domain.finance.model.AccountDraft
 import app.velor.core.domain.finance.model.AccountKind
 import app.velor.core.domain.finance.model.AmountInput
@@ -30,6 +31,7 @@ import app.velor.core.ui.interfaces.UiState
 import app.velor.core.ui.util.AsyncTaskUtils
 import app.velor.feature.accounts.analytic.screen.AccountEditScreenAnalytic
 import app.velor.feature.accounts.presentation.mapper.bankGrid
+import app.velor.feature.accounts.presentation.message.AccountMessage
 import kotlin.math.abs
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -49,6 +51,7 @@ internal class AccountEditViewModel(
     private val saveAccount: SaveAccountUseCase,
     private val clock: FinanceClock,
     ids: IdGenerator,
+    private val messenger: Messenger<AccountMessage>,
     private val asyncTaskUtils: AsyncTaskUtils,
 ) : BaseViewModel(), UiState<AccountEditUiState>, AccountEditIntentReceiver {
 
@@ -64,6 +67,7 @@ internal class AccountEditViewModel(
     private var nameTouched = accountId != null
     private var siglaTouched = accountId != null
     private var storedOpeningDate: LocalDate? = null
+    private var readFailureShown = false
 
     init {
         load()
@@ -268,16 +272,22 @@ internal class AccountEditViewModel(
 
     private fun observeAccounts() {
         viewModelScope.launch {
-            asyncTaskUtils.runFlowTask(flow = accounts.observeAll()) {
+            asyncTaskUtils.runFlowTask(flow = accounts.observeAll(), onError = { readFailed() }) {
                 allAccounts = it
                 recompute()
             }
         }
     }
 
+    private suspend fun readFailed() {
+        if (readFailureShown) return
+        readFailureShown = true
+        messenger.show(AccountMessage.ReadFailed)
+    }
+
     private fun observeInstitutions(repository: InstitutionRepository) {
         viewModelScope.launch {
-            asyncTaskUtils.runFlowTask(flow = repository.observeCatalog()) { catalog ->
+            asyncTaskUtils.runFlowTask(flow = repository.observeCatalog(), onError = { readFailed() }) { catalog ->
                 institutions = (catalog as? InstitutionCatalog.Available)?.institutions
                 recompute()
             }

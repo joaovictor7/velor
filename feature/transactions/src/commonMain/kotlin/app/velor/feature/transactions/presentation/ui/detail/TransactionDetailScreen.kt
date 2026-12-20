@@ -15,7 +15,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.PreviewLightDark
-import app.velor.core.common.extension.fromDateToString
 import app.velor.core.designsystem.component.badge.StatusBadge
 import app.velor.core.designsystem.component.button.Button
 import app.velor.core.designsystem.component.button.enums.ButtonVariant
@@ -85,11 +84,9 @@ import app.velor.feature.transactions.resources.detail_on_statement_note
 import app.velor.feature.transactions.resources.detail_repetition
 import app.velor.feature.transactions.resources.detail_take_off_statement
 import app.velor.feature.transactions.resources.tx_invoice_last
-import app.velor.feature.transactions.resources.tx_invoice_months
 import app.velor.feature.transactions.resources.tx_invoice_next_together
 import app.velor.feature.transactions.resources.tx_invoice_outside
 import app.velor.feature.transactions.resources.tx_invoice_title
-import app.velor.feature.transactions.resources.tx_month_with_year
 import app.velor.feature.transactions.resources.detail_stop_repeating
 import app.velor.feature.transactions.resources.detail_transfer_received
 import app.velor.feature.transactions.resources.detail_transfer_sent
@@ -107,9 +104,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.pluralStringResource
-import org.jetbrains.compose.resources.stringArrayResource
 import org.jetbrains.compose.resources.stringResource
-import app.velor.core.designsystem.resources.Res as DesignSystemRes
 import app.velor.core.designsystem.resources.ic_calendar
 import app.velor.core.designsystem.resources.ic_check
 import app.velor.core.designsystem.resources.ic_clock
@@ -121,10 +116,11 @@ import app.velor.core.designsystem.resources.ic_tag
 import app.velor.core.designsystem.resources.ic_trash
 import app.velor.core.designsystem.resources.money_hidden
 import app.velor.core.ui.resources.cancel
-import app.velor.core.ui.resources.Res as UiRes
 import app.velor.core.ui.resources.try_again
-
-private val contentMaxWidth = VelorTheme.sizing.maxWidthContent
+import app.velor.core.designsystem.util.dayMonthYearText
+import app.velor.core.designsystem.util.monthInSentence
+import app.velor.core.designsystem.resources.Res as DesignSystemRes
+import app.velor.core.ui.resources.Res as UiRes
 
 @Composable
 internal fun TransactionDetailScreen(
@@ -149,7 +145,7 @@ internal fun TransactionDetailScreen(
     AppScaffold(
         topBar = {
             ContentContainer(
-                maxWidth = contentMaxWidth,
+                maxWidth = VelorTheme.sizing.maxWidthContent,
                 header = {
                     ScreenHeader(
                         title = stringResource(Res.string.detail_title),
@@ -162,7 +158,7 @@ internal fun TransactionDetailScreen(
     ) {
         ContentContainer(
             modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
-            maxWidth = contentMaxWidth,
+            maxWidth = VelorTheme.sizing.maxWidthContent,
         ) {
             when (uiState.status) {
                 DetailStatus.Loading -> Skeleton(
@@ -376,8 +372,7 @@ private fun InvoiceRow(
     invoice: StatementInvoice,
     onExecuteIntent: (Intent<TransactionDetailIntentReceiver>) -> Unit,
 ) {
-    val name = stringArrayResource(Res.array.tx_invoice_months)[invoice.month.month.ordinal]
-    val month = if (invoice.showYear) stringResource(Res.string.tx_month_with_year, name, invoice.month.year) else name
+    val month = monthInSentence(invoice.month, invoice.showYear)
     InstallmentInvoiceRow(
         title = if (invoice.followsStatement) {
             stringResource(Res.string.tx_invoice_title, month)
@@ -518,7 +513,7 @@ private fun Actions(
 }
 
 @Composable
-private fun LocalDate.fullLabel(): String = "${dayLabel(this)}, ${fromDateToString("dd/MM/yyyy")}"
+private fun LocalDate.fullLabel(): String = "${dayLabel(this)}, ${dayMonthYearText(this)}"
 
 @Composable
 @PreviewLightDark

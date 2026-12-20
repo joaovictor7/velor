@@ -1,13 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="account_kind_checking">Checking account</string>
-    <string name="account_kind_savings">Savings</string>
-    <string name="account_kind_cash">Cash</string>
-    <string name="account_kind_benefit">Benefits</string>
-    <string name="account_kind_investment">Investments</string>
-    <string name="account_kind_crypto">Crypto</string>
-    <string name="account_kind_international">International account</string>
-    <string name="account_kind_other">Other</string>
     <string name="accounts_title">Accounts</string>
     <string name="accounts_new">New account</string>
     <string name="accounts_today">Today</string>
@@ -42,8 +34,7 @@
     <string name="account_message_archived">Account archived</string>
     <string name="account_message_unarchived">Account unarchived</string>
     <string name="account_message_adjusted">Balance adjusted</string>
-    <string name="account_message_delete_blocked">This account has entries and can only be archived.</string>
-    <string name="account_message_failed">Could not finish. Try again.</string>
+    <string name="account_message_delete_blocked">This account has entries or a monthly repeat and can only be archived.</string>
     <string name="edit_title_new">New account</string>
     <string name="edit_title_edit">Edit account</string>
     <string name="edit_name_placeholder">E.g.: Nubank</string>
@@ -62,9 +53,6 @@
     <string name="edit_institution_search">Search by name or code</string>
     <string name="edit_institution_no_results">No institution found.</string>
     <string name="edit_warning_settle_turns_off">This option does not apply to this kind of account and will be turned off when you save.</string>
-    <string name="account_message_entry_paid">Marked as paid</string>
-    <string name="account_message_entry_received">Marked as received</string>
-    <string name="account_message_entry_pending">Marked as pending</string>
     <string name="account_month_result">This month</string>
     <string name="account_month_entries">%1$s in this account</string>
     <string name="account_month_empty">Nothing posted this month.</string>

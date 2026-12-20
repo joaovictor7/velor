@@ -17,10 +17,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.PreviewLightDark
-import app.velor.core.common.extension.fromDateToString
 import app.velor.core.designsystem.component.account.BalanceAdjustCard
+import app.velor.core.designsystem.component.account.label
 import app.velor.core.designsystem.component.amount.AmountDisplay
 import app.velor.core.designsystem.component.delta.DeltaLabel
 import app.velor.core.designsystem.component.keypad.Keypad
@@ -54,7 +53,6 @@ import app.velor.core.router.model.NavigationModel
 import app.velor.core.ui.interfaces.Intent
 import app.velor.core.ui.util.UiEventsObserver
 import app.velor.feature.accounts.presentation.mapper.AccountItem
-import app.velor.feature.accounts.presentation.ui.component.label
 import app.velor.feature.accounts.presentation.ui.component.trendOf
 import app.velor.feature.accounts.presentation.ui.detail.viewmodel.AccountDetailIntent
 import app.velor.feature.accounts.presentation.ui.detail.viewmodel.AccountDetailIntentReceiver
@@ -77,7 +75,6 @@ import app.velor.feature.accounts.resources.account_edit
 import app.velor.feature.accounts.resources.account_forecast
 import app.velor.feature.accounts.resources.account_group_title
 import app.velor.feature.accounts.resources.account_has_transactions_hint
-import app.velor.feature.accounts.resources.account_invoice_months
 import app.velor.feature.accounts.resources.account_launch
 import app.velor.feature.accounts.resources.account_month_empty
 import app.velor.feature.accounts.resources.account_month_entries
@@ -94,15 +91,14 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.painterResource
-import org.jetbrains.compose.resources.stringArrayResource
 import org.jetbrains.compose.resources.stringResource
-import app.velor.core.designsystem.resources.Res as DesignSystemRes
 import app.velor.core.designsystem.resources.amount_entry_sign
-import app.velor.core.ui.resources.Res as UiRes
 import app.velor.core.ui.resources.cancel
 import app.velor.core.ui.resources.try_again
-
-private val contentMaxWidth = VelorTheme.sizing.maxWidthContent
+import app.velor.core.designsystem.util.dayMonthText
+import app.velor.core.designsystem.util.monthInSentence
+import app.velor.core.designsystem.resources.Res as DesignSystemRes
+import app.velor.core.ui.resources.Res as UiRes
 
 @Composable
 internal fun AccountDetailScreen(
@@ -123,7 +119,7 @@ internal fun AccountDetailScreen(
     AppScaffold(
         topBar = {
             ContentContainer(
-                maxWidth = contentMaxWidth,
+                maxWidth = VelorTheme.sizing.maxWidthContent,
                 header = {
                     ScreenHeader(
                         title = stringResource(Res.string.account_detail_title),
@@ -153,7 +149,7 @@ internal fun AccountDetailScreen(
             } else {
                 Modifier.fillMaxSize().verticalScroll(rememberScrollState())
             },
-            maxWidth = contentMaxWidth,
+            maxWidth = VelorTheme.sizing.maxWidthContent,
         ) {
             when (uiState.status) {
                 DetailStatus.Loading -> Skeleton(
@@ -230,7 +226,7 @@ private fun DetailContent(
             Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xxs)) {
                 Text(text = account.name, variant = TextVariant.Title)
                 Text(
-                    text = listOfNotNull(stringResource(account.kind.label), account.institutionName)
+                    text = listOfNotNull(account.kind.label(), account.institutionName)
                         .joinToString(" · "),
                     variant = TextVariant.BodySmall,
                     color = colors.muted,
@@ -271,7 +267,7 @@ private fun DetailContent(
         AmountPair(
             startLabel = stringResource(
                 Res.string.account_forecast,
-                forecastDate?.fromDateToString("dd/MM").orEmpty(),
+                forecastDate?.let { dayMonthText(it) }.orEmpty(),
             ),
             startCents = account.forecastCents,
             endLabel = stringResource(Res.string.account_month_result),
@@ -363,9 +359,7 @@ private fun LazyListScope.monthEntries(
             DayHeader(
                 label = stringResource(
                     Res.string.account_group_title,
-                    stringArrayResource(Res.array.account_invoice_months)[
-                        uiState.groupPurchaseMonth?.month?.ordinal ?: 0
-                    ],
+                    uiState.groupPurchaseMonth?.let { monthInSentence(it) }.orEmpty(),
                 ),
                 totalCents = uiState.groupTotalCents,
                 currencyCode = uiState.account?.currency ?: DEFAULT_CURRENCY_CODE,

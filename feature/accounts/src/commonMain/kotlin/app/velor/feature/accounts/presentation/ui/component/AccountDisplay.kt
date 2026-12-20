@@ -1,7 +1,6 @@
 package app.velor.feature.accounts.presentation.ui.component
 
 import androidx.compose.runtime.Composable
-import app.velor.core.common.extension.fromDateToString
 import app.velor.core.designsystem.component.account.AccountTrend
 import app.velor.core.designsystem.component.account.AccountWeight
 import app.velor.core.designsystem.component.chart.enums.DeltaTrend
@@ -15,6 +14,7 @@ import app.velor.feature.accounts.resources.account_weight_description_small
 import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.abs
+import app.velor.core.designsystem.util.dayMonthText
 
 @Composable
 internal fun AccountItem.weight(): AccountWeight? {
@@ -47,7 +47,7 @@ internal fun trendOf(changeCents: Long, forecastDate: LocalDate?, currencyCode: 
         description = stringResource(
             if (changeCents > 0L) Res.string.account_trend_up else Res.string.account_trend_down,
             text,
-            forecastDate?.fromDateToString("dd/MM").orEmpty(),
+            forecastDate?.let { dayMonthText(it) }.orEmpty(),
         ),
     )
 }

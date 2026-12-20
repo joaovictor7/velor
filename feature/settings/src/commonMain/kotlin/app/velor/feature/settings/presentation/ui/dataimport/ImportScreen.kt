@@ -85,7 +85,6 @@ import app.velor.feature.settings.resources.settings_import_title
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
-private val contentMaxWidth = VelorTheme.sizing.maxWidthContent
 private val archiveTypes = listOf("application/zip", "application/x-zip-compressed", "application/octet-stream")
 private const val BYTES_PER_MEGABYTE = 1024 * 1024
 
@@ -107,7 +106,7 @@ internal fun ImportScreen(
     AppScaffold(
         topBar = {
             ContentContainer(
-                maxWidth = contentMaxWidth,
+                maxWidth = VelorTheme.sizing.maxWidthContent,
                 header = {
                     ScreenHeader(
                         title = stringResource(Res.string.settings_import_title),
@@ -118,7 +117,7 @@ internal fun ImportScreen(
             )
         },
     ) {
-        ContentContainer(modifier = Modifier.fillMaxSize(), maxWidth = contentMaxWidth) {
+        ContentContainer(modifier = Modifier.fillMaxSize(), maxWidth = VelorTheme.sizing.maxWidthContent) {
             Column(modifier = Modifier.fillMaxSize()) {
                 Column(
                     modifier = Modifier.weight(1f, fill = true).verticalScroll(rememberScrollState())

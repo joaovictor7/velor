@@ -21,17 +21,14 @@ import app.velor.feature.transactions.navigation.TransactionsLaunchNavGraph
 import app.velor.feature.transactions.navigation.TransactionsNavGraph
 import app.velor.feature.transactions.presentation.ui.edit.viewmodel.EntryFormFactory
 import app.velor.feature.transactions.presentation.ui.edit.viewmodel.TransactionEditViewModel
-import app.velor.feature.transactions.resources.Res
-import app.velor.feature.transactions.resources.tx_invoice_months
-import app.velor.feature.transactions.resources.tx_month_with_year
 import org.jetbrains.compose.resources.getString
-import org.jetbrains.compose.resources.getStringArray
 import org.koin.core.module.dsl.viewModel
 import org.koin.core.qualifier.named
 import org.koin.dsl.module
-import app.velor.core.designsystem.resources.Res as DesignSystemRes
 import app.velor.core.designsystem.resources.ledger_entry_adjustment
 import app.velor.core.designsystem.resources.ledger_entry_transfer
+import app.velor.core.designsystem.util.monthInSentenceText
+import app.velor.core.designsystem.resources.Res as DesignSystemRes
 
 val featureTransactionsModule = module {
     factory<RootFeatureNavGraph>(named("feature_transactions_launch")) {
@@ -91,10 +88,7 @@ val featureTransactionsModule = module {
             messenger = ToastCenterMessenger(get()),
             clock = get(),
             ids = get(),
-            statementMonthName = { month, withYear ->
-                val name = getStringArray(Res.array.tx_invoice_months)[month.month.ordinal]
-                if (withYear) getString(Res.string.tx_month_with_year, name, month.year) else name
-            },
+            statementMonthName = ::monthInSentenceText,
             computation = get<DispatcherProvider>().default,
             asyncTaskUtils = AsyncTaskUtils(get(), TransactionDetailScreenAnalytic),
         )

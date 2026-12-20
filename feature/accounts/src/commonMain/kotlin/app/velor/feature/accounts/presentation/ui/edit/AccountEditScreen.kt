@@ -23,6 +23,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import app.velor.core.designsystem.component.amount.AmountEntry
 import app.velor.core.designsystem.component.account.icon
+import app.velor.core.designsystem.component.account.label
 import app.velor.core.designsystem.component.bank.BankTileGrid
 import app.velor.core.designsystem.component.bank.BankTileItem
 import app.velor.core.designsystem.component.button.Button
@@ -55,7 +56,6 @@ import app.velor.core.domain.finance.model.AmountInput
 import app.velor.core.domain.finance.model.AccountKind
 import app.velor.core.domain.finance.model.Institution
 import app.velor.core.ui.interfaces.Intent
-import app.velor.feature.accounts.presentation.ui.component.label
 import app.velor.feature.accounts.presentation.ui.edit.viewmodel.AccountEditIntent
 import app.velor.feature.accounts.presentation.ui.edit.viewmodel.AccountEditIntentReceiver
 import app.velor.feature.accounts.presentation.ui.edit.viewmodel.AccountEditUiState
@@ -238,7 +238,7 @@ private fun EditForm(
             ) {
                 AccountKind.entries.forEach { kind ->
                     Chip(
-                        text = stringResource(kind.label),
+                        text = kind.label(),
                         leadingIcon = kind.icon,
                         selected = form.kind == kind,
                         onClick = { onExecuteIntent(AccountEditIntent.SetKind(kind)) },

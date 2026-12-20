@@ -56,11 +56,10 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
+import app.velor.feature.categories.resources.Res
 import app.velor.core.designsystem.resources.Res as DesignSystemRes
 import app.velor.core.ui.resources.Res as UiRes
-import app.velor.feature.categories.resources.Res
 
-private val contentMaxWidth = VelorTheme.sizing.maxWidthContent
 private const val SKELETON_ROWS = 6
 private val flowOrder = listOf(CategoryFlow.EXPENSE, CategoryFlow.INCOME)
 
@@ -81,7 +80,7 @@ internal fun CategoriesScreen(
     AppScaffold(
         topBar = {
             ContentContainer(
-                maxWidth = contentMaxWidth,
+                maxWidth = VelorTheme.sizing.maxWidthContent,
                 header = {
                     ScreenHeader(
                         title = stringResource(Res.string.categories_title),
@@ -103,7 +102,7 @@ internal fun CategoriesScreen(
     ) {
         ContentContainer(
             modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
-            maxWidth = contentMaxWidth,
+            maxWidth = VelorTheme.sizing.maxWidthContent,
         ) {
             Column(
                 modifier = Modifier.padding(bottom = VelorTheme.spacing.md),

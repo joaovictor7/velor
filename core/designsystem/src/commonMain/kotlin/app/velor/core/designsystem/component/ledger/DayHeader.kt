@@ -8,12 +8,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.PreviewLightDark
-import app.velor.core.designsystem.component.currency.CurrencyAmount
 import app.velor.core.designsystem.component.divider.Divider
 import app.velor.core.designsystem.component.text.Text
 import app.velor.core.designsystem.component.text.enums.TextVariant
 import app.velor.core.designsystem.theme.VelorTheme
 import app.velor.core.designsystem.util.DEFAULT_CURRENCY_CODE
+import app.velor.core.domain.finance.rule.CurrencyAmount
 
 private val headerHorizontalPadding = VelorTheme.spacing.xxs
 private val headerTopPadding = VelorTheme.spacing.md
@@ -57,9 +57,9 @@ private fun Preview() {
             DayHeader(
                 label = "Qua 16",
                 totalCents = -4500,
-                otherTotals = listOf(CurrencyAmount(cents = 12050, currencyCode = "USD")),
+                otherTotals = listOf(CurrencyAmount(currency = "USD", cents = 12050)),
             )
-            DayHeader(label = "Ter 15", otherTotals = listOf(CurrencyAmount(cents = -9900, currencyCode = "EUR")))
+            DayHeader(label = "Ter 15", otherTotals = listOf(CurrencyAmount(currency = "EUR", cents = -9900)))
         }
     }
 }
