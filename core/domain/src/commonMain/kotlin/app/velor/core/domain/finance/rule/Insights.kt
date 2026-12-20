@@ -226,9 +226,9 @@ data class CategoryDetail(
 /**
  * One category in [range] (the period of the row it was opened from): its total, its share of everything spent in the
  * range (the same share as the ranking), the six months up to the one where the range ends, and the entries, newest
- * first. The average counts only closed months from the first month with any entry in the principal currency (a month without
- * spending after that counts as zero); it is null when there is none. [CategoryDetail.averageFraction] is the average
- * on the scale of the tallest of the six months.
+ * first. The average counts only closed months from the first month with any entry in the principal currency (a
+ * month without spending after that counts as zero); it is null when there is none.
+ * [CategoryDetail.averageFraction] is the average on the scale of the tallest of the six months.
  */
 fun Ledger.categoryDetail(
     categoryId: String,

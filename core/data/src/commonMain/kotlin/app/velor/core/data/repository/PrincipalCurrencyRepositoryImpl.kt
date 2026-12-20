@@ -7,12 +7,15 @@ import app.velor.core.domain.finance.model.SupportedCurrencies
 import app.velor.core.domain.finance.repository.PrincipalCurrencyRepository
 import app.velor.core.domain.model.auth.AuthState
 import app.velor.core.domain.repository.AuthRepository
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.retryWhen
 import okio.Buffer
 
 internal class PrincipalCurrencyRepositoryImpl(
@@ -30,6 +33,12 @@ internal class PrincipalCurrencyRepositoryImpl(
             } else {
                 val key = keyOf(userId)
                 preferenceDataSource.getData { it[key]?.takeIf(SupportedCurrencies::isSupported) ?: DEFAULT }
+                    .retryWhen { cause, attempt ->
+                        if (cause is CancellationException) throw cause
+                        emit(DEFAULT)
+                        delay(RETRY_BASE_MS shl attempt.coerceAtMost(MAX_BACKOFF_SHIFT).toInt())
+                        true
+                    }
             }
         }
         .distinctUntilChanged()
@@ -48,5 +57,7 @@ internal class PrincipalCurrencyRepositoryImpl(
     private companion object {
         const val DEFAULT = FinanceLimits.DEFAULT_CURRENCY
         const val HASH_LENGTH = 32
+        const val RETRY_BASE_MS = 1_000L
+        const val MAX_BACKOFF_SHIFT = 5L
     }
 }

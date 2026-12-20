@@ -269,6 +269,7 @@ fun seriesImpact(
     val canStop = series.kind == SeriesKind.MONTHLY &&
         (nextPending > 0 || series.endDate == null || series.endDate > targetMonth.lastDay)
     val withoutSeries = Ledger(accounts, emptyList(), today)
+    val currency = accounts.firstOrNull { it.id == series.accountId }?.currency ?: series.currency
     return SeriesImpact(
         thisOnly = target in pending,
         changeable = pending.size,
@@ -278,7 +279,7 @@ fun seriesImpact(
         seriesCount = transactions.size,
         seriesSettled = transactions.count { ledger.isSettled(it) },
         balanceChangeIfDeletedCents =
-            withoutSeries.totalBalance(series.currency) - ledger.totalBalance(series.currency),
+            withoutSeries.totalBalance(currency) - ledger.totalBalance(currency),
         balanceChangeOutsideTotalCents = accounts.filterNot { it.countsInBalance }
             .sumOf { withoutSeries.balance(it.id) - ledger.balance(it.id) },
     )

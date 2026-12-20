@@ -585,6 +585,18 @@ class SeriesEditingTest : BaseTest() {
     }
 
     @Test
+    fun `GIVEN a series whose currency differs from its account WHEN measuring THEN the account currency is used`() {
+        val inDollars = listOf(account("a", openingBalanceCents = 100_000L, currency = "USD"), account("b"))
+        val (plan, rows) = paidSeriesOn("a")
+
+        val impact = seriesImpact(plan, rows, rows.first().id, inDollars, TODAY)
+
+        assertNotNull(impact)
+        assertEquals("BRL", plan.currency)
+        assertEquals(30_000L, impact.balanceChangeIfDeletedCents)
+    }
+
+    @Test
     fun `GIVEN paid installments on an archived account WHEN measuring THEN the total does not change but the account does`() {
         val archived = listOf(account("a", openingBalanceCents = 100_000L, archived = true), account("b"))
         val (plan, rows) = paidSeriesOn("a")

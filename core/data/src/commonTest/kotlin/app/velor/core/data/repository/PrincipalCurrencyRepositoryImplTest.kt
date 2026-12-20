@@ -9,25 +9,45 @@ import app.velor.core.domain.model.auth.AuthState
 import app.velor.core.domain.model.auth.AuthUser
 import app.velor.core.domain.repository.AuthRepository
 import app.velor.core.testing.BaseTest
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import okio.IOException
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertTrue
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class PrincipalCurrencyRepositoryImplTest : BaseTest() {
 
     private class InMemoryPreferenceDataSource : PreferenceDataSource {
         val state = MutableStateFlow<Preferences>(preferencesOf())
+        var readFailures = 0
+        var failWrites = false
+        var reads = 0
+            private set
 
         override suspend fun <T> setData(key: Preferences.Key<T>, value: T) {
+            if (failWrites) throw IOException("write failed")
             state.update { current -> current.toMutablePreferences().also { it[key] = value } }
         }
 
-        override fun <T> getData(onGetValue: (Preferences) -> T) = state.map(onGetValue)
+        override fun <T> getData(onGetValue: (Preferences) -> T): Flow<T> = flow {
+            reads++
+            if (readFailures > 0) {
+                readFailures--
+                throw IOException("read failed")
+            }
+            emitAll(state.map(onGetValue))
+        }
     }
 
     private class FakeAuth(initial: AuthState) : AuthRepository {
@@ -119,5 +139,78 @@ class PrincipalCurrencyRepositoryImplTest : BaseTest() {
         assertEquals(false, name.contains("user-1"))
         assertEquals(true, name.startsWith("principal_currency_"))
         assertEquals(stringPreferencesKey(name), preferences.state.value.asMap().keys.single())
+    }
+
+    @Test
+    fun `GIVEN a read that fails once WHEN observing THEN the default is emitted and the stored currency follows`() =
+        runTest {
+            repository.set("USD")
+            preferences.readFailures = 1
+
+            repository.observe().test {
+                assertEquals("BRL", awaitItem())
+                assertEquals("USD", awaitItem())
+                repository.set("EUR")
+                assertEquals("EUR", awaitItem())
+            }
+        }
+
+    @Test
+    fun `GIVEN a read that always fails WHEN observing THEN the default is emitted once and retries are spaced`() =
+        runTest {
+            preferences.readFailures = Int.MAX_VALUE
+
+            repository.observe().test {
+                assertEquals("BRL", awaitItem())
+                testScheduler.runCurrent()
+                assertEquals(1, preferences.reads)
+                testScheduler.advanceTimeBy(10_000)
+                testScheduler.runCurrent()
+                assertTrue(preferences.reads in 2..6)
+                expectNoEvents()
+            }
+
+            val readsAfterCancel = preferences.reads
+            testScheduler.advanceTimeBy(120_000)
+            testScheduler.runCurrent()
+            assertEquals(readsAfterCancel, preferences.reads)
+        }
+
+    @Test
+    fun `GIVEN a read that keeps failing WHEN another user signs in THEN that user's currency still arrives`() =
+        runTest {
+            auth.authState.value = signedIn("user-2")
+            repository.set("USD")
+            auth.authState.value = signedIn("user-1")
+            preferences.readFailures = Int.MAX_VALUE
+
+            repository.observe().test {
+                assertEquals("BRL", awaitItem())
+                preferences.readFailures = 0
+                auth.authState.value = signedIn("user-2")
+                assertEquals("USD", awaitItem())
+            }
+        }
+
+    @Test
+    fun `GIVEN a read that fails WHEN getting THEN the default is returned`() = runTest {
+        preferences.readFailures = Int.MAX_VALUE
+
+        assertEquals("BRL", repository.get())
+    }
+
+    @Test
+    fun `GIVEN a write that fails WHEN choosing THEN the error reaches the caller and nothing changes`() = runTest {
+        preferences.failWrites = true
+
+        repository.observe().test {
+            assertEquals("BRL", awaitItem())
+            assertFailsWith<IOException> { repository.set("USD") }
+            expectNoEvents()
+        }
+        preferences.failWrites = false
+        assertEquals("BRL", repository.get())
+        repository.set("USD")
+        assertEquals("USD", repository.get())
     }
 }
