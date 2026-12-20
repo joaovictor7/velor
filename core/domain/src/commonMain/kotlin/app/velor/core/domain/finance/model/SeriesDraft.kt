@@ -10,6 +10,7 @@ data class SeriesDraft(
     val installments: Int? = null,
     val date: LocalDate,
     val firstSettled: Boolean,
+    val afterStatementClosing: Boolean = false,
     val accountId: String,
     val categoryId: String,
     val description: String = "",

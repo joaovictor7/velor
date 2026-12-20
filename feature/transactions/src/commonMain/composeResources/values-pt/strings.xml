@@ -120,8 +120,10 @@
     <string name="tx_settled_first_installment">Já paguei a primeira parcela</string>
     <string name="tx_settled_first_expense">Já paguei o primeiro</string>
     <string name="tx_settled_first_income">Já recebi o primeiro</string>
-    <string name="tx_on_statement_title">Parcela de %1$s: na fatura</string>
-    <string name="tx_on_statement_text">As parcelas até o mês atual entram na fatura da conta e contam como pagas.</string>
+    <string name="tx_on_statement_title">Primeira parcela nesta fatura</string>
+    <string name="tx_on_statement_off">Começa em %1$s</string>
+    <string name="tx_month_with_year">%1$s de %2$d</string>
+    <string name="tx_months_lowercase">true</string>
     <string name="tx_more_options">Mais opções</string>
     <string name="tx_out_of_calc">Fora dos cálculos</string>
     <string name="tx_out_of_calc_text">Conta no saldo, não nas entradas e saídas do mês.</string>

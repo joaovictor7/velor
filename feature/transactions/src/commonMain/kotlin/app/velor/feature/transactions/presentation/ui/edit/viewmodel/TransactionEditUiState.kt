@@ -171,14 +171,19 @@ internal data class TransactionEditUiState(
 
     val canRepeat get() = isNew && series == null && form.type != TransactionType.TRANSFER
 
-    val installmentPlan get() = if (canRepeat) form.installmentPlan() else null
+    val installmentPlan get() = if (canRepeat) form.installmentPlan(afterClosing) else null
 
     val installmentError
-        get() = if (canRepeat) (form.installmentPlan() as? FinanceResult.Failure)?.error else null
+        get() = if (canRepeat) (form.installmentPlan(afterClosing) as? FinanceResult.Failure)?.error else null
 
-    val firstOnStatement
+    val offersStatementChoice
         get() = canRepeat && form.repeat == EntryRepeat.Installments && form.date != null && today != null &&
             settlesInstallmentOn(account(form.accountId)?.settleInstallmentsFrom, form.date, today.yearMonth)
+
+    val afterClosing get() = offersStatementChoice && !form.firstOnStatement
+
+    fun withStatementChoiceReset() =
+        if (offersStatementChoice || form.firstOnStatement) this else copy(form = form.copy(firstOnStatement = true))
 
     val monthlyStart
         get() = form.date.takeIf { canRepeat && form.repeat == EntryRepeat.Monthly }

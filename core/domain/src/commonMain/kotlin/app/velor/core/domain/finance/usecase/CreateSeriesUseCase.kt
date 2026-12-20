@@ -18,10 +18,12 @@ import app.velor.core.domain.finance.repository.TransactionSeriesRepository
 import app.velor.core.domain.finance.rule.SeriesWrite
 import app.velor.core.domain.finance.rule.canSettleEntry
 import app.velor.core.domain.finance.rule.entryCategoryFlow
+import app.velor.core.domain.finance.rule.installmentDate
 import app.velor.core.domain.finance.rule.inverse
 import app.velor.core.domain.finance.rule.isOnStatement
 import app.velor.core.domain.finance.rule.planNewSeries
 import app.velor.core.domain.finance.rule.settledOnForEntry
+import app.velor.core.domain.finance.rule.settlesInstallmentOn
 import app.velor.core.domain.finance.rule.signedEntryAmount
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.yearMonth
@@ -32,7 +34,10 @@ data class SavedSeries(val write: SeriesWrite, val undo: SeriesWrite)
  * Creates a series of installments (expense only; the total is the amount of the draft) or a monthly repetition
  * (expense or income; the amount is that of each occurrence) with everything it generates, in a single atomic
  * write. Only the first transaction can be paid, and not when it falls on the statement of an account that settles
- * installments. Returns [FinanceError.AccountNotFound] for a missing or archived account,
+ * installments. For an account that settles installments in the month of the purchase, a purchase made
+ * [SeriesDraft.afterStatementClosing] starts the installments in the next month, keeping the day of the purchase
+ * ([SeriesDraft.date] 31/01 gives 28/02, 31/03 and so on), and its first installment is never created paid; for any
+ * other account the flag is ignored. Returns [FinanceError.AccountNotFound] for a missing or archived account,
  * [FinanceError.CategoryNotFound] for a missing category or one of the other flow, [FinanceError.FutureSettlement]
  * for a paid first transaction dated in the future, [FinanceError.InstallmentMustBeExpense] and
  * [FinanceError.InvalidSeriesLink] for types that cannot repeat, and the validation error of the series otherwise
@@ -56,6 +61,8 @@ class CreateSeriesUseCase(
         val today = clock.today()
         if (draft.firstSettled && !canSettleEntry(draft.date, today)) return FinanceError.FutureSettlement.failure()
         val now = clock.now()
+        val afterClosing = draft.kind == SeriesKind.INSTALLMENT && draft.afterStatementClosing &&
+            settlesInstallmentOn(account.settleInstallmentsFrom, draft.date, today.yearMonth)
         val template = TransactionSeries(
             id = draft.id,
             kind = draft.kind,
@@ -66,12 +73,13 @@ class CreateSeriesUseCase(
             amountCents = signedEntryAmount(draft.type, draft.amountMagnitudeCents),
             currency = account.currency,
             installments = draft.installments,
-            startDate = draft.date,
+            startDate = if (afterClosing) installmentDate(draft.date, 1, afterClosing = true) else draft.date,
+            dayOfMonth = draft.date.day,
             createdAt = now,
             updatedAt = now,
         )
         return planNewSeries(template, today, ids, now).flatMap { planned ->
-            val write = planned.withFirstSettled(draft.firstSettled, account, today)
+            val write = planned.withFirstSettled(draft.firstSettled && !afterClosing, account, today)
             series.apply(write)
             SavedSeries(write, write.inverse(previousSeries = null, previousTransactions = emptyList(), at = now))
                 .success()

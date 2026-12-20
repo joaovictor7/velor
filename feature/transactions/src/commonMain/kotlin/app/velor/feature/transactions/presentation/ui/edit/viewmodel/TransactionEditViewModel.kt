@@ -176,6 +176,12 @@ internal class TransactionEditViewModel(
         updateForm { it.copy(settled = value, settledChoice = value) }
     }
 
+    override fun setFirstOnStatement(value: Boolean) {
+        if (!_uiState.value.offersStatementChoice) return
+        updateForm { it.copy(firstOnStatement = value) }
+        _uiState.update { it.copy(saveFailed = false) }
+    }
+
     override fun setRepeat(repeat: EntryRepeat) {
         val state = _uiState.value
         if (!state.canRepeat || repeat == state.form.repeat) return
@@ -557,7 +563,7 @@ internal class TransactionEditViewModel(
                     val stale = state.status == EntryStatus.Ready && state.form.settled &&
                         date != null && !canSettleEntry(date, today)
                     val form = if (stale) state.form.copy(settled = false) else state.form
-                    state.copy(today = today, form = form)
+                    state.copy(today = today, form = form).withStatementChoiceReset()
                 }
             }
         }
@@ -583,7 +589,7 @@ internal class TransactionEditViewModel(
                     .map { category ->
                         CategoryOption(category.id, category.name, category.flow, category.displayIcon)
                     },
-            ).withCategoryLead()
+            ).withStatementChoiceReset().withCategoryLead()
         }
     }
 
@@ -625,7 +631,7 @@ internal class TransactionEditViewModel(
             if (state.status != EntryStatus.Ready) {
                 state
             } else {
-                state.copy(form = transform(state.form)).withCategoryLead()
+                state.copy(form = transform(state.form)).withStatementChoiceReset().withCategoryLead()
             }
         }
     }

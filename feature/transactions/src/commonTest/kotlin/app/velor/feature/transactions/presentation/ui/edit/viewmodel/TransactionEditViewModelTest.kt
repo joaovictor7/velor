@@ -600,19 +600,178 @@ class TransactionEditViewModelTest : BaseTest() {
         assertTrue(transactions.stored.all { it.settledOn == null })
     }
 
+    private fun cardAccounts(settleFrom: LocalDate = LocalDate(2026, 1, 1)) = FakeFinancialAccountRepository(
+        listOf(
+            testAccount("card", "Alfa").copy(settleInstallmentsFrom = settleFrom),
+            testAccount("plain", "Beta"),
+        ),
+    )
+
+    private fun TransactionEditViewModel.installmentDates() =
+        transactions.stored.sortedBy { it.installmentNumber }.map { it.date }
+
     @Test
-    fun `GIVEN an account that settles installments WHEN the first falls on the statement THEN it is locked and unpaid`() =
+    fun `GIVEN an account that settles installments WHEN the first falls on the statement THEN the choice is on and unpaid`() =
         runTest {
-            val card = testAccount("card").copy(settleInstallmentsFrom = LocalDate(2026, 6, 1))
-            val vm = viewModel(accounts = FakeFinancialAccountRepository(listOf(card)))
+            val vm = viewModel(accounts = cardAccounts(LocalDate(2026, 6, 1)))
             vm.fill("10000", EntryRepeat.Installments)
 
-            assertTrue(vm.uiState.value.firstOnStatement)
+            assertTrue(vm.uiState.value.offersStatementChoice)
+            assertTrue(vm.uiState.value.form.firstOnStatement)
+            assertFalse(vm.uiState.value.afterClosing)
             vm.save()
 
+            assertEquals(listOf(TEST_TODAY, TEST_TODAY.plus(1, DateTimeUnit.MONTH)), vm.installmentDates())
             assertNull(transactions.stored.single { it.installmentNumber == 1 }.settledOn)
             vm.setRepeat(EntryRepeat.Monthly)
-            assertFalse(vm.uiState.value.firstOnStatement)
+            assertFalse(vm.uiState.value.offersStatementChoice)
+        }
+
+    @Test
+    fun `GIVEN the choice turned off WHEN saved THEN the installments start next month on the statement and undo removes them`() =
+        runTest {
+            val vm = viewModel(accounts = cardAccounts())
+            vm.fill("10000", EntryRepeat.Installments)
+            vm.setInstallmentCount("3")
+            vm.setFirstOnStatement(false)
+
+            assertTrue(vm.uiState.value.afterClosing)
+            vm.save()
+
+            val stored = transactions.stored.sortedBy { it.installmentNumber }
+            assertEquals(
+                listOf(LocalDate(2026, 7, 15), LocalDate(2026, 8, 15), LocalDate(2026, 9, 15)),
+                stored.map { it.date },
+            )
+            assertTrue(stored.all { it.autoSettle && it.settledOn == null })
+            messenger.shown.single().undo!!.invoke()
+            assertTrue(transactions.stored.isEmpty())
+            assertTrue(seriesRepository.stored.isEmpty())
+        }
+
+    @Test
+    fun `GIVEN the choice turned off WHEN the preview is read THEN the last installment is one month later`() =
+        runTest {
+            val vm = viewModel(accounts = cardAccounts())
+            vm.fill("10000", EntryRepeat.Installments)
+            vm.setInstallmentCount("3")
+
+            assertEquals(LocalDate(2026, 8, 15), (vm.uiState.value.installmentPlan as FinanceResult.Success).value.lastDate)
+            vm.setFirstOnStatement(false)
+            assertEquals(LocalDate(2026, 9, 15), (vm.uiState.value.installmentPlan as FinanceResult.Success).value.lastDate)
+            vm.setFirstOnStatement(true)
+            assertEquals(LocalDate(2026, 8, 15), (vm.uiState.value.installmentPlan as FinanceResult.Success).value.lastDate)
+        }
+
+    @Test
+    fun `GIVEN a purchase on day thirty one WHEN the choice is off THEN the day returns after short months`() =
+        runTest {
+            val vm = viewModel(accounts = cardAccounts())
+            vm.fill("10000", EntryRepeat.Installments)
+            vm.setInstallmentCount("4")
+            vm.setDate(LocalDate(2026, 1, 31))
+            vm.setFirstOnStatement(false)
+
+            val plan = (vm.uiState.value.installmentPlan as FinanceResult.Success).value
+            assertEquals(LocalDate(2026, 5, 31), plan.lastDate)
+            vm.save()
+
+            assertEquals(
+                listOf(LocalDate(2026, 2, 28), LocalDate(2026, 3, 31), LocalDate(2026, 4, 30), LocalDate(2026, 5, 31)),
+                vm.installmentDates(),
+            )
+        }
+
+    @Test
+    fun `GIVEN a purchase on day twenty nine WHEN the choice is off THEN march keeps the day`() = runTest {
+        val vm = viewModel(accounts = cardAccounts())
+        vm.fill("10000", EntryRepeat.Installments)
+        vm.setDate(LocalDate(2026, 1, 29))
+        vm.setFirstOnStatement(false)
+
+        vm.save()
+
+        assertEquals(listOf(LocalDate(2026, 2, 28), LocalDate(2026, 3, 29)), vm.installmentDates())
+    }
+
+    @Test
+    fun `GIVEN a future date in december WHEN the choice is off THEN the first installment is in january of the next year`() =
+        runTest {
+            clock.today = LocalDate(2026, 12, 20)
+            val vm = viewModel(accounts = cardAccounts())
+            vm.fill("10000", EntryRepeat.Installments)
+            vm.setDate(LocalDate(2026, 12, 31))
+
+            assertFalse(vm.uiState.value.canSettle)
+            assertTrue(vm.uiState.value.offersStatementChoice)
+            vm.setFirstOnStatement(false)
+            vm.save()
+
+            assertEquals(listOf(LocalDate(2027, 1, 31), LocalDate(2027, 2, 28)), vm.installmentDates())
+            assertTrue(transactions.stored.all { it.settledOn == null })
+        }
+
+    @Test
+    fun `GIVEN a date in a month the account does not settle yet WHEN picked THEN the choice is not offered`() {
+        val vm = viewModel(accounts = cardAccounts())
+        vm.fill("10000", EntryRepeat.Installments)
+        vm.setDate(LocalDate(2026, 7, 10))
+
+        assertFalse(vm.uiState.value.offersStatementChoice)
+        assertFalse(vm.uiState.value.afterClosing)
+    }
+
+    @Test
+    fun `GIVEN the choice turned off WHEN the account the repeat or the date stop it applying THEN it goes back to on`() {
+        val vm = viewModel(accounts = cardAccounts())
+        vm.fill("10000", EntryRepeat.Installments)
+
+        vm.setFirstOnStatement(false)
+        vm.selectAccount("plain")
+        assertTrue(vm.uiState.value.form.firstOnStatement)
+        vm.selectAccount("card")
+        assertTrue(vm.uiState.value.offersStatementChoice)
+        assertFalse(vm.uiState.value.afterClosing)
+
+        vm.setFirstOnStatement(false)
+        vm.setRepeat(EntryRepeat.Monthly)
+        vm.setRepeat(EntryRepeat.Installments)
+        assertTrue(vm.uiState.value.form.firstOnStatement)
+
+        vm.setFirstOnStatement(false)
+        vm.setDate(LocalDate(2026, 7, 10))
+        vm.setDate(TEST_TODAY)
+        assertTrue(vm.uiState.value.form.firstOnStatement)
+
+        vm.setFirstOnStatement(false)
+        vm.setType(TransactionType.INCOME)
+        vm.setType(TransactionType.EXPENSE)
+        assertTrue(vm.uiState.value.form.firstOnStatement)
+    }
+
+    @Test
+    fun `GIVEN an account that does not settle WHEN the choice is set THEN it is ignored`() {
+        val vm = viewModel(accounts = cardAccounts())
+        vm.fill("10000", EntryRepeat.Installments)
+        vm.selectAccount("plain")
+
+        vm.setFirstOnStatement(false)
+
+        assertTrue(vm.uiState.value.form.firstOnStatement)
+        assertFalse(vm.uiState.value.afterClosing)
+    }
+
+    @Test
+    fun `GIVEN the choice turned off and the first marked paid WHEN saved THEN the first installment is not paid`() =
+        runTest {
+            val vm = viewModel(accounts = cardAccounts())
+            vm.fill("10000", EntryRepeat.Installments)
+            vm.setSettled(true)
+            vm.setFirstOnStatement(false)
+
+            vm.save()
+
+            assertTrue(transactions.stored.all { it.settledOn == null })
         }
 
     @Test

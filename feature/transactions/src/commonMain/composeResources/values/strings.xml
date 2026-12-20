@@ -120,8 +120,10 @@
     <string name="tx_settled_first_installment">I already paid the first installment</string>
     <string name="tx_settled_first_expense">I already paid the first one</string>
     <string name="tx_settled_first_income">I already received the first one</string>
-    <string name="tx_on_statement_title">%1$s installment: on the statement</string>
-    <string name="tx_on_statement_text">Installments up to the current month go on the account statement and count as paid.</string>
+    <string name="tx_on_statement_title">First installment on this statement</string>
+    <string name="tx_on_statement_off">Starts in %1$s</string>
+    <string name="tx_month_with_year">%1$s %2$d</string>
+    <string name="tx_months_lowercase">false</string>
     <string name="tx_more_options">More options</string>
     <string name="tx_out_of_calc">Outside the calculations</string>
     <string name="tx_out_of_calc_text">Counts in the balance, not in the month income and expenses.</string>

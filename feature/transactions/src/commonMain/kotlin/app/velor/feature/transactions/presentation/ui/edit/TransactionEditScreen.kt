@@ -99,6 +99,7 @@ import app.velor.core.designsystem.resources.field_value_description
 import app.velor.core.designsystem.resources.money_hidden
 import app.velor.core.designsystem.util.HIDDEN_AMOUNT
 import app.velor.core.designsystem.composition.LocalPrivacy
+import app.velor.core.designsystem.util.fullMonthName
 import app.velor.core.designsystem.util.shortMonthName
 import app.velor.core.domain.finance.model.FinanceError
 import app.velor.core.domain.finance.model.FinanceLimits
@@ -106,6 +107,7 @@ import app.velor.core.domain.finance.model.FinanceResult
 import app.velor.core.domain.finance.model.TransactionType
 import app.velor.core.router.model.NavigationModel
 import app.velor.core.domain.finance.rule.SeriesEditReach
+import app.velor.core.domain.finance.rule.installmentDate
 import app.velor.core.router.navkey.transactions.SeriesEditScope
 import app.velor.core.ui.interfaces.Intent
 import app.velor.core.ui.util.UiEventsObserver
@@ -178,7 +180,9 @@ import app.velor.feature.transactions.resources.tx_no_accounts_text
 import app.velor.feature.transactions.resources.tx_no_accounts_title
 import app.velor.feature.transactions.resources.tx_not_editable
 import app.velor.feature.transactions.resources.tx_not_found
-import app.velor.feature.transactions.resources.tx_on_statement_text
+import app.velor.feature.transactions.resources.tx_month_with_year
+import app.velor.feature.transactions.resources.tx_months_lowercase
+import app.velor.feature.transactions.resources.tx_on_statement_off
 import app.velor.feature.transactions.resources.tx_on_statement_title
 import app.velor.feature.transactions.resources.tx_out_of_calc
 import app.velor.feature.transactions.resources.tx_out_of_calc_text
@@ -599,7 +603,7 @@ private fun EntryBody(
                     color = colors.muted,
                 )
             }
-            if (!uiState.canSettle && uiState.series == null) {
+            if (!uiState.canSettle && uiState.series == null && !uiState.offersStatementChoice) {
                 Text(
                     text = stringResource(Res.string.tx_future_pending),
                     variant = TextVariant.BodySmall,
@@ -1007,16 +1011,22 @@ private fun SettledRow(
 ) {
     val form = uiState.form
     val date = form.date
-    if (uiState.firstOnStatement && date != null) {
+    if (uiState.offersStatementChoice && date != null) {
+        val onStatement = form.firstOnStatement
+        val shifted = installmentDate(date, 1, afterClosing = true)
         SwitchRow(
-            title = stringResource(
-                Res.string.tx_on_statement_title,
-                shortMonthName(date.month.ordinal + 1).lowercase(),
-            ),
-            subtitle = stringResource(Res.string.tx_on_statement_text),
-            checked = true,
-            enabled = false,
-            onCheckedChange = {},
+            title = stringResource(Res.string.tx_on_statement_title),
+            subtitle = if (onStatement) {
+                statementMonthLabel(date, uiState.today, inSentence = false)
+            } else {
+                stringResource(
+                    Res.string.tx_on_statement_off,
+                    statementMonthLabel(shifted, uiState.today, inSentence = true),
+                )
+            },
+            checked = onStatement,
+            enabled = !uiState.saving,
+            onCheckedChange = { onExecuteIntent(TransactionEditIntent.SetFirstOnStatement(it)) },
         )
     } else if (uiState.canSettle) {
         val repeating = uiState.canRepeat && form.repeat != EntryRepeat.None
@@ -1034,6 +1044,17 @@ private fun SettledRow(
             checked = form.settled,
             onCheckedChange = { onExecuteIntent(TransactionEditIntent.SetSettled(it)) },
         )
+    }
+}
+
+@Composable
+private fun statementMonthLabel(date: LocalDate, today: LocalDate?, inSentence: Boolean): String {
+    val name = fullMonthName(date.month.ordinal + 1)
+    val month = if (inSentence && stringResource(Res.string.tx_months_lowercase).toBoolean()) name.lowercase() else name
+    return if (today != null && date.year != today.year) {
+        stringResource(Res.string.tx_month_with_year, month, date.year)
+    } else {
+        month
     }
 }
 

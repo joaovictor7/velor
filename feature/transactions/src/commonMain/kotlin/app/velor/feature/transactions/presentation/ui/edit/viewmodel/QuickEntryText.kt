@@ -65,7 +65,7 @@ internal class QuickEntryText(
                 saveFailed = false,
                 errorFocus = null,
                 quick = current.quick.appliedWith(merge, current.form),
-            )
+            ).withStatementChoiceReset()
         }
         refresh()
     }

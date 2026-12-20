@@ -9,13 +9,10 @@ import app.velor.core.domain.finance.model.TransactionDraft
 import app.velor.core.domain.finance.model.TransactionType
 import app.velor.core.domain.finance.rule.OccurrenceEdit
 import app.velor.core.domain.finance.rule.canSettleEntry
-import app.velor.core.domain.finance.rule.dateInMonth
+import app.velor.core.domain.finance.rule.installmentDate
 import app.velor.core.domain.finance.rule.signedEntryAmount
 import app.velor.core.domain.finance.rule.splitInstallments
-import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
-import kotlinx.datetime.plus
-import kotlinx.datetime.yearMonth
 
 internal enum class EntryRepeat { None, Installments, Monthly }
 
@@ -30,6 +27,7 @@ internal data class EntryForm(
     val date: LocalDate? = null,
     val settled: Boolean = true,
     val settledChoice: Boolean = true,
+    val firstOnStatement: Boolean = true,
     val accountId: String? = null,
     val counterAccountId: String? = null,
     val expenseCategoryId: String? = null,
@@ -59,7 +57,7 @@ internal data class EntryForm(
             InstallmentAmountMode.PerInstallment -> amount.magnitudeCents * (installmentCountValue ?: 0)
         }
 
-    fun installmentPlan(): FinanceResult<InstallmentPlan>? {
+    fun installmentPlan(afterClosing: Boolean = false): FinanceResult<InstallmentPlan>? {
         val date = date ?: return null
         if (repeat != EntryRepeat.Installments || amount.magnitudeCents == 0L) return null
         val count = installmentCountValue ?: return FinanceResult.Failure(FinanceError.InvalidInstallmentCount)
@@ -69,7 +67,7 @@ internal data class EntryForm(
                 InstallmentPlan(
                     parts = split.value.map { -it },
                     totalCents = installmentTotalCents,
-                    lastDate = dateInMonth(date.yearMonth.plus(count - 1, DateTimeUnit.MONTH), date.day),
+                    lastDate = installmentDate(date, count, afterClosing),
                 ),
             )
         }
@@ -132,6 +130,7 @@ internal fun EntryForm.toSeriesDraft(id: String, today: LocalDate): SeriesDraft?
         installments = if (installments) installmentCountValue ?: 0 else null,
         date = date,
         firstSettled = settled && canSettleEntry(date, today),
+        afterStatementClosing = installments && !firstOnStatement,
         accountId = accountId,
         categoryId = categoryId,
         description = description,

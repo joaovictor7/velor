@@ -42,6 +42,13 @@ fun splitInstallments(totalCents: Long, count: Int): FinanceResult<List<Long>> {
 fun dateInMonth(month: YearMonth, day: Int): LocalDate = month.onDay(minOf(day, month.numberOfDays))
 
 /**
+ * The date of installment [number] (from 1) of a purchase made on [purchase], always on the day of the purchase or the
+ * last day of a shorter month. [afterClosing] moves every installment one month on.
+ */
+fun installmentDate(purchase: LocalDate, number: Int, afterClosing: Boolean = false): LocalDate =
+    dateInMonth(purchase.yearMonth.plus(number - 1 + if (afterClosing) 1 else 0, DateTimeUnit.MONTH), purchase.day)
+
+/**
  * Validates [series] and builds everything its creation writes: the installments, or the monthly occurrences
  * from its start month through the current month plus [FinanceLimits.OCCURRENCE_HORIZON_MONTHS] - 1 (at least the
  * start month). A monthly series cannot start before [earliestMonthlyStart].
