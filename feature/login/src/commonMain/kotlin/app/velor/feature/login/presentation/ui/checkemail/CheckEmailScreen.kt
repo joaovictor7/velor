@@ -12,7 +12,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
@@ -24,15 +23,12 @@ import app.velor.core.designsystem.component.button.enums.ButtonSize
 import app.velor.core.designsystem.component.button.enums.ButtonVariant
 import app.velor.core.designsystem.component.text.Text
 import app.velor.core.designsystem.component.text.enums.TextVariant
-import app.velor.core.designsystem.component.toast.rememberToastState
 import app.velor.core.designsystem.composition.LocalWindowWidthClass
 import app.velor.core.designsystem.theme.VelorTheme
 import app.velor.core.designsystem.window.WindowWidthClass
 import app.velor.core.ui.interfaces.Intent
-import app.velor.core.ui.util.UiEventsObserver
 import app.velor.feature.login.presentation.ui.checkemail.viewmodel.CheckEmailIntent
 import app.velor.feature.login.presentation.ui.checkemail.viewmodel.CheckEmailIntentReceiver
-import app.velor.feature.login.presentation.ui.checkemail.viewmodel.CheckEmailUiEvent
 import app.velor.feature.login.presentation.ui.checkemail.viewmodel.CheckEmailUiState
 import app.velor.feature.login.presentation.ui.component.LoginLayout
 import app.velor.feature.login.presentation.ui.lastaccess.LastAccessState
@@ -45,10 +41,6 @@ import app.velor.feature.login.resources.login_confirmed
 import app.velor.feature.login.resources.login_resend_email
 import app.velor.feature.login.resources.login_resend_in
 import app.velor.feature.login.resources.login_use_other_email
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.emptyFlow
-import kotlinx.coroutines.launch
-import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -59,28 +51,15 @@ private val iconSize = VelorTheme.sizing.iconLg
 @Composable
 internal fun CheckEmailScreen(
     uiState: CheckEmailUiState,
-    uiEvent: Flow<CheckEmailUiEvent> = emptyFlow(),
     onExecuteIntent: (Intent<CheckEmailIntentReceiver>) -> Unit = {},
     lastAccess: LastAccessState = LastAccessState.Sample,
 ) {
-    val toastState = rememberToastState()
-    val scope = rememberCoroutineScope()
     val resendEnabled = uiState.resendSeconds == 0 && !uiState.isBusy
-
-    UiEventsObserver(uiEvent) { event ->
-        when (event) {
-            is CheckEmailUiEvent.ShowToast -> scope.launch {
-                val message = getString(event.message, *event.formatArgs.toTypedArray())
-                toastState.show(message = message, kind = event.kind)
-            }
-        }
-    }
 
     LoginLayout(
         title = stringResource(Res.string.login_check_email_title),
         step = STEP,
         lastAccess = lastAccess,
-        toastState = toastState,
     ) {
         EmailNotice(email = uiState.email)
         if (uiState.showNotVerifiedNote) {

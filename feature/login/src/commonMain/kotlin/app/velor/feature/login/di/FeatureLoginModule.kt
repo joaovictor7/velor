@@ -1,5 +1,6 @@
 package app.velor.feature.login.di
 
+import app.velor.core.designsystem.component.toast.ToastCenterMessenger
 import app.velor.core.router.interfaces.NavGraph
 import app.velor.core.ui.util.AsyncTaskUtils
 import app.velor.feature.login.analytic.screen.CheckEmailScreenAnalytic
@@ -38,6 +39,7 @@ val featureLoginModule = module {
             signInUseCase = get(),
             sendPasswordResetUseCase = get(),
             accountNotices = get(),
+            messenger = ToastCenterMessenger(get()),
             asyncTaskUtils = AsyncTaskUtils(get(), SignInScreenAnalytic),
         )
     }
@@ -80,6 +82,7 @@ val featureLoginModule = module {
             signOutUseCase = get(),
             invalidateSessionUseCase = get(),
             syncAccountBestEffortUseCase = get(),
+            messenger = ToastCenterMessenger(get()),
             asyncTaskUtils = AsyncTaskUtils(get(), CheckEmailScreenAnalytic),
         )
     }

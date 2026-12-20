@@ -610,12 +610,14 @@ private fun FlowContent(data: InsightsData) {
             contentDescription = chartDescription,
         )
         Column {
-            data.flow.forEach { bar -> FlowMonthRow(
+            data.flow.forEach { bar ->
+                FlowMonthRow(
                     bar = bar,
                     currencyCode = data.currencyCode,
                     leftLabel = leftLabel,
                     shortLabel = shortLabel,
-                ) }
+                )
+            }
         }
         Text(
             text = stringResource(Res.string.insights_flow_note, dayMonthText(data.today)),

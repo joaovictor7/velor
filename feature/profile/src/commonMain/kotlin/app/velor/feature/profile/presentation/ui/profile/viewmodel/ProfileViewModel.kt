@@ -5,7 +5,7 @@ import app.velor.core.analytic.event.CommonAnalyticEvent
 import app.velor.core.analytic.sender.AnalyticSender
 import app.velor.core.auth.usecase.DeleteUserAccountUseCase
 import app.velor.core.auth.usecase.SendPasswordResetUseCase
-import app.velor.core.auth.util.passwordRequirements
+import app.velor.core.auth.util.isPasswordAllowed
 import app.velor.core.common.messaging.Messenger
 import app.velor.core.domain.model.auth.AuthError
 import app.velor.core.domain.model.auth.AuthState
@@ -114,8 +114,7 @@ internal class ProfileViewModel(
         val state = _uiState.value
         if (state.sheet != ProfileSheet.Password || state.submitting || currentPassword.isEmpty()) return
         when {
-            !passwordRequirements(newPassword).allMet || newPassword.length > MAX_PASSWORD_LENGTH ->
-                fail(ProfileError.WeakPassword)
+            !isPasswordAllowed(newPassword) -> fail(ProfileError.WeakPassword)
             newPassword == currentPassword -> fail(ProfileError.SamePassword)
             else -> submit(ProfileSheet.Password, FailureKind.Password) {
                 accounts.changePassword(currentPassword, newPassword)
@@ -213,10 +212,6 @@ internal class ProfileViewModel(
         val userId = currentUserId()
         val pending = notices.get().pendingEmailChange?.takeIf { it.userId == userId }
         _uiState.update { it.copy(pendingEmail = pending?.newEmail) }
-    }
-
-    private companion object {
-        const val MAX_PASSWORD_LENGTH = 256
     }
 
     private enum class FailureKind { General, Password, Delete }

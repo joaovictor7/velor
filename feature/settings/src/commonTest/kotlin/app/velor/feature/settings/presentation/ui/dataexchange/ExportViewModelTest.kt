@@ -104,7 +104,7 @@ class ExportViewModelTest : BaseTest() {
         viewModel.generate()
 
         viewModel.requestSave()
-        viewModel.requestShare(null)
+        viewModel.requestShare()
 
         assertEquals(DeliveryKind.Save, viewModel.uiState.value.request?.kind)
     }
@@ -113,7 +113,7 @@ class ExportViewModelTest : BaseTest() {
     fun `GIVEN a delivery WHEN it is cancelled THEN the request ends without a message`() = runTest {
         val viewModel = viewModel()
         viewModel.generate()
-        viewModel.requestShare(null)
+        viewModel.requestShare()
 
         viewModel.delivered(HandOffResult.Cancelled)
 

@@ -63,7 +63,6 @@ internal class NavGraphImpl(
             SignInScreen(
                 lastAccess = lastAccess,
                 uiState = uiState,
-                uiEvent = viewModel.uiEvent,
                 onExecuteIntent = viewModel::executeIntent,
                 onBack = navBackStack::navigateBack,
             )
@@ -131,7 +130,6 @@ internal class NavGraphImpl(
             CheckEmailScreen(
                 lastAccess = lastAccess,
                 uiState = uiState,
-                uiEvent = viewModel.uiEvent,
                 onExecuteIntent = viewModel::executeIntent,
             )
         }

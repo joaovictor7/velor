@@ -46,6 +46,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
@@ -258,17 +260,21 @@ internal class LedgerViewModel(
     private fun observe() {
         observeJob?.cancel()
         observeJob = viewModelScope.launch {
-            val titles = entryTitles()
             asyncTaskUtils.runFlowTask(
-                flow = combine(
-                    observeLedger(),
-                    categories.observeAll(),
-                    series.observeAll(),
-                    selection,
-                    institutions.observeLogos(),
-                ) { ledger, categoryList, seriesList, current, logoByIspb ->
-                    snapshotOf(ledger, categoryList, seriesList, current, titles, logoByIspb)
-                }.flowOn(computation),
+                flow = flow {
+                    val titles = entryTitles()
+                    emitAll(
+                        combine(
+                            observeLedger(),
+                            categories.observeAll(),
+                            series.observeAll(),
+                            selection,
+                            institutions.observeLogos(),
+                        ) { ledger, categoryList, seriesList, current, logoByIspb ->
+                            snapshotOf(ledger, categoryList, seriesList, current, titles, logoByIspb)
+                        }.flowOn(computation),
+                    )
+                },
                 onError = { _uiState.update { it.copy(status = LedgerStatus.Error) } },
             ) { snapshot ->
                 _uiState.update {

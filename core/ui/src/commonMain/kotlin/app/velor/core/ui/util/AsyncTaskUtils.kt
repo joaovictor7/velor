@@ -44,7 +44,7 @@ class AsyncTaskUtils(
         onCompletion: (suspend () -> Unit)? = null,
         onError: (suspend (e: Throwable) -> Unit)? = null,
         onCollect: (param: T) -> Unit
-    ) = runAsyncTask(onError, onCompletion) {
+    ) = runAsyncTask(onError) {
         flow.onStart { onStart?.invoke() }
             .catch { errorHandler(it, onError) }
             .onCompletion { onCompletion?.invoke() }

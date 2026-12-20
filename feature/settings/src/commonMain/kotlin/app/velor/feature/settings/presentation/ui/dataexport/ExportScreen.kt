@@ -77,17 +77,17 @@ internal fun ExportScreen(
         exchange.clearTemporaryFiles()
         onDispose { exchange.clearTemporaryFiles() }
     }
+    var shareAnchor by remember { mutableStateOf<Rect?>(null) }
     LaunchedEffect(uiState.request) {
         val request = uiState.request ?: return@LaunchedEffect
         val file = uiState.file
         val result = when {
             file == null -> HandOffResult.Failed
             request.kind == DeliveryKind.Save -> exchange.save(file.name, ZIP_MIME, file.bytes)
-            else -> exchange.share(file.name, ZIP_MIME, file.bytes, request.anchor)
+            else -> exchange.share(file.name, ZIP_MIME, file.bytes, shareAnchor)
         }
         onExecuteIntent(ExportIntent.Delivered(result))
     }
-    var shareAnchor by remember { mutableStateOf<Rect?>(null) }
     AppScaffold(
         topBar = {
             ContentContainer(
@@ -155,7 +155,7 @@ internal fun ExportScreen(
                                     text = stringResource(Res.string.export_share),
                                     variant = ButtonVariant.Secondary,
                                     enabled = !uiState.delivering,
-                                    onClick = { onExecuteIntent(ExportIntent.Share(shareAnchor)) },
+                                    onClick = { onExecuteIntent(ExportIntent.Share) },
                                 )
                             }
                             else -> Retry(onExecuteIntent)

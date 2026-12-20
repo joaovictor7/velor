@@ -1,6 +1,5 @@
 package app.velor.feature.settings.presentation.ui.dataexport
 
-import androidx.compose.ui.geometry.Rect
 import app.velor.core.domain.finance.exchange.ExportedData
 import app.velor.core.domain.finance.exchange.ImportIssue
 import app.velor.core.ui.file.HandOffResult
@@ -21,7 +20,7 @@ internal enum class ExportStep { Intro, Preparing, Ready, Failed, Unavailable, E
 
 internal enum class DeliveryKind { Save, Share }
 
-internal data class DeliveryRequest(val kind: DeliveryKind, val anchor: Rect? = null)
+internal data class DeliveryRequest(val kind: DeliveryKind)
 
 internal data class ExportUiState(
     val step: ExportStep = ExportStep.Intro,

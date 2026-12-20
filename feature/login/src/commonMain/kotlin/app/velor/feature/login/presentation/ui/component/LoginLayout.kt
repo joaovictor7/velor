@@ -32,6 +32,7 @@ import app.velor.core.designsystem.component.text.Text
 import app.velor.core.designsystem.component.text.enums.TextVariant
 import app.velor.core.designsystem.component.toast.ToastHost
 import app.velor.core.designsystem.component.toast.ToastState
+import app.velor.core.designsystem.composition.LocalToastState
 import app.velor.core.designsystem.composition.LocalWindowWidthClass
 import app.velor.core.designsystem.theme.VelorTheme
 import app.velor.core.designsystem.window.WindowWidthClass
@@ -60,7 +61,7 @@ internal fun LoginLayout(
     lastAccess: LastAccessState = LastAccessState.Sample,
     showPreview: Boolean = false,
     onBack: (() -> Unit)? = null,
-    toastState: ToastState? = null,
+    toastState: ToastState? = LocalToastState.current,
     heroAction: (@Composable () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {

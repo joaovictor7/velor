@@ -11,7 +11,7 @@ private const val KEYPAD_ROWS = 4
 private const val KEYPAD_GAPS = 3
 private const val STACKED_FIELDS = 2
 private const val NAME_LINES = 2
-private val captionLine = 16.dp
+private val captionLine = Spacing.md
 
 /**
  * Whether the entry screen must scroll the keypad and the save button with the form: true when the height left by

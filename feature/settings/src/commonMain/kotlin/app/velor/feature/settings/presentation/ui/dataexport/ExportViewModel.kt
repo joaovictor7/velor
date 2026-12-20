@@ -1,6 +1,5 @@
 package app.velor.feature.settings.presentation.ui.dataexport
 
-import androidx.compose.ui.geometry.Rect
 import androidx.lifecycle.viewModelScope
 import app.velor.core.analytic.event.CommonAnalyticEvent
 import app.velor.core.analytic.sender.AnalyticSender
@@ -67,7 +66,7 @@ internal class ExportViewModel(
 
     override fun requestSave() = request(DeliveryRequest(DeliveryKind.Save))
 
-    override fun requestShare(anchor: Rect?) = request(DeliveryRequest(DeliveryKind.Share, anchor))
+    override fun requestShare() = request(DeliveryRequest(DeliveryKind.Share))
 
     override fun delivered(result: HandOffResult) {
         _uiState.update {

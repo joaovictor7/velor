@@ -1,6 +1,5 @@
 package app.velor.feature.login.presentation.ui.checkemail.viewmodel
 
-import app.cash.turbine.test
 import app.velor.core.analytic.sender.AnalyticSender
 import app.velor.core.auth.usecase.ConfirmEmailVerifiedUseCase
 import app.velor.core.auth.usecase.InvalidateSessionUseCase
@@ -9,7 +8,6 @@ import app.velor.core.auth.usecase.ResendEmailVerificationUseCase
 import app.velor.core.auth.usecase.SignOutUseCase
 import app.velor.core.auth.usecase.SyncAccountBestEffortUseCase
 import app.velor.core.auth.usecase.SyncAccountUseCase
-import app.velor.core.designsystem.component.toast.enums.ToastKind
 import app.velor.core.domain.model.auth.AuthError
 import app.velor.core.domain.model.auth.AuthProvider
 import app.velor.core.domain.model.auth.AuthState
@@ -17,13 +15,10 @@ import app.velor.core.domain.model.auth.AuthUser
 import app.velor.core.domain.repository.AccountRepository
 import app.velor.core.domain.repository.AuthRepository
 import app.velor.core.testing.BaseTest
+import app.velor.core.testing.messaging.RecordingMessenger
 import app.velor.core.ui.util.AsyncTaskUtils
 import app.velor.feature.login.analytic.screen.CheckEmailScreenAnalytic
-import app.velor.feature.login.resources.Res
-import app.velor.feature.login.resources.login_toast_network_error
-import app.velor.feature.login.resources.login_toast_resent
-import app.velor.feature.login.resources.login_toast_too_many_requests
-import app.velor.feature.login.resources.login_toast_too_many_requests_seconds
+import app.velor.feature.login.presentation.message.LoginMessage
 import dev.mokkery.MockMode
 import dev.mokkery.answering.returns
 import dev.mokkery.answering.throws
@@ -40,7 +35,7 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
-import kotlin.test.assertIs
+import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
 
 class CheckEmailViewModelTest : BaseTest() {
@@ -49,6 +44,7 @@ class CheckEmailViewModelTest : BaseTest() {
     private val analyticSender = mock<AnalyticSender>(MockMode.autoUnit)
     private val auth = mock<AuthRepository>(MockMode.autoUnit)
     private val accounts = mock<AccountRepository>(MockMode.autoUnit)
+    private val messenger = RecordingMessenger<LoginMessage>()
     private val authState = MutableStateFlow<AuthState>(
         AuthState.SignedIn(
             AuthUser(
@@ -71,6 +67,7 @@ class CheckEmailViewModelTest : BaseTest() {
             signOutUseCase = SignOutUseCase(auth),
             invalidateSessionUseCase = InvalidateSessionUseCase(auth),
             syncAccountBestEffortUseCase = SyncAccountBestEffortUseCase(SyncAccountUseCase(accounts)),
+            messenger = messenger,
             asyncTaskUtils = AsyncTaskUtils(analyticSender, CheckEmailScreenAnalytic),
         )
     }
@@ -94,15 +91,11 @@ class CheckEmailViewModelTest : BaseTest() {
         runTest {
             val viewModel = viewModel()
 
-            viewModel.uiEvent.test {
-                viewModel.resend()
+            viewModel.resend()
 
-                val event = assertIs<CheckEmailUiEvent.ShowToast>(awaitItem())
-                assertEquals(Res.string.login_toast_resent, event.message)
-                assertEquals(listOf(email), event.formatArgs)
-                assertEquals(60, viewModel.uiState.value.resendSeconds)
-                assertFalse(viewModel.uiState.value.isResending)
-            }
+            assertEquals(listOf(LoginMessage.VerificationResent(email)), messenger.shown.map { it.message })
+            assertEquals(60, viewModel.uiState.value.resendSeconds)
+            assertFalse(viewModel.uiState.value.isResending)
         }
 
     @Test
@@ -138,14 +131,9 @@ class CheckEmailViewModelTest : BaseTest() {
         everySuspend { auth.resendVerification() } throws AuthError.TooManyRequests(retryAfterSeconds = 30)
         val viewModel = viewModel()
 
-        viewModel.uiEvent.test {
-            viewModel.resend()
+        viewModel.resend()
 
-            val event = assertIs<CheckEmailUiEvent.ShowToast>(awaitItem())
-            assertEquals(Res.string.login_toast_too_many_requests_seconds, event.message)
-            assertEquals(listOf("30"), event.formatArgs)
-            assertEquals(ToastKind.Error, event.kind)
-        }
+        assertEquals(listOf(LoginMessage.TooManyRequestsWait(30)), messenger.shown.map { it.message })
         assertEquals(30, viewModel.uiState.value.resendSeconds)
         passTime(30)
         assertEquals(0, viewModel.uiState.value.resendSeconds)
@@ -156,13 +144,9 @@ class CheckEmailViewModelTest : BaseTest() {
         everySuspend { auth.resendVerification() } throws AuthError.TooManyRequests(retryAfterSeconds = null)
         val viewModel = viewModel()
 
-        viewModel.uiEvent.test {
-            viewModel.resend()
+        viewModel.resend()
 
-            val event = assertIs<CheckEmailUiEvent.ShowToast>(awaitItem())
-            assertEquals(Res.string.login_toast_too_many_requests, event.message)
-            assertEquals(ToastKind.Error, event.kind)
-        }
+        assertEquals(listOf(LoginMessage.TooManyRequests), messenger.shown.map { it.message })
         assertEquals(60, viewModel.uiState.value.resendSeconds)
     }
 
@@ -171,13 +155,9 @@ class CheckEmailViewModelTest : BaseTest() {
         everySuspend { auth.resendVerification() } throws AuthError.Network()
         val viewModel = viewModel()
 
-        viewModel.uiEvent.test {
-            viewModel.resend()
+        viewModel.resend()
 
-            val event = assertIs<CheckEmailUiEvent.ShowToast>(awaitItem())
-            assertEquals(Res.string.login_toast_network_error, event.message)
-            assertEquals(ToastKind.Error, event.kind)
-        }
+        assertEquals(listOf(LoginMessage.NetworkError), messenger.shown.map { it.message })
         assertEquals(0, viewModel.uiState.value.resendSeconds)
         assertFalse(viewModel.uiState.value.isResending)
 
@@ -191,13 +171,21 @@ class CheckEmailViewModelTest : BaseTest() {
             everySuspend { auth.resendVerification() } throws AuthError.InvalidSession()
             val viewModel = viewModel()
 
-            viewModel.uiEvent.test {
-                viewModel.resend()
+            viewModel.resend()
 
-                expectNoEvents()
-            }
+            assertTrue(messenger.shown.isEmpty())
             assertEquals(0, viewModel.uiState.value.resendSeconds)
             assertFalse(viewModel.uiState.value.isResending)
             verifySuspend(VerifyMode.exactly(1)) { auth.invalidateSession() }
         }
+
+    @Test
+    fun `GIVEN an unexpected failure WHEN resending THEN the generic message is shown`() = runTest {
+        everySuspend { auth.resendVerification() } throws IllegalStateException("broken")
+        val viewModel = viewModel()
+
+        viewModel.resend()
+
+        assertEquals(listOf(LoginMessage.UnknownError), messenger.shown.map { it.message })
+    }
 }

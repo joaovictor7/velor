@@ -1,6 +1,5 @@
 package app.velor.feature.settings.presentation.ui.dataexport
 
-import androidx.compose.ui.geometry.Rect
 import app.velor.core.ui.file.HandOffResult
 import app.velor.core.ui.interfaces.Intent
 import app.velor.core.ui.interfaces.IntentReceiver
@@ -8,7 +7,7 @@ import app.velor.core.ui.interfaces.IntentReceiver
 internal interface ExportIntentReceiver : IntentReceiver<ExportIntentReceiver> {
     fun generate()
     fun requestSave()
-    fun requestShare(anchor: Rect?)
+    fun requestShare()
     fun delivered(result: HandOffResult)
 }
 
@@ -21,8 +20,8 @@ internal sealed interface ExportIntent : Intent<ExportIntentReceiver> {
         override fun execute(intentReceiver: ExportIntentReceiver) = intentReceiver.requestSave()
     }
 
-    data class Share(private val anchor: Rect?) : ExportIntent {
-        override fun execute(intentReceiver: ExportIntentReceiver) = intentReceiver.requestShare(anchor)
+    data object Share : ExportIntent {
+        override fun execute(intentReceiver: ExportIntentReceiver) = intentReceiver.requestShare()
     }
 
     data class Delivered(private val result: HandOffResult) : ExportIntent {
