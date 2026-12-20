@@ -94,6 +94,11 @@ fun shortWeekdayName(day: DayOfWeek): String = stringResource(
 @Composable
 fun dayLabel(date: LocalDate): String = "${shortWeekdayName(date.dayOfWeek)} ${date.day.toString().padStart(2, '0')}"
 
+/** Day and short month ("28 nov"), for rows whose header does not say the date. */
+@Composable
+fun dayShortMonthLabel(date: LocalDate): String =
+    "${date.day} ${shortMonthName(date.month.ordinal + 1).lowercase()}"
+
 /** [dayLabel] with the month, and the year when it is not [currentYear]; for lists that span several months. */
 @Composable
 fun dayMonthLabel(date: LocalDate, currentYear: Int): String {

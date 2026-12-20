@@ -23,6 +23,7 @@ import app.velor.core.designsystem.resources.ledger_entry_others
 import app.velor.core.designsystem.resources.ledger_entry_transfer
 import app.velor.core.designsystem.resources.status_paid
 import app.velor.core.designsystem.resources.status_received
+import app.velor.core.designsystem.util.dayShortMonthLabel
 import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.stringResource
 
@@ -30,7 +31,8 @@ import org.jetbrains.compose.resources.stringResource
  * The one row every list of transactions uses; [onPay] is shown only while the entry can still be paid. A [note]
  * (when it is due, for instance) replaces the supporting line and the status badge, because it already says it.
  * [leading] replaces the mark of the entry (a due-day badge, for instance); [reservePayColumn] false drops the free
- * space kept for the pay button on rows that have none.
+ * space kept for the pay button on rows that have none. [showDate] puts the date of the entry in the place of the
+ * category, for groups whose header is not a day; the category is still spoken.
  */
 @Composable
 fun LedgerEntryRow(
@@ -40,12 +42,13 @@ fun LedgerEntryRow(
     onPay: (() -> Unit)? = null,
     leading: (@Composable () -> Unit)? = null,
     reservePayColumn: Boolean = true,
+    showDate: Boolean = false,
     onClick: () -> Unit,
 ) {
     val colors = VelorTheme.colors
     val title = entry.displayTitle()
     val urgency = entry.dueUrgency()
-    val support = entry.supportLine()
+    val support = entry.supportLine(date = if (showDate) dayShortMonthLabel(entry.date) else null)
     LedgerRow(
         modifier = modifier,
         sigla = entry.sigla,
@@ -107,7 +110,7 @@ fun LedgerEntry.repetitionText(): String? = when {
     else -> null
 }
 
-private fun LedgerEntry.supportLine(): (@Composable () -> Unit)? {
+private fun LedgerEntry.supportLine(date: String?): (@Composable () -> Unit)? {
     val category = categoryName?.takeIf {
         it.isNotBlank() && (kind == LedgerEntryKind.Expense || kind == LedgerEntryKind.Income)
     }
@@ -116,10 +119,11 @@ private fun LedgerEntry.supportLine(): (@Composable () -> Unit)? {
     val counter = counterAccountName?.takeIf { showAccount && kind == LedgerEntryKind.Transfer }
         ?.let { LedgerAccountMark(it, counterAccountLogoUrl, counterAccountLogoShared) }
     val repeats = installmentNumber != null && installmentCount != null || monthly
-    if (category == null && account == null && counter == null && !repeats) return null
+    if (date == null && category == null && account == null && counter == null && !repeats) return null
     return {
         LedgerSupportLine(
-            category = category,
+            category = date ?: category,
+            categoryDescription = date?.let { listOfNotNull(it, category).joinToString() },
             account = account,
             transferTo = counter,
             installmentCurrent = installmentNumber,
@@ -198,6 +202,7 @@ private fun Preview() {
                         onPay = { },
                         onClick = { },
                     )
+                    LedgerEntryRow(entry = entry, showDate = true, onPay = { }, onClick = { })
                     listOf(LedgerEntryStatus.NextInvoice, LedgerEntryStatus.NextInvoicePaid).forEach { status ->
                         LedgerEntryRow(
                             entry = entry.copy(status = status, canPay = false, statementMonth = 1),

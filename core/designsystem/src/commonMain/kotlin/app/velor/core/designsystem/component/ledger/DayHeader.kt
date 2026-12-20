@@ -39,7 +39,7 @@ fun DayHeader(
                 ),
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            Text(text = label, variant = TextVariant.Kicker)
+            Text(modifier = Modifier.dayHeaderLabel(), text = label, variant = TextVariant.Kicker)
             DayTotals(totalCents = totalCents, currencyCode = currencyCode, others = otherTotals)
         }
         Divider()
@@ -53,6 +53,7 @@ private fun Preview() {
         Column {
             DayHeader(label = "Sex 18", totalCents = -39792)
             DayHeader(label = "Qui 17")
+            DayHeader(label = "Compras de novembro", totalCents = -12_345_678)
             DayHeader(
                 label = "Qua 16",
                 totalCents = -4500,

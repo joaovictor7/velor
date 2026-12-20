@@ -78,6 +78,7 @@ private fun LedgerAccountMark.slotId(slot: Slot): SlotId = when {
 internal fun LedgerSupportLine(
     modifier: Modifier = Modifier,
     category: String? = null,
+    categoryDescription: String? = null,
     account: LedgerAccountMark? = null,
     transferTo: LedgerAccountMark? = null,
     installmentCurrent: Int? = null,
@@ -92,7 +93,14 @@ internal fun LedgerSupportLine(
     Layout(
         modifier = if (spoken == null) modifier else modifier.clearAndSetSemantics { contentDescription = spoken },
         content = {
-            if (category != null) SupportText(Modifier.slot(SlotId(Slot.Category, categoryMinWidth)), category)
+            if (category != null) {
+                val described = if (categoryDescription == null) {
+                    Modifier
+                } else {
+                    Modifier.clearAndSetSemantics { contentDescription = categoryDescription }
+                }
+                SupportText(Modifier.slot(SlotId(Slot.Category, categoryMinWidth)).then(described), category)
+            }
             if (account != null) {
                 if (category != null && account.logoUrl == null) {
                     SupportText(Modifier.slot(SlotId(Slot.Separator)), SEPARATOR)

@@ -14,6 +14,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
@@ -52,6 +53,7 @@ fun LedgerTableDayHeader(
             horizontalArrangement = Arrangement.spacedBy(dayHeaderGap),
         ) {
             MaterialText(
+                modifier = Modifier.dayHeaderLabel(),
                 text = label.uppercase(),
                 style = VelorTheme.typography.monoCaption.copy(
                     fontWeight = FontWeight.SemiBold,
@@ -59,6 +61,7 @@ fun LedgerTableDayHeader(
                 ),
                 color = if (today) colors.ink else colors.muted,
                 maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
             if (today) {
                 MaterialText(
@@ -89,6 +92,7 @@ private fun Preview() {
         Column {
             LedgerTableDayHeader(label = "Sex 18 dez", today = true, totalCents = -39792)
             LedgerTableDayHeader(label = "Qui 17 dez", totalCents = 450000)
+            LedgerTableDayHeader(label = "Compras de novembro", totalCents = -21740)
             LedgerTableDayHeader(
                 label = "Qua 16 dez",
                 totalCents = -4500,

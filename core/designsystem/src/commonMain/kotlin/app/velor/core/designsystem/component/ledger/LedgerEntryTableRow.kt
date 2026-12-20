@@ -8,11 +8,12 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import app.velor.core.designsystem.component.flow.enums.FlowType
 import app.velor.core.designsystem.component.ledger.enums.LedgerTableLevel
 import app.velor.core.designsystem.theme.VelorTheme
+import app.velor.core.designsystem.util.dayShortMonthLabel
 import kotlinx.datetime.LocalDate
 
 /**
  * The row of a [LedgerEntry] in the ledger table, the counterpart of [LedgerEntryRow]; [onPay] is shown only while the
- * entry can still be paid.
+ * entry can still be paid. [showDate] adds the date of the entry under the title, for groups whose header is not a day.
  */
 @Composable
 fun LedgerEntryTableRow(
@@ -21,6 +22,7 @@ fun LedgerEntryTableRow(
     entry: LedgerEntry,
     selected: Boolean = false,
     onPay: (() -> Unit)? = null,
+    showDate: Boolean = false,
     onClick: () -> Unit,
 ) {
     val title = entry.displayTitle()
@@ -32,6 +34,7 @@ fun LedgerEntryTableRow(
         sigla = entry.sigla,
         icon = entry.icon,
         title = title,
+        meta = if (showDate) dayShortMonthLabel(entry.date) else null,
         category = entry.categoryName?.takeIf {
             entry.kind == LedgerEntryKind.Income || entry.kind == LedgerEntryKind.Expense
         },
@@ -89,6 +92,7 @@ private fun Preview() {
             LedgerTableLevel.entries.forEach { level ->
                 Column {
                     LedgerEntryTableRow(level = level, entry = base, onPay = { }, onClick = { })
+                    LedgerEntryTableRow(level = level, entry = base, showDate = true, onPay = { }, onClick = { })
                     LedgerEntryTableRow(
                         level = level,
                         entry = base.copy(
