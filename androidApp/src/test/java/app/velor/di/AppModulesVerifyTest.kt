@@ -77,6 +77,7 @@ internal class AppModulesVerifyTest {
             AsyncTaskUtils::class,
             CoroutineDispatcher::class,
             Function1::class,
+            Function3::class,
             Messenger::class,
         )
 
