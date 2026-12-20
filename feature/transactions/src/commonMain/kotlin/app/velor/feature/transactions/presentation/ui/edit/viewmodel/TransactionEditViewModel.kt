@@ -21,7 +21,6 @@ import app.velor.core.domain.finance.rule.OccurrencePayment
 import app.velor.core.domain.finance.rule.seriesScopeReaches
 import app.velor.core.domain.finance.rule.installmentsMovingToStatement
 import app.velor.core.domain.finance.usecase.ConvertToSeriesUseCase
-import app.velor.core.domain.finance.usecase.AdjustmentEdit
 import app.velor.core.domain.finance.usecase.EditBalanceAdjustmentUseCase
 import app.velor.core.domain.finance.usecase.EditSeriesOccurrenceUseCase
 import app.velor.core.domain.finance.usecase.ObserveLedgerUseCase
@@ -127,6 +126,17 @@ internal class TransactionEditViewModel(
     private var seriesMembers: List<FinancialTransaction> = emptyList()
     private val quickText =
         QuickEntryText(_uiState, viewModelScope, interpretQuickEntry, quickEntryContext, asyncTaskUtils)
+    private val saver = TransactionSaver(
+        transactionId = key.transactionId,
+        saveTransaction = saveTransaction,
+        undoSave = undoSave,
+        createSeries = createSeries,
+        undoCreateSeries = undoCreateSeries,
+        editSeries = editSeries,
+        convertToSeries = convertToSeries,
+        editAdjustment = editAdjustment,
+        undoSeries = undoSeries,
+    )
 
     init {
         load()
@@ -461,82 +471,16 @@ internal class TransactionEditViewModel(
                 },
                 onCompletion = { _uiState.update { it.copy(formStatus = it.formStatus.finishSaving()) } },
             ) {
-                if (adjustment != null) {
-                    if (state.dirty) {
-                        saveAdjustment(adjustment)
-                    } else {
+                when (val outcome = saver.save(state, draft, seriesDraft, adjustment)) {
+                    SaveOutcome.Ignored -> Unit
+                    SaveOutcome.Unchanged -> _uiState.update { it.copy(formStatus = it.formStatus.saveSucceeded()) }
+                    is SaveOutcome.Saved -> {
                         _uiState.update { it.copy(formStatus = it.formStatus.saveSucceeded()) }
+                        messenger.show(outcome.message, outcome.undo)
                     }
-                    return@runAsyncTask
-                }
-                if (seriesEdit != null) {
-                    saveOccurrenceEdit(state, seriesEdit)
-                    return@runAsyncTask
-                }
-                if (seriesDraft != null) {
-                    saveSeries(seriesDraft)
-                    return@runAsyncTask
-                }
-                if (editing && !state.dirty) {
-                    _uiState.update { it.copy(formStatus = it.formStatus.saveSucceeded()) }
-                    return@runAsyncTask
-                }
-                when (val result = saveTransaction(draft)) {
-                    is FinanceResult.Success -> {
-                        _uiState.update { it.copy(formStatus = it.formStatus.saveSucceeded()) }
-                        messenger.show(TransactionMessage.Saved) { undoSave(result.value) }
-                    }
-                    is FinanceResult.Failure -> _uiState.update { it.withError(result.error) }
+                    is SaveOutcome.Rejected -> _uiState.update { it.withError(outcome.error) }
                 }
             }
-        }
-    }
-
-    private suspend fun saveOccurrenceEdit(state: TransactionEditUiState, info: SeriesEditInfo) {
-        val edit = state.form.toOccurrenceEdit(state.initialForm, info.scope)
-        if (edit.isEmpty) {
-            _uiState.update { it.copy(formStatus = it.formStatus.saveSucceeded()) }
-            return
-        }
-        val scope = info.scope.toSeriesScope()
-        val target = key.transactionId ?: return
-        when (val result = editSeries(target, scope, edit)) {
-            is FinanceResult.Success -> {
-                _uiState.update { it.copy(formStatus = it.formStatus.saveSucceeded()) }
-                val message = if (scope == SeriesScope.THIS_ONLY) {
-                    TransactionMessage.Saved
-                } else {
-                    TransactionMessage.SeriesSaved
-                }
-                messenger.show(message) { undoSeries(result.value) }
-            }
-            is FinanceResult.Failure -> _uiState.update { it.withError(result.error) }
-        }
-    }
-
-    private suspend fun saveAdjustment(edit: AdjustmentEdit) {
-        when (val result = editAdjustment(edit)) {
-            is FinanceResult.Success -> {
-                _uiState.update { it.copy(formStatus = it.formStatus.saveSucceeded()) }
-                messenger.show(TransactionMessage.Saved) { undoSave(result.value) }
-            }
-            is FinanceResult.Failure -> _uiState.update { it.withError(result.error) }
-        }
-    }
-
-    private suspend fun saveSeries(draft: SeriesDraft) {
-        val saved = key.transactionId?.let { convertToSeries(it, draft) } ?: createSeries(draft)
-        when (val result = saved) {
-            is FinanceResult.Success -> {
-                _uiState.update { it.copy(formStatus = it.formStatus.saveSucceeded()) }
-                val message = if (draft.kind == SeriesKind.INSTALLMENT) {
-                    TransactionMessage.InstallmentsSaved
-                } else {
-                    TransactionMessage.MonthlySaved
-                }
-                messenger.show(message) { undoCreateSeries(result.value) }
-            }
-            is FinanceResult.Failure -> _uiState.update { it.withError(result.error) }
         }
     }
 
@@ -726,6 +670,7 @@ internal class TransactionEditViewModel(
                             institutionIspb = account.institutionIspb,
                             currency = account.currency,
                             statementClosingDay = account.statementClosingDay,
+                            openingDate = account.openingDate,
                         )
                     },
                 categories = categoryList.sortedWith(categoryOrder)

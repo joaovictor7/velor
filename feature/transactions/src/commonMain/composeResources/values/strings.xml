@@ -35,6 +35,7 @@
     <string name="tx_save_income">Save income</string>
     <string name="tx_save_transfer">Transfer</string>
     <string name="tx_save_changes">Save changes</string>
+    <string name="tx_date_before_account">The account was opened on %1$s, so its starting balance may already include this amount.</string>
     <string name="tx_transfer_pending_note">Pending or future dated: balances only change once it is paid.</string>
     <string name="tx_error_generic">Could not save. Try again.</string>
     <string name="tx_error_load_title">Could not open the transaction</string>

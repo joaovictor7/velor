@@ -91,6 +91,7 @@ internal data class AccountOption(
     val institutionIspb: String? = null,
     val currency: String = FinanceLimits.DEFAULT_CURRENCY,
     val statementClosingDay: Int? = null,
+    val openingDate: LocalDate? = null,
 )
 
 internal data class CategoryOption(
@@ -462,6 +463,19 @@ internal data class TransactionEditUiState(
         }
 
     fun account(id: String?) = accounts.firstOrNull { it.id == id }
+
+    val dateBeforeAccountOpening: LocalDate?
+        get() {
+            val date = form.date ?: return null
+            val untouched = !isNew && form.accountId == initialForm.accountId &&
+                form.counterAccountId == initialForm.counterAccountId && date == initialForm.date
+            if (untouched || isAdjustment) return null
+            val chosen = listOfNotNull(
+                account(form.accountId),
+                account(form.counterAccountId).takeIf { form.type == TransactionType.TRANSFER },
+            )
+            return chosen.mapNotNull { it.openingDate }.filter { date < it }.maxOrNull()
+        }
 
     fun logoUrl(account: AccountOption?) = account?.institutionIspb?.let(logos::get)
 

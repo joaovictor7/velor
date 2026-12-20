@@ -35,6 +35,7 @@
     <string name="tx_save_income">Salvar entrada</string>
     <string name="tx_save_transfer">Transferir</string>
     <string name="tx_save_changes">Salvar alterações</string>
+    <string name="tx_date_before_account">A conta foi criada em %1$s, então o saldo inicial já pode incluir este valor.</string>
     <string name="tx_transfer_pending_note">Pendente ou com data futura: os saldos só mudam depois de pago.</string>
     <string name="tx_error_generic">Não foi possível salvar. Tente novamente.</string>
     <string name="tx_error_load_title">Não foi possível abrir o lançamento</string>
