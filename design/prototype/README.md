@@ -108,3 +108,9 @@ de layout são feitas aqui e depois levadas ao canvas.
   uma linha com relógio diz quando os saldos mudam e o valor de depois fica em tom neutro. Conta
   ainda não escolhida aparece como "Escolher conta".
 - Navegação em régua central: Início · Extrato · [+] · Análises · Contas.
+- **Análises por categoria:** a barra é a parte de cada categoria no total do período e bate com a porcentagem ao lado
+  do nome; o traço é o gasto do período anterior na mesma escala. Abaixo do total, uma linha diz o que a variação
+  compara ("Variação de 1 a 18 de dez contra 1 a 18 de nov."). Sem gastos no período anterior, essa linha vira
+  "Sem gastos de 1 a 18 de nov para comparar." e somem variação, traços e "O que mudou"; uma categoria sem gasto
+  antes mostra "nada antes". Gasto já pago com data depois de hoje entra no total, fora da variação, com o aviso
+  "O total inclui R$ … já pagos com data depois de hoje."
