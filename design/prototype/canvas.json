@@ -704,6 +704,15 @@
       "title": "Conta · fechamento da fatura",
       "is_interactive": true,
       "page": "celular"
+    },
+    "InicioLivre.dc.html": {
+      "x": 1880,
+      "y": 2328,
+      "w": 390,
+      "h": 844,
+      "title": "Início · a conta do livre por dia",
+      "is_interactive": true,
+      "page": "celular"
     }
   },
   "order": [
@@ -720,6 +729,7 @@
     "AppEscuro.dc.html",
     "Carregando.dc.html",
     "InicioMoedas.dc.html",
+    "InicioLivre.dc.html",
     "ExtratoHoje.dc.html",
     "LancamentoDetalhe.dc.html",
     "ParcelaFatura.dc.html",
@@ -807,7 +817,7 @@
       "kind": "section",
       "x": -80,
       "y": 2248,
-      "w": 1960,
+      "w": 2430,
       "h": 1004,
       "name": "3 · Início",
       "page": "celular"

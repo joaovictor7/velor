@@ -84,7 +84,7 @@ body{margin:0}
       <span class="m" style="display:flex;justify-content:space-between;font-size:11px;color:{{c.heroMut}};width:100%"><span>1</span><span style="color:#FFFFFF">hoje · 18 · toque num dia</span><span>31</span></span>
     </button>
     <div style="display:flex;flex-direction:column;gap:8px"><span style="display:flex;align-items:center;gap:8px"><span style="display:flex;color:#5FD6AA"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 8v8M8.500 12.500L12 16l3.500-3.500"/></svg></span><span style="width:44px;font-size:13px;color:{{c.heroMut}}">Entrou</span><span style="flex:1;height:8px;border-radius:4px;background:rgba(255,255,255,.1)"><span style="display:block;height:8px;border-radius:4px;width:{{entrouW}};background:#5FD6AA"></span></span><span class="m" style="font-size:14px;font-weight:600;color:#5FD6AA;white-space:nowrap">{{entrou}}</span></span><span style="display:flex;align-items:center;gap:8px"><span style="display:flex;color:#FFA071"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 16V8M8.500 11.500L12 8l3.500 3.500"/></svg></span><span style="width:44px;font-size:13px;color:{{c.heroMut}}">Saiu</span><span style="flex:1;height:8px;border-radius:4px;background:rgba(255,255,255,.1)"><span style="display:block;height:8px;border-radius:4px;width:{{saiuW}};background:#FFA071"></span></span><span class="m" style="font-size:14px;font-weight:600;color:#FFA071;white-space:nowrap">{{saiu}}</span></span></div>
-    <div style="display:flex;flex-direction:column;gap:8px;border-top:1px solid rgba(255,255,255,.16);padding-top:16px"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px"><span class="k" style="color:{{c.heroMut}}">Livre por dia</span><span class="m" style="font-size:22px;font-weight:600;white-space:nowrap">{{livre}}</span></div><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><sc-if value="{{ritmo.show}}" hint-placeholder-val="{{ true }}"><span role="img" aria-label="Ritmo do mês: {{ritmo.t}}" style="display:flex;align-items:center;gap:8px;font-size:13px"><span style="display:flex;gap:4px"><sc-for list="{{ritmo.seg}}" as="q" hint-placeholder-count="3"><span style="width:16px;height:8px;border-radius:4px;background:{{q.c}}"></span></sc-for></span><span style="font-weight:600;color:{{ritmo.col}}">{{ritmo.t}}</span></span></sc-if><span style="font-size:13px;color:{{c.heroMut}}">{{livreSub}}</span></div></div>
+    <div style="display:flex;flex-direction:column;gap:8px;border-top:1px solid rgba(255,255,255,.16);padding-top:16px"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px"><span class="k" style="color:{{c.heroMut}}">Livre por dia</span><span class="m" style="font-size:22px;font-weight:600;white-space:nowrap">{{livre}}</span></div><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><sc-if value="{{ritmo.show}}" hint-placeholder-val="{{ true }}"><span role="img" aria-label="Ritmo do mês: {{ritmo.t}}" style="display:flex;align-items:center;gap:8px;font-size:13px"><span style="display:flex;gap:4px"><sc-for list="{{ritmo.seg}}" as="q" hint-placeholder-count="3"><span style="width:16px;height:8px;border-radius:4px;background:{{q.c}}"></span></sc-for></span><span style="font-weight:600;color:{{ritmo.col}}">{{ritmo.t}}</span></span></sc-if><button class="b" aria-label="Livre por dia, {{livreSub}}. Ver a conta" onClick="{{openLv}}" style="display:inline-flex;align-items:center;gap:4px;min-height:44px;margin:-12px 0;font-size:13px;color:{{c.heroMut}}">{{livreSub}}<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div></div>
   </div>
   <div style="display:flex;flex-direction:column">
     <div style="display:flex;justify-content:space-between;align-items:center;padding:0 2px 4px;border-bottom:1px solid var(--line)"><span style="display:flex;align-items:center;gap:8px"><span class="k">A resolver</span><span style="display:flex;gap:4px"><sc-for list="{{pendChips}}" as="q" hint-placeholder-count="3"><span class="stp m" role="img" aria-label="{{q.aria}}" style="background:{{q.bg}};color:{{q.col}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{q.i}}"/></svg>{{q.n}}</span></sc-for></span></span><button class="b" onClick="{{goPend}}" aria-label="Ver todos os {{pendCount}}" style="font-size:14px;font-weight:600;color:var(--acc);min-height:36px">Ver todos</button></div>
@@ -612,6 +612,21 @@ body{margin:0}
   </div>
 </sc-if>
 
+<sc-if value="{{lvOn}}" hint-placeholder-val="{{ false }}">
+  <div class="ov">
+    <button class="b" aria-label="Fechar explicação" onClick="{{closeLv}}" style="flex:1"></button>
+    <div class="sh">
+      <span style="align-self:center;width:36px;height:5px;border-radius:3px;background:var(--line)"></span>
+      <div class="hd"><h2 class="t2">Livre por dia</h2><button class="b ib" aria-label="Fechar" onClick="{{closeLv}}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+      <div style="display:flex;flex-direction:column"><sc-for list="{{lv.rows}}" as="r" hint-placeholder-count="4"><span style="display:flex;align-items:center;gap:12px;min-height:44px"><span style="display:flex;color:{{r.col}}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{r.ic}}"/></svg></span><span style="flex:1;font-size:15px">{{r.t}}</span><span class="m" style="font-size:15px;font-weight:600;color:{{r.col}};white-space:nowrap">{{r.v}}</span></span></sc-for></div>
+      <div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;border-top:1px solid var(--line);padding-top:16px"><span style="font-size:15px;font-weight:600">{{lv.st}}</span><span class="m" style="font-size:18px;font-weight:600;white-space:nowrap">{{lv.sobra}}</span></div>
+      <div role="img" aria-label="Dividido por {{lv.dias}}, de hoje até 31 de dezembro" style="display:flex;flex-direction:column;gap:8px"><span style="display:flex;gap:4px"><sc-for list="{{lv.seg}}" as="q" hint-placeholder-count="14"><span style="flex:1;height:12px;border-radius:4px;background:{{q.c}}"></span></sc-for></span><span class="m" style="display:flex;justify-content:space-between;gap:8px;font-size:12px;color:var(--mut)"><span>hoje</span><span style="font-weight:600;color:var(--ink)">÷ {{lv.dias}}</span><span>31/12</span></span></div>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;background:var(--sf2);border-radius:16px;padding:16px"><span style="font-size:15px;font-weight:600">Livre por dia</span><span class="m" style="font-size:22px;font-weight:600;white-space:nowrap">{{livre}}</span></div>
+      <p style="margin:0;font-size:13px;color:var(--mut)">{{lv.nota}}</p>
+    </div>
+  </div>
+</sc-if>
+
 <sc-if value="{{sheetFdOn}}" hint-placeholder-val="{{ false }}">
   <div class="ov">
     <button class="b" aria-label="Fechar calendário" onClick="{{closeFd}}" style="flex:1"></button>
@@ -693,6 +708,7 @@ class Component extends DCLogic {
       catEdit: { screen: 'catEdit', ed: { id: null, n: 'Pets', s: 'PE', tipo: 'saida', touched: false } },
       picker: { screen: 'lancar', picker: 'cat', cents: '4590' },
       contaEdit: { screen: 'contaEdit', ce: { id: 'in', n: 'Inter', s: 'IN', t: 'Conta corrente', ini: '1.200,00', soma: true, liq: true, fd: 25 } },
+      inicioLivre: { screen: 'inicio', lvOn: true },
       contaFatura: { screen: 'contaEdit', sheetFd: 'conta', ce: { id: 'in', n: 'Inter', s: 'IN', t: 'Conta corrente', ini: '1.200,00', soma: true, liq: true, fd: 25 } },
       contaSemDia: { screen: 'contaEdit', ce: { id: 'in', n: 'Inter', s: 'IN', t: 'Conta corrente', ini: '1.200,00', soma: true, liq: true, fd: null } },
       parcelaFatura: { screen: 'extrato', det: 't4' },
@@ -1028,12 +1044,20 @@ class Component extends DCLogic {
     const byUse = (a, b) => (use[b.id] || 0) - (use[a.id] || 0) || b.q - a.q;
     const curOf = (x) => accOf(x.acc).cur, accMain = accs.filter((a) => a.cur === main), curs = [...new Set(accs.map((a) => a.cur))].filter((k) => k !== main && accs.some((a) => a.cur === k && (a.v || a.p || s.mc)));
     const saldoTotal = accMain.reduce((t, a) => t + a.v, 0), brl = main === 'BRL';
-    const sesCalc = session.concat(brl ? [] : tx.filter((x) => x.id[0] !== 'n')).filter((x) => !x.fora && curOf(x) === main);
+    const sesCalc = session.concat(tx.filter((x) => x.id[0] !== 'n' && (!brl || x.was))).filter((x) => !x.fora && curOf(x) === main && (x.ok || x.fat));
     const entrouV = (brl ? 33210.32 : 0) + sesCalc.filter((x) => x.v > 0).reduce((t, x) => t + x.v, 0);
     const saiuV = (brl ? 10330.82 : 0) - sesCalc.filter((x) => x.v < 0).reduce((t, x) => t + x.v, 0);
     const sobraV = entrouV - saiuV, diasRest = 14;
+    const daConta = tx.filter((x) => !x.fora && curOf(x) === main && !x.ok && !x.fat);
+    const recV = daConta.filter((x) => x.v > 0).reduce((t, x) => t + x.v, 0), pagV = -daConta.filter((x) => x.v < 0).reduce((t, x) => t + x.v, 0);
+    const prevV = sobraV + recV - pagV;
+    const lvIn = 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M12 8v8M8.5 12.5L12 16l3.5-3.5', lvOut = 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M12 16V8M8.5 11.5L12 8l3.5 3.5';
+    const lvR = (t, v, inc) => ({ t, v: h ? '••••' : (inc ? '+ ' : '− ') + sy() + f(v), col: inc ? c.inc : c.exp, ic: inc ? lvIn : lvOut });
+    const lv = { rows: [lvR('Entrou', entrouV, true), recV ? lvR('Falta receber', recV, true) : null, lvR('Saiu', saiuV, false), pagV ? lvR('Falta pagar', pagV, false) : null].filter(Boolean),
+      st: prevV < 0 ? 'Falta prevista em dezembro' : 'Sobra prevista em dezembro', sobra: h ? money(0) : (prevV < 0 ? '− ' : '') + money(Math.abs(prevV)), dias: diasRest + ' dias', seg: Array.from({ length: diasRest }, () => ({ c: c.pri })),
+      nota: prevV < 0 ? 'As saídas do mês passam das entradas.' : 'Conta só o mês, sem o saldo das contas.' };
     const updTx = (id, o) => set({ tx: this.state.tx.map((x) => (x.id === id ? Object.assign({}, x, o) : x)) });
-    const pay = (x) => () => { updTx(x.id, { ok: true }); set({ toast: { msg: x.t + (x.v > 0 ? ' marcado como recebido' : ' marcado como pago'), kind: 'pay', id: x.id } }); };
+    const pay = (x) => () => { updTx(x.id, { ok: true, was: true }); set({ toast: { msg: x.t + (x.v > 0 ? ' marcado como recebido' : ' marcado como pago'), kind: 'pay', id: x.id } }); };
     const isPend = (x) => !x.ok && !x.fat;
 
     const row = (x) => { const k = catOf(x.cat), a = accOf(x.acc), st = this.stat(x, c), pend = isPend(x); return Object.assign({ ic: this.icoOf(k), t: x.t, cat: a.lg ? k.n : k.n + ' · ' + a.sn, acc: a.sn, lg: a.lg, lb: a.lb,
@@ -1305,7 +1329,7 @@ class Component extends DCLogic {
       isInicio: s.screen === 'inicio', isExtrato: s.screen === 'extrato', isAnalises: s.screen === 'analises', isContas: s.screen === 'contas', isLancar: s.screen === 'lancar',
       isConta: s.screen === 'conta', isContaEdit: s.screen === 'contaEdit', isAjustes: s.screen === 'ajustes', isCategorias: s.screen === 'categorias', isCatEdit: s.screen === 'catEdit', isCatDet: s.screen === 'catDet',
       showNav, scrollBottom: showNav ? '84px' : '0px', anaCat: s.ana === 'cat', anaFlux: s.ana === 'flux',
-      livre: money(Math.max(0, sobraV) / diasRest), entrouW: h ? '0%' : Math.round(entrouV / Math.max(entrouV, saiuV) * 100) + '%', saiuW: h ? '0%' : Math.round(saiuV / Math.max(entrouV, saiuV) * 100) + '%', ritmo: this.ritmo(sobraV / diasRest, saiuV / 18, h), pendChips: this.pendVals(pendAll, c), livreSub: h ? 'até 31/12 · valores ocultos' : 'até 31/12',
+      livre: money(Math.max(0, prevV) / diasRest), lv, lvOn: !!s.lvOn, openLv: () => set({ lvOn: true }), closeLv: () => set({ lvOn: false }), entrouW: h ? '0%' : Math.round(entrouV / Math.max(entrouV, saiuV) * 100) + '%', saiuW: h ? '0%' : Math.round(saiuV / Math.max(entrouV, saiuV) * 100) + '%', ritmo: this.ritmo(prevV / diasRest, saiuV / 18, h), pendChips: this.pendVals(pendAll, c), livreSub: 'por ' + diasRest + ' dias',
       saldo: money(saldoTotal), entrou: h ? '••••' : '+ ' + f(entrouV), saiu: h ? '••••' : '− ' + f(saiuV), resultado: h ? '••••' : sgn(sobraV) + sy() + f(sobraV),
       hasParse: !!lp, parseBits: bits(lp), applyParse, insights, tot: totDl, cmp, noCmp: !cmp,
       isOb: s.screen === 'onboarding', isOb1: s.ob === 1, isOb2: s.ob === 2, isOb3: s.ob === 3, obN: String(s.ob), obTitle: obNames[s.ob - 1], obSub: obSubs[s.ob - 1],
