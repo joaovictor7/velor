@@ -82,9 +82,12 @@ de layout são feitas aqui e depois levadas ao canvas.
   dia 1 continua igual, com o mesmo selo, até a pessoa escolher um dia. Nada cobra o preenchimento, e conta sem fatura
   não tem selo.
 - Ao parcelar, o interruptor "Primeira parcela nesta fatura" já vem ligado ou desligado conforme o dia da compra e o
-  fechamento; mudar conta ou data recalcula. Desligado, a primeira parcela vai para o mês seguinte.
-- No detalhe da parcela, as setas ao lado de "Fatura de dezembro" passam esta e as próximas parcelas para o mês seguinte
-  ou o anterior, com Desfazer. A seta fica apagada quando o mês já tem a parcela anterior.
+  fechamento; mudar conta ou data recalcula. Desligado, a data não muda, mas cada parcela só conta no mês seguinte.
+- Parcela da próxima fatura fica no Extrato na data dela, apagada e com o selo "fatura de jan". Não entra nas somas nem em
+  "A resolver" até o mês da fatura e nunca se paga sozinha: a pessoa marca como paga.
+  Depois de paga, conta no mês da fatura; no mês da compra continua apagada, com o mesmo selo e o visto verde.
+- No detalhe da parcela, as setas trocam só a fatura desta e das próximas, com Desfazer; a data não muda. A seta sem
+  destino fica apagada.
 - **Várias moedas, sem conversão:** o app nunca soma moedas diferentes. Os totais usam só a moeda principal
   (em Ajustes). Em Contas, cada outra moeda tem o seu grupo, com o total quando há mais de uma conta; no Início
   aparece uma etiqueta por moeda com "fora do total"; nas Análises, "Só contas em R$". Quem só tem contas na

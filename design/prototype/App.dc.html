@@ -575,7 +575,7 @@ body{margin:0}
       <div style="display:flex;align-items:center;gap:14px"><span class="sg" style="width:48px;height:48px;border-radius:14px;font-size:15px"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{det.ic}}"/></svg></span><div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px"><span style="font-size:20px;font-weight:700;letter-spacing:-.02em">{{det.t}}</span><span style="font-size:13px;color:var(--mut)">{{det.cat}}</span></div><button class="b ib" aria-label="Fechar" onClick="{{closeDet}}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
       <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap"><span class="m" style="font-size:32px;font-weight:600;letter-spacing:-.03em;color:{{det.col}}">{{det.amt}}</span><span class="stp" style="background:{{det.sBg}};color:{{det.sFg}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{det.sIc}}"/></svg>{{det.st}}</span></div>
       <div style="display:flex;flex-direction:column;border-top:1px solid var(--line)">
-        <sc-for list="{{det.info}}" as="i" hint-placeholder-count="4"><div style="display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid var(--line)"><span class="m lgv" role="img" aria-label="{{i.k}}" style="width:32px;height:32px;flex:none;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;background:{{i.lb}};color:{{i.lf}}"><sc-if value="{{i.ico}}" hint-placeholder-val="{{ false }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{i.i}}"/></svg></sc-if>{{i.s}}</span><span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:8px"><span style="font-size:15px;font-weight:500">{{i.v}}</span><sc-if value="{{i.mk}}" hint-placeholder-val="{{ false }}"><span aria-hidden="true" style="display:flex;gap:{{i.gap}};height:8px"><sc-for list="{{i.marks}}" as="q" hint-placeholder-count="10"><span style="flex:1;border-radius:4px;background:{{q.bg}}"></span></sc-for></span></sc-if></span></div></sc-for><sc-if value="{{det.hasFm}}" hint-placeholder-val="{{ false }}"><div style="display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid var(--line)"><span aria-hidden="true" style="width:32px;height:32px;flex:none;border-radius:8px;display:flex;align-items:center;justify-content:center;background:var(--sf2)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18v12H3zM3 10h18M7 15h3"/></svg></span><span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px"><span style="font-size:15px;font-weight:500">Fatura de dezembro</span><span style="font-size:12px;color:var(--mut)">As próximas vão junto.</span></span><button class="b ib" aria-label="Voltar para a fatura anterior" aria-disabled="{{det.fmNoPrev}}" onClick="{{det.fmPrev}}" style="flex:none;opacity:{{det.fmPrevOp}}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button><button class="b ib" aria-label="Passar para a próxima fatura" onClick="{{det.fmNext}}" style="flex:none"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></div></sc-if>
+        <sc-for list="{{det.info}}" as="i" hint-placeholder-count="4"><div style="display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid var(--line)"><span class="m lgv" role="img" aria-label="{{i.k}}" style="width:32px;height:32px;flex:none;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;background:{{i.lb}};color:{{i.lf}}"><sc-if value="{{i.ico}}" hint-placeholder-val="{{ false }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{i.i}}"/></svg></sc-if>{{i.s}}</span><span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:8px"><span style="font-size:15px;font-weight:500">{{i.v}}</span><sc-if value="{{i.mk}}" hint-placeholder-val="{{ false }}"><span aria-hidden="true" style="display:flex;gap:{{i.gap}};height:8px"><sc-for list="{{i.marks}}" as="q" hint-placeholder-count="10"><span style="flex:1;border-radius:4px;background:{{q.bg}}"></span></sc-for></span></sc-if></span></div></sc-for><sc-if value="{{det.hasFm}}" hint-placeholder-val="{{ false }}"><div style="display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid var(--line)"><span aria-hidden="true" style="width:32px;height:32px;flex:none;border-radius:8px;display:flex;align-items:center;justify-content:center;background:var(--sf2)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18v12H3zM3 10h18M7 15h3"/></svg></span><span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px"><span style="font-size:15px;font-weight:500">{{det.fmT}}</span><span style="font-size:12px;color:var(--mut)">{{det.fmSub}}</span></span><button class="b ib" aria-label="Voltar para a fatura anterior" aria-disabled="{{det.fmNoPrev}}" onClick="{{det.fmPrev}}" style="flex:none;opacity:{{det.fmPrevOp}}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button><button class="b ib" aria-label="Passar para a próxima fatura" aria-disabled="{{det.fmNoNext}}" onClick="{{det.fmNext}}" style="opacity:{{det.fmNextOp}};flex:none"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></div></sc-if>
       </div>
       <button class="b bp act" onClick="{{det.prim}}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{det.primIc}}"/></svg>{{det.primLabel}}</button>
       <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">
@@ -740,9 +740,10 @@ class Component extends DCLogic {
       contaFatura: { screen: 'contaEdit', sheetFd: 'conta', ce: { id: 'in', n: 'Inter', s: 'IN', t: 'Conta corrente', ini: '1.200,00', soma: true, liq: true, fd: 25 } },
       contaSemDia: { screen: 'contaEdit', ce: { id: 'in', n: 'Inter', s: 'IN', t: 'Conta corrente', ini: '1.200,00', soma: true, liq: true, fd: null } },
       editarSerie: { screen: 'extrato', det: 't4', esc: true },
-      editarParcela: { screen: 'lancar', prev: 'extrato', tipo: 'saida', cents: '25000', desc: 'Celular', cat: 'ou', acc: 'in', data: 25, pago: true, rep: 'nao', kp: false, editId: 't4', ser: { fx: false, k: 7, n: 12, v0: 208.25, fat: true, a: 'so' } },
+      editarParcela: { screen: 'lancar', prev: 'extrato', tipo: 'saida', cents: '25000', desc: 'Celular', cat: 'ou', acc: 'in', data: 21, pago: true, rep: 'nao', kp: false, editId: 't4', ser: { fx: false, k: 7, n: 12, v0: 208.25, fat: true, a: 'so' } },
       editarAvulso: { screen: 'lancar', prev: 'extrato', tipo: 'saida', cents: '16030', desc: 'Compras do mês', cat: 'su', acc: 'in', data: 'hoje', pago: true, rep: 'parc', parc: 3, kp: false, editId: 't7' },
       parcelaFatura: { screen: 'extrato', det: 't4' },
+      parcelaProxima: { screen: 'extrato', det: 't2' },
       transf: { screen: 'lancar', tipo: 'transf', cents: '150000', kp: false },
       contasMoedas: { screen: 'contas', mc: true }, inicioMoedas: { screen: 'inicio', mc: true }, analisesMoedas: { screen: 'analises', mc: true }, extratoMoedas: { screen: 'extrato', mc: true },
       contaNova: { screen: 'contaEdit', mc: true, ceCur: 'USD', ce: { id: null, n: 'Wise', s: 'WI', t: 'Conta internacional', ini: '0,00', soma: true, liq: false } },
@@ -789,9 +790,9 @@ class Component extends DCLogic {
   }
   seed() { return [
     { id: 't1', n: 31, t: 'Aluguel', extra: 'fixa', cat: 'mo', acc: 'in', v: -1650, ok: false },
-    { id: 't2', n: 28, t: 'Notebook', extra: 'parcela 4/10', cat: 'ou', acc: 'in', v: -459.90, fat: true },
+    { id: 't2', n: 28, t: 'Notebook', extra: 'parcela 4/10', cat: 'ou', acc: 'in', v: -459.90, prox: true },
     { id: 't3', n: 28, t: 'Pagamento p/ terceiro', extra: 'parcela 2/10', cat: 'pg', acc: 'in', v: -900, fat: true, fora: true },
-    { id: 't4', n: 25, t: 'Celular', extra: 'parcela 7/12', cat: 'ou', acc: 'in', v: -208.25, fat: true },
+    { id: 't4', n: 21, t: 'Celular', extra: 'parcela 7/12', cat: 'ou', acc: 'in', v: -208.25, fat: true },
     { id: 't5', n: 25, t: 'Internet', extra: 'fixa', cat: 'mo', acc: 'in', v: -94.02, ok: false },
     { id: 't6', n: 20, t: 'Academia', extra: 'fixa', cat: 'as', acc: 'in', v: -119.90, ok: false },
     { id: 't7', n: 18, t: 'Compras do mês', cat: 'su', acc: 'in', v: -160.30, ok: true },
@@ -861,11 +862,12 @@ class Component extends DCLogic {
     return r ? r[0] : 'etiqueta';
   }
   typeIcons() { return { entrada: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 8v8M8.500 12.500L12 16l3.500-3.500', saida: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 16V8M8.500 11.500L12 8l3.500 3.500', transf: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM8 10h8l-2-2M16 14H8l2 2' }; }
-  stIcons() { const o = 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z'; return { ok: 'M5 12l5 5 9-10', hora: o + 'M12 7v5l3 2', alerta: o + 'M12 7v6M12 16.500v.1', fatura: 'M3 6h18v12H3zM3 10h18M7 15h3', fora: o + 'M6 6l12 12', data: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4', repete: 'M4 11a6 6 0 0 1 6-6h9M16 2l3 3-3 3M20 13a6 6 0 0 1-6 6H5M8 22l-3-3 3-3' }; }
+  stIcons() { const o = 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z'; return { ok: 'M5 12l5 5 9-10', hora: o + 'M12 7v5l3 2', alerta: o + 'M12 7v6M12 16.500v.1', fatura: 'M3 6h18v12H3zM3 10h18M7 15h3', faturaProx: 'M14 18H3V6h18v5M3 10h18M15 17h6M18.500 14l3 3-3 3', fora: o + 'M6 6l12 12', data: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4', repete: 'M4 11a6 6 0 0 1 6-6h9M16 2l3 3-3 3M20 13a6 6 0 0 1-6 6H5M8 22l-3-3 3-3' }; }
   stat(x, c) {
     const i = this.stIcons(), up = x.v > 0;
     if (x.fora) return { k: 'fora', i: i.fora, t: 'fora dos cálculos', col: c.mut, bg: c.sf2 };
     if (x.fat) return { k: 'fatura', i: i.fatura, t: 'na fatura', col: c.acc, bg: c.sf2 };
+    if (x.prox) return { k: 'prox', i: x.ok ? i.ok : i.faturaProx, t: 'fatura de jan', col: x.ok ? c.inc : c.mut, bg: x.ok ? c.okS : c.sf2 };
     if (x.ok) return { k: 'ok', i: i.ok, t: up ? 'recebido' : 'pago', col: c.inc, bg: c.okS };
     if (x.n < 18) return { k: 'venc', i: i.alerta, t: up ? 'atrasado' : 'vencida', col: c.exp, bg: c.expS };
     if (x.n === 18) return { k: 'hoje', i: i.hora, t: 'vence hoje', col: c.warn, bg: c.warnS };
@@ -1075,11 +1077,11 @@ class Component extends DCLogic {
     const byUse = (a, b) => (use[b.id] || 0) - (use[a.id] || 0) || b.q - a.q;
     const curOf = (x) => accOf(x.acc).cur, accMain = accs.filter((a) => a.cur === main), curs = [...new Set(accs.map((a) => a.cur))].filter((k) => k !== main && accs.some((a) => a.cur === k && (a.v || a.p || s.mc)));
     const saldoTotal = accMain.reduce((t, a) => t + a.v, 0), brl = main === 'BRL';
-    const sesCalc = session.concat(tx.filter((x) => x.id[0] !== 'n' && (!brl || x.was))).filter((x) => !x.fora && curOf(x) === main && (x.ok || x.fat));
+    const sesCalc = session.concat(tx.filter((x) => x.id[0] !== 'n' && (!brl || x.was))).filter((x) => !x.fora && curOf(x) === main && !x.prox && (x.ok || x.fat));
     const entrouV = (brl ? 33210.32 : 0) + sesCalc.filter((x) => x.v > 0).reduce((t, x) => t + x.v, 0);
     const saiuV = (brl ? 10330.82 : 0) - sesCalc.filter((x) => x.v < 0).reduce((t, x) => t + x.v, 0);
     const sobraV = entrouV - saiuV, diasRest = 14;
-    const daConta = tx.filter((x) => !x.fora && curOf(x) === main && !x.ok && !x.fat);
+    const daConta = tx.filter((x) => !x.fora && curOf(x) === main && !x.ok && !x.fat && !x.prox);
     const recV = daConta.filter((x) => x.v > 0).reduce((t, x) => t + x.v, 0), pagV = -daConta.filter((x) => x.v < 0).reduce((t, x) => t + x.v, 0);
     const prevV = sobraV + recV - pagV;
     const lvIn = 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M12 8v8M8.5 12.5L12 16l3.5-3.5', lvOut = 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M12 16V8M8.5 11.5L12 8l3.5 3.5';
@@ -1089,13 +1091,13 @@ class Component extends DCLogic {
       nota: prevV < 0 ? 'As saídas do mês passam das entradas.' : 'Conta só o mês, sem o saldo das contas.' };
     const updTx = (id, o) => set({ tx: this.state.tx.map((x) => (x.id === id ? Object.assign({}, x, o) : x)) });
     const pay = (x) => () => { updTx(x.id, { ok: true, was: true }); set({ toast: { msg: x.t + (x.v > 0 ? ' marcado como recebido' : ' marcado como pago'), kind: 'pay', id: x.id } }); };
-    const isPend = (x) => !x.ok && !x.fat;
+    const isPend = (x) => !x.ok && !x.fat && !x.prox;
 
     const row = (x) => { const k = catOf(x.cat), a = accOf(x.acc), st = this.stat(x, c), pend = isPend(x); return Object.assign({ ic: this.icoOf(k), t: x.t, cat: a.lg ? k.n : k.n + ' · ' + a.sn, acc: a.sn, lg: a.lg, lb: a.lb,
-      amt: h ? '••••' : sgn(x.v) + sy(a.cur) + f(x.v), col: x.fora ? c.mut : x.v > 0 ? c.inc : c.ink, dd: pad(x.n), due: this.dueTxt(x),
-      st: x.fora ? 'não conta' : x.ok && !x.fat ? '' : st.t, stCol: st.col, sIc: st.i, sBg: st.bg, sFg: st.col, canPay: pend, noPay: !pend, payBd: st.k === 'venc' || st.k === 'hoje' ? st.col : c.mut, payL: 'Marcar ' + x.t + (x.v > 0 ? ' como recebido' : ' como pago'), pay: pay(x), open: () => set({ det: x.id }) }, this.rep(x)); };
+      amt: h ? '••••' : sgn(x.v) + sy(a.cur) + f(x.v), col: x.fora || x.prox ? c.mut : x.v > 0 ? c.inc : c.ink, dd: pad(x.n), due: this.dueTxt(x),
+      st: x.fora ? 'não conta' : x.ok && !x.fat && !x.prox ? '' : st.t, stCol: st.col, sIc: st.i, sBg: st.bg, sFg: st.col, canPay: pend, noPay: !pend, payBd: st.k === 'venc' || st.k === 'hoje' ? st.col : c.mut, payL: 'Marcar ' + x.t + (x.v > 0 ? ' como recebido' : ' como pago'), pay: pay(x), open: () => set({ det: x.id }) }, this.rep(x)); };
 
-    const spent = {}; tx.forEach((x) => { if (!x.fora && x.v < 0 && curOf(x) === main) spent[x.n] = (spent[x.n] || 0) + Math.abs(x.v); });
+    const spent = {}; tx.forEach((x) => { if (!x.fora && !x.prox && x.v < 0 && curOf(x) === main) spent[x.n] = (spent[x.n] || 0) + Math.abs(x.v); });
     const dueDays = {}; tx.forEach((x) => { if (isPend(x)) dueDays[x.n] = true; });
     const ticks = []; for (let d = 1; d <= 31; d++) ticks.push({ raw: Math.round(4 + Math.min((spent[d] || 0) / 1700, 1) * 24), h: (s.hide ? 4 : Math.round(4 + Math.min((spent[d] || 0) / 1700, 1) * 24)) + 'px',
       c: d < 18 ? 'rgba(255,255,255,.88)' : d === 18 ? '#5FD6AA' : 'rgba(255,255,255,.24)', dot: dueDays[d] ? '#FF9E80' : 'transparent' });
@@ -1120,7 +1122,7 @@ class Component extends DCLogic {
     const days = !emDez ? [] : [...new Set(tx.map((x) => x.n).concat(18))].sort((a, b) => b - a);
     const groups = days.map((n) => {
       const xs = tx.filter((x) => x.n === n && keep(x) && match(x)), today = n === 18;
-      const inSum = xs.filter((x) => !x.fora), sumOf = (k) => inSum.filter((x) => curOf(x) === k).reduce((t, x) => t + x.v, 0), hasMain = xs.some((x) => curOf(x) === main);
+      const inSum = xs.filter((x) => !x.fora && !x.prox), sumOf = (k) => inSum.filter((x) => curOf(x) === k).reduce((t, x) => t + x.v, 0), hasMain = inSum.some((x) => curOf(x) === main);
       const sums = (hasMain ? [sgn(sumOf(main)) + f(sumOf(main))] : []).concat([...new Set(inSum.map(curOf))].filter((k) => k !== main).map((k) => sgn(sumOf(k)) + sy(k) + f(sumOf(k)))).join(' · ');
       return { n: String(n), day: today ? 'Hoje · ' + this.wd(n).toLowerCase() + ' 18' : this.wd(n) + ' ' + pad(n), today: today && !ql2, notToday: !today || !!ql2,
         empty: today && !ql2 && xs.length === 0, rows: xs.map(row), total: xs.length && !h ? sums : '' };
@@ -1319,17 +1321,16 @@ class Component extends DCLogic {
       if (duo && !val2) { set({ toast: { msg: 'Digite quanto entrou em ' + accOf(s.to).sn, kind: 'info' }, kp: true, kpTo: true }); return; }
       if (s.tipo === 'transf') { set({ screen: back, toast: { msg: 'Transferência salva', kind: 'info' }, cents: '', cents2: '', kpTo: false }); return; }
       const sign = s.tipo === 'entrada' ? 1 : -1;
-      if (parcJan) { set({ tx: s.tx.filter((x) => x.id !== s.editId), editId: null, screen: back, toast: { msg: 'Lançamento salvo · começa em janeiro', kind: 'info' }, cents: '', desc: '', rep: 'nao', fora: false, mais: false, kp: true, fat1: null }); return; }
       if (ser || aj) { set({ tx: s.tx.map((x) => (x.id === s.editId ? Object.assign({}, x, { n: dataN, t: s.desc.trim() || x.t, cat: s.cat, acc: s.acc, v: (x.v < 0 ? -1 : 1) * val, fora: s.fora }, aj ? {} : { fat: ser.a === 'so' && ser.fat ? s.pago : !!x.fat, ok: ser.a === 'so' ? !ser.fat && s.pago : !!x.ok }) : x)), screen: back, dia: dataN, editId: null, toast: { msg: ser && ser.a === 'prox' ? 'Esta e as próximas foram alteradas' : 'Alterações salvas', kind: 'info' } }); return; }
       const nt = { n: dataN, t: s.desc.trim() || catOf(s.cat).n, cat: s.cat, acc: s.acc, v: Math.round(sign * perParc * 100) / 100,
-        ok: fatura ? false : (dataN <= 18 ? s.pago : false), fat: fatura, fora: s.fora,
+        ok: liqP ? false : (dataN <= 18 ? s.pago : false), fat: fatura, prox: parcJan, fora: s.fora,
         extra: isParc ? 'parcela 1/' + s.parc : s.rep === 'mes' ? 'fixa' : '' };
       if (s.editId) {
         set({ tx: s.tx.map((x) => (x.id === s.editId ? Object.assign({}, x, nt) : x)), screen: back, dia: dataN, editId: null, toast: { msg: 'Alterações salvas', kind: 'info' } });
       } else {
         const id = 'n' + s.seq;
         set({ tx: [Object.assign({ id }, nt)].concat(s.tx), seq: s.seq + 1, screen: back, filter: 'tudo', dia: back === 'extrato' ? dataN : null, picker: null,
-          toast: { msg: 'Lançamento salvo', kind: 'add', id }, cents: '', desc: '', rep: 'nao', fora: false, mais: false, kp: true, fat1: null });
+          toast: { msg: parcJan ? 'Lançamento salvo · conta em janeiro' : 'Lançamento salvo', kind: 'add', id }, cents: '', desc: '', rep: 'nao', fora: false, mais: false, kp: true, fat1: null });
       }
     };
 
@@ -1341,8 +1342,8 @@ class Component extends DCLogic {
       const editLike = (keepId, alc) => set({ det: null, screen: 'lancar', prev: 'extrato', tipo: dx.v > 0 ? 'entrada' : 'saida', cents: String(Math.round(Math.abs(dx.v) * 100)),
         desc: dx.t, cat: dx.cat, acc: dx.acc, data: keepId ? (dx.n === 18 ? 'hoje' : dx.n === 17 ? 'ontem' : dx.n) : 'hoje', pago: keepId ? !!dx.ok || !!dx.fat : true, esc: false,
         rep: 'nao', fora: !!dx.fora, mais: !!dx.fora, kp: false, editId: keepId ? dx.id : null, ser: keepId && dx.extra ? Object.assign(serDe(dx), { a: alc || 'so' }) : null });
-      const mvFat = (m) => set({ tx: s.tx.filter((x) => x.id !== dx.id), det: null, toast: { msg: 'Parcela na fatura de ' + m, kind: 'del', tx: dx } });
-      det = { hasFm: !!dx.fat, fmNoPrev: /parcela 1\//.test(dx.extra || '') ? 'false' : 'true', fmPrevOp: /parcela 1\//.test(dx.extra || '') ? '1' : '.35', fmPrev: () => { if (/parcela 1\//.test(dx.extra || '')) mvFat('novembro'); }, fmNext: () => mvFat('janeiro'),
+      const mvFat = (p) => { updTx(dx.id, { fat: !p, prox: p, ok: false }); set({ toast: { msg: 'Parcela na fatura de ' + (p ? 'janeiro' : 'dezembro'), kind: 'fat', id: dx.id, p } }); };
+      det = { hasFm: !!dx.fat || !!dx.prox, fmT: dx.prox ? 'Fatura de janeiro' : 'Fatura de dezembro', fmSub: 'As próximas vão junto.', fmNoPrev: dx.prox ? 'false' : 'true', fmPrevOp: dx.prox ? '1' : '.35', fmNoNext: dx.prox ? 'true' : 'false', fmNextOp: dx.prox ? '.35' : '1', fmPrev: () => { if (dx.prox) mvFat(false); }, fmNext: () => { if (!dx.prox) mvFat(true); },
         st: st.t, sIc: st.i, sBg: st.bg, sFg: st.col, primIc: this.stIcons()[dx.fat ? 'fatura' : dx.ok ? 'hora' : 'ok'], ic: r.ic, t: dx.t, cat: catOf(dx.cat).n, amt: r.amt, col: r.col, info,
         primLabel: dx.fat ? 'Tirar da fatura' : dx.ok ? 'Marcar como pendente' : dx.v > 0 ? 'Marcar como recebido' : 'Marcar como pago',
         prim: () => { updTx(dx.id, dx.fat ? { fat: false, ok: false } : { ok: !dx.ok }); set({ det: null, toast: { msg: dx.fat ? 'Parcela fora da fatura' : dx.ok ? 'Marcado como pendente' : 'Marcado como pago', kind: 'info' } }); },
@@ -1357,6 +1358,7 @@ class Component extends DCLogic {
       if (t.kind === 'add') set({ tx: s.tx.filter((x) => x.id !== t.id), toast: null });
       else if (t.kind === 'del') set({ tx: [t.tx].concat(s.tx), toast: null });
       else if (t.kind === 'pay') { updTx(t.id, { ok: false }); set({ toast: null }); }
+      else if (t.kind === 'fat') { updTx(t.id, { fat: t.p, prox: !t.p }); set({ toast: null }); }
       else if (t.kind === 'adj') set({ tx: s.tx.filter((x) => x.id !== t.id), accAdj: t.prevAdj, toast: null }); };
     const confirmAdj = () => {
       if (!adjAcc || !adjDiff) { set({ adj: null }); return; }
@@ -1448,7 +1450,7 @@ class Component extends DCLogic {
       parcN: s.parc + '×', openParcPicker: () => set({ picker: 'parc' }), pickIsParc: s.picker === 'parc', parcList,
       parcModes: [['total', 'Valor total'], ['parc', 'Valor da parcela']].map(([id, label]) => Object.assign({ label, pick: () => set({ parcMode: id }) }, seg(s.parcMode === id))),
       parcInfo: s.parc + '× de ' + sy(acCur) + f(perParc) + ' · total ' + sy(acCur) + f(totParc),
-      pagoSub: (fatura ? 'Dezembro' : 'Começa em janeiro') + (fdA ? ' · fecha dia ' + fdA : ''), hasPagoSub: liqP, pagoLabel: ser && ser.fat ? 'Na fatura de dezembro' : liqP ? 'Primeira parcela nesta fatura' : s.tipo === 'entrada' ? 'Já recebi' : s.tipo === 'saida' ? 'Já paguei' : 'Já transferi',
+      pagoSub: fatura ? 'Dezembro' + (fdA ? ' · fecha dia ' + fdA : '') : 'Conta em janeiro. A data não muda.', hasPagoSub: liqP, pagoLabel: ser && ser.fat ? 'Na fatura de dezembro' : liqP ? 'Primeira parcela nesta fatura' : s.tipo === 'entrada' ? 'Já recebi' : s.tipo === 'saida' ? 'Já paguei' : 'Já transferi',
       swBg: pgOn ? c.pri : c.line, swJust: pgOn ? 'flex-end' : 'flex-start', togglePago: () => set(liqP ? { fat1: !fatura } : { pago: !s.pago }),
       mais: s.mais, toggleMais: () => set({ mais: !s.mais }), maisIcon: s.mais ? 'M6 15l6-6 6 6' : 'M6 9l6 6 6-6',
       foraBg: s.fora ? c.pri : c.line, foraJust: s.fora ? 'flex-end' : 'flex-start', toggleFora: () => set({ fora: !s.fora }),

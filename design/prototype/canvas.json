@@ -151,7 +151,7 @@
       "page": "celular"
     },
     "CarregandoExtrato.dc.html": {
-      "x": 2350,
+      "x": 2820,
       "y": 3492,
       "w": 390,
       "h": 844,
@@ -749,6 +749,15 @@
       "title": "Editar · virar parcelado",
       "is_interactive": true,
       "page": "celular"
+    },
+    "ParcelaProxima.dc.html": {
+      "x": 2350,
+      "y": 3492,
+      "w": 390,
+      "h": 844,
+      "title": "Parcela · na próxima fatura",
+      "is_interactive": true,
+      "page": "celular"
     }
   },
   "order": [
@@ -771,6 +780,7 @@
     "LancamentoDetalhe.dc.html",
     "EditarSerie.dc.html",
     "ParcelaFatura.dc.html",
+    "ParcelaProxima.dc.html",
     "CarregandoExtrato.dc.html",
     "LancamentoRapido.dc.html",
     "LancamentoTexto.dc.html",
@@ -866,7 +876,7 @@
       "kind": "section",
       "x": -80,
       "y": 3412,
-      "w": 2900,
+      "w": 3370,
       "h": 1004,
       "name": "4 · Extrato",
       "page": "celular"
