@@ -13,14 +13,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.IntrinsicMeasurable
 import androidx.compose.ui.layout.IntrinsicMeasureScope
@@ -253,19 +248,17 @@ internal fun AccountMark(modifier: Modifier = Modifier, mark: LedgerAccountMark)
 @Composable
 internal fun AccountLogo(modifier: Modifier = Modifier, name: String, logoUrl: String) {
     val shape = RoundedCornerShape(VelorTheme.radius.tiny)
-    var loaded by remember(logoUrl) { mutableStateOf(false) }
     Box(
         modifier = modifier
             .size(markSize)
             .clip(shape)
-            .background(if (loaded) Color.White else Color.Transparent, shape)
+            .background(VelorTheme.colors.surface2, shape)
             .clearAndSetSemantics { contentDescription = name },
         contentAlignment = Alignment.Center,
     ) {
         AsyncImage(
             modifier = Modifier.fillMaxSize(),
             url = logoUrl,
-            onLoaded = { loaded = true },
             contentScale = ContentScale.Fit,
             fallback = {
                 Box(

@@ -564,7 +564,7 @@ class Component extends DCLogic {
   bank(name) {
     const t = (name || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
     const b = ['inter', 'xp', 'picpay', 'nubank', 'itau', 'bradesco', 'caixa'].find((k) => new RegExp('\\b' + k + '\\b').test(t));
-    return b ? { lg: true, lb: 'var(--lg-' + b + ') center/88% no-repeat #FFFFFF', lf: 'transparent' } : { lg: false, lb: 'var(--sf2)', lf: 'var(--ink)' };
+    return b ? { lg: true, lb: 'var(--lg-' + b + ') center/contain no-repeat var(--sf2)', lf: 'transparent' } : { lg: false, lb: 'var(--sf2)', lf: 'var(--ink)' };
   }
   icoOf(k) { return this.icons()[k.i || this.iconFor(k.n)]; }
   baseCats() { return [
