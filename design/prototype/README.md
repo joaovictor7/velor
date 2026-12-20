@@ -66,6 +66,14 @@ de layout são feitas aqui e depois levadas ao canvas.
   total quando o valor digitado é o da parcela.
 - Em conta com "Parcelas no dia 1", o interruptor "Primeira parcela nesta fatura" vem ligado e pode ser
   desligado: a primeira parcela vai para o mês seguinte, e o texto de apoio e a barra mostram o novo mês.
+- **Várias moedas, sem conversão:** o app nunca soma moedas diferentes. Os totais usam só a moeda principal
+  (em Ajustes). Em Contas, cada outra moeda tem o seu grupo, com o total quando há mais de uma conta; no Início
+  aparece uma etiqueta por moeda com "fora do total"; nas Análises, "Só contas em R$". Quem só tem contas na
+  moeda principal não vê nada disso. Símbolos: R$, US$, €, £, C$, A$, CHF e AR$.
+- A moeda é escolhida ao criar a conta e ganha um cadeado, com o motivo escrito embaixo, depois do primeiro lançamento,
+  mesmo que ele seja excluído. No Extrato, o total
+  do dia mostra cada moeda em separado.
+- Transferência entre moedas pede dois valores: o que saiu, no topo, e "Entrou em Wise", logo abaixo das contas.
 - Transferência mostra o saldo de hoje e o de depois nas duas contas. Se ela for pendente ou futura,
   uma linha com relógio diz quando os saldos mudam e o valor de depois fica em tom neutro. Conta
   ainda não escolhida aparece como "Escolher conta".
