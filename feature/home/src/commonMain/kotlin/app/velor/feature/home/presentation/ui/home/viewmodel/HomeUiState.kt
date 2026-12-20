@@ -37,6 +37,8 @@ internal data class HomeUiState(
     val balanceCents: Long = 0L,
     val incomeCents: Long = 0L,
     val expenseCents: Long = 0L,
+    val pendingIncomeCents: Long = 0L,
+    val pendingExpenseCents: Long = 0L,
     val freePerDayCents: Long = 0L,
     val overspent: Boolean = false,
     val pace: Pace? = null,

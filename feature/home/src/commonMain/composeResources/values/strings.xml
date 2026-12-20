@@ -9,12 +9,12 @@
         <item quantity="other">Month ruler: open today's statement. %1$d days with pending items</item>
     </plurals>
     <string name="home_ruler_today">today · %1$d</string>
-    <string name="home_free_hidden">until %1$s · values hidden</string>
-    <string name="home_free_overspent">until %1$s · expected expenses exceed income</string>
     <plurals name="home_free_hint">
-        <item quantity="one">until %1$s · expected leftover %2$s ÷ %3$d day</item>
-        <item quantity="other">until %1$s · expected leftover %2$s ÷ %3$d days</item>
+        <item quantity="one">for %1$d day</item>
+        <item quantity="other">for %1$d days</item>
     </plurals>
+    <string name="home_leftover_positive">Expected leftover in %1$s</string>
+    <string name="home_leftover_negative">Expected shortfall in %1$s</string>
     <string name="home_resolve_title">To resolve</string>
     <string name="home_resolve_all">See all</string>
     <plurals name="home_resolve_all_description">

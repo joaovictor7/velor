@@ -656,4 +656,110 @@ class HomeViewModelTest : BaseTest() {
             assertEquals(RootTabSlot.ACCOUNTS, (awaitItem() as HomeUiEvent.OpenTab).slot)
         }
     }
+
+    @Test
+    fun `GIVEN pending entries WHEN created THEN the state has the pending totals and the sheet sum closes`() =
+        runTest {
+            givenAccount()
+            transactions.upsert(testTransaction("earned", amountCents = 50_000L))
+            transactions.upsert(testTransaction("spent", amountCents = -20_000L))
+            transactions.upsert(
+                testTransaction("toReceive", amountCents = 30_000L, date = LocalDate(2026, 6, 20), settled = false),
+            )
+            transactions.upsert(
+                testTransaction("toPay", amountCents = -10_000L, date = LocalDate(2026, 6, 25), settled = false),
+            )
+
+            val state = viewModel().uiState.value
+
+            assertEquals(30_000L, state.pendingIncomeCents)
+            assertEquals(10_000L, state.pendingExpenseCents)
+            val leftover = state.incomeCents + state.pendingIncomeCents - state.expenseCents -
+                state.pendingExpenseCents
+            assertEquals(state.forecastResultCents, leftover)
+            assertEquals(leftover / state.daysLeft, state.freePerDayCents)
+            assertEquals(3_125L, state.freePerDayCents)
+        }
+
+    @Test
+    fun `GIVEN the last day of the month WHEN created THEN one day is left and the leftover is not divided`() =
+        runTest {
+            clock.today = LocalDate(2026, 6, 30)
+            givenAccount()
+            transactions.upsert(testTransaction("earned", amountCents = 60_000L, date = LocalDate(2026, 6, 15)))
+            transactions.upsert(
+                testTransaction("toPay", amountCents = -20_000L, date = LocalDate(2026, 6, 30), settled = false),
+            )
+
+            val state = viewModel().uiState.value
+
+            assertEquals(1, state.daysLeft)
+            assertEquals(20_000L, state.pendingExpenseCents)
+            assertEquals(40_000L, state.forecastResultCents)
+            assertEquals(40_000L, state.freePerDayCents)
+        }
+
+    @Test
+    fun `GIVEN the sheet is open on the last day WHEN the day turns THEN the new month counts its own days`() =
+        runTest {
+            clock.today = LocalDate(2026, 6, 30)
+            givenAccount()
+            transactions.upsert(
+                testTransaction("toPay", amountCents = -20_000L, date = LocalDate(2026, 6, 30), settled = false),
+            )
+            val viewModel = viewModel()
+            assertEquals(1, viewModel.uiState.value.daysLeft)
+            assertEquals(20_000L, viewModel.uiState.value.pendingExpenseCents)
+
+            clock.today = LocalDate(2026, 7, 1)
+
+            val state = viewModel.uiState.value
+            assertEquals(LocalDate(2026, 7, 1), state.today)
+            assertEquals(31, state.daysLeft)
+            assertEquals(0L, state.pendingExpenseCents)
+        }
+
+    @Test
+    fun `GIVEN expenses above income WHEN created THEN the state keeps the negative leftover and the pending`() =
+        runTest {
+            givenAccount()
+            transactions.upsert(testTransaction("earned", amountCents = 10_000L))
+            transactions.upsert(
+                testTransaction("toPay", amountCents = -25_000L, date = LocalDate(2026, 6, 25), settled = false),
+            )
+
+            val state = viewModel().uiState.value
+
+            assertEquals(-15_000L, state.forecastResultCents)
+            assertEquals(25_000L, state.pendingExpenseCents)
+            assertEquals(0L, state.freePerDayCents)
+            assertTrue(state.overspent)
+        }
+
+    @Test
+    fun `GIVEN another main currency WHEN created THEN the pending totals count only that currency`() = runTest {
+        givenAccount()
+        accounts.upsert(testAccount("usd", currency = "USD"))
+        transactions.upsert(
+            testTransaction("brl", amountCents = -4_000L, date = LocalDate(2026, 6, 20), settled = false),
+        )
+        transactions.upsert(testTransaction("usdIn", accountId = "usd", amountCents = 20_000L))
+        transactions.upsert(
+            testTransaction(
+                "usdOut",
+                accountId = "usd",
+                amountCents = -9_000L,
+                date = LocalDate(2026, 6, 20),
+                settled = false,
+            ),
+        )
+
+        val state = viewModel(principal = flowOf("USD")).uiState.value
+
+        assertEquals("USD", state.currencyCode)
+        assertEquals(20_000L, state.incomeCents)
+        assertEquals(0L, state.pendingIncomeCents)
+        assertEquals(9_000L, state.pendingExpenseCents)
+        assertEquals(11_000L, state.forecastResultCents)
+    }
 }

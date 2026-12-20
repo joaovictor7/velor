@@ -9,12 +9,12 @@
         <item quantity="other">Régua do mês: abrir o extrato de hoje. %1$d dias com pendência</item>
     </plurals>
     <string name="home_ruler_today">hoje · %1$d</string>
-    <string name="home_free_hidden">até %1$s · valores ocultos</string>
-    <string name="home_free_overspent">até %1$s · as saídas previstas passam das entradas</string>
     <plurals name="home_free_hint">
-        <item quantity="one">até %1$s · sobra prevista %2$s ÷ %3$d dia</item>
-        <item quantity="other">até %1$s · sobra prevista %2$s ÷ %3$d dias</item>
+        <item quantity="one">por %1$d dia</item>
+        <item quantity="other">por %1$d dias</item>
     </plurals>
+    <string name="home_leftover_positive">Sobra prevista em %1$s</string>
+    <string name="home_leftover_negative">Falta prevista em %1$s</string>
     <string name="home_resolve_title">A resolver</string>
     <string name="home_resolve_all">Ver todos</string>
     <plurals name="home_resolve_all_description">

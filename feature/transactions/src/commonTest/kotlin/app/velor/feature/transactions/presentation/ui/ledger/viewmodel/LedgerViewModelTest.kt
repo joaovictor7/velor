@@ -115,6 +115,73 @@ class LedgerViewModelTest : BaseTest() {
     }
 
     @Test
+    fun `GIVEN a distant month WHEN choosing it THEN the screen goes straight there at the top`() = runTest {
+        val viewModel = viewModel()
+        val before = viewModel.uiState.value.scroll.id
+
+        viewModel.selectMonth(YearMonth(2026, 3))
+
+        val state = viewModel.uiState.value
+        assertEquals(YearMonth(2026, 3), state.month)
+        assertEquals(ScrollTarget.Top, state.scroll.target)
+        assertTrue(state.scroll.id > before)
+        assertTrue(state.items.single() is LedgerListItem.Empty)
+    }
+
+    @Test
+    fun `GIVEN another month WHEN choosing the current one THEN the entries return and the scroll goes to today`() =
+        runTest {
+            val viewModel = viewModel()
+            viewModel.selectMonth(YearMonth(2027, 1))
+
+            viewModel.selectMonth(YearMonth(2026, 6))
+
+            val state = viewModel.uiState.value
+            assertEquals(YearMonth(2026, 6), state.month)
+            assertEquals(ScrollTarget.Today, state.scroll.target)
+            assertEquals(setOf("paid", "pending"), viewModel.entryIds().toSet())
+        }
+
+    @Test
+    fun `GIVEN the chosen month is already shown WHEN choosing it THEN nothing moves`() = runTest {
+        val viewModel = viewModel()
+        val before = viewModel.uiState.value
+
+        viewModel.selectMonth(YearMonth(2026, 6))
+
+        assertEquals(before, viewModel.uiState.value)
+    }
+
+    @Test
+    fun `GIVEN a filter and a search WHEN choosing a month THEN both stay like with the arrows`() = runTest {
+        val viewModel = viewModel()
+        viewModel.selectFilter(StatementFilter.INCOME)
+        viewModel.toggleSearch()
+        viewModel.setQuery("food")
+
+        viewModel.selectMonth(YearMonth(2025, 11))
+
+        val state = viewModel.uiState.value
+        assertEquals(YearMonth(2025, 11), state.month)
+        assertEquals(StatementFilter.INCOME, state.filter)
+        assertTrue(state.searching)
+        assertEquals("food", state.query)
+    }
+
+    @Test
+    fun `GIVEN two quick choices WHEN the first month loads late THEN the list shows the last month`() = runTest {
+        transactions.upsert(testTransaction("may", date = LocalDate(2026, 5, 10), settledOn = LocalDate(2026, 5, 10)))
+        val viewModel = viewModel()
+
+        viewModel.selectMonth(YearMonth(2026, 7))
+        viewModel.selectMonth(YearMonth(2026, 5))
+
+        val state = viewModel.uiState.value
+        assertEquals(YearMonth(2026, 5), state.month)
+        assertEquals(listOf("may"), viewModel.entryIds())
+    }
+
+    @Test
     fun `GIVEN a month away WHEN returning to today THEN month and filter reset and a new scroll is requested`() = runTest {
         val viewModel = viewModel()
         viewModel.nextMonth()

@@ -227,6 +227,8 @@ internal class HomeViewModel(
             balanceCents = ledger.totalBalance(),
             incomeCents = summary.incomeCents,
             expenseCents = summary.expenseCents,
+            pendingIncomeCents = summary.pendingIncomeCents,
+            pendingExpenseCents = summary.pendingExpenseCents,
             freePerDayCents = freePerDay.cents,
             overspent = freePerDay.overspent,
             pace = paceOf(summary, freePerDay, ledger.averageSpendPerDay()),

@@ -2,6 +2,7 @@ package app.velor.feature.transactions.presentation.ui.ledger.viewmodel
 
 import app.velor.core.domain.finance.rule.StatementFilter
 import app.velor.core.ui.interfaces.Intent
+import kotlinx.datetime.YearMonth
 
 internal sealed interface LedgerIntent : Intent<LedgerIntentReceiver> {
     data object PreviousMonth : LedgerIntent {
@@ -10,6 +11,10 @@ internal sealed interface LedgerIntent : Intent<LedgerIntentReceiver> {
 
     data object NextMonth : LedgerIntent {
         override fun execute(intentReceiver: LedgerIntentReceiver) = intentReceiver.nextMonth()
+    }
+
+    data class SelectMonth(private val month: YearMonth) : LedgerIntent {
+        override fun execute(intentReceiver: LedgerIntentReceiver) = intentReceiver.selectMonth(month)
     }
 
     data class SelectFilter(private val filter: StatementFilter) : LedgerIntent {

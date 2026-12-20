@@ -127,6 +127,15 @@ internal class LedgerViewModel(
 
     override fun nextMonth() = moveMonth(1)
 
+    override fun selectMonth(month: YearMonth) {
+        if (month == _uiState.value.month) return
+        _uiState.update { it.copy(month = month) }
+        selection.update {
+            val next = it.copy(month = month)
+            next.copy(scroll = ScrollRequest(it.scroll.id + 1, defaultTarget(month, next.filter, next.query)))
+        }
+    }
+
     override fun selectFilter(filter: StatementFilter) {
         _uiState.update { it.copy(filter = filter) }
         changeSelection { it.copy(filter = filter) }

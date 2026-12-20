@@ -17,6 +17,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -39,10 +43,12 @@ import app.velor.core.designsystem.component.divider.Divider
 import app.velor.core.designsystem.component.empty.EmptyState
 import app.velor.core.designsystem.component.header.ScreenHeader
 import app.velor.core.designsystem.component.hero.BalanceHero
+import app.velor.core.designsystem.component.hero.FreePerDayBreakdown
 import app.velor.core.designsystem.component.hero.HeroCard
 import app.velor.core.designsystem.component.ledger.LedgerEntryRow
 import app.velor.core.designsystem.component.ruler.MonthRuler
 import app.velor.core.designsystem.component.scaffold.ContentContainer
+import app.velor.core.designsystem.component.sheet.AdaptiveSheet
 import app.velor.core.designsystem.component.skeleton.BalanceHeroSkeleton
 import app.velor.core.designsystem.component.skeleton.LedgerRowSkeleton
 import app.velor.core.designsystem.component.skeleton.Skeleton
@@ -78,9 +84,9 @@ import app.velor.feature.home.resources.home_due_overdue
 import app.velor.feature.home.resources.home_due_today
 import app.velor.feature.home.resources.home_error_text
 import app.velor.feature.home.resources.home_error_title
-import app.velor.feature.home.resources.home_free_hidden
 import app.velor.feature.home.resources.home_free_hint
-import app.velor.feature.home.resources.home_free_overspent
+import app.velor.feature.home.resources.home_leftover_negative
+import app.velor.feature.home.resources.home_leftover_positive
 import app.velor.feature.home.resources.home_hide_values
 import app.velor.feature.home.resources.home_no_accounts_action
 import app.velor.feature.home.resources.home_no_accounts_text
@@ -114,6 +120,7 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import app.velor.core.designsystem.resources.Res as DesignSystemRes
+import app.velor.core.designsystem.resources.hero_free_per_day
 import app.velor.core.designsystem.resources.ic_chevron_right
 import app.velor.core.designsystem.resources.ic_config_filled
 import app.velor.core.designsystem.resources.ic_visibility
@@ -139,6 +146,7 @@ internal fun HomeScreen(
             is HomeUiEvent.OpenTab -> tabSelector.select(it.slot)
         }
     }
+    var showBreakdown by rememberSaveable { mutableStateOf(false) }
     val scrollState = rememberScrollState()
     val reselections = LocalTabReselections.current
     LaunchedEffect(reselections, scrollState) {
@@ -175,9 +183,19 @@ internal fun HomeScreen(
                         )
                     },
                 )
-                else -> HomeContent(uiState = uiState, onExecuteIntent = onExecuteIntent)
+                else -> HomeContent(
+                    uiState = uiState,
+                    onExecuteIntent = onExecuteIntent,
+                    onOpenBreakdown = { showBreakdown = true },
+                )
             }
         }
+    }
+    val today = uiState.today
+    val breakdownAvailable = uiState.status == HomeStatus.Ready && uiState.hasAccounts && !uiState.noPrincipalAccounts
+    LaunchedEffect(breakdownAvailable) { if (!breakdownAvailable) showBreakdown = false }
+    if (showBreakdown && breakdownAvailable && today != null) {
+        FreePerDaySheet(uiState = uiState, today = today, onDismiss = { showBreakdown = false })
     }
 }
 
@@ -218,7 +236,11 @@ private fun HomeHeader(uiState: HomeUiState, onExecuteIntent: (Intent<HomeIntent
 }
 
 @Composable
-private fun HomeContent(uiState: HomeUiState, onExecuteIntent: (Intent<HomeIntentReceiver>) -> Unit) {
+private fun HomeContent(
+    uiState: HomeUiState,
+    onExecuteIntent: (Intent<HomeIntentReceiver>) -> Unit,
+    onOpenBreakdown: () -> Unit,
+) {
     val today = uiState.today ?: return
     val onPay: (String) -> Unit = { onExecuteIntent(HomeIntent.PayEntry(it)) }
     val openAccounts = { onExecuteIntent(HomeIntent.OpenAccounts) }
@@ -228,13 +250,14 @@ private fun HomeContent(uiState: HomeUiState, onExecuteIntent: (Intent<HomeInten
         BalanceHero(
             balanceCents = uiState.balanceCents,
             freePerDayCents = uiState.freePerDayCents,
-            freePerDayHint = freePerDayHint(uiState, today, hidden = LocalPrivacy.current),
+            freePerDayHint = pluralStringResource(Res.plurals.home_free_hint, uiState.daysLeft, uiState.daysLeft),
             incomeCents = uiState.incomeCents,
             expenseCents = uiState.expenseCents,
             currencyCode = uiState.currencyCode,
             pace = uiState.pace,
             otherCurrencies = uiState.otherCurrencies,
             onOtherCurrenciesClick = openAccounts,
+            onFreePerDayClick = onOpenBreakdown,
             ruler = {
                 MonthRuler(
                     days = today.yearMonth.numberOfDays,
@@ -480,17 +503,23 @@ private fun rulerDescription(dueDays: Int): String =
     }
 
 @Composable
-private fun freePerDayHint(uiState: HomeUiState, today: LocalDate, hidden: Boolean): String {
-    val lastDay = today.yearMonth.lastDay.fromDateToString("dd/MM")
-    return when {
-        hidden -> stringResource(Res.string.home_free_hidden, lastDay)
-        uiState.overspent -> stringResource(Res.string.home_free_overspent, lastDay)
-        else -> pluralStringResource(
-            Res.plurals.home_free_hint,
-            uiState.daysLeft,
-            lastDay,
-            formatMoney(uiState.forecastResultCents, uiState.currencyCode),
-            uiState.daysLeft,
+private fun FreePerDaySheet(uiState: HomeUiState, today: LocalDate, onDismiss: () -> Unit) {
+    val monthName = fullMonthName(today.month.ordinal + 1).lowercase()
+    val shortfall = !LocalPrivacy.current && uiState.forecastResultCents < 0L
+    AdaptiveSheet(title = stringResource(DesignSystemRes.string.hero_free_per_day), onDismiss = onDismiss) {
+        FreePerDayBreakdown(
+            incomeCents = uiState.incomeCents,
+            pendingIncomeCents = uiState.pendingIncomeCents,
+            expenseCents = uiState.expenseCents,
+            pendingExpenseCents = uiState.pendingExpenseCents,
+            daysLeft = uiState.daysLeft,
+            freePerDayCents = uiState.freePerDayCents,
+            leftoverLabel = stringResource(
+                if (shortfall) Res.string.home_leftover_negative else Res.string.home_leftover_positive,
+                monthName,
+            ),
+            lastDayLabel = today.yearMonth.lastDay.fromDateToString("dd/MM"),
+            currencyCode = uiState.currencyCode,
         )
     }
 }
