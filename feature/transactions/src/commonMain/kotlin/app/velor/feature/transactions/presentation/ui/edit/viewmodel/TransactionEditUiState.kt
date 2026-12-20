@@ -32,7 +32,16 @@ private const val CATEGORY_LEAD_FROM = 4
 private fun QuickPiece.carriesNews() = this !is QuickPiece.Description &&
     !(this is QuickPiece.Type && type == TransactionType.EXPENSE)
 
-internal enum class EntryField { Amount, Category, Account, Counter, Installments, Repeat, Day, Generic }
+internal enum class EntryField(val hiddenWithKeypad: Boolean = false) {
+    Amount,
+    Category,
+    Account,
+    Counter,
+    Installments(hiddenWithKeypad = true),
+    Repeat(hiddenWithKeypad = true),
+    Day(hiddenWithKeypad = true),
+    Generic,
+}
 
 internal data class SeriesEditInfo(
     val scope: SeriesEditScope,
@@ -196,6 +205,8 @@ internal data class TransactionEditUiState(
         get() = monthlyStart?.let { start ->
             today?.let { overdueOnMonthlyCreation(start, it, firstSettled = form.settled && canSettle) }
         } ?: 0
+
+    val offersSettledChoice get() = series == null && !offersStatementChoice && canSettle
 
     val canSettle get() = form.date?.let { date -> today?.let { canSettleEntry(date, it) } } ?: false
 

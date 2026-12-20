@@ -43,7 +43,6 @@
     <string name="tx_no_accounts_text">Cada lançamento precisa de uma conta.</string>
     <string name="tx_no_accounts_action">Nova conta</string>
     <string name="tx_message_saved">Lançamento salvo</string>
-    <string name="tx_continue">Continuar</string>
     <string name="tx_amount_edit">Editar valor</string>
     <string name="tx_account_error">Escolha outra conta</string>
     <string name="tx_account_from_error">Escolha a conta de origem</string>
@@ -124,6 +123,7 @@
     <string name="tx_on_statement_off">Começa em %1$s</string>
     <string name="tx_month_with_year">%1$s de %2$d</string>
     <string name="tx_months_lowercase">true</string>
+    <string name="tx_more">Mais</string>
     <string name="tx_more_options">Mais opções</string>
     <string name="tx_out_of_calc">Fora dos cálculos</string>
     <string name="tx_out_of_calc_text">Conta no saldo, não nas entradas e saídas do mês.</string>

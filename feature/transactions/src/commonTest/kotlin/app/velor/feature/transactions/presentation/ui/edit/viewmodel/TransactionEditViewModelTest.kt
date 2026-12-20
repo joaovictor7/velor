@@ -253,19 +253,88 @@ class TransactionEditViewModelTest : BaseTest() {
     }
 
     @Test
-    fun `GIVEN the amount keypad WHEN continuing THEN a zero amount shows the error and a value shows the rows`() {
+    fun `GIVEN the amount keypad WHEN saving with a zero amount THEN it shows the error and keeps the keypad`() {
         val vm = viewModel()
+        vm.selectCategory("food")
 
-        vm.continueFromAmount()
+        vm.save()
+
         assertTrue(vm.uiState.value.amountError)
         assertTrue(vm.uiState.value.keypadVisible)
         assertEquals(EntryField.Amount, vm.uiState.value.errorFocus?.field)
+        assertTrue(transactions.stored.isEmpty())
         vm.type("500")
-        vm.continueFromAmount()
-
-        assertFalse(vm.uiState.value.keypadVisible)
         assertFalse(vm.uiState.value.amountError)
     }
+
+    @Test
+    fun `GIVEN the amount keypad WHEN saving with a value THEN the entry is saved`() {
+        val vm = viewModel()
+        vm.type("500")
+        vm.selectCategory("food")
+
+        assertTrue(vm.uiState.value.keypadVisible)
+        vm.save()
+
+        assertEquals(listOf(-500L), transactions.stored.map { it.amountCents })
+    }
+
+    @Test
+    fun `GIVEN the amount keypad WHEN a visible field is missing THEN the error is flagged and the keypad stays`() {
+        val vm = viewModel()
+        vm.type("500")
+
+        vm.save()
+
+        assertTrue(vm.uiState.value.categoryError)
+        assertEquals(EntryField.Category, vm.uiState.value.errorFocus?.field)
+        assertTrue(vm.uiState.value.keypadVisible)
+        assertTrue(transactions.stored.isEmpty())
+    }
+
+    @Test
+    fun `GIVEN the amount keypad WHEN the installment count is invalid THEN the keypad closes and focuses it`() {
+        val vm = viewModel()
+        vm.fill("10000", EntryRepeat.Installments)
+        vm.setInstallmentCount("1")
+        vm.setKeypadVisible(true)
+
+        vm.save()
+
+        assertEquals(EntryField.Installments, vm.uiState.value.errorFocus?.field)
+        assertFalse(vm.uiState.value.keypadVisible)
+        assertTrue(transactions.stored.isEmpty())
+    }
+
+    @Test
+    fun `GIVEN the amount keypad WHEN a monthly start is too old THEN the keypad closes and focuses the repeat`() {
+        val vm = viewModel()
+        vm.fill("500", EntryRepeat.Monthly)
+        vm.setDate(LocalDate(2020, 1, 10))
+        vm.setKeypadVisible(true)
+
+        vm.save()
+
+        assertEquals(EntryField.Repeat, vm.uiState.value.errorFocus?.field)
+        assertFalse(vm.uiState.value.keypadVisible)
+        assertTrue(seriesRepository.stored.isEmpty())
+    }
+
+    @Test
+    fun `GIVEN the amount keypad WHEN the day of a series edit is empty THEN the keypad closes and focuses it`() =
+        runTest {
+            seedMonthly()
+            val vm = viewModel(TransactionEditNavKey(transactionId = "m1", seriesScope = SeriesEditScope.THIS_ONLY))
+            vm.setKeypadVisible(true)
+            vm.setDayOfMonth("")
+
+            vm.save()
+
+            assertTrue(vm.uiState.value.dayError)
+            assertEquals(EntryField.Day, vm.uiState.value.errorFocus?.field)
+            assertFalse(vm.uiState.value.keypadVisible)
+            assertTrue(messenger.shown.isEmpty())
+        }
 
     @Test
     fun `GIVEN three active accounts WHEN a transfer is opened THEN the destination is empty and required`() = runTest {

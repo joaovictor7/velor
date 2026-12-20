@@ -268,15 +268,6 @@ internal class TransactionEditViewModel(
         _uiState.update { if (it.keypadVisible == visible) it else it.copy(keypadVisible = visible) }
     }
 
-    override fun continueFromAmount() {
-        val state = _uiState.value
-        if (state.form.amount.magnitudeCents == 0L) {
-            _uiState.update { it.copy(amountError = true, errorFocus = nextFocus(EntryField.Amount)) }
-        } else {
-            setKeypadVisible(false)
-        }
-    }
-
     override fun createCategory() {
         if (_uiState.value.picker != EntryPicker.Category) return
         val income = _uiState.value.form.type == TransactionType.INCOME
@@ -335,15 +326,15 @@ internal class TransactionEditViewModel(
         val seriesEdit = state.series
         val day = form.dayOfMonthValue
         if (seriesEdit != null && day !in 1..FinanceLimits.MAX_DAY_OF_MONTH) {
-            _uiState.update { it.copy(dayError = true, errorFocus = nextFocus(EntryField.Day)) }
+            _uiState.update { it.copy(dayError = true).focusing(EntryField.Day) }
             return
         }
         if (series && state.installmentError != null) {
-            _uiState.update { it.copy(errorFocus = nextFocus(EntryField.Installments)) }
+            _uiState.update { it.focusing(EntryField.Installments) }
             return
         }
         if (series && state.monthlyStartTooOld) {
-            _uiState.update { it.copy(errorFocus = nextFocus(EntryField.Repeat)) }
+            _uiState.update { it.focusing(EntryField.Repeat) }
             return
         }
         _uiState.update { it.copy(formStatus = it.formStatus.startSaving(), saveFailed = false) }
@@ -644,6 +635,11 @@ internal class TransactionEditViewModel(
 
     private fun nextFocus(field: EntryField) = ErrorFocus(field, ++errorAttempts)
 
+    private fun TransactionEditUiState.focusing(field: EntryField) = copy(
+        errorFocus = nextFocus(field),
+        keypadVisible = keypadVisible && !field.hiddenWithKeypad,
+    )
+
     private fun TransactionEditUiState.clearErrors() = copy(
         amountError = false,
         categoryError = false,
@@ -659,12 +655,12 @@ internal class TransactionEditViewModel(
         FinanceError.MissingCategory, FinanceError.CategoryNotFound ->
             copy(categoryError = true, errorFocus = nextFocus(EntryField.Category))
         FinanceError.AccountNotFound -> copy(accountError = true, errorFocus = nextFocus(EntryField.Account))
-        FinanceError.InvalidDayOfMonth -> copy(dayError = true, errorFocus = nextFocus(EntryField.Day))
-        FinanceError.MonthlyStartTooOld -> copy(errorFocus = nextFocus(EntryField.Repeat))
+        FinanceError.InvalidDayOfMonth -> copy(dayError = true).focusing(EntryField.Day)
+        FinanceError.MonthlyStartTooOld -> focusing(EntryField.Repeat)
         FinanceError.MissingCounterAccount, FinanceError.SameAccount ->
             copy(counterError = true, errorFocus = nextFocus(EntryField.Counter))
         FinanceError.InvalidInstallmentCount, FinanceError.AmountTooSmallForInstallments ->
-            copy(errorFocus = nextFocus(EntryField.Installments))
+            focusing(EntryField.Installments)
         FinanceError.TransactionNotFound -> copy(status = EntryStatus.NotFound)
         FinanceError.NotEditableTransaction -> copy(status = EntryStatus.NotEditable)
         else -> copy(saveFailed = true, errorFocus = nextFocus(EntryField.Generic))
