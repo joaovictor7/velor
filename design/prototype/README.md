@@ -58,10 +58,12 @@ de layout são feitas aqui e depois levadas ao canvas.
   vencido e excluir.
 - Lançar numa tela só: tipo, valor, categorias mais usadas, conta, data, descrição, opções e
   teclado. A categoria sugerida ou escolhida em "Todas" vem para a frente; tocar num ícone não muda
-  a ordem. Em tela baixa, somem nesta ordem: os nomes sob os ícones e a linha de opções (que fica
-  nos detalhes); se ainda não couber, o teclado recolhe ao tocar fora do valor e o conteúdo rola.
-  Com o teclado do sistema aberto (descrição), em qualquer tamanho de tela ficam só o valor, a
-  descrição e Continuar. O protótipo não desenha o teclado do sistema, só o numérico.
+  a ordem. Com o teclado numérico aberto, o valor fica sempre visível e o resto rola entre ele e o
+  teclado. Quando a altura que sobra é pouca (tela baixa ou celular deitado), o teclado vem logo abaixo
+  do valor, antes das categorias, e o conteúdo todo rola. Quem decide é a altura que sobra, não o
+  tamanho da tela. Com data futura, a tela diz que o lançamento fica pendente também com o teclado
+  aberto. Com o teclado do sistema aberto (descrição), em qualquer tamanho de tela ficam só o valor, a
+  descrição e Salvar. O protótipo não desenha o teclado do sistema nem a versão de tela baixa.
 - Parcelas se escolhem numa lista de 2× a 99×, sem digitar. Cada linha mostra o valor da parcela, ou o
   total quando o valor digitado é o da parcela.
 - Em conta com "Parcelas no dia 1", o interruptor "Primeira parcela nesta fatura" vem ligado e pode ser
