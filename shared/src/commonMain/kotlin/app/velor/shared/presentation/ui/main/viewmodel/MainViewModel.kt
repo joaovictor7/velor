@@ -6,6 +6,7 @@ import app.velor.core.auth.usecase.ObserveAuthStateUseCase
 import app.velor.core.auth.usecase.ResolveStartDestinationUseCase
 import app.velor.core.designsystem.component.toast.ToastCenter
 import app.velor.core.domain.finance.provider.FinanceClock
+import app.velor.core.domain.finance.sync.SyncTrigger
 import app.velor.core.domain.model.auth.AuthState
 import app.velor.core.domain.repository.AppPreferencesRepository
 import app.velor.core.router.enums.NavigationMode
@@ -38,6 +39,7 @@ class MainViewModel internal constructor(
     private val observeAuthStateUseCase: ObserveAuthStateUseCase,
     private val toastCenter: ToastCenter,
     private val financeClock: FinanceClock,
+    private val syncTrigger: SyncTrigger,
     navGraphs: List<NavGraph>,
     private val asyncTaskUtils: AsyncTaskUtils,
 ) : BaseViewModel(), UiState<MainUiState>, UiEvent<MainUiEvent>, MainIntentReceiver {
@@ -59,6 +61,7 @@ class MainViewModel internal constructor(
 
     override fun resumed() {
         financeClock.recheckToday()
+        syncTrigger.onAppResumed()
     }
 
     private fun startNavigation() {

@@ -63,4 +63,6 @@ internal class SyncDevice(val server: FakeSyncServer, name: String = "device", u
     }
 
     suspend fun sync() = engine()
+
+    fun observePending() = engine.observePending()
 }

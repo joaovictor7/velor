@@ -24,6 +24,9 @@ import app.velor.core.domain.finance.sync.joinServerPage
 import app.velor.core.domain.finance.sync.planBatch
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -35,6 +38,14 @@ import kotlin.time.Instant
 /** An item the server refused: which row and which fields, never the values. */
 class RejectedItem(val table: SyncTable, val id: String?, val problems: List<FieldProblem>) {
     override fun toString() = "RejectedItem(table=$table, problems=${problems.map { it.field + ":" + it.code }})"
+}
+
+/**
+ * How many local changes wait to be sent. [unsendable] are the ones a run could not send and will not retry on its own:
+ * rows that cannot be read and rows the server refused as invalid. [sendable] is what a new run can still send.
+ */
+data class SyncPending(val total: Int, val unsendable: Int) {
+    val sendable get() = (total - unsendable).coerceAtLeast(0)
 }
 
 /** How a run of [SyncNowUseCase] ended. Only [Completed] means the device and the server were reconciled. */
@@ -85,12 +96,23 @@ class SyncNowUseCase(
     private var running: CompletableDeferred<SyncOutcome>? = null
     private var lastKey: LotKey? = null
     private var blocked: Blocked? = null
+    private val unsendable = MutableStateFlow(0)
+    private var unsendableOwner: StorageOwner? = null
 
     private class LotKey(val fingerprint: List<String>, val key: String)
 
     private class Blocked(val owner: StorageOwner, val until: Instant)
 
     private class OwnerChangedSignal : RuntimeException()
+
+    /**
+     * The pending changes of the open database, split into what a run can send and what it cannot.
+     * [SyncPending.unsendable] is known only after a run reads the rows, so it starts at zero for each user and is
+     * refreshed by every run.
+     */
+    fun observePending(): Flow<SyncPending> = combine(store.observePendingCount(), unsendable) { total, blocked ->
+        SyncPending(total, blocked.coerceIn(0, total))
+    }
 
     suspend operator fun invoke(): SyncOutcome {
         val mine = CompletableDeferred<SyncOutcome>()
@@ -120,6 +142,10 @@ class SyncNowUseCase(
             store.owner()
         } catch (error: FinanceStorageUnavailableException) {
             return SyncOutcome.StorageUnavailable
+        }
+        if (unsendableOwner != owner) {
+            unsendableOwner = owner
+            unsendable.value = 0
         }
         blocked?.takeIf { it.owner == owner }?.let { wait ->
             val left = wait.until - clock.now()
@@ -162,11 +188,15 @@ class SyncNowUseCase(
         repeat(MAX_LOTS) {
             val preference = if (preferenceDone) null else principalCurrency.readPending()
             val batch = store.readPending(MAX_BATCH_ITEMS - (if (preference == null) 0 else 1), skip)
-            if (batch.size == 0 && preference == null) return sent
+            if (batch.size == 0 && preference == null) {
+                unsendable.value = batch.unreadRecords + skip.size
+                return sent
+            }
             ensureOwner(owner)
             val plan = planBatch(batch, preference)
             val results = send(plan)
             val confirmation = settle(plan, results, rejected, skip)
+            unsendable.value = batch.unreadRecords + skip.size
             store.confirmSent(owner, confirmation.rows) ?: throw OwnerChangedSignal()
             if (preference != null) {
                 preferenceDone = true

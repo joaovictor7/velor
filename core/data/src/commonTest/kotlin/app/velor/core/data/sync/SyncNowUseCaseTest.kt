@@ -7,6 +7,7 @@ import app.velor.core.domain.finance.usecase.SyncOutcome
 import app.velor.core.testing.finance.FakeSyncServer
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -118,6 +119,35 @@ class SyncNowUseCaseTest {
         assertIs<SyncOutcome.Completed>(outcome)
         assertEquals(0L, store.accounts["a"]?.pending)
         assertEquals(1L, store.categories["broken"]?.pending)
+    }
+
+    @Test
+    fun anInvalidRowIsUnsendableAfterARunAndTheRestIsSendable() = runTest {
+        store.accounts.save(account("bad"))
+        store.accounts.save(account("good"))
+        server.invalidIds += "bad"
+        assertEquals(0, device.observePending().first().unsendable)
+
+        device.sync()
+
+        val pending = device.observePending().first()
+        assertEquals(1, pending.total)
+        assertEquals(1, pending.unsendable)
+        assertEquals(0, pending.sendable)
+    }
+
+    @Test
+    fun aNewLocalChangeIsSendableWhileTheStuckRowsStayUnsendable() = runTest {
+        store.accounts.save(account("bad"))
+        server.invalidIds += "bad"
+        device.sync()
+
+        store.accounts.save(account("new"))
+
+        val pending = device.observePending().first()
+        assertEquals(2, pending.total)
+        assertEquals(1, pending.unsendable)
+        assertEquals(1, pending.sendable)
     }
 
     @Test
