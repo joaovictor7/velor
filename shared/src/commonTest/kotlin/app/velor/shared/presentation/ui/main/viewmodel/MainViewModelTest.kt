@@ -1,0 +1,195 @@
+package app.velor.shared.presentation.ui.main.viewmodel
+
+import androidx.navigation3.runtime.NavKey
+import app.cash.turbine.test
+import app.velor.core.analytic.sender.AnalyticSender
+import app.velor.core.auth.usecase.ObserveAuthStateUseCase
+import app.velor.core.auth.usecase.ResolveStartDestinationUseCase
+import app.velor.core.designsystem.component.toast.ToastCenter
+import app.velor.core.domain.enums.Theme
+import app.velor.core.domain.model.auth.AuthProvider
+import app.velor.core.domain.model.auth.AuthState
+import app.velor.core.domain.model.auth.AuthUser
+import app.velor.core.domain.repository.AppPreferencesRepository
+import app.velor.core.domain.repository.AuthRepository
+import app.velor.core.domain.repository.BffEndpointRepository
+import app.velor.core.domain.repository.RemoteConfigRepository
+import app.velor.core.domain.repository.SystemBarsThemeRepository
+import app.velor.core.router.enums.NavigationMode
+import app.velor.core.router.model.NavigationModel
+import app.velor.core.router.navkey.login.CheckEmailNavKey
+import app.velor.core.router.navkey.login.WelcomeNavKey
+import app.velor.core.router.navkey.root.RootNavKey
+import app.velor.core.testing.BaseTest
+import app.velor.core.testing.finance.FakeFinanceClock
+import app.velor.core.ui.util.AsyncTaskUtils
+import app.velor.shared.analytic.screen.MainScreenAnalytic
+import app.velor.shared.domain.usecase.GetAppThemeUseCase
+import dev.mokkery.MockMode
+import dev.mokkery.answering.returns
+import dev.mokkery.every
+import dev.mokkery.everySuspend
+import dev.mokkery.mock
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.test.runTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+class MainViewModelTest : BaseTest() {
+
+    private val analyticSender = mock<AnalyticSender>(MockMode.autoUnit)
+    private val auth = mock<AuthRepository>(MockMode.autoUnit)
+    private val endpoint = mock<BffEndpointRepository>()
+    private val preferences = mock<AppPreferencesRepository>()
+    private val systemBars = mock<SystemBarsThemeRepository>()
+    private val remoteConfig = mock<RemoteConfigRepository>(MockMode.autoUnit)
+    private val toastCenter = ToastCenter(scope = CoroutineScope(SupervisorJob()))
+    private val authState = MutableStateFlow<AuthState>(AuthState.SignedOut)
+
+    private fun user(userId: String = "user-1", emailVerified: Boolean = true) = AuthState.SignedIn(
+        AuthUser(
+            userId = userId,
+            email = "ana@email.com",
+            displayName = "Ana",
+            emailVerified = emailVerified,
+            providers = listOf(AuthProvider.PASSWORD),
+        )
+    )
+
+    private fun viewModel(): MainViewModel {
+        every { auth.authState } returns authState
+        everySuspend { endpoint.getBaseUrl() } returns "https://bff.velor.app"
+        every { preferences.theme } returns flowOf(Theme.AUTO)
+        every { preferences.hideValues } returns flowOf(true)
+        every { systemBars.getStatusBarsTheme() } returns flowOf(null)
+        return MainViewModel(
+            getAppThemeUseCase = GetAppThemeUseCase(preferences, systemBars),
+            appPreferencesRepository = preferences,
+            remoteConfigRepository = remoteConfig,
+            resolveStartDestinationUseCase = ResolveStartDestinationUseCase(auth, endpoint),
+            observeAuthStateUseCase = ObserveAuthStateUseCase(auth),
+            toastCenter = toastCenter,
+            financeClock = FakeFinanceClock(),
+            navGraphs = emptyList(),
+            asyncTaskUtils = AsyncTaskUtils(analyticSender, MainScreenAnalytic),
+        )
+    }
+
+    private fun navigateTo(navKey: NavKey) =
+        MainUiEvent.NavigateTo(NavigationModel(navKey, NavigationMode.REMOVE_ALL_SCREENS_STACK))
+
+    @Test
+    fun `GIVEN no session WHEN opening THEN the first screen is the welcome`() = runTest {
+        authState.value = AuthState.SignedOut
+        val viewModel = viewModel()
+
+        viewModel.uiEvent.test {
+            assertEquals(navigateTo(WelcomeNavKey), awaitItem())
+        }
+        assertEquals(WelcomeNavKey, viewModel.uiState.value.firstNavKey)
+        assertFalse(viewModel.uiState.value.showSplashScreen)
+    }
+
+    @Test
+    fun `GIVEN a verified session WHEN opening THEN the first screen is the root`() = runTest {
+        authState.value = user()
+        val viewModel = viewModel()
+
+        viewModel.uiEvent.test {
+            assertEquals(navigateTo(RootNavKey), awaitItem())
+        }
+        assertEquals(RootNavKey, viewModel.uiState.value.firstNavKey)
+    }
+
+    @Test
+    fun `GIVEN a session with the e-mail pending WHEN opening THEN the first screen is the e-mail check`() = runTest {
+        authState.value = user(emailVerified = false)
+        val viewModel = viewModel()
+
+        viewModel.uiEvent.test {
+            assertEquals(navigateTo(CheckEmailNavKey), awaitItem())
+        }
+        assertEquals(CheckEmailNavKey, viewModel.uiState.value.firstNavKey)
+    }
+
+    @Test
+    fun `GIVEN a session still being restored WHEN opening THEN the splash stays until it is known`() = runTest {
+        authState.value = AuthState.Loading
+        val viewModel = viewModel()
+
+        assertNull(viewModel.uiState.value.firstNavKey)
+        assertTrue(viewModel.uiState.value.showSplashScreen)
+
+        viewModel.uiEvent.test {
+            authState.value = user()
+
+            assertEquals(navigateTo(RootNavKey), awaitItem())
+        }
+        assertEquals(RootNavKey, viewModel.uiState.value.firstNavKey)
+    }
+
+    @Test
+    fun `GIVEN an e-mail pending WHEN it is confirmed THEN the app goes to the root`() = runTest {
+        authState.value = user(emailVerified = false)
+        val viewModel = viewModel()
+
+        viewModel.uiEvent.test {
+            assertEquals(navigateTo(CheckEmailNavKey), awaitItem())
+
+            authState.value = user(emailVerified = true)
+
+            assertEquals(navigateTo(RootNavKey), awaitItem())
+        }
+    }
+
+    @Test
+    fun `GIVEN a toast on screen WHEN the same user is updated THEN the toast stays`() = runTest {
+        authState.value = user()
+        val viewModel = viewModel()
+        viewModel.uiEvent.test {
+            assertEquals(navigateTo(RootNavKey), awaitItem())
+
+            toastCenter.show("saved")
+            authState.value = user(emailVerified = true)
+
+            assertEquals("saved", toastCenter.state.current?.message)
+            expectNoEvents()
+        }
+    }
+
+    @Test
+    fun `GIVEN a toast on screen WHEN another user takes the session THEN the toast is cleared`() = runTest {
+        authState.value = user("user-1")
+        val viewModel = viewModel()
+        viewModel.uiEvent.test {
+            assertEquals(navigateTo(RootNavKey), awaitItem())
+            toastCenter.show("saved")
+
+            authState.value = user("user-2")
+
+            assertNull(toastCenter.state.current)
+            expectNoEvents()
+        }
+    }
+
+    @Test
+    fun `GIVEN a signed in user WHEN the session falls THEN the welcome opens and the toast is cleared`() = runTest {
+        authState.value = user()
+        val viewModel = viewModel()
+        viewModel.uiEvent.test {
+            assertEquals(navigateTo(RootNavKey), awaitItem())
+            toastCenter.show("saved")
+
+            authState.value = AuthState.SignedOut
+
+            assertEquals(navigateTo(WelcomeNavKey), awaitItem())
+            assertNull(toastCenter.state.current)
+        }
+    }
+}

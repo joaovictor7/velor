@@ -7,7 +7,7 @@ internal data class CheckEmailUiState(
     val isConfirming: Boolean = false,
     val isResending: Boolean = false,
     val isLeaving: Boolean = false,
-    val resendSeconds: Int = RESEND_COOLDOWN_SECONDS,
+    val resendSeconds: Int = 0,
     val showNotVerifiedNote: Boolean = false,
 ) {
     val isBusy get() = isConfirming || isResending || isLeaving
