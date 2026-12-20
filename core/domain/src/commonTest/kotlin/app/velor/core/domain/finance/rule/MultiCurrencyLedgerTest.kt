@@ -10,7 +10,6 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.YearMonth
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertNull
 
 class MultiCurrencyLedgerTest : BaseTest() {
 
@@ -155,7 +154,6 @@ class MultiCurrencyLedgerTest : BaseTest() {
             listOf(CurrencyAmount("BRL", -1_500L), CurrencyAmount("EUR", -200L), CurrencyAmount("USD", -300L)),
             ledger().dayTotals(day),
         )
-        assertEquals(-1_500L, ledger().dayTotal(day))
         assertEquals(
             listOf(CurrencyAmount("USD", -300L), CurrencyAmount("BRL", -1_500L), CurrencyAmount("EUR", -200L)),
             ledger(principal = "USD").dayTotals(day),
@@ -167,7 +165,6 @@ class MultiCurrencyLedgerTest : BaseTest() {
     fun `GIVEN a day with only a foreign entry WHEN totalling the day THEN the principal total is absent`() {
         val day = StatementDay(TODAY, listOf(transaction("c", amountCents = -300L, accountId = "usd")))
 
-        assertNull(ledger().dayTotal(day))
         assertEquals(listOf(CurrencyAmount("USD", -300L)), ledger().dayTotals(day))
     }
 

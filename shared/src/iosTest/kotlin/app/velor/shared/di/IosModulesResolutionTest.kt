@@ -13,7 +13,6 @@ import app.velor.core.domain.finance.usecase.SeedDefaultCategoriesUseCase
 import app.velor.core.domain.provider.AuthTokenProvider
 import app.velor.core.domain.provider.BuildConfigProvider
 import app.velor.core.domain.repository.AuthRepository
-import app.velor.core.domain.repository.RemoteConfigRepository
 import app.velor.core.security.biometric.BiometricAvailabilityProvider
 import app.velor.shared.presentation.ui.main.viewmodel.MainViewModel
 import org.koin.dsl.koinApplication
@@ -29,7 +28,6 @@ class IosModulesResolutionTest {
             val koin = koinApp.koin
 
             assertNotNull(koin.get<BuildConfigProvider>().buildConfig)
-            assertNotNull(koin.get<RemoteConfigRepository>())
             assertNotNull(koin.get<AnalyticSender>())
             assertNotNull(koin.get<AuthRepository>())
             assertNotNull(koin.get<AuthTokenProvider>())

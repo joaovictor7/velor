@@ -14,7 +14,6 @@ internal val sharedModule = module {
         MainViewModel(
             getAppThemeUseCase = get(),
             appPreferencesRepository = get(),
-            remoteConfigRepository = get(),
             resolveStartDestinationUseCase = get(),
             observeAuthStateUseCase = get(),
             toastCenter = get(),

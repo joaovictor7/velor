@@ -13,7 +13,6 @@ import app.velor.core.domain.model.auth.AuthUser
 import app.velor.core.domain.repository.AppPreferencesRepository
 import app.velor.core.domain.repository.AuthRepository
 import app.velor.core.domain.repository.BffEndpointRepository
-import app.velor.core.domain.repository.RemoteConfigRepository
 import app.velor.core.domain.repository.SystemBarsThemeRepository
 import app.velor.core.router.enums.NavigationMode
 import app.velor.core.router.model.NavigationModel
@@ -48,7 +47,6 @@ class MainViewModelTest : BaseTest() {
     private val endpoint = mock<BffEndpointRepository>()
     private val preferences = mock<AppPreferencesRepository>()
     private val systemBars = mock<SystemBarsThemeRepository>()
-    private val remoteConfig = mock<RemoteConfigRepository>(MockMode.autoUnit)
     private val toastCenter = ToastCenter(scope = CoroutineScope(SupervisorJob()))
     private val authState = MutableStateFlow<AuthState>(AuthState.SignedOut)
 
@@ -71,7 +69,6 @@ class MainViewModelTest : BaseTest() {
         return MainViewModel(
             getAppThemeUseCase = GetAppThemeUseCase(preferences, systemBars),
             appPreferencesRepository = preferences,
-            remoteConfigRepository = remoteConfig,
             resolveStartDestinationUseCase = ResolveStartDestinationUseCase(auth, endpoint),
             observeAuthStateUseCase = ObserveAuthStateUseCase(auth),
             toastCenter = toastCenter,

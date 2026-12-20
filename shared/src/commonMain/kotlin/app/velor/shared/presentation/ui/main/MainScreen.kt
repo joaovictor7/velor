@@ -34,7 +34,6 @@ internal fun MainScreen(
 ) {
     if (!uiState.themeResolved) return
     VelorTheme(
-        dynamicColor = uiState.appTheme.dynamicColor,
         theme = uiState.appTheme.theme,
     ) {
         Navigation(

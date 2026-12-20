@@ -15,9 +15,6 @@ interface FinancialAccountRepository {
     /** Writes the row but keeps it deleted if it was: only [restore] brings a deleted one back. */
     suspend fun upsert(account: FinancialAccount)
 
-    /** Writes all accounts in one atomic operation. */
-    suspend fun upsertAll(accounts: List<FinancialAccount>)
-
     /** Writes the account and the installments that received a payment date together, in one atomic operation. */
     suspend fun applyInstallmentSettlement(change: InstallmentSettlementChange)
 

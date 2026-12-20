@@ -14,7 +14,6 @@ import app.velor.core.domain.finance.model.failure
 import app.velor.core.domain.finance.model.success
 import app.velor.core.domain.finance.rule.withInstallmentSettlement
 import app.velor.core.domain.finance.rule.withoutInstallmentSettlement
-import kotlinx.coroutines.flow.first
 
 /**
  * Creates the account, or updates the stored one when the draft has an id, in a single atomic write. The statement
@@ -70,7 +69,7 @@ class SaveAccountUseCase(
         return when {
             settleInstallments && !wasOn -> account.withInstallmentSettlement(today, now).also { accounts.upsert(it) }
             !settleInstallments && wasOn -> {
-                val own = transactions.observeByAccount(account.id).first()
+                val own = transactions.getByAccount(account.id)
                 val change = withoutInstallmentSettlement(account, own, today, now)
                 accounts.applyInstallmentSettlement(change)
                 change.account

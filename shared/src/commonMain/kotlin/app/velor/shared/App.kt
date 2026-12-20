@@ -16,7 +16,6 @@ fun App(onTheme: (Theme) -> Unit = {}) {
     val viewModel = koinViewModel<MainViewModel>()
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     LifecycleResumeEffect(viewModel) {
-        viewModel.executeIntent(MainIntent.FetchRemoteConfig)
         viewModel.executeIntent(MainIntent.Resumed)
         onPauseOrDispose {}
     }

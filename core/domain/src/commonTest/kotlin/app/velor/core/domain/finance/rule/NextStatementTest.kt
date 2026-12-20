@@ -181,7 +181,6 @@ class NextStatementTest {
         val item = parcel(1, LocalDate(2026, 12, 20))
         val ledger = ledger(LocalDate(2026, 12, 26), item)
 
-        assertNull(ledger.dayTotal(StatementDay(item.date, listOf(item))))
         assertEquals(emptyList(), ledger.dayTotals(StatementDay(item.date, listOf(item))))
     }
 
@@ -343,8 +342,8 @@ class NextStatementTest {
         ).upserts()
 
         assertFalse(written.single().onNextStatement)
-        assertFalse(nextStatementAfterEdit(target, "plain", target.date, listOf(card, plain)))
-        assertTrue(nextStatementAfterEdit(target, "usd", target.date, listOf(card, usd)))
+        assertFalse(nextStatementAfterMove(target, target.copy(accountId = "plain"), plain))
+        assertTrue(nextStatementAfterMove(target, target.copy(accountId = "usd"), usd))
         assertEquals(
             OccurrencePayment.PENDING,
             occurrencePaymentAfterEdit(target, "plain", target.date, null, listOf(card, plain), TODAY),

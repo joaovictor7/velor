@@ -1,5 +1,6 @@
 package app.velor.feature.insights.di
 
+import app.velor.core.common.provider.DispatcherProvider
 import app.velor.core.domain.finance.repository.FinanceStorageAvailability
 import app.velor.core.router.interfaces.NavGraph
 import app.velor.core.router.interfaces.RootFeatureNavGraph
@@ -11,7 +12,6 @@ import app.velor.feature.insights.navigation.InsightsNavGraph
 import app.velor.feature.insights.navigation.InsightsTabNavGraph
 import app.velor.feature.insights.presentation.ui.category.viewmodel.CategoryInsightViewModel
 import app.velor.feature.insights.presentation.ui.insights.viewmodel.InsightsViewModel
-import kotlinx.coroutines.Dispatchers
 import org.koin.core.module.dsl.viewModel
 import org.koin.core.qualifier.named
 import org.koin.dsl.module
@@ -26,7 +26,7 @@ val featureInsightsModule = module {
             analyticSender = get(),
             observeLedger = get(),
             categories = get(),
-            computation = Dispatchers.Default,
+            computation = get<DispatcherProvider>().default,
             asyncTaskUtils = AsyncTaskUtils(get(), InsightsScreenAnalytic),
         )
     }
@@ -38,7 +38,7 @@ val featureInsightsModule = module {
             categories = get(),
             series = get(),
             institutionRepository = get(),
-            computation = Dispatchers.Default,
+            computation = get<DispatcherProvider>().default,
             asyncTaskUtils = AsyncTaskUtils(get(), CategoryInsightScreenAnalytic),
         )
     }

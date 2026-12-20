@@ -90,7 +90,6 @@ internal class AppModulesVerifyTest {
         )
 
         val expectedNavGraphs: Set<String> = setOf(
-            "designsystem",
             "feature_accounts",
             "feature_categories",
             "feature_login",

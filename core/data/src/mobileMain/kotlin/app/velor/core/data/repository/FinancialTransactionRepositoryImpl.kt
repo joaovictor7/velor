@@ -11,7 +11,6 @@ import app.velor.core.domain.finance.model.FinancialTransaction
 import app.velor.core.domain.finance.repository.FinancialTransactionRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
-import kotlinx.datetime.LocalDate
 import kotlin.time.Instant
 
 internal class FinancialTransactionRepositoryImpl(
@@ -21,20 +20,8 @@ internal class FinancialTransactionRepositoryImpl(
     override fun observeAll(): Flow<List<FinancialTransaction>> =
         databases.observe { db -> db.transactionDao().observeAll().toDomain() }
 
-    override fun observeBetween(from: LocalDate, to: LocalDate): Flow<List<FinancialTransaction>> =
-        databases.observe { db -> db.transactionDao().observeBetween(from.toString(), to.toString()).toDomain() }
-
-    override fun observeByAccount(
-        accountId: String,
-        from: LocalDate?,
-        to: LocalDate?,
-    ): Flow<List<FinancialTransaction>> =
-        databases.observe { db ->
-            db.transactionDao().observeByAccount(accountId, from?.toString(), to?.toString()).toDomain()
-        }
-
-    override fun observeUnsettledUpTo(to: LocalDate): Flow<List<FinancialTransaction>> =
-        databases.observe { db -> db.transactionDao().observeUnsettledUpTo(to.toString()).toDomain() }
+    override suspend fun getByAccount(accountId: String): List<FinancialTransaction> =
+        databases.use { db -> db.transactionDao().getByAccount(accountId).map { it.toDomain() } }
 
     override suspend fun get(id: String): FinancialTransaction? =
         databases.use { it.transactionDao().get(id)?.toDomain() }
@@ -53,13 +40,6 @@ internal class FinancialTransactionRepositoryImpl(
 
     override suspend fun upsert(transaction: FinancialTransaction) =
         databases.use { it.transactionDao().upsert(transaction.toEntity()) }
-
-    override suspend fun upsertAll(transactions: List<FinancialTransaction>) =
-        databases.use { db -> db.transactionDao().upsertAll(transactions.map { it.toEntity() }) }
-
-    override suspend fun insertMissing(transactions: List<FinancialTransaction>) {
-        databases.use { db -> db.transactionDao().insertMissing(transactions.map { it.toEntity() }) }
-    }
 
     override suspend fun delete(id: String, deletedAt: Instant) =
         databases.use { it.transactionDao().softDelete(id, deletedAt.toEpochMilliseconds()) }

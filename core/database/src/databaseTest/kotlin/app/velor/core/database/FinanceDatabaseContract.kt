@@ -37,6 +37,10 @@ abstract class FinanceDatabaseContract {
 
     abstract fun deletePreserved(userId: String, label: String)
 
+    private suspend fun VelorDatabase.upsertAccounts(vararg accounts: AccountEntity) {
+        accounts.forEach { accountDao().upsert(it) }
+    }
+
     private suspend fun database(userId: String): VelorDatabase {
         val result = open(userId)
         assertIs<DatabaseOpenResult.Opened>(result)
@@ -53,7 +57,7 @@ abstract class FinanceDatabaseContract {
     fun softDeletedRowsDisappearFromReadsAndFlows() = runTest {
         val user = "user-soft-delete"
         val db = database(user)
-        db.accountDao().upsertAll(listOf(account("a1"), account("a2")))
+        db.upsertAccounts(account("a1"), account("a2"))
         db.transactionDao().upsert(expense("t1", "a1", "2026-06-10"))
         assertTrue(db.transactionDao().hasTransactions("a1"))
 
@@ -97,7 +101,7 @@ abstract class FinanceDatabaseContract {
     }
 
     @Test
-    fun queriesCoverTransferSidesPeriodAndPending() = runTest {
+    fun accountQueryCoversBothTransferSides() = runTest {
         val user = "user-queries"
         val db = database(user)
         val dao = db.transactionDao()
@@ -110,12 +114,8 @@ abstract class FinanceDatabaseContract {
             ),
         )
 
-        assertEquals(listOf("e1", "tr"), dao.observeByAccount("a1", null, null).first().map { it.id })
-        assertEquals(listOf("tr", "e3"), dao.observeByAccount("a2", null, null).first().map { it.id })
-        assertEquals(listOf("tr"), dao.observeByAccount("a2", "2026-06-01", "2026-06-30").first().map { it.id })
-        assertEquals(listOf("tr", "e2"), dao.observeBetween("2026-06-01", "2026-06-30").first().map { it.id })
-        assertEquals(listOf("tr", "e2"), dao.observeUnsettledUpTo("2026-06-30").first().map { it.id })
-        assertEquals(listOf("tr"), dao.observeUnsettledUpTo("2026-06-15").first().map { it.id })
+        assertEquals(listOf("e1", "tr"), dao.getByAccount("a1").map { it.id })
+        assertEquals(listOf("tr", "e3"), dao.getByAccount("a2").map { it.id })
         finish(user)
     }
 
@@ -245,7 +245,7 @@ abstract class FinanceDatabaseContract {
     fun snapshotReadsEveryRowIncludingDeletedOnes() = runTest {
         val user = "user-snapshot"
         val db = database(user)
-        db.accountDao().upsertAll(listOf(account("a1"), account("a2")))
+        db.upsertAccounts(account("a1"), account("a2"))
         db.categoryDao().upsert(category("c1"))
         db.transactionSeriesDao().upsert(series("s1"))
         db.transactionDao().upsertAll(listOf(expense("t1", "a1", "2026-06-01"), expense("t2", "a1", "2026-06-02")))
@@ -397,7 +397,7 @@ abstract class FinanceDatabaseContract {
     fun destinationAmountIsStoredAndRecordLookupsSeeDeletedRows() = runTest {
         val user = "user-counter-amount"
         val db = database(user)
-        db.accountDao().upsertAll(listOf(account("a1"), account("a2").copy(currency = "USD")))
+        db.upsertAccounts(account("a1"), account("a2").copy(currency = "USD"))
         val crossCurrency = transfer("t1", "a1", "a2", "2026-06-10").copy(counterAmountCents = 700)
         db.transactionDao().upsert(crossCurrency)
         db.transactionDao().upsert(expense("t2", "a1", "2026-06-11"))

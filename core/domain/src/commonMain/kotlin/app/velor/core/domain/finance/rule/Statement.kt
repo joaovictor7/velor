@@ -16,10 +16,7 @@ enum class StatementFilter { ALL, TO_RESOLVE, INCOME, EXPENSE }
 
 data class StatementDay(val date: LocalDate, val transactions: List<FinancialTransaction>)
 
-/** Day total of the statement: the same rule as the month result, so accounts left out of the totals stay out. */
-fun Ledger.dayTotal(day: StatementDay): Long? = countedTotal(day.transactions)
-
-/** [dayTotal] of each currency of the day, the principal first and then by code; empty when nothing counts. */
+/** Day total of the statement by currency, the principal first and then by code; empty when nothing counts. */
 fun Ledger.dayTotals(day: StatementDay): List<CurrencyAmount> = countedTotals(day.transactions)
 
 /**

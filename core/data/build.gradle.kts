@@ -17,7 +17,7 @@ kotlin {
             implementation(projects.core.common)
             implementation(projects.core.network)
             implementation(libs.koin.core)
-            implementation(libs.firebase.config)
+            implementation(libs.firebase.app)
             implementation(libs.kotlin.json.serializable)
             implementation(libs.okio)
             implementation(libs.androidx.datastore.preferences.core)

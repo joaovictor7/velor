@@ -107,7 +107,7 @@ class StatementGroupTest {
         listOf(january, february).forEach { month ->
             val group = ledger.statementGroup(month, StatementFilter.ALL)
             val groupTotal = group?.let { ledger.groupTotals(it).sumOf { total -> total.cents } } ?: 0L
-            val daysTotal = ledger.statementDays(month, StatementFilter.ALL).sumOf { ledger.dayTotal(it) ?: 0L }
+            val daysTotal = ledger.statementDays(month, StatementFilter.ALL).sumOf { day -> ledger.dayTotals(day).sumOf { total -> total.cents } }
 
             assertEquals(ledger.monthSummary(month).forecastResultCents, groupTotal + daysTotal)
         }

@@ -20,7 +20,6 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
-import kotlinx.datetime.LocalDate
 import kotlinx.datetime.YearMonth
 import kotlin.time.Instant
 
@@ -50,11 +49,6 @@ class FakeFinancialAccountRepository(
     override suspend fun upsert(account: FinancialAccount) {
         failure?.let { throw it }
         snapshot.update { it.copy(rows = it.rows + (account.id to account)) }
-    }
-
-    override suspend fun upsertAll(accounts: List<FinancialAccount>) {
-        failure?.let { throw it }
-        snapshot.update { it.copy(rows = it.rows + accounts.associateBy { account -> account.id }) }
     }
 
     override suspend fun applyInstallmentSettlement(change: InstallmentSettlementChange) {
@@ -103,19 +97,8 @@ class FakeFinancialTransactionRepository(initial: List<FinancialTransaction> = e
 
     override fun observeAll(): Flow<List<FinancialTransaction>> = snapshot.map { it.visible }
 
-    override fun observeBetween(from: LocalDate, to: LocalDate) =
-        snapshot.map { it.visible.filter { t -> t.date in from..to } }
-
-    override fun observeByAccount(accountId: String, from: LocalDate?, to: LocalDate?) = snapshot.map {
-        it.visible.filter { t ->
-            (t.accountId == accountId || t.counterAccountId == accountId) &&
-                (from == null || t.date >= from) && (to == null || t.date <= to)
-        }
-    }
-
-    override fun observeUnsettledUpTo(to: LocalDate) = snapshot.map {
-        it.visible.filter { t -> t.settledOn == null && t.date <= to }
-    }
+    override suspend fun getByAccount(accountId: String) =
+        stored.filter { it.accountId == accountId || it.counterAccountId == accountId }
 
     override suspend fun get(id: String) = snapshot.value.let { it.rows[id]?.takeIf { _ -> id !in it.deleted } }
 
@@ -138,12 +121,12 @@ class FakeFinancialTransactionRepository(initial: List<FinancialTransaction> = e
         snapshot.update { it.copy(rows = it.rows + (transaction.id to transaction)) }
     }
 
-    override suspend fun upsertAll(transactions: List<FinancialTransaction>) {
+    internal suspend fun upsertAll(transactions: List<FinancialTransaction>) {
         failure?.let { throw it }
         snapshot.update { it.copy(rows = it.rows + transactions.associateBy { t -> t.id }) }
     }
 
-    override suspend fun insertMissing(transactions: List<FinancialTransaction>) {
+    internal suspend fun insertMissing(transactions: List<FinancialTransaction>) {
         failure?.let { throw it }
         snapshot.update { it.copy(rows = it.rows + transactions.filter { t -> t.id !in it.rows }.associateBy { t -> t.id }) }
     }

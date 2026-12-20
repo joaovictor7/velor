@@ -1,5 +1,8 @@
 package app.velor.core.data.di
 
+import app.velor.core.common.provider.DispatcherProvider
+import app.velor.core.data.background.BackgroundScheduler
+import app.velor.core.data.background.KmpBackgroundScheduler
 import app.velor.core.data.database.AnalyticUserDatabaseFailureReporter
 import app.velor.core.data.database.FinanceStorageImpl
 import app.velor.core.data.database.UserDatabaseFailureReporter
@@ -48,13 +51,16 @@ import app.velor.core.domain.finance.usecase.SetTransactionSettledUseCase
 import app.velor.core.domain.finance.usecase.UndoCreateSeriesUseCase
 import app.velor.core.domain.finance.usecase.UndoSaveTransactionUseCase
 import app.velor.core.domain.finance.usecase.SeedDefaultCategoriesUseCase
+import dev.brewkits.kmpworkmanager.KmpWorkManager
 import org.koin.core.module.dsl.factoryOf
 import org.koin.core.module.dsl.singleOf
 import org.koin.dsl.bind
 import org.koin.dsl.module
-import kotlinx.coroutines.Dispatchers
 
 internal val coreDataMobileModule = module {
+    single<BackgroundScheduler> {
+        KmpBackgroundScheduler { KmpWorkManager.getInstance().backgroundTaskScheduler }
+    }
     single<UserDatabaseFailureReporter> { AnalyticUserDatabaseFailureReporter(get()) }
     single { UserDatabaseProvider(get(), get(), get<UserDatabaseGateway<VelorDatabase>>(), get()) }
 
@@ -72,12 +78,12 @@ internal val coreDataMobileModule = module {
             accounts = get(),
             transactions = get(),
             clock = get(),
-            dispatcher = Dispatchers.Default,
+            dispatcher = get<DispatcherProvider>().default,
             generation = get<FinanceStorage>().generation,
             principalCurrency = get<PrincipalCurrencyRepository>().observe(),
         )
     }
-    single { RecordLastAccessUseCase(get(), get(), get(), Dispatchers.Default) }
+    single { RecordLastAccessUseCase(get(), get(), get(), get<DispatcherProvider>().default) }
     singleOf(::UserDataEraserImpl) bind UserDataEraser::class
     factoryOf(::SaveAccountUseCase)
     factoryOf(::DeleteAccountUseCase)
@@ -99,8 +105,8 @@ internal val coreDataMobileModule = module {
     factoryOf(::MoveInstallmentStatementUseCase)
     factoryOf(::UndoSeriesChangeUseCase)
     singleOf(::CompleteMonthlyOccurrencesUseCase)
-    factory { ExportFinanceDataUseCase(get(), get(), get(), Dispatchers.Default) }
-    factory { PrepareFinanceImportUseCase(get(), get(), Dispatchers.Default) }
-    factory { ApplyFinanceImportUseCase(get(), get(), get(), get(), Dispatchers.Default) }
+    factory { ExportFinanceDataUseCase(get(), get(), get(), get<DispatcherProvider>().default) }
+    factory { PrepareFinanceImportUseCase(get(), get(), get<DispatcherProvider>().default) }
+    factory { ApplyFinanceImportUseCase(get(), get(), get(), get(), get<DispatcherProvider>().default) }
     factory { GetDefaultEntryAccountUseCase(get(), get()) }
 }

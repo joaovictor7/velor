@@ -16,26 +16,13 @@ interface TransactionDao {
     @Query("SELECT * FROM transactions WHERE deleted_at IS NULL ORDER BY date, created_at, id")
     fun observeAll(): Flow<List<TransactionEntity>>
 
-    @Query(
-        "SELECT * FROM transactions WHERE deleted_at IS NULL AND date >= :from AND date <= :to " +
-            "ORDER BY date, created_at, id",
-    )
-    fun observeBetween(from: String, to: String): Flow<List<TransactionEntity>>
-
-    /** As origin or as transfer destination; [from] and [to] are optional and inclusive. */
+    /** As origin or as transfer destination. */
     @Query(
         "SELECT * FROM transactions WHERE deleted_at IS NULL " +
             "AND (account_id = :accountId OR counter_account_id = :accountId) " +
-            "AND (:from IS NULL OR date >= :from) AND (:to IS NULL OR date <= :to) " +
             "ORDER BY date, created_at, id",
     )
-    fun observeByAccount(accountId: String, from: String?, to: String?): Flow<List<TransactionEntity>>
-
-    @Query(
-        "SELECT * FROM transactions WHERE deleted_at IS NULL AND settled_on IS NULL AND date <= :to " +
-            "ORDER BY date, created_at, id",
-    )
-    fun observeUnsettledUpTo(to: String): Flow<List<TransactionEntity>>
+    suspend fun getByAccount(accountId: String): List<TransactionEntity>
 
     @Query("SELECT * FROM transactions WHERE id = :id AND deleted_at IS NULL")
     suspend fun get(id: String): TransactionEntity?

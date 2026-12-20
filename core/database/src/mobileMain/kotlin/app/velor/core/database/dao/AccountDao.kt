@@ -42,11 +42,6 @@ interface AccountDao {
         rawUpsert(if (stored == null) entity else entity.copy(version = stored.version, deletedAt = stored.deletedAt))
     }
 
-    @Transaction
-    suspend fun upsertAll(entities: List<AccountEntity>) {
-        entities.forEach { upsert(it) }
-    }
-
     @Query(
         "UPDATE accounts SET deleted_at = :deletedAt, updated_at = :deletedAt " +
             "WHERE id = :id AND deleted_at IS NULL",

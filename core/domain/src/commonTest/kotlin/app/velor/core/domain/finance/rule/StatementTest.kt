@@ -154,7 +154,7 @@ class StatementTest : BaseTest() {
         )
         val day = mixed.statementDays(june, StatementFilter.ALL).single()
 
-        assertEquals(-2_500L, mixed.dayTotal(day))
-        assertNull(mixed.dayTotal(StatementDay(TODAY, mixed.transactions.filter { it.id == "out" })))
+        assertEquals(-2_500L, mixed.dayTotals(day).single().cents)
+        assertEquals(emptyList(), mixed.dayTotals(StatementDay(TODAY, mixed.transactions.filter { it.id == "out" })))
     }
 }

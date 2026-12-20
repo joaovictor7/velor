@@ -1,5 +1,6 @@
 package app.velor.feature.accounts.di
 
+import app.velor.core.common.provider.DispatcherProvider
 import app.velor.core.domain.finance.repository.FinanceStorageAvailability
 import app.velor.core.router.interfaces.NavGraph
 import app.velor.core.router.interfaces.RootFeatureNavGraph
@@ -14,7 +15,6 @@ import app.velor.core.router.navkey.accounts.AccountEditNavKey
 import app.velor.feature.accounts.presentation.ui.accounts.viewmodel.AccountsViewModel
 import app.velor.feature.accounts.presentation.ui.detail.viewmodel.AccountDetailViewModel
 import app.velor.feature.accounts.presentation.ui.edit.viewmodel.AccountEditViewModel
-import kotlinx.coroutines.Dispatchers
 import org.koin.core.module.dsl.viewModel
 import org.koin.core.qualifier.named
 import org.koin.dsl.module
@@ -29,7 +29,7 @@ val featureAccountsModule = module {
             analyticSender = get(),
             observeLedger = get(),
             institutionRepository = get(),
-            computation = Dispatchers.Default,
+            computation = get<DispatcherProvider>().default,
             asyncTaskUtils = AsyncTaskUtils(get(), AccountsScreenAnalytic),
         )
     }
@@ -49,7 +49,7 @@ val featureAccountsModule = module {
             ids = get(),
             messenger = ToastCenterMessenger(get()),
             clock = get(),
-            computation = Dispatchers.Default,
+            computation = get<DispatcherProvider>().default,
             asyncTaskUtils = AsyncTaskUtils(get(), AccountDetailScreenAnalytic),
         )
     }

@@ -1,5 +1,6 @@
 package app.velor.feature.transactions.di
 
+import app.velor.core.common.provider.DispatcherProvider
 import app.velor.core.designsystem.component.toast.ToastCenterMessenger
 import app.velor.core.domain.finance.repository.FinanceStorageAvailability
 import app.velor.core.domain.finance.rule.GenericEntryTitles
@@ -14,7 +15,6 @@ import app.velor.feature.transactions.domain.quickentry.InterpretQuickEntryUseCa
 import app.velor.feature.transactions.navigation.TransactionsTabNavGraph
 import app.velor.feature.transactions.presentation.ui.detail.viewmodel.TransactionDetailViewModel
 import app.velor.feature.transactions.presentation.ui.ledger.viewmodel.LedgerViewModel
-import kotlinx.coroutines.Dispatchers
 import app.velor.core.ui.util.AsyncTaskUtils
 import app.velor.feature.transactions.analytic.screen.TransactionEditScreenAnalytic
 import app.velor.feature.transactions.navigation.TransactionsLaunchNavGraph
@@ -49,7 +49,7 @@ val featureTransactionsModule = module {
             categories = get(),
             transactions = get(),
             clock = get(),
-            dispatcher = Dispatchers.Default,
+            dispatcher = get<DispatcherProvider>().default,
         )
     }
     viewModel { params ->
@@ -69,7 +69,7 @@ val featureTransactionsModule = module {
                     adjustment = getString(DesignSystemRes.string.ledger_entry_adjustment),
                 )
             },
-            computation = Dispatchers.Default,
+            computation = get<DispatcherProvider>().default,
             asyncTaskUtils = AsyncTaskUtils(get(), LedgerScreenAnalytic),
         )
     }
@@ -95,7 +95,7 @@ val featureTransactionsModule = module {
                 val name = getStringArray(Res.array.tx_invoice_months)[month.month.ordinal]
                 if (withYear) getString(Res.string.tx_month_with_year, name, month.year) else name
             },
-            computation = Dispatchers.Default,
+            computation = get<DispatcherProvider>().default,
             asyncTaskUtils = AsyncTaskUtils(get(), TransactionDetailScreenAnalytic),
         )
     }

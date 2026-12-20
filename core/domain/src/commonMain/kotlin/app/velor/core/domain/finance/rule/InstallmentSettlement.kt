@@ -38,8 +38,6 @@ fun withoutInstallmentSettlement(
     return InstallmentSettlementChange(off, settled)
 }
 
-fun FinancialTransaction.markSettled(on: LocalDate, now: Instant) = copy(settledOn = on, updatedAt = now)
-
 /**
  * Back to pending. An installment that would otherwise fall back on the statement of its account (per [ledger]) also
  * leaves the statement, so the account does not settle it again.

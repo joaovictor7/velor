@@ -8,7 +8,6 @@ import app.velor.core.designsystem.component.toast.ToastCenter
 import app.velor.core.domain.finance.provider.FinanceClock
 import app.velor.core.domain.model.auth.AuthState
 import app.velor.core.domain.repository.AppPreferencesRepository
-import app.velor.core.domain.repository.RemoteConfigRepository
 import app.velor.core.router.enums.NavigationMode
 import app.velor.core.router.interfaces.NavGraph
 import app.velor.core.router.model.NavigationModel
@@ -35,7 +34,6 @@ import kotlinx.coroutines.launch
 class MainViewModel internal constructor(
     private val getAppThemeUseCase: GetAppThemeUseCase,
     private val appPreferencesRepository: AppPreferencesRepository,
-    private val remoteConfigRepository: RemoteConfigRepository,
     private val resolveStartDestinationUseCase: ResolveStartDestinationUseCase,
     private val observeAuthStateUseCase: ObserveAuthStateUseCase,
     private val toastCenter: ToastCenter,
@@ -57,14 +55,6 @@ class MainViewModel internal constructor(
         hideValuesObservable()
         sessionObservable()
         startNavigation()
-    }
-
-    override fun fetchRemoteConfig() {
-        viewModelScope.launch {
-            asyncTaskUtils.runAsyncTask {
-                remoteConfigRepository.fetch()
-            }
-        }
     }
 
     override fun resumed() {

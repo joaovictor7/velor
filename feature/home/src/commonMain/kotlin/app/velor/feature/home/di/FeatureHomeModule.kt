@@ -1,5 +1,6 @@
 package app.velor.feature.home.di
 
+import app.velor.core.common.provider.DispatcherProvider
 import app.velor.core.designsystem.component.toast.ToastCenterMessenger
 import app.velor.core.domain.finance.repository.FinanceStorageAvailability
 import app.velor.core.router.interfaces.RootFeatureNavGraph
@@ -7,7 +8,6 @@ import app.velor.core.ui.util.AsyncTaskUtils
 import app.velor.feature.home.analytic.screen.HomeScreenAnalytic
 import app.velor.feature.home.navigation.HomeTabNavGraph
 import app.velor.feature.home.presentation.ui.home.viewmodel.HomeViewModel
-import kotlinx.coroutines.Dispatchers
 import org.koin.core.module.dsl.viewModel
 import org.koin.core.qualifier.named
 import org.koin.dsl.module
@@ -27,7 +27,7 @@ val featureHomeModule = module {
             settleEntry = get(),
             ids = get(),
             messenger = ToastCenterMessenger(get()),
-            computation = Dispatchers.Default,
+            computation = get<DispatcherProvider>().default,
             asyncTaskUtils = AsyncTaskUtils(get(), HomeScreenAnalytic),
         )
     }

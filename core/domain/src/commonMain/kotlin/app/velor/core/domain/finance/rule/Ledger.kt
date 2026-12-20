@@ -147,15 +147,10 @@ class Ledger(
         !excludedFromTotals && (type == TransactionType.INCOME || type == TransactionType.EXPENSE)
 
     /**
-     * Net of the income and expense among [entries] that count in the month totals (same rule as [monthSummary]),
-     * pending ones included, in the principal currency; null when none counts. An installment on the next statement
-     * never counts here: it counts in the month of its statement, not on the day it is listed.
+     * Net of the income and expense among [entries] that count in the month totals, pending ones included, by
+     * currency, the principal first and then by code. An installment on the next statement never counts here: it
+     * counts in the month of its statement, not on the day it is listed.
      */
-    fun countedTotal(entries: List<FinancialTransaction>): Long? =
-        entries.filter { it.countsInTotals() && !it.onNextStatement }
-            .takeIf { it.isNotEmpty() }?.sumOf { it.amountCents }
-
-    /** [countedTotal] of each currency that has entries counting, the principal first and then by code. */
     fun countedTotals(entries: List<FinancialTransaction>): List<CurrencyAmount> =
         totalsByCurrency(entries.filter { it.countsInFlow() && !it.onNextStatement })
 

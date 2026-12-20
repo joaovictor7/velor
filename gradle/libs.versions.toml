@@ -96,7 +96,7 @@ koin-test = { group = "io.insert-koin", name = "koin-test", version.ref = "koin"
 # Firebase (GitLive)
 firebase-analytics = { group = "dev.gitlive", name = "firebase-analytics", version.ref = "gitlive" }
 firebase-crashlytics = { group = "dev.gitlive", name = "firebase-crashlytics", version.ref = "gitlive" }
-firebase-config = { group = "dev.gitlive", name = "firebase-config", version.ref = "gitlive" }
+firebase-app = { group = "dev.gitlive", name = "firebase-app", version.ref = "gitlive" }
 
 # Background work
 kmpworkmanager = { group = "dev.brewkits", name = "kmpworkmanager", version.ref = "kmpWorkManager" }

@@ -112,10 +112,9 @@ class InstallmentSettlementTest : BaseTest() {
     }
 
     @Test
-    fun `GIVEN a pending transaction WHEN marking it settled and pending again THEN the payment date is set and cleared`() {
-        val settled = transaction("t").markSettled(LocalDate(2026, 6, 3), NOW)
+    fun `GIVEN a settled transaction WHEN marking it pending THEN the payment date is cleared`() {
+        val settled = transaction("t").copy(settledOn = LocalDate(2026, 6, 3))
 
-        assertEquals(LocalDate(2026, 6, 3), settled.settledOn)
         val ledger = Ledger(listOf(account()), emptyList(), TODAY)
         assertNull(settled.markPending(ledger, NOW).settledOn)
         assertEquals(true, settled.markPending(ledger, NOW).autoSettle)

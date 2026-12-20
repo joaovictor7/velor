@@ -27,9 +27,6 @@ internal class FinancialAccountRepositoryImpl(
     override suspend fun upsert(account: FinancialAccount) =
         databases.use { it.accountDao().upsert(account.toEntity()) }
 
-    override suspend fun upsertAll(accounts: List<FinancialAccount>) =
-        databases.use { db -> db.accountDao().upsertAll(accounts.map { it.toEntity() }) }
-
     override suspend fun applyInstallmentSettlement(change: InstallmentSettlementChange) = databases.use { db ->
         db.applyInstallmentSettlement(change.account.toEntity(), change.settledInstallments.map { it.toEntity() })
     }

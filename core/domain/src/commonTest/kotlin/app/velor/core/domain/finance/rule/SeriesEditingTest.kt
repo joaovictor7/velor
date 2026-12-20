@@ -487,7 +487,6 @@ class SeriesEditingTest : BaseTest() {
 
         assertEquals(SeriesEditReach(12), impact.editReach(SeriesScope.THIS_AND_NEXT, OccurrenceEdit(amountCents = 1L)))
         assertEquals(SeriesEditReach(0), impact.editReach(SeriesScope.THIS_AND_NEXT, OccurrenceEdit()))
-        assertEquals(SeriesEditReach(12), impact.fullReach(SeriesScope.THIS_AND_NEXT))
     }
 
     @Test

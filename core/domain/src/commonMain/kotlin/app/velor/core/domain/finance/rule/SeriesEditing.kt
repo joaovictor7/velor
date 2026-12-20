@@ -70,10 +70,6 @@ fun SeriesImpact.editReach(scope: SeriesScope, edit: OccurrenceEdit): SeriesEdit
     else -> SeriesEditReach(changeable)
 }
 
-/** The reach of an edit with [scope] that changes every field, which is the most it can touch. */
-fun SeriesImpact.fullReach(scope: SeriesScope): SeriesEditReach =
-    editReach(scope, OccurrenceEdit(description = ""))
-
 /**
  * Plans the edit of the transaction [targetId] of [series]. "Only this" changes every field of the target, paid or
  * not (amount, category, account, date, description, "outside the totals" and paid or pending, including leaving
@@ -92,7 +88,7 @@ fun SeriesImpact.fullReach(scope: SeriesScope): SeriesEditReach =
  * affected transaction inside the month of its current date. A transaction on the next statement keeps the mark
  * when its date or day changes (it counts in the month after the new date) and when the account stays; moved to
  * another account it keeps the mark only if that account has a statement valid for the month it would count in
- * ([nextStatementAfterEdit]). [transactions] are the series' transactions not
+ * ([nextStatementAfterMove]). [transactions] are the series' transactions not
  * deleted; null fields are kept. An installment series whose "this and next" reaches no pending transaction fails with
  * [FinanceError.OccurrenceSettled] instead of saving only the series. [SeriesScope.WHOLE_SERIES] is not an edit
  * scope and fails with [FinanceError.InvalidSeriesLink].
@@ -202,21 +198,10 @@ fun occurrencePaymentAfterEdit(
 }
 
 /**
- * Whether the installment [target] still counts on the next statement after "only this" moves it to [accountId] and
- * [date]: the mark stays while the account is the same; on another account it stays only when that account has a
- * statement valid for the month the installment would count in, and is lost otherwise.
+ * Whether the installment [before] still counts on the next statement once "only this" moves it to [after]: the mark
+ * stays while the account is the same; on another account it stays only when that account has a statement valid for
+ * the month the installment would count in, and is lost otherwise.
  */
-fun nextStatementAfterEdit(
-    target: FinancialTransaction,
-    accountId: String,
-    date: LocalDate,
-    accounts: List<FinancialAccount>,
-): Boolean = nextStatementAfterMove(
-    target,
-    target.copy(accountId = accountId, date = date),
-    accounts.firstOrNull { it.id == accountId },
-)
-
 internal fun nextStatementAfterMove(
     before: FinancialTransaction,
     after: FinancialTransaction,
