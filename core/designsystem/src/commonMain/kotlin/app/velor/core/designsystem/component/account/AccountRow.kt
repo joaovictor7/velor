@@ -27,6 +27,7 @@ import app.velor.core.designsystem.component.text.Text
 import app.velor.core.designsystem.component.text.enums.TextVariant
 import app.velor.core.designsystem.extension.pointerInteraction
 import app.velor.core.designsystem.theme.VelorTheme
+import app.velor.core.designsystem.util.DEFAULT_CURRENCY_CODE
 import app.velor.core.domain.finance.model.AccountKind
 
 private val rowHorizontalPadding = VelorTheme.spacing.xxs
@@ -43,6 +44,7 @@ fun AccountRow(
     balanceCents: Long,
     forecastLabel: String,
     forecastCents: Long,
+    currencyCode: String = DEFAULT_CURRENCY_CODE,
     typeIcon: (@Composable () -> Unit)? = null,
     weight: AccountWeight? = null,
     trend: AccountTrend? = null,
@@ -84,14 +86,19 @@ fun AccountRow(
                         }
                     }
                     Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(textGap)) {
-                        MoneyText(cents = balanceCents, variant = TextVariant.AmountSmall)
+                        MoneyText(cents = balanceCents, currencyCode = currencyCode, variant = TextVariant.AmountSmall)
                         Row(horizontalArrangement = Arrangement.spacedBy(textGap)) {
                             Text(
                                 text = forecastLabel,
                                 variant = TextVariant.MonoCaption,
                                 color = VelorTheme.colors.muted,
                             )
-                            MoneyText(cents = forecastCents, type = MoneyType.Muted, variant = TextVariant.MonoCaption)
+                            MoneyText(
+                                cents = forecastCents,
+                                currencyCode = currencyCode,
+                                type = MoneyType.Muted,
+                                variant = TextVariant.MonoCaption,
+                            )
                         }
                     }
                 }
@@ -146,6 +153,15 @@ private fun Preview() {
                 typeIcon = { AccountTypeIcon(kind = AccountKind.INVESTMENT) },
                 weight = AccountWeight(fraction = 0.18f, label = "18%", description = "18% do total"),
                 trend = AccountTrend(text = "R$ 400,00", trend = DeltaTrend.Down),
+                onClick = { },
+            )
+            AccountRow(
+                sigla = "wi",
+                name = "Wise",
+                balanceCents = 123456789,
+                forecastLabel = "prev.",
+                forecastCents = 98765432,
+                currencyCode = "CHF",
                 onClick = { },
             )
         }

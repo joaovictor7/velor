@@ -42,6 +42,7 @@ fun LedgerEntryTableRow(
         transferToLogoUrl = entry.counterAccountLogoUrl.takeUnless { entry.counterAccountLogoShared },
         status = entry.statusType(),
         amountCents = entry.amountCents,
+        currencyCode = entry.currencyCode,
         amountType = entry.amountType(),
         showSign = entry.signed,
         selected = selected,

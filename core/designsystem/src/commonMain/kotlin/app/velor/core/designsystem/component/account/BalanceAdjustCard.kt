@@ -42,7 +42,8 @@ import app.velor.core.designsystem.resources.ic_arrow_forward
 import app.velor.core.designsystem.resources.ic_check
 import app.velor.core.designsystem.resources.ic_out_of_calc
 import app.velor.core.designsystem.theme.VelorTheme
-import app.velor.core.designsystem.util.formatBrl
+import app.velor.core.designsystem.util.DEFAULT_CURRENCY_CODE
+import app.velor.core.designsystem.util.formatMoney
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.abs
@@ -58,7 +59,8 @@ private val sideBySideMinWidth = VelorTheme.sizing.sideBySideMinWidth
  * [bankField], and the result under them. [differenceCents] is the bank minus Velor: null while nothing was typed,
  * zero when they match (a check), otherwise the difference with a triangle (more at the bank is green) and the note
  * that the adjustment stays out of the analyses. The space of the result is always reserved, so the card does not
- * change height when the first digit is typed. The two sides stack with large fonts or a narrow width.
+ * change height when the first digit is typed. The two sides stack with large fonts or a narrow width. All the
+ * amounts are in [currencyCode].
  */
 @Composable
 fun BalanceAdjustCard(
@@ -67,6 +69,7 @@ fun BalanceAdjustCard(
     bankLogoUrl: String? = null,
     velorCents: Long,
     differenceCents: Long?,
+    currencyCode: String = DEFAULT_CURRENCY_CODE,
     bankField: @Composable (fieldModifier: Modifier) -> Unit,
 ) {
     BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
@@ -78,7 +81,7 @@ fun BalanceAdjustCard(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs),
                 ) {
-                    VelorSide(modifier = Modifier.fillMaxWidth(), cents = velorCents)
+                    VelorSide(modifier = Modifier.fillMaxWidth(), cents = velorCents, currencyCode = currencyCode)
                     Arrow(modifier = Modifier.rotate(STACK_ROTATION))
                     BankSide(
                         modifier = Modifier.fillMaxWidth(),
@@ -92,7 +95,7 @@ fun BalanceAdjustCard(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs),
                 ) {
-                    VelorSide(modifier = Modifier.weight(1f), cents = velorCents)
+                    VelorSide(modifier = Modifier.weight(1f), cents = velorCents, currencyCode = currencyCode)
                     Arrow()
                     BankSide(
                         modifier = Modifier.weight(1f),
@@ -104,16 +107,22 @@ fun BalanceAdjustCard(
             }
             Box {
                 Box(modifier = Modifier.alpha(0f).clearAndSetSemantics { }) {
-                    Result(differenceCents = RESERVED_DIFFERENCE, stacked = stacked)
+                    Result(
+                        differenceCents = RESERVED_DIFFERENCE,
+                        stacked = stacked,
+                        currencyCode = currencyCode,
+                    )
                 }
-                if (differenceCents != null) Result(differenceCents = differenceCents, stacked = stacked)
+                if (differenceCents != null) {
+                    Result(differenceCents = differenceCents, stacked = stacked, currencyCode = currencyCode)
+                }
             }
         }
     }
 }
 
 @Composable
-private fun VelorSide(modifier: Modifier, cents: Long) {
+private fun VelorSide(modifier: Modifier, cents: Long, currencyCode: String) {
     val colors = VelorTheme.colors
     Column(
         modifier = modifier
@@ -139,7 +148,7 @@ private fun VelorSide(modifier: Modifier, cents: Long) {
             modifier = Modifier.heightIn(min = VelorTheme.sizing.controlMd),
             contentAlignment = Alignment.CenterStart,
         ) {
-            MoneyText(cents = cents, variant = TextVariant.Amount)
+            MoneyText(cents = cents, currencyCode = currencyCode, variant = TextVariant.Amount)
         }
     }
 }
@@ -183,12 +192,12 @@ private fun Arrow(modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun Result(differenceCents: Long, stacked: Boolean) {
+private fun Result(differenceCents: Long, stacked: Boolean, currencyCode: String) {
     if (differenceCents == 0L) {
         Matched()
         return
     }
-    val amount = formatBrl(abs(differenceCents))
+    val amount = formatMoney(abs(differenceCents), currencyCode)
     val delta: @Composable () -> Unit = {
         DeltaLabel(
             text = amount,

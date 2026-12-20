@@ -65,7 +65,7 @@ fun ChoiceCard(
 }
 
 @Composable
-private fun RadioMark(selected: Boolean) {
+internal fun RadioMark(selected: Boolean) {
     val colors = VelorTheme.colors
     Box(
         modifier = Modifier

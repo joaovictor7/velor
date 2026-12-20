@@ -55,6 +55,7 @@ fun LedgerEntryRow(
         title = title,
         supporting = support,
         amountCents = entry.amountCents,
+        currencyCode = entry.currencyCode,
         amountType = entry.amountType(),
         status = entry.statusType(),
         note = note,

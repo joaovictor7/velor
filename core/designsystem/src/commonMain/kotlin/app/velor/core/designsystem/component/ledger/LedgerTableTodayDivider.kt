@@ -15,6 +15,7 @@ import app.velor.core.designsystem.component.text.enums.TextVariant
 import app.velor.core.designsystem.resources.Res
 import app.velor.core.designsystem.resources.ledger_today_balance
 import app.velor.core.designsystem.theme.VelorTheme
+import app.velor.core.designsystem.util.DEFAULT_CURRENCY_CODE
 import org.jetbrains.compose.resources.stringResource
 
 private val dividerPadding = PaddingValues(
@@ -34,6 +35,7 @@ fun LedgerTableTodayDivider(
     modifier: Modifier = Modifier,
     label: String,
     balanceCents: Long? = null,
+    currencyCode: String = DEFAULT_CURRENCY_CODE,
 ) {
     TodayDivider(
         modifier = modifier.background(VelorTheme.colors.surface),
@@ -47,7 +49,12 @@ fun LedgerTableTodayDivider(
                         variant = TextVariant.MonoCaption,
                         color = VelorTheme.colors.muted,
                     )
-                    MoneyText(cents = balanceCents, type = MoneyType.Muted, variant = TextVariant.MonoCaption)
+                    MoneyText(
+                        cents = balanceCents,
+                        currencyCode = currencyCode,
+                        type = MoneyType.Muted,
+                        variant = TextVariant.MonoCaption,
+                    )
                 }
             }
         } else {

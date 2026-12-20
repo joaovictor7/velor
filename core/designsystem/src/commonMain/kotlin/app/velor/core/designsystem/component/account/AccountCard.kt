@@ -37,6 +37,7 @@ import app.velor.core.designsystem.composition.LocalPrivacy
 import app.velor.core.designsystem.resources.Res
 import app.velor.core.designsystem.resources.ic_invoice
 import app.velor.core.designsystem.theme.VelorTheme
+import app.velor.core.designsystem.util.DEFAULT_CURRENCY_CODE
 import app.velor.core.domain.finance.model.AccountKind
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
@@ -73,6 +74,7 @@ fun AccountCard(
     balanceCents: Long,
     forecastLabel: String,
     forecastCents: Long,
+    currencyCode: String = DEFAULT_CURRENCY_CODE,
     typeIcon: (@Composable () -> Unit)? = null,
     weight: AccountWeight? = null,
     trend: AccountTrend? = null,
@@ -131,7 +133,12 @@ fun AccountCard(
             )
             CardBody(
                 money = { slot ->
-                    MoneyText(modifier = slot, cents = balanceCents, variant = TextVariant.AmountMedium)
+                    MoneyText(
+                        modifier = slot,
+                        cents = balanceCents,
+                        currencyCode = currencyCode,
+                        variant = TextVariant.AmountMedium,
+                    )
                 },
                 trend = trend?.let { change ->
                     { slot ->
@@ -160,7 +167,12 @@ fun AccountCard(
                                 color = colors.muted,
                                 maxLines = 1,
                             )
-                            MoneyText(cents = forecastCents, type = MoneyType.Muted, variant = TextVariant.MonoCaption)
+                            MoneyText(
+                                cents = forecastCents,
+                                currencyCode = currencyCode,
+                                type = MoneyType.Muted,
+                                variant = TextVariant.MonoCaption,
+                            )
                         }
                     }
                 },
@@ -301,6 +313,24 @@ private fun Preview() {
                 balanceCents = -48210,
                 forecastLabel = "Previsto 31/12",
                 forecastCents = -120300,
+            )
+            AccountCard(
+                sigla = "wi",
+                name = "Wise",
+                type = "Conta global",
+                balanceCents = 123456789,
+                forecastLabel = "Previsto 31/12",
+                forecastCents = 98765432,
+                currencyCode = "CHF",
+            )
+            AccountCard(
+                sigla = "re",
+                name = "Revolut",
+                type = "Conta global",
+                balanceCents = 250000,
+                forecastLabel = "Previsto 31/12",
+                forecastCents = 230000,
+                currencyCode = "EUR",
             )
         }
     }

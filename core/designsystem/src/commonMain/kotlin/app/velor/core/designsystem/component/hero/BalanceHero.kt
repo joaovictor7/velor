@@ -19,6 +19,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewLightDark
+import app.velor.core.designsystem.component.currency.CurrencyAmount
+import app.velor.core.designsystem.component.currency.OtherCurrencies
 import app.velor.core.designsystem.component.divider.Divider
 import app.velor.core.designsystem.component.flow.FlowIcon
 import app.velor.core.designsystem.component.flow.enums.FlowType
@@ -38,6 +40,7 @@ import app.velor.core.designsystem.resources.hero_expense
 import app.velor.core.designsystem.resources.hero_free_per_day
 import app.velor.core.designsystem.resources.hero_income
 import app.velor.core.designsystem.theme.VelorTheme
+import app.velor.core.designsystem.util.DEFAULT_CURRENCY_CODE
 import app.velor.core.designsystem.window.WindowSizeProvider
 import app.velor.core.designsystem.window.WindowWidthClass
 import org.jetbrains.compose.resources.stringResource
@@ -67,8 +70,11 @@ fun BalanceHero(
     freePerDayHint: String,
     incomeCents: Long,
     expenseCents: Long,
+    currencyCode: String = DEFAULT_CURRENCY_CODE,
     wide: Boolean = LocalWindowWidthClass.current == WindowWidthClass.Expanded,
     pace: Pace? = null,
+    otherCurrencies: List<CurrencyAmount> = emptyList(),
+    onOtherCurrenciesClick: (() -> Unit)? = null,
     ruler: (@Composable () -> Unit)? = null,
 ) {
     if (wide) {
@@ -78,37 +84,74 @@ fun BalanceHero(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.Bottom,
             ) {
-                HeroBalance(balanceCents = balanceCents)
+                HeroBalance(
+                balanceCents = balanceCents,
+                currencyCode = currencyCode,
+                otherCurrencies = otherCurrencies,
+                onOtherCurrenciesClick = onOtherCurrenciesClick,
+            )
                 HeroFlows(
                     modifier = Modifier.width(VelorTheme.sizing.maxWidthFormNarrow),
                     incomeCents = incomeCents,
                     expenseCents = expenseCents,
+                    currencyCode = currencyCode,
                 )
             }
             ruler?.invoke()
-            HeroFreePerDay(freePerDayCents = freePerDayCents, freePerDayHint = freePerDayHint, pace = pace)
+            HeroFreePerDay(
+                freePerDayCents = freePerDayCents,
+                currencyCode = currencyCode,
+                freePerDayHint = freePerDayHint,
+                pace = pace,
+            )
         }
     } else {
         HeroCard(modifier = modifier) {
-            HeroBalance(balanceCents = balanceCents)
+            HeroBalance(
+                balanceCents = balanceCents,
+                currencyCode = currencyCode,
+                otherCurrencies = otherCurrencies,
+                onOtherCurrenciesClick = onOtherCurrenciesClick,
+            )
             ruler?.invoke()
-            HeroFlows(incomeCents = incomeCents, expenseCents = expenseCents)
-            HeroFreePerDay(freePerDayCents = freePerDayCents, freePerDayHint = freePerDayHint, pace = pace)
+            HeroFlows(incomeCents = incomeCents, expenseCents = expenseCents, currencyCode = currencyCode)
+            HeroFreePerDay(
+                freePerDayCents = freePerDayCents,
+                currencyCode = currencyCode,
+                freePerDayHint = freePerDayHint,
+                pace = pace,
+            )
         }
     }
 }
 
 @Composable
-private fun HeroBalance(balanceCents: Long) {
+private fun HeroBalance(
+    balanceCents: Long,
+    currencyCode: String,
+    otherCurrencies: List<CurrencyAmount>,
+    onOtherCurrenciesClick: (() -> Unit)?,
+) {
     val colors = VelorTheme.colors
     Column(verticalArrangement = Arrangement.spacedBy(headerGap)) {
         Text(text = stringResource(Res.string.hero_balance), variant = TextVariant.Kicker, color = colors.heroMuted)
-        MoneyText(cents = balanceCents, variant = TextVariant.AmountLarge, color = colors.onHero)
+        MoneyText(
+            cents = balanceCents,
+            currencyCode = currencyCode,
+            variant = TextVariant.AmountLarge,
+            color = colors.onHero,
+        )
+        OtherCurrencies(amounts = otherCurrencies, onClick = onOtherCurrenciesClick)
     }
 }
 
 @Composable
-private fun HeroFreePerDay(freePerDayCents: Long, freePerDayHint: String, pace: Pace?) {
+private fun HeroFreePerDay(
+    freePerDayCents: Long,
+    currencyCode: String,
+    freePerDayHint: String,
+    pace: Pace?,
+) {
     val colors = VelorTheme.colors
     Column(modifier = Modifier.fillMaxWidth()) {
         Divider(color = colors.onHero.copy(alpha = DIVIDER_ALPHA))
@@ -126,7 +169,12 @@ private fun HeroFreePerDay(freePerDayCents: Long, freePerDayHint: String, pace: 
                     variant = TextVariant.Kicker,
                     color = colors.heroMuted,
                 )
-                MoneyText(cents = freePerDayCents, variant = TextVariant.AmountMedium, color = colors.onHero)
+                MoneyText(
+                    cents = freePerDayCents,
+                    currencyCode = currencyCode,
+                    variant = TextVariant.AmountMedium,
+                    color = colors.onHero,
+                )
             }
             if (pace != null && !LocalPrivacy.current) {
                 Row(
@@ -151,7 +199,7 @@ private fun HeroFreePerDay(freePerDayCents: Long, freePerDayHint: String, pace: 
 }
 
 @Composable
-private fun HeroFlows(modifier: Modifier = Modifier, incomeCents: Long, expenseCents: Long) {
+private fun HeroFlows(modifier: Modifier = Modifier, incomeCents: Long, expenseCents: Long, currencyCode: String) {
     val colors = VelorTheme.colors
     val peak = maxOf(incomeCents, expenseCents, 0L)
     val hidden = LocalPrivacy.current
@@ -161,6 +209,7 @@ private fun HeroFlows(modifier: Modifier = Modifier, incomeCents: Long, expenseC
             flow = FlowType.Income,
             label = stringResource(Res.string.hero_income),
             cents = incomeCents,
+            currencyCode = currencyCode,
             fraction = share(incomeCents),
             color = colors.heroIncome,
         )
@@ -168,6 +217,7 @@ private fun HeroFlows(modifier: Modifier = Modifier, incomeCents: Long, expenseC
             flow = FlowType.Expense,
             label = stringResource(Res.string.hero_expense),
             cents = expenseCents,
+            currencyCode = currencyCode,
             fraction = share(expenseCents),
             color = colors.heroExpense,
         )
@@ -179,6 +229,7 @@ private fun HeroFlow(
     flow: FlowType,
     label: String,
     cents: Long,
+    currencyCode: String,
     fraction: Float,
     color: Color,
 ) {
@@ -193,7 +244,13 @@ private fun HeroFlow(
             trackColor = colors.onHero.copy(alpha = TRACK_ALPHA),
         )
     }
-    MoneyText(cents = cents, variant = TextVariant.AmountSmall, color = color, textAlign = TextAlign.End)
+    MoneyText(
+        cents = cents,
+        currencyCode = currencyCode,
+        variant = TextVariant.AmountSmall,
+        color = color,
+        textAlign = TextAlign.End,
+    )
 }
 
 @Composable

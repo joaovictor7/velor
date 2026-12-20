@@ -44,6 +44,7 @@ import app.velor.core.designsystem.theme.VelorTheme
 import app.velor.core.designsystem.resources.Res
 import app.velor.core.designsystem.resources.ic_arrow_forward
 import app.velor.core.designsystem.resources.ledger_transfer_description
+import app.velor.core.designsystem.util.DEFAULT_CURRENCY_CODE
 import app.velor.core.domain.finance.model.CategoryIcon
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
@@ -81,6 +82,7 @@ fun LedgerTableRow(
     transferToLogoUrl: String? = null,
     status: StatusType? = null,
     amountCents: Long,
+    currencyCode: String = DEFAULT_CURRENCY_CODE,
     amountType: MoneyType = MoneyType.Neutral,
     showSign: Boolean = true,
     selected: Boolean = false,
@@ -184,6 +186,7 @@ fun LedgerTableRow(
                 MoneyText(
                     modifier = Modifier.width(columns.amount),
                     cents = amountCents,
+                    currencyCode = currencyCode,
                     type = amountType,
                     variant = TextVariant.AmountSmall,
                     showSign = showSign,

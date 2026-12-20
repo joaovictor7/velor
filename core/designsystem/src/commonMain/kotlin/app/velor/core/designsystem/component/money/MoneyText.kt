@@ -16,14 +16,19 @@ import app.velor.core.designsystem.composition.LocalPrivacy
 import app.velor.core.designsystem.resources.Res
 import app.velor.core.designsystem.resources.money_hidden
 import app.velor.core.designsystem.theme.VelorTheme
+import app.velor.core.designsystem.util.DEFAULT_CURRENCY_CODE
 import app.velor.core.designsystem.util.HIDDEN_AMOUNT
-import app.velor.core.designsystem.util.formatBrl
+import app.velor.core.designsystem.util.formatMoney
 import org.jetbrains.compose.resources.stringResource
 
+/**
+ * An amount in [currencyCode] (ISO 4217). While values are hidden it shows "••••" with no currency.
+ */
 @Composable
 fun MoneyText(
     modifier: Modifier = Modifier,
     cents: Long,
+    currencyCode: String = DEFAULT_CURRENCY_CODE,
     type: MoneyType = MoneyType.Neutral,
     variant: TextVariant = TextVariant.Amount,
     showSign: Boolean = false,
@@ -40,7 +45,7 @@ fun MoneyText(
     val hiddenLabel = stringResource(Res.string.money_hidden)
     Text(
         modifier = if (hidden) modifier.clearAndSetSemantics { contentDescription = hiddenLabel } else modifier,
-        text = if (hidden) HIDDEN_AMOUNT else formatBrl(cents, showPlus = showSign),
+        text = if (hidden) HIDDEN_AMOUNT else formatMoney(cents, currencyCode, showSign),
         variant = variant,
         color = if (color == Color.Unspecified) typeColor else color,
         textAlign = textAlign,
@@ -55,6 +60,9 @@ private fun Preview() {
     VelorTheme {
         Column {
             MoneyText(cents = 163425, variant = TextVariant.AmountLarge)
+            MoneyText(cents = 163425, currencyCode = "USD", variant = TextVariant.AmountLarge)
+            MoneyText(cents = -123456789, currencyCode = "CHF", type = MoneyType.Expense, showSign = true)
+            MoneyText(cents = 450000, currencyCode = "EUR", type = MoneyType.Income, showSign = true)
             MoneyText(cents = 450000, type = MoneyType.Income, showSign = true)
             MoneyText(cents = -4990, type = MoneyType.Expense, showSign = true)
             MoneyText(cents = -4990, type = MoneyType.Muted, variant = TextVariant.AmountSmall)

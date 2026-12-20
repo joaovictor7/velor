@@ -48,8 +48,9 @@ import app.velor.core.designsystem.resources.transfer_choose_account
 import app.velor.core.designsystem.resources.transfer_from
 import app.velor.core.designsystem.resources.transfer_to
 import app.velor.core.designsystem.theme.VelorTheme
+import app.velor.core.designsystem.util.DEFAULT_CURRENCY_CODE
 import app.velor.core.designsystem.util.HIDDEN_AMOUNT
-import app.velor.core.designsystem.util.formatBrl
+import app.velor.core.designsystem.util.formatMoney
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -60,6 +61,7 @@ class TransferSide(
     val balanceCents: Long? = null,
     val balanceAfterCents: Long? = null,
     val error: String? = null,
+    val currencyCode: String = DEFAULT_CURRENCY_CODE,
 )
 
 /**
@@ -69,7 +71,7 @@ class TransferSide(
  * [TransferSide.error] outlines the card and is written under it and announced with the card, after its "From" or
  * "To". [pendingNote] marks a transfer that is not effective yet: it is written under the cards (after any error),
  * the balance after turns muted and a screen reader hears the note right after that balance. It needs a balance to
- * show. Each card opens the account picker.
+ * show. Each card opens the account picker. The balances of each side are in its [TransferSide.currencyCode].
  */
 @Composable
 fun TransferCard(
@@ -178,16 +180,17 @@ private fun SideCard(
                     Text(
                         text = stringResource(
                             Res.string.transfer_balance_today,
-                            if (hidden) HIDDEN_AMOUNT else formatBrl(side.balanceCents),
+                            if (hidden) HIDDEN_AMOUNT else formatMoney(side.balanceCents, side.currencyCode),
                         ),
                         variant = TextVariant.MonoCaption,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
+                        shrinkToFit = true,
                     )
                 }
                 if (side.balanceAfterCents != null) {
                     MoneyText(
                         cents = side.balanceAfterCents,
+                        currencyCode = side.currencyCode,
                         variant = TextVariant.AmountSmall,
                         color = when {
                             side.balanceAfterCents < 0 -> colors.expense
@@ -257,6 +260,24 @@ private fun Preview() {
                 from = TransferSide("Nubank", "nu", null, balanceCents = 120000, balanceAfterCents = 70000),
                 to = TransferSide("Inter", "in", null, balanceCents = 5000, balanceAfterCents = 55000),
                 pendingNote = "Os saldos mudam em 25/12",
+                onFromClick = {},
+                onToClick = {},
+            )
+            TransferCard(
+                from = TransferSide(
+                    name = "Wise",
+                    sigla = "wi",
+                    balanceCents = 250000,
+                    balanceAfterCents = 150000,
+                    currencyCode = "USD",
+                ),
+                to = TransferSide(
+                    name = "Revolut",
+                    sigla = "re",
+                    balanceCents = 90000,
+                    balanceAfterCents = 190000,
+                    currencyCode = "EUR",
+                ),
                 onFromClick = {},
                 onToClick = {},
             )

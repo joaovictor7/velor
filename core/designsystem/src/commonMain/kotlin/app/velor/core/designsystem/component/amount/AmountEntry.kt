@@ -8,6 +8,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import app.velor.core.designsystem.component.flow.enums.FlowType
 import app.velor.core.designsystem.theme.VelorTheme
+import app.velor.core.designsystem.util.DEFAULT_CURRENCY_CODE
 import app.velor.core.domain.finance.model.AmountInput
 import app.velor.core.domain.finance.model.AmountKey
 
@@ -24,10 +25,11 @@ fun AmountEntry(
     amount: AmountInput,
     signed: Boolean = true,
     flow: FlowType? = null,
+    currencyCode: String = DEFAULT_CURRENCY_CODE,
     onKey: (AmountKey) -> Unit,
 ) {
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.md)) {
-        AmountDisplay(amount = amount, flow = flow)
+        AmountDisplay(amount = amount, flow = flow, currencyCode = currencyCode)
         AmountKeypad(signed = signed, onKey = onKey)
     }
 }

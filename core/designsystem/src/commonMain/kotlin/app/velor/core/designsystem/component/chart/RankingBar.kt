@@ -43,6 +43,7 @@ import app.velor.core.designsystem.resources.Res
 import app.velor.core.designsystem.resources.ic_chevron_right
 import app.velor.core.designsystem.resources.ic_tag
 import app.velor.core.designsystem.theme.VelorTheme
+import app.velor.core.designsystem.util.DEFAULT_CURRENCY_CODE
 import org.jetbrains.compose.resources.painterResource
 
 private val rowVerticalPadding = VelorTheme.spacing.xs
@@ -66,6 +67,7 @@ fun RankingBar(
     modifier: Modifier = Modifier,
     name: String,
     valueCents: Long,
+    currencyCode: String = DEFAULT_CURRENCY_CODE,
     percentLabel: String,
     fraction: Float,
     delta: String? = null,
@@ -116,6 +118,7 @@ fun RankingBar(
                 MoneyText(
                     modifier = Modifier.widthIn(min = valueMinWidth).alignByBaseline(),
                     cents = valueCents,
+                    currencyCode = currencyCode,
                     variant = TextVariant.AmountSmall,
                     textAlign = TextAlign.End,
                 )

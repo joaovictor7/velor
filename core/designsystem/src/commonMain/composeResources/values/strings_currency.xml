@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="currency_name_brl">Brazilian real</string>
+    <string name="currency_name_usd">US dollar</string>
+    <string name="currency_name_eur">Euro</string>
+    <string name="currency_name_gbp">Pound sterling</string>
+    <string name="currency_name_cad">Canadian dollar</string>
+    <string name="currency_name_aud">Australian dollar</string>
+    <string name="currency_name_chf">Swiss franc</string>
+    <string name="currency_name_ars">Argentine peso</string>
+    <string name="currency_locked_description">%1$s, locked</string>
+    <string name="currency_locked_reason">The currency does not change after the first entry.</string>
+    <string name="currency_others_outside_total">outside the total</string>
+    <string name="currency_others_description">In other currencies, outside the total: %1$s</string>
+    <string name="currency_scope_note">Only accounts in %1$s</string>
+</resources>

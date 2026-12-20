@@ -1,5 +1,6 @@
 package app.velor.core.designsystem.component.ledger
 
+import app.velor.core.designsystem.util.DEFAULT_CURRENCY_CODE
 import app.velor.core.domain.finance.model.Category
 import app.velor.core.domain.finance.model.CategoryIcon
 import app.velor.core.domain.finance.model.FinancialAccount
@@ -47,6 +48,7 @@ data class LedgerEntry(
     val dueToday: Boolean = false,
     val accountLogoShared: Boolean = false,
     val counterAccountLogoShared: Boolean = false,
+    val currencyCode: String = DEFAULT_CURRENCY_CODE,
 )
 
 /**

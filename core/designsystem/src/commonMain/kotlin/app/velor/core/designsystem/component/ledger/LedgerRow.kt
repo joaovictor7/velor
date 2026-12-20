@@ -44,6 +44,7 @@ import app.velor.core.designsystem.resources.Res
 import app.velor.core.designsystem.resources.ic_check
 import app.velor.core.designsystem.resources.ledger_mark_as_paid
 import app.velor.core.designsystem.theme.VelorTheme
+import app.velor.core.designsystem.util.DEFAULT_CURRENCY_CODE
 import app.velor.core.domain.finance.model.CategoryIcon
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
@@ -72,6 +73,7 @@ fun LedgerRow(
     title: String,
     meta: String? = null,
     amountCents: Long,
+    currencyCode: String = DEFAULT_CURRENCY_CODE,
     amountType: MoneyType = MoneyType.Neutral,
     status: StatusType? = null,
     note: String? = null,
@@ -145,6 +147,7 @@ fun LedgerRow(
                 ) {
                     MoneyText(
                         cents = amountCents,
+                        currencyCode = currencyCode,
                         type = amountType,
                         variant = TextVariant.AmountSmall,
                         showSign = showSign,

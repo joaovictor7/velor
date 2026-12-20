@@ -20,6 +20,7 @@ import app.velor.core.designsystem.component.money.MoneyText
 import app.velor.core.designsystem.component.text.Text
 import app.velor.core.designsystem.component.text.enums.TextVariant
 import app.velor.core.designsystem.theme.VelorTheme
+import app.velor.core.designsystem.util.DEFAULT_CURRENCY_CODE
 
 /** Two labelled amounts side by side in one outlined box; [startNote] and [endNote] sit under each amount. */
 @Composable
@@ -29,6 +30,7 @@ fun AmountPair(
     startCents: Long,
     endLabel: String,
     endCents: Long,
+    currencyCode: String = DEFAULT_CURRENCY_CODE,
     startNote: (@Composable () -> Unit)? = null,
     endNote: (@Composable () -> Unit)? = null,
 ) {
@@ -40,20 +42,38 @@ fun AmountPair(
             .height(IntrinsicSize.Min)
             .border(BorderStroke(VelorTheme.stroke.hairline, colors.line), shape),
     ) {
-        PairCell(modifier = Modifier.weight(1f), label = startLabel, cents = startCents, note = startNote)
+        PairCell(
+            modifier = Modifier.weight(1f),
+            label = startLabel,
+            cents = startCents,
+            currencyCode = currencyCode,
+            note = startNote,
+        )
         Column(modifier = Modifier.fillMaxHeight().width(VelorTheme.stroke.hairline).background(colors.line)) {}
-        PairCell(modifier = Modifier.weight(1f), label = endLabel, cents = endCents, note = endNote)
+        PairCell(
+            modifier = Modifier.weight(1f),
+            label = endLabel,
+            cents = endCents,
+            currencyCode = currencyCode,
+            note = endNote,
+        )
     }
 }
 
 @Composable
-private fun PairCell(modifier: Modifier, label: String, cents: Long, note: (@Composable () -> Unit)? = null) {
+private fun PairCell(
+    modifier: Modifier,
+    label: String,
+    cents: Long,
+    currencyCode: String,
+    note: (@Composable () -> Unit)? = null,
+) {
     Column(
         modifier = modifier.padding(horizontal = VelorTheme.spacing.md, vertical = VelorTheme.spacing.sm),
         verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xxs),
     ) {
         Text(text = label, variant = TextVariant.Kicker, maxLines = 1)
-        MoneyText(cents = cents, variant = TextVariant.AmountMedium)
+        MoneyText(cents = cents, currencyCode = currencyCode, variant = TextVariant.AmountMedium)
         note?.invoke()
     }
 }
