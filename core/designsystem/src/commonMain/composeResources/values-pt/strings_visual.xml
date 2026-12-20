@@ -71,4 +71,8 @@
     <string name="month_picker_month">%1$s de %2$d</string>
     <string name="month_picker_month_current">%1$s de %2$d, mês atual</string>
     <string name="month_picker_back_to_current">Voltar ao mês atual</string>
+    <string name="installment_range_description">Parcelas %1$d a %2$d de %3$d</string>
+    <string name="installment_count_description">%1$d de %2$d parcelas</string>
+    <string name="purchase_total_label">Total da compra</string>
+    <string name="purchase_total_before">antes %1$s</string>
 </resources>
