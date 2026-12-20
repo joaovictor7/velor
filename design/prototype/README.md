@@ -86,6 +86,9 @@ de layout são feitas aqui e depois levadas ao canvas.
 - Parcela da próxima fatura fica no Extrato na data dela, apagada e com o selo "fatura de jan". Não entra nas somas nem em
   "A resolver" até o mês da fatura e nunca se paga sozinha: a pessoa marca como paga.
   Depois de paga, conta no mês da fatura; no mês da compra continua apagada, com o mesmo selo e o visto verde.
+- No mês da fatura, essas parcelas vêm num grupo no topo do Extrato, "Compras de novembro", com o total à direita, a data
+  da compra ("28 nov") na linha de apoio (no celular, no lugar da categoria, que o ícone já mostra), o valor normal e o
+  círculo de pagar.
 - No detalhe da parcela, as setas trocam só a fatura desta e das próximas, com Desfazer; a data não muda. A seta sem
   destino fica apagada.
 - **Várias moedas, sem conversão:** o app nunca soma moedas diferentes. Os totais usam só a moeda principal

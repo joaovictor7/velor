@@ -151,7 +151,7 @@
       "page": "celular"
     },
     "CarregandoExtrato.dc.html": {
-      "x": 2820,
+      "x": 3290,
       "y": 3492,
       "w": 390,
       "h": 844,
@@ -758,6 +758,15 @@
       "title": "Parcela · na próxima fatura",
       "is_interactive": true,
       "page": "celular"
+    },
+    "ExtratoFaturaAnterior.dc.html": {
+      "x": 2820,
+      "y": 3492,
+      "w": 390,
+      "h": 844,
+      "title": "Extrato · compras do mês anterior",
+      "is_interactive": true,
+      "page": "celular"
     }
   },
   "order": [
@@ -781,6 +790,7 @@
     "EditarSerie.dc.html",
     "ParcelaFatura.dc.html",
     "ParcelaProxima.dc.html",
+    "ExtratoFaturaAnterior.dc.html",
     "CarregandoExtrato.dc.html",
     "LancamentoRapido.dc.html",
     "LancamentoTexto.dc.html",
@@ -876,7 +886,7 @@
       "kind": "section",
       "x": -80,
       "y": 3412,
-      "w": 3370,
+      "w": 3840,
       "h": 1004,
       "name": "4 · Extrato",
       "page": "celular"
