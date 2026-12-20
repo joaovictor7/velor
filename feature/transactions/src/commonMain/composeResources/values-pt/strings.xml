@@ -48,6 +48,11 @@
     <string name="tx_account_from_error">Escolha a conta de origem</string>
     <string name="tx_account_missing_error">Escolha a conta</string>
     <string name="tx_counter_error">Escolha a conta de destino</string>
+    <string name="tx_counter_amount_label">Entrou em %1$s</string>
+    <string name="tx_counter_amount_error">Digite quanto entrou em %1$s</string>
+    <string name="tx_currency_changed">Mesmo valor, agora em %1$s</string>
+    <string name="tx_error_currency_mismatch">Esta conta usa outra moeda. Escolha uma conta na moeda do lançamento.</string>
+    <string name="tx_error_counter_unexpected">As duas contas usam a mesma moeda, então não há segundo valor. Revise e tente novamente.</string>
     <string name="ledger_title">Extrato</string>
     <string name="ledger_search">Buscar</string>
     <string name="ledger_search_close">Fechar busca</string>

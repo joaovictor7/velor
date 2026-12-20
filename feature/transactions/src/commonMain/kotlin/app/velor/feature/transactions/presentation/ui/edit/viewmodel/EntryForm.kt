@@ -30,6 +30,7 @@ internal data class EntryForm(
     val firstOnStatement: Boolean = true,
     val accountId: String? = null,
     val counterAccountId: String? = null,
+    val counterAmount: AmountInput = AmountInput(),
     val expenseCategoryId: String? = null,
     val incomeCategoryId: String? = null,
     val excludedFromTotals: Boolean = false,
@@ -49,7 +50,10 @@ internal data class EntryForm(
             else -> null
         }
 
-    fun withoutPrefill() = copy(amount = AmountInput(amount.magnitudeCents))
+    fun withoutPrefill() = copy(
+        amount = AmountInput(amount.magnitudeCents),
+        counterAmount = AmountInput(counterAmount.magnitudeCents),
+    )
 
     val installmentTotalCents
         get() = when (installmentMode) {
@@ -100,6 +104,9 @@ internal fun EntryForm.toDraft(id: String, creating: Boolean, today: LocalDate):
         settled = settled && canSettleEntry(date, today),
         accountId = accountId,
         counterAccountId = counterAccountId,
+        counterAmountMagnitudeCents = counterAmount.magnitudeCents.takeIf {
+            type == TransactionType.TRANSFER && counterAccountId != null && it > 0L
+        },
         categoryId = categoryId,
         description = description,
         excludedFromTotals = excludedFromTotals,

@@ -76,6 +76,8 @@ internal class EntryFormFactory(private val defaultAccount: GetDefaultEntryAccou
             settledChoice = settled,
             accountId = accountId,
             counterAccountId = counterId,
+            counterAmount = source.counterAmountCents?.let { AmountInput(magnitudeCents = abs(it), prefilled = true) }
+                ?: AmountInput(),
             expenseCategoryId = categoryId.takeIf { source.type == TransactionType.EXPENSE },
             incomeCategoryId = categoryId.takeIf { source.type == TransactionType.INCOME },
             excludedFromTotals = source.excludedFromTotals,

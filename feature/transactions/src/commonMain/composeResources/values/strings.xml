@@ -48,6 +48,11 @@
     <string name="tx_account_from_error">Choose the source account</string>
     <string name="tx_account_missing_error">Choose the account</string>
     <string name="tx_counter_error">Choose the destination account</string>
+    <string name="tx_counter_amount_label">Arrived in %1$s</string>
+    <string name="tx_counter_amount_error">Enter how much arrived in %1$s</string>
+    <string name="tx_currency_changed">Same amount, now in %1$s</string>
+    <string name="tx_error_currency_mismatch">This account uses another currency. Choose an account in the entry currency.</string>
+    <string name="tx_error_counter_unexpected">Both accounts use the same currency, so there is no second amount. Review and try again.</string>
     <string name="ledger_title">Statement</string>
     <string name="ledger_search">Search</string>
     <string name="ledger_search_close">Close search</string>

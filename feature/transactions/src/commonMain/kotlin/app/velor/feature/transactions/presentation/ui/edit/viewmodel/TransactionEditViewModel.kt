@@ -139,14 +139,31 @@ internal class TransactionEditViewModel(
         if (type == _uiState.value.form.type) return
         updateForm { it.withType(type) { accountId -> defaultCounterAccountId(allAccounts, accountId) } }
         quickText.touch(QuickField.Type)
-        _uiState.update { it.clearErrors().withCategoryLead(reveal = true) }
+        _uiState.update { it.clearErrors().copy(currencyNotice = null).withCategoryLead(reveal = true) }
     }
 
     override fun pressAmountKey(key: AmountKey) {
-        if (_uiState.value.series?.amountLocked == true) return
-        updateForm { it.copy(amount = it.amount.press(key, signAllowed = false)) }
-        quickText.touch(QuickField.Amount)
-        _uiState.update { it.copy(amountError = false, saveFailed = false) }
+        val toCounter = _uiState.value.counterAmountActive
+        if (!toCounter && _uiState.value.series?.amountLocked == true) return
+        updateState { state ->
+            if (state.counterAmountActive) {
+                state.copy(
+                    form = state.form.copy(counterAmount = state.form.counterAmount.press(key, signAllowed = false)),
+                    counterAmountError = false,
+                    currencyIssue = null,
+                    saveFailed = false,
+                )
+            } else {
+                state.copy(
+                    form = state.form.copy(amount = state.form.amount.press(key, signAllowed = false)),
+                    amountError = false,
+                    currencyNotice = null,
+                    currencyIssue = null,
+                    saveFailed = false,
+                )
+            }
+        }
+        if (!toCounter) quickText.touch(QuickField.Amount)
     }
 
     override fun setDescription(value: String) {
@@ -247,16 +264,44 @@ internal class TransactionEditViewModel(
         quickText.touch(if (state.picker == EntryPicker.To) QuickField.Counter else QuickField.Account)
         if (_uiState.value.form.counterAccountId != state.form.counterAccountId) quickText.touch(QuickField.Counter)
         if (_uiState.value.form.accountId != state.form.accountId) quickText.touch(QuickField.Account)
-        _uiState.update { it.copy(picker = null, saveFailed = false, accountError = false, counterError = false) }
+        _uiState.update {
+            it.copy(
+                picker = null,
+                saveFailed = false,
+                accountError = false,
+                counterError = false,
+                currencyIssue = null,
+            ).withCurrencyNotice(from = state)
+        }
         refreshStatementMoves()
     }
 
     override fun swapAccounts() {
-        updateForm { form ->
-            val counter = form.counterAccountId ?: return@updateForm form
-            form.copy(accountId = counter, counterAccountId = form.accountId)
+        updateState { state ->
+            val form = state.form
+            val counter = form.counterAccountId ?: return@updateState state
+            val swapped = form.copy(accountId = counter, counterAccountId = form.accountId)
+            if (state.crossCurrency && form.counterAmount.magnitudeCents > 0L) {
+                state.copy(
+                    form = swapped.copy(amount = form.counterAmount, counterAmount = form.amount),
+                    currencyNotice = null,
+                )
+            } else {
+                state.copy(form = swapped).withCurrencyNotice(from = state)
+            }
         }
         quickText.touch(QuickField.Account, QuickField.Counter)
+    }
+
+    override fun setCounterAmountTargeted(targeted: Boolean) {
+        _uiState.update { state ->
+            when {
+                state.status != EntryStatus.Ready -> state
+                !targeted -> state.copy(counterTargeted = false)
+                state.crossCurrency && !state.saving -> state.copy(counterTargeted = true, keypadVisible = true)
+                else -> state
+            }
+        }
     }
 
     override fun setDatePickerVisible(visible: Boolean) {
@@ -265,7 +310,9 @@ internal class TransactionEditViewModel(
 
     override fun setKeypadVisible(visible: Boolean) {
         if (visible && _uiState.value.series?.amountLocked == true) return
-        _uiState.update { if (it.keypadVisible == visible) it else it.copy(keypadVisible = visible) }
+        _uiState.update {
+            if (it.keypadVisible == visible) it else it.copy(keypadVisible = visible, counterTargeted = false)
+        }
     }
 
     override fun createCategory() {
@@ -286,7 +333,7 @@ internal class TransactionEditViewModel(
 
     override fun applyQuickEntry() {
         quickText.apply()
-        _uiState.update { it.withCategoryLead(reveal = true) }
+        _uiState.update { it.withCounterNormalized().withCategoryLead(reveal = true) }
         refreshStatementMoves()
     }
 
@@ -304,12 +351,14 @@ internal class TransactionEditViewModel(
         val missingCategory = form.type.entryCategoryFlow() != null && form.categoryId == null
         val missingAccount = form.accountId == null
         val missingCounter = form.type == TransactionType.TRANSFER && form.counterAccountId == null
-        if (missingAmount || missingCategory || missingAccount || missingCounter) {
+        val missingCounterAmount = state.crossCurrency && form.counterAmount.magnitudeCents == 0L
+        if (missingAmount || missingCategory || missingAccount || missingCounter || missingCounterAmount) {
             val field = when {
                 missingAmount -> EntryField.Amount
                 missingCategory -> EntryField.Category
                 missingAccount -> EntryField.Account
-                else -> EntryField.Counter
+                missingCounter -> EntryField.Counter
+                else -> EntryField.CounterAmount
             }
             _uiState.update {
                 it.copy(
@@ -317,6 +366,14 @@ internal class TransactionEditViewModel(
                     categoryError = missingCategory,
                     accountError = missingAccount,
                     counterError = missingCounter,
+                    counterAmountError = missingCounterAmount,
+                    counterTargeted = when (field) {
+                        EntryField.CounterAmount -> true
+                        EntryField.Amount -> false
+                        else -> it.counterTargeted
+                    },
+                    keypadVisible = it.keypadVisible || field == EntryField.CounterAmount,
+                    currencyIssue = null,
                     errorFocus = nextFocus(field),
                 )
             }
@@ -473,15 +530,15 @@ internal class TransactionEditViewModel(
                     )
                 }
                 _uiState.update {
-                    it.copy(
+                    val loaded = it.copy(
                         status = EntryStatus.Ready,
                         series = seriesInfo,
                         form = form,
-                        initialForm = form,
                         today = today,
                         keypadVisible = source == null || form.amount.magnitudeCents == 0L,
                         moreOptionsOpen = form.excludedFromTotals,
-                    ).withCategoryLead(reveal = true)
+                    ).withCounterNormalized()
+                    loaded.copy(initialForm = loaded.form).withCategoryLead(reveal = true)
                 }
                 applyPendingCategory(categoryList)
                 refreshStatementMoves()
@@ -574,6 +631,7 @@ internal class TransactionEditViewModel(
                             account.isArchived,
                             account.settleInstallmentsFrom,
                             account.institutionIspb,
+                            account.currency,
                         )
                     },
                 categories = categoryList.sortedWith(categoryOrder)
@@ -618,13 +676,23 @@ internal class TransactionEditViewModel(
     }
 
     private fun updateForm(transform: (EntryForm) -> EntryForm) {
+        updateState { it.copy(form = transform(it.form)) }
+    }
+
+    private fun updateState(transform: (TransactionEditUiState) -> TransactionEditUiState) {
         _uiState.update { state ->
             if (state.status != EntryStatus.Ready) {
                 state
             } else {
-                state.copy(form = transform(state.form)).withStatementChoiceReset().withCategoryLead()
+                transform(state).withCounterNormalized().withStatementChoiceReset().withCategoryLead()
             }
         }
+    }
+
+    private fun TransactionEditUiState.withCurrencyNotice(from: TransactionEditUiState): TransactionEditUiState {
+        val changed = account(form.accountId) != null && from.account(from.form.accountId) != null &&
+            currency != from.currency && form.amount.magnitudeCents > 0L
+        return copy(currencyNotice = currency.takeIf { changed })
     }
 
     private fun FinancialTransaction.canOpenInForm() = when {
@@ -645,6 +713,8 @@ internal class TransactionEditViewModel(
         categoryError = false,
         accountError = false,
         counterError = false,
+        counterAmountError = false,
+        currencyIssue = null,
         dayError = false,
         saveFailed = false,
         errorFocus = null,
@@ -659,6 +729,20 @@ internal class TransactionEditViewModel(
         FinanceError.MonthlyStartTooOld -> focusing(EntryField.Repeat)
         FinanceError.MissingCounterAccount, FinanceError.SameAccount ->
             copy(counterError = true, errorFocus = nextFocus(EntryField.Counter))
+        FinanceError.MissingCounterAmount, FinanceError.InvalidCounterAmount -> if (crossCurrency) {
+            copy(
+                counterAmountError = true,
+                counterTargeted = true,
+                keypadVisible = true,
+                errorFocus = nextFocus(EntryField.CounterAmount),
+            )
+        } else {
+            copy(saveFailed = true, errorFocus = nextFocus(EntryField.Generic))
+        }
+        FinanceError.CurrencyMismatch ->
+            copy(currencyIssue = CurrencyIssue.Mismatch, errorFocus = nextFocus(EntryField.Generic))
+        FinanceError.UnexpectedCounterAmount ->
+            copy(currencyIssue = CurrencyIssue.UnexpectedCounterAmount, errorFocus = nextFocus(EntryField.Generic))
         FinanceError.InvalidInstallmentCount, FinanceError.AmountTooSmallForInstallments ->
             focusing(EntryField.Installments)
         FinanceError.TransactionNotFound -> copy(status = EntryStatus.NotFound)

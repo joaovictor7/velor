@@ -38,9 +38,11 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
@@ -48,6 +50,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import app.velor.core.common.extension.fromDateToString
 import app.velor.core.designsystem.component.amount.AmountDisplay
+import app.velor.core.designsystem.component.amount.AmountField
 import app.velor.core.designsystem.component.amount.AmountKeypad
 import app.velor.core.designsystem.component.button.Button
 import app.velor.core.designsystem.component.button.IconButton
@@ -56,6 +59,7 @@ import app.velor.core.designsystem.component.chip.Chip
 import app.velor.core.designsystem.component.dialog.DateDialog
 import app.velor.core.designsystem.component.divider.Divider
 import app.velor.core.designsystem.component.empty.EmptyState
+import app.velor.core.designsystem.component.currency.currencyName
 import app.velor.core.designsystem.component.field.Field
 import app.velor.core.designsystem.component.field.FieldError
 import app.velor.core.designsystem.component.form.FormCloseGuard
@@ -96,7 +100,7 @@ import app.velor.core.designsystem.resources.ic_exchange_medium
 import app.velor.core.designsystem.resources.ic_more
 import app.velor.core.designsystem.resources.ic_recurrence
 import app.velor.core.designsystem.theme.VelorTheme
-import app.velor.core.designsystem.util.formatBrl
+import app.velor.core.designsystem.util.formatMoney
 import app.velor.core.designsystem.resources.field_value_description
 import app.velor.core.designsystem.resources.money_hidden
 import app.velor.core.designsystem.util.HIDDEN_AMOUNT
@@ -117,6 +121,7 @@ import app.velor.core.ui.interfaces.Intent
 import app.velor.core.ui.util.UiEventsObserver
 import app.velor.feature.transactions.presentation.ui.edit.viewmodel.AccountOption
 import app.velor.feature.transactions.presentation.ui.edit.viewmodel.CategoryOption
+import app.velor.feature.transactions.presentation.ui.edit.viewmodel.CurrencyIssue
 import app.velor.feature.transactions.presentation.ui.edit.viewmodel.EntryForm
 import app.velor.feature.transactions.domain.quickentry.QuickEntryWarning
 import app.velor.feature.transactions.presentation.ui.edit.viewmodel.EntryRepeat
@@ -149,7 +154,12 @@ import app.velor.feature.transactions.resources.tx_category_choose
 import app.velor.feature.transactions.resources.tx_category_error
 import app.velor.feature.transactions.resources.tx_category_new
 import app.velor.feature.transactions.resources.tx_close
+import app.velor.feature.transactions.resources.tx_counter_amount_error
+import app.velor.feature.transactions.resources.tx_counter_amount_label
 import app.velor.feature.transactions.resources.tx_counter_error
+import app.velor.feature.transactions.resources.tx_currency_changed
+import app.velor.feature.transactions.resources.tx_error_counter_unexpected
+import app.velor.feature.transactions.resources.tx_error_currency_mismatch
 import app.velor.feature.transactions.resources.tx_date
 import app.velor.feature.transactions.resources.tx_date_other
 import app.velor.feature.transactions.resources.tx_date_today
@@ -594,10 +604,16 @@ private fun EntryBody(
                 color = colors.muted,
             )
         }
-        if (uiState.saveFailed) {
+        if (uiState.saveFailed || uiState.currencyIssue != null) {
             FieldError(
                 modifier = Modifier.bringIntoViewRequester(errorScroll.getValue(EntryField.Generic)),
-                text = stringResource(Res.string.tx_error_generic),
+                text = stringResource(
+                    when (uiState.currencyIssue) {
+                        CurrencyIssue.Mismatch -> Res.string.tx_error_currency_mismatch
+                        CurrencyIssue.UnexpectedCounterAmount -> Res.string.tx_error_counter_unexpected
+                        null -> Res.string.tx_error_generic
+                    },
+                ),
             )
         }
     }
@@ -613,8 +629,18 @@ private fun AmountSection(
     val form = uiState.form
     val flow = form.type.flowType()
     Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs)) {
-        if (uiState.keypadVisible) {
-            AmountDisplay(amount = form.amount, flow = flow)
+        if (uiState.keypadVisible && uiState.counterAmountActive) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable(onClickLabel = stringResource(Res.string.tx_amount_edit), role = Role.Button) {
+                        onExecuteIntent(TransactionEditIntent.SetCounterAmountTargeted(false))
+                    },
+            ) {
+                EntryAmountDisplay(uiState = uiState, flow = flow, active = false)
+            }
+        } else if (uiState.keypadVisible) {
+            AmountDisplay(amount = form.amount, flow = flow, currencyCode = uiState.currency)
         } else if (uiState.series?.amountLocked == true) {
             EntryAmountDisplay(uiState = uiState, flow = flow)
             Text(
@@ -639,6 +665,14 @@ private fun AmountSection(
             ) {
                 EntryAmountDisplay(uiState = uiState, flow = flow)
             }
+        }
+        uiState.currencyNotice?.let { code ->
+            Text(
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                text = stringResource(Res.string.tx_currency_changed, currencyName(code).lowercase()),
+                variant = TextVariant.BodySmall,
+                color = VelorTheme.colors.muted,
+            )
         }
         if (uiState.amountError) {
             FieldError(
@@ -729,7 +763,7 @@ private fun QuickOptions(
 }
 
 @Composable
-private fun EntryAmountDisplay(uiState: TransactionEditUiState, flow: FlowType) {
+private fun EntryAmountDisplay(uiState: TransactionEditUiState, flow: FlowType, active: Boolean = true) {
     val masked = LocalPrivacy.current && uiState.form.amount.prefilled
     val spoken = stringResource(
         DesignSystemRes.string.field_value_description,
@@ -737,7 +771,12 @@ private fun EntryAmountDisplay(uiState: TransactionEditUiState, flow: FlowType) 
         stringResource(DesignSystemRes.string.money_hidden),
     )
     Box(modifier = if (masked) Modifier.clearAndSetSemantics { contentDescription = spoken } else Modifier) {
-        AmountDisplay(amount = uiState.form.amount, flow = flow)
+        AmountDisplay(
+            amount = uiState.form.amount,
+            flow = flow,
+            currencyCode = uiState.currency,
+            active = active,
+        )
     }
 }
 
@@ -826,6 +865,13 @@ private fun AccountsAndDate(
                     onFromClick = { onExecuteIntent(TransactionEditIntent.SetPicker(EntryPicker.From)) },
                     onToClick = { onExecuteIntent(TransactionEditIntent.SetPicker(EntryPicker.To)) },
                 )
+                if (uiState.crossCurrency) {
+                    CounterAmountField(
+                        uiState = uiState,
+                        requester = errorScroll.getValue(EntryField.CounterAmount),
+                        onExecuteIntent = onExecuteIntent,
+                    )
+                }
                 date(Modifier.fillMaxWidth())
             } else {
                 val account: @Composable (Modifier) -> Unit = { modifier ->
@@ -855,6 +901,34 @@ private fun AccountsAndDate(
                     account(Modifier.fillMaxWidth())
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun CounterAmountField(
+    uiState: TransactionEditUiState,
+    requester: BringIntoViewRequester,
+    onExecuteIntent: (Intent<TransactionEditIntentReceiver>) -> Unit,
+) {
+    val focusManager = LocalFocusManager.current
+    val name = uiState.account(uiState.form.counterAccountId)?.name.orEmpty()
+    Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs)) {
+        AmountField(
+            label = stringResource(Res.string.tx_counter_amount_label, name),
+            amount = uiState.form.counterAmount,
+            currencyCode = uiState.counterCurrency,
+            active = uiState.counterAmountActive,
+            onClick = {
+                focusManager.clearFocus()
+                onExecuteIntent(TransactionEditIntent.SetCounterAmountTargeted(true))
+            },
+        )
+        if (uiState.counterAmountError) {
+            FieldError(
+                modifier = Modifier.bringIntoViewRequester(requester),
+                text = stringResource(Res.string.tx_counter_amount_error, name),
+            )
         }
     }
 }
@@ -921,6 +995,7 @@ private fun TransferSideView.toTransferSide(uiState: TransactionEditUiState, err
     balanceCents = balanceCents,
     balanceAfterCents = balanceAfterCents,
     error = error,
+    currencyCode = account?.currency ?: FinanceLimits.DEFAULT_CURRENCY,
 )
 
 private fun TransactionType.flowType() = when (this) {
@@ -994,7 +1069,7 @@ private fun QuickEntryCard(
 private fun QuickPiece.toParsePiece(uiState: TransactionEditUiState, flow: FlowType): ParsePiece? = when (this) {
     is QuickPiece.Amount -> {
         val hiddenLabel = stringResource(DesignSystemRes.string.money_hidden)
-        val value = formatBrl(cents)
+        val value = formatMoney(cents, uiState.currency)
         if (installmentsEach == null) {
             ParsePiece(
                 text = value,
@@ -1308,12 +1383,12 @@ private fun InstallmentFields(
         Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xxs)) {
             Text(
                 modifier = if (masked) Modifier.clearAndSetSemantics { contentDescription = hiddenLabel } else Modifier,
-                text = if (masked) HIDDEN_AMOUNT else plan.partsText(),
+                text = if (masked) HIDDEN_AMOUNT else plan.partsText(uiState.currency),
                 variant = TextVariant.BodyMedium,
             )
             val total = stringResource(
                 Res.string.tx_installment_preview_total,
-                if (masked) HIDDEN_AMOUNT else formatBrl(plan.totalCents),
+                if (masked) HIDDEN_AMOUNT else formatMoney(plan.totalCents, uiState.currency),
                 lastDate,
             )
             val totalHidden = stringResource(Res.string.tx_installment_preview_total, hiddenLabel, lastDate)
@@ -1328,19 +1403,20 @@ private fun InstallmentFields(
 }
 
 @Composable
-private fun InstallmentPlan.partsText(): String {
+private fun InstallmentPlan.partsText(currencyCode: String): String {
     val count = parts.size
     val first = parts.first()
     val firstRun = parts.takeWhile { it == first }.size
     return when {
-        count <= PREVIEW_LIST_MAX -> parts.joinToString(" + ") { formatBrl(it) }
-        firstRun == count -> stringResource(Res.string.tx_installment_preview_each, count, formatBrl(first))
+        count <= PREVIEW_LIST_MAX -> parts.joinToString(" + ") { formatMoney(it, currencyCode) }
+        firstRun == count ->
+            stringResource(Res.string.tx_installment_preview_each, count, formatMoney(first, currencyCode))
         else -> stringResource(
             Res.string.tx_installment_preview_split,
             firstRun,
-            formatBrl(first),
+            formatMoney(first, currencyCode),
             count - firstRun,
-            formatBrl(parts.last()),
+            formatMoney(parts.last(), currencyCode),
         )
     }
 }
@@ -1433,6 +1509,7 @@ private fun Overlays(
                         PickerRow(
                             mark = { Sigla(text = account.sigla, imageUrl = uiState.logoUrl(account)) },
                             name = account.name,
+                            detail = account.currency.takeIf { uiState.showsCurrencyInPicker },
                             selected = account.id == selectedId,
                             onClick = { onExecuteIntent(TransactionEditIntent.SelectAccount(account.id)) },
                         )
@@ -1474,7 +1551,7 @@ private fun InstallmentOptions(
             var detail: String? = null
             var spoken = stringResource(Res.string.tx_installment_option_spoken_plain, count)
             if (cents != null) {
-                val shown = if (masked) HIDDEN_AMOUNT else formatBrl(cents)
+                val shown = if (masked) HIDDEN_AMOUNT else formatMoney(cents, uiState.currency)
                 val said = when {
                     !perInstallment -> if (masked) hiddenLabel else shown
                     masked -> stringResource(Res.string.tx_installment_option_total_hidden)

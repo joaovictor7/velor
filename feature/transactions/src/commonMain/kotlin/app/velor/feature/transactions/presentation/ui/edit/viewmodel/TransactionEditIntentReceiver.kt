@@ -22,6 +22,7 @@ internal interface TransactionEditIntentReceiver : IntentReceiver<TransactionEdi
     fun selectCategory(id: String, fromTile: Boolean = false)
     fun selectAccount(id: String)
     fun swapAccounts()
+    fun setCounterAmountTargeted(targeted: Boolean)
     fun setDatePickerVisible(visible: Boolean)
     fun setKeypadVisible(visible: Boolean)
     fun createCategory()

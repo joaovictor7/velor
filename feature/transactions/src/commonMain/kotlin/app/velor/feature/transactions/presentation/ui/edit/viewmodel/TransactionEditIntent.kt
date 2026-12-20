@@ -82,6 +82,11 @@ internal sealed interface TransactionEditIntent : Intent<TransactionEditIntentRe
         override fun execute(intentReceiver: TransactionEditIntentReceiver) = intentReceiver.setKeypadVisible(visible)
     }
 
+    data class SetCounterAmountTargeted(private val targeted: Boolean) : TransactionEditIntent {
+        override fun execute(intentReceiver: TransactionEditIntentReceiver) =
+            intentReceiver.setCounterAmountTargeted(targeted)
+    }
+
     data object SwapAccounts : TransactionEditIntent {
         override fun execute(intentReceiver: TransactionEditIntentReceiver) = intentReceiver.swapAccounts()
     }

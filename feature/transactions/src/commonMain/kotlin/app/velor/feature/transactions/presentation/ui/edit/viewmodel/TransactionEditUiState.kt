@@ -1,7 +1,9 @@
 package app.velor.feature.transactions.presentation.ui.edit.viewmodel
 
 import app.velor.core.domain.finance.model.CategoryFlow
+import app.velor.core.domain.finance.model.AmountInput
 import app.velor.core.domain.finance.model.CategoryIcon
+import app.velor.core.domain.finance.model.FinanceLimits
 import app.velor.core.domain.finance.model.FinanceResult
 import app.velor.core.domain.finance.model.TransactionType
 import app.velor.core.domain.finance.rule.Ledger
@@ -32,11 +34,14 @@ private const val CATEGORY_LEAD_FROM = 4
 private fun QuickPiece.carriesNews() = this !is QuickPiece.Description &&
     !(this is QuickPiece.Type && type == TransactionType.EXPENSE)
 
+internal enum class CurrencyIssue { Mismatch, UnexpectedCounterAmount }
+
 internal enum class EntryField(val hiddenWithKeypad: Boolean = false) {
     Amount,
     Category,
     Account,
     Counter,
+    CounterAmount,
     Installments(hiddenWithKeypad = true),
     Repeat(hiddenWithKeypad = true),
     Day(hiddenWithKeypad = true),
@@ -77,6 +82,7 @@ internal data class AccountOption(
     val archived: Boolean,
     val settleInstallmentsFrom: LocalDate? = null,
     val institutionIspb: String? = null,
+    val currency: String = FinanceLimits.DEFAULT_CURRENCY,
 )
 
 internal data class CategoryOption(
@@ -102,6 +108,10 @@ internal data class TransactionEditUiState(
     val categoryError: Boolean = false,
     val accountError: Boolean = false,
     val counterError: Boolean = false,
+    val counterAmountError: Boolean = false,
+    val counterTargeted: Boolean = false,
+    val currencyNotice: String? = null,
+    val currencyIssue: CurrencyIssue? = null,
     val dayError: Boolean = false,
     val series: SeriesEditInfo? = null,
     val statementMoves: Int = 0,
@@ -121,12 +131,38 @@ internal data class TransactionEditUiState(
 
     val selectableAccounts get() = accounts.filterNot { it.archived }
 
+    private val seriesCurrency get() = series?.let { account(initialForm.accountId)?.currency }
+
     val pickableAccounts
-        get() = if (picker == EntryPicker.To && form.counterAccountId == null) {
-            selectableAccounts.filterNot { it.id == form.accountId }
-        } else {
-            selectableAccounts
-        }
+        get() = (
+            if (picker == EntryPicker.To && form.counterAccountId == null) {
+                selectableAccounts.filterNot { it.id == form.accountId }
+            } else {
+                selectableAccounts
+            }
+            ).filter { seriesCurrency == null || it.currency == seriesCurrency }
+
+    val currency get() = account(form.accountId)?.currency ?: FinanceLimits.DEFAULT_CURRENCY
+
+    val counterCurrency get() = account(form.counterAccountId)?.currency ?: FinanceLimits.DEFAULT_CURRENCY
+
+    val crossCurrency
+        get() = form.type == TransactionType.TRANSFER && account(form.accountId) != null &&
+            account(form.counterAccountId) != null && currency != counterCurrency
+
+    val counterAmountActive get() = counterTargeted && crossCurrency
+
+    val showsCurrencyInPicker get() = selectableAccounts.map { it.currency }.distinct().size > 1
+
+    fun withCounterNormalized() = if (crossCurrency) {
+        this
+    } else {
+        copy(
+            form = if (form.counterAmount == AmountInput()) form else form.copy(counterAmount = AmountInput()),
+            counterTargeted = false,
+            counterAmountError = false,
+        )
+    }
 
     val transferBlocked
         get() = form.type == TransactionType.TRANSFER &&
@@ -156,6 +192,7 @@ internal data class TransactionEditUiState(
                 date = form.date,
                 settled = form.settled,
                 editingId = editingId,
+                counterAmountMagnitudeCents = form.counterAmount.magnitudeCents.takeIf { crossCurrency },
             )
             return TransferView(
                 from = TransferSideView(account(form.accountId), preview?.from?.beforeCents, preview?.from?.afterCents),

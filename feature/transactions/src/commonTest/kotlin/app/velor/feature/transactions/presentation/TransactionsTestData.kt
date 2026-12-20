@@ -12,10 +12,16 @@ import kotlin.time.Instant
 internal val TEST_NOW = Instant.fromEpochSeconds(1_700_000_000)
 internal val TEST_TODAY = LocalDate(2026, 6, 15)
 
-internal fun testAccount(id: String, name: String = "Conta $id", archived: Boolean = false) = FinancialAccount(
+internal fun testAccount(
+    id: String,
+    name: String = "Conta $id",
+    archived: Boolean = false,
+    currency: String = "BRL",
+) = FinancialAccount(
     id = id,
     name = name,
     sigla = "CA",
+    currency = currency,
     kind = AccountKind.CHECKING,
     openingBalanceCents = 0L,
     openingDate = LocalDate(2026, 1, 1),
@@ -49,6 +55,8 @@ internal fun testTransaction(
     date: LocalDate = TEST_TODAY,
     settledOn: LocalDate? = TEST_TODAY,
     excludedFromTotals: Boolean = false,
+    currency: String = "BRL",
+    counterAmountCents: Long? = null,
 ) = FinancialTransaction(
     id = id,
     type = type,
@@ -57,6 +65,8 @@ internal fun testTransaction(
     settledOn = settledOn,
     accountId = accountId,
     counterAccountId = counterAccountId,
+    counterAmountCents = counterAmountCents,
+    currency = currency,
     excludedFromTotals = excludedFromTotals,
     categoryId = categoryId,
     description = "mercado",
