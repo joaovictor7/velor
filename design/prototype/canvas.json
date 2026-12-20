@@ -142,7 +142,7 @@
       "page": "celular"
     },
     "LancamentoDetalhe.dc.html": {
-      "x": 470,
+      "x": 940,
       "y": 3492,
       "w": 390,
       "h": 844,
@@ -151,7 +151,7 @@
       "page": "celular"
     },
     "CarregandoExtrato.dc.html": {
-      "x": 1410,
+      "x": 1880,
       "y": 3492,
       "w": 390,
       "h": 844,
@@ -688,7 +688,7 @@
       "page": "web"
     },
     "ParcelaFatura.dc.html": {
-      "x": 940,
+      "x": 1410,
       "y": 3492,
       "w": 390,
       "h": 844,
@@ -713,6 +713,15 @@
       "title": "Início · a conta do livre por dia",
       "is_interactive": true,
       "page": "celular"
+    },
+    "ExtratoMes.dc.html": {
+      "x": 470,
+      "y": 3492,
+      "w": 390,
+      "h": 844,
+      "title": "Extrato · escolher mês",
+      "is_interactive": true,
+      "page": "celular"
     }
   },
   "order": [
@@ -731,6 +740,7 @@
     "InicioMoedas.dc.html",
     "InicioLivre.dc.html",
     "ExtratoHoje.dc.html",
+    "ExtratoMes.dc.html",
     "LancamentoDetalhe.dc.html",
     "ParcelaFatura.dc.html",
     "CarregandoExtrato.dc.html",
@@ -826,7 +836,7 @@
       "kind": "section",
       "x": -80,
       "y": 3412,
-      "w": 1960,
+      "w": 2430,
       "h": 1004,
       "name": "4 · Extrato",
       "page": "celular"

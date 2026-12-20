@@ -35,6 +35,8 @@ de layout são feitas aqui e depois levadas ao canvas.
 - **Situação com símbolo:** relógio (a pagar, a receber), cartão (na fatura), alerta (vencida) e check
   (pago). Âmbar é para hoje; vermelho só para o que venceu e para excluir. Um círculo vazio na linha
   marca como pago. Repetição é um símbolo; parcela é uma barra pequena com 4/10.
+- **Escolher mês:** tocar no nome do mês abre o ano com os 12 meses (folha no celular, janela junto do botão na web). O mês
+  aberto fica preenchido e o atual, contornado. Fora do mês atual aparece o botão para voltar. As setas continuam iguais.
 - **Livre por dia:** o cartão diz só "por 14 dias". Ao tocar, uma folha (no computador, uma janela) mostra a conta: o que
   entrou, falta receber, saiu e falta pagar no mês, a sobra prevista e a divisão pelos dias, contando hoje. O saldo das
   contas não entra.

@@ -137,7 +137,7 @@ body{margin:0}
 <main style="flex:1;min-width:0;display:flex;flex-direction:column;position:relative">
   <header style="height:76px;flex:none;display:flex;align-items:center;gap:16px;padding:0 {{padX}};border-bottom:1px solid var(--line);box-sizing:border-box">
     <h1 style="margin:0;font-size:24px;font-weight:700;letter-spacing:-.03em">{{pageTitle}}</h1>
-    <sc-if value="{{hasMonth}}" hint-placeholder-val="{{ true }}"><div style="display:flex;align-items:center;gap:2px;margin-left:6px"><button class="b ib2 hv" aria-label="Mês anterior"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button><span class="m" style="font-size:13px;font-weight:600;padding:0 6px">DEZ 2026</span><button class="b ib2 hv" aria-label="Próximo mês"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></div></sc-if>
+    <sc-if value="{{hasMonth}}" hint-placeholder-val="{{ true }}"><div style="display:flex;align-items:center;gap:2px;margin-left:6px"><button class="b ib2 hv" aria-label="Mês anterior" onClick="{{mp.prev}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button><button class="b m hv" aria-label="{{mp.aria}}" aria-haspopup="dialog" onClick="{{mp.show}}" style="height:36px;display:flex;align-items:center;gap:4px;border-radius:10px;font-size:13px;font-weight:600;padding:0 8px;white-space:nowrap">{{mp.tw}}<span style="display:flex;color:var(--mut)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span></button><button class="b ib2 hv" aria-label="Próximo mês" onClick="{{mp.next}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></div></sc-if>
     <span style="flex:1"></span>
     <label style="position:relative;display:block;width:{{searchW}}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true" style="position:absolute;left:14px;top:13px;color:var(--mut)"><path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4"/></svg><input data-search="1" class="in" aria-label="Buscar lançamentos" value="{{q}}" onChange="{{setQ}}" placeholder="Buscar lançamentos" style="height:44px;padding-left:42px;padding-right:44px;font-size:15px"><span class="kbd" style="position:absolute;right:12px;top:12px">/</span></label>
   </header>
@@ -204,7 +204,7 @@ body{margin:0}
           <span></span>
         </button><sc-if value="{{r.canPay}}" hint-placeholder-val="{{ false }}"><button class="b pay" onClick="{{r.pay}}" aria-label="{{r.payL}}" style="position:absolute;right:26px;top:19px;border-color:{{r.payBd}}"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg></button></sc-if></div></sc-for>
       </sc-for>
-      <sc-if value="{{exEmpty}}" hint-placeholder-val="{{ false }}"><div style="padding:48px 16px;text-align:center;display:flex;flex-direction:column;gap:6px"><span style="font-size:16px;font-weight:600">Nada por aqui</span><span style="font-size:14px;color:var(--mut)">Nenhum lançamento com esse filtro ou busca.</span></div></sc-if>
+      <sc-if value="{{exEmpty}}" hint-placeholder-val="{{ false }}"><div style="padding:48px 16px;text-align:center;display:flex;flex-direction:column;gap:6px"><span style="font-size:16px;font-weight:600">Nada por aqui</span><span style="font-size:14px;color:var(--mut)">{{exVz}}</span></div></sc-if>
     </div>
   </sc-if>
 
@@ -303,9 +303,18 @@ body{margin:0}
   </sc-if>
 </main>
 
+<sc-if value="{{mp.open}}" hint-placeholder-val="{{ false }}">
+  <div onClick="{{mp.close}}" style="position:absolute;inset:0;z-index:5"></div>
+  <div role="dialog" aria-label="Escolher mês" style="position:absolute;z-index:6;top:68px;left:{{mp.left}};width:320px;background:var(--sf);border:1px solid var(--line);border-radius:20px;box-shadow:0 16px 40px rgba(6,11,20,.18);padding:16px;display:flex;flex-direction:column;gap:12px;animation:fadeIn .16s both">
+      <div style="display:flex;align-items:center;justify-content:space-between"><button class="b ib2 hv" aria-label="Ano anterior" onClick="{{mp.prevY}}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button><span class="m" aria-live="polite" style="font-size:18px;font-weight:600">{{mp.y}}</span><button class="b ib2 hv" aria-label="Próximo ano" onClick="{{mp.nextY}}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></div>
+      <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px"><sc-for list="{{mp.ms}}" as="m" hint-placeholder-count="12"><button class="b" onClick="{{m.pick}}" aria-pressed="{{m.on}}" aria-label="{{m.aria}}" style="height:52px;border-radius:14px;border:1.5px solid {{m.bd}};background:{{m.bg}};color:{{m.fg}};font-size:15px;font-weight:600;text-align:center">{{m.t}}</button></sc-for></div>
+      <sc-if value="{{mp.away}}" hint-placeholder-val="{{ false }}"><button class="b bo" onClick="{{mp.now}}">Voltar ao mês atual</button></sc-if>
+  </div>
+</sc-if>
+
 <sc-if value="{{lvOn}}" hint-placeholder-val="{{ false }}">
-  <div onClick="{{closeLv}}" style="position:absolute;inset:0;background:rgba(6,11,20,.38);animation:fadeIn .18s both"></div>
-  <div role="dialog" aria-label="Livre por dia" style="position:absolute;top:50%;left:50%;width:420px;transform:translate(-50%,-50%);background:var(--sf);border:1px solid var(--line);border-radius:24px;padding:24px;display:flex;flex-direction:column;gap:16px">
+  <div onClick="{{closeLv}}" style="position:absolute;inset:0;z-index:5;background:rgba(6,11,20,.38);animation:fadeIn .18s both"></div>
+  <div role="dialog" aria-label="Livre por dia" style="position:absolute;z-index:6;top:50%;left:50%;width:420px;transform:translate(-50%,-50%);background:var(--sf);border:1px solid var(--line);border-radius:24px;padding:24px;display:flex;flex-direction:column;gap:16px">
       <div style="display:flex;align-items:center;justify-content:space-between"><h2 style="margin:0;font-size:20px;font-weight:700;letter-spacing:-.02em">Livre por dia</h2><button class="b ib2 hv" aria-label="Fechar" onClick="{{closeLv}}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
       <div style="display:flex;flex-direction:column"><sc-for list="{{lv.rows}}" as="r" hint-placeholder-count="4"><span style="display:flex;align-items:center;gap:12px;min-height:44px"><span style="display:flex;color:{{r.col}}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{r.ic}}"/></svg></span><span style="flex:1;font-size:15px">{{r.t}}</span><span class="m" style="font-size:15px;font-weight:600;color:{{r.col}};white-space:nowrap">{{r.v}}</span></span></sc-for></div>
       <div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;border-top:1px solid var(--line);padding-top:16px"><span style="font-size:15px;font-weight:600">{{lv.st}}</span><span class="m" style="font-size:18px;font-weight:600;white-space:nowrap">{{lv.sobra}}</span></div>
@@ -427,7 +436,7 @@ class Component extends DCLogic {
   }
   key(e) {
     const s = this.state, t = e.target, typing = t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA');
-    if (e.key === 'Escape') { if (s.lvOn) this.setState({ lvOn: false }); else if (s.pf) this.setState({ pf: null }); else if (s.lancar) this.setState({ lancar: false, editId: null }); else if (s.det) this.setState({ det: null }); return; }
+    if (e.key === 'Escape') { if (s.mpOn) this.setState({ mpOn: false, mpY: null }); else if (s.lvOn) this.setState({ lvOn: false }); else if (s.pf) this.setState({ pf: null }); else if (s.lancar) this.setState({ lancar: false, editId: null }); else if (s.det) this.setState({ det: null }); return; }
     if ((e.metaKey || e.ctrlKey) && e.key === 'Enter' && s.lancar) { e.preventDefault(); this.saveL(); return; }
     if (typing || s.pf || s.screen === 'login' || e.metaKey || e.ctrlKey || e.altKey) return;
     const k = e.key.toLowerCase();
@@ -760,7 +769,14 @@ class Component extends DCLogic {
     const keep = { tudo: () => true, pend: isPend, ent: (x) => x.v > 0, sai: (x) => x.v < 0 }[s.filter];
     const ql = s.q.trim().toLowerCase();
     const match = (x) => (!ql || x.t.toLowerCase().includes(ql) || f(x.v).includes(ql) || catOf(x.cat).n.toLowerCase().includes(ql)) && (!s.accF || x.acc === s.accF);
-    const days = [...new Set(tx.map((x) => x.n).concat(18))].sort((a, b) => b - a);
+    const MES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
+    const mi = s.mes ?? 11, my = s.mesA ?? 2026, emDez = mi === 11 && my === 2026, pY = s.mpY ?? my;
+    const irMes = (k) => set({ mes: ((k % 12) + 12) % 12, mesA: Math.floor(k / 12), mpOn: false, mpY: null, dia: null });
+    const mp = { open: !!s.mpOn, t: my === 2026 ? MES[mi] : MES[mi].slice(0, 3) + ' ' + my, tw: MES[mi].slice(0, 3).toUpperCase() + ' ' + my, aria: MES[mi] + ' de ' + my + '. Escolher mês',
+      show: () => set({ mpOn: true, mpY: my }), close: () => set({ mpOn: false, mpY: null }), prev: () => irMes(my * 12 + mi - 1), next: () => irMes(my * 12 + mi + 1),
+      y: pY, prevY: () => set({ mpY: pY - 1 }), nextY: () => set({ mpY: pY + 1 }), away: !emDez, now: () => irMes(2026 * 12 + 11), vazio: !emDez, vazioT: 'Nenhum lançamento em ' + MES[mi].toLowerCase() + (my === 2026 ? '' : ' de ' + my) + '.', left: medium ? '160px' : '376px',
+      ms: MES.map((m, k) => { const on = k === mi && pY === my, hj = k === 11 && pY === 2026; return { t: m.slice(0, 3), aria: m + ' de ' + pY + (hj ? ', mês atual' : ''), on: on ? 'true' : 'false', bg: on ? c.pri : 'transparent', fg: on ? c.onPri : hj ? c.acc : c.ink, bd: on ? c.pri : hj ? c.acc : c.line, pick: () => irMes(pY * 12 + k) }; }) };
+    const days = !emDez ? [] : [...new Set(tx.map((x) => x.n).concat(18))].sort((a, b) => b - a);
     const groups = days.map((n) => { const xs = tx.filter((x) => x.n === n && keep(x) && match(x)), today = n === 18; const inSum = xs.filter((x) => !x.fora), sumOf = (k) => inSum.filter((x) => curOf(x) === k).reduce((t, x) => t + x.v, 0);
       const sums = (xs.some((x) => curOf(x) === main) ? [sgn(sumOf(main)) + f(sumOf(main))] : []).concat([...new Set(inSum.map(curOf))].filter((k) => k !== main).map((k) => sgn(sumOf(k)) + sy(k) + f(sumOf(k)))).join(' · ');
       return { n: String(n), hoje: today, label: (this.wd(n) + ' ' + pad(n) + ' DEZ').toUpperCase(), fg: today ? c.ink : c.mut, bg: today ? c.sf2 : c.sf, rows: xs.map(row), tot: xs.length ? (h ? '••••' : sums) : 'sem lançamentos' };
@@ -869,7 +885,7 @@ class Component extends DCLogic {
       ticks, rulerTap, pend, pendCount: pendAll.length + ' itens', recent, goExtrato: () => set({ screen: 'extrato', filter: 'pend' }), goAna: () => set({ screen: 'analises' }),
       rank5: rank.slice(0, 5), ins1: insights.slice(0, 1),
 
-      isExtrato: s.screen === 'extrato', filters, groups, cols, catVis, accVis, stVis, exEmpty: groups.every((g) => !g.rows.length),
+      isExtrato: s.screen === 'extrato', filters, groups, cols, catVis, accVis, stVis, mp, exVz: emDez ? 'Nenhum lançamento com esse filtro ou busca.' : mp.vazioT, exEmpty: groups.every((g) => !g.rows.length),
       exIn: h ? '••••' : '+ ' + f(vis.filter((x) => x.v > 0).reduce((a, x) => a + x.v, 0)), exOut: h ? '••••' : '− ' + f(-vis.filter((x) => x.v < 0).reduce((a, x) => a + x.v, 0)),
       goHojeBtn: () => this.goHoje(), hasAccF: !!s.accF, accFName: s.accF ? accOf(s.accF).sn : '', clearAccF: () => set({ accF: null }),
 

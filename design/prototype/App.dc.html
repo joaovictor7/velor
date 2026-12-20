@@ -105,9 +105,9 @@ body{margin:0}
   <div class="hd">
     <h1 class="t1">Extrato</h1>
     <div style="display:flex;align-items:center;gap:2px">
-      <button class="b" aria-label="Mês anterior" style="width:32px;height:44px;display:flex;align-items:center;justify-content:center;color:var(--mut)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
-      <span style="font-size:15px;font-weight:600">Dezembro</span>
-      <button class="b" aria-label="Próximo mês" style="width:32px;height:44px;display:flex;align-items:center;justify-content:center;color:var(--mut)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+      <button class="b" aria-label="Mês anterior" onClick="{{mp.prev}}" style="width:32px;height:44px;display:flex;align-items:center;justify-content:center;color:var(--mut)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
+      <button class="b" aria-label="{{mp.aria}}" aria-haspopup="dialog" onClick="{{mp.show}}" style="height:44px;display:flex;align-items:center;gap:4px;font-size:15px;font-weight:600;white-space:nowrap">{{mp.t}}<span style="display:flex;color:var(--mut)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span></button>
+      <button class="b" aria-label="Próximo mês" onClick="{{mp.next}}" style="width:32px;height:44px;display:flex;align-items:center;justify-content:center;color:var(--mut)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
       <button class="b ib" aria-label="Buscar" onClick="{{toggleSearch}}" style="margin-left:4px;background:{{srchBg}};color:{{srchFg}};border-color:{{srchBd}}"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM21 21l-5-5"/></svg></button>
     </div>
   </div>
@@ -137,6 +137,7 @@ body{margin:0}
         </sc-for>
       </div>
     </sc-for>
+    <sc-if value="{{mp.vazio}}" hint-placeholder-val="{{ false }}"><p style="margin:0;padding:20px 2px;font-size:14px;color:var(--mut)">{{mp.vazioT}}</p></sc-if>
     <sc-if value="{{noResults}}" hint-placeholder-val="{{ false }}"><p style="margin:0;padding:20px 2px;font-size:14px;color:var(--mut)">Nada encontrado para essa busca.</p></sc-if>
   </div>
 </div>
@@ -627,6 +628,19 @@ body{margin:0}
   </div>
 </sc-if>
 
+<sc-if value="{{mp.open}}" hint-placeholder-val="{{ false }}">
+  <div class="ov">
+    <button class="b" aria-label="Fechar meses" onClick="{{mp.close}}" style="flex:1"></button>
+    <div class="sh">
+      <span style="align-self:center;width:36px;height:5px;border-radius:3px;background:var(--line)"></span>
+      <div class="hd"><h2 class="t2">Escolher mês</h2><button class="b ib" aria-label="Fechar" onClick="{{mp.close}}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+      <div style="display:flex;align-items:center;justify-content:space-between"><button class="b ib" aria-label="Ano anterior" onClick="{{mp.prevY}}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button><span class="m" aria-live="polite" style="font-size:18px;font-weight:600">{{mp.y}}</span><button class="b ib" aria-label="Próximo ano" onClick="{{mp.nextY}}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></div>
+      <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px"><sc-for list="{{mp.ms}}" as="m" hint-placeholder-count="12"><button class="b" onClick="{{m.pick}}" aria-pressed="{{m.on}}" aria-label="{{m.aria}}" style="height:52px;border-radius:14px;border:1.5px solid {{m.bd}};background:{{m.bg}};color:{{m.fg}};font-size:15px;font-weight:600;text-align:center">{{m.t}}</button></sc-for></div>
+      <sc-if value="{{mp.away}}" hint-placeholder-val="{{ false }}"><button class="b bo" onClick="{{mp.now}}">Voltar ao mês atual</button></sc-if>
+    </div>
+  </div>
+</sc-if>
+
 <sc-if value="{{sheetFdOn}}" hint-placeholder-val="{{ false }}">
   <div class="ov">
     <button class="b" aria-label="Fechar calendário" onClick="{{closeFd}}" style="flex:1"></button>
@@ -709,6 +723,7 @@ class Component extends DCLogic {
       picker: { screen: 'lancar', picker: 'cat', cents: '4590' },
       contaEdit: { screen: 'contaEdit', ce: { id: 'in', n: 'Inter', s: 'IN', t: 'Conta corrente', ini: '1.200,00', soma: true, liq: true, fd: 25 } },
       inicioLivre: { screen: 'inicio', lvOn: true },
+      extratoMes: { screen: 'extrato', mpOn: true },
       contaFatura: { screen: 'contaEdit', sheetFd: 'conta', ce: { id: 'in', n: 'Inter', s: 'IN', t: 'Conta corrente', ini: '1.200,00', soma: true, liq: true, fd: 25 } },
       contaSemDia: { screen: 'contaEdit', ce: { id: 'in', n: 'Inter', s: 'IN', t: 'Conta corrente', ini: '1.200,00', soma: true, liq: true, fd: null } },
       parcelaFatura: { screen: 'extrato', det: 't4' },
@@ -1079,7 +1094,14 @@ class Component extends DCLogic {
     const keep = { tudo: () => true, pend: isPend, ent: (x) => x.v > 0, sai: (x) => x.v < 0 }[s.filter];
     const ql2 = s.xs ? s.xq.trim().toLowerCase() : '';
     const match = (x) => !ql2 || x.t.toLowerCase().includes(ql2) || f(x.v).includes(ql2) || f(x.v).replace(/\./g, '').includes(ql2);
-    const days = [...new Set(tx.map((x) => x.n).concat(18))].sort((a, b) => b - a);
+    const MES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
+    const mi = s.mes ?? 11, my = s.mesA ?? 2026, emDez = mi === 11 && my === 2026, pY = s.mpY ?? my;
+    const irMes = (k) => set({ mes: ((k % 12) + 12) % 12, mesA: Math.floor(k / 12), mpOn: false, mpY: null, dia: null });
+    const mp = { open: !!s.mpOn, t: my === 2026 ? MES[mi] : MES[mi].slice(0, 3) + ' ' + my, tw: MES[mi].slice(0, 3).toUpperCase() + ' ' + my, aria: MES[mi] + ' de ' + my + '. Escolher mês',
+      show: () => set({ mpOn: true, mpY: my }), close: () => set({ mpOn: false, mpY: null }), prev: () => irMes(my * 12 + mi - 1), next: () => irMes(my * 12 + mi + 1),
+      y: pY, prevY: () => set({ mpY: pY - 1 }), nextY: () => set({ mpY: pY + 1 }), away: !emDez, now: () => irMes(2026 * 12 + 11), vazio: !emDez, vazioT: 'Nenhum lançamento em ' + MES[mi].toLowerCase() + (my === 2026 ? '' : ' de ' + my) + '.', left: '0px',
+      ms: MES.map((m, k) => { const on = k === mi && pY === my, hj = k === 11 && pY === 2026; return { t: m.slice(0, 3), aria: m + ' de ' + pY + (hj ? ', mês atual' : ''), on: on ? 'true' : 'false', bg: on ? c.pri : 'transparent', fg: on ? c.onPri : hj ? c.acc : c.ink, bd: on ? c.pri : hj ? c.acc : c.line, pick: () => irMes(pY * 12 + k) }; }) };
+    const days = !emDez ? [] : [...new Set(tx.map((x) => x.n).concat(18))].sort((a, b) => b - a);
     const groups = days.map((n) => {
       const xs = tx.filter((x) => x.n === n && keep(x) && match(x)), today = n === 18;
       const inSum = xs.filter((x) => !x.fora), sumOf = (k) => inSum.filter((x) => curOf(x) === k).reduce((t, x) => t + x.v, 0), hasMain = xs.some((x) => curOf(x) === main);
@@ -1330,7 +1352,7 @@ class Component extends DCLogic {
       isConta: s.screen === 'conta', isContaEdit: s.screen === 'contaEdit', isAjustes: s.screen === 'ajustes', isCategorias: s.screen === 'categorias', isCatEdit: s.screen === 'catEdit', isCatDet: s.screen === 'catDet',
       showNav, scrollBottom: showNav ? '84px' : '0px', anaCat: s.ana === 'cat', anaFlux: s.ana === 'flux',
       livre: money(Math.max(0, prevV) / diasRest), lv, lvOn: !!s.lvOn, openLv: () => set({ lvOn: true }), closeLv: () => set({ lvOn: false }), entrouW: h ? '0%' : Math.round(entrouV / Math.max(entrouV, saiuV) * 100) + '%', saiuW: h ? '0%' : Math.round(saiuV / Math.max(entrouV, saiuV) * 100) + '%', ritmo: this.ritmo(prevV / diasRest, saiuV / 18, h), pendChips: this.pendVals(pendAll, c), livreSub: 'por ' + diasRest + ' dias',
-      saldo: money(saldoTotal), entrou: h ? '••••' : '+ ' + f(entrouV), saiu: h ? '••••' : '− ' + f(saiuV), resultado: h ? '••••' : sgn(sobraV) + sy() + f(sobraV),
+      saldo: money(saldoTotal), entrou: h ? '••••' : '+ ' + f(entrouV), saiu: h ? '••••' : '− ' + f(saiuV), resultado: h ? '••••' : emDez ? sgn(sobraV) + sy() + f(sobraV) : sy() + f(0),
       hasParse: !!lp, parseBits: bits(lp), applyParse, insights, tot: totDl, cmp, noCmp: !cmp,
       isOb: s.screen === 'onboarding', isOb1: s.ob === 1, isOb2: s.ob === 2, isOb3: s.ob === 3, obN: String(s.ob), obTitle: obNames[s.ob - 1], obSub: obSubs[s.ob - 1],
       obBar: [1, 2, 3].map((i) => ({ c: i <= s.ob ? c.pri : c.line })), obNext, obBack: () => set({ ob: Math.max(1, s.ob - 1) }), hasObBack: s.ob > 1,
@@ -1367,7 +1389,7 @@ class Component extends DCLogic {
       aparencia: this.themes(s, set, c),
       xs: s.xs, xq: s.xq, setXq: (e) => set({ xq: e.target.value }), toggleSearch: () => set({ xs: !s.xs, xq: '' }),
       srchBg: s.xs ? c.pri : 'transparent', srchFg: s.xs ? c.onPri : c.ink, srchBd: s.xs ? c.pri : c.line,
-      noResults: !!ql2 && groups.every((g) => g.rows.length === 0),
+      mp, noResults: emDez && !!ql2 && groups.every((g) => g.rows.length === 0),
       scRef: this.scRef, onSc: () => this.checkPill(), goHojeBtn: () => this.goHoje(),
       showPill: s.screen === 'extrato' && !!s.pill && !s.det, pillIcon: s.pill === 'down' ? 'M12 5v14M6 13l6 6 6-6' : 'M12 19V5M6 11l6-6 6 6',
       hasDet: !!dx && (s.screen === 'extrato' || s.screen === 'inicio' || s.screen === 'conta'), closeDet: () => set({ det: null }),
