@@ -2,6 +2,7 @@ package app.velor.core.designsystem.component.hero
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -51,6 +52,7 @@ private val freePerDayTopPadding = VelorTheme.spacing.md
 private val headerGap = VelorTheme.spacing.xs
 private val wideHeroPadding = PaddingValues(VelorTheme.spacing.xl)
 private val wideHeroSpacing = VelorTheme.spacing.lg
+private val sideBySideMinWidth = VelorTheme.sizing.maxWidthFormNarrow * 2
 private const val FLOW_CELLS = 4
 private const val ICON_CELL = 0
 private const val LABEL_CELL = 1
@@ -60,7 +62,8 @@ private const val VALUE_CELL = 3
 /**
  * Month summary on the dark hero. [incomeCents] and [expenseCents] are drawn as bars on the same scale (the larger one
  * fills the track) and stay empty while values are hidden. [pace] sits beside the free-per-day hint and is also hidden
- * with the values.
+ * with the values. [wide] puts the balance beside the bars only when the card itself has room for both; otherwise they
+ * stay stacked.
  */
 @Composable
 fun BalanceHero(
@@ -77,51 +80,53 @@ fun BalanceHero(
     onOtherCurrenciesClick: (() -> Unit)? = null,
     ruler: (@Composable () -> Unit)? = null,
 ) {
-    if (wide) {
-        HeroCard(modifier = modifier, contentPadding = wideHeroPadding, spacing = wideHeroSpacing) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.lg),
-                verticalAlignment = Alignment.Bottom,
-            ) {
+    BoxWithConstraints(modifier = modifier) {
+        if (wide && maxWidth >= sideBySideMinWidth) {
+            HeroCard(contentPadding = wideHeroPadding, spacing = wideHeroSpacing) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.lg),
+                    verticalAlignment = Alignment.Bottom,
+                ) {
+                    HeroBalance(
+                        modifier = Modifier.weight(1f),
+                        balanceCents = balanceCents,
+                        currencyCode = currencyCode,
+                        otherCurrencies = otherCurrencies,
+                        onOtherCurrenciesClick = onOtherCurrenciesClick,
+                    )
+                    HeroFlows(
+                        modifier = Modifier.width(VelorTheme.sizing.maxWidthFormNarrow),
+                        incomeCents = incomeCents,
+                        expenseCents = expenseCents,
+                        currencyCode = currencyCode,
+                    )
+                }
+                ruler?.invoke()
+                HeroFreePerDay(
+                    freePerDayCents = freePerDayCents,
+                    currencyCode = currencyCode,
+                    freePerDayHint = freePerDayHint,
+                    pace = pace,
+                )
+            }
+        } else {
+            HeroCard {
                 HeroBalance(
-                    modifier = Modifier.weight(1f),
                     balanceCents = balanceCents,
                     currencyCode = currencyCode,
                     otherCurrencies = otherCurrencies,
                     onOtherCurrenciesClick = onOtherCurrenciesClick,
                 )
-                HeroFlows(
-                    modifier = Modifier.width(VelorTheme.sizing.maxWidthFormNarrow),
-                    incomeCents = incomeCents,
-                    expenseCents = expenseCents,
+                ruler?.invoke()
+                HeroFlows(incomeCents = incomeCents, expenseCents = expenseCents, currencyCode = currencyCode)
+                HeroFreePerDay(
+                    freePerDayCents = freePerDayCents,
                     currencyCode = currencyCode,
+                    freePerDayHint = freePerDayHint,
+                    pace = pace,
                 )
             }
-            ruler?.invoke()
-            HeroFreePerDay(
-                freePerDayCents = freePerDayCents,
-                currencyCode = currencyCode,
-                freePerDayHint = freePerDayHint,
-                pace = pace,
-            )
-        }
-    } else {
-        HeroCard(modifier = modifier) {
-            HeroBalance(
-                balanceCents = balanceCents,
-                currencyCode = currencyCode,
-                otherCurrencies = otherCurrencies,
-                onOtherCurrenciesClick = onOtherCurrenciesClick,
-            )
-            ruler?.invoke()
-            HeroFlows(incomeCents = incomeCents, expenseCents = expenseCents, currencyCode = currencyCode)
-            HeroFreePerDay(
-                freePerDayCents = freePerDayCents,
-                currencyCode = currencyCode,
-                freePerDayHint = freePerDayHint,
-                pace = pace,
-            )
         }
     }
 }
@@ -330,6 +335,26 @@ private fun WidePreview() {
                 pace = Pace.Calm,
             )
         }
+    }
+}
+
+@Composable
+@PreviewLightDark
+@Preview(name = "Desktop, narrow content", widthDp = 480)
+private fun WideNarrowPreview() {
+    VelorTheme {
+        BalanceHero(
+            modifier = Modifier.padding(VelorTheme.spacing.md),
+            wide = true,
+            balanceCents = 12345678,
+            freePerDayCents = 21480,
+            freePerDayHint = "até o dia 31 · 13 dias",
+            incomeCents = 2371215,
+            expenseCents = 1326930,
+            otherCurrencies = listOf(CurrencyAmount(120000, "USD"), CurrencyAmount(85000, "EUR")),
+            ruler = { PreviewRuler() },
+            pace = Pace.Calm,
+        )
     }
 }
 
