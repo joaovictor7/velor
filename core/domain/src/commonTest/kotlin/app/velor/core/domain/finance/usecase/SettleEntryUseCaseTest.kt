@@ -237,6 +237,19 @@ class SettleEntryUseCaseTest : BaseTest() {
     }
 
     @Test
+    fun `GIVEN an entry just paid WHEN the clock goes back and the opposite arrives THEN it is not held back`() =
+        runTest {
+            transactions.upsert(transaction("t", date = LocalDate(2026, 6, 10)))
+            val useCase = useCase()
+
+            useCase("t", paid = true)
+            clock.now = NOW - 100.milliseconds
+
+            assertIs<SettleEntryUseCase.Outcome.MarkedPending>(useCase("t", paid = false))
+            assertNull(transactions.get("t")?.settledOn)
+        }
+
+    @Test
     fun `GIVEN a change just made on one entry WHEN another entry is changed THEN it is not held back`() = runTest {
         transactions.upsert(transaction("t", date = LocalDate(2026, 6, 10)))
         transactions.upsert(transaction("u", settledOn = TODAY))

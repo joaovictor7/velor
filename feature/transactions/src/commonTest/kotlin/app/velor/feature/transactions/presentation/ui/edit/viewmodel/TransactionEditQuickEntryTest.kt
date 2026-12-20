@@ -699,19 +699,72 @@ class TransactionEditQuickEntryTest : BaseTest() {
             assertFalse(vm.uiState.value.series!!.differsFromSeries)
         }
 
+    private fun cardAccounts(closingDay: Int) = FakeFinancialAccountRepository(
+        QE_ACCOUNTS.map {
+            if (it.id == "in") {
+                it.copy(settleInstallmentsFrom = LocalDate(2026, 1, 1), statementClosingDay = closingDay)
+            } else {
+                it
+            }
+        },
+    )
+
+    @Test
+    fun `GIVEN a purchase of installments that lands on the next statement WHEN the text is applied THEN the first one is not paid without a tap`() =
+        runTest {
+            val vm = viewModel(accounts = cardAccounts(closingDay = 10))
+
+            vm.write("mercado 3x 900 inter")
+
+            assertTrue(vm.uiState.value.firstInstallmentPaysAhead)
+            assertFalse(vm.form.settled)
+            vm.save()
+            assertEquals(3, transactions.stored.size)
+            assertTrue(transactions.stored.all { it.settledOn == null })
+        }
+
+    @Test
+    fun `GIVEN installments with a future date in the text WHEN applied THEN the first one is not paid without a tap`() =
+        runTest {
+            val vm = viewModel(accounts = cardAccounts(closingDay = 10))
+
+            vm.write("mercado 3x 900 inter dia 25")
+
+            assertEquals(LocalDate(2026, 6, 25), vm.form.date)
+            assertFalse(vm.form.settled)
+            vm.save()
+            assertTrue(transactions.stored.all { it.settledOn == null })
+        }
+
+    @Test
+    fun `GIVEN installments bought on this statement WHEN the text is applied THEN the paid choice is left as it was`() {
+        val vm = viewModel(accounts = cardAccounts(closingDay = 20))
+
+        vm.write("mercado 3x 900 inter")
+
+        assertFalse(vm.uiState.value.firstInstallmentPaysAhead)
+        assertTrue(vm.form.settled)
+    }
+
+    @Test
+    fun `GIVEN the paid switch turned on by hand WHEN the text changes the date THEN the switch goes back to off`() {
+        val vm = viewModel(accounts = cardAccounts(closingDay = 10))
+        vm.selectAccount("in")
+        vm.setRepeat(EntryRepeat.Installments)
+        vm.setSettled(true)
+        assertTrue(vm.uiState.value.firstInstallmentPaysAhead)
+        assertTrue(vm.form.settled)
+
+        vm.write("mercado 900 ontem")
+
+        assertEquals(TEST_TODAY.minus(1, DateTimeUnit.DAY), vm.form.date)
+        assertFalse(vm.form.settled)
+    }
+
     @Test
     fun `GIVEN an account with a closing day WHEN installments are typed THEN the default follows the account and the date`() =
         runTest {
-            val card = FakeFinancialAccountRepository(
-                QE_ACCOUNTS.map {
-                    if (it.id == "in") {
-                        it.copy(settleInstallmentsFrom = LocalDate(2026, 1, 1), statementClosingDay = 10)
-                    } else {
-                        it
-                    }
-                },
-            )
-            val vm = viewModel(accounts = card)
+            val vm = viewModel(accounts = cardAccounts(closingDay = 10))
 
             vm.write("mercado 3x 900 inter")
 
@@ -723,5 +776,7 @@ class TransactionEditQuickEntryTest : BaseTest() {
                 listOf(LocalDate(2026, 6, 15), LocalDate(2026, 7, 15), LocalDate(2026, 8, 15)),
                 transactions.stored.sortedBy { it.installmentNumber }.map { it.date },
             )
+            assertFalse(vm.form.settled)
+            assertTrue(transactions.stored.all { it.settledOn == null })
         }
 }

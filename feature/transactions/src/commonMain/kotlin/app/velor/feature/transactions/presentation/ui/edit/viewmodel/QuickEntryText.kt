@@ -70,6 +70,7 @@ internal class QuickEntryText(
                 quick = current.quick.appliedWith(merge, current.form),
             ).withAccountChange(from = current, amountWritten = QuickField.Amount in merge.written)
                 .withStatementChoiceKept(from = current)
+                .withPaidAheadKept(from = current, tapped = false)
         }
         refresh()
     }

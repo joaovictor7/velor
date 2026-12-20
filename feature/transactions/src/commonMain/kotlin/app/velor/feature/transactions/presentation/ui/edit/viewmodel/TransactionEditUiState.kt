@@ -22,6 +22,7 @@ import app.velor.core.domain.finance.rule.overdueOnMonthlyCreation
 import app.velor.core.domain.finance.rule.previewTransfer
 import app.velor.core.domain.finance.rule.firstInstallmentLandsOnStatement
 import app.velor.core.domain.finance.rule.nextStatementInstallmentsPaidOnCreation
+import app.velor.core.domain.finance.rule.nextStatementMonthEnded
 import app.velor.core.domain.finance.rule.firstInstallmentOnStatementByDefault
 import app.velor.core.domain.finance.rule.occurrencePaymentAfterEdit
 import app.velor.core.domain.finance.rule.settlesInstallmentOn
@@ -441,7 +442,8 @@ internal data class TransactionEditUiState(
 
     val firstInstallmentPaysAhead
         get() = canRepeat && form.repeat == EntryRepeat.Installments && form.date != null && today != null &&
-            !firstInstallmentCountsAsPaid && (form.date > today || (offersStatementChoice && !firstOnStatement))
+            !firstInstallmentCountsAsPaid && !nextStatementMonthEnded(form.date, today) &&
+            (form.date > today || (offersStatementChoice && !firstOnStatement))
 
     fun withPaidAheadKept(from: TransactionEditUiState, tapped: Boolean): TransactionEditUiState {
         if (tapped) return this

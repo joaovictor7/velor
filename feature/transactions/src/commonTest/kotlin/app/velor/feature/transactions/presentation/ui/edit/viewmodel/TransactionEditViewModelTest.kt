@@ -2166,6 +2166,20 @@ class TransactionEditViewModelTest : BaseTest() {
     }
 
     @Test
+    fun `GIVEN a first installment whose statement already ended WHEN opened THEN the switch is not offered and it is saved paid`() =
+        runTest {
+            val vm = closingViewModel(15, LocalDate(2026, 4, 20))
+            vm.setInstallmentCount("3")
+
+            assertFalse(vm.uiState.value.firstInstallmentPaysAhead)
+            assertFalse(vm.uiState.value.offersSettledChoice)
+            vm.save()
+
+            val first = transactions.stored.minBy { it.installmentNumber!! }
+            assertEquals(first.date, first.settledOn)
+        }
+
+    @Test
     fun `GIVEN a purchase of today on the next statement WHEN opened THEN no installment is paid on creation`() {
         val vm = closingViewModel(15, LocalDate(2026, 6, 15))
         vm.setInstallmentCount("3")

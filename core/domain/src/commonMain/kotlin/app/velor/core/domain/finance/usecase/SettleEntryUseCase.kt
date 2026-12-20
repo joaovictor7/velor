@@ -4,6 +4,7 @@ import app.velor.core.domain.finance.model.FinanceError
 import app.velor.core.domain.finance.model.FinanceResult
 import app.velor.core.domain.finance.model.TransactionType
 import app.velor.core.domain.finance.provider.FinanceClock
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Instant
 
@@ -26,7 +27,7 @@ class SettleEntryUseCase(
         if (!changing.add(id)) return Outcome.InProgress
         try {
             val now = clock.now()
-            lastChange.values.removeAll { now - it.at >= REVERSAL_GUARD }
+            lastChange.values.removeAll { !it.guards(now) }
             if (lastChange[id]?.let { it.paid != paid } == true) return Outcome.InProgress
             return when (val result = setSettled(id, paid)) {
                 is FinanceResult.Success -> {
@@ -43,7 +44,9 @@ class SettleEntryUseCase(
         }
     }
 
-    private class Change(val paid: Boolean, val at: Instant)
+    private class Change(val paid: Boolean, val at: Instant) {
+        fun guards(now: Instant) = (now - at).let { it >= Duration.ZERO && it < REVERSAL_GUARD }
+    }
 
     sealed interface Outcome {
         data object InProgress : Outcome
