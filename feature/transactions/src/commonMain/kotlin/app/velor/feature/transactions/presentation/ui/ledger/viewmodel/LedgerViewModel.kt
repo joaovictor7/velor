@@ -4,6 +4,7 @@ import androidx.lifecycle.viewModelScope
 import app.velor.core.analytic.event.CommonAnalyticEvent
 import app.velor.core.analytic.sender.AnalyticSender
 import app.velor.core.common.messaging.Messenger
+import app.velor.core.designsystem.component.currency.CurrencyAmount
 import app.velor.core.designsystem.component.ledger.LedgerEntryFactory
 import app.velor.core.domain.finance.model.Category
 import app.velor.core.domain.finance.model.TransactionSeries
@@ -17,7 +18,7 @@ import app.velor.core.domain.finance.rule.GenericEntryTitles
 import app.velor.core.domain.finance.rule.StatementDay
 import app.velor.core.domain.finance.rule.StatementFilter
 import app.velor.core.domain.finance.rule.TransactionSearch
-import app.velor.core.domain.finance.rule.dayTotal
+import app.velor.core.domain.finance.rule.dayTotals
 import app.velor.core.domain.finance.rule.statementDays
 import app.velor.core.domain.finance.usecase.ObserveLedgerUseCase
 import app.velor.core.domain.finance.usecase.PayEntryUseCase
@@ -82,6 +83,8 @@ internal class LedgerViewModel(
         val balanceCents: Long,
         val resultCents: Long,
         val forecastResultCents: Long,
+        val currencyCode: String,
+        val hasOtherCurrencies: Boolean,
         val today: LocalDate,
         val items: List<LedgerListItem>,
         val monthWide: Boolean,
@@ -274,6 +277,8 @@ internal class LedgerViewModel(
                         balanceCents = snapshot.balanceCents,
                         resultCents = snapshot.resultCents,
                         forecastResultCents = snapshot.forecastResultCents,
+                        currencyCode = snapshot.currencyCode,
+                        hasOtherCurrencies = snapshot.hasOtherCurrencies,
                         today = snapshot.today,
                         items = snapshot.items,
                         monthWide = snapshot.monthWide,
@@ -302,6 +307,7 @@ internal class LedgerViewModel(
         )
         val monthWide = current.filter != StatementFilter.TO_RESOLVE && search == null
         val today = ledger.today
+        val principal = ledger.principalCurrency
         val showToday = monthWide && current.filter == StatementFilter.ALL && current.month == today.yearMonth
         val items = buildList {
             val shown = if (showToday && days.none { it.date == today }) {
@@ -311,7 +317,16 @@ internal class LedgerViewModel(
             }
             shown.forEach { day ->
                 val isToday = day.date == today && search == null
-                add(LedgerListItem.DayHeader(day.date, today = isToday, totalCents = ledger.dayTotal(day)))
+                val totals = ledger.dayTotals(day)
+                add(
+                    LedgerListItem.DayHeader(
+                        date = day.date,
+                        today = isToday,
+                        totalCents = totals.firstOrNull { it.currency == principal }?.cents,
+                        otherTotals = totals.filter { it.currency != principal }
+                            .map { CurrencyAmount(cents = it.cents, currencyCode = it.currency) },
+                    ),
+                )
                 day.transactions.forEach { add(LedgerListItem.Entry(factory.create(it))) }
                 if (day.date == today && day.transactions.isEmpty() && showToday) add(LedgerListItem.EmptyToday)
             }
@@ -322,6 +337,8 @@ internal class LedgerViewModel(
             balanceCents = ledger.totalBalance(),
             resultCents = summary.resultCents,
             forecastResultCents = summary.forecastResultCents,
+            currencyCode = principal,
+            hasOtherCurrencies = ledger.accounts.any { it.currency != principal },
             today = today,
             items = items,
             monthWide = monthWide,

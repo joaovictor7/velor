@@ -242,6 +242,27 @@ class InsightsViewModelTest : BaseTest() {
     }
 
     @Test
+    fun `GIVEN the only main currency account left out of the total WHEN created THEN it is not the other currencies state`() =
+        runTest {
+            accounts.upsert(testAccount("off", includeInTotal = false))
+            accounts.upsert(testAccount("usd", currency = "USD"))
+            transactions.upsert(testExpense("dollars", 5_000L, "food", accountId = "usd"))
+
+            val data = viewModel().uiState.value.data
+
+            assertNotNull(data)
+            assertEquals(InsightsEmpty.NoSpending, data.empty)
+        }
+
+    @Test
+    fun `GIVEN only another currency account left out of the total WHEN created THEN the empty state still says so`() =
+        runTest {
+            accounts.upsert(testAccount("usd", includeInTotal = false, currency = "USD"))
+
+            assertEquals(InsightsEmpty.OnlyOtherCurrencies, viewModel().uiState.value.data?.empty)
+        }
+
+    @Test
     fun `GIVEN a picked account WHEN the main currency changes THEN the selection is cleared and the totals follow`() =
         runTest {
             givenData()

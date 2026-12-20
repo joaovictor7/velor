@@ -63,6 +63,9 @@ private const val RESOLVE_LIMIT = 3
 private const val RECENT_LIMIT = 5
 private const val FULL_SHARE = 100f
 
+private fun MonthSummary.hasNoMovement() =
+    incomeCents == 0L && expenseCents == 0L && pendingIncomeCents == 0L && pendingExpenseCents == 0L
+
 internal class HomeViewModel(
     private val analyticSender: AnalyticSender,
     private val observeLedger: ObserveLedgerUseCase,
@@ -200,9 +203,7 @@ internal class HomeViewModel(
             logoOf = { account -> account.institutionIspb?.let(institutions::get)?.logoUrl },
         )
         val principal = ledger.principalCurrency
-        val currencyOf = ledger.accounts.associate { it.id to it.currency }
         fun entryOf(transaction: FinancialTransaction): LedgerEntry = factory.create(transaction)
-            .copy(currencyCode = currencyOf[transaction.accountId] ?: principal)
         val toResolve = ledger.toResolve()
         val summary = ledger.monthSummary()
         val freePerDay = ledger.freePerDay()
@@ -214,7 +215,9 @@ internal class HomeViewModel(
             today = ledger.today,
             hasAccounts = activeAccounts.isNotEmpty(),
             currencyCode = principal,
-            noPrincipalAccounts = activeAccounts.isNotEmpty() && activeAccounts.none { it.currency == principal },
+            noPrincipalAccounts = activeAccounts.isNotEmpty() &&
+                activeAccounts.none { it.currency == principal } &&
+                summary.hasNoMovement(),
             otherCurrencies = ledger.otherCurrencyTotals().map {
                 CurrencyAmount(cents = it.balanceCents, currencyCode = it.currency)
             },

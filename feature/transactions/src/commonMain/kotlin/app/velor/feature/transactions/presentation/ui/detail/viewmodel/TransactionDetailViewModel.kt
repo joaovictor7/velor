@@ -6,6 +6,7 @@ import app.velor.core.analytic.event.CommonAnalyticEvent
 import app.velor.core.analytic.sender.AnalyticSender
 import app.velor.core.common.messaging.Messenger
 import app.velor.core.designsystem.component.ledger.LedgerEntryFactory
+import app.velor.core.designsystem.component.ledger.LedgerEntry
 import app.velor.core.designsystem.component.ledger.LedgerEntryKind
 import app.velor.core.designsystem.component.ledger.LedgerEntryStatus
 import app.velor.core.domain.finance.model.FinanceResult
@@ -16,6 +17,10 @@ import app.velor.core.domain.finance.provider.IdGenerator
 import app.velor.core.domain.finance.repository.CategoryRepository
 import app.velor.core.domain.finance.repository.FinancialTransactionRepository
 import app.velor.core.domain.finance.model.FinanceError
+import app.velor.core.domain.finance.model.FinancialTransaction
+import app.velor.core.domain.finance.model.TransactionType
+import app.velor.core.domain.finance.rule.Ledger
+import app.velor.core.domain.finance.rule.SeriesImpact
 import app.velor.core.domain.finance.rule.SeriesScope
 import app.velor.core.domain.finance.rule.seriesImpact
 import app.velor.core.domain.finance.usecase.DeleteSeriesOccurrenceUseCase
@@ -68,6 +73,8 @@ internal class TransactionDetailViewModel(
     private val asyncTaskUtils: AsyncTaskUtils,
 ) : BaseViewModel(), UiState<TransactionDetailUiState>, UiEvent<TransactionDetailUiEvent>,
     TransactionDetailIntentReceiver {
+
+    private class Loaded(val entry: LedgerEntry, val impact: SeriesImpact?, val transfer: TransferAmounts?)
 
     override val intentReceiver = this
 
@@ -272,28 +279,52 @@ internal class TransactionDetailViewModel(
                 ) { ledger, cats, seriesList, logoByIspb ->
                     val transaction = ledger.transactions.firstOrNull { it.id == transactionId }
                     transaction?.let {
+                        val transfer = transferAmountsOf(ledger, it)
                         val impact = seriesList.firstOrNull { series -> series.id == it.seriesId }?.let { series ->
                             val members = ledger.transactions.filter { member -> member.seriesId == series.id }
                             seriesImpact(series, members, it.id, ledger.accounts, ledger.today)
                         }
-                        LedgerEntryFactory(
+                        val factory = LedgerEntryFactory(
                             ledger,
                             cats,
                             seriesList,
                             logoOf = { account -> account.institutionIspb?.let(logoByIspb::get) },
-                        ).create(it) to impact
+                        )
+                        Loaded(factory.create(it), impact, transfer)
                     }
                 }.flowOn(computation),
                 onError = { _uiState.update { it.copy(status = DetailStatus.Error) } },
             ) { found ->
                 _uiState.update {
                     if (found == null) {
-                        if (it.busy) it else it.copy(status = DetailStatus.NotFound, entry = null, impact = null)
+                        if (it.busy) {
+                            it
+                        } else {
+                            it.copy(status = DetailStatus.NotFound, entry = null, impact = null, transfer = null)
+                        }
                     } else {
-                        it.copy(status = DetailStatus.Ready, entry = found.first, impact = found.second)
+                        it.copy(
+                            status = DetailStatus.Ready,
+                            entry = found.entry,
+                            impact = found.impact,
+                            transfer = found.transfer,
+                        )
                     }
                 }
             }
         }
+    }
+
+    private fun transferAmountsOf(ledger: Ledger, transaction: FinancialTransaction): TransferAmounts? {
+        if (transaction.type != TransactionType.TRANSFER) return null
+        val origin = ledger.accounts.firstOrNull { it.id == transaction.accountId } ?: return null
+        val destination = ledger.accounts.firstOrNull { it.id == transaction.counterAccountId } ?: return null
+        if (origin.currency == destination.currency) return null
+        return TransferAmounts(
+            sentCents = -transaction.amountCents,
+            sentCurrency = origin.currency,
+            receivedCents = transaction.counterEffectCents,
+            receivedCurrency = destination.currency,
+        )
     }
 }

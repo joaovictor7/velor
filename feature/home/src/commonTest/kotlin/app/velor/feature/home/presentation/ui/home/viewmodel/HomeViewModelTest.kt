@@ -590,6 +590,29 @@ class HomeViewModelTest : BaseTest() {
     }
 
     @Test
+    fun `GIVEN the only main currency account archived with movement this month WHEN created THEN the hero stays`() =
+        runTest {
+            accounts.upsert(testAccount("old", archived = true))
+            accounts.upsert(testAccount("usd", openingBalanceCents = 30_000L, currency = "USD"))
+            transactions.upsert(testTransaction("spent", accountId = "old", amountCents = -2_500L))
+
+            val state = viewModel().uiState.value
+
+            assertFalse(state.noPrincipalAccounts)
+            assertEquals(2_500L, state.expenseCents)
+            assertEquals(0L, state.balanceCents)
+        }
+
+    @Test
+    fun `GIVEN the only main currency account archived without movement WHEN created THEN the hero is replaced`() =
+        runTest {
+            accounts.upsert(testAccount("old", archived = true))
+            accounts.upsert(testAccount("usd", openingBalanceCents = 30_000L, currency = "USD"))
+
+            assertTrue(viewModel().uiState.value.noPrincipalAccounts)
+        }
+
+    @Test
     fun `GIVEN pending entries in two currencies WHEN created THEN each keeps its currency and the sums split`() =
         runTest {
             givenAccount()

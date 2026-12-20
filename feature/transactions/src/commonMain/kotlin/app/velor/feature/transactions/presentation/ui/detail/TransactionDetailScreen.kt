@@ -31,6 +31,7 @@ import app.velor.core.designsystem.component.ledger.amountType
 import app.velor.core.designsystem.component.ledger.displayTitle
 import app.velor.core.designsystem.component.ledger.repetitionText
 import app.velor.core.designsystem.component.money.MoneyText
+import app.velor.core.designsystem.component.money.enums.MoneyType
 import app.velor.core.designsystem.component.progress.InstallmentMarks
 import app.velor.core.designsystem.component.scaffold.AppScaffold
 import app.velor.core.designsystem.component.scaffold.ContentContainer
@@ -45,7 +46,8 @@ import app.velor.core.designsystem.composition.BackInterceptor
 import app.velor.core.designsystem.composition.LocalPrivacy
 import app.velor.core.designsystem.theme.VelorTheme
 import app.velor.core.designsystem.util.dayLabel
-import app.velor.core.designsystem.util.formatBrl
+import app.velor.core.designsystem.util.DEFAULT_CURRENCY_CODE
+import app.velor.core.designsystem.util.formatMoney
 import app.velor.core.domain.finance.rule.SeriesImpact
 import app.velor.core.router.model.NavigationModel
 import app.velor.core.ui.interfaces.Intent
@@ -56,6 +58,7 @@ import app.velor.feature.transactions.presentation.ui.detail.viewmodel.Transacti
 import app.velor.feature.transactions.presentation.ui.detail.viewmodel.TransactionDetailIntentReceiver
 import app.velor.feature.transactions.presentation.ui.detail.viewmodel.TransactionDetailUiEvent
 import app.velor.feature.transactions.presentation.ui.detail.viewmodel.TransactionDetailUiState
+import app.velor.feature.transactions.presentation.ui.detail.viewmodel.TransferAmounts
 import app.velor.feature.transactions.presentation.ui.series.SeriesScopeSheet
 import app.velor.feature.transactions.resources.Res
 import app.velor.feature.transactions.resources.detail_account
@@ -74,6 +77,8 @@ import app.velor.feature.transactions.resources.detail_on_statement_note
 import app.velor.feature.transactions.resources.detail_repetition
 import app.velor.feature.transactions.resources.detail_take_off_statement
 import app.velor.feature.transactions.resources.detail_stop_repeating
+import app.velor.feature.transactions.resources.detail_transfer_received
+import app.velor.feature.transactions.resources.detail_transfer_sent
 import app.velor.feature.transactions.resources.detail_title
 import app.velor.feature.transactions.resources.ledger_error_text
 import app.velor.feature.transactions.resources.series_delete_all_balance
@@ -164,6 +169,7 @@ internal fun TransactionDetailScreen(
                 DetailStatus.Ready -> uiState.entry?.let { entry ->
                     DetailContent(
                         entry = entry,
+                        transfer = uiState.transfer,
                         canChangeSeries = uiState.canChangeSeries,
                         canStop = uiState.impact?.canStop == true,
                         busy = uiState.busy,
@@ -178,7 +184,7 @@ internal fun TransactionDetailScreen(
     if (uiState.confirmDeleteAll && impact != null) {
         ConfirmDialog(
             title = stringResource(Res.string.series_delete_all_title),
-            text = deleteAllText(impact),
+            text = deleteAllText(impact, uiState.entry?.currencyCode ?: DEFAULT_CURRENCY_CODE),
             confirmLabel = stringResource(Res.string.series_delete_all_confirm),
             dismissLabel = stringResource(UiRes.string.cancel),
             destructive = true,
@@ -197,7 +203,7 @@ internal fun TransactionDetailScreen(
 }
 
 @Composable
-private fun deleteAllText(impact: SeriesImpact): String {
+private fun deleteAllText(impact: SeriesImpact, currencyCode: String): String {
     val parts = mutableListOf(
         pluralStringResource(Res.plurals.series_delete_all_count, impact.seriesCount, impact.seriesCount),
     )
@@ -206,7 +212,7 @@ private fun deleteAllText(impact: SeriesImpact): String {
     }
     val hidden = LocalPrivacy.current
     val hiddenText = stringResource(DesignSystemRes.string.money_hidden).lowercase()
-    fun money(cents: Long) = if (hidden) hiddenText else formatBrl(cents, showPlus = true)
+    fun money(cents: Long) = if (hidden) hiddenText else formatMoney(cents, currencyCode, showPlus = true)
     parts += when {
         impact.balanceChangeIfDeletedCents != 0L ->
             stringResource(Res.string.series_delete_all_balance, money(impact.balanceChangeIfDeletedCents))
@@ -221,6 +227,7 @@ private fun deleteAllText(impact: SeriesImpact): String {
 @Composable
 private fun DetailContent(
     entry: LedgerEntry,
+    transfer: TransferAmounts?,
     canChangeSeries: Boolean,
     canStop: Boolean,
     busy: Boolean,
@@ -247,12 +254,17 @@ private fun DetailContent(
             }
         }
         Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs)) {
-            MoneyText(
-                cents = entry.amountCents,
-                type = entry.amountType(),
-                variant = TextVariant.AmountLarge,
-                showSign = entry.signed,
-            )
+            if (transfer != null) {
+                TransferAmountsLines(entry = entry, transfer = transfer)
+            } else {
+                MoneyText(
+                    cents = entry.amountCents,
+                    currencyCode = entry.currencyCode,
+                    type = entry.amountType(),
+                    variant = TextVariant.AmountLarge,
+                    showSign = entry.signed,
+                )
+            }
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs),
                 verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs),
@@ -326,6 +338,32 @@ private fun DetailContent(
             busy = busy,
             onExecuteIntent = onExecuteIntent,
         )
+    }
+}
+
+@Composable
+private fun TransferAmountsLines(entry: LedgerEntry, transfer: TransferAmounts) {
+    Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs)) {
+        TransferAmountLine(
+            label = stringResource(Res.string.detail_transfer_sent),
+            cents = transfer.sentCents,
+            currencyCode = transfer.sentCurrency,
+            type = entry.amountType(),
+        )
+        TransferAmountLine(
+            label = stringResource(Res.string.detail_transfer_received),
+            cents = transfer.receivedCents,
+            currencyCode = transfer.receivedCurrency,
+            type = entry.amountType(),
+        )
+    }
+}
+
+@Composable
+private fun TransferAmountLine(label: String, cents: Long, currencyCode: String, type: MoneyType) {
+    Column {
+        Text(text = label, variant = TextVariant.Caption, color = VelorTheme.colors.muted)
+        MoneyText(cents = cents, currencyCode = currencyCode, type = type, variant = TextVariant.AmountLarge)
     }
 }
 

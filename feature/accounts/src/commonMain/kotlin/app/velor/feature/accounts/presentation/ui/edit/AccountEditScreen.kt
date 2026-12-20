@@ -1,8 +1,5 @@
 package app.velor.feature.accounts.presentation.ui.edit
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,17 +10,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewLightDark
@@ -32,15 +24,11 @@ import app.velor.core.designsystem.component.account.icon
 import app.velor.core.designsystem.component.bank.BankTileGrid
 import app.velor.core.designsystem.component.bank.BankTileItem
 import app.velor.core.designsystem.component.button.Button
+import app.velor.core.designsystem.component.amount.AmountValueField
 import app.velor.core.designsystem.component.currency.CurrencyField
 import app.velor.core.designsystem.component.currency.CurrencyList
 import app.velor.core.designsystem.component.currency.CurrencyLockedNote
-import app.velor.core.designsystem.composition.LocalPrivacy
-import app.velor.core.designsystem.extension.pointerInteraction
-import app.velor.core.designsystem.util.formatMoney
-import app.velor.core.designsystem.resources.field_value_description
 import app.velor.core.designsystem.resources.ic_house_filled
-import app.velor.core.designsystem.resources.money_hidden
 import app.velor.core.designsystem.resources.ic_invoice
 import app.velor.core.domain.finance.rule.suggestedSigla
 import app.velor.core.designsystem.component.field.NameSiglaFields
@@ -50,7 +38,6 @@ import app.velor.core.designsystem.component.divider.Divider
 import app.velor.core.designsystem.component.empty.EmptyState
 import app.velor.core.designsystem.component.list.ListRow
 import app.velor.core.designsystem.component.list.SwitchRow
-import app.velor.core.designsystem.component.money.MoneyText
 import app.velor.core.designsystem.component.sheet.AdaptiveSheet
 import app.velor.core.designsystem.component.sigla.Sigla
 import app.velor.core.designsystem.component.text.Text
@@ -61,7 +48,6 @@ import app.velor.core.designsystem.theme.VelorTheme
 import app.velor.core.designsystem.component.field.Field
 import app.velor.core.designsystem.component.field.FieldError
 import app.velor.core.domain.finance.model.AmountInput
-import app.velor.core.domain.finance.model.signedAmount
 import app.velor.core.domain.finance.model.AccountKind
 import app.velor.core.domain.finance.model.Institution
 import app.velor.core.ui.interfaces.Intent
@@ -327,32 +313,19 @@ private fun BalanceBlock(
 ) {
     val form = uiState.form
     val label = stringResource(Res.string.edit_opening_balance)
-    val cents = signedAmount(form.balanceMagnitudeCents, form.balanceNegative)
-    val hiddenLabel = stringResource(DesignSystemRes.string.money_hidden)
-    val shown = if (LocalPrivacy.current) hiddenLabel else formatMoney(cents, form.currency)
-    val spoken = stringResource(DesignSystemRes.string.field_value_description, label, shown)
-    val shape = RoundedCornerShape(VelorTheme.radius.large)
     Field(modifier = modifier, label = label) { fieldModifier ->
-        Box(
-            modifier = fieldModifier
-                .fillMaxWidth()
-                .heightIn(min = VelorTheme.sizing.controlMd)
-                .clip(shape)
-                .background(VelorTheme.colors.surface, shape)
-                .border(VelorTheme.stroke.hairline, VelorTheme.colors.line, shape)
-                .pointerInteraction(shape = shape)
-                .semantics(mergeDescendants = true) { contentDescription = spoken }
-                .clickable(role = Role.Button) { onExecuteIntent(AccountEditIntent.SetBalanceSheetVisible(true)) }
-                .padding(horizontal = VelorTheme.spacing.sm, vertical = VelorTheme.spacing.xs),
-            contentAlignment = Alignment.CenterStart,
-        ) {
-            MoneyText(
-                modifier = Modifier.clearAndSetSemantics { },
-                cents = cents,
-                currencyCode = form.currency,
-                variant = TextVariant.AmountSmall,
-            )
-        }
+        AmountValueField(
+            modifier = fieldModifier,
+            label = label,
+            amount = AmountInput(
+                magnitudeCents = form.balanceMagnitudeCents,
+                negative = form.balanceNegative,
+                prefilled = uiState.balancePrefilled,
+            ),
+            currencyCode = form.currency,
+            showError = false,
+            onClick = { onExecuteIntent(AccountEditIntent.SetBalanceSheetVisible(true)) },
+        )
     }
 }
 

@@ -131,7 +131,6 @@ internal class CategoryInsightViewModel(
         val flowAccounts = ledger.accounts.filter { it.countsInMonthFlow }
         val known = flowAccounts.filter { it.currency == principal }.mapTo(mutableSetOf()) { it.id }
         val scoped = filter.copy(accountIds = filter.accountIds.filterTo(mutableSetOf()) { it in known })
-        val currencyOf = ledger.accounts.associate { it.id to it.currency }
         val detail = ledger.categoryDetail(category.id, range, scoped, categoryList)
         val factory = LedgerEntryFactory(
             ledger,
@@ -156,9 +155,7 @@ internal class CategoryInsightViewModel(
             averageCents = detail.averageCents,
             averageFraction = detail.averageFraction,
             months = detail.months.map { MonthBar(it.month, it.cents, it.cents.toFloat() / peak) },
-            entries = detail.entries.map {
-                factory.create(it).copy(currencyCode = currencyOf[it.accountId] ?: principal)
-            },
+            entries = detail.entries.map(factory::create),
         )
     }
 }

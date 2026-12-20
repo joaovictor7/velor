@@ -35,6 +35,7 @@ import app.velor.core.designsystem.component.button.IconButton
 import app.velor.core.designsystem.component.button.enums.IconButtonStyle
 import app.velor.core.designsystem.component.card.AmountPair
 import app.velor.core.designsystem.component.chip.Chip
+import app.velor.core.designsystem.component.currency.CurrencyScopeNote
 import app.velor.core.designsystem.component.empty.EmptyState
 import app.velor.core.designsystem.component.header.MonthSwitcher
 import app.velor.core.designsystem.component.header.ScreenHeader
@@ -262,6 +263,7 @@ private fun LedgerList(
                     ListItem(
                         item = item,
                         balanceCents = uiState.balanceCents,
+                        currencyCode = uiState.currencyCode,
                         monthWide = uiState.monthWide,
                         currentYear = uiState.today?.year,
                         onExecuteIntent = onExecuteIntent,
@@ -305,6 +307,7 @@ private fun Summary(uiState: LedgerUiState, onExecuteIntent: (Intent<LedgerInten
             startCents = uiState.balanceCents,
             endLabel = stringResource(Res.string.ledger_result),
             endCents = uiState.resultCents,
+            currencyCode = uiState.currencyCode,
             endNote = if (uiState.hasForecast) {
                 {
                     Row(horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs)) {
@@ -315,6 +318,7 @@ private fun Summary(uiState: LedgerUiState, onExecuteIntent: (Intent<LedgerInten
                         )
                         MoneyText(
                             cents = uiState.forecastResultCents,
+                            currencyCode = uiState.currencyCode,
                             type = MoneyType.Muted,
                             variant = TextVariant.MonoCaption,
                         )
@@ -324,6 +328,7 @@ private fun Summary(uiState: LedgerUiState, onExecuteIntent: (Intent<LedgerInten
                 null
             },
         )
+        if (uiState.hasOtherCurrencies) CurrencyScopeNote(currencyCode = uiState.currencyCode)
         Filters(selected = uiState.filter, onSelect = { onExecuteIntent(LedgerIntent.SelectFilter(it)) })
         if (!uiState.monthWide) {
             Text(
@@ -344,14 +349,23 @@ private fun LazyListScope.tableItem(
     when (item) {
         is LedgerListItem.DayHeader -> stickyHeader(key = item.key, contentType = "day") {
             if (item.today) {
-                LedgerTableTodayDivider(label = todayLabel(item.date), balanceCents = uiState.balanceCents)
+                LedgerTableTodayDivider(
+                    label = todayLabel(item.date),
+                    balanceCents = uiState.balanceCents,
+                    currencyCode = uiState.currencyCode,
+                )
             } else {
                 val label = if (uiState.monthWide) {
                     dayLabel(item.date)
                 } else {
                     dayMonthLabel(item.date, uiState.today?.year ?: item.date.year)
                 }
-                LedgerTableDayHeader(label = label, totalCents = item.totalCents)
+                LedgerTableDayHeader(
+                    label = label,
+                    totalCents = item.totalCents,
+                    currencyCode = uiState.currencyCode,
+                    otherTotals = item.otherTotals,
+                )
             }
         }
         is LedgerListItem.Entry -> item(key = item.key, contentType = "row") {
@@ -420,6 +434,7 @@ private fun Filters(selected: StatementFilter, onSelect: (StatementFilter) -> Un
 private fun ListItem(
     item: LedgerListItem,
     balanceCents: Long,
+    currencyCode: String,
     monthWide: Boolean,
     currentYear: Int?,
     onExecuteIntent: (Intent<LedgerIntentReceiver>) -> Unit,
@@ -433,12 +448,22 @@ private fun ListItem(
                         variant = TextVariant.MonoCaption,
                         color = VelorTheme.colors.muted,
                     )
-                    MoneyText(cents = balanceCents, type = MoneyType.Muted, variant = TextVariant.MonoCaption)
+                    MoneyText(
+                        cents = balanceCents,
+                        currencyCode = currencyCode,
+                        type = MoneyType.Muted,
+                        variant = TextVariant.MonoCaption,
+                    )
                 }
             }
         } else {
             val label = if (monthWide) dayLabel(item.date) else dayMonthLabel(item.date, currentYear ?: item.date.year)
-            DayHeader(label = label, totalCents = item.totalCents)
+            DayHeader(
+                label = label,
+                totalCents = item.totalCents,
+                currencyCode = currencyCode,
+                otherTotals = item.otherTotals,
+            )
         }
         is LedgerListItem.Entry -> LedgerEntryRow(
             entry = item.entry,

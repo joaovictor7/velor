@@ -1,6 +1,8 @@
 package app.velor.feature.transactions.presentation.ui.ledger.viewmodel
 
+import app.velor.core.designsystem.component.currency.CurrencyAmount
 import app.velor.core.designsystem.component.ledger.LedgerEntry
+import app.velor.core.designsystem.util.DEFAULT_CURRENCY_CODE
 import app.velor.core.domain.finance.rule.StatementFilter
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.YearMonth
@@ -20,7 +22,12 @@ internal enum class EmptyReason { Month, NoResults, AllResolved, NoIncome, NoExp
 internal sealed interface LedgerListItem {
     val key: String
 
-    data class DayHeader(val date: LocalDate, val today: Boolean, val totalCents: Long?) : LedgerListItem {
+    data class DayHeader(
+        val date: LocalDate,
+        val today: Boolean,
+        val totalCents: Long?,
+        val otherTotals: List<CurrencyAmount> = emptyList(),
+    ) : LedgerListItem {
         override val key = "day-${date.toEpochDays()}"
     }
 
@@ -46,6 +53,8 @@ internal data class LedgerUiState(
     val balanceCents: Long = 0L,
     val resultCents: Long = 0L,
     val forecastResultCents: Long = 0L,
+    val currencyCode: String = DEFAULT_CURRENCY_CODE,
+    val hasOtherCurrencies: Boolean = false,
     val today: LocalDate? = null,
     val items: List<LedgerListItem> = emptyList(),
     val monthWide: Boolean = true,

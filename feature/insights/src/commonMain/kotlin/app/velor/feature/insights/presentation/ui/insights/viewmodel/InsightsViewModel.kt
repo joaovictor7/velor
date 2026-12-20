@@ -157,6 +157,8 @@ internal class InsightsViewModel(
         val known = principalAccounts.mapTo(mutableSetOf()) { it.id }
         val scoped = filter.copy(accountIds = filter.accountIds.filterTo(mutableSetOf()) { it in known })
         val hasOtherCurrencies = flowAccounts.any { it.currency != principal }
+        val onlyOtherCurrencies = ledger.accounts.none { it.currency == principal } &&
+            ledger.accounts.any { it.currency != principal }
         val report = ledger.spendingReport(scoped, categoryList)
         val names = categoryList.associate { it.id to it.name }
         val icons = categoryList.associate { it.id to it.displayIcon }
@@ -173,7 +175,7 @@ internal class InsightsViewModel(
             variation = report.variation,
             empty = when {
                 report.totalCents > 0L -> InsightsEmpty.None
-                principalAccounts.isEmpty() && hasOtherCurrencies -> InsightsEmpty.OnlyOtherCurrencies
+                onlyOtherCurrencies -> InsightsEmpty.OnlyOtherCurrencies
                 ledger.transactions.isEmpty() -> InsightsEmpty.NoData
                 report.incomeCents > 0L -> InsightsEmpty.OnlyIncome
                 else -> InsightsEmpty.NoSpending
