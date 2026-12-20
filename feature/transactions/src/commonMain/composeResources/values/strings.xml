@@ -194,6 +194,7 @@
     <string name="tx_monthly_info_from_this">Repeats on day %1$d every month, starting with this one.</string>
     <string name="tx_monthly_info_short_from_this">Repeats on day %1$d every month, on the last day of shorter months, starting with this one.</string>
     <string name="tx_error_future_settlement">A future date cannot be marked as paid. Change the date or leave it pending.</string>
+    <string name="tx_error_amount_too_large">The purchase total cannot exceed the maximum amount. Lower the amount.</string>
     <string name="tx_error_nothing_pending">There are no pending transactions left to change.</string>
     <string name="detail_stop_repeating">Stop repeating</string>
     <string name="tx_series_day">Day of the month</string>

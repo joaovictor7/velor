@@ -247,6 +247,7 @@ import app.velor.feature.transactions.resources.series_edit_only_this_text
 import app.velor.feature.transactions.resources.series_edit_this_and_next
 import app.velor.feature.transactions.resources.tx_adjustment_title
 import app.velor.feature.transactions.resources.tx_error_future_settlement
+import app.velor.feature.transactions.resources.tx_error_amount_too_large
 import app.velor.feature.transactions.resources.tx_error_nothing_pending
 import app.velor.feature.transactions.resources.tx_installment_becomes_first
 import app.velor.feature.transactions.resources.tx_monthly_info_from_this
@@ -652,7 +653,7 @@ private fun EntryBody(
             )
         }
         val seriesInfo = uiState.series
-        val staysPending = seriesInfo == null || (seriesInfo.thisOnly && !seriesInfo.statement)
+        val staysPending = seriesInfo == null || (seriesInfo.thisOnly && !uiState.paidKept)
         if (!uiState.canSettle && staysPending && !uiState.isAdjustment && !uiState.firstInstallmentCountsAsPaid) {
             Text(
                 text = stringResource(Res.string.tx_future_pending),
@@ -669,6 +670,7 @@ private fun EntryBody(
                         SaveIssue.UnexpectedCounterAmount -> Res.string.tx_error_counter_unexpected
                         SaveIssue.FutureSettlement -> Res.string.tx_error_future_settlement
                         SaveIssue.NothingPending -> Res.string.tx_error_nothing_pending
+                        SaveIssue.AmountTooLarge -> Res.string.tx_error_amount_too_large
                         null -> Res.string.tx_error_generic
                     },
                 ),

@@ -1309,6 +1309,27 @@ class TransactionEditViewModelTest : BaseTest() {
     }
 
     @Test
+    fun `GIVEN an installment on the statement WHEN the date goes to a future month THEN the form shows pending and saves it so`() =
+        runTest {
+            val card = testAccount("card", "Cartao").copy(settleInstallmentsFrom = LocalDate(2026, 5, 1))
+            val withCard = FakeFinancialAccountRepository(listOf(testAccount("a", "Alfa"), card))
+            seedInstallments(account = "card")
+            val viewModel = viewModel(key("i2", SeriesEditScope.THIS_ONLY), accounts = withCard)
+            assertTrue(viewModel.uiState.value.offersSettledChoice)
+
+            viewModel.setDate(LocalDate(2026, 7, 10))
+
+            assertFalse(viewModel.uiState.value.form.settled)
+            assertFalse(viewModel.uiState.value.offersSettledChoice)
+            viewModel.setSettled(true)
+            assertFalse(viewModel.uiState.value.form.settled)
+            viewModel.save()
+            assertEquals(LocalDate(2026, 7, 10), transactions.get("i2")!!.date)
+            assertNull(transactions.get("i2")!!.settledOn)
+            assertTrue(transactions.get("i2")!!.autoSettle)
+        }
+
+    @Test
     fun `GIVEN a saved entry WHEN repeating it in installments THEN it becomes the first one and undo gives it back`() =
         runTest {
             transactions.upsert(testTransaction("t1", amountCents = -9_000L))

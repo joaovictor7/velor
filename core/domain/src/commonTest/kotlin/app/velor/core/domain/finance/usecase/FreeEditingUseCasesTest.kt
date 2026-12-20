@@ -401,7 +401,7 @@ class FreeEditingUseCasesTest : BaseTest() {
                 categoryId = null,
             ),
         )
-        val base = AdjustmentEdit("adj", amountCents = 500L, date = TODAY)
+        val base = AdjustmentEdit("adj", amountCents = 500L, date = TODAY, description = "")
 
         assertEquals(
             FinanceError.AdjustmentTypeLocked,

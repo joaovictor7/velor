@@ -19,7 +19,7 @@ data class AdjustmentEdit(
     val id: String,
     val amountCents: Long,
     val date: LocalDate,
-    val description: String = "",
+    val description: String,
     val type: TransactionType = TransactionType.ADJUSTMENT,
     val accountId: String? = null,
 )

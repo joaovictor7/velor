@@ -194,6 +194,7 @@
     <string name="tx_monthly_info_from_this">Repete todo dia %1$d, a partir deste.</string>
     <string name="tx_monthly_info_short_from_this">Repete todo dia %1$d, no último dia nos meses mais curtos, a partir deste.</string>
     <string name="tx_error_future_settlement">Data futura não pode ficar como paga. Mude a data ou deixe pendente.</string>
+    <string name="tx_error_amount_too_large">O total da compra não pode passar do valor máximo. Diminua o valor.</string>
     <string name="tx_error_nothing_pending">Não restam lançamentos pendentes para alterar.</string>
     <string name="detail_stop_repeating">Parar de repetir</string>
     <string name="tx_series_day">Dia do mês</string>

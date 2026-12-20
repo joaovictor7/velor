@@ -66,6 +66,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.yearMonth
 
 internal class TransactionEditViewModel(
     private val key: TransactionEditNavKey,
@@ -187,9 +188,15 @@ internal class TransactionEditViewModel(
         val today = _uiState.value.today ?: return
         if (_uiState.value.isAdjustment && date > today) return
         updateState { state ->
-            val keepsPaid = state.series?.statement == true
-            state.copy(form = if (keepsPaid) state.form.copy(date = date) else state.form.withDate(date, today))
+            val form = when {
+                !state.keepsPaid -> state.form.withDate(date, today)
+                state.series?.statement == true && date.yearMonth > today.yearMonth ->
+                    state.form.copy(date = date, settled = false)
+                else -> state.form.copy(date = date, settled = state.form.settledChoice)
+            }
+            state.copy(form = form)
         }
+        refreshStatementMoves()
         quickText.touch(QuickField.Date)
         _uiState.update {
             it.copy(picker = null, datePickerVisible = false, saveFailed = false, saveIssue = null)
@@ -205,9 +212,10 @@ internal class TransactionEditViewModel(
 
     override fun setSettled(value: Boolean) {
         val state = _uiState.value
-        if (value && !state.canSettle && state.series?.statement != true) return
+        if (value && !state.canSettle && !state.paidKept) return
         updateForm { it.copy(settled = value, settledChoice = value) }
         _uiState.update { it.copy(saveIssue = null) }
+        refreshStatementMoves()
     }
 
     override fun setFirstOnStatement(value: Boolean) {
@@ -583,15 +591,18 @@ internal class TransactionEditViewModel(
             val series = storedSeries
             val target = key.transactionId
             val accountId = state.form.accountId
+            val date = state.form.date
             val today = state.today
+            val unchanged = accountId == state.initialForm.accountId && date == state.initialForm.date
             val moves = if (
                 info == null || !info.installment || series == null || target == null || today == null ||
-                accountId == null || accountId == state.initialForm.accountId
+                accountId == null || unchanged || (info.thisOnly && state.form.settled)
             ) {
                 0
             } else {
                 installmentsMovingToStatement(
                     series, seriesMembers, target, info.scope.toSeriesScope(), accountId, allAccounts, today,
+                    date.takeIf { info.thisOnly },
                 )
             }
             if (moves == state.statementMoves) state else state.copy(statementMoves = moves)
@@ -639,10 +650,10 @@ internal class TransactionEditViewModel(
             asyncTaskUtils.runFlowTask(flow = clock.observeToday()) { today ->
                 _uiState.update { state ->
                     val date = state.form.date
+                    val next = state.copy(today = today)
                     val stale = state.status == EntryStatus.Ready && state.form.settled &&
-                        state.series?.statement != true && date != null && !canSettleEntry(date, today)
-                    val form = if (stale) state.form.copy(settled = false) else state.form
-                    state.copy(today = today, form = form)
+                        !next.paidKept && date != null && !canSettleEntry(date, today)
+                    next.copy(form = if (stale) state.form.copy(settled = false) else state.form)
                 }
             }
         }
@@ -767,6 +778,8 @@ internal class TransactionEditViewModel(
         }
         FinanceError.FutureSettlement ->
             copy(saveIssue = SaveIssue.FutureSettlement, errorFocus = nextFocus(EntryField.Generic))
+        FinanceError.AmountTooLarge ->
+            copy(saveIssue = SaveIssue.AmountTooLarge, errorFocus = nextFocus(EntryField.Generic))
         FinanceError.OccurrenceSettled ->
             copy(saveIssue = SaveIssue.NothingPending, errorFocus = nextFocus(EntryField.Generic))
         FinanceError.CurrencyMismatch ->

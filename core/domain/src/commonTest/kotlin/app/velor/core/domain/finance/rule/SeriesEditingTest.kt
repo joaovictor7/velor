@@ -5,6 +5,7 @@ import app.velor.core.domain.finance.NOW
 import app.velor.core.domain.finance.TODAY
 import app.velor.core.domain.finance.account
 import app.velor.core.domain.finance.model.FinanceError
+import app.velor.core.domain.finance.model.FinanceLimits
 import app.velor.core.domain.finance.model.FinancialTransaction
 import app.velor.core.domain.finance.model.SeriesKind
 import app.velor.core.domain.finance.series
@@ -272,7 +273,7 @@ class SeriesEditingTest : BaseTest() {
             TODAY, NOW,
         ).getOrNull()
 
-        assertEquals(TODAY, write?.upserts?.single()?.settledOn)
+        assertEquals(LocalDate(2026, 6, 1), write?.upserts?.single()?.settledOn)
     }
 
     @Test
@@ -693,5 +694,138 @@ class SeriesEditingTest : BaseTest() {
         assertNotNull(write)
         assertEquals("b", write.series?.accountId)
         assertTrue(write.upserts.isEmpty())
+    }
+
+    private val card = account("card", settleInstallmentsFrom = LocalDate(2026, 6, 1))
+    private val cardAccounts = listOf(card, account("plain"))
+
+    private fun cardInstallment(
+        date: LocalDate,
+        settledOn: LocalDate? = null,
+    ) = transaction(
+        "i1", amountCents = -2_500L, date = date, settledOn = settledOn, accountId = "card", seriesId = "s",
+        installmentNumber = 1,
+    )
+
+    private fun cardPlan(row: FinancialTransaction) = series(
+        kind = SeriesKind.INSTALLMENT, amountCents = -5_000L, installments = 2, startDate = row.date,
+        accountId = "card",
+    )
+
+    @Test
+    fun `GIVEN an installment on a future statement WHEN moving only the account THEN it stays paid and the balance moves along`() {
+        val row = cardInstallment(LocalDate(2026, 6, 25))
+        val before = Ledger(cardAccounts, listOf(row), TODAY)
+        assertEquals(-2_500L, before.balance("card"))
+
+        val saved = planOccurrenceEdit(
+            cardPlan(row), listOf(row), row.id, SeriesScope.THIS_ONLY, OccurrenceEdit(accountId = "plain"),
+            cardAccounts, TODAY, NOW,
+        ).getOrNull()!!.upserts.single()
+
+        val after = Ledger(cardAccounts, listOf(saved), TODAY)
+        assertEquals(LocalDate(2026, 6, 1), saved.settledOn)
+        assertEquals(0L, after.balance("card"))
+        assertEquals(-2_500L, after.balance("plain"))
+    }
+
+    @Test
+    fun `GIVEN a manually paid installment with a future date WHEN changing the date THEN it stays paid without the date check`() {
+        val row = cardInstallment(LocalDate(2026, 6, 25), settledOn = LocalDate(2026, 6, 1))
+        val before = Ledger(cardAccounts, listOf(row), TODAY).balance("card")
+
+        val saved = planOccurrenceEdit(
+            cardPlan(row), listOf(row), row.id, SeriesScope.THIS_ONLY, OccurrenceEdit(date = LocalDate(2026, 6, 26)),
+            cardAccounts, TODAY, NOW,
+        ).getOrNull()!!.upserts.single()
+
+        assertEquals(LocalDate(2026, 6, 1), saved.settledOn)
+        assertEquals(before, Ledger(cardAccounts, listOf(saved), TODAY).balance("card"))
+    }
+
+    @Test
+    fun `GIVEN an installment on the statement WHEN moving the date to a future month THEN it is pending and follows that statement`() {
+        val row = cardInstallment(LocalDate(2026, 6, 10))
+        val plan = cardPlan(row)
+        assertEquals(-2_500L, Ledger(cardAccounts, listOf(row), TODAY).balance("card"))
+        val july = LocalDate(2026, 7, 10)
+
+        val implicit = planOccurrenceEdit(
+            plan, listOf(row), row.id, SeriesScope.THIS_ONLY, OccurrenceEdit(date = july), cardAccounts, TODAY, NOW,
+        ).getOrNull()!!.upserts.single()
+        val explicit = planOccurrenceEdit(
+            plan, listOf(row), row.id, SeriesScope.THIS_ONLY, OccurrenceEdit(date = july, settled = false),
+            cardAccounts, TODAY, NOW,
+        ).getOrNull()!!.upserts.single()
+
+        listOf(implicit, explicit).forEach { saved ->
+            assertNull(saved.settledOn)
+            assertTrue(saved.autoSettle)
+            assertEquals(0L, Ledger(cardAccounts, listOf(saved), TODAY).balance("card"))
+            assertEquals(-2_500L, Ledger(cardAccounts, listOf(saved), LocalDate(2026, 7, 15)).balance("card"))
+        }
+    }
+
+    @Test
+    fun `GIVEN a pending installment WHEN the new date lands on the statement THEN the count sees the new date`() {
+        val row = cardInstallment(LocalDate(2026, 7, 18))
+        val plan = cardPlan(row)
+
+        fun count(date: LocalDate?) = installmentsMovingToStatement(
+            plan, listOf(row), row.id, SeriesScope.THIS_ONLY, "card", cardAccounts, TODAY, date,
+        )
+
+        assertEquals(0, count(null))
+        assertEquals(1, count(LocalDate(2026, 6, 10)))
+        assertEquals(0, count(LocalDate(2026, 8, 10)))
+    }
+
+    @Test
+    fun `GIVEN an occurrence taken to another month WHEN changing the day of this and the next THEN it stays in that month`() {
+        val moved = monthlyTransactions.map {
+            if (it.id == "s@2026-06") it.copy(date = LocalDate(2026, 7, 3)) else it
+        }
+
+        val write = planOccurrenceEdit(
+            monthly, moved, "s@2026-06", SeriesScope.THIS_AND_NEXT, OccurrenceEdit(dayOfMonth = 20), accounts, TODAY, NOW,
+        ).getOrNull()!!
+
+        assertEquals(LocalDate(2026, 7, 20), write.upserts.first { it.id == "s@2026-06" }.date)
+        assertEquals(LocalDate(2026, 7, 20), write.upserts.first { it.id == "s@2026-07" }.date)
+        val months = write.upserts.map { it.occurrenceMonth }
+        assertEquals(months.toSet().size, months.size)
+        val saved = moved.filter { it.occurrenceMonth!! < YearMonth(2026, 6) } + write.upserts
+        val completed = write.series!!.occurrencesFrom(TODAY, FakeIdGenerator(), NOW, saved.map { it.occurrenceMonth!! }.toSet())
+        assertTrue(completed.none { it.occurrenceMonth in months })
+    }
+
+    @Test
+    fun `GIVEN a purchase total above the import ceiling WHEN editing an installment THEN fails and nothing is written`() {
+        val huge = -FinanceLimits.MAX_AMOUNT_CENTS
+        val second = installmentTransactions[1].id
+
+        val one = planOccurrenceEdit(
+            installments, installmentTransactions, second, SeriesScope.THIS_ONLY, OccurrenceEdit(amountCents = huge),
+            accounts, TODAY, NOW,
+        )
+        val fromHere = planOccurrenceEdit(
+            installments, installmentTransactions, second, SeriesScope.THIS_AND_NEXT, OccurrenceEdit(amountCents = huge),
+            accounts, TODAY, NOW,
+        )
+
+        assertEquals(FinanceError.AmountTooLarge, one.errorOrNull())
+        assertEquals(FinanceError.AmountTooLarge, fromHere.errorOrNull())
+    }
+
+    @Test
+    fun `GIVEN a shortened installment series WHEN changing one amount THEN the total is the sum of what is left`() {
+        val left = installmentTransactions.take(2)
+
+        val write = planOccurrenceEdit(
+            installments, left, left[1].id, SeriesScope.THIS_ONLY, OccurrenceEdit(amountCents = -3_750L), accounts,
+            TODAY, NOW,
+        ).getOrNull()!!
+
+        assertEquals(left[0].amountCents - 3_750L, write.series?.amountCents)
     }
 }

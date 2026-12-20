@@ -37,7 +37,7 @@ private const val CATEGORY_LEAD_FROM = 4
 private fun QuickPiece.carriesNews() = this !is QuickPiece.Description &&
     !(this is QuickPiece.Type && type == TransactionType.EXPENSE)
 
-internal enum class SaveIssue { Mismatch, UnexpectedCounterAmount, FutureSettlement, NothingPending }
+internal enum class SaveIssue { Mismatch, UnexpectedCounterAmount, FutureSettlement, NothingPending, AmountTooLarge }
 
 internal enum class EntryField(val hiddenWithKeypad: Boolean = false) {
     Amount,
@@ -285,17 +285,21 @@ internal data class TransactionEditUiState(
 
     val isAdjustment get() = form.type == TransactionType.ADJUSTMENT
 
-    val installmentsCountingAsPaid: Int
+    val installmentsCountingAsPaid get() = statementMoves
+
+    val keepsPaid: Boolean
         get() {
-            val info = series ?: return 0
-            if (!info.thisOnly) return statementMoves
-            val target = info.members.firstOrNull { it.id == info.targetId } ?: return 0
-            val date = form.date ?: return 0
-            val today = today ?: return 0
-            val changed = form.accountId != initialForm.accountId || date != initialForm.date
-            if (!info.installment || !target.autoSettle || initialForm.settled || form.settled || !changed) return 0
-            val from = account(form.accountId)?.settleInstallmentsFrom
-            return if (settlesInstallmentOn(from, date, today.yearMonth)) 1 else 0
+            val info = series ?: return false
+            val today = today ?: return false
+            val futureAtLoad = initialForm.date?.let { !canSettleEntry(it, today) } == true
+            return info.thisOnly && initialForm.settled && (info.statement || futureAtLoad)
+        }
+
+    val paidKept: Boolean
+        get() {
+            val date = form.date ?: return false
+            val today = today ?: return false
+            return keepsPaid && !(series?.statement == true && date.yearMonth > today.yearMonth)
         }
 
     val purchaseTotals: InstallmentPurchaseTotals?
@@ -371,7 +375,7 @@ internal data class TransactionEditUiState(
     val offersSettledChoice
         get() = when {
             isAdjustment -> false
-            series != null -> series.thisOnly && (canSettle || series.statement)
+            series != null -> series.thisOnly && (canSettle || paidKept)
             else -> canSettle && (!offersStatementChoice || firstMonthHasNoStatement)
         }
 
