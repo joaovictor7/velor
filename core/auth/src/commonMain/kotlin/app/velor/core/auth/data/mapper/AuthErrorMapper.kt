@@ -6,6 +6,7 @@ import app.velor.core.network.model.ApiError
 import kotlin.coroutines.cancellation.CancellationException
 
 private const val TOO_MANY_REQUESTS = 429
+private const val UNAUTHORIZED = 401
 
 internal fun ApiError.toAuthError(): AuthError = when (this) {
     is ApiError.Network -> AuthError.Network()
@@ -18,10 +19,15 @@ private fun ApiError.Server.serverToAuthError(): AuthError = when {
     code == ApiErrorCode.INVALID_CREDENTIALS -> AuthError.InvalidCredentials()
     code == ApiErrorCode.EMAIL_ALREADY_IN_USE -> AuthError.EmailAlreadyInUse()
     code == ApiErrorCode.WEAK_PASSWORD -> AuthError.WeakPassword()
+    code == ApiErrorCode.CURRENT_PASSWORD_INCORRECT -> AuthError.CurrentPasswordIncorrect()
+    code == ApiErrorCode.PASSWORD_NOT_SET -> AuthError.PasswordNotSet()
+    code == ApiErrorCode.PASSWORD_CHANGED_SIGN_IN_REQUIRED -> AuthError.PasswordChangedSignInRequired()
+    code == ApiErrorCode.ACCOUNT_NOT_FOUND -> AuthError.AccountNotFound()
     code == ApiErrorCode.INVALID_REFRESH_TOKEN -> AuthError.InvalidSession()
     code == ApiErrorCode.UNAUTHENTICATED || code == ApiErrorCode.TOKEN_EXPIRED -> AuthError.InvalidSession()
     code == ApiErrorCode.RATE_LIMITED || httpStatus == TOO_MANY_REQUESTS -> AuthError.TooManyRequests(retryAfterSeconds)
     code == ApiErrorCode.SERVICE_UNAVAILABLE -> AuthError.ServiceUnavailable()
+    code == null && httpStatus == UNAUTHORIZED -> AuthError.InvalidSession()
     else -> AuthError.Unknown(this)
 }
 

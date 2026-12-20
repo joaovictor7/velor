@@ -1,6 +1,5 @@
 package app.velor.feature.login.presentation.ui.unavailable
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -37,10 +36,9 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
-import app.velor.core.designsystem.resources.Res as DsRes
 import app.velor.core.designsystem.resources.ic_wifi_off
+import app.velor.core.designsystem.resources.Res as DsRes
 
-private val contentMaxWidth = VelorTheme.sizing.maxWidthContent
 private val iconSize = VelorTheme.sizing.controlMd
 
 @Composable
@@ -57,7 +55,7 @@ internal fun UnavailableScreen(
     }
     AppScaffold {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            ContentContainer(maxWidth = contentMaxWidth) {
+            ContentContainer(maxWidth = VelorTheme.sizing.maxWidthContent) {
                 Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                     Icon(
                         modifier = Modifier.size(iconSize),

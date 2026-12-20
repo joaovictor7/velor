@@ -1,0 +1,56 @@
+package app.velor.feature.settings.di
+
+import app.velor.core.designsystem.component.toast.ToastCenterMessenger
+import app.velor.core.router.interfaces.NavGraph
+import app.velor.core.ui.util.AsyncTaskUtils
+import app.velor.core.domain.finance.repository.FinanceStorageAvailability
+import app.velor.core.router.interfaces.SettingsEntryProvider
+import app.velor.feature.settings.analytic.screen.ExportDataScreenAnalytic
+import app.velor.feature.settings.analytic.screen.ImportDataScreenAnalytic
+import app.velor.feature.settings.analytic.screen.SettingsScreenAnalytic
+import app.velor.feature.settings.navigation.DataExchangeSettingsEntries
+import app.velor.feature.settings.navigation.NavGraphImpl
+import app.velor.feature.settings.presentation.ui.dataexport.ExportViewModel
+import app.velor.feature.settings.presentation.ui.dataimport.ImportViewModel
+import app.velor.feature.settings.presentation.ui.settings.viewmodel.SettingsViewModel
+import org.koin.core.module.dsl.viewModel
+import org.koin.core.qualifier.named
+import org.koin.dsl.module
+
+val featureSettingsModule = module {
+    factory<NavGraph>(named("feature_settings")) { NavGraphImpl() }
+    factory<SettingsEntryProvider>(named("settings_entries_data_exchange")) {
+        DataExchangeSettingsEntries(enabled = get<FinanceStorageAvailability>().isAvailable())
+    }
+    viewModel {
+        ExportViewModel(
+            analyticSender = get(),
+            exportData = get(),
+            storage = get(),
+            asyncTaskUtils = AsyncTaskUtils(get(), ExportDataScreenAnalytic),
+        )
+    }
+    viewModel {
+        ImportViewModel(
+            analyticSender = get(),
+            prepareImport = get(),
+            applyImport = get(),
+            storage = get(),
+            asyncTaskUtils = AsyncTaskUtils(get(), ImportDataScreenAnalytic),
+        )
+    }
+    viewModel {
+        SettingsViewModel(
+            analyticSender = get(),
+            appPreferencesRepository = get(),
+            buildConfigProvider = get(),
+            bffEndpointRepository = get(),
+            principalCurrency = get(),
+            storageAvailability = get(),
+            messenger = ToastCenterMessenger(get()),
+            signOutUseCase = get(),
+            entryProviders = getAll(),
+            asyncTaskUtils = AsyncTaskUtils(get(), SettingsScreenAnalytic),
+        )
+    }
+}

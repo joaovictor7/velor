@@ -1,0 +1,1022 @@
+package app.velor.feature.accounts.presentation.ui.edit.viewmodel
+
+import app.velor.core.analytic.sender.AnalyticSender
+import app.velor.core.domain.finance.model.AccountKind
+import app.velor.core.domain.finance.model.AmountKey
+import app.velor.core.domain.finance.model.FinancialAccount
+import app.velor.core.domain.finance.repository.FinancialAccountRepository
+import app.velor.core.domain.finance.model.InstitutionCatalog
+import app.velor.core.domain.finance.usecase.SaveAccountUseCase
+import app.velor.core.testing.BaseTest
+import app.velor.core.testing.finance.FakeFinanceClock
+import app.velor.core.testing.finance.FakeFinancialAccountRepository
+import app.velor.core.testing.finance.FakeFinancialTransactionRepository
+import app.velor.core.testing.finance.FakeInstitutionRepository
+import app.velor.core.testing.messaging.RecordingMessenger
+import app.velor.core.testing.finance.FakePrincipalCurrencyRepository
+import app.velor.core.testing.finance.SequentialIdGenerator
+import app.velor.core.ui.util.AsyncTaskUtils
+import app.velor.feature.accounts.analytic.screen.AccountEditScreenAnalytic
+import app.velor.feature.accounts.presentation.message.AccountMessage
+import app.velor.feature.accounts.presentation.BRADESCO
+import app.velor.feature.accounts.presentation.CAIXA
+import app.velor.feature.accounts.presentation.INTER
+import app.velor.feature.accounts.presentation.ITAU
+import app.velor.feature.accounts.presentation.NUBANK
+import app.velor.feature.accounts.presentation.SANTANDER
+import app.velor.feature.accounts.presentation.TEST_NOW
+import app.velor.feature.accounts.presentation.TEST_TODAY
+import app.velor.feature.accounts.presentation.testAccount
+import app.velor.feature.accounts.presentation.testTransaction
+import dev.mokkery.MockMode
+import dev.mokkery.mock
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.LocalDate
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+class AccountEditViewModelTest : BaseTest() {
+
+    private val transactions = FakeFinancialTransactionRepository()
+    private val accounts = FakeFinancialAccountRepository(transactions = transactions)
+    private val principal = FakePrincipalCurrencyRepository()
+    private val institutions = FakeInstitutionRepository()
+    private val clock = FakeFinanceClock(today = TEST_TODAY, now = TEST_NOW)
+    private val analyticSender = mock<AnalyticSender>(MockMode.autoUnit)
+    private val ids = SequentialIdGenerator()
+    private val messenger = RecordingMessenger<AccountMessage>()
+
+    private fun viewModel(accountId: String? = null) = AccountEditViewModel(
+        accountId = accountId,
+        analyticSender = analyticSender,
+        accounts = accounts,
+        institutionRepository = institutions,
+        principalCurrency = principal,
+        saveAccount = SaveAccountUseCase(accounts, transactions, clock, ids),
+        clock = clock,
+        ids = ids,
+        messenger = messenger,
+        asyncTaskUtils = AsyncTaskUtils(analyticSender, AccountEditScreenAnalytic),
+    )
+
+    private val state get() = lastViewModel!!.uiState.value
+    private var lastViewModel: AccountEditViewModel? = null
+
+    private fun create(accountId: String? = null) = viewModel(accountId).also { lastViewModel = it }
+
+    private fun catalog() {
+        institutions.catalog.value = InstitutionCatalog.Available(listOf(ITAU, BRADESCO))
+    }
+
+    @Test
+    fun `GIVEN a new account WHEN created THEN the form is empty and not dirty`() {
+        create()
+
+        assertTrue(state.loaded)
+        assertTrue(state.isNew)
+        assertEquals("", state.form.name)
+        assertTrue(state.form.includeInTotal)
+        assertFalse(state.dirty)
+    }
+
+    @Test
+    fun `GIVEN a stored account WHEN created THEN the form shows it and an unknown id is not found`() = runTest {
+        accounts.upsert(testAccount("a", name = "Nubank", sigla = "NU", openingBalanceCents = -4_200L))
+
+        create("a")
+        assertFalse(state.isNew)
+        assertEquals("Nubank", state.form.name)
+        assertEquals(4_200L, state.form.balanceMagnitudeCents)
+        assertTrue(state.form.balanceNegative)
+        assertFalse(state.dirty)
+
+        create("missing")
+        assertTrue(state.notFound)
+    }
+
+    @Test
+    fun `GIVEN a changed form WHEN asking to close THEN it asks to confirm and keep editing hides it`() = runTest {
+        val viewModel = create()
+        viewModel.setName("Carteira")
+
+        viewModel.requestClose()
+        assertTrue(state.dirty)
+        assertTrue(state.discardConfirmVisible)
+        assertFalse(state.closed)
+
+        viewModel.keepEditing()
+        assertFalse(state.discardConfirmVisible)
+        assertEquals("Carteira", state.form.name)
+    }
+
+    @Test
+    fun `GIVEN the discard confirmation WHEN discarding THEN the screen closes`() = runTest {
+        val viewModel = create()
+        viewModel.setName("Carteira")
+        viewModel.requestClose()
+
+        viewModel.discard()
+
+        assertTrue(state.closed)
+        assertTrue(accounts.stored.isEmpty())
+    }
+
+    @Test
+    fun `GIVEN an unchanged form WHEN asking to close THEN it closes without asking`() = runTest {
+        val viewModel = create()
+
+        viewModel.requestClose()
+
+        assertTrue(state.closed)
+        assertFalse(state.discardConfirmVisible)
+    }
+
+    @Test
+    fun `GIVEN a change that is typed back WHEN asking to close THEN the form is not dirty`() = runTest {
+        accounts.upsert(testAccount("a", name = "Nubank"))
+        val viewModel = create("a")
+
+        viewModel.setName("Nubanc")
+        viewModel.setName("Nubank")
+
+        assertFalse(state.dirty)
+    }
+
+    @Test
+    fun `GIVEN a blank name WHEN saving THEN the name error shows and nothing is written until typing again`() =
+        runTest {
+            val viewModel = create()
+            viewModel.setSigla("nu")
+
+            viewModel.save()
+
+            assertTrue(state.nameError)
+            assertFalse(state.saving)
+            assertTrue(accounts.stored.isEmpty())
+
+            viewModel.setName("Nubank")
+            assertFalse(state.nameError)
+        }
+
+    @Test
+    fun `GIVEN an untouched sigla WHEN the name changes THEN the sigla follows the name`() = runTest {
+        val viewModel = create()
+
+        viewModel.setName("Banco do Brasil")
+        assertEquals("BB", state.form.sigla)
+
+        viewModel.setName("Nubank")
+        assertEquals("NU", state.form.sigla)
+    }
+
+    @Test
+    fun `GIVEN a typed sigla WHEN the name changes THEN the typed sigla is kept`() = runTest {
+        val viewModel = create()
+        viewModel.setSigla("zz")
+
+        viewModel.setName("Nubank")
+
+        assertEquals("ZZ", state.form.sigla)
+    }
+
+    @Test
+    fun `GIVEN a sigla cleared completely WHEN the name changes THEN the suggestion applies again`() = runTest {
+        val viewModel = create()
+        viewModel.setSigla("zz")
+        viewModel.setSigla("")
+
+        viewModel.setName("Nubank")
+
+        assertEquals("NU", state.form.sigla)
+    }
+
+    @Test
+    fun `GIVEN a stored account WHEN its name changes THEN the sigla is not touched`() = runTest {
+        accounts.upsert(testAccount("a", name = "Nubank", sigla = "NU"))
+        val viewModel = create("a")
+
+        viewModel.setName("Banco do Brasil")
+
+        assertEquals("NU", state.form.sigla)
+    }
+
+    @Test
+    fun `GIVEN the suggestion in use by another account WHEN the name changes THEN the next letter is used`() =
+        runTest {
+            accounts.upsert(testAccount("other", sigla = "IN"))
+            val viewModel = create()
+
+            viewModel.setName("Inter")
+
+            assertEquals("IT", state.form.sigla)
+        }
+
+    @Test
+    fun `GIVEN a sigla error WHEN the name suggests a sigla THEN the error clears`() = runTest {
+        val viewModel = create()
+        viewModel.setName("N")
+        viewModel.save()
+        assertTrue(state.siglaError)
+
+        viewModel.setName("Nubank")
+
+        assertFalse(state.siglaError)
+        assertEquals("NU", state.form.sigla)
+    }
+
+    @Test
+    fun `GIVEN a sigla with one letter WHEN saving THEN the sigla error shows and clears when typing`() = runTest {
+        val viewModel = create()
+        viewModel.setName("Nubank")
+        viewModel.setSigla("n")
+
+        viewModel.save()
+
+        assertTrue(state.siglaError)
+        viewModel.setSigla("nu")
+        assertFalse(state.siglaError)
+        assertEquals("NU", state.form.sigla)
+    }
+
+    @Test
+    fun `GIVEN a valid form WHEN saving THEN the account is written and the screen closes`() = runTest {
+        val viewModel = create()
+        viewModel.setName(" Nubank ")
+        viewModel.setSigla("nu")
+        "12345".forEach { viewModel.pressBalanceKey(AmountKey.Digits(it.toString())) }
+        viewModel.pressBalanceKey(AmountKey.ToggleSign)
+
+        viewModel.save()
+
+        assertTrue(state.closed)
+
+        val stored = accounts.stored.single()
+        assertEquals("Nubank", stored.name)
+        assertEquals("NU", stored.sigla)
+        assertEquals(-12_345L, stored.openingBalanceCents)
+        assertEquals(TEST_TODAY, stored.openingDate)
+        assertFalse(state.saving)
+    }
+
+    @Test
+    fun `GIVEN the write fails WHEN saving THEN the failure shows and the form stays so a new attempt is possible`() =
+        runTest {
+            val viewModel = create()
+            viewModel.setName("Nubank")
+            viewModel.setSigla("nu")
+            accounts.failure = IllegalStateException("disk")
+
+            viewModel.save()
+
+            assertTrue(state.saveFailed)
+            assertFalse(state.saving)
+            assertEquals("Nubank", state.form.name)
+
+            accounts.failure = null
+            viewModel.save()
+            assertFalse(state.saveFailed)
+            assertEquals(1, accounts.stored.size)
+        }
+
+    @Test
+    fun `GIVEN another active account with the same sigla WHEN typing it THEN it warns but still saves`() = runTest {
+        accounts.upsert(testAccount("other", sigla = "NU"))
+        val viewModel = create()
+        viewModel.setName("Nubank 2")
+
+        viewModel.setSigla("nu")
+        assertTrue(state.siglaTaken)
+
+        viewModel.save()
+
+        assertTrue(state.closed)
+        assertEquals(2, accounts.stored.size)
+    }
+
+    @Test
+    fun `GIVEN an archived account or the own account with the sigla WHEN typing it THEN there is no warning`() =
+        runTest {
+            accounts.upsert(testAccount("old", sigla = "AR", archived = true))
+            accounts.upsert(testAccount("a", sigla = "NU"))
+            val viewModel = create("a")
+
+            assertFalse(state.siglaTaken)
+            viewModel.setSigla("ar")
+            assertFalse(state.siglaTaken)
+        }
+
+    @Test
+    fun `GIVEN the catalog unavailable WHEN opening the picker THEN it stays hidden and the form works by hand`() =
+        runTest {
+            val viewModel = create()
+
+            assertFalse(state.institutionAvailable)
+            viewModel.setInstitutionPickerVisible(true)
+            assertFalse(state.institutionPickerVisible)
+
+            viewModel.setName("Carteira")
+            viewModel.setSigla("ca")
+            viewModel.save()
+            assertEquals(1, accounts.stored.size)
+        }
+
+    @Test
+    fun `GIVEN the catalog available WHEN opening the picker THEN it lists and filters the institutions`() = runTest {
+        val viewModel = create()
+        catalog()
+
+        assertTrue(state.institutionAvailable)
+        viewModel.setInstitutionPickerVisible(true)
+        assertTrue(state.institutionPickerVisible)
+        assertEquals(2, state.institutionResults.size)
+
+        viewModel.setInstitutionQuery("itau")
+        assertEquals(listOf(ITAU), state.institutionResults)
+    }
+
+    @Test
+    fun `GIVEN more matches than the limit WHEN opening the picker THEN the list is cut and says there is more`() =
+        runTest {
+            val many = (1..60).map { ITAU.copy(ispb = "ispb-$it", name = "Banco $it") }
+            val viewModel = create()
+            institutions.catalog.value = InstitutionCatalog.Available(many)
+
+            viewModel.setInstitutionPickerVisible(true)
+
+            assertEquals(50, state.institutionResults.size)
+            assertTrue(state.institutionResultsTruncated)
+            viewModel.setInstitutionQuery("Banco 60")
+            assertFalse(state.institutionResultsTruncated)
+        }
+
+    @Test
+    fun `GIVEN untouched name and sigla WHEN choosing an institution THEN both are suggested and editable`() =
+        runTest {
+            val viewModel = create()
+            catalog()
+
+            viewModel.selectInstitution(ITAU.ispb)
+
+            assertEquals("Itaú", state.form.name)
+            assertEquals("IT", state.form.sigla)
+            assertEquals(ITAU.ispb, state.form.institutionIspb)
+            assertEquals(0, state.selectedBankIndex)
+            assertFalse(state.institutionPickerVisible)
+
+            viewModel.setName("Itaú pessoal")
+            viewModel.selectInstitution(BRADESCO.ispb)
+            assertEquals("Itaú pessoal", state.form.name)
+        }
+
+    @Test
+    fun `GIVEN a name already typed WHEN choosing an institution THEN the typed name is kept and the sigla is suggested`() =
+        runTest {
+            val viewModel = create()
+            catalog()
+            viewModel.setName("Minha conta")
+
+            viewModel.selectInstitution(ITAU.ispb)
+
+            assertEquals("Minha conta", state.form.name)
+            assertEquals("IT", state.form.sigla)
+        }
+
+    @Test
+    fun `GIVEN a sigla already typed WHEN choosing an institution THEN the typed sigla is kept`() = runTest {
+        val viewModel = create()
+        catalog()
+        viewModel.setSigla("xx")
+
+        viewModel.selectInstitution(ITAU.ispb)
+
+        assertEquals("XX", state.form.sigla)
+        assertEquals("Itaú", state.form.name)
+    }
+
+    @Test
+    fun `GIVEN a stored account WHEN choosing an institution THEN its name and sigla are never overwritten`() =
+        runTest {
+            accounts.upsert(testAccount("a", name = "Principal", sigla = "PR"))
+            val viewModel = create("a")
+            catalog()
+
+            viewModel.selectInstitution(ITAU.ispb)
+
+            assertEquals("Principal", state.form.name)
+            assertEquals("PR", state.form.sigla)
+            assertEquals(ITAU.ispb, state.form.institutionIspb)
+        }
+
+    @Test
+    fun `GIVEN an institution chosen WHEN removing it THEN the link is cleared and an unknown one is ignored`() =
+        runTest {
+            val viewModel = create()
+            catalog()
+            viewModel.selectInstitution(ITAU.ispb)
+
+            viewModel.selectInstitution("00000000")
+            assertEquals(ITAU.ispb, state.form.institutionIspb)
+
+            viewModel.selectInstitution(null)
+            assertNull(state.form.institutionIspb)
+            assertNull(state.selectedBankIndex)
+        }
+
+    @Test
+    fun `GIVEN a new account WHEN created THEN it starts without a statement and saving never asks for one`() =
+        runTest {
+            val viewModel = create()
+            viewModel.setName("Corrente")
+            viewModel.setSigla("co")
+
+            assertTrue(state.showSettleInstallments)
+            assertFalse(state.form.settleInstallments)
+            assertNull(state.form.statementClosingDay)
+            assertFalse(state.statementTurnsOn)
+            assertFalse(state.statementTurnsOff)
+
+            viewModel.save()
+
+            assertTrue(state.saved)
+            assertNull(accounts.stored.single().settleInstallmentsFrom)
+            assertNull(accounts.stored.single().statementClosingDay)
+        }
+
+    @Test
+    fun `GIVEN a new account WHEN a closing day is picked and saved THEN the statement starts this month with it`() =
+        runTest {
+            val viewModel = create()
+            viewModel.setName("Corrente")
+            viewModel.setSigla("co")
+            viewModel.setClosingSheetVisible(true)
+
+            viewModel.selectClosingDay(25)
+
+            assertEquals(25, state.form.statementClosingDay)
+            assertTrue(state.form.settleInstallments)
+            assertFalse(state.closingSheetVisible)
+            assertFalse(state.statementTurnsOn)
+            viewModel.save()
+
+            assertEquals(LocalDate(2026, 6, 1), accounts.stored.single().settleInstallmentsFrom)
+            assertEquals(25, accounts.stored.single().statementClosingDay)
+        }
+
+    @Test
+    fun `GIVEN an account without a statement WHEN a day is picked THEN it warns that this month counts as paid`() =
+        runTest {
+            accounts.upsert(testAccount("a"))
+            val viewModel = create("a")
+            assertFalse(state.statementTurnsOn)
+
+            viewModel.selectClosingDay(10)
+
+            assertTrue(state.statementTurnsOn)
+            assertFalse(state.statementTurnsOff)
+            assertTrue(state.dirty)
+            viewModel.save()
+            assertEquals(LocalDate(2026, 6, 1), accounts.get("a")!!.settleInstallmentsFrom)
+            assertEquals(10, accounts.get("a")!!.statementClosingDay)
+        }
+
+    @Test
+    fun `GIVEN an account in the old mode WHEN opened and saved untouched THEN it stays as it was`() = runTest {
+        accounts.upsert(testAccount("a", settleInstallmentsFrom = LocalDate(2026, 3, 1)))
+        val viewModel = create("a")
+
+        assertTrue(state.form.settleInstallments)
+        assertNull(state.form.statementClosingDay)
+        assertFalse(state.dirty)
+        assertFalse(state.statementTurnsOn)
+        assertFalse(state.statementTurnsOff)
+
+        viewModel.setName("Outro nome")
+        viewModel.save()
+
+        assertEquals(LocalDate(2026, 3, 1), accounts.get("a")!!.settleInstallmentsFrom)
+        assertNull(accounts.get("a")!!.statementClosingDay)
+    }
+
+    @Test
+    fun `GIVEN an account in the old mode WHEN a day is informed THEN there is no warning and the start is kept`() =
+        runTest {
+            accounts.upsert(testAccount("a", settleInstallmentsFrom = LocalDate(2026, 3, 1)))
+            val viewModel = create("a")
+
+            viewModel.selectClosingDay(10)
+
+            assertFalse(state.statementTurnsOn)
+            assertFalse(state.statementTurnsOff)
+            viewModel.save()
+            assertEquals(LocalDate(2026, 3, 1), accounts.get("a")!!.settleInstallmentsFrom)
+            assertEquals(10, accounts.get("a")!!.statementClosingDay)
+        }
+
+    @Test
+    fun `GIVEN an account in the old mode WHEN cleared and saved THEN it warns and the statement is gone`() = runTest {
+        accounts.upsert(testAccount("a", settleInstallmentsFrom = LocalDate(2026, 3, 1)))
+        val viewModel = create("a")
+
+        viewModel.clearStatement()
+
+        assertFalse(state.form.settleInstallments)
+        assertNull(state.form.statementClosingDay)
+        assertTrue(state.statementTurnsOff)
+        viewModel.save()
+        assertNull(accounts.get("a")!!.settleInstallmentsFrom)
+        assertNull(accounts.get("a")!!.statementClosingDay)
+    }
+
+    @Test
+    fun `GIVEN an account with a day WHEN the day changes THEN there is no warning and the start is kept`() = runTest {
+        accounts.upsert(
+            testAccount("a", settleInstallmentsFrom = LocalDate(2026, 3, 1), statementClosingDay = 25),
+        )
+        val viewModel = create("a")
+        assertEquals(25, state.form.statementClosingDay)
+
+        viewModel.selectClosingDay(5)
+
+        assertFalse(state.statementTurnsOn)
+        assertFalse(state.statementTurnsOff)
+        viewModel.save()
+        assertEquals(LocalDate(2026, 3, 1), accounts.get("a")!!.settleInstallmentsFrom)
+        assertEquals(5, accounts.get("a")!!.statementClosingDay)
+    }
+
+    @Test
+    fun `GIVEN an account with a day WHEN cleared and saved THEN it warns and the day is gone`() = runTest {
+        accounts.upsert(
+            testAccount("a", settleInstallmentsFrom = LocalDate(2026, 3, 1), statementClosingDay = 25),
+        )
+        val viewModel = create("a")
+
+        viewModel.clearStatement()
+
+        assertTrue(state.statementTurnsOff)
+        viewModel.save()
+        assertNull(accounts.get("a")!!.settleInstallmentsFrom)
+        assertNull(accounts.get("a")!!.statementClosingDay)
+    }
+
+    @Test
+    fun `GIVEN an account with a statement WHEN the kind stops accepting one and the statement is cleared THEN the turn off warning stays`() =
+        runTest {
+            accounts.upsert(
+                testAccount(
+                    "a",
+                    kind = AccountKind.CHECKING,
+                    settleInstallmentsFrom = LocalDate(2026, 3, 1),
+                    statementClosingDay = 25,
+                ),
+            )
+            val viewModel = create("a")
+
+            viewModel.setKind(AccountKind.CASH)
+            assertTrue(state.showSettleInstallments)
+            assertTrue(state.settleWillTurnOff)
+            viewModel.clearStatement()
+
+            assertFalse(state.showSettleInstallments)
+            assertFalse(state.settleWillTurnOff)
+            assertTrue(state.statementTurnsOff)
+            viewModel.save()
+            assertNull(accounts.get("a")!!.settleInstallmentsFrom)
+            assertNull(accounts.get("a")!!.statementClosingDay)
+        }
+
+    @Test
+    fun `GIVEN a picked day WHEN the sheet opens and closes THEN the draft is kept and an invalid day is ignored`() =
+        runTest {
+            val viewModel = create()
+            viewModel.selectClosingDay(12)
+
+            viewModel.setClosingSheetVisible(true)
+            assertTrue(state.closingSheetVisible)
+            viewModel.selectClosingDay(0)
+            viewModel.selectClosingDay(32)
+            viewModel.setClosingSheetVisible(false)
+
+            assertFalse(state.closingSheetVisible)
+            assertEquals(12, state.form.statementClosingDay)
+            assertTrue(state.form.settleInstallments)
+        }
+
+    @Test
+    fun `GIVEN a kind that does not allow the statement WHEN opening the sheet THEN it stays closed`() = runTest {
+        val viewModel = create()
+        viewModel.setKind(AccountKind.CASH)
+
+        assertFalse(state.showSettleInstallments)
+        viewModel.setClosingSheetVisible(true)
+
+        assertFalse(state.closingSheetVisible)
+    }
+
+    @Test
+    fun `GIVEN the option on WHEN changing to a kind that does not allow it THEN it stays on with a warning`() =
+        runTest {
+            val viewModel = create()
+            viewModel.selectClosingDay(10)
+
+            viewModel.setKind(AccountKind.CASH)
+
+            assertTrue(state.form.settleInstallments)
+            assertTrue(state.showSettleInstallments)
+            assertTrue(state.settleWillTurnOff)
+
+            viewModel.setKind(AccountKind.CHECKING)
+            assertFalse(state.settleWillTurnOff)
+        }
+
+    @Test
+    fun `GIVEN the option on and a kind that does not allow it WHEN saving THEN the account is saved with it off`() =
+        runTest {
+            accounts.upsert(
+                testAccount("a", kind = AccountKind.CHECKING, settleInstallmentsFrom = LocalDate(2026, 3, 1)),
+            )
+            val viewModel = create("a")
+            viewModel.setKind(AccountKind.CASH)
+
+            viewModel.save()
+
+            assertNull(accounts.get("a")!!.settleInstallmentsFrom)
+            assertEquals(AccountKind.CASH, accounts.get("a")!!.kind)
+        }
+
+    @Test
+    fun `GIVEN a save that succeeded WHEN saving again THEN no second account is created`() = runTest {
+        val viewModel = create()
+        viewModel.setName("Nubank")
+        viewModel.setSigla("nu")
+
+        viewModel.save()
+        viewModel.save()
+
+        assertEquals(1, accounts.stored.size)
+        assertTrue(state.saved)
+    }
+
+    @Test
+    fun `GIVEN a failed save WHEN saving again THEN the account keeps the id of the form`() = runTest {
+        val viewModel = create()
+        viewModel.setName("Nubank")
+        viewModel.setSigla("nu")
+        accounts.failure = IllegalStateException("disk")
+        viewModel.save()
+        accounts.failure = null
+
+        viewModel.save()
+        viewModel.save()
+
+        assertEquals(listOf("id-1"), accounts.stored.map { it.id })
+    }
+
+    @Test
+    fun `GIVEN a stored balance WHEN typing the first digit THEN it replaces the stored value`() = runTest {
+        accounts.upsert(testAccount("a", openingBalanceCents = -5_000L))
+        val viewModel = create("a")
+        assertTrue(state.balancePrefilled)
+
+        viewModel.pressBalanceKey(AmountKey.Digits("7"))
+
+        assertFalse(state.balancePrefilled)
+        assertEquals(7L, state.form.balanceMagnitudeCents)
+        assertFalse(state.form.balanceNegative)
+    }
+
+    @Test
+    fun `GIVEN quick taps WHEN typing digits THEN every key accumulates on the current value`() = runTest {
+        val viewModel = create()
+
+        listOf("1", "2", "00", "3").forEach { viewModel.pressBalanceKey(AmountKey.Digits(it)) }
+        assertEquals(12_003L, state.form.balanceMagnitudeCents)
+
+        viewModel.pressBalanceKey(AmountKey.Backspace)
+        assertEquals(1_200L, state.form.balanceMagnitudeCents)
+
+        viewModel.pressBalanceKey(AmountKey.Clear)
+        assertEquals(0L, state.form.balanceMagnitudeCents)
+    }
+
+    @Test
+    fun `GIVEN a save in progress WHEN asking to close THEN the request is ignored until it finishes`() = runTest {
+        val gate = CompletableDeferred<Unit>()
+        val gated = object : FinancialAccountRepository by accounts {
+            override suspend fun upsert(account: FinancialAccount) {
+                gate.await()
+                accounts.upsert(account)
+            }
+        }
+        val viewModel = AccountEditViewModel(
+            accountId = null,
+            analyticSender = analyticSender,
+            accounts = gated,
+            institutionRepository = institutions,
+            principalCurrency = principal,
+            saveAccount = SaveAccountUseCase(gated, transactions, clock, ids),
+            clock = clock,
+            ids = ids,
+            messenger = messenger,
+            asyncTaskUtils = AsyncTaskUtils(analyticSender, AccountEditScreenAnalytic),
+        )
+        viewModel.setName("Nubank")
+        viewModel.setSigla("nu")
+
+        viewModel.save()
+        viewModel.requestClose()
+
+        assertTrue(viewModel.uiState.value.saving)
+        assertFalse(viewModel.uiState.value.discardConfirmVisible)
+        assertFalse(viewModel.uiState.value.closed)
+
+        gate.complete(Unit)
+        assertTrue(viewModel.uiState.value.closed)
+        assertEquals(1, accounts.stored.size)
+    }
+
+    @Test
+    fun `GIVEN a stored account WHEN saving an edit THEN its opening date is preserved`() = runTest {
+        accounts.upsert(testAccount("a"))
+        val viewModel = create("a")
+        viewModel.setName("Outro nome")
+
+        viewModel.save()
+
+        val stored = accounts.stored.single()
+        assertEquals("Outro nome", stored.name)
+        assertEquals(LocalDate(2026, 1, 1), stored.openingDate)
+    }
+
+    @Test
+    fun `GIVEN a stored account WHEN it is deleted before saving THEN saving reports it as not found`() = runTest {
+        accounts.upsert(testAccount("a"))
+        val viewModel = create("a")
+        viewModel.setName("Outro nome")
+        accounts.delete("a", TEST_NOW)
+
+        viewModel.save()
+
+        assertTrue(state.notFound)
+        assertTrue(accounts.stored.isEmpty())
+    }
+
+    @Test
+    fun `GIVEN the read of the account fails WHEN created THEN it is a load failure that retry recovers from`() =
+        runTest {
+            val failing = object : FinancialAccountRepository by accounts {
+                var fail = true
+
+                override suspend fun get(id: String): FinancialAccount? {
+                    if (fail) error("disk")
+                    return accounts.get(id)
+                }
+            }
+            accounts.upsert(testAccount("a"))
+            val viewModel = AccountEditViewModel(
+                accountId = "a",
+                analyticSender = analyticSender,
+                accounts = failing,
+                institutionRepository = institutions,
+                principalCurrency = principal,
+                saveAccount = SaveAccountUseCase(accounts, transactions, clock, ids),
+                clock = clock,
+                ids = ids,
+                messenger = messenger,
+                asyncTaskUtils = AsyncTaskUtils(analyticSender, AccountEditScreenAnalytic),
+            )
+            assertTrue(viewModel.uiState.value.loadFailed)
+            assertFalse(viewModel.uiState.value.notFound)
+
+            failing.fail = false
+            viewModel.retry()
+
+            assertFalse(viewModel.uiState.value.loadFailed)
+            assertEquals("Conta a", viewModel.uiState.value.form.name)
+        }
+
+    @Test
+    fun `GIVEN a stored account with the option on WHEN its kind does not allow it THEN the switch still shows to turn it off`() =
+        runTest {
+            accounts.upsert(testAccount("a", kind = AccountKind.CASH, settleInstallmentsFrom = LocalDate(2026, 3, 1)))
+
+            create("a")
+
+            assertTrue(state.showSettleInstallments)
+        }
+
+    @Test
+    fun `GIVEN the catalog WHEN it arrives THEN the grid lists the featured banks in order`() = runTest {
+        create()
+        institutions.catalog.value =
+            InstitutionCatalog.Available(listOf(SANTANDER, CAIXA, ITAU, BRADESCO, INTER, NUBANK))
+
+        assertEquals(listOf(NUBANK, INTER, ITAU, BRADESCO, CAIXA), state.bankGrid)
+        assertNull(state.selectedBankIndex)
+    }
+
+    @Test
+    fun `GIVEN no catalog WHEN the form opens THEN there is no grid and nothing blocks saving`() = runTest {
+        val viewModel = create()
+
+        assertTrue(state.bankGrid.isEmpty())
+        viewModel.setName("Carteira")
+        viewModel.setSigla("ca")
+        viewModel.save()
+        assertEquals(1, accounts.stored.size)
+    }
+
+    @Test
+    fun `GIVEN a stored account WHEN the catalog arrives late THEN the form stays clean`() =
+        runTest {
+            accounts.upsert(testAccount("a", name = "Meu banco", sigla = "SA", institutionIspb = SANTANDER.ispb))
+            create("a")
+            assertTrue(state.bankGrid.isEmpty())
+
+            institutions.catalog.value = InstitutionCatalog.Available(listOf(NUBANK, SANTANDER))
+
+            assertEquals(listOf(NUBANK, SANTANDER), state.bankGrid)
+            assertEquals(1, state.selectedBankIndex)
+            assertFalse(state.dirty)
+            assertEquals("Meu banco", state.form.name)
+            assertEquals("SA", state.form.sigla)
+        }
+
+    @Test
+    fun `GIVEN a bank picked from the search WHEN not featured THEN it joins the grid selected`() = runTest {
+        val viewModel = create()
+        institutions.catalog.value = InstitutionCatalog.Available(listOf(NUBANK, SANTANDER))
+
+        viewModel.selectInstitution(SANTANDER.ispb)
+
+        assertEquals(listOf(NUBANK, SANTANDER), state.bankGrid)
+        assertEquals(1, state.selectedBankIndex)
+        viewModel.selectInstitution(NUBANK.ispb)
+        assertEquals(listOf(NUBANK, SANTANDER), state.bankGrid)
+        assertEquals(0, state.selectedBankIndex)
+    }
+
+    @Test
+    fun `GIVEN a stored bank outside the featured ones WHEN another bank is picked THEN the original stays in the grid`() =
+        runTest {
+            accounts.upsert(testAccount("a", institutionIspb = SANTANDER.ispb))
+            val viewModel = create("a")
+            institutions.catalog.value = InstitutionCatalog.Available(listOf(NUBANK, SANTANDER))
+
+            viewModel.selectInstitution(NUBANK.ispb)
+
+            assertEquals(listOf(NUBANK, SANTANDER), state.bankGrid)
+            viewModel.selectInstitution(SANTANDER.ispb)
+            assertEquals(SANTANDER.ispb, state.form.institutionIspb)
+            assertFalse(state.dirty)
+        }
+
+    @Test
+    fun `GIVEN the selected bank WHEN picking it again THEN the account keeps the bank`() = runTest {
+        val viewModel = create()
+        institutions.catalog.value = InstitutionCatalog.Available(listOf(NUBANK, SANTANDER))
+        viewModel.selectInstitution(NUBANK.ispb)
+
+        viewModel.selectInstitution(NUBANK.ispb)
+
+        assertEquals(NUBANK.ispb, state.form.institutionIspb)
+        assertEquals(0, state.selectedBankIndex)
+    }
+
+    @Test
+    fun `GIVEN a new account WHEN created THEN it starts in the principal currency and is not dirty`() {
+        principal.current.value = "USD"
+
+        create()
+
+        assertEquals("USD", state.form.currency)
+        assertFalse(state.currencyLocked)
+        assertFalse(state.dirty)
+    }
+
+    @Test
+    fun `GIVEN a typed balance WHEN choosing another currency THEN the number is kept and the form changes`() {
+        val viewModel = create()
+        viewModel.pressBalanceKey(AmountKey.Digits("1"))
+        viewModel.pressBalanceKey(AmountKey.Digits("5"))
+        viewModel.setCurrencySheetVisible(true)
+        assertTrue(state.currencySheetVisible)
+
+        viewModel.selectCurrency("EUR")
+
+        assertEquals("EUR", state.form.currency)
+        assertEquals(15L, state.form.balanceMagnitudeCents)
+        assertFalse(state.currencySheetVisible)
+        assertTrue(state.dirty)
+    }
+
+    @Test
+    fun `GIVEN a code that is not supported WHEN choosing it THEN the currency does not change`() {
+        val viewModel = create()
+
+        viewModel.selectCurrency("JPY")
+
+        assertEquals("BRL", state.form.currency)
+        assertFalse(state.dirty)
+    }
+
+    @Test
+    fun `GIVEN a new account in euros WHEN saving THEN the account is stored in euros`() = runTest {
+        val viewModel = create()
+        viewModel.setName("Wise")
+        viewModel.selectCurrency("EUR")
+
+        viewModel.save()
+
+        assertTrue(state.saved)
+        assertEquals("EUR", accounts.stored.single().currency)
+    }
+
+    @Test
+    fun `GIVEN an account with records WHEN created THEN the currency is locked and cannot be picked`() = runTest {
+        accounts.upsert(testAccount("a", currency = "USD"))
+        transactions.upsert(testTransaction("t", "a"))
+        val viewModel = create("a")
+
+        assertTrue(state.currencyLocked)
+        assertEquals("USD", state.form.currency)
+        viewModel.setCurrencySheetVisible(true)
+        assertFalse(state.currencySheetVisible)
+        viewModel.selectCurrency("EUR")
+        assertEquals("USD", state.form.currency)
+    }
+
+    @Test
+    fun `GIVEN an account without records WHEN created THEN the currency is free to change`() = runTest {
+        accounts.upsert(testAccount("a", currency = "USD"))
+
+        val viewModel = create("a")
+        viewModel.selectCurrency("EUR")
+
+        assertFalse(state.currencyLocked)
+        assertEquals("EUR", state.form.currency)
+        viewModel.save()
+        assertEquals("EUR", accounts.stored.single().currency)
+    }
+
+    @Test
+    fun `GIVEN a record created after opening WHEN saving another currency THEN the form locks`() =
+        runTest {
+            accounts.upsert(testAccount("a", currency = "USD"))
+            val viewModel = create("a")
+            viewModel.selectCurrency("EUR")
+            transactions.upsert(testTransaction("t", "a"))
+
+            viewModel.save()
+
+            assertFalse(state.saved)
+            assertFalse(state.saveFailed)
+            assertTrue(state.currencyLocked)
+            assertEquals("USD", state.form.currency)
+            assertEquals("USD", accounts.stored.single().currency)
+        }
+
+    @Test
+    fun `GIVEN a stored currency this version does not know WHEN saving THEN it is kept`() = runTest {
+        accounts.upsert(testAccount("a", currency = "JPY"))
+        val viewModel = create("a")
+        assertEquals("JPY", state.form.currency)
+        viewModel.setName("Outra")
+
+        viewModel.save()
+
+        assertTrue(state.saved)
+        assertEquals("JPY", accounts.stored.single().currency)
+    }
+
+    @Test
+    fun `GIVEN the accounts read fails WHEN the form is open THEN the person is told once and keeps what was typed`() =
+        runTest {
+            val broken = object : FinancialAccountRepository by accounts {
+                override fun observeAll(): Flow<List<FinancialAccount>> = flow { throw IllegalStateException("read") }
+            }
+            val viewModel = AccountEditViewModel(
+                accountId = null,
+                analyticSender = analyticSender,
+                accounts = broken,
+                institutionRepository = institutions,
+                principalCurrency = principal,
+                saveAccount = SaveAccountUseCase(accounts, transactions, clock, ids),
+                clock = clock,
+                ids = ids,
+                messenger = messenger,
+                asyncTaskUtils = AsyncTaskUtils(analyticSender, AccountEditScreenAnalytic),
+            )
+
+            viewModel.setName("Nubank")
+
+            assertEquals("Nubank", viewModel.uiState.value.form.name)
+            assertEquals(listOf(AccountMessage.ReadFailed), messenger.shown.map { it.message })
+        }
+}

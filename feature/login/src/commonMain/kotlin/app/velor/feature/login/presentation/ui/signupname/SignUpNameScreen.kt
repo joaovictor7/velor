@@ -1,5 +1,6 @@
 package app.velor.feature.login.presentation.ui.signupname
 
+import app.velor.core.designsystem.component.field.Field
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -25,16 +26,16 @@ import app.velor.core.designsystem.component.textfield.TextField
 import app.velor.core.designsystem.composition.LocalWindowWidthClass
 import app.velor.core.designsystem.theme.VelorTheme
 import app.velor.core.designsystem.window.WindowWidthClass
-import app.velor.core.domain.model.lastaccess.LastAccessSnapshot
+import app.velor.core.domain.util.isValidDisplayName
+import app.velor.core.domain.util.isValidEmail
 import app.velor.core.router.model.NavigationModel
 import app.velor.core.ui.interfaces.Intent
 import app.velor.core.ui.util.UiEventsObserver
 import app.velor.feature.login.presentation.ui.component.LoginLayout
+import app.velor.feature.login.presentation.ui.lastaccess.LastAccessState
 import app.velor.feature.login.presentation.ui.signupname.viewmodel.SignUpNameIntent
 import app.velor.feature.login.presentation.ui.signupname.viewmodel.SignUpNameIntentReceiver
 import app.velor.feature.login.presentation.ui.signupname.viewmodel.SignUpNameUiEvent
-import app.velor.feature.login.presentation.util.isValidDisplayName
-import app.velor.feature.login.presentation.util.isValidEmail
 import app.velor.feature.login.resources.Res
 import app.velor.feature.login.resources.login_continue
 import app.velor.feature.login.resources.login_create_account
@@ -52,7 +53,7 @@ internal fun SignUpNameScreen(
     onExecuteIntent: (Intent<SignUpNameIntentReceiver>) -> Unit = {},
     onNavigate: (NavigationModel) -> Unit = {},
     onBack: () -> Unit = {},
-    lastAccess: LastAccessSnapshot? = null,
+    lastAccess: LastAccessState = LastAccessState.Sample,
 ) {
     val name = rememberTextFieldState()
     val email = rememberTextFieldState()
@@ -75,10 +76,9 @@ internal fun SignUpNameScreen(
         lastAccess = lastAccess,
         onBack = onBack,
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs)) {
-            Text(text = stringResource(Res.string.login_name_label), variant = TextVariant.Kicker)
+        Field(label = stringResource(Res.string.login_name_label)) { fieldModifier ->
             TextField(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().then(fieldModifier),
                 state = name,
                 keyboardOptions = KeyboardOptions(
                     capitalization = KeyboardCapitalization.Words,
@@ -86,10 +86,9 @@ internal fun SignUpNameScreen(
                 ),
             )
         }
-        Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs)) {
-            Text(text = stringResource(Res.string.login_email_label), variant = TextVariant.Kicker)
+        Field(label = stringResource(Res.string.login_email_label)) { fieldModifier ->
             TextField(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().then(fieldModifier),
                 state = email,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Done),
                 onKeyboardAction = KeyboardActionHandler { submit() },

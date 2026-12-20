@@ -6,10 +6,16 @@ import app.velor.core.security.provider.CipherProvider
 import app.velor.core.security.provider.CipherProviderImpl
 import org.koin.core.module.Module
 import org.koin.core.module.dsl.singleOf
+import org.koin.core.qualifier.named
 import org.koin.dsl.bind
 import org.koin.dsl.module
 
+const val DATABASE_CIPHER_QUALIFIER = "database_cipher"
+private const val SESSION_KEY_ALIAS = "aes_key_alias"
+private const val DATABASE_KEY_ALIAS = "velor_database_key_alias"
+
 internal actual val coreSecurityPlatformModule: Module = module {
-    singleOf(::CipherProviderImpl) bind CipherProvider::class
+    single<CipherProvider> { CipherProviderImpl(SESSION_KEY_ALIAS) }
+    single<CipherProvider>(named(DATABASE_CIPHER_QUALIFIER)) { CipherProviderImpl(DATABASE_KEY_ALIAS) }
     singleOf(::BiometricAvailabilityProviderImpl) bind BiometricAvailabilityProvider::class
 }

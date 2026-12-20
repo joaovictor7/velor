@@ -6,8 +6,15 @@ import app.velor.core.data.di.coreDataModule
 import app.velor.core.designsystem.di.coreDesignSystemModule
 import app.velor.core.network.di.coreNetworkModule
 import app.velor.core.security.di.coreSecurityModule
+import app.velor.feature.accounts.di.featureAccountsModule
+import app.velor.feature.categories.di.featureCategoriesModule
+import app.velor.feature.home.di.featureHomeModule
+import app.velor.feature.insights.di.featureInsightsModule
 import app.velor.feature.login.di.featureLoginModule
+import app.velor.feature.profile.di.featureProfileModule
 import app.velor.feature.root.di.featureRootModule
+import app.velor.feature.settings.di.featureSettingsModule
+import app.velor.feature.transactions.di.featureTransactionsModule
 import org.koin.core.module.Module
 
 /**
@@ -22,8 +29,15 @@ val sharedModules: List<Module> = listOf(
     coreDesignSystemModule,
     coreNetworkModule,
     coreSecurityModule,
+    featureAccountsModule,
+    featureCategoriesModule,
+    featureHomeModule,
+    featureInsightsModule,
     featureLoginModule,
+    featureProfileModule,
     featureRootModule,
+    featureSettingsModule,
+    featureTransactionsModule,
 )
 
 /** Modules that bind the platform specific contracts, such as `BuildConfigProvider` on iOS and Web. */

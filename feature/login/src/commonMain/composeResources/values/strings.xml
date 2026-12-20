@@ -52,13 +52,11 @@
     <string name="login_name_label">Name</string>
     <string name="login_continue">Continue</string>
     <string name="login_sign_up_password_title">Create a password</string>
-    <string name="login_strength_label">Password strength</string>
-    <string name="login_strength_weak">Still weak</string>
-    <string name="login_strength_good">Good password</string>
-    <string name="login_strength_strong">Strong password</string>
     <string name="login_requirement_length">8 characters</string>
     <string name="login_requirement_letter">1 letter</string>
     <string name="login_requirement_number">1 number</string>
+    <string name="login_requirement_met">Met</string>
+    <string name="login_requirement_not_met">Not met</string>
     <string name="login_sign_up_button">Create account</string>
     <string name="login_sign_up_terms">By creating, you accept the %1$s and the %2$s</string>
     <string name="login_error_email_in_use">There is already an account with this e-mail.</string>
@@ -79,5 +77,13 @@
     <string name="login_terms_privacy">%1$s · %2$s</string>
     <string name="login_sample_name_5">Pharmacy</string>
     <string name="login_spending_chart_description">Spending per day this month</string>
+    <string name="login_last_access_value_hidden">Hidden value</string>
+    <string name="login_last_access_entry_income">Income</string>
+    <string name="login_last_access_entry_transfer">Transfer</string>
+    <string name="login_last_access_entry_expense">Expense</string>
     <string name="login_social_coming_soon">Google and Facebook coming soon</string>
+    <string name="login_notice_password_changed">Your password was changed. Sign in with the new password.</string>
+    <string name="login_notice_password_maybe_changed">Your password may have been changed. If the old one does not work, try the new one.</string>
+    <string name="login_notice_account_gone">This account was deleted and its data was removed from this device.</string>
+    <string name="login_notice_email_pending">You asked to change your e-mail. If you opened the link, sign in with the new e-mail.</string>
 </resources>

@@ -22,12 +22,12 @@ private val navRailHorizontalPadding = VelorTheme.spacing.md
 fun NavRail(
     modifier: Modifier = Modifier,
     items: List<NavBarItem>,
-    action: NavAction,
+    action: NavAction? = null,
     footer: (@Composable ColumnScope.() -> Unit)? = null,
 ) {
     NavPanel(modifier = modifier, width = navRailWidth, horizontalPadding = navRailHorizontalPadding) {
         NavBrand(text = "V", compact = true)
-        NavActionButton(action = action, compact = true)
+        if (action != null) NavActionButton(action = action, compact = true)
         items.forEach { item ->
             NavItem(
                 icon = item.icon,

@@ -14,6 +14,10 @@ internal class PreferenceDataSourceImpl(
         }
     }
 
+    override suspend fun <T> removeData(key: Preferences.Key<T>) {
+        dataStore.edit { preferences -> preferences.remove(key) }
+    }
+
     override fun <T> getData(onGetValue: (Preferences) -> T) = dataStore.data.map {
         onGetValue.invoke(it)
     }

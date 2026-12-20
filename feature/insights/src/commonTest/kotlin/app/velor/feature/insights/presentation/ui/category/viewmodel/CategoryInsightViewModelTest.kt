@@ -1,0 +1,160 @@
+package app.velor.feature.insights.presentation.ui.category.viewmodel
+
+import app.cash.turbine.test
+import app.velor.core.analytic.sender.AnalyticSender
+import app.velor.core.domain.finance.model.Category
+import app.velor.core.domain.finance.model.DefaultCategory
+import app.velor.core.domain.finance.usecase.ObserveLedgerUseCase
+import app.velor.core.router.navkey.categories.CategoryEditNavKey
+import app.velor.core.router.navkey.insights.CategoryInsightNavKey
+import app.velor.core.router.navkey.transactions.TransactionDetailNavKey
+import app.velor.core.testing.BaseTest
+import app.velor.core.testing.finance.FakeCategoryRepository
+import app.velor.core.testing.finance.FakeFinanceClock
+import app.velor.core.testing.finance.FakeFinancialAccountRepository
+import app.velor.core.testing.finance.FakeFinancialTransactionRepository
+import app.velor.core.testing.finance.FakeInstitutionRepository
+import app.velor.core.testing.finance.FakeLedgerReadingRepository
+import app.velor.core.testing.finance.FakeTransactionSeriesRepository
+import app.velor.core.ui.util.AsyncTaskUtils
+import app.velor.feature.insights.TEST_NOW
+import app.velor.feature.insights.TEST_TODAY
+import app.velor.feature.insights.analytic.screen.CategoryInsightScreenAnalytic
+import app.velor.feature.insights.testAccount
+import app.velor.feature.insights.testCategory
+import app.velor.feature.insights.testExpense
+import dev.mokkery.MockMode
+import dev.mokkery.mock
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.LocalDate
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+
+class CategoryInsightViewModelTest : BaseTest() {
+
+    private val accounts = FakeFinancialAccountRepository()
+    private val transactions = FakeFinancialTransactionRepository()
+    private val other = Category(
+        "other", "Outros", "OU", app.velor.core.domain.finance.model.CategoryFlow.EXPENSE,
+        DefaultCategory.OTHER_EXPENSE.key, TEST_NOW, TEST_NOW,
+    )
+    private val categories = FakeCategoryRepository(listOf(testCategory("food"), other))
+    private val clock = FakeFinanceClock(today = TEST_TODAY, now = TEST_NOW)
+    private val analyticSender = mock<AnalyticSender>(MockMode.autoUnit)
+    private val dispatcher = UnconfinedTestDispatcher()
+
+    private fun viewModel(key: CategoryInsightNavKey) = CategoryInsightViewModel(
+        key = key,
+        analyticSender = analyticSender,
+        observeLedger = ObserveLedgerUseCase(FakeLedgerReadingRepository(accounts, transactions), clock, dispatcher),
+        categories = categories,
+        series = FakeTransactionSeriesRepository(),
+        institutionRepository = FakeInstitutionRepository(),
+        computation = dispatcher,
+        asyncTaskUtils = AsyncTaskUtils(analyticSender, CategoryInsightScreenAnalytic),
+    )
+
+    private suspend fun givenData() {
+        accounts.upsert(testAccount("a"))
+        transactions.upsert(testExpense("jun-1", 6_000L, "food", LocalDate(2026, 6, 10)))
+        transactions.upsert(testExpense("jun-2", 3_000L, "food", LocalDate(2026, 6, 12)))
+        transactions.upsert(testExpense("jun-other", 1_000L, "gone", LocalDate(2026, 6, 11)))
+        transactions.upsert(testExpense("may", 12_000L, "food", LocalDate(2026, 5, 3)))
+    }
+
+    @Test
+    fun `GIVEN a category WHEN created THEN it has the month total share bars average and entries`() = runTest {
+        givenData()
+
+        val state = viewModel(CategoryInsightNavKey("food")).uiState.value
+
+        assertEquals(CategoryInsightStatus.Ready, state.status)
+        assertEquals(9_000L, state.cents)
+        assertEquals(90, state.percent)
+        assertEquals(6, state.months.size)
+        assertEquals(12_000L, state.averageCents)
+        assertEquals(1f, state.averageFraction)
+        assertEquals(listOf("jun-2", "jun-1"), state.entries.map { it.id })
+        assertTrue(state.monthIsOpen)
+        assertTrue(state.editable)
+    }
+
+    @Test
+    fun `GIVEN a deleted category WHEN opening Outros THEN its spending is there and it cannot be edited`() = runTest {
+        givenData()
+
+        val state = viewModel(CategoryInsightNavKey("other")).uiState.value
+
+        assertEquals(1_000L, state.cents)
+        assertFalse(state.editable)
+    }
+
+    @Test
+    fun `GIVEN accounts picked WHEN opening THEN only their entries count`() = runTest {
+        givenData()
+        accounts.upsert(testAccount("b"))
+        transactions.upsert(testExpense("other-account", 5_000L, "food", accountId = "b"))
+
+        val state = viewModel(CategoryInsightNavKey("food", accountIds = listOf("b"))).uiState.value
+
+        assertEquals(5_000L, state.cents)
+    }
+
+    @Test
+    fun `GIVEN an unknown category WHEN created THEN it is not found`() = runTest {
+        givenData()
+
+        assertEquals(
+            CategoryInsightStatus.NotFound,
+            viewModel(CategoryInsightNavKey("missing")).uiState.value.status,
+        )
+    }
+
+    @Test
+    fun `GIVEN the screen WHEN editing and opening an entry THEN it navigates to the existing screens`() = runTest {
+        givenData()
+        val viewModel = viewModel(CategoryInsightNavKey("food"))
+
+        viewModel.uiEvent.test {
+            viewModel.edit()
+            assertEquals(
+                CategoryEditNavKey(categoryId = "food"),
+                (awaitItem() as CategoryInsightUiEvent.NavigateTo).navigationModel.navKey,
+            )
+            viewModel.openEntry("jun-1")
+            assertEquals(
+                TransactionDetailNavKey("jun-1"),
+                (awaitItem() as CategoryInsightUiEvent.NavigateTo).navigationModel.navKey,
+            )
+        }
+    }
+
+    @Test
+    fun `GIVEN accounts in two currencies WHEN created THEN the total is in the main currency and others are noted`() =
+        runTest {
+            givenData()
+            accounts.upsert(testAccount("usd", currency = "USD"))
+            transactions.upsert(testExpense("dollars", 50_000L, "food", LocalDate(2026, 6, 13), accountId = "usd"))
+
+            val state = viewModel(CategoryInsightNavKey("food")).uiState.value
+
+            assertEquals(9_000L, state.cents)
+            assertEquals("BRL", state.currencyCode)
+            assertTrue(state.hasOtherCurrencies)
+            assertTrue(state.entries.all { it.currencyCode == "BRL" })
+        }
+
+    @Test
+    fun `GIVEN a filter with an account of another currency WHEN created THEN that account is ignored`() = runTest {
+        givenData()
+        accounts.upsert(testAccount("usd", currency = "USD"))
+
+        val state = viewModel(CategoryInsightNavKey("food", accountIds = listOf("usd"))).uiState.value
+
+        assertEquals(9_000L, state.cents)
+        assertTrue(state.accountLabels.isEmpty())
+    }
+}

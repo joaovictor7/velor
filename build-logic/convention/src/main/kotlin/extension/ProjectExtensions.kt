@@ -1,11 +1,12 @@
 package extension
 
+import appconfig.AppConfig
 import org.gradle.api.Project
 import org.gradle.api.artifacts.VersionCatalogsExtension
 import org.gradle.kotlin.dsl.getByType
 
 internal val Project.velorNamespace
-    get() = "app.velor" + path.replace(":", ".").replace("-", "_")
+    get() = AppConfig.APPLICATION_ID + path.replace(":", ".").replace("-", "_")
 
 internal fun Project.getLibrary(id: String) = libs.findLibrary(id).get()
 

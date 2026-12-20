@@ -1,5 +1,6 @@
 package app.velor.shared.data.provider
 
+import app.velor.core.domain.config.WebBuildConfig
 import app.velor.core.domain.enums.BuildType
 import app.velor.core.domain.enums.Flavor.Companion.getFlavor
 import app.velor.core.domain.model.buildconfig.BuildConfigModel

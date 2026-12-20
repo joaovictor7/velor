@@ -1,17 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="error_alert_dialog_generic_title">It went bad 😥</string>
-    <string name="error_alert_dialog_generic_text">Something unexpected happened. We haven't appropriate response now.</string>
-    <string name="error_alert_dialog_generic_text_update_failed">couldn't update the data now.</string>
-    <string name="error_alert_dialog_network_title">You isn't online ☹️</string>
-    <string name="error_alert_dialog_network_text">There is a problem with your internet connection. Verify your Wi-Fi or mobile data and retry.</string>
     <string name="toolbar_back_button_content_description">Going back to previous screen</string>
-    <string name="password_field_show">Show</string>
-    <string name="password_field_hide">Hide</string>
+    <string name="password_field_show">Show password</string>
+    <string name="password_field_hide">Hide password</string>
     <string name="status_paid">paid</string>
     <string name="status_pending">to pay</string>
     <string name="status_receivable">to receive</string>
-    <string name="status_on_invoice">on invoice</string>
+    <string name="status_on_invoice">on statement</string>
     <string name="status_out_of_calc">outside the calculations</string>
     <string name="ledger_mark_as_paid">Mark as paid</string>
     <string name="hero_balance">Account balance</string>
@@ -32,4 +27,112 @@
     <string name="ledger_table_status">Status</string>
     <string name="ledger_table_amount">Amount</string>
     <string name="ledger_today_marker">Today</string>
+    <string name="money_hidden">Hidden value</string>
+    <string name="toast_action_failed">Could not complete the action. Try again.</string>
+    <string name="toast_unreadable_records">Some records could not be read, so this change was refused. Update the app.</string>
+    <string name="keypad_clear">Clear value</string>
+    <string name="amount_entry_sign">Toggle sign</string>
+    <string name="discard_changes_title">Discard changes?</string>
+    <string name="discard_changes_text">What you changed has not been saved.</string>
+    <string name="discard_changes_confirm">Discard</string>
+    <string name="discard_changes_keep">Keep editing</string>
+    <string name="toast_undo">Undo</string>
+    <string name="toast_marked_paid">Marked as paid</string>
+    <string name="toast_marked_received">Marked as received</string>
+    <string name="toast_marked_pending">Marked as pending</string>
+    <string name="toast_read_failed">Could not refresh the data. What you typed is still here.</string>
+    <string name="form_save">Save</string>
+    <string name="field_name">Name</string>
+    <string name="field_sigla">Initials</string>
+    <string name="field_error_name">Enter a name of up to 40 characters.</string>
+    <string name="field_error_sigla">The initials need exactly 2 characters.</string>
+    <string name="status_overdue">overdue</string>
+    <string name="ledger_entry_transfer">Transfer</string>
+    <string name="ledger_entry_adjustment">Balance adjustment</string>
+    <string name="ledger_entry_others">Others</string>
+    <string name="ledger_entry_installment">installment %1$d/%2$d</string>
+    <string name="ledger_entry_monthly">every month</string>
+    <string name="ledger_entry_mark_paid">Mark %1$s as paid</string>
+    <string name="ledger_entry_mark_received">Mark %1$s as received</string>
+    <string name="ledger_entry_mark_pending">Mark %1$s as pending</string>
+    <string name="ledger_entry_mark_not_received">Mark %1$s as not received</string>
+    <string name="ledger_today_up">Today ↑</string>
+    <string name="ledger_today_down">Today ↓</string>
+    <string name="ledger_today_go">Go to today</string>
+    <string name="ledger_today_day">Today · %1$s</string>
+    <string name="weekday_short_mon">Mon</string>
+    <string name="weekday_short_tue">Tue</string>
+    <string name="weekday_short_wed">Wed</string>
+    <string name="weekday_short_thu">Thu</string>
+    <string name="weekday_short_fri">Fri</string>
+    <string name="weekday_short_sat">Sat</string>
+    <string name="weekday_short_sun">Sun</string>
+    <string name="month_short_1">Jan</string>
+    <string name="month_short_2">Feb</string>
+    <string name="month_short_3">Mar</string>
+    <string name="month_short_4">Apr</string>
+    <string name="month_short_5">May</string>
+    <string name="month_short_6">Jun</string>
+    <string name="month_short_7">Jul</string>
+    <string name="month_short_8">Aug</string>
+    <string name="month_short_9">Sep</string>
+    <string name="month_short_10">Oct</string>
+    <string name="month_short_11">Nov</string>
+    <string name="month_short_12">Dec</string>
+    <string name="month_full_1">January</string>
+    <string name="month_full_2">February</string>
+    <string name="month_full_3">March</string>
+    <string name="month_full_4">April</string>
+    <string name="month_full_5">May</string>
+    <string name="month_full_6">June</string>
+    <string name="month_full_7">July</string>
+    <string name="month_full_8">August</string>
+    <string name="month_full_9">September</string>
+    <string name="month_full_10">October</string>
+    <string name="month_full_11">November</string>
+    <string name="month_full_12">December</string>
+    <string-array name="month_in_sentence">
+        <item>January</item>
+        <item>February</item>
+        <item>March</item>
+        <item>April</item>
+        <item>May</item>
+        <item>June</item>
+        <item>July</item>
+        <item>August</item>
+        <item>September</item>
+        <item>October</item>
+        <item>November</item>
+        <item>December</item>
+    </string-array>
+    <string name="month_short_in_text">%2$s</string>
+    <string name="month_with_year">%1$s %2$d</string>
+    <string name="date_day_month">%4$s %3$s</string>
+    <string name="date_day_month_year">%4$s %3$s %5$s</string>
+    <string name="date_day_month_short_year">%4$s %3$s %5$s</string>
+    <string name="category_icon_group">Icon</string>
+    <string name="category_icon_bill">Bill</string>
+    <string name="category_icon_home">Home</string>
+    <string name="category_icon_car">Car</string>
+    <string name="category_icon_groceries">Cart</string>
+    <string name="category_icon_subscription">Subscription</string>
+    <string name="category_icon_food">Cutlery</string>
+    <string name="category_icon_coffee">Coffee</string>
+    <string name="category_icon_health">Heart</string>
+    <string name="category_icon_fitness">Dumbbell</string>
+    <string name="category_icon_education">Graduation</string>
+    <string name="category_icon_clothing">T-shirt</string>
+    <string name="category_icon_gift">Gift</string>
+    <string name="category_icon_pet">Paw</string>
+    <string name="category_icon_travel">Suitcase</string>
+    <string name="category_icon_leisure">Video game</string>
+    <string name="category_icon_internet">Wi-Fi</string>
+    <string name="category_icon_energy">Lightning</string>
+    <string name="category_icon_repair">Tool</string>
+    <string name="category_icon_salary">Money</string>
+    <string name="category_icon_work">Laptop</string>
+    <string name="category_icon_refund">Refund</string>
+    <string name="category_icon_yield">Chart</string>
+    <string name="category_icon_other">Blocks</string>
+    <string name="category_icon_tag">Tag</string>
 </resources>

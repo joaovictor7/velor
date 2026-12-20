@@ -9,6 +9,9 @@ dependencies {
     implementation(libs.kotlin.kover)
     implementation(libs.compose.gradle.plugin)
     implementation(libs.mokkery.gradle.plugin)
+    implementation(libs.kotlin.serialization.gradle.plugin)
+    implementation(libs.google.services.gradle.plugin)
+    implementation(libs.firebase.crashlytics.gradle.plugin)
 }
 
 gradlePlugin {
@@ -44,16 +47,8 @@ gradlePlugin {
             className = "WebApplicationConventionPlugin",
         )
         registerPlugin(
-            id = "web.buildconfig",
-            className = "WebBuildConfigConventionPlugin",
-        )
-        registerPlugin(
             id = "environment.config",
             className = "EnvironmentConfigConventionPlugin",
-        )
-        registerPlugin(
-            id = "web.firebase",
-            className = "WebFirebaseConventionPlugin",
         )
     }
 }

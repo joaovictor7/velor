@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_title">Home</string>
+    <string name="home_hide_values">Hide values</string>
+    <string name="home_show_values">Show values</string>
+    <string name="home_ruler_description">Month ruler: open today's statement. No days with pending items</string>
+    <plurals name="home_ruler_description_due">
+        <item quantity="one">Month ruler: open today's statement. %1$d day with pending items</item>
+        <item quantity="other">Month ruler: open today's statement. %1$d days with pending items</item>
+    </plurals>
+    <string name="home_ruler_today">today · %1$d</string>
+    <plurals name="home_free_hint">
+        <item quantity="one">for %1$d day</item>
+        <item quantity="other">for %1$d days</item>
+    </plurals>
+    <string name="home_leftover_positive">Expected leftover in %1$s</string>
+    <string name="home_leftover_negative">Expected shortfall in %1$s</string>
+    <string name="home_resolve_title">To resolve</string>
+    <string name="home_resolve_all">See all</string>
+    <plurals name="home_resolve_all_description">
+        <item quantity="one">See the %1$d item to resolve</item>
+        <item quantity="other">See all %1$d items to resolve</item>
+    </plurals>
+    <string name="home_resolve_empty">All settled.</string>
+    <string name="home_due_overdue">overdue · %1$s</string>
+    <string name="home_due_today">due today</string>
+    <string name="home_due_statement">%1$s statement</string>
+    <string name="home_months_lowercase">false</string>
+    <string name="home_due_on">due %1$s</string>
+    <string name="home_accounts_title">Accounts</string>
+    <string name="home_accounts_forecast_short">fcst.</string>
+    <string name="home_account_outside_total">outside the total</string>
+    <string name="home_recent_title">Latest entries</string>
+    <string name="home_recent_all">See all</string>
+    <string name="home_recent_empty_title">Nothing entered yet</string>
+    <string name="home_recent_empty_text">Add your first expense or income to see it here.</string>
+    <string name="home_recent_empty_action">Add entry</string>
+    <string name="home_no_accounts_title">No accounts yet</string>
+    <string name="home_no_accounts_text">Create your first account to see your balance here.</string>
+    <string name="home_no_principal_title">No accounts in %1$s</string>
+    <string name="home_no_principal_text">The balance and the month summary count only accounts in the main currency. Create one in %1$s or change the main currency in Settings.</string>
+    <string name="home_resolve_totals">Total: %1$s</string>
+    <string name="home_no_accounts_action">New account</string>
+    <string name="home_error_title">Could not load your overview</string>
+    <string name="home_error_text">Try again in a moment.</string>
+    <string name="home_top_title">Biggest expense of the month</string>
+    <string name="home_top_value">%1$s · %2$s</string>
+    <string name="home_top_percent">%1$s of the month</string>
+    <string name="home_top_other">Other</string>
+</resources>

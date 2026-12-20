@@ -32,6 +32,7 @@ import app.velor.core.designsystem.component.text.Text
 import app.velor.core.designsystem.component.toast.ToastHost
 import app.velor.core.designsystem.component.toast.ToastState
 import app.velor.core.designsystem.component.toast.rememberToastState
+import app.velor.core.designsystem.composition.LocalToastState
 import app.velor.core.designsystem.composition.LocalWindowWidthClass
 import app.velor.core.designsystem.resources.Res
 import app.velor.core.designsystem.resources.ic_nav_accounts
@@ -45,10 +46,10 @@ import app.velor.core.designsystem.window.WindowWidthClass
 private val toastPadding = VelorTheme.spacing.lg
 
 /**
- * When [destinations] and [primaryAction] are given, the navigation adapts to the [WindowWidthClass] provided
- * by [WindowSizeProvider]: bottom bar (Compact), rail (Medium) or side panel (Expanded). Without them,
- * [bottomBar] is used. [navFooter] fills the bottom of the rail and the side panel and receives whether
- * the rail is compact.
+ * When [destinations] are given, the navigation adapts to the [WindowWidthClass] provided by [WindowSizeProvider]:
+ * bottom bar (Compact), rail (Medium) or side panel (Expanded); the [primaryAction] button only appears when given.
+ * Without destinations, [bottomBar] is used. [navFooter] fills the bottom of the rail and the side panel and
+ * receives whether the rail is compact. [toastState] defaults to the app-wide one.
  */
 @Composable
 fun AppScaffold(
@@ -58,22 +59,24 @@ fun AppScaffold(
     destinations: List<NavBarItem>? = null,
     primaryAction: NavAction? = null,
     navFooter: (@Composable ColumnScope.(compact: Boolean) -> Unit)? = null,
-    toastState: ToastState? = null,
+    toastState: ToastState? = LocalToastState.current,
     content: @Composable () -> Unit,
 ) {
     val widthClass = LocalWindowWidthClass.current
-    val adaptive = destinations != null && primaryAction != null
+    val adaptive = destinations != null
     val sideNavigation = adaptive && widthClass != WindowWidthClass.Compact
     val resolvedBottomBar: (@Composable () -> Unit)? = when {
         adaptive && !sideNavigation -> {
             {
                 NavBar(
                     items = destinations,
-                    center = {
-                        NavBarCenterButton(
-                            contentDescription = primaryAction.label,
-                            onClick = { primaryAction.onClick() },
-                        )
+                    center = primaryAction?.let { action ->
+                        {
+                            NavBarCenterButton(
+                                contentDescription = action.label,
+                                onClick = { action.onClick() },
+                            )
+                        }
                     },
                 )
             }
@@ -137,7 +140,7 @@ private fun Preview() {
     VelorTheme {
         val toast = rememberToastState()
         AppScaffold(
-            topBar = { ScreenHeader(modifier = Modifier.padding(VelorTheme.spacing.md), title = "Início") },
+            topBar = { ContentContainer(header = { ScreenHeader(title = "Início") }) },
             bottomBar = {
                 NavBar(
                     items = listOf(

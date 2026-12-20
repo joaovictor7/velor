@@ -1,13 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="error_alert_dialog_generic_title">Deu ruim 😥</string>
-    <string name="error_alert_dialog_generic_text">Aconteceu algo inesperado, não temos uma resposta adequada no momento.</string>
-    <string name="error_alert_dialog_generic_text_update_failed">Não foi possível atualizar os dados no momento.</string>
-    <string name="error_alert_dialog_network_title">Você não está online ☹️</string>
-    <string name="error_alert_dialog_network_text">Há algum problema com a sua conexão de internet. Verifique o sinal de Wi-Fi ou dados móveis e volte a tentar.</string>
     <string name="toolbar_back_button_content_description">Voltar para a tela anterior</string>
-    <string name="password_field_show">Mostrar</string>
-    <string name="password_field_hide">Ocultar</string>
+    <string name="password_field_show">Mostrar senha</string>
+    <string name="password_field_hide">Ocultar senha</string>
     <string name="status_paid">pago</string>
     <string name="status_pending">a pagar</string>
     <string name="status_receivable">a receber</string>
@@ -32,4 +27,112 @@
     <string name="ledger_table_status">Situação</string>
     <string name="ledger_table_amount">Valor</string>
     <string name="ledger_today_marker">Hoje</string>
+    <string name="money_hidden">Valor oculto</string>
+    <string name="toast_action_failed">Não foi possível concluir a ação. Tente de novo.</string>
+    <string name="toast_unreadable_records">Alguns registros não puderam ser lidos, então esta alteração foi recusada. Atualize o app.</string>
+    <string name="keypad_clear">Limpar valor</string>
+    <string name="amount_entry_sign">Alternar sinal</string>
+    <string name="discard_changes_title">Descartar alterações?</string>
+    <string name="discard_changes_text">O que você alterou ainda não foi salvo.</string>
+    <string name="discard_changes_confirm">Descartar</string>
+    <string name="discard_changes_keep">Continuar editando</string>
+    <string name="toast_undo">Desfazer</string>
+    <string name="toast_marked_paid">Marcado como pago</string>
+    <string name="toast_marked_received">Marcado como recebido</string>
+    <string name="toast_marked_pending">Marcado como pendente</string>
+    <string name="toast_read_failed">Não foi possível atualizar os dados. O que você digitou continua aqui.</string>
+    <string name="form_save">Salvar</string>
+    <string name="field_name">Nome</string>
+    <string name="field_sigla">Sigla</string>
+    <string name="field_error_name">Informe um nome de até 40 caracteres.</string>
+    <string name="field_error_sigla">A sigla precisa ter exatamente 2 caracteres.</string>
+    <string name="status_overdue">vencido</string>
+    <string name="ledger_entry_transfer">Transferência</string>
+    <string name="ledger_entry_adjustment">Ajuste de saldo</string>
+    <string name="ledger_entry_others">Outros</string>
+    <string name="ledger_entry_installment">parcela %1$d/%2$d</string>
+    <string name="ledger_entry_monthly">todo mês</string>
+    <string name="ledger_entry_mark_paid">Marcar %1$s como pago</string>
+    <string name="ledger_entry_mark_received">Marcar %1$s como recebido</string>
+    <string name="ledger_entry_mark_pending">Marcar %1$s como pendente</string>
+    <string name="ledger_entry_mark_not_received">Marcar %1$s como não recebido</string>
+    <string name="ledger_today_up">Hoje ↑</string>
+    <string name="ledger_today_down">Hoje ↓</string>
+    <string name="ledger_today_go">Ir para hoje</string>
+    <string name="ledger_today_day">Hoje · %1$s</string>
+    <string name="weekday_short_mon">Seg</string>
+    <string name="weekday_short_tue">Ter</string>
+    <string name="weekday_short_wed">Qua</string>
+    <string name="weekday_short_thu">Qui</string>
+    <string name="weekday_short_fri">Sex</string>
+    <string name="weekday_short_sat">Sáb</string>
+    <string name="weekday_short_sun">Dom</string>
+    <string name="month_short_1">Jan</string>
+    <string name="month_short_2">Fev</string>
+    <string name="month_short_3">Mar</string>
+    <string name="month_short_4">Abr</string>
+    <string name="month_short_5">Mai</string>
+    <string name="month_short_6">Jun</string>
+    <string name="month_short_7">Jul</string>
+    <string name="month_short_8">Ago</string>
+    <string name="month_short_9">Set</string>
+    <string name="month_short_10">Out</string>
+    <string name="month_short_11">Nov</string>
+    <string name="month_short_12">Dez</string>
+    <string name="month_full_1">Janeiro</string>
+    <string name="month_full_2">Fevereiro</string>
+    <string name="month_full_3">Março</string>
+    <string name="month_full_4">Abril</string>
+    <string name="month_full_5">Maio</string>
+    <string name="month_full_6">Junho</string>
+    <string name="month_full_7">Julho</string>
+    <string name="month_full_8">Agosto</string>
+    <string name="month_full_9">Setembro</string>
+    <string name="month_full_10">Outubro</string>
+    <string name="month_full_11">Novembro</string>
+    <string name="month_full_12">Dezembro</string>
+    <string-array name="month_in_sentence">
+        <item>janeiro</item>
+        <item>fevereiro</item>
+        <item>março</item>
+        <item>abril</item>
+        <item>maio</item>
+        <item>junho</item>
+        <item>julho</item>
+        <item>agosto</item>
+        <item>setembro</item>
+        <item>outubro</item>
+        <item>novembro</item>
+        <item>dezembro</item>
+    </string-array>
+    <string name="month_short_in_text">%1$s</string>
+    <string name="month_with_year">%1$s de %2$d</string>
+    <string name="date_day_month">%1$s/%2$s</string>
+    <string name="date_day_month_year">%1$s/%2$s/%5$s</string>
+    <string name="date_day_month_short_year">%1$s/%2$s/%6$s</string>
+    <string name="category_icon_group">Ícone</string>
+    <string name="category_icon_bill">Fatura</string>
+    <string name="category_icon_home">Casa</string>
+    <string name="category_icon_car">Carro</string>
+    <string name="category_icon_groceries">Carrinho</string>
+    <string name="category_icon_subscription">Assinatura</string>
+    <string name="category_icon_food">Talheres</string>
+    <string name="category_icon_coffee">Café</string>
+    <string name="category_icon_health">Coração</string>
+    <string name="category_icon_fitness">Haltere</string>
+    <string name="category_icon_education">Formatura</string>
+    <string name="category_icon_clothing">Camiseta</string>
+    <string name="category_icon_gift">Presente</string>
+    <string name="category_icon_pet">Pata</string>
+    <string name="category_icon_travel">Mala</string>
+    <string name="category_icon_leisure">Videogame</string>
+    <string name="category_icon_internet">Wi-Fi</string>
+    <string name="category_icon_energy">Raio</string>
+    <string name="category_icon_repair">Ferramenta</string>
+    <string name="category_icon_salary">Dinheiro</string>
+    <string name="category_icon_work">Notebook</string>
+    <string name="category_icon_refund">Devolução</string>
+    <string name="category_icon_yield">Gráfico</string>
+    <string name="category_icon_other">Blocos</string>
+    <string name="category_icon_tag">Etiqueta</string>
 </resources>

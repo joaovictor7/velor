@@ -59,7 +59,7 @@ internal val BffPlugin = createClientPlugin("VelorBff", ::BffPluginConfig) {
         val call = proceed(request).save()
         when (call.unauthorizedCode()) {
             ApiErrorCode.TOKEN_EXPIRED -> {
-                val rejected = request.headers[HttpHeaders.Authorization]?.removePrefix(BEARER_PREFIX)
+                val rejected = request.bearerToken()
                 val token = tokenProvider.getIdToken(forceRefresh = true, rejectedToken = rejected)
                 if (token == null) {
                     call
@@ -67,13 +67,19 @@ internal val BffPlugin = createClientPlugin("VelorBff", ::BffPluginConfig) {
                     request.setBearer(token)
                     val retried = proceed(request).save()
                     if (retried.unauthorizedCode() in sessionInvalidCodes) {
-                        sessionEvents.emit(SessionEvent.INVALIDATED)
+                        sessionEvents.emit(SessionEvent(rejectedToken = token))
                     }
                     retried
                 }
             }
             ApiErrorCode.UNAUTHENTICATED -> {
-                sessionEvents.emit(SessionEvent.INVALIDATED)
+                sessionEvents.emit(SessionEvent(rejectedToken = request.bearerToken()))
+                call
+            }
+            null -> {
+                if (call.response.status == HttpStatusCode.Unauthorized) {
+                    sessionEvents.emit(SessionEvent(rejectedToken = request.bearerToken()))
+                }
                 call
             }
             else -> call
@@ -84,6 +90,9 @@ internal val BffPlugin = createClientPlugin("VelorBff", ::BffPluginConfig) {
 private const val BEARER_PREFIX = "Bearer "
 
 private val sessionInvalidCodes = setOf(ApiErrorCode.UNAUTHENTICATED, ApiErrorCode.TOKEN_EXPIRED)
+
+private fun HttpRequestBuilder.bearerToken(): String? =
+    headers[HttpHeaders.Authorization]?.removePrefix(BEARER_PREFIX)
 
 private fun HttpRequestBuilder.setBearer(token: String) {
     headers[HttpHeaders.Authorization] = BEARER_PREFIX + token

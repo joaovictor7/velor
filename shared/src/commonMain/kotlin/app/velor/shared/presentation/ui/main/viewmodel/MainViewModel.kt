@@ -4,8 +4,10 @@ import androidx.lifecycle.viewModelScope
 import androidx.navigation3.runtime.NavKey
 import app.velor.core.auth.usecase.ObserveAuthStateUseCase
 import app.velor.core.auth.usecase.ResolveStartDestinationUseCase
+import app.velor.core.designsystem.component.toast.ToastCenter
+import app.velor.core.domain.finance.provider.FinanceClock
 import app.velor.core.domain.model.auth.AuthState
-import app.velor.core.domain.repository.RemoteConfigRepository
+import app.velor.core.domain.repository.AppPreferencesRepository
 import app.velor.core.router.enums.NavigationMode
 import app.velor.core.router.interfaces.NavGraph
 import app.velor.core.router.model.NavigationModel
@@ -31,9 +33,11 @@ import kotlinx.coroutines.launch
 
 class MainViewModel internal constructor(
     private val getAppThemeUseCase: GetAppThemeUseCase,
-    private val remoteConfigRepository: RemoteConfigRepository,
+    private val appPreferencesRepository: AppPreferencesRepository,
     private val resolveStartDestinationUseCase: ResolveStartDestinationUseCase,
     private val observeAuthStateUseCase: ObserveAuthStateUseCase,
+    private val toastCenter: ToastCenter,
+    private val financeClock: FinanceClock,
     navGraphs: List<NavGraph>,
     private val asyncTaskUtils: AsyncTaskUtils,
 ) : BaseViewModel(), UiState<MainUiState>, UiEvent<MainUiEvent>, MainIntentReceiver {
@@ -48,15 +52,13 @@ class MainViewModel internal constructor(
 
     init {
         appThemeObservable()
+        hideValuesObservable()
+        sessionObservable()
         startNavigation()
     }
 
-    override fun fetchRemoteConfig() {
-        viewModelScope.launch {
-            asyncTaskUtils.runAsyncTask {
-                remoteConfigRepository.fetch()
-            }
-        }
+    override fun resumed() {
+        financeClock.recheckToday()
     }
 
     private fun startNavigation() {
@@ -74,6 +76,7 @@ class MainViewModel internal constructor(
             ) { navKey ->
                 if (navKey != currentNavKey) {
                     currentNavKey = navKey
+                    if (navKey == RootNavKey) toastCenter.state.clear()
                     navigateWhenCollected(navKey)
                 }
             }
@@ -97,6 +100,29 @@ class MainViewModel internal constructor(
             _uiEvent.emit(
                 MainUiEvent.NavigateTo(NavigationModel(navKey, NavigationMode.REMOVE_ALL_SCREENS_STACK))
             )
+        }
+    }
+
+    private fun sessionObservable() {
+        viewModelScope.launch {
+            asyncTaskUtils.runFlowTask(
+                flow = observeAuthStateUseCase()
+                    .filter { it !is AuthState.Loading }
+                    .map { state -> (state as? AuthState.SignedIn)?.user?.userId }
+                    .distinctUntilChanged()
+            ) { userId ->
+                toastCenter.bindSession(userId)
+            }
+        }
+    }
+
+    private fun hideValuesObservable() {
+        viewModelScope.launch {
+            asyncTaskUtils.runFlowTask(
+                flow = appPreferencesRepository.hideValues
+            ) { hidden ->
+                _uiState.update { it.setHideValues(hidden) }
+            }
         }
     }
 

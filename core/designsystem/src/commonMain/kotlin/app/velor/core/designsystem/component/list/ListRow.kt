@@ -1,0 +1,154 @@
+package app.velor.core.designsystem.component.list
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material3.Icon
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.tooling.preview.PreviewLightDark
+import app.velor.core.designsystem.component.divider.Divider
+import app.velor.core.designsystem.component.icontile.IconTile
+import app.velor.core.designsystem.component.switches.Switch
+import app.velor.core.designsystem.component.text.Text
+import app.velor.core.designsystem.component.text.enums.TextVariant
+import app.velor.core.designsystem.resources.Res
+import app.velor.core.designsystem.resources.ic_chevron_right
+import app.velor.core.designsystem.resources.ic_invoice
+import app.velor.core.designsystem.resources.ic_lock
+import app.velor.core.designsystem.theme.VelorTheme
+import org.jetbrains.compose.resources.DrawableResource
+import org.jetbrains.compose.resources.painterResource
+
+private val rowMinHeight = VelorTheme.sizing.controlLg
+private val rowVerticalPadding = VelorTheme.spacing.sm
+private const val DISABLED_ALPHA = 0.4f
+
+@Composable
+fun ListRow(
+    modifier: Modifier = Modifier,
+    title: String,
+    subtitle: String? = null,
+    onClick: (() -> Unit)? = null,
+    enabled: Boolean = true,
+    icon: DrawableResource? = null,
+    trailing: (@Composable () -> Unit)? = null,
+) {
+    Column(modifier = modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .then(
+                    if (onClick != null) {
+                        Modifier.clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+                    } else {
+                        Modifier
+                    },
+                )
+                .alpha(if (enabled) 1f else DISABLED_ALPHA)
+                .defaultMinSize(minHeight = rowMinHeight)
+                .padding(vertical = rowVerticalPadding),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.sm),
+        ) {
+            if (icon != null) IconTile(icon = icon)
+            RowText(modifier = Modifier.weight(1f), title = title, subtitle = subtitle)
+            trailing?.invoke()
+        }
+        Divider()
+    }
+}
+
+@Composable
+fun SwitchRow(
+    modifier: Modifier = Modifier,
+    title: String,
+    subtitle: String? = null,
+    checked: Boolean,
+    enabled: Boolean = true,
+    icon: DrawableResource? = null,
+    onCheckedChange: (Boolean) -> Unit,
+) {
+    Column(modifier = modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .toggleable(value = checked, enabled = enabled, role = Role.Switch, onValueChange = onCheckedChange)
+                .defaultMinSize(minHeight = rowMinHeight)
+                .padding(vertical = rowVerticalPadding),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.sm),
+        ) {
+            if (icon != null) IconTile(icon = icon)
+            RowText(modifier = Modifier.weight(1f), title = title, subtitle = subtitle)
+            Switch(
+                modifier = Modifier.clearAndSetSemantics { },
+                checked = checked,
+                enabled = enabled,
+                onCheckedChange = onCheckedChange,
+            )
+        }
+        Divider()
+    }
+}
+
+@Composable
+private fun RowText(modifier: Modifier, title: String, subtitle: String?) {
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xxs)) {
+        Text(text = title, variant = TextVariant.BodyMedium)
+        if (subtitle != null) {
+            Text(text = subtitle, variant = TextVariant.Caption, color = VelorTheme.colors.muted)
+        }
+    }
+}
+
+@Composable
+@PreviewLightDark
+private fun Preview() {
+    VelorTheme {
+        Column(modifier = Modifier.padding(VelorTheme.spacing.md)) {
+            ListRow(
+                title = "Categorias",
+                icon = Res.drawable.ic_lock,
+                onClick = { },
+                trailing = { Text(text = "13", variant = TextVariant.MonoCaption) },
+            )
+            ListRow(
+                title = "Fechamento da fatura",
+                subtitle = "Opcional. Hoje as parcelas contam no dia 1.",
+                icon = Res.drawable.ic_invoice,
+                onClick = { },
+                trailing = {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs),
+                    ) {
+                        Text(text = "Dia 25", variant = TextVariant.AmountSmall)
+                        Icon(
+                            modifier = Modifier.size(VelorTheme.sizing.iconMd),
+                            painter = painterResource(Res.drawable.ic_chevron_right),
+                            contentDescription = null,
+                            tint = VelorTheme.colors.muted,
+                        )
+                    }
+                },
+            )
+            SwitchRow(
+                title = "Modo privacidade",
+                subtitle = "Esconde os valores em todas as telas.",
+                checked = true,
+                onCheckedChange = { },
+            )
+        }
+    }
+}

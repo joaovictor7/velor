@@ -27,11 +27,9 @@ object VelorTheme {
     val elevation: Elevation get() = Elevation
 }
 
-@Suppress("UNUSED_PARAMETER")
 @Composable
 fun VelorTheme(
     theme: Theme = Theme.AUTO,
-    dynamicColor: Boolean = false,
     content: @Composable () -> Unit
 ) {
     val darkTheme = theme.isDarkMode

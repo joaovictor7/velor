@@ -1,5 +1,23 @@
 package app.velor.core.designsystem.component.textfield
 
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.platform.LocalDensity
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filter
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -29,6 +47,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.unit.Dp
 import app.velor.core.designsystem.component.button.IconButton
 import app.velor.core.designsystem.component.button.enums.IconButtonStyle
 import app.velor.core.designsystem.component.text.Text
@@ -40,8 +59,9 @@ import app.velor.core.designsystem.theme.VelorTheme
 import org.jetbrains.compose.resources.painterResource
 
 private const val DISABLED_ALPHA = 0.4f
+private const val KEYBOARD_SETTLE_MS = 250L
 private val contentPadding = VelorTheme.spacing.md
-private val actionPadding = VelorTheme.spacing.xs
+private val defaultActionPadding = VelorTheme.spacing.xs
 
 @Composable
 fun TextField(
@@ -61,15 +81,34 @@ fun TextField(
     action: (@Composable () -> Unit)? = null,
 ) {
     val colors = VelorTheme.colors
+    val bringIntoView = remember { BringIntoViewRequester() }
+    var focused by remember { mutableStateOf(false) }
+    val ime = WindowInsets.ime
+    val density = LocalDensity.current
+    var fieldSize by remember { mutableStateOf(IntSize.Zero) }
+    val visibleMargin = with(density) { VelorTheme.spacing.sm.toPx() }
+    LaunchedEffect(focused) {
+        if (focused) {
+            snapshotFlow { ime.getBottom(density) > 0 }.distinctUntilChanged().filter { it }.collect {
+                delay(KEYBOARD_SETTLE_MS)
+                val width = fieldSize.width.toFloat()
+                bringIntoView.bringIntoView(Rect(0f, -visibleMargin, width, fieldSize.height + visibleMargin))
+            }
+        }
+    }
     BasicTextField(
         state = state,
-        modifier = modifier.textFieldFrame(enabled = enabled, size = size),
+        modifier = modifier
+            .textFieldFrame(enabled = enabled, size = size)
+            .bringIntoViewRequester(bringIntoView)
+            .onSizeChanged { fieldSize = it }
+            .onFocusChanged { focused = it.isFocused },
         enabled = enabled,
         readOnly = readOnly,
         inputTransformation = inputTransformation,
         textStyle = VelorTheme.typography.body.copy(color = colors.ink),
         keyboardOptions = keyboardOptions,
-        onKeyboardAction = onKeyboardAction,
+        onKeyboardAction = rememberKeyboardAction(onKeyboardAction, keyboardOptions.imeAction),
         lineLimits = lineLimits,
         cursorBrush = SolidColor(colors.accent),
         outputTransformation = outputTransformation,
@@ -92,6 +131,7 @@ internal fun velorTextFieldDecorator(
     isError: Boolean,
     leading: (@Composable () -> Unit)? = null,
     action: (@Composable () -> Unit)?,
+    actionEndPadding: Dp = defaultActionPadding,
 ): TextFieldDecorator = TextFieldDecorator { innerTextField ->
     val colors = VelorTheme.colors
     val shape = RoundedCornerShape(VelorTheme.radius.large)
@@ -103,7 +143,7 @@ internal fun velorTextFieldDecorator(
             .background(colors.surface, shape)
             .border(VelorTheme.stroke.hairline, borderColor, shape)
             .clip(shape)
-            .padding(start = contentPadding, end = if (action != null) actionPadding else contentPadding),
+            .padding(start = contentPadding, end = if (action != null) actionEndPadding else contentPadding),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         leading?.invoke()

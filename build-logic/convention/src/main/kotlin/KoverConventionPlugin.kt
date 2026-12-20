@@ -1,3 +1,4 @@
+import appconfig.AppConfig
 import extension.findVersion
 import kotlinx.kover.gradle.plugin.dsl.KoverProjectExtension
 import org.gradle.api.Plugin
@@ -48,12 +49,8 @@ internal class KoverConventionPlugin : Plugin<Project> {
                             androidGeneratedClasses()
                         }
                         includes {
-                            classes("app.velor.*Provider")
-                            classes("app.velor.*Utils")
-                            classes("app.velor.*Extensions")
-                            classes("app.velor.*ViewModel")
-                            classes("app.velor.*UseCase")
-                            classes("app.velor.*Repository")
+                            COVERED_CLASS_SUFFIXES.forEach { classes("${AppConfig.APPLICATION_ID}.*$it") }
+                            classes("${AppConfig.APPLICATION_ID}.core.domain.finance.*")
                         }
                     }
                 }
@@ -63,5 +60,7 @@ internal class KoverConventionPlugin : Plugin<Project> {
 
     private companion object {
         const val KOVER_VARIANT_NAME_REPORT = "all"
+        val COVERED_CLASS_SUFFIXES =
+            listOf("Provider", "Utils", "Extensions", "ViewModel", "UseCase", "Repository", "Impl")
     }
 }

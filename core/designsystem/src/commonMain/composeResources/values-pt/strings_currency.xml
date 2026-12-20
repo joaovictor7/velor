@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="currency_name_brl">Real brasileiro</string>
+    <string name="currency_name_usd">Dólar americano</string>
+    <string name="currency_name_eur">Euro</string>
+    <string name="currency_name_gbp">Libra esterlina</string>
+    <string name="currency_name_cad">Dólar canadense</string>
+    <string name="currency_name_aud">Dólar australiano</string>
+    <string name="currency_name_chf">Franco suíço</string>
+    <string name="currency_name_ars">Peso argentino</string>
+    <string name="currency_locked_description">%1$s, bloqueada</string>
+    <string name="currency_locked_reason">A moeda não muda depois do primeiro lançamento.</string>
+    <string name="currency_others_outside_total">fora do total</string>
+    <string name="currency_others_description">Em outras moedas, fora do total: %1$s</string>
+    <string name="currency_scope_note">Só contas em %1$s</string>
+</resources>

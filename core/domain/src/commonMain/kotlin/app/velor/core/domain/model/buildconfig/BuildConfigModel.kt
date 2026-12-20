@@ -15,5 +15,4 @@ data class BuildConfigModel(
     val isRelease get() = buildType == BuildType.RELEASE
     val isDevelop get() = flavor == Flavor.DEVELOP
     val isProduction get() = flavor == Flavor.PRODUCTION
-    val fullyVersion get() = versionName + versionCode
 }

@@ -1,0 +1,160 @@
+package app.velor.feature.transactions.presentation.ui.edit
+
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalFocusManager
+import app.velor.core.designsystem.component.parse.ParseCard
+import app.velor.core.designsystem.component.parse.ParsePiece
+import app.velor.core.designsystem.component.category.drawable
+import app.velor.core.designsystem.component.flow.color
+import app.velor.core.designsystem.component.flow.enums.FlowType
+import app.velor.core.designsystem.component.flow.icon
+import app.velor.core.designsystem.resources.ic_calendar
+import app.velor.core.designsystem.util.formatMoney
+import app.velor.core.designsystem.resources.money_hidden
+import app.velor.core.designsystem.util.HIDDEN_AMOUNT
+import app.velor.core.ui.interfaces.Intent
+import app.velor.feature.transactions.domain.quickentry.QuickEntryWarning
+import app.velor.feature.transactions.presentation.ui.edit.viewmodel.QuickEntryMerge
+import app.velor.feature.transactions.presentation.ui.edit.viewmodel.QuickPiece
+import app.velor.feature.transactions.presentation.ui.edit.viewmodel.TransactionEditIntent
+import app.velor.feature.transactions.presentation.ui.edit.viewmodel.TransactionEditIntentReceiver
+import app.velor.feature.transactions.presentation.ui.edit.viewmodel.TransactionEditUiState
+import app.velor.feature.transactions.resources.Res
+import app.velor.feature.transactions.resources.tx_quick_from
+import app.velor.feature.transactions.resources.tx_quick_installments
+import app.velor.feature.transactions.resources.tx_quick_installments_each
+import app.velor.feature.transactions.resources.tx_quick_not_understood
+import app.velor.feature.transactions.resources.tx_quick_to
+import app.velor.feature.transactions.resources.tx_quick_warning_ambiguous_account
+import app.velor.feature.transactions.resources.tx_quick_warning_ambiguous_amount
+import app.velor.feature.transactions.resources.tx_quick_warning_ambiguous_category
+import app.velor.feature.transactions.resources.tx_quick_warning_ambiguous_date
+import app.velor.feature.transactions.resources.tx_quick_warning_ambiguous_type
+import app.velor.feature.transactions.resources.tx_quick_warning_amount_too_large
+import app.velor.feature.transactions.resources.tx_quick_warning_description_truncated
+import app.velor.feature.transactions.resources.tx_quick_warning_installment_too_small
+import app.velor.feature.transactions.resources.tx_quick_warning_installment_value_not_applied
+import app.velor.feature.transactions.resources.tx_quick_warning_installment_value_unclear
+import app.velor.feature.transactions.resources.tx_quick_warning_installments_only_expense
+import app.velor.feature.transactions.resources.tx_quick_warning_installments_unclear
+import app.velor.feature.transactions.resources.tx_quick_warning_invalid_date
+import app.velor.feature.transactions.resources.tx_quick_warning_invalid_installments
+import app.velor.feature.transactions.resources.tx_quick_warning_transfer_direction
+import app.velor.feature.transactions.resources.tx_quick_warning_transfer_needs_two
+import app.velor.feature.transactions.resources.tx_quick_warning_unrecognized_date
+import app.velor.feature.transactions.resources.tx_quick_warning_unsupported_amount
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.stringResource
+import app.velor.core.designsystem.resources.parse_understood
+import app.velor.core.designsystem.resources.Res as DesignSystemRes
+
+@Composable
+internal fun QuickEntryCard(
+    uiState: TransactionEditUiState,
+    preview: QuickEntryMerge,
+    onExecuteIntent: (Intent<TransactionEditIntentReceiver>) -> Unit,
+) {
+    val focusManager = LocalFocusManager.current
+    val requester = remember { BringIntoViewRequester() }
+    val flow = preview.form.type.flowType()
+    val currency = uiState.account(preview.form.accountId)?.currency ?: uiState.currency
+    val pieces = preview.pieces.mapNotNull { it.toParsePiece(uiState, flow, currency) }
+    val warnings = (uiState.quick.draft?.warnings.orEmpty() + preview.warnings).distinct()
+        .map { stringResource(it.message()) }
+    val notUnderstood = stringResource(Res.string.tx_quick_not_understood)
+    val notes = if (preview.applicable) warnings else listOf(notUnderstood) + warnings
+    LaunchedEffect(pieces.size, notes.size) { requester.bringIntoView() }
+    ParseCard(
+        modifier = Modifier.bringIntoViewRequester(requester),
+        pieces = pieces,
+        notes = notes,
+        title = null,
+        description = stringResource(DesignSystemRes.string.parse_understood).takeIf { preview.applicable },
+        onApply = if (preview.applicable) {
+            {
+                focusManager.clearFocus()
+                onExecuteIntent(TransactionEditIntent.ApplyQuickEntry)
+            }
+        } else {
+            null
+        },
+    )
+}
+
+@Composable
+private fun QuickPiece.toParsePiece(
+    uiState: TransactionEditUiState,
+    flow: FlowType,
+    currency: String,
+): ParsePiece? = when (this) {
+    is QuickPiece.Amount -> {
+        val hiddenLabel = stringResource(DesignSystemRes.string.money_hidden)
+        val value = formatMoney(cents, currency)
+        if (installmentsEach == null) {
+            ParsePiece(
+                text = value,
+                hiddenText = HIDDEN_AMOUNT,
+                hiddenLabel = hiddenLabel,
+                icon = flow.icon,
+                color = flow.color(),
+            )
+        } else {
+            ParsePiece(
+                text = stringResource(Res.string.tx_quick_installments_each, installmentsEach, value),
+                hiddenText = stringResource(Res.string.tx_quick_installments_each, installmentsEach, HIDDEN_AMOUNT),
+                hiddenLabel = stringResource(Res.string.tx_quick_installments_each, installmentsEach, hiddenLabel),
+                icon = flow.icon,
+                color = flow.color(),
+            )
+        }
+    }
+    is QuickPiece.Installments -> ParsePiece(stringResource(Res.string.tx_quick_installments, count))
+    is QuickPiece.Description -> ParsePiece(text)
+    is QuickPiece.Category -> uiState.categories.firstOrNull { it.id == id }
+        ?.let { ParsePiece(text = it.name, icon = it.icon.drawable()) }
+    is QuickPiece.Account -> uiState.account(id)?.let {
+        ParsePiece(
+            text = if (transfer) stringResource(Res.string.tx_quick_from, it.name) else it.name,
+            leadingContent = { it.tinyMark(uiState) },
+        )
+    }
+    is QuickPiece.Counter -> uiState.account(id)?.let {
+        ParsePiece(text = stringResource(Res.string.tx_quick_to, it.name), leadingContent = { it.tinyMark(uiState) })
+    }
+    is QuickPiece.Date -> ParsePiece(
+        text = dateLabel(date, uiState.today),
+        icon = DesignSystemRes.drawable.ic_calendar,
+    )
+    is QuickPiece.Type -> ParsePiece(
+        text = stringResource(this.type.label()),
+        icon = this.type.flowType().icon,
+        color = this.type.flowType().color(),
+    )
+}
+
+private fun QuickEntryWarning.message(): StringResource = when (this) {
+    QuickEntryWarning.AmbiguousAmount -> Res.string.tx_quick_warning_ambiguous_amount
+    QuickEntryWarning.AmountTooLarge -> Res.string.tx_quick_warning_amount_too_large
+    QuickEntryWarning.InvalidInstallments -> Res.string.tx_quick_warning_invalid_installments
+    QuickEntryWarning.InstallmentsOnlyForExpense -> Res.string.tx_quick_warning_installments_only_expense
+    QuickEntryWarning.InstallmentAmountTooSmall -> Res.string.tx_quick_warning_installment_too_small
+    QuickEntryWarning.InvalidDate -> Res.string.tx_quick_warning_invalid_date
+    QuickEntryWarning.AmbiguousDate -> Res.string.tx_quick_warning_ambiguous_date
+    QuickEntryWarning.AmbiguousAccount -> Res.string.tx_quick_warning_ambiguous_account
+    QuickEntryWarning.TransferNeedsTwoAccounts -> Res.string.tx_quick_warning_transfer_needs_two
+    QuickEntryWarning.TransferDirectionUnclear -> Res.string.tx_quick_warning_transfer_direction
+    QuickEntryWarning.AmbiguousType -> Res.string.tx_quick_warning_ambiguous_type
+    QuickEntryWarning.AmbiguousCategory -> Res.string.tx_quick_warning_ambiguous_category
+    QuickEntryWarning.DescriptionTruncated -> Res.string.tx_quick_warning_description_truncated
+    QuickEntryWarning.UnsupportedAmount -> Res.string.tx_quick_warning_unsupported_amount
+    QuickEntryWarning.UnrecognizedDate -> Res.string.tx_quick_warning_unrecognized_date
+    QuickEntryWarning.InstallmentsUnclear -> Res.string.tx_quick_warning_installments_unclear
+    QuickEntryWarning.InstallmentValueNotApplied -> Res.string.tx_quick_warning_installment_value_not_applied
+    QuickEntryWarning.InstallmentValueUnclear -> Res.string.tx_quick_warning_installment_value_unclear
+}

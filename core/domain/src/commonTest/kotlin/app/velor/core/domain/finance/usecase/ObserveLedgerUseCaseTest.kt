@@ -1,0 +1,249 @@
+package app.velor.core.domain.finance.usecase
+
+import app.velor.core.domain.finance.TODAY
+import app.velor.core.domain.finance.account
+import app.velor.core.domain.finance.model.FinancialAccount
+import app.velor.core.domain.finance.model.FinancialTransaction
+import app.velor.core.domain.finance.repository.FinancialAccountRepository
+import app.velor.core.domain.finance.repository.FinancialTransactionRepository
+import app.velor.core.domain.finance.rule.Ledger
+import app.velor.core.domain.finance.transaction
+import app.velor.core.testing.finance.FakeFinanceClock
+import app.velor.core.testing.finance.FakeFinancialAccountRepository
+import app.velor.core.testing.finance.FakeFinancialTransactionRepository
+import app.velor.core.testing.finance.FakeLedgerReadingRepository
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.onCompletion
+import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.LocalDate
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.seconds
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class ObserveLedgerUseCaseTest {
+
+    private class Probe<T>(private val source: () -> Flow<T>) {
+        var started = 0
+        var active = 0
+
+        fun flow(): Flow<T> = source().onStart {
+            started++
+            active++
+        }.onCompletion { active-- }
+    }
+
+    private class ProbedAccounts(private val inner: FinancialAccountRepository) : FinancialAccountRepository by inner {
+        var failure: Throwable? = null
+        val probe = Probe { failure?.let { error -> flow { throw error } } ?: inner.observeAll() }
+
+        override fun observeAll(): Flow<List<FinancialAccount>> = probe.flow()
+    }
+
+    private class ProbedTransactions(private val inner: FinancialTransactionRepository) :
+        FinancialTransactionRepository by inner {
+        val probe = Probe { inner.observeAll() }
+
+        override fun observeAll(): Flow<List<FinancialTransaction>> = probe.flow()
+    }
+
+    private val accounts = ProbedAccounts(FakeFinanceAccounts.of(account(id = "a")))
+    private val transactions = ProbedTransactions(FakeFinancialTransactionRepository())
+    private val clock = FakeFinanceClock(today = TODAY)
+
+    private fun TestScope.useCase(generation: MutableStateFlow<Long> = MutableStateFlow(0L)) = ObserveLedgerUseCase(
+        readings = FakeLedgerReadingRepository(accounts, transactions),
+        clock = clock,
+        dispatcher = StandardTestDispatcher(testScheduler),
+        generation = generation,
+        idleTimeout = 5.seconds,
+    )
+
+    private fun TestScope.collect(useCase: ObserveLedgerUseCase, into: MutableList<Ledger>): Job =
+        backgroundScope.launch { useCase().collect { into += it } }
+
+    @Test
+    fun `GIVEN several collectors WHEN a write happens THEN accounts and transactions are read once`() = runTest {
+        val useCase = useCase()
+        val lists = List(3) { mutableListOf<Ledger>() }
+        lists.forEach { collect(useCase, it) }
+        runCurrent()
+
+        assertEquals(1, accounts.probe.started)
+        assertEquals(1, transactions.probe.started)
+        assertTrue(lists.all { it.size == 1 })
+
+        FakeTransactionWriter.write(transactions, transaction(id = "t1"))
+        runCurrent()
+
+        assertEquals(1, transactions.probe.started)
+        assertTrue(lists.all { it.size == 2 && it.last().transactions.size == 1 })
+        assertTrue(lists.all { it.last() === lists[0].last() })
+    }
+
+    @Test
+    fun `GIVEN the date changes WHEN collecting THEN every collector gets a ledger of the new day`() = runTest {
+        val useCase = useCase()
+        val first = mutableListOf<Ledger>()
+        val second = mutableListOf<Ledger>()
+        collect(useCase, first)
+        collect(useCase, second)
+        runCurrent()
+
+        clock.today = LocalDate(2026, 6, 16)
+        runCurrent()
+
+        assertEquals(LocalDate(2026, 6, 16), first.last().today)
+        assertEquals(LocalDate(2026, 6, 16), second.last().today)
+        assertEquals(1, accounts.probe.started)
+    }
+
+    @Test
+    fun `GIVEN the database changes WHEN the new one is not read yet THEN nothing of the previous one is delivered`() =
+        runTest {
+            val generation = MutableStateFlow(1L)
+            val gate = MutableStateFlow(true)
+            val owner = MutableStateFlow(listOf(account(id = "of-a")))
+            val gated = object : FinancialAccountRepository by accounts {
+                override fun observeAll(): Flow<List<FinancialAccount>> =
+                    gate.flatMapLatest { open -> if (open) owner else emptyFlow() }
+            }
+            val useCase = ObserveLedgerUseCase(
+                FakeLedgerReadingRepository(gated, transactions),
+                clock,
+                StandardTestDispatcher(testScheduler),
+                generation,
+                5.seconds,
+            )
+            val seen = mutableListOf<Ledger>()
+            collect(useCase, seen)
+            runCurrent()
+            assertEquals(listOf("of-a"), seen.last().accounts.map { it.id })
+
+            gate.value = false
+            generation.value = 2L
+            runCurrent()
+            val late = mutableListOf<Ledger>()
+            collect(useCase, late)
+            runCurrent()
+
+            assertEquals(1, seen.size)
+            assertTrue(late.isEmpty())
+
+            owner.value = listOf(account(id = "of-b"))
+            gate.value = true
+            runCurrent()
+
+            assertEquals(listOf("of-b"), seen.last().accounts.map { it.id })
+            assertEquals(listOf("of-b"), late.single().accounts.map { it.id })
+            assertTrue(seen.drop(1).none { ledger -> ledger.accounts.any { it.id == "of-a" } })
+        }
+
+    @Test
+    fun `GIVEN a read error WHEN collecting again THEN the error reaches every collector and the retry reads anew`() =
+        runTest {
+            val useCase = useCase()
+            val errors = mutableListOf<Throwable>()
+            accounts.failure = IllegalStateException("disk")
+            repeat(2) {
+                backgroundScope.launch { useCase().catch { errors += it }.collect {} }
+            }
+            runCurrent()
+
+            assertEquals(2, errors.size)
+            assertIs<IllegalStateException>(errors.first())
+
+            accounts.failure = null
+            val retried = mutableListOf<Ledger>()
+            collect(useCase, retried)
+            runCurrent()
+
+            assertEquals(1, retried.size)
+        }
+
+    @Test
+    fun `GIVEN a failed read WHEN a new collector arrives THEN it does not get the old error`() =
+        runTest {
+            val useCase = useCase()
+            accounts.failure = IllegalStateException("disk")
+            val holder = backgroundScope.launch { runCatching { useCase().collect {} } }
+            runCurrent()
+            accounts.failure = null
+
+            val retried = mutableListOf<Ledger>()
+            var error: Throwable? = null
+            backgroundScope.launch { useCase().catch { error = it }.collect { retried += it } }
+            runCurrent()
+
+            assertEquals(null, error)
+            assertEquals(1, retried.size)
+            holder.cancel()
+        }
+
+    @Test
+    fun `GIVEN no collector WHEN the idle time passes THEN the read stops and a new collector reads again`() = runTest {
+        val useCase = useCase()
+        val job = collect(useCase, mutableListOf())
+        runCurrent()
+        assertEquals(1, accounts.probe.active)
+
+        job.cancel()
+        runCurrent()
+        advanceTimeBy(4.seconds)
+        runCurrent()
+        assertEquals(1, accounts.probe.active)
+
+        advanceTimeBy(2.seconds)
+        runCurrent()
+        assertEquals(0, accounts.probe.active)
+        assertEquals(0, transactions.probe.active)
+
+        val again = mutableListOf<Ledger>()
+        collect(useCase, again)
+        runCurrent()
+
+        assertEquals(2, accounts.probe.started)
+        assertEquals(1, again.size)
+    }
+
+    @Test
+    fun `GIVEN a collector returns before the idle time THEN the read goes on and delivers at once`() = runTest {
+        val useCase = useCase()
+        collect(useCase, mutableListOf()).cancel()
+        runCurrent()
+        advanceTimeBy(3.seconds)
+        val again = mutableListOf<Ledger>()
+        collect(useCase, again)
+        runCurrent()
+        advanceTimeBy(10.seconds)
+        runCurrent()
+
+        assertEquals(1, accounts.probe.started)
+        assertEquals(1, accounts.probe.active)
+        assertEquals(1, again.size)
+    }
+}
+
+private object FakeFinanceAccounts {
+    fun of(vararg accounts: FinancialAccount) = FakeFinancialAccountRepository(accounts.toList())
+}
+
+private object FakeTransactionWriter {
+    suspend fun write(repository: FinancialTransactionRepository, transaction: FinancialTransaction) =
+        repository.upsert(transaction)
+}

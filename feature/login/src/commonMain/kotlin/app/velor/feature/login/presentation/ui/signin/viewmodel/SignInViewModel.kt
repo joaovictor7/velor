@@ -4,22 +4,16 @@ import androidx.lifecycle.viewModelScope
 import app.velor.core.analytic.sender.AnalyticSender
 import app.velor.core.auth.usecase.SendPasswordResetUseCase
 import app.velor.core.auth.usecase.SignInUseCase
-import app.velor.core.designsystem.component.toast.enums.ToastKind
+import app.velor.core.common.messaging.Messenger
 import app.velor.core.domain.model.auth.AuthError
-import app.velor.core.ui.interfaces.UiEvent
+import app.velor.core.domain.repository.AccountNoticeRepository
+import app.velor.core.domain.util.isValidEmail
 import app.velor.core.ui.interfaces.UiState
 import app.velor.core.ui.util.AsyncTaskUtils
 import app.velor.feature.login.analytic.screen.SignInScreenAnalytic
 import app.velor.feature.login.presentation.base.LoginBaseViewModel
-import app.velor.feature.login.presentation.util.isValidEmail
-import app.velor.feature.login.resources.Res
-import app.velor.feature.login.resources.login_toast_enter_email
-import app.velor.feature.login.resources.login_toast_network_error
-import app.velor.feature.login.resources.login_toast_reset_sent
-import app.velor.feature.login.resources.login_toast_unknown_error
-import kotlinx.coroutines.flow.MutableSharedFlow
+import app.velor.feature.login.presentation.message.LoginMessage
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -28,17 +22,32 @@ internal class SignInViewModel(
     analyticSender: AnalyticSender,
     private val signInUseCase: SignInUseCase,
     private val sendPasswordResetUseCase: SendPasswordResetUseCase,
+    private val accountNotices: AccountNoticeRepository,
+    private val messenger: Messenger<LoginMessage>,
     asyncTaskUtils: AsyncTaskUtils,
 ) : LoginBaseViewModel(analyticSender, SignInScreenAnalytic, asyncTaskUtils),
-    UiState<SignInUiState>, UiEvent<SignInUiEvent>, SignInIntentReceiver {
+    UiState<SignInUiState>, SignInIntentReceiver {
 
     override val intentReceiver = this
 
     private val _uiState = MutableStateFlow(SignInUiState())
     override val uiState = _uiState.asStateFlow()
 
-    private val _uiEvent = MutableSharedFlow<SignInUiEvent>()
-    override val uiEvent = _uiEvent.asSharedFlow()
+    init {
+        viewModelScope.launch {
+            asyncTaskUtils.runAsyncTask {
+                val notices = accountNotices.get()
+                val notice = when {
+                    notices.accountGone -> SignInNotice.AccountGone
+                    notices.passwordChanged -> SignInNotice.PasswordChanged
+                    notices.passwordMaybeChanged -> SignInNotice.PasswordMaybeChanged
+                    notices.pendingEmailChange != null -> SignInNotice.EmailChangePending
+                    else -> null
+                }
+                _uiState.update { it.setNotice(notice) }
+            }
+        }
+    }
 
     override fun signIn(email: String, password: String) {
         if (_uiState.value.isLoading || !email.isValidEmail() || password.isEmpty()) return
@@ -55,15 +64,15 @@ internal class SignInViewModel(
 
     override fun forgotPassword(email: String) {
         if (!email.isValidEmail()) {
-            _uiEvent.emitEvent(SignInUiEvent.ShowToast(Res.string.login_toast_enter_email))
+            viewModelScope.launch { messenger.show(LoginMessage.EnterEmail) }
             return
         }
         viewModelScope.launch {
             asyncTaskUtils.runAsyncTask(
-                onError = { error -> _uiEvent.emit(error.toResetFailureToast()) },
+                onError = { error -> messenger.show(error.toResetFailureMessage()) },
             ) {
                 sendPasswordResetUseCase(email)
-                _uiEvent.emit(SignInUiEvent.ShowToast(Res.string.login_toast_reset_sent, listOf(email.trim())))
+                messenger.show(LoginMessage.ResetSent(email.trim()))
             }
         }
     }
@@ -80,12 +89,6 @@ internal class SignInViewModel(
         else -> SignInError.Unknown
     }
 
-    private fun Throwable.toResetFailureToast() = SignInUiEvent.ShowToast(
-        message = if (this is AuthError.Network) {
-            Res.string.login_toast_network_error
-        } else {
-            Res.string.login_toast_unknown_error
-        },
-        kind = ToastKind.Error,
-    )
+    private fun Throwable.toResetFailureMessage() =
+        if (this is AuthError.Network) LoginMessage.NetworkError else LoginMessage.UnknownError
 }

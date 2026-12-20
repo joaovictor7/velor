@@ -46,7 +46,6 @@ internal class DevServerViewModel(
         runBusy {
             val target = BffBaseUrl.normalize(url)
             val changesHost = target != null && target != bffEndpointRepository.getBaseUrl()
-            if (changesHost && bffEndpointRepository.isOverrideAllowed) invalidateSessionUseCase()
             val result = when (bffEndpointRepository.setOverride(url)) {
                 is BffOverrideResult.Saved -> DevServerResult.Saved
                 is BffOverrideResult.InvalidUrl -> DevServerResult.InvalidUrl
@@ -54,15 +53,19 @@ internal class DevServerViewModel(
             }
             loadCurrent()
             _uiState.update { it.setResult(result) }
+            if (result == DevServerResult.Saved && changesHost && bffEndpointRepository.isOverrideAllowed) {
+                invalidateSessionUseCase()
+            }
         }
     }
 
     override fun restoreDefault() {
         runBusy {
-            if (bffEndpointRepository.getOverride() != null) invalidateSessionUseCase()
+            val hadOverride = bffEndpointRepository.getOverride() != null
             bffEndpointRepository.clearOverride()
             loadCurrent()
             _uiState.update { it.setResult(DevServerResult.Restored) }
+            if (hadOverride) invalidateSessionUseCase()
         }
     }
 

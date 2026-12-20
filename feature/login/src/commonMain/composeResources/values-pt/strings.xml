@@ -52,13 +52,11 @@
     <string name="login_name_label">Nome</string>
     <string name="login_continue">Continuar</string>
     <string name="login_sign_up_password_title">Crie uma senha</string>
-    <string name="login_strength_label">Força da senha</string>
-    <string name="login_strength_weak">Ainda fraca</string>
-    <string name="login_strength_good">Senha boa</string>
-    <string name="login_strength_strong">Senha forte</string>
     <string name="login_requirement_length">8 caracteres</string>
     <string name="login_requirement_letter">1 letra</string>
     <string name="login_requirement_number">1 número</string>
+    <string name="login_requirement_met">Cumprido</string>
+    <string name="login_requirement_not_met">Não cumprido</string>
     <string name="login_sign_up_button">Criar conta</string>
     <string name="login_sign_up_terms">Ao criar, você aceita os %1$s e a %2$s</string>
     <string name="login_error_email_in_use">Já existe uma conta com este e-mail.</string>
@@ -79,5 +77,13 @@
     <string name="login_terms_privacy">%1$s · %2$s</string>
     <string name="login_sample_name_5">Farmácia</string>
     <string name="login_spending_chart_description">Gastos por dia do mês</string>
+    <string name="login_last_access_value_hidden">Valor oculto</string>
+    <string name="login_last_access_entry_income">Entrada</string>
+    <string name="login_last_access_entry_transfer">Transferência</string>
+    <string name="login_last_access_entry_expense">Saída</string>
     <string name="login_social_coming_soon">Google e Facebook em breve</string>
+    <string name="login_notice_password_changed">Sua senha foi alterada. Entre com a nova senha.</string>
+    <string name="login_notice_password_maybe_changed">Sua senha pode ter sido alterada. Se a antiga não funcionar, tente a nova.</string>
+    <string name="login_notice_account_gone">Esta conta foi excluída e os dados saíram deste aparelho.</string>
+    <string name="login_notice_email_pending">Você pediu para trocar o e-mail. Se já tocou no link, entre com o novo e-mail.</string>
 </resources>

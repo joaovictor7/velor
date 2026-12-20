@@ -14,9 +14,6 @@ permissions:
   contents: read
   pull-requests: read
 
-env:
-  CI_XCODE_VERSION: '26.6'
-
 jobs:
   changes:
     name: Changes
@@ -42,19 +39,18 @@ jobs:
     needs: changes
     if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup-build
       - name: Unit tests and debug build
         env:
-          GITHUB_ACTOR: ${{ github.actor }}
           PACKAGES_READ_TOKEN: ${{ secrets.PACKAGES_READ_TOKEN }}
         run: >
           ./gradlew
+          --continue
+          testAndroidHostTest
           :androidApp:testDevelopDebugUnitTest
-          :core:data:testAndroidHostTest
-          :core:analytic:testAndroidHostTest
           :androidApp:assembleDevelopDebug
       - name: Upload test reports
         if: failure()
@@ -71,12 +67,12 @@ jobs:
     needs: changes
     if: needs.changes.outputs.code == 'true'
     runs-on: macos-26
-    timeout-minutes: 90
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v7
-      - name: Select Xcode
-        run: sudo xcode-select -s "/Applications/Xcode_${CI_XCODE_VERSION}.app"
       - uses: ./.github/actions/setup-build
+        with:
+          xcode: 'true'
       - uses: actions/cache@v6
         with:
           path: build/SourcePackages
@@ -84,12 +80,17 @@ jobs:
           restore-keys: spm-
       - name: Kotlin iOS tests
         env:
-          GITHUB_ACTOR: ${{ github.actor }}
           PACKAGES_READ_TOKEN: ${{ secrets.PACKAGES_READ_TOKEN }}
-        run: ./gradlew :shared:iosSimulatorArm64Test :core:router:iosSimulatorArm64Test
+        run: >
+          ./gradlew
+          --continue
+          :shared:iosSimulatorArm64Test
+          :core:router:iosSimulatorArm64Test
+          :core:domain:iosSimulatorArm64Test
+          :core:database:iosSimulatorArm64Test
+          :core:data:iosSimulatorArm64Test
       - name: Build Velor Dev for the simulator
         env:
-          GITHUB_ACTOR: ${{ github.actor }}
           PACKAGES_READ_TOKEN: ${{ secrets.PACKAGES_READ_TOKEN }}
         run: >
           xcodebuild
@@ -126,10 +127,10 @@ jobs:
       - name: Distribution and browser tests
         env:
           CHROME_BIN: /usr/bin/google-chrome
-          GITHUB_ACTOR: ${{ github.actor }}
           PACKAGES_READ_TOKEN: ${{ secrets.PACKAGES_READ_TOKEN }}
         run: >
           ./gradlew
+          --continue
           :webApp:wasmJsBrowserDistribution
           :core:data:wasmJsBrowserTest
           :shared:wasmJsBrowserTest

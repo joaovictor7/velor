@@ -1,5 +1,6 @@
 package app.velor.feature.login.presentation.ui.devserver
 
+import app.velor.core.designsystem.component.field.Field
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -53,8 +54,6 @@ import app.velor.feature.login.resources.login_dev_server_url_label
 import app.velor.feature.login.resources.login_dev_server_url_placeholder
 import org.jetbrains.compose.resources.stringResource
 
-private val contentMaxWidth = VelorTheme.sizing.maxWidthContent
-
 @Composable
 internal fun DevServerScreen(
     uiState: DevServerUiState,
@@ -65,21 +64,24 @@ internal fun DevServerScreen(
     LaunchedEffect(uiState.currentUrl) { url.setTextAndPlaceCursorAtEnd(uiState.currentUrl) }
     AppScaffold(
         topBar = {
-            ContentContainer(maxWidth = contentMaxWidth) {
-                ScreenHeader(
-                    title = stringResource(Res.string.login_dev_server_title),
-                    compact = true,
-                    onBack = onBack,
-                )
-            }
+            ContentContainer(
+                maxWidth = VelorTheme.sizing.maxWidthContent,
+                header = {
+                    ScreenHeader(
+                        title = stringResource(Res.string.login_dev_server_title),
+                        compact = true,
+                        onBack = onBack,
+                    )
+                },
+            )
         },
     ) {
         ContentContainer(
             modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
-            maxWidth = contentMaxWidth,
+            maxWidth = VelorTheme.sizing.maxWidthContent,
         ) {
             Column(
-                modifier = Modifier.padding(vertical = VelorTheme.spacing.md),
+                modifier = Modifier.padding(bottom = VelorTheme.spacing.md),
                 verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.md),
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xxs)) {
@@ -99,10 +101,9 @@ internal fun DevServerScreen(
                         variant = TextVariant.Caption,
                     )
                 }
-                Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs)) {
-                    Text(text = stringResource(Res.string.login_dev_server_url_label), variant = TextVariant.Kicker)
+                Field(label = stringResource(Res.string.login_dev_server_url_label)) { fieldModifier ->
                     TextField(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth().then(fieldModifier),
                         state = url,
                         placeholderText = stringResource(Res.string.login_dev_server_url_placeholder),
                         enabled = !uiState.isBusy,

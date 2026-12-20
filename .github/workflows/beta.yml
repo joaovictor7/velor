@@ -13,7 +13,6 @@ permissions:
   contents: read
 
 env:
-  CI_XCODE_VERSION: '26.6'
   MERGE_SHA: ${{ github.event.pull_request.merge_commit_sha }}
 
 jobs:
@@ -57,23 +56,11 @@ jobs:
           ref: ${{ env.MERGE_SHA }}
           fetch-depth: 0
       - uses: ./.github/actions/setup-build
-      - uses: ruby/setup-ruby@v1
         with:
-          ruby-version: '3.4'
-          bundler-cache: true
-      - name: Resolve version
-        run: .github/scripts/version.sh
-      - name: Write credentials
-        env:
-          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-          GOOGLE_SERVICES_BASE64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
-        run: |
-          echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/upload.jks"
-          echo "VELOR_SIGNING_STORE_FILE=$RUNNER_TEMP/upload.jks" >> "$GITHUB_ENV"
-          if [ -n "$GOOGLE_SERVICES_BASE64" ]; then
-            mkdir -p androidApp/src/production
-            echo "$GOOGLE_SERVICES_BASE64" | base64 --decode > androidApp/src/production/google-services.json
-          fi
+          ruby: 'true'
+          resolve-version: 'true'
+          android-keystore-base64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          google-services-base64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
       - name: Distribute
         env:
           VELOR_SIGNING_STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -83,7 +70,6 @@ jobs:
           FIREBASE_APP_ID_ANDROID: ${{ vars.FIREBASE_APP_ID_ANDROID }}
           FIREBASE_TESTER_GROUPS: ${{ vars.FIREBASE_TESTER_GROUPS }}
           RELEASE_NOTES: ${{ github.event.pull_request.title }}
-          GITHUB_ACTOR: ${{ github.actor }}
           PACKAGES_READ_TOKEN: ${{ secrets.PACKAGES_READ_TOKEN }}
         run: bundle exec fastlane android beta
 
@@ -99,23 +85,12 @@ jobs:
         with:
           ref: ${{ env.MERGE_SHA }}
           fetch-depth: 0
-      - name: Select Xcode
-        run: sudo xcode-select -s "/Applications/Xcode_${CI_XCODE_VERSION}.app"
       - uses: ./.github/actions/setup-build
-      - uses: ruby/setup-ruby@v1
         with:
-          ruby-version: '3.4'
-          bundler-cache: true
-      - name: Resolve version
-        run: .github/scripts/version.sh
-      - name: Write Firebase config
-        env:
-          PLIST_BASE64: ${{ secrets.GOOGLE_SERVICE_INFO_PLIST_BASE64 }}
-        run: |
-          if [ -n "$PLIST_BASE64" ]; then
-            mkdir -p iosApp/Firebase/production
-            echo "$PLIST_BASE64" | base64 --decode > iosApp/Firebase/production/GoogleService-Info.plist
-          fi
+          xcode: 'true'
+          ruby: 'true'
+          resolve-version: 'true'
+          firebase-plist-base64: ${{ secrets.GOOGLE_SERVICE_INFO_PLIST_BASE64 }}
       - name: Upload to TestFlight
         env:
           IOS_TEAM_ID: ${{ vars.IOS_TEAM_ID }}
@@ -124,6 +99,5 @@ jobs:
           ASC_KEY_BASE64: ${{ secrets.ASC_KEY_BASE64 }}
           IOS_DIST_CERT_BASE64: ${{ secrets.IOS_DIST_CERT_BASE64 }}
           IOS_DIST_CERT_PASSWORD: ${{ secrets.IOS_DIST_CERT_PASSWORD }}
-          GITHUB_ACTOR: ${{ github.actor }}
           PACKAGES_READ_TOKEN: ${{ secrets.PACKAGES_READ_TOKEN }}
         run: bundle exec fastlane ios beta

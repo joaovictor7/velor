@@ -8,25 +8,17 @@ import app.velor.core.auth.usecase.ObserveAuthStateUseCase
 import app.velor.core.auth.usecase.ResendEmailVerificationUseCase
 import app.velor.core.auth.usecase.SignOutUseCase
 import app.velor.core.auth.usecase.SyncAccountBestEffortUseCase
-import app.velor.core.designsystem.component.toast.enums.ToastKind
+import app.velor.core.common.messaging.Messenger
 import app.velor.core.domain.model.auth.AuthError
 import app.velor.core.domain.model.auth.AuthState
-import app.velor.core.ui.interfaces.UiEvent
 import app.velor.core.ui.interfaces.UiState
 import app.velor.core.ui.util.AsyncTaskUtils
 import app.velor.feature.login.analytic.screen.CheckEmailScreenAnalytic
 import app.velor.feature.login.presentation.base.LoginBaseViewModel
-import app.velor.feature.login.resources.Res
-import app.velor.feature.login.resources.login_toast_network_error
-import app.velor.feature.login.resources.login_toast_resent
-import app.velor.feature.login.resources.login_toast_too_many_requests
-import app.velor.feature.login.resources.login_toast_too_many_requests_seconds
-import app.velor.feature.login.resources.login_toast_unknown_error
+import app.velor.feature.login.presentation.message.LoginMessage
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -40,17 +32,15 @@ internal class CheckEmailViewModel(
     private val signOutUseCase: SignOutUseCase,
     private val invalidateSessionUseCase: InvalidateSessionUseCase,
     private val syncAccountBestEffortUseCase: SyncAccountBestEffortUseCase,
+    private val messenger: Messenger<LoginMessage>,
     asyncTaskUtils: AsyncTaskUtils,
 ) : LoginBaseViewModel(analyticSender, CheckEmailScreenAnalytic, asyncTaskUtils),
-    UiState<CheckEmailUiState>, UiEvent<CheckEmailUiEvent>, CheckEmailIntentReceiver {
+    UiState<CheckEmailUiState>, CheckEmailIntentReceiver {
 
     override val intentReceiver = this
 
     private val _uiState = MutableStateFlow(CheckEmailUiState())
     override val uiState = _uiState.asStateFlow()
-
-    private val _uiEvent = MutableSharedFlow<CheckEmailUiEvent>()
-    override val uiEvent = _uiEvent.asSharedFlow()
 
     private var countdownJob: Job? = null
 
@@ -86,7 +76,7 @@ internal class CheckEmailViewModel(
             ) {
                 resendEmailVerificationUseCase()
                 startCountdown(RESEND_COOLDOWN_SECONDS)
-                _uiEvent.emit(CheckEmailUiEvent.ShowToast(Res.string.login_toast_resent, listOf(_uiState.value.email)))
+                messenger.show(LoginMessage.VerificationResent(_uiState.value.email))
             }
         }
     }
@@ -126,7 +116,7 @@ internal class CheckEmailViewModel(
     }
 
     private suspend fun handleFailure(error: Throwable, restartsCooldown: Boolean = true) {
-        val toast = when (error) {
+        val message = when (error) {
             is AuthError.InvalidSession -> {
                 invalidateSessionUseCase()
                 return
@@ -134,20 +124,11 @@ internal class CheckEmailViewModel(
             is AuthError.TooManyRequests -> {
                 val seconds = error.retryAfterSeconds
                 if (restartsCooldown) startCountdown(seconds ?: RESEND_COOLDOWN_SECONDS)
-                if (seconds != null) {
-                    CheckEmailUiEvent.ShowToast(
-                        message = Res.string.login_toast_too_many_requests_seconds,
-                        formatArgs = listOf(seconds.toString()),
-                        kind = ToastKind.Error,
-                    )
-                } else {
-                    CheckEmailUiEvent.ShowToast(Res.string.login_toast_too_many_requests, kind = ToastKind.Error)
-                }
+                if (seconds != null) LoginMessage.TooManyRequestsWait(seconds) else LoginMessage.TooManyRequests
             }
-            is AuthError.Network ->
-                CheckEmailUiEvent.ShowToast(Res.string.login_toast_network_error, kind = ToastKind.Error)
-            else -> CheckEmailUiEvent.ShowToast(Res.string.login_toast_unknown_error, kind = ToastKind.Error)
+            is AuthError.Network -> LoginMessage.NetworkError
+            else -> LoginMessage.UnknownError
         }
-        _uiEvent.emit(toast)
+        messenger.show(message)
     }
 }

@@ -4,15 +4,15 @@ kotlin = "2.5.0"
 kotlinJsonSerialization = "1.13.0"
 kotlinCoroutine = "1.11.0"
 lifecycle = "2.11.1"
-activityCompose = "1.13.0"
+activityCompose = "1.13.1"
 dataStore = "1.3.0"
 koin = "4.2.2"
 appCompat = "1.8.0"
 biometric = "1.4.0"
-androidxFragment = "1.8.9"
-androidxCore = "1.19.0"
+androidxFragment = "1.9.2"
+androidxCore = "1.20.0"
 navigation3 = "1.2.2"
-savedState = "1.4.0"
+savedState = "1.5.0"
 googleServices = "4.6.0"
 gitlive = "3.0.0"
 firebaseCrashlytics = "3.0.8"
@@ -20,7 +20,7 @@ turbine = "1.2.1"
 workManager = "2.12.0"
 kmpWorkManager = "3.5.0"
 ktor = "3.6.3"
-velorContract = "0.2.0"
+velorContract = "0.4.0"
 splashScreen = "1.2.0"
 coil = "3.7.0"
 kover = "0.9.11"
@@ -33,6 +33,11 @@ jbLifecycle = "2.11.0"
 jbNavigation3 = "1.2.0"
 jbNavigationEvent = "1.1.0"
 mokkery = "3.7.0"
+room3 = "3.0.3"
+ksp = "2.3.16"
+sqlite = "2.7.1"
+sqlcipher = "4.22.0"
+androidxTestRunner = "1.7.0"
 
 [libraries]
 # Kotlin
@@ -45,13 +50,15 @@ kotlin-coroutines-test = { group = "org.jetbrains.kotlinx", name = "kotlinx-coro
 kotlin-datetime = { group = "org.jetbrains.kotlinx", name = "kotlinx-datetime", version.ref = "kotlinDatetime" }
 kotlin-test = { group = "org.jetbrains.kotlin", name = "kotlin-test", version.ref = "kotlin" }
 kotlin-test-junit = { group = "org.jetbrains.kotlin", name = "kotlin-test-junit", version.ref = "kotlin" }
+kotlin-serialization-gradle-plugin = { group = "org.jetbrains.kotlin", name = "kotlin-serialization", version.ref = "kotlin" }
 kotlin-kover = { group = "org.jetbrains.kotlinx", name = "kover-gradle-plugin", version.ref = "kover" }
 
 # Android
+google-services-gradle-plugin = { group = "com.google.gms", name = "google-services", version.ref = "googleServices" }
+firebase-crashlytics-gradle-plugin = { group = "com.google.firebase", name = "firebase-crashlytics-gradle", version.ref = "firebaseCrashlytics" }
 android-tools-build-gradle = { group = "com.android.tools.build", name = "gradle", version.ref = "androidGradlePlugin" }
 
 # AndroidX
-androidx-lifecycle-runtime-ktx = { group = "androidx.lifecycle", name = "lifecycle-runtime-ktx", version.ref = "lifecycle" }
 androidx-datastore-preferences-core = { group = "androidx.datastore", name = "datastore-preferences-core", version.ref = "dataStore" }
 androidx-datastore-core-okio = { group = "androidx.datastore", name = "datastore-core-okio", version.ref = "dataStore" }
 androidx-work-manager = { group = "androidx.work", name = "work-runtime-ktx", version.ref = "workManager" }
@@ -80,18 +87,16 @@ jb-navigation3-ui = { group = "org.jetbrains.androidx.navigation3", name = "navi
 jb-navigationevent-compose = { group = "org.jetbrains.androidx.navigationevent", name = "navigationevent-compose", version.ref = "jbNavigationEvent" }
 
 # Koin
-koin-bom = { group = "io.insert-koin", name = "koin-bom", version.ref = "koin" }
-koin-core = { group = "io.insert-koin", name = "koin-core" }
-koin-core-viewmodel = { group = "io.insert-koin", name = "koin-core-viewmodel" }
-koin-android = { group = "io.insert-koin", name = "koin-android" }
-koin-compose = { group = "io.insert-koin", name = "koin-compose" }
-koin-compose-viewmodel = { group = "io.insert-koin", name = "koin-compose-viewmodel" }
-koin-test = { group = "io.insert-koin", name = "koin-test" }
+koin-core = { group = "io.insert-koin", name = "koin-core", version.ref = "koin" }
+koin-android = { group = "io.insert-koin", name = "koin-android", version.ref = "koin" }
+koin-compose = { group = "io.insert-koin", name = "koin-compose", version.ref = "koin" }
+koin-compose-viewmodel = { group = "io.insert-koin", name = "koin-compose-viewmodel", version.ref = "koin" }
+koin-test = { group = "io.insert-koin", name = "koin-test", version.ref = "koin" }
 
 # Firebase (GitLive)
 firebase-analytics = { group = "dev.gitlive", name = "firebase-analytics", version.ref = "gitlive" }
 firebase-crashlytics = { group = "dev.gitlive", name = "firebase-crashlytics", version.ref = "gitlive" }
-firebase-config = { group = "dev.gitlive", name = "firebase-config", version.ref = "gitlive" }
+firebase-app = { group = "dev.gitlive", name = "firebase-app", version.ref = "gitlive" }
 
 # Background work
 kmpworkmanager = { group = "dev.brewkits", name = "kmpworkmanager", version.ref = "kmpWorkManager" }
@@ -113,6 +118,13 @@ mokkery-gradle-plugin = { group = "dev.mokkery", name = "mokkery-gradle", versio
 # Turbine
 turbine = { group = "app.cash.turbine", name = "turbine", version.ref = "turbine" }
 
+# Database
+room3-runtime = { group = "androidx.room3", name = "room3-runtime", version.ref = "room3" }
+room3-compiler = { group = "androidx.room3", name = "room3-compiler", version.ref = "room3" }
+sqlite-bundled = { group = "androidx.sqlite", name = "sqlite-bundled", version.ref = "sqlite" }
+sqlcipher-android = { group = "net.zetetic", name = "sqlcipher-android", version.ref = "sqlcipher" }
+androidx-test-runner = { group = "androidx.test", name = "runner", version.ref = "androidxTestRunner" }
+
 # Ktor
 ktor-client-core = { group = "io.ktor", name = "ktor-client-core", version.ref = "ktor" }
 ktor-client-okhttp = { group = "io.ktor", name = "ktor-client-okhttp", version.ref = "ktor" }
@@ -120,11 +132,12 @@ ktor-client-darwin = { group = "io.ktor", name = "ktor-client-darwin", version.r
 ktor-client-js = { group = "io.ktor", name = "ktor-client-js", version.ref = "ktor" }
 ktor-client-negotiation = { group = "io.ktor", name = "ktor-client-content-negotiation", version.ref = "ktor" }
 ktor-client-serialization = { group = "io.ktor", name = "ktor-serialization-kotlinx-json", version.ref = "ktor" }
-ktor-client-logging = { group = "io.ktor", name = "ktor-client-logging", version.ref = "ktor" }
+ktor-client-mock = { group = "io.ktor", name = "ktor-client-mock", version.ref = "ktor" }
 velor-contract = { group = "app.velor", name = "contract", version.ref = "velorContract" }
 
 # Coil
 coil = { group = "io.coil-kt.coil3", name = "coil-compose", version.ref = "coil" }
+coil-svg = { group = "io.coil-kt.coil3", name = "coil-svg", version.ref = "coil" }
 coil-network = { group = "io.coil-kt.coil3", name = "coil-network-ktor3", version.ref = "coil" }
 
 [plugins]
@@ -135,17 +148,8 @@ velor-kmp-library = { id = "velor.kmp.library" }
 velor-kmp-compose = { id = "velor.kmp.compose" }
 velor-kmp-test = { id = "velor.kmp.test" }
 velor-web-application = { id = "velor.web.application" }
-velor-web-buildconfig = { id = "velor.web.buildconfig" }
-velor-web-firebase = { id = "velor.web.firebase" }
 velor-environment-config = { id = "velor.environment.config" }
 
 # Another plugins
-kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
-google-services = { id = "com.google.gms.google-services", version.ref = "googleServices" }
-firebase-crashlytics = { id = "com.google.firebase.crashlytics", version.ref = "firebaseCrashlytics" }
-compose-compiler = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
-compose-multiplatform = { id = "org.jetbrains.compose", version.ref = "compose" }
-kotlin-multiplatform = { id = "org.jetbrains.kotlin.multiplatform", version.ref = "kotlin" }
-android-kmp-library = { id = "com.android.kotlin.multiplatform.library", version.ref = "androidGradlePlugin" }
-mokkery = { id = "dev.mokkery", version.ref = "mokkery" }
-kover = { id = "org.jetbrains.kotlinx.kover", version.ref = "kover" }
+ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
+room3 = { id = "androidx.room3", version.ref = "room3" }

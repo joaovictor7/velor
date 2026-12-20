@@ -21,6 +21,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.BlurredEdgeTreatment
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -28,18 +31,26 @@ import app.velor.core.designsystem.component.chart.DayBarChart
 import app.velor.core.designsystem.component.divider.Divider
 import app.velor.core.designsystem.component.text.Text
 import app.velor.core.designsystem.component.text.enums.TextVariant
+import app.velor.core.designsystem.composition.LocalPrivacy
 import app.velor.core.designsystem.composition.LocalReduceMotion
 import app.velor.core.designsystem.theme.VelorTheme
 import app.velor.core.designsystem.util.formatBrl
+import app.velor.core.domain.finance.model.TransactionType
 import app.velor.core.domain.model.lastaccess.LastAccessEntry
 import app.velor.core.domain.model.lastaccess.LastAccessSnapshot
+import app.velor.feature.login.presentation.ui.lastaccess.LastAccessState
 import app.velor.feature.login.resources.Res
+import app.velor.feature.login.resources.login_last_access_entry_expense
+import app.velor.feature.login.resources.login_last_access_entry_income
+import app.velor.feature.login.resources.login_last_access_entry_transfer
+import app.velor.feature.login.resources.login_last_access_value_hidden
 import app.velor.feature.login.resources.login_sample_name_1
 import app.velor.feature.login.resources.login_sample_name_2
 import app.velor.feature.login.resources.login_sample_name_3
 import app.velor.feature.login.resources.login_sample_name_4
 import app.velor.feature.login.resources.login_sample_name_5
 import app.velor.feature.login.resources.login_spending_chart_description
+import kotlinx.datetime.YearMonth
 import org.jetbrains.compose.resources.stringResource
 
 private const val DIVIDER_ALPHA = 0.12f
@@ -47,6 +58,9 @@ private const val SIGLA_ALPHA = 0.1f
 private const val PAST_BAR_ALPHA = 0.6f
 private const val FUTURE_BAR_ALPHA = 0.2f
 private const val DAY_DIGITS = 2
+private const val FULL_SHARE = 100f
+private const val MASKED_VALUE = "••••"
+private const val PLACEHOLDER_CENTS = 12_345L
 private const val ROW_ENTRY_DURATION_MILLIS = 600
 private const val ROW_ENTRY_DELAY_MILLIS = 150
 private const val ROW_ENTRY_STAGGER_MILLIS = 120
@@ -57,22 +71,30 @@ private val valueBlur = VelorTheme.spacing.xs
 private val valueBlurInset = VelorTheme.spacing.md
 private val dayWidth = VelorTheme.spacing.lg
 private val sampleDays = listOf(18, 18, 16, 15, 14)
-private val sampleSiglas = listOf("SU", "AS", "PR", "AL", "FA")
-private val sampleAmounts = listOf(-16030L, -5590L, -38044L, -2930L, -7200L)
-private val sampleSpending = listOf(
-    0L, 12000L, 4500L, 0L, 8900L, 23000L, 0L, 15600L, 3200L, 41000L, 0L, 9800L, 27000L, 6100L, 0L, 18800L,
-    52000L, 21620L, 9000L, 0L, 14000L, 31000L, 0L, 7700L, 25000L, 0L, 11000L, 19000L, 4800L, 0L, 13000L,
+private val sampleSiglas = listOf("NU", "IT", "NU", "BB", "IT")
+private val sampleShares = listOf(
+    0, 23, 9, 0, 17, 44, 0, 30, 6, 79, 0, 19, 52, 12, 0, 36, 100, 42, 17, 0, 27, 60, 0, 15, 48, 0, 21, 37, 9, 0, 25,
 )
+
 private const val SAMPLE_TODAY = 18
+private const val SAMPLE_YEAR = 2026
+
+private fun placeholderValue(type: TransactionType) = when (type) {
+    TransactionType.INCOME -> formatBrl(PLACEHOLDER_CENTS, showPlus = true)
+    TransactionType.TRANSFER -> formatBrl(PLACEHOLDER_CENTS)
+    else -> formatBrl(-PLACEHOLDER_CENTS, showPlus = true)
+}
 
 @Composable
 internal fun LastAccessPreview(
-    snapshot: LastAccessSnapshot?,
+    lastAccess: LastAccessState,
     wide: Boolean,
     modifier: Modifier = Modifier,
 ) {
+    if (lastAccess is LastAccessState.Loading) return
     val colors = VelorTheme.colors
-    val data = snapshot ?: sampleSnapshot()
+    val data = (lastAccess as? LastAccessState.Recorded)?.snapshot ?: sampleSnapshot()
+    val hideValues = LocalPrivacy.current
     val maxWidth = if (wide) VelorTheme.sizing.maxWidthWide else Dp.Unspecified
     Column(
         modifier = modifier.fillMaxWidth().widthIn(max = maxWidth),
@@ -80,14 +102,16 @@ internal fun LastAccessPreview(
     ) {
         if (data.entries.isNotEmpty()) {
             Column {
-                data.entries.forEachIndexed { index, entry -> EntryRow(entry = entry, index = index, wide = wide) }
+                data.entries.forEachIndexed { index, entry ->
+                    EntryRow(entry = entry, index = index, wide = wide, hideValues = hideValues)
+                }
             }
         }
-        if (data.dailySpendingCents.isNotEmpty()) {
-            val peak = data.dailySpendingCents.max().coerceAtLeast(1L)
+        if (data.spendingShares.isNotEmpty()) {
             DayBarChart(
-                fractions = data.dailySpendingCents.map { it.toFloat() / peak },
-                todayIndex = (data.today - 1).coerceIn(0, data.dailySpendingCents.lastIndex),
+                fractions = data.spendingShares.map { it / FULL_SHARE },
+                todayIndex = data.today?.let { (it - 1).coerceIn(0, data.spendingShares.lastIndex) }
+                    ?: data.spendingShares.size,
                 height = if (wide) VelorTheme.sizing.chartHeightLg else VelorTheme.sizing.chartHeightMd,
                 pastColor = colors.onHero.copy(alpha = PAST_BAR_ALPHA),
                 futureColor = colors.onHero.copy(alpha = FUTURE_BAR_ALPHA),
@@ -101,7 +125,7 @@ internal fun LastAccessPreview(
 }
 
 @Composable
-private fun EntryRow(entry: LastAccessEntry, index: Int, wide: Boolean) {
+private fun EntryRow(entry: LastAccessEntry, index: Int, wide: Boolean, hideValues: Boolean) {
     val colors = VelorTheme.colors
     val reduceMotion = LocalReduceMotion.current
     val progress = remember { Animatable(if (reduceMotion) 1f else 0f) }
@@ -120,11 +144,20 @@ private fun EntryRow(entry: LastAccessEntry, index: Int, wide: Boolean) {
             )
         }
     }
-    Column(
-        modifier = Modifier.graphicsLayer {
-            alpha = progress.value
-            translationY = (1f - progress.value) * offsetPx
+    val entryKind = stringResource(
+        when (entry.type) {
+            TransactionType.INCOME -> Res.string.login_last_access_entry_income
+            TransactionType.TRANSFER -> Res.string.login_last_access_entry_transfer
+            else -> Res.string.login_last_access_entry_expense
         },
+    )
+    Column(
+        modifier = Modifier
+            .graphicsLayer {
+                alpha = progress.value
+                translationY = (1f - progress.value) * offsetPx
+            }
+            .semantics(mergeDescendants = true) {},
     ) {
         Row(
             modifier = Modifier.padding(vertical = if (wide) VelorTheme.spacing.md else VelorTheme.spacing.sm),
@@ -146,7 +179,12 @@ private fun EntryRow(entry: LastAccessEntry, index: Int, wide: Boolean) {
                     ),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(text = entry.sigla, variant = TextVariant.MonoSmall, color = colors.onHero)
+                Text(
+                    modifier = Modifier.clearAndSetSemantics {},
+                    text = entry.sigla,
+                    variant = TextVariant.MonoSmall,
+                    color = colors.onHero,
+                )
             }
             Text(
                 modifier = Modifier.weight(1f),
@@ -156,13 +194,15 @@ private fun EntryRow(entry: LastAccessEntry, index: Int, wide: Boolean) {
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
+            val hiddenDescription = "$entryKind, ${stringResource(Res.string.login_last_access_value_hidden)}"
             Text(
                 modifier = Modifier
                     .padding(end = valueBlurInset)
-                    .blur(valueBlur, BlurredEdgeTreatment.Unbounded),
-                text = formatBrl(entry.amountCents, showPlus = true),
+                    .then(if (hideValues) Modifier else Modifier.blur(valueBlur, BlurredEdgeTreatment.Unbounded))
+                    .clearAndSetSemantics { contentDescription = hiddenDescription },
+                text = if (hideValues) MASKED_VALUE else placeholderValue(entry.type),
                 variant = TextVariant.AmountSmall,
-                color = if (entry.amountCents > 0) colors.heroIncome else colors.onHero,
+                color = if (entry.type == TransactionType.INCOME) colors.heroIncome else colors.onHero,
             )
         }
         Divider(color = colors.onHero.copy(alpha = DIVIDER_ALPHA))
@@ -180,15 +220,17 @@ private fun sampleSnapshot(): LastAccessSnapshot {
     )
     return remember(names) {
         LastAccessSnapshot(
+            userId = "",
+            month = YearMonth(SAMPLE_YEAR, 1),
             entries = names.mapIndexed { index, name ->
                 LastAccessEntry(
                     day = sampleDays[index],
                     sigla = sampleSiglas[index],
                     name = name,
-                    amountCents = sampleAmounts[index],
+                    type = TransactionType.EXPENSE,
                 )
             },
-            dailySpendingCents = sampleSpending,
+            spendingShares = sampleShares,
             today = SAMPLE_TODAY,
         )
     }

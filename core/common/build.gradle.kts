@@ -5,7 +5,7 @@ plugins {
 kotlin {
     sourceSets {
         commonMain.dependencies {
-            api(libs.kotlin.datetime)
+            api(libs.kotlin.json.serializable)
         }
     }
 }

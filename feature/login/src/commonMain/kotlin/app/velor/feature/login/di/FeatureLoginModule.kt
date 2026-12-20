@@ -1,5 +1,6 @@
 package app.velor.feature.login.di
 
+import app.velor.core.designsystem.component.toast.ToastCenterMessenger
 import app.velor.core.router.interfaces.NavGraph
 import app.velor.core.ui.util.AsyncTaskUtils
 import app.velor.feature.login.analytic.screen.CheckEmailScreenAnalytic
@@ -24,7 +25,7 @@ import org.koin.dsl.module
 
 val featureLoginModule = module {
     factory<NavGraph>(named("feature_login")) { NavGraphImpl(bffEndpointRepository = get()) }
-    viewModel { LastAccessViewModel(lastAccessSnapshotRepository = get()) }
+    viewModel { LastAccessViewModel(lastAccessSnapshotRepository = get(), clock = get(), accountNotices = get()) }
     viewModel {
         WelcomeViewModel(
             analyticSender = get(),
@@ -37,6 +38,8 @@ val featureLoginModule = module {
             analyticSender = get(),
             signInUseCase = get(),
             sendPasswordResetUseCase = get(),
+            accountNotices = get(),
+            messenger = ToastCenterMessenger(get()),
             asyncTaskUtils = AsyncTaskUtils(get(), SignInScreenAnalytic),
         )
     }
@@ -79,6 +82,7 @@ val featureLoginModule = module {
             signOutUseCase = get(),
             invalidateSessionUseCase = get(),
             syncAccountBestEffortUseCase = get(),
+            messenger = ToastCenterMessenger(get()),
             asyncTaskUtils = AsyncTaskUtils(get(), CheckEmailScreenAnalytic),
         )
     }

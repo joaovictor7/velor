@@ -1,5 +1,7 @@
 package app.velor.feature.login.presentation.ui.signin
 
+import app.velor.core.designsystem.component.field.FieldError
+import app.velor.core.designsystem.component.field.Field
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -13,7 +15,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -26,20 +27,22 @@ import app.velor.core.designsystem.component.text.Text
 import app.velor.core.designsystem.component.text.enums.TextVariant
 import app.velor.core.designsystem.component.textfield.PasswordTextField
 import app.velor.core.designsystem.component.textfield.TextField
-import app.velor.core.designsystem.component.toast.rememberToastState
 import app.velor.core.designsystem.composition.LocalWindowWidthClass
 import app.velor.core.designsystem.theme.VelorTheme
 import app.velor.core.designsystem.window.WindowWidthClass
-import app.velor.core.domain.model.lastaccess.LastAccessSnapshot
+import app.velor.core.domain.util.isValidEmail
 import app.velor.core.ui.interfaces.Intent
-import app.velor.core.ui.util.UiEventsObserver
 import app.velor.feature.login.presentation.ui.component.LoginLayout
+import app.velor.feature.login.presentation.ui.lastaccess.LastAccessState
 import app.velor.feature.login.presentation.ui.signin.viewmodel.SignInError
 import app.velor.feature.login.presentation.ui.signin.viewmodel.SignInIntent
+import app.velor.feature.login.presentation.ui.signin.viewmodel.SignInNotice
+import app.velor.feature.login.resources.login_notice_account_gone
+import app.velor.feature.login.resources.login_notice_email_pending
+import app.velor.feature.login.resources.login_notice_password_changed
+import app.velor.feature.login.resources.login_notice_password_maybe_changed
 import app.velor.feature.login.presentation.ui.signin.viewmodel.SignInIntentReceiver
-import app.velor.feature.login.presentation.ui.signin.viewmodel.SignInUiEvent
 import app.velor.feature.login.presentation.ui.signin.viewmodel.SignInUiState
-import app.velor.feature.login.presentation.util.isValidEmail
 import app.velor.feature.login.resources.Res
 import app.velor.feature.login.resources.login_email_label
 import app.velor.feature.login.resources.login_error_endpoint_not_configured
@@ -52,24 +55,17 @@ import app.velor.feature.login.resources.login_forgot_password
 import app.velor.feature.login.resources.login_password_label
 import app.velor.feature.login.resources.login_sign_in_button
 import app.velor.feature.login.resources.login_sign_in_title
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.drop
-import kotlinx.coroutines.flow.emptyFlow
-import kotlinx.coroutines.launch
-import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.runtime.snapshotFlow
 
 @Composable
 internal fun SignInScreen(
     uiState: SignInUiState,
-    uiEvent: Flow<SignInUiEvent> = emptyFlow(),
     onExecuteIntent: (Intent<SignInIntentReceiver>) -> Unit = {},
     onBack: () -> Unit = {},
-    lastAccess: LastAccessSnapshot? = null,
+    lastAccess: LastAccessState = LastAccessState.Sample,
 ) {
-    val toastState = rememberToastState()
-    val scope = rememberCoroutineScope()
     val email = rememberTextFieldState()
     val password = remember { TextFieldState() }
     val canSubmit by remember {
@@ -81,14 +77,6 @@ internal fun SignInScreen(
         }
     }
 
-    UiEventsObserver(uiEvent) { event ->
-        when (event) {
-            is SignInUiEvent.ShowToast -> scope.launch {
-                val message = getString(event.message, *event.formatArgs.toTypedArray())
-                toastState.show(message = message, kind = event.kind)
-            }
-        }
-    }
     LaunchedEffect(email, password) {
         snapshotFlow { email.text.toString() to password.text.toString() }
             .drop(1)
@@ -99,32 +87,50 @@ internal fun SignInScreen(
         title = stringResource(Res.string.login_sign_in_title),
         lastAccess = lastAccess,
         onBack = onBack,
-        toastState = toastState,
     ) {
-        val hasError = uiState.error != null
-        Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs)) {
-            Text(text = stringResource(Res.string.login_email_label), variant = TextVariant.Kicker)
+        uiState.notice?.let { notice ->
+            Text(
+                text = stringResource(
+                    when (notice) {
+                        SignInNotice.PasswordChanged -> Res.string.login_notice_password_changed
+                        SignInNotice.PasswordMaybeChanged -> Res.string.login_notice_password_maybe_changed
+                        SignInNotice.EmailChangePending -> Res.string.login_notice_email_pending
+                        SignInNotice.AccountGone -> Res.string.login_notice_account_gone
+                    },
+                ),
+                variant = TextVariant.BodySmall,
+                color = VelorTheme.colors.muted,
+            )
+        }
+        val errorText = uiState.error?.message()
+        val hasError = errorText != null
+        Field(
+            label = stringResource(Res.string.login_email_label),
+            error = errorText,
+            showError = false,
+        ) { fieldModifier ->
             TextField(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().then(fieldModifier),
                 state = email,
                 enabled = !uiState.isLoading,
                 isError = hasError,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Next),
             )
         }
-        Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs)) {
-            Text(text = stringResource(Res.string.login_password_label), variant = TextVariant.Kicker)
+        Field(
+            label = stringResource(Res.string.login_password_label),
+            error = errorText,
+            showError = false,
+        ) { fieldModifier ->
             PasswordTextField(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().then(fieldModifier),
                 state = password,
                 enabled = !uiState.isLoading,
                 isError = hasError,
                 onKeyboardAction = KeyboardActionHandler { submit() },
             )
         }
-        uiState.error?.let {
-            Text(text = it.message(), variant = TextVariant.BodySmall, color = VelorTheme.colors.expense)
-        }
+        errorText?.let { FieldError(text = it) }
         Button(
             modifier = Modifier.fillMaxWidth(),
             text = stringResource(Res.string.login_sign_in_button),

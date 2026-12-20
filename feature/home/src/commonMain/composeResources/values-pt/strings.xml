@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_title">Início</string>
+    <string name="home_hide_values">Ocultar valores</string>
+    <string name="home_show_values">Mostrar valores</string>
+    <string name="home_ruler_description">Régua do mês: abrir o extrato de hoje. Nenhum dia com pendência</string>
+    <plurals name="home_ruler_description_due">
+        <item quantity="one">Régua do mês: abrir o extrato de hoje. %1$d dia com pendência</item>
+        <item quantity="other">Régua do mês: abrir o extrato de hoje. %1$d dias com pendência</item>
+    </plurals>
+    <string name="home_ruler_today">hoje · %1$d</string>
+    <plurals name="home_free_hint">
+        <item quantity="one">por %1$d dia</item>
+        <item quantity="other">por %1$d dias</item>
+    </plurals>
+    <string name="home_leftover_positive">Sobra prevista em %1$s</string>
+    <string name="home_leftover_negative">Falta prevista em %1$s</string>
+    <string name="home_resolve_title">A resolver</string>
+    <string name="home_resolve_all">Ver todos</string>
+    <plurals name="home_resolve_all_description">
+        <item quantity="one">Ver o %1$d lançamento a resolver</item>
+        <item quantity="other">Ver os %1$d lançamentos a resolver</item>
+    </plurals>
+    <string name="home_resolve_empty">Tudo em dia.</string>
+    <string name="home_due_overdue">vencida · %1$s</string>
+    <string name="home_due_today">vence hoje</string>
+    <string name="home_due_statement">Fatura de %1$s</string>
+    <string name="home_months_lowercase">true</string>
+    <string name="home_due_on">vence %1$s</string>
+    <string name="home_accounts_title">Contas</string>
+    <string name="home_accounts_forecast_short">prev.</string>
+    <string name="home_account_outside_total">fora do total</string>
+    <string name="home_recent_title">Últimos lançamentos</string>
+    <string name="home_recent_all">Ver todos</string>
+    <string name="home_recent_empty_title">Nenhum lançamento ainda</string>
+    <string name="home_recent_empty_text">Lance sua primeira saída ou entrada para ver por aqui.</string>
+    <string name="home_recent_empty_action">Lançar</string>
+    <string name="home_no_accounts_title">Nenhuma conta ainda</string>
+    <string name="home_no_accounts_text">Crie sua primeira conta para ver seu saldo por aqui.</string>
+    <string name="home_no_principal_title">Nenhuma conta em %1$s</string>
+    <string name="home_no_principal_text">O saldo e o resumo do mês contam só contas na moeda principal. Crie uma conta em %1$s ou troque a moeda principal em Ajustes.</string>
+    <string name="home_resolve_totals">Soma: %1$s</string>
+    <string name="home_no_accounts_action">Nova conta</string>
+    <string name="home_error_title">Não foi possível carregar o seu resumo</string>
+    <string name="home_error_text">Tente de novo em instantes.</string>
+    <string name="home_top_title">Maior gasto do mês</string>
+    <string name="home_top_value">%1$s · %2$s</string>
+    <string name="home_top_percent">%1$s do mês</string>
+    <string name="home_top_other">Outros</string>
+</resources>

@@ -3,20 +3,66 @@ package app.velor.di
 import android.app.Application
 import android.content.Context
 import androidx.lifecycle.SavedStateHandle
+import app.velor.core.router.enums.RootTabSlot
+import app.velor.core.router.interfaces.NavGraph
 import app.velor.core.router.interfaces.RootFeatureNavGraph
+import app.velor.core.router.interfaces.SettingsEntryProvider
+import app.velor.core.router.navkey.categories.CategoriesNavKey
+import app.velor.core.router.navkey.categories.CategoryEditNavKey
+import app.velor.core.router.navkey.insights.CategoryInsightNavKey
+import app.velor.core.router.navkey.transactions.LedgerNavKey
+import app.velor.core.router.navkey.transactions.TransactionEditNavKey
+import app.velor.core.common.messaging.Messenger
 import app.velor.core.ui.util.AsyncTaskUtils
+import kotlinx.coroutines.CoroutineDispatcher
+import org.koin.core.annotation.KoinInternalApi
+import org.koin.core.qualifier.StringQualifier
+import org.koin.dsl.koinApplication
 import org.koin.dsl.module
 import org.koin.test.verify.verify
 import kotlin.reflect.KClass
 import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 internal class AppModulesVerifyTest {
 
     @Test
     fun `GIVEN all aggregated modules WHEN verify THEN every definition is resolvable`() {
         module { includes(appModules) }.verify(
-            extraTypes = providedByTheSystem + builtInline + collectedWithGetAll,
+            extraTypes = providedByTheSystem + builtInline + collectedWithGetAll + passedAsParameter,
         )
+    }
+
+    @Test
+    fun `GIVEN all aggregated modules WHEN loading without overrides THEN no registration replaces another`() {
+        val koinApp = koinApplication {
+            allowOverride(false)
+            modules(appModules)
+        }
+        koinApp.close()
+    }
+
+    @OptIn(KoinInternalApi::class)
+    @Test
+    fun `GIVEN the real graph WHEN reading the registrations THEN tabs launch settings and nav graphs are all there`() {
+        val koinApp = koinApplication { modules(appModules) }
+        try {
+            val koin = koinApp.koin
+            val rootGraphs = koin.getAll<RootFeatureNavGraph>()
+            val slots = rootGraphs.flatMap { it.tabs }.map { it.slot }
+            assertTrue(slots.containsAll(listOf(RootTabSlot.HOME, RootTabSlot.LEDGER, RootTabSlot.ACCOUNTS)), "tabs: $slots")
+            assertTrue(rootGraphs.any { it.launchNavKey is TransactionEditNavKey }, "launch screen")
+            val settingsKeys = koin.getAll<SettingsEntryProvider>().flatMap { it.entries }.map { it.navKey }
+            assertTrue(CategoriesNavKey in settingsKeys, "settings rows: $settingsKeys")
+            val graphs = koin.instanceRegistry.instances.values
+                .filter { it.beanDefinition.primaryType == NavGraph::class }
+                .mapNotNull { (it.beanDefinition.qualifier as? StringQualifier)?.value }
+                .toSet()
+            assertEquals(emptySet(), expectedNavGraphs - graphs, "missing nav graphs")
+        } finally {
+            koinApp.close()
+        }
     }
 
     private companion object {
@@ -27,7 +73,31 @@ internal class AppModulesVerifyTest {
             List::class,
         )
 
-        val builtInline: List<KClass<*>> = listOf(AsyncTaskUtils::class)
+        val builtInline: List<KClass<*>> = listOf(
+            AsyncTaskUtils::class,
+            CoroutineDispatcher::class,
+            Function1::class,
+            Function3::class,
+            Messenger::class,
+        )
+
+        val passedAsParameter: List<KClass<*>> = listOf(
+            Boolean::class,
+            CategoryEditNavKey::class,
+            CategoryInsightNavKey::class,
+            LedgerNavKey::class,
+            TransactionEditNavKey::class,
+        )
+
+        val expectedNavGraphs: Set<String> = setOf(
+            "feature_accounts",
+            "feature_categories",
+            "feature_login",
+            "feature_profile",
+            "feature_root",
+            "feature_settings",
+            "feature_transactions",
+        )
 
         val collectedWithGetAll: List<KClass<*>> = listOf(RootFeatureNavGraph::class)
     }

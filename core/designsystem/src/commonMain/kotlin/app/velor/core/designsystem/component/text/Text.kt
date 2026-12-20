@@ -1,7 +1,9 @@
 package app.velor.core.designsystem.component.text
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.AnnotatedString
@@ -9,12 +11,17 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.unit.sp
 import app.velor.core.designsystem.component.text.enums.TextVariant
 import app.velor.core.designsystem.theme.VelorColors
 import app.velor.core.designsystem.theme.VelorTheme
 import app.velor.core.designsystem.theme.VelorTypography
 import androidx.compose.material3.Text as MaterialText
 
+private const val MIN_SHRINK_SCALE = 0.35f
+private val shrinkStep = 0.25.sp
+
+/** With [shrinkToFit] the font shrinks, down to 35%, until the text fits in [maxLines] instead of clipping. */
 @Composable
 fun Text(
     modifier: Modifier = Modifier,
@@ -24,16 +31,31 @@ fun Text(
     textAlign: TextAlign? = null,
     maxLines: Int = Int.MAX_VALUE,
     overflow: TextOverflow = TextOverflow.Clip,
+    shrinkToFit: Boolean = false,
 ) {
     val colors = VelorTheme.colors
+    val style = variant.style(VelorTheme.typography)
+    val autoSize = remember(style) {
+        if (shrinkToFit && style.fontSize.isSp) {
+            TextAutoSize.StepBased(
+                minFontSize = style.fontSize * MIN_SHRINK_SCALE,
+                maxFontSize = style.fontSize,
+                stepSize = shrinkStep,
+            )
+        } else {
+            null
+        }
+    }
     MaterialText(
         modifier = modifier,
         text = if (variant == TextVariant.Kicker || variant == TextVariant.Brand) text.uppercase() else text,
-        style = variant.style(VelorTheme.typography),
+        style = style,
         color = if (color == Color.Unspecified) variant.defaultColor(colors) else color,
         textAlign = textAlign,
         maxLines = maxLines,
+        softWrap = !shrinkToFit,
         overflow = overflow,
+        autoSize = autoSize,
     )
 }
 

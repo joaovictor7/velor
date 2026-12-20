@@ -32,10 +32,11 @@ import app.velor.core.designsystem.component.text.Text
 import app.velor.core.designsystem.component.text.enums.TextVariant
 import app.velor.core.designsystem.component.toast.ToastHost
 import app.velor.core.designsystem.component.toast.ToastState
+import app.velor.core.designsystem.composition.LocalToastState
 import app.velor.core.designsystem.composition.LocalWindowWidthClass
 import app.velor.core.designsystem.theme.VelorTheme
 import app.velor.core.designsystem.window.WindowWidthClass
-import app.velor.core.domain.model.lastaccess.LastAccessSnapshot
+import app.velor.feature.login.presentation.ui.lastaccess.LastAccessState
 import app.velor.feature.login.resources.Res
 import app.velor.feature.login.resources.login_step_label
 import org.jetbrains.compose.resources.painterResource
@@ -57,10 +58,10 @@ internal fun LoginLayout(
     modifier: Modifier = Modifier,
     title: String? = null,
     step: Int? = null,
-    lastAccess: LastAccessSnapshot? = null,
+    lastAccess: LastAccessState = LastAccessState.Sample,
     showPreview: Boolean = false,
     onBack: (() -> Unit)? = null,
-    toastState: ToastState? = null,
+    toastState: ToastState? = LocalToastState.current,
     heroAction: (@Composable () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
@@ -103,13 +104,14 @@ internal fun LoginLayout(
 private fun CompactLayout(
     title: String?,
     step: Int?,
-    lastAccess: LastAccessSnapshot?,
+    lastAccess: LastAccessState,
     showPreview: Boolean,
     onBack: (() -> Unit)?,
     heroAction: (@Composable () -> Unit)?,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val colors = VelorTheme.colors
+    DarkStatusBars()
     Column(modifier = Modifier.fillMaxSize()) {
         Column(
             modifier = Modifier
@@ -127,7 +129,7 @@ private fun CompactLayout(
             verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.lg),
         ) {
             HeroTopRow(heroAction = heroAction)
-            if (showPreview) LastAccessPreview(snapshot = lastAccess, wide = false)
+            if (showPreview) LastAccessPreview(lastAccess = lastAccess, wide = false)
             if (step != null) {
                 StepProgress(
                     steps = STEP_COUNT,
@@ -173,7 +175,7 @@ private fun CompactLayout(
 private fun WideLayout(
     title: String?,
     step: Int?,
-    lastAccess: LastAccessSnapshot?,
+    lastAccess: LastAccessState,
     onBack: (() -> Unit)?,
     heroAction: (@Composable () -> Unit)?,
     content: @Composable ColumnScope.() -> Unit,
@@ -194,7 +196,7 @@ private fun WideLayout(
         ) {
             HeroTopRow(heroAction = heroAction)
             Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                LastAccessPreview(snapshot = lastAccess, wide = true)
+                LastAccessPreview(lastAccess = lastAccess, wide = true)
             }
         }
         Box(

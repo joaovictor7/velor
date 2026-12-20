@@ -1,0 +1,139 @@
+package app.velor.feature.login.presentation.ui.signuppassword.viewmodel
+
+import app.cash.turbine.test
+import app.velor.core.analytic.sender.AnalyticSender
+import app.velor.core.auth.usecase.SignUpUseCase
+import app.velor.core.auth.usecase.SyncAccountBestEffortUseCase
+import app.velor.core.auth.usecase.SyncAccountUseCase
+import app.velor.core.domain.model.auth.AuthError
+import app.velor.core.domain.repository.AccountRepository
+import app.velor.core.domain.repository.AuthRepository
+import app.velor.core.router.enums.NavigationMode
+import app.velor.core.router.model.NavigationModel
+import app.velor.core.router.navkey.login.SignInNavKey
+import app.velor.core.testing.BaseTest
+import app.velor.core.ui.util.AsyncTaskUtils
+import app.velor.feature.login.analytic.screen.SignUpPasswordScreenAnalytic
+import dev.mokkery.MockMode
+import dev.mokkery.answering.throws
+import dev.mokkery.everySuspend
+import dev.mokkery.matcher.any
+import dev.mokkery.mock
+import dev.mokkery.verify.VerifyMode
+import dev.mokkery.verifySuspend
+import kotlinx.coroutines.test.runTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertIs
+import kotlin.test.assertNull
+
+class SignUpPasswordViewModelTest : BaseTest() {
+
+    private val analyticSender = mock<AnalyticSender>(MockMode.autoUnit)
+    private val auth = mock<AuthRepository>(MockMode.autoUnit)
+    private val accounts = mock<AccountRepository>(MockMode.autoUnit)
+
+    private fun viewModel(): SignUpPasswordViewModel {
+        everySuspend { accounts.syncAccount() } throws AuthError.Network()
+        return SignUpPasswordViewModel(
+            analyticSender = analyticSender,
+            signUpUseCase = SignUpUseCase(auth, SyncAccountBestEffortUseCase(SyncAccountUseCase(accounts))),
+            asyncTaskUtils = AsyncTaskUtils(analyticSender, SignUpPasswordScreenAnalytic),
+        )
+    }
+
+    private fun errorAfterFailing(failure: Throwable): SignUpPasswordError? {
+        everySuspend { auth.signUp(any(), any(), any()) } throws failure
+        val viewModel = viewModel()
+
+        viewModel.signUp("Ana", "ana@email.com", "senha1234")
+
+        assertFalse(viewModel.uiState.value.isLoading)
+        return viewModel.uiState.value.error
+    }
+
+    @Test
+    fun `GIVEN a password that breaks the policy WHEN signing up THEN it is weak and the server is not called`() {
+        val viewModel = viewModel()
+
+        viewModel.signUp("Ana", "ana@email.com", "abc")
+
+        assertEquals(SignUpPasswordError.WeakPassword, viewModel.uiState.value.error)
+        verifySuspend(VerifyMode.not) { auth.signUp(any(), any(), any()) }
+    }
+
+    @Test
+    fun `GIVEN a valid password WHEN signing up THEN there is no error`() {
+        val viewModel = viewModel()
+
+        viewModel.signUp("Ana", "ana@email.com", "senha1234")
+
+        assertNull(viewModel.uiState.value.error)
+        verifySuspend { auth.signUp("Ana", "ana@email.com", "senha1234") }
+    }
+
+    @Test
+    fun `GIVEN an email in use WHEN signing up THEN the error is email already in use`() {
+        assertEquals(SignUpPasswordError.EmailAlreadyInUse, errorAfterFailing(AuthError.EmailAlreadyInUse()))
+    }
+
+    @Test
+    fun `GIVEN the server refuses the password WHEN signing up THEN the error is weak password`() {
+        assertEquals(SignUpPasswordError.WeakPassword, errorAfterFailing(AuthError.WeakPassword()))
+    }
+
+    @Test
+    fun `GIVEN no connection WHEN signing up THEN the error is network`() {
+        assertEquals(SignUpPasswordError.Network, errorAfterFailing(AuthError.Network()))
+    }
+
+    @Test
+    fun `GIVEN no server configured WHEN signing up THEN the error is endpoint not configured`() {
+        assertEquals(SignUpPasswordError.EndpointNotConfigured, errorAfterFailing(AuthError.EndpointNotConfigured()))
+    }
+
+    @Test
+    fun `GIVEN the server limit with a wait time WHEN signing up THEN the error carries the wait`() {
+        assertEquals(
+            SignUpPasswordError.TooManyRequests(30),
+            errorAfterFailing(AuthError.TooManyRequests(retryAfterSeconds = 30)),
+        )
+    }
+
+    @Test
+    fun `GIVEN the server limit without a wait time WHEN signing up THEN the error has no wait`() {
+        assertEquals(
+            SignUpPasswordError.TooManyRequests(null),
+            errorAfterFailing(AuthError.TooManyRequests(retryAfterSeconds = null)),
+        )
+    }
+
+    @Test
+    fun `GIVEN an unexpected failure WHEN signing up THEN the error is unknown`() {
+        assertEquals(SignUpPasswordError.Unknown, errorAfterFailing(IllegalStateException("broken")))
+    }
+
+    @Test
+    fun `GIVEN a shown error WHEN clearing it THEN the error is gone`() {
+        everySuspend { auth.signUp(any(), any(), any()) } throws AuthError.Network()
+        val viewModel = viewModel()
+        viewModel.signUp("Ana", "ana@email.com", "senha1234")
+
+        viewModel.clearError()
+
+        assertNull(viewModel.uiState.value.error)
+    }
+
+    @Test
+    fun `GIVEN the sign up screen WHEN opening the sign in THEN it replaces the current screen`() = runTest {
+        val viewModel = viewModel()
+
+        viewModel.uiEvent.test {
+            viewModel.openSignIn()
+
+            val event = assertIs<SignUpPasswordUiEvent.NavigateTo>(awaitItem())
+            assertEquals(NavigationModel(SignInNavKey, NavigationMode.REMOVE_CURRENT_SCREEN), event.navigationModel)
+        }
+    }
+}

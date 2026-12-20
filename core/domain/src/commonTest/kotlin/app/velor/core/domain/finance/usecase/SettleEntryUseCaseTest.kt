@@ -1,0 +1,277 @@
+package app.velor.core.domain.finance.usecase
+
+import app.velor.core.domain.finance.NOW
+import app.velor.core.domain.finance.TODAY
+import app.velor.core.domain.finance.account
+import app.velor.core.domain.finance.model.FinancialTransaction
+import app.velor.core.domain.finance.model.TransactionType
+import app.velor.core.domain.finance.rule.Ledger
+import app.velor.core.domain.finance.repository.FinancialTransactionRepository
+import app.velor.core.domain.finance.transaction
+import app.velor.core.testing.BaseTest
+import app.velor.core.testing.finance.FakeFinanceClock
+import app.velor.core.testing.finance.FakeFinancialAccountRepository
+import app.velor.core.testing.finance.FakeFinancialTransactionRepository
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.async
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.plus
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertIs
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
+
+class SettleEntryUseCaseTest : BaseTest() {
+
+    private val transactions = FakeFinancialTransactionRepository()
+    private val clock = FakeFinanceClock(today = TODAY, now = NOW)
+    private val accounts = FakeFinancialAccountRepository(listOf(account("a"), account("b")))
+    private val gate = CompletableDeferred<Unit>()
+    private val gated = object : FinancialTransactionRepository by transactions {
+        override suspend fun get(id: String): FinancialTransaction? {
+            gate.await()
+            return transactions.get(id)
+        }
+    }
+
+    private fun useCase(repository: FinancialTransactionRepository = transactions) = SettleEntryUseCase(
+        SetTransactionSettledUseCase(repository, accounts, clock),
+        UndoSaveTransactionUseCase(repository, clock),
+        clock,
+    )
+
+    @Test
+    fun `GIVEN a pending expense WHEN paying THEN it is paid and the outcome undoes it`() = runTest {
+        transactions.upsert(transaction("t", date = LocalDate(2026, 6, 10)))
+
+        val outcome = useCase()("t", paid = true)
+
+        assertIs<SettleEntryUseCase.Outcome.Paid>(outcome)
+        assertEquals(false, outcome.income)
+        assertEquals(TODAY, transactions.get("t")?.settledOn)
+        outcome.undo()
+        assertNull(transactions.get("t")?.settledOn)
+    }
+
+    @Test
+    fun `GIVEN a pending income WHEN paying THEN the outcome says it was received`() = runTest {
+        transactions.upsert(
+            transaction("t", type = TransactionType.INCOME, amountCents = 1_000L, date = LocalDate(2026, 6, 10)),
+        )
+
+        val outcome = useCase()("t", paid = true)
+
+        assertIs<SettleEntryUseCase.Outcome.Paid>(outcome)
+        assertEquals(true, outcome.income)
+    }
+
+    @Test
+    fun `GIVEN an entry already paid WHEN paying THEN nothing changes`() = runTest {
+        transactions.upsert(transaction("t", settledOn = TODAY))
+
+        assertEquals(SettleEntryUseCase.Outcome.Unchanged, useCase()("t", paid = true))
+    }
+
+    @Test
+    fun `GIVEN an entry dated in the future WHEN paying THEN it fails`() = runTest {
+        transactions.upsert(transaction("t", date = LocalDate(2026, 7, 10)))
+
+        assertEquals(SettleEntryUseCase.Outcome.Failed, useCase()("t", paid = true))
+        assertNull(transactions.get("t")?.settledOn)
+    }
+
+    @Test
+    fun `GIVEN a missing entry WHEN paying THEN it fails`() = runTest {
+        assertEquals(SettleEntryUseCase.Outcome.Failed, useCase()("missing", paid = true))
+    }
+
+    @Test
+    fun `GIVEN a payment in progress WHEN paying the same entry again THEN the second ask is ignored`() = runTest {
+        transactions.upsert(transaction("t", date = LocalDate(2026, 6, 10)))
+        val useCase = useCase(gated)
+
+        val first = async { useCase("t", paid = true) }
+        runCurrent()
+        val second = useCase("t", paid = true)
+        gate.complete(Unit)
+
+        assertEquals(SettleEntryUseCase.Outcome.InProgress, second)
+        assertIs<SettleEntryUseCase.Outcome.Paid>(first.await())
+        assertEquals(SettleEntryUseCase.Outcome.Unchanged, useCase("t", paid = true))
+    }
+
+    @Test
+    fun `GIVEN a paid entry WHEN marking it pending THEN it is pending and the outcome restores the exact payment`() =
+        runTest {
+            val paidOn = LocalDate(2026, 6, 12)
+            transactions.upsert(transaction("t", date = LocalDate(2026, 6, 10), settledOn = paidOn))
+
+            val outcome = useCase()("t", paid = false)
+
+            assertIs<SettleEntryUseCase.Outcome.MarkedPending>(outcome)
+            assertEquals(false, outcome.income)
+            assertNull(transactions.get("t")?.settledOn)
+            outcome.undo()
+            assertEquals(paidOn, transactions.get("t")?.settledOn)
+        }
+
+    @Test
+    fun `GIVEN a paid income WHEN marking it pending THEN the outcome says it was an income`() = runTest {
+        transactions.upsert(transaction("t", type = TransactionType.INCOME, amountCents = 1_000L, settledOn = TODAY))
+
+        val outcome = useCase()("t", paid = false)
+
+        assertIs<SettleEntryUseCase.Outcome.MarkedPending>(outcome)
+        assertEquals(true, outcome.income)
+    }
+
+    @Test
+    fun `GIVEN a pending entry WHEN marking it pending THEN nothing changes`() = runTest {
+        transactions.upsert(transaction("t", date = LocalDate(2026, 6, 10)))
+
+        assertEquals(SettleEntryUseCase.Outcome.Unchanged, useCase()("t", paid = false))
+    }
+
+    @Test
+    fun `GIVEN a balance adjustment WHEN marking it pending THEN it fails and stays as it was`() = runTest {
+        transactions.upsert(transaction("t", type = TransactionType.ADJUSTMENT, settledOn = TODAY))
+
+        assertEquals(SettleEntryUseCase.Outcome.Failed, useCase()("t", paid = false))
+        assertEquals(TODAY, transactions.get("t")?.settledOn)
+    }
+
+    @Test
+    fun `GIVEN an installment paid ahead WHEN marking it pending THEN undo restores the payment date and autoSettle`() =
+        runTest {
+            val date = TODAY.plus(1, DateTimeUnit.MONTH)
+            transactions.upsert(transaction("t", date = date, settledOn = TODAY, seriesId = "s", installmentNumber = 2))
+
+            val outcome = useCase()("t", paid = false)
+
+            assertIs<SettleEntryUseCase.Outcome.MarkedPending>(outcome)
+            assertNull(transactions.get("t")?.settledOn)
+            assertEquals(date, transactions.get("t")?.date)
+            outcome.undo()
+            assertEquals(TODAY, transactions.get("t")?.settledOn)
+            assertTrue(transactions.get("t")!!.autoSettle)
+        }
+
+    @Test
+    fun `GIVEN a paid transfer WHEN marking it pending THEN both balances are given back and undo takes them again`() =
+        runTest {
+            transactions.upsert(
+                transaction(
+                    "t",
+                    type = TransactionType.TRANSFER,
+                    amountCents = -1_000L,
+                    accountId = "a",
+                    counterAccountId = "b",
+                    settledOn = TODAY,
+                ),
+            )
+            suspend fun balances() = Ledger(accounts.stored, listOf(transactions.get("t")!!), TODAY)
+                .let { it.balance("a") to it.balance("b") }
+            assertEquals(-1_000L to 1_000L, balances())
+
+            val outcome = useCase()("t", paid = false)
+
+            assertEquals(0L to 0L, balances())
+            assertIs<SettleEntryUseCase.Outcome.MarkedPending>(outcome).undo()
+            assertEquals(-1_000L to 1_000L, balances())
+        }
+
+    @Test
+    fun `GIVEN an entry just paid WHEN the opposite arrives at once THEN it is ignored and the payment stays`() =
+        runTest {
+            transactions.upsert(transaction("t", date = LocalDate(2026, 6, 10)))
+            val useCase = useCase()
+
+            assertIs<SettleEntryUseCase.Outcome.Paid>(useCase("t", paid = true))
+            clock.now = NOW + 100.milliseconds
+            val second = useCase("t", paid = false)
+
+            assertEquals(SettleEntryUseCase.Outcome.InProgress, second)
+            assertEquals(TODAY, transactions.get("t")?.settledOn)
+        }
+
+    @Test
+    fun `GIVEN an entry just marked pending WHEN paying arrives at once THEN it is ignored and it stays pending`() =
+        runTest {
+            transactions.upsert(transaction("t", settledOn = TODAY))
+            val useCase = useCase()
+
+            assertIs<SettleEntryUseCase.Outcome.MarkedPending>(useCase("t", paid = false))
+            clock.now = NOW + 100.milliseconds
+
+            assertEquals(SettleEntryUseCase.Outcome.InProgress, useCase("t", paid = true))
+            assertNull(transactions.get("t")?.settledOn)
+        }
+
+    @Test
+    fun `GIVEN an entry just paid WHEN the same state arrives again THEN it is unchanged`() = runTest {
+        transactions.upsert(transaction("t", date = LocalDate(2026, 6, 10)))
+        val useCase = useCase()
+
+        useCase("t", paid = true)
+
+        assertEquals(SettleEntryUseCase.Outcome.Unchanged, useCase("t", paid = true))
+    }
+
+    @Test
+    fun `GIVEN an entry paid a while ago WHEN marking it pending THEN it is not held back`() = runTest {
+        transactions.upsert(transaction("t", date = LocalDate(2026, 6, 10)))
+        val useCase = useCase()
+
+        useCase("t", paid = true)
+        clock.now = NOW + 1.seconds
+
+        assertIs<SettleEntryUseCase.Outcome.MarkedPending>(useCase("t", paid = false))
+        assertNull(transactions.get("t")?.settledOn)
+    }
+
+    @Test
+    fun `GIVEN an entry just paid WHEN the clock goes back and the opposite arrives THEN it is not held back`() =
+        runTest {
+            transactions.upsert(transaction("t", date = LocalDate(2026, 6, 10)))
+            val useCase = useCase()
+
+            useCase("t", paid = true)
+            clock.now = NOW - 100.milliseconds
+
+            assertIs<SettleEntryUseCase.Outcome.MarkedPending>(useCase("t", paid = false))
+            assertNull(transactions.get("t")?.settledOn)
+        }
+
+    @Test
+    fun `GIVEN a change just made on one entry WHEN another entry is changed THEN it is not held back`() = runTest {
+        transactions.upsert(transaction("t", date = LocalDate(2026, 6, 10)))
+        transactions.upsert(transaction("u", settledOn = TODAY))
+        val useCase = useCase()
+
+        useCase("t", paid = true)
+
+        assertIs<SettleEntryUseCase.Outcome.MarkedPending>(useCase("u", paid = false))
+        assertFalse(transactions.get("t")?.settledOn == null)
+    }
+
+    @Test
+    fun `GIVEN a change in progress WHEN the opposite arrives THEN it is ignored`() = runTest {
+        transactions.upsert(transaction("t", settledOn = TODAY))
+        val useCase = useCase(gated)
+
+        val first = async { useCase("t", paid = false) }
+        runCurrent()
+        val second = useCase("t", paid = true)
+        gate.complete(Unit)
+
+        assertEquals(SettleEntryUseCase.Outcome.InProgress, second)
+        assertIs<SettleEntryUseCase.Outcome.MarkedPending>(first.await())
+    }
+}

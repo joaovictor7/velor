@@ -1,0 +1,498 @@
+package app.velor.feature.transactions.presentation.ui.edit.viewmodel
+
+import app.velor.core.domain.finance.model.CategoryFlow
+import app.velor.core.domain.finance.model.AmountInput
+import app.velor.core.domain.finance.model.CategoryIcon
+import app.velor.core.domain.finance.model.FinanceLimits
+import app.velor.core.domain.finance.model.FinanceResult
+import app.velor.core.domain.finance.model.FinancialAccount
+import app.velor.core.domain.finance.model.FinancialTransaction
+import app.velor.core.domain.finance.model.TransactionSeries
+import app.velor.core.domain.finance.model.TransactionType
+import app.velor.core.domain.finance.rule.FirstInstallmentOutcome
+import app.velor.core.domain.finance.rule.InstallmentStart
+import app.velor.core.domain.finance.rule.Ledger
+import app.velor.core.domain.finance.rule.InstallmentPurchaseTotals
+import app.velor.core.domain.finance.rule.OccurrencePayment
+import app.velor.core.domain.finance.rule.SeriesScope
+import app.velor.core.domain.finance.rule.canSettleEntry
+import app.velor.core.domain.finance.rule.installmentPurchaseTotals
+import app.velor.core.domain.finance.rule.signedEntryAmount
+import app.velor.core.domain.finance.rule.onlyOtherAccountId
+import app.velor.core.domain.finance.rule.earliestMonthlyStart
+import app.velor.core.domain.finance.rule.overdueOnMonthlyCreation
+import app.velor.core.domain.finance.rule.planInstallmentStart
+import app.velor.core.domain.finance.rule.previewTransfer
+import app.velor.core.domain.finance.rule.occurrencePaymentAfterEdit
+import app.velor.core.router.navkey.transactions.SeriesEditScope
+import app.velor.core.ui.util.FormStatus
+import kotlinx.datetime.LocalDate
+
+internal enum class EntryStatus { Loading, Ready, NoAccounts, NotFound, NotEditable, Failed }
+
+internal enum class EntryPicker { Category, Account, From, To, Installments }
+
+private const val CATEGORY_TILE_LIMIT = 8
+private const val CATEGORY_LEAD_FROM = 4
+
+private fun QuickPiece.carriesNews() = this !is QuickPiece.Description &&
+    !(this is QuickPiece.Type && type == TransactionType.EXPENSE)
+
+internal enum class SaveIssue {
+    Mismatch, UnexpectedCounterAmount, FutureSettlement, NothingPending, AmountTooLarge, UnreadableRecords
+}
+
+internal enum class EntryField(val hiddenWithKeypad: Boolean = false) {
+    Amount,
+    Category,
+    Account,
+    Counter,
+    CounterAmount,
+    Installments(hiddenWithKeypad = true),
+    Repeat(hiddenWithKeypad = true),
+    Day(hiddenWithKeypad = true),
+    Generic,
+}
+
+internal data class SeriesEditInfo(
+    val scope: SeriesEditScope,
+    val installment: Boolean,
+    val targetId: String,
+    val stored: TransactionSeries,
+    val members: List<FinancialTransaction>,
+    val position: Int? = null,
+    val count: Int? = null,
+    val differsFromSeries: Boolean = false,
+    val highlighted: Set<Int> = emptySet(),
+) {
+    val thisOnly get() = scope == SeriesEditScope.THIS_ONLY
+
+    val seriesScope get() = scope.toSeriesScope()
+}
+
+internal data class TransferSideView(
+    val account: AccountOption?,
+    val balanceCents: Long? = null,
+    val balanceAfterCents: Long? = null,
+) {
+    val hasBalances get() = account != null && balanceCents != null && balanceAfterCents != null
+}
+
+internal data class TransferView(val from: TransferSideView, val to: TransferSideView, val pendingNote: Boolean) {
+    val complete get() = from.hasBalances && to.hasBalances
+}
+
+internal data class ErrorFocus(val field: EntryField, val attempt: Int)
+
+internal data class AccountOption(
+    val id: String,
+    val name: String,
+    val sigla: String,
+    val archived: Boolean,
+    val settleInstallmentsFrom: LocalDate? = null,
+    val institutionIspb: String? = null,
+    val currency: String = FinanceLimits.DEFAULT_CURRENCY,
+    val statementClosingDay: Int? = null,
+    val openingDate: LocalDate? = null,
+)
+
+internal data class CategoryOption(
+    val id: String,
+    val name: String,
+    val flow: CategoryFlow,
+    val icon: CategoryIcon = CategoryIcon.TAG,
+)
+
+internal data class TransactionEditUiState(
+    val status: EntryStatus = EntryStatus.Loading,
+    val isNew: Boolean = true,
+    val form: EntryForm = EntryForm(),
+    val initialForm: EntryForm = EntryForm(),
+    val today: LocalDate? = null,
+    val accounts: List<AccountOption> = emptyList(),
+    val categories: List<CategoryOption> = emptyList(),
+    val picker: EntryPicker? = null,
+    val moreOptionsOpen: Boolean = false,
+    val datePickerVisible: Boolean = false,
+    val keypadVisible: Boolean = true,
+    val amountError: Boolean = false,
+    val categoryError: Boolean = false,
+    val accountError: Boolean = false,
+    val counterError: Boolean = false,
+    val counterAmountError: Boolean = false,
+    val counterTargeted: Boolean = false,
+    val currencyNotice: String? = null,
+    val currencyNoticeFrom: String? = null,
+    val saveIssue: SaveIssue? = null,
+    val dayError: Boolean = false,
+    val series: SeriesEditInfo? = null,
+    val statementMoves: Int = 0,
+    val statementChoice: Boolean? = null,
+    val errorFocus: ErrorFocus? = null,
+    val saveFailed: Boolean = false,
+    val formStatus: FormStatus = FormStatus(),
+    val quick: QuickEntryState = QuickEntryState(),
+    val categoryLeadId: String? = null,
+    val categoryStripVersion: Int = 0,
+    val ledger: Ledger? = null,
+    val payment: OccurrencePayment? = null,
+    val payable: Boolean = false,
+    val editingId: String? = null,
+    val logos: Map<String, String> = emptyMap(),
+) {
+    val saving get() = formStatus.saving
+
+    private val amountTypedOverSeries
+        get() = series?.thisOnly == false && initialForm.amount.prefilled && !form.amount.prefilled
+
+    val dirty
+        get() = status == EntryStatus.Ready &&
+            (form.withoutPrefill() != initialForm.withoutPrefill() || amountTypedOverSeries)
+
+    val showsSignedAmount get() = isAdjustment
+
+    val selectableAccounts get() = accounts.filterNot { it.archived }
+
+    private val seriesCurrency get() = series?.let { account(initialForm.accountId)?.currency }
+
+    val pickableAccounts
+        get() = (
+            if (picker == EntryPicker.To && form.counterAccountId == null) {
+                selectableAccounts.filterNot { it.id == form.accountId }
+            } else {
+                selectableAccounts
+            }
+            ).filter { seriesCurrency == null || it.currency == seriesCurrency }
+
+    val currency get() = account(form.accountId)?.currency ?: FinanceLimits.DEFAULT_CURRENCY
+
+    val counterCurrency get() = account(form.counterAccountId)?.currency ?: FinanceLimits.DEFAULT_CURRENCY
+
+    val crossCurrency
+        get() = form.type == TransactionType.TRANSFER && account(form.accountId) != null &&
+            account(form.counterAccountId) != null && currency != counterCurrency
+
+    val counterAmountActive get() = counterTargeted && crossCurrency
+
+    val showsCurrencyInPicker get() = selectableAccounts.map { it.currency }.distinct().size > 1
+
+    private val transferWithEmptySide
+        get() = form.type == TransactionType.TRANSFER &&
+            (account(form.accountId) == null || account(form.counterAccountId) == null)
+
+    fun withCounterNormalized() = if (crossCurrency || transferWithEmptySide) {
+        this
+    } else {
+        copy(
+            form = if (form.counterAmount == AmountInput()) form else form.copy(counterAmount = AmountInput()),
+            counterTargeted = false,
+            counterAmountError = false,
+        )
+    }
+
+    fun withAccountsSwapped(): TransactionEditUiState {
+        val counter = form.counterAccountId ?: return this
+        val swapped = form.copy(accountId = counter, counterAccountId = form.accountId)
+        return if (crossCurrency && form.counterAmount.magnitudeCents > 0L) {
+            copy(
+                form = swapped.copy(amount = form.counterAmount, counterAmount = form.amount),
+                currencyNotice = null,
+                currencyNoticeFrom = null,
+                counterTargeted = false,
+                amountError = false,
+                counterAmountError = false,
+            )
+        } else {
+            copy(form = swapped).withAccountChange(from = this)
+        }
+    }
+
+    private fun withEmptiedSidesFilled(from: TransactionEditUiState): TransactionEditUiState {
+        val originFilled = from.form.accountId == null && form.accountId != null
+        val counterFilled = from.form.counterAccountId == null && form.counterAccountId != null
+        var next = form
+        if (originFilled) {
+            if (next.emptiedOriginCurrency?.let { it != currency } == true) {
+                next = next.copy(amount = AmountInput(), counterAmount = AmountInput())
+            }
+            next = next.copy(emptiedOriginCurrency = null)
+        }
+        if (counterFilled) {
+            if (next.emptiedCounterCurrency?.let { it != counterCurrency } == true) {
+                next = next.copy(counterAmount = AmountInput())
+            }
+            next = next.copy(emptiedCounterCurrency = null)
+        }
+        return if (next == form) this else copy(form = next)
+    }
+
+    fun withAccountChange(from: TransactionEditUiState, amountWritten: Boolean = false): TransactionEditUiState {
+        val filled = withEmptiedSidesFilled(from)
+        val counterReplaced = from.account(from.form.counterAccountId) != null &&
+            counterCurrency != from.counterCurrency
+        val cleared = if (counterReplaced && filled.form.counterAmount.magnitudeCents > 0L) {
+            filled.copy(form = filled.form.copy(counterAmount = AmountInput()))
+        } else {
+            filled
+        }
+        val originChanged = account(form.accountId) != null && from.account(from.form.accountId) != null &&
+            currency != from.currency
+        return when {
+            amountWritten -> cleared.copy(currencyNotice = null, currencyNoticeFrom = null)
+            !originChanged -> cleared
+            form.amount.magnitudeCents == 0L -> cleared.copy(currencyNotice = null, currencyNoticeFrom = null)
+            else -> {
+                val base = from.currencyNoticeFrom ?: from.currency
+                if (currency == base) {
+                    cleared.copy(currencyNotice = null, currencyNoticeFrom = null)
+                } else {
+                    cleared.copy(currencyNotice = currency, currencyNoticeFrom = base)
+                }
+            }
+        }
+    }
+
+    val transferBlocked
+        get() = form.type == TransactionType.TRANSFER &&
+            (form.accountId == null || form.counterAccountId == null) &&
+            selectableAccounts.size < 2
+
+    val categoriesOfFlow
+        get() = categories.filter {
+            it.flow == if (form.type == TransactionType.INCOME) CategoryFlow.INCOME else CategoryFlow.EXPENSE
+        }
+
+    val categoryTiles: List<CategoryOption>
+        get() {
+            val all = categoriesOfFlow
+            val lead = all.firstOrNull { it.id == categoryLeadId }
+            val rest = all.filter { it != lead }.take(CATEGORY_TILE_LIMIT - if (lead != null) 1 else 0)
+            return listOfNotNull(lead) + rest
+        }
+
+    val transferView: TransferView?
+        get() {
+            if (form.type != TransactionType.TRANSFER) return null
+            val preview = ledger?.previewTransfer(
+                fromAccountId = form.accountId,
+                toAccountId = form.counterAccountId,
+                amountMagnitudeCents = form.amount.magnitudeCents,
+                date = form.date,
+                settled = form.settled,
+                editingId = editingId,
+                counterAmountMagnitudeCents = form.counterAmount.magnitudeCents.takeIf { crossCurrency },
+            )
+            return TransferView(
+                from = TransferSideView(account(form.accountId), preview?.from?.beforeCents, preview?.from?.afterCents),
+                to = TransferSideView(
+                    account(form.counterAccountId),
+                    preview?.to?.beforeCents,
+                    preview?.to?.afterCents,
+                ),
+                pendingNote = preview?.pending == true,
+            )
+        }
+
+    val selectedCategory get() = categories.firstOrNull { it.id == form.categoryId }
+
+    val isAdjustment get() = form.type == TransactionType.ADJUSTMENT
+
+    val installmentsCountingAsPaid get() = statementMoves
+
+    fun withOccurrencePayment(accounts: List<FinancialAccount>): TransactionEditUiState {
+        val info = series?.takeIf { it.thisOnly }
+        val today = today
+        val target = info?.let { one -> one.members.firstOrNull { it.id == one.targetId } }
+        val accountId = form.accountId
+        val date = form.date
+        if (status != EntryStatus.Ready || target == null || today == null || accountId == null || date == null) {
+            return this
+        }
+        fun paymentFor(settled: Boolean?) =
+            occurrencePaymentAfterEdit(target, accountId, date, settled, accounts, today)
+        val choice = paymentFor(form.settled)
+        val refused = form.settled && choice == OccurrencePayment.PENDING
+        val chosen = if (form.settledTouched && (refused || choice == paymentFor(null))) {
+            form.copy(settled = initialForm.settled, settledTouched = false)
+        } else {
+            form
+        }
+        val payment = paymentFor(chosen.settled.takeIf { chosen.settledTouched })
+        return copy(
+            form = chosen.copy(settled = payment != OccurrencePayment.PENDING),
+            payment = payment,
+            payable = paymentFor(true) != OccurrencePayment.PENDING,
+        )
+    }
+
+    val purchaseTotals: InstallmentPurchaseTotals?
+        get() {
+            val info = series?.takeIf { it.installment } ?: return null
+            val ledger = ledger ?: return null
+            if (form.amount.prefilled) {
+                val current = info.members.sumOf { it.amountCents }
+                return InstallmentPurchaseTotals(current, current)
+            }
+            return installmentPurchaseTotals(
+                series = info.stored,
+                transactions = info.members,
+                targetId = info.targetId,
+                scope = info.seriesScope,
+                newAmountCents = signedEntryAmount(form.type, form.amount.magnitudeCents),
+                accounts = ledger.accounts,
+                today = ledger.today,
+            )
+        }
+
+    val canRepeat get() = series == null && !isAdjustment && form.type != TransactionType.TRANSFER
+
+    val installmentPlan get() = if (canRepeat) form.installmentPlan() else null
+
+    val installmentError
+        get() = if (canRepeat) (form.installmentPlan() as? FinanceResult.Failure)?.error else null
+
+    private val installmentStart: InstallmentStart?
+        get() {
+            val date = form.date
+            val today = today
+            if (!canRepeat || form.repeat != EntryRepeat.Installments || date == null || today == null) return null
+            val account = account(form.accountId)
+            return planInstallmentStart(
+                purchase = date,
+                count = form.installmentCountValue,
+                settleFrom = account?.settleInstallmentsFrom,
+                closingDay = account?.statementClosingDay,
+                today = today,
+                afterClosing = statementChoice?.not(),
+                settled = form.settled,
+            )
+        }
+
+    val offersStatementChoice get() = installmentStart?.offersStatementChoice == true
+
+    val firstOnStatement get() = installmentStart?.firstOnStatement ?: true
+
+    val firstMonthHasNoStatement get() = installmentStart?.firstMonthHasNoStatement == true
+
+    val installmentsPaidOnCreation get() = installmentStart?.paidOnCreation ?: 0
+
+    val firstInstallmentCountsAsPaid get() = installmentStart?.outcome == FirstInstallmentOutcome.ON_STATEMENT
+
+    fun withStatementChoiceKept(from: TransactionEditUiState) =
+        if (statementChoice != null && (form.accountId != from.form.accountId || form.date != from.form.date)) {
+            copy(statementChoice = null)
+        } else {
+            this
+        }
+
+    val monthlyStart
+        get() = form.date.takeIf { canRepeat && form.repeat == EntryRepeat.Monthly }
+
+    val earliestStart get() = if (monthlyStart != null) today?.let(::earliestMonthlyStart) else null
+
+    val monthlyStartTooOld get() = monthlyStart?.let { start -> earliestStart?.let { start < it } } ?: false
+
+    val overdueOnCreation
+        get() = monthlyStart?.let { start ->
+            today?.let { overdueOnMonthlyCreation(start, it, firstSettled = form.settled && canSettle) }
+        } ?: 0
+
+    val offersSettledChoice
+        get() = when {
+            isAdjustment -> false
+            series != null ->
+                series.thisOnly && payment != null && (payable || payment != OccurrencePayment.PENDING)
+            else -> installmentStart?.offersSettledChoice ?: canSettle
+        }
+
+    val canStepToPreviousDay: Boolean
+        get() {
+            val date = form.date ?: return false
+            val limit = earliestStart ?: return true
+            return date > limit
+        }
+
+    val canStepToNextDay: Boolean
+        get() {
+            val date = form.date ?: return false
+            val today = today ?: return false
+            return !isAdjustment || date < today
+        }
+
+    val settlesAsInstallment
+        get() = if (series != null) series.installment else canRepeat && form.repeat == EntryRepeat.Installments
+
+    val canSettle
+        get() = form.date?.let { date -> today?.let { canSettleEntry(date, it, settlesAsInstallment) } } ?: false
+
+    val dateInFuture get() = form.date?.let { date -> today?.let { date > it } } ?: false
+
+    val firstInstallmentPaysAhead get() = installmentStart?.canPayAhead == true
+
+    fun withPaidAheadKept(from: TransactionEditUiState, tapped: Boolean): TransactionEditUiState {
+        if (tapped) return this
+        val ahead = firstInstallmentPaysAhead
+        val sameContext = from.firstInstallmentPaysAhead && form.date == from.form.date &&
+            form.accountId == from.form.accountId && form.repeat == from.form.repeat &&
+            firstOnStatement == from.firstOnStatement
+        return when {
+            ahead && isNew && form.settled && !(sameContext && from.form.settled) ->
+                copy(form = form.copy(settled = false))
+            !ahead && from.firstInstallmentPaysAhead ->
+                copy(form = form.copy(settled = form.settledChoice && !dateInFuture))
+            else -> this
+        }
+    }
+
+    val quickPreview: QuickEntryMerge?
+        get() {
+            val draft = quick.draft
+            val today = today
+            val showing = quick.enabled && status == EntryStatus.Ready && !saving && !formStatus.saved
+            if (draft == null || today == null || !showing || form.description == quick.appliedDescription) return null
+            return mergeQuickEntry(
+                form = form,
+                draft = draft,
+                quick = quick,
+                today = today,
+                canRepeat = isNew && series == null,
+                categoryFlow = { id -> categories.firstOrNull { it.id == id }?.flow },
+                defaultCounter = { accountId -> onlyOtherAccountId(selectableAccounts.map { it.id }, accountId) },
+            ).takeIf { merge ->
+                merge.pieces.any { it.carriesNews() } || merge.warnings.isNotEmpty() ||
+                    draft.warnings.isNotEmpty()
+            }
+        }
+
+    fun account(id: String?) = accounts.firstOrNull { it.id == id }
+
+    val dateBeforeAccountOpening: LocalDate?
+        get() {
+            val date = form.date ?: return null
+            val untouched = !isNew && form.accountId == initialForm.accountId &&
+                form.counterAccountId == initialForm.counterAccountId && date == initialForm.date
+            if (untouched || isAdjustment) return null
+            val chosen = listOfNotNull(
+                account(form.accountId),
+                account(form.counterAccountId).takeIf { form.type == TransactionType.TRANSFER },
+            )
+            return chosen.mapNotNull { it.openingDate }.filter { date < it }.maxOrNull()
+        }
+
+    fun logoUrl(account: AccountOption?) = account?.institutionIspb?.let(logos::get)
+
+    fun withCategoryLead(reveal: Boolean = false): TransactionEditUiState {
+        val id = form.categoryId
+        val position = categoriesOfFlow.indexOfFirst { it.id == id }
+        if (id == null || position < 0) return if (reveal) copy(categoryLeadId = null) else this
+        val restart = copy(categoryStripVersion = categoryStripVersion + 1)
+        return when {
+            reveal -> restart.copy(categoryLeadId = id.takeIf { position >= CATEGORY_LEAD_FROM })
+            categoryTiles.none { it.id == id } -> restart.copy(categoryLeadId = id)
+            else -> this
+        }
+    }
+}
+
+internal fun SeriesEditScope.toSeriesScope() =
+    if (this == SeriesEditScope.THIS_ONLY) SeriesScope.THIS_ONLY else SeriesScope.THIS_AND_NEXT

@@ -1,5 +1,33 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="root_no_features">No features available</string>
-    <string name="root_sign_out">Sign out</string>
+    <string name="root_launch">Add entry</string>
+    <string name="root_tab_home">Home</string>
+    <string name="root_tab_ledger">Statement</string>
+    <string name="root_tab_analytics">Analytics</string>
+    <string name="root_tab_accounts">Accounts</string>
+    <string name="root_placeholder_title">Coming soon</string>
+    <string name="root_placeholder_text">This area is not available yet.</string>
+    <string name="root_database_opening">Opening your data</string>
+    <string name="root_database_failed_title">Could not open your data</string>
+    <string name="root_database_failed_text">This may pass on its own. Try again, or sign out and come back later.</string>
+    <string name="root_database_unreadable_title">Your data on this device cannot be read</string>
+    <string name="root_database_unreadable_text">The file may be damaged or its security key was lost. You can start with an empty app. The old file stays saved on this device and is not deleted.</string>
+    <string name="root_database_recover">Start empty</string>
+    <string name="root_database_recover_confirm_title">Start with an empty app?</string>
+    <string name="root_database_recover_confirm_text">The old file stays saved on this device, but the app will start empty and will not use it.</string>
+    <string name="root_database_recover_confirm">Start empty</string>
+    <string name="root_database_recover_failed">Could not set the old file aside. Try again.</string>
+    <string name="root_category_payments">Payments</string>
+    <string name="root_category_housing">Housing</string>
+    <string name="root_category_car">Car</string>
+    <string name="root_category_other_expense">Other</string>
+    <string name="root_category_groceries">Groceries</string>
+    <string name="root_category_subscriptions">Subscriptions</string>
+    <string name="root_category_food">Food</string>
+    <string name="root_category_health">Health</string>
+    <string name="root_category_salary">Salary</string>
+    <string name="root_category_freelance">Freelance</string>
+    <string name="root_category_reimbursement">Reimbursement</string>
+    <string name="root_category_yields">Investment income</string>
+    <string name="root_category_other_income">Other</string>
 </resources>

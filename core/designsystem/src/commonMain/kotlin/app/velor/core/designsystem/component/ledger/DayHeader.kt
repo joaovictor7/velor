@@ -9,11 +9,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import app.velor.core.designsystem.component.divider.Divider
-import app.velor.core.designsystem.component.money.MoneyText
-import app.velor.core.designsystem.component.money.enums.MoneyType
 import app.velor.core.designsystem.component.text.Text
 import app.velor.core.designsystem.component.text.enums.TextVariant
 import app.velor.core.designsystem.theme.VelorTheme
+import app.velor.core.designsystem.util.DEFAULT_CURRENCY_CODE
+import app.velor.core.domain.finance.rule.CurrencyAmount
 
 private val headerHorizontalPadding = VelorTheme.spacing.xxs
 private val headerTopPadding = VelorTheme.spacing.md
@@ -24,6 +24,8 @@ fun DayHeader(
     modifier: Modifier = Modifier,
     label: String,
     totalCents: Long? = null,
+    currencyCode: String = DEFAULT_CURRENCY_CODE,
+    otherTotals: List<CurrencyAmount> = emptyList(),
 ) {
     Column(modifier = modifier.fillMaxWidth()) {
         Row(
@@ -37,15 +39,8 @@ fun DayHeader(
                 ),
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            Text(text = label, variant = TextVariant.Kicker)
-            if (totalCents != null) {
-                MoneyText(
-                    cents = totalCents,
-                    type = MoneyType.Muted,
-                    variant = TextVariant.MonoCaption,
-                    showSign = true,
-                )
-            }
+            Text(modifier = Modifier.dayHeaderLabel(), text = label, variant = TextVariant.Kicker)
+            DayTotals(totalCents = totalCents, currencyCode = currencyCode, others = otherTotals)
         }
         Divider()
     }
@@ -58,6 +53,13 @@ private fun Preview() {
         Column {
             DayHeader(label = "Sex 18", totalCents = -39792)
             DayHeader(label = "Qui 17")
+            DayHeader(label = "Compras de novembro", totalCents = -12_345_678)
+            DayHeader(
+                label = "Qua 16",
+                totalCents = -4500,
+                otherTotals = listOf(CurrencyAmount(currency = "USD", cents = 12050)),
+            )
+            DayHeader(label = "Ter 15", otherTotals = listOf(CurrencyAmount(currency = "EUR", cents = -9900)))
         }
     }
 }

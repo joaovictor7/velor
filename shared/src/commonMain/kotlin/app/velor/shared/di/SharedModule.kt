@@ -13,9 +13,11 @@ internal val sharedModule = module {
     viewModel {
         MainViewModel(
             getAppThemeUseCase = get(),
-            remoteConfigRepository = get(),
+            appPreferencesRepository = get(),
             resolveStartDestinationUseCase = get(),
             observeAuthStateUseCase = get(),
+            toastCenter = get(),
+            financeClock = get(),
             navGraphs = getAll(),
             asyncTaskUtils = AsyncTaskUtils(get(), MainScreenAnalytic),
         )

@@ -5,10 +5,8 @@ import androidx.navigation3.runtime.NavKey
 import androidx.savedstate.serialization.decodeFromSavedState
 import androidx.savedstate.serialization.encodeToSavedState
 import app.velor.core.router.interfaces.NavGraph
-import app.velor.core.router.navkey.dialog.SimpleDialogButton
-import app.velor.core.router.navkey.dialog.SimpleDialogNavKey
-import app.velor.core.router.navkey.dialog.SimpleDialogType
 import app.velor.core.router.navkey.root.RootNavKey
+import app.velor.core.router.navkey.settings.SettingsNavKey
 import kotlinx.serialization.PolymorphicSerializer
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
@@ -27,7 +25,7 @@ class SavedStateConfigurationTest {
 
         override fun PolymorphicModuleBuilder<NavKey>.registerNavKeys() {
             subclass(RootNavKey::class)
-            subclass(SimpleDialogNavKey::class)
+            subclass(SettingsNavKey::class)
             subclass(FakeNavKey::class)
         }
     }
@@ -39,12 +37,7 @@ class SavedStateConfigurationTest {
         val original: List<NavKey> = listOf(
             RootNavKey,
             FakeNavKey(id = 7),
-            SimpleDialogNavKey(
-                type = SimpleDialogType.NETWORK_ERROR,
-                dismissButton = SimpleDialogButton.CANCEL,
-                confirmButton = SimpleDialogButton.TRY_AGAIN,
-            ),
-            SimpleDialogNavKey(type = SimpleDialogType.GENERIC_ERROR),
+            SettingsNavKey,
         )
 
         val saved = encodeToSavedState(serializer, original, configuration)

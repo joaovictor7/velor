@@ -8,13 +8,14 @@ data class MainUiState(
     val firstNavKey: NavKey? = null,
     val navGraphs: List<NavGraph> = emptyList(),
     val appTheme: AppThemeModel = AppThemeModel(),
-    val showSplashScreen: Boolean = true,
+    val hideValues: Boolean = true,
+    val themeResolved: Boolean = false,
 ) {
-    internal fun setFirstNavKey(firstNavKey: NavKey) =
-        copy(
-            showSplashScreen = false,
-            firstNavKey = firstNavKey,
-        )
+    val showSplashScreen: Boolean get() = firstNavKey == null || !themeResolved
 
-    internal fun setAppTheme(appTheme: AppThemeModel?) = copy(appTheme = appTheme ?: this.appTheme)
+    internal fun setFirstNavKey(firstNavKey: NavKey) = copy(firstNavKey = firstNavKey)
+
+    internal fun setHideValues(hideValues: Boolean) = copy(hideValues = hideValues)
+
+    internal fun setAppTheme(appTheme: AppThemeModel) = copy(appTheme = appTheme, themeResolved = true)
 }

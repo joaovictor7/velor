@@ -1,0 +1,268 @@
+package app.velor.core.database
+
+import androidx.sqlite.SQLiteConnection
+import androidx.sqlite.SQLiteDriver
+import androidx.sqlite.execSQL
+import app.velor.core.database.entity.AccountEntity
+import app.velor.core.database.entity.CategoryEntity
+import app.velor.core.database.entity.TransactionEntity
+import app.velor.core.database.entity.TransactionSeriesEntity
+import kotlinx.coroutines.test.runTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertTrue
+
+private val VERSION_2_SCHEMA = listOf(
+    "CREATE TABLE IF NOT EXISTS `accounts` (`id` TEXT NOT NULL, `name` TEXT NOT NULL, `sigla` TEXT NOT NULL, `kind` TEXT NOT NULL, `currency` TEXT NOT NULL, `opening_balance_cents` INTEGER NOT NULL, `opening_date` TEXT NOT NULL, `include_in_total` INTEGER NOT NULL, `settle_installments_from` TEXT, `institution_ispb` TEXT, `archived_at` INTEGER, `created_at` INTEGER NOT NULL, `updated_at` INTEGER NOT NULL, `deleted_at` INTEGER, `version` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+    "CREATE TABLE IF NOT EXISTS `categories` (`id` TEXT NOT NULL, `name` TEXT NOT NULL, `sigla` TEXT NOT NULL, `flow` TEXT NOT NULL, `system_key` TEXT, `created_at` INTEGER NOT NULL, `updated_at` INTEGER NOT NULL, `deleted_at` INTEGER, `version` INTEGER NOT NULL, `icon` TEXT, PRIMARY KEY(`id`))",
+    "CREATE TABLE IF NOT EXISTS `transactions` (`id` TEXT NOT NULL, `type` TEXT NOT NULL, `amount_cents` INTEGER NOT NULL, `date` TEXT NOT NULL, `settled_on` TEXT, `account_id` TEXT NOT NULL, `counter_account_id` TEXT, `category_id` TEXT, `currency` TEXT NOT NULL, `description` TEXT NOT NULL, `excluded_from_totals` INTEGER NOT NULL, `series_id` TEXT, `installment_number` INTEGER, `occurrence_month` TEXT, `auto_settle` INTEGER NOT NULL, `created_at` INTEGER NOT NULL, `updated_at` INTEGER NOT NULL, `deleted_at` INTEGER, `version` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+    "CREATE INDEX IF NOT EXISTS `index_transactions_date` ON `transactions` (`date`)",
+    "CREATE INDEX IF NOT EXISTS `index_transactions_account_id_date` ON `transactions` (`account_id`, `date`)",
+    "CREATE INDEX IF NOT EXISTS `index_transactions_counter_account_id_date` ON `transactions` (`counter_account_id`, `date`)",
+    "CREATE INDEX IF NOT EXISTS `index_transactions_series_id` ON `transactions` (`series_id`)",
+    "CREATE TABLE IF NOT EXISTS `transaction_series` (`id` TEXT NOT NULL, `kind` TEXT NOT NULL, `description` TEXT NOT NULL, `account_id` TEXT NOT NULL, `category_id` TEXT NOT NULL, `excluded_from_totals` INTEGER NOT NULL, `amount_cents` INTEGER NOT NULL, `currency` TEXT NOT NULL, `installments` INTEGER, `start_date` TEXT NOT NULL, `end_date` TEXT, `day_of_month` INTEGER NOT NULL, `created_at` INTEGER NOT NULL, `updated_at` INTEGER NOT NULL, `deleted_at` INTEGER, `version` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+    "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
+    "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '69f4de45e2604f4770c75444966400a9')",
+    "PRAGMA user_version = 2",
+)
+
+abstract class VersionTwoMigrationContract {
+
+    abstract fun driver(): SQLiteDriver
+
+    abstract fun fileFor(userId: String): String
+
+    abstract suspend fun open(userId: String): DatabaseOpenResult
+
+    abstract fun fileExists(userId: String): Boolean
+
+    abstract fun deleteFiles(userIds: List<String>)
+
+    private val accounts = listOf(
+        AccountEntity(
+            id = "acc-checking", name = "Conta corrente", sigla = "CC", kind = "CHECKING", currency = "BRL",
+            openingBalanceCents = 150_000, openingDate = "2026-01-01", includeInTotal = true,
+            settleInstallmentsFrom = null, institutionIspb = "00360305", archivedAt = null, createdAt = 10,
+            updatedAt = 20, version = 2,
+        ),
+        AccountEntity(
+            id = "acc-card", name = "Cartao", sigla = "CT", kind = "CREDIT_CARD", currency = "BRL",
+            openingBalanceCents = 0, openingDate = "2026-01-01", includeInTotal = false,
+            settleInstallmentsFrom = "2026-02-01", archivedAt = 99, createdAt = 11, updatedAt = 21,
+        ),
+    )
+
+    private val categories = listOf(
+        CategoryEntity(
+            id = "category-groceries", name = "Supermercado", sigla = "SU", flow = "EXPENSE",
+            systemKey = "groceries", createdAt = 1, updatedAt = 2, version = 1, icon = "groceries",
+        ),
+        CategoryEntity(
+            id = "cat-own", name = "Pets e racao", sigla = "PE", flow = "EXPENSE", systemKey = null,
+            createdAt = 3, updatedAt = 4, icon = "icon_from_a_future_version",
+        ),
+        CategoryEntity(
+            id = "cat-deleted", name = "Antiga", sigla = "AN", flow = "INCOME", systemKey = null,
+            createdAt = 5, updatedAt = 6, deletedAt = 7, version = 3,
+        ),
+    )
+
+    private val series = listOf(
+        TransactionSeriesEntity(
+            id = "series-monthly", kind = "MONTHLY", description = "Aluguel", accountId = "acc-checking",
+            categoryId = "cat-own", excludedFromTotals = false, amountCents = -120_000, currency = "BRL",
+            installments = null, startDate = "2026-01-05", endDate = null, dayOfMonth = 5, createdAt = 30,
+            updatedAt = 31,
+        ),
+        TransactionSeriesEntity(
+            id = "series-installments", kind = "INSTALLMENTS", description = "Notebook", accountId = "acc-card",
+            categoryId = "category-groceries", excludedFromTotals = false, amountCents = -300_000,
+            currency = "BRL", installments = 3, startDate = "2026-02-10", endDate = "2026-04-10", dayOfMonth = 10,
+            createdAt = 32, updatedAt = 33, deletedAt = null, version = 1,
+        ),
+    )
+
+    private val transactions = listOf(
+        transaction("tx-plain", date = "2026-03-01", categoryId = "category-groceries", amount = -5_000),
+        transaction("tx-settled", date = "2026-03-02", settledOn = "2026-03-03", categoryId = "cat-own", amount = -900),
+        transaction(
+            "tx-deleted", date = "2026-03-04", categoryId = "cat-deleted", amount = 7_000, type = "INCOME",
+            deletedAt = 50, version = 4,
+        ),
+        transaction(
+            "tx-installment-1", date = "2026-02-10", categoryId = "category-groceries", amount = -100_000,
+            accountId = "acc-card", seriesId = "series-installments", installmentNumber = 1,
+        ),
+        transaction(
+            "tx-installment-2", date = "2026-03-10", categoryId = "category-groceries", amount = -100_000,
+            accountId = "acc-card", seriesId = "series-installments", installmentNumber = 2,
+        ),
+        transaction(
+            "tx-monthly", date = "2026-03-05", categoryId = "cat-own", amount = -120_000,
+            seriesId = "series-monthly", occurrenceMonth = "2026-03",
+        ),
+        transaction(
+            "tx-transfer", date = "2026-03-06", categoryId = null, amount = -2_500, type = "TRANSFER",
+            counterAccountId = "acc-card",
+        ),
+    )
+
+    private fun transaction(
+        id: String,
+        date: String,
+        categoryId: String?,
+        amount: Long,
+        type: String = "EXPENSE",
+        accountId: String = "acc-checking",
+        counterAccountId: String? = null,
+        settledOn: String? = null,
+        seriesId: String? = null,
+        installmentNumber: Int? = null,
+        occurrenceMonth: String? = null,
+        deletedAt: Long? = null,
+        version: Long = 0,
+    ) = TransactionEntity(
+        id = id, type = type, amountCents = amount, date = date, settledOn = settledOn, accountId = accountId,
+        counterAccountId = counterAccountId, categoryId = categoryId, currency = "BRL", description = "Item $id",
+        excludedFromTotals = false, seriesId = seriesId, installmentNumber = installmentNumber,
+        occurrenceMonth = occurrenceMonth, autoSettle = true, createdAt = 40, updatedAt = 41,
+        deletedAt = deletedAt, version = version,
+    )
+
+    private fun createVersionTwo(userId: String, extra: List<String> = emptyList()) {
+        val connection = driver().open(fileFor(userId))
+        try {
+            (VERSION_2_SCHEMA + extra + rows()).forEach { connection.execSQL(it) }
+        } finally {
+            connection.close()
+        }
+    }
+
+    private fun rows(): List<String> =
+        accounts.map { insert("accounts", it.columns()) } +
+            categories.map { insert("categories", it.columns()) } +
+            series.map { insert("transaction_series", it.columns()) } +
+            transactions.map { insert("transactions", it.columns()) }
+
+    private fun insert(table: String, columns: List<Pair<String, Any?>>) =
+        "INSERT INTO $table (${columns.joinToString { it.first }}) VALUES (${columns.joinToString { sql(it.second) }})"
+
+    private fun sql(value: Any?): String = when (value) {
+        null -> "NULL"
+        is Boolean -> if (value) "1" else "0"
+        is Number -> value.toString()
+        else -> "'" + value.toString().replace("'", "''") + "'"
+    }
+
+    private fun AccountEntity.columns() = listOf(
+        "id" to id, "name" to name, "sigla" to sigla, "kind" to kind, "currency" to currency,
+        "opening_balance_cents" to openingBalanceCents, "opening_date" to openingDate,
+        "include_in_total" to includeInTotal, "settle_installments_from" to settleInstallmentsFrom,
+        "institution_ispb" to institutionIspb, "archived_at" to archivedAt, "created_at" to createdAt,
+        "updated_at" to updatedAt, "deleted_at" to deletedAt, "version" to version,
+    )
+
+    private fun CategoryEntity.columns() = listOf(
+        "id" to id, "name" to name, "sigla" to sigla, "flow" to flow, "system_key" to systemKey,
+        "created_at" to createdAt, "updated_at" to updatedAt, "deleted_at" to deletedAt, "version" to version,
+        "icon" to icon,
+    )
+
+    private fun TransactionSeriesEntity.columns() = listOf(
+        "id" to id, "kind" to kind, "description" to description, "account_id" to accountId,
+        "category_id" to categoryId, "excluded_from_totals" to excludedFromTotals, "amount_cents" to amountCents,
+        "currency" to currency, "installments" to installments, "start_date" to startDate, "end_date" to endDate,
+        "day_of_month" to dayOfMonth, "created_at" to createdAt, "updated_at" to updatedAt,
+        "deleted_at" to deletedAt, "version" to version,
+    )
+
+    private fun TransactionEntity.columns() = listOf(
+        "id" to id, "type" to type, "amount_cents" to amountCents, "date" to date, "settled_on" to settledOn,
+        "account_id" to accountId, "counter_account_id" to counterAccountId, "category_id" to categoryId,
+        "currency" to currency, "description" to description, "excluded_from_totals" to excludedFromTotals,
+        "series_id" to seriesId, "installment_number" to installmentNumber, "occurrence_month" to occurrenceMonth,
+        "auto_settle" to autoSettle, "created_at" to createdAt, "updated_at" to updatedAt,
+        "deleted_at" to deletedAt, "version" to version,
+    )
+
+    private suspend fun assertEverythingStored(
+        database: VelorDatabase,
+        counterAmounts: Map<String, Long?> = emptyMap(),
+    ) {
+        assertEquals(accounts.sortedBy { it.id }, database.accountDao().findAll().sortedBy { it.id })
+        assertEquals(
+            categories.sortedBy { it.id },
+            database.categoryDao().findAll().sortedBy { it.id },
+        )
+        assertEquals(series.sortedBy { it.id }, database.transactionSeriesDao().findAll().sortedBy { it.id })
+        assertEquals(
+            transactions.map { it.copy(counterAmountCents = counterAmounts[it.id]) }.sortedBy { it.id },
+            database.transactionDao().findAll().sortedBy { it.id },
+        )
+    }
+
+    @Test
+    fun realVersionTwoFileOpensInVersionSixWithEverythingEqual() = runTest {
+        val user = "migration-user-two"
+        deleteFiles(listOf(user))
+        try {
+            createVersionTwo(user)
+            val opened = open(user)
+            assertIs<DatabaseOpenResult.Opened>(opened)
+            val database = opened.database
+            assertEverythingStored(database)
+            assertEquals(INDEXES_OF_VERSION_SIX, database.indexNames())
+            assertEquals(null, database.transactionDao().find("tx-transfer")?.counterAmountCents)
+
+            val transfer = database.transactionDao().find("tx-transfer")!!
+            database.transactionDao().upsert(transfer.copy(counterAmountCents = 500))
+            database.close()
+
+            val reopened = open(user)
+            assertIs<DatabaseOpenResult.Opened>(reopened)
+            assertEverythingStored(reopened.database, mapOf("tx-transfer" to 500L))
+            reopened.database.close()
+        } finally {
+            deleteFiles(listOf(user))
+        }
+    }
+
+    private fun scalar(connection: SQLiteConnection, sql: String): Long {
+        val statement = connection.prepare(sql)
+        try {
+            assertTrue(statement.step())
+            return statement.getLong(0)
+        } finally {
+            statement.close()
+        }
+    }
+
+    @Test
+    fun failedMigrationLeavesTheFileAndItsRowsUntouched() = runTest {
+        val user = "migration-failure-user-two"
+        deleteFiles(listOf(user))
+        try {
+            createVersionTwo(user, extra = listOf("ALTER TABLE transactions ADD COLUMN counter_amount_cents INTEGER"))
+            val first = open(user)
+            assertTrue(first is DatabaseOpenResult.Failed, "a migration that cannot run must be reported as failed")
+            assertTrue(fileExists(user), "the file must stay where it was")
+
+            val connection = driver().open(fileFor(user))
+            try {
+                assertEquals(2L, scalar(connection, "PRAGMA user_version"))
+                assertEquals(transactions.size.toLong(), scalar(connection, "SELECT COUNT(*) FROM transactions"))
+                connection.execSQL("ALTER TABLE transactions DROP COLUMN counter_amount_cents")
+            } finally {
+                connection.close()
+            }
+
+            val opened = open(user)
+            assertIs<DatabaseOpenResult.Opened>(opened)
+            assertEverythingStored(opened.database)
+            opened.database.close()
+        } finally {
+            deleteFiles(listOf(user))
+        }
+    }
+}

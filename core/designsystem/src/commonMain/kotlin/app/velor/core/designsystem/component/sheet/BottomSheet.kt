@@ -1,5 +1,7 @@
 package app.velor.core.designsystem.component.sheet
 
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -15,9 +17,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.ModalBottomSheetProperties
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.PreviewLightDark
@@ -27,6 +32,8 @@ import app.velor.core.designsystem.component.button.enums.ButtonSize
 import app.velor.core.designsystem.component.button.enums.ButtonVariant
 import app.velor.core.designsystem.component.text.Text
 import app.velor.core.designsystem.component.text.enums.TextVariant
+import app.velor.core.designsystem.extension.dismissKeyboardOnOutsideTouch
+import app.velor.core.designsystem.extension.rememberKeyboardOpen
 import app.velor.core.designsystem.resources.Res
 import app.velor.core.designsystem.resources.bottom_sheet_close
 import app.velor.core.designsystem.resources.ic_close
@@ -50,15 +57,23 @@ fun BottomSheet(
     onDismiss: () -> Unit,
     title: String? = null,
     actions: (@Composable RowScope.() -> Unit)? = null,
+    dismissEnabled: Boolean = true,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val colors = VelorTheme.colors
+    val dismissAllowed by rememberUpdatedState(dismissEnabled)
+    val keyboardOpen = rememberKeyboardOpen()
     ModalBottomSheet(
         modifier = modifier,
         onDismissRequest = onDismiss,
         sheetState = rememberBottomSheetState(
             initialValue = SheetValue.Hidden,
             enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+            confirmValueChange = { it != SheetValue.Hidden || dismissAllowed },
+        ),
+        properties = ModalBottomSheetProperties(
+            shouldDismissOnBackPress = dismissEnabled,
+            shouldDismissOnClickOutside = dismissEnabled,
         ),
         shape = RoundedCornerShape(topStart = VelorTheme.radius.sheet, topEnd = VelorTheme.radius.sheet),
         containerColor = colors.bg,
@@ -66,7 +81,13 @@ fun BottomSheet(
         scrimColor = colors.ink.copy(alpha = SCRIM_ALPHA),
         dragHandle = { SheetHandle() },
     ) {
-        BottomSheetContent(title = title, onClose = onDismiss, actions = actions, content = content)
+        BottomSheetContent(
+            title = title,
+            onClose = onDismiss,
+            keyboardOpen = keyboardOpen,
+            actions = actions,
+            content = content,
+        )
     }
 }
 
@@ -74,12 +95,14 @@ fun BottomSheet(
 internal fun BottomSheetContent(
     title: String?,
     onClose: () -> Unit,
+    keyboardOpen: () -> Boolean,
     actions: (@Composable RowScope.() -> Unit)?,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
+            .dismissKeyboardOnOutsideTouch(keyboardOpen)
             .padding(start = sheetHorizontalPadding, end = sheetHorizontalPadding, bottom = sheetBottomPadding),
         verticalArrangement = Arrangement.spacedBy(sheetGap),
     ) {
@@ -98,7 +121,11 @@ internal fun BottomSheetContent(
                 }
             }
         }
-        content()
+        Column(
+            modifier = Modifier.weight(1f, fill = false).fillMaxWidth().verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(sheetGap),
+            content = content,
+        )
         if (actions != null) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -130,6 +157,7 @@ private fun Preview() {
             BottomSheetContent(
                 title = "Escolher conta",
                 onClose = { },
+                keyboardOpen = { false },
                 actions = {
                     Button(
                         modifier = Modifier.weight(1f),

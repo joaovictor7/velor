@@ -1,6 +1,7 @@
 package app.velor.core.data.firebase
 
 import app.velor.core.common.provider.FirebaseAvailability
+import app.velor.core.domain.config.WebFirebaseConfig
 import dev.gitlive.firebase.Firebase
 import dev.gitlive.firebase.FirebaseOptions
 import dev.gitlive.firebase.initialize

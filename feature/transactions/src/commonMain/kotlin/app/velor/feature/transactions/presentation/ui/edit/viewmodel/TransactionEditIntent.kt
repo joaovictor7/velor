@@ -1,0 +1,133 @@
+package app.velor.feature.transactions.presentation.ui.edit.viewmodel
+
+import app.velor.core.domain.finance.model.AmountKey
+import app.velor.core.domain.finance.model.TransactionType
+import app.velor.core.ui.interfaces.Intent
+import kotlinx.datetime.LocalDate
+
+internal sealed interface TransactionEditIntent : Intent<TransactionEditIntentReceiver> {
+    data class SetType(private val type: TransactionType) : TransactionEditIntent {
+        override fun execute(intentReceiver: TransactionEditIntentReceiver) = intentReceiver.setType(type)
+    }
+
+    data class PressAmountKey(private val key: AmountKey) : TransactionEditIntent {
+        override fun execute(intentReceiver: TransactionEditIntentReceiver) = intentReceiver.pressAmountKey(key)
+        override fun toString() = "PressAmountKey"
+    }
+
+    data class SetDescription(private val value: String) : TransactionEditIntent {
+        override fun execute(intentReceiver: TransactionEditIntentReceiver) = intentReceiver.setDescription(value)
+        override fun toString() = "SetDescription"
+    }
+
+    data class SetDate(private val date: LocalDate) : TransactionEditIntent {
+        override fun execute(intentReceiver: TransactionEditIntentReceiver) = intentReceiver.setDate(date)
+    }
+
+    data class StepDate(private val forward: Boolean) : TransactionEditIntent {
+        override fun execute(intentReceiver: TransactionEditIntentReceiver) = intentReceiver.stepDate(forward)
+    }
+
+    data class SetSettled(private val value: Boolean) : TransactionEditIntent {
+        override fun execute(intentReceiver: TransactionEditIntentReceiver) = intentReceiver.setSettled(value)
+    }
+
+    data class SetFirstOnStatement(private val value: Boolean) : TransactionEditIntent {
+        override fun execute(intentReceiver: TransactionEditIntentReceiver) =
+            intentReceiver.setFirstOnStatement(value)
+    }
+
+    data class SetRepeat(private val repeat: EntryRepeat) : TransactionEditIntent {
+        override fun execute(intentReceiver: TransactionEditIntentReceiver) = intentReceiver.setRepeat(repeat)
+    }
+
+    data class SetDayOfMonth(private val value: String) : TransactionEditIntent {
+        override fun execute(intentReceiver: TransactionEditIntentReceiver) = intentReceiver.setDayOfMonth(value)
+    }
+
+    data class SetInstallmentCount(private val value: String) : TransactionEditIntent {
+        override fun execute(intentReceiver: TransactionEditIntentReceiver) =
+            intentReceiver.setInstallmentCount(value)
+    }
+
+    data class StepInstallments(private val forward: Boolean) : TransactionEditIntent {
+        override fun execute(intentReceiver: TransactionEditIntentReceiver) = intentReceiver.stepInstallments(forward)
+    }
+
+    data class SetInstallmentMode(private val mode: InstallmentAmountMode) : TransactionEditIntent {
+        override fun execute(intentReceiver: TransactionEditIntentReceiver) =
+            intentReceiver.setInstallmentMode(mode)
+    }
+
+    data class SetExcludedFromTotals(private val value: Boolean) : TransactionEditIntent {
+        override fun execute(intentReceiver: TransactionEditIntentReceiver) =
+            intentReceiver.setExcludedFromTotals(value)
+    }
+
+    data object ToggleMoreOptions : TransactionEditIntent {
+        override fun execute(intentReceiver: TransactionEditIntentReceiver) = intentReceiver.toggleMoreOptions()
+    }
+
+    data class SetPicker(private val picker: EntryPicker?) : TransactionEditIntent {
+        override fun execute(intentReceiver: TransactionEditIntentReceiver) = intentReceiver.setPicker(picker)
+    }
+
+    data class SelectCategory(private val id: String, private val fromTile: Boolean = false) : TransactionEditIntent {
+        override fun execute(intentReceiver: TransactionEditIntentReceiver) =
+            intentReceiver.selectCategory(id, fromTile)
+    }
+
+    data class SelectAccount(private val id: String) : TransactionEditIntent {
+        override fun execute(intentReceiver: TransactionEditIntentReceiver) = intentReceiver.selectAccount(id)
+    }
+
+    data class SetDatePickerVisible(private val visible: Boolean) : TransactionEditIntent {
+        override fun execute(intentReceiver: TransactionEditIntentReceiver) =
+            intentReceiver.setDatePickerVisible(visible)
+    }
+
+    data class SetKeypadVisible(private val visible: Boolean) : TransactionEditIntent {
+        override fun execute(intentReceiver: TransactionEditIntentReceiver) = intentReceiver.setKeypadVisible(visible)
+    }
+
+    data class SetCounterAmountTargeted(private val targeted: Boolean) : TransactionEditIntent {
+        override fun execute(intentReceiver: TransactionEditIntentReceiver) =
+            intentReceiver.setCounterAmountTargeted(targeted)
+    }
+
+    data object SwapAccounts : TransactionEditIntent {
+        override fun execute(intentReceiver: TransactionEditIntentReceiver) = intentReceiver.swapAccounts()
+    }
+
+    data object CreateCategory : TransactionEditIntent {
+        override fun execute(intentReceiver: TransactionEditIntentReceiver) = intentReceiver.createCategory()
+    }
+
+    data object CreateAccount : TransactionEditIntent {
+        override fun execute(intentReceiver: TransactionEditIntentReceiver) = intentReceiver.createAccount()
+    }
+
+    data object ApplyQuickEntry : TransactionEditIntent {
+        override fun execute(intentReceiver: TransactionEditIntentReceiver) = intentReceiver.applyQuickEntry()
+    }
+
+    data object Save : TransactionEditIntent {
+        override fun execute(intentReceiver: TransactionEditIntentReceiver) = intentReceiver.save()
+    }
+
+    data object Retry : TransactionEditIntent {
+        override fun execute(intentReceiver: TransactionEditIntentReceiver) = intentReceiver.retry()
+    }
+
+    data object RequestClose : TransactionEditIntent {
+        override fun execute(intentReceiver: TransactionEditIntentReceiver) = intentReceiver.requestClose()
+    }
+
+    data object KeepEditing : TransactionEditIntent {
+        override fun execute(intentReceiver: TransactionEditIntentReceiver) = intentReceiver.keepEditing()
+    }
+
+    data object Discard : TransactionEditIntent {
+        override fun execute(intentReceiver: TransactionEditIntentReceiver) = intentReceiver.discard()
+    }
+}

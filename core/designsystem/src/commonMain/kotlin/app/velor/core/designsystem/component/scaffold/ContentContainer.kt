@@ -3,7 +3,9 @@ package app.velor.core.designsystem.component.scaffold
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
@@ -19,12 +21,19 @@ import app.velor.core.designsystem.theme.VelorTheme
 import app.velor.core.designsystem.window.WindowSizeProvider
 import app.velor.core.designsystem.window.contentPadding
 
-/** Applies the horizontal padding of the current window width class and centers content capped at [maxWidth]. */
+private val headerTopSpace = VelorTheme.spacing.sm
+private val headerBottomSpace = VelorTheme.spacing.md
+
+/**
+ * Applies the horizontal padding of the current window width class and centers content capped at [maxWidth]. A
+ * [header] goes first, with the space above and below it ([HeaderSlot]); the header itself has no external space.
+ */
 @Composable
 fun ContentContainer(
     modifier: Modifier = Modifier,
     maxWidth: Dp = Dp.Unspecified,
-    content: @Composable ColumnScope.() -> Unit,
+    header: (@Composable () -> Unit)? = null,
+    content: @Composable ColumnScope.() -> Unit = {},
 ) {
     val padding = LocalWindowWidthClass.current.contentPadding
     Box(
@@ -33,9 +42,19 @@ fun ContentContainer(
     ) {
         Column(
             modifier = (if (maxWidth == Dp.Unspecified) Modifier else Modifier.widthIn(max = maxWidth)).fillMaxWidth(),
-            content = content,
-        )
+        ) {
+            if (header != null) HeaderSlot(header)
+            content()
+        }
     }
+}
+
+/** The one place that owns the space around a screen header: above it and between it and the content. */
+@Composable
+fun HeaderSlot(header: @Composable () -> Unit) {
+    Spacer(modifier = Modifier.height(headerTopSpace))
+    header()
+    Spacer(modifier = Modifier.height(headerBottomSpace))
 }
 
 @Composable

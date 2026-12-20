@@ -6,6 +6,7 @@ object Sizing {
     val iconSm = 16.dp
     val iconMd = 20.dp
     val iconLg = 24.dp
+    val iconXl = 28.dp
 
     val controlXs = 32.dp
     val controlSm = 40.dp
@@ -13,6 +14,10 @@ object Sizing {
     val controlLg = 56.dp
 
     val barHeight = 80.dp
+
+    val tileWidth = 80.dp
+    val tileMinWidth = 96.dp
+    val tileMinHeight = 96.dp
 
     val chartHeightMd = 48.dp
     val chartHeightLg = 64.dp
@@ -24,4 +29,8 @@ object Sizing {
     val maxWidthForm = 400.dp
     val maxWidthContent = 480.dp
     val maxWidthWide = 560.dp
+
+    val maxHeightList = 560.dp
+
+    val sideBySideMinWidth = 320.dp
 }

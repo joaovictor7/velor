@@ -2,6 +2,7 @@ package app.velor.shared.presentation.ui.main
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.NavBackStack
@@ -9,6 +10,11 @@ import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
+import app.velor.core.designsystem.component.scaffold.rememberOpaqueNavEntryDecorator
+import app.velor.core.designsystem.component.toast.ToastCenter
+import app.velor.core.designsystem.component.toast.ToastProvider
+import app.velor.core.designsystem.composition.PrivacyProvider
+import app.velor.core.designsystem.extension.dismissKeyboardOnOutsideTouch
 import app.velor.core.designsystem.theme.VelorTheme
 import app.velor.core.designsystem.window.WindowSizeProvider
 import app.velor.core.router.extension.navigateTo
@@ -19,14 +25,15 @@ import app.velor.shared.presentation.ui.main.viewmodel.MainUiEvent
 import app.velor.shared.presentation.ui.main.viewmodel.MainUiState
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
+import org.koin.compose.koinInject
 
 @Composable
 internal fun MainScreen(
     uiState: MainUiState,
     uiEvent: Flow<MainUiEvent> = emptyFlow(),
 ) {
+    if (!uiState.themeResolved) return
     VelorTheme(
-        dynamicColor = uiState.appTheme.dynamicColor,
         theme = uiState.appTheme.theme,
     ) {
         Navigation(
@@ -43,20 +50,27 @@ private fun Navigation(
 ) {
     val firstNavKey = uiState.firstNavKey ?: return
     val navBackStack = rememberNavGraphBackStack(uiState.navGraphs, firstNavKey)
+    val toastCenter = koinInject<ToastCenter>()
     CompositionLocalProvider(LocalMainNavBackStack provides navBackStack) {
         WindowSizeProvider {
-            NavDisplay(
-                backStack = navBackStack,
-                entryDecorators = listOf(
-                    rememberSaveableStateHolderNavEntryDecorator(),
-                    rememberViewModelStoreNavEntryDecorator(),
-                ),
-                entryProvider = entryProvider {
-                    uiState.navGraphs.forEach { navGraph ->
-                        navGraph.run { registerEntries() }
-                    }
+            PrivacyProvider(hidden = uiState.hideValues) {
+                ToastProvider(center = toastCenter) {
+                    NavDisplay(
+                        modifier = Modifier.dismissKeyboardOnOutsideTouch(),
+                        backStack = navBackStack,
+                        entryDecorators = listOf(
+                            rememberSaveableStateHolderNavEntryDecorator(),
+                            rememberViewModelStoreNavEntryDecorator(),
+                            rememberOpaqueNavEntryDecorator(),
+                        ),
+                        entryProvider = entryProvider {
+                            uiState.navGraphs.forEach { navGraph ->
+                                navGraph.run { registerEntries() }
+                            }
+                        }
+                    )
                 }
-            )
+            }
         }
     }
     UiEventsHandler(uiEvent = uiEvent, navBackStack = navBackStack)
@@ -78,6 +92,6 @@ private fun UiEventsHandler(
 @Preview
 private fun Preview() {
     VelorTheme {
-        MainScreen(uiState = MainUiState())
+        MainScreen(uiState = MainUiState(themeResolved = true))
     }
 }

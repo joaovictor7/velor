@@ -1,9 +1,41 @@
 name: Setup build
-description: JDK 25, Gradle and Kotlin/Native caches
+description: JDK 25, Gradle and Kotlin/Native caches, with optional Xcode, Ruby, version and credentials
+
+inputs:
+  xcode:
+    description: Select the Xcode pinned in this action when 'true'; otherwise keep the runner default
+    default: 'false'
+  ruby:
+    description: Install Ruby and the bundle for fastlane when 'true'
+    default: 'false'
+  resolve-version:
+    description: Resolve the app version and build number when 'true'
+    default: 'false'
+  android-keystore-base64:
+    description: Base64 upload keystore; when set, it is written and the signing store file is exported
+    default: ''
+  google-services-base64:
+    description: Base64 google-services.json for production; when set, it is written
+    default: ''
+  firebase-plist-base64:
+    description: Base64 GoogleService-Info.plist for production; when set, it is written
+    default: ''
 
 runs:
   using: composite
   steps:
+    - name: Require release credentials
+      if: (inputs.ruby == 'true' || inputs.resolve-version == 'true') && inputs.android-keystore-base64 == '' && inputs.firebase-plist-base64 == ''
+      shell: bash
+      run: |
+        echo "::error::Release steps need the Android keystore or the Firebase plist, and both inputs are empty. Check the repository secrets."
+        exit 1
+    - name: Select Xcode
+      if: inputs.xcode == 'true'
+      shell: bash
+      env:
+        XCODE_VERSION: '26.6'
+      run: sudo xcode-select -s "/Applications/Xcode_${XCODE_VERSION}.app"
     - uses: actions/setup-java@v6
       with:
         distribution: temurin
@@ -16,3 +48,36 @@ runs:
     - uses: gradle/actions/setup-gradle@v6
       with:
         cache-read-only: ${{ github.ref_name != 'main' }}
+    - uses: ruby/setup-ruby@v1
+      if: inputs.ruby == 'true'
+      with:
+        ruby-version: '3.4'
+        bundler-cache: true
+    - name: Resolve version
+      if: inputs.resolve-version == 'true'
+      shell: bash
+      run: .github/scripts/version.sh
+    - name: Write Android credentials
+      if: inputs.android-keystore-base64 != ''
+      shell: bash
+      env:
+        KEYSTORE_BASE64: ${{ inputs.android-keystore-base64 }}
+      run: |
+        echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/upload.jks"
+        echo "VELOR_SIGNING_STORE_FILE=$RUNNER_TEMP/upload.jks" >> "$GITHUB_ENV"
+    - name: Write Google services config
+      if: inputs.google-services-base64 != ''
+      shell: bash
+      env:
+        GOOGLE_SERVICES_BASE64: ${{ inputs.google-services-base64 }}
+      run: |
+        mkdir -p androidApp/src/production
+        echo "$GOOGLE_SERVICES_BASE64" | base64 --decode > androidApp/src/production/google-services.json
+    - name: Write Firebase config
+      if: inputs.firebase-plist-base64 != ''
+      shell: bash
+      env:
+        PLIST_BASE64: ${{ inputs.firebase-plist-base64 }}
+      run: |
+        mkdir -p iosApp/Firebase/production
+        echo "$PLIST_BASE64" | base64 --decode > iosApp/Firebase/production/GoogleService-Info.plist

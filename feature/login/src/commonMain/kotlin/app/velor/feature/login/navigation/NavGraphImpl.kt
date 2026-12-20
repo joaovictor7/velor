@@ -45,7 +45,7 @@ internal class NavGraphImpl(
             val viewModel = koinViewModel<WelcomeViewModel>()
             val uiState by viewModel.uiState.collectAsStateWithLifecycle()
             LaunchedEffect(viewModel) { viewModel.sendOpenScreenAnalytic() }
-            val lastAccess by koinViewModel<LastAccessViewModel>().snapshot.collectAsStateWithLifecycle()
+            val lastAccess by koinViewModel<LastAccessViewModel>().state.collectAsStateWithLifecycle()
             WelcomeScreen(
                 lastAccess = lastAccess,
                 uiState = uiState,
@@ -59,11 +59,10 @@ internal class NavGraphImpl(
             val viewModel = koinViewModel<SignInViewModel>()
             val uiState by viewModel.uiState.collectAsStateWithLifecycle()
             LaunchedEffect(viewModel) { viewModel.sendOpenScreenAnalytic() }
-            val lastAccess by koinViewModel<LastAccessViewModel>().snapshot.collectAsStateWithLifecycle()
+            val lastAccess by koinViewModel<LastAccessViewModel>().state.collectAsStateWithLifecycle()
             SignInScreen(
                 lastAccess = lastAccess,
                 uiState = uiState,
-                uiEvent = viewModel.uiEvent,
                 onExecuteIntent = viewModel::executeIntent,
                 onBack = navBackStack::navigateBack,
             )
@@ -97,7 +96,7 @@ internal class NavGraphImpl(
             val navBackStack = LocalMainNavBackStack.current
             val viewModel = koinViewModel<SignUpNameViewModel>()
             LaunchedEffect(viewModel) { viewModel.sendOpenScreenAnalytic() }
-            val lastAccess by koinViewModel<LastAccessViewModel>().snapshot.collectAsStateWithLifecycle()
+            val lastAccess by koinViewModel<LastAccessViewModel>().state.collectAsStateWithLifecycle()
             SignUpNameScreen(
                 lastAccess = lastAccess,
                 uiEvent = viewModel.uiEvent,
@@ -111,7 +110,7 @@ internal class NavGraphImpl(
             val viewModel = koinViewModel<SignUpPasswordViewModel>()
             val uiState by viewModel.uiState.collectAsStateWithLifecycle()
             LaunchedEffect(viewModel) { viewModel.sendOpenScreenAnalytic() }
-            val lastAccess by koinViewModel<LastAccessViewModel>().snapshot.collectAsStateWithLifecycle()
+            val lastAccess by koinViewModel<LastAccessViewModel>().state.collectAsStateWithLifecycle()
             SignUpPasswordScreen(
                 lastAccess = lastAccess,
                 displayName = key.displayName,
@@ -127,11 +126,10 @@ internal class NavGraphImpl(
             val viewModel = koinViewModel<CheckEmailViewModel>()
             val uiState by viewModel.uiState.collectAsStateWithLifecycle()
             LaunchedEffect(viewModel) { viewModel.sendOpenScreenAnalytic() }
-            val lastAccess by koinViewModel<LastAccessViewModel>().snapshot.collectAsStateWithLifecycle()
+            val lastAccess by koinViewModel<LastAccessViewModel>().state.collectAsStateWithLifecycle()
             CheckEmailScreen(
                 lastAccess = lastAccess,
                 uiState = uiState,
-                uiEvent = viewModel.uiEvent,
                 onExecuteIntent = viewModel::executeIntent,
             )
         }

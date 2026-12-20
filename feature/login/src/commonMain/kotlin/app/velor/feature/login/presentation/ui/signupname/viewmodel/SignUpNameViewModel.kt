@@ -1,14 +1,14 @@
 package app.velor.feature.login.presentation.ui.signupname.viewmodel
 
 import app.velor.core.analytic.sender.AnalyticSender
+import app.velor.core.domain.util.isValidDisplayName
+import app.velor.core.domain.util.isValidEmail
 import app.velor.core.router.model.NavigationModel
 import app.velor.core.router.navkey.login.SignUpPasswordNavKey
 import app.velor.core.ui.interfaces.UiEvent
 import app.velor.core.ui.util.AsyncTaskUtils
 import app.velor.feature.login.analytic.screen.SignUpNameScreenAnalytic
 import app.velor.feature.login.presentation.base.LoginBaseViewModel
-import app.velor.feature.login.presentation.util.isValidDisplayName
-import app.velor.feature.login.presentation.util.isValidEmail
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
 

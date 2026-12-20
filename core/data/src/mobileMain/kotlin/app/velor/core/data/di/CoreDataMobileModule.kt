@@ -1,0 +1,119 @@
+package app.velor.core.data.di
+
+import app.velor.core.common.provider.DispatcherProvider
+import app.velor.core.data.background.BackgroundScheduler
+import app.velor.core.data.background.KmpBackgroundScheduler
+import app.velor.core.data.database.AnalyticUserDatabaseFailureReporter
+import app.velor.core.data.database.FinanceStorageImpl
+import app.velor.core.data.database.AnalyticUnreadRecordsReporter
+import app.velor.core.data.database.UnreadRecordsReporter
+import app.velor.core.data.database.UserDatabaseFailureReporter
+import app.velor.core.data.database.UserDatabaseGateway
+import app.velor.core.data.database.UserDataEraserImpl
+import app.velor.core.data.database.UserDatabaseProvider
+import app.velor.core.data.repository.CategoryRepositoryImpl
+import app.velor.core.data.repository.FinanceDataRepositoryImpl
+import app.velor.core.data.repository.FinancialAccountRepositoryImpl
+import app.velor.core.data.repository.FinancialTransactionRepositoryImpl
+import app.velor.core.data.repository.LedgerReadingRepositoryImpl
+import app.velor.core.data.repository.TransactionSeriesRepositoryImpl
+import app.velor.core.database.VelorDatabase
+import app.velor.core.domain.finance.repository.CategoryRepository
+import app.velor.core.domain.finance.repository.FinanceDataRepository
+import app.velor.core.domain.finance.repository.FinanceStorage
+import app.velor.core.domain.finance.repository.FinanceStorageAvailability
+import app.velor.core.domain.finance.repository.FinancialAccountRepository
+import app.velor.core.domain.finance.repository.FinancialTransactionRepository
+import app.velor.core.domain.finance.repository.LedgerReadingRepository
+import app.velor.core.domain.finance.repository.PrincipalCurrencyRepository
+import app.velor.core.domain.finance.repository.TransactionSeriesRepository
+import app.velor.core.domain.repository.UserDataEraser
+import app.velor.core.domain.finance.usecase.AdjustAccountBalanceUseCase
+import app.velor.core.domain.finance.usecase.CompleteMonthlyOccurrencesUseCase
+import app.velor.core.domain.finance.usecase.ConvertToSeriesUseCase
+import app.velor.core.domain.finance.usecase.CreateSeriesUseCase
+import app.velor.core.domain.finance.usecase.EditBalanceAdjustmentUseCase
+import app.velor.core.domain.finance.usecase.DeleteSeriesOccurrenceUseCase
+import app.velor.core.domain.finance.usecase.EditSeriesOccurrenceUseCase
+import app.velor.core.domain.finance.usecase.MoveInstallmentStatementUseCase
+import app.velor.core.domain.finance.usecase.StopSeriesRepeatingUseCase
+import app.velor.core.domain.finance.usecase.UndoSeriesChangeUseCase
+import app.velor.core.domain.finance.usecase.ApplyFinanceImportUseCase
+import app.velor.core.domain.finance.usecase.ArchiveAccountUseCase
+import app.velor.core.domain.finance.usecase.DeleteAccountUseCase
+import app.velor.core.domain.finance.usecase.ExportFinanceDataUseCase
+import app.velor.core.domain.finance.usecase.PrepareFinanceImportUseCase
+import app.velor.core.domain.finance.usecase.DeleteCategoryUseCase
+import app.velor.core.domain.finance.usecase.GetCategoryUsageUseCase
+import app.velor.core.domain.finance.usecase.SaveCategoryUseCase
+import app.velor.core.domain.finance.usecase.ObserveLedgerUseCase
+import app.velor.core.domain.finance.usecase.RecordLastAccessUseCase
+import app.velor.core.domain.finance.usecase.GetDefaultEntryAccountUseCase
+import app.velor.core.domain.finance.usecase.SaveAccountUseCase
+import app.velor.core.domain.finance.usecase.SaveTransactionUseCase
+import app.velor.core.domain.finance.usecase.SettleEntryUseCase
+import app.velor.core.domain.finance.usecase.SetTransactionSettledUseCase
+import app.velor.core.domain.finance.usecase.UndoCreateSeriesUseCase
+import app.velor.core.domain.finance.usecase.UndoSaveTransactionUseCase
+import app.velor.core.domain.finance.usecase.SeedDefaultCategoriesUseCase
+import dev.brewkits.kmpworkmanager.KmpWorkManager
+import org.koin.core.module.dsl.factoryOf
+import org.koin.core.module.dsl.singleOf
+import org.koin.dsl.bind
+import org.koin.dsl.module
+
+internal val coreDataMobileModule = module {
+    single<BackgroundScheduler> {
+        KmpBackgroundScheduler { KmpWorkManager.getInstance().backgroundTaskScheduler }
+    }
+    single<UserDatabaseFailureReporter> { AnalyticUserDatabaseFailureReporter(get()) }
+    single<UnreadRecordsReporter> { AnalyticUnreadRecordsReporter(get()) }
+    single { UserDatabaseProvider(get(), get(), get<UserDatabaseGateway<VelorDatabase>>(), get()) }
+
+    single { FinanceStorageAvailability { true } }
+    singleOf(::FinanceStorageImpl) bind FinanceStorage::class
+    singleOf(::FinancialAccountRepositoryImpl) bind FinancialAccountRepository::class
+    singleOf(::CategoryRepositoryImpl) bind CategoryRepository::class
+    singleOf(::FinancialTransactionRepositoryImpl) bind FinancialTransactionRepository::class
+    singleOf(::TransactionSeriesRepositoryImpl) bind TransactionSeriesRepository::class
+    singleOf(::FinanceDataRepositoryImpl) bind FinanceDataRepository::class
+    singleOf(::LedgerReadingRepositoryImpl) bind LedgerReadingRepository::class
+
+    factoryOf(::SeedDefaultCategoriesUseCase)
+    single {
+        ObserveLedgerUseCase(
+            readings = get(),
+            clock = get(),
+            dispatcher = get<DispatcherProvider>().default,
+            generation = get<FinanceStorage>().generation,
+            principalCurrency = get<PrincipalCurrencyRepository>().observe(),
+        )
+    }
+    single { RecordLastAccessUseCase(get(), get(), get(), get<DispatcherProvider>().default) }
+    singleOf(::UserDataEraserImpl) bind UserDataEraser::class
+    factoryOf(::SaveAccountUseCase)
+    factoryOf(::ArchiveAccountUseCase)
+    factoryOf(::DeleteAccountUseCase)
+    factoryOf(::AdjustAccountBalanceUseCase)
+    factoryOf(::GetCategoryUsageUseCase)
+    factoryOf(::SaveCategoryUseCase)
+    factoryOf(::DeleteCategoryUseCase)
+    factoryOf(::SaveTransactionUseCase)
+    factoryOf(::UndoSaveTransactionUseCase)
+    factoryOf(::SetTransactionSettledUseCase)
+    factoryOf(::SettleEntryUseCase)
+    factoryOf(::CreateSeriesUseCase)
+    factoryOf(::UndoCreateSeriesUseCase)
+    factoryOf(::ConvertToSeriesUseCase)
+    factoryOf(::EditBalanceAdjustmentUseCase)
+    factoryOf(::EditSeriesOccurrenceUseCase)
+    factoryOf(::DeleteSeriesOccurrenceUseCase)
+    factoryOf(::StopSeriesRepeatingUseCase)
+    factoryOf(::MoveInstallmentStatementUseCase)
+    factoryOf(::UndoSeriesChangeUseCase)
+    singleOf(::CompleteMonthlyOccurrencesUseCase)
+    factory { ExportFinanceDataUseCase(get(), get(), get(), get<DispatcherProvider>().default) }
+    factory { PrepareFinanceImportUseCase(get(), get(), get<DispatcherProvider>().default) }
+    factory { ApplyFinanceImportUseCase(get(), get(), get(), get(), get<DispatcherProvider>().default) }
+    factory { GetDefaultEntryAccountUseCase(get(), get()) }
+}

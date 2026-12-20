@@ -1,5 +1,5 @@
 package app.velor.core.designsystem.component.badge.enums
 
 enum class StatusType {
-    Paid, Pending, Receivable, OnInvoice, OutOfCalc
+    Paid, Received, Pending, Receivable, Overdue, OnInvoice, NextInvoice, NextInvoicePaid, OutOfCalc, DueToday
 }

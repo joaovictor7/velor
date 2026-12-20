@@ -14,7 +14,7 @@ private val defaultDuration = 4500.milliseconds
 
 @Stable
 class ToastData internal constructor(
-    internal val id: Long,
+    val id: Long,
     val message: String,
     val kind: ToastKind,
     val actionLabel: String?,
@@ -29,17 +29,25 @@ class ToastState {
 
     private var counter = 0L
 
+    /** A new toast replaces the current one. Returns the id to pass to [dismiss]. */
     fun show(
         message: String,
         kind: ToastKind = ToastKind.Info,
         actionLabel: String? = null,
         onAction: (() -> Unit)? = null,
         duration: Duration = defaultDuration,
-    ) {
-        current = ToastData(++counter, message, kind, actionLabel, onAction, duration)
+    ): Long {
+        val id = ++counter
+        current = ToastData(id, message, kind, actionLabel, onAction, duration)
+        return id
     }
 
-    fun dismiss() {
+    /** Closes the toast with [id]; does nothing when it was already replaced. */
+    fun dismiss(id: Long) {
+        if (current?.id == id) current = null
+    }
+
+    fun clear() {
         current = null
     }
 }

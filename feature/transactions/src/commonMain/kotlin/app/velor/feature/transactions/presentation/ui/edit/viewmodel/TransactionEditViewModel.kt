@@ -1,0 +1,793 @@
+package app.velor.feature.transactions.presentation.ui.edit.viewmodel
+
+import androidx.lifecycle.viewModelScope
+import app.velor.core.analytic.event.CommonAnalyticEvent
+import app.velor.core.analytic.sender.AnalyticSender
+import app.velor.core.common.messaging.Messenger
+import app.velor.core.domain.finance.model.AmountKey
+import app.velor.core.domain.finance.model.Category
+import app.velor.core.domain.finance.model.FinanceError
+import app.velor.core.domain.finance.model.FinanceLimits
+import app.velor.core.domain.finance.model.FinanceResult
+import app.velor.core.domain.finance.model.FinancialAccount
+import app.velor.core.domain.finance.model.FinancialTransaction
+import app.velor.core.domain.finance.model.SeriesDraft
+import app.velor.core.domain.finance.model.SeriesKind
+import app.velor.core.domain.finance.model.TransactionSeries
+import app.velor.core.domain.finance.model.TransactionType
+import app.velor.core.domain.finance.rule.displayIcon
+import app.velor.core.domain.finance.rule.OccurrencePayment
+import app.velor.core.domain.finance.rule.seriesScopeReaches
+import app.velor.core.domain.finance.rule.installmentsMovingToStatement
+import app.velor.core.domain.finance.usecase.ConvertToSeriesUseCase
+import app.velor.core.domain.finance.usecase.EditBalanceAdjustmentUseCase
+import app.velor.core.domain.finance.usecase.EditSeriesOccurrenceUseCase
+import app.velor.core.domain.finance.usecase.ObserveLedgerUseCase
+import app.velor.core.domain.finance.usecase.UndoSeriesChangeUseCase
+import app.velor.core.router.navkey.transactions.SeriesEditScope
+import app.velor.core.domain.finance.provider.FinanceClock
+import app.velor.core.domain.finance.provider.IdGenerator
+import app.velor.core.domain.finance.repository.CategoryRepository
+import app.velor.core.domain.finance.repository.FinancialAccountRepository
+import app.velor.core.domain.finance.repository.InstitutionRepository
+import app.velor.core.domain.finance.repository.observeLogos
+import app.velor.core.domain.finance.repository.FinancialTransactionRepository
+import app.velor.core.domain.finance.repository.TransactionSeriesRepository
+import app.velor.core.domain.finance.rule.canSettleEntry
+import app.velor.core.domain.finance.rule.defaultCounterAccountId
+import app.velor.core.domain.finance.rule.entryCategoryFlow
+import app.velor.core.domain.finance.rule.selectableForEntry
+import app.velor.core.domain.finance.usecase.CreateSeriesUseCase
+import app.velor.core.domain.finance.usecase.SaveTransactionUseCase
+import app.velor.core.domain.finance.usecase.UndoCreateSeriesUseCase
+import app.velor.core.domain.finance.usecase.UndoSaveTransactionUseCase
+import app.velor.core.router.model.NavigationModel
+import app.velor.core.router.navkey.accounts.AccountEditNavKey
+import app.velor.core.router.navkey.categories.CategoryEditNavKey
+import app.velor.core.router.navkey.transactions.TransactionEditNavKey
+import app.velor.core.ui.base.BaseViewModel
+import app.velor.core.ui.interfaces.UiEvent
+import app.velor.core.ui.interfaces.UiState
+import app.velor.core.ui.util.AsyncTaskUtils
+import app.velor.feature.transactions.analytic.screen.TransactionEditScreenAnalytic
+import app.velor.feature.transactions.domain.quickentry.GetQuickEntryContextUseCase
+import app.velor.feature.transactions.domain.quickentry.InterpretQuickEntryUseCase
+import app.velor.feature.transactions.presentation.message.TransactionMessage
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.plus
+
+internal class TransactionEditViewModel(
+    private val key: TransactionEditNavKey,
+    private val analyticSender: AnalyticSender,
+    private val accounts: FinancialAccountRepository,
+    private val categories: CategoryRepository,
+    private val transactions: FinancialTransactionRepository,
+    private val institutions: InstitutionRepository,
+    private val observeLedger: ObserveLedgerUseCase,
+    private val seriesRepository: TransactionSeriesRepository,
+    private val saveTransaction: SaveTransactionUseCase,
+    private val undoSave: UndoSaveTransactionUseCase,
+    private val createSeries: CreateSeriesUseCase,
+    private val undoCreateSeries: UndoCreateSeriesUseCase,
+    private val editSeries: EditSeriesOccurrenceUseCase,
+    private val convertToSeries: ConvertToSeriesUseCase,
+    private val editAdjustment: EditBalanceAdjustmentUseCase,
+    private val undoSeries: UndoSeriesChangeUseCase,
+    private val formFactory: EntryFormFactory,
+    private val messenger: Messenger<TransactionMessage>,
+    private val clock: FinanceClock,
+    private val ids: IdGenerator,
+    private val interpretQuickEntry: InterpretQuickEntryUseCase,
+    private val quickEntryContext: GetQuickEntryContextUseCase,
+    private val asyncTaskUtils: AsyncTaskUtils,
+) : BaseViewModel(), UiState<TransactionEditUiState>, UiEvent<TransactionEditUiEvent>, TransactionEditIntentReceiver {
+
+    override val intentReceiver = this
+
+    private val editing = key.transactionId != null
+    private val quickEnabled = !editing && key.duplicateOfId == null
+    private val _uiState = MutableStateFlow(
+        TransactionEditUiState(
+            isNew = !editing,
+            editingId = key.transactionId,
+            quick = QuickEntryState(
+                enabled = quickEnabled,
+                seeded = setOfNotNull(
+                    QuickField.Account.takeIf { key.accountId != null },
+                    QuickField.Type.takeIf { key.kind != null },
+                ),
+            ),
+        ),
+    )
+    override val uiState = _uiState.asStateFlow()
+
+    private val _uiEvent = MutableSharedFlow<TransactionEditUiEvent>()
+    override val uiEvent = _uiEvent.asSharedFlow()
+
+    private val formId = key.transactionId ?: key.entryId ?: ids.newId()
+    private val convertedSeriesId by lazy { key.entryId ?: ids.newId() }
+    private var allAccounts: List<FinancialAccount> = emptyList()
+    private var pendingCategoryId: String? = null
+    private var pendingAccountId: String? = null
+    private var preferredAccountId: String? = key.accountId
+    private var errorAttempts = 0
+    private var readFailureShown = false
+    private var storedSeries: TransactionSeries? = null
+    private var seriesMembers: List<FinancialTransaction> = emptyList()
+    private val quickText =
+        QuickEntryText(_uiState, viewModelScope, interpretQuickEntry, quickEntryContext, asyncTaskUtils)
+    private val saver = TransactionSaver(
+        transactionId = key.transactionId,
+        saveTransaction = saveTransaction,
+        undoSave = undoSave,
+        createSeries = createSeries,
+        undoCreateSeries = undoCreateSeries,
+        editSeries = editSeries,
+        convertToSeries = convertToSeries,
+        editAdjustment = editAdjustment,
+        undoSeries = undoSeries,
+    )
+
+    init {
+        load()
+        observeLists()
+        observeInstitutions()
+        observeLedgerBalances()
+        observeToday()
+    }
+
+    override fun sendOpenScreenAnalytic() {
+        viewModelScope.launch {
+            asyncTaskUtils.runAsyncTask {
+                analyticSender.sendEvent(CommonAnalyticEvent.OpenScreen(TransactionEditScreenAnalytic))
+            }
+        }
+    }
+
+    override fun setType(type: TransactionType) {
+        val state = _uiState.value
+        if (type == state.form.type || state.series != null || state.isAdjustment) return
+        updateForm { it.withType(type) { accountId -> defaultCounterAccountId(allAccounts, accountId) } }
+        quickText.touch(QuickField.Type)
+        _uiState.update { it.clearErrors().withCategoryLead(reveal = true) }
+    }
+
+    override fun pressAmountKey(key: AmountKey) {
+        if (_uiState.value.saving) return
+        val toCounter = _uiState.value.counterAmountActive
+        updateState { state ->
+            if (state.counterAmountActive) {
+                state.copy(
+                    form = state.form.copy(counterAmount = state.form.counterAmount.press(key, signAllowed = false)),
+                    counterAmountError = false,
+                    saveIssue = null,
+                    saveFailed = false,
+                )
+            } else {
+                state.copy(
+                    form = state.form.copy(amount = state.form.amount.press(key, signAllowed = state.isAdjustment)),
+                    amountError = false,
+                    currencyNotice = null,
+                    currencyNoticeFrom = null,
+                    saveIssue = null,
+                    saveFailed = false,
+                )
+            }
+        }
+        if (!toCounter) quickText.touch(QuickField.Amount)
+    }
+
+    override fun setDescription(value: String) {
+        val description = value.take(FinanceLimits.DESCRIPTION_MAX_LENGTH)
+        if (description == _uiState.value.form.description) return
+        updateForm { it.copy(description = description) }
+        quickText.onTextChanged(description)
+    }
+
+    override fun setDate(date: LocalDate) = applyDate { date }
+
+    override fun stepDate(forward: Boolean) = applyDate { state ->
+        val allowed = state.formStatus.canSave && if (forward) state.canStepToNextDay else state.canStepToPreviousDay
+        state.form.date?.takeIf { allowed }?.plus(if (forward) 1 else -1, DateTimeUnit.DAY)
+    }
+
+    private fun applyDate(target: (TransactionEditUiState) -> LocalDate?) {
+        var applied = false
+        updateState { state ->
+            val today = state.today
+            val date = target(state)
+            applied = date != null && today != null && !(state.isAdjustment && date > today)
+            if (date == null || today == null || !applied) {
+                state
+            } else {
+                val form = if (state.series?.thisOnly == true) {
+                    state.form.copy(date = date)
+                } else {
+                    state.form.withDate(date, today)
+                }
+                state.copy(form = form)
+            }
+        }
+        if (!applied) return
+        refreshStatementMoves()
+        quickText.touch(QuickField.Date)
+        _uiState.update {
+            it.copy(picker = null, datePickerVisible = false, saveFailed = false, saveIssue = null)
+        }
+    }
+
+    override fun setDayOfMonth(value: String) {
+        val digits = value.filter { it.isDigit() }.take(DAY_OF_MONTH_MAX_DIGITS)
+        if (digits == _uiState.value.form.dayOfMonth) return
+        updateForm { it.copy(dayOfMonth = digits) }
+        _uiState.update { it.copy(dayError = false, saveFailed = false) }
+    }
+
+    override fun setSettled(value: Boolean) {
+        val state = _uiState.value
+        if (value && state.series?.thisOnly != true && !state.canSettle) return
+        updateState(tapped = true) {
+            it.copy(form = it.form.copy(settled = value, settledChoice = value, settledTouched = state.series != null))
+        }
+        _uiState.update { it.copy(saveIssue = null) }
+        refreshStatementMoves()
+    }
+
+    override fun setFirstOnStatement(value: Boolean) {
+        updateState {
+            if (it.offersStatementChoice) it.copy(statementChoice = value, saveFailed = false) else it
+        }
+    }
+
+    override fun setRepeat(repeat: EntryRepeat) {
+        val state = _uiState.value
+        if (!state.canRepeat || repeat == state.form.repeat) return
+        if (repeat == EntryRepeat.Installments && state.form.type != TransactionType.EXPENSE) return
+        updateForm {
+            if (repeat == EntryRepeat.None) {
+                it.copy(
+                    repeat = repeat,
+                    installmentCount = DEFAULT_INSTALLMENT_COUNT,
+                    installmentMode = InstallmentAmountMode.Total,
+                )
+            } else {
+                it.copy(repeat = repeat)
+            }
+        }
+        if (repeat != EntryRepeat.Installments) quickText.touch(QuickField.Installments)
+        _uiState.update { it.copy(saveFailed = false) }
+    }
+
+    override fun setInstallmentCount(value: String) {
+        val digits = value.filter { it.isDigit() }.take(INSTALLMENT_COUNT_MAX_DIGITS)
+        if (digits == _uiState.value.form.installmentCount) return
+        updateForm { it.copy(installmentCount = digits) }
+        quickText.touch(QuickField.Installments)
+        _uiState.update { it.copy(saveFailed = false) }
+    }
+
+    override fun stepInstallments(forward: Boolean) {
+        var applied = false
+        updateState { state ->
+            val count = state.form.steppedInstallments(forward)
+            applied = count != null && state.formStatus.canSave
+            if (count == null || !applied) {
+                state
+            } else {
+                state.copy(form = state.form.copy(installmentCount = count.toString()), saveFailed = false)
+            }
+        }
+        if (applied) quickText.touch(QuickField.Installments)
+    }
+
+    override fun setInstallmentMode(mode: InstallmentAmountMode) {
+        updateForm { it.copy(installmentMode = mode) }
+        quickText.touch(QuickField.Installments)
+    }
+
+    override fun setExcludedFromTotals(value: Boolean) {
+        updateForm { it.copy(excludedFromTotals = value) }
+    }
+
+    override fun toggleMoreOptions() {
+        _uiState.update { it.copy(moreOptionsOpen = !it.moreOptionsOpen) }
+    }
+
+    override fun setPicker(picker: EntryPicker?) {
+        _uiState.update { it.copy(picker = picker) }
+    }
+
+    override fun selectCategory(id: String, fromTile: Boolean) {
+        if (_uiState.value.categoriesOfFlow.none { it.id == id } || _uiState.value.saving) return
+        applyCategory(id, reveal = !fromTile)
+        _uiState.update { it.copy(picker = null, categoryError = false) }
+    }
+
+    override fun selectAccount(id: String) {
+        val state = _uiState.value
+        if (state.pickableAccounts.none { it.id == id }) return
+        updateState { current ->
+            val form = current.form
+            val counter = form.counterAccountId
+            val toPicker = current.picker == EntryPicker.To
+            val swaps = if (toPicker) id == form.accountId && counter != null else id == counter
+            when {
+                swaps -> current.withAccountsSwapped()
+                toPicker -> current.copy(form = form.copy(counterAccountId = id)).withAccountChange(from = current)
+                else -> current.copy(form = form.copy(accountId = id)).withAccountChange(from = current)
+            }
+        }
+        quickText.touch(if (state.picker == EntryPicker.To) QuickField.Counter else QuickField.Account)
+        if (_uiState.value.form.counterAccountId != state.form.counterAccountId) quickText.touch(QuickField.Counter)
+        if (_uiState.value.form.accountId != state.form.accountId) quickText.touch(QuickField.Account)
+        if (valuesMovedBetween(state, _uiState.value)) quickText.touch(QuickField.Amount)
+        _uiState.update {
+            it.copy(
+                picker = null,
+                saveFailed = false,
+                accountError = false,
+                counterError = false,
+                saveIssue = null,
+            )
+        }
+        refreshStatementMoves()
+    }
+
+    override fun swapAccounts() {
+        val before = _uiState.value
+        updateState { it.withAccountsSwapped() }
+        quickText.touch(QuickField.Account, QuickField.Counter)
+        if (valuesMovedBetween(before, _uiState.value)) quickText.touch(QuickField.Amount)
+    }
+
+    private fun valuesMovedBetween(before: TransactionEditUiState, after: TransactionEditUiState) =
+        before.crossCurrency && before.form.counterAmount.magnitudeCents > 0L &&
+            after.form.amount == before.form.counterAmount && after.form.accountId == before.form.counterAccountId
+
+    override fun setCounterAmountTargeted(targeted: Boolean) {
+        _uiState.update { state ->
+            when {
+                state.status != EntryStatus.Ready -> state
+                !targeted -> state.copy(counterTargeted = false)
+                state.crossCurrency && !state.saving -> state.copy(counterTargeted = true, keypadVisible = true)
+                else -> state
+            }
+        }
+    }
+
+    override fun setDatePickerVisible(visible: Boolean) {
+        _uiState.update { it.copy(datePickerVisible = visible, picker = if (visible) null else it.picker) }
+    }
+
+    override fun setKeypadVisible(visible: Boolean) {
+        _uiState.update {
+            if (it.keypadVisible == visible) it else it.copy(keypadVisible = visible, counterTargeted = false)
+        }
+    }
+
+    override fun createCategory() {
+        if (_uiState.value.picker != EntryPicker.Category) return
+        val income = _uiState.value.form.type == TransactionType.INCOME
+        val newId = ids.newId()
+        pendingCategoryId = newId
+        _uiState.update { it.copy(picker = null) }
+        val navKey = CategoryEditNavKey(incomeFlow = income, newCategoryId = newId)
+        _uiEvent.emitEvent(TransactionEditUiEvent.NavigateTo(NavigationModel(navKey)))
+    }
+
+    override fun createAccount() {
+        val newId = pendingAccountId?.takeIf { id -> allAccounts.none { it.id == id } } ?: ids.newId()
+        pendingAccountId = newId
+        _uiEvent.emitEvent(TransactionEditUiEvent.NavigateTo(NavigationModel(AccountEditNavKey(newAccountId = newId))))
+    }
+
+    override fun applyQuickEntry() {
+        quickText.apply()
+        _uiState.update { it.withCounterNormalized().withCategoryLead(reveal = true) }
+        refreshStatementMoves()
+    }
+
+    override fun save() {
+        val state = _uiState.value
+        if (state.status != EntryStatus.Ready || !state.formStatus.canSave || state.transferBlocked) return
+        val form = state.form
+        val today = state.today ?: return
+        val series = state.canRepeat && form.repeat != EntryRepeat.None
+        val draft = form.toDraft(id = formId, creating = !editing, today = today)
+        if (draft == null && form.accountId != null) return
+        val seriesDraft = if (series) {
+            form.toSeriesDraft(
+                id = if (editing) convertedSeriesId else formId,
+                today = today,
+                firstOnStatement = state.firstOnStatement,
+            )
+        } else {
+            null
+        }
+        if (series && seriesDraft == null && form.categoryId != null) return
+        val missingAmount = form.amount.magnitudeCents == 0L
+        val missingCategory = form.type.entryCategoryFlow() != null && form.categoryId == null
+        val missingAccount = form.accountId == null
+        val missingCounter = form.type == TransactionType.TRANSFER && form.counterAccountId == null
+        val missingCounterAmount = state.crossCurrency && form.counterAmount.magnitudeCents == 0L
+        if (missingAmount || missingCategory || missingAccount || missingCounter || missingCounterAmount) {
+            val field = when {
+                missingAmount -> EntryField.Amount
+                missingCategory -> EntryField.Category
+                missingAccount -> EntryField.Account
+                missingCounter -> EntryField.Counter
+                else -> EntryField.CounterAmount
+            }
+            _uiState.update {
+                it.copy(
+                    amountError = missingAmount,
+                    categoryError = missingCategory,
+                    accountError = missingAccount,
+                    counterError = missingCounter,
+                    counterAmountError = missingCounterAmount,
+                    counterTargeted = when (field) {
+                        EntryField.CounterAmount -> true
+                        EntryField.Amount -> false
+                        else -> it.counterTargeted
+                    },
+                    keypadVisible = it.keypadVisible || field == EntryField.CounterAmount,
+                    saveIssue = null,
+                    errorFocus = nextFocus(field),
+                )
+            }
+            return
+        }
+        if (draft == null) return
+        val seriesEdit = state.series
+        val adjustment = form.toAdjustmentEdit(formId).takeIf { state.isAdjustment }
+        val day = form.dayOfMonthValue
+        if (seriesEdit?.thisOnly == false && day !in 1..FinanceLimits.MAX_DAY_OF_MONTH) {
+            _uiState.update { it.copy(dayError = true).focusing(EntryField.Day) }
+            return
+        }
+        if (series && state.installmentError != null) {
+            _uiState.update { it.focusing(EntryField.Installments) }
+            return
+        }
+        if (series && state.monthlyStartTooOld) {
+            _uiState.update { it.focusing(EntryField.Repeat) }
+            return
+        }
+        _uiState.update { it.copy(formStatus = it.formStatus.startSaving(), saveFailed = false) }
+        viewModelScope.launch {
+            asyncTaskUtils.runAsyncTask(
+                onError = {
+                    _uiState.update { it.copy(saveFailed = true, errorFocus = nextFocus(EntryField.Generic)) }
+                },
+                onCompletion = { _uiState.update { it.copy(formStatus = it.formStatus.finishSaving()) } },
+            ) {
+                when (val outcome = saver.save(state, draft, seriesDraft, adjustment)) {
+                    SaveOutcome.Ignored -> Unit
+                    SaveOutcome.Unchanged -> _uiState.update { it.copy(formStatus = it.formStatus.saveSucceeded()) }
+                    is SaveOutcome.Saved -> {
+                        _uiState.update { it.copy(formStatus = it.formStatus.saveSucceeded()) }
+                        messenger.show(outcome.message, outcome.undo)
+                    }
+                    is SaveOutcome.Rejected -> _uiState.update { it.withError(outcome.error) }
+                }
+            }
+        }
+    }
+
+    override fun retry() {
+        _uiState.update { it.copy(status = EntryStatus.Loading) }
+        load()
+    }
+
+    override fun requestClose() {
+        _uiState.update { it.copy(formStatus = it.formStatus.requestClose(it.dirty)) }
+    }
+
+    override fun keepEditing() {
+        _uiState.update { it.copy(formStatus = it.formStatus.keepEditing()) }
+    }
+
+    override fun discard() {
+        _uiState.update { it.copy(formStatus = it.formStatus.discard()) }
+    }
+
+    private fun load() {
+        viewModelScope.launch {
+            asyncTaskUtils.runAsyncTask(
+                onError = { _uiState.update { it.copy(status = EntryStatus.Failed) } },
+            ) {
+                val accountList = accounts.observeAll().first()
+                val categoryList = categories.observeAll().first()
+                applyLists(accountList, categoryList)
+                val today = clock.today()
+                val sourceId = key.transactionId ?: key.duplicateOfId
+                val source = sourceId?.let { transactions.get(it) }
+                val status = when {
+                    sourceId != null && source == null -> EntryStatus.NotFound
+                    source != null && !source.canOpenInForm() -> EntryStatus.NotEditable
+                    !editing && accountList.selectableForEntry().isEmpty() -> EntryStatus.NoAccounts
+                    else -> EntryStatus.Ready
+                }
+                if (status != EntryStatus.Ready) {
+                    _uiState.update { it.copy(status = status, today = today) }
+                    return@runAsyncTask
+                }
+                val seriesId = source?.seriesId
+                val editScope = key.seriesScope?.takeIf { editing && seriesId != null }
+                val series = if (editScope != null && seriesId != null) seriesRepository.get(seriesId) else null
+                if (editScope != null && series == null) {
+                    _uiState.update { it.copy(status = EntryStatus.NotFound, today = today) }
+                    return@runAsyncTask
+                }
+                storedSeries = series
+                seriesMembers = series?.let { transactions.getBySeries(it.id) }.orEmpty()
+                val form = formFactory.create(
+                    key = key,
+                    source = source,
+                    today = today,
+                    accounts = accountList,
+                    categories = categoryList,
+                    preferredAccountId = preferredAccountId,
+                    series = series.takeIf { editScope == SeriesEditScope.THIS_AND_NEXT },
+                )
+                val differs = editScope == SeriesEditScope.THIS_AND_NEXT && source != null && series != null &&
+                    source.withSeriesValues(series) != source
+                val seriesInfo = editScope?.takeIf { series != null && source != null }?.let { scope ->
+                    val reach = seriesScopeReaches(series!!, seriesMembers, source!!.id, accountList, today)
+                        ?.firstOrNull { it.scope == scope.toSeriesScope() }
+                    SeriesEditInfo(
+                        scope = scope,
+                        installment = source.isInstallment,
+                        targetId = source.id,
+                        stored = series,
+                        members = seriesMembers,
+                        position = source.installmentNumber,
+                        count = series.installments,
+                        differsFromSeries = differs,
+                        highlighted = reach?.changed?.mapNotNull { it.installmentNumber }?.toSet().orEmpty(),
+                    )
+                }
+                _uiState.update {
+                    val loaded = it.copy(
+                        status = EntryStatus.Ready,
+                        series = seriesInfo,
+                        form = form,
+                        today = today,
+                        keypadVisible = source == null || form.amount.magnitudeCents == 0L,
+                        moreOptionsOpen = form.excludedFromTotals,
+                    ).withCounterNormalized()
+                    val reconciled = loaded.withOccurrencePayment(accountList)
+                    reconciled.copy(initialForm = reconciled.form).withCategoryLead(reveal = true)
+                }
+                applyPendingCategory(categoryList)
+                refreshStatementMoves()
+            }
+        }
+    }
+
+    private fun refreshStatementMoves() {
+        _uiState.update { state ->
+            val info = state.series
+            val series = storedSeries
+            val target = key.transactionId
+            val accountId = state.form.accountId
+            val date = state.form.date
+            val today = state.today
+            val unchanged = accountId == state.initialForm.accountId && date == state.initialForm.date
+            val moves = if (
+                info == null || !info.installment || series == null || target == null || today == null ||
+                accountId == null || unchanged || (info.thisOnly && state.payment != OccurrencePayment.ON_STATEMENT)
+            ) {
+                0
+            } else {
+                installmentsMovingToStatement(
+                    series, seriesMembers, target, info.seriesScope, accountId, allAccounts, today,
+                    date.takeIf { info.thisOnly },
+                )
+            }
+            if (moves == state.statementMoves) state else state.copy(statementMoves = moves)
+        }
+    }
+
+    private fun observeLists() {
+        viewModelScope.launch {
+            val flow = combine(accounts.observeAll(), categories.observeAll()) { accountList, categoryList ->
+                accountList to categoryList
+            }
+            asyncTaskUtils.runFlowTask(flow = flow, onError = { readFailed() }) {
+                applyLists(it.first, it.second)
+                applyPendingCategory(it.second)
+                applyPendingAccount(it.first)
+                _uiState.update { state -> state.withOccurrencePayment(allAccounts) }
+                refreshStatementMoves()
+            }
+        }
+    }
+
+    private suspend fun readFailed() {
+        if (readFailureShown) return
+        readFailureShown = true
+        messenger.show(TransactionMessage.ReadFailed)
+    }
+
+    private fun observeInstitutions() {
+        viewModelScope.launch {
+            asyncTaskUtils.runFlowTask(flow = institutions.observeLogos()) { logos ->
+                _uiState.update { it.copy(logos = logos) }
+            }
+        }
+    }
+
+    private fun observeLedgerBalances() {
+        viewModelScope.launch {
+            asyncTaskUtils.runFlowTask(flow = observeLedger(), onError = { readFailed() }) { ledger ->
+                _uiState.update { it.copy(ledger = ledger) }
+            }
+        }
+    }
+
+    private fun observeToday() {
+        viewModelScope.launch {
+            asyncTaskUtils.runFlowTask(flow = clock.observeToday(), onError = { readFailed() }) { today ->
+                _uiState.update { state ->
+                    val date = state.form.date
+                    val next = state.copy(today = today)
+                    val stale = state.status == EntryStatus.Ready && state.series?.thisOnly != true &&
+                        state.form.settled && date != null && !canSettleEntry(date, today, state.settlesAsInstallment)
+                    next.copy(form = if (stale) state.form.copy(settled = false) else state.form)
+                        .withOccurrencePayment(allAccounts)
+                }
+            }
+        }
+    }
+
+    private fun applyLists(accountList: List<FinancialAccount>, categoryList: List<Category>) {
+        allAccounts = accountList
+        val categoryOrder = compareBy<Category>({ it.isProtected }, { it.name.lowercase() })
+        _uiState.update {
+            it.copy(
+                accounts = accountList.sortedBy { account -> account.name.lowercase() }
+                    .map { account ->
+                        AccountOption(
+                            id = account.id,
+                            name = account.name,
+                            sigla = account.sigla,
+                            archived = account.isArchived,
+                            settleInstallmentsFrom = account.settleInstallmentsFrom,
+                            institutionIspb = account.institutionIspb,
+                            currency = account.currency,
+                            statementClosingDay = account.statementClosingDay,
+                            openingDate = account.openingDate,
+                        )
+                    },
+                categories = categoryList.sortedWith(categoryOrder)
+                    .map { category ->
+                        CategoryOption(category.id, category.name, category.flow, category.displayIcon)
+                    },
+            ).withCategoryLead()
+        }
+    }
+
+    private fun applyPendingCategory(categoryList: List<Category>) {
+        val id = pendingCategoryId ?: return
+        if (_uiState.value.status != EntryStatus.Ready) return
+        val category = categoryList.firstOrNull { it.id == id } ?: return
+        pendingCategoryId = null
+        if (category.flow == _uiState.value.form.type.entryCategoryFlow()) applyCategory(id, reveal = true)
+    }
+
+    private fun applyPendingAccount(accountList: List<FinancialAccount>) {
+        val id = pendingAccountId ?: return
+        if (_uiState.value.status != EntryStatus.NoAccounts) return
+        if (accountList.none { it.id == id && !it.isArchived }) return
+        pendingAccountId = null
+        preferredAccountId = id
+        _uiState.update { it.copy(status = EntryStatus.Loading) }
+        load()
+    }
+
+    private fun applyCategory(id: String, reveal: Boolean) {
+        quickText.touch(QuickField.Category)
+        updateForm { form ->
+            if (form.type == TransactionType.INCOME) {
+                form.copy(incomeCategoryId = id)
+            } else {
+                form.copy(expenseCategoryId = id)
+            }
+        }
+        _uiState.update {
+            val cleared = it.copy(categoryError = false)
+            if (reveal) cleared.withCategoryLead(reveal = true) else cleared
+        }
+    }
+
+    private fun updateForm(transform: (EntryForm) -> EntryForm) {
+        updateState { it.copy(form = transform(it.form)) }
+    }
+
+    private fun updateState(tapped: Boolean = false, transform: (TransactionEditUiState) -> TransactionEditUiState) {
+        _uiState.update { state ->
+            if (state.status != EntryStatus.Ready) {
+                state
+            } else {
+                transform(state).withCounterNormalized().withStatementChoiceKept(from = state)
+                    .withPaidAheadKept(from = state, tapped = tapped).withCategoryLead()
+                    .withOccurrencePayment(allAccounts)
+            }
+        }
+    }
+
+    private fun FinancialTransaction.canOpenInForm() = when {
+        type == TransactionType.ADJUSTMENT -> editing
+        seriesId == null -> true
+        else -> !editing || key.seriesScope != null
+    }
+
+    private fun nextFocus(field: EntryField) = ErrorFocus(field, ++errorAttempts)
+
+    private fun TransactionEditUiState.focusing(field: EntryField) = copy(
+        errorFocus = nextFocus(field),
+        keypadVisible = keypadVisible && !field.hiddenWithKeypad,
+    )
+
+    private fun TransactionEditUiState.clearErrors() = copy(
+        amountError = false,
+        categoryError = false,
+        accountError = false,
+        counterError = false,
+        counterAmountError = false,
+        saveIssue = null,
+        dayError = false,
+        saveFailed = false,
+        errorFocus = null,
+    )
+
+    private fun TransactionEditUiState.withError(error: FinanceError) = when (error) {
+        FinanceError.ZeroAmount -> copy(amountError = true, errorFocus = nextFocus(EntryField.Amount))
+        FinanceError.MissingCategory, FinanceError.CategoryNotFound ->
+            copy(categoryError = true, errorFocus = nextFocus(EntryField.Category))
+        FinanceError.AccountNotFound -> copy(accountError = true, errorFocus = nextFocus(EntryField.Account))
+        FinanceError.InvalidDayOfMonth -> copy(dayError = true).focusing(EntryField.Day)
+        FinanceError.MonthlyStartTooOld -> focusing(EntryField.Repeat)
+        FinanceError.MissingCounterAccount, FinanceError.SameAccount ->
+            copy(counterError = true, errorFocus = nextFocus(EntryField.Counter))
+        FinanceError.MissingCounterAmount, FinanceError.InvalidCounterAmount -> if (crossCurrency) {
+            copy(
+                counterAmountError = true,
+                counterTargeted = true,
+                keypadVisible = true,
+                errorFocus = nextFocus(EntryField.CounterAmount),
+            )
+        } else {
+            copy(saveFailed = true, errorFocus = nextFocus(EntryField.Generic))
+        }
+        FinanceError.FutureSettlement ->
+            copy(saveIssue = SaveIssue.FutureSettlement, errorFocus = nextFocus(EntryField.Generic))
+        FinanceError.AmountTooLarge ->
+            copy(saveIssue = SaveIssue.AmountTooLarge, errorFocus = nextFocus(EntryField.Generic))
+        FinanceError.OccurrenceSettled ->
+            copy(saveIssue = SaveIssue.NothingPending, errorFocus = nextFocus(EntryField.Generic))
+        FinanceError.UnreadableRecords ->
+            copy(saveIssue = SaveIssue.UnreadableRecords, errorFocus = nextFocus(EntryField.Generic))
+        FinanceError.CurrencyMismatch ->
+            copy(saveIssue = SaveIssue.Mismatch, errorFocus = nextFocus(EntryField.Generic))
+        FinanceError.UnexpectedCounterAmount ->
+            copy(saveIssue = SaveIssue.UnexpectedCounterAmount, errorFocus = nextFocus(EntryField.Generic))
+        FinanceError.InvalidInstallmentCount, FinanceError.AmountTooSmallForInstallments ->
+            focusing(EntryField.Installments)
+        FinanceError.TransactionNotFound -> copy(status = EntryStatus.NotFound)
+        FinanceError.NotEditableTransaction -> copy(status = EntryStatus.NotEditable)
+        else -> copy(saveFailed = true, errorFocus = nextFocus(EntryField.Generic))
+    }
+}
+
+private const val DAY_OF_MONTH_MAX_DIGITS = 2
