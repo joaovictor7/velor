@@ -155,7 +155,11 @@ internal data class TransactionEditUiState(
 
     val showsCurrencyInPicker get() = selectableAccounts.map { it.currency }.distinct().size > 1
 
-    fun withCounterNormalized() = if (crossCurrency) {
+    private val transferWithEmptySide
+        get() = form.type == TransactionType.TRANSFER &&
+            (account(form.accountId) == null || account(form.counterAccountId) == null)
+
+    fun withCounterNormalized() = if (crossCurrency || transferWithEmptySide) {
         this
     } else {
         copy(
@@ -182,11 +186,33 @@ internal data class TransactionEditUiState(
         }
     }
 
+    private fun withEmptiedSidesFilled(from: TransactionEditUiState): TransactionEditUiState {
+        val originFilled = from.form.accountId == null && form.accountId != null
+        val counterFilled = from.form.counterAccountId == null && form.counterAccountId != null
+        var next = form
+        if (originFilled) {
+            if (next.emptiedOriginCurrency?.let { it != currency } == true) {
+                next = next.copy(amount = AmountInput(), counterAmount = AmountInput())
+            }
+            next = next.copy(emptiedOriginCurrency = null)
+        }
+        if (counterFilled) {
+            if (next.emptiedCounterCurrency?.let { it != counterCurrency } == true) {
+                next = next.copy(counterAmount = AmountInput())
+            }
+            next = next.copy(emptiedCounterCurrency = null)
+        }
+        return if (next == form) this else copy(form = next)
+    }
+
     fun withAccountChange(from: TransactionEditUiState, amountWritten: Boolean = false): TransactionEditUiState {
-        val cleared = if (counterCurrency != from.counterCurrency && form.counterAmount.magnitudeCents > 0L) {
-            copy(form = form.copy(counterAmount = AmountInput()))
+        val filled = withEmptiedSidesFilled(from)
+        val counterReplaced = from.account(from.form.counterAccountId) != null &&
+            counterCurrency != from.counterCurrency
+        val cleared = if (counterReplaced && filled.form.counterAmount.magnitudeCents > 0L) {
+            filled.copy(form = filled.form.copy(counterAmount = AmountInput()))
         } else {
-            this
+            filled
         }
         val originChanged = account(form.accountId) != null && from.account(from.form.accountId) != null &&
             currency != from.currency

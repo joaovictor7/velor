@@ -377,7 +377,7 @@ class TransactionEditViewModelTest : BaseTest() {
         }
 
     @Test
-    fun `GIVEN a duplicate of a transfer whose origin is archived WHEN opened THEN origin and destination differ`() =
+    fun `GIVEN a duplicate of a transfer whose origin is archived WHEN opened THEN the origin is empty and the destination stays`() =
         runTest {
             transactions.upsert(
                 testTransaction(
@@ -391,8 +391,8 @@ class TransactionEditViewModelTest : BaseTest() {
 
             val form = viewModel(TransactionEditNavKey(duplicateOfId = "t1")).uiState.value.form
 
-            assertEquals("a", form.accountId)
-            assertEquals("b", form.counterAccountId)
+            assertNull(form.accountId)
+            assertEquals("a", form.counterAccountId)
         }
 
     @Test

@@ -38,6 +38,8 @@ internal data class EntryForm(
     val installmentCount: String = DEFAULT_INSTALLMENT_COUNT,
     val installmentMode: InstallmentAmountMode = InstallmentAmountMode.Total,
     val dayOfMonth: String = "",
+    val emptiedOriginCurrency: String? = null,
+    val emptiedCounterCurrency: String? = null,
 ) {
     val installmentCountValue get() = installmentCount.toIntOrNull()
 

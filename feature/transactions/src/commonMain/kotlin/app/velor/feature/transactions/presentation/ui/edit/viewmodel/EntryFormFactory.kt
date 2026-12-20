@@ -62,14 +62,29 @@ internal class EntryFormFactory(private val defaultAccount: GetDefaultEntryAccou
     ): EntryForm {
         val source = if (series == null) stored else stored.withSeriesValues(series)
         val selectable = accounts.selectableForEntry().map { it.id }.toSet()
-        val accountId = if (editing || source.accountId in selectable) source.accountId else defaultAccount()
-        val counterId = source.counterAccountId?.takeIf { (editing || it in selectable) && it != accountId }
-            ?: defaultCounterAccountId(accounts, accountId)
+        val transfer = source.type == TransactionType.TRANSFER
+        fun usable(id: String?) = id?.takeIf { editing || it in selectable }
+        val accountId = if (transfer) {
+            usable(source.accountId)
+        } else if (editing || source.accountId in selectable) {
+            source.accountId
+        } else {
+            defaultAccount()
+        }
+        val counterId = if (transfer) {
+            usable(source.counterAccountId)
+        } else {
+            source.counterAccountId?.takeIf { (editing || it in selectable) && it != accountId }
+                ?: defaultCounterAccountId(accounts, accountId)
+        }
         val categoryId = resolveCategory(source, categories)?.id
         val settled = if (editing) source.settledOn != null else true
         fun currencyOf(id: String?) = accounts.firstOrNull { it.id == id }?.currency
-        val originMoved = currencyOf(source.accountId) != currencyOf(accountId)
-        val counterMoved = originMoved || currencyOf(source.counterAccountId) != currencyOf(counterId)
+        val originEmptied = transfer && accountId == null
+        val counterEmptied = transfer && counterId == null
+        val originMoved = !originEmptied && currencyOf(source.accountId) != currencyOf(accountId)
+        val counterMoved = originMoved ||
+            (!counterEmptied && currencyOf(source.counterAccountId) != currencyOf(counterId))
         return EntryForm(
             type = source.type,
             amount = if (originMoved) {
@@ -90,6 +105,8 @@ internal class EntryFormFactory(private val defaultAccount: GetDefaultEntryAccou
             incomeCategoryId = categoryId.takeIf { source.type == TransactionType.INCOME },
             excludedFromTotals = source.excludedFromTotals,
             dayOfMonth = (series?.dayOfMonth ?: source.date.day).toString(),
+            emptiedOriginCurrency = currencyOf(source.accountId).takeIf { originEmptied },
+            emptiedCounterCurrency = currencyOf(source.counterAccountId).takeIf { counterEmptied },
         )
     }
 }

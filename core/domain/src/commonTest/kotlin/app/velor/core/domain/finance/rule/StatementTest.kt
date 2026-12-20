@@ -86,6 +86,32 @@ class StatementTest : BaseTest() {
     }
 
     @Test
+    fun `GIVEN a transfer between currencies WHEN searching by value THEN the amount that arrived matches too`() {
+        val crossLedger = Ledger(
+            accounts = listOf(account("a"), account("b")),
+            transactions = listOf(
+                transaction(
+                    "cross",
+                    TransactionType.TRANSFER,
+                    -50_000L,
+                    TODAY,
+                    TODAY,
+                    counterAccountId = "b",
+                    counterAmountCents = 9_876L,
+                ),
+            ),
+            today = TODAY,
+        )
+        val arrived = TransactionSearch("98,76", crossLedger.accounts, categories)
+        val left = TransactionSearch("500,00", crossLedger.accounts, categories)
+        val other = TransactionSearch("11,11", crossLedger.accounts, categories)
+
+        assertEquals(listOf("cross"), crossLedger.statementDays(june, StatementFilter.ALL, arrived).flatMap { it.transactions }.map { it.id })
+        assertEquals(listOf("cross"), crossLedger.statementDays(june, StatementFilter.ALL, left).flatMap { it.transactions }.map { it.id })
+        assertTrue(crossLedger.statementDays(june, StatementFilter.ALL, other).isEmpty())
+    }
+
+    @Test
     fun `GIVEN an account name WHEN searching THEN entries of that account match including transfer destination`() {
         val search = TransactionSearch("account b", ledger.accounts, categories)
 

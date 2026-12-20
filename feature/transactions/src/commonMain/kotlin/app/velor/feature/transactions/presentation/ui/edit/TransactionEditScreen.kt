@@ -350,6 +350,8 @@ internal fun TransactionEditScreen(
         )
     }
     val showKeypad = ready && uiState.keypadVisible && !imeOpen
+    val counterOnTop = ready && compactHeight && showKeypad && uiState.crossCurrency &&
+        uiState.counterAmountActive
     val errorScroll = remember { EntryField.entries.associateWith { BringIntoViewRequester() } }
     LaunchedEffect(uiState.errorFocus) {
         uiState.errorFocus?.let { errorScroll.getValue(it.field).bringIntoView() }
@@ -372,6 +374,18 @@ internal fun TransactionEditScreen(
                             uiState = uiState,
                             requester = errorScroll.getValue(EntryField.Amount),
                             onExecuteIntent = onExecuteIntent,
+                            counterField = if (counterOnTop) {
+                                {
+                                    CounterAmountField(
+                                        uiState = uiState,
+                                        requester = errorScroll.getValue(EntryField.CounterAmount),
+                                        scrollIntoView = false,
+                                        onExecuteIntent = onExecuteIntent,
+                                    )
+                                }
+                            } else {
+                                null
+                            },
                         )
                     }
                 }
@@ -387,6 +401,8 @@ internal fun TransactionEditScreen(
                                 uiState = uiState,
                                 quickPreview = quickPreview,
                                 errorScroll = errorScroll,
+                                showKeypad = showKeypad,
+                                counterOnTop = counterOnTop,
                                 onExecuteIntent = onExecuteIntent,
                             )
                             EntryStatus.Failed -> EmptyState(
@@ -499,6 +515,8 @@ private fun EntryBody(
     uiState: TransactionEditUiState,
     quickPreview: QuickEntryMerge?,
     errorScroll: Map<EntryField, BringIntoViewRequester>,
+    showKeypad: Boolean,
+    counterOnTop: Boolean,
     onExecuteIntent: (Intent<TransactionEditIntentReceiver>) -> Unit,
 ) {
     val form = uiState.form
@@ -534,7 +552,13 @@ private fun EntryBody(
                 onExecuteIntent = onExecuteIntent,
             )
         }
-        AccountsAndDate(uiState = uiState, errorScroll = errorScroll, onExecuteIntent = onExecuteIntent)
+        AccountsAndDate(
+            uiState = uiState,
+            errorScroll = errorScroll,
+            showKeypad = showKeypad,
+            counterOnTop = counterOnTop,
+            onExecuteIntent = onExecuteIntent,
+        )
         val descriptionState = rememberSyncedTextFieldState(form.description) {
             onExecuteIntent(TransactionEditIntent.SetDescription(it))
         }
@@ -634,6 +658,7 @@ private fun AmountSection(
     uiState: TransactionEditUiState,
     requester: BringIntoViewRequester,
     onExecuteIntent: (Intent<TransactionEditIntentReceiver>) -> Unit,
+    counterField: (@Composable () -> Unit)? = null,
 ) {
     val focusManager = LocalFocusManager.current
     val form = uiState.form
@@ -649,6 +674,7 @@ private fun AmountSection(
             ) {
                 EntryAmountDisplay(uiState = uiState, flow = flow, active = false)
             }
+            counterField?.invoke()
         } else if (uiState.keypadVisible) {
             AmountDisplay(amount = form.amount, flow = flow, currencyCode = uiState.currency)
         } else if (uiState.series?.amountLocked == true) {
@@ -841,6 +867,8 @@ private fun CategoryChoice(
 private fun AccountsAndDate(
     uiState: TransactionEditUiState,
     errorScroll: Map<EntryField, BringIntoViewRequester>,
+    showKeypad: Boolean,
+    counterOnTop: Boolean,
     onExecuteIntent: (Intent<TransactionEditIntentReceiver>) -> Unit,
 ) {
     val form = uiState.form
@@ -886,10 +914,11 @@ private fun AccountsAndDate(
                     onFromClick = { onExecuteIntent(TransactionEditIntent.SetPicker(EntryPicker.From)) },
                     onToClick = { onExecuteIntent(TransactionEditIntent.SetPicker(EntryPicker.To)) },
                 )
-                if (uiState.crossCurrency) {
+                if (uiState.crossCurrency && !counterOnTop) {
                     CounterAmountField(
                         uiState = uiState,
                         requester = errorScroll.getValue(EntryField.CounterAmount),
+                        showKeypad = showKeypad,
                         onExecuteIntent = onExecuteIntent,
                     )
                 }
@@ -931,13 +960,15 @@ private fun CounterAmountField(
     uiState: TransactionEditUiState,
     requester: BringIntoViewRequester,
     onExecuteIntent: (Intent<TransactionEditIntentReceiver>) -> Unit,
+    showKeypad: Boolean = true,
+    scrollIntoView: Boolean = true,
 ) {
     val focusManager = LocalFocusManager.current
     val name = uiState.account(uiState.form.counterAccountId)?.name.orEmpty()
     val fieldRequester = remember { BringIntoViewRequester() }
     var taps by remember { mutableIntStateOf(0) }
-    LaunchedEffect(uiState.counterAmountActive, taps) {
-        if (uiState.counterAmountActive) {
+    LaunchedEffect(uiState.counterAmountActive, taps, showKeypad) {
+        if (scrollIntoView && uiState.counterAmountActive && showKeypad) {
             withFrameNanos { }
             fieldRequester.bringIntoView()
         }

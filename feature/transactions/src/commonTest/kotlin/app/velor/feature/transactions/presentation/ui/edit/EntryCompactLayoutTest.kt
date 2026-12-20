@@ -9,6 +9,7 @@ class EntryCompactLayoutTest {
 
     private val threeButtons = 72.dp
     private val gestures = 48.dp
+    private val iphoneBars = 59.dp + 34.dp
 
     @Test
     fun `GIVEN 360x640 WHEN the font is 1 THEN the compact layout is used with either navigation bar`() {
@@ -39,6 +40,17 @@ class EntryCompactLayoutTest {
         assertFalse(entryNeedsCompactLayout(852.dp, gestures, 1.0f))
         assertFalse(entryNeedsCompactLayout(852.dp, threeButtons, 1.0f))
         assertFalse(entryNeedsCompactLayout(852.dp, gestures, 1.3f))
+    }
+
+    @Test
+    fun `GIVEN an iPhone 393x852 with its bars WHEN the font is 1 THEN the screen keeps the fixed keypad`() {
+        assertFalse(entryNeedsCompactLayout(852.dp, iphoneBars, 1.0f))
+    }
+
+    @Test
+    fun `GIVEN category names in two lines WHEN the room is 4dp short THEN the compact layout is used`() {
+        assertTrue(entryNeedsCompactLayout(684.dp, gestures, 1.0f))
+        assertFalse(entryNeedsCompactLayout(688.dp, gestures, 1.0f))
     }
 
     @Test

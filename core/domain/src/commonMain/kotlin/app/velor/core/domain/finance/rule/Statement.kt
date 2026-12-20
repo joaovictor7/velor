@@ -25,7 +25,8 @@ data class GenericEntryTitles(val transfer: String, val adjustment: String)
 
 /**
  * Transactions that match a text typed by the person, ignoring case and accents: description, category (the "Outros"
- * shown for a deleted one included), account names and amount. Null for a blank [query].
+ * shown for a deleted one included), account names and amount (a transfer between currencies by what left and by what
+ * arrived). Null for a blank [query].
  */
 class TransactionSearch private constructor(
     private val query: String,
@@ -41,7 +42,11 @@ class TransactionSearch private constructor(
             genericTitle(transaction)?.contains(query) == true ||
             accountNames[transaction.accountId]?.contains(query) == true ||
             transaction.counterAccountId?.let { accountNames[it]?.contains(query) } == true ||
-            (amountQuery != null && amountTexts(transaction.amountCents).any { it.contains(amountQuery) })
+            (amountQuery != null && shownAmounts(transaction).any { it.contains(amountQuery) })
+
+    private fun shownAmounts(transaction: FinancialTransaction): List<String> =
+        amountTexts(transaction.amountCents) +
+            (transaction.counterAmountCents?.let(::amountTexts) ?: emptyList())
 
     private fun shownCategoryName(transaction: FinancialTransaction): String? =
         transaction.categoryId?.let(categoryNames::get) ?: othersNames[transaction.type]

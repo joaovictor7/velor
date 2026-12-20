@@ -551,17 +551,87 @@ class TransactionEditCurrencyTest : BaseTest() {
     }
 
     @Test
-    fun `GIVEN a transfer from an archived account WHEN duplicated in another currency THEN both clear`() =
+    fun `GIVEN a transfer from an archived account WHEN duplicated THEN the origin opens empty and the destination stays`() =
         runTest {
             transactions.upsert(storedCrossTransfer())
             accounts.upsert(testAccount("a", "Alfa", archived = true))
-            accounts.upsert(testAccount("b", archived = true))
 
-            val state = viewModel(TransactionEditNavKey(duplicateOfId = "t1")).uiState.value
+            val vm = viewModel(TransactionEditNavKey(duplicateOfId = "t1"))
+            val state = vm.uiState.value
 
-            assertEquals("e", state.form.accountId)
-            assertEquals(0L, state.form.amount.magnitudeCents)
-            assertEquals(0L, state.form.counterAmount.magnitudeCents)
+            assertNull(state.form.accountId)
+            assertEquals("w", state.form.counterAccountId)
+            assertEquals(54_000L, state.form.amount.magnitudeCents)
+            assertEquals(10_000L, state.form.counterAmount.magnitudeCents)
+
+            vm.chooseOrigin("b")
+
+            assertEquals("b", vm.uiState.value.form.accountId)
+            assertEquals(54_000L, vm.uiState.value.form.amount.magnitudeCents)
+            assertEquals(10_000L, vm.uiState.value.form.counterAmount.magnitudeCents)
+        }
+
+    @Test
+    fun `GIVEN a transfer to an archived account WHEN duplicated THEN the destination opens empty and the origin stays`() =
+        runTest {
+            transactions.upsert(storedCrossTransfer())
+            accounts.upsert(testAccount("w", "Wise", currency = "USD", archived = true))
+
+            val vm = viewModel(TransactionEditNavKey(duplicateOfId = "t1"))
+            val state = vm.uiState.value
+
+            assertEquals("a", state.form.accountId)
+            assertNull(state.form.counterAccountId)
+            assertEquals(54_000L, state.form.amount.magnitudeCents)
+            assertEquals(10_000L, state.form.counterAmount.magnitudeCents)
+
+            vm.chooseDestination("w2")
+
+            assertEquals("w2", vm.uiState.value.form.counterAccountId)
+            assertEquals(54_000L, vm.uiState.value.form.amount.magnitudeCents)
+            assertEquals(10_000L, vm.uiState.value.form.counterAmount.magnitudeCents)
+        }
+
+    @Test
+    fun `GIVEN a transfer with both accounts archived WHEN duplicated THEN both sides open empty`() = runTest {
+        transactions.upsert(storedCrossTransfer())
+        accounts.upsert(testAccount("a", "Alfa", archived = true))
+        accounts.upsert(testAccount("w", "Wise", currency = "USD", archived = true))
+
+        val state = viewModel(TransactionEditNavKey(duplicateOfId = "t1")).uiState.value
+
+        assertNull(state.form.accountId)
+        assertNull(state.form.counterAccountId)
+        assertEquals(54_000L, state.form.amount.magnitudeCents)
+        assertEquals(10_000L, state.form.counterAmount.magnitudeCents)
+    }
+
+    @Test
+    fun `GIVEN an archived origin WHEN another currency is chosen THEN both amounts clear`() = runTest {
+        transactions.upsert(storedCrossTransfer())
+        accounts.upsert(testAccount("a", "Alfa", archived = true))
+
+        val vm = viewModel(TransactionEditNavKey(duplicateOfId = "t1"))
+        vm.chooseOrigin("e")
+
+        assertEquals("e", vm.uiState.value.form.accountId)
+        assertEquals("w", vm.uiState.value.form.counterAccountId)
+        assertEquals(0L, vm.uiState.value.form.amount.magnitudeCents)
+        assertEquals(0L, vm.uiState.value.form.counterAmount.magnitudeCents)
+    }
+
+    @Test
+    fun `GIVEN an archived destination WHEN another currency is chosen THEN only the second amount clears`() =
+        runTest {
+            transactions.upsert(storedCrossTransfer())
+            accounts.upsert(testAccount("w", "Wise", currency = "USD", archived = true))
+
+            val vm = viewModel(TransactionEditNavKey(duplicateOfId = "t1"))
+            vm.chooseDestination("e")
+
+            assertEquals("e", vm.uiState.value.form.counterAccountId)
+            assertEquals(54_000L, vm.uiState.value.form.amount.magnitudeCents)
+            assertEquals(0L, vm.uiState.value.form.counterAmount.magnitudeCents)
         }
 
     private fun dollarSeries() = TransactionSeries(
