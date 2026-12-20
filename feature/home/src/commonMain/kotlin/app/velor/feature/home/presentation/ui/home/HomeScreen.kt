@@ -246,6 +246,7 @@ private fun HomeContent(
 ) {
     val today = uiState.today ?: return
     val onPay: (String) -> Unit = { onExecuteIntent(HomeIntent.PayEntry(it)) }
+    val onMarkPending: (String) -> Unit = { onExecuteIntent(HomeIntent.MarkEntryPending(it)) }
     val openAccounts = { onExecuteIntent(HomeIntent.OpenAccounts) }
     if (uiState.noPrincipalAccounts) {
         NoPrincipalHero(uiState = uiState, onOtherCurrenciesClick = openAccounts)
@@ -375,6 +376,7 @@ private fun HomeContent(
             LedgerEntryRow(
                 entry = entry,
                 onPay = { onPay(entry.id) },
+                onMarkPending = { onMarkPending(entry.id) },
                 onClick = { onExecuteIntent(HomeIntent.OpenEntry(entry.id)) },
             )
         }

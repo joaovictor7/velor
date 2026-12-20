@@ -1,0 +1,59 @@
+package app.velor.core.domain.finance.usecase
+
+import app.velor.core.domain.finance.model.FinanceError
+import app.velor.core.domain.finance.model.FinanceResult
+import app.velor.core.domain.finance.model.TransactionType
+import app.velor.core.domain.finance.provider.FinanceClock
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Instant
+
+/**
+ * Marks one transaction as paid, or as pending again, from a list row, and hands back how to revert it. The caller
+ * says the state it wants ([paid]), never "toggle". Asking again for an id that is still being changed does nothing
+ * ([Outcome.InProgress]), and neither does asking for the opposite of a change made a moment ago (a double tap on the
+ * circle that became a check does not pay and unpay), while the same state again is [Outcome.Unchanged]. The first
+ * ask is never delayed. Failures reading or writing are thrown.
+ */
+class SettleEntryUseCase(
+    private val setSettled: SetTransactionSettledUseCase,
+    private val undoSave: UndoSaveTransactionUseCase,
+    private val clock: FinanceClock,
+) {
+    private val changing = mutableSetOf<String>()
+    private val lastChange = mutableMapOf<String, Change>()
+
+    suspend operator fun invoke(id: String, paid: Boolean): Outcome {
+        if (!changing.add(id)) return Outcome.InProgress
+        try {
+            val now = clock.now()
+            lastChange.values.removeAll { now - it.at >= REVERSAL_GUARD }
+            if (lastChange[id]?.let { it.paid != paid } == true) return Outcome.InProgress
+            return when (val result = setSettled(id, paid)) {
+                is FinanceResult.Success -> {
+                    lastChange[id] = Change(paid, now)
+                    val income = result.value.transaction.type == TransactionType.INCOME
+                    val undo: suspend () -> Unit = { undoSave(result.value) }
+                    if (paid) Outcome.Paid(income, undo) else Outcome.MarkedPending(income, undo)
+                }
+                is FinanceResult.Failure ->
+                    if (result.error == FinanceError.NoChange) Outcome.Unchanged else Outcome.Failed
+            }
+        } finally {
+            changing.remove(id)
+        }
+    }
+
+    private class Change(val paid: Boolean, val at: Instant)
+
+    sealed interface Outcome {
+        data object InProgress : Outcome
+        data object Unchanged : Outcome
+        data object Failed : Outcome
+        class Paid(val income: Boolean, val undo: suspend () -> Unit) : Outcome
+        class MarkedPending(val income: Boolean, val undo: suspend () -> Unit) : Outcome
+    }
+
+    private companion object {
+        val REVERSAL_GUARD = 600.milliseconds
+    }
+}

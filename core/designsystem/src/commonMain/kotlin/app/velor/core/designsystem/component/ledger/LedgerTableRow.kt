@@ -94,8 +94,10 @@ fun LedgerTableRow(
     urgency: DueUrgency = DueUrgency.Later,
     resolved: Boolean = false,
     payDescription: String? = null,
+    payStateDescription: String? = null,
     statementMonth: Int? = null,
     onPay: (() -> Unit)? = null,
+    onMarkPending: (() -> Unit)? = null,
     onClick: () -> Unit,
 ) {
     val colors = VelorTheme.colors
@@ -200,9 +202,10 @@ fun LedgerTableRow(
                     modifier = Modifier.align(Alignment.CenterEnd).padding(end = tableRowHorizontalPadding),
                     touchSize = payTouchSize,
                     description = payDescription,
+                    paidState = payStateDescription,
                     urgency = urgency,
                     resolved = resolved && onPay == null,
-                    onClick = onPay,
+                    onClick = onPay ?: onMarkPending,
                 )
             }
         }

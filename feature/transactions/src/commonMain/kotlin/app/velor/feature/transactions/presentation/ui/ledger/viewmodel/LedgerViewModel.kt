@@ -23,7 +23,7 @@ import app.velor.core.domain.finance.rule.groupTotals
 import app.velor.core.domain.finance.rule.statementGroup
 import app.velor.core.domain.finance.rule.statementDays
 import app.velor.core.domain.finance.usecase.ObserveLedgerUseCase
-import app.velor.core.domain.finance.usecase.PayEntryUseCase
+import app.velor.core.domain.finance.usecase.SettleEntryUseCase
 import app.velor.core.router.model.NavigationModel
 import app.velor.core.router.navkey.transactions.LedgerFilter
 import app.velor.core.router.navkey.transactions.LedgerNavKey
@@ -64,7 +64,7 @@ internal class LedgerViewModel(
     private val categories: CategoryRepository,
     private val series: TransactionSeriesRepository,
     private val institutions: InstitutionRepository,
-    private val markPaid: PayEntryUseCase,
+    private val settleEntry: SettleEntryUseCase,
     private val messenger: Messenger<TransactionMessage>,
     private val clock: FinanceClock,
     private val entryTitles: suspend () -> GenericEntryTitles,
@@ -173,17 +173,19 @@ internal class LedgerViewModel(
         _uiState.update { if (id > it.scrollHandled) it.copy(scrollHandled = id) else it }
     }
 
-    override fun payEntry(id: String) {
+    override fun payEntry(id: String) = settle(id, paid = true)
+
+    override fun markEntryPending(id: String) = settle(id, paid = false)
+
+    private fun settle(id: String, paid: Boolean) {
         viewModelScope.launch {
             asyncTaskUtils.runAsyncTask(onError = { messenger.show(TransactionMessage.Failed) }) {
-                when (val outcome = markPaid(id)) {
-                    is PayEntryUseCase.Outcome.Paid ->
-                        messenger.show(
-                            if (outcome.income) TransactionMessage.MarkedReceived else TransactionMessage.MarkedPaid,
-                            undo = outcome.undo,
-                        )
-                    PayEntryUseCase.Outcome.Failed -> messenger.show(TransactionMessage.Failed)
-                    PayEntryUseCase.Outcome.InProgress, PayEntryUseCase.Outcome.Unchanged -> Unit
+                when (val outcome = settleEntry(id, paid)) {
+                    is SettleEntryUseCase.Outcome.Paid ->
+                        messenger.show(if (outcome.income) TransactionMessage.MarkedReceived else TransactionMessage.MarkedPaid, undo = outcome.undo)
+                    is SettleEntryUseCase.Outcome.MarkedPending -> messenger.show(TransactionMessage.MarkedPending, undo = outcome.undo)
+                    SettleEntryUseCase.Outcome.Failed -> messenger.show(TransactionMessage.Failed)
+                    SettleEntryUseCase.Outcome.InProgress, SettleEntryUseCase.Outcome.Unchanged -> Unit
                 }
             }
         }

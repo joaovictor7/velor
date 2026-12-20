@@ -12,6 +12,8 @@ internal interface AccountDetailIntentReceiver : IntentReceiver<AccountDetailInt
     fun pressAdjustKey(key: AmountKey)
     fun openEntry(id: String)
     fun payEntry(id: String)
+
+    fun markEntryPending(id: String)
     fun retry()
     fun confirmAdjust()
     fun toggleArchive()

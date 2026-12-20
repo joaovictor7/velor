@@ -54,6 +54,8 @@
     <string name="ledger_entry_monthly">every month</string>
     <string name="ledger_entry_mark_paid">Mark %1$s as paid</string>
     <string name="ledger_entry_mark_received">Mark %1$s as received</string>
+    <string name="ledger_entry_mark_pending">Mark %1$s as pending</string>
+    <string name="ledger_entry_mark_not_received">Mark %1$s as not received</string>
     <string name="ledger_today_up">Today ↑</string>
     <string name="ledger_today_down">Today ↓</string>
     <string name="ledger_today_go">Go to today</string>

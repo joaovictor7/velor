@@ -64,6 +64,7 @@
     <string name="edit_warning_settle_turns_off">This option does not apply to this kind of account and will be turned off when you save.</string>
     <string name="account_message_entry_paid">Marked as paid</string>
     <string name="account_message_entry_received">Marked as received</string>
+    <string name="account_message_entry_pending">Marked as pending</string>
     <string name="account_month_result">This month</string>
     <string name="account_month_entries">%1$s in this account</string>
     <string name="account_month_empty">Nothing posted this month.</string>

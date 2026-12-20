@@ -45,6 +45,7 @@
     <string name="home_error_text">Tente de novo em instantes.</string>
     <string name="home_message_paid">Marcado como pago</string>
     <string name="home_message_received">Marcado como recebido</string>
+    <string name="home_message_pending">Marcado como pendente</string>
     <string name="home_message_failed">Não foi possível concluir. Tente de novo.</string>
     <string name="home_top_title">Maior gasto do mês</string>
     <string name="home_top_value">%1$s · %2$s</string>

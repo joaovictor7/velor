@@ -13,7 +13,8 @@ import kotlinx.datetime.LocalDate
 
 /**
  * The row of a [LedgerEntry] in the ledger table, the counterpart of [LedgerEntryRow]; [onPay] is shown only while the
- * entry can still be paid. [showDate] adds the date of the entry under the title, for groups whose header is not a day.
+ * entry can still be paid, and the check of a paid one is the button of [onMarkPending]. [showDate] adds the date of
+ * the entry under the title, for groups whose header is not a day.
  */
 @Composable
 fun LedgerEntryTableRow(
@@ -22,10 +23,12 @@ fun LedgerEntryTableRow(
     entry: LedgerEntry,
     selected: Boolean = false,
     onPay: (() -> Unit)? = null,
+    onMarkPending: (() -> Unit)? = null,
     showDate: Boolean = false,
     onClick: () -> Unit,
 ) {
     val title = entry.displayTitle()
+    val markable = onMarkPending != null && entry.showsPaidMark
     val transfer = entry.kind == LedgerEntryKind.Transfer
     val counter = entry.counterAccountName?.takeIf { transfer }
     LedgerTableRow(
@@ -56,9 +59,11 @@ fun LedgerEntryTableRow(
         monthly = entry.monthly,
         flow = FlowType.Transfer.takeIf { transfer },
         urgency = entry.dueUrgency(),
-        resolved = entry.isPaid,
-        payDescription = entry.payDescription(title),
+        resolved = entry.showsPaidMark,
+        payDescription = entry.payDescription(title, markable),
+        payStateDescription = entry.paidStateDescription().takeIf { markable },
         onPay = if (entry.canPay) onPay else null,
+        onMarkPending = onMarkPending.takeIf { markable },
         onClick = onClick,
     )
 }

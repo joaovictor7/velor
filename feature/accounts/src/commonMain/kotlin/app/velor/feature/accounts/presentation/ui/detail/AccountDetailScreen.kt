@@ -376,6 +376,7 @@ private fun LazyListScope.monthEntries(
                 entry = entry,
                 showDate = true,
                 onPay = { onExecuteIntent(AccountDetailIntent.PayEntry(entry.id)) },
+                onMarkPending = { onExecuteIntent(AccountDetailIntent.MarkEntryPending(entry.id)) },
                 onClick = { onExecuteIntent(AccountDetailIntent.OpenEntry(entry.id)) },
             )
         }
@@ -394,6 +395,7 @@ private fun LazyListScope.monthEntries(
         LedgerEntryRow(
             entry = entry,
             onPay = { onExecuteIntent(AccountDetailIntent.PayEntry(entry.id)) },
+            onMarkPending = { onExecuteIntent(AccountDetailIntent.MarkEntryPending(entry.id)) },
             onClick = { onExecuteIntent(AccountDetailIntent.OpenEntry(entry.id)) },
         )
     }

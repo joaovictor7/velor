@@ -43,7 +43,7 @@ import app.velor.core.domain.finance.usecase.RecordLastAccessUseCase
 import app.velor.core.domain.finance.usecase.GetDefaultEntryAccountUseCase
 import app.velor.core.domain.finance.usecase.SaveAccountUseCase
 import app.velor.core.domain.finance.usecase.SaveTransactionUseCase
-import app.velor.core.domain.finance.usecase.PayEntryUseCase
+import app.velor.core.domain.finance.usecase.SettleEntryUseCase
 import app.velor.core.domain.finance.usecase.SetTransactionSettledUseCase
 import app.velor.core.domain.finance.usecase.UndoCreateSeriesUseCase
 import app.velor.core.domain.finance.usecase.UndoSaveTransactionUseCase
@@ -88,7 +88,7 @@ internal val coreDataMobileModule = module {
     factoryOf(::SaveTransactionUseCase)
     factoryOf(::UndoSaveTransactionUseCase)
     factoryOf(::SetTransactionSettledUseCase)
-    factoryOf(::PayEntryUseCase)
+    factoryOf(::SettleEntryUseCase)
     factoryOf(::CreateSeriesUseCase)
     factoryOf(::UndoCreateSeriesUseCase)
     factoryOf(::ConvertToSeriesUseCase)

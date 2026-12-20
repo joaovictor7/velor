@@ -412,6 +412,7 @@ private fun LazyListScope.tableItem(
                 level = level,
                 entry = item.entry,
                 onPay = { onExecuteIntent(LedgerIntent.PayEntry(item.entry.id)) },
+                onMarkPending = { onExecuteIntent(LedgerIntent.MarkEntryPending(item.entry.id)) },
                 onClick = { onExecuteIntent(LedgerIntent.OpenEntry(item.entry.id)) },
             )
         }
@@ -428,6 +429,7 @@ private fun LazyListScope.tableItem(
                 level = level,
                 entry = item.entry,
                 onPay = { onExecuteIntent(LedgerIntent.PayEntry(item.entry.id)) },
+                onMarkPending = { onExecuteIntent(LedgerIntent.MarkEntryPending(item.entry.id)) },
                 onClick = { onExecuteIntent(LedgerIntent.OpenEntry(item.entry.id)) },
             )
         }
@@ -523,6 +525,7 @@ private fun ListItem(
         is LedgerListItem.Entry -> LedgerEntryRow(
             entry = item.entry,
             onPay = { onExecuteIntent(LedgerIntent.PayEntry(item.entry.id)) },
+            onMarkPending = { onExecuteIntent(LedgerIntent.MarkEntryPending(item.entry.id)) },
             onClick = { onExecuteIntent(LedgerIntent.OpenEntry(item.entry.id)) },
         )
         is LedgerListItem.GroupHeader -> DayHeader(
@@ -534,6 +537,7 @@ private fun ListItem(
         is LedgerListItem.GroupEntry -> GroupEntryRow(
             entry = item.entry,
             onPay = { onExecuteIntent(LedgerIntent.PayEntry(item.entry.id)) },
+            onMarkPending = { onExecuteIntent(LedgerIntent.MarkEntryPending(item.entry.id)) },
             onClick = { onExecuteIntent(LedgerIntent.OpenEntry(item.entry.id)) },
         )
         LedgerListItem.EmptyToday -> EmptyLine(stringResource(Res.string.ledger_empty_today))

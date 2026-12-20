@@ -5,11 +5,12 @@ import app.velor.core.designsystem.component.ledger.LedgerEntryStatus
 import app.velor.core.domain.finance.model.CategoryFlow
 import app.velor.core.domain.finance.model.Institution
 import app.velor.core.domain.finance.model.InstitutionCatalog
+import app.velor.core.domain.finance.model.TransactionType
 import app.velor.core.domain.finance.repository.InstitutionRepository
 import app.velor.core.domain.finance.rule.GenericEntryTitles
 import app.velor.core.domain.finance.rule.StatementFilter
 import app.velor.core.domain.finance.usecase.ObserveLedgerUseCase
-import app.velor.core.domain.finance.usecase.PayEntryUseCase
+import app.velor.core.domain.finance.usecase.SettleEntryUseCase
 import app.velor.core.domain.finance.usecase.SetTransactionSettledUseCase
 import app.velor.core.domain.finance.usecase.UndoSaveTransactionUseCase
 import app.velor.core.testing.BaseTest
@@ -67,9 +68,10 @@ class LedgerViewModelTest : BaseTest() {
         categories = categories,
         series = FakeTransactionSeriesRepository(),
         institutions = institutions,
-        markPaid = PayEntryUseCase(
+        settleEntry = SettleEntryUseCase(
             SetTransactionSettledUseCase(transactions, accounts, clock),
             UndoSaveTransactionUseCase(transactions, clock),
+            clock,
         ),
         messenger = messenger,
         clock = clock,
@@ -342,5 +344,74 @@ class LedgerViewModelTest : BaseTest() {
         )
 
         assertEquals(listOf("https://logo/itau.png", "https://logo/itau.png"), viewModel.logos())
+    }
+
+    @Test
+    fun `GIVEN a paid entry WHEN marking it pending THEN it is pending and undo restores the exact payment`() = runTest {
+        val viewModel = viewModel()
+
+        viewModel.markEntryPending("paid")
+
+        assertNull(transactions.get("paid")?.settledOn)
+        assertEquals(listOf(TransactionMessage.MarkedPending), messenger.shown.map { it.message })
+        messenger.shown.single().undo?.invoke()
+        assertEquals(TEST_TODAY, transactions.get("paid")?.settledOn)
+    }
+
+    @Test
+    fun `GIVEN a pending entry WHEN marking it pending THEN nothing is written or announced`() = runTest {
+        val viewModel = viewModel()
+
+        viewModel.markEntryPending("pending")
+
+        assertNull(transactions.get("pending")?.settledOn)
+        assertTrue(messenger.shown.map { it.message }.isEmpty())
+    }
+
+    @Test
+    fun `GIVEN an entry just paid WHEN a tap asks for pending at once THEN the payment stays`() = runTest {
+        val viewModel = viewModel()
+
+        viewModel.payEntry("pending")
+        viewModel.markEntryPending("pending")
+
+        assertEquals(TEST_TODAY, transactions.get("pending")?.settledOn)
+        assertEquals(1, messenger.shown.size)
+        assertEquals(TransactionMessage.MarkedPaid, messenger.shown.map { it.message }.single())
+    }
+
+    @Test
+    fun `GIVEN an entry just marked pending WHEN a tap asks to pay at once THEN it stays pending`() = runTest {
+        val viewModel = viewModel()
+
+        viewModel.markEntryPending("paid")
+        viewModel.payEntry("paid")
+
+        assertNull(transactions.get("paid")?.settledOn)
+        assertEquals(listOf(TransactionMessage.MarkedPending), messenger.shown.map { it.message })
+    }
+
+    @Test
+    fun `GIVEN an installment paid ahead WHEN marking it pending THEN undo brings the payment back`() = runTest {
+        transactions.upsert(testTransaction("ahead", date = LocalDate(2026, 7, 10), settledOn = TEST_TODAY, seriesId = "s").copy(installmentNumber = 2))
+        val viewModel = viewModel()
+
+        viewModel.markEntryPending("ahead")
+
+        assertNull(transactions.get("ahead")?.settledOn)
+        assertEquals(LocalDate(2026, 7, 10), transactions.get("ahead")?.date)
+        messenger.shown.single().undo?.invoke()
+        assertEquals(TEST_TODAY, transactions.get("ahead")?.settledOn)
+    }
+
+    @Test
+    fun `GIVEN a balance adjustment WHEN marking it pending THEN it fails and stays settled`() = runTest {
+        transactions.upsert(transactions.get("paid")!!.copy(id = "adjust", type = TransactionType.ADJUSTMENT))
+        val viewModel = viewModel()
+
+        viewModel.markEntryPending("adjust")
+
+        assertEquals(TEST_TODAY, transactions.get("adjust")?.settledOn)
+        assertEquals(listOf(TransactionMessage.Failed), messenger.shown.map { it.message })
     }
 }

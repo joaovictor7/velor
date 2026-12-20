@@ -17,6 +17,8 @@ import app.velor.core.designsystem.resources.Res
 import app.velor.core.designsystem.resources.ledger_entry_adjustment
 import app.velor.core.designsystem.resources.ledger_entry_installment
 import app.velor.core.designsystem.resources.ledger_entry_mark_paid
+import app.velor.core.designsystem.resources.ledger_entry_mark_not_received
+import app.velor.core.designsystem.resources.ledger_entry_mark_pending
 import app.velor.core.designsystem.resources.ledger_entry_mark_received
 import app.velor.core.designsystem.resources.ledger_entry_monthly
 import app.velor.core.designsystem.resources.ledger_entry_others
@@ -28,7 +30,8 @@ import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * The one row every list of transactions uses; [onPay] is shown only while the entry can still be paid. A [note]
+ * The one row every list of transactions uses; [onPay] is shown only while the entry can still be paid, and the check
+ * of a paid one is the button of [onMarkPending] (never on a balance adjustment, which has no paid state). A [note]
  * (when it is due, for instance) replaces the supporting line and the status badge, because it already says it.
  * [leading] replaces the mark of the entry (a due-day badge, for instance). [showDate] puts the date of the entry in
  * the place of the category, for groups whose header is not a day; the category is still spoken.
@@ -39,6 +42,7 @@ fun LedgerEntryRow(
     entry: LedgerEntry,
     note: String? = null,
     onPay: (() -> Unit)? = null,
+    onMarkPending: (() -> Unit)? = null,
     leading: (@Composable () -> Unit)? = null,
     showDate: Boolean = false,
     onClick: () -> Unit,
@@ -46,6 +50,7 @@ fun LedgerEntryRow(
     val colors = VelorTheme.colors
     val title = entry.displayTitle()
     val urgency = entry.dueUrgency()
+    val markable = onMarkPending != null && entry.showsPaidMark
     val support = entry.supportLine(date = if (showDate) dayShortMonthLabel(entry.date) else null)
     LedgerRow(
         modifier = modifier,
@@ -67,10 +72,12 @@ fun LedgerEntryRow(
             DueUrgency.Later -> Color.Unspecified
         },
         showSign = entry.signed,
-        payDescription = entry.payDescription(title),
+        payDescription = entry.payDescription(title, markable),
+        payStateDescription = entry.paidStateDescription().takeIf { markable },
         onPay = if (entry.canPay) onPay else null,
+        onMarkPending = onMarkPending.takeIf { markable },
         urgency = urgency,
-        resolved = entry.isPaid,
+        resolved = entry.showsPaidMark,
         onClick = onClick,
     )
 }
@@ -78,18 +85,31 @@ fun LedgerEntryRow(
 internal val LedgerEntry.isPaid: Boolean
     get() = status == LedgerEntryStatus.Settled || status == LedgerEntryStatus.NextInvoicePaid
 
+internal val LedgerEntry.showsPaidMark: Boolean
+    get() = isPaid && kind != LedgerEntryKind.Adjustment
+
 internal val LedgerEntry.countsInLaterMonth: Boolean
     get() = status == LedgerEntryStatus.NextInvoice || status == LedgerEntryStatus.NextInvoicePaid
 
 @Composable
-internal fun LedgerEntry.payDescription(title: String): String {
+internal fun LedgerEntry.payDescription(title: String, markable: Boolean): String {
     val income = kind == LedgerEntryKind.Income
-    return if (isPaid) {
-        stringResource(if (income) Res.string.status_received else Res.string.status_paid)
-    } else {
-        stringResource(if (income) Res.string.ledger_entry_mark_received else Res.string.ledger_entry_mark_paid, title)
+    return when {
+        isPaid && markable -> stringResource(
+            if (income) Res.string.ledger_entry_mark_not_received else Res.string.ledger_entry_mark_pending,
+            title,
+        )
+        isPaid -> paidStateDescription()
+        else -> stringResource(
+            if (income) Res.string.ledger_entry_mark_received else Res.string.ledger_entry_mark_paid,
+            title,
+        )
     }
 }
+
+@Composable
+internal fun LedgerEntry.paidStateDescription(): String =
+    stringResource(if (kind == LedgerEntryKind.Income) Res.string.status_received else Res.string.status_paid)
 
 @Composable
 fun LedgerEntry.displayTitle(): String = when {

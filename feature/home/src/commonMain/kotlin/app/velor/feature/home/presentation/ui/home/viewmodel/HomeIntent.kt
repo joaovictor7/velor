@@ -35,6 +35,10 @@ internal sealed interface HomeIntent : Intent<HomeIntentReceiver> {
         override fun execute(intentReceiver: HomeIntentReceiver) = intentReceiver.payEntry(id)
     }
 
+    data class MarkEntryPending(private val id: String) : HomeIntent {
+        override fun execute(intentReceiver: HomeIntentReceiver) = intentReceiver.markEntryPending(id)
+    }
+
     data class OpenAccount(private val accountId: String) : HomeIntent {
         override fun execute(intentReceiver: HomeIntentReceiver) = intentReceiver.openAccount(accountId)
     }

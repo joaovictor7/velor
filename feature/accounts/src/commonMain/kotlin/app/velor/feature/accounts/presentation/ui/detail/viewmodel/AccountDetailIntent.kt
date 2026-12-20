@@ -39,6 +39,11 @@ internal sealed interface AccountDetailIntent : Intent<AccountDetailIntentReceiv
         override fun toString() = "PayEntry"
     }
 
+    data class MarkEntryPending(private val id: String) : AccountDetailIntent {
+        override fun execute(intentReceiver: AccountDetailIntentReceiver) = intentReceiver.markEntryPending(id)
+        override fun toString() = "MarkEntryPending"
+    }
+
     data object Retry : AccountDetailIntent {
         override fun execute(intentReceiver: AccountDetailIntentReceiver) = intentReceiver.retry()
     }

@@ -21,6 +21,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.Dp
@@ -61,7 +62,8 @@ private val flowIconSize = VelorTheme.sizing.iconXl
 /**
  * Row of a transaction list. The leading mark is, in order of precedence, [leading], the [flow] icon (transfers), the
  * category [icon] or the [sigla]. [supporting] replaces [meta]; a [note] replaces both and the status badge. A
- * [resolved] row shows a filled check in the place of the pay button; with neither, the amount goes up to the edge.
+ * [resolved] row shows a filled check in the place of the pay button, which is a button too when [onMarkPending] is
+ * given ([payStateDescription] is then its spoken state); with neither, the amount goes up to the edge.
  */
 @Composable
 fun LedgerRow(
@@ -78,7 +80,9 @@ fun LedgerRow(
     noteColor: Color = Color.Unspecified,
     showSign: Boolean = true,
     payDescription: String? = null,
+    payStateDescription: String? = null,
     onPay: (() -> Unit)? = null,
+    onMarkPending: (() -> Unit)? = null,
     flow: FlowType? = null,
     leading: (@Composable () -> Unit)? = null,
     supporting: (@Composable () -> Unit)? = null,
@@ -155,7 +159,12 @@ fun LedgerRow(
             }
             when {
                 onPay != null -> PayButton(description = payDescription, urgency = urgency, onClick = onPay)
-                resolved -> PayButton(description = payDescription, resolved = true)
+                resolved -> PayButton(
+                    description = payDescription,
+                    paidState = payStateDescription,
+                    resolved = true,
+                    onClick = onMarkPending,
+                )
             }
         }
         Divider()
@@ -168,6 +177,7 @@ internal fun PayButton(
     touchSize: Dp = payTouchSize,
     circleSize: Dp = payCircleSize,
     description: String? = null,
+    paidState: String? = null,
     urgency: DueUrgency = DueUrgency.Later,
     resolved: Boolean = false,
     onClick: (() -> Unit)? = null,
@@ -175,10 +185,21 @@ internal fun PayButton(
     val colors = VelorTheme.colors
     val spoken = description ?: stringResource(Res.string.ledger_mark_as_paid)
     if (resolved || onClick == null) {
+        val markPending = onClick.takeIf { resolved }
+        val checkModifier = if (markPending != null) {
+            Modifier
+                .clip(CircleShape)
+                .pointerInteraction(shape = CircleShape)
+                .semantics {
+                    contentDescription = spoken
+                    if (paidState != null) stateDescription = paidState
+                }
+                .clickable(role = Role.Button, onClick = markPending)
+        } else {
+            Modifier.semantics { if (description != null) contentDescription = description }
+        }
         Box(
-            modifier = modifier
-                .size(touchSize)
-                .semantics { if (description != null) contentDescription = description },
+            modifier = modifier.size(touchSize).then(checkModifier),
             contentAlignment = Alignment.Center,
         ) {
             Box(

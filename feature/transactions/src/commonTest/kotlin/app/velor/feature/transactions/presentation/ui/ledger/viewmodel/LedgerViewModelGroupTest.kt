@@ -8,7 +8,7 @@ import app.velor.core.domain.finance.repository.InstitutionRepository
 import app.velor.core.domain.finance.rule.GenericEntryTitles
 import app.velor.core.domain.finance.rule.StatementFilter
 import app.velor.core.domain.finance.usecase.ObserveLedgerUseCase
-import app.velor.core.domain.finance.usecase.PayEntryUseCase
+import app.velor.core.domain.finance.usecase.SettleEntryUseCase
 import app.velor.core.domain.finance.usecase.SetTransactionSettledUseCase
 import app.velor.core.domain.finance.usecase.UndoSaveTransactionUseCase
 import app.velor.core.testing.BaseTest
@@ -66,9 +66,10 @@ class LedgerViewModelGroupTest : BaseTest() {
         categories = categories,
         series = FakeTransactionSeriesRepository(),
         institutions = institutions,
-        markPaid = PayEntryUseCase(
+        settleEntry = SettleEntryUseCase(
             SetTransactionSettledUseCase(transactions, accounts, clock),
             UndoSaveTransactionUseCase(transactions, clock),
+            clock,
         ),
         messenger = messenger,
         clock = clock,

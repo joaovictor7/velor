@@ -28,7 +28,7 @@ import app.velor.core.domain.finance.rule.dueDate
 import app.velor.core.domain.finance.rule.isOverdue
 import app.velor.core.domain.finance.rule.latestTransactions
 import app.velor.core.domain.finance.usecase.ObserveLedgerUseCase
-import app.velor.core.domain.finance.usecase.PayEntryUseCase
+import app.velor.core.domain.finance.usecase.SettleEntryUseCase
 import app.velor.core.domain.repository.AppPreferencesRepository
 import app.velor.core.router.enums.RootTabSlot
 import app.velor.core.router.model.NavigationModel
@@ -74,7 +74,7 @@ internal class HomeViewModel(
     private val categories: CategoryRepository,
     private val series: TransactionSeriesRepository,
     private val appPreferences: AppPreferencesRepository,
-    private val markPaid: PayEntryUseCase,
+    private val settleEntry: SettleEntryUseCase,
     private val ids: IdGenerator,
     private val messenger: Messenger<HomeMessage>,
     private val computation: CoroutineDispatcher,
@@ -144,17 +144,19 @@ internal class HomeViewModel(
 
     override fun launch() = navigate(TransactionEditNavKey(entryId = ids.newId()))
 
-    override fun payEntry(id: String) {
+    override fun payEntry(id: String) = settle(id, paid = true)
+
+    override fun markEntryPending(id: String) = settle(id, paid = false)
+
+    private fun settle(id: String, paid: Boolean) {
         viewModelScope.launch {
             asyncTaskUtils.runAsyncTask(onError = { messenger.show(HomeMessage.Failed) }) {
-                when (val outcome = markPaid(id)) {
-                    is PayEntryUseCase.Outcome.Paid ->
-                        messenger.show(
-                            if (outcome.income) HomeMessage.Received else HomeMessage.Paid,
-                            undo = outcome.undo,
-                        )
-                    PayEntryUseCase.Outcome.Failed -> messenger.show(HomeMessage.Failed)
-                    PayEntryUseCase.Outcome.InProgress, PayEntryUseCase.Outcome.Unchanged -> Unit
+                when (val outcome = settleEntry(id, paid)) {
+                    is SettleEntryUseCase.Outcome.Paid ->
+                        messenger.show(if (outcome.income) HomeMessage.Received else HomeMessage.Paid, undo = outcome.undo)
+                    is SettleEntryUseCase.Outcome.MarkedPending -> messenger.show(HomeMessage.Pending, undo = outcome.undo)
+                    SettleEntryUseCase.Outcome.Failed -> messenger.show(HomeMessage.Failed)
+                    SettleEntryUseCase.Outcome.InProgress, SettleEntryUseCase.Outcome.Unchanged -> Unit
                 }
             }
         }

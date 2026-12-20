@@ -50,4 +50,15 @@ class NextInvoiceEntryTest {
     fun outOfTheCalculationsWinsOverTheStatement() {
         assertEquals(StatusType.OutOfCalc, entry.copy(outOfCalc = true).statusType())
     }
+
+    @Test
+    fun theCheckShowsOnlyOnPaidEntriesAndNeverOnABalanceAdjustment() {
+        assertTrue(entry.copy(status = LedgerEntryStatus.Settled).showsPaidMark)
+        assertTrue(entry.copy(status = LedgerEntryStatus.NextInvoicePaid).showsPaidMark)
+        assertFalse(entry.copy(status = LedgerEntryStatus.Pending).showsPaidMark)
+        assertFalse(entry.copy(status = LedgerEntryStatus.OnInvoice).showsPaidMark)
+        assertFalse(
+            entry.copy(kind = LedgerEntryKind.Adjustment, status = LedgerEntryStatus.Settled).showsPaidMark,
+        )
+    }
 }

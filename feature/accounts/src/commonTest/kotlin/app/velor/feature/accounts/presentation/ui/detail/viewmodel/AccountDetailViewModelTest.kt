@@ -22,7 +22,7 @@ import app.velor.core.router.navkey.accounts.AccountEditNavKey
 import app.velor.core.testing.BaseTest
 import app.velor.core.testing.finance.FakeCategoryRepository
 import app.velor.core.testing.finance.FakeFinanceClock
-import app.velor.core.domain.finance.usecase.PayEntryUseCase
+import app.velor.core.domain.finance.usecase.SettleEntryUseCase
 import app.velor.core.domain.finance.usecase.SetTransactionSettledUseCase
 import app.velor.core.domain.finance.usecase.UndoSaveTransactionUseCase
 import app.velor.core.testing.finance.FakeFinancialAccountRepository
@@ -72,9 +72,10 @@ class AccountDetailViewModelTest : BaseTest() {
         adjustAccountBalance = AdjustAccountBalanceUseCase(accounts, transactions, clock, SequentialIdGenerator()),
         categories = FakeCategoryRepository(),
         series = series,
-        markPaid = PayEntryUseCase(
+        settleEntry = SettleEntryUseCase(
             SetTransactionSettledUseCase(transactions, accounts, clock),
             UndoSaveTransactionUseCase(transactions, clock),
+            clock,
         ),
         ids = SequentialIdGenerator(),
         messenger = messenger,
@@ -378,9 +379,10 @@ class AccountDetailViewModelTest : BaseTest() {
             adjustAccountBalance = AdjustAccountBalanceUseCase(accounts, transactions, clock, SequentialIdGenerator()),
             categories = FakeCategoryRepository(),
             series = series,
-            markPaid = PayEntryUseCase(
+            settleEntry = SettleEntryUseCase(
                 SetTransactionSettledUseCase(transactions, accounts, clock),
                 UndoSaveTransactionUseCase(transactions, clock),
+                clock,
             ),
             ids = SequentialIdGenerator(),
             messenger = messenger,
@@ -501,4 +503,84 @@ class AccountDetailViewModelTest : BaseTest() {
 
             assertEquals(-4_000L, state.groupTotalCents)
         }
+
+    private suspend fun givenPaidAndPending() {
+        givenAccount()
+        transactions.upsert(testTransaction("paid", "a"))
+        transactions.upsert(testTransaction("pending", "a", date = LocalDate(2026, 6, 10), settled = false))
+    }
+
+    @Test
+    fun `GIVEN a paid entry WHEN marking it pending THEN it is pending and undo restores the exact payment`() = runTest {
+        givenPaidAndPending()
+        val viewModel = viewModel()
+
+        viewModel.markEntryPending("paid")
+
+        assertNull(transactions.get("paid")?.settledOn)
+        assertEquals(listOf(AccountMessage.EntryPending), messenger.shown.map { it.message })
+        messenger.shown.single().undo?.invoke()
+        assertEquals(TEST_TODAY, transactions.get("paid")?.settledOn)
+    }
+
+    @Test
+    fun `GIVEN a pending entry WHEN marking it pending THEN nothing is written or announced`() = runTest {
+        givenPaidAndPending()
+        val viewModel = viewModel()
+
+        viewModel.markEntryPending("pending")
+
+        assertNull(transactions.get("pending")?.settledOn)
+        assertTrue(messenger.shown.isEmpty())
+    }
+
+    @Test
+    fun `GIVEN an entry just paid WHEN a tap asks for pending at once THEN the payment stays`() = runTest {
+        givenPaidAndPending()
+        val viewModel = viewModel()
+
+        viewModel.payEntry("pending")
+        viewModel.markEntryPending("pending")
+
+        assertEquals(TEST_TODAY, transactions.get("pending")?.settledOn)
+        assertEquals(listOf(AccountMessage.EntryPaid), messenger.shown.map { it.message })
+    }
+
+    @Test
+    fun `GIVEN an entry just marked pending WHEN a tap asks to pay at once THEN it stays pending`() = runTest {
+        givenPaidAndPending()
+        val viewModel = viewModel()
+
+        viewModel.markEntryPending("paid")
+        viewModel.payEntry("paid")
+
+        assertNull(transactions.get("paid")?.settledOn)
+        assertEquals(listOf(AccountMessage.EntryPending), messenger.shown.map { it.message })
+    }
+
+    @Test
+    fun `GIVEN an installment paid ahead WHEN marking it pending THEN undo brings the payment back`() = runTest {
+        givenPaidAndPending()
+        transactions.upsert(testTransaction("ahead", "a", date = LocalDate(2026, 7, 10)).copy(settledOn = TEST_TODAY, seriesId = "s", installmentNumber = 2))
+        val viewModel = viewModel()
+
+        viewModel.markEntryPending("ahead")
+
+        assertNull(transactions.get("ahead")?.settledOn)
+        assertEquals(LocalDate(2026, 7, 10), transactions.get("ahead")?.date)
+        messenger.shown.single().undo?.invoke()
+        assertEquals(TEST_TODAY, transactions.get("ahead")?.settledOn)
+    }
+
+    @Test
+    fun `GIVEN a balance adjustment WHEN marking it pending THEN it fails and stays settled`() = runTest {
+        givenPaidAndPending()
+        transactions.upsert(transactions.get("paid")!!.copy(id = "adjust", type = TransactionType.ADJUSTMENT))
+        val viewModel = viewModel()
+
+        viewModel.markEntryPending("adjust")
+
+        assertEquals(TEST_TODAY, transactions.get("adjust")?.settledOn)
+        assertEquals(listOf(AccountMessage.Failed), messenger.shown.map { it.message })
+    }
 }

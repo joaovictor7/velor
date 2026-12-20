@@ -11,6 +11,8 @@ internal interface HomeIntentReceiver : IntentReceiver<HomeIntentReceiver> {
     fun openLedger()
     fun openEntry(id: String)
     fun payEntry(id: String)
+
+    fun markEntryPending(id: String)
     fun openAccount(accountId: String)
     fun newAccount()
     fun openAccounts()
