@@ -81,15 +81,16 @@ fun BalanceHero(
         HeroCard(modifier = modifier, contentPadding = wideHeroPadding, spacing = wideHeroSpacing) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.lg),
                 verticalAlignment = Alignment.Bottom,
             ) {
                 HeroBalance(
-                balanceCents = balanceCents,
-                currencyCode = currencyCode,
-                otherCurrencies = otherCurrencies,
-                onOtherCurrenciesClick = onOtherCurrenciesClick,
-            )
+                    modifier = Modifier.weight(1f),
+                    balanceCents = balanceCents,
+                    currencyCode = currencyCode,
+                    otherCurrencies = otherCurrencies,
+                    onOtherCurrenciesClick = onOtherCurrenciesClick,
+                )
                 HeroFlows(
                     modifier = Modifier.width(VelorTheme.sizing.maxWidthFormNarrow),
                     incomeCents = incomeCents,
@@ -127,13 +128,14 @@ fun BalanceHero(
 
 @Composable
 private fun HeroBalance(
+    modifier: Modifier = Modifier,
     balanceCents: Long,
     currencyCode: String,
     otherCurrencies: List<CurrencyAmount>,
     onOtherCurrenciesClick: (() -> Unit)?,
 ) {
     val colors = VelorTheme.colors
-    Column(verticalArrangement = Arrangement.spacedBy(headerGap)) {
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(headerGap)) {
         Text(text = stringResource(Res.string.hero_balance), variant = TextVariant.Kicker, color = colors.heroMuted)
         MoneyText(
             cents = balanceCents,

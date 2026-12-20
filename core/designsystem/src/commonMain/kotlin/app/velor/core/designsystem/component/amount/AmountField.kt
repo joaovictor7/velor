@@ -15,9 +15,11 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
@@ -68,8 +70,11 @@ fun AmountField(
             .background(colors.surface, shape)
             .border(VelorTheme.stroke.regular, if (active) FlowType.Transfer.color() else colors.line, shape)
             .pointerInteraction(shape = shape)
-            .clearAndSetSemantics { contentDescription = spoken }
             .clickable(role = Role.Button, onClick = onClick)
+            .clearAndSetSemantics {
+                contentDescription = spoken
+                if (active) liveRegion = LiveRegionMode.Polite
+            }
             .padding(horizontal = VelorTheme.spacing.md, vertical = VelorTheme.spacing.xs),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.sm),
