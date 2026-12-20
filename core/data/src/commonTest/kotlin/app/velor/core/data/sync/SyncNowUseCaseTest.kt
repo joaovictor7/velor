@@ -1,0 +1,326 @@
+package app.velor.core.data.sync
+
+import app.velor.core.domain.finance.sync.SyncRemoteException
+import app.velor.core.domain.finance.sync.SyncTable
+import app.velor.core.domain.finance.usecase.SyncNowUseCase
+import app.velor.core.domain.finance.usecase.SyncOutcome
+import app.velor.core.testing.finance.FakeSyncServer
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.async
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertNotEquals
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.seconds
+
+class SyncNowUseCaseTest {
+
+    private val server = FakeSyncServer()
+    private val device = SyncDevice(server)
+    private val store = device.store
+    private val remote = device.remote
+
+    @Test
+    fun theLotsHaveAtMost500RowsInDependencyOrder() = runTest {
+        repeat(3) { store.categories.save(category("c$it")) }
+        repeat(600) { store.accounts.save(account("a$it")) }
+
+        val outcome = device.sync()
+
+        assertIs<SyncOutcome.Completed>(outcome)
+        assertEquals(listOf(500, 103), remote.pushes.map { it.first.size })
+        assertEquals(3, remote.pushes.first().first.categories.size)
+        assertEquals(0, store.pendingCount)
+    }
+
+    @Test
+    fun theBodyLimitCutsALotBeforeThe500Rows() = runTest {
+        repeat(100) { store.categories.save(category("c$it", name = "x".repeat(10_000))) }
+
+        device.sync()
+
+        assertTrue(remote.pushes.size > 3)
+        assertTrue(remote.pushes.all { it.first.size < 100 })
+        assertEquals(0, store.pendingCount)
+    }
+
+    @Test
+    fun baseVersionAndGeneratedFollowTheLocalRow() = runTest {
+        store.accounts.seed(account("sent"), version = 7)
+        store.accounts.save(account("sent", name = "Edited", updated = 5))
+        store.accounts.save(account("new"))
+        store.categories.save(category("default", systemKey = "food"))
+        store.categories.save(category("edited", systemKey = "pets", created = 1, updated = 3))
+        store.transactions.save(occurrence("generated"))
+        store.transactions.save(occurrence("changed", created = 1, updated = 4))
+
+        device.sync()
+
+        val push = remote.pushes.first().first
+        assertEquals(7L, push.accounts.single { it.value.id == "sent" }.baseVersion)
+        assertNull(push.accounts.single { it.value.id == "new" }.baseVersion)
+        assertEquals(listOf(true, false), push.categories.map { it.generated })
+        assertEquals(listOf(true, false), push.transactions.map { it.generated })
+    }
+
+    @Test
+    fun anAcceptedRowGetsTheServerVersionAndItsPendingMarkCleared() = runTest {
+        store.accounts.save(account("a"))
+
+        device.sync()
+
+        assertEquals(server.row(SyncTable.ACCOUNT, "a")?.version, store.accounts["a"]?.version)
+        assertEquals(0L, store.accounts["a"]?.pending)
+    }
+
+    @Test
+    fun anIgnoredGeneratedRowClearsItsMarkAndTheServerRowArrivesInThePull() = runTest {
+        val other = SyncDevice(server, "other")
+        other.store.categories.save(category("food", name = "From other", systemKey = "food", updated = 9))
+        other.sync()
+        store.categories.save(category("food", name = "Mine", systemKey = "food"))
+
+        device.sync()
+
+        assertEquals("From other", store.categories["food"]?.value?.name)
+        assertEquals(0L, store.categories["food"]?.pending)
+    }
+
+    @Test
+    fun anInvalidRowStaysPendingWithoutBlockingTheOthers() = runTest {
+        store.accounts.save(account("bad"))
+        store.accounts.save(account("good"))
+        server.invalidIds += "bad"
+
+        val outcome = device.sync()
+
+        assertIs<SyncOutcome.Completed>(outcome)
+        assertEquals(listOf("bad"), outcome.rejected.map { it.id })
+        assertEquals("name:INVALID_VALUE", outcome.rejected.single().problems.single().let { it.field + ":" + it.code })
+        assertEquals(1L, store.accounts["bad"]?.pending)
+        assertEquals(0L, store.accounts["good"]?.pending)
+        assertEquals(SyncNowUseCase.CODE_INVALID_ITEMS, store.readState().lastErrorCode)
+        assertEquals(1, remote.pushes.count { it.first.accounts.any { change -> change.value.id == "bad" } })
+    }
+
+    @Test
+    fun anUnreadablePendingRowDoesNotBlockTheSending() = runTest {
+        store.categories.save(category("broken"))
+        store.accounts.save(account("a"))
+        store.unreadable += "broken"
+
+        val outcome = device.sync()
+
+        assertIs<SyncOutcome.Completed>(outcome)
+        assertEquals(0L, store.accounts["a"]?.pending)
+        assertEquals(1L, store.categories["broken"]?.pending)
+    }
+
+    @Test
+    fun aLotWhoseAnswerWasLostIsSentAgainWithTheSameKey() = runTest {
+        store.accounts.save(account("a"))
+        remote.loseNextAnswer = true
+
+        assertEquals(SyncOutcome.Offline, device.sync())
+        assertEquals(SyncNowUseCase.CODE_NETWORK, store.readState().lastErrorCode)
+        assertIs<SyncOutcome.Completed>(device.sync())
+
+        assertEquals(2, remote.pushes.size)
+        assertEquals(remote.pushes[0].second, remote.pushes[1].second)
+        assertEquals(1, server.applied)
+    }
+
+    @Test
+    fun aLotEditedAfterAFailureGetsANewKey() = runTest {
+        store.accounts.save(account("a"))
+        remote.failures += SyncRemoteException.Network()
+        device.sync()
+        store.accounts.save(account("a", name = "Changed"))
+
+        device.sync()
+
+        assertNotEquals(remote.pushes[0].second, remote.pushes[1].second)
+    }
+
+    @Test
+    fun aReusedKeyIsRetriedOnceWithANewOne() = runTest {
+        store.accounts.save(account("a"))
+        remote.failures += SyncRemoteException.KeyReused()
+
+        assertIs<SyncOutcome.Completed>(device.sync())
+        assertEquals(2, remote.pushes.size)
+        assertNotEquals(remote.pushes[0].second, remote.pushes[1].second)
+    }
+
+    @Test
+    fun theUndoOfADeletionAlreadySentUsesTheVersionOfTheDeletionAsBase() = runTest {
+        store.accounts.save(account("a"))
+        device.sync()
+        store.accounts.delete("a", at(50))
+        device.sync()
+        val deletionVersion = server.row(SyncTable.ACCOUNT, "a")?.version
+
+        store.accounts.restore("a")
+        device.sync()
+
+        assertEquals(deletionVersion, remote.pushes.last().first.accounts.single().baseVersion)
+        assertNull(server.row(SyncTable.ACCOUNT, "a")?.deletedAt)
+        assertNull(store.accounts["a"]?.deletedAt)
+    }
+
+    @Test
+    fun everythingIsSentBeforeThePullAndTheOccurrencesAreCompletedAfterIt() = runTest {
+        store.accounts.save(account("a"))
+        remote.onPush = { device.log += "push" }
+        remote.onPull = { device.log += "pull" }
+
+        device.sync()
+
+        assertEquals(listOf("push", "pull", "complete"), device.log)
+    }
+
+    @Test
+    fun theOccurrencesAreNotCompletedWhenThePullFails() = runTest {
+        remote.onPush = { device.log += "push" }
+        remote.failures += SyncRemoteException.Network()
+
+        device.sync()
+
+        assertEquals(0, device.occurrencesCompleted)
+    }
+
+    @Test
+    fun thePullFollowsThePagesAndSavesTheCursor() = runTest {
+        val other = SyncDevice(server, "other")
+        repeat(5) { other.store.accounts.save(account("a$it")) }
+        other.sync()
+        remote.pageSize = 2
+
+        val outcome = device.sync()
+
+        assertIs<SyncOutcome.Completed>(outcome)
+        assertEquals(5, outcome.received)
+        assertEquals(5, store.accounts.rows.size)
+        assertEquals(listOf(null, "2", "4"), remote.pulls)
+        assertEquals("5", store.readState().cursor)
+
+        remote.pulls.clear()
+        device.sync()
+        assertEquals(listOf<String?>("5"), remote.pulls)
+    }
+
+    @Test
+    fun aSuccessfulRunRecordsTheMomentAndClearsTheError() = runTest {
+        remote.failures += SyncRemoteException.Network()
+        device.sync()
+        assertNull(store.readState().lastSuccessAt)
+
+        device.sync()
+
+        assertEquals(device.clock.now, store.readState().lastSuccessAt)
+        assertNull(store.readState().lastErrorCode)
+    }
+
+    @Test
+    fun eachRemoteFailureEndsInItsOwnOutcomeAndCode() = runTest {
+        val cases = listOf(
+            SyncRemoteException.InvalidSession() to (SyncOutcome.SessionInvalid to SyncNowUseCase.CODE_SESSION),
+            SyncRemoteException.EmailNotVerified() to
+                (SyncOutcome.EmailNotVerified to SyncNowUseCase.CODE_EMAIL_NOT_VERIFIED),
+            SyncRemoteException.UpdateRequired() to (SyncOutcome.UpdateRequired to SyncNowUseCase.CODE_UPDATE_REQUIRED),
+            SyncRemoteException.ServerFailure() to (SyncOutcome.ServerError to SyncNowUseCase.CODE_SERVER),
+        )
+        cases.forEach { (error, expected) ->
+            remote.failures += error
+            assertEquals(expected.first, device.sync())
+            assertEquals(expected.second, store.readState().lastErrorCode)
+        }
+    }
+
+    @Test
+    fun tooManyRequestsWaitsForTheTimeTheServerAsked() = runTest {
+        remote.failures += SyncRemoteException.TooManyRequests(30.seconds)
+
+        val first = device.sync()
+        assertEquals(30.seconds, assertIs<SyncOutcome.RateLimited>(first).retryAfter)
+        val calls = remote.pulls.size + remote.pushes.size
+
+        device.clock.now += 10.seconds
+        assertEquals(20.seconds, assertIs<SyncOutcome.RateLimited>(device.sync()).retryAfter)
+        assertEquals(calls, remote.pulls.size + remote.pushes.size)
+
+        device.clock.now += 25.seconds
+        assertIs<SyncOutcome.Completed>(device.sync())
+    }
+
+    @Test
+    fun aUserSwitchDuringTheCallWritesNothing() = runTest {
+        store.accounts.save(account("a"))
+        remote.onPush = { store.userId = "user-2" }
+
+        assertEquals(SyncOutcome.OwnerChanged, device.sync())
+
+        assertNull(store.readState().lastSuccessAt)
+        assertEquals(1L, store.accounts["a"]?.pending)
+        assertEquals(0L, store.accounts["a"]?.version)
+    }
+
+    @Test
+    fun aStorageThatIsNotReadyEndsTheRunWithoutTouchingTheServer() = runTest {
+        store.unavailable = true
+
+        assertEquals(SyncOutcome.StorageUnavailable, device.sync())
+        assertTrue(remote.pushes.isEmpty() && remote.pulls.isEmpty())
+    }
+
+    @Test
+    fun aCallDuringARunJoinsItInsteadOfStartingAnother() = runTest {
+        val gate = CompletableDeferred<Unit>()
+        remote.onPull = { gate.await() }
+
+        val first = async { device.sync() }
+        runCurrent()
+        val second = async { device.sync() }
+        runCurrent()
+        gate.complete(Unit)
+
+        assertIs<SyncOutcome.Completed>(first.await())
+        assertIs<SyncOutcome.Completed>(second.await())
+        assertEquals(1, remote.pulls.size)
+        assertIs<SyncOutcome.Completed>(device.sync())
+        assertEquals(2, remote.pulls.size)
+    }
+
+    @Test
+    fun thePrincipalCurrencyGoesWithTheFirstLotAndComesBackToTheOtherDevice() = runTest {
+        device.preference.choose("USD", at(10))
+
+        device.sync()
+
+        assertEquals("USD", remote.pushes.single().first.preferences?.principalCurrency)
+        assertEquals(0L, device.preference.state?.pendingChange)
+        val other = SyncDevice(server, "other")
+        other.sync()
+        assertEquals("USD", other.preference.state?.currency)
+        assertNull(other.remote.pushes.firstOrNull()?.first?.preferences)
+    }
+
+    @Test
+    fun aPendingPrincipalCurrencyStaysWhenTheServerHasAnother() = runTest {
+        val other = SyncDevice(server, "other")
+        other.preference.choose("EUR", at(10))
+        other.sync()
+        device.preference.choose("USD", at(20))
+
+        device.sync()
+
+        assertEquals("USD", server.preference?.principalCurrency)
+        assertEquals("USD", device.preference.state?.currency)
+        other.sync()
+        assertEquals("USD", other.preference.state?.currency)
+    }
+}

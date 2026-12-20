@@ -59,6 +59,16 @@ interface AccountDao {
     @Query("SELECT * FROM accounts WHERE pending_seq > 0 ORDER BY created_at, id LIMIT :limit")
     suspend fun findPending(limit: Int): List<AccountEntity>
 
+    /** Like [findPending], leaving out the rows with an id in [skip]. */
+    @Query(
+        "SELECT * FROM accounts WHERE pending_seq > 0 AND id NOT IN (:skip) ORDER BY created_at, id LIMIT :limit",
+    )
+    suspend fun findPendingExcept(limit: Int, skip: List<String>): List<AccountEntity>
+
+    /** Includes rows marked as deleted. */
+    @Query("SELECT * FROM accounts WHERE id IN (:ids)")
+    suspend fun findByIds(ids: List<String>): List<AccountEntity>
+
     @Query("SELECT COUNT(*) FROM accounts WHERE pending_seq > 0")
     fun observePendingCount(): Flow<Int>
 

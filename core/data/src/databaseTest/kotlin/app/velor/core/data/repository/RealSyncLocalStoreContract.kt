@@ -21,6 +21,7 @@ import app.velor.core.domain.finance.sync.SentRows
 import app.velor.core.domain.finance.sync.ServerDecision
 import app.velor.core.domain.finance.sync.ServerRecord
 import app.velor.core.domain.finance.sync.ServerWrites
+import app.velor.core.domain.finance.sync.SyncIds
 import app.velor.core.domain.finance.sync.SyncSnapshot
 import app.velor.core.domain.model.auth.AuthState
 import app.velor.core.domain.model.auth.AuthUser
@@ -208,7 +209,7 @@ abstract class RealSyncLocalStoreContract {
         try {
             val device = device()
             val owner = device.store.owner()
-            val result = device.store.applyFromServer(owner, serverBatch("a-server", "cursor-1"))
+            val result = device.store.applyFromServer(owner, SyncIds(), serverBatch("a-server", "cursor-1"))
 
             assertEquals("a-server", result)
             val stored = device.provider.use { db -> db.accountDao().find("a-server") }
@@ -230,7 +231,8 @@ abstract class RealSyncLocalStoreContract {
             val applied = CompletableDeferred<String?>()
             device.series.exclusively {
                 launch(Dispatchers.Default) {
-                    applied.complete(device.store.applyFromServer(owner, serverBatch("a-waiting", "cursor-w")))
+                    val batch = serverBatch("a-waiting", "cursor-w")
+                    applied.complete(device.store.applyFromServer(owner, SyncIds(), batch))
                 }
                 delay(HOLD_MS)
                 assertFalse(applied.isCompleted)
@@ -256,7 +258,7 @@ abstract class RealSyncLocalStoreContract {
             device.provider.state.first { it is UserDatabaseState.Ready && it.userId == other }
             device.provider.use { db -> db.accountDao().upsert(accountEntity("a-of-the-other")) }
 
-            assertNull(device.store.applyFromServer(first, serverBatch("a-server", "cursor-x")))
+            assertNull(device.store.applyFromServer(first, SyncIds(), serverBatch("a-server", "cursor-x")))
             assertNull(device.store.confirmSent(first, SentRows(accounts = sent)))
             assertFalse(device.store.recordSuccess(first, Instant.fromEpochMilliseconds(10)))
             assertFalse(device.store.recordFailure(first, Instant.fromEpochMilliseconds(11), "NETWORK"))
@@ -287,6 +289,89 @@ abstract class RealSyncLocalStoreContract {
             assertEquals(Instant.fromEpochMilliseconds(2_000), state.lastSuccessAt)
             assertEquals(Instant.fromEpochMilliseconds(2_000), state.lastAttemptAt)
             assertNull(state.lastErrorCode)
+        } finally {
+            finish()
+        }
+    }
+
+    @Test
+    fun pendingRowsThatCannotBeReadAreSkippedAndDoNotUseTheLimit() = realTime {
+        try {
+            val device = device()
+            device.provider.use { db ->
+                db.accountDao().upsert(accountEntity("a1").copy(openingDate = "not-a-date"))
+                db.accountDao().upsert(accountEntity("a2").copy(openingDate = "not-a-date"))
+                db.accountDao().upsert(accountEntity("a3"))
+                db.categoryDao().upsert(categoryEntity("c1"))
+            }
+
+            val batch = device.store.readPending(limit = 2)
+
+            assertEquals(listOf("c1"), batch.categories.map { it.value.id })
+            assertEquals(listOf("a3"), batch.accounts.map { it.value.id })
+            assertEquals(2, batch.unreadRecords)
+        } finally {
+            finish()
+        }
+    }
+
+    @Test
+    fun pendingRowsWithAnIdToSkipAreLeftOutWithoutHoldingBackTheNextTable() = realTime {
+        try {
+            val device = device()
+            device.provider.use { db ->
+                db.categoryDao().upsert(categoryEntity("c1"))
+                db.accountDao().upsert(accountEntity("a1"))
+            }
+
+            val batch = device.store.readPending(limit = 10, skip = setOf("c1"))
+
+            assertTrue(batch.categories.isEmpty())
+            assertEquals(listOf("a1"), batch.accounts.map { it.value.id })
+        } finally {
+            finish()
+        }
+    }
+
+    @Test
+    fun theServerBatchReadsOnlyTheRowsOfTheRequestedIdsAndReportsTheUnreadableOnes() = realTime {
+        try {
+            val device = device()
+            device.provider.use { db ->
+                db.accountDao().upsert(accountEntity("a1"))
+                db.accountDao().upsert(accountEntity("a2"))
+                db.accountDao().upsert(accountEntity("a3").copy(openingDate = "not-a-date"))
+            }
+            var seen: SyncSnapshot? = null
+
+            device.store.applyFromServer(device.store.owner(), SyncIds(accounts = setOf("a1", "a3", "missing"))) {
+                seen = it
+                ServerDecision(ServerWrites(), result = Unit)
+            }
+
+            assertEquals(listOf("a1"), seen?.accounts?.map { it.value.id })
+            assertEquals(setOf("a3"), seen?.unreadIds)
+            assertEquals(1, seen?.unreadRecords)
+        } finally {
+            finish()
+        }
+    }
+
+    @Test
+    fun aServerDeletionOverAPendingRowIsStoredAndTheMarkDropped() = realTime {
+        try {
+            val device = device()
+            device.provider.use { db -> db.accountDao().upsert(accountEntity("a1")) }
+            val deleted = ServerRecord(account("a1"), deletedAt = Instant.fromEpochMilliseconds(8), version = 40)
+
+            device.store.applyFromServer(device.store.owner(), SyncIds(accounts = setOf("a1"))) {
+                ServerDecision(ServerWrites(accounts = listOf(deleted)), result = Unit)
+            }
+
+            val stored = device.provider.use { db -> db.accountDao().find("a1") }
+            assertEquals(8L, stored?.deletedAt)
+            assertEquals(40L, stored?.version)
+            assertEquals(0L, stored?.pendingSeq)
         } finally {
             finish()
         }

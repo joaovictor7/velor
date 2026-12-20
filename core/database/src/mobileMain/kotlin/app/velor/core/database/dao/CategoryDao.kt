@@ -65,6 +65,16 @@ interface CategoryDao {
     @Query("SELECT * FROM categories WHERE pending_seq > 0 ORDER BY created_at, id LIMIT :limit")
     suspend fun findPending(limit: Int): List<CategoryEntity>
 
+    /** Like [findPending], leaving out the rows with an id in [skip]. */
+    @Query(
+        "SELECT * FROM categories WHERE pending_seq > 0 AND id NOT IN (:skip) ORDER BY created_at, id LIMIT :limit",
+    )
+    suspend fun findPendingExcept(limit: Int, skip: List<String>): List<CategoryEntity>
+
+    /** Includes rows marked as deleted. */
+    @Query("SELECT * FROM categories WHERE id IN (:ids)")
+    suspend fun findByIds(ids: List<String>): List<CategoryEntity>
+
     @Query("SELECT COUNT(*) FROM categories WHERE pending_seq > 0")
     fun observePendingCount(): Flow<Int>
 

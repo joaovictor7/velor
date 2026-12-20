@@ -1,10 +1,13 @@
 package app.velor.core.data.repository
 
+import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.preferencesOf
 import androidx.datastore.preferences.core.stringPreferencesKey
 import app.cash.turbine.test
 import app.velor.core.data.datasource.PreferenceDataSource
+import app.velor.core.domain.finance.exchange.StorageOwner
+import app.velor.core.domain.finance.sync.ServerPreference
 import app.velor.core.domain.model.auth.AuthState
 import app.velor.core.domain.model.auth.AuthUser
 import app.velor.core.domain.repository.AuthRepository
@@ -24,6 +27,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
+import kotlin.time.Instant
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class PrincipalCurrencyRepositoryImplTest : BaseTest() {
@@ -38,6 +42,14 @@ class PrincipalCurrencyRepositoryImplTest : BaseTest() {
         override suspend fun <T> setData(key: Preferences.Key<T>, value: T) {
             if (failWrites) throw IOException("write failed")
             state.update { current -> current.toMutablePreferences().also { it[key] = value } }
+        }
+
+        override suspend fun <T> update(block: (MutablePreferences) -> T): T {
+            if (failWrites) throw IOException("write failed")
+            val edited = state.value.toMutablePreferences()
+            val result = block(edited)
+            state.value = edited
+            return result
         }
 
         override suspend fun <T> removeData(key: Preferences.Key<T>) {
@@ -158,7 +170,9 @@ class PrincipalCurrencyRepositoryImplTest : BaseTest() {
     @Test
     fun `GIVEN a stored code that is not supported WHEN observing THEN the default is used`() = runTest {
         repository.set("USD")
-        val key = stringPreferencesKey(preferences.state.value.asMap().keys.single().name)
+        val key = stringPreferencesKey(
+            preferences.state.value.asMap().keys.single { !it.name.contains("meta") }.name,
+        )
         preferences.setData(key, "XXX")
 
         assertEquals("BRL", repository.get())
@@ -168,10 +182,13 @@ class PrincipalCurrencyRepositoryImplTest : BaseTest() {
     fun `GIVEN the stored key WHEN reading its name THEN it does not expose the user id`() = runTest {
         repository.set("USD")
 
-        val name = preferences.state.value.asMap().keys.single().name
-        assertEquals(false, name.contains("user-1"))
-        assertEquals(true, name.startsWith("principal_currency_"))
-        assertEquals(stringPreferencesKey(name), preferences.state.value.asMap().keys.single())
+        val keys = preferences.state.value.asMap().keys
+        assertEquals(2, keys.size)
+        keys.forEach { key ->
+            assertEquals(false, key.name.contains("user-1"))
+            assertEquals(true, key.name.startsWith("principal_currency_"))
+            assertEquals(stringPreferencesKey(key.name), key)
+        }
     }
 
     @Test
@@ -245,5 +262,67 @@ class PrincipalCurrencyRepositoryImplTest : BaseTest() {
         assertEquals("BRL", repository.get())
         repository.set("USD")
         assertEquals("USD", repository.get())
+    }
+
+    @Test
+    fun `GIVEN a chosen currency WHEN reading the pending choice THEN it is pending until confirmed`() = runTest {
+        assertEquals(null, repository.readPending())
+        repository.set("USD")
+        val pending = repository.readPending()
+        assertEquals("USD", pending?.currency)
+        assertEquals(1L, pending?.pendingChange)
+
+        assertEquals(true, repository.confirmSent(StorageOwner("user-1"), checkNotNull(pending), 12))
+        assertEquals(null, repository.readPending())
+    }
+
+    @Test
+    fun `GIVEN a choice changed after it was read WHEN confirming THEN it stays pending with the version kept`() =
+        runTest {
+            repository.set("USD")
+            val read = checkNotNull(repository.readPending())
+            repository.set("EUR")
+
+            assertEquals(false, repository.confirmSent(StorageOwner("user-1"), read, 12))
+
+            val pending = checkNotNull(repository.readPending())
+            assertEquals("EUR", pending.currency)
+            assertEquals(12L, pending.version)
+        }
+
+    @Test
+    fun `GIVEN a pending choice WHEN the server value arrives THEN the local choice stays`() = runTest {
+        repository.set("USD")
+
+        val incoming = ServerPreference("EUR", Instant.fromEpochMilliseconds(5), 9)
+        val applied = repository.applyFromServer(StorageOwner("user-1"), incoming)
+
+        assertEquals(false, applied)
+        assertEquals("USD", repository.get())
+    }
+
+    @Test
+    fun `GIVEN a confirmed choice WHEN a newer server value arrives THEN it replaces it`() = runTest {
+        repository.set("USD")
+        repository.confirmSent(StorageOwner("user-1"), checkNotNull(repository.readPending()), 3)
+
+        val server = ServerPreference("EUR", Instant.fromEpochMilliseconds(5), 9)
+        assertEquals(true, repository.applyFromServer(StorageOwner("user-1"), server))
+
+        assertEquals("EUR", repository.get())
+        assertEquals(null, repository.readPending())
+    }
+
+    @Test
+    fun `GIVEN another owner WHEN writing the synchronization THEN nothing is written`() = runTest {
+        repository.set("USD")
+        val read = checkNotNull(repository.readPending())
+        val other = StorageOwner("user-2")
+
+        assertEquals(null, repository.confirmSent(other, read, 3))
+        val incoming = ServerPreference("EUR", Instant.fromEpochMilliseconds(5), 9)
+        assertEquals(null, repository.applyFromServer(other, incoming))
+        assertEquals("USD", repository.get())
+        assertEquals(1L, repository.readPending()?.pendingChange)
     }
 }

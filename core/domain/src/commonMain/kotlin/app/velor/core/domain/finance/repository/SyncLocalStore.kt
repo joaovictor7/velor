@@ -4,6 +4,7 @@ import app.velor.core.domain.finance.exchange.StorageOwner
 import app.velor.core.domain.finance.sync.PendingBatch
 import app.velor.core.domain.finance.sync.SentRows
 import app.velor.core.domain.finance.sync.ServerDecision
+import app.velor.core.domain.finance.sync.SyncIds
 import app.velor.core.domain.finance.sync.SyncSnapshot
 import app.velor.core.domain.finance.sync.SyncState
 import kotlinx.coroutines.flow.Flow
@@ -20,8 +21,11 @@ interface SyncLocalStore {
     /** Whose database is open now; fails with [FinanceStorageUnavailableException] when there is none ready. */
     suspend fun owner(): StorageOwner
 
-    /** At most [limit] rows with a change not yet sent, deleted ones included, in dependency order. */
-    suspend fun readPending(limit: Int): PendingBatch
+    /**
+     * At most [limit] rows with a change not yet sent, deleted ones included, in dependency order. Rows with an id in
+     * [skip] and rows that cannot be read are left out and never count against the limit or hold back a later table.
+     */
+    suspend fun readPending(limit: Int, skip: Set<String> = emptySet()): PendingBatch
 
     /** How many rows have a change not yet sent; emits only while the storage is ready. */
     fun observePendingCount(): Flow<Int>
@@ -33,11 +37,12 @@ interface SyncLocalStore {
     suspend fun confirmSent(owner: StorageOwner, rows: SentRows): Int?
 
     /**
-     * In one write transaction, under the series exclusion: reads every row, calls [decide] (pure) and writes what it
-     * returns exactly as given, without marking pending, together with its cursor. Nothing is written when any write
-     * fails. Returns the result of [decide], or null, without reading or writing, for a different [owner].
+     * In one write transaction, under the series exclusion: reads the rows with the given [ids], calls [decide] (pure)
+     * and writes what it returns exactly as given, without marking pending, together with its cursor. Nothing is
+     * written when any write fails. Returns the result of [decide], or null, without reading or writing, for a
+     * different [owner].
      */
-    suspend fun <R> applyFromServer(owner: StorageOwner, decide: (SyncSnapshot) -> ServerDecision<R>): R?
+    suspend fun <R> applyFromServer(owner: StorageOwner, ids: SyncIds, decide: (SyncSnapshot) -> ServerDecision<R>): R?
 
     suspend fun readState(): SyncState
 

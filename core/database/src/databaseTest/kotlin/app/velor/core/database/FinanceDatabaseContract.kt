@@ -656,8 +656,8 @@ abstract class FinanceDatabaseContract {
         db.accountDao().upsert(account("a-conflict"))
         assertEquals(setOf("a-local", "a-conflict"), db.pendingIds())
 
-        val result = db.applyServerChange { snapshot ->
-            assertEquals(setOf("a-local", "a-conflict"), snapshot.accounts.map { it.id }.toSet())
+        val result = db.applyServerChange(RowIds(accounts = setOf("a-conflict", "a-new"))) { snapshot ->
+            assertEquals(setOf("a-conflict"), snapshot.accounts.map { it.id }.toSet())
             ServerChange(
                 accounts = listOf(
                     account("a-new").copy(version = 7),
@@ -685,9 +685,9 @@ abstract class FinanceDatabaseContract {
         assertEquals(13L, db.transactionDao().find("t-new")?.version)
         assertEquals("cursor-1", db.syncStateDao().find()?.cursor)
 
-        db.applyServerChange { ServerChange(result = Unit) }
+        db.applyServerChange(RowIds()) { ServerChange(result = Unit) }
         assertEquals("cursor-1", db.syncStateDao().find()?.cursor)
-        db.applyServerChange { ServerChange(cursor = "cursor-2", result = Unit) }
+        db.applyServerChange(RowIds()) { ServerChange(cursor = "cursor-2", result = Unit) }
         assertEquals("cursor-2", db.syncStateDao().find()?.cursor)
         finish(user)
     }
@@ -696,7 +696,7 @@ abstract class FinanceDatabaseContract {
     fun serverBatchThatFailsKeepsNeitherRowsNorCursor() = runTest {
         val user = "user-server-rollback"
         val db = database(user)
-        db.applyServerChange { ServerChange(cursor = "before", result = Unit) }
+        db.applyServerChange(RowIds()) { ServerChange(cursor = "before", result = Unit) }
         db.useWriterConnection { connection ->
             connection.usePrepared(
                 "CREATE TRIGGER reject_server_boom BEFORE INSERT ON transactions WHEN NEW.id = 'boom' " +
@@ -705,7 +705,7 @@ abstract class FinanceDatabaseContract {
         }
 
         val failed = runCatching {
-            db.applyServerChange { _ ->
+            db.applyServerChange(RowIds()) { _ ->
                 ServerChange(
                     accounts = listOf(account("a-new").copy(version = 3)),
                     transactions = listOf(expense("boom", "a-new", "2026-06-10")),
@@ -807,7 +807,7 @@ abstract class FinanceDatabaseContract {
         assertEquals(3_000L, failed?.lastAttemptAt)
         assertEquals("SERVER", failed?.lastError)
 
-        db.applyServerChange { ServerChange(cursor = "cursor-9", result = Unit) }
+        db.applyServerChange(RowIds()) { ServerChange(cursor = "cursor-9", result = Unit) }
         db.syncStateDao().recordSuccess(at = 4_000)
         val ok = db.syncStateDao().find()
         assertEquals("cursor-9", ok?.cursor)

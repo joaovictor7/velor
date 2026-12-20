@@ -17,6 +17,7 @@ import app.velor.core.domain.finance.provider.FinanceClock
 import app.velor.core.domain.finance.provider.IdGenerator
 import app.velor.core.domain.finance.repository.InstitutionRepository
 import app.velor.core.domain.finance.repository.PrincipalCurrencyRepository
+import app.velor.core.domain.finance.sync.PrincipalCurrencySync
 import app.velor.core.domain.repository.AppPreferencesRepository
 import app.velor.core.domain.repository.BffEndpointRepository
 import app.velor.core.domain.repository.SystemBarsThemeRepository
@@ -24,6 +25,7 @@ import org.koin.core.module.Module
 import org.koin.core.module.dsl.singleOf
 import org.koin.core.qualifier.named
 import org.koin.dsl.bind
+import org.koin.dsl.binds
 import org.koin.dsl.module
 
 internal expect val coreDataPlatformModule: Module
@@ -39,7 +41,10 @@ private val coreDataCommonModule = module {
     singleOf(::SystemBarsThemeRepositoryImpl) bind SystemBarsThemeRepository::class
     singleOf(::AppPreferencesRepositoryImpl) bind AppPreferencesRepository::class
     singleOf(::BffEndpointRepositoryImpl) bind BffEndpointRepository::class
-    singleOf(::PrincipalCurrencyRepositoryImpl) bind PrincipalCurrencyRepository::class
+    singleOf(::PrincipalCurrencyRepositoryImpl) binds arrayOf(
+        PrincipalCurrencyRepository::class,
+        PrincipalCurrencySync::class,
+    )
     singleOf(::InstitutionRepositoryImpl) bind InstitutionRepository::class
 }
 

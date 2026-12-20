@@ -4,13 +4,13 @@ import app.velor.core.data.database.UserDatabaseProvider
 import app.velor.core.data.database.observe
 import app.velor.core.data.database.use
 import app.velor.core.data.database.useOwned
-import app.velor.core.data.mapper.readable
 import app.velor.core.data.mapper.toDomain
 import app.velor.core.data.mapper.toEntity
 import app.velor.core.database.DATABASE_VERSION
 import app.velor.core.database.DatabaseSnapshot
 import app.velor.core.database.SentRow as SentEntityRow
 import app.velor.core.database.SentRows as SentEntityRows
+import app.velor.core.database.RowIds
 import app.velor.core.database.ServerChange
 import app.velor.core.database.VelorDatabase
 import app.velor.core.database.applyServerChange
@@ -33,6 +33,7 @@ import app.velor.core.domain.finance.sync.SentRow
 import app.velor.core.domain.finance.sync.SentRows
 import app.velor.core.domain.finance.sync.ServerDecision
 import app.velor.core.domain.finance.sync.ServerRecord
+import app.velor.core.domain.finance.sync.SyncIds
 import app.velor.core.domain.finance.sync.SyncRecord
 import app.velor.core.domain.finance.sync.SyncSnapshot
 import app.velor.core.domain.finance.sync.SyncState
@@ -49,19 +50,29 @@ internal class SyncLocalStoreImpl(
 
     override suspend fun owner(): StorageOwner = databases.useOwned { userId, _ -> StorageOwner(userId) }
 
-    override suspend fun readPending(limit: Int): PendingBatch = databases.use { db ->
-        val pending = db.readPending(limit)
-        val categories = pending.categories.readable("categories") { it.toSync() }
-        val accounts = pending.accounts.readable("accounts") { it.toSync() }
-        val series = pending.series.readable("series") { it.toSync() }
-        val transactions = pending.transactions.readable("transactions") { it.toSync() }
-        PendingBatch(
-            categories = categories.rows,
-            accounts = accounts.rows,
-            series = series.rows,
-            transactions = transactions.rows,
-            unreadRecords = listOf(categories, accounts, series, transactions).sumOf { it.errorTypes.size },
-        )
+    override suspend fun readPending(limit: Int, skip: Set<String>): PendingBatch = databases.use { db ->
+        val excluded = skip.toMutableSet()
+        var unread = 0
+        while (true) {
+            val pending = db.readPending(limit, excluded)
+            val categories = pending.categories.syncRows({ it.id }) { it.toSync() }
+            val accounts = pending.accounts.syncRows({ it.id }) { it.toSync() }
+            val series = pending.series.syncRows({ it.id }) { it.toSync() }
+            val transactions = pending.transactions.syncRows({ it.id }) { it.toSync() }
+            val unreadNow = categories.unreadIds + accounts.unreadIds + series.unreadIds + transactions.unreadIds
+            if (unreadNow.isEmpty()) {
+                return@use PendingBatch(
+                    categories = categories.rows,
+                    accounts = accounts.rows,
+                    series = series.rows,
+                    transactions = transactions.rows,
+                    unreadRecords = unread,
+                )
+            }
+            unread += unreadNow.size
+            excluded += unreadNow
+        }
+        error("unreachable")
     }
 
     override fun observePendingCount(): Flow<Int> = databases.observe { db ->
@@ -87,11 +98,15 @@ internal class SyncLocalStoreImpl(
             )
         }
 
-    override suspend fun <R> applyFromServer(owner: StorageOwner, decide: (SyncSnapshot) -> ServerDecision<R>): R? =
-        seriesRepository.exclusively {
+    override suspend fun <R> applyFromServer(
+        owner: StorageOwner,
+        ids: SyncIds,
+        decide: (SyncSnapshot) -> ServerDecision<R>,
+    ): R? = seriesRepository.exclusively {
             databases.useOwned { userId, db ->
                 if (StorageOwner(userId) != owner) return@useOwned null
-                db.applyServerChange { snapshot ->
+                val rowIds = RowIds(ids.accounts, ids.categories, ids.series, ids.transactions)
+                db.applyServerChange(rowIds) { snapshot ->
                     val decision = decide(snapshot.toSync())
                     val writes = decision.writes
                     ServerChange(
@@ -138,18 +153,35 @@ private fun TransactionSeriesEntity.toSync() = SyncRecord(toDomain(), deletedAt.
 
 private fun TransactionEntity.toSync() = SyncRecord(toDomain(), deletedAt.toInstant(), version, pendingSeq)
 
+private class SyncRows<T>(val rows: List<SyncRecord<T>>, val unreadIds: List<String>)
+
+private inline fun <E, T> List<E>.syncRows(id: (E) -> String, convert: (E) -> SyncRecord<T>): SyncRows<T> {
+    val rows = ArrayList<SyncRecord<T>>(size)
+    val unread = ArrayList<String>()
+    forEach { entity ->
+        try {
+            rows += convert(entity)
+        } catch (error: IllegalArgumentException) {
+            unread += id(entity)
+        }
+    }
+    return SyncRows(rows, unread)
+}
+
 private fun DatabaseSnapshot.toSync(): SyncSnapshot {
-    val readableCategories = categories.readable("categories") { it.toSync() }
-    val readableAccounts = accounts.readable("accounts") { it.toSync() }
-    val readableSeries = series.readable("series") { it.toSync() }
-    val readableTransactions = transactions.readable("transactions") { it.toSync() }
+    val readableCategories = categories.syncRows({ it.id }) { it.toSync() }
+    val readableAccounts = accounts.syncRows({ it.id }) { it.toSync() }
+    val readableSeries = series.syncRows({ it.id }) { it.toSync() }
+    val readableTransactions = transactions.syncRows({ it.id }) { it.toSync() }
+    val unread = readableCategories.unreadIds + readableAccounts.unreadIds + readableSeries.unreadIds +
+        readableTransactions.unreadIds
     return SyncSnapshot(
         categories = readableCategories.rows,
         accounts = readableAccounts.rows,
         series = readableSeries.rows,
         transactions = readableTransactions.rows,
-        unreadRecords = listOf(readableCategories, readableAccounts, readableSeries, readableTransactions)
-            .sumOf { it.errorTypes.size },
+        unreadRecords = unread.size,
+        unreadIds = unread.toSet(),
     )
 }
 

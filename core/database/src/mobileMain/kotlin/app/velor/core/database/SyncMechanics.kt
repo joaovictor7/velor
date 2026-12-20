@@ -24,19 +24,21 @@ class PendingRows(
 }
 
 /**
- * Reads at most [limit] pending rows in one read transaction, in dependency order: categories, then accounts, then
- * series, then transactions. A later table only has rows in the result when no earlier table has pending rows left.
+ * Reads at most [limit] pending rows with an id outside [skip] in one read transaction, in dependency order:
+ * categories, then accounts, then series, then transactions. A later table only has rows in the result when no earlier
+ * table has pending rows left (outside [skip]).
  */
-suspend fun VelorDatabase.readPending(limit: Int): PendingRows = useReaderConnection {
+suspend fun VelorDatabase.readPending(limit: Int, skip: Set<String> = emptySet()): PendingRows = useReaderConnection {
+    val skipped = skip.toList()
     it.deferredTransaction {
         var left = limit.coerceAtLeast(0)
-        val categories = if (left > 0) categoryDao().findPending(left) else emptyList()
+        val categories = if (left > 0) categoryDao().findPendingExcept(left, skipped) else emptyList()
         left -= categories.size
-        val accounts = if (left > 0) accountDao().findPending(left) else emptyList()
+        val accounts = if (left > 0) accountDao().findPendingExcept(left, skipped) else emptyList()
         left -= accounts.size
-        val series = if (left > 0) transactionSeriesDao().findPending(left) else emptyList()
+        val series = if (left > 0) transactionSeriesDao().findPendingExcept(left, skipped) else emptyList()
         left -= series.size
-        val transactions = if (left > 0) transactionDao().findPending(left) else emptyList()
+        val transactions = if (left > 0) transactionDao().findPendingExcept(left, skipped) else emptyList()
         PendingRows(accounts, categories, series, transactions)
     }
 }
@@ -77,14 +79,33 @@ class ServerChange<out R>(
     val result: R,
 )
 
+class RowIds(
+    val accounts: Set<String> = emptySet(),
+    val categories: Set<String> = emptySet(),
+    val series: Set<String> = emptySet(),
+    val transactions: Set<String> = emptySet(),
+)
+
+private const val ID_CHUNK = 500
+
+private suspend fun <E> Set<String>.findChunked(find: suspend (List<String>) -> List<E>): List<E> =
+    chunked(ID_CHUNK).flatMap { find(it) }
+
+private suspend fun VelorDatabase.readByIds(ids: RowIds) = DatabaseSnapshot(
+    accounts = ids.accounts.findChunked { accountDao().findByIds(it) },
+    categories = ids.categories.findChunked { categoryDao().findByIds(it) },
+    series = ids.series.findChunked { transactionSeriesDao().findByIds(it) },
+    transactions = ids.transactions.findChunked { transactionDao().findByIds(it) },
+)
+
 /**
- * In one write transaction: reads every row, asks [decide] (pure) what to write and writes it, with the cursor. A
- * failure in any write keeps none. Returns the result of [decide].
+ * In one write transaction: reads the rows with the given [ids], asks [decide] (pure) what to write and writes it, with
+ * the cursor. A failure in any write keeps none. Returns the result of [decide].
  */
-suspend fun <R> VelorDatabase.applyServerChange(decide: (DatabaseSnapshot) -> ServerChange<R>): R =
+suspend fun <R> VelorDatabase.applyServerChange(ids: RowIds, decide: (DatabaseSnapshot) -> ServerChange<R>): R =
     useWriterConnection {
         it.immediateTransaction {
-            val change = decide(readAll())
+            val change = decide(readByIds(ids))
             change.categories.forEach { row -> categoryDao().upsertFromServer(row) }
             change.accounts.forEach { row -> accountDao().upsertFromServer(row) }
             change.series.forEach { row -> transactionSeriesDao().upsertFromServer(row) }

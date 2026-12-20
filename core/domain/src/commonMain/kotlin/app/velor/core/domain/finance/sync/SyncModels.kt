@@ -48,13 +48,25 @@ class SentRows(
     val transactions: List<SentRow> = emptyList(),
 )
 
-/** Every row of the user's database, deleted ones included, read in the transaction that applies a server batch. */
+/** The ids of the rows a server page touches. */
+class SyncIds(
+    val categories: Set<String> = emptySet(),
+    val accounts: Set<String> = emptySet(),
+    val series: Set<String> = emptySet(),
+    val transactions: Set<String> = emptySet(),
+)
+
+/**
+ * The local rows with the requested ids, deleted ones included, read in the transaction that applies a server batch.
+ * [unreadIds] are requested ids whose row exists but could not be read: they must not be overwritten.
+ */
 class SyncSnapshot(
     val categories: List<SyncRecord<Category>>,
     val accounts: List<SyncRecord<FinancialAccount>>,
     val series: List<SyncRecord<TransactionSeries>>,
     val transactions: List<SyncRecord<FinancialTransaction>>,
     val unreadRecords: Int = 0,
+    val unreadIds: Set<String> = emptySet(),
 ) {
     override fun toString() =
         "SyncSnapshot(categories=${categories.size}, accounts=${accounts.size}, series=${series.size}, " +
