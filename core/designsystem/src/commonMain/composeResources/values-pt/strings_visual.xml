@@ -75,4 +75,6 @@
     <string name="installment_count_description">%1$d de %2$d parcelas</string>
     <string name="purchase_total_label">Total da compra</string>
     <string name="purchase_total_before">antes %1$s</string>
+    <string name="status_invoice_of_month">fatura de %1$s</string>
+    <string name="status_next_invoice">próxima fatura</string>
 </resources>

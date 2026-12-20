@@ -17,9 +17,14 @@ import kotlinx.datetime.LocalDate
 
 enum class LedgerEntryKind { Expense, Income, Transfer, Adjustment }
 
-enum class LedgerEntryStatus { Settled, Pending, Overdue, OnInvoice }
+/** [NextInvoice] and [NextInvoicePaid]: the entry keeps its date but counts in the later month of its statement. */
+enum class LedgerEntryStatus { Settled, Pending, Overdue, OnInvoice, NextInvoice, NextInvoicePaid }
 
-/** A transaction as the lists and the detail show it; [amountCents] follows the point of view it was built for. */
+/**
+ * A transaction as the lists and the detail show it; [amountCents] follows the point of view it was built for.
+ * [statementMonth] (1 to 12) is the month where a [LedgerEntryStatus.NextInvoice] or
+ * [LedgerEntryStatus.NextInvoicePaid] entry counts.
+ */
 data class LedgerEntry(
     val id: String,
     val kind: LedgerEntryKind,
@@ -49,6 +54,7 @@ data class LedgerEntry(
     val accountLogoShared: Boolean = false,
     val counterAccountLogoShared: Boolean = false,
     val currencyCode: String = DEFAULT_CURRENCY_CODE,
+    val statementMonth: Int? = null,
 )
 
 /**

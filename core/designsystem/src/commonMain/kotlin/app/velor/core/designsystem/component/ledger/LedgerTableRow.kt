@@ -94,12 +94,13 @@ fun LedgerTableRow(
     urgency: DueUrgency = DueUrgency.Later,
     resolved: Boolean = false,
     payDescription: String? = null,
+    statementMonth: Int? = null,
     onPay: (() -> Unit)? = null,
     onClick: () -> Unit,
 ) {
     val colors = VelorTheme.colors
     val columns = level.columns()
-    val statusLabel = status?.label()
+    val statusLabel = status?.label(statementMonth)
     val accountText = account?.let { origin -> transferTo?.let { "$origin$TRANSFER_SEPARATOR$it" } ?: origin }
     val detail = listOfNotNull(
         meta,
@@ -180,7 +181,7 @@ fun LedgerTableRow(
                 }
                 if (level.showStatus) {
                     Box(modifier = Modifier.width(columns.status)) {
-                        if (status != null) StatusBadge(status = status)
+                        if (status != null) StatusBadge(status = status, statementMonth = statementMonth)
                     }
                 }
                 MoneyText(

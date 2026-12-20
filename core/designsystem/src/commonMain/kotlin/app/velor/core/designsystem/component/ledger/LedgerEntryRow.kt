@@ -58,6 +58,7 @@ fun LedgerEntryRow(
         currencyCode = entry.currencyCode,
         amountType = entry.amountType(),
         status = entry.statusType(),
+        statementMonth = entry.statementMonth,
         note = note,
         noteColor = when (urgency) {
             DueUrgency.Overdue -> colors.expense
@@ -68,16 +69,22 @@ fun LedgerEntryRow(
         payDescription = entry.payDescription(title),
         onPay = if (entry.canPay) onPay else null,
         urgency = urgency,
-        resolved = entry.status == LedgerEntryStatus.Settled,
+        resolved = entry.isPaid,
         reservePayColumn = reservePayColumn,
         onClick = onClick,
     )
 }
 
+internal val LedgerEntry.isPaid: Boolean
+    get() = status == LedgerEntryStatus.Settled || status == LedgerEntryStatus.NextInvoicePaid
+
+internal val LedgerEntry.countsInLaterMonth: Boolean
+    get() = status == LedgerEntryStatus.NextInvoice || status == LedgerEntryStatus.NextInvoicePaid
+
 @Composable
 internal fun LedgerEntry.payDescription(title: String): String {
     val income = kind == LedgerEntryKind.Income
-    return if (status == LedgerEntryStatus.Settled) {
+    return if (isPaid) {
         stringResource(if (income) Res.string.status_received else Res.string.status_paid)
     } else {
         stringResource(if (income) Res.string.ledger_entry_mark_received else Res.string.ledger_entry_mark_paid, title)
@@ -129,7 +136,7 @@ fun LedgerEntry.dueUrgency(): DueUrgency = when {
 }
 
 fun LedgerEntry.amountType(): MoneyType = when {
-    outOfCalc || kind == LedgerEntryKind.Adjustment -> MoneyType.Muted
+    outOfCalc || countsInLaterMonth || kind == LedgerEntryKind.Adjustment -> MoneyType.Muted
     kind == LedgerEntryKind.Income -> MoneyType.Income
     else -> MoneyType.Neutral
 }
@@ -137,6 +144,8 @@ fun LedgerEntry.amountType(): MoneyType = when {
 fun LedgerEntry.statusType(): StatusType? = when {
     outOfCalc -> StatusType.OutOfCalc
     status == LedgerEntryStatus.OnInvoice -> StatusType.OnInvoice
+    status == LedgerEntryStatus.NextInvoice -> StatusType.NextInvoice
+    status == LedgerEntryStatus.NextInvoicePaid -> StatusType.NextInvoicePaid
     status == LedgerEntryStatus.Overdue -> StatusType.Overdue
     status == LedgerEntryStatus.Pending && dueToday -> StatusType.DueToday
     status == LedgerEntryStatus.Pending ->
@@ -189,6 +198,12 @@ private fun Preview() {
                         onPay = { },
                         onClick = { },
                     )
+                    listOf(LedgerEntryStatus.NextInvoice, LedgerEntryStatus.NextInvoicePaid).forEach { status ->
+                        LedgerEntryRow(
+                            entry = entry.copy(status = status, canPay = false, statementMonth = 1),
+                            onClick = { },
+                        )
+                    }
                 }
             }
         }

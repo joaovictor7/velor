@@ -75,4 +75,6 @@
     <string name="installment_count_description">%1$d of %2$d installments</string>
     <string name="purchase_total_label">Purchase total</string>
     <string name="purchase_total_before">before %1$s</string>
+    <string name="status_invoice_of_month">%1$s statement</string>
+    <string name="status_next_invoice">next statement</string>
 </resources>

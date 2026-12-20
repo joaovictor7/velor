@@ -87,6 +87,7 @@ fun LedgerRow(
     urgency: DueUrgency = DueUrgency.Later,
     resolved: Boolean = false,
     reservePayColumn: Boolean = true,
+    statementMonth: Int? = null,
     onClick: () -> Unit,
 ) {
     val rowShape = RoundedCornerShape(VelorTheme.radius.small)
@@ -152,7 +153,7 @@ fun LedgerRow(
                         variant = TextVariant.AmountSmall,
                         showSign = showSign,
                     )
-                    if (status != null && note == null) StatusBadge(status = status)
+                    if (status != null && note == null) StatusBadge(status = status, statementMonth = statementMonth)
                 }
             }
             when {
