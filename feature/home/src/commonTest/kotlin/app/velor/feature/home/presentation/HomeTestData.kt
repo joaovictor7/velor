@@ -38,6 +38,9 @@ internal fun testTransaction(
     date: LocalDate = TEST_TODAY,
     settled: Boolean = true,
     excludedFromTotals: Boolean = false,
+    onNextStatement: Boolean = false,
+    seriesId: String? = null,
+    installmentNumber: Int? = null,
 ) = FinancialTransaction(
     id = id,
     type = if (amountCents > 0) TransactionType.INCOME else TransactionType.EXPENSE,
@@ -47,6 +50,9 @@ internal fun testTransaction(
     accountId = accountId,
     categoryId = "c",
     excludedFromTotals = excludedFromTotals,
+    seriesId = seriesId,
+    installmentNumber = installmentNumber,
+    onNextStatement = onNextStatement,
     createdAt = TEST_NOW,
     updatedAt = TEST_NOW,
 )

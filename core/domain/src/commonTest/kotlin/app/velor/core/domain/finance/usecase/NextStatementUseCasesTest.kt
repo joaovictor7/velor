@@ -38,6 +38,8 @@ class NextStatementUseCasesTest {
             account("a", settleInstallmentsFrom = LocalDate(2026, 1, 1), statementClosingDay = 20),
             account("usd", settleInstallmentsFrom = LocalDate(2026, 1, 1), statementClosingDay = 10, currency = "USD"),
             account("plain"),
+            account("late", settleInstallmentsFrom = LocalDate(2026, 7, 1), statementClosingDay = 20),
+            account("old", settleInstallmentsFrom = LocalDate(2026, 1, 1)),
             account("target", settleInstallmentsFrom = LocalDate(2026, 1, 1), statementClosingDay = 20),
         ),
     )
@@ -135,7 +137,7 @@ class NextStatementUseCasesTest {
             val date = LocalDate(2026, 6, 10)
             transactions.upsert(transaction("loose", date = date, accountId = "a", categoryId = "food"))
 
-            val result = convert("loose", purchase(date, firstSettled = true))
+            val result = convert("loose", purchase(date))
 
             assertIs<FinanceResult.Success<*>>(result)
             val first = parcels().first()
@@ -164,14 +166,17 @@ class NextStatementUseCasesTest {
     @Test
     fun `GIVEN marked installments WHEN turning the mark off from the first THEN the first rejoins the statement`() =
         runTest {
-            create(purchase(LocalDate(2026, 3, 20)))
+            create(purchase(LocalDate(2026, 5, 20)))
             val first = parcels().first()
 
             val result = move(first.id, StatementDirection.PREVIOUS)
 
             assertIs<FinanceResult.Success<*>>(result)
             val ledger = Ledger(accounts.stored, transactions.stored, TODAY)
-            assertEquals(setOf(TransactionStatus.ON_STATEMENT), parcels().map { ledger.status(it) }.toSet())
+            assertEquals(
+                listOf(TransactionStatus.ON_STATEMENT, TransactionStatus.ON_STATEMENT, TransactionStatus.PENDING),
+                parcels().map { ledger.status(it) },
+            )
         }
 
     @Test
@@ -209,7 +214,7 @@ class NextStatementUseCasesTest {
     @Test
     fun `GIVEN marked installments WHEN the account drops its statement THEN the marks and dates stay pending`() =
         runTest {
-            create(purchase(LocalDate(2026, 3, 20), accountId = "target"))
+            create(purchase(LocalDate(2026, 6, 10), accountId = "target"))
             val before = parcels()
 
             save(
@@ -222,5 +227,218 @@ class NextStatementUseCasesTest {
 
             assertEquals(before.map { it.date }, parcels().map { it.date })
             assertTrue(parcels().all { it.onNextStatement && it.settledOn == null })
+        }
+
+    private fun paidEntry(date: LocalDate) =
+        transaction("loose", amountCents = -30_000L, date = date, settledOn = date, accountId = "a", categoryId = "food")
+
+    private fun ledger() = Ledger(accounts.stored, transactions.stored, TODAY)
+
+    @Test
+    fun `GIVEN the month before the statement starts WHEN choosing the next statement THEN it lands in the first one`() =
+        runTest {
+            create(purchase(LocalDate(2026, 6, 10), accountId = "late", count = 2))
+
+            assertEquals(listOf(LocalDate(2026, 6, 10), LocalDate(2026, 7, 10)), parcels().map { it.date })
+            assertTrue(parcels().all { it.onNextStatement && it.autoSettle && it.settledOn == null })
+        }
+
+    @Test
+    fun `GIVEN two months before the statement starts WHEN choosing the next statement THEN nothing is marked`() =
+        runTest {
+            create(purchase(LocalDate(2026, 5, 10), accountId = "late"))
+
+            assertEquals(
+                listOf(LocalDate(2026, 5, 10), LocalDate(2026, 6, 10), LocalDate(2026, 7, 10)),
+                parcels().map { it.date },
+            )
+            assertTrue(parcels().none { it.onNextStatement })
+        }
+
+    @Test
+    fun `GIVEN an account in the old mode WHEN choosing the next statement THEN the choice applies as before`() =
+        runTest {
+            create(purchase(LocalDate(2026, 6, 10), accountId = "old"))
+
+            assertEquals(LocalDate(2026, 6, 10), parcels().first().date)
+            assertTrue(parcels().all { it.onNextStatement })
+        }
+
+    @Test
+    fun `GIVEN a series on the next statement WHEN undoing the creation THEN everything is removed`() = runTest {
+        val saved = (create(purchase(LocalDate(2026, 6, 10))) as FinanceResult.Success).value
+
+        UndoCreateSeriesUseCase(seriesRepository, transactions, clock)(saved)
+
+        assertTrue(transactions.stored.isEmpty())
+        assertTrue(seriesRepository.stored.isEmpty())
+    }
+
+    @Test
+    fun `GIVEN a transaction that is not in a series WHEN moving THEN it fails with not editable`() = runTest {
+        transactions.upsert(transaction("loose", date = TODAY, accountId = "a"))
+
+        val result = move("loose", StatementDirection.NEXT)
+
+        assertIs<FinanceResult.Failure>(result)
+        assertEquals(FinanceError.NotEditableTransaction, result.error)
+    }
+
+    @Test
+    fun `GIVEN moved installments WHEN editing this and next THEN the edit follows the new dates and keeps the marks`() =
+        runTest {
+            create(purchase(LocalDate(2026, 8, 10), nextStatement = false))
+            val second = parcels()[1]
+            move(second.id, StatementDirection.NEXT)
+
+            val result = edit(second.id, SeriesScope.THIS_AND_NEXT, OccurrenceEdit(dayOfMonth = 15))
+
+            assertIs<FinanceResult.Success<*>>(result)
+            assertEquals(
+                listOf(LocalDate(2026, 8, 10), LocalDate(2026, 9, 15), LocalDate(2026, 10, 15)),
+                parcels().map { it.date },
+            )
+            assertEquals(listOf(false, true, true), parcels().map { it.onNextStatement })
+        }
+
+    @Test
+    fun `GIVEN installments taken off the statement WHEN turning the mark off and undoing THEN it joins and then returns`() =
+        runTest {
+            create(purchase(LocalDate(2026, 8, 10)))
+            parcels().forEach { transactions.upsert(it.copy(autoSettle = false)) }
+
+            val saved = (move(parcels().first().id, StatementDirection.PREVIOUS) as FinanceResult.Success).value
+            assertEquals(listOf(true, false, false), parcels().map { it.autoSettle })
+
+            undo(saved)
+
+            assertEquals(listOf(false, false, false), parcels().map { it.autoSettle })
+            assertTrue(parcels().all { it.onNextStatement })
+        }
+
+    @Test
+    fun `GIVEN installments paid by the statement WHEN passing them to the next statement THEN past payments stay`() =
+        runTest {
+            create(purchase(LocalDate(2026, 3, 20), count = 6, nextStatement = false))
+            assertEquals(-20_000L, ledger().balance("a"))
+
+            val saved = (move(parcels()[1].id, StatementDirection.NEXT) as FinanceResult.Success).value
+
+            val after = ledger()
+            assertEquals(
+                listOf<LocalDate?>(null, LocalDate(2026, 4, 20), LocalDate(2026, 5, 20), null, null, null),
+                parcels().map { it.settledOn },
+            )
+            assertEquals(listOf(true, true, true, false, false, false), parcels().map { after.isSettled(it) })
+            assertEquals(-15_000L, after.balance("a"))
+
+            undo(saved)
+
+            assertTrue(parcels().all { it.settledOn == null })
+            assertEquals(-20_000L, ledger().balance("a"))
+        }
+
+    @Test
+    fun `GIVEN every installment paid by the statement WHEN passing all to the next statement THEN the balance stays`() =
+        runTest {
+            create(purchase(LocalDate(2026, 3, 20), nextStatement = false))
+            assertEquals(-30_000L, ledger().balance("a"))
+
+            move(parcels().first().id, StatementDirection.NEXT)
+
+            assertEquals(
+                listOf<LocalDate?>(LocalDate(2026, 3, 20), LocalDate(2026, 4, 20), LocalDate(2026, 5, 20)),
+                parcels().map { it.settledOn },
+            )
+            assertEquals(-30_000L, ledger().balance("a"))
+        }
+
+    @Test
+    fun `GIVEN an old purchase WHEN choosing the next statement THEN the ended statement months are born paid`() =
+        runTest {
+            assertEquals(0L, ledger().balance("a"))
+
+            create(purchase(LocalDate(2026, 3, 20), count = 6))
+
+            val after = ledger()
+            assertEquals(
+                listOf<LocalDate?>(LocalDate(2026, 3, 20), LocalDate(2026, 4, 20), null, null, null, null),
+                parcels().map { it.settledOn },
+            )
+            assertTrue(parcels().all { it.onNextStatement })
+            assertEquals(listOf(true, true, false, false, false, false), parcels().map { after.isSettled(it) })
+            assertEquals(-10_000L, after.balance("a"))
+        }
+
+    @Test
+    fun `GIVEN a purchase whose statement month is the current one WHEN choosing the next statement THEN all are pending`() =
+        runTest {
+            create(purchase(LocalDate(2026, 5, 20), firstSettled = true))
+
+            assertTrue(parcels().all { it.settledOn == null })
+            assertEquals(0L, ledger().balance("a"))
+        }
+
+    @Test
+    fun `GIVEN a paid entry WHEN converting it on the next statement THEN the first installment stays paid`() =
+        runTest {
+            val date = LocalDate(2026, 6, 10)
+            transactions.upsert(paidEntry(date))
+            assertEquals(-30_000L, ledger().balance("a"))
+
+            convert("loose", purchase(date, firstSettled = true))
+
+            assertEquals("loose", parcels().first().id)
+            assertEquals(listOf<LocalDate?>(date, null, null), parcels().map { it.settledOn })
+            assertEquals(-10_000L, ledger().balance("a"))
+        }
+
+    @Test
+    fun `GIVEN an old paid entry WHEN converting it on the next statement THEN the ended months are paid too`() =
+        runTest {
+            val date = LocalDate(2026, 3, 20)
+            transactions.upsert(paidEntry(date))
+
+            convert("loose", purchase(date, count = 6, firstSettled = true))
+
+            assertEquals(
+                listOf<LocalDate?>(date, LocalDate(2026, 4, 20), null, null, null, null),
+                parcels().map { it.settledOn },
+            )
+            assertEquals(-10_000L, ledger().balance("a"))
+        }
+
+    @Test
+    fun `GIVEN marked installments before the statement starts WHEN turning the mark off THEN they stay pending`() =
+        runTest {
+            create(purchase(LocalDate(2026, 6, 10), accountId = "late"))
+            assertEquals(0L, ledger().balance("late"))
+
+            val result = move(parcels().first().id, StatementDirection.PREVIOUS)
+
+            assertIs<FinanceResult.Success<*>>(result)
+            assertTrue(parcels().none { it.onNextStatement })
+            assertTrue(parcels().all { it.settledOn == null })
+            assertEquals(0L, ledger().balance("late"))
+        }
+
+    @Test
+    fun `GIVEN marked installments of an account that dropped its statement WHEN turning the mark off THEN it works`() =
+        runTest {
+            create(purchase(LocalDate(2026, 6, 10), accountId = "target"))
+            save(
+                AccountDraft(
+                    id = "target", name = "Target", sigla = "TG", kind = AccountKind.CHECKING,
+                    openingBalanceCents = 0L, openingDate = LocalDate(2026, 1, 1), includeInTotal = true,
+                    settleInstallments = false, statementClosingDay = null, institutionIspb = null,
+                ),
+            )
+            assertEquals(0L, ledger().balance("target"))
+
+            val result = move(parcels().first().id, StatementDirection.PREVIOUS)
+
+            assertIs<FinanceResult.Success<*>>(result)
+            assertTrue(parcels().none { it.onNextStatement })
+            assertEquals(0L, ledger().balance("target"))
         }
 }

@@ -5,12 +5,18 @@ import app.velor.core.designsystem.component.ledger.LedgerEntry
 import app.velor.core.designsystem.component.pace.enums.Pace
 import app.velor.core.domain.finance.model.FinanceLimits
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.YearMonth
 
 internal enum class HomeStatus { Loading, Ready, Error }
 
-internal enum class DueKind { Overdue, Today, Upcoming }
+internal enum class DueKind { Overdue, Today, Upcoming, Statement }
 
-internal data class ResolveItem(val entry: LedgerEntry, val due: DueKind, val dueDate: LocalDate)
+internal data class ResolveItem(
+    val entry: LedgerEntry,
+    val due: DueKind,
+    val dueDate: LocalDate,
+    val statementMonth: YearMonth? = null,
+)
 
 internal data class TopCategory(val name: String?, val cents: Long, val percent: Int)
 

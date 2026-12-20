@@ -43,10 +43,10 @@ fun dateInMonth(month: YearMonth, day: Int): LocalDate = month.onDay(minOf(day, 
 
 /**
  * The date of installment [number] (from 1) of a purchase made on [purchase], always on the day of the purchase or the
- * last day of a shorter month. [afterClosing] moves every installment one month on.
+ * last day of a shorter month.
  */
-fun installmentDate(purchase: LocalDate, number: Int, afterClosing: Boolean = false): LocalDate =
-    dateInMonth(purchase.yearMonth.plus(number - 1 + if (afterClosing) 1 else 0, DateTimeUnit.MONTH), purchase.day)
+fun installmentDate(purchase: LocalDate, number: Int): LocalDate =
+    dateInMonth(purchase.yearMonth.plus(number - 1, DateTimeUnit.MONTH), purchase.day)
 
 /**
  * Validates [series] and builds everything its creation writes: the installments, or the monthly occurrences

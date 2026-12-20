@@ -290,18 +290,18 @@ class TransactionDetailStatementTest : BaseTest() {
     }
 
     @Test
-    fun `GIVEN a statement that no longer accepts the move WHEN moving back THEN the blocked message shows`() =
+    fun `GIVEN a statement that no longer accepts the move WHEN moving forward THEN the blocked message shows`() =
         runTest {
-            purchase(nextStatement = true)
+            purchase()
             val stale = FakeFinancialAccountRepository(
-                listOf(testAccount("a").copy(settleInstallmentsFrom = LocalDate(2026, 9, 1), statementClosingDay = 20)),
+                listOf(testAccount("a").copy(settleInstallmentsFrom = LocalDate(2026, 10, 1), statementClosingDay = 20)),
             )
             val viewModel = viewModel(installmentId(1), moveAccounts = stale)
 
-            viewModel.moveStatement(StatementDirection.PREVIOUS)
+            viewModel.moveStatement(StatementDirection.NEXT)
 
             assertEquals(TransactionMessage.StatementMoveBlocked, messenger.shown.single().message)
-            assertEquals(listOf(true, true, true), marks())
+            assertEquals(listOf(false, false, false), marks())
         }
 
     @Test
@@ -313,6 +313,28 @@ class TransactionDetailStatementTest : BaseTest() {
         viewModel.moveStatement(StatementDirection.NEXT)
 
         assertEquals(TransactionMessage.StatementOff, messenger.shown.single().message)
+    }
+
+    @Test
+    fun `GIVEN a marked installment of an account without a statement WHEN opening THEN the back arrow is on and the title names the month`() =
+        runTest {
+            purchase(nextStatement = true)
+            accounts.upsert(testAccount("a"))
+
+            val invoice = viewModel(installmentId(1)).uiState.value.invoice!!
+
+            assertEquals(YearMonth(2026, 9), invoice.month)
+            assertTrue(invoice.onStatement)
+            assertTrue(invoice.canGoBack)
+            assertFalse(invoice.canGoForward)
+        }
+
+    @Test
+    fun `GIVEN a plain installment of an account without a statement WHEN opening THEN there is no row`() = runTest {
+        purchase()
+        accounts.upsert(testAccount("a"))
+
+        assertEquals(null, viewModel(installmentId(1)).uiState.value.invoice)
     }
 
     private suspend fun takeOffStatement(id: String) {

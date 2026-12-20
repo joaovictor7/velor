@@ -208,9 +208,9 @@ class Ledger(
         return monthSummary(month).expenseCents.coerceAtLeast(0L) / days
     }
 
-    /** Pending transactions dated up to the end of the current month, earlier months included, by date. */
+    /** Pending transactions counting up to the end of the current month, earlier months included, by due date. */
     fun toResolve(): List<FinancialTransaction> = pendingUpTo(currentMonth)
-        .sortedWith(compareBy({ it.date }, { it.id }))
+        .sortedWith(compareBy({ it.dueDate }, { it.id }))
 
     private fun isOnStatement(transaction: FinancialTransaction) =
         isOnStatement(transaction, accountsById[transaction.accountId], currentMonth)

@@ -21,6 +21,7 @@ import app.velor.core.domain.finance.rule.earliestMonthlyStart
 import app.velor.core.domain.finance.rule.overdueOnMonthlyCreation
 import app.velor.core.domain.finance.rule.previewTransfer
 import app.velor.core.domain.finance.rule.firstInstallmentLandsOnStatement
+import app.velor.core.domain.finance.rule.nextStatementInstallmentsPaidOnCreation
 import app.velor.core.domain.finance.rule.firstInstallmentOnStatementByDefault
 import app.velor.core.domain.finance.rule.occurrencePaymentAfterEdit
 import app.velor.core.domain.finance.rule.settlesInstallmentOn
@@ -367,6 +368,22 @@ internal data class TransactionEditUiState(
         get() = offersStatementChoice && firstOnStatement && form.date?.let {
             !firstInstallmentLandsOnStatement(account(form.accountId)?.settleInstallmentsFrom, it, afterClosing = false)
         } == true
+
+    val installmentsPaidOnCreation: Int
+        get() {
+            val date = form.date
+            val count = form.installmentCountValue
+            val today = today
+            val markedForNext = canRepeat && form.repeat == EntryRepeat.Installments && offersStatementChoice &&
+                !firstOnStatement
+            if (!markedForNext || date == null || count == null || today == null) return 0
+            return nextStatementInstallmentsPaidOnCreation(
+                purchase = date,
+                count = count,
+                today = today,
+                keepFirst = !isNew && form.settled && canSettle,
+            )
+        }
 
     val firstInstallmentCountsAsPaid
         get() = canRepeat && form.repeat == EntryRepeat.Installments && form.date != null && today != null &&

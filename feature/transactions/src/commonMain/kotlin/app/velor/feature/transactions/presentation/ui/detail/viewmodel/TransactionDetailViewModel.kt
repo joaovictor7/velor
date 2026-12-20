@@ -421,13 +421,18 @@ internal class TransactionDetailViewModel(
         val series = seriesList.firstOrNull { it.id == transaction.seriesId && it.kind == SeriesKind.INSTALLMENT }
             ?: return null
         val account = ledger.accounts.firstOrNull { it.id == transaction.accountId }
-        val settleFrom = account?.settleInstallmentsFrom?.yearMonth ?: return null
+        val settleFrom = account?.settleInstallmentsFrom?.yearMonth
+        if (settleFrom == null && !transaction.onNextStatement) return null
         val members = ledger.transactions.filter { it.seriesId == series.id }
         val moves = statementMoveAvailability(series, members, transaction.id, account, ledger.today, clock.now())
         val month = transaction.countingMonth
         return StatementInvoice(
             month = month,
-            onStatement = (transaction.onNextStatement || transaction.autoSettle) && month >= settleFrom,
+            onStatement = if (settleFrom == null) {
+                transaction.onNextStatement
+            } else {
+                (transaction.onNextStatement || transaction.autoSettle) && month >= settleFrom
+            },
             showYear = month.year != ledger.today.year,
             lastInstallment = entry.installmentNumber != null && entry.installmentNumber == entry.installmentCount,
             canGoBack = moves.canGoBack,

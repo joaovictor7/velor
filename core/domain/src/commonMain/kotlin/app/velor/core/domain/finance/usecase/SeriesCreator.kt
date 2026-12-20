@@ -20,6 +20,7 @@ import app.velor.core.domain.finance.rule.canSettleEntry
 import app.velor.core.domain.finance.rule.entryCategoryFlow
 import app.velor.core.domain.finance.rule.firstInstallmentLandsOnStatement
 import app.velor.core.domain.finance.rule.isOnStatement
+import app.velor.core.domain.finance.rule.nextStatementMonthEnded
 import app.velor.core.domain.finance.rule.planNewSeries
 import app.velor.core.domain.finance.rule.settledOnForEntry
 import app.velor.core.domain.finance.rule.signedEntryAmount
@@ -66,11 +67,19 @@ internal class SeriesCreator(
         )
         return planNewSeries(template, today, ids, now).flatMap { planned ->
             val marked = if (nextStatement) {
-                planned.copy(upserts = planned.upserts.map { it.copy(onNextStatement = true) })
+                planned.copy(
+                    upserts = planned.upserts.map {
+                        it.copy(
+                            onNextStatement = true,
+                            settledOn = it.date.takeIf { date -> nextStatementMonthEnded(date, today) },
+                        )
+                    },
+                )
             } else {
                 planned
             }
-            marked.withFirstSettled(draft.firstSettled && !nextStatement, account, today, stored).success()
+            marked.withFirstSettled(draft.firstSettled && (!nextStatement || stored != null), account, today, stored)
+                .success()
         }
     }
 

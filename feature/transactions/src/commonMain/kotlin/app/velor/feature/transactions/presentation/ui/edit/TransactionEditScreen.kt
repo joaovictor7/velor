@@ -262,6 +262,7 @@ import app.velor.feature.transactions.resources.tx_series_day_error
 import app.velor.feature.transactions.resources.tx_series_day_hint
 import app.velor.feature.transactions.resources.tx_series_day_short
 import app.velor.feature.transactions.resources.tx_series_differs
+import app.velor.feature.transactions.resources.tx_series_paid_on_creation
 import app.velor.feature.transactions.resources.tx_series_to_statement
 import app.velor.feature.transactions.resources.tx_settled_expense
 import app.velor.feature.transactions.resources.tx_settled_first_expense
@@ -644,6 +645,16 @@ private fun EntryBody(
                     uiState.installmentsCountingAsPaid,
                     uiState.installmentsCountingAsPaid,
                     uiState.account(form.accountId)?.name.orEmpty(),
+                ),
+                variant = TextVariant.BodySmall,
+            )
+        }
+        if (uiState.installmentsPaidOnCreation > 0) {
+            Text(
+                text = pluralStringResource(
+                    Res.plurals.tx_series_paid_on_creation,
+                    uiState.installmentsPaidOnCreation,
+                    uiState.installmentsPaidOnCreation,
                 ),
                 variant = TextVariant.BodySmall,
             )

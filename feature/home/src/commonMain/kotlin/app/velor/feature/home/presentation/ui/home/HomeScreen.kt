@@ -81,6 +81,7 @@ import app.velor.feature.home.resources.home_accounts_forecast_short
 import app.velor.feature.home.resources.home_accounts_title
 import app.velor.feature.home.resources.home_due_on
 import app.velor.feature.home.resources.home_due_overdue
+import app.velor.feature.home.resources.home_due_statement
 import app.velor.feature.home.resources.home_due_today
 import app.velor.feature.home.resources.home_error_text
 import app.velor.feature.home.resources.home_error_title
@@ -88,6 +89,7 @@ import app.velor.feature.home.resources.home_free_hint
 import app.velor.feature.home.resources.home_leftover_negative
 import app.velor.feature.home.resources.home_leftover_positive
 import app.velor.feature.home.resources.home_hide_values
+import app.velor.feature.home.resources.home_months_lowercase
 import app.velor.feature.home.resources.home_no_accounts_action
 import app.velor.feature.home.resources.home_no_accounts_text
 import app.velor.feature.home.resources.home_no_accounts_title
@@ -115,6 +117,7 @@ import app.velor.feature.home.resources.home_top_value
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.YearMonth
 import kotlinx.datetime.yearMonth
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.pluralStringResource
@@ -311,7 +314,7 @@ private fun HomeContent(
         uiState.toResolve.forEach { item ->
             LedgerEntryRow(
                 entry = item.entry,
-                note = dueText(item.due, item.dueDate),
+                note = dueText(item.due, item.dueDate, item.statementMonth),
                 leading = {
                     DueDayBadge(
                         day = item.dueDate.day,
@@ -491,7 +494,7 @@ private fun SectionHeader(
 private fun DueKind.urgency() = when (this) {
     DueKind.Overdue -> DueUrgency.Overdue
     DueKind.Today -> DueUrgency.Today
-    DueKind.Upcoming -> DueUrgency.Later
+    DueKind.Upcoming, DueKind.Statement -> DueUrgency.Later
 }
 
 @Composable
@@ -525,10 +528,15 @@ private fun FreePerDaySheet(uiState: HomeUiState, today: LocalDate, onDismiss: (
 }
 
 @Composable
-private fun dueText(due: DueKind, date: LocalDate): String = when (due) {
+private fun dueText(due: DueKind, date: LocalDate, statementMonth: YearMonth?): String = when (due) {
     DueKind.Overdue -> stringResource(Res.string.home_due_overdue, date.fromDateToString("dd/MM"))
     DueKind.Today -> stringResource(Res.string.home_due_today)
     DueKind.Upcoming -> stringResource(Res.string.home_due_on, date.fromDateToString("dd/MM"))
+    DueKind.Statement -> statementMonth?.let { month ->
+        val name = fullMonthName(month.month.ordinal + 1)
+        val shown = if (stringResource(Res.string.home_months_lowercase).toBoolean()) name.lowercase() else name
+        stringResource(Res.string.home_due_statement, shown)
+    }.orEmpty()
 }
 
 @Composable

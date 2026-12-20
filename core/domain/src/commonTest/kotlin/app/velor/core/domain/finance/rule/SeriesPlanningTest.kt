@@ -39,17 +39,6 @@ class SeriesPlanningTest : BaseTest() {
             listOf(LocalDate(2026, 1, 31), LocalDate(2026, 2, 28), LocalDate(2026, 3, 31), LocalDate(2026, 4, 30)),
             (1..4).map { installmentDate(purchase, it) },
         )
-        assertEquals(
-            listOf(LocalDate(2026, 2, 28), LocalDate(2026, 3, 31), LocalDate(2026, 4, 30), LocalDate(2026, 5, 31)),
-            (1..4).map { installmentDate(purchase, it, afterClosing = true) },
-        )
-    }
-
-    @Test
-    fun `GIVEN the end of a year or a leap year WHEN moving the first installment THEN the month and year roll over`() {
-        assertEquals(LocalDate(2027, 1, 31), installmentDate(LocalDate(2026, 12, 31), 1, afterClosing = true))
-        assertEquals(LocalDate(2027, 2, 28), installmentDate(LocalDate(2026, 12, 31), 2, afterClosing = true))
-        assertEquals(LocalDate(2028, 2, 29), installmentDate(LocalDate(2028, 1, 31), 1, afterClosing = true))
     }
 
     @Test

@@ -125,6 +125,10 @@
         <item quantity="one">%1$d pending installment goes on the statement of %2$s: it leaves To resolve and counts as paid.</item>
         <item quantity="other">%1$d pending installments go on the statement of %2$s: they leave To resolve and count as paid.</item>
     </plurals>
+    <plurals name="tx_series_paid_on_creation">
+        <item quantity="one">%1$d installment is created as paid: its statement month has already ended.</item>
+        <item quantity="other">%1$d installments are created as paid: their statement months have already ended.</item>
+    </plurals>
     <string name="tx_settled_first_installment">I already paid the first installment</string>
     <string name="tx_settled_first_expense">I already paid the first one</string>
     <string name="tx_settled_first_income">I already received the first one</string>

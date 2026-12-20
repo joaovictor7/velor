@@ -51,6 +51,8 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.Month
+import kotlinx.datetime.YearMonth
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -346,6 +348,67 @@ class HomeViewModelTest : BaseTest() {
 
         assertEquals(LocalDate(2026, 6, 16), viewModel.uiState.value.today)
         assertEquals(DueKind.Today, viewModel.uiState.value.toResolve.single().due)
+    }
+
+    private suspend fun givenMarkedInstallment() {
+        givenAccount()
+        transactions.upsert(
+            testTransaction(
+                "marked",
+                date = LocalDate(2026, 5, 20),
+                settled = false,
+                onNextStatement = true,
+                seriesId = "s",
+                installmentNumber = 1,
+            ),
+        )
+    }
+
+    @Test
+    fun `GIVEN a marked installment in its statement month WHEN created THEN it reads as the statement and is not due today`() =
+        runTest {
+            givenMarkedInstallment()
+
+            val state = viewModel().uiState.value
+
+            val item = state.toResolve.single()
+            assertEquals(DueKind.Statement, item.due)
+            assertEquals(YearMonth(2026, Month.JUNE), item.statementMonth)
+            assertEquals(LocalDate(2026, 5, 20), item.dueDate)
+            assertEquals(0, state.todayCount)
+            assertEquals(0, state.overdueCount)
+            assertEquals(1, state.laterCount)
+            assertEquals(1, state.toResolveCount)
+            assertEquals(false, item.entry.dueToday)
+        }
+
+    @Test
+    fun `GIVEN a marked installment WHEN the statement month reaches its last day THEN it is still not due today`() =
+        runTest {
+            givenMarkedInstallment()
+            val viewModel = viewModel()
+
+            clock.today = LocalDate(2026, 6, 30)
+
+            val state = viewModel.uiState.value
+            assertEquals(DueKind.Statement, state.toResolve.single().due)
+            assertEquals(0, state.todayCount)
+            assertEquals(0, state.overdueCount)
+            assertEquals(false, state.toResolve.single().entry.dueToday)
+        }
+
+    @Test
+    fun `GIVEN a marked installment WHEN the statement month ends THEN it becomes overdue`() = runTest {
+        givenMarkedInstallment()
+        val viewModel = viewModel()
+
+        clock.today = LocalDate(2026, 7, 1)
+
+        val state = viewModel.uiState.value
+        assertEquals(DueKind.Overdue, state.toResolve.single().due)
+        assertEquals(LocalDate(2026, 6, 30), state.toResolve.single().dueDate)
+        assertEquals(1, state.overdueCount)
+        assertEquals(0, state.todayCount)
     }
 
     @Test
