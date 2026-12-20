@@ -56,11 +56,12 @@ private val trackRadius = VelorTheme.radius.tiny
 private val chevronSize = VelorTheme.sizing.iconSm
 
 /**
- * Ranking line with the share bar. With [icon] the row gets a leading slot and no chevron; [previousFraction] draws a
- * tick on the bar at the previous period's share. When either is set, [delta] is drawn with a triangle, so it must not
- * carry its own arrow glyph; otherwise it keeps the plain coloured text. While values are hidden the track is empty,
- * without the previous tick, and [percentLabel] keeps its space but is neither drawn nor read; [delta] and
- * [deltaDescription] are the caller's to keep free of values.
+ * Ranking line with the share bar and [percentLabel] beside the name. With [icon] the row gets a leading slot and no
+ * chevron; [previousFraction] draws a tick on the bar at the previous period's value, on the same scale as [fraction].
+ * When either is set, [delta] is drawn with a triangle, so it must not carry its own arrow glyph; otherwise it keeps
+ * the plain coloured text. While values are hidden the track is empty, without the previous tick, and [percentLabel]
+ * keeps its space but is neither drawn nor read; [delta] and [deltaDescription] are the caller's to keep free of
+ * values.
  */
 @Composable
 fun RankingBar(
@@ -101,20 +102,27 @@ fun RankingBar(
                 verticalAlignment = Alignment.Bottom,
                 horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs),
             ) {
-                Text(
+                Row(
                     modifier = Modifier.weight(1f).alignByBaseline(),
-                    text = name,
-                    variant = TextVariant.BodyMedium,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    modifier = Modifier.alignByBaseline().then(
-                        if (hidden) Modifier.alpha(0f).clearAndSetSemantics { } else Modifier,
-                    ),
-                    text = percentLabel,
-                    variant = TextVariant.MonoCaption,
-                )
+                    verticalAlignment = Alignment.Bottom,
+                    horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs),
+                ) {
+                    Text(
+                        modifier = Modifier.weight(1f, fill = false).alignByBaseline(),
+                        text = name,
+                        variant = TextVariant.BodyMedium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        modifier = Modifier.alignByBaseline().then(
+                            if (hidden) Modifier.alpha(0f).clearAndSetSemantics { } else Modifier,
+                        ),
+                        text = percentLabel,
+                        variant = TextVariant.MonoCaption,
+                        color = colors.muted,
+                    )
+                }
                 MoneyText(
                     modifier = Modifier.widthIn(min = valueMinWidth).alignByBaseline(),
                     cents = valueCents,

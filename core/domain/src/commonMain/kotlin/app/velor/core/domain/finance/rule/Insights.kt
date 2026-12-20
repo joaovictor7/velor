@@ -160,6 +160,7 @@ data class SpendingReport(
     val totalCents: Long,
     val previousTotalCents: Long,
     val incomeCents: Long,
+    val afterTodayCents: Long,
     val variation: Variation,
     val categories: List<CategorySpending>,
     val biggestRise: CategoryChange?,
@@ -169,10 +170,11 @@ data class SpendingReport(
 /**
  * Expenses that count in the period (the one rule of [Ledger.countedEntries], the same as the month totals), grouped by
  * category (a deleted one goes to "Outros"), for [filter]. Pending entries only with [InsightsFilter.includePending].
- * The total can include confirmed entries dated after today; the variations compare only what is dated up to today,
- * on both sides. [CategorySpending.fraction] and [CategorySpending.previousFraction] share one scale (the largest value
- * of either period), so the tick of the previous period lands on the same bar; the tick is null while the previous
- * period spent nothing and for a category with confirmed entries dated after today, whose bar would not be comparable.
+ * The total can include confirmed entries dated after today ([SpendingReport.afterTodayCents]); the variations compare
+ * only what is dated up to today, on both sides. [CategorySpending.fraction] is the share of the category in the total
+ * and [CategorySpending.previousFraction] is the previous value on the same scale (capped at 1), so the tick lands on
+ * the same bar; the tick is null while the previous period spent nothing and for a category with confirmed entries
+ * dated after today, whose bar would not be comparable.
  */
 fun Ledger.spendingReport(filter: InsightsFilter, categories: List<Category>): SpendingReport {
     val periods = filter.periods(today)
@@ -185,7 +187,7 @@ fun Ledger.spendingReport(filter: InsightsFilter, categories: List<Category>): S
     val comparableTotal = comparable.values.sum()
     val previousTotal = previous.values.sum()
     val percents = roundedShares(ranked.map { it.second })
-    val peak = maxOf(ranked.firstOrNull()?.second ?: 0L, previous.values.maxOrNull() ?: 0L).coerceAtLeast(1L)
+    val scale = total.coerceAtLeast(1L)
     val changes = (comparable.keys + previous.keys).map { it to (comparable[it] ?: 0L) - (previous[it] ?: 0L) }
     return SpendingReport(
         range = periods.current,
@@ -193,6 +195,7 @@ fun Ledger.spendingReport(filter: InsightsFilter, categories: List<Category>): S
         totalCents = total,
         previousTotalCents = previousTotal,
         incomeCents = entriesOf(periods.current, filter, TransactionType.INCOME).sumOf { it.amountCents },
+        afterTodayCents = total - comparableTotal,
         variation = variationOf(comparableTotal, previousTotal),
         categories = ranked.mapIndexed { index, (id, cents) ->
             CategorySpending(
@@ -200,10 +203,10 @@ fun Ledger.spendingReport(filter: InsightsFilter, categories: List<Category>): S
                 cents = cents,
                 previousCents = previous[id] ?: 0L,
                 percent = percents[index],
-                fraction = cents.toFloat() / peak,
+                fraction = cents.toFloat() / scale,
                 variation = variationOf(comparable[id] ?: 0L, previous[id] ?: 0L),
                 previousFraction = if (previousTotal > 0L && (comparable[id] ?: 0L) == cents) {
-                    (previous[id] ?: 0L).toFloat() / peak
+                    ((previous[id] ?: 0L).toFloat() / scale).coerceAtMost(1f)
                 } else {
                     null
                 },

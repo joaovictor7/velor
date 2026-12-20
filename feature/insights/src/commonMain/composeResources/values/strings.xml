@@ -7,8 +7,12 @@
     <string name="insights_tab_categories">Categories</string>
     <string name="insights_tab_flow">Flow</string>
     <string name="insights_spent">Spent · %1$s</string>
-    <string name="insights_compare">From %1$s to %2$s, against %3$s to %4$s.</string>
-    <string name="insights_delta_new">new</string>
+    <string name="insights_compare">Change for %1$s against %2$s.</string>
+    <string name="insights_compare_none">No spending from %1$s to compare.</string>
+    <string name="insights_range">%1$s to %2$s</string>
+    <string name="insights_after_today">The total includes %1$s already paid and dated after today.</string>
+    <string name="insights_after_today_hidden">The total includes entries already paid and dated after today.</string>
+    <string name="insights_delta_new">none before</string>
     <string name="insights_delta_flat">same</string>
     <string name="insights_delta_new_description">new, nothing spent from %1$s to %2$s</string>
     <string name="insights_delta_flat_description">same as the period from %1$s to %2$s</string>

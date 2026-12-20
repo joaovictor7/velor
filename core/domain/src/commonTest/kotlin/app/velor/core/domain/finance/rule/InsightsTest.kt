@@ -204,6 +204,67 @@ class InsightsTest : BaseTest() {
     }
 
     @Test
+    fun `GIVEN two categories WHEN reporting THEN the bar is the share of the total and the tick shares its scale`() {
+        val report = ledger(
+            spend("f-now", 30_000L, "food"),
+            spend("r-now", 10_000L, "rent"),
+            spend("f-before", 10_000L, "food", november),
+            spend("r-before", 100_000L, "rent", november),
+        ).spendingReport(InsightsFilter(), categories)
+
+        val food = report.categories.first { it.categoryId == "food" }
+        val rent = report.categories.first { it.categoryId == "rent" }
+        assertEquals(0.75f, food.fraction)
+        assertEquals(0.25f, food.previousFraction)
+        assertEquals(0.25f, rent.fraction)
+        assertEquals(1f, rent.previousFraction)
+        assertEquals(listOf(75, 25), report.categories.map { it.percent })
+    }
+
+    @Test
+    fun `GIVEN no spending in the previous period WHEN reporting THEN there are no ticks`() {
+        val report = ledger(spend("a", 6_000L, "food"), spend("b", 2_000L, "rent"))
+            .spendingReport(InsightsFilter(), categories)
+
+        assertEquals(0L, report.previousTotalCents)
+        assertEquals(listOf(0.75f, 0.25f), report.categories.map { it.fraction })
+        assertTrue(report.categories.all { it.previousFraction == null })
+    }
+
+    @Test
+    fun `GIVEN a category new in a compared total WHEN reporting THEN its tick sits at zero and it is new`() {
+        val report = ledger(spend("a", 6_000L, "food"), spend("b", 2_000L, "rent"), spend("c", 4_000L, "food", november))
+            .spendingReport(InsightsFilter(), categories)
+
+        val rent = report.categories.first { it.categoryId == "rent" }
+        assertEquals(0f, rent.previousFraction)
+        assertEquals(Variation.New, rent.variation)
+    }
+
+    @Test
+    fun `GIVEN an entry paid after today WHEN reporting THEN the total counts it and the amount is reported apart`() {
+        val report = ledger(
+            spend("now", 10_000L, "food"),
+            spend("later", 16_500L, "rent", LocalDate(2026, 6, 20)),
+            spend("before", 8_000L, "food", november),
+            spend("rent-before", 4_000L, "rent", november),
+        ).spendingReport(InsightsFilter(), categories)
+
+        assertEquals(26_500L, report.totalCents)
+        assertEquals(16_500L, report.afterTodayCents)
+        assertEquals(Variation.Change(-17), report.variation)
+        assertNull(report.categories.first { it.categoryId == "rent" }.previousFraction)
+        assertEquals(8_000f / 26_500f, report.categories.first { it.categoryId == "food" }.previousFraction)
+    }
+
+    @Test
+    fun `GIVEN nothing paid after today WHEN reporting THEN the amount after today is zero`() {
+        val report = ledger(spend("now", 10_000L, "food")).spendingReport(InsightsFilter(), categories)
+
+        assertEquals(0L, report.afterTodayCents)
+    }
+
+    @Test
     fun `GIVEN only income WHEN reporting THEN nothing was spent`() {
         val report = ledger(transaction("in", TransactionType.INCOME, 50_000L, TODAY, TODAY, categoryId = "salary"))
             .spendingReport(InsightsFilter(), categories)
@@ -349,7 +410,7 @@ class InsightsTest : BaseTest() {
     }
 
     @Test
-    fun `GIVEN a previous period that spent more WHEN ranking THEN bar and tick share the larger scale`() {
+    fun `GIVEN a previous period that spent more WHEN ranking THEN the only category fills the bar`() {
         val subject = ledger(
             spend("now", 1_000L, "food"),
             spend("before", 4_000L, "rent", november),
@@ -357,7 +418,7 @@ class InsightsTest : BaseTest() {
 
         val food = subject.spendingReport(InsightsFilter(), categories).categories.single()
 
-        assertEquals(0.25f, food.fraction)
+        assertEquals(1f, food.fraction)
         assertEquals(0f, food.previousFraction)
     }
 
@@ -387,7 +448,7 @@ class InsightsTest : BaseTest() {
         val ranking = subject.spendingReport(InsightsFilter(), categories).categories.associateBy { it.categoryId }
 
         assertNull(ranking.getValue("food").previousFraction)
-        assertEquals(0.25f, ranking.getValue("rent").previousFraction)
+        assertEquals(15_000f / 90_000f, ranking.getValue("rent").previousFraction)
     }
 
     @Test

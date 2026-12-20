@@ -7,8 +7,12 @@
     <string name="insights_tab_categories">Categorias</string>
     <string name="insights_tab_flow">Fluxo</string>
     <string name="insights_spent">Saiu · %1$s</string>
-    <string name="insights_compare">De %1$s a %2$s, contra %3$s a %4$s.</string>
-    <string name="insights_delta_new">novo</string>
+    <string name="insights_compare">Variação de %1$s contra %2$s.</string>
+    <string name="insights_compare_none">Sem gastos de %1$s para comparar.</string>
+    <string name="insights_range">%1$s a %2$s</string>
+    <string name="insights_after_today">O total inclui %1$s já pagos com data depois de hoje.</string>
+    <string name="insights_after_today_hidden">O total inclui lançamentos já pagos com data depois de hoje.</string>
+    <string name="insights_delta_new">nada antes</string>
     <string name="insights_delta_flat">igual</string>
     <string name="insights_delta_new_description">novo, sem gasto de %1$s a %2$s</string>
     <string name="insights_delta_flat_description">igual ao período de %1$s a %2$s</string>

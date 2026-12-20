@@ -7,7 +7,10 @@ import app.velor.core.designsystem.util.shortMonthName
 import app.velor.core.domain.finance.rule.DateRange
 import app.velor.core.domain.finance.rule.InsightsPeriod
 import app.velor.core.domain.finance.rule.Variation
+import app.velor.feature.insights.presentation.ui.insights.viewmodel.InsightsData
 import app.velor.feature.insights.resources.Res
+import app.velor.feature.insights.resources.insights_compare
+import app.velor.feature.insights.resources.insights_compare_none
 import app.velor.feature.insights.resources.insights_delta_down
 import app.velor.feature.insights.resources.insights_delta_flat
 import app.velor.feature.insights.resources.insights_delta_flat_description
@@ -15,6 +18,7 @@ import app.velor.feature.insights.resources.insights_delta_new
 import app.velor.feature.insights.resources.insights_delta_new_description
 import app.velor.feature.insights.resources.insights_delta_up
 import app.velor.feature.insights.resources.insights_period_range
+import app.velor.feature.insights.resources.insights_range
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.abs
 import app.velor.core.designsystem.util.dayMonthText
@@ -66,3 +70,25 @@ internal fun Variation.trend(): DeltaTrend = when {
     this is Variation.Change -> DeltaTrend.Down
     else -> DeltaTrend.Flat
 }
+
+@Composable
+internal fun compareText(data: InsightsData): String {
+    val ranges = listOf(data.range, data.previousRange)
+    val withYear = ranges.flatMap { listOf(it.start.year, it.end.year) }.distinct().size > 1
+    return if (data.hasPrevious) {
+        stringResource(
+            Res.string.insights_compare,
+            rangeText(data.range, withYear),
+            rangeText(data.previousRange, withYear),
+        )
+    } else {
+        stringResource(Res.string.insights_compare_none, rangeText(data.previousRange, withYear))
+    }
+}
+
+@Composable
+private fun rangeText(range: DateRange, withYear: Boolean): String = stringResource(
+    Res.string.insights_range,
+    if (withYear) dayMonthYearText(range.start, shortYear = true) else dayMonthText(range.start),
+    if (withYear) dayMonthYearText(range.end, shortYear = true) else dayMonthText(range.end),
+)

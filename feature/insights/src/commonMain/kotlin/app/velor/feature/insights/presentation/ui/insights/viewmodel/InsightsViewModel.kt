@@ -173,6 +173,7 @@ internal class InsightsViewModel(
             previousRange = report.previousRange,
             totalCents = report.totalCents,
             previousTotalCents = report.previousTotalCents,
+            afterTodayCents = report.afterTodayCents,
             variation = report.variation,
             empty = when {
                 report.totalCents > 0L -> InsightsEmpty.None

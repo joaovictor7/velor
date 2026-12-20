@@ -52,6 +52,7 @@ internal data class InsightsData(
     val previousRange: DateRange,
     val totalCents: Long,
     val previousTotalCents: Long,
+    val afterTodayCents: Long,
     val variation: Variation,
     val empty: InsightsEmpty,
     val ranking: List<RankedCategory>,
@@ -60,7 +61,9 @@ internal data class InsightsData(
     val flow: List<FlowBar>,
     val flowEmpty: Boolean,
     val accounts: List<InsightsAccount>,
-)
+) {
+    val hasPrevious get() = previousTotalCents > 0L
+}
 
 internal data class InsightsUiState(
     val status: InsightsStatus = InsightsStatus.Loading,

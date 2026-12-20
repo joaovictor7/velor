@@ -5,6 +5,7 @@ import app.velor.core.analytic.sender.AnalyticSender
 import app.velor.core.domain.finance.model.CategoryFlow
 import app.velor.core.domain.finance.model.FinancialAccount
 import app.velor.core.domain.finance.repository.FinancialAccountRepository
+import app.velor.core.domain.finance.rule.DateRange
 import app.velor.core.domain.finance.rule.InsightsPeriod
 import app.velor.core.domain.finance.rule.Variation
 import app.velor.core.domain.finance.usecase.ObserveLedgerUseCase
@@ -34,6 +35,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
@@ -93,6 +95,52 @@ class InsightsViewModelTest : BaseTest() {
         assertEquals(Variation.Change(300), data.variation)
         assertEquals("Categoria food", data.rise?.name)
     }
+
+    @Test
+    fun `GIVEN a previous period WHEN created THEN the bars are shares of the total and a new category is marked new`() =
+        runTest {
+            givenData()
+
+            val data = viewModel().uiState.value.data
+
+            assertNotNull(data)
+            assertTrue(data.hasPrevious)
+            assertEquals(listOf(0.75f, 0.25f), data.ranking.map { it.fraction })
+            assertEquals(listOf(0.25f, 0f), data.ranking.map { it.previousFraction })
+            assertEquals(Variation.New, data.ranking.last().variation)
+            assertEquals(0L, data.afterTodayCents)
+        }
+
+    @Test
+    fun `GIVEN no spending in the previous period WHEN created THEN there is nothing to compare and no ticks`() =
+        runTest {
+            accounts.upsert(testAccount("a"))
+            transactions.upsert(testExpense("food-now", 30_000L, "food"))
+            transactions.upsert(testExpense("rent-now", 10_000L, "rent"))
+
+            val data = viewModel().uiState.value.data
+
+            assertNotNull(data)
+            assertFalse(data.hasPrevious)
+            assertEquals(0L, data.previousTotalCents)
+            assertEquals(listOf(0.75f, 0.25f), data.ranking.map { it.fraction })
+            assertTrue(data.ranking.all { it.previousFraction == null })
+            assertEquals(DateRange(LocalDate(2026, 5, 1), LocalDate(2026, 5, 15)), data.previousRange)
+        }
+
+    @Test
+    fun `GIVEN an entry paid with a date after today WHEN created THEN the total counts it and the amount is kept apart`() =
+        runTest {
+            givenData()
+            transactions.upsert(testExpense("later", 16_500L, "rent", LocalDate(2026, 6, 20)))
+
+            val data = viewModel().uiState.value.data
+
+            assertNotNull(data)
+            assertEquals(56_500L, data.totalCents)
+            assertEquals(16_500L, data.afterTodayCents)
+            assertEquals(Variation.Change(300), data.variation)
+        }
 
     @Test
     fun `GIVEN no entries at all WHEN created THEN it is empty without data`() = runTest {

@@ -106,7 +106,8 @@ import app.velor.feature.insights.resources.insights_rise_reason
 import app.velor.feature.insights.resources.insights_accounts_title
 import app.velor.feature.insights.resources.insights_apply
 import app.velor.feature.insights.resources.insights_clear
-import app.velor.feature.insights.resources.insights_compare
+import app.velor.feature.insights.resources.insights_after_today
+import app.velor.feature.insights.resources.insights_after_today_hidden
 import app.velor.feature.insights.resources.insights_consider_pending
 import app.velor.feature.insights.resources.insights_consider_confirmed
 import app.velor.feature.insights.resources.insights_consider_title
@@ -381,7 +382,7 @@ private fun CategoriesContent(
                 ),
                 variant = TextVariant.Kicker,
             )
-            val variationLabel = data.variation.label()
+            val variationLabel = if (data.hasPrevious) data.variation.label() else null
             if (variationLabel == null) {
                 MoneyText(cents = data.totalCents, currencyCode = data.currencyCode, variant = TextVariant.AmountLarge)
             } else {
@@ -402,21 +403,25 @@ private fun CategoriesContent(
                     },
                 )
             }
-            Text(
-                text = stringResource(
-                    Res.string.insights_compare,
-                    dayMonthYearText(data.range.start, shortYear = true),
-                    dayMonthYearText(data.range.end, shortYear = true),
-                    dayMonthYearText(data.previousRange.start, shortYear = true),
-                    dayMonthYearText(data.previousRange.end, shortYear = true),
-                ),
-                variant = TextVariant.Caption,
-                color = VelorTheme.colors.muted,
-            )
+            Text(text = compareText(data), variant = TextVariant.Caption, color = VelorTheme.colors.muted)
+            if (data.afterTodayCents > 0L) {
+                Text(
+                    text = if (hidden) {
+                        stringResource(Res.string.insights_after_today_hidden)
+                    } else {
+                        stringResource(
+                            Res.string.insights_after_today,
+                            formatMoney(data.afterTodayCents, data.currencyCode),
+                        )
+                    },
+                    variant = TextVariant.Caption,
+                    color = VelorTheme.colors.muted,
+                )
+            }
         }
         when (data.empty) {
             InsightsEmpty.None -> {
-                if (data.previousTotalCents > 0L && (data.rise != null || data.drop != null)) {
+                if (data.hasPrevious && (data.rise != null || data.drop != null)) {
                     WhatChanged(
                         rise = data.rise,
                         drop = data.drop,
@@ -426,7 +431,9 @@ private fun CategoriesContent(
                     )
                 }
                 Column {
-                    if (!hidden && data.ranking.any { it.previousFraction != null }) PreviousMarkerLegend()
+                    if (!hidden && data.hasPrevious && data.ranking.any { it.previousFraction != null }) {
+                            PreviousMarkerLegend()
+                        }
                     data.ranking.forEach { item ->
                         RankingBar(
                             name = item.name ?: stringResource(Res.string.insights_other),
@@ -435,7 +442,7 @@ private fun CategoriesContent(
                             percentLabel = "${item.percent}%",
                             fraction = item.fraction,
                             previousFraction = item.previousFraction,
-                            delta = item.variation.label(),
+                            delta = if (data.hasPrevious) item.variation.label() else null,
                             deltaTrend = item.variation.trend(),
                             deltaDescription = item.variation.description(data.previousRange),
                             icon = { CategoryBadge(icon = item.icon) },
