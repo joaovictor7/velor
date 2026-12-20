@@ -1,6 +1,7 @@
 package app.velor.feature.insights.presentation.ui.insights.viewmodel
 
 import app.velor.core.domain.finance.model.CategoryIcon
+import app.velor.core.domain.finance.model.FinanceLimits
 import app.velor.core.domain.finance.rule.DateRange
 import app.velor.core.domain.finance.rule.InsightsFilter
 import app.velor.core.domain.finance.rule.InsightsPeriod
@@ -12,7 +13,7 @@ internal enum class InsightsStatus { Loading, Ready, Error }
 
 internal enum class InsightsTab { Categories, Flow }
 
-internal enum class InsightsEmpty { None, NoData, NoSpending, OnlyIncome }
+internal enum class InsightsEmpty { None, NoData, NoSpending, OnlyIncome, OnlyOtherCurrencies }
 
 internal data class RankedCategory(
     val id: String,
@@ -45,6 +46,8 @@ internal data class InsightsAccount(val id: String, val sigla: String, val name:
 
 internal data class InsightsData(
     val today: LocalDate,
+    val currencyCode: String = FinanceLimits.DEFAULT_CURRENCY,
+    val hasOtherCurrencies: Boolean = false,
     val range: DateRange,
     val previousRange: DateRange,
     val totalCents: Long,

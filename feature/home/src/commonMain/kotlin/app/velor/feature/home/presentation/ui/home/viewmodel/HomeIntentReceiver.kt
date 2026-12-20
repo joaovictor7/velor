@@ -13,6 +13,7 @@ internal interface HomeIntentReceiver : IntentReceiver<HomeIntentReceiver> {
     fun payEntry(id: String)
     fun openAccount(accountId: String)
     fun newAccount()
+    fun openAccounts()
     fun launch()
     fun openInsights()
 }

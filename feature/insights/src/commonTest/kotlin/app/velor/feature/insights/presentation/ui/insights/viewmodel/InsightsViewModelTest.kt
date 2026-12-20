@@ -25,6 +25,8 @@ import app.velor.feature.insights.testIncome
 import dev.mokkery.MockMode
 import dev.mokkery.mock
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
@@ -53,9 +55,18 @@ class InsightsViewModelTest : BaseTest() {
     private val analyticSender = mock<AnalyticSender>(MockMode.autoUnit)
     private val dispatcher = UnconfinedTestDispatcher()
 
-    private fun viewModel(accountRepository: FinancialAccountRepository = accounts) = InsightsViewModel(
+    private fun viewModel(
+        accountRepository: FinancialAccountRepository = accounts,
+        principal: Flow<String> = flowOf("BRL"),
+    ) = InsightsViewModel(
         analyticSender = analyticSender,
-        observeLedger = ObserveLedgerUseCase(accountRepository, transactions, clock, dispatcher),
+        observeLedger = ObserveLedgerUseCase(
+            accountRepository,
+            transactions,
+            clock,
+            dispatcher,
+            principalCurrency = principal,
+        ),
         categories = categories,
         computation = dispatcher,
         asyncTaskUtils = AsyncTaskUtils(analyticSender, InsightsScreenAnalytic),
@@ -191,4 +202,62 @@ class InsightsViewModelTest : BaseTest() {
         assertEquals(InsightsStatus.Ready, viewModel.uiState.value.status)
         assertTrue(viewModel.uiState.value.data != null)
     }
+
+    @Test
+    fun `GIVEN spending in two currencies WHEN created THEN only the main one counts and the filter lists its accounts`() =
+        runTest {
+            givenData()
+            accounts.upsert(testAccount("usd", currency = "USD"))
+            transactions.upsert(testExpense("dollars", 99_000L, "food", accountId = "usd"))
+
+            val data = viewModel().uiState.value.data
+
+            assertNotNull(data)
+            assertEquals(40_000L, data.totalCents)
+            assertEquals("BRL", data.currencyCode)
+            assertTrue(data.hasOtherCurrencies)
+            assertEquals(listOf("a", "b"), data.accounts.map { it.id })
+        }
+
+    @Test
+    fun `GIVEN only main currency accounts WHEN created THEN there is no mention of other currencies`() = runTest {
+        givenData()
+
+        val data = viewModel().uiState.value.data
+
+        assertNotNull(data)
+        assertEquals(InsightsEmpty.None, data.empty)
+        assertEquals(false, data.hasOtherCurrencies)
+    }
+
+    @Test
+    fun `GIVEN only accounts in other currencies WHEN created THEN the empty state says so`() = runTest {
+        accounts.upsert(testAccount("usd", currency = "USD"))
+        transactions.upsert(testExpense("dollars", 5_000L, "food", accountId = "usd"))
+
+        val data = viewModel().uiState.value.data
+
+        assertEquals(InsightsEmpty.OnlyOtherCurrencies, data?.empty)
+        assertTrue(data?.accounts.orEmpty().isEmpty())
+    }
+
+    @Test
+    fun `GIVEN a picked account WHEN the main currency changes THEN the selection is cleared and the totals follow`() =
+        runTest {
+            givenData()
+            accounts.upsert(testAccount("usd", currency = "USD"))
+            transactions.upsert(testExpense("dollars", 7_000L, "food", accountId = "usd"))
+            val principal = MutableStateFlow("BRL")
+            val viewModel = viewModel(principal = principal)
+            viewModel.toggleAccount("b")
+            assertEquals(setOf("b"), viewModel.uiState.value.filter.accountIds)
+
+            principal.value = "USD"
+
+            val state = viewModel.uiState.value
+            assertEquals(emptySet(), state.filter.accountIds)
+            assertEquals("USD", state.data?.currencyCode)
+            assertEquals(7_000L, state.data?.totalCents)
+            assertEquals(listOf("usd"), state.data?.accounts?.map { it.id })
+        }
 }

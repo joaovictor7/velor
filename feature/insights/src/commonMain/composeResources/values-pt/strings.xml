@@ -27,6 +27,8 @@
     <string name="insights_error_text">Confira o acesso aos seus dados e tente de novo.</string>
     <string name="insights_empty_nodata_title">Nada para analisar ainda</string>
     <string name="insights_empty_nodata_text">Quando você lançar gastos, eles aparecem aqui.</string>
+    <string name="insights_empty_other_title">Nenhuma conta em %1$s</string>
+    <string name="insights_empty_other_text">As Análises contam só contas na moeda principal. Crie uma conta em %1$s ou troque a moeda principal em Ajustes.</string>
     <string name="insights_empty_nospending_title">Sem gastos neste período</string>
     <string name="insights_empty_nospending_text">Experimente outro período ou outros filtros.</string>
     <string name="insights_empty_income_title">Só entradas neste período</string>

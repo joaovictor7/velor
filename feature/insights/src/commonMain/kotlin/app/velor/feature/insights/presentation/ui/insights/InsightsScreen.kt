@@ -47,6 +47,7 @@ import app.velor.core.designsystem.component.button.IconButton
 import app.velor.core.designsystem.component.button.enums.ButtonVariant
 import app.velor.core.designsystem.component.chart.Bar
 import app.velor.core.designsystem.component.chart.BarChart
+import app.velor.core.designsystem.component.currency.CurrencyScopeNote
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import app.velor.core.domain.finance.model.CategoryIcon
@@ -78,7 +79,8 @@ import app.velor.core.designsystem.component.text.Text
 import app.velor.core.designsystem.component.text.enums.TextVariant
 import app.velor.core.designsystem.composition.LocalPrivacy
 import app.velor.core.designsystem.theme.VelorTheme
-import app.velor.core.designsystem.util.formatBrl
+import app.velor.core.designsystem.util.currencySymbol
+import app.velor.core.designsystem.util.formatMoney
 import app.velor.core.designsystem.util.fullMonthName
 import app.velor.core.designsystem.util.shortMonthName
 import app.velor.core.domain.finance.rule.InsightsPeriod
@@ -116,6 +118,8 @@ import app.velor.feature.insights.resources.insights_drop
 import app.velor.feature.insights.resources.insights_drop_hidden
 import app.velor.feature.insights.resources.insights_drop_note
 import app.velor.feature.insights.resources.insights_empty_income_text
+import app.velor.feature.insights.resources.insights_empty_other_text
+import app.velor.feature.insights.resources.insights_empty_other_title
 import app.velor.feature.insights.resources.insights_empty_income_title
 import app.velor.feature.insights.resources.insights_empty_nodata_text
 import app.velor.feature.insights.resources.insights_empty_nodata_title
@@ -207,6 +211,11 @@ internal fun InsightsScreen(
                 ),
                 selectedIndex = uiState.tab.ordinal,
             ) { onExecuteIntent(InsightsIntent.SelectTab(InsightsTab.entries[it])) }
+            if (uiState.status == InsightsStatus.Ready && data != null && data.hasOtherCurrencies &&
+                data.empty != InsightsEmpty.OnlyOtherCurrencies
+            ) {
+                CurrencyScopeNote(currencyCode = data.currencyCode)
+            }
             when {
                 uiState.status == InsightsStatus.Error -> EmptyState(
                     title = stringResource(Res.string.insights_error_title),
@@ -360,6 +369,10 @@ private fun CategoriesContent(
     onExecuteIntent: (Intent<InsightsIntentReceiver>) -> Unit,
 ) {
     val hidden = LocalPrivacy.current
+    if (data.empty == InsightsEmpty.OnlyOtherCurrencies) {
+        OnlyOtherCurrenciesState(data.currencyCode)
+        return
+    }
     Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.md)) {
         Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xxs)) {
             Text(
@@ -371,10 +384,16 @@ private fun CategoriesContent(
             )
             val variationLabel = data.variation.label()
             if (variationLabel == null) {
-                MoneyText(cents = data.totalCents, variant = TextVariant.AmountLarge)
+                MoneyText(cents = data.totalCents, currencyCode = data.currencyCode, variant = TextVariant.AmountLarge)
             } else {
                 ValueWithDelta(
-                    value = { MoneyText(cents = data.totalCents, variant = TextVariant.AmountLarge) },
+                    value = {
+                        MoneyText(
+                            cents = data.totalCents,
+                            currencyCode = data.currencyCode,
+                            variant = TextVariant.AmountLarge,
+                        )
+                    },
                     delta = {
                         DeltaLabel(
                             text = variationLabel,
@@ -399,7 +418,13 @@ private fun CategoriesContent(
         when (data.empty) {
             InsightsEmpty.None -> {
                 if (data.previousTotalCents > 0L && (data.rise != null || data.drop != null)) {
-                    WhatChanged(rise = data.rise, drop = data.drop, hidden = hidden, onExecuteIntent = onExecuteIntent)
+                    WhatChanged(
+                        rise = data.rise,
+                        drop = data.drop,
+                        hidden = hidden,
+                        currencyCode = data.currencyCode,
+                        onExecuteIntent = onExecuteIntent,
+                    )
                 }
                 Column {
                     if (!hidden && data.ranking.any { it.previousFraction != null }) PreviousMarkerLegend()
@@ -407,6 +432,7 @@ private fun CategoriesContent(
                         RankingBar(
                             name = item.name ?: stringResource(Res.string.insights_other),
                             valueCents = item.cents,
+                            currencyCode = data.currencyCode,
                             percentLabel = "${item.percent}%",
                             fraction = item.fraction,
                             previousFraction = item.previousFraction,
@@ -427,6 +453,7 @@ private fun CategoriesContent(
                 title = stringResource(Res.string.insights_empty_nospending_title),
                 text = stringResource(Res.string.insights_empty_nospending_text),
             )
+            InsightsEmpty.OnlyOtherCurrencies -> Unit
             InsightsEmpty.OnlyIncome -> EmptyState(
                 title = stringResource(Res.string.insights_empty_income_title),
                 text = stringResource(Res.string.insights_empty_income_text),
@@ -436,10 +463,20 @@ private fun CategoriesContent(
 }
 
 @Composable
+private fun OnlyOtherCurrenciesState(currencyCode: String) {
+    val symbol = currencySymbol(currencyCode)
+    EmptyState(
+        title = stringResource(Res.string.insights_empty_other_title, symbol),
+        text = stringResource(Res.string.insights_empty_other_text, symbol),
+    )
+}
+
+@Composable
 private fun WhatChanged(
     rise: Highlight?,
     drop: Highlight?,
     hidden: Boolean,
+    currencyCode: String,
     onExecuteIntent: (Intent<InsightsIntentReceiver>) -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs)) {
@@ -450,11 +487,11 @@ private fun WhatChanged(
             val headline = if (hidden) {
                 stringResource(Res.string.insights_rise_hidden, name)
             } else {
-                stringResource(Res.string.insights_rise, name, formatBrl(rise.deltaCents))
+                stringResource(Res.string.insights_rise, name, formatMoney(rise.deltaCents, currencyCode))
             }
             ChangeRow(
                 name = name,
-                delta = formatBrl(rise.deltaCents),
+                delta = formatMoney(rise.deltaCents, currencyCode),
                 trend = DeltaTrend.Up,
                 icon = { ChangeIcon(rise.icon) },
                 reason = stringResource(Res.string.insights_rise_reason),
@@ -467,11 +504,11 @@ private fun WhatChanged(
             val headline = if (hidden) {
                 stringResource(Res.string.insights_drop_hidden, name)
             } else {
-                stringResource(Res.string.insights_drop, name, formatBrl(drop.deltaCents))
+                stringResource(Res.string.insights_drop, name, formatMoney(drop.deltaCents, currencyCode))
             }
             ChangeRow(
                 name = name,
-                delta = formatBrl(drop.deltaCents),
+                delta = formatMoney(drop.deltaCents, currencyCode),
                 trend = DeltaTrend.Down,
                 icon = { ChangeIcon(drop.icon) },
                 reason = stringResource(Res.string.insights_drop_reason),
@@ -511,6 +548,10 @@ private fun PreviousMarkerLegend() {
 
 @Composable
 private fun FlowContent(data: InsightsData) {
+    if (data.empty == InsightsEmpty.OnlyOtherCurrencies) {
+        OnlyOtherCurrenciesState(data.currencyCode)
+        return
+    }
     if (data.flowEmpty) {
         EmptyState(
             title = stringResource(
@@ -543,10 +584,10 @@ private fun FlowContent(data: InsightsData) {
                 stringResource(
                     Res.string.insights_flow_month,
                     fullMonthName(bar.month.month.ordinal + 1),
-                    formatBrl(bar.incomeCents),
-                    formatBrl(bar.expenseCents),
+                    formatMoney(bar.incomeCents, data.currencyCode),
+                    formatMoney(bar.expenseCents, data.currencyCode),
                     if (bar.leftoverCents >= 0L) leftLabel else shortLabel,
-                    formatBrl(abs(bar.leftoverCents)),
+                    formatMoney(abs(bar.leftoverCents), data.currencyCode),
                 )
             }.joinToString(" "),
         )
@@ -570,7 +611,12 @@ private fun FlowContent(data: InsightsData) {
             contentDescription = chartDescription,
         )
         Column {
-            data.flow.forEach { bar -> FlowMonthRow(bar = bar, leftLabel = leftLabel, shortLabel = shortLabel) }
+            data.flow.forEach { bar -> FlowMonthRow(
+                    bar = bar,
+                    currencyCode = data.currencyCode,
+                    leftLabel = leftLabel,
+                    shortLabel = shortLabel,
+                ) }
         }
         Text(
             text = stringResource(Res.string.insights_flow_note, data.today.fromDateToString("dd/MM")),
@@ -592,7 +638,7 @@ private fun Legend(color: Color, text: String) {
 }
 
 @Composable
-private fun FlowMonthRow(bar: FlowBar, leftLabel: String, shortLabel: String) {
+private fun FlowMonthRow(bar: FlowBar, currencyCode: String, leftLabel: String, shortLabel: String) {
     Column {
         Row(
             modifier = Modifier.fillMaxWidth().padding(vertical = VelorTheme.spacing.sm),
@@ -611,6 +657,7 @@ private fun FlowMonthRow(bar: FlowBar, leftLabel: String, shortLabel: String) {
             )
             MoneyText(
                 cents = abs(bar.leftoverCents),
+                currencyCode = currencyCode,
                 type = if (bar.leftoverCents >= 0L) MoneyType.Income else MoneyType.Neutral,
                 variant = TextVariant.AmountSmall,
             )

@@ -9,6 +9,7 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.semantics.Role
@@ -39,6 +40,8 @@ import app.velor.core.router.navkey.root.RootNavKey
 import app.velor.core.router.navkey.settings.SettingsNavKey
 import app.velor.core.router.navstack.LocalMainNavBackStack
 import app.velor.core.router.navstack.LocalTabReselections
+import app.velor.core.router.navstack.LocalTabSelector
+import app.velor.core.router.navstack.TabSelector
 import app.velor.core.router.navstack.TabReselections
 import app.velor.core.router.navstack.rememberNavGraphBackStack
 import app.velor.core.ui.interfaces.Intent
@@ -167,6 +170,8 @@ private fun RootShell(
             }
         }
     }
+    val currentDestinations = rememberUpdatedState(destinations)
+    val tabSelector = remember { TabSelector { slot -> currentDestinations.value[slot.ordinal].onClick() } }
     val tabShortcuts = tabShortcutKeys.zip(destinations.map { it.onClick }).toMap()
     val launchLabel = stringResource(Res.string.root_launch)
     val settingsLabel = stringResource(UiRes.string.settings)
@@ -206,7 +211,10 @@ private fun RootShell(
                     fadeOut(tween(TAB_EXIT_MILLIS))
             }
         }
-        CompositionLocalProvider(LocalTabReselections provides reselections) {
+        CompositionLocalProvider(
+            LocalTabReselections provides reselections,
+            LocalTabSelector provides tabSelector,
+        ) {
             NavDisplay(
                 backStack = backStack,
                 onBack = { navigator.back(backStack, startKey) },

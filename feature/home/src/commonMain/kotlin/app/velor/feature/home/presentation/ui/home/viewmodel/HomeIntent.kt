@@ -47,6 +47,10 @@ internal sealed interface HomeIntent : Intent<HomeIntentReceiver> {
         override fun execute(intentReceiver: HomeIntentReceiver) = intentReceiver.openInsights()
     }
 
+    data object OpenAccounts : HomeIntent {
+        override fun execute(intentReceiver: HomeIntentReceiver) = intentReceiver.openAccounts()
+    }
+
     data object Launch : HomeIntent {
         override fun execute(intentReceiver: HomeIntentReceiver) = intentReceiver.launch()
     }

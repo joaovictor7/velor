@@ -27,6 +27,8 @@
     <string name="insights_error_text">Check the connection to your data and try again.</string>
     <string name="insights_empty_nodata_title">Nothing to analyze yet</string>
     <string name="insights_empty_nodata_text">Once you log expenses, they show up here.</string>
+    <string name="insights_empty_other_title">No accounts in %1$s</string>
+    <string name="insights_empty_other_text">Insights count only accounts in the main currency. Create one in %1$s or change the main currency in Settings.</string>
     <string name="insights_empty_nospending_title">No spending in this period</string>
     <string name="insights_empty_nospending_text">Try another period or other filters.</string>
     <string name="insights_empty_income_title">Only income in this period</string>

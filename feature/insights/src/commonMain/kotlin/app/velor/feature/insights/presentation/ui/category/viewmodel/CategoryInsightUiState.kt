@@ -2,6 +2,7 @@ package app.velor.feature.insights.presentation.ui.category.viewmodel
 
 import app.velor.core.designsystem.component.ledger.LedgerEntry
 import app.velor.core.domain.finance.model.CategoryIcon
+import app.velor.core.domain.finance.model.FinanceLimits
 import app.velor.core.domain.finance.rule.DateRange
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.YearMonth
@@ -14,6 +15,8 @@ internal data class MonthBar(val month: YearMonth, val cents: Long, val fraction
 internal data class CategoryInsightUiState(
     val status: CategoryInsightStatus = CategoryInsightStatus.Loading,
     val today: LocalDate? = null,
+    val currencyCode: String = FinanceLimits.DEFAULT_CURRENCY,
+    val hasOtherCurrencies: Boolean = false,
     val name: String = "",
     val icon: CategoryIcon = CategoryIcon.TAG,
     val editable: Boolean = false,

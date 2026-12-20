@@ -35,6 +35,9 @@
     <string name="home_recent_empty_action">Lançar</string>
     <string name="home_no_accounts_title">Nenhuma conta ainda</string>
     <string name="home_no_accounts_text">Crie sua primeira conta para ver seu saldo por aqui.</string>
+    <string name="home_no_principal_title">Nenhuma conta em %1$s</string>
+    <string name="home_no_principal_text">O saldo e o resumo do mês contam só contas na moeda principal. Crie uma conta em %1$s ou troque a moeda principal em Ajustes.</string>
+    <string name="home_resolve_totals">Soma: %1$s</string>
     <string name="home_no_accounts_action">Nova conta</string>
     <string name="home_error_title">Não foi possível carregar o seu resumo</string>
     <string name="home_error_text">Tente de novo em instantes.</string>

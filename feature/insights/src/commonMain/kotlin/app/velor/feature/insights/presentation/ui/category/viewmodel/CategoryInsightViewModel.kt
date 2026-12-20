@@ -127,7 +127,12 @@ internal class CategoryInsightViewModel(
             ?: return CategoryInsightUiState(status = CategoryInsightStatus.NotFound, today = ledger.today)
         val range = runCatching { DateRange(LocalDate.parse(key.start.orEmpty()), LocalDate.parse(key.end.orEmpty())) }
             .getOrNull() ?: DateRange(ledger.today.yearMonth.firstDay, ledger.today)
-        val detail = ledger.categoryDetail(category.id, range, filter, categoryList)
+        val principal = ledger.principalCurrency
+        val flowAccounts = ledger.accounts.filter { it.countsInMonthFlow }
+        val known = flowAccounts.filter { it.currency == principal }.mapTo(mutableSetOf()) { it.id }
+        val scoped = filter.copy(accountIds = filter.accountIds.filterTo(mutableSetOf()) { it in known })
+        val currencyOf = ledger.accounts.associate { it.id to it.currency }
+        val detail = ledger.categoryDetail(category.id, range, scoped, categoryList)
         val factory = LedgerEntryFactory(
             ledger,
             categoryList,
@@ -138,18 +143,22 @@ internal class CategoryInsightViewModel(
         return CategoryInsightUiState(
             status = CategoryInsightStatus.Ready,
             today = ledger.today,
+            currencyCode = principal,
+            hasOtherCurrencies = flowAccounts.any { it.currency != principal },
             name = category.name,
             icon = category.displayIcon,
             editable = !category.isProtected,
             range = detail.range,
-            accountLabels = ledger.accounts.filter { it.id in filter.accountIds }.map { it.sigla },
-            includePending = filter.includePending,
+            accountLabels = ledger.accounts.filter { it.id in scoped.accountIds }.map { it.sigla },
+            includePending = scoped.includePending,
             cents = detail.cents,
             percent = detail.percent,
             averageCents = detail.averageCents,
             averageFraction = detail.averageFraction,
             months = detail.months.map { MonthBar(it.month, it.cents, it.cents.toFloat() / peak) },
-            entries = detail.entries.map { factory.create(it) },
+            entries = detail.entries.map {
+                factory.create(it).copy(currencyCode = currencyOf[it.accountId] ?: principal)
+            },
         )
     }
 }

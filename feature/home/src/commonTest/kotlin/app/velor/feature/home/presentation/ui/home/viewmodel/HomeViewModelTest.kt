@@ -1,6 +1,7 @@
 package app.velor.feature.home.presentation.ui.home.viewmodel
 
 import app.velor.core.analytic.sender.AnalyticSender
+import app.velor.core.designsystem.component.currency.CurrencyAmount
 import app.velor.core.designsystem.component.pace.enums.Pace
 import app.velor.core.domain.enums.Theme
 import app.velor.core.domain.finance.model.FinancialAccount
@@ -13,6 +14,7 @@ import app.velor.core.domain.finance.usecase.PayEntryUseCase
 import app.velor.core.domain.finance.usecase.SetTransactionSettledUseCase
 import app.velor.core.domain.finance.usecase.UndoSaveTransactionUseCase
 import app.velor.core.domain.repository.AppPreferencesRepository
+import app.velor.core.router.enums.RootTabSlot
 import app.velor.core.router.model.NavigationModel
 import app.velor.core.router.navkey.accounts.AccountDetailNavKey
 import app.velor.core.router.navkey.accounts.AccountEditNavKey
@@ -90,9 +92,16 @@ class HomeViewModelTest : BaseTest() {
     private fun viewModel(
         accountRepository: FinancialAccountRepository = accounts,
         institutions: InstitutionRepository = FakeInstitutionRepository(),
+        principal: Flow<String> = flowOf("BRL"),
     ) = HomeViewModel(
         analyticSender = analyticSender,
-        observeLedger = ObserveLedgerUseCase(accountRepository, transactions, clock, dispatcher),
+        observeLedger = ObserveLedgerUseCase(
+            accountRepository,
+            transactions,
+            clock,
+            dispatcher,
+            principalCurrency = principal,
+        ),
         institutionRepository = institutions,
         categories = FakeCategoryRepository(),
         series = series,
@@ -511,5 +520,117 @@ class HomeViewModelTest : BaseTest() {
 
         assertEquals("https://logo/itau.png", viewModel.uiState.value.recent.single().accountLogoUrl)
         assertEquals("https://logo/itau.png", viewModel.uiState.value.accounts.single().logoUrl)
+    }
+
+    @Test
+    fun `GIVEN accounts in two currencies WHEN created THEN the totals use the main one and the other is listed apart`() =
+        runTest {
+            givenAccount(100_000L)
+            accounts.upsert(testAccount("usd", openingBalanceCents = 30_000L, currency = "USD"))
+            transactions.upsert(testTransaction("spentBrl", amountCents = -20_000L))
+            transactions.upsert(testTransaction("spentUsd", accountId = "usd", amountCents = -5_000L))
+
+            val state = viewModel().uiState.value
+
+            assertEquals("BRL", state.currencyCode)
+            assertEquals(80_000L, state.balanceCents)
+            assertEquals(20_000L, state.expenseCents)
+            assertEquals(listOf(CurrencyAmount(cents = 25_000L, currencyCode = "USD")), state.otherCurrencies)
+            assertFalse(state.noPrincipalAccounts)
+        }
+
+    @Test
+    fun `GIVEN only BRL accounts WHEN created THEN there is nothing about other currencies`() = runTest {
+        givenAccount(100_000L)
+        transactions.upsert(testTransaction("pending", date = TEST_TODAY, settled = false))
+
+        val state = viewModel().uiState.value
+
+        assertTrue(state.otherCurrencies.isEmpty())
+        assertEquals(listOf(CurrencyAmount(cents = -1_000L, currencyCode = "BRL")), state.toResolveTotals)
+        assertTrue(state.toResolve.all { it.entry.currencyCode == "BRL" })
+        assertTrue(state.accounts.all { it.currencyCode == "BRL" })
+    }
+
+    @Test
+    fun `GIVEN the main currency is changed with the screen open WHEN it emits THEN the state follows at once`() =
+        runTest {
+            givenAccount(100_000L)
+            accounts.upsert(testAccount("usd", openingBalanceCents = 30_000L, currency = "USD"))
+            val principal = MutableStateFlow("BRL")
+            val viewModel = viewModel(principal = principal)
+
+            assertEquals(100_000L, viewModel.uiState.value.balanceCents)
+
+            principal.value = "USD"
+
+            val state = viewModel.uiState.value
+            assertEquals("USD", state.currencyCode)
+            assertEquals(30_000L, state.balanceCents)
+            assertEquals(listOf(CurrencyAmount(cents = 100_000L, currencyCode = "BRL")), state.otherCurrencies)
+        }
+
+    @Test
+    fun `GIVEN the main currency has no account WHEN created THEN the hero is replaced instead of showing zero`() =
+        runTest {
+            accounts.upsert(testAccount("usd", openingBalanceCents = 30_000L, currency = "USD"))
+
+            val state = viewModel().uiState.value
+
+            assertTrue(state.hasAccounts)
+            assertTrue(state.noPrincipalAccounts)
+            assertEquals(listOf(CurrencyAmount(cents = 30_000L, currencyCode = "USD")), state.otherCurrencies)
+        }
+
+    @Test
+    fun `GIVEN a main currency account left out of the total WHEN created THEN the hero stays`() = runTest {
+        accounts.upsert(testAccount("off", includeInTotal = false))
+
+        assertFalse(viewModel().uiState.value.noPrincipalAccounts)
+    }
+
+    @Test
+    fun `GIVEN pending entries in two currencies WHEN created THEN each keeps its currency and the sums split`() =
+        runTest {
+            givenAccount()
+            accounts.upsert(testAccount("eur", currency = "EUR"))
+            transactions.upsert(testTransaction("brl", amountCents = -4_000L, date = TEST_TODAY, settled = false))
+            transactions.upsert(
+                testTransaction("eur", accountId = "eur", amountCents = -9_000L, date = TEST_TODAY, settled = false),
+            )
+
+            val state = viewModel().uiState.value
+
+            assertEquals(
+                mapOf("brl" to "BRL", "eur" to "EUR"),
+                state.toResolve.associate { it.entry.id to it.entry.currencyCode },
+            )
+            assertEquals(
+                listOf(CurrencyAmount(-4_000L, "BRL"), CurrencyAmount(-9_000L, "EUR")),
+                state.toResolveTotals,
+            )
+            assertEquals(2, state.toResolveCount)
+        }
+
+    @Test
+    fun `GIVEN accounts in two currencies WHEN created THEN the main currency ones come first with their own code`() =
+        runTest {
+            accounts.upsert(testAccount("eur", name = "Aaa", currency = "EUR"))
+            accounts.upsert(testAccount("brl", name = "Zzz"))
+
+            val listed = viewModel().uiState.value.accounts
+
+            assertEquals(listOf("brl", "eur"), listed.map { it.id })
+            assertEquals(listOf("BRL", "EUR"), listed.map { it.currencyCode })
+        }
+
+    @Test
+    fun `GIVEN the other currencies label WHEN tapped THEN the accounts tab is requested`() = runTest {
+        val viewModel = viewModel()
+
+        viewModel.uiEvent.test {
+            viewModel.openAccounts()
+            assertEquals(RootTabSlot.ACCOUNTS, (awaitItem() as HomeUiEvent.OpenTab).slot)
+        }
     }
 }

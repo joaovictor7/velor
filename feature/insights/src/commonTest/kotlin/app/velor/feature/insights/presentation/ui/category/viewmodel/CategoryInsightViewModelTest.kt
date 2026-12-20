@@ -130,4 +130,30 @@ class CategoryInsightViewModelTest : BaseTest() {
             )
         }
     }
+
+    @Test
+    fun `GIVEN accounts in two currencies WHEN created THEN the total is in the main currency and others are noted`() =
+        runTest {
+            givenData()
+            accounts.upsert(testAccount("usd", currency = "USD"))
+            transactions.upsert(testExpense("dollars", 50_000L, "food", LocalDate(2026, 6, 13), accountId = "usd"))
+
+            val state = viewModel(CategoryInsightNavKey("food")).uiState.value
+
+            assertEquals(9_000L, state.cents)
+            assertEquals("BRL", state.currencyCode)
+            assertTrue(state.hasOtherCurrencies)
+            assertTrue(state.entries.all { it.currencyCode == "BRL" })
+        }
+
+    @Test
+    fun `GIVEN a filter with an account of another currency WHEN created THEN that account is ignored`() = runTest {
+        givenData()
+        accounts.upsert(testAccount("usd", currency = "USD"))
+
+        val state = viewModel(CategoryInsightNavKey("food", accountIds = listOf("usd"))).uiState.value
+
+        assertEquals(9_000L, state.cents)
+        assertTrue(state.accountLabels.isEmpty())
+    }
 }

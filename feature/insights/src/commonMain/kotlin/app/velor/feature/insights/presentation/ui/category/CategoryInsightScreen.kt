@@ -19,6 +19,7 @@ import app.velor.core.designsystem.component.button.Button
 import app.velor.core.designsystem.component.button.IconButton
 import app.velor.core.designsystem.component.chart.Bar
 import app.velor.core.designsystem.component.chart.BarChart
+import app.velor.core.designsystem.component.currency.CurrencyScopeNote
 import app.velor.core.designsystem.component.chart.BarGroup
 import app.velor.core.designsystem.component.empty.EmptyState
 import app.velor.core.common.extension.fromDateToString
@@ -34,7 +35,7 @@ import app.velor.core.designsystem.component.text.Text
 import app.velor.core.designsystem.component.text.enums.TextVariant
 import app.velor.core.designsystem.composition.LocalPrivacy
 import app.velor.core.designsystem.theme.VelorTheme
-import app.velor.core.designsystem.util.formatBrl
+import app.velor.core.designsystem.util.formatMoney
 import app.velor.core.designsystem.util.fullMonthName
 import app.velor.core.designsystem.util.shortMonthName
 import app.velor.core.router.model.NavigationModel
@@ -177,7 +178,8 @@ private fun CategoryContent(
             },
             variant = TextVariant.Kicker,
         )
-        MoneyText(cents = uiState.cents, variant = TextVariant.AmountLarge)
+        MoneyText(cents = uiState.cents, currencyCode = uiState.currencyCode, variant = TextVariant.AmountLarge)
+        if (uiState.hasOtherCurrencies) CurrencyScopeNote(currencyCode = uiState.currencyCode)
         val filters = uiState.accountLabels + listOfNotNull(
             if (uiState.includePending) stringResource(Res.string.insights_category_filter_pending) else null,
         )
@@ -211,7 +213,7 @@ private fun CategoryContent(
                     text = if (hidden) {
                         stringResource(Res.string.insights_category_average_hidden)
                     } else {
-                        stringResource(Res.string.insights_category_average, formatBrl(average))
+                        stringResource(Res.string.insights_category_average, formatMoney(average, uiState.currencyCode))
                     },
                     variant = TextVariant.MonoCaption,
                     color = VelorTheme.colors.muted,
@@ -227,7 +229,7 @@ private fun CategoryContent(
                     stringResource(
                         Res.string.insights_category_chart_month,
                         fullMonthName(it.month.month.ordinal + 1),
-                        formatBrl(it.cents),
+                        formatMoney(it.cents, uiState.currencyCode),
                     )
                 }.joinToString(" "),
             )

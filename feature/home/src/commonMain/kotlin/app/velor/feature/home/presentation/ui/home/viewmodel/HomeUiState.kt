@@ -1,7 +1,9 @@
 package app.velor.feature.home.presentation.ui.home.viewmodel
 
+import app.velor.core.designsystem.component.currency.CurrencyAmount
 import app.velor.core.designsystem.component.ledger.LedgerEntry
 import app.velor.core.designsystem.component.pace.enums.Pace
+import app.velor.core.domain.finance.model.FinanceLimits
 import kotlinx.datetime.LocalDate
 
 internal enum class HomeStatus { Loading, Ready, Error }
@@ -21,12 +23,17 @@ internal data class HomeAccount(
     val balanceCents: Long,
     val forecastCents: Long,
     val includeInTotal: Boolean,
+    val currencyCode: String,
 )
 
 internal data class HomeUiState(
     val status: HomeStatus = HomeStatus.Loading,
     val today: LocalDate? = null,
     val hasAccounts: Boolean = false,
+    val currencyCode: String = FinanceLimits.DEFAULT_CURRENCY,
+    val noPrincipalAccounts: Boolean = false,
+    val otherCurrencies: List<CurrencyAmount> = emptyList(),
+    val toResolveTotals: List<CurrencyAmount> = emptyList(),
     val balanceCents: Long = 0L,
     val incomeCents: Long = 0L,
     val expenseCents: Long = 0L,

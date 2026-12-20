@@ -151,13 +151,21 @@ internal class InsightsViewModel(
     }
 
     private fun dataOf(ledger: Ledger, categoryList: List<Category>, filter: InsightsFilter): InsightsData {
-        val report = ledger.spendingReport(filter, categoryList)
+        val principal = ledger.principalCurrency
+        val flowAccounts = ledger.accounts.filter { it.countsInMonthFlow }
+        val principalAccounts = flowAccounts.filter { it.currency == principal }
+        val known = principalAccounts.mapTo(mutableSetOf()) { it.id }
+        val scoped = filter.copy(accountIds = filter.accountIds.filterTo(mutableSetOf()) { it in known })
+        val hasOtherCurrencies = flowAccounts.any { it.currency != principal }
+        val report = ledger.spendingReport(scoped, categoryList)
         val names = categoryList.associate { it.id to it.name }
         val icons = categoryList.associate { it.id to it.displayIcon }
-        val flow = ledger.monthlyFlow(filter)
+        val flow = ledger.monthlyFlow(scoped)
         val flowPeak = flow.maxOf { maxOf(it.incomeCents, it.expenseCents) }.coerceAtLeast(1L)
         return InsightsData(
             today = ledger.today,
+            currencyCode = principal,
+            hasOtherCurrencies = hasOtherCurrencies,
             range = report.range,
             previousRange = report.previousRange,
             totalCents = report.totalCents,
@@ -165,6 +173,7 @@ internal class InsightsViewModel(
             variation = report.variation,
             empty = when {
                 report.totalCents > 0L -> InsightsEmpty.None
+                principalAccounts.isEmpty() && hasOtherCurrencies -> InsightsEmpty.OnlyOtherCurrencies
                 ledger.transactions.isEmpty() -> InsightsEmpty.NoData
                 report.incomeCents > 0L -> InsightsEmpty.OnlyIncome
                 else -> InsightsEmpty.NoSpending
@@ -198,7 +207,7 @@ internal class InsightsViewModel(
                 )
             },
             flowEmpty = flow.all { it.incomeCents == 0L && it.expenseCents == 0L },
-            accounts = ledger.accounts.filter { it.countsInMonthFlow }
+            accounts = principalAccounts
                 .sortedWith(compareBy({ it.isArchived }, { it.name.lowercase() }))
                 .map { InsightsAccount(it.id, it.sigla, it.name) },
         )

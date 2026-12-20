@@ -34,10 +34,12 @@ import app.velor.core.designsystem.component.button.Button
 import app.velor.core.designsystem.component.button.IconButton
 import app.velor.core.designsystem.component.button.enums.ButtonVariant
 import app.velor.core.designsystem.component.button.enums.IconButtonStyle
+import app.velor.core.designsystem.component.currency.OtherCurrencies
 import app.velor.core.designsystem.component.divider.Divider
 import app.velor.core.designsystem.component.empty.EmptyState
 import app.velor.core.designsystem.component.header.ScreenHeader
 import app.velor.core.designsystem.component.hero.BalanceHero
+import app.velor.core.designsystem.component.hero.HeroCard
 import app.velor.core.designsystem.component.ledger.LedgerEntryRow
 import app.velor.core.designsystem.component.ruler.MonthRuler
 import app.velor.core.designsystem.component.scaffold.ContentContainer
@@ -49,13 +51,15 @@ import app.velor.core.designsystem.component.text.enums.TextVariant
 import app.velor.core.designsystem.composition.LocalPrivacy
 import app.velor.core.designsystem.composition.LocalWindowWidthClass
 import app.velor.core.designsystem.theme.VelorTheme
-import app.velor.core.designsystem.util.formatBrl
+import app.velor.core.designsystem.util.currencySymbol
+import app.velor.core.designsystem.util.formatMoney
 import app.velor.core.designsystem.util.fullMonthName
 import app.velor.core.designsystem.util.shortMonthName
 import app.velor.core.designsystem.window.WindowWidthClass
 import app.velor.core.router.enums.RootTabSlot
 import app.velor.core.router.model.NavigationModel
 import app.velor.core.router.navstack.LocalTabReselections
+import app.velor.core.router.navstack.LocalTabSelector
 import app.velor.core.ui.interfaces.Intent
 import app.velor.core.ui.util.UiEventsObserver
 import app.velor.feature.home.presentation.ui.home.viewmodel.DueKind
@@ -81,6 +85,8 @@ import app.velor.feature.home.resources.home_hide_values
 import app.velor.feature.home.resources.home_no_accounts_action
 import app.velor.feature.home.resources.home_no_accounts_text
 import app.velor.feature.home.resources.home_no_accounts_title
+import app.velor.feature.home.resources.home_no_principal_text
+import app.velor.feature.home.resources.home_no_principal_title
 import app.velor.feature.home.resources.home_recent_all
 import app.velor.feature.home.resources.home_recent_empty_action
 import app.velor.feature.home.resources.home_recent_empty_text
@@ -90,6 +96,7 @@ import app.velor.feature.home.resources.home_resolve_all
 import app.velor.feature.home.resources.home_resolve_all_description
 import app.velor.feature.home.resources.home_resolve_empty
 import app.velor.feature.home.resources.home_resolve_title
+import app.velor.feature.home.resources.home_resolve_totals
 import app.velor.feature.home.resources.home_ruler_description
 import app.velor.feature.home.resources.home_ruler_description_due
 import app.velor.feature.home.resources.home_ruler_today
@@ -125,9 +132,11 @@ internal fun HomeScreen(
     onExecuteIntent: (Intent<HomeIntentReceiver>) -> Unit = {},
     onNavigate: (NavigationModel) -> Unit = {},
 ) {
+    val tabSelector = LocalTabSelector.current
     UiEventsObserver(uiEvent) {
         when (it) {
             is HomeUiEvent.NavigateTo -> onNavigate(it.navigationModel)
+            is HomeUiEvent.OpenTab -> tabSelector.select(it.slot)
         }
     }
     val scrollState = rememberScrollState()
@@ -212,25 +221,33 @@ private fun HomeHeader(uiState: HomeUiState, onExecuteIntent: (Intent<HomeIntent
 private fun HomeContent(uiState: HomeUiState, onExecuteIntent: (Intent<HomeIntentReceiver>) -> Unit) {
     val today = uiState.today ?: return
     val onPay: (String) -> Unit = { onExecuteIntent(HomeIntent.PayEntry(it)) }
-    BalanceHero(
-        balanceCents = uiState.balanceCents,
-        freePerDayCents = uiState.freePerDayCents,
-        freePerDayHint = freePerDayHint(uiState, today, hidden = LocalPrivacy.current),
-        incomeCents = uiState.incomeCents,
-        expenseCents = uiState.expenseCents,
-        pace = uiState.pace,
-        ruler = {
-            MonthRuler(
-                days = today.yearMonth.numberOfDays,
-                today = today.day,
-                levels = uiState.rulerLevels,
-                markedDays = uiState.dueDays,
-                centerLabel = stringResource(Res.string.home_ruler_today, today.day),
-                contentDescription = rulerDescription(uiState.dueDays.size),
-                onDayClick = { onExecuteIntent(HomeIntent.OpenDay(it)) },
-            )
-        },
-    )
+    val openAccounts = { onExecuteIntent(HomeIntent.OpenAccounts) }
+    if (uiState.noPrincipalAccounts) {
+        NoPrincipalHero(uiState = uiState, onOtherCurrenciesClick = openAccounts)
+    } else {
+        BalanceHero(
+            balanceCents = uiState.balanceCents,
+            freePerDayCents = uiState.freePerDayCents,
+            freePerDayHint = freePerDayHint(uiState, today, hidden = LocalPrivacy.current),
+            incomeCents = uiState.incomeCents,
+            expenseCents = uiState.expenseCents,
+            currencyCode = uiState.currencyCode,
+            pace = uiState.pace,
+            otherCurrencies = uiState.otherCurrencies,
+            onOtherCurrenciesClick = openAccounts,
+            ruler = {
+                MonthRuler(
+                    days = today.yearMonth.numberOfDays,
+                    today = today.day,
+                    levels = uiState.rulerLevels,
+                    markedDays = uiState.dueDays,
+                    centerLabel = stringResource(Res.string.home_ruler_today, today.day),
+                    contentDescription = rulerDescription(uiState.dueDays.size),
+                    onDayClick = { onExecuteIntent(HomeIntent.OpenDay(it)) },
+                )
+            },
+        )
+    }
     Column {
         SectionHeader(
             title = stringResource(Res.string.home_resolve_title),
@@ -257,6 +274,17 @@ private fun HomeContent(uiState: HomeUiState, onExecuteIntent: (Intent<HomeInten
                 variant = TextVariant.Body,
             )
         }
+        if (uiState.toResolveTotals.size > 1 && !LocalPrivacy.current) {
+            val totals = uiState.toResolveTotals.joinToString(" · ") {
+                formatMoney(it.cents, it.currencyCode, showPlus = true)
+            }
+            Text(
+                modifier = Modifier.padding(start = VelorTheme.spacing.xxs, top = VelorTheme.spacing.xs, end = VelorTheme.spacing.xxs),
+                text = stringResource(Res.string.home_resolve_totals, totals),
+                variant = TextVariant.Caption,
+                color = VelorTheme.colors.muted,
+            )
+        }
         uiState.toResolve.forEach { item ->
             LedgerEntryRow(
                 entry = item.entry,
@@ -274,7 +302,11 @@ private fun HomeContent(uiState: HomeUiState, onExecuteIntent: (Intent<HomeInten
         }
     }
     uiState.topCategory?.let { top ->
-        TopCategoryRow(top = top, onClick = { onExecuteIntent(HomeIntent.OpenInsights) })
+        TopCategoryRow(
+            top = top,
+            currencyCode = uiState.currencyCode,
+            onClick = { onExecuteIntent(HomeIntent.OpenInsights) },
+        )
     }
     Column {
         SectionHeader(title = stringResource(Res.string.home_accounts_title))
@@ -288,6 +320,7 @@ private fun HomeContent(uiState: HomeUiState, onExecuteIntent: (Intent<HomeInten
                 type = listOfNotNull(account.institutionName, outsideTotal.takeIf { !account.includeInTotal })
                     .joinToString(" · "),
                 balanceCents = account.balanceCents,
+                currencyCode = account.currencyCode,
                 forecastLabel = forecastLabel,
                 forecastCents = account.forecastCents,
                 onClick = { onExecuteIntent(HomeIntent.OpenAccount(account.id)) },
@@ -323,7 +356,27 @@ private fun HomeContent(uiState: HomeUiState, onExecuteIntent: (Intent<HomeInten
 }
 
 @Composable
-private fun TopCategoryRow(top: TopCategory, onClick: () -> Unit) {
+private fun NoPrincipalHero(uiState: HomeUiState, onOtherCurrenciesClick: () -> Unit) {
+    val colors = VelorTheme.colors
+    val symbol = currencySymbol(uiState.currencyCode)
+    HeroCard {
+        Text(
+            modifier = Modifier.semantics { heading() },
+            text = stringResource(Res.string.home_no_principal_title, symbol),
+            variant = TextVariant.BodyMedium,
+            color = colors.onHero,
+        )
+        Text(
+            text = stringResource(Res.string.home_no_principal_text, symbol),
+            variant = TextVariant.Caption,
+            color = colors.heroMuted,
+        )
+        OtherCurrencies(amounts = uiState.otherCurrencies, onClick = onOtherCurrenciesClick)
+    }
+}
+
+@Composable
+private fun TopCategoryRow(top: TopCategory, currencyCode: String, onClick: () -> Unit) {
     val shape = RoundedCornerShape(VelorTheme.radius.large)
     val hidden = LocalPrivacy.current
     val name = top.name ?: stringResource(Res.string.home_top_other)
@@ -341,7 +394,11 @@ private fun TopCategoryRow(top: TopCategory, onClick: () -> Unit) {
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xxs)) {
             Text(text = title, variant = TextVariant.Kicker)
             Text(
-                text = if (hidden) name else stringResource(Res.string.home_top_value, name, formatBrl(top.cents)),
+                text = if (hidden) {
+                    name
+                } else {
+                    stringResource(Res.string.home_top_value, name, formatMoney(top.cents, currencyCode))
+                },
                 variant = TextVariant.BodyMedium,
             )
         }
@@ -432,7 +489,7 @@ private fun freePerDayHint(uiState: HomeUiState, today: LocalDate, hidden: Boole
             Res.plurals.home_free_hint,
             uiState.daysLeft,
             lastDay,
-            formatBrl(uiState.forecastResultCents),
+            formatMoney(uiState.forecastResultCents, uiState.currencyCode),
             uiState.daysLeft,
         )
     }

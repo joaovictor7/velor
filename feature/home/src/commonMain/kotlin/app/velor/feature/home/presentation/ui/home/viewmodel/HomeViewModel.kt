@@ -5,10 +5,13 @@ import androidx.navigation3.runtime.NavKey
 import app.velor.core.analytic.event.CommonAnalyticEvent
 import app.velor.core.analytic.sender.AnalyticSender
 import app.velor.core.common.messaging.Messenger
+import app.velor.core.designsystem.component.currency.CurrencyAmount
+import app.velor.core.designsystem.component.ledger.LedgerEntry
 import app.velor.core.designsystem.component.ledger.LedgerEntryFactory
 import app.velor.core.designsystem.component.ledger.LedgerEntryStatus
 import app.velor.core.designsystem.component.pace.enums.Pace
 import app.velor.core.domain.finance.model.Category
+import app.velor.core.domain.finance.model.FinancialTransaction
 import app.velor.core.domain.finance.model.Institution
 import app.velor.core.domain.finance.model.byIspb
 import app.velor.core.domain.finance.model.TransactionSeries
@@ -26,6 +29,7 @@ import app.velor.core.domain.finance.rule.latestTransactions
 import app.velor.core.domain.finance.usecase.ObserveLedgerUseCase
 import app.velor.core.domain.finance.usecase.PayEntryUseCase
 import app.velor.core.domain.repository.AppPreferencesRepository
+import app.velor.core.router.enums.RootTabSlot
 import app.velor.core.router.model.NavigationModel
 import app.velor.core.router.navkey.accounts.AccountDetailNavKey
 import app.velor.core.router.navkey.accounts.AccountEditNavKey
@@ -130,6 +134,10 @@ internal class HomeViewModel(
 
     override fun openInsights() = navigate(InsightsNavKey)
 
+    override fun openAccounts() {
+        _uiEvent.emitEvent(HomeUiEvent.OpenTab(RootTabSlot.ACCOUNTS))
+    }
+
     override fun launch() = navigate(TransactionEditNavKey(entryId = ids.newId()))
 
     override fun payEntry(id: String) {
@@ -191,6 +199,10 @@ internal class HomeViewModel(
             seriesList,
             logoOf = { account -> account.institutionIspb?.let(institutions::get)?.logoUrl },
         )
+        val principal = ledger.principalCurrency
+        val currencyOf = ledger.accounts.associate { it.id to it.currency }
+        fun entryOf(transaction: FinancialTransaction): LedgerEntry = factory.create(transaction)
+            .copy(currencyCode = currencyOf[transaction.accountId] ?: principal)
         val toResolve = ledger.toResolve()
         val summary = ledger.monthSummary()
         val freePerDay = ledger.freePerDay()
@@ -201,6 +213,14 @@ internal class HomeViewModel(
             status = HomeStatus.Ready,
             today = ledger.today,
             hasAccounts = activeAccounts.isNotEmpty(),
+            currencyCode = principal,
+            noPrincipalAccounts = activeAccounts.isNotEmpty() && activeAccounts.none { it.currency == principal },
+            otherCurrencies = ledger.otherCurrencyTotals().map {
+                CurrencyAmount(cents = it.balanceCents, currencyCode = it.currency)
+            },
+            toResolveTotals = ledger.toResolveTotals().map {
+                CurrencyAmount(cents = it.cents, currencyCode = it.currency)
+            },
             balanceCents = ledger.totalBalance(),
             incomeCents = summary.incomeCents,
             expenseCents = summary.expenseCents,
@@ -212,14 +232,16 @@ internal class HomeViewModel(
             rulerLevels = ledger.dailySpendingShares().map { it / FULL_SHARE },
             dueDays = ledger.dueDays(),
             toResolve = toResolve.take(RESOLVE_LIMIT).map {
-                val entry = factory.create(it)
+                val entry = entryOf(it)
                 ResolveItem(entry, dueOf(entry.status, entry.date, ledger.today))
             },
             toResolveCount = toResolve.size,
             overdueCount = overdueCount,
             todayCount = todayCount,
             laterCount = toResolve.size - overdueCount - todayCount,
-            accounts = activeAccounts.sortedBy { it.name.lowercase() }.map {
+            accounts = activeAccounts.sortedWith(
+                compareBy({ it.currency != principal }, { it.currency }, { it.name.lowercase() }),
+            ).map {
                 val institution = it.institutionIspb?.let(institutions::get)
                 HomeAccount(
                     id = it.id,
@@ -230,9 +252,10 @@ internal class HomeViewModel(
                     balanceCents = ledger.balance(it.id),
                     forecastCents = ledger.forecastBalance(it.id),
                     includeInTotal = it.includeInTotal,
+                    currencyCode = it.currency,
                 )
             },
-            recent = ledger.latestTransactions(RECENT_LIMIT).map { factory.create(it) },
+            recent = ledger.latestTransactions(RECENT_LIMIT).map(::entryOf),
             topCategory = ledger.biggestSpending(categoryList)?.let { top ->
                 TopCategory(categoryList.firstOrNull { it.id == top.categoryId }?.name, top.cents, top.percent)
             },
