@@ -767,6 +767,132 @@
       "title": "Extrato · compras do mês anterior",
       "is_interactive": true,
       "page": "celular"
+    },
+    "Sincronizacao.dc.html": {
+      "x": 0,
+      "y": 10476,
+      "w": 390,
+      "h": 844,
+      "title": "Sincronização",
+      "is_interactive": true,
+      "page": "celular"
+    },
+    "SincronizacaoPendente.dc.html": {
+      "x": 470,
+      "y": 10476,
+      "w": 390,
+      "h": 844,
+      "title": "Sincronização · a enviar",
+      "is_interactive": true,
+      "page": "celular"
+    },
+    "Sincronizando.dc.html": {
+      "x": 940,
+      "y": 10476,
+      "w": 390,
+      "h": 844,
+      "title": "Sincronizando",
+      "is_interactive": true,
+      "page": "celular"
+    },
+    "SincronizacaoSemInternet.dc.html": {
+      "x": 1410,
+      "y": 10476,
+      "w": 390,
+      "h": 844,
+      "title": "Sincronização · sem internet",
+      "is_interactive": true,
+      "page": "celular"
+    },
+    "SincronizacaoErro.dc.html": {
+      "x": 1880,
+      "y": 10476,
+      "w": 390,
+      "h": 844,
+      "title": "Sincronização · erro",
+      "is_interactive": true,
+      "page": "celular"
+    },
+    "SincronizacaoEmail.dc.html": {
+      "x": 2350,
+      "y": 10476,
+      "w": 390,
+      "h": 844,
+      "title": "Sincronização · confirme o e-mail",
+      "is_interactive": true,
+      "page": "celular"
+    },
+    "AjustesNaoSincronizado.dc.html": {
+      "x": 2820,
+      "y": 10476,
+      "w": 390,
+      "h": 844,
+      "title": "Ajustes · atenção",
+      "is_interactive": true,
+      "page": "celular"
+    },
+    "InicioNaoSincronizado.dc.html": {
+      "x": 3290,
+      "y": 10476,
+      "w": 390,
+      "h": 844,
+      "title": "Início · atenção",
+      "is_interactive": true,
+      "page": "celular"
+    },
+    "ExtratoNaoSincronizado.dc.html": {
+      "x": 3760,
+      "y": 10476,
+      "w": 390,
+      "h": 844,
+      "title": "Extrato · lançamentos fora da conta",
+      "is_interactive": true,
+      "page": "celular"
+    },
+    "LancamentoNaoSincronizado.dc.html": {
+      "x": 4230,
+      "y": 10476,
+      "w": 390,
+      "h": 844,
+      "title": "Detalhe · ainda não foi para a conta",
+      "is_interactive": true,
+      "page": "celular"
+    },
+    "SairPendente.dc.html": {
+      "x": 0,
+      "y": 11640,
+      "w": 390,
+      "h": 844,
+      "title": "Sair · alterações a enviar",
+      "is_interactive": true,
+      "page": "celular"
+    },
+    "SairPendenteSemInternet.dc.html": {
+      "x": 470,
+      "y": 11640,
+      "w": 390,
+      "h": 844,
+      "title": "Sair · sem internet",
+      "is_interactive": true,
+      "page": "celular"
+    },
+    "DadosIlegiveis.dc.html": {
+      "x": 940,
+      "y": 11640,
+      "w": 390,
+      "h": 844,
+      "title": "Dados ilegíveis",
+      "is_interactive": true,
+      "page": "celular"
+    },
+    "DadosIlegiveisConfirmar.dc.html": {
+      "x": 1410,
+      "y": 11640,
+      "w": 390,
+      "h": 844,
+      "title": "Dados ilegíveis · restaurar",
+      "is_interactive": true,
+      "page": "celular"
     }
   },
   "order": [
@@ -826,6 +952,20 @@
     "PerfilRedefinir.dc.html",
     "PerfilExcluir.dc.html",
     "PerfilExcluirGoogle.dc.html",
+    "Sincronizacao.dc.html",
+    "SincronizacaoPendente.dc.html",
+    "Sincronizando.dc.html",
+    "SincronizacaoSemInternet.dc.html",
+    "SincronizacaoErro.dc.html",
+    "SincronizacaoEmail.dc.html",
+    "AjustesNaoSincronizado.dc.html",
+    "InicioNaoSincronizado.dc.html",
+    "ExtratoNaoSincronizado.dc.html",
+    "LancamentoNaoSincronizado.dc.html",
+    "SairPendente.dc.html",
+    "SairPendenteSemInternet.dc.html",
+    "DadosIlegiveis.dc.html",
+    "DadosIlegiveisConfirmar.dc.html",
     "WebLogin.dc.html",
     "WebEntrar.dc.html",
     "WebCadastro.dc.html",
@@ -1034,6 +1174,24 @@
       "h": 1060,
       "name": "Base técnica",
       "page": "fundamentos"
+    },
+    "celular-10": {
+      "kind": "section",
+      "x": -80,
+      "y": 10396,
+      "w": 4780,
+      "h": 1004,
+      "name": "10 · Sincronização",
+      "page": "celular"
+    },
+    "celular-11": {
+      "kind": "section",
+      "x": -80,
+      "y": 11560,
+      "w": 1960,
+      "h": 1004,
+      "name": "11 · Sair e dados ilegíveis",
+      "page": "celular"
     }
   },
   "designSystems": []
