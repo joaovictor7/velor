@@ -379,9 +379,9 @@ fun installmentsMovingToStatement(
 
 /**
  * What an edit or deletion of [targetId] would reach: whether the target is pending ([SeriesImpact.thisOnly]; only
- * pending ones can be deleted alone and have every field edited), how many pending transactions "this and next"
+ * pending ones can be deleted alone), how many pending transactions "this and next"
  * reaches ([SeriesImpact.changeable], the target included when pending), how many paid ones in that range
- * ([SeriesImpact.settledInRange], settled or on the statement, which take only description and category), how many
+ * ([SeriesImpact.settledInRange], settled or on the statement, which "this and next" leaves as they are), how many
  * pending ones follow the target, whether the series can stop repeating, how many transactions the whole series has
  * and how many of them are paid, how much the total balance changes if the whole series is deleted and how much the
  * balances of the accounts left out of the total (excluded or archived) change. Null when the target is not in

@@ -445,6 +445,10 @@ internal class TransactionEditViewModel(
                     saveSeries(seriesDraft)
                     return@runAsyncTask
                 }
+                if (editing && !state.dirty) {
+                    _uiState.update { it.copy(formStatus = it.formStatus.saveSucceeded()) }
+                    return@runAsyncTask
+                }
                 when (val result = saveTransaction(draft)) {
                     is FinanceResult.Success -> {
                         _uiState.update { it.copy(formStatus = it.formStatus.saveSucceeded()) }

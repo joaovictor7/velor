@@ -1472,6 +1472,39 @@ class TransactionEditViewModelTest : BaseTest() {
         }
 
     @Test
+    fun `GIVEN an installment on a future statement date WHEN paid is turned off and on THEN it is offered and clean again`() =
+        runTest {
+            val card = testAccount("card", "Cartao").copy(settleInstallmentsFrom = LocalDate(2026, 5, 1))
+            val withCard = FakeFinancialAccountRepository(listOf(testAccount("a", "Alfa"), card))
+            seedInstallments(account = "card")
+            transactions.upsert(transactions.get("i2")!!.copy(date = LocalDate(2026, 6, 25)))
+            val viewModel = viewModel(key("i2", SeriesEditScope.THIS_ONLY), accounts = withCard)
+            assertEquals(OccurrencePayment.ON_STATEMENT, viewModel.uiState.value.payment)
+
+            viewModel.setSettled(false)
+            assertEquals(OccurrencePayment.PENDING, viewModel.uiState.value.payment)
+            assertTrue(viewModel.uiState.value.offersSettledChoice)
+            viewModel.setSettled(true)
+
+            assertEquals(OccurrencePayment.ON_STATEMENT, viewModel.uiState.value.payment)
+            assertFalse(viewModel.uiState.value.dirty)
+        }
+
+    @Test
+    fun `GIVEN a simple entry WHEN saving without a change THEN nothing is written and no toast is shown`() =
+        runTest {
+            transactions.upsert(testTransaction("t1", amountCents = -1_000L))
+            val before = transactions.get("t1")
+            val viewModel = viewModel(TransactionEditNavKey(transactionId = "t1"))
+
+            viewModel.save()
+
+            assertEquals(before, transactions.get("t1"))
+            assertTrue(messenger.shown.isEmpty())
+            assertTrue(viewModel.uiState.value.formStatus.saved)
+        }
+
+    @Test
     fun `GIVEN a positive adjustment WHEN the sign is toggled THEN the signed value is shown and saved and the form is dirty`() =
         runTest {
             seedAdjustment()

@@ -135,6 +135,7 @@ internal data class TransactionEditUiState(
     val categoryStripVersion: Int = 0,
     val ledger: Ledger? = null,
     val payment: OccurrencePayment? = null,
+    val payable: Boolean = false,
     val editingId: String? = null,
     val logos: Map<String, String> = emptyMap(),
 ) {
@@ -308,13 +309,19 @@ internal data class TransactionEditUiState(
         }
         fun paymentFor(settled: Boolean?) =
             occurrencePaymentAfterEdit(target, accountId, date, settled, accounts, today)
-        val chosen = if (form.settledTouched && form.settled && paymentFor(true) == OccurrencePayment.PENDING) {
+        val choice = paymentFor(form.settled)
+        val refused = form.settled && choice == OccurrencePayment.PENDING
+        val chosen = if (form.settledTouched && (refused || choice == paymentFor(null))) {
             form.copy(settled = initialForm.settled, settledTouched = false)
         } else {
             form
         }
         val payment = paymentFor(chosen.settled.takeIf { chosen.settledTouched })
-        return copy(form = chosen.copy(settled = payment != OccurrencePayment.PENDING), payment = payment)
+        return copy(
+            form = chosen.copy(settled = payment != OccurrencePayment.PENDING),
+            payment = payment,
+            payable = paymentFor(true) != OccurrencePayment.PENDING,
+        )
     }
 
     val purchaseTotals: InstallmentPurchaseTotals?
@@ -395,7 +402,7 @@ internal data class TransactionEditUiState(
         get() = when {
             isAdjustment -> false
             series != null ->
-                series.thisOnly && payment != null && (canSettle || payment != OccurrencePayment.PENDING)
+                series.thisOnly && payment != null && (payable || payment != OccurrencePayment.PENDING)
             else -> canSettle && (!offersStatementChoice || firstMonthHasNoStatement)
         }
 
