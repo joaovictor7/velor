@@ -60,9 +60,9 @@ body{margin:0}
 .act{display:flex;align-items:center;justify-content:center;gap:8px}
 .pay svg{opacity:0}.pay:hover svg,.pay:focus-visible svg{opacity:1}
 .lo{box-shadow:inset 0 0 0 1px rgba(142,155,179,.28)}
-.cat{width:80px;flex:none;display:flex;flex-direction:column;align-items:center;gap:4px}
+.cat{width:min-content;min-width:80px;max-width:160px;flex:none;display:flex;flex-direction:column;align-items:center;gap:4px}
 .cat>span:first-child{width:48px;height:48px;border-radius:16px;display:flex;align-items:center;justify-content:center}
-.cat>span:last-child{font-size:11px;line-height:16px;letter-spacing:-.01em;width:80px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cat>span:last-child{font-size:11px;line-height:16px;letter-spacing:-.01em;width:100%;text-align:center;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
 </style>
 </helmet>
 <div tabindex="-1" onKeyDown="{{onKey}}" style="outline:none;width:{{W}};height:{{H}};position:relative;overflow:hidden;display:flex;background:var(--bg);color:var(--ink);font-family:'Schibsted Grotesk',system-ui,sans-serif;--bg:{{c.bg}};--sf:{{c.sf}};--sf2:{{c.sf2}};--ink:{{c.ink}};--mut:{{c.mut}};--line:{{c.line}};--pri:{{c.pri}};--onPri:{{c.onPri}};--acc:{{c.acc}};--inc:{{c.inc}};--exp:{{c.exp}};--shine:{{shine}}">

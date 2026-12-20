@@ -1,23 +1,29 @@
 package app.velor.core.designsystem.component.category
 
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -39,13 +45,16 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 private val tileWidth = VelorTheme.sizing.tileWidth
+private val tileMaxWidth = VelorTheme.sizing.tileWidth * 2
 private val blockSize = VelorTheme.sizing.controlMd
+private const val NAME_MAX_LINES = 2
 
 class CategoryTileItem(val icon: CategoryIcon, val name: String)
 
 /**
  * Category choice with a large icon block and the name below. Selected, the block takes the primary colour and the
- * name turns to ink. It is a radio option: put tiles inside a `selectableGroup`, as [CategoryTileRow] does.
+ * name turns to ink. The name takes up to two lines and the tile grows with its longest word. It is a radio option: put
+ * tiles inside a `selectableGroup`, as [CategoryTileRow] does.
  */
 @Composable
 fun CategoryTile(
@@ -56,12 +65,18 @@ fun CategoryTile(
     onClick: () -> Unit,
 ) {
     val colors = VelorTheme.colors
-    val shape = RoundedCornerShape(VelorTheme.radius.large)
+    val interactionSource = remember { MutableInteractionSource() }
     TileLayout(
         modifier = modifier
-            .clip(shape)
-            .pointerInteraction(shape = shape)
-            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick),
+            .pointerInteraction(shape = RoundedCornerShape(VelorTheme.radius.large))
+            .selectable(
+                selected = selected,
+                interactionSource = interactionSource,
+                indication = null,
+                role = Role.RadioButton,
+                onClick = onClick,
+            ),
+        interactionSource = interactionSource,
         icon = icon,
         name = name,
         block = if (selected) colors.primary else colors.surface2,
@@ -84,7 +99,6 @@ fun CategoryTileRow(
     seeAllLabel: String = stringResource(Res.string.category_tile_all),
 ) {
     val colors = VelorTheme.colors
-    val shape = RoundedCornerShape(VelorTheme.radius.large)
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -100,11 +114,17 @@ fun CategoryTileRow(
             )
         }
         if (onSeeAll != null) {
+            val interactionSource = remember { MutableInteractionSource() }
             TileLayout(
                 modifier = Modifier
-                    .clip(shape)
-                    .pointerInteraction(shape = shape)
-                    .clickable(role = Role.Button, onClick = onSeeAll),
+                    .pointerInteraction(shape = RoundedCornerShape(VelorTheme.radius.large))
+                    .clickable(
+                        interactionSource = interactionSource,
+                        indication = null,
+                        role = Role.Button,
+                        onClick = onSeeAll,
+                    ),
+                interactionSource = interactionSource,
                 icon = Res.drawable.ic_more,
                 name = seeAllLabel,
                 block = Color.Transparent,
@@ -118,21 +138,28 @@ fun CategoryTileRow(
 @Composable
 private fun TileLayout(
     modifier: Modifier,
+    interactionSource: MutableInteractionSource,
     icon: DrawableResource,
     name: String,
     block: Color,
     iconTint: Color,
     nameColor: Color,
 ) {
+    val shape = RoundedCornerShape(VelorTheme.radius.large)
     Column(
-        modifier = modifier.width(tileWidth).heightIn(min = blockSize),
+        modifier = modifier
+            .widthIn(min = tileWidth, max = tileMaxWidth)
+            .width(IntrinsicSize.Min)
+            .heightIn(min = blockSize),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xxs),
     ) {
         Box(
             modifier = Modifier
                 .size(blockSize)
-                .background(block, RoundedCornerShape(VelorTheme.radius.large)),
+                .clip(shape)
+                .background(block)
+                .indication(interactionSource, LocalIndication.current),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
@@ -148,7 +175,7 @@ private fun TileLayout(
             variant = TextVariant.Caption,
             color = nameColor,
             textAlign = TextAlign.Center,
-            maxLines = 1,
+            maxLines = NAME_MAX_LINES,
             overflow = TextOverflow.Ellipsis,
         )
     }
@@ -170,6 +197,15 @@ private fun Preview() {
                 selectedIndex = 1,
                 onSelect = {},
                 onSeeAll = {},
+            )
+            CategoryTileRow(
+                items = listOf(
+                    CategoryTileItem(CategoryIcon.TRAVEL, "Investment income"),
+                    CategoryTileItem(CategoryIcon.HEALTH, "Reimbursement"),
+                    CategoryTileItem(CategoryIcon.HOME, "Other"),
+                ),
+                selectedIndex = 0,
+                onSelect = {},
             )
         }
     }
