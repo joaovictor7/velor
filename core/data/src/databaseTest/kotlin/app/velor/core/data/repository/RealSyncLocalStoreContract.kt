@@ -1,0 +1,300 @@
+package app.velor.core.data.repository
+
+import app.velor.core.common.provider.DispatcherProvider
+import app.velor.core.data.database.UserDatabaseFailure
+import app.velor.core.data.database.UserDatabaseFailureReporter
+import app.velor.core.data.database.UserDatabaseGateway
+import app.velor.core.data.database.UserDatabaseOpen
+import app.velor.core.data.database.UserDatabaseProvider
+import app.velor.core.data.database.UserDatabaseState
+import app.velor.core.data.database.toOpen
+import app.velor.core.data.database.use
+import app.velor.core.database.DatabaseOpenResult
+import app.velor.core.database.VelorDatabase
+import app.velor.core.database.entity.AccountEntity
+import app.velor.core.database.entity.CategoryEntity
+import app.velor.core.domain.finance.model.AccountKind
+import app.velor.core.domain.finance.model.FinancialAccount
+import app.velor.core.domain.finance.repository.SyncLocalStore
+import app.velor.core.domain.finance.sync.SentRow
+import app.velor.core.domain.finance.sync.SentRows
+import app.velor.core.domain.finance.sync.ServerDecision
+import app.velor.core.domain.finance.sync.ServerRecord
+import app.velor.core.domain.finance.sync.ServerWrites
+import app.velor.core.domain.finance.sync.SyncSnapshot
+import app.velor.core.domain.model.auth.AuthState
+import app.velor.core.domain.model.auth.AuthUser
+import app.velor.core.domain.repository.AuthRepository
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
+import kotlinx.datetime.LocalDate
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Instant
+
+abstract class RealSyncLocalStoreContract {
+
+    abstract suspend fun open(userId: String): DatabaseOpenResult
+
+    abstract fun discard(userId: String)
+
+    private val users = mutableListOf<String>()
+    private val providers = mutableListOf<UserDatabaseProvider<VelorDatabase>>()
+
+    private val gateway = object : UserDatabaseGateway<VelorDatabase> {
+        override suspend fun open(userId: String): UserDatabaseOpen<VelorDatabase> =
+            this@RealSyncLocalStoreContract.open(userId).toOpen()
+
+        override suspend fun preserveUnreadable(userId: String) = Unit
+
+        override suspend fun delete(userId: String) = Unit
+
+        override fun close(database: VelorDatabase) = database.close()
+    }
+
+    private val dispatchers = object : DispatcherProvider {
+        override val io: CoroutineDispatcher = Dispatchers.Default
+        override val main: CoroutineDispatcher = Dispatchers.Default
+        override val default: CoroutineDispatcher = Dispatchers.Default
+    }
+
+    private class Auth(initial: AuthState) : AuthRepository {
+        override val authState = MutableStateFlow(initial)
+
+        override suspend fun signIn(email: String, password: String) = Unit
+
+        override suspend fun signUp(displayName: String, email: String, password: String) = Unit
+
+        override suspend fun resendVerification() = Unit
+
+        override suspend fun refreshEmailVerified() = true
+
+        override suspend fun sendPasswordReset(email: String) = Unit
+
+        override suspend fun signOut() = Unit
+
+        override suspend fun invalidateSession() = Unit
+    }
+
+    private object NoReport : UserDatabaseFailureReporter {
+        override suspend fun report(failure: UserDatabaseFailure, cause: Throwable) = Unit
+    }
+
+    private inner class Device(val userId: String) {
+        val auth = Auth(signedIn(userId))
+        val provider = UserDatabaseProvider(dispatchers, auth, gateway, NoReport)
+        val series = TransactionSeriesRepositoryImpl(provider)
+        val store: SyncLocalStore = SyncLocalStoreImpl(provider, series)
+    }
+
+    private fun signedIn(userId: String) = AuthState.SignedIn(AuthUser(userId, null, null, true, emptyList()))
+
+    private suspend fun device(): Device {
+        val id = "sync-store-${Clock.System.now().toEpochMilliseconds()}-${users.size}"
+        users += id
+        return Device(id).also {
+            providers += it.provider
+            it.provider.state.first { state -> state is UserDatabaseState.Ready }
+        }
+    }
+
+    private suspend fun finish() {
+        providers.forEach { it.close() }
+        providers.clear()
+        users.forEach { discard(it) }
+        users.clear()
+    }
+
+    private fun accountEntity(id: String) = AccountEntity(
+        id = id, name = "Account $id", sigla = "AC", kind = "CHECKING", currency = "BRL", openingBalanceCents = 0,
+        openingDate = "2026-01-01", includeInTotal = true, settleInstallmentsFrom = null, archivedAt = null,
+        createdAt = 1, updatedAt = 1,
+    )
+
+    private fun categoryEntity(id: String) = CategoryEntity(
+        id = id, name = "Category $id", sigla = "CA", flow = "EXPENSE", systemKey = null, createdAt = 1, updatedAt = 1,
+    )
+
+    private fun account(id: String) = FinancialAccount(
+        id = id, name = "From the server", sigla = "SV", kind = AccountKind.CHECKING, openingBalanceCents = 0,
+        openingDate = LocalDate(2026, 1, 1), createdAt = Instant.fromEpochMilliseconds(5),
+        updatedAt = Instant.fromEpochMilliseconds(6),
+    )
+
+    private fun serverBatch(id: String, cursor: String): (SyncSnapshot) -> ServerDecision<String> = {
+        val written = listOf(ServerRecord(account(id), deletedAt = null, version = 30))
+        ServerDecision(ServerWrites(accounts = written, cursor = cursor), result = id)
+    }
+
+    private fun realTime(block: suspend CoroutineScope.() -> Unit) = runTest(timeout = 2.minutes) {
+        withContext(Dispatchers.Default, block)
+    }
+
+    @Test
+    fun pendingRowsAreReadMappedAndConfirmedThroughTheStore() = realTime {
+        try {
+            val device = device()
+            device.provider.use { db ->
+                db.categoryDao().upsert(categoryEntity("c1"))
+                db.accountDao().upsert(accountEntity("a1"))
+                db.accountDao().upsert(accountEntity("a2"))
+                db.accountDao().softDelete("a2", deletedAt = 9_000)
+            }
+
+            val batch = device.store.readPending(limit = 10)
+            assertEquals(listOf("c1"), batch.categories.map { it.value.id })
+            assertEquals(listOf("a1", "a2"), batch.accounts.map { it.value.id })
+            assertEquals(Instant.fromEpochMilliseconds(9_000), batch.accounts.last().deletedAt)
+            assertTrue(batch.accounts.all { it.isPending && it.version == 0L })
+            assertEquals(0, batch.unreadRecords)
+            assertEquals(listOf("c1", "a1"), device.store.readPending(limit = 2).let { pending ->
+                pending.categories.map { it.value.id } + pending.accounts.map { it.value.id }
+            })
+
+            val owner = device.store.owner()
+            val cleared = device.store.confirmSent(
+                owner,
+                SentRows(
+                    categories = batch.categories.map { SentRow(it.value.id, it.pendingChange, 21) },
+                    accounts = batch.accounts.map { SentRow(it.value.id, it.pendingChange, 22) },
+                ),
+            )
+            assertEquals(3, cleared)
+            assertEquals(0, device.store.readPending(limit = 10).size)
+        } finally {
+            finish()
+        }
+    }
+
+    @Test
+    fun pendingCountFollowsWritesAndConfirmations() = realTime {
+        try {
+            val device = device()
+            val count = device.store.observePendingCount()
+            assertEquals(0, withTimeout(WAIT_MS) { count.first() })
+            device.provider.use { db ->
+                db.categoryDao().upsert(categoryEntity("c1"))
+                db.accountDao().upsert(accountEntity("a1"))
+            }
+            assertEquals(2, withTimeout(WAIT_MS) { count.first { it == 2 } })
+
+            val batch = device.store.readPending(limit = 10)
+            device.store.confirmSent(
+                device.store.owner(),
+                SentRows(accounts = batch.accounts.map { SentRow(it.value.id, it.pendingChange, 3) }),
+            )
+            assertEquals(1, withTimeout(WAIT_MS) { count.first { it == 1 } })
+        } finally {
+            finish()
+        }
+    }
+
+    @Test
+    fun serverBatchIsAppliedForTheOwnerAndSavesTheCursorWithoutMarkingPending() = realTime {
+        try {
+            val device = device()
+            val owner = device.store.owner()
+            val result = device.store.applyFromServer(owner, serverBatch("a-server", "cursor-1"))
+
+            assertEquals("a-server", result)
+            val stored = device.provider.use { db -> db.accountDao().find("a-server") }
+            assertEquals(30L, stored?.version)
+            assertEquals(0L, stored?.pendingSeq)
+            assertEquals(0, device.store.readPending(limit = 10).size)
+            assertEquals("cursor-1", device.store.readState().cursor)
+            assertEquals("cursor-1", device.store.observeState().first().cursor)
+        } finally {
+            finish()
+        }
+    }
+
+    @Test
+    fun serverBatchWaitsForTheSeriesExclusion() = realTime {
+        try {
+            val device = device()
+            val owner = device.store.owner()
+            val applied = CompletableDeferred<String?>()
+            device.series.exclusively {
+                launch(Dispatchers.Default) {
+                    applied.complete(device.store.applyFromServer(owner, serverBatch("a-waiting", "cursor-w")))
+                }
+                delay(HOLD_MS)
+                assertFalse(applied.isCompleted)
+            }
+            assertEquals("a-waiting", withTimeout(WAIT_MS) { applied.await() })
+            assertEquals("cursor-w", device.store.readState().cursor)
+        } finally {
+            finish()
+        }
+    }
+
+    @Test
+    fun everyWriteForAnotherOwnerIsRefusedAndWritesNothing() = realTime {
+        try {
+            val device = device()
+            val first = device.store.owner()
+            device.provider.use { db -> db.accountDao().upsert(accountEntity("a1")) }
+            val sent = device.store.readPending(limit = 10).accounts.map { SentRow(it.value.id, it.pendingChange, 9) }
+
+            val other = "sync-store-other-${Clock.System.now().toEpochMilliseconds()}"
+            users += other
+            device.auth.authState.value = signedIn(other)
+            device.provider.state.first { it is UserDatabaseState.Ready && it.userId == other }
+            device.provider.use { db -> db.accountDao().upsert(accountEntity("a-of-the-other")) }
+
+            assertNull(device.store.applyFromServer(first, serverBatch("a-server", "cursor-x")))
+            assertNull(device.store.confirmSent(first, SentRows(accounts = sent)))
+            assertFalse(device.store.recordSuccess(first, Instant.fromEpochMilliseconds(10)))
+            assertFalse(device.store.recordFailure(first, Instant.fromEpochMilliseconds(11), "NETWORK"))
+
+            device.provider.use { db ->
+                assertNull(db.accountDao().find("a-server"))
+                assertNull(db.accountDao().find("a1"))
+                assertEquals(1L, db.accountDao().find("a-of-the-other")?.pendingSeq)
+                assertNull(db.syncStateDao().find())
+            }
+            assertEquals(listOf("a-of-the-other"), device.store.readPending(limit = 10).accounts.map { it.value.id })
+            assertEquals(null, device.store.readState().cursor)
+        } finally {
+            finish()
+        }
+    }
+
+    @Test
+    fun stateIsRecordedForTheOwnerAndTheErrorCodeIsKeptShort() = realTime {
+        try {
+            val device = device()
+            val owner = device.store.owner()
+            assertEquals(null, device.store.readState().lastSuccessAt)
+            assertTrue(device.store.recordFailure(owner, Instant.fromEpochMilliseconds(1_000), "X".repeat(500)))
+            assertEquals(MAX_CODE, device.store.readState().lastErrorCode?.length)
+            assertTrue(device.store.recordSuccess(owner, Instant.fromEpochMilliseconds(2_000)))
+            val state = device.store.readState()
+            assertEquals(Instant.fromEpochMilliseconds(2_000), state.lastSuccessAt)
+            assertEquals(Instant.fromEpochMilliseconds(2_000), state.lastAttemptAt)
+            assertNull(state.lastErrorCode)
+        } finally {
+            finish()
+        }
+    }
+
+    private companion object {
+        const val WAIT_MS = 10_000L
+        const val HOLD_MS = 300L
+        const val MAX_CODE = 64
+    }
+}

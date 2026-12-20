@@ -195,18 +195,18 @@ abstract class VersionThreeMigrationContract {
     ) {
         assertEquals(
             accounts.map { it.copy(statementClosingDay = closingDays[it.id]) }.sortedBy { it.id },
-            database.accountDao().findAll().sortedBy { it.id },
+            database.accountDao().findAll().map { it.copy(pendingSeq = 0) }.sortedBy { it.id },
         )
         assertEquals(
             categories.sortedBy { it.id },
-            database.categoryDao().findAll().sortedBy { it.id },
+            database.categoryDao().findAll().map { it.copy(pendingSeq = 0) }.sortedBy { it.id },
         )
-        assertEquals(series.sortedBy { it.id }, database.transactionSeriesDao().findAll().sortedBy { it.id })
-        assertEquals(transactions.sortedBy { it.id }, database.transactionDao().findAll().sortedBy { it.id })
+        assertEquals(series.sortedBy { it.id }, database.transactionSeriesDao().findAll().map { it.copy(pendingSeq = 0) }.sortedBy { it.id })
+        assertEquals(transactions.sortedBy { it.id }, database.transactionDao().findAll().map { it.copy(pendingSeq = 0) }.sortedBy { it.id })
     }
 
     @Test
-    fun realVersionThreeFileOpensInVersionSixWithEverythingEqual() = runTest {
+    fun realVersionThreeFileOpensInVersionSevenWithEverythingEqual() = runTest {
         val user = "migration-user-three"
         deleteFiles(listOf(user))
         try {

@@ -16,4 +16,5 @@ data class CategoryEntity(
     @ColumnInfo(name = "deleted_at") val deletedAt: Long? = null,
     val version: Long = 0,
     val icon: String? = null,
+    @ColumnInfo(name = "pending_seq", defaultValue = "0") val pendingSeq: Long = 0,
 )

@@ -16,6 +16,7 @@ import app.velor.core.data.repository.FinanceDataRepositoryImpl
 import app.velor.core.data.repository.FinancialAccountRepositoryImpl
 import app.velor.core.data.repository.FinancialTransactionRepositoryImpl
 import app.velor.core.data.repository.LedgerReadingRepositoryImpl
+import app.velor.core.data.repository.SyncLocalStoreImpl
 import app.velor.core.data.repository.TransactionSeriesRepositoryImpl
 import app.velor.core.database.VelorDatabase
 import app.velor.core.domain.finance.repository.CategoryRepository
@@ -26,6 +27,7 @@ import app.velor.core.domain.finance.repository.FinancialAccountRepository
 import app.velor.core.domain.finance.repository.FinancialTransactionRepository
 import app.velor.core.domain.finance.repository.LedgerReadingRepository
 import app.velor.core.domain.finance.repository.PrincipalCurrencyRepository
+import app.velor.core.domain.finance.repository.SyncLocalStore
 import app.velor.core.domain.finance.repository.TransactionSeriesRepository
 import app.velor.core.domain.repository.UserDataEraser
 import app.velor.core.domain.finance.usecase.AdjustAccountBalanceUseCase
@@ -78,6 +80,7 @@ internal val coreDataMobileModule = module {
     singleOf(::TransactionSeriesRepositoryImpl) bind TransactionSeriesRepository::class
     singleOf(::FinanceDataRepositoryImpl) bind FinanceDataRepository::class
     singleOf(::LedgerReadingRepositoryImpl) bind LedgerReadingRepository::class
+    singleOf(::SyncLocalStoreImpl) bind SyncLocalStore::class
 
     factoryOf(::SeedDefaultCategoriesUseCase)
     single {

@@ -35,4 +35,5 @@ data class TransactionEntity(
     @ColumnInfo(name = "updated_at") val updatedAt: Long,
     @ColumnInfo(name = "deleted_at") val deletedAt: Long? = null,
     val version: Long = 0,
+    @ColumnInfo(name = "pending_seq", defaultValue = "0") val pendingSeq: Long = 0,
 )
