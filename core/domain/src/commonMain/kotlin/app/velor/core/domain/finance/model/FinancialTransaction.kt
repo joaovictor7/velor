@@ -21,6 +21,7 @@ data class FinancialTransaction(
     val installmentNumber: Int? = null,
     val occurrenceMonth: YearMonth? = null,
     val autoSettle: Boolean = true,
+    val onNextStatement: Boolean = false,
     val createdAt: Instant,
     val updatedAt: Instant,
 ) {
@@ -48,6 +49,7 @@ data class FinancialTransaction(
         counterAmountCents != null && type != TransactionType.TRANSFER -> FinanceError.UnexpectedCounterAmount
         counterAmountCents != null && counterAmountCents <= 0L -> FinanceError.InvalidCounterAmount
         !hasValidSeriesLink() -> FinanceError.InvalidSeriesLink
+        onNextStatement && installmentNumber == null -> FinanceError.NextStatementNotAllowed
         else -> null
     }
 

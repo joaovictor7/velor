@@ -63,6 +63,7 @@ internal fun transaction(
     installmentNumber: Int? = null,
     occurrenceMonth: YearMonth? = null,
     autoSettle: Boolean = true,
+    onNextStatement: Boolean = false,
 ) = FinancialTransaction(
     id = id,
     type = type,
@@ -78,6 +79,7 @@ internal fun transaction(
     installmentNumber = installmentNumber,
     occurrenceMonth = occurrenceMonth,
     autoSettle = autoSettle,
+    onNextStatement = onNextStatement,
     createdAt = NOW,
     updatedAt = NOW,
 )

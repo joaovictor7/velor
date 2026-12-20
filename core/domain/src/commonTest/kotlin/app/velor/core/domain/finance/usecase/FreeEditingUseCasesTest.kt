@@ -333,24 +333,6 @@ class FreeEditingUseCasesTest : BaseTest() {
         }
 
     @Test
-    fun `GIVEN a single entry WHEN turning it into installments after the closing THEN the first one goes to the next month`() =
-        runTest {
-            transactions.upsert(
-                transaction("t3", amountCents = -30_000L, date = LocalDate(2026, 6, 10), accountId = "card", categoryId = "food"),
-            )
-
-            convert(
-                "t3",
-                installmentDraft().copy(
-                    accountId = "card", firstSettled = false, afterStatementClosing = true,
-                ),
-            ).value()
-
-            assertEquals(LocalDate(2026, 7, 10), transactions.get("t3")?.date)
-            assertEquals(1, transactions.get("t3")?.installmentNumber)
-        }
-
-    @Test
     fun `GIVEN a single entry WHEN its type changes THEN it is accepted`() = runTest {
         transactions.upsert(transaction("t4", amountCents = -5_000L, categoryId = "food"))
 

@@ -89,6 +89,7 @@ internal fun FinancialTransaction.toEntity() = TransactionEntity(
     installmentNumber = installmentNumber,
     occurrenceMonth = occurrenceMonth?.toString(),
     autoSettle = autoSettle,
+    onNextStatement = onNextStatement,
     createdAt = createdAt.toEpochMilliseconds(),
     updatedAt = updatedAt.toEpochMilliseconds(),
 )
@@ -110,6 +111,7 @@ internal fun TransactionEntity.toDomain() = FinancialTransaction(
     installmentNumber = installmentNumber,
     occurrenceMonth = occurrenceMonth?.let(YearMonth::parse),
     autoSettle = autoSettle,
+    onNextStatement = onNextStatement,
     createdAt = Instant.fromEpochMilliseconds(createdAt),
     updatedAt = Instant.fromEpochMilliseconds(updatedAt),
 )

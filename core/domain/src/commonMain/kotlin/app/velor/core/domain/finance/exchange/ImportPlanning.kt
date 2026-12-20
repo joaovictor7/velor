@@ -203,11 +203,14 @@ internal fun planImport(parsed: ParsedImport, snapshot: FinanceSnapshot, now: In
         val keptAmount = kept?.counterAmountCents
         val sameAccounts = kept != null && kept.accountId == row.value.accountId &&
             kept.counterAccountId == row.value.counterAccountId
-        if (row.value.counterAmountCents == null && keptAmount != null && sameAccounts) {
+        val withAmount = if (row.value.counterAmountCents == null && keptAmount != null && sameAccounts) {
             Parsed(row.row, row.value.copy(counterAmountCents = keptAmount))
         } else {
             row
         }
+        val keepsMark = row.row in parsed.undeclaredNextStatement && kept != null && kept.onNextStatement &&
+            kept.accountId == row.value.accountId
+        if (keepsMark) Parsed(withAmount.row, withAmount.value.copy(onNextStatement = true)) else withAmount
     }
     val transactions = classify(
         ExchangeFile.TRANSACTIONS, fileTransactions, snapshot.transactions.associateBy { it.value.id }, now,

@@ -59,7 +59,10 @@ class ExchangeCurrencyTest {
     private fun List<List<String>>.rowOf(id: String) = indexOfFirst { it[1] == id }
 
     private fun withoutCounterColumn(zip: ByteArray) =
-        editFile(zip, ExchangeFile.TRANSACTIONS) { rows -> rows.map { it.dropLast(1) } }
+        editFile(zip, ExchangeFile.TRANSACTIONS) { rows ->
+            val index = rows.first().indexOf("counter_amount_cents")
+            rows.map { row -> row.filterIndexed { position, _ -> position != index } }
+        }
 
     private fun ImportPreview.reasons() = issues.map { it.reason }
 
@@ -69,12 +72,12 @@ class ExchangeCurrencyTest {
         editFile(zip, ExchangeFile.TRANSACTIONS) { it.setCell(it.rowOf(id), column, value) }
 
     @Test
-    fun theCounterAmountColumnIsWrittenLastAndRoundTripsBetweenTwoCurrencies() = runTest {
+    fun theCounterAmountColumnIsWrittenAtTheEndAndRoundTripsBetweenTwoCurrencies() = runTest {
         val source = twoCurrencyDevice()
         val zip = source.exportData().bytes
 
         val rows = readFiles(zip).getValue(ExchangeFile.TRANSACTIONS)
-        assertEquals("counter_amount_cents", rows.first().last())
+        assertEquals("counter_amount_cents", rows.first().dropLast(1).last())
         assertEquals("700", rows.cell(rows.rowOf("cross"), "counter_amount_cents"))
         assertEquals("", rows.cell(rows.rowOf("same"), "counter_amount_cents"))
 

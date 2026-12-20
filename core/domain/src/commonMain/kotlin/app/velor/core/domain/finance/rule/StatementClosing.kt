@@ -11,12 +11,11 @@ import app.velor.core.domain.finance.model.flatMap
 import app.velor.core.domain.finance.model.success
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
-import kotlinx.datetime.YearMonth
 import kotlinx.datetime.plus
 import kotlinx.datetime.yearMonth
 import kotlin.time.Instant
 
-enum class StatementDirection(internal val months: Int) { NEXT(1), PREVIOUS(-1) }
+enum class StatementDirection { NEXT, PREVIOUS }
 
 /**
  * Whether a purchase made on [purchase] enters the statement of its own month for a statement that closes on
@@ -67,14 +66,15 @@ fun statementMoveAvailability(
 }
 
 /**
- * Moves the installment [targetId] and the following ones to the next or to the previous statement, one month each,
- * keeping the day of the purchase (a shorter month uses its last day and the next move gets the day back), payment
- * dates, ids and everything else. Fails with [FinanceError.InvalidSeriesLink] for series that are not installments,
- * [FinanceError.OccurrenceNotInSeries] for an unknown target, [FinanceError.StatementNotEnabled] when the account does
- * not settle installments on a statement and [FinanceError.StatementMoveBlocked] when the target would reach the month
- * of the previous installment, go back to a month before the statement is valid, or, for the first installment, go
- * back more than [earliestMonthlyStart] allows. The chosen installment goes back to settling with the statement unless
- * it was paid by hand.
+ * Turns the "next statement" mark on ([StatementDirection.NEXT]) or off ([StatementDirection.PREVIOUS]) for the
+ * installment [targetId] and the following ones, without touching any date: the installment counts in the month of its
+ * date or in the next one. Payment dates, ids and amounts stay, and an installment paid by hand stays paid. Fails with
+ * [FinanceError.InvalidSeriesLink] for series that are not installments, [FinanceError.OccurrenceNotInSeries] for an
+ * unknown target, [FinanceError.StatementNotEnabled] when turning the mark on for an account without a statement and
+ * [FinanceError.StatementMoveBlocked] when the target already has the wanted state, when turning it on would count the
+ * target before the statement is valid, or when turning it off would leave it in the same statement as the previous
+ * installment or before the statement is valid. The target goes back to settling with the statement when the mark is
+ * turned off, unless it was paid by hand.
  */
 fun planStatementMove(
     series: TransactionSeries,
@@ -88,33 +88,19 @@ fun planStatementMove(
     if (series.kind != SeriesKind.INSTALLMENT) return FinanceError.InvalidSeriesLink.failure()
     val target = transactions.firstOrNull { it.id == targetId && it.seriesId == series.id }
     val number = target?.installmentNumber ?: return FinanceError.OccurrenceNotInSeries.failure()
-    val settleFrom = account?.settleInstallmentsFrom ?: return FinanceError.StatementNotEnabled.failure()
-    val moved = transactions.filter { (it.installmentNumber ?: 0) >= number }.map {
-        val rejoins = it.id == targetId && it.settledOn == null
-        it.copy(
-            date = it.shiftedBy(direction.months, series),
-            autoSettle = it.autoSettle || rejoins,
-            updatedAt = now,
-        )
-    }
-    val newMonth = moved.first { it.id == targetId }.date.yearMonth
+    val turnOn = direction == StatementDirection.NEXT
+    val settleFrom = account?.settleInstallmentsFrom
+    if (turnOn && settleFrom == null) return FinanceError.StatementNotEnabled.failure()
+    val newMonth = countingMonth(target.date, turnOn)
     val previousMonth = transactions.filter { (it.installmentNumber ?: 0) < number }
-        .maxByOrNull { it.installmentNumber ?: 0 }?.date?.yearMonth
-    val beforeStatement = direction == StatementDirection.PREVIOUS && newMonth < settleFrom.yearMonth
-    val blocked = beforeStatement || if (previousMonth != null) {
-        newMonth <= previousMonth
-    } else {
-        newMonth < earliestMonthlyStart(today).yearMonth
-    }
+        .maxByOrNull { it.installmentNumber ?: 0 }?.countingMonth
+    val blocked = target.onNextStatement == turnOn ||
+        (settleFrom != null && newMonth < settleFrom.yearMonth) ||
+        (previousMonth != null && newMonth <= previousMonth)
     if (blocked) return FinanceError.StatementMoveBlocked.failure()
-    val first = moved.firstOrNull { it.installmentNumber == 1 }
-    val updatedSeries = first?.let { series.copy(startDate = it.date, updatedAt = now) }
-    return moved.validatedAll().flatMap { SeriesWrite(series = updatedSeries, upserts = it, at = now).success() }
-}
-
-private fun FinancialTransaction.shiftedBy(months: Int, series: TransactionSeries): LocalDate {
-    val month: YearMonth = date.yearMonth
-    val clamped = date.day == month.numberOfDays && series.dayOfMonth > date.day
-    val day = if (clamped) series.dayOfMonth else date.day
-    return dateInMonth(month.plus(months, DateTimeUnit.MONTH), day)
+    val moved = transactions.filter { (it.installmentNumber ?: 0) >= number && it.onNextStatement != turnOn }.map {
+        val rejoins = !turnOn && it.id == targetId && it.settledOn == null
+        it.copy(onNextStatement = turnOn, autoSettle = it.autoSettle || rejoins, updatedAt = now)
+    }
+    return moved.validatedAll().flatMap { SeriesWrite(series = null, upserts = it, at = now).success() }
 }

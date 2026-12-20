@@ -19,11 +19,12 @@ data class SavedSeries(val write: SeriesWrite, val undo: SeriesWrite)
  * Creates a series of installments (expense only; the total is the amount of the draft) or a monthly repetition
  * (expense or income; the amount is that of each occurrence) with everything it generates, in a single atomic
  * write. Only the first transaction can be paid, and not when it falls on the statement of an account that settles
- * installments. A purchase made [SeriesDraft.afterStatementClosing] starts the installments in the next month, keeping
- * the day of the purchase ([SeriesDraft.date] 31/01 gives 28/02, 31/03 and so on), and its first installment is never
- * created paid; this only applies when that first installment falls in a month the statement is valid for
- * ([firstInstallmentLandsOnStatement], so a purchase in the month before the statement starts can already go to it),
- * otherwise the flag is ignored. Returns [FinanceError.AccountNotFound] for a missing or archived account,
+ * installments. A purchase made [SeriesDraft.afterStatementClosing] keeps every date (31/01 gives 28/02, 31/03 and so
+ * on) but marks every installment as counting on the next statement (`onNextStatement`: each one counts in the month
+ * after its date and is never settled by the statement), and none is created paid; this only applies when the first
+ * installment would count in a month the statement is valid for ([firstInstallmentLandsOnStatement], so a purchase in
+ * the month before the statement starts can already go to it), otherwise the flag is ignored. Returns
+ * [FinanceError.AccountNotFound] for a missing or archived account,
  * [FinanceError.CategoryNotFound] for a missing category or one of the other flow, [FinanceError.FutureSettlement]
  * for a paid first transaction dated in the future, [FinanceError.InstallmentMustBeExpense] and
  * [FinanceError.InvalidSeriesLink] for types that cannot repeat, and the validation error of the series otherwise

@@ -15,4 +15,8 @@ internal val MIGRATION_3_4 = Migration(3, 4) { connection ->
     connection.execSQL("ALTER TABLE `accounts` ADD COLUMN `statement_closing_day` INTEGER")
 }
 
-internal val ALL_MIGRATIONS = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+internal val MIGRATION_4_5 = Migration(4, 5) { connection ->
+    connection.execSQL("ALTER TABLE `transactions` ADD COLUMN `on_next_statement` INTEGER NOT NULL DEFAULT 0")
+}
+
+internal val ALL_MIGRATIONS = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)

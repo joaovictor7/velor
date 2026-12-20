@@ -38,7 +38,7 @@ internal fun isOnStatement(
     transaction: FinancialTransaction,
     account: FinancialAccount?,
     currentMonth: YearMonth,
-): Boolean = transaction.isInstallment && transaction.autoSettle &&
+): Boolean = transaction.isInstallment && !transaction.onNextStatement && transaction.autoSettle &&
     settlesInstallmentOn(account?.settleInstallmentsFrom, transaction.date, currentMonth)
 
 /**
@@ -116,7 +116,8 @@ class Ledger(
      * The one rule behind every income and expense total: entries that count in the totals ([countsInTotals]) dated
      * from [range] start. A confirmed one counts up to the end of the month when [range] reaches today (it can be dated
      * later: an installment on the statement, a payment made in advance); a pending one only up to the [range] end, and
-     * not at all without [includePending]. Only the accounts in [currency] take part.
+     * not at all without [includePending]. Only the accounts in [currency] take part. An installment on the next
+     * statement counts from the first day of the statement month ([countingDate]), paid or not.
      */
     internal fun countedEntries(
         range: DateRange,
@@ -125,8 +126,8 @@ class Ledger(
     ): List<FinancialTransaction> {
         val confirmedEnd = if (range.end >= today) range.end.yearMonth.lastDay else range.end
         return transactions.filter {
-            it.countsInTotals(currency) && it.date >= range.start &&
-                if (isSettled(it)) it.date <= confirmedEnd else includePending && it.date <= range.end
+            it.countsInTotals(currency) && it.countingDate >= range.start &&
+                if (isSettled(it)) it.countingDate <= confirmedEnd else includePending && it.countingDate <= range.end
         }
     }
 
@@ -136,21 +137,23 @@ class Ledger(
      */
     fun accountMonthSummary(accountId: String, month: YearMonth): MonthSummary = summarize(
         transactions.filter {
-            it.accountId == accountId && it.date.yearMonth == month && !it.excludedFromTotals &&
+            it.accountId == accountId && it.countingMonth == month && !it.excludedFromTotals &&
                 (it.type == TransactionType.INCOME || it.type == TransactionType.EXPENSE)
         },
     )
 
     /**
      * Net of the income and expense among [entries] that count in the month totals (same rule as [monthSummary]),
-     * pending ones included, in the principal currency; null when none counts.
+     * pending ones included, in the principal currency; null when none counts. An installment on the next statement
+     * never counts here: it counts in the month of its statement, not on the day it is listed.
      */
     fun countedTotal(entries: List<FinancialTransaction>): Long? =
-        entries.filter { it.countsInTotals() }.takeIf { it.isNotEmpty() }?.sumOf { it.amountCents }
+        entries.filter { it.countsInTotals() && !it.onNextStatement }
+            .takeIf { it.isNotEmpty() }?.sumOf { it.amountCents }
 
     /** [countedTotal] of each currency that has entries counting, the principal first and then by code. */
     fun countedTotals(entries: List<FinancialTransaction>): List<CurrencyAmount> =
-        totalsByCurrency(entries.filter { it.countsInFlow() })
+        totalsByCurrency(entries.filter { it.countsInFlow() && !it.onNextStatement })
 
     /**
      * Net of the pending income and expense that count in the month totals ([toResolve] without transfers), by
@@ -213,7 +216,7 @@ class Ledger(
         isOnStatement(transaction, accountsById[transaction.accountId], currentMonth)
 
     private fun pendingUpTo(month: YearMonth) =
-        transactions.filter { !isSettled(it) && it.date <= month.lastDay }
+        transactions.filter { !isSettled(it) && it.countingMonth <= month }
 
     internal fun FinancialTransaction.countsInFlow() =
         (type == TransactionType.INCOME || type == TransactionType.EXPENSE) &&

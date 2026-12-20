@@ -163,7 +163,7 @@ fun Ledger.spendingReport(filter: InsightsFilter, categories: List<Category>): S
     val periods = filter.periods(today)
     val entries = entriesOf(periods.current, filter, TransactionType.EXPENSE)
     val current = spendingByCategory(entries, categories)
-    val comparable = spendingByCategory(entries.filter { it.date <= today }, categories)
+    val comparable = spendingByCategory(entries.filter { it.countingDate <= today }, categories)
     val previous = spendingByCategory(entriesOf(periods.previous, filter, TransactionType.EXPENSE), categories)
     val ranked = rankByAmount(current)
     val total = ranked.sumOf { it.second }
@@ -247,9 +247,9 @@ fun Ledger.categoryDetail(
         .filter { effectiveCategoryId(it, categories) == categoryId }
     val months = (0 until DETAIL_MONTHS).map { offset ->
         val m = first.plus(offset, DateTimeUnit.MONTH)
-        MonthSpending(m, window.filter { it.date.yearMonth == m }.sumOf { -it.amountCents })
+        MonthSpending(m, window.filter { it.countingMonth == m }.sumOf { -it.amountCents })
     }
-    val firstUsed = transactions.filter { it.inPrincipalCurrency() }.minOfOrNull { it.date }?.yearMonth
+    val firstUsed = transactions.filter { it.inPrincipalCurrency() }.minOfOrNull { it.countingDate }?.yearMonth
     val closed = months.filter { firstUsed != null && it.month >= firstUsed && it.month < today.yearMonth }
     val average = if (closed.isEmpty()) null else closed.sumOf { it.cents } / closed.size
     val monthsPeak = months.maxOf { it.cents }.coerceAtLeast(1L)
@@ -281,8 +281,8 @@ fun Ledger.monthlyFlow(filter: InsightsFilter): List<MonthFlow> {
         val m = first.plus(offset, DateTimeUnit.MONTH)
         MonthFlow(
             month = m,
-            incomeCents = incomes.filter { it.date.yearMonth == m }.sumOf { it.amountCents },
-            expenseCents = expenses.filter { it.date.yearMonth == m }.sumOf { -it.amountCents },
+            incomeCents = incomes.filter { it.countingMonth == m }.sumOf { it.amountCents },
+            expenseCents = expenses.filter { it.countingMonth == m }.sumOf { -it.amountCents },
         )
     }
 }

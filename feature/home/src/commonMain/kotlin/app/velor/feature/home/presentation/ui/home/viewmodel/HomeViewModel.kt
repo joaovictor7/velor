@@ -25,6 +25,7 @@ import app.velor.core.domain.finance.rule.MonthSummary
 import app.velor.core.domain.finance.rule.biggestSpending
 import app.velor.core.domain.finance.rule.dailySpendingShares
 import app.velor.core.domain.finance.rule.dueDays
+import app.velor.core.domain.finance.rule.isOverdue
 import app.velor.core.domain.finance.rule.latestTransactions
 import app.velor.core.domain.finance.usecase.ObserveLedgerUseCase
 import app.velor.core.domain.finance.usecase.PayEntryUseCase
@@ -208,7 +209,7 @@ internal class HomeViewModel(
         val summary = ledger.monthSummary()
         val freePerDay = ledger.freePerDay()
         val activeAccounts = ledger.accounts.filterNot { it.isArchived }
-        val overdueCount = toResolve.count { it.date < ledger.today }
+        val overdueCount = toResolve.count { ledger.isOverdue(it) }
         val todayCount = toResolve.count { it.date == ledger.today }
         return HomeUiState(
             status = HomeStatus.Ready,

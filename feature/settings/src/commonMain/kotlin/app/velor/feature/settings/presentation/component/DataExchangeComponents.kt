@@ -65,6 +65,7 @@ import app.velor.feature.settings.resources.issue_storage_changed
 import app.velor.feature.settings.resources.issue_system_category
 import app.velor.feature.settings.resources.issue_too_large
 import app.velor.feature.settings.resources.issue_unexpected_counter_amount
+import app.velor.feature.settings.resources.issue_unexpected_next_statement
 import app.velor.feature.settings.resources.issue_unknown_reference
 import app.velor.feature.settings.resources.issue_unsupported_currency
 import org.jetbrains.compose.resources.StringResource
@@ -200,6 +201,7 @@ internal fun ImportIssueReason.message(): StringResource = when (this) {
     ImportIssueReason.MissingCounterAmount -> Res.string.issue_missing_counter_amount
     ImportIssueReason.InvalidCounterAmount -> Res.string.issue_invalid_counter_amount
     ImportIssueReason.UnexpectedCounterAmount -> Res.string.issue_unexpected_counter_amount
+    ImportIssueReason.UnexpectedNextStatement -> Res.string.issue_unexpected_next_statement
     ImportIssueReason.StorageChanged -> Res.string.issue_storage_changed
     ImportIssueReason.NotReadBack -> Res.string.issue_not_read_back
 }

@@ -87,7 +87,10 @@ fun SeriesImpact.fullReach(scope: SeriesScope): SeriesEditReach =
  * that differs from the series' fails with [FinanceError.SeriesTypeLocked] or [FinanceError.InstallmentCountLocked].
  * Marking as paid, from not paid, something dated in the future fails with [FinanceError.FutureSettlement]. A
  * purchase total above [FinanceLimits.MAX_AMOUNT_CENTS] fails with [FinanceError.AmountTooLarge]. A day moves each
- * affected transaction inside the month of its current date. [transactions] are the series' transactions not
+ * affected transaction inside the month of its current date. A transaction on the next statement keeps the mark
+ * when its date or day changes (it counts in the month after the new date) and when the account stays; moved to
+ * another account it keeps the mark only if that account has a statement valid for the month it would count in
+ * ([nextStatementAfterEdit]). [transactions] are the series' transactions not
  * deleted; null fields are kept. An installment series whose "this and next" reaches no pending transaction fails with
  * [FinanceError.OccurrenceSettled] instead of saving only the series. [SeriesScope.WHOLE_SERIES] is not an edit
  * scope and fails with [FinanceError.InvalidSeriesLink].
@@ -133,7 +136,8 @@ private fun planEditOfOne(
     now: Instant,
 ): FinanceResult<SeriesWrite> {
     val date = edit.date ?: edit.dayOfMonth?.let { dateInMonth(target.date.yearMonth, it) } ?: target.date
-    val moved = target.copy(
+    val account = accounts.firstOrNull { it.id == (edit.accountId ?: target.accountId) }
+    val changed = target.copy(
         description = edit.description ?: target.description,
         categoryId = edit.categoryId ?: target.categoryId,
         accountId = edit.accountId ?: target.accountId,
@@ -142,7 +146,7 @@ private fun planEditOfOne(
         date = date,
         updatedAt = now,
     )
-    val account = accounts.firstOrNull { it.id == moved.accountId }
+    val moved = changed.copy(onNextStatement = nextStatementAfterMove(target, changed, account))
     val wasPaid = Ledger(accounts, listOf(target), today).isSettled(target)
     return settlementAfterEdit(target, moved, edit.settled, wasPaid, account, today).flatMap { edited ->
         edited.validated().flatMap { valid ->
@@ -183,7 +187,8 @@ fun occurrencePaymentAfterEdit(
     today: LocalDate,
 ): OccurrencePayment {
     val account = accounts.firstOrNull { it.id == accountId }
-    val moved = target.copy(accountId = accountId, date = date)
+    val changed = target.copy(accountId = accountId, date = date)
+    val moved = changed.copy(onNextStatement = nextStatementAfterMove(target, changed, account))
     val wasPaid = Ledger(accounts, listOf(target), today).isSettled(target)
     val edited = (settlementAfterEdit(target, moved, settled, wasPaid, account, today) as? FinanceResult.Success)
         ?.value ?: return OccurrencePayment.PENDING
@@ -192,6 +197,33 @@ fun occurrencePaymentAfterEdit(
         isOnStatement(edited, account, today.yearMonth) -> OccurrencePayment.ON_STATEMENT
         else -> OccurrencePayment.PENDING
     }
+}
+
+/**
+ * Whether the installment [target] still counts on the next statement after "only this" moves it to [accountId] and
+ * [date]: the mark stays while the account is the same; on another account it stays only when that account has a
+ * statement valid for the month the installment would count in, and is lost otherwise.
+ */
+fun nextStatementAfterEdit(
+    target: FinancialTransaction,
+    accountId: String,
+    date: LocalDate,
+    accounts: List<FinancialAccount>,
+): Boolean = nextStatementAfterMove(
+    target,
+    target.copy(accountId = accountId, date = date),
+    accounts.firstOrNull { it.id == accountId },
+)
+
+internal fun nextStatementAfterMove(
+    before: FinancialTransaction,
+    after: FinancialTransaction,
+    account: FinancialAccount?,
+): Boolean {
+    if (!before.onNextStatement) return false
+    if (before.accountId == after.accountId) return true
+    val settleFrom = account?.settleInstallmentsFrom ?: return false
+    return after.countingMonth >= settleFrom.yearMonth
 }
 
 private fun settlementAfterEdit(
@@ -246,8 +278,9 @@ private fun planEditFromHere(
     now: Instant,
 ): FinanceResult<SeriesWrite> {
     val ledger = Ledger(accounts, transactions, today)
+    val account = edit.accountId?.let { id -> accounts.firstOrNull { it.id == id } }
     val updated = ledger.changedBy(transactions, target, SeriesScope.THIS_AND_NEXT).map {
-        it.copy(
+        val changed = it.copy(
             description = edit.description ?: it.description,
             categoryId = edit.categoryId ?: it.categoryId,
             accountId = edit.accountId ?: it.accountId,
@@ -256,6 +289,7 @@ private fun planEditFromHere(
             date = edit.dayOfMonth?.let { day -> dateInMonth(it.date.yearMonth, day) } ?: it.date,
             updatedAt = now,
         )
+        changed.copy(onNextStatement = nextStatementAfterMove(it, changed, account))
     }
     if (series.kind == SeriesKind.INSTALLMENT && updated.isEmpty()) return FinanceError.OccurrenceSettled.failure()
     val amountCents = when {
@@ -373,7 +407,12 @@ fun installmentsMovingToStatement(
         .filter { ledger.status(it) == TransactionStatus.PENDING }
         .count {
             val movedDate = if (it.id == target.id && date != null) date else it.date
-            isOnStatement(it.copy(accountId = accountId, date = movedDate), account, today.yearMonth)
+            val moved = it.copy(accountId = accountId, date = movedDate)
+            isOnStatement(
+                moved.copy(onNextStatement = nextStatementAfterMove(it, moved, account)),
+                account,
+                today.yearMonth,
+            )
         }
 }
 

@@ -196,7 +196,7 @@ abstract class VersionOneMigrationContract {
     }
 
     @Test
-    fun realVersionOneFileOpensInVersionFourWithEverythingEqual() = runTest {
+    fun realVersionOneFileOpensInVersionFiveWithEverythingEqual() = runTest {
         val user = "migration-user"
         deleteFiles(listOf(user))
         try {

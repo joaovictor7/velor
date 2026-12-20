@@ -10,13 +10,14 @@ import app.velor.core.domain.finance.rule.StatementDirection
 import app.velor.core.domain.finance.rule.planStatementMove
 
 /**
- * Moves the installment [targetId] and the following ones to the next or the previous statement in a single atomic
- * write, keeping the day of the purchase and the payment of installments marked as paid by hand. The result feeds
- * [UndoSeriesChangeUseCase]. Returns [FinanceError.TransactionNotFound] for a missing transaction or series,
+ * Turns the "next statement" mark on (NEXT) or off (PREVIOUS) for the installment [targetId] and the following ones
+ * in a single atomic write, without changing any date, keeping the payment of installments marked as paid by hand.
+ * The result feeds [UndoSeriesChangeUseCase]. Returns [FinanceError.TransactionNotFound] for a missing transaction or
+ * series,
  * [FinanceError.NotEditableTransaction] for one that is not part of a series, [FinanceError.InvalidSeriesLink] for a
  * series that is not installments, [FinanceError.StatementNotEnabled] for an account that does not settle installments
- * on a statement and [FinanceError.StatementMoveBlocked] when the move would reach the month of the previous
- * installment.
+ * on a statement (turning the mark on) and [FinanceError.StatementMoveBlocked] when the target already has the wanted
+ * state or the move would leave it in the statement of the previous installment.
  */
 class MoveInstallmentStatementUseCase(
     series: TransactionSeriesRepository,

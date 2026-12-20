@@ -19,7 +19,6 @@ import app.velor.core.domain.finance.rule.SeriesWrite
 import app.velor.core.domain.finance.rule.canSettleEntry
 import app.velor.core.domain.finance.rule.entryCategoryFlow
 import app.velor.core.domain.finance.rule.firstInstallmentLandsOnStatement
-import app.velor.core.domain.finance.rule.installmentDate
 import app.velor.core.domain.finance.rule.isOnStatement
 import app.velor.core.domain.finance.rule.planNewSeries
 import app.velor.core.domain.finance.rule.settledOnForEntry
@@ -48,7 +47,7 @@ internal class SeriesCreator(
         val today = clock.today()
         if (draft.firstSettled && !canSettleEntry(draft.date, today)) return FinanceError.FutureSettlement.failure()
         val now = clock.now()
-        val afterClosing = draft.kind == SeriesKind.INSTALLMENT && draft.afterStatementClosing &&
+        val nextStatement = draft.kind == SeriesKind.INSTALLMENT && draft.afterStatementClosing &&
             firstInstallmentLandsOnStatement(account.settleInstallmentsFrom, draft.date, afterClosing = true)
         val template = TransactionSeries(
             id = draft.id,
@@ -60,13 +59,18 @@ internal class SeriesCreator(
             amountCents = signedEntryAmount(draft.type, draft.amountMagnitudeCents),
             currency = account.currency,
             installments = draft.installments,
-            startDate = if (afterClosing) installmentDate(draft.date, 1, afterClosing = true) else draft.date,
+            startDate = draft.date,
             dayOfMonth = draft.date.day,
             createdAt = now,
             updatedAt = now,
         )
         return planNewSeries(template, today, ids, now).flatMap { planned ->
-            planned.withFirstSettled(draft.firstSettled && !afterClosing, account, today, stored).success()
+            val marked = if (nextStatement) {
+                planned.copy(upserts = planned.upserts.map { it.copy(onNextStatement = true) })
+            } else {
+                planned
+            }
+            marked.withFirstSettled(draft.firstSettled && !nextStatement, account, today, stored).success()
         }
     }
 

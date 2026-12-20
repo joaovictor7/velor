@@ -108,6 +108,7 @@
     <string name="issue_missing_counter_amount">Transferência entre moedas sem o valor que entrou.</string>
     <string name="issue_invalid_counter_amount">O valor que entrou precisa ser maior que zero.</string>
     <string name="issue_unexpected_counter_amount">O valor que entrou só vale em transferência entre contas de moedas diferentes.</string>
+    <string name="issue_unexpected_next_statement">A próxima fatura só vale em parcela.</string>
     <string name="issue_storage_changed">Os dados deste aparelho mudaram.</string>
     <string name="issue_not_read_back">O arquivo não passou na conferência final.</string>
     <plurals name="import_warning_siglas">

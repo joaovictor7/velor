@@ -31,6 +31,7 @@ data class TransactionEntity(
     @ColumnInfo(name = "installment_number") val installmentNumber: Int?,
     @ColumnInfo(name = "occurrence_month") val occurrenceMonth: String?,
     @ColumnInfo(name = "auto_settle") val autoSettle: Boolean,
+    @ColumnInfo(name = "on_next_statement", defaultValue = "0") val onNextStatement: Boolean = false,
     @ColumnInfo(name = "created_at") val createdAt: Long,
     @ColumnInfo(name = "updated_at") val updatedAt: Long,
     @ColumnInfo(name = "deleted_at") val deletedAt: Long? = null,

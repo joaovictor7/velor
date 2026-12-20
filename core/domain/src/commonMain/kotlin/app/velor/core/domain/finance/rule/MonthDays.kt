@@ -15,8 +15,9 @@ fun Ledger.dailySpendingShares(): List<Int> {
     val month = today.yearMonth
     val spending = LongArray(month.numberOfDays)
     transactions.forEach {
-        if (it.type == TransactionType.EXPENSE && it.date.yearMonth == month && it.countsInTotals() && isSettled(it)) {
-            spending[it.date.day - 1] += -it.amountCents
+        val counting = it.countingDate
+        if (it.type == TransactionType.EXPENSE && counting.yearMonth == month && it.countsInTotals() && isSettled(it)) {
+            spending[counting.day - 1] += -it.amountCents
         }
     }
     val peak = spending.max().coerceAtLeast(1L)
@@ -26,7 +27,7 @@ fun Ledger.dailySpendingShares(): List<Int> {
 /** Days of the current month that have something to resolve (the same pending set as [Ledger.toResolve]). */
 fun Ledger.dueDays(): Set<Int> {
     val month = today.yearMonth
-    return toResolve().filter { it.date.yearMonth == month }.map { it.date.day }.toSet()
+    return toResolve().map { it.countingDate }.filter { it.yearMonth == month }.map { it.day }.toSet()
 }
 
 /**

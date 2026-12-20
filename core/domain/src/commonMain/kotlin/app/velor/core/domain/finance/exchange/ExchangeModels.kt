@@ -122,6 +122,7 @@ enum class ImportIssueReason {
     MissingCounterAmount,
     InvalidCounterAmount,
     UnexpectedCounterAmount,
+    UnexpectedNextStatement,
     StorageChanged,
     NotReadBack,
 }

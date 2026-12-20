@@ -48,7 +48,7 @@ enum class ExchangeFile(
             "category_id", "currency", "description", "excluded_from_totals", "series_id", "installment_number",
             "occurrence_month", "auto_settle", "created_at", "updated_at", "deleted_at",
         ),
-        optionalColumns = listOf("counter_amount_cents"),
+        optionalColumns = listOf("counter_amount_cents", "on_next_statement"),
     ),
     SERIES(
         "repeticoes.csv",

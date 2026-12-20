@@ -27,6 +27,7 @@ internal class ParsedImport(
     val transactions: List<Parsed<FinancialTransaction>>,
     val tombstones: List<Parsed<Tombstone>>,
     val invalidIds: Map<ExchangeFile, Set<String>>,
+    val undeclaredNextStatement: Set<Int> = emptySet(),
 ) {
     override fun toString() =
         "ParsedImport(accounts=${accounts.size}, categories=${categories.size}, series=${series.size}, " +
@@ -34,7 +35,10 @@ internal class ParsedImport(
 }
 
 private sealed interface TransactionRow {
-    class Live(val value: FinancialTransaction) : TransactionRow
+    class Live(
+        val value: FinancialTransaction,
+        val nextStatementDeclared: Boolean = true,
+    ) : TransactionRow
 
     class Dead(val value: Tombstone) : TransactionRow
 }
@@ -118,6 +122,8 @@ internal fun parseImport(bytes: ByteArray, now: Instant, log: IssueLog): ParseRe
     val rows = read(ExchangeFile.TRANSACTIONS, ::transactionOf)
     val transactions = rows.mapNotNull { row -> (row.value as? TransactionRow.Live)?.let { Parsed(row.row, it.value) } }
     val tombstones = rows.mapNotNull { row -> (row.value as? TransactionRow.Dead)?.let { Parsed(row.row, it.value) } }
+    val undeclared = rows.filter { (it.value as? TransactionRow.Live)?.nextStatementDeclared == false }
+        .map { it.row }.toSet()
     if (fileFailed) return ParseResult(null, zip.ignoredEntries, ignoredColumns)
     val systemKeys = HashSet<String>()
     val clean = categories.filter { parsed ->
@@ -133,7 +139,7 @@ internal fun parseImport(bytes: ByteArray, now: Instant, log: IssueLog): ParseRe
         }
     }
     return ParseResult(
-        ParsedImport(accounts, clean, series, transactions, tombstones, invalid),
+        ParsedImport(accounts, clean, series, transactions, tombstones, invalid, undeclared),
         zip.ignoredEntries,
         ignoredColumns,
     )
@@ -312,6 +318,19 @@ private class Cells(
             else -> return value
         }
         return null
+    }
+
+    fun nextStatement(column: String): Boolean? {
+        if (column !in index) return null
+        return when (raw(column).trim().lowercase()) {
+            "" -> null
+            "true", "1", "sim", "verdadeiro", "yes" -> true
+            "false", "0", "nao", "não", "falso", "no" -> false
+            else -> {
+                fail(column, ImportIssueReason.InvalidBoolean)
+                null
+            }
+        }
     }
 
     fun int(column: String, required: Boolean = true): Int? {
@@ -539,7 +558,12 @@ private fun transactionOf(c: Cells): TransactionRow? {
     val created = c.instant("created_at")
     val updated = c.instant("updated_at")
     val counterAmount = c.counterAmount("counter_amount_cents")
+    val nextStatement = c.nextStatement("on_next_statement")
     if (!c.ok) return null
+    if (nextStatement == true && installment == null) {
+        c.fail("on_next_statement", ImportIssueReason.UnexpectedNextStatement)
+        return null
+    }
     if (counterAmount != null && type != TransactionType.TRANSFER) {
         c.fail("counter_amount_cents", ImportIssueReason.UnexpectedCounterAmount)
         return null
@@ -549,9 +573,11 @@ private fun transactionOf(c: Cells): TransactionRow? {
         counterAccountId = counter, counterAmountCents = counterAmount, categoryId = category, currency = currency!!,
         description = description,
         excludedFromTotals = excluded!!, seriesId = seriesId, installmentNumber = installment,
-        occurrenceMonth = month, autoSettle = autoSettle!!, createdAt = created!!, updatedAt = updated!!,
+        occurrenceMonth = month, autoSettle = autoSettle!!, onNextStatement = nextStatement == true,
+        createdAt = created!!, updatedAt = updated!!,
     )
-    return transaction.validated().orFail(c)?.let { TransactionRow.Live(it) }
+    val declared = nextStatement != null || installment == null
+    return transaction.validated().orFail(c)?.let { TransactionRow.Live(it, declared) }
 }
 
 private fun <T> FinanceResult<T>.orFail(c: Cells): T? = when (this) {
