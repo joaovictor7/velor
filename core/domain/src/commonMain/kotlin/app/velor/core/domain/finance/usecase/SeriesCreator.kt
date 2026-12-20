@@ -21,6 +21,7 @@ import app.velor.core.domain.finance.rule.entryCategoryFlow
 import app.velor.core.domain.finance.rule.firstInstallmentLandsOnStatement
 import app.velor.core.domain.finance.rule.isOnStatement
 import app.velor.core.domain.finance.rule.nextStatementMonthEnded
+import app.velor.core.domain.finance.rule.paymentDateOnOwnDate
 import app.velor.core.domain.finance.rule.planNewSeries
 import app.velor.core.domain.finance.rule.settledOnForEntry
 import app.velor.core.domain.finance.rule.signedEntryAmount
@@ -74,7 +75,8 @@ internal class SeriesCreator(
                     upserts = planned.upserts.map {
                         it.copy(
                             onNextStatement = true,
-                            settledOn = it.date.takeIf { date -> nextStatementMonthEnded(date, today) },
+                            settledOn = paymentDateOnOwnDate(it.date)
+                                .takeIf { date -> nextStatementMonthEnded(date, today) },
                         )
                     },
                 )

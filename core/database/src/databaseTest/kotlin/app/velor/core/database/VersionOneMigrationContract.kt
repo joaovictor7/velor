@@ -196,7 +196,7 @@ abstract class VersionOneMigrationContract {
     }
 
     @Test
-    fun realVersionOneFileOpensInVersionFiveWithEverythingEqual() = runTest {
+    fun realVersionOneFileOpensInVersionSixWithEverythingEqual() = runTest {
         val user = "migration-user"
         deleteFiles(listOf(user))
         try {
@@ -205,6 +205,7 @@ abstract class VersionOneMigrationContract {
             assertIs<DatabaseOpenResult.Opened>(opened)
             val database = opened.database
             assertEverythingStored(database)
+            assertEquals(INDEXES_OF_VERSION_SIX, database.indexNames())
             assertEquals(null, database.categoryDao().find("category-groceries")?.icon)
             val transfer = database.transactionDao().find("tx-transfer")!!
             assertEquals(null, transfer.counterAmountCents)

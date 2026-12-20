@@ -102,24 +102,18 @@ fun TransactionSeries.occurrencesFrom(
     val last = maxOf(startDate.yearMonth, horizon)
     return monthlyDates(startDate, dayOfMonth, endDate, last)
         .filter { (month, _) -> month !in existing }
-        .map { (month, date) ->
-            newTransaction(
-                id = ids.occurrenceId(id, month),
-                type = if (amountCents < 0) TransactionType.EXPENSE else TransactionType.INCOME,
-                amount = amountCents,
-                date = date,
-                now = now,
-            ).copy(occurrenceMonth = month)
-        }
+        .map { (month, date) -> occurrence(ids.occurrenceId(id, month), month, date, now) }
 }
 
 internal fun TransactionSeries.occurrenceOf(month: YearMonth, id: String, now: Instant): FinancialTransaction? {
     if (kind != SeriesKind.MONTHLY) return null
     val date = dateInMonth(month, dayOfMonth)
     if (date < startDate || (endDate != null && date > endDate)) return null
-    val type = if (amountCents < 0) TransactionType.EXPENSE else TransactionType.INCOME
-    return newTransaction(id, type, amountCents, date, now).copy(occurrenceMonth = month)
+    return occurrence(id, month, date, now)
 }
+
+private fun TransactionSeries.occurrence(id: String, month: YearMonth, date: LocalDate, now: Instant) =
+    newTransaction(id, type, amountCents, date, now).copy(occurrenceMonth = month)
 
 private fun monthlyDates(
     startDate: LocalDate,
@@ -142,13 +136,12 @@ private fun TransactionSeries.installmentTransactions(
 ): FinanceResult<List<FinancialTransaction>> {
     val count = installments ?: return FinanceError.InvalidInstallmentCount.failure()
     return splitInstallments(amountCents, count).flatMap { parts ->
-        val firstMonth = startDate.yearMonth
         parts.mapIndexed { index, part ->
             newTransaction(
                 id = ids.newId(),
                 type = TransactionType.EXPENSE,
                 amount = part,
-                date = dateInMonth(firstMonth.plus(index, DateTimeUnit.MONTH), dayOfMonth),
+                date = installmentDate(startDate, index + 1),
                 now = now,
             ).copy(installmentNumber = index + 1)
         }.success()

@@ -111,6 +111,7 @@
     <string name="issue_unexpected_next_statement">A próxima fatura só vale em parcela.</string>
     <string name="issue_storage_changed">Os dados deste aparelho mudaram.</string>
     <string name="issue_not_read_back">O arquivo não passou na conferência final.</string>
+    <string name="issue_unread_records">Alguns registros não puderam ser lidos, então nada é exportado nem importado até o app ser atualizado.</string>
     <plurals name="import_warning_siglas">
         <item quantity="one">%1$d sigla repetida; corrija depois no app.</item>
         <item quantity="other">%1$d siglas repetidas; corrija depois no app.</item>

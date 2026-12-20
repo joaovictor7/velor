@@ -20,6 +20,10 @@ data class TransactionSeries(
     val createdAt: Instant,
     val updatedAt: Instant,
 ) {
+    val type get() = if (amountCents < 0) TransactionType.EXPENSE else TransactionType.INCOME
+
+    val categoryFlow get() = if (amountCents < 0) CategoryFlow.EXPENSE else CategoryFlow.INCOME
+
     /** Trims the description and checks the series invariants. */
     fun validated(): FinanceResult<TransactionSeries> {
         val normalized = copy(description = description.trim())

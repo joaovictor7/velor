@@ -5,6 +5,8 @@ import app.velor.core.data.background.BackgroundScheduler
 import app.velor.core.data.background.KmpBackgroundScheduler
 import app.velor.core.data.database.AnalyticUserDatabaseFailureReporter
 import app.velor.core.data.database.FinanceStorageImpl
+import app.velor.core.data.database.AnalyticUnreadRecordsReporter
+import app.velor.core.data.database.UnreadRecordsReporter
 import app.velor.core.data.database.UserDatabaseFailureReporter
 import app.velor.core.data.database.UserDatabaseGateway
 import app.velor.core.data.database.UserDataEraserImpl
@@ -13,6 +15,7 @@ import app.velor.core.data.repository.CategoryRepositoryImpl
 import app.velor.core.data.repository.FinanceDataRepositoryImpl
 import app.velor.core.data.repository.FinancialAccountRepositoryImpl
 import app.velor.core.data.repository.FinancialTransactionRepositoryImpl
+import app.velor.core.data.repository.LedgerReadingRepositoryImpl
 import app.velor.core.data.repository.TransactionSeriesRepositoryImpl
 import app.velor.core.database.VelorDatabase
 import app.velor.core.domain.finance.repository.CategoryRepository
@@ -21,6 +24,7 @@ import app.velor.core.domain.finance.repository.FinanceStorage
 import app.velor.core.domain.finance.repository.FinanceStorageAvailability
 import app.velor.core.domain.finance.repository.FinancialAccountRepository
 import app.velor.core.domain.finance.repository.FinancialTransactionRepository
+import app.velor.core.domain.finance.repository.LedgerReadingRepository
 import app.velor.core.domain.finance.repository.PrincipalCurrencyRepository
 import app.velor.core.domain.finance.repository.TransactionSeriesRepository
 import app.velor.core.domain.repository.UserDataEraser
@@ -62,6 +66,7 @@ internal val coreDataMobileModule = module {
         KmpBackgroundScheduler { KmpWorkManager.getInstance().backgroundTaskScheduler }
     }
     single<UserDatabaseFailureReporter> { AnalyticUserDatabaseFailureReporter(get()) }
+    single<UnreadRecordsReporter> { AnalyticUnreadRecordsReporter(get()) }
     single { UserDatabaseProvider(get(), get(), get<UserDatabaseGateway<VelorDatabase>>(), get()) }
 
     single { FinanceStorageAvailability { true } }
@@ -71,6 +76,7 @@ internal val coreDataMobileModule = module {
     singleOf(::FinancialTransactionRepositoryImpl) bind FinancialTransactionRepository::class
     singleOf(::TransactionSeriesRepositoryImpl) bind TransactionSeriesRepository::class
     singleOf(::FinanceDataRepositoryImpl) bind FinanceDataRepository::class
+    singleOf(::LedgerReadingRepositoryImpl) bind LedgerReadingRepository::class
 
     factoryOf(::SeedDefaultCategoriesUseCase)
     single {
@@ -81,6 +87,7 @@ internal val coreDataMobileModule = module {
             dispatcher = get<DispatcherProvider>().default,
             generation = get<FinanceStorage>().generation,
             principalCurrency = get<PrincipalCurrencyRepository>().observe(),
+            readings = get(),
         )
     }
     single { RecordLastAccessUseCase(get(), get(), get(), get<DispatcherProvider>().default) }

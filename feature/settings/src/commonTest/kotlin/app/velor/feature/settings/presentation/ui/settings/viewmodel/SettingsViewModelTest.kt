@@ -59,6 +59,8 @@ class SettingsViewModelTest : BaseTest() {
         override fun observe(): Flow<String> = MutableStateFlow("BRL")
 
         override suspend fun set(currency: String) = error("storage failed")
+
+        override suspend fun clearOf(userId: String) = error("storage failed")
     }
 
     private val preferences = FakePreferences()

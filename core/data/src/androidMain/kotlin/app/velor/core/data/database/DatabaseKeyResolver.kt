@@ -17,6 +17,8 @@ internal interface KeyBlobStore {
     fun put(name: String, value: String): Boolean
 
     fun remove(name: String): Boolean
+
+    fun names(): Set<String>
 }
 
 internal sealed interface KeyResolution {
@@ -67,7 +69,11 @@ internal class DatabaseKeyResolver(
         }
     }
 
-    fun delete(userId: String): Boolean = store.remove(entryName(userId))
+    fun delete(userId: String): Boolean {
+        val name = entryName(userId)
+        val archived = store.names().filter { it.startsWith("$name.unreadable-") }
+        return (archived + name).map { store.remove(it) }.all { it }
+    }
 
     fun archive(userId: String, label: String): Boolean = archiveEntry(entryName(userId), label)
 

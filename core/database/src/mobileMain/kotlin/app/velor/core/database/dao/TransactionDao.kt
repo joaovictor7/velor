@@ -16,6 +16,9 @@ interface TransactionDao {
     @Query("SELECT * FROM transactions WHERE deleted_at IS NULL ORDER BY date, created_at, id")
     fun observeAll(): Flow<List<TransactionEntity>>
 
+    @Query("SELECT * FROM transactions WHERE deleted_at IS NULL ORDER BY date, created_at, id")
+    suspend fun getAll(): List<TransactionEntity>
+
     /** As origin or as transfer destination. */
     @Query(
         "SELECT * FROM transactions WHERE deleted_at IS NULL " +

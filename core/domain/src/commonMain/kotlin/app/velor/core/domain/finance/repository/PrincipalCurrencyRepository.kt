@@ -20,4 +20,7 @@ interface PrincipalCurrencyRepository {
      * that is not in [app.velor.core.domain.finance.model.SupportedCurrencies].
      */
     suspend fun set(currency: String)
+
+    /** Forgets the currency chosen by [userId], whether or not that user is signed in. */
+    suspend fun clearOf(userId: String)
 }

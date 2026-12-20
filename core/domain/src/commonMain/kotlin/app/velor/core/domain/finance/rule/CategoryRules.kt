@@ -1,10 +1,8 @@
 package app.velor.core.domain.finance.rule
 
 import app.velor.core.domain.finance.model.Category
-import app.velor.core.domain.finance.model.CategoryFlow
 import app.velor.core.domain.finance.model.DefaultCategory
 import app.velor.core.domain.finance.model.FinancialTransaction
-import app.velor.core.domain.finance.model.TransactionType
 import app.velor.core.domain.finance.provider.IdGenerator
 import kotlin.time.Instant
 
@@ -13,11 +11,7 @@ import kotlin.time.Instant
  * Null for transfers and adjustments, which have no category.
  */
 fun resolveCategory(transaction: FinancialTransaction, categories: List<Category>): Category? {
-    val flow = when (transaction.type) {
-        TransactionType.EXPENSE -> CategoryFlow.EXPENSE
-        TransactionType.INCOME -> CategoryFlow.INCOME
-        else -> return null
-    }
+    val flow = transaction.type.entryCategoryFlow() ?: return null
     return categories.firstOrNull { it.id == transaction.categoryId }
         ?: categories.firstOrNull { it.systemKey == DefaultCategory.otherFor(flow).key }
 }

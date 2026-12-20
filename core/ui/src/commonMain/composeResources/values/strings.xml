@@ -2,6 +2,7 @@
 <resources>
     <string name="close">Close</string>
     <string name="try_again">Try again</string>
+    <string name="unread_records_notice">Some records could not be read, so the balance may be incomplete. Update the app.</string>
     <string name="ok">OK</string>
     <string name="cancel">Cancel</string>
     <string name="sign_out">Sign out</string>

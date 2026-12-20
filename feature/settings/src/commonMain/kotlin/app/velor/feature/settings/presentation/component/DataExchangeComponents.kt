@@ -57,6 +57,7 @@ import app.velor.feature.settings.resources.issue_missing_value
 import app.velor.feature.settings.resources.issue_newer_version
 import app.velor.feature.settings.resources.issue_not_a_zip
 import app.velor.feature.settings.resources.issue_not_read_back
+import app.velor.feature.settings.resources.issue_unread_records
 import app.velor.feature.settings.resources.issue_not_utf8
 import app.velor.feature.settings.resources.issue_out_of_range
 import app.velor.feature.settings.resources.issue_series_link
@@ -204,4 +205,5 @@ internal fun ImportIssueReason.message(): StringResource = when (this) {
     ImportIssueReason.UnexpectedNextStatement -> Res.string.issue_unexpected_next_statement
     ImportIssueReason.StorageChanged -> Res.string.issue_storage_changed
     ImportIssueReason.NotReadBack -> Res.string.issue_not_read_back
+    ImportIssueReason.UnreadRecords -> Res.string.issue_unread_records
 }

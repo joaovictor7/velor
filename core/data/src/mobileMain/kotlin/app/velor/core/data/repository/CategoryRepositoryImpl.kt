@@ -4,6 +4,8 @@ import app.velor.core.data.database.UserDatabaseProvider
 import app.velor.core.data.database.observe
 import app.velor.core.data.database.use
 import app.velor.core.data.mapper.toDomain
+import app.velor.core.data.mapper.readableOrNull
+import app.velor.core.data.mapper.readableOrSkipped
 import app.velor.core.data.mapper.toEntity
 import app.velor.core.database.VelorDatabase
 import app.velor.core.domain.finance.model.Category
@@ -17,9 +19,12 @@ internal class CategoryRepositoryImpl(
 ) : CategoryRepository {
 
     override fun observeAll(): Flow<List<Category>> =
-        databases.observe { db -> db.categoryDao().observeAll().map { list -> list.map { it.toDomain() } } }
+        databases.observe { db ->
+            db.categoryDao().observeAll().map { list -> list.readableOrSkipped { it.toDomain() } }
+        }
 
-    override suspend fun get(id: String): Category? = databases.use { it.categoryDao().get(id)?.toDomain() }
+    override suspend fun get(id: String): Category? =
+        databases.use { db -> db.categoryDao().get(id).readableOrNull { it.toDomain() } }
 
     override suspend fun upsert(category: Category) = databases.use { it.categoryDao().upsert(category.toEntity()) }
 

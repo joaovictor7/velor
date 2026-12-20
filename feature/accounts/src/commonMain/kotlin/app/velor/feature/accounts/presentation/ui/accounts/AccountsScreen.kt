@@ -26,6 +26,7 @@ import app.velor.core.designsystem.component.button.Button
 import app.velor.core.designsystem.component.button.IconButton
 import app.velor.core.designsystem.component.currency.CurrencyGroupHeader
 import app.velor.core.designsystem.component.card.AmountPair
+import app.velor.core.designsystem.component.card.Card
 import app.velor.core.designsystem.component.delta.DeltaLabel
 import app.velor.core.designsystem.component.empty.EmptyState
 import app.velor.core.designsystem.component.header.ScreenHeader
@@ -78,6 +79,7 @@ import org.jetbrains.compose.resources.stringResource
 import app.velor.core.designsystem.resources.Res as DesignSystemRes
 import app.velor.core.ui.resources.Res as UiRes
 import app.velor.core.ui.resources.try_again
+import app.velor.core.ui.resources.unread_records_notice
 
 private val contentMaxWidth = VelorTheme.sizing.maxWidthContent
 private const val SKELETON_ROWS = 4
@@ -162,6 +164,11 @@ private fun AccountsContent(
     val forecastDate = uiState.forecastDate
     val forecastLabel = stringResource(Res.string.accounts_forecast, forecastDate?.fromDateToString("dd/MM").orEmpty())
     val change = uiState.totalForecastChangeCents?.let { trendOf(it, forecastDate, uiState.principalCurrency) }
+    if (uiState.hasUnreadRecords) {
+        Card {
+            Text(text = stringResource(UiRes.string.unread_records_notice), variant = TextVariant.Caption)
+        }
+    }
     if (uiState.hasPrincipalAccounts) {
         AmountPair(
             startLabel = stringResource(Res.string.accounts_today),

@@ -33,6 +33,8 @@ class DatabaseKeyResolverTest {
             memory.remove(name)
             return true
         }
+
+        override fun names(): Set<String> = memory.keys.toSet()
     }
 
     private class FakeCipher(private val store: FakeStore) : CipherProvider {

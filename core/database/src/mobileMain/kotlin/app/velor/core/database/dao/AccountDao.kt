@@ -13,6 +13,9 @@ interface AccountDao {
     @Query("SELECT * FROM accounts WHERE deleted_at IS NULL ORDER BY created_at, id")
     fun observeAll(): Flow<List<AccountEntity>>
 
+    @Query("SELECT * FROM accounts WHERE deleted_at IS NULL ORDER BY created_at, id")
+    suspend fun getAll(): List<AccountEntity>
+
     @Query("SELECT * FROM accounts WHERE id = :id AND deleted_at IS NULL")
     suspend fun get(id: String): AccountEntity?
 

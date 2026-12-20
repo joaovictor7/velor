@@ -46,13 +46,15 @@ internal fun isOnStatement(
  * transaction not deleted; no function reads the clock. Amounts of different currencies are never added: totals,
  * month summaries and rankings take only the accounts in [principalCurrency] unless a currency is given, and the
  * other currencies have one total each ([otherCurrencyTotals]). The currency of a transaction is the one of its
- * account.
+ * account. [unreadRecords] counts the stored rows that could not be read and are left out, so the balances may be
+ * incomplete.
  */
 class Ledger(
     val accounts: List<FinancialAccount>,
     val transactions: List<FinancialTransaction>,
     val today: LocalDate,
     val principalCurrency: String = FinanceLimits.DEFAULT_CURRENCY,
+    val unreadRecords: Int = 0,
 ) {
     private val accountsById = accounts.associateBy { it.id }
     private val currentMonth = today.yearMonth

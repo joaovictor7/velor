@@ -40,6 +40,10 @@ class PrincipalCurrencyRepositoryImplTest : BaseTest() {
             state.update { current -> current.toMutablePreferences().also { it[key] = value } }
         }
 
+        override suspend fun <T> removeData(key: Preferences.Key<T>) {
+            state.update { current -> current.toMutablePreferences().also { it.remove(key) } }
+        }
+
         override fun <T> getData(onGetValue: (Preferences) -> T): Flow<T> = flow {
             reads++
             if (readFailures > 0) {

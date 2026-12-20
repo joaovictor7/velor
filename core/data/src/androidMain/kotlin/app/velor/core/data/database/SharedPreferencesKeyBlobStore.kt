@@ -12,6 +12,8 @@ internal class SharedPreferencesKeyBlobStore(context: Context) : KeyBlobStore {
 
     override fun remove(name: String): Boolean = preferences.edit().remove(name).commit()
 
+    override fun names(): Set<String> = preferences.all.keys.toSet()
+
     private companion object {
         const val PREFERENCES_NAME = "velor_database_keys"
     }

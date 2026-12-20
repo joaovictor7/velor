@@ -36,6 +36,7 @@ internal data class HomeUiState(
     val status: HomeStatus = HomeStatus.Loading,
     val today: LocalDate? = null,
     val hasAccounts: Boolean = false,
+    val hasUnreadRecords: Boolean = false,
     val currencyCode: String = FinanceLimits.DEFAULT_CURRENCY,
     val noPrincipalAccounts: Boolean = false,
     val otherCurrencies: List<CurrencyAmount> = emptyList(),

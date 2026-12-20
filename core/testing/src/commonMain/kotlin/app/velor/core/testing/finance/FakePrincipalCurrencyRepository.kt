@@ -17,4 +17,8 @@ class FakePrincipalCurrencyRepository(
         require(SupportedCurrencies.isSupported(currency))
         current.value = currency
     }
+
+    override suspend fun clearOf(userId: String) {
+        current.value = FinanceLimits.DEFAULT_CURRENCY
+    }
 }

@@ -12,6 +12,7 @@ import app.velor.core.domain.finance.rule.Ledger
 import app.velor.core.domain.finance.rule.canSettleEntry
 import app.velor.core.domain.finance.rule.countingMonth
 import app.velor.core.domain.finance.rule.displayIcon
+import app.velor.core.domain.finance.rule.isDueToday
 import app.velor.core.domain.finance.rule.isOverdue
 import app.velor.core.domain.finance.rule.isSimpleEntry
 import app.velor.core.domain.finance.rule.resolveCategory
@@ -138,9 +139,7 @@ class LedgerEntryFactory(
             accountLogoUrl = account?.let { logos[it.id] },
             counterAccountSigla = counter?.sigla.orEmpty(),
             counterAccountLogoUrl = counter?.let { logos[it.id] },
-            dueToday = status == LedgerEntryStatus.Pending &&
-                !transaction.onNextStatement &&
-                transaction.date == ledger.today,
+            dueToday = status == LedgerEntryStatus.Pending && ledger.isDueToday(transaction),
             accountLogoShared = account?.id in sharedLogos,
             counterAccountLogoShared = counter?.id in sharedLogos,
             currencyCode = shownAccount?.currency ?: ledger.principalCurrency,

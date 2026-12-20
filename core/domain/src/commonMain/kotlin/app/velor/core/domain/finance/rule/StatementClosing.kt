@@ -126,7 +126,7 @@ fun planStatementMove(
         it.copy(
             onNextStatement = turnOn,
             autoSettle = it.autoSettle || rejoins,
-            settledOn = if (keepsPayment) it.date else it.settledOn,
+            settledOn = if (keepsPayment) paymentDateOnOwnDate(it.date) else it.settledOn,
             updatedAt = now,
         )
     }

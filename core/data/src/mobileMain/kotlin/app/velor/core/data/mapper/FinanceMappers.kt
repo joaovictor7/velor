@@ -149,3 +149,23 @@ internal fun TransactionSeriesEntity.toDomain() = TransactionSeries(
     createdAt = Instant.fromEpochMilliseconds(createdAt),
     updatedAt = Instant.fromEpochMilliseconds(updatedAt),
 )
+
+internal class ReadableRows<out T>(val rows: List<T>, val errorTypes: List<String>)
+
+internal fun <E, T> List<E>.readable(table: String, convert: (E) -> T): ReadableRows<T> {
+    val errors = ArrayList<String>()
+    val rows = mapNotNull { entity ->
+        try {
+            convert(entity)
+        } catch (error: IllegalArgumentException) {
+            errors += "$table:${error::class.simpleName ?: "IllegalArgumentException"}"
+            null
+        }
+    }
+    return ReadableRows(rows, errors)
+}
+
+internal fun <E, T> List<E>.readableOrSkipped(convert: (E) -> T): List<T> = readable("", convert).rows
+
+internal fun <E, T> E?.readableOrNull(convert: (E) -> T): T? =
+    this?.let { listOf(it).readableOrSkipped(convert).firstOrNull() }

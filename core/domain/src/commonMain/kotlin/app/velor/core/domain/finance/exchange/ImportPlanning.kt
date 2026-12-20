@@ -3,12 +3,15 @@ package app.velor.core.domain.finance.exchange
 import app.velor.core.domain.finance.model.Category
 import app.velor.core.domain.finance.model.CategoryFlow
 import app.velor.core.domain.finance.model.DefaultCategory
+import app.velor.core.domain.finance.model.FinanceError
 import app.velor.core.domain.finance.model.FinancialAccount
 import app.velor.core.domain.finance.model.FinancialTransaction
 import app.velor.core.domain.finance.model.SeriesKind
 import app.velor.core.domain.finance.model.SupportedCurrencies
 import app.velor.core.domain.finance.model.TransactionSeries
 import app.velor.core.domain.finance.model.TransactionType
+import app.velor.core.domain.finance.rule.counterAmountError
+import app.velor.core.domain.finance.rule.entryCategoryFlow
 import app.velor.core.domain.finance.rule.occurrenceOf
 import kotlin.time.Instant
 
@@ -35,7 +38,8 @@ private fun <T> classify(
     now: Instant,
     versioning: Versioning<T>,
     log: IssueLog,
-    neverEdited: (T) -> Boolean = { false },
+    neverEdited: (stored: T, file: T) -> Boolean = { _, _ -> false },
+    keepsEdited: (stored: T, file: T) -> Boolean = { _, _ -> false },
     blocksRestore: (T) -> Boolean = { false },
     blocksNew: (T) -> Boolean = { false },
     refines: (stored: T, file: T) -> Boolean = { _, _ -> false },
@@ -51,10 +55,11 @@ private fun <T> classify(
             Entry(parsed.row, versioning.stamp(value, versioning.createdAt(kept), now), Change.RESTORED, current)
         versioning.stamp(value, versioning.createdAt(kept), versioning.updatedAt(kept)) == versioning.clean(kept) ->
             Entry(parsed.row, kept, Change.SAME, current)
-        neverEdited(kept) -> Entry(
+        neverEdited(kept, value) -> Entry(
             parsed.row, versioning.stamp(value, versioning.createdAt(kept), versioning.updatedAt(value)),
             Change.UPDATED, current,
         )
+        keepsEdited(kept, value) -> Entry(parsed.row, kept, Change.OLDER, current)
         versioning.updatedAt(value) > versioning.updatedAt(kept) -> Entry(
             parsed.row, versioning.stamp(value, versioning.createdAt(kept), versioning.updatedAt(value)),
             Change.UPDATED, current,
@@ -81,19 +86,15 @@ private fun <T> List<Entry<T>>.counts() = ImportCounts(
 
 private fun <T> List<Entry<T>>.rows() = filter { it.written }.map { ImportRow(it.value, it.change == Change.RESTORED) }
 
-private fun expectedFlow(type: TransactionType) = when (type) {
-    TransactionType.EXPENSE -> CategoryFlow.EXPENSE
-    TransactionType.INCOME -> CategoryFlow.INCOME
-    else -> null
-}
-
 /**
  * Compares the parsed file with [snapshot] and reports in [log] everything that stops it. Nothing in the database is
  * ever deleted: rows missing from the file stay. A system category whose id differs from the one stored for the same
  * key is the stored one; a row deleted in the database that the file has comes back; of two versions the later
- * `updated_at` wins; equal content is left alone.
+ * `updated_at` wins, except that a monthly occurrence never edited (`created_at` equal to `updated_at`) loses to one
+ * that was edited, even a later one; equal content is left alone.
  */
 internal fun planImport(parsed: ParsedImport, snapshot: FinanceSnapshot, now: Instant, log: IssueLog): PlanOutcome {
+    if (snapshot.unreadRecords > 0) log.add(ImportIssue(null, null, null, ImportIssueReason.UnreadRecords))
     val alias = HashMap<String, String>()
     var mapped = 0
     val byKey = snapshot.categories.filter { it.value.systemKey != null }.groupBy { it.value.systemKey!! }
@@ -150,7 +151,7 @@ internal fun planImport(parsed: ParsedImport, snapshot: FinanceSnapshot, now: In
             v.copy(createdAt = created, updatedAt = updated)
         },
         log,
-        neverEdited = { it.systemKey != null && it.createdAt == it.updatedAt },
+        neverEdited = { kept, _ -> kept.systemKey != null && kept.createdAt == kept.updatedAt },
         refines = { kept, file ->
             kept.icon == null && file.icon != null &&
                 file.copy(icon = null, createdAt = kept.createdAt, updatedAt = kept.updatedAt).cleaned() ==
@@ -167,7 +168,7 @@ internal fun planImport(parsed: ParsedImport, snapshot: FinanceSnapshot, now: In
     }
     val movedSeries = HashSet<Int>()
     val seriesToCompare = fileSeries.map { row ->
-        val expected = if (row.value.amountCents < 0) CategoryFlow.EXPENSE else CategoryFlow.INCOME
+        val expected = row.value.categoryFlow
         val flow = finalFlows[row.value.categoryId]
         val other = if (flow != null && flow != expected) otherIdOf(expected) else null
         if (other != null) {
@@ -192,7 +193,7 @@ internal fun planImport(parsed: ParsedImport, snapshot: FinanceSnapshot, now: In
     val storedTransactions = snapshot.transactions.associateBy { it.value.id }
     val fileTransactions = remappedTransactions.map { row ->
         val flow = row.value.categoryId?.let { finalFlows[it] }
-        if (flow != null && flow != expectedFlow(row.value.type)) {
+        if (flow != null && flow != row.value.type.entryCategoryFlow()) {
             withoutCategory.add(row.row)
             Parsed(row.row, row.value.copy(categoryId = null))
         } else {
@@ -218,6 +219,8 @@ internal fun planImport(parsed: ParsedImport, snapshot: FinanceSnapshot, now: In
             v.copy(createdAt = created, updatedAt = updated)
         },
         log,
+        neverEdited = { kept, file -> kept.isGeneratedOccurrence() && file.wasEdited() },
+        keepsEdited = { kept, file -> file.isGeneratedOccurrence() && kept.wasEdited() },
         blocksRestore = { endedBefore(it, finalSeries) },
         blocksNew = { endedBefore(it, keptSeries) },
         refines = { kept, file ->
@@ -240,6 +243,12 @@ internal fun planImport(parsed: ParsedImport, snapshot: FinanceSnapshot, now: In
     )
     return PlanOutcome(summary, writes)
 }
+
+private fun FinancialTransaction.wasEdited() = updatedAt > createdAt
+
+// The generator stamps a new occurrence with the current time, which must not beat a real edit made elsewhere.
+private fun FinancialTransaction.isGeneratedOccurrence() =
+    seriesId != null && occurrenceMonth != null && createdAt == updatedAt
 
 // Ending the series is a later decision than the backup: its later occurrences stay deleted (the only place).
 private fun endedBefore(transaction: FinancialTransaction, series: Map<String, TransactionSeries>): Boolean {
@@ -344,7 +353,7 @@ private fun checkCoherence(
             }
         }
         val flow = finalFlows[s.categoryId]
-        val expected = if (s.amountCents < 0) CategoryFlow.EXPENSE else CategoryFlow.INCOME
+        val expected = s.categoryFlow
         if (flow != null && flow != expected) {
             issue(ExchangeFile.SERIES, entry.row, "category_id", ImportIssueReason.CategoryFlowMismatch)
         }
@@ -366,18 +375,13 @@ private fun checkCoherence(
         }
         val destination = t.counterAccountId?.let { finalAccounts[it] }
         if (t.type == TransactionType.TRANSFER && origin != null && destination != null) {
-            val crossCurrency = origin.currency != destination.currency
-            val counterAmount = t.counterAmountCents
-            when {
-                crossCurrency && counterAmount == null -> issue(
-                    ExchangeFile.TRANSACTIONS, entry.row, "counter_amount_cents",
-                    ImportIssueReason.MissingCounterAmount,
-                )
-                !crossCurrency && counterAmount != null -> issue(
-                    ExchangeFile.TRANSACTIONS, entry.row, "counter_amount_cents",
-                    ImportIssueReason.UnexpectedCounterAmount,
-                )
+            val reason = when (t.counterAmountError(origin, destination)) {
+                FinanceError.MissingCounterAmount -> ImportIssueReason.MissingCounterAmount
+                FinanceError.UnexpectedCounterAmount -> ImportIssueReason.UnexpectedCounterAmount
+                FinanceError.InvalidCounterAmount -> ImportIssueReason.InvalidCounterAmount
+                else -> null
             }
+            if (reason != null) issue(ExchangeFile.TRANSACTIONS, entry.row, "counter_amount_cents", reason)
         }
         val seriesId = t.seriesId
         if (seriesId != null && seriesId !in badSeries) {
@@ -442,10 +446,10 @@ private fun checkCoherence(
         if (changedFlow) {
             val inUse = localLiveTransactions.any {
                 it.value.categoryId == category.id &&
-                    expectedFlow(it.value.type)?.let { f -> f != category.flow } == true
+                    it.value.type.entryCategoryFlow()?.let { f -> f != category.flow } == true
             } || localLiveSeries.any {
                 it.value.categoryId == category.id &&
-                    (if (it.value.amountCents < 0) CategoryFlow.EXPENSE else CategoryFlow.INCOME) != category.flow
+                    it.value.categoryFlow != category.flow
             }
             if (inUse) issue(ExchangeFile.CATEGORIES, entry.row, "flow", ImportIssueReason.CategoryFlowInUse)
         }

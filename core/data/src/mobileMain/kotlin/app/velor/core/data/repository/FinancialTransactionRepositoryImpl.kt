@@ -4,6 +4,8 @@ import app.velor.core.data.database.UserDatabaseProvider
 import app.velor.core.data.database.observe
 import app.velor.core.data.database.use
 import app.velor.core.data.mapper.toDomain
+import app.velor.core.data.mapper.readableOrNull
+import app.velor.core.data.mapper.readableOrSkipped
 import app.velor.core.data.mapper.toEntity
 import app.velor.core.database.VelorDatabase
 import app.velor.core.database.entity.TransactionEntity
@@ -21,16 +23,16 @@ internal class FinancialTransactionRepositoryImpl(
         databases.observe { db -> db.transactionDao().observeAll().toDomain() }
 
     override suspend fun getByAccount(accountId: String): List<FinancialTransaction> =
-        databases.use { db -> db.transactionDao().getByAccount(accountId).map { it.toDomain() } }
+        databases.use { db -> db.transactionDao().getByAccount(accountId).readableOrSkipped { it.toDomain() } }
 
     override suspend fun get(id: String): FinancialTransaction? =
-        databases.use { it.transactionDao().get(id)?.toDomain() }
+        databases.use { db -> db.transactionDao().get(id).readableOrNull { it.toDomain() } }
 
     override suspend fun lastUsedAccountId(among: Set<String>): String? =
         if (among.isEmpty()) null else databases.use { it.transactionDao().lastUsedAccountId(among.toList()) }
 
     override suspend fun getBySeries(seriesId: String): List<FinancialTransaction> =
-        databases.use { db -> db.transactionDao().getBySeries(seriesId).map { it.toDomain() } }
+        databases.use { db -> db.transactionDao().getBySeries(seriesId).readableOrSkipped { it.toDomain() } }
 
     override suspend fun hasTransactions(accountId: String): Boolean =
         databases.use { it.transactionDao().hasTransactions(accountId) }
@@ -49,4 +51,4 @@ internal class FinancialTransactionRepositoryImpl(
 }
 
 private fun Flow<List<TransactionEntity>>.toDomain(): Flow<List<FinancialTransaction>> =
-    map { list -> list.map { it.toDomain() }  }
+    map { list -> list.readableOrSkipped { it.toDomain() } }

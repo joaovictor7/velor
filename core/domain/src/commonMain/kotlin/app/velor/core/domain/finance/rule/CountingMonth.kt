@@ -20,6 +20,10 @@ val FinancialTransaction.countingDate: LocalDate get() = if (onNextStatement) co
 /** The day after which a pending transaction is overdue: its date, or the last day of the statement month. */
 val FinancialTransaction.dueDate: LocalDate get() = if (onNextStatement) countingMonth.lastDay else date
 
+/** Whether [transaction] is pending, not on the next statement, and dated today. */
+fun Ledger.isDueToday(transaction: FinancialTransaction): Boolean =
+    !isSettled(transaction) && !transaction.onNextStatement && transaction.date == today
+
 /** Whether [transaction] is pending and past its [dueDate] as of today. */
 fun Ledger.isOverdue(transaction: FinancialTransaction): Boolean =
     !isSettled(transaction) && transaction.dueDate < today

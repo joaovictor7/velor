@@ -7,5 +7,7 @@ interface PreferenceDataSource {
 
     suspend fun <T> setData(key: Preferences.Key<T>, value: T)
 
+    suspend fun <T> removeData(key: Preferences.Key<T>)
+
     fun <T> getData(onGetValue: (Preferences) -> T): Flow<T>
 }

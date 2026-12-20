@@ -8,7 +8,6 @@ import androidx.room3.PrimaryKey
 @Entity(
     tableName = "transactions",
     indices = [
-        Index(value = ["date"]),
         Index(value = ["account_id", "date"]),
         Index(value = ["counter_account_id", "date"]),
         Index(value = ["series_id"]),

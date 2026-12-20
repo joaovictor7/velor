@@ -49,6 +49,10 @@ internal class PrincipalCurrencyRepositoryImpl(
         preferenceDataSource.setData(keyOf(userId), currency)
     }
 
+    override suspend fun clearOf(userId: String) {
+        preferenceDataSource.removeData(keyOf(userId))
+    }
+
     private fun userIdOf(state: AuthState): String? = (state as? AuthState.SignedIn)?.user?.userId
 
     private fun keyOf(userId: String) =

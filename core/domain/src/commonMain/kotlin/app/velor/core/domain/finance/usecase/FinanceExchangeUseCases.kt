@@ -26,7 +26,8 @@ import kotlin.time.Instant
 /**
  * Builds the zip with the four CSV files from every live row, read in one transaction while series changes and the
  * monthly generator wait, then reads the zip back against an empty database: a file that does not read back identical
- * (or is over the size limit) is never handed out ([ExportResult.Failed]). Throws `FinanceStorageUnavailableException`
+ * (or is over the size limit) is never handed out ([ExportResult.Failed]); neither is a file that would leave out rows
+ * that could not be read. Throws `FinanceStorageUnavailableException`
  * when the database is not ready.
  */
 class ExportFinanceDataUseCase(
@@ -37,6 +38,9 @@ class ExportFinanceDataUseCase(
 ) {
     suspend operator fun invoke(): ExportResult {
         val snapshot = series.exclusively { data.readSnapshot() }
+        if (snapshot.unreadRecords > 0) {
+            return ExportResult.Failed(listOf(ImportIssue(null, null, null, ImportIssueReason.UnreadRecords)), 1)
+        }
         val today = clock.today()
         val now = clock.now()
         return withContext(dispatcher) {

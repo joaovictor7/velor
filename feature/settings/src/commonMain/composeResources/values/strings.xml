@@ -111,6 +111,7 @@
     <string name="issue_unexpected_next_statement">Next statement only fits an installment.</string>
     <string name="issue_storage_changed">The data on this device changed.</string>
     <string name="issue_not_read_back">The file did not pass the final check.</string>
+    <string name="issue_unread_records">Some records could not be read, so nothing is exported or imported until the app is updated.</string>
     <plurals name="import_warning_siglas">
         <item quantity="one">%1$d repeated abbreviation; fix it later in the app.</item>
         <item quantity="other">%1$d repeated abbreviations; fix them later in the app.</item>

@@ -148,19 +148,11 @@ private fun planEditOfOne(
     val wasPaid = Ledger(accounts, listOf(target), today).isSettled(target)
     return settlementAfterEdit(target, moved, edit.settled, wasPaid, account, today).flatMap { edited ->
         edited.validated().flatMap { valid ->
-            val total = if (valid.amountCents == target.amountCents) {
-                series.amountCents
-            } else {
-                transactions.sumOf { if (it.id == target.id) valid.amountCents else it.amountCents }
-            }
-            if (series.kind == SeriesKind.INSTALLMENT && abs(total) > FinanceLimits.MAX_AMOUNT_CENTS) {
+            val derived = series.withInstallmentTotals(transactions.map { if (it.id == target.id) valid else it }, now)
+            if (abs(derived.amountCents) > FinanceLimits.MAX_AMOUNT_CENTS && series.kind == SeriesKind.INSTALLMENT) {
                 return@flatMap FinanceError.AmountTooLarge.failure()
             }
-            val updatedSeries = series.takeIf { it.kind == SeriesKind.INSTALLMENT }?.copy(
-                amountCents = total,
-                startDate = if (valid.installmentNumber == 1) valid.date else series.startDate,
-                updatedAt = now,
-            )?.takeIf { it.amountCents != series.amountCents || it.startDate != series.startDate }
+            val updatedSeries = derived.takeIf { it != series }
             val write = { stored: TransactionSeries? ->
                 SeriesWrite(series = stored, upserts = listOf(valid), at = now).success()
             }
@@ -255,7 +247,7 @@ private fun keepPaid(
     )
     isOnStatement(moved, account, today.yearMonth) -> moved
     moved.date.yearMonth > today.yearMonth -> moved
-    else -> moved.copy(settledOn = moved.date.yearMonth.firstDay)
+    else -> moved.copy(settledOn = paymentDateAtMonthStart(moved.date))
 }
 
 private fun planEditFromHere(
@@ -282,22 +274,20 @@ private fun planEditFromHere(
         changed.copy(onNextStatement = nextStatementAfterMove(it, changed, account))
     }
     if (series.kind == SeriesKind.INSTALLMENT && updated.isEmpty()) return FinanceError.OccurrenceSettled.failure()
-    val amountCents = when {
-        edit.amountCents == null -> series.amountCents
-        series.kind == SeriesKind.INSTALLMENT ->
-            transactions.sumOf { old -> updated.firstOrNull { it.id == old.id }?.amountCents ?: old.amountCents }
-        else -> edit.amountCents
-    }
-    if (abs(amountCents) > FinanceLimits.MAX_AMOUNT_CENTS) return FinanceError.AmountTooLarge.failure()
-    val updatedSeries = series.copy(
+    val edited = series.copy(
         description = edit.description ?: series.description,
         categoryId = edit.categoryId ?: series.categoryId,
         accountId = edit.accountId ?: series.accountId,
         excludedFromTotals = edit.excludedFromTotals ?: series.excludedFromTotals,
-        amountCents = amountCents,
+        amountCents = edit.amountCents ?: series.amountCents,
         dayOfMonth = edit.dayOfMonth ?: series.dayOfMonth,
         updatedAt = now,
     )
+    val updatedSeries = edited.withInstallmentTotals(
+        transactions.map { old -> updated.firstOrNull { it.id == old.id } ?: old },
+        now,
+    )
+    if (abs(updatedSeries.amountCents) > FinanceLimits.MAX_AMOUNT_CENTS) return FinanceError.AmountTooLarge.failure()
     return updated.validatedAll().flatMap { valid ->
         updatedSeries.validated().flatMap { SeriesWrite(series = it, upserts = valid, at = now).success() }
     }
@@ -446,6 +436,21 @@ fun seriesImpact(
         balanceChangeOutsideTotalCents = accounts.filterNot { it.countsInBalance }
             .sumOf { withoutSeries.balance(it.id) - ledger.balance(it.id) },
     )
+}
+
+/**
+ * The one place that derives what an installment series stores about its installments: the purchase total is the sum
+ * of [installments] and the start date is the date of the first one. Any other kind of series is returned as it is.
+ */
+internal fun TransactionSeries.withInstallmentTotals(
+    installments: List<FinancialTransaction>,
+    now: Instant,
+): TransactionSeries {
+    if (kind != SeriesKind.INSTALLMENT || installments.isEmpty()) return this
+    val total = installments.sumOf { it.amountCents }
+    val start = installments.firstOrNull { it.installmentNumber == 1 }?.date ?: startDate
+    if (total == amountCents && start == startDate) return this
+    return copy(amountCents = total, startDate = start, updatedAt = now)
 }
 
 internal fun FinancialTransaction.scheduleMonth() = occurrenceMonth ?: date.yearMonth

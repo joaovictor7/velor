@@ -44,6 +44,7 @@ import app.velor.core.designsystem.component.empty.EmptyState
 import app.velor.core.designsystem.component.header.ScreenHeader
 import app.velor.core.designsystem.component.hero.BalanceHero
 import app.velor.core.designsystem.component.hero.FreePerDayBreakdown
+import app.velor.core.designsystem.component.card.Card
 import app.velor.core.designsystem.component.hero.HeroCard
 import app.velor.core.designsystem.component.ledger.LedgerEntryRow
 import app.velor.core.designsystem.component.ruler.MonthRuler
@@ -131,6 +132,7 @@ import app.velor.core.designsystem.resources.ic_visibility_off
 import app.velor.core.ui.resources.Res as UiRes
 import app.velor.core.ui.resources.settings
 import app.velor.core.ui.resources.try_again
+import app.velor.core.ui.resources.unread_records_notice
 
 private val contentMaxWidth = VelorTheme.sizing.maxWidthContent
 private const val SKELETON_ROWS = 3
@@ -248,6 +250,7 @@ private fun HomeContent(
     val onPay: (String) -> Unit = { onExecuteIntent(HomeIntent.PayEntry(it)) }
     val onMarkPending: (String) -> Unit = { onExecuteIntent(HomeIntent.MarkEntryPending(it)) }
     val openAccounts = { onExecuteIntent(HomeIntent.OpenAccounts) }
+    if (uiState.hasUnreadRecords) UnreadRecordsNotice()
     if (uiState.noPrincipalAccounts) {
         NoPrincipalHero(uiState = uiState, onOtherCurrenciesClick = openAccounts)
     } else {
@@ -400,6 +403,13 @@ private fun NoPrincipalHero(uiState: HomeUiState, onOtherCurrenciesClick: () -> 
             color = colors.heroMuted,
         )
         OtherCurrencies(amounts = uiState.otherCurrencies, onClick = onOtherCurrenciesClick)
+    }
+}
+
+@Composable
+private fun UnreadRecordsNotice() {
+    Card {
+        Text(text = stringResource(UiRes.string.unread_records_notice), variant = TextVariant.Caption)
     }
 }
 
