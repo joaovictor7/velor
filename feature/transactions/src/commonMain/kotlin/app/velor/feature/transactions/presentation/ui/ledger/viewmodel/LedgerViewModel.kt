@@ -308,13 +308,14 @@ internal class LedgerViewModel(
     ): Snapshot {
         val search = TransactionSearch(current.query, ledger.accounts, categoryList, titles)
         val days = ledger.statementDays(current.month, current.filter, search)
+        val monthWide = current.filter != StatementFilter.TO_RESOLVE && search == null
         val factory = LedgerEntryFactory(
             ledger,
             categoryList,
             seriesList,
             logoOf = { account -> account.institutionIspb?.let(logoByIspb::get) },
+            shownMonth = if (monthWide) current.month else ledger.today.yearMonth,
         )
-        val monthWide = current.filter != StatementFilter.TO_RESOLVE && search == null
         val today = ledger.today
         val principal = ledger.principalCurrency
         val showToday = monthWide && current.filter == StatementFilter.ALL && current.month == today.yearMonth

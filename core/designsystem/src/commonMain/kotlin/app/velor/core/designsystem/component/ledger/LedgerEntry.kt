@@ -10,10 +10,14 @@ import app.velor.core.domain.finance.model.TransactionStatus
 import app.velor.core.domain.finance.model.TransactionType
 import app.velor.core.domain.finance.rule.Ledger
 import app.velor.core.domain.finance.rule.canSettleEntry
+import app.velor.core.domain.finance.rule.countingMonth
 import app.velor.core.domain.finance.rule.displayIcon
+import app.velor.core.domain.finance.rule.isOverdue
 import app.velor.core.domain.finance.rule.isSimpleEntry
 import app.velor.core.domain.finance.rule.resolveCategory
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.YearMonth
+import kotlinx.datetime.yearMonth
 
 enum class LedgerEntryKind { Expense, Income, Transfer, Adjustment }
 
@@ -64,12 +68,18 @@ data class LedgerEntry(
  * account. [logoOf] gives the logo link of an account, or null to show only its name. An account whose logo
  * another active account of the ledger also has is flagged ([LedgerEntry.accountLogoShared]) so the logo is never the
  * only way to tell them apart.
+ *
+ * [shownMonth] is the month the list counts its entries in (today's month by default; the statement passes the open
+ * month). An entry on the next statement that does not count yet in [shownMonth] is [LedgerEntryStatus.NextInvoice]
+ * or [LedgerEntryStatus.NextInvoicePaid], never payable from the list; from its statement month on it is pending or
+ * settled like any other, and overdue by [isOverdue].
  */
 class LedgerEntryFactory(
     private val ledger: Ledger,
     private val categories: List<Category>,
     series: List<TransactionSeries>,
     private val logoOf: (FinancialAccount) -> String? = { null },
+    private val shownMonth: YearMonth = ledger.today.yearMonth,
 ) {
     private val installmentCounts = series.mapNotNull { s -> s.installments?.let { s.id to it } }.toMap()
     private val accountsById = ledger.accounts.associateBy { it.id }
@@ -87,11 +97,16 @@ class LedgerEntryFactory(
             TransactionType.TRANSFER -> LedgerEntryKind.Transfer
             TransactionType.ADJUSTMENT -> LedgerEntryKind.Adjustment
         }
+        val countsLater = transaction.onNextStatement && shownMonth < transaction.countingMonth
         val status = when (ledger.status(transaction)) {
-            TransactionStatus.SETTLED -> LedgerEntryStatus.Settled
+            TransactionStatus.SETTLED ->
+                if (countsLater) LedgerEntryStatus.NextInvoicePaid else LedgerEntryStatus.Settled
             TransactionStatus.ON_STATEMENT -> LedgerEntryStatus.OnInvoice
-            TransactionStatus.PENDING ->
-                if (transaction.date < ledger.today) LedgerEntryStatus.Overdue else LedgerEntryStatus.Pending
+            TransactionStatus.PENDING -> when {
+                ledger.isOverdue(transaction) -> LedgerEntryStatus.Overdue
+                countsLater -> LedgerEntryStatus.NextInvoice
+                else -> LedgerEntryStatus.Pending
+            }
         }
         val pending = status == LedgerEntryStatus.Pending || status == LedgerEntryStatus.Overdue
         val seriesId = transaction.seriesId
@@ -124,6 +139,9 @@ class LedgerEntryFactory(
             accountLogoShared = account?.id in sharedLogos,
             counterAccountLogoShared = counter?.id in sharedLogos,
             currencyCode = shownAccount?.currency ?: ledger.principalCurrency,
+            statementMonth = (transaction.countingMonth.month.ordinal + 1).takeIf {
+                status == LedgerEntryStatus.NextInvoice || status == LedgerEntryStatus.NextInvoicePaid
+            },
         )
     }
 

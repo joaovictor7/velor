@@ -2135,4 +2135,44 @@ class TransactionEditViewModelTest : BaseTest() {
         assertFalse(vm.uiState.value.firstMonthHasNoStatement)
         assertFalse(vm.uiState.value.offersSettledChoice)
     }
+
+    @Test
+    fun `GIVEN a past purchase on the next statement WHEN opened THEN the installments of ended statements are paid`() {
+        val vm = closingViewModel(15, LocalDate(2026, 4, 20))
+        vm.setInstallmentCount("3")
+
+        assertFalse(vm.uiState.value.firstOnStatement)
+        assertEquals(1, vm.uiState.value.installmentsPaidOnCreation)
+
+        vm.setDate(LocalDate(2026, 3, 20))
+        assertEquals(2, vm.uiState.value.installmentsPaidOnCreation)
+    }
+
+    @Test
+    fun `GIVEN a purchase of today on the next statement WHEN opened THEN no installment is paid on creation`() {
+        val vm = closingViewModel(15, LocalDate(2026, 6, 15))
+        vm.setInstallmentCount("3")
+
+        assertFalse(vm.uiState.value.firstOnStatement)
+        assertEquals(0, vm.uiState.value.installmentsPaidOnCreation)
+    }
+
+    @Test
+    fun `GIVEN a past purchase before the closing WHEN opened THEN the next statement rule does not pay any`() {
+        val vm = closingViewModel(15, LocalDate(2026, 4, 10))
+        vm.setInstallmentCount("3")
+
+        assertTrue(vm.uiState.value.firstOnStatement)
+        assertEquals(0, vm.uiState.value.installmentsPaidOnCreation)
+    }
+
+    @Test
+    fun `GIVEN a past purchase on the next statement WHEN the choice goes back to this statement THEN none is counted`() {
+        val vm = closingViewModel(15, LocalDate(2026, 4, 20))
+        vm.setInstallmentCount("3")
+
+        vm.setFirstOnStatement(true)
+
+        assertEquals(0, vm.uiState.value.installmentsPaidOnCreation)
+    }
 }

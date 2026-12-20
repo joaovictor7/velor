@@ -24,9 +24,9 @@ import app.velor.core.domain.finance.model.TransactionType
 import app.velor.core.domain.finance.rule.Ledger
 import app.velor.core.domain.finance.rule.SeriesImpact
 import app.velor.core.domain.finance.rule.SeriesScope
+import app.velor.core.domain.finance.rule.canSettleEntry
 import app.velor.core.domain.finance.rule.countingMonth
 import app.velor.core.domain.finance.rule.dueDate
-import app.velor.core.domain.finance.rule.isOverdue
 import app.velor.core.domain.finance.rule.StatementDirection
 import app.velor.core.domain.finance.rule.statementMoveAvailability
 import app.velor.core.domain.finance.rule.seriesImpact
@@ -94,6 +94,7 @@ internal class TransactionDetailViewModel(
         val transfer: TransferAmounts?,
         val invoice: StatementInvoice?,
         val editScopes: EditScopes?,
+        val canPayAhead: Boolean,
     )
 
     override val intentReceiver = this
@@ -251,8 +252,10 @@ internal class TransactionDetailViewModel(
         val entry = state.entry ?: return
         if (state.locked) return
         val onInvoice = entry.status == LedgerEntryStatus.OnInvoice
-        val settle = entry.status != LedgerEntryStatus.Settled && !onInvoice
-        if (settle && !entry.canPay) return
+        val paid = entry.status == LedgerEntryStatus.Settled || entry.status == LedgerEntryStatus.NextInvoicePaid
+        val settle = !paid && !onInvoice
+        val payable = entry.canPay || (entry.status == LedgerEntryStatus.NextInvoice && state.canPayAhead)
+        if (settle && !payable) return
         _uiState.update { it.copy(busy = true) }
         viewModelScope.launch {
             asyncTaskUtils.runAsyncTask(
@@ -355,12 +358,19 @@ internal class TransactionDetailViewModel(
                             seriesList,
                             logoOf = { account -> account.institutionIspb?.let(logoByIspb::get) },
                         )
-                        val entry = factory.create(it).withDueRule(ledger, it)
+                        val entry = factory.create(it)
                         val scopes = seriesList.firstOrNull { series -> series.id == it.seriesId }?.let { series ->
                             val members = ledger.transactions.filter { member -> member.seriesId == series.id }
                             editScopesOf(series, members, it, ledger)
                         }
-                        Loaded(entry, impact, transfer, invoiceOf(ledger, seriesList, it, entry), scopes)
+                        Loaded(
+                            entry = entry,
+                            impact = impact,
+                            transfer = transfer,
+                            invoice = invoiceOf(ledger, seriesList, it, entry),
+                            editScopes = scopes,
+                            canPayAhead = canSettleEntry(it.date, ledger.today),
+                        )
                     }
                 }.flowOn(computation),
                 onError = { _uiState.update { it.copy(status = DetailStatus.Error) } },
@@ -377,6 +387,7 @@ internal class TransactionDetailViewModel(
                                 transfer = null,
                                 invoice = null,
                                 editScopes = null,
+                                canPayAhead = false,
                             )
                         }
                     } else {
@@ -387,6 +398,7 @@ internal class TransactionDetailViewModel(
                             transfer = found.transfer,
                             invoice = found.invoice,
                             editScopes = found.editScopes,
+                            canPayAhead = found.canPayAhead,
                         )
                     }
                 }
@@ -437,16 +449,6 @@ internal class TransactionDetailViewModel(
             lastInstallment = entry.installmentNumber != null && entry.installmentNumber == entry.installmentCount,
             canGoBack = moves.canGoBack,
             canGoForward = moves.canGoForward,
-        )
-    }
-
-    private fun LedgerEntry.withDueRule(ledger: Ledger, transaction: FinancialTransaction): LedgerEntry {
-        val pending = status == LedgerEntryStatus.Pending || status == LedgerEntryStatus.Overdue
-        if (!transaction.onNextStatement || !pending) return this
-        val overdue = ledger.isOverdue(transaction)
-        return copy(
-            status = if (overdue) LedgerEntryStatus.Overdue else LedgerEntryStatus.Pending,
-            dueToday = !overdue && transaction.dueDate == ledger.today,
         )
     }
 

@@ -474,4 +474,72 @@ class TransactionDetailStatementTest : BaseTest() {
         assertEquals(listOf(true, true, true), marks())
         assertTrue(viewModel.uiState.value.finished)
     }
+
+    @Test
+    fun `GIVEN a pending marked installment of today WHEN opened THEN it is on the next invoice and can be paid ahead`() =
+        runTest {
+            purchase(date = TEST_TODAY, nextStatement = true)
+
+            val state = viewModel(installmentId(1)).uiState.value
+
+            assertEquals(LedgerEntryStatus.NextInvoice, state.entry!!.status)
+            assertEquals(7, state.entry!!.statementMonth)
+            assertFalse(state.entry!!.canPay)
+            assertTrue(state.canPayAhead)
+        }
+
+    @Test
+    fun `GIVEN a pending marked installment WHEN paying ahead THEN it is paid today and counts in its statement month`() =
+        runTest {
+            purchase(date = TEST_TODAY, nextStatement = true)
+            val viewModel = viewModel(installmentId(1))
+
+            viewModel.togglePaid()
+
+            assertEquals(TransactionMessage.MarkedPaid, messenger.shown.single().message)
+            assertEquals(TEST_TODAY, transactions.get(installmentId(1))?.settledOn)
+            assertEquals(LedgerEntryStatus.NextInvoicePaid, viewModel.uiState.value.entry!!.status)
+        }
+
+    @Test
+    fun `GIVEN a paid marked installment WHEN toggling THEN it goes back to the next invoice as pending`() =
+        runTest {
+            purchase(date = TEST_TODAY, nextStatement = true)
+            viewModel(installmentId(1)).togglePaid()
+            messenger.shown.clear()
+            val viewModel = viewModel(installmentId(1))
+            assertEquals(LedgerEntryStatus.NextInvoicePaid, viewModel.uiState.value.entry!!.status)
+
+            viewModel.togglePaid()
+
+            assertEquals(TransactionMessage.MarkedPending, messenger.shown.single().message)
+            assertNull(transactions.get(installmentId(1))?.settledOn)
+            assertEquals(LedgerEntryStatus.NextInvoice, viewModel.uiState.value.entry!!.status)
+        }
+
+    @Test
+    fun `GIVEN a marked installment dated in the future WHEN opened THEN it cannot be paid ahead and nothing happens`() =
+        runTest {
+            purchase(date = TEST_TODAY, nextStatement = true)
+            val viewModel = viewModel(installmentId(2))
+
+            assertEquals(LedgerEntryStatus.NextInvoice, viewModel.uiState.value.entry!!.status)
+            assertFalse(viewModel.uiState.value.canPayAhead)
+            viewModel.togglePaid()
+
+            assertTrue(messenger.shown.isEmpty())
+            assertNull(transactions.get(installmentId(2))?.settledOn)
+        }
+
+    @Test
+    fun `GIVEN a marked installment in its statement month WHEN opened THEN it is pending with a normal payment`() =
+        runTest {
+            purchase(date = LocalDate(2026, 5, 20), nextStatement = true)
+
+            val entry = viewModel(installmentId(1)).uiState.value.entry!!
+
+            assertEquals(LedgerEntryStatus.Pending, entry.status)
+            assertTrue(entry.canPay)
+            assertNull(entry.statementMonth)
+        }
 }

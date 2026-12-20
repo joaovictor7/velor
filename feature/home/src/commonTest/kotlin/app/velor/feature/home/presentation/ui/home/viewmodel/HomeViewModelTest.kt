@@ -2,6 +2,7 @@ package app.velor.feature.home.presentation.ui.home.viewmodel
 
 import app.velor.core.analytic.sender.AnalyticSender
 import app.velor.core.designsystem.component.currency.CurrencyAmount
+import app.velor.core.designsystem.component.ledger.LedgerEntryStatus
 import app.velor.core.designsystem.component.pace.enums.Pace
 import app.velor.core.domain.enums.Theme
 import app.velor.core.domain.finance.model.FinancialAccount
@@ -410,6 +411,22 @@ class HomeViewModelTest : BaseTest() {
         assertEquals(1, state.overdueCount)
         assertEquals(0, state.todayCount)
     }
+
+    @Test
+    fun `GIVEN a marked installment WHEN the days pass THEN its entry is payable and overdue only after the statement month`() =
+        runTest {
+            givenMarkedInstallment()
+            val viewModel = viewModel()
+            assertEquals(LedgerEntryStatus.Pending, viewModel.uiState.value.toResolve.single().entry.status)
+            assertTrue(viewModel.uiState.value.toResolve.single().entry.canPay)
+
+            clock.today = LocalDate(2026, 6, 30)
+            assertEquals(LedgerEntryStatus.Pending, viewModel.uiState.value.toResolve.single().entry.status)
+
+            clock.today = LocalDate(2026, 7, 1)
+            assertEquals(LedgerEntryStatus.Overdue, viewModel.uiState.value.toResolve.single().entry.status)
+            assertTrue(viewModel.uiState.value.toResolve.single().entry.canPay)
+        }
 
     @Test
     fun `GIVEN spending in two categories WHEN created THEN the biggest one is on top and opens the insights`() =

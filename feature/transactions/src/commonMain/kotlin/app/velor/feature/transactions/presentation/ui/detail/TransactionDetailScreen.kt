@@ -184,6 +184,7 @@ internal fun TransactionDetailScreen(
                         transfer = uiState.transfer,
                         canChangeSeries = uiState.canChangeSeries,
                         canStop = uiState.impact?.canStop == true,
+                        canPayAhead = uiState.canPayAhead,
                         invoice = uiState.invoice,
                         busy = uiState.busy,
                         onExecuteIntent = onExecuteIntent,
@@ -250,6 +251,7 @@ private fun DetailContent(
     transfer: TransferAmounts?,
     canChangeSeries: Boolean,
     canStop: Boolean,
+    canPayAhead: Boolean,
     invoice: StatementInvoice?,
     busy: Boolean,
     onExecuteIntent: (Intent<TransactionDetailIntentReceiver>) -> Unit,
@@ -290,7 +292,9 @@ private fun DetailContent(
                 horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs),
                 verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs),
             ) {
-                entry.detailStatuses().forEach { StatusBadge(status = it, pill = true) }
+                entry.detailStatuses().forEach {
+                    StatusBadge(status = it, pill = true, statementMonth = entry.statementMonth)
+                }
             }
             if (entry.status == LedgerEntryStatus.OnInvoice) {
                 Text(
@@ -357,6 +361,7 @@ private fun DetailContent(
             entry = entry,
             canChangeSeries = canChangeSeries,
             canStop = canStop,
+            canPayAhead = canPayAhead,
             busy = busy,
             onExecuteIntent = onExecuteIntent,
         )
@@ -432,14 +437,16 @@ private fun Actions(
     entry: LedgerEntry,
     canChangeSeries: Boolean,
     canStop: Boolean,
+    canPayAhead: Boolean,
     busy: Boolean,
     onExecuteIntent: (Intent<TransactionDetailIntentReceiver>) -> Unit,
 ) {
-    val settled = entry.status == LedgerEntryStatus.Settled
+    val settled = entry.status == LedgerEntryStatus.Settled || entry.status == LedgerEntryStatus.NextInvoicePaid
     val onInvoice = entry.status == LedgerEntryStatus.OnInvoice
+    val payable = entry.canPay || (entry.status == LedgerEntryStatus.NextInvoice && canPayAhead)
     val adjustment = entry.kind == LedgerEntryKind.Adjustment
     Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs)) {
-        if (!adjustment && (settled || onInvoice || entry.canPay)) {
+        if (!adjustment && (settled || onInvoice || payable)) {
             Button(
                 modifier = Modifier.fillMaxWidth(),
                 text = stringResource(

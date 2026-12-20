@@ -31,6 +31,7 @@ internal data class TransactionDetailUiState(
     val transfer: TransferAmounts? = null,
     val invoice: StatementInvoice? = null,
     val editScopes: EditScopes? = null,
+    val canPayAhead: Boolean = false,
     val sheet: SeriesAction? = null,
     val confirmDeleteAll: Boolean = false,
     val busy: Boolean = false,

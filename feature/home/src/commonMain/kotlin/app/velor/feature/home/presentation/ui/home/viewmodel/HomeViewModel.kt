@@ -6,9 +6,7 @@ import app.velor.core.analytic.event.CommonAnalyticEvent
 import app.velor.core.analytic.sender.AnalyticSender
 import app.velor.core.common.messaging.Messenger
 import app.velor.core.designsystem.component.currency.CurrencyAmount
-import app.velor.core.designsystem.component.ledger.LedgerEntry
 import app.velor.core.designsystem.component.ledger.LedgerEntryFactory
-import app.velor.core.designsystem.component.ledger.LedgerEntryStatus
 import app.velor.core.designsystem.component.pace.enums.Pace
 import app.velor.core.domain.finance.model.Category
 import app.velor.core.domain.finance.model.FinancialTransaction
@@ -206,18 +204,6 @@ internal class HomeViewModel(
             logoOf = { account -> account.institutionIspb?.let(institutions::get)?.logoUrl },
         )
         val principal = ledger.principalCurrency
-        fun entryOf(transaction: FinancialTransaction): LedgerEntry = factory.create(transaction).let { entry ->
-            val pending = entry.status == LedgerEntryStatus.Pending || entry.status == LedgerEntryStatus.Overdue
-            if (transaction.onNextStatement && pending) {
-                val overdue = ledger.isOverdue(transaction)
-                entry.copy(
-                    status = if (overdue) LedgerEntryStatus.Overdue else LedgerEntryStatus.Pending,
-                    dueToday = false,
-                )
-            } else {
-                entry
-            }
-        }
         val toResolve = ledger.toResolve()
         val summary = ledger.monthSummary()
         val freePerDay = ledger.freePerDay()
@@ -253,7 +239,7 @@ internal class HomeViewModel(
             toResolve = toResolve.take(RESOLVE_LIMIT).map {
                 val due = dueOf(ledger, it)
                 ResolveItem(
-                    entry = entryOf(it),
+                    entry = factory.create(it),
                     due = due,
                     dueDate = if (due == DueKind.Statement) it.date else it.dueDate,
                     statementMonth = it.countingMonth.takeIf { due == DueKind.Statement },
@@ -279,7 +265,7 @@ internal class HomeViewModel(
                     currencyCode = it.currency,
                 )
             },
-            recent = ledger.latestTransactions(RECENT_LIMIT).map(::entryOf),
+            recent = ledger.latestTransactions(RECENT_LIMIT).map(factory::create),
             topCategory = ledger.biggestSpending(categoryList)?.let { top ->
                 TopCategory(categoryList.firstOrNull { it.id == top.categoryId }?.name, top.cents, top.percent)
             },

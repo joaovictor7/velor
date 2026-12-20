@@ -1,6 +1,7 @@
 package app.velor.feature.transactions.presentation.ui.ledger.viewmodel
 
 import app.velor.core.analytic.sender.AnalyticSender
+import app.velor.core.designsystem.component.ledger.LedgerEntryStatus
 import app.velor.core.domain.finance.model.CategoryFlow
 import app.velor.core.domain.finance.model.Institution
 import app.velor.core.domain.finance.model.InstitutionCatalog
@@ -38,6 +39,7 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.YearMonth
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -90,6 +92,52 @@ class LedgerViewModelTest : BaseTest() {
             assertEquals(ScrollTarget.Today, state.scroll.target)
             assertEquals(setOf("paid", "pending"), viewModel.entryIds().toSet())
             assertTrue(state.items.any { it is LedgerListItem.DayHeader && it.today })
+        }
+
+    private suspend fun givenMarkedInstallment(settledOn: LocalDate?) {
+        transactions.upsert(
+            testTransaction("marked", date = LocalDate(2026, 6, 10), settledOn = settledOn)
+                .copy(onNextStatement = true, seriesId = "s", installmentNumber = 1),
+        )
+    }
+
+    private fun LedgerViewModel.dayOf(date: LocalDate) = uiState.value.items
+        .filterIsInstance<LedgerListItem.DayHeader>().first { it.date == date }
+
+    @Test
+    fun `GIVEN a pending marked installment WHEN opening its month THEN it is on the next invoice and its day has no total`() =
+        runTest {
+            givenMarkedInstallment(settledOn = null)
+            val viewModel = viewModel()
+
+            val entry = viewModel.uiState.value.items.filterIsInstance<LedgerListItem.Entry>()
+                .first { it.entry.id == "marked" }.entry
+            assertEquals(LedgerEntryStatus.NextInvoice, entry.status)
+            assertEquals(7, entry.statementMonth)
+            assertFalse(entry.canPay)
+            assertNull(viewModel.dayOf(LocalDate(2026, 6, 10)).totalCents)
+        }
+
+    @Test
+    fun `GIVEN a paid marked installment WHEN opening its month THEN it is paid on the next invoice and its day has no total`() =
+        runTest {
+            givenMarkedInstallment(settledOn = LocalDate(2026, 6, 12))
+            val viewModel = viewModel()
+
+            val entry = viewModel.uiState.value.items.filterIsInstance<LedgerListItem.Entry>()
+                .first { it.entry.id == "marked" }.entry
+            assertEquals(LedgerEntryStatus.NextInvoicePaid, entry.status)
+            assertNull(viewModel.dayOf(LocalDate(2026, 6, 10)).totalCents)
+        }
+
+    @Test
+    fun `GIVEN a marked installment and another entry on the same day WHEN opening THEN the total counts only the other one`() =
+        runTest {
+            givenMarkedInstallment(settledOn = null)
+            transactions.upsert(testTransaction("same", date = LocalDate(2026, 6, 10), amountCents = -2_500L))
+            val viewModel = viewModel()
+
+            assertEquals(-2_500L, viewModel.dayOf(LocalDate(2026, 6, 10)).totalCents)
         }
 
     @Test
