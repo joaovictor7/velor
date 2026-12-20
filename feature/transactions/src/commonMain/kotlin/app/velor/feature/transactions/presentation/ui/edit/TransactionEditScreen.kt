@@ -1085,11 +1085,8 @@ private fun seriesNotice(info: SeriesEditInfo, reach: SeriesEditReach?): String 
         if (reach.full > 0) {
             parts += pluralStringResource(Res.plurals.tx_series_reach_full, reach.full, reach.full)
         }
-        val paid = reach.descriptionAndCategory
         val settledInRange = info.impact?.settledInRange ?: 0
-        if (paid > 0) {
-            parts += pluralStringResource(Res.plurals.series_scope_paid_partial, paid, paid)
-        } else if (settledInRange > 0) {
+        if (settledInRange > 0) {
             parts += pluralStringResource(Res.plurals.series_scope_paid_stay, settledInRange, settledInRange)
         }
     }

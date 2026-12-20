@@ -8,6 +8,7 @@ import app.velor.core.domain.finance.model.FinancialTransaction
 import app.velor.core.domain.finance.model.SeriesKind
 import app.velor.core.domain.finance.model.TransactionSeries
 import app.velor.core.domain.finance.model.TransactionStatus
+import app.velor.core.domain.finance.model.TransactionType
 import app.velor.core.domain.finance.model.failure
 import app.velor.core.domain.finance.model.flatMap
 import app.velor.core.domain.finance.model.success
@@ -21,6 +22,11 @@ import kotlin.time.Instant
 /** [WHOLE_SERIES] only applies to deletion: it removes every transaction of the series, paid ones included. */
 enum class SeriesScope { THIS_ONLY, THIS_AND_NEXT, WHOLE_SERIES }
 
+/**
+ * Fields to change; null keeps what each transaction has. [date] and [settled] only exist for
+ * [SeriesScope.THIS_ONLY] ([settled] false takes an installment off the statement); [type] and [installments] are
+ * guards, never written: a value that differs from the series' is refused.
+ */
 data class OccurrenceEdit(
     val description: String? = null,
     val categoryId: String? = null,
@@ -28,12 +34,14 @@ data class OccurrenceEdit(
     val excludedFromTotals: Boolean? = null,
     val amountCents: Long? = null,
     val dayOfMonth: Int? = null,
+    val date: LocalDate? = null,
+    val settled: Boolean? = null,
+    val type: TransactionType? = null,
+    val installments: Int? = null,
 ) {
     val isEmpty
         get() = description == null && categoryId == null && accountId == null && excludedFromTotals == null &&
-            amountCents == null && dayOfMonth == null
-
-    val touchesPaid get() = description != null || categoryId != null
+            amountCents == null && dayOfMonth == null && date == null && settled == null
 }
 
 data class SeriesImpact(
@@ -48,38 +56,37 @@ data class SeriesImpact(
     val balanceChangeOutsideTotalCents: Long,
 )
 
-/** How many transactions an edit reaches: [full] get every field, [descriptionAndCategory] only those two fields. */
-data class SeriesEditReach(val full: Int, val descriptionAndCategory: Int)
+/** How many transactions an edit reaches, every field of them. */
+data class SeriesEditReach(val full: Int)
 
 /**
- * What [edit] with [scope] reaches: pending transactions of the range get every field changed, paid ones (settled or
- * on the statement) only description and category, so an edit without those two fields reaches no paid transaction.
+ * What [edit] with [scope] reaches: "only this" the target, paid or not; "this and next" only the pending
+ * transactions from the target on, so an edit never reaches a paid transaction there.
  */
-fun SeriesImpact.editReach(scope: SeriesScope, edit: OccurrenceEdit): SeriesEditReach {
-    if (edit.isEmpty || scope == SeriesScope.WHOLE_SERIES) return SeriesEditReach(0, 0)
-    val paid = if (edit.touchesPaid) 1 else 0
-    return if (scope == SeriesScope.THIS_ONLY) {
-        if (thisOnly) SeriesEditReach(1, 0) else SeriesEditReach(0, paid)
-    } else {
-        SeriesEditReach(changeable, if (edit.touchesPaid) settledInRange else 0)
-    }
+fun SeriesImpact.editReach(scope: SeriesScope, edit: OccurrenceEdit): SeriesEditReach = when {
+    edit.isEmpty || scope == SeriesScope.WHOLE_SERIES -> SeriesEditReach(0)
+    scope == SeriesScope.THIS_ONLY -> SeriesEditReach(1)
+    else -> SeriesEditReach(changeable)
 }
 
 /** The reach of an edit with [scope] that changes every field, which is the most it can touch. */
 fun SeriesImpact.fullReach(scope: SeriesScope): SeriesEditReach =
-    editReach(scope, OccurrenceEdit(description = "", categoryId = "", amountCents = 0L))
+    editReach(scope, OccurrenceEdit(description = ""))
 
 /**
- * Plans the edit of the transaction [targetId] of [series]. Paid transactions (settled or installments on the
- * statement) only get a new description and category: an edit of "only this" on a paid target with any other field
- * fails with [FinanceError.OccurrenceSettled], and "this and next" applies each field to its own reach. The ones
- * before the target never change. [transactions] are the series' transactions not deleted. Only the non-null fields
- * of [edit] are written, on each affected transaction and, in "this and next", on the series too, so the occurrences
- * generated later follow them; a null field keeps what each transaction and the series have (an amount cannot change
- * on installments). A day moves each affected transaction inside its own month. An installment series whose edit
- * reaches no transaction (all paid, and no description or category changed) fails with [FinanceError.OccurrenceSettled]
- * instead of saving only the series. [SeriesScope.WHOLE_SERIES] is not an edit scope and fails with
- * [FinanceError.InvalidSeriesLink].
+ * Plans the edit of the transaction [targetId] of [series]. "Only this" changes every field of the target, paid or
+ * not (amount, category, account, date, description, "outside the totals" and paid or pending, including leaving
+ * the statement; without [OccurrenceEdit.settled] a paid one stays paid), and writes the series only to keep it in step: the purchase total of installments is the sum of
+ * what the installments have, so it follows the new amount, and the first installment carries the start date.
+ * "This and next" changes the pending transactions from the target on and the series, so occurrences generated
+ * later follow the new values; paid ones (settled or on the statement) never change, and [OccurrenceEdit.date] and
+ * [OccurrenceEdit.settled] are refused there with [FinanceError.ScopeNotAllowed]. A type or an installment count
+ * that differs from the series' fails with [FinanceError.SeriesTypeLocked] or [FinanceError.InstallmentCountLocked].
+ * Marking as paid something dated in the future fails with [FinanceError.FutureSettlement]. A day moves each
+ * affected transaction inside its own month. [transactions] are the series' transactions not deleted; null fields
+ * are kept. An installment series whose "this and next" reaches no pending transaction fails with
+ * [FinanceError.OccurrenceSettled] instead of saving only the series. [SeriesScope.WHOLE_SERIES] is not an edit
+ * scope and fails with [FinanceError.InvalidSeriesLink].
  */
 fun planOccurrenceEdit(
     series: TransactionSeries,
@@ -93,59 +100,123 @@ fun planOccurrenceEdit(
 ): FinanceResult<SeriesWrite> {
     val target = transactions.firstOrNull { it.id == targetId && it.seriesId == series.id }
         ?: return FinanceError.OccurrenceNotInSeries.failure()
-    if (edit.amountCents != null && series.kind == SeriesKind.INSTALLMENT) {
-        return FinanceError.AmountNotEditable.failure()
+    if (edit.type != null && edit.type != target.type) return FinanceError.SeriesTypeLocked.failure()
+    if (edit.installments != null && edit.installments != series.installments) {
+        return FinanceError.InstallmentCountLocked.failure()
     }
     if (edit.dayOfMonth != null && edit.dayOfMonth !in 1..FinanceLimits.MAX_DAY_OF_MONTH) {
         return FinanceError.InvalidDayOfMonth.failure()
     }
     if (scope == SeriesScope.WHOLE_SERIES) return FinanceError.InvalidSeriesLink.failure()
-    if (edit.isEmpty) return SeriesWrite(series = null, upserts = emptyList(), at = now).success()
-    val ledger = Ledger(accounts, transactions, today)
-    val affected = transactions.affectedBy(target, scope)
-    val onlyDescriptionAndCategory = edit.copy(description = null, categoryId = null).isEmpty
-    if (scope == SeriesScope.THIS_ONLY && ledger.isSettled(target) && !onlyDescriptionAndCategory) {
-        return FinanceError.OccurrenceSettled.failure()
+    if (scope != SeriesScope.THIS_ONLY && (edit.date != null || edit.settled != null)) {
+        return FinanceError.ScopeNotAllowed.failure()
     }
-    val updated = affected.mapNotNull {
-        when {
-            ledger.status(it) == TransactionStatus.PENDING -> it.copy(
-                description = edit.description ?: it.description,
-                categoryId = edit.categoryId ?: it.categoryId,
-                accountId = edit.accountId ?: it.accountId,
-                excludedFromTotals = edit.excludedFromTotals ?: it.excludedFromTotals,
-                amountCents = edit.amountCents ?: it.amountCents,
-                date = edit.dayOfMonth?.let { day -> dateInMonth(it.scheduleMonth(), day) } ?: it.date,
+    if (edit.isEmpty) return SeriesWrite(series = null, upserts = emptyList(), at = now).success()
+    return if (scope == SeriesScope.THIS_ONLY) {
+        planEditOfOne(series, target, edit, accounts, today, now)
+    } else {
+        planEditFromHere(series, transactions, target, edit, accounts, today, now)
+    }
+}
+
+private fun planEditOfOne(
+    series: TransactionSeries,
+    target: FinancialTransaction,
+    edit: OccurrenceEdit,
+    accounts: List<FinancialAccount>,
+    today: LocalDate,
+    now: Instant,
+): FinanceResult<SeriesWrite> {
+    val date = edit.date ?: edit.dayOfMonth?.let { dateInMonth(target.scheduleMonth(), it) } ?: target.date
+    val moved = target.copy(
+        description = edit.description ?: target.description,
+        categoryId = edit.categoryId ?: target.categoryId,
+        accountId = edit.accountId ?: target.accountId,
+        excludedFromTotals = edit.excludedFromTotals ?: target.excludedFromTotals,
+        amountCents = edit.amountCents ?: target.amountCents,
+        date = date,
+        updatedAt = now,
+    )
+    val account = accounts.firstOrNull { it.id == moved.accountId }
+    val wasPaid = Ledger(accounts, listOf(target), today).isSettled(target)
+    return settlementAfterEdit(target, moved, edit.settled, wasPaid, account, today).flatMap { edited ->
+        edited.validated().flatMap { valid ->
+            val updatedSeries = series.takeIf { it.kind == SeriesKind.INSTALLMENT }?.copy(
+                amountCents = series.amountCents + valid.amountCents - target.amountCents,
+                startDate = if (valid.installmentNumber == 1) valid.date else series.startDate,
                 updatedAt = now,
-            )
-            edit.touchesPaid -> it.copy(
-                description = edit.description ?: it.description,
-                categoryId = edit.categoryId ?: it.categoryId,
-                updatedAt = now,
-            )
-            else -> null
+            )?.takeIf { it.amountCents != series.amountCents || it.startDate != series.startDate }
+            val write = { stored: TransactionSeries? ->
+                SeriesWrite(series = stored, upserts = listOf(valid), at = now).success()
+            }
+            if (updatedSeries == null) write(null) else updatedSeries.validated().flatMap { write(it) }
         }
     }
-    if (series.kind == SeriesKind.INSTALLMENT && updated.isEmpty()) return FinanceError.OccurrenceSettled.failure()
-    val updatedSeries = if (scope == SeriesScope.THIS_ONLY) {
-        null
-    } else {
-        series.copy(
-            description = edit.description ?: series.description,
-            categoryId = edit.categoryId ?: series.categoryId,
-            accountId = edit.accountId ?: series.accountId,
-            excludedFromTotals = edit.excludedFromTotals ?: series.excludedFromTotals,
-            amountCents = edit.amountCents ?: series.amountCents,
-            dayOfMonth = edit.dayOfMonth ?: series.dayOfMonth,
+}
+
+private fun settlementAfterEdit(
+    before: FinancialTransaction,
+    moved: FinancialTransaction,
+    settled: Boolean?,
+    wasPaid: Boolean,
+    account: FinancialAccount?,
+    today: LocalDate,
+): FinanceResult<FinancialTransaction> {
+    val month = today.yearMonth
+    val dateChanged = moved.date != before.date
+    return when {
+        settled == false -> {
+            val pending = moved.copy(settledOn = null)
+            (if (isOnStatement(pending, account, month)) pending.copy(autoSettle = false) else pending).success()
+        }
+        settled == null && !wasPaid -> moved.success()
+        isOnStatement(moved, account, month) && before.settledOn == null -> moved.success()
+        before.settledOn != null && !dateChanged -> moved.success()
+        !canSettleEntry(moved.date, today) -> FinanceError.FutureSettlement.failure()
+        else -> moved.copy(settledOn = settledOnForEntry(true, moved.date, today, before)).success()
+    }
+}
+
+private fun planEditFromHere(
+    series: TransactionSeries,
+    transactions: List<FinancialTransaction>,
+    target: FinancialTransaction,
+    edit: OccurrenceEdit,
+    accounts: List<FinancialAccount>,
+    today: LocalDate,
+    now: Instant,
+): FinanceResult<SeriesWrite> {
+    val ledger = Ledger(accounts, transactions, today)
+    val updated = ledger.changedBy(transactions, target, SeriesScope.THIS_AND_NEXT).map {
+        it.copy(
+            description = edit.description ?: it.description,
+            categoryId = edit.categoryId ?: it.categoryId,
+            accountId = edit.accountId ?: it.accountId,
+            excludedFromTotals = edit.excludedFromTotals ?: it.excludedFromTotals,
+            amountCents = edit.amountCents ?: it.amountCents,
+            date = edit.dayOfMonth?.let { day -> dateInMonth(it.scheduleMonth(), day) } ?: it.date,
             updatedAt = now,
         )
     }
+    if (series.kind == SeriesKind.INSTALLMENT && updated.isEmpty()) return FinanceError.OccurrenceSettled.failure()
+    val amountCents = when {
+        edit.amountCents == null -> series.amountCents
+        series.kind == SeriesKind.INSTALLMENT ->
+            series.amountCents + updated.sumOf { it.amountCents } -
+                transactions.filter { old -> updated.any { it.id == old.id } }.sumOf { it.amountCents }
+        else -> edit.amountCents
+    }
+    val updatedSeries = series.copy(
+        description = edit.description ?: series.description,
+        categoryId = edit.categoryId ?: series.categoryId,
+        accountId = edit.accountId ?: series.accountId,
+        excludedFromTotals = edit.excludedFromTotals ?: series.excludedFromTotals,
+        amountCents = amountCents,
+        dayOfMonth = edit.dayOfMonth ?: series.dayOfMonth,
+        updatedAt = now,
+    )
     return updated.validatedAll().flatMap { valid ->
-        if (updatedSeries == null) {
-            SeriesWrite(series = null, upserts = valid, at = now).success()
-        } else {
-            updatedSeries.validated().flatMap { SeriesWrite(series = it, upserts = valid, at = now).success() }
-        }
+        updatedSeries.validated().flatMap { SeriesWrite(series = it, upserts = valid, at = now).success() }
     }
 }
 
@@ -285,7 +356,7 @@ fun seriesImpact(
     )
 }
 
-private fun FinancialTransaction.scheduleMonth() = occurrenceMonth ?: date.yearMonth
+internal fun FinancialTransaction.scheduleMonth() = occurrenceMonth ?: date.yearMonth
 
 private fun TransactionSeries.stillGeneratesAfter(target: FinancialTransaction, scope: SeriesScope): Boolean {
     if (kind != SeriesKind.MONTHLY || scope != SeriesScope.THIS_ONLY) return false
@@ -300,7 +371,7 @@ private fun TransactionSeries.endBefore(target: FinancialTransaction): LocalDate
     return maxOf(minOf(lastDay, endDate ?: lastDay), startDate)
 }
 
-private fun List<FinancialTransaction>.affectedBy(target: FinancialTransaction, scope: SeriesScope) = when (scope) {
+internal fun List<FinancialTransaction>.affectedBy(target: FinancialTransaction, scope: SeriesScope) = when (scope) {
     SeriesScope.THIS_ONLY -> listOf(target)
     SeriesScope.THIS_AND_NEXT -> filter { it.comesFromOnwards(target) }
     SeriesScope.WHOLE_SERIES -> this
@@ -313,4 +384,15 @@ private fun FinancialTransaction.comesFromOnwards(target: FinancialTransaction):
     val month = occurrenceMonth
     val targetMonth = target.occurrenceMonth
     return month != null && targetMonth != null && month >= targetMonth
+}
+
+internal fun Ledger.changedBy(
+    transactions: List<FinancialTransaction>,
+    target: FinancialTransaction,
+    scope: SeriesScope,
+): List<FinancialTransaction> = when (scope) {
+    SeriesScope.THIS_ONLY -> listOf(target)
+    SeriesScope.THIS_AND_NEXT ->
+        transactions.affectedBy(target, scope).filter { status(it) == TransactionStatus.PENDING }
+    SeriesScope.WHOLE_SERIES -> emptyList()
 }

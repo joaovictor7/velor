@@ -32,7 +32,11 @@ sealed interface FinanceError {
     data object EndBeforeStart : FinanceError
     data object OccurrenceNotInSeries : FinanceError
     data object OccurrenceSettled : FinanceError
-    data object AmountNotEditable : FinanceError
+    data object SeriesTypeLocked : FinanceError
+    data object InstallmentCountLocked : FinanceError
+    data object ScopeNotAllowed : FinanceError
+    data object AdjustmentTypeLocked : FinanceError
+    data object AdjustmentAccountLocked : FinanceError
     data object NoBalanceDifference : FinanceError
     data object AccountNotFound : FinanceError
     data object CategoryNotFound : FinanceError

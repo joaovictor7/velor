@@ -118,14 +118,17 @@ class SeriesChangeUseCasesTest : BaseTest() {
     }
 
     @Test
-    fun `GIVEN the paid first occurrence WHEN editing only it THEN it fails and nothing is written`() = runTest {
+    fun `GIVEN the paid first occurrence WHEN editing only it THEN it changes and undo is exact`() = runTest {
         createMonthly()
-        val writes = seriesRepository.applied.size
+        val before = snapshot()
 
-        val result = edit("m1@2026-06", SeriesScope.THIS_ONLY, change)
+        val saved = edit("m1@2026-06", SeriesScope.THIS_ONLY, change.copy(dayOfMonth = null)).value()
 
-        assertEquals(FinanceError.OccurrenceSettled, (result as FinanceResult.Failure).error)
-        assertEquals(writes, seriesRepository.applied.size)
+        val paid = transactions.get("m1@2026-06")!!
+        assertEquals(-9_000L, paid.amountCents)
+        assertNotNull(paid.settledOn)
+        undo(saved)
+        assertEquals(before, snapshot())
     }
 
     @Test
@@ -159,7 +162,7 @@ class SeriesChangeUseCasesTest : BaseTest() {
             ).value()
 
             val paid = transactions.get("m1@2026-06")!!
-            assertEquals("Fixed", paid.description)
+            assertEquals(before.second.first().description, paid.description)
             assertEquals(before.second.first().amountCents, paid.amountCents)
             assertNotNull(paid.settledOn)
             assertEquals(-9_000L, transactions.get("m1@2026-07")?.amountCents)

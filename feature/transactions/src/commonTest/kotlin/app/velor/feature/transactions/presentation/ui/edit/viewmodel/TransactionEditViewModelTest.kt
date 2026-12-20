@@ -1119,13 +1119,13 @@ class TransactionEditViewModelTest : BaseTest() {
         val viewModel = viewModel(
             TransactionEditNavKey(transactionId = "p1", seriesScope = SeriesEditScope.THIS_AND_NEXT),
         )
-        assertEquals(SeriesEditReach(2, 1), viewModel.uiState.value.seriesReach)
+        assertEquals(SeriesEditReach(2), viewModel.uiState.value.seriesReach)
 
         viewModel.pressAmountKey(AmountKey.Digits("5"))
-        assertEquals(SeriesEditReach(2, 0), viewModel.uiState.value.seriesReach)
+        assertEquals(SeriesEditReach(2), viewModel.uiState.value.seriesReach)
 
         viewModel.setDescription("fixed")
-        assertEquals(SeriesEditReach(2, 1), viewModel.uiState.value.seriesReach)
+        assertEquals(SeriesEditReach(2), viewModel.uiState.value.seriesReach)
     }
 
     @Test
@@ -1142,7 +1142,7 @@ class TransactionEditViewModelTest : BaseTest() {
             viewModel.save()
 
             val paid = transactions.get("p1")!!
-            assertEquals("fixed", paid.description)
+            assertEquals(before.first().description, paid.description)
             assertEquals(before.first().amountCents, paid.amountCents)
             assertNotNull(paid.settledOn)
             assertEquals("fixed", transactions.get("p3")?.description)

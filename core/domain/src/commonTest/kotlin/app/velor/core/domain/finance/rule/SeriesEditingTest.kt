@@ -93,29 +93,30 @@ class SeriesEditingTest : BaseTest() {
     }
 
     @Test
-    fun `GIVEN a paid occurrence WHEN editing only this one THEN fails because paid ones never change`() {
-        assertEquals(FinanceError.OccurrenceSettled, editMonthly("s@2026-05", SeriesScope.THIS_ONLY).errorOrNull())
+    fun `GIVEN a paid occurrence WHEN editing only this one THEN every field changes and it stays paid`() {
+        val write = editMonthly("s@2026-05", SeriesScope.THIS_ONLY, edit.copy(amountCents = -4_000L)).getOrNull()
+
+        assertNotNull(write)
+        assertNull(write.series)
+        val changed = write.upserts.single()
+        assertEquals("New", changed.description)
+        assertEquals("b", changed.accountId)
+        assertEquals(-4_000L, changed.amountCents)
+        assertEquals(monthlyTransactions.first { it.id == "s@2026-05" }.settledOn, changed.settledOn)
     }
 
     @Test
-    fun `GIVEN paid and pending occurrences WHEN editing this and the next THEN each field reaches its own range`() {
+    fun `GIVEN paid and pending occurrences WHEN editing this and the next THEN the paid ones never change`() {
         val write = editMonthly("s@2026-05", SeriesScope.THIS_AND_NEXT, edit.copy(amountCents = -20_000L)).getOrNull()
 
         assertNotNull(write)
-        assertTrue(write.upserts.none { it.occurrenceMonth!! < YearMonth(2026, 5) })
-        assertEquals(13, write.upserts.size)
-        val may = write.upserts.first { it.id == "s@2026-05" }
-        val before = monthlyTransactions.first { it.id == "s@2026-05" }
-        assertEquals("New", may.description)
-        assertEquals("other", may.categoryId)
-        assertEquals(before.amountCents, may.amountCents)
-        assertEquals(before.accountId, may.accountId)
-        assertEquals(before.date, may.date)
-        assertEquals(before.settledOn, may.settledOn)
-        assertEquals(before.excludedFromTotals, may.excludedFromTotals)
-        val pending = write.upserts.filter { it.occurrenceMonth!! >= YearMonth(2026, 6) }
-        assertEquals(12, pending.size)
-        assertTrue(pending.all { it.amountCents == -20_000L && it.description == "New" && it.accountId == "b" })
+        assertEquals(12, write.upserts.size)
+        assertTrue(write.upserts.none { it.occurrenceMonth!! <= YearMonth(2026, 5) })
+        assertTrue(
+            write.upserts.all {
+                it.amountCents == -20_000L && it.description == "New" && it.accountId == "b" && it.categoryId == "other"
+            },
+        )
         assertEquals(-20_000L, write.series?.amountCents)
         assertEquals("New", write.series?.description)
     }
@@ -145,9 +146,9 @@ class SeriesEditingTest : BaseTest() {
     }
 
     @Test
-    fun `GIVEN a paid occurrence WHEN editing only it with the amount or the day THEN fails`() {
+    fun `GIVEN a paid occurrence WHEN editing only it with the amount or the day THEN it is accepted`() {
         listOf(OccurrenceEdit(description = "Fixed", amountCents = -1L), OccurrenceEdit(dayOfMonth = 3)).forEach {
-            assertEquals(FinanceError.OccurrenceSettled, editMonthly("s@2026-05", SeriesScope.THIS_ONLY, it).errorOrNull())
+            assertNotNull(editMonthly("s@2026-05", SeriesScope.THIS_ONLY, it).getOrNull())
         }
     }
 
@@ -167,7 +168,7 @@ class SeriesEditingTest : BaseTest() {
     }
 
     @Test
-    fun `GIVEN installments on the statement WHEN editing this and the next THEN they take only description and category`() {
+    fun `GIVEN installments on the statement WHEN editing this and the next THEN the first one on it never changes`() {
         val onStatement = listOf(account("a", settleInstallmentsFrom = LocalDate(2026, 6, 1)), account("b"))
         val juneInstallments = planNewSeries(
             installments.copy(startDate = LocalDate(2026, 6, 10)), TODAY, FakeIdGenerator(), NOW,
@@ -179,10 +180,8 @@ class SeriesEditingTest : BaseTest() {
         ).getOrNull()
 
         assertNotNull(write)
-        val first = write.upserts.first { it.id == juneInstallments.first().id }
-        assertEquals("Fixed", first.description)
-        assertEquals("a", first.accountId)
-        assertTrue(write.upserts.filter { it.id != first.id }.all { it.accountId == "b" })
+        assertTrue(write.upserts.none { it.id == juneInstallments.first().id })
+        assertTrue(write.upserts.all { it.accountId == "b" && it.description == "Fixed" })
     }
 
     @Test
@@ -232,19 +231,15 @@ class SeriesEditingTest : BaseTest() {
     }
 
     @Test
-    fun `GIVEN an installment series WHEN changing the amount THEN fails as not editable`() {
-        val result = planOccurrenceEdit(
-            installments,
-            installmentTransactions,
-            installmentTransactions[1].id,
-            SeriesScope.THIS_ONLY,
-            edit.copy(amountCents = -1L),
-            accounts,
-            TODAY,
-            NOW,
-        )
+    fun `GIVEN an installment series WHEN changing the amount of one THEN only it changes and the total follows`() {
+        val write = planOccurrenceEdit(
+            installments, installmentTransactions, installmentTransactions[1].id, SeriesScope.THIS_ONLY,
+            OccurrenceEdit(amountCents = -3_000L), accounts, TODAY, NOW,
+        ).getOrNull()
 
-        assertEquals(FinanceError.AmountNotEditable, result.errorOrNull())
+        assertNotNull(write)
+        assertEquals(-3_000L, write.upserts.single().amountCents)
+        assertEquals(-10_500L, write.series?.amountCents)
     }
 
     @Test
@@ -266,21 +261,18 @@ class SeriesEditingTest : BaseTest() {
     }
 
     @Test
-    fun `GIVEN an installment on the statement WHEN editing only it THEN fails because it counts as settled`() {
+    fun `GIVEN an installment on the statement WHEN editing only it THEN it is accepted and stays paid`() {
         val onStatement = listOf(account("a", settleInstallmentsFrom = LocalDate(2026, 6, 1)), account("b"))
         val juneInstallments = planNewSeries(
-            installments.copy(startDate = LocalDate(2026, 6, 10)),
-            TODAY,
-            FakeIdGenerator(),
-            NOW,
+            installments.copy(startDate = LocalDate(2026, 6, 10)), TODAY, FakeIdGenerator(), NOW,
         ).getOrNull()!!.upserts
 
-        val result = planOccurrenceEdit(
+        val write = planOccurrenceEdit(
             installments, juneInstallments, juneInstallments.first().id, SeriesScope.THIS_ONLY, edit, onStatement,
             TODAY, NOW,
-        )
+        ).getOrNull()
 
-        assertEquals(FinanceError.OccurrenceSettled, result.errorOrNull())
+        assertEquals(TODAY, write?.upserts?.single()?.settledOn)
     }
 
     @Test
@@ -487,26 +479,20 @@ class SeriesEditingTest : BaseTest() {
     }
 
     @Test
-    fun `GIVEN an impact WHEN reaching THIS_AND_NEXT THEN paid ones count only for description or category`() {
+    fun `GIVEN an impact WHEN reaching THIS_AND_NEXT THEN only the pending ones count`() {
         val impact = seriesImpact(monthly, monthlyTransactions, "s@2026-05", accounts, TODAY)!!
 
-        assertEquals(SeriesEditReach(12, 0), impact.editReach(SeriesScope.THIS_AND_NEXT, OccurrenceEdit(amountCents = 1L)))
-        assertEquals(
-            SeriesEditReach(12, 1),
-            impact.editReach(SeriesScope.THIS_AND_NEXT, OccurrenceEdit(amountCents = 1L, categoryId = "x")),
-        )
-        assertEquals(SeriesEditReach(0, 0), impact.editReach(SeriesScope.THIS_AND_NEXT, OccurrenceEdit()))
-        assertEquals(SeriesEditReach(12, 1), impact.fullReach(SeriesScope.THIS_AND_NEXT))
+        assertEquals(SeriesEditReach(12), impact.editReach(SeriesScope.THIS_AND_NEXT, OccurrenceEdit(amountCents = 1L)))
+        assertEquals(SeriesEditReach(0), impact.editReach(SeriesScope.THIS_AND_NEXT, OccurrenceEdit()))
+        assertEquals(SeriesEditReach(12), impact.fullReach(SeriesScope.THIS_AND_NEXT))
     }
 
     @Test
-    fun `GIVEN an impact WHEN reaching THIS_ONLY THEN a paid target takes only description and category`() {
+    fun `GIVEN an impact WHEN reaching THIS_ONLY THEN a paid target takes every field`() {
         val paid = seriesImpact(monthly, monthlyTransactions, "s@2026-05", accounts, TODAY)!!
-        val pending = seriesImpact(monthly, monthlyTransactions, "s@2026-06", accounts, TODAY)!!
 
-        assertEquals(SeriesEditReach(0, 1), paid.editReach(SeriesScope.THIS_ONLY, OccurrenceEdit(description = "x")))
-        assertEquals(SeriesEditReach(0, 0), paid.editReach(SeriesScope.THIS_ONLY, OccurrenceEdit(amountCents = 1L)))
-        assertEquals(SeriesEditReach(1, 0), pending.editReach(SeriesScope.THIS_ONLY, OccurrenceEdit(description = "x")))
+        assertEquals(SeriesEditReach(1), paid.editReach(SeriesScope.THIS_ONLY, OccurrenceEdit(amountCents = 1L)))
+        assertEquals(SeriesEditReach(0), paid.editReach(SeriesScope.THIS_ONLY, OccurrenceEdit()))
     }
 
     @Test
@@ -673,17 +659,15 @@ class SeriesEditingTest : BaseTest() {
     }
 
     @Test
-    fun `GIVEN installments all paid WHEN editing this and the next with the description THEN the paid ones take it`() {
+    fun `GIVEN installments all paid WHEN editing this and the next with the description THEN fails as settled`() {
         val (plan, rows) = paidSeriesOn("a")
 
-        val write = planOccurrenceEdit(
+        val result = planOccurrenceEdit(
             plan, rows, rows.first().id, SeriesScope.THIS_AND_NEXT,
             OccurrenceEdit(description = "New", accountId = "b"), accounts, TODAY, NOW,
-        ).getOrNull()
+        )
 
-        assertNotNull(write)
-        assertEquals(3, write.upserts.size)
-        assertTrue(write.upserts.all { it.description == "New" && it.accountId == "a" })
+        assertEquals(FinanceError.OccurrenceSettled, result.errorOrNull())
     }
 
     @Test
