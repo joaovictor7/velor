@@ -23,6 +23,10 @@ kotlin {
             implementation(libs.kotlin.json.serializable)
         }
         androidMain.dependencies {
+            implementation(projects.core.common)
+            implementation(project.dependencies.platform(libs.firebase.android.bom))
+            implementation(libs.firebase.android.appcheck.playintegrity)
+            implementation(libs.kotlin.coroutines.play.services)
             implementation(libs.androidx.biometric)
             implementation(libs.androidx.fragment)
             implementation(libs.androidx.core)

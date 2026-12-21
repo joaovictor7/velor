@@ -17,6 +17,8 @@ navigation3 = "1.2.2"
 savedState = "1.5.0"
 googleServices = "4.6.0"
 gitlive = "3.0.0"
+# Same BOM that GitLive brings in, so that only one Firebase Android version is resolved.
+firebaseAndroidBom = "34.18.0"
 firebaseCrashlytics = "3.0.8"
 turbine = "1.2.1"
 workManager = "2.12.0"
@@ -47,6 +49,7 @@ kotlin-gradle-plugin = { group = "org.jetbrains.kotlin", name = "kotlin-gradle-p
 kotlin-compose-gradle-plugin = { group = "org.jetbrains.kotlin", name = "compose-compiler-gradle-plugin", version.ref = "kotlin" }
 kotlin-json-serializable = { group = "org.jetbrains.kotlinx", name = "kotlinx-serialization-json", version.ref = "kotlinJsonSerialization" }
 kotlin-coroutines-android = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-android", version.ref = "kotlinCoroutine" }
+kotlin-coroutines-play-services = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-play-services", version.ref = "kotlinCoroutine" }
 kotlin-coroutines-core = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-core", version.ref = "kotlinCoroutine" }
 kotlin-coroutines-test = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-test", version.ref = "kotlinCoroutine" }
 kotlin-datetime = { group = "org.jetbrains.kotlinx", name = "kotlinx-datetime", version.ref = "kotlinDatetime" }
@@ -102,6 +105,11 @@ koin-test = { group = "io.insert-koin", name = "koin-test", version.ref = "koin"
 firebase-analytics = { group = "dev.gitlive", name = "firebase-analytics", version.ref = "gitlive" }
 firebase-crashlytics = { group = "dev.gitlive", name = "firebase-crashlytics", version.ref = "gitlive" }
 firebase-app = { group = "dev.gitlive", name = "firebase-app", version.ref = "gitlive" }
+
+# Firebase (Android SDK)
+firebase-android-bom = { group = "com.google.firebase", name = "firebase-bom", version.ref = "firebaseAndroidBom" }
+firebase-android-appcheck-debug = { group = "com.google.firebase", name = "firebase-appcheck-debug" }
+firebase-android-appcheck-playintegrity = { group = "com.google.firebase", name = "firebase-appcheck-playintegrity" }
 
 # Background work
 kmpworkmanager = { group = "dev.brewkits", name = "kmpworkmanager", version.ref = "kmpWorkManager" }

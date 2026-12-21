@@ -14,7 +14,7 @@ import org.koin.dsl.module
 
 /**
  * Requires in the same Koin graph an `AuthTokenProvider`, which `coreAuthModule` provides, and an
- * `AppCheckTokenProvider`, which `coreDataModule` provides.
+ * `AppCheckTokenProvider`, which `coreSecurityModule` provides.
  */
 val coreNetworkModule = module {
     singleOf(::HttpClientBuilder)

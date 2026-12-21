@@ -7,5 +7,6 @@ import org.koin.dsl.bind
 import org.koin.dsl.module
 
 internal val appModule = module {
+    includes(appCheckModule)
     singleOf(::BuildConfigProviderImpl) bind BuildConfigProvider::class
 }
