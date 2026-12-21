@@ -81,6 +81,7 @@
     <string name="ledger_error_title">Não foi possível carregar o extrato</string>
     <string name="ledger_error_text">Tente de novo em instantes.</string>
     <string name="detail_title">Lançamento</string>
+    <string name="detail_see_sync">Ver sincronização</string>
     <string name="detail_on_statement_note">Na fatura, já conta como paga</string>
     <string name="detail_not_found">Lançamento não encontrado</string>
     <string name="detail_date">Data</string>

@@ -81,6 +81,7 @@
     <string name="ledger_error_title">Could not load the statement</string>
     <string name="ledger_error_text">Try again in a moment.</string>
     <string name="detail_title">Transaction</string>
+    <string name="detail_see_sync">See sync</string>
     <string name="detail_on_statement_note">On the statement, already counted as paid</string>
     <string name="detail_not_found">Transaction not found</string>
     <string name="detail_date">Date</string>

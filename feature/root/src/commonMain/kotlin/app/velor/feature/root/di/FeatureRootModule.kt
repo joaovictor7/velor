@@ -1,5 +1,6 @@
 package app.velor.feature.root.di
 
+import app.velor.core.common.provider.NetworkProvider
 import app.velor.core.domain.finance.repository.FinanceStorageAvailability
 import app.velor.core.domain.finance.usecase.ObserveSyncStatusUseCase
 import app.velor.core.router.interfaces.NavGraph
@@ -31,6 +32,7 @@ val featureRootModule = module {
             asyncTaskUtils = AsyncTaskUtils(get(), RootScreenAnalytic),
             recordLastAccess = if (hasFinanceStorage) get() else null,
             syncAttention = getOrNull<ObserveSyncStatusUseCase>()?.observe()?.map { it.needsAttention },
+            isOnline = { get<NetworkProvider>().internetIsConnected },
         )
     }
 }

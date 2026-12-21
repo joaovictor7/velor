@@ -59,6 +59,18 @@ internal sealed interface SettingsIntent : Intent<SettingsIntentReceiver> {
         }
     }
 
+    data object SyncAndSignOut : SettingsIntent {
+        override fun execute(intentReceiver: SettingsIntentReceiver) {
+            intentReceiver.syncAndSignOut()
+        }
+    }
+
+    data object SignOutAnyway : SettingsIntent {
+        override fun execute(intentReceiver: SettingsIntentReceiver) {
+            intentReceiver.signOutAnyway()
+        }
+    }
+
     data object ConfirmSignOut : SettingsIntent {
         override fun execute(intentReceiver: SettingsIntentReceiver) {
             intentReceiver.confirmSignOut()

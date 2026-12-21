@@ -64,6 +64,7 @@ fun LedgerEntryTableRow(
         payStateDescription = entry.paidStateDescription().takeIf { markable },
         onPay = if (entry.canPay) onPay else null,
         onMarkPending = onMarkPending.takeIf { markable },
+        unsent = entry.unsent,
         onClick = onClick,
     )
 }

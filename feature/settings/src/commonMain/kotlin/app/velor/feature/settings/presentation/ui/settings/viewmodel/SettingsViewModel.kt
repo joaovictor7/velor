@@ -22,7 +22,14 @@ import app.velor.core.ui.interfaces.UiState
 import app.velor.core.ui.util.AsyncTaskUtils
 import app.velor.feature.settings.analytic.screen.SettingsScreenAnalytic
 import app.velor.feature.settings.presentation.message.SettingsMessage
+import app.velor.core.domain.finance.sync.SyncPhase
+import app.velor.core.domain.finance.usecase.SyncOutcome
+import app.velor.feature.settings.presentation.model.SignOutBlock
+import app.velor.feature.settings.presentation.model.SignOutError
+import app.velor.feature.settings.presentation.model.SignOutPrompt
+import app.velor.feature.settings.presentation.model.SignOutSyncResult
 import app.velor.feature.settings.presentation.model.SyncStatusUi
+import app.velor.feature.settings.presentation.model.toSignOutResult
 import androidx.navigation3.runtime.NavKey
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -45,6 +52,8 @@ internal class SettingsViewModel(
     entryProviders: List<SettingsEntryProvider>,
     private val asyncTaskUtils: AsyncTaskUtils,
     syncStatus: Flow<SyncStatusUi>? = null,
+    private val runSync: (suspend () -> SyncOutcome)? = null,
+    private val isOnline: () -> Boolean = { true },
 ) : BaseViewModel(), UiState<SettingsUiState>, UiEvent<SettingsUiEvent>, SettingsIntentReceiver {
 
     override val intentReceiver = this
@@ -122,16 +131,66 @@ internal class SettingsViewModel(
     }
 
     override fun requestSignOut() {
-        _uiState.update { it.setSignOutConfirmVisible(true) }
+        val sync = _uiState.value.sync
+        val prompt = if (runSync != null && sync != null && sync.sendable > 0) {
+            SignOutPrompt(pending = sync.sendable, block = blockOf(sync.phase))
+        } else {
+            null
+        }
+        _uiState.update { it.copy(signOutConfirmVisible = prompt == null, signOutPrompt = prompt) }
     }
 
     override fun dismissSignOut() {
-        _uiState.update { it.setSignOutConfirmVisible(false) }
+        if (_uiState.value.signOutPrompt?.syncing == true) return
+        _uiState.update { it.setSignOutConfirmVisible(false).copy(signOutPrompt = null) }
     }
 
     override fun confirmSignOut() {
         if (_uiState.value.isSigningOut) return
-        _uiState.update { it.setSignOutConfirmVisible(false).setSigningOut(true) }
+        _uiState.update { it.setSignOutConfirmVisible(false) }
+        signOut()
+    }
+
+    override fun signOutAnyway() {
+        val prompt = _uiState.value.signOutPrompt ?: return
+        if (prompt.syncing || _uiState.value.isSigningOut) return
+        _uiState.update { it.copy(signOutPrompt = null) }
+        signOut()
+    }
+
+    override fun syncAndSignOut() {
+        val sync = runSync ?: return
+        val prompt = _uiState.value.signOutPrompt ?: return
+        if (prompt.syncing || prompt.block != null) return
+        _uiState.update { it.copy(signOutPrompt = prompt.copy(syncing = true, error = null)) }
+        viewModelScope.launch {
+            val failed = { updatePrompt { it.copy(syncing = false, error = SignOutError.Server) } }
+            asyncTaskUtils.runAsyncTask(onError = { failed() }) {
+                when (val result = sync().toSignOutResult()) {
+                    SignOutSyncResult.Done -> {
+                        _uiState.update { it.copy(signOutPrompt = null) }
+                        signOut()
+                    }
+                    is SignOutSyncResult.Blocked -> updatePrompt { it.copy(syncing = false, block = result.block) }
+                    is SignOutSyncResult.Failed -> updatePrompt { it.copy(syncing = false, error = result.error) }
+                }
+            }
+        }
+    }
+
+    private fun blockOf(phase: SyncPhase) = when {
+        phase == SyncPhase.EmailNotVerified -> SignOutBlock.EmailNotVerified
+        phase == SyncPhase.Offline || !isOnline() -> SignOutBlock.Offline
+        else -> null
+    }
+
+    private fun updatePrompt(change: (SignOutPrompt) -> SignOutPrompt) {
+        _uiState.update { state -> state.copy(signOutPrompt = state.signOutPrompt?.let(change)) }
+    }
+
+    private fun signOut() {
+        if (_uiState.value.isSigningOut) return
+        _uiState.update { it.setSigningOut(true) }
         viewModelScope.launch {
             asyncTaskUtils.runAsyncTask(
                 onCompletion = { _uiState.update { it.setSigningOut(false) } },

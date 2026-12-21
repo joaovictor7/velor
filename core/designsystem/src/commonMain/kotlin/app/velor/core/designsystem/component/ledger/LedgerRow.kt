@@ -26,6 +26,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.Dp
 import app.velor.core.designsystem.component.badge.StatusBadge
+import app.velor.core.designsystem.component.badge.UnsentOutline
 import app.velor.core.designsystem.component.badge.enums.DueUrgency
 import app.velor.core.designsystem.component.badge.enums.StatusType
 import app.velor.core.designsystem.component.badge.foreground
@@ -42,6 +43,7 @@ import app.velor.core.designsystem.component.text.enums.TextVariant
 import app.velor.core.designsystem.extension.pointerInteraction
 import app.velor.core.designsystem.resources.Res
 import app.velor.core.designsystem.resources.ic_check
+import app.velor.core.designsystem.resources.ledger_entry_unsent
 import app.velor.core.designsystem.resources.ledger_mark_as_paid
 import app.velor.core.designsystem.theme.VelorTheme
 import app.velor.core.designsystem.util.DEFAULT_CURRENCY_CODE
@@ -63,7 +65,8 @@ private val flowIconSize = VelorTheme.sizing.iconXl
  * Row of a transaction list. The leading mark is, in order of precedence, [leading], the [flow] icon (transfers), the
  * category [icon] or the [sigla]. [supporting] replaces [meta]; a [note] replaces both and the status badge. A
  * [resolved] row shows a filled check in the place of the pay button, which is a button too when [onMarkPending] is
- * given ([payStateDescription] is then its spoken state); with neither, the amount goes up to the edge.
+ * given ([payStateDescription] is then its spoken state); with neither, the amount goes up to the edge. An [unsent]
+ * row has a dashed outline around its leading mark and says it is not in the account yet.
  */
 @Composable
 fun LedgerRow(
@@ -89,12 +92,14 @@ fun LedgerRow(
     urgency: DueUrgency = DueUrgency.Later,
     resolved: Boolean = false,
     statementMonth: Int? = null,
+    unsent: Boolean = false,
     onClick: () -> Unit,
 ) {
     val rowShape = RoundedCornerShape(VelorTheme.radius.small)
+    val unsentSpoken = if (unsent) stringResource(Res.string.ledger_entry_unsent) else null
     Column(modifier = modifier.fillMaxWidth()) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = rowHorizontalPadding),
+            modifier = Modifier.fillMaxWidth().padding(end = rowHorizontalPadding),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(rowGap),
         ) {
@@ -104,20 +109,23 @@ fun LedgerRow(
                     .clip(rowShape)
                     .pointerInteraction(shape = rowShape)
                     .clickable(role = Role.Button, onClick = onClick)
-                    .padding(vertical = rowVerticalPadding),
+                    .semantics { unsentSpoken?.let { stateDescription = it } }
+                    .padding(start = rowHorizontalPadding, top = rowVerticalPadding, bottom = rowVerticalPadding),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.sm),
             ) {
-                when {
-                    leading != null -> leading()
-                    flow != null -> Box(
-                        modifier = Modifier.size(SiglaSize.Regular.size),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        FlowIcon(flow = flow, size = flowIconSize)
+                UnsentOutline(unsent = unsent, radius = SiglaSize.Regular.radius) {
+                    when {
+                        leading != null -> leading()
+                        flow != null -> Box(
+                            modifier = Modifier.size(SiglaSize.Regular.size),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            FlowIcon(flow = flow, size = flowIconSize)
+                        }
+                        icon != null -> CategoryBadge(icon = icon)
+                        else -> Sigla(text = sigla)
                     }
-                    icon != null -> CategoryBadge(icon = icon)
-                    else -> Sigla(text = sigla)
                 }
                 Column(
                     modifier = Modifier.weight(1f),

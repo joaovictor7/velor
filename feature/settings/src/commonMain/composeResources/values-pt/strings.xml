@@ -14,6 +14,15 @@
     <string name="settings_sign_out_title">Sair da conta?</string>
     <string name="settings_sign_out_text">Seus dados continuam guardados neste aparelho.</string>
     <string name="settings_sign_out_confirm">Sair</string>
+    <string name="logout_pending_title">Sair sem enviar as alterações?</string>
+    <plurals name="logout_pending_text">
+        <item quantity="one">%1$d alteração feita neste aparelho ainda não foi para a sua conta. Se sair agora, ela se perde.</item>
+        <item quantity="other">%1$d alterações feitas neste aparelho ainda não foram para a sua conta. Se sair agora, elas se perdem.</item>
+    </plurals>
+    <string name="logout_pending_offline">Você está sem internet.</string>
+    <string name="logout_pending_email">Confirme o e-mail para poder enviá-las.</string>
+    <string name="logout_sync_and_exit">Sincronizar e sair</string>
+    <string name="logout_anyway">Sair mesmo assim</string>
     <string name="settings_export_title">Exportar dados</string>
     <string name="settings_import_title">Importar dados</string>
     <string name="export_intro">Gera um arquivo de backup com suas contas, categorias, lançamentos e repetições.</string>

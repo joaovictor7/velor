@@ -16,6 +16,7 @@ import app.velor.feature.settings.navigation.NavGraphImpl
 import app.velor.feature.settings.presentation.ui.dataexport.ExportViewModel
 import app.velor.feature.settings.presentation.ui.dataimport.ImportViewModel
 import app.velor.feature.settings.presentation.model.observeUi
+import app.velor.core.common.provider.NetworkProvider
 import app.velor.feature.settings.presentation.ui.settings.viewmodel.SettingsViewModel
 import app.velor.feature.settings.presentation.ui.sync.viewmodel.SyncViewModel
 import org.koin.core.module.dsl.viewModel
@@ -71,6 +72,8 @@ val featureSettingsModule = module {
             } else {
                 null
             },
+            runSync = getOrNull<SyncNowUseCase>()?.let { syncNow -> { syncNow() } },
+            isOnline = { get<NetworkProvider>().internetIsConnected },
         )
     }
 }

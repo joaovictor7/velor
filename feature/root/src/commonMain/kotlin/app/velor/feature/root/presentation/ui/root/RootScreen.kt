@@ -67,6 +67,7 @@ import app.velor.feature.root.resources.root_database_recover_confirm
 import app.velor.feature.root.resources.root_database_recover_confirm_text
 import app.velor.feature.root.resources.root_database_recover_confirm_title
 import app.velor.feature.root.resources.root_database_recover_failed
+import app.velor.feature.root.resources.root_database_restore_offline
 import app.velor.feature.root.resources.root_database_unreadable_text
 import app.velor.feature.root.resources.root_database_unreadable_title
 import app.velor.feature.root.resources.root_launch
@@ -98,9 +99,11 @@ internal fun RootScreen(
         onPauseOrDispose {}
     }
     val recoverFailedMessage = stringResource(Res.string.root_database_recover_failed)
+    val restoreOfflineMessage = stringResource(Res.string.root_database_restore_offline)
     UiEventsObserver(uiEvent) {
         when (it) {
             RootUiEvent.RecoverDatabaseFailed -> toastState?.show(recoverFailedMessage, ToastKind.Error)
+            RootUiEvent.RestoreOffline -> toastState?.show(restoreOfflineMessage, ToastKind.Info)
         }
     }
     when (uiState.database) {
@@ -129,7 +132,6 @@ internal fun RootScreen(
                     text = stringResource(Res.string.root_database_recover_confirm_text),
                     confirmLabel = stringResource(Res.string.root_database_recover_confirm),
                     dismissLabel = stringResource(UiRes.string.cancel),
-                    destructive = true,
                     onConfirm = { onExecuteIntent(RootIntent.ConfirmRecoverDatabase) },
                     onDismiss = { onExecuteIntent(RootIntent.DismissRecoverDatabase) },
                 )

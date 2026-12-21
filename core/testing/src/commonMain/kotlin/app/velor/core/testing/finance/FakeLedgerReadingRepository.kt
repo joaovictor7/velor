@@ -14,9 +14,11 @@ class FakeLedgerReadingRepository(
     unreadRecords: Int = 0,
 ) : LedgerReadingRepository {
     val unreadRecords = MutableStateFlow(unreadRecords)
+    val unsentTransactionIds = MutableStateFlow<Set<String>>(emptySet())
 
     override fun observe(): Flow<LedgerReading> =
-        combine(accounts.observeAll(), transactions.observeAll(), unreadRecords) { list, entries, unread ->
-            LedgerReading(list, entries, unread)
+        combine(accounts.observeAll(), transactions.observeAll(), this.unreadRecords, unsentTransactionIds) {
+                list, entries, unread, unsent ->
+            LedgerReading(list, entries, unread, unsent)
         }
 }

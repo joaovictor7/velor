@@ -15,4 +15,6 @@ internal interface SettingsIntentReceiver : IntentReceiver<SettingsIntentReceive
     fun requestSignOut()
     fun dismissSignOut()
     fun confirmSignOut()
+    fun syncAndSignOut()
+    fun signOutAnyway()
 }

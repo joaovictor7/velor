@@ -106,6 +106,7 @@ internal val coreDataMobileModule = module {
             dispatcher = get<DispatcherProvider>().default,
             generation = get<FinanceStorage>().generation,
             principalCurrency = get<PrincipalCurrencyRepository>().observe(),
+            refusedIds = get<SyncNowUseCase>().refusedIds,
         )
     }
     single { RecordLastAccessUseCase(get(), get(), get(), get<DispatcherProvider>().default) }

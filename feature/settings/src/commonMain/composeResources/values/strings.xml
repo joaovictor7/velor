@@ -14,6 +14,15 @@
     <string name="settings_sign_out_title">Sign out?</string>
     <string name="settings_sign_out_text">Your data stays saved on this device.</string>
     <string name="settings_sign_out_confirm">Sign out</string>
+    <string name="logout_pending_title">Sign out without sending your changes?</string>
+    <plurals name="logout_pending_text">
+        <item quantity="one">%1$d change made on this device has not reached your account yet. If you sign out now, it will be lost.</item>
+        <item quantity="other">%1$d changes made on this device have not reached your account yet. If you sign out now, they will be lost.</item>
+    </plurals>
+    <string name="logout_pending_offline">You are offline.</string>
+    <string name="logout_pending_email">Confirm your email to send them.</string>
+    <string name="logout_sync_and_exit">Sync and sign out</string>
+    <string name="logout_anyway">Sign out anyway</string>
     <string name="settings_export_title">Export data</string>
     <string name="settings_import_title">Import data</string>
     <string name="export_intro">Creates a backup file with your accounts, categories, entries and repeats.</string>

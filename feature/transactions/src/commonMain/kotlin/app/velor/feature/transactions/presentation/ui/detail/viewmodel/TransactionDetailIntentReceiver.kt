@@ -8,6 +8,7 @@ internal interface TransactionDetailIntentReceiver : IntentReceiver<TransactionD
     fun togglePaid()
     fun moveStatement(direction: StatementDirection)
     fun edit()
+    fun openSync()
     fun duplicate()
     fun delete()
     fun stopRepeating()

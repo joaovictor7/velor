@@ -99,6 +99,7 @@ class SyncNowUseCase(
     private var lastKey: LotKey? = null
     private var blocked: Blocked? = null
     private val unsendable = MutableStateFlow(0)
+    private val _refusedIds = MutableStateFlow<Set<String>>(emptySet())
     private val _isRunning = MutableStateFlow(false)
     private var unsendableOwner: StorageOwner? = null
 
@@ -116,6 +117,9 @@ class SyncNowUseCase(
     fun observePending(): Flow<SyncPending> = combine(store.observePendingCount(), unsendable) { total, blocked ->
         SyncPending(total, blocked.coerceIn(0, total))
     }
+
+    /** Ids of the rows the server refused as invalid in the last run; empty for each new user until a run. */
+    val refusedIds: StateFlow<Set<String>> = _refusedIds.asStateFlow()
 
     /** True while a run is in progress, whoever started it. */
     val isRunning: StateFlow<Boolean> = _isRunning.asStateFlow()
@@ -161,6 +165,7 @@ class SyncNowUseCase(
         if (unsendableOwner != owner) {
             unsendableOwner = owner
             unsendable.value = 0
+            _refusedIds.value = emptySet()
         }
         blocked?.takeIf { it.owner == owner }?.let { wait ->
             val left = wait.until - clock.now()
@@ -205,6 +210,7 @@ class SyncNowUseCase(
             val batch = store.readPending(MAX_BATCH_ITEMS - (if (preference == null) 0 else 1), skip)
             if (batch.size == 0 && preference == null) {
                 unsendable.value = batch.unreadRecords + skip.size
+                _refusedIds.value = skip.toSet()
                 return sent
             }
             ensureOwner(owner)
@@ -212,6 +218,7 @@ class SyncNowUseCase(
             val results = send(plan)
             val confirmation = settle(plan, results, rejected, skip)
             unsendable.value = batch.unreadRecords + skip.size
+            _refusedIds.value = skip.toSet()
             store.confirmSent(owner, confirmation.rows) ?: throw OwnerChangedSignal()
             if (preference != null) {
                 preferenceDone = true

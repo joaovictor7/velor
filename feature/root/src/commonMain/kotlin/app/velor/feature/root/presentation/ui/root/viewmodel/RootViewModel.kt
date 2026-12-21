@@ -43,6 +43,7 @@ internal class RootViewModel(
     private val asyncTaskUtils: AsyncTaskUtils,
     private val recordLastAccess: RecordLastAccessUseCase? = null,
     syncAttention: Flow<Boolean>? = null,
+    private val isOnline: () -> Boolean = { true },
 ) : BaseViewModel(), UiState<RootUiState>, UiEvent<RootUiEvent>, RootIntentReceiver {
 
     override val intentReceiver = this
@@ -108,6 +109,10 @@ internal class RootViewModel(
         val storage = financeStorage ?: return
         if (!_uiState.value.recoverConfirmVisible) return
         _uiState.update { it.setRecoverConfirmVisible(false) }
+        if (!isOnline()) {
+            viewModelScope.launch { _uiEvent.emit(RootUiEvent.RestoreOffline) }
+            return
+        }
         viewModelScope.launch {
             asyncTaskUtils.runAsyncTask(
                 onError = { _uiEvent.emit(RootUiEvent.RecoverDatabaseFailed) },

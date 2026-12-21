@@ -78,6 +78,7 @@ fun LedgerEntryRow(
         onMarkPending = onMarkPending.takeIf { markable },
         urgency = urgency,
         resolved = entry.showsPaidMark,
+        unsent = entry.unsent,
         onClick = onClick,
     )
 }
@@ -220,6 +221,7 @@ private fun Preview() {
                         onClick = { },
                     )
                     LedgerEntryRow(entry = entry, showDate = true, onPay = { }, onClick = { })
+                    LedgerEntryRow(entry = entry.copy(id = "3", unsent = true), onPay = { }, onClick = { })
                     listOf(LedgerEntryStatus.NextInvoice, LedgerEntryStatus.NextInvoicePaid).forEach { status ->
                         LedgerEntryRow(
                             entry = entry.copy(status = status, canPay = false, statementMonth = 1),

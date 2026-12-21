@@ -27,7 +27,8 @@ enum class LedgerEntryStatus { Settled, Pending, Overdue, OnInvoice, NextInvoice
 /**
  * A transaction as the lists and the detail show it; [amountCents] follows the point of view it was built for.
  * [statementMonth] (1 to 12) is the month where a [LedgerEntryStatus.NextInvoice] or
- * [LedgerEntryStatus.NextInvoicePaid] entry counts.
+ * [LedgerEntryStatus.NextInvoicePaid] entry counts. [unsent] is true while the latest change to the entry is still to
+ * be sent to the account.
  */
 data class LedgerEntry(
     val id: String,
@@ -59,6 +60,7 @@ data class LedgerEntry(
     val counterAccountLogoShared: Boolean = false,
     val currencyCode: String = DEFAULT_CURRENCY_CODE,
     val statementMonth: Int? = null,
+    val unsent: Boolean = false,
 )
 
 /**
@@ -136,6 +138,7 @@ class LedgerEntryFactory(
             accountLogoShared = account?.id in sharedLogos,
             counterAccountLogoShared = counter?.id in sharedLogos,
             currencyCode = shownAccount?.currency ?: ledger.principalCurrency,
+            unsent = ledger.isUnsent(transaction),
             statementMonth = (transaction.countingMonth.month.ordinal + 1).takeIf {
                 status == LedgerEntryStatus.NextInvoice || status == LedgerEntryStatus.NextInvoicePaid
             },

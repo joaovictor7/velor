@@ -90,6 +90,7 @@ import app.velor.feature.transactions.resources.tx_invoice_title
 import app.velor.feature.transactions.resources.detail_stop_repeating
 import app.velor.feature.transactions.resources.detail_transfer_received
 import app.velor.feature.transactions.resources.detail_transfer_sent
+import app.velor.feature.transactions.resources.detail_see_sync
 import app.velor.feature.transactions.resources.detail_title
 import app.velor.feature.transactions.resources.ledger_error_text
 import app.velor.feature.transactions.resources.series_delete_all_balance
@@ -120,6 +121,7 @@ import app.velor.core.ui.resources.try_again
 import app.velor.core.designsystem.util.dayMonthYearText
 import app.velor.core.designsystem.util.monthInSentence
 import app.velor.core.designsystem.resources.Res as DesignSystemRes
+import app.velor.core.designsystem.resources.ledger_entry_unsent
 import app.velor.core.ui.resources.Res as UiRes
 
 @Composable
@@ -273,6 +275,24 @@ private fun DetailContent(
             Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xxs)) {
                 Text(text = entry.displayTitle(), variant = TextVariant.Title)
                 entry.categoryName?.let { Text(text = it, variant = TextVariant.BodySmall, color = colors.muted) }
+            }
+        }
+        if (entry.unsent) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs),
+            ) {
+                Text(
+                    modifier = Modifier.weight(1f),
+                    text = stringResource(DesignSystemRes.string.ledger_entry_unsent),
+                    variant = TextVariant.BodySmall,
+                    color = colors.muted,
+                )
+                Button(
+                    text = stringResource(Res.string.detail_see_sync),
+                    variant = ButtonVariant.Ghost,
+                    onClick = { onExecuteIntent(TransactionDetailIntent.OpenSync) },
+                )
             }
         }
         Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs)) {

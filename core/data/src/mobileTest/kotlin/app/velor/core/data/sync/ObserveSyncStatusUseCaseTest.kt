@@ -125,6 +125,27 @@ class ObserveSyncStatusUseCaseTest {
     }
 
     @Test
+    fun `an unconfirmed email with changes to send raises the attention and without them does not`() = runTest {
+        val withChanges = Setup(auth = unverifiedUser())
+        withChanges.device.store.categories.save(category("c1"))
+        val without = Setup(auth = unverifiedUser())
+
+        assertEquals(SyncPhase.EmailNotVerified, withChanges.current().phase)
+        assertTrue(withChanges.current().needsAttention)
+        assertFalse(without.current().needsAttention)
+    }
+
+    @Test
+    fun `pending changes with no success yet raise the attention only after a failure or an unconfirmed email`() {
+        val now = at(100 * 3_600_000L)
+
+        assertFalse(needsSyncAttention(SyncPhase.Pending, 3, null, now))
+        assertFalse(needsSyncAttention(SyncPhase.Offline, 3, null, now))
+        assertTrue(needsSyncAttention(SyncPhase.EmailNotVerified, 1, null, now))
+        assertFalse(needsSyncAttention(SyncPhase.EmailNotVerified, 0, null, now))
+    }
+
+    @Test
     fun `the attention rule needs a failure or sendable changes that waited a whole day`() {
         val now = at(100 * 3_600_000L)
         val twentyFourAgo = now - SYNC_STALE_AFTER

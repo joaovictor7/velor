@@ -19,9 +19,10 @@ data class SyncStatus(
 val SYNC_STALE_AFTER: Duration = 24.hours
 
 /**
- * The warning dot: on after a failure or when the app must be updated, or when changes a run can send have waited
- * [staleAfter] or more since the last successful run. Without a successful run there is no age to measure, so only the
- * failure cases count.
+ * The warning dot: on after a failure or when the app must be updated, when the e-mail is not confirmed while changes a
+ * run could send wait on the device (nothing leaves it until the person acts), or when such changes have waited
+ * [staleAfter] or more since the last successful run. Without a successful run there is no age to measure, so the
+ * remaining cases need a success first.
  */
 fun needsSyncAttention(
     phase: SyncPhase,
@@ -31,5 +32,6 @@ fun needsSyncAttention(
     staleAfter: Duration = SYNC_STALE_AFTER,
 ): Boolean {
     if (phase == SyncPhase.Failed || phase == SyncPhase.UpdateRequired) return true
+    if (phase == SyncPhase.EmailNotVerified) return sendable > 0
     return sendable > 0 && lastSuccessAt != null && now - lastSuccessAt >= staleAfter
 }

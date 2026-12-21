@@ -23,6 +23,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import app.velor.core.designsystem.component.currency.CurrencyList
 import app.velor.core.designsystem.component.currency.currencyName
+import app.velor.core.designsystem.component.dialog.ActionsDialog
 import app.velor.core.designsystem.component.dialog.ConfirmDialog
 import app.velor.core.designsystem.component.divider.Divider
 import app.velor.core.designsystem.component.header.ScreenHeader
@@ -55,6 +56,8 @@ import app.velor.core.ui.interfaces.Intent
 import app.velor.core.ui.util.UiEventsObserver
 import app.velor.feature.settings.presentation.component.isAlert
 import app.velor.feature.settings.presentation.component.syncRowSubtitle
+import app.velor.feature.settings.presentation.model.SignOutBlock
+import app.velor.feature.settings.presentation.model.SignOutError
 import app.velor.feature.settings.presentation.ui.settings.viewmodel.SettingsIntent
 import app.velor.feature.settings.presentation.ui.settings.viewmodel.SettingsIntentReceiver
 import app.velor.feature.settings.presentation.ui.settings.viewmodel.SettingsUiEvent
@@ -70,13 +73,25 @@ import app.velor.feature.settings.resources.settings_principal_currency_sheet_ti
 import app.velor.feature.settings.resources.settings_privacy_title
 import app.velor.feature.settings.resources.settings_sign_out_confirm
 import app.velor.feature.settings.resources.settings_sign_out_text
+import app.velor.feature.settings.resources.logout_anyway
+import app.velor.feature.settings.resources.logout_pending_email
+import app.velor.feature.settings.resources.logout_pending_offline
+import app.velor.feature.settings.resources.logout_pending_text
+import app.velor.feature.settings.resources.logout_pending_title
+import app.velor.feature.settings.resources.logout_sync_and_exit
 import app.velor.feature.settings.resources.settings_sign_out_title
+import app.velor.feature.settings.resources.sync_error_invalid_items
+import app.velor.feature.settings.resources.sync_error_rate_limited
+import app.velor.feature.settings.resources.sync_error_server
+import app.velor.feature.settings.resources.sync_error_session
+import app.velor.feature.settings.resources.sync_update_text
 import app.velor.feature.settings.resources.settings_version
 import app.velor.feature.settings.resources.sync_title
 import app.velor.feature.settings.resources.settings_version_value
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import app.velor.core.ui.resources.cancel
 import app.velor.core.ui.resources.settings
@@ -239,6 +254,28 @@ internal fun SettingsScreen(
             )
         }
     }
+    uiState.signOutPrompt?.let { prompt ->
+        val reason = when (prompt.block) {
+            SignOutBlock.Offline -> stringResource(Res.string.logout_pending_offline)
+            SignOutBlock.EmailNotVerified -> stringResource(Res.string.logout_pending_email)
+            null -> null
+        }
+        ActionsDialog(
+            title = stringResource(Res.string.logout_pending_title),
+            text = listOfNotNull(
+                pluralStringResource(Res.plurals.logout_pending_text, prompt.pending, prompt.pending),
+                reason,
+            ).joinToString(" "),
+            primaryLabel = stringResource(Res.string.logout_sync_and_exit).takeIf { prompt.block == null },
+            dangerLabel = stringResource(Res.string.logout_anyway),
+            dismissLabel = stringResource(UiRes.string.cancel),
+            error = prompt.error?.let { signOutErrorText(it) },
+            busy = prompt.syncing,
+            onPrimary = { onExecuteIntent(SettingsIntent.SyncAndSignOut) },
+            onDanger = { onExecuteIntent(SettingsIntent.SignOutAnyway) },
+            onDismiss = { onExecuteIntent(SettingsIntent.DismissSignOut) },
+        )
+    }
     if (uiState.signOutConfirmVisible) {
         ConfirmDialog(
             title = stringResource(Res.string.settings_sign_out_title),
@@ -326,3 +363,14 @@ private fun Preview() {
         )
     }
 }
+
+@Composable
+private fun signOutErrorText(error: SignOutError): String = stringResource(
+    when (error) {
+        SignOutError.UpdateRequired -> Res.string.sync_update_text
+        SignOutError.RateLimited -> Res.string.sync_error_rate_limited
+        SignOutError.Session -> Res.string.sync_error_session
+        SignOutError.InvalidItems -> Res.string.sync_error_invalid_items
+        SignOutError.Server -> Res.string.sync_error_server
+    },
+)
