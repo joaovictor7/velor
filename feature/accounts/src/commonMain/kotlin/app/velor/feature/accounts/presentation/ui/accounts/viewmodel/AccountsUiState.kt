@@ -32,8 +32,17 @@ internal data class AccountsUiState(
     val active: List<AccountItem> = emptyList(),
     val otherGroups: List<CurrencyGroup> = emptyList(),
     val archived: List<AccountItem> = emptyList(),
+    val archivedExpandedChoice: Boolean? = null,
 ) {
     val isEmpty get() = active.isEmpty() && otherGroups.isEmpty() && archived.isEmpty()
+
+    val archivedExpanded get() = archivedExpandedChoice ?: (active.isEmpty() && otherGroups.isEmpty())
+
+    fun setArchivedExpanded(expanded: Boolean) = copy(archivedExpandedChoice = expanded)
+
+    // Unarchiving from the detail may bring the first active account, which would close the section by default.
+    fun pinArchivedExpanded(openedAccountId: String) =
+        if (archived.any { it.id == openedAccountId }) setArchivedExpanded(archivedExpanded) else this
 
     fun setLoading() = copy(status = AccountsStatus.Loading)
 

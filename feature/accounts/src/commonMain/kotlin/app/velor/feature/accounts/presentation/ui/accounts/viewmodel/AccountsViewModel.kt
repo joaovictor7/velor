@@ -64,7 +64,12 @@ internal class AccountsViewModel(
         _uiEvent.emitEvent(AccountsUiEvent.NavigateTo(NavigationModel(AccountEditNavKey())))
     }
 
+    override fun setArchivedExpanded(expanded: Boolean) {
+        _uiState.update { it.setArchivedExpanded(expanded) }
+    }
+
     override fun openAccount(accountId: String) {
+        _uiState.update { it.pinArchivedExpanded(accountId) }
         _uiEvent.emitEvent(AccountsUiEvent.NavigateTo(NavigationModel(AccountDetailNavKey(accountId))))
     }
 
@@ -76,7 +81,7 @@ internal class AccountsViewModel(
                     AccountsUiState().setAccounts(ledger, byIspb)
                 }.flowOn(computation),
                 onError = { _uiState.update { it.setError() } },
-            ) { state -> _uiState.value = state }
+            ) { state -> _uiState.update { state.copy(archivedExpandedChoice = it.archivedExpandedChoice) } }
         }
     }
 }

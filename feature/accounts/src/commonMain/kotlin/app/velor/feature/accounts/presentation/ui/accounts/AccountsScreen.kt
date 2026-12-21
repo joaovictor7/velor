@@ -19,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.Dp
 import app.velor.core.designsystem.component.account.AccountCard
+import app.velor.core.designsystem.component.account.AccountCompactRow
 import app.velor.core.designsystem.component.account.AccountRow
 import app.velor.core.designsystem.component.account.AccountTypeIcon
 import app.velor.core.designsystem.component.account.label
@@ -30,6 +31,7 @@ import app.velor.core.designsystem.component.card.Card
 import app.velor.core.designsystem.component.delta.DeltaLabel
 import app.velor.core.designsystem.component.empty.EmptyState
 import app.velor.core.designsystem.component.header.ScreenHeader
+import app.velor.core.designsystem.component.list.CollapsibleSection
 import app.velor.core.designsystem.component.scaffold.ContentContainer
 import app.velor.core.designsystem.component.skeleton.LedgerRowSkeleton
 import app.velor.core.designsystem.component.skeleton.Skeleton
@@ -37,6 +39,7 @@ import app.velor.core.designsystem.component.text.Text
 import app.velor.core.designsystem.component.text.enums.TextVariant
 import app.velor.core.designsystem.composition.LocalWindowWidthClass
 import app.velor.core.designsystem.resources.ic_add
+import app.velor.core.designsystem.resources.ic_archive
 import app.velor.core.designsystem.theme.VelorTheme
 import app.velor.core.designsystem.window.WindowWidthClass
 import app.velor.core.domain.finance.model.AccountKind
@@ -201,12 +204,15 @@ private fun AccountsContent(
         AccountList(items = group.items, forecastDate = forecastDate, widthClass = widthClass, onExecuteIntent)
     }
     if (uiState.archived.isNotEmpty()) {
-        Text(
-            modifier = Modifier.padding(top = VelorTheme.spacing.xs),
-            text = stringResource(Res.string.accounts_archived),
-            variant = TextVariant.Kicker,
-        )
-        AccountList(items = uiState.archived, forecastDate = forecastDate, widthClass = widthClass, onExecuteIntent)
+        CollapsibleSection(
+            title = stringResource(Res.string.accounts_archived),
+            count = uiState.archived.size,
+            icon = DesignSystemRes.drawable.ic_archive,
+            expanded = uiState.archivedExpanded,
+            onExpandedChange = { onExecuteIntent(AccountsIntent.SetArchivedExpanded(it)) },
+        ) {
+            ArchivedList(items = uiState.archived, widthClass = widthClass, onExecuteIntent = onExecuteIntent)
+        }
     }
 }
 
@@ -217,14 +223,88 @@ private fun AccountList(
     widthClass: WindowWidthClass,
     onExecuteIntent: (Intent<AccountsIntentReceiver>) -> Unit,
 ) {
+    AdaptiveAccounts(
+        widthClass = widthClass,
+        list = { CompactList(items = items, forecastDate = forecastDate, onExecuteIntent = onExecuteIntent) },
+        grid = { columns ->
+            CardGrid(items = items, forecastDate = forecastDate, columns = columns, onExecuteIntent = onExecuteIntent)
+        },
+    )
+}
+
+@Composable
+private fun ArchivedList(
+    items: List<AccountItem>,
+    widthClass: WindowWidthClass,
+    onExecuteIntent: (Intent<AccountsIntentReceiver>) -> Unit,
+) {
+    AdaptiveAccounts(
+        widthClass = widthClass,
+        list = { Column { items.forEach { ArchivedRow(item = it, onExecuteIntent = onExecuteIntent) } } },
+        grid = { columns ->
+            AccountGrid(
+                modifier = Modifier.padding(top = VelorTheme.spacing.sm),
+                items = items,
+                columns = columns,
+                rowSpacing = VelorTheme.spacing.sm,
+            ) { item, modifier ->
+                ArchivedRow(modifier = modifier, item = item, outlined = true, onExecuteIntent = onExecuteIntent)
+            }
+        },
+    )
+}
+
+@Composable
+private fun ArchivedRow(
+    modifier: Modifier = Modifier,
+    item: AccountItem,
+    outlined: Boolean = false,
+    onExecuteIntent: (Intent<AccountsIntentReceiver>) -> Unit,
+) {
+    AccountCompactRow(
+        modifier = modifier,
+        sigla = item.sigla,
+        logoUrl = item.logoUrl,
+        name = item.name,
+        balanceCents = item.balanceCents,
+        currencyCode = item.currency,
+        outlined = outlined,
+        unsent = item.unsent,
+        onClick = { onExecuteIntent(AccountsIntent.OpenAccount(item.id)) },
+    )
+}
+
+@Composable
+private fun AdaptiveAccounts(
+    widthClass: WindowWidthClass,
+    list: @Composable () -> Unit,
+    grid: @Composable (columns: Int) -> Unit,
+) {
     BoxWithConstraints {
         val gap = VelorTheme.spacing.md
         val cardMinWidth = VelorTheme.sizing.tileMinWidth * CARD_MIN_WIDTH_TILES
         val columns = ((maxWidth + gap) / (cardMinWidth + gap)).toInt().coerceAtMost(MAX_GRID_COLUMNS)
-        if (widthClass == WindowWidthClass.Compact || columns < MIN_GRID_COLUMNS) {
-            CompactList(items = items, forecastDate = forecastDate, onExecuteIntent = onExecuteIntent)
-        } else {
-            CardGrid(items = items, forecastDate = forecastDate, columns = columns, onExecuteIntent = onExecuteIntent)
+        if (widthClass == WindowWidthClass.Compact || columns < MIN_GRID_COLUMNS) list() else grid(columns)
+    }
+}
+
+@Composable
+private fun AccountGrid(
+    modifier: Modifier = Modifier,
+    items: List<AccountItem>,
+    columns: Int,
+    rowSpacing: Dp,
+    cell: @Composable (item: AccountItem, modifier: Modifier) -> Unit,
+) {
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(rowSpacing)) {
+        items.chunked(columns).forEach { rowItems ->
+            Row(
+                modifier = Modifier.height(IntrinsicSize.Min),
+                horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.md),
+            ) {
+                rowItems.forEach { item -> cell(item, Modifier.weight(1f).fillMaxHeight()) }
+                repeat(columns - rowItems.size) { Spacer(modifier = Modifier.weight(1f)) }
+            }
         }
     }
 }
@@ -272,41 +352,31 @@ private fun CardGrid(
     val outsideTotal = stringResource(Res.string.account_outside_total)
     val day1 = stringResource(Res.string.account_badge_day1)
     val day1Description = stringResource(Res.string.account_installments_day1)
-    Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.md)) {
-        items.chunked(columns).forEach { rowItems ->
-            Row(
-                modifier = Modifier.height(IntrinsicSize.Min),
-                horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.md),
-            ) {
-                rowItems.forEach { item ->
-                    AccountCard(
-                        modifier = Modifier.weight(1f).fillMaxHeight(),
-                        sigla = item.sigla,
-                        logoUrl = item.logoUrl,
-                        name = item.name,
-                        type = listOfNotNull(
-                            item.kind.label(),
-                            outsideTotal.takeIf { !item.includeInTotal },
-                        ).joinToString(" · "),
-                        badge = item.statementClosingDay?.let { stringResource(Res.string.account_badge_closing, it) }
-                            ?: day1.takeIf { item.settlesInstallments },
-                        badgeDescription = item.statementClosingDay
-                            ?.let { stringResource(Res.string.account_closing_day, it) }
-                            ?: day1Description.takeIf { item.settlesInstallments },
-                        balanceCents = item.balanceCents,
-                        currencyCode = item.currency,
-                        forecastLabel = forecastLabel,
-                        forecastCents = item.forecastCents,
-                        typeIcon = { AccountTypeIcon(kind = item.kind, contentDescription = null) },
-                        weight = item.weight(),
-                        trend = item.trend(forecastDate),
-                        unsent = item.unsent,
-                        onClick = { onExecuteIntent(AccountsIntent.OpenAccount(item.id)) },
-                    )
-                }
-                repeat(columns - rowItems.size) { Spacer(modifier = Modifier.weight(1f)) }
-            }
-        }
+    AccountGrid(items = items, columns = columns, rowSpacing = VelorTheme.spacing.md) { item, modifier ->
+        AccountCard(
+            modifier = modifier,
+            sigla = item.sigla,
+            logoUrl = item.logoUrl,
+            name = item.name,
+            type = listOfNotNull(
+                item.kind.label(),
+                outsideTotal.takeIf { !item.includeInTotal },
+            ).joinToString(" · "),
+            badge = item.statementClosingDay?.let { stringResource(Res.string.account_badge_closing, it) }
+                ?: day1.takeIf { item.settlesInstallments },
+            badgeDescription = item.statementClosingDay
+                ?.let { stringResource(Res.string.account_closing_day, it) }
+                ?: day1Description.takeIf { item.settlesInstallments },
+            balanceCents = item.balanceCents,
+            currencyCode = item.currency,
+            forecastLabel = forecastLabel,
+            forecastCents = item.forecastCents,
+            typeIcon = { AccountTypeIcon(kind = item.kind, contentDescription = null) },
+            weight = item.weight(),
+            trend = item.trend(forecastDate),
+            unsent = item.unsent,
+            onClick = { onExecuteIntent(AccountsIntent.OpenAccount(item.id)) },
+        )
     }
 }
 
@@ -340,6 +410,14 @@ private fun Preview() {
                         includeInTotal = true, settlesInstallments = true, archived = false,
                     ),
                 ),
+                archived = listOf(
+                    AccountItem(
+                        id = "2", sigla = "C6", name = "C6 Bank", kind = AccountKind.CHECKING, logoUrl = null,
+                        institutionName = null, balanceCents = 1240, forecastCents = 1240,
+                        includeInTotal = true, settlesInstallments = false, archived = true,
+                    ),
+                ),
+                archivedExpandedChoice = true,
             ),
         )
     }
