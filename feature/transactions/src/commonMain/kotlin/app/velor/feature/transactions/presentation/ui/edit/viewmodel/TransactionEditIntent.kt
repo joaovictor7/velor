@@ -3,6 +3,7 @@ package app.velor.feature.transactions.presentation.ui.edit.viewmodel
 import app.velor.core.domain.finance.model.AmountKey
 import app.velor.core.domain.finance.model.TransactionType
 import app.velor.core.ui.interfaces.Intent
+import app.velor.feature.transactions.domain.quickentry.QuickSuggestion
 import kotlinx.datetime.LocalDate
 
 internal sealed interface TransactionEditIntent : Intent<TransactionEditIntentReceiver> {
@@ -109,6 +110,13 @@ internal sealed interface TransactionEditIntent : Intent<TransactionEditIntentRe
 
     data object ApplyQuickEntry : TransactionEditIntent {
         override fun execute(intentReceiver: TransactionEditIntentReceiver) = intentReceiver.applyQuickEntry()
+    }
+
+    data class ApplySuggestion(val suggestion: QuickSuggestion) : TransactionEditIntent {
+        override fun execute(intentReceiver: TransactionEditIntentReceiver) =
+            intentReceiver.applySuggestion(suggestion)
+
+        override fun toString() = "ApplySuggestion"
     }
 
     data object Save : TransactionEditIntent {

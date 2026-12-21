@@ -2,6 +2,7 @@ package app.velor.feature.transactions.presentation.ui.edit.viewmodel
 
 import app.velor.feature.transactions.domain.quickentry.QuickEntryDraft
 import app.velor.feature.transactions.domain.quickentry.QuickEntryHints
+import app.velor.feature.transactions.domain.quickentry.QuickSuggestion
 import app.velor.feature.transactions.domain.quickentry.numbersIn
 import kotlinx.datetime.LocalDate
 
@@ -13,6 +14,7 @@ internal data class QuickEntryState(
     val appliedDescription: String? = null,
     val before: EntryForm? = null,
     val written: Set<QuickField> = emptySet(),
+    val suggestions: List<QuickSuggestion> = emptyList(),
 ) {
     fun touching(fields: Collection<QuickField>) =
         if (touched.containsAll(fields)) this else copy(touched = touched + fields)

@@ -4,11 +4,16 @@ import app.velor.core.ui.util.AsyncTaskUtils
 import app.velor.feature.transactions.domain.quickentry.GetQuickEntryContextUseCase
 import app.velor.feature.transactions.domain.quickentry.InterpretQuickEntryUseCase
 import app.velor.feature.transactions.domain.quickentry.QuickEntryContext
+import app.velor.feature.transactions.domain.quickentry.QuickSuggestion
+import app.velor.feature.transactions.domain.quickentry.completeLastWord
+import app.velor.feature.transactions.domain.quickentry.suggestQuickEntry
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 internal class QuickEntryText(
     private val state: MutableStateFlow<TransactionEditUiState>,
@@ -16,9 +21,11 @@ internal class QuickEntryText(
     private val interpret: InterpretQuickEntryUseCase,
     private val contextSource: GetQuickEntryContextUseCase,
     private val asyncTaskUtils: AsyncTaskUtils,
+    private val suggestionDispatcher: CoroutineDispatcher? = null,
 ) {
     private var context: QuickEntryContext? = null
     private var contextJob: Job? = null
+    private var suggestionJob: Job? = null
 
     private val enabled get() = state.value.quick.enabled
 
@@ -30,15 +37,46 @@ internal class QuickEntryText(
 
     fun onTextChanged(text: String) {
         if (!enabled) return
-        if (text.isNotBlank() && contextJob == null) {
+        if (text.isNotBlank() && contextJob?.isActive != true) {
             contextJob = scope.launch {
                 asyncTaskUtils.runFlowTask(flow = contextSource()) {
                     context = it
                     refresh()
+                    refreshSuggestions()
                 }
             }
         }
         refresh()
+        refreshSuggestions()
+    }
+
+    fun applySuggestion(suggestion: QuickSuggestion): String =
+        completeLastWord(state.value.form.description, suggestion)
+
+    private fun refreshSuggestions() {
+        suggestionJob?.cancel()
+        val text = state.value.form.description
+        val ready = context
+        if (ready == null || text.isBlank()) {
+            setSuggestions(text, emptyList())
+            return
+        }
+        suggestionJob = scope.launch {
+            val found = if (suggestionDispatcher == null) {
+                suggestQuickEntry(text, ready)
+            } else {
+                withContext(suggestionDispatcher) { suggestQuickEntry(text, ready) }
+            }
+            setSuggestions(text, found)
+        }
+    }
+
+    private fun setSuggestions(text: String, found: List<QuickSuggestion>) = state.update {
+        if (it.form.description != text || it.quick.suggestions == found) {
+            it
+        } else {
+            it.copy(quick = it.quick.copy(suggestions = found))
+        }
     }
 
     fun refresh() {

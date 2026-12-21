@@ -24,3 +24,17 @@ private class DigitsLimit(private val maxLength: Int) : InputTransformation {
         if (digits != typed) replace(0, length, digits)
     }
 }
+
+fun String.capitalizeFirst(): String = if (isEmpty()) this else substring(0, 1).uppercase() + substring(1)
+
+/** Makes the first letter of the text upper case and leaves everything else as typed. */
+fun capitalizeFirstLetter(): InputTransformation = CapitalizeFirstLetter
+
+private object CapitalizeFirstLetter : InputTransformation {
+    override fun TextFieldBuffer.transformInput() {
+        if (length == 0) return
+        val first = asCharSequence().substring(0, 1)
+        val upper = first.uppercase()
+        if (upper != first) replace(0, 1, upper)
+    }
+}

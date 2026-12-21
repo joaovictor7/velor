@@ -2,7 +2,17 @@ package app.velor.feature.transactions.presentation.ui.edit
 
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import app.velor.core.designsystem.component.chip.Chip
+import app.velor.core.designsystem.theme.VelorTheme
+import app.velor.feature.transactions.domain.quickentry.QuickSuggestion
+import app.velor.feature.transactions.resources.tx_quick_suggestion_label
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -85,6 +95,27 @@ internal fun QuickEntryCard(
             null
         },
     )
+}
+
+@Composable
+internal fun QuickSuggestionRow(
+    suggestions: List<QuickSuggestion>,
+    onExecuteIntent: (Intent<TransactionEditIntentReceiver>) -> Unit,
+) {
+    Row(
+        modifier = Modifier.horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs),
+    ) {
+        suggestions.forEach { suggestion ->
+            val label = stringResource(Res.string.tx_quick_suggestion_label, suggestion.text)
+            Chip(
+                modifier = Modifier.semantics { contentDescription = label },
+                text = suggestion.text,
+                selected = false,
+                onClick = { onExecuteIntent(TransactionEditIntent.ApplySuggestion(suggestion)) },
+            )
+        }
+    }
 }
 
 @Composable

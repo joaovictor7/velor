@@ -19,6 +19,7 @@ class QuickEntryContext internal constructor(
     val categories: List<QuickEntryCategory>,
     internal val history: QuickEntryHistory,
     internal val vocabulary: VocabularyIndex,
+    internal val suggestionCandidates: List<SuggestionCandidate> = emptyList(),
 ) {
     internal val accountPhrases: PhraseIndex<List<String>> = PhraseIndex(accountEntries())
 
@@ -65,11 +66,19 @@ fun buildQuickEntryContext(
     vocabulary: QuickEntryVocabulary = PortugueseQuickEntryVocabulary,
 ): QuickEntryContext {
     val index = VocabularyIndex(vocabulary)
+    val selectable = accounts.selectableForEntry().map { QuickEntryAccount(it.id, it.name, it.sigla) }
+    val categoryList = categories.map { QuickEntryCategory(it.id, it.name, it.flow, it.systemKey) }
     return QuickEntryContext(
         today = today,
-        accounts = accounts.selectableForEntry().map { QuickEntryAccount(it.id, it.name, it.sigla) },
-        categories = categories.map { QuickEntryCategory(it.id, it.name, it.flow, it.systemKey) },
+        accounts = selectable,
+        categories = categoryList,
         history = buildHistory(transactions, categories, index),
         vocabulary = index,
+        suggestionCandidates = buildSuggestionCandidates(
+            accounts = selectable,
+            categories = categoryList,
+            transactions = transactions,
+            vocabulary = vocabulary,
+        ),
     )
 }
