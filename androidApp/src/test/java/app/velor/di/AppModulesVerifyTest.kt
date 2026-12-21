@@ -82,6 +82,7 @@ internal class AppModulesVerifyTest {
             CoroutineScope::class,
             Duration::class,
             Flow::class,
+            Function0::class,
             Function1::class,
             Function3::class,
             Messenger::class,

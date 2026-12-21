@@ -60,13 +60,24 @@ class SyncViewModelTest : BaseTest() {
     }
 
     @Test
-    fun `an offline answer shows the offline notice and a run with refused rows shows nothing`() = runTest {
+    fun `without internet the tap only shows the offline notice and never runs the engine`() = runTest {
         val viewModel = viewModel()
         status.value = ui(SyncPhase.Offline, sendable = 3)
+
+        viewModel.syncNow()
+
+        assertEquals(0, runs)
+        assertEquals(listOf(SyncMessage.Offline), messenger.shown.map { it.message })
+    }
+
+    @Test
+    fun `an offline answer shows the offline notice and a run with refused rows shows nothing`() = runTest {
+        val viewModel = viewModel()
         outcome = SyncOutcome.Offline
 
         viewModel.syncNow()
 
+        assertEquals(1, runs)
         assertEquals(listOf(SyncMessage.Offline), messenger.shown.map { it.message })
 
         outcome = SyncOutcome.Completed(1, 0, listOf(rejected()))

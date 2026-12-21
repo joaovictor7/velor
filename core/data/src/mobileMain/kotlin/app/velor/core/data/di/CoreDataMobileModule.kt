@@ -2,6 +2,7 @@ package app.velor.core.data.di
 
 import app.velor.core.common.application.ApplicationRunner
 import app.velor.core.common.provider.DispatcherProvider
+import app.velor.core.common.provider.NetworkProvider
 import app.velor.core.data.background.BackgroundScheduler
 import app.velor.core.data.background.BackgroundWorker
 import app.velor.core.data.background.KmpBackgroundScheduler
@@ -27,6 +28,7 @@ import app.velor.core.data.sync.SyncBackgroundSchedule
 import app.velor.core.data.sync.SyncBackgroundWorker
 import app.velor.core.data.sync.SyncFailureReporter
 import app.velor.core.data.sync.SyncTriggers
+import app.velor.core.data.sync.observeConnection
 import app.velor.core.database.VelorDatabase
 import app.velor.core.domain.finance.repository.CategoryRepository
 import app.velor.core.domain.finance.repository.FinanceDataRepository
@@ -140,16 +142,26 @@ internal val coreDataMobileModule = module {
     single<SyncRemote> { BffSyncRemote(get(), get(), get()) }
     single {
         val completeOccurrences = get<CompleteMonthlyOccurrencesUseCase>()
+        val network = get<NetworkProvider>()
         SyncNowUseCase(
             store = get(),
             remote = get(),
             principalCurrency = get(),
             clock = get(),
             ids = get(),
+            isOnline = { network.internetIsConnected },
             completeOccurrences = { completeOccurrences() },
         )
     }
-    single { ObserveSyncStatusUseCase(auth = get(), store = get(), sync = get(), clock = get()) }
+    single {
+        ObserveSyncStatusUseCase(
+            auth = get(),
+            store = get(),
+            sync = get(),
+            clock = get(),
+            connectivity = get<NetworkProvider>().observeConnection(),
+        )
+    }
     single<SyncFailureReporter> { AnalyticSyncFailureReporter(get()) }
     single { SyncBackgroundSchedule(get()) }
     single<BackgroundWorker>(named(SYNC_WORKER_KEY)) {

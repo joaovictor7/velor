@@ -8,6 +8,7 @@ import app.velor.core.domain.finance.usecase.ObserveSyncStatusUseCase
 import app.velor.core.domain.finance.usecase.SyncNowUseCase
 import app.velor.core.domain.model.auth.AuthState
 import app.velor.core.testing.finance.FakeSyncServer
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -23,7 +24,8 @@ class ObserveSyncStatusUseCaseTest {
 
     private class Setup(auth: AuthState = verifiedUser()) {
         val device = SyncDevice(FakeSyncServer())
-        val status = ObserveSyncStatusUseCase(FakeAuth(auth), device.store, device.engine, device.clock)
+        val online = MutableStateFlow(true)
+        val status = ObserveSyncStatusUseCase(FakeAuth(auth), device.store, device.engine, device.clock, online)
 
         suspend fun current() = status.observe().first()
 
@@ -58,16 +60,40 @@ class ObserveSyncStatusUseCaseTest {
     }
 
     @Test
-    fun `a network failure is offline and keeps the pending count`() = runTest {
+    fun `no internet is offline and keeps the pending count`() = runTest {
         val setup = Setup()
         setup.device.store.categories.save(category("c1"))
-        setup.fail(SyncNowUseCase.CODE_NETWORK)
+        setup.online.value = false
 
         val status = setup.current()
 
         assertEquals(SyncPhase.Offline, status.phase)
         assertEquals(1, status.sendable)
         assertFalse(status.needsAttention)
+    }
+
+    @Test
+    fun `a network failure stored by an earlier run stops being offline when the internet is back`() = runTest {
+        val setup = Setup()
+        setup.device.store.categories.save(category("c1"))
+        setup.fail(SyncNowUseCase.CODE_NETWORK)
+
+        val status = setup.current()
+
+        assertEquals(SyncPhase.Pending, status.phase)
+        assertEquals(1, status.sendable)
+        assertNull(status.failure)
+    }
+
+    @Test
+    fun `losing and regaining the internet moves the phase without any run`() = runTest {
+        val setup = Setup()
+        setup.device.store.categories.save(category("c1"))
+
+        setup.online.value = false
+        assertEquals(SyncPhase.Offline, setup.current().phase)
+        setup.online.value = true
+        assertEquals(SyncPhase.Pending, setup.current().phase)
     }
 
     @Test
@@ -116,7 +142,7 @@ class ObserveSyncStatusUseCaseTest {
         val setup = Setup()
         setup.device.store.categories.save(category("c1"))
         setup.succeed(25.hours)
-        setup.fail(SyncNowUseCase.CODE_NETWORK)
+        setup.online.value = false
 
         val status = setup.current()
 

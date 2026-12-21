@@ -8,6 +8,8 @@ import app.velor.core.testing.finance.FakeSyncServer
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -148,6 +150,55 @@ class SyncNowUseCaseTest {
         assertEquals(2, pending.total)
         assertEquals(1, pending.unsendable)
         assertEquals(1, pending.sendable)
+    }
+
+    @Test
+    fun withoutInternetNothingIsSentAndTheRunNeverShowsAsRunning() = runTest {
+        store.accounts.save(account("a"))
+        device.online = false
+        val seen = mutableListOf<Boolean>()
+        val observer = UnconfinedTestDispatcher(testScheduler)
+        backgroundScope.launch(observer) { device.engine.isRunning.collect { seen += it } }
+
+        assertEquals(SyncOutcome.Offline, device.sync())
+        assertEquals(SyncOutcome.Offline, device.sync())
+
+        assertEquals(listOf(false), seen)
+        assertTrue(remote.pushes.isEmpty())
+        assertTrue(remote.pulls.isEmpty())
+        assertEquals(0, device.occurrencesCompleted)
+        assertNull(store.readState().lastErrorCode)
+        assertEquals(1, store.pendingCount)
+    }
+
+    @Test
+    fun theRunStartsAgainOnceTheInternetIsBack() = runTest {
+        store.accounts.save(account("a"))
+        device.online = false
+        device.sync()
+
+        device.online = true
+
+        assertIs<SyncOutcome.Completed>(device.sync())
+        assertEquals(0, store.pendingCount)
+        assertEquals(1, remote.pushes.size)
+    }
+
+    @Test
+    fun aCallThatJoinsARunningOneIsNotCutByTheInternetDropping() = runTest {
+        store.accounts.save(account("a"))
+        val release = CompletableDeferred<Unit>()
+        remote.onPush = { release.await() }
+        val first = async { device.sync() }
+        runCurrent()
+
+        device.online = false
+        val second = async { device.sync() }
+        runCurrent()
+        release.complete(Unit)
+
+        assertIs<SyncOutcome.Completed>(first.await())
+        assertIs<SyncOutcome.Completed>(second.await())
     }
 
     @Test

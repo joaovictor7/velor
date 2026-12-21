@@ -20,12 +20,15 @@ import kotlin.time.Duration.Companion.minutes
 /**
  * The synchronization as the screens read it. Emits only while the storage of the signed-in user is ready, and again
  * every [recheck] so a pending change that grows old turns the attention dot on without any other event.
+ * [connectivity] is the live internet state: without it the phase is [SyncPhase.Offline], and with it back the phase
+ * leaves Offline by itself, even if the last run failed for lack of network.
  */
 class ObserveSyncStatusUseCase(
     private val auth: AuthRepository,
     private val store: SyncLocalStore,
     private val sync: SyncNowUseCase,
     private val clock: FinanceClock,
+    private val connectivity: Flow<Boolean>,
     private val recheck: Duration = 15.minutes,
 ) {
     fun observe(): Flow<SyncStatus> = combine(
@@ -33,10 +36,10 @@ class ObserveSyncStatusUseCase(
         store.observeState(),
         sync.observePending(),
         sync.isRunning,
-        ticker(),
-    ) { authState, state, pending, running, _ ->
+        combine(connectivity, ticker()) { online, _ -> online },
+    ) { authState, state, pending, running, online ->
         val unverified = (authState as? AuthState.SignedIn)?.user?.requiresEmailVerification == true
-        val phase = phase(unverified, running, state, pending.sendable)
+        val phase = phase(unverified, running, online, state, pending.sendable)
         SyncStatus(
             phase = phase,
             sendable = pending.sendable,
@@ -53,12 +56,12 @@ class ObserveSyncStatusUseCase(
         }
     }
 
-    private fun phase(unverified: Boolean, running: Boolean, state: SyncState, sendable: Int) = when {
+    private fun phase(unverified: Boolean, running: Boolean, online: Boolean, state: SyncState, sendable: Int) = when {
         unverified || state.lastErrorCode == SyncNowUseCase.CODE_EMAIL_NOT_VERIFIED -> SyncPhase.EmailNotVerified
         running -> SyncPhase.Running
-        state.lastErrorCode == SyncNowUseCase.CODE_NETWORK -> SyncPhase.Offline
+        !online -> SyncPhase.Offline
         state.lastErrorCode == SyncNowUseCase.CODE_UPDATE_REQUIRED -> SyncPhase.UpdateRequired
-        state.lastErrorCode != null -> SyncPhase.Failed
+        state.lastErrorCode != null && state.lastErrorCode != SyncNowUseCase.CODE_NETWORK -> SyncPhase.Failed
         sendable > 0 -> SyncPhase.Pending
         else -> SyncPhase.Synced
     }

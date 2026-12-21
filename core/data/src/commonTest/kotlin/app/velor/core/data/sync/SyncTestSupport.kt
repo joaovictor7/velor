@@ -56,8 +56,9 @@ internal class SyncDevice(val server: FakeSyncServer, name: String = "device", u
     val preference = FakePrincipalCurrencySync(userId)
     val log = mutableListOf<String>()
     var occurrencesCompleted = 0
+    var online = true
 
-    val engine = SyncNowUseCase(store, remote, preference, clock, PrefixedIds(name)) {
+    val engine = SyncNowUseCase(store, remote, preference, clock, PrefixedIds(name), { online }) {
         log += "complete"
         occurrencesCompleted++
     }

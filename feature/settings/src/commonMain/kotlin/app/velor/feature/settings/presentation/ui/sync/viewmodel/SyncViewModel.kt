@@ -61,6 +61,10 @@ internal class SyncViewModel(
             _uiEvent.emitEvent(SyncUiEvent.NavigateTo(NavigationModel(ProfileNavKey)))
             return
         }
+        if (phase == SyncPhase.Offline) {
+            viewModelScope.launch { asyncTaskUtils.runAsyncTask { messenger.show(SyncMessage.Offline) } }
+            return
+        }
         if (phase == SyncPhase.Running || requesting) return
         requesting = true
         viewModelScope.launch {

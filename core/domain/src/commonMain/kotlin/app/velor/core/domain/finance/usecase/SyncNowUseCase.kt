@@ -82,6 +82,8 @@ sealed interface SyncOutcome {
 /**
  * "Sync now": sends every pending change, then pulls until the server has no more, then completes the monthly
  * occurrences. Only one run happens at a time and a call made meanwhile joins the running one and returns its outcome.
+ * Without internet ([isOnline] false) a call that would start a run returns [SyncOutcome.Offline] at once: nothing is
+ * sent, [isRunning] never turns on and the sync state is not written.
  * The database is never held during a network call: the owner is read first and every write is refused when the
  * signed-in user is no longer that owner. Writes the state codes [CODE_NETWORK] and the like in the sync state, which
  * the screens turn into text; [CODE_EMAIL_NOT_VERIFIED] and [CODE_UPDATE_REQUIRED] are states, not failures.
@@ -92,6 +94,7 @@ class SyncNowUseCase(
     private val principalCurrency: PrincipalCurrencySync,
     private val clock: FinanceClock,
     private val ids: IdGenerator,
+    private val isOnline: () -> Boolean,
     private val completeOccurrences: suspend () -> Unit,
 ) {
     private val lock = Mutex()
@@ -126,14 +129,20 @@ class SyncNowUseCase(
 
     suspend operator fun invoke(): SyncOutcome {
         val mine = CompletableDeferred<SyncOutcome>()
+        var offline = false
         val joined = lock.withLock {
             running ?: run {
-                running = mine
-                _isRunning.value = true
+                if (isOnline()) {
+                    running = mine
+                    _isRunning.value = true
+                } else {
+                    offline = true
+                }
                 null
             }
         }
         if (joined != null) return joined.await()
+        if (offline) return SyncOutcome.Offline
         val outcome = try {
             execute()
         } catch (error: CancellationException) {

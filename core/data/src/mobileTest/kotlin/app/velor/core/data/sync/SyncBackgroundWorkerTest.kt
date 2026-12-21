@@ -4,6 +4,7 @@ import app.velor.core.data.background.WorkResult
 import app.velor.core.domain.finance.repository.FinanceStorageState
 import app.velor.core.domain.finance.usecase.SyncOutcome
 import app.velor.core.domain.model.auth.AuthState
+import app.velor.core.testing.finance.FakeSyncServer
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.advanceTimeBy
@@ -105,6 +106,24 @@ class SyncBackgroundWorkerTest {
 
         success.forEach { assertEquals(WorkResult.Success, Setup(outcome = { it }).worker.doWork(emptyMap())) }
         retry.forEach { assertEquals(WorkResult.Retry, Setup(outcome = { it }).worker.doWork(emptyMap())) }
+    }
+
+    @Test
+    fun `without internet the real engine sends nothing and the worker asks for a retry`() = runTest {
+        val device = SyncDevice(FakeSyncServer())
+        device.store.categories.save(category("c1"))
+        device.online = false
+        val worker = SyncBackgroundWorker(
+            FakeAuth(verifiedUser()),
+            FakeStorage(FinanceStorageState.Ready),
+            { device.engine() },
+            RecordingReporter(),
+            budget = 20.seconds,
+        )
+
+        assertEquals(WorkResult.Retry, worker.doWork(emptyMap()))
+        assertTrue(device.remote.pushes.isEmpty())
+        assertTrue(device.remote.pulls.isEmpty())
     }
 
     @Test
