@@ -10,7 +10,6 @@ import app.velor.core.common.messaging.Messenger
 import app.velor.core.domain.model.auth.AuthError
 import app.velor.core.domain.model.auth.AuthProvider
 import app.velor.core.domain.model.auth.AuthState
-import app.velor.core.domain.model.auth.AuthUser
 import app.velor.core.domain.provider.LegalDocumentsProvider
 import app.velor.core.ui.interfaces.UiState
 import app.velor.core.ui.util.AsyncTaskUtils
@@ -21,8 +20,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-
-private const val GOOGLE_GLYPH = "G"
 
 internal class ConsentViewModel(
     analyticSender: AnalyticSender,
@@ -76,7 +73,9 @@ internal class ConsentViewModel(
                 val user = (state as? AuthState.SignedIn)?.user ?: return@runFlowTask
                 val email = user.email.orEmpty()
                 val name = user.displayName?.takeIf { it.isNotBlank() } ?: email
-                _uiState.update { it.setIdentity(user.glyph(name), name, email) }
+                val initial = name.trim().take(1).uppercase()
+                val isGoogle = AuthProvider.GOOGLE in user.providers
+                _uiState.update { it.setIdentity(initial, isGoogle, name, email) }
                 val pending = user.consent?.pending.orEmpty()
                 if (pending.isNotEmpty()) {
                     val legal = legalDocumentsProvider.documents
@@ -86,9 +85,6 @@ internal class ConsentViewModel(
             }
         }
     }
-
-    private fun AuthUser.glyph(name: String) =
-        if (AuthProvider.GOOGLE in providers) GOOGLE_GLYPH else name.trim().take(1).uppercase()
 
     private suspend fun handleFailure(error: Throwable) {
         val message = when (error) {

@@ -39,6 +39,7 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 class ConsentViewModelTest : BaseTest() {
 
@@ -80,17 +81,21 @@ class ConsentViewModelTest : BaseTest() {
     private fun shown() = messenger.shown.map { it.message }
 
     @Test
-    fun `GIVEN a Google user WHEN opening the step THEN it shows the provider letter the name and the e-mail`() {
+    fun `GIVEN a Google user WHEN opening the step THEN it shows the provider logo the name and the e-mail`() {
         val state = viewModel().uiState.value
 
-        assertEquals("G", state.glyph)
+        assertTrue(state.isGoogle)
+        assertEquals("A", state.initial)
         assertEquals("Ana Souza", state.name)
         assertEquals("ana@email.com", state.email)
     }
 
     @Test
     fun `GIVEN an e-mail user WHEN opening the step THEN the letter comes from the name`() {
-        assertEquals("A", viewModel(user(AuthProvider.PASSWORD)).uiState.value.glyph)
+        val state = viewModel(user(AuthProvider.PASSWORD)).uiState.value
+
+        assertFalse(state.isGoogle)
+        assertEquals("A", state.initial)
     }
 
     @Test

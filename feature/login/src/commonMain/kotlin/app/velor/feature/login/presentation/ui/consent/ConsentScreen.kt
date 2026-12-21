@@ -1,5 +1,6 @@
 package app.velor.feature.login.presentation.ui.consent
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -52,10 +53,12 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import app.velor.core.designsystem.resources.Res as DsRes
 import app.velor.core.designsystem.resources.ic_chevron_right
+import app.velor.core.designsystem.resources.ic_google
 
 private val glyphSize = VelorTheme.sizing.controlSm
 private val rowMinHeight = VelorTheme.sizing.controlLg
 private val chevronSize = VelorTheme.sizing.iconSm
+private val logoSize = VelorTheme.sizing.iconMd
 
 @Composable
 internal fun ConsentScreen(
@@ -97,10 +100,27 @@ private fun Identity(uiState: ConsentUiState) {
         horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.sm),
     ) {
         Box(
-            modifier = Modifier.size(glyphSize).background(colors.surface2, CircleShape).clearAndSetSemantics { },
+            modifier = Modifier
+                .size(glyphSize)
+                .then(
+                    if (uiState.isGoogle) {
+                        Modifier.border(VelorTheme.stroke.hairline, colors.line, CircleShape)
+                    } else {
+                        Modifier.background(colors.surface2, CircleShape)
+                    }
+                )
+                .clearAndSetSemantics { },
             contentAlignment = Alignment.Center,
         ) {
-            Text(text = uiState.glyph, variant = TextVariant.BodyMedium, color = colors.accent)
+            if (uiState.isGoogle) {
+                Image(
+                    modifier = Modifier.size(logoSize),
+                    painter = painterResource(DsRes.drawable.ic_google),
+                    contentDescription = null,
+                )
+            } else {
+                Text(text = uiState.initial, variant = TextVariant.BodyMedium, color = colors.accent)
+            }
         }
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xxs)) {
             Text(text = uiState.name, variant = TextVariant.BodyMedium)
@@ -163,7 +183,8 @@ private fun DocumentRow(row: ConsentDocumentRow) {
 }
 
 private val previewState = ConsentUiState(
-    glyph = "G",
+    initial = "A",
+    isGoogle = true,
     name = "Ana Souza",
     email = "ana@email.com",
     documents = listOf(

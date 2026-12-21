@@ -5,7 +5,8 @@ import app.velor.core.domain.model.consent.ConsentDocument
 internal data class ConsentDocumentRow(val document: ConsentDocument, val url: String?)
 
 internal data class ConsentUiState(
-    val glyph: String = "",
+    val initial: String = "",
+    val isGoogle: Boolean = false,
     val name: String = "",
     val email: String = "",
     val documents: List<ConsentDocumentRow> = emptyList(),
@@ -14,7 +15,8 @@ internal data class ConsentUiState(
 ) {
     val isBusy get() = isAccepting || isLeaving
 
-    fun setIdentity(glyph: String, name: String, email: String) = copy(glyph = glyph, name = name, email = email)
+    fun setIdentity(initial: String, isGoogle: Boolean, name: String, email: String) =
+        copy(initial = initial, isGoogle = isGoogle, name = name, email = email)
 
     fun setDocuments(documents: List<ConsentDocumentRow>) = copy(documents = documents)
 
