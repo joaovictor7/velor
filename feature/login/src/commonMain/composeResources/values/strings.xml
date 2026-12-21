@@ -74,7 +74,6 @@
     <string name="login_toast_resent">We sent another link to %1$s</string>
     <string name="login_toast_too_many_requests">Too many attempts. Wait a moment and try again.</string>
     <string name="login_toast_too_many_requests_seconds">Too many attempts. Wait %1$d seconds and try again.</string>
-    <string name="login_provider_google">Google</string>
     <string name="login_terms_privacy">%1$s · %2$s</string>
     <string name="login_sample_name_5">Pharmacy</string>
     <string name="login_spending_chart_description">Spending per day this month</string>

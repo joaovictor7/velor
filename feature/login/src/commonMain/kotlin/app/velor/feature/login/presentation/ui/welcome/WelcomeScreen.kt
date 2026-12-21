@@ -51,7 +51,6 @@ import app.velor.feature.login.resources.Res
 import app.velor.feature.login.resources.login_continue_google
 import app.velor.feature.login.resources.login_create_account
 import app.velor.feature.login.resources.login_dev_server_open
-import app.velor.feature.login.resources.login_provider_google
 import app.velor.feature.login.resources.login_sign_in_button
 import app.velor.feature.login.resources.login_social_coming_soon
 import app.velor.feature.login.resources.login_terms_privacy
@@ -61,6 +60,7 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import app.velor.core.designsystem.resources.Res as DsRes
 import app.velor.core.designsystem.resources.ic_config_filled
+import app.velor.core.designsystem.resources.ic_google
 
 private val devServerTouchSize = VelorTheme.sizing.controlXs
 private val devServerIconSize = VelorTheme.sizing.iconMd
@@ -157,12 +157,11 @@ internal fun WelcomeScreen(
 private fun GoogleSocialButton(uiState: WelcomeUiState, onClick: () -> Unit, loading: Boolean = uiState.googleLoading) {
     SocialButton(
         modifier = Modifier.fillMaxWidth(),
-        text = stringResource(Res.string.login_provider_google),
-        glyph = "G",
+        text = stringResource(Res.string.login_continue_google),
+        logo = painterResource(DsRes.drawable.ic_google),
         enabled = uiState.googleAvailable,
         loading = loading,
         compact = true,
-        contentDescription = stringResource(Res.string.login_continue_google),
         onClick = onClick,
     )
 }
