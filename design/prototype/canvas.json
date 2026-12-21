@@ -911,6 +911,24 @@
       "title": "Categorias · fora da conta",
       "is_interactive": true,
       "page": "celular"
+    },
+    "ContasArquivadas.dc.html": {
+      "w": 390,
+      "h": 844,
+      "is_interactive": true,
+      "x": 3290,
+      "y": 6984,
+      "title": "Contas · arquivadas abertas",
+      "page": "celular"
+    },
+    "WebContasArquivadas.dc.html": {
+      "x": 3040,
+      "y": 6100,
+      "w": 1440,
+      "h": 900,
+      "title": "Contas · arquivadas abertas",
+      "is_interactive": true,
+      "page": "web"
     }
   },
   "order": [
@@ -950,6 +968,7 @@
     "CarregandoAnalises.dc.html",
     "Contas.dc.html",
     "ContasMoedas.dc.html",
+    "ContasArquivadas.dc.html",
     "ContaDetalhe.dc.html",
     "ContaEditar.dc.html",
     "ContaMoeda.dc.html",
@@ -1002,6 +1021,7 @@
     "WebAnalises.dc.html",
     "WebContas.dc.html",
     "WebContasMoedas.dc.html",
+    "WebContasArquivadas.dc.html",
     "WebAjustes.dc.html",
     "WebImportar.dc.html",
     "WebImportarErro.dc.html",
@@ -1073,7 +1093,7 @@
       "kind": "section",
       "x": -80,
       "y": 6904,
-      "w": 3370,
+      "w": 3840,
       "h": 1004,
       "name": "7 · Contas",
       "page": "celular"
@@ -1145,7 +1165,7 @@
       "kind": "section",
       "x": -80,
       "y": 6020,
-      "w": 3120,
+      "w": 4640,
       "h": 1060,
       "name": "7 · Contas",
       "page": "web"

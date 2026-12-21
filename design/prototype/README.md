@@ -53,6 +53,9 @@ de layout são feitas aqui e depois levadas ao canvas.
 - **Contas:** a barra mostra o peso da conta no total e o triângulo mostra quanto o saldo muda até o
   fim do mês. Cada tipo de conta tem um ícone. O peso conta só os saldos positivos, para não passar
   de 100% quando há conta negativa.
+- **Contas arquivadas:** ficam recolhidas numa linha no fim de Contas, com a quantidade. O toque abre ali mesmo, em linhas
+  só com logo, nome e saldo. Não entram no saldo nem na previsão. A lista continua aberta ao voltar de uma conta, começa
+  fechada quando o app abre e já vem aberta se não houver nenhuma conta ativa.
 - **Valores ocultos:** além dos números, somem as proporções (barras vazias, régua do mês sem
   altura, sem porcentagem do total) e a direção das variações em dinheiro (sem triângulo, em tom neutro).
 - **Configuração inicial:** bancos em grade com logo, e um calendário pequeno mostra a diferença entre

@@ -77,4 +77,6 @@
     <string name="purchase_total_before">before %1$s</string>
     <string name="status_invoice_of_month">%1$s statement</string>
     <string name="status_next_invoice">next statement</string>
+    <string name="section_expanded">expanded</string>
+    <string name="section_collapsed">collapsed</string>
 </resources>
