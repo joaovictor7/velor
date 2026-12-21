@@ -14,16 +14,22 @@ kotlin {
             version = "10.1.0",
             products = listOf("GoogleSignIn"),
         )
+        swiftPackage(
+            url = "https://github.com/firebase/firebase-ios-sdk.git",
+            version = "13.1.1",
+            products = listOf("FirebaseAppCheck"),
+        )
+        discoverClangModulesImplicitly = false
     }
     sourceSets {
         commonMain.dependencies {
             api(projects.core.domain)
+            implementation(projects.core.common)
             implementation(libs.koin.core)
             implementation(libs.koin.compose)
             implementation(libs.kotlin.json.serializable)
         }
         androidMain.dependencies {
-            implementation(projects.core.common)
             implementation(project.dependencies.platform(libs.firebase.android.bom))
             implementation(libs.firebase.android.appcheck.playintegrity)
             implementation(libs.kotlin.coroutines.play.services)

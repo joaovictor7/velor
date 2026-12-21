@@ -3,7 +3,7 @@ package app.velor.core.security.appcheck
 import app.velor.core.common.provider.FirebaseAvailability
 import app.velor.core.domain.provider.AppCheckTokenProvider
 
-internal class AndroidAppCheckTokenProvider(
+internal class AppCheckTokenProviderImpl(
     private val availability: FirebaseAvailability,
     private val source: AppCheckTokenSource,
 ) : AppCheckTokenProvider {

@@ -16,6 +16,10 @@ let package = Package(
     .package(
       url: "https://github.com/google/GoogleSignIn-iOS.git",
       from: "10.1.0"
+    ),
+    .package(
+      url: "https://github.com/firebase/firebase-ios-sdk.git",
+      from: "13.1.1"
     )
   ],
   targets: [
@@ -25,6 +29,10 @@ let package = Package(
         .product(
           name: "GoogleSignIn",
           package: "GoogleSignIn-iOS"
+        ),
+        .product(
+          name: "FirebaseAppCheck",
+          package: "firebase-ios-sdk"
         )
       ]
     )

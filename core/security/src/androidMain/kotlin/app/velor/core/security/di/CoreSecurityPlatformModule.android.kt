@@ -2,7 +2,7 @@ package app.velor.core.security.di
 
 import app.velor.core.domain.provider.AppCheckTokenProvider
 import app.velor.core.domain.provider.GoogleSignInSupport
-import app.velor.core.security.appcheck.AndroidAppCheckTokenProvider
+import app.velor.core.security.appcheck.AppCheckTokenProviderImpl
 import app.velor.core.security.appcheck.FirebaseAppCheckTokenSource
 import app.velor.core.security.biometric.BiometricAvailabilityProvider
 import app.velor.core.security.google.AndroidGoogleSignInSupport
@@ -30,6 +30,6 @@ internal actual val coreSecurityPlatformModule: Module = module {
         val source = FirebaseAppCheckTokenSource {
             getOrNull<AppCheckProviderFactory>() ?: PlayIntegrityAppCheckProviderFactory.getInstance()
         }
-        AndroidAppCheckTokenProvider(get(), source)
+        AppCheckTokenProviderImpl(get(), source)
     }
 }
