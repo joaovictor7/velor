@@ -177,4 +177,29 @@ class SignInWithGoogleUseCaseTest {
 
         assertEquals(AuthState.SignedOut, h.session.state.value)
     }
+
+    @Test
+    fun `GIVEN a signed in account WHEN the session is invalidated THEN the Google credential state is cleared`() =
+        runTest {
+            val h = googleHarness()
+            h.useCase()(succeeding())
+
+            h.auth.invalidateSession()
+
+            assertEquals(1, h.googleSupport.cleared)
+            assertEquals(AuthState.SignedOut, h.session.state.value)
+        }
+
+    @Test
+    fun `GIVEN clearing the credential state fails WHEN invalidating the session THEN it still completes`() =
+        runTest {
+            val h = googleHarness()
+            h.useCase()(succeeding())
+            h.googleSupport.clearFailsWith = IllegalStateException("no provider")
+
+            h.auth.invalidateSession()
+
+            assertEquals(1, h.googleSupport.cleared)
+            assertEquals(AuthState.SignedOut, h.session.state.value)
+        }
 }

@@ -8,7 +8,8 @@ interface GoogleCredentialRequester {
 
     /**
      * Sends [GoogleNonce.hashed] to Google and returns the token with [GoogleNonce.raw]. Cancelling the calling
-     * coroutine dismisses the sheet; every other outcome is a [GoogleCredentialResult], never an exception.
+     * coroutine dismisses the sheet where the platform allows it; every other outcome is a [GoogleCredentialResult],
+     * never an exception.
      */
     suspend fun request(nonce: GoogleNonce): GoogleCredentialResult
 }

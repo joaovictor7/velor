@@ -3,7 +3,8 @@ package app.velor.core.security.di
 import app.velor.core.domain.provider.GoogleSignInSupport
 import app.velor.core.security.biometric.BiometricAvailabilityProvider
 import app.velor.core.security.biometric.IosBiometricAvailabilityProvider
-import app.velor.core.security.google.UnavailableGoogleSignInSupport
+import app.velor.core.security.google.IosGoogleSignInConfigProvider
+import app.velor.core.security.google.IosGoogleSignInSupport
 import org.koin.core.module.Module
 import org.koin.core.module.dsl.singleOf
 import org.koin.dsl.bind
@@ -11,5 +12,6 @@ import org.koin.dsl.module
 
 internal actual val coreSecurityPlatformModule: Module = module {
     singleOf(::IosBiometricAvailabilityProvider) bind BiometricAvailabilityProvider::class
-    singleOf(::UnavailableGoogleSignInSupport) bind GoogleSignInSupport::class
+    singleOf(::IosGoogleSignInConfigProvider)
+    singleOf(::IosGoogleSignInSupport) bind GoogleSignInSupport::class
 }

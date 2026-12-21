@@ -1,10 +1,20 @@
+import org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi
+
 plugins {
     alias(libs.plugins.velor.kmp.library)
     alias(libs.plugins.velor.kmp.compose)
     alias(libs.plugins.velor.kmp.test)
 }
 
+@OptIn(ExperimentalKotlinGradlePluginApi::class)
 kotlin {
+    swiftPMDependencies {
+        swiftPackage(
+            url = "https://github.com/google/GoogleSignIn-iOS.git",
+            version = "10.1.0",
+            products = listOf("GoogleSignIn"),
+        )
+    }
     sourceSets {
         commonMain.dependencies {
             api(projects.core.domain)

@@ -81,13 +81,22 @@ internal class AuthRepositoryImpl(
         } finally {
             withContext(NonCancellable) {
                 sessionManager.invalidate()
-                try {
-                    googleSignInSupport.clearCredentialState()
-                } catch (ignored: Throwable) {
-                }
+                clearGoogleCredentialState()
             }
         }
     }
 
-    override suspend fun invalidateSession() = sessionManager.invalidate()
+    override suspend fun invalidateSession() {
+        withContext(NonCancellable) {
+            sessionManager.invalidate()
+            clearGoogleCredentialState()
+        }
+    }
+
+    private suspend fun clearGoogleCredentialState() {
+        try {
+            googleSignInSupport.clearCredentialState()
+        } catch (ignored: Throwable) {
+        }
+    }
 }

@@ -161,6 +161,7 @@
 				AA000000000000000000002B,
 				AA000000000000000000002C,
 				AA0000000000000000000070,
+				AA0000000000000000000071,
 			);
 			buildRules = (
 			);
@@ -259,6 +260,26 @@
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
 			shellScript = "PLIST=\"$SRCROOT/Firebase/$VELOR_ENVIRONMENT/GoogleService-Info.plist\"\nif [ -f \"$PLIST\" ]; then\n  cp \"$PLIST\" \"$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/GoogleService-Info.plist\"\nfi\n";
+		};
+		AA0000000000000000000071 = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+				"$(TARGET_BUILD_DIR)/$(INFOPLIST_PATH)",
+			);
+			name = "Google Sign-In URL Scheme";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "SOURCE=\"$SRCROOT/Firebase/$VELOR_ENVIRONMENT/GoogleService-Info.plist\"\nTARGET=\"$TARGET_BUILD_DIR/$INFOPLIST_PATH\"\nPLIST_BUDDY=/usr/libexec/PlistBuddy\n\"$PLIST_BUDDY\" -c \"Delete :CFBundleURLTypes\" \"$TARGET\" >/dev/null 2>&1\n[ -f \"$SOURCE\" ] || exit 0\nSCHEME=$(\"$PLIST_BUDDY\" -c \"Print :REVERSED_CLIENT_ID\" \"$SOURCE\" 2>/dev/null)\n[ -n \"$SCHEME\" ] || exit 0\n\"$PLIST_BUDDY\" \\\n  -c \"Add :CFBundleURLTypes array\" \\\n  -c \"Add :CFBundleURLTypes:0 dict\" \\\n  -c \"Add :CFBundleURLTypes:0:CFBundleURLSchemes array\" \\\n  -c \"Add :CFBundleURLTypes:0:CFBundleURLSchemes:0 string $SCHEME\" \\\n  \"$TARGET\"\nexit 0\n";
 		};
 /* End PBXShellScriptBuildPhase section */
 

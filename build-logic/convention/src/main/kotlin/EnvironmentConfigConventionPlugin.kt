@@ -3,6 +3,7 @@ import enums.Flavor
 import extension.velorNamespace
 import modularization.GenerateEnvironmentConfigTask
 import modularization.bffBaseUrl
+import modularization.googleWebClientId
 import modularization.optionalProperty
 import modularization.velorVersionCode
 import modularization.velorVersionName
@@ -24,6 +25,8 @@ internal class EnvironmentConfigConventionPlugin : Plugin<Project> {
                 packageName.set("$velorNamespace.config")
                 developBffUrl.set(bffBaseUrl(Flavor.DEVELOP))
                 productionBffUrl.set(bffBaseUrl(Flavor.PRODUCTION))
+                developGoogleWebClientId.set(googleWebClientId(Flavor.DEVELOP))
+                productionGoogleWebClientId.set(googleWebClientId(Flavor.PRODUCTION))
                 webEnvironment.set(flavor.map { it.toString() })
                 webDebuggable.set(flavor.map { it != Flavor.PRODUCTION })
                 webApplicationId.set(flavor.map { it.suffixed(AppConfig.APPLICATION_ID, ".") })

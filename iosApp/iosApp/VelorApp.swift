@@ -1,4 +1,5 @@
 import SwiftUI
+import Shared
 
 @main
 struct VelorApp: App {
@@ -7,6 +8,9 @@ struct VelorApp: App {
     var body: some Scene {
         WindowGroup {
             ContentView()
+                .onOpenURL { url in
+                    _ = OpenUrlKt.handleOpenUrl(url: url)
+                }
         }
     }
 }

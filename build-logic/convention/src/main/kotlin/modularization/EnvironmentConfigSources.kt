@@ -21,6 +21,14 @@ internal abstract class GenerateEnvironmentConfigTask : DefaultTask() {
     abstract val productionBffUrl: Property<String>
 
     @get:Input
+    @get:Optional
+    abstract val developGoogleWebClientId: Property<String>
+
+    @get:Input
+    @get:Optional
+    abstract val productionGoogleWebClientId: Property<String>
+
+    @get:Input
     abstract val webApplicationId: Property<String>
 
     @get:Input
@@ -59,6 +67,8 @@ internal abstract class GenerateEnvironmentConfigTask : DefaultTask() {
 
     @TaskAction
     fun generate() {
+        val developGoogle = developGoogleWebClientId.orNull.asNullableKotlinLiteral()
+        val productionGoogle = productionGoogleWebClientId.orNull.asNullableKotlinLiteral()
         write(
             commonOutputDirectory.get().asFile,
             "EnvironmentConfig",
@@ -69,9 +79,17 @@ internal abstract class GenerateEnvironmentConfigTask : DefaultTask() {
             |    const val DEVELOP_BFF_URL = ${developBffUrl.get().asKotlinLiteral()}
             |    const val PRODUCTION_BFF_URL = ${productionBffUrl.get().asKotlinLiteral()}
             |
+            |    val DEVELOP_GOOGLE_WEB_CLIENT_ID: String? = $developGoogle
+            |    val PRODUCTION_GOOGLE_WEB_CLIENT_ID: String? = $productionGoogle
+            |
             |    fun bffUrl(flavor: Flavor): String = when (flavor) {
             |        Flavor.DEVELOP -> DEVELOP_BFF_URL
             |        Flavor.PRODUCTION -> PRODUCTION_BFF_URL
+            |    }
+            |
+            |    fun googleWebClientId(flavor: Flavor): String? = when (flavor) {
+            |        Flavor.DEVELOP -> DEVELOP_GOOGLE_WEB_CLIENT_ID
+            |        Flavor.PRODUCTION -> PRODUCTION_GOOGLE_WEB_CLIENT_ID
             |    }
             |}
             """.trimMargin(),
