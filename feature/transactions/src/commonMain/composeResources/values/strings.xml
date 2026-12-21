@@ -234,7 +234,7 @@
     <string name="tx_quick_warning_installments_unclear">I did not take that number as installments. To split it, use the installments option.</string>
     <string name="tx_quick_warning_installment_value_not_applied">The installment value was not applied because the amount or the installments were already set by you.</string>
     <string name="tx_quick_warning_installment_value_unclear">I could not tell whether the amount is for each installment or the total. Check after applying.</string>
-    <string name="tx_quick_suggestion_label">Complete with %1$s</string>
+    <string name="tx_quick_repeat_action">Fill in with this entry</string>
     <string name="tx_quick_not_understood">I did not understand</string>
     <string name="tx_series_differs">This one has its own values. The form shows the series values, and what you do not change stays as it is on this one.</string>
     <string name="tx_invoice_title">%1$s statement</string>

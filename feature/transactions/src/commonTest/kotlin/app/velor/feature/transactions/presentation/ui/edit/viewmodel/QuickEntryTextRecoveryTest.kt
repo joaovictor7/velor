@@ -28,10 +28,8 @@ import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.update
 import kotlin.test.Test
-import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
-import kotlin.test.assertTrue
 
 class QuickEntryTextRecoveryTest : BaseTest() {
 
@@ -60,7 +58,6 @@ class QuickEntryTextRecoveryTest : BaseTest() {
             interpret = InterpretQuickEntryUseCase(),
             contextSource = source,
             asyncTaskUtils = AsyncTaskUtils(mock<AnalyticSender>(MockMode.autoUnit), TransactionEditScreenAnalytic),
-            suggestionDispatcher = Dispatchers.Unconfined,
         )
     }
 
@@ -76,16 +73,6 @@ class QuickEntryTextRecoveryTest : BaseTest() {
         assertNull(state.value.quick.draft)
         quick.type("mercado 160 nubank")
         assertNotNull(state.value.quick.draft)
-        scope.cancel()
-    }
-
-    @Test
-    fun `GIVEN a working context WHEN typing the start of a word THEN suggestions show and clear on a space`() {
-        val quick = quickText(failures = 0)
-        quick.type("mercado ont")
-        assertEquals(listOf("ontem"), state.value.quick.suggestions.map { it.text })
-        quick.type("mercado ontem ")
-        assertTrue(state.value.quick.suggestions.isEmpty())
         scope.cancel()
     }
 }

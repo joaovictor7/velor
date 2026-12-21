@@ -53,8 +53,7 @@ import app.velor.feature.transactions.analytic.screen.TransactionEditScreenAnaly
 import app.velor.feature.transactions.domain.quickentry.GetQuickEntryContextUseCase
 import app.velor.feature.transactions.domain.quickentry.InterpretQuickEntryUseCase
 import app.velor.feature.transactions.presentation.message.TransactionMessage
-import app.velor.feature.transactions.domain.quickentry.QuickSuggestion
-import kotlinx.coroutines.CoroutineDispatcher
+import app.velor.feature.transactions.domain.quickentry.RepeatableEntry
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asSharedFlow
@@ -91,7 +90,6 @@ internal class TransactionEditViewModel(
     private val interpretQuickEntry: InterpretQuickEntryUseCase,
     private val quickEntryContext: GetQuickEntryContextUseCase,
     private val asyncTaskUtils: AsyncTaskUtils,
-    suggestionDispatcher: CoroutineDispatcher? = null,
 ) : BaseViewModel(), UiState<TransactionEditUiState>, UiEvent<TransactionEditUiEvent>, TransactionEditIntentReceiver {
 
     override val intentReceiver = this
@@ -127,9 +125,7 @@ internal class TransactionEditViewModel(
     private var storedSeries: TransactionSeries? = null
     private var seriesMembers: List<FinancialTransaction> = emptyList()
     private val quickText =
-        QuickEntryText(
-            _uiState, viewModelScope, interpretQuickEntry, quickEntryContext, asyncTaskUtils, suggestionDispatcher,
-        )
+        QuickEntryText(_uiState, viewModelScope, interpretQuickEntry, quickEntryContext, asyncTaskUtils)
     private val saver = TransactionSaver(
         transactionId = key.transactionId,
         saveTransaction = saveTransaction,
@@ -401,8 +397,11 @@ internal class TransactionEditViewModel(
         refreshStatementMoves()
     }
 
-    override fun applySuggestion(suggestion: QuickSuggestion) =
-        setDescription(quickText.applySuggestion(suggestion))
+    override fun applyRepeat(entry: RepeatableEntry) {
+        quickText.applyRepeat(entry)
+        _uiState.update { it.withCounterNormalized().withCategoryLead(reveal = true) }
+        refreshStatementMoves()
+    }
 
     override fun save() {
         val state = _uiState.value

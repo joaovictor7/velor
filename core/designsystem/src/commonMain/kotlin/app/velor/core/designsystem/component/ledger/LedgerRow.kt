@@ -66,7 +66,8 @@ private val flowIconSize = VelorTheme.sizing.iconXl
  * category [icon] or the [sigla]. [supporting] replaces [meta]; a [note] replaces both and the status badge. A
  * [resolved] row shows a filled check in the place of the pay button, which is a button too when [onMarkPending] is
  * given ([payStateDescription] is then its spoken state); with neither, the amount goes up to the edge. An [unsent]
- * row has a dashed outline around its leading mark and says it is not in the account yet.
+ * row has a dashed outline around its leading mark and says it is not in the account yet. [onClickLabel] is what the
+ * row's action is called for a screen reader; [divider] false drops the line under the row.
  */
 @Composable
 fun LedgerRow(
@@ -93,6 +94,8 @@ fun LedgerRow(
     resolved: Boolean = false,
     statementMonth: Int? = null,
     unsent: Boolean = false,
+    onClickLabel: String? = null,
+    divider: Boolean = true,
     onClick: () -> Unit,
 ) {
     val rowShape = RoundedCornerShape(VelorTheme.radius.small)
@@ -108,7 +111,7 @@ fun LedgerRow(
                     .weight(1f)
                     .clip(rowShape)
                     .pointerInteraction(shape = rowShape)
-                    .clickable(role = Role.Button, onClick = onClick)
+                    .clickable(role = Role.Button, onClickLabel = onClickLabel, onClick = onClick)
                     .semantics { unsentSpoken?.let { stateDescription = it } }
                     .padding(start = rowHorizontalPadding, top = rowVerticalPadding, bottom = rowVerticalPadding),
                 verticalAlignment = Alignment.CenterVertically,
@@ -175,7 +178,7 @@ fun LedgerRow(
                 )
             }
         }
-        Divider()
+        if (divider) Divider()
     }
 }
 

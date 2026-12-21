@@ -201,7 +201,7 @@ internal fun TransactionEditScreen(
             },
         )
     }
-    val typingQuick = imeOpen && quickPreview != null
+    val typingQuick = imeOpen && (quickPreview != null || uiState.quick.repeats.isNotEmpty())
     val keypad: @Composable (Modifier) -> Unit = { keypadModifier ->
         AmountKeypad(
             modifier = keypadModifier,
@@ -450,8 +450,8 @@ private fun EntryBody(
                 inputTransformation = textLimit(FinanceLimits.DESCRIPTION_MAX_LENGTH).then(capitalizeFirstLetter()),
             )
         }
-        if (uiState.quick.suggestions.isNotEmpty()) {
-            QuickSuggestionRow(suggestions = uiState.quick.suggestions, onExecuteIntent = onExecuteIntent)
+        if (uiState.quick.repeats.isNotEmpty()) {
+            RepeatEntryCards(uiState = uiState, entries = uiState.quick.repeats, onExecuteIntent = onExecuteIntent)
         }
         if (quickPreview != null) {
             QuickEntryCard(uiState = uiState, preview = quickPreview, onExecuteIntent = onExecuteIntent)

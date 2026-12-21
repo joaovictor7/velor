@@ -118,7 +118,6 @@ val featureTransactionsModule = module {
             interpretQuickEntry = get(),
             quickEntryContext = get(),
             asyncTaskUtils = AsyncTaskUtils(get(), TransactionEditScreenAnalytic),
-            suggestionDispatcher = get<DispatcherProvider>().default,
         )
     }
 }
