@@ -2,6 +2,7 @@ import appconfig.AppConfig
 import enums.Flavor
 import extension.velorNamespace
 import modularization.GenerateEnvironmentConfigTask
+import modularization.appCheckRecaptchaSiteKey
 import modularization.bffBaseUrl
 import modularization.googleWebClientId
 import modularization.optionalProperty
@@ -52,6 +53,8 @@ internal class EnvironmentConfigConventionPlugin : Plugin<Project> {
                 firebaseMeasurementId.set(
                     optionalProperty("velor.firebase.web.measurementId", "VELOR_FIREBASE_WEB_MEASUREMENT_ID"),
                 )
+                developRecaptchaSiteKey.set(appCheckRecaptchaSiteKey(Flavor.DEVELOP))
+                productionRecaptchaSiteKey.set(appCheckRecaptchaSiteKey(Flavor.PRODUCTION))
                 commonOutputDirectory.set(layout.buildDirectory.dir("generated/velor/environmentConfig/common"))
                 wasmJsOutputDirectory.set(layout.buildDirectory.dir("generated/velor/environmentConfig/wasmJs"))
             }

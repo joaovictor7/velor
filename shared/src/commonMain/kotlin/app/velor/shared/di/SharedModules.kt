@@ -18,7 +18,7 @@ import app.velor.feature.transactions.di.featureTransactionsModule
 import org.koin.core.module.Module
 
 /**
- * Modules shared by every platform. [coreAnalyticModule] and, on Android and iOS, [coreSecurityModule] resolve
+ * Modules shared by every platform. [coreAnalyticModule] and [coreSecurityModule] resolve
  * their Firebase guard from [coreDataModule], which on iOS gets the setup that precedes Firebase from
  * [coreSecurityModule]. [coreNetworkModule] gets its ID token provider from [coreAuthModule] and its App Check
  * token provider from [coreSecurityModule]. They must always be loaded together.

@@ -40,5 +40,8 @@ kotlin {
             implementation(libs.androidx.credentials.play.services.auth)
             implementation(libs.google.id)
         }
+        wasmJsMain.dependencies {
+            implementation(libs.firebase.app)
+        }
     }
 }

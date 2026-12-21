@@ -118,7 +118,7 @@ feature/
 | `core:router` | `NavGraph`, `RootFeatureNavGraph` (abas e tela do botão de lançar), `SettingsEntryProvider`/`SettingsEntry` (linhas que uma feature acrescenta em Ajustes), `RootTabSlot`, `RootTab`, `RootNavKey`, `SettingsNavKey`, `rememberNavGraphBackStack` |
 | `core:ui` | `BaseViewModel`, `UiState`, `UiEvent`, `Intent`, `IntentReceiver`, `AsyncTaskUtils`, `FormStatus` |
 | `core:designsystem` | `VelorTheme`, tokens (`Spacing`, `Sizing`, `Radius`, `Stroke`, `Elevation`), componentes (incluindo `ToastCenter`/`ToastProvider`, `ConfirmDialog`, `ListRow` e `SwitchRow`), `NavGraph` dos diálogos e `LocalReduceMotion` (preferência de reduzir movimento lida por plataforma; animações decorativas de entrada ficam estáticas quando ativa) |
-| `core:security` | `BiometricAuthenticator`, `rememberBiometricAuthenticator()`; `rememberGoogleCredentialRequester()` e `GoogleSignInSupport` (Credential Manager no Android, GoogleSignIn-iOS no iOS, "indisponível" na Web); `CipherProvider` só no Android, com um alias para a sessão e outro para a chave do banco; registra o `AppCheckTokenProvider` (Firebase App Check no Android e no iOS, NoOp na Web; seção 10) |
+| `core:security` | `BiometricAuthenticator`, `rememberBiometricAuthenticator()`; `rememberGoogleCredentialRequester()` e `GoogleSignInSupport` (Credential Manager no Android, GoogleSignIn-iOS no iOS, "indisponível" na Web); `CipherProvider` só no Android, com um alias para a sessão e outro para a chave do banco; registra o `AppCheckTokenProvider` (Firebase App Check nas três plataformas; sem provedor configurado, NoOp; seção 10) |
 | `feature:login` | `WelcomeNavKey`, `SignInNavKey`, `SignUpNameNavKey`, `SignUpPasswordNavKey`, `CheckEmailNavKey`, `ConsentNavKey`, `UnavailableNavKey` e `DevServerNavKey` (`isOverrideAllowed`); avisos por `Messenger<LoginMessage>`; `LoginLayout` (herói curto com VELOR, barra de 3 passos e título; no largo, timeline e gráfico à esquerda e formulário à direita), `LastAccessPreview` e `LastAccessViewModel` (último acesso via `LastAccessSnapshotRepository`, seção 20; sem resumo guardado mostra um exemplo fixo) |
 | `feature:root` | `RootScreen`: `AppScaffold` com barra inferior, botão de lançar, destinos provisórios e estados do banco (seção 22) |
 | `feature:accounts` | Aba Contas (`AccountsNavKey`), detalhe (`AccountDetailNavKey`) e formulário (`AccountEditNavKey`): lista com totais, saldo e previsto, ajuste de saldo, arquivar e excluir com Desfazer (seção 22) |
@@ -186,7 +186,7 @@ val sharedModules: List<Module> = listOf(
 expect val platformModules: List<Module>
 ```
 
-  `coreAnalyticModule` e, no Android e no iOS, `coreSecurityModule` resolvem a guarda do Firebase a partir de `coreDataModule` (que no iOS recebe do `coreSecurityModule` a `FirebasePreconfiguration`), e `coreNetworkModule` recebe o `AuthTokenProvider` do `coreAuthModule` e o `AppCheckTokenProvider` do `coreSecurityModule`; esses módulos sempre vão juntos.
+  `coreAnalyticModule` e `coreSecurityModule` resolvem a guarda do Firebase a partir de `coreDataModule` (que no iOS recebe do `coreSecurityModule` a `FirebasePreconfiguration`), e `coreNetworkModule` recebe o `AuthTokenProvider` do `coreAuthModule` e o `AppCheckTokenProvider` do `coreSecurityModule`; esses módulos sempre vão juntos.
 - `platformModules`: Android é vazio (o `BuildConfigProvider` fica no `androidApp`, cujo `appModule` também inclui o `appCheckModule` do flavor); iOS traz `IosBuildConfigProvider`; Web traz `WebBuildConfigProvider`.
 - **`NavGraph` nomeados**: cada módulo registra o seu grafo com qualifier (`factory<NavGraph>(named("feature_login"))`, `factory<NavGraph>(named("feature_settings"))`), então `getAll<NavGraph>()` devolve todos sem "override". A raiz de cada aba faz bind **somente** como `RootFeatureNavGraph` (`named("feature_x_tab")`); as telas cheias da mesma feature ficam num `NavGraph` próprio (`named("feature_x")`).
 - **Ponto de entrada**:
@@ -291,7 +291,7 @@ O Analytics (nas três plataformas) depende de o projeto Firebase estar vinculad
 
 ### App Check (Android)
 
-O BFF recebe em `X-Firebase-AppCheck` um token que atesta a instância do app. No Android ele vem do SDK oficial do Firebase App Check, em `core:security` (pacote `appcheck`: o provedor em `mobileMain`, a chamada ao SDK em `androidMain`); o iOS é descrito em "App Check (iOS)" e a Web ainda não envia token. Sem Firebase configurado o provedor devolve `null`. A fábrica de atestação é instalada uma única vez, na primeira obtenção de token (inclusive quando quem pede é a sincronização em segundo plano, sem Activity).
+O BFF recebe em `X-Firebase-AppCheck` um token que atesta a instância do app. No Android ele vem do SDK oficial do Firebase App Check, em `core:security` (pacote `appcheck`: o provedor em `commonMain`, a chamada ao SDK em `androidMain`); o iOS e a Web são descritos em "App Check (iOS)" e "App Check (Web)". Sem Firebase configurado o provedor devolve `null`. A fábrica de atestação é instalada uma única vez, na primeira obtenção de token (inclusive quando quem pede é a sincronização em segundo plano, sem Activity).
 
 | Flavor | Provedor | Como é escolhido |
 |---|---|---|
@@ -322,7 +322,7 @@ Referências: [Play Integrity](https://firebase.google.com/docs/app-check/androi
 
 ### App Check (iOS)
 
-O token vem do produto `FirebaseAppCheck` do `firebase-ios-sdk`, ligado ao `core:security` por `swiftPMDependencies` (mesmo pacote que o GitLive usa, portanto uma só cópia do Firebase). A porta, o header e a falha aberta são os mesmos do Android, e a classe `AppCheckTokenProviderImpl` (`mobileMain`) atende os dois. Sem Firebase configurado o token é `null`.
+O token vem do produto `FirebaseAppCheck` do `firebase-ios-sdk`, ligado ao `core:security` por `swiftPMDependencies` (mesmo pacote que o GitLive usa, portanto uma só cópia do Firebase). A porta, o header e a falha aberta são os mesmos do Android, e a classe `AppCheckTokenProviderImpl` (`commonMain`) atende as três plataformas. Sem Firebase configurado o token é `null`.
 
 | `VELOR_ENVIRONMENT` | Provedor |
 |---|---|
@@ -354,6 +354,47 @@ O simulador e o iPhone geram tokens diferentes: cadastre um para cada, com nomes
 No simulador não há atestação válida de produção: use o ambiente de desenvolvimento. Só ative a exigência (enforcement) depois que os builds de produção obtiverem token.
 
 Referências: [App Attest](https://firebase.google.com/docs/app-check/ios/app-attest-provider), [provedor de depuração no iOS](https://firebase.google.com/docs/app-check/ios/debug-provider).
+
+### App Check (Web)
+
+O token vem do `firebase/app-check` do Firebase JS SDK, declarado como `external` em `core:security` (`wasmJsMain`, pacote `appcheck`) e aplicado ao mesmo app Firebase que o GitLive inicializa (`Firebase.app.js`), com uma só cópia do SDK no bundle. A porta, o header, a falha aberta e a classe `AppCheckTokenProviderImpl` são os mesmos do Android e do iOS. Sem Firebase configurado o token é `null`.
+
+| `velor.environment` | Provedor | Chave do site |
+|---|---|---|
+| `develop` (padrão) | depuração (`self.FIREBASE_APPCHECK_DEBUG_TOKEN = true`) | opcional; sem ela o SDK recebe um provedor vazio e o script do reCAPTCHA não é carregado |
+| `production` | reCAPTCHA Enterprise | obrigatória; sem ela o App Check não é instalado e a chamada segue sem o header |
+
+A depuração só é ligada quando o ambiente do build é exatamente `develop`. O build nunca recebe nem embute um token de depuração: o SDK gera um por navegador e o guarda no IndexedDB daquela origem.
+
+O App Check é instalado uma única vez, na primeira obtenção de token e depois da inicialização do Firebase. A renovação automática fica desligada (`isTokenAutoRefreshEnabled: false`), porque cada renovação gasta uma avaliação do reCAPTCHA; o token em cache é reutilizado enquanto vale e um novo é pedido sob demanda. Como no Android, **não** ative a exigência (enforcement) em produtos do Firebase, como o Authentication, sem antes mover a instalação para a abertura do app.
+
+**Propriedades** (opcionais; mesma ordem de busca das demais propriedades `velor.*`: `-P`/`gradle.properties`, `local.properties`, ambiente):
+
+| Propriedade | Variável de ambiente |
+|---|---|
+| `velor.appcheck.recaptchaSiteKey.dev` | `VELOR_APPCHECK_RECAPTCHA_SITE_KEY_DEV` |
+| `velor.appcheck.recaptchaSiteKey.prod` | `VELOR_APPCHECK_RECAPTCHA_SITE_KEY_PROD` |
+
+A chave do site é pública (vai no bundle). A task `generateEnvironmentConfig` a grava em `WebAppCheckConfig` (`core:domain`, `wasmJs`). A configuração `velor.firebase.web.*` e o ambiente precisam ser do mesmo projeto Firebase.
+
+**Configuração de `develop`** (projeto `velor-dev-app`, app Web)
+
+1. No [console do Firebase](https://console.firebase.google.com), abra **Security > App Check > Apps** e confira o app Web. Se o console exigir um provedor registrado antes de aceitar tokens de depuração, registre-o com **reCAPTCHA Enterprise** (passos 1 e 2 de `production`, no projeto `velor-dev-app`) e informe a chave em `velor.appcheck.recaptchaSiteKey.dev`, incluindo nos domínios o endereço usado no desenvolvimento. Essa chave não pode ser a de produção.
+2. Rode o app (`./gradlew :webApp:wasmJsBrowserDevelopmentRun`), abra-o com o console do navegador visível e faça uma ação que chame o BFF, como entrar na conta.
+3. Copie o UUID da linha `Firebase App Check debug token:`, que o próprio SDK imprime no console.
+4. Em **Security > App Check > Apps**, abra o menu de três pontos do app Web, selecione **Manage debug tokens** e cadastre o token.
+
+Cada navegador, perfil ou origem (porta incluída) gera um token próprio, e limpar os dados do site gera outro. O token é um **segredo**, com os mesmos cuidados do Android: nada de commit, PR, card, chat, captura de tela ou log compartilhado; se vazar, apague-o em **Manage debug tokens**. Não publique um build de `develop` em endereço aberto.
+
+**Configuração de `production`** (projeto `velor-82437`, app Web)
+
+1. No console do Google Cloud do projeto `velor-82437`, abra **Google Cloud Fraud Defense** (reCAPTCHA), ative a reCAPTCHA Enterprise API se for pedido e, em **Keys > Create key**, escolha **Application type: Web**, do tipo por pontuação (score-based, sem desafio de caixa de seleção). Mantenha a verificação de domínio ligada e cadastre só os domínios em que o app de produção é publicado. **Nunca** inclua `localhost` na chave de produção: qualquer pessoa poderia obter token rodando o app na própria máquina.
+2. No console do Firebase, em **Security > App Check > Apps**, registre o app Web com o provedor **reCAPTCHA Enterprise** e informe a chave do site. O TTL padrão do token é de 1 hora e a pontuação mínima padrão é 0,5.
+3. Gere o build com `-Pvelor.environment=production`, a configuração `velor.firebase.web.*` de produção e `velor.appcheck.recaptchaSiteKey.prod` (ou `VELOR_APPCHECK_RECAPTCHA_SITE_KEY_PROD`).
+
+**Cota.** O reCAPTCHA é gratuito até 10.000 avaliações por mês, somadas em toda a organização. Sem faturamento ativo no projeto, o que passar disso é recusado com erro `429` até o mês seguinte: a Web deixa de obter token e as chamadas seguem sem o header (o que o BFF recusa se exigir App Check). Com faturamento ativo, o excedente é cobrado.
+
+Referências: [reCAPTCHA Enterprise na Web](https://firebase.google.com/docs/app-check/web/recaptcha-enterprise-provider), [provedor de depuração na Web](https://firebase.google.com/docs/app-check/web/debug-provider), [criar chave](https://docs.cloud.google.com/recaptcha/docs/create-key-website), [faixas e preços](https://docs.cloud.google.com/recaptcha/docs/compare-tiers) e [faturamento](https://docs.cloud.google.com/recaptcha/docs/billing-information).
 
 ---
 
@@ -611,7 +652,7 @@ O app fala com o BFF (Ktor) pelo contrato publicado `app.velor:contract` (rotas,
   No emulador Android o `localhost` do padrão não alcança o computador: use `adb reverse tcp:8080 tcp:8080` ou defina `velor.bff.devUrl=http://10.0.2.2:8080`. No iPhone físico, defina `velor.bff.devUrl` com o IP do computador (por exemplo `http://192.168.0.10:8080`). Sem URL de produção definida, o cliente falha com `ApiError.EndpointNotConfigured`.
 - **Override no develop**: `BffEndpointRepository` (contrato em `core:domain`, implementação em `core:data` sobre o `PreferenceDataSource`) permite `setOverride(url)` e `clearOverride()` só quando o flavor não é production; em production o override é ignorado. A URL é validada por `BffBaseUrl.normalize` (http/https, host e porta opcional, sem caminho). `BffClient` lê a base a cada request, então a troca vale sem reiniciar o app. `BffHealthRepository` (contrato em `core:domain`, implementação `BffHealthRepositoryImpl` em `core:network`) faz `GET {base}/health` (sem credencial, timeout de 5 s) e aceita uma URL candidata para testar antes de salvar; o `feature:login` depende só do contrato.
 - **Plugin do cliente** (`BffPlugin`, instalado no `BffClient` e no `BffPublicClient`; só o primeiro recebe o `AuthTokenProvider` e o `SessionEvents`): aplica a base URL, `X-Request-Id` (UUID) e `Authorization: Bearer` quando o `AuthTokenProvider` devolve token (implementado pelo `SessionManager` do `core:auth`). Em `401 TOKEN_EXPIRED`, pede `getIdToken(forceRefresh = true)` e repete a requisição uma vez; em `401 UNAUTHENTICATED`, emite `SessionEvent(rejectedToken)` em `SessionEvents` (`core:domain`), com o token que o servidor recusou. O log HTTP fora de release registra por padrão só método, caminho (sem query) e status, nunca cabeçalhos; o corpo só sai para as rotas da lista `LOGGED_BODY_PATHS` em `HttpClientBuilder`, então uma rota nova nasce protegida. Outros códigos não são repetidos. O Bearer padrão do `ktor-client-auth` não é usado porque renovaria em todo 401.
-- **App Check** (no `BffPlugin`, portanto nos dois clientes): a porta `AppCheckTokenProvider` (`core:domain`) fornece o token enviado em `X-Firebase-AppCheck` (`ApiHeaders.APP_CHECK`); o `coreSecurityPlatformModule` registra a implementação de cada alvo (no Android e no iOS, o Firebase App Check, seção 10; na Web, ainda o `NoAppCheckTokenProvider`, e a chamada segue sem o header). A falha é aberta e limitada: token nulo, erro ou mais de 5 s de espera mandam a requisição sem o header. Em `403 APP_CHECK_FAILED`, o plugin pede `getToken(forceRefresh = true)` e repete uma única vez, substituindo o header (o BFF recusa header repetido), independentemente da renovação por `TOKEN_EXPIRED`; sem token novo, ou se a repetição falhar, a resposta segue como erro e a sessão não é encerrada. No `core:auth` esse erro é `AuthError.AppNotVerified`, que mostra o texto genérico e continua indo para o relatório de erros.
+- **App Check** (no `BffPlugin`, portanto nos dois clientes): a porta `AppCheckTokenProvider` (`core:domain`) fornece o token enviado em `X-Firebase-AppCheck` (`ApiHeaders.APP_CHECK`); o `coreSecurityPlatformModule` registra a implementação de cada alvo (o Firebase App Check, seção 10; na Web de `production` sem chave reCAPTCHA, o `NoAppCheckTokenProvider`, e a chamada segue sem o header). A falha é aberta e limitada: token nulo, erro ou mais de 5 s de espera mandam a requisição sem o header. Em `403 APP_CHECK_FAILED`, o plugin pede `getToken(forceRefresh = true)` e repete uma única vez, substituindo o header (o BFF recusa header repetido), independentemente da renovação por `TOKEN_EXPIRED`; sem token novo, ou se a repetição falhar, a resposta segue como erro e a sessão não é encerrada. No `core:auth` esse erro é `AuthError.AppNotVerified`, que mostra o texto genérico e continua indo para o relatório de erros.
 - **Erros**: `ApiHandlerUtils.errorHandler` converte a resposta de erro em `ApiError.Server` (`httpStatus`, `code: ApiErrorCode?`, `requestId`, `details`, `retryAfterSeconds` no 429 e `retryable`). Código desconhecido cai no status HTTP. Falha de conectividade vira `ApiError.Network`. O `message` do servidor não é exposto: a UI traduz pelo `code`. `CancellationException` é sempre repassada.
 
 ### Login, sessão e conta

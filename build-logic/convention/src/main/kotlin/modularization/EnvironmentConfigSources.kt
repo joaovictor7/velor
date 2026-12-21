@@ -87,6 +87,14 @@ internal abstract class GenerateEnvironmentConfigTask : DefaultTask() {
     @get:Optional
     abstract val firebaseMeasurementId: Property<String>
 
+    @get:Input
+    @get:Optional
+    abstract val developRecaptchaSiteKey: Property<String>
+
+    @get:Input
+    @get:Optional
+    abstract val productionRecaptchaSiteKey: Property<String>
+
     @get:OutputDirectory
     abstract val commonOutputDirectory: DirectoryProperty
 
@@ -156,6 +164,8 @@ internal abstract class GenerateEnvironmentConfigTask : DefaultTask() {
             |}
             """.trimMargin(),
         )
+        val developSiteKey = developRecaptchaSiteKey.orNull.asNullableKotlinLiteral()
+        val productionSiteKey = productionRecaptchaSiteKey.orNull.asNullableKotlinLiteral()
         val wasmJsDirectory = wasmJsOutputDirectory.get().asFile
         write(
             wasmJsDirectory,
@@ -180,6 +190,24 @@ internal abstract class GenerateEnvironmentConfigTask : DefaultTask() {
             |    val APPLICATION_ID: String? = ${firebaseApplicationId.orNull.asNullableKotlinLiteral()}
             |    val PROJECT_ID: String? = ${firebaseProjectId.orNull.asNullableKotlinLiteral()}
             |    val MEASUREMENT_ID: String? = ${firebaseMeasurementId.orNull.asNullableKotlinLiteral()}
+            |}
+            """.trimMargin(),
+            clean = false,
+        )
+        write(
+            wasmJsDirectory,
+            "WebAppCheckConfig",
+            """
+            |import app.velor.core.domain.enums.Flavor
+            |
+            |object WebAppCheckConfig {
+            |    val DEVELOP_RECAPTCHA_SITE_KEY: String? = $developSiteKey
+            |    val PRODUCTION_RECAPTCHA_SITE_KEY: String? = $productionSiteKey
+            |
+            |    fun recaptchaSiteKey(flavor: Flavor): String? = when (flavor) {
+            |        Flavor.DEVELOP -> DEVELOP_RECAPTCHA_SITE_KEY
+            |        Flavor.PRODUCTION -> PRODUCTION_RECAPTCHA_SITE_KEY
+            |    }
             |}
             """.trimMargin(),
             clean = false,
