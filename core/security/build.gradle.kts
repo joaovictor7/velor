@@ -20,6 +20,7 @@ kotlin {
             api(projects.core.domain)
             implementation(libs.koin.core)
             implementation(libs.koin.compose)
+            implementation(libs.kotlin.json.serializable)
         }
         androidMain.dependencies {
             implementation(libs.androidx.biometric)

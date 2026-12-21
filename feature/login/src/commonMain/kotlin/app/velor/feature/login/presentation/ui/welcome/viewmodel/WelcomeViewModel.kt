@@ -4,7 +4,9 @@ import androidx.lifecycle.viewModelScope
 import app.velor.core.analytic.sender.AnalyticSender
 import app.velor.core.auth.usecase.SignInWithGoogleUseCase
 import app.velor.core.common.messaging.Messenger
+import app.velor.core.auth.usecase.GoogleSignInOutcome
 import app.velor.core.domain.model.auth.AuthError
+import app.velor.core.domain.model.auth.GoogleCredentialResult
 import app.velor.core.domain.provider.GoogleCredentialRequester
 import app.velor.core.domain.provider.GoogleSignInSupport
 import app.velor.core.domain.repository.BffEndpointRepository
@@ -41,6 +43,7 @@ internal class WelcomeViewModel(
         WelcomeUiState()
             .setShowDevServer(bffEndpointRepository.isOverrideAllowed)
             .setGoogleAvailable(googleSignInSupport.isAvailable)
+            .setGoogleNonce(signInWithGoogleUseCase.newNonce())
     )
     override val uiState = _uiState.asStateFlow()
 
@@ -61,6 +64,14 @@ internal class WelcomeViewModel(
     }
 
     override fun signInWithGoogle(requester: GoogleCredentialRequester) {
+        launchGoogleSignIn { signInWithGoogleUseCase(requester) }
+    }
+
+    override fun completeGoogleSignIn(credential: GoogleCredentialResult) {
+        launchGoogleSignIn { signInWithGoogleUseCase.complete(credential) }
+    }
+
+    private fun launchGoogleSignIn(attempt: suspend () -> GoogleSignInOutcome) {
         var started = false
         _uiState.update { state ->
             started = state.googleAvailable && !state.googleLoading
@@ -70,9 +81,11 @@ internal class WelcomeViewModel(
         viewModelScope.launch {
             asyncTaskUtils.runAsyncTask(
                 onError = { error -> messenger.show(error.toGoogleMessage()) },
-                onCompletion = { _uiState.update { it.setGoogleLoading(false) } },
+                onCompletion = {
+                    _uiState.update { it.setGoogleLoading(false).setGoogleNonce(signInWithGoogleUseCase.newNonce()) }
+                },
             ) {
-                signInWithGoogleUseCase(requester)
+                attempt()
             }
         }
     }

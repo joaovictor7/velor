@@ -26,6 +26,7 @@ import app.velor.core.ui.util.AsyncTaskUtils
 import app.velor.feature.login.analytic.screen.WelcomeScreenAnalytic
 import app.velor.feature.login.presentation.message.LoginMessage
 import dev.mokkery.MockMode
+import dev.mokkery.answering.calls
 import dev.mokkery.answering.returns
 import dev.mokkery.answering.throws
 import dev.mokkery.every
@@ -263,5 +264,83 @@ class WelcomeViewModelTest : BaseTest() {
         viewModel.signInWithGoogle(granting())
 
         assertEquals(listOf(LoginMessage.GoogleFailed), shown())
+    }
+
+    @Test
+    fun `GIVEN the opened screen WHEN reading the state THEN there is a nonce ready for the Web button`() {
+        assertTrue(viewModel().uiState.value.googleNonce != null)
+    }
+
+    @Test
+    fun `GIVEN a credential from the button WHEN completing THEN the BFF gets it and the nonce is renewed`() = runTest {
+        val viewModel = viewModel()
+        val nonce = viewModel.uiState.value.googleNonce!!
+
+        viewModel.completeGoogleSignIn(GoogleCredentialResult.Success("web-id-token", nonce.raw))
+
+        verifySuspend { auth.signInWithGoogle("web-id-token", nonce.raw) }
+        assertFalse(viewModel.uiState.value.googleLoading)
+        assertTrue(viewModel.uiState.value.googleNonce !== nonce)
+        assertTrue(shown().isEmpty())
+    }
+
+    @Test
+    fun `GIVEN a failure from the button WHEN completing THEN the failure message is shown and the nonce is renewed`() =
+        runTest {
+            val viewModel = viewModel()
+            val nonce = viewModel.uiState.value.googleNonce!!
+
+            viewModel.completeGoogleSignIn(GoogleCredentialResult.Failure(null))
+
+            assertEquals(listOf(LoginMessage.GoogleFailed), shown())
+            assertTrue(viewModel.uiState.value.googleNonce !== nonce)
+        }
+
+    @Test
+    fun `GIVEN the script could not load WHEN completing as unavailable THEN the unavailable message is shown`() =
+        runTest {
+            val viewModel = viewModel()
+
+            viewModel.completeGoogleSignIn(GoogleCredentialResult.Unavailable)
+
+            assertEquals(listOf(LoginMessage.GoogleUnavailable), shown())
+            assertFalse(viewModel.uiState.value.googleLoading)
+        }
+
+    @Test
+    fun `GIVEN the BFF is answering WHEN the button delivers another credential THEN it is not sent twice`() = runTest {
+        val gate = CompletableDeferred<Unit>()
+        everySuspend { auth.signInWithGoogle(any(), any()) } calls { gate.await() }
+        val viewModel = viewModel()
+        val nonce = viewModel.uiState.value.googleNonce!!
+
+        viewModel.completeGoogleSignIn(GoogleCredentialResult.Success("first", nonce.raw))
+        viewModel.completeGoogleSignIn(GoogleCredentialResult.Success("second", nonce.raw))
+
+        assertTrue(viewModel.uiState.value.googleLoading)
+        verifySuspend(VerifyMode.exactly(1)) { auth.signInWithGoogle(any(), any()) }
+
+        gate.complete(Unit)
+
+        assertFalse(viewModel.uiState.value.googleLoading)
+    }
+
+    @Test
+    fun `GIVEN the window is closed WHEN completing as cancelled THEN it is silent`() = runTest {
+        val viewModel = viewModel()
+
+        viewModel.completeGoogleSignIn(GoogleCredentialResult.Cancelled)
+
+        assertTrue(shown().isEmpty())
+        assertFalse(viewModel.uiState.value.googleLoading)
+    }
+
+    @Test
+    fun `GIVEN Google is unavailable WHEN the button delivers a credential THEN it is ignored`() = runTest {
+        val viewModel = viewModel(googleAvailable = false)
+
+        viewModel.completeGoogleSignIn(GoogleCredentialResult.Success("web-id-token", "raw"))
+
+        verifySuspend(VerifyMode.not) { auth.signInWithGoogle(any(), any()) }
     }
 }

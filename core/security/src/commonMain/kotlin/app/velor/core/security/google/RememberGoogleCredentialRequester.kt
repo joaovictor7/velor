@@ -8,7 +8,7 @@ import app.velor.core.domain.provider.GoogleCredentialRequester
  *
  * On Android it uses the Activity that hosts the composition and reports unavailable when there is none.
  * On iOS it presents from the top view controller and reports unavailable when the build has no Google
- * configuration. On Web every request reports unavailable.
+ * configuration. On Web every request reports unavailable: the token comes from [GoogleOfficialButton].
  */
 @Composable
 expect fun rememberGoogleCredentialRequester(): GoogleCredentialRequester

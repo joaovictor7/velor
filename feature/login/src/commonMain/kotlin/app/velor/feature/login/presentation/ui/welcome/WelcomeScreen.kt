@@ -4,11 +4,16 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
@@ -21,9 +26,16 @@ import app.velor.core.designsystem.component.button.enums.ButtonSize
 import app.velor.core.designsystem.component.button.enums.ButtonVariant
 import app.velor.core.designsystem.component.text.Text
 import app.velor.core.designsystem.component.text.enums.TextVariant
+import app.velor.core.designsystem.composition.LocalAppTheme
+import app.velor.core.designsystem.composition.LocalToastState
 import app.velor.core.designsystem.composition.LocalWindowWidthClass
+import app.velor.core.designsystem.extension.isDarkMode
 import app.velor.core.designsystem.theme.VelorTheme
 import app.velor.core.designsystem.window.WindowWidthClass
+import app.velor.core.domain.model.auth.GoogleCredentialResult
+import app.velor.core.security.google.GoogleOfficialButton
+import app.velor.core.security.google.GoogleButtonStatus
+import app.velor.core.security.google.googleOfficialButtonSupported
 import app.velor.core.security.google.rememberGoogleCredentialRequester
 import app.velor.core.router.model.NavigationModel
 import app.velor.core.ui.interfaces.Intent
@@ -52,6 +64,7 @@ import app.velor.core.designsystem.resources.ic_config_filled
 
 private val devServerTouchSize = VelorTheme.sizing.controlXs
 private val devServerIconSize = VelorTheme.sizing.iconMd
+private val googleButtonHeight = VelorTheme.sizing.controlMd
 
 @Composable
 internal fun WelcomeScreen(
@@ -61,9 +74,13 @@ internal fun WelcomeScreen(
     onNavigate: (NavigationModel) -> Unit = {},
     lastAccess: LastAccessState = LastAccessState.Sample,
 ) {
+    var leaving by remember { mutableStateOf(false) }
     UiEventsObserver(uiEvent) {
         when (it) {
-            is WelcomeUiEvent.NavigateTo -> onNavigate(it.navigationModel)
+            is WelcomeUiEvent.NavigateTo -> {
+                leaving = true
+                onNavigate(it.navigationModel)
+            }
         }
     }
     val googleRequester = rememberGoogleCredentialRequester()
@@ -83,16 +100,34 @@ internal fun WelcomeScreen(
             size = ButtonSize.Large,
             onClick = { onExecuteIntent(WelcomeIntent.OpenSignIn) },
         )
-        SocialButton(
-            modifier = Modifier.fillMaxWidth(),
-            text = stringResource(Res.string.login_provider_google),
-            glyph = "G",
-            enabled = uiState.googleAvailable,
-            loading = uiState.googleLoading,
-            compact = true,
-            contentDescription = stringResource(Res.string.login_continue_google),
-            onClick = { onExecuteIntent(WelcomeIntent.SignInWithGoogle(googleRequester)) },
-        )
+        val googleNonce = uiState.googleNonce
+        if (googleOfficialButtonSupported && uiState.googleAvailable && googleNonce != null) {
+            if (uiState.googleLoading) {
+                GoogleSocialButton(uiState = uiState, onClick = {})
+            } else {
+                GoogleOfficialButton(
+                    modifier = Modifier.height(googleButtonHeight),
+                    nonce = googleNonce,
+                    dark = LocalAppTheme.current.isDarkMode,
+                    visible = !leaving && LocalToastState.current?.current == null,
+                    onResult = { onExecuteIntent(WelcomeIntent.CompleteGoogleSignIn(it)) },
+                    fallback = { status ->
+                        GoogleSocialButton(
+                            uiState = uiState,
+                            loading = status == GoogleButtonStatus.Loading,
+                            onClick = {
+                                onExecuteIntent(WelcomeIntent.CompleteGoogleSignIn(GoogleCredentialResult.Unavailable))
+                            },
+                        )
+                    },
+                )
+            }
+        } else {
+            GoogleSocialButton(
+                uiState = uiState,
+                onClick = { onExecuteIntent(WelcomeIntent.SignInWithGoogle(googleRequester)) },
+            )
+        }
         if (!uiState.googleAvailable) {
             Text(
                 modifier = Modifier.fillMaxWidth(),
@@ -114,6 +149,20 @@ internal fun WelcomeScreen(
             textAlign = TextAlign.Center,
         )
     }
+}
+
+@Composable
+private fun GoogleSocialButton(uiState: WelcomeUiState, onClick: () -> Unit, loading: Boolean = uiState.googleLoading) {
+    SocialButton(
+        modifier = Modifier.fillMaxWidth(),
+        text = stringResource(Res.string.login_provider_google),
+        glyph = "G",
+        enabled = uiState.googleAvailable,
+        loading = loading,
+        compact = true,
+        contentDescription = stringResource(Res.string.login_continue_google),
+        onClick = onClick,
+    )
 }
 
 @Composable

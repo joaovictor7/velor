@@ -94,6 +94,52 @@ class SignInWithGoogleUseCaseTest {
     }
 
     @Test
+    fun `GIVEN a credential delivered by the platform WHEN completing THEN the token and its raw nonce go to the BFF`() =
+        runTest {
+            val h = googleHarness()
+            val useCase = h.useCase()
+            val nonce = useCase.newNonce()
+
+            val outcome = useCase.complete(GoogleCredentialResult.Success("web-id-token", nonce.raw))
+
+            assertEquals(GoogleSignInOutcome.SIGNED_IN, outcome)
+            assertIs<AuthState.SignedIn>(h.session.state.value)
+            val body = (h.requestsTo("/v1/auth/google").single().body as TextContent).text
+            assertTrue("web-id-token" in body)
+            assertTrue(h.requestsTo("/v1/me").isNotEmpty())
+        }
+
+    @Test
+    fun `GIVEN two attempts WHEN asking for nonces THEN each one is new and carries its own hash`() {
+        val useCase = googleHarness().useCase()
+
+        val first = useCase.newNonce()
+        val second = useCase.newNonce()
+
+        assertTrue(first.raw != second.raw)
+        assertEquals(GoogleNonceGenerator.of(first.raw).hashed, first.hashed)
+    }
+
+    @Test
+    fun `GIVEN a closed window WHEN completing THEN there is no error and nothing is called`() = runTest {
+        val h = googleHarness()
+
+        assertEquals(GoogleSignInOutcome.CANCELLED, h.useCase().complete(GoogleCredentialResult.Cancelled))
+        assertTrue(h.requests.isEmpty())
+    }
+
+    @Test
+    fun `GIVEN a failed or unavailable platform result WHEN completing THEN it throws the matching error`() = runTest {
+        val h = googleHarness()
+
+        assertFailsWith<AuthError.GoogleSignInUnavailable> {
+            h.useCase().complete(GoogleCredentialResult.Unavailable)
+        }
+        assertFailsWith<AuthError.Unknown> { h.useCase().complete(GoogleCredentialResult.Failure(null)) }
+        assertTrue(h.requests.isEmpty())
+    }
+
+    @Test
     fun `GIVEN a cancelled sheet WHEN signing in THEN nothing is called and there is no error`() = runTest {
         val h = googleHarness()
 

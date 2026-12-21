@@ -1,5 +1,6 @@
 package app.velor.feature.login.presentation.ui.welcome.viewmodel
 
+import app.velor.core.domain.model.auth.GoogleCredentialResult
 import app.velor.core.domain.provider.GoogleCredentialRequester
 import app.velor.core.ui.interfaces.Intent
 
@@ -25,6 +26,12 @@ internal sealed interface WelcomeIntent : Intent<WelcomeIntentReceiver> {
     class SignInWithGoogle(private val requester: GoogleCredentialRequester) : WelcomeIntent {
         override fun execute(intentReceiver: WelcomeIntentReceiver) {
             intentReceiver.signInWithGoogle(requester)
+        }
+    }
+
+    class CompleteGoogleSignIn(private val credential: GoogleCredentialResult) : WelcomeIntent {
+        override fun execute(intentReceiver: WelcomeIntentReceiver) {
+            intentReceiver.completeGoogleSignIn(credential)
         }
     }
 }
