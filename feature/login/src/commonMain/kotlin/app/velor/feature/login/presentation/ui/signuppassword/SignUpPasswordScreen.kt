@@ -161,7 +161,11 @@ internal fun SignUpPasswordScreen(
             loading = uiState.isLoading,
             onClick = { submit() },
         )
-        LegalText(template = Res.string.login_sign_up_terms)
+        LegalText(
+            template = Res.string.login_sign_up_terms,
+            termsUrl = uiState.termsUrl,
+            privacyUrl = uiState.privacyUrl,
+        )
     }
 }
 

@@ -146,6 +146,8 @@ internal fun WelcomeScreen(
         LegalText(
             modifier = Modifier.fillMaxWidth(),
             template = Res.string.login_terms_privacy,
+            termsUrl = uiState.termsUrl,
+            privacyUrl = uiState.privacyUrl,
             textAlign = TextAlign.Center,
         )
     }

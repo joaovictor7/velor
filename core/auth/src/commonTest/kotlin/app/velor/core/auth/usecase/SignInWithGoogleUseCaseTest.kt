@@ -79,7 +79,8 @@ class SignInWithGoogleUseCaseTest {
             assertTrue("google-id-token" in body)
             val nonce = requester.nonces.single()
             assertEquals(GoogleNonceGenerator.of(nonce.raw).hashed, nonce.hashed)
-            assertTrue(nonce.raw !in body)
+            assertTrue(nonce.raw in body)
+            assertTrue(nonce.hashed !in body)
         }
 
     @Test
@@ -149,6 +150,15 @@ class SignInWithGoogleUseCaseTest {
         assertTrue(h.requests.isEmpty())
         assertTrue(h.session.state.value !is AuthState.SignedIn)
     }
+
+    @Test
+    fun `GIVEN an e-mail used by another sign in method WHEN signing in THEN it fails with a specific error`() =
+        runTest {
+            val h = googleHarness(google = { HttpStatusCode.Conflict }, code = "ACCOUNT_EXISTS_WITH_OTHER_PROVIDER")
+
+            assertFailsWith<AuthError.AccountExistsWithOtherProvider> { h.useCase()(succeeding()) }
+            assertTrue(h.session.state.value !is AuthState.SignedIn)
+        }
 
     @Test
     fun `GIVEN no Google account on the device WHEN signing in THEN it fails with NoGoogleAccount`() = runTest {

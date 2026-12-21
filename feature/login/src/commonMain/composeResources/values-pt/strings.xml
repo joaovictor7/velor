@@ -87,4 +87,9 @@
     <string name="login_notice_password_maybe_changed">Sua senha pode ter sido alterada. Se a antiga não funcionar, tente a nova.</string>
     <string name="login_notice_account_gone">Esta conta foi excluída e os dados saíram deste aparelho.</string>
     <string name="login_notice_email_pending">Você pediu para trocar o e-mail. Se já tocou no link, entre com o novo e-mail.</string>
+    <string name="login_consent_title">Antes de começar</string>
+    <string name="login_consent_accept">Aceitar e continuar</string>
+    <string name="login_consent_cancel">Cancelar</string>
+    <string name="login_toast_consent_outdated">Os documentos foram atualizados. Confira e aceite de novo.</string>
+    <string name="login_toast_google_account_exists">Já existe uma conta com este e-mail. Entre pelo mesmo método que você usou ao criá-la.</string>
 </resources>

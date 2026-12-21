@@ -4,6 +4,7 @@ import androidx.lifecycle.viewModelScope
 import app.velor.core.analytic.sender.AnalyticSender
 import app.velor.core.auth.usecase.SignUpUseCase
 import app.velor.core.domain.model.auth.AuthError
+import app.velor.core.domain.provider.LegalDocumentsProvider
 import app.velor.core.router.enums.NavigationMode
 import app.velor.core.router.model.NavigationModel
 import app.velor.core.router.navkey.login.SignInNavKey
@@ -22,13 +23,19 @@ import kotlinx.coroutines.launch
 internal class SignUpPasswordViewModel(
     analyticSender: AnalyticSender,
     private val signUpUseCase: SignUpUseCase,
+    legalDocumentsProvider: LegalDocumentsProvider,
     asyncTaskUtils: AsyncTaskUtils,
 ) : LoginBaseViewModel(analyticSender, SignUpPasswordScreenAnalytic, asyncTaskUtils),
     UiState<SignUpPasswordUiState>, UiEvent<SignUpPasswordUiEvent>, SignUpPasswordIntentReceiver {
 
     override val intentReceiver = this
 
-    private val _uiState = MutableStateFlow(SignUpPasswordUiState())
+    private val _uiState = MutableStateFlow(
+        SignUpPasswordUiState(
+            termsUrl = legalDocumentsProvider.documents.termsUrl,
+            privacyUrl = legalDocumentsProvider.documents.privacyUrl,
+        )
+    )
     override val uiState = _uiState.asStateFlow()
 
     private val _uiEvent = MutableSharedFlow<SignUpPasswordUiEvent>()

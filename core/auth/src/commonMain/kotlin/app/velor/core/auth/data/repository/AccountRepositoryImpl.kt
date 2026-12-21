@@ -7,15 +7,21 @@ import app.velor.contract.account.DeleteAccountRequest
 import app.velor.contract.account.MeResponse
 import app.velor.contract.account.UpdateProfileRequest
 import app.velor.contract.auth.AuthSessionResponse
+import app.velor.contract.consent.AcceptConsentsRequest
+import app.velor.contract.consent.ConsentStatusDto
 import app.velor.contract.error.ApiErrorCode
 import app.velor.core.auth.data.mapper.mapAuthErrors
 import app.velor.core.auth.data.mapper.toDomain
+import app.velor.core.auth.data.mapper.toDto
 import app.velor.core.auth.data.session.SessionManager
 import app.velor.core.domain.model.auth.Account
 import app.velor.core.domain.model.auth.AuthError
 import app.velor.core.domain.model.auth.AuthState
 import app.velor.core.domain.repository.AccountNoticeRepository
+import app.velor.core.domain.model.consent.ConsentStatus
+import app.velor.core.domain.model.consent.ConsentVersion
 import app.velor.core.domain.repository.AccountRepository
+import app.velor.core.domain.repository.ConsentRepository
 import app.velor.core.network.BffClient
 import app.velor.core.network.model.ApiError
 import app.velor.core.network.util.ApiCallUtils
@@ -35,13 +41,29 @@ internal class AccountRepositoryImpl(
     private val apiHandlerUtils: ApiHandlerUtils,
     private val sessionManager: SessionManager,
     private val notices: AccountNoticeRepository,
-) : AccountRepository {
+) : AccountRepository, ConsentRepository {
 
     override suspend fun syncAccount(): Account = mapAuthErrors {
         val startedAt = Clock.System.now().toEpochMilliseconds()
         val me = request { client.http.get(ApiRoutes.ME).body<MeResponse>() }
         notices.confirmAlive(me.userId, startedAt)
+        me.consent?.let { sessionManager.updateConsent(me.userId, it) }
         me.toDomain()
+    }
+
+    override suspend fun accept(accepted: List<ConsentVersion>): ConsentStatus = mapAuthErrors {
+        val userId = sessionManager.currentUserId()
+        val status = try {
+            request {
+                client.http.post(ApiRoutes.ME_CONSENTS) { setBody(AcceptConsentsRequest(accepted.map { it.toDto() })) }
+                    .body<ConsentStatusDto>()
+            }
+        } catch (error: ApiError.Server) {
+            if (error.code == ApiErrorCode.VALIDATION_FAILED) throw AuthError.ConsentVersionMismatch()
+            throw error
+        }
+        sessionManager.updateConsent(userId, status)
+        status.toDomain()
     }
 
     override suspend fun updateDisplayName(displayName: String) = mapAuthErrors {

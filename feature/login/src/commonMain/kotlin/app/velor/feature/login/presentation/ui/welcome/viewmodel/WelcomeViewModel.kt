@@ -9,6 +9,7 @@ import app.velor.core.domain.model.auth.AuthError
 import app.velor.core.domain.model.auth.GoogleCredentialResult
 import app.velor.core.domain.provider.GoogleCredentialRequester
 import app.velor.core.domain.provider.GoogleSignInSupport
+import app.velor.core.domain.provider.LegalDocumentsProvider
 import app.velor.core.domain.repository.BffEndpointRepository
 import app.velor.core.router.model.NavigationModel
 import app.velor.core.router.navkey.login.DevServerNavKey
@@ -31,6 +32,7 @@ internal class WelcomeViewModel(
     analyticSender: AnalyticSender,
     bffEndpointRepository: BffEndpointRepository,
     googleSignInSupport: GoogleSignInSupport,
+    legalDocumentsProvider: LegalDocumentsProvider,
     private val signInWithGoogleUseCase: SignInWithGoogleUseCase,
     private val messenger: Messenger<LoginMessage>,
     asyncTaskUtils: AsyncTaskUtils,
@@ -44,6 +46,7 @@ internal class WelcomeViewModel(
             .setShowDevServer(bffEndpointRepository.isOverrideAllowed)
             .setGoogleAvailable(googleSignInSupport.isAvailable)
             .setGoogleNonce(signInWithGoogleUseCase.newNonce())
+            .setLegalUrls(legalDocumentsProvider.documents.termsUrl, legalDocumentsProvider.documents.privacyUrl)
     )
     override val uiState = _uiState.asStateFlow()
 
@@ -92,6 +95,7 @@ internal class WelcomeViewModel(
 
     private fun Throwable.toGoogleMessage(): LoginMessage = when (this) {
         is AuthError.NoGoogleAccount -> LoginMessage.GoogleNoAccount
+        is AuthError.AccountExistsWithOtherProvider -> LoginMessage.GoogleAccountExists
         is AuthError.GoogleSignInUnavailable -> LoginMessage.GoogleUnavailable
         is AuthError.Network -> LoginMessage.NetworkError
         is AuthError.TooManyRequests ->

@@ -27,6 +27,7 @@ import app.velor.core.domain.model.buildconfig.BuildConfigModel
 import app.velor.core.domain.provider.BuildConfigProvider
 import app.velor.core.domain.repository.BffEndpointRepository
 import app.velor.core.domain.session.SessionEvents
+import app.velor.core.testing.provider.FakeLegalDocumentsProvider
 import app.velor.core.network.BffClient
 import app.velor.core.network.BffPublicClient
 import app.velor.core.network.HttpClientBuilder
@@ -202,6 +203,7 @@ internal class AuthHarness(
         session,
         notices,
         googleSupport,
+        FakeLegalDocumentsProvider(),
     )
     val eraser = FakeEraser()
     val cleanup = AccountDataCleanup(eraser, notices)

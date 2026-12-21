@@ -87,4 +87,9 @@
     <string name="login_notice_password_maybe_changed">Your password may have been changed. If the old one does not work, try the new one.</string>
     <string name="login_notice_account_gone">This account was deleted and its data was removed from this device.</string>
     <string name="login_notice_email_pending">You asked to change your e-mail. If you opened the link, sign in with the new e-mail.</string>
+    <string name="login_consent_title">Before you start</string>
+    <string name="login_consent_accept">Accept and continue</string>
+    <string name="login_consent_cancel">Cancel</string>
+    <string name="login_toast_consent_outdated">These documents were updated. Review them and accept again.</string>
+    <string name="login_toast_google_account_exists">There is already an account with this e-mail. Sign in the way you did when you created it.</string>
 </resources>

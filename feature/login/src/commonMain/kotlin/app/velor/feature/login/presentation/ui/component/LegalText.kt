@@ -2,6 +2,7 @@ package app.velor.feature.login.presentation.ui.component
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -20,6 +21,8 @@ internal fun LegalText(
     template: StringResource,
     modifier: Modifier = Modifier,
     textAlign: TextAlign? = null,
+    termsUrl: String? = null,
+    privacyUrl: String? = null,
 ) {
     val colors = VelorTheme.colors
     val terms = stringResource(Res.string.login_terms_link)
@@ -27,10 +30,12 @@ internal fun LegalText(
     val full = stringResource(template, terms, privacy)
     val text = buildAnnotatedString {
         append(full)
-        listOf(terms, privacy).forEach { link ->
-            val start = full.indexOf(link)
+        listOf(terms to termsUrl, privacy to privacyUrl).forEach { (label, url) ->
+            val start = full.indexOf(label)
             if (start >= 0) {
-                addStyle(SpanStyle(color = colors.ink, fontWeight = FontWeight.SemiBold), start, start + link.length)
+                val end = start + label.length
+                addStyle(SpanStyle(color = colors.ink, fontWeight = FontWeight.SemiBold), start, end)
+                if (url != null) addLink(LinkAnnotation.Url(url), start, end)
             }
         }
     }

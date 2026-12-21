@@ -1,6 +1,7 @@
 package app.velor.core.auth.data.repository
 
 import app.velor.core.auth.data.mapper.mapAuthErrors
+import app.velor.core.auth.data.mapper.toDto
 import app.velor.contract.auth.AuthSessionResponse
 import app.velor.core.auth.data.remote.PublicAuthApi
 import app.velor.core.auth.data.remote.SecuredAuthApi
@@ -8,6 +9,7 @@ import app.velor.core.auth.data.session.SessionManager
 import app.velor.core.domain.model.auth.AuthError
 import app.velor.core.domain.model.auth.AuthState
 import app.velor.core.domain.provider.GoogleSignInSupport
+import app.velor.core.domain.provider.LegalDocumentsProvider
 import app.velor.core.domain.repository.AccountNoticeRepository
 import app.velor.core.domain.repository.AuthRepository
 import kotlinx.coroutines.NonCancellable
@@ -22,6 +24,7 @@ internal class AuthRepositoryImpl(
     private val sessionManager: SessionManager,
     private val notices: AccountNoticeRepository,
     private val googleSignInSupport: GoogleSignInSupport,
+    private val legalDocumentsProvider: LegalDocumentsProvider,
 ) : AuthRepository {
 
     override val authState: StateFlow<AuthState> = sessionManager.state
@@ -51,7 +54,8 @@ internal class AuthRepositoryImpl(
         }
 
     override suspend fun signUp(displayName: String, email: String, password: String) = mapAuthErrors {
-        val response = publicApi.signUp(displayName, email, password)
+        val accepted = legalDocumentsProvider.documents.versions.map { it.toDto() }
+        val response = publicApi.signUp(displayName, email, password, accepted)
         withContext(NonCancellable) {
             sessionManager.establish(response)
             notices.clearPasswordChanged()

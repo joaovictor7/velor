@@ -20,7 +20,9 @@ import app.velor.core.router.model.NavigationModel
 import app.velor.core.router.navkey.login.DevServerNavKey
 import app.velor.core.router.navkey.login.SignInNavKey
 import app.velor.core.router.navkey.login.SignUpNameNavKey
+import app.velor.core.domain.model.consent.LegalDocuments
 import app.velor.core.testing.BaseTest
+import app.velor.core.testing.provider.FakeLegalDocumentsProvider
 import app.velor.core.testing.messaging.RecordingMessenger
 import app.velor.core.ui.util.AsyncTaskUtils
 import app.velor.feature.login.analytic.screen.WelcomeScreenAnalytic
@@ -41,6 +43,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class WelcomeViewModelTest : BaseTest() {
@@ -65,6 +68,8 @@ class WelcomeViewModelTest : BaseTest() {
         override suspend fun clearCredentialState() = Unit
     }
 
+    private val legal = LegalDocuments("dev-1", "dev-1", "https://velor.app/terms", null)
+
     private fun viewModel(overrideAllowed: Boolean = true, googleAvailable: Boolean = true): WelcomeViewModel {
         every { endpoint.isOverrideAllowed } returns overrideAllowed
         everySuspend { accounts.syncAccount() } returns googleAccount
@@ -72,6 +77,7 @@ class WelcomeViewModelTest : BaseTest() {
             analyticSender = analyticSender,
             bffEndpointRepository = endpoint,
             googleSignInSupport = FakeGoogleSupport(googleAvailable),
+            legalDocumentsProvider = FakeLegalDocumentsProvider(legal),
             signInWithGoogleUseCase = SignInWithGoogleUseCase(
                 auth,
                 SyncAccountBestEffortUseCase(SyncAccountUseCase(accounts)),
@@ -194,6 +200,25 @@ class WelcomeViewModelTest : BaseTest() {
         assertTrue(shown().isEmpty())
         assertFalse(viewModel.uiState.value.googleLoading)
         verifySuspend(VerifyMode.not) { auth.signInWithGoogle(any(), any()) }
+    }
+
+    @Test
+    fun `GIVEN configured links WHEN reading the state THEN the legal links are exposed`() {
+        val state = viewModel().uiState.value
+
+        assertEquals("https://velor.app/terms", state.termsUrl)
+        assertNull(state.privacyUrl)
+    }
+
+    @Test
+    fun `GIVEN an e-mail used by another method WHEN tapping Google THEN the message guides the person`() = runTest {
+        val viewModel = viewModel()
+        everySuspend { auth.signInWithGoogle(any(), any()) } throws AuthError.AccountExistsWithOtherProvider()
+
+        viewModel.signInWithGoogle(FakeRequester { GoogleCredentialResult.Success("token", it.raw) })
+
+        assertEquals(listOf(LoginMessage.GoogleAccountExists), shown())
+        assertFalse(viewModel.uiState.value.googleLoading)
     }
 
     @Test

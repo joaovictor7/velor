@@ -3,7 +3,9 @@ package app.velor.feature.login.presentation.message
 import app.velor.core.designsystem.component.toast.ToastMessage
 import app.velor.core.designsystem.component.toast.enums.ToastKind
 import app.velor.feature.login.resources.Res
+import app.velor.feature.login.resources.login_toast_consent_outdated
 import app.velor.feature.login.resources.login_toast_enter_email
+import app.velor.feature.login.resources.login_toast_google_account_exists
 import app.velor.feature.login.resources.login_toast_google_failed
 import app.velor.feature.login.resources.login_toast_google_no_account
 import app.velor.feature.login.resources.login_toast_google_unavailable
@@ -31,6 +33,8 @@ internal sealed class LoginMessage(
     data object NetworkError : LoginMessage(Res.string.login_toast_network_error, ToastKind.Error)
     data object GoogleNoAccount : LoginMessage(Res.string.login_toast_google_no_account, ToastKind.Error)
     data object GoogleUnavailable : LoginMessage(Res.string.login_toast_google_unavailable, ToastKind.Error)
+    data object GoogleAccountExists : LoginMessage(Res.string.login_toast_google_account_exists, ToastKind.Error)
+    data object ConsentOutdated : LoginMessage(Res.string.login_toast_consent_outdated, ToastKind.Info)
     data object GoogleFailed : LoginMessage(Res.string.login_toast_google_failed, ToastKind.Error)
     data object UnknownError : LoginMessage(Res.string.login_toast_unknown_error, ToastKind.Error)
 }

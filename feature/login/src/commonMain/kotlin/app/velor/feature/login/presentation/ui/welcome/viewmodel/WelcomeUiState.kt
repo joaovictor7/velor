@@ -7,6 +7,8 @@ internal data class WelcomeUiState(
     val googleAvailable: Boolean = false,
     val googleLoading: Boolean = false,
     val googleNonce: GoogleNonce? = null,
+    val termsUrl: String? = null,
+    val privacyUrl: String? = null,
 ) {
     fun setShowDevServer(show: Boolean) = copy(showDevServer = show)
 
@@ -15,4 +17,6 @@ internal data class WelcomeUiState(
     fun setGoogleLoading(loading: Boolean) = copy(googleLoading = loading)
 
     fun setGoogleNonce(nonce: GoogleNonce) = copy(googleNonce = nonce)
+
+    fun setLegalUrls(termsUrl: String?, privacyUrl: String?) = copy(termsUrl = termsUrl, privacyUrl = privacyUrl)
 }

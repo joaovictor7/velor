@@ -24,6 +24,10 @@ sealed class AuthError : Throwable() {
 
     class GoogleSignInUnavailable : AuthError()
 
+    class AccountExistsWithOtherProvider : AuthError()
+
+    class ConsentVersionMismatch : AuthError()
+
     class Network : AuthError()
 
     class EndpointNotConfigured : AuthError()

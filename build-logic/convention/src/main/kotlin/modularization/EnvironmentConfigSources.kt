@@ -29,6 +29,34 @@ internal abstract class GenerateEnvironmentConfigTask : DefaultTask() {
     abstract val productionGoogleWebClientId: Property<String>
 
     @get:Input
+    abstract val developTermsVersion: Property<String>
+
+    @get:Input
+    abstract val productionTermsVersion: Property<String>
+
+    @get:Input
+    abstract val developPrivacyVersion: Property<String>
+
+    @get:Input
+    abstract val productionPrivacyVersion: Property<String>
+
+    @get:Input
+    @get:Optional
+    abstract val developTermsUrl: Property<String>
+
+    @get:Input
+    @get:Optional
+    abstract val productionTermsUrl: Property<String>
+
+    @get:Input
+    @get:Optional
+    abstract val developPrivacyUrl: Property<String>
+
+    @get:Input
+    @get:Optional
+    abstract val productionPrivacyUrl: Property<String>
+
+    @get:Input
     abstract val webApplicationId: Property<String>
 
     @get:Input
@@ -69,6 +97,10 @@ internal abstract class GenerateEnvironmentConfigTask : DefaultTask() {
     fun generate() {
         val developGoogle = developGoogleWebClientId.orNull.asNullableKotlinLiteral()
         val productionGoogle = productionGoogleWebClientId.orNull.asNullableKotlinLiteral()
+        val developTermsUrl = developTermsUrl.orNull.asNullableKotlinLiteral()
+        val productionTermsUrl = productionTermsUrl.orNull.asNullableKotlinLiteral()
+        val developPrivacyUrl = developPrivacyUrl.orNull.asNullableKotlinLiteral()
+        val productionPrivacyUrl = productionPrivacyUrl.orNull.asNullableKotlinLiteral()
         write(
             commonOutputDirectory.get().asFile,
             "EnvironmentConfig",
@@ -82,6 +114,16 @@ internal abstract class GenerateEnvironmentConfigTask : DefaultTask() {
             |    val DEVELOP_GOOGLE_WEB_CLIENT_ID: String? = $developGoogle
             |    val PRODUCTION_GOOGLE_WEB_CLIENT_ID: String? = $productionGoogle
             |
+            |    const val DEVELOP_TERMS_VERSION = ${developTermsVersion.get().asKotlinLiteral()}
+            |    const val PRODUCTION_TERMS_VERSION = ${productionTermsVersion.get().asKotlinLiteral()}
+            |    const val DEVELOP_PRIVACY_VERSION = ${developPrivacyVersion.get().asKotlinLiteral()}
+            |    const val PRODUCTION_PRIVACY_VERSION = ${productionPrivacyVersion.get().asKotlinLiteral()}
+            |
+            |    val DEVELOP_TERMS_URL: String? = $developTermsUrl
+            |    val PRODUCTION_TERMS_URL: String? = $productionTermsUrl
+            |    val DEVELOP_PRIVACY_URL: String? = $developPrivacyUrl
+            |    val PRODUCTION_PRIVACY_URL: String? = $productionPrivacyUrl
+            |
             |    fun bffUrl(flavor: Flavor): String = when (flavor) {
             |        Flavor.DEVELOP -> DEVELOP_BFF_URL
             |        Flavor.PRODUCTION -> PRODUCTION_BFF_URL
@@ -90,6 +132,26 @@ internal abstract class GenerateEnvironmentConfigTask : DefaultTask() {
             |    fun googleWebClientId(flavor: Flavor): String? = when (flavor) {
             |        Flavor.DEVELOP -> DEVELOP_GOOGLE_WEB_CLIENT_ID
             |        Flavor.PRODUCTION -> PRODUCTION_GOOGLE_WEB_CLIENT_ID
+            |    }
+            |
+            |    fun termsVersion(flavor: Flavor): String = when (flavor) {
+            |        Flavor.DEVELOP -> DEVELOP_TERMS_VERSION
+            |        Flavor.PRODUCTION -> PRODUCTION_TERMS_VERSION
+            |    }
+            |
+            |    fun privacyVersion(flavor: Flavor): String = when (flavor) {
+            |        Flavor.DEVELOP -> DEVELOP_PRIVACY_VERSION
+            |        Flavor.PRODUCTION -> PRODUCTION_PRIVACY_VERSION
+            |    }
+            |
+            |    fun termsUrl(flavor: Flavor): String? = when (flavor) {
+            |        Flavor.DEVELOP -> DEVELOP_TERMS_URL
+            |        Flavor.PRODUCTION -> PRODUCTION_TERMS_URL
+            |    }
+            |
+            |    fun privacyUrl(flavor: Flavor): String? = when (flavor) {
+            |        Flavor.DEVELOP -> DEVELOP_PRIVACY_URL
+            |        Flavor.PRODUCTION -> PRODUCTION_PRIVACY_URL
             |    }
             |}
             """.trimMargin(),
