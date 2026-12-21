@@ -129,10 +129,13 @@ de layout são feitas aqui e depois levadas ao canvas.
 - **Sair com alterações não enviadas:** diálogo com "Sincronizar e sair", "Sair mesmo assim" (cor de saída) e
   "Cancelar". Sem internet ou com e-mail não confirmado, "Sincronizar e sair" não aparece e o texto diz o motivo.
 - **Dados ilegíveis:** "Começar vazio" vira "Restaurar da conta", com confirmação.
-- **Lançamento que ainda não foi para a conta:** o ícone da categoria (ou o selo do dia, em "A resolver") ganha um
-  contorno tracejado de 1,5 px na cor de saída, afastado 2 px. A linha de baixo não muda. O nome acessível da linha
-  ganha ", ainda não foi para a sua conta". No detalhe, abaixo do título, a linha "Ainda não foi para a sua conta" com
-  o link "Ver sincronização". Some quando a sincronização termina.
+- **Item que ainda não foi para a conta:** um selo redondo de 18 px no canto inferior direito do ícone, com a nuvem
+  riscada (12 px, cor de saída) sobre o fundo da tela. Vale igual para lançamentos (ícone da categoria; selo do dia em
+  "A resolver"), contas (logo do banco, na lista e no detalhe) e categorias (lista de Categorias). A linha de baixo não
+  muda. O nome acessível ganha ", ainda não foi para a sua conta". No detalhe do lançamento e da conta, uma linha
+  "Ainda não foi para a sua conta" (no lançamento, com o link "Ver sincronização"). Some quando sincroniza.
+- **A enviar por tipo:** na tela de Sincronização, abaixo do total, a divisão "3 lançamentos · 1 conta · 1 categoria".
+  Preferências (moeda principal, aparência) entram só na contagem, sem selo.
 
 | Chave sugerida | pt | en |
 |---|---|---|
@@ -151,6 +154,7 @@ de layout são feitas aqui e depois levadas ao canvas.
 | sync_error_server (exemplo de motivo) | O servidor não respondeu. Tente de novo em alguns minutos. | The server did not respond. Try again in a few minutes. |
 | sync_email_title / text | Confirme o e-mail para sincronizar / Enquanto o e-mail não for confirmado, seus dados ficam só neste aparelho. | Confirm your email to sync / Until your email is confirmed, your data stays only on this device. |
 | sync_last / sync_to_send / sync_nothing | Última sincronização / A enviar / Nada | Last sync / To send / Nothing |
+| sync_breakdown (exemplo) | 3 lançamentos · 1 conta · 1 categoria | 3 entries · 1 account · 1 category |
 | sync_entry_local / sync_entry_see | Ainda não foi para a sua conta / Ver sincronização | Not in your account yet / See sync |
 | sync_now / sync_confirm_email | Sincronizar agora / Confirmar e-mail | Sync now / Confirm email |
 | sync_footer | Seus dados ficam neste aparelho e uma cópia vai para a sua conta. Se trocar de aparelho, eles voltam. | Your data lives on this device and a copy goes to your account. If you change devices, it comes back. |

@@ -845,7 +845,7 @@
       "y": 10476,
       "w": 390,
       "h": 844,
-      "title": "Extrato · lançamentos fora da conta",
+      "title": "Extrato · fora da conta",
       "is_interactive": true,
       "page": "celular"
     },
@@ -891,6 +891,24 @@
       "w": 390,
       "h": 844,
       "title": "Dados ilegíveis · restaurar",
+      "is_interactive": true,
+      "page": "celular"
+    },
+    "ContasNaoSincronizado.dc.html": {
+      "x": 4700,
+      "y": 10476,
+      "w": 390,
+      "h": 844,
+      "title": "Contas · fora da conta",
+      "is_interactive": true,
+      "page": "celular"
+    },
+    "CategoriasNaoSincronizado.dc.html": {
+      "x": 5170,
+      "y": 10476,
+      "w": 390,
+      "h": 844,
+      "title": "Categorias · fora da conta",
       "is_interactive": true,
       "page": "celular"
     }
@@ -962,6 +980,8 @@
     "InicioNaoSincronizado.dc.html",
     "ExtratoNaoSincronizado.dc.html",
     "LancamentoNaoSincronizado.dc.html",
+    "ContasNaoSincronizado.dc.html",
+    "CategoriasNaoSincronizado.dc.html",
     "SairPendente.dc.html",
     "SairPendenteSemInternet.dc.html",
     "DadosIlegiveis.dc.html",
@@ -1179,7 +1199,7 @@
       "kind": "section",
       "x": -80,
       "y": 10396,
-      "w": 4780,
+      "w": 5720,
       "h": 1004,
       "name": "10 · Sincronização",
       "page": "celular"
