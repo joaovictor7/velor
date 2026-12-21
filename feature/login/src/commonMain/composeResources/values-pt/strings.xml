@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="login_continue_google">Continuar com Google</string>
-    <string name="login_continue_facebook">Continuar com Facebook</string>
     <string name="login_terms_link">Termos</string>
     <string name="login_privacy_link">Privacidade</string>
     <string name="login_create_account">Criar conta</string>
@@ -24,6 +23,9 @@
     <string name="login_toast_enter_email">Digite o e-mail para receber o link</string>
     <string name="login_toast_reset_sent">Se houver uma conta com %1$s, enviamos um link para criar uma nova senha</string>
     <string name="login_toast_network_error">Sem conexão. Verifique a internet e tente de novo.</string>
+    <string name="login_toast_google_no_account">Nenhuma conta Google neste aparelho. Adicione uma nas configurações do aparelho e tente de novo.</string>
+    <string name="login_toast_google_unavailable">O login com Google não está disponível neste aparelho agora.</string>
+    <string name="login_toast_google_failed">Não foi possível entrar com o Google. Tente de novo.</string>
     <string name="login_toast_unknown_error">Algo deu errado. Tente de novo.</string>
     <string name="login_unavailable_title">Velor indisponível</string>
     <string name="login_unavailable_text">O servidor do Velor ainda não está configurado neste ambiente. Tente de novo em instantes.</string>
@@ -73,7 +75,6 @@
     <string name="login_toast_too_many_requests">Muitas tentativas. Aguarde um instante e tente de novo.</string>
     <string name="login_toast_too_many_requests_seconds">Muitas tentativas. Aguarde %1$d segundos e tente de novo.</string>
     <string name="login_provider_google">Google</string>
-    <string name="login_provider_facebook">Facebook</string>
     <string name="login_terms_privacy">%1$s · %2$s</string>
     <string name="login_sample_name_5">Farmácia</string>
     <string name="login_spending_chart_description">Gastos por dia do mês</string>
@@ -81,7 +82,7 @@
     <string name="login_last_access_entry_income">Entrada</string>
     <string name="login_last_access_entry_transfer">Transferência</string>
     <string name="login_last_access_entry_expense">Saída</string>
-    <string name="login_social_coming_soon">Google e Facebook em breve</string>
+    <string name="login_social_coming_soon">Google em breve</string>
     <string name="login_notice_password_changed">Sua senha foi alterada. Entre com a nova senha.</string>
     <string name="login_notice_password_maybe_changed">Sua senha pode ter sido alterada. Se a antiga não funcionar, tente a nova.</string>
     <string name="login_notice_account_gone">Esta conta foi excluída e os dados saíram deste aparelho.</string>

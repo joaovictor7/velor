@@ -30,6 +30,9 @@ val featureLoginModule = module {
         WelcomeViewModel(
             analyticSender = get(),
             bffEndpointRepository = get(),
+            googleSignInSupport = get(),
+            signInWithGoogleUseCase = get(),
+            messenger = ToastCenterMessenger(get()),
             asyncTaskUtils = AsyncTaskUtils(get(), WelcomeScreenAnalytic),
         )
     }

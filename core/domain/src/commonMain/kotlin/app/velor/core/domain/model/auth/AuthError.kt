@@ -20,6 +20,10 @@ sealed class AuthError : Throwable() {
 
     class PasswordChangedSignInRequired : AuthError()
 
+    class NoGoogleAccount : AuthError()
+
+    class GoogleSignInUnavailable : AuthError()
+
     class Network : AuthError()
 
     class EndpointNotConfigured : AuthError()

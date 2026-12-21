@@ -18,10 +18,12 @@ import app.velor.core.auth.usecase.ResendEmailVerificationUseCase
 import app.velor.core.auth.usecase.ResolveStartDestinationUseCase
 import app.velor.core.auth.usecase.SendPasswordResetUseCase
 import app.velor.core.auth.usecase.SignInUseCase
+import app.velor.core.auth.usecase.SignInWithGoogleUseCase
 import app.velor.core.auth.usecase.SignOutUseCase
 import app.velor.core.auth.usecase.SignUpUseCase
 import app.velor.core.auth.usecase.SyncAccountBestEffortUseCase
 import app.velor.core.auth.usecase.SyncAccountUseCase
+import app.velor.core.auth.util.GoogleNonceGenerator
 import app.velor.core.common.application.ApplicationRunner
 import app.velor.core.domain.provider.AuthTokenProvider
 import app.velor.core.domain.repository.AccountNoticeRepository
@@ -54,7 +56,9 @@ private val coreAuthCommonModule = module {
     single<LastAccessSnapshotRepository> { LastAccessSnapshotRepositoryImpl(get(named(LAST_ACCESS_STORE))) }
 
     singleOf(::AccountDataCleanup)
+    singleOf(::GoogleNonceGenerator)
     singleOf(::SignInUseCase)
+    singleOf(::SignInWithGoogleUseCase)
     singleOf(::SignUpUseCase)
     singleOf(::ResendEmailVerificationUseCase)
     singleOf(::ConfirmEmailVerifiedUseCase)

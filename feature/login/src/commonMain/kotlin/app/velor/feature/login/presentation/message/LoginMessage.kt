@@ -4,6 +4,9 @@ import app.velor.core.designsystem.component.toast.ToastMessage
 import app.velor.core.designsystem.component.toast.enums.ToastKind
 import app.velor.feature.login.resources.Res
 import app.velor.feature.login.resources.login_toast_enter_email
+import app.velor.feature.login.resources.login_toast_google_failed
+import app.velor.feature.login.resources.login_toast_google_no_account
+import app.velor.feature.login.resources.login_toast_google_unavailable
 import app.velor.feature.login.resources.login_toast_network_error
 import app.velor.feature.login.resources.login_toast_reset_sent
 import app.velor.feature.login.resources.login_toast_resent
@@ -26,5 +29,8 @@ internal sealed class LoginMessage(
     data class TooManyRequestsWait(val seconds: Int) :
         LoginMessage(Res.string.login_toast_too_many_requests_seconds, ToastKind.Error, listOf(seconds))
     data object NetworkError : LoginMessage(Res.string.login_toast_network_error, ToastKind.Error)
+    data object GoogleNoAccount : LoginMessage(Res.string.login_toast_google_no_account, ToastKind.Error)
+    data object GoogleUnavailable : LoginMessage(Res.string.login_toast_google_unavailable, ToastKind.Error)
+    data object GoogleFailed : LoginMessage(Res.string.login_toast_google_failed, ToastKind.Error)
     data object UnknownError : LoginMessage(Res.string.login_toast_unknown_error, ToastKind.Error)
 }

@@ -7,6 +7,7 @@ import app.velor.core.auth.data.remote.SecuredAuthApi
 import app.velor.core.auth.data.repository.AuthRepositoryImpl
 import app.velor.core.auth.usecase.AccountDataCleanup
 import app.velor.core.auth.usecase.DeleteUserAccountUseCase
+import app.velor.core.domain.provider.GoogleSignInSupport
 import app.velor.core.domain.repository.UserDataEraser
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -70,6 +71,16 @@ internal class FakeSecureStringStore : SecureStringStore {
         val current = gate ?: return
         gateReached.complete(Unit)
         current.await()
+    }
+}
+
+internal class FakeGoogleSignInSupport : GoogleSignInSupport {
+    override var isAvailable = true
+    var cleared = 0
+    var clearFailsWith: Exception? = null
+    override suspend fun clearCredentialState() {
+        cleared++
+        clearFailsWith?.let { throw it }
     }
 }
 
@@ -184,7 +195,14 @@ internal class AuthHarness(
     val session = SessionManager(publicApi, SessionStorage(store), notices)
     private val client = BffClient(builder, FakeEndpoint, session, events, FakeBuildConfig)
     val accounts = AccountRepositoryImpl(client, callUtils, handlerUtils, session, notices)
-    val auth = AuthRepositoryImpl(publicApi, SecuredAuthApi(client, callUtils, handlerUtils), session, notices)
+    val googleSupport = FakeGoogleSignInSupport()
+    val auth = AuthRepositoryImpl(
+        publicApi,
+        SecuredAuthApi(client, callUtils, handlerUtils),
+        session,
+        notices,
+        googleSupport,
+    )
     val eraser = FakeEraser()
     val cleanup = AccountDataCleanup(eraser, notices)
     val deleteAccount = DeleteUserAccountUseCase(accounts, auth, eraser, notices)

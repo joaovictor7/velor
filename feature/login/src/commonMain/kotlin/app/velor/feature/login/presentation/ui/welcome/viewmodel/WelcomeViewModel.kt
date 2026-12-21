@@ -1,6 +1,12 @@
 package app.velor.feature.login.presentation.ui.welcome.viewmodel
 
+import androidx.lifecycle.viewModelScope
 import app.velor.core.analytic.sender.AnalyticSender
+import app.velor.core.auth.usecase.SignInWithGoogleUseCase
+import app.velor.core.common.messaging.Messenger
+import app.velor.core.domain.model.auth.AuthError
+import app.velor.core.domain.provider.GoogleCredentialRequester
+import app.velor.core.domain.provider.GoogleSignInSupport
 import app.velor.core.domain.repository.BffEndpointRepository
 import app.velor.core.router.model.NavigationModel
 import app.velor.core.router.navkey.login.DevServerNavKey
@@ -11,15 +17,20 @@ import app.velor.core.ui.interfaces.UiState
 import app.velor.core.ui.util.AsyncTaskUtils
 import app.velor.feature.login.analytic.screen.WelcomeScreenAnalytic
 import app.velor.feature.login.presentation.base.LoginBaseViewModel
+import app.velor.feature.login.presentation.message.LoginMessage
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 
 internal class WelcomeViewModel(
     analyticSender: AnalyticSender,
     bffEndpointRepository: BffEndpointRepository,
+    googleSignInSupport: GoogleSignInSupport,
+    private val signInWithGoogleUseCase: SignInWithGoogleUseCase,
+    private val messenger: Messenger<LoginMessage>,
     asyncTaskUtils: AsyncTaskUtils,
 ) : LoginBaseViewModel(analyticSender, WelcomeScreenAnalytic, asyncTaskUtils),
     UiState<WelcomeUiState>, UiEvent<WelcomeUiEvent>, WelcomeIntentReceiver {
@@ -27,7 +38,9 @@ internal class WelcomeViewModel(
     override val intentReceiver = this
 
     private val _uiState = MutableStateFlow(
-        WelcomeUiState().setShowDevServer(bffEndpointRepository.isOverrideAllowed)
+        WelcomeUiState()
+            .setShowDevServer(bffEndpointRepository.isOverrideAllowed)
+            .setGoogleAvailable(googleSignInSupport.isAvailable)
     )
     override val uiState = _uiState.asStateFlow()
 
@@ -45,5 +58,31 @@ internal class WelcomeViewModel(
     override fun openDevServer() {
         if (!_uiState.value.showDevServer) return
         _uiEvent.emitEvent(WelcomeUiEvent.NavigateTo(NavigationModel(DevServerNavKey)))
+    }
+
+    override fun signInWithGoogle(requester: GoogleCredentialRequester) {
+        var started = false
+        _uiState.update { state ->
+            started = state.googleAvailable && !state.googleLoading
+            if (started) state.setGoogleLoading(true) else state
+        }
+        if (!started) return
+        viewModelScope.launch {
+            asyncTaskUtils.runAsyncTask(
+                onError = { error -> messenger.show(error.toGoogleMessage()) },
+                onCompletion = { _uiState.update { it.setGoogleLoading(false) } },
+            ) {
+                signInWithGoogleUseCase(requester)
+            }
+        }
+    }
+
+    private fun Throwable.toGoogleMessage(): LoginMessage = when (this) {
+        is AuthError.NoGoogleAccount -> LoginMessage.GoogleNoAccount
+        is AuthError.GoogleSignInUnavailable -> LoginMessage.GoogleUnavailable
+        is AuthError.Network -> LoginMessage.NetworkError
+        is AuthError.TooManyRequests ->
+            retryAfterSeconds?.let { LoginMessage.TooManyRequestsWait(it) } ?: LoginMessage.TooManyRequests
+        else -> LoginMessage.GoogleFailed
     }
 }

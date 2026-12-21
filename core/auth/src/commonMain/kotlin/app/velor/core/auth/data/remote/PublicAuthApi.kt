@@ -2,6 +2,7 @@ package app.velor.core.auth.data.remote
 
 import app.velor.contract.ApiRoutes
 import app.velor.contract.auth.AuthSessionResponse
+import app.velor.contract.auth.GoogleSignInRequest
 import app.velor.contract.auth.PasswordResetRequest
 import app.velor.contract.auth.RefreshRequest
 import app.velor.contract.auth.SignInRequest
@@ -26,6 +27,11 @@ internal class PublicAuthApi(
 
     suspend fun signIn(email: String, password: String) = request {
         client.http.post(ApiRoutes.AUTH_SIGN_IN) { setBody(SignInRequest(email, password)) }.body<AuthSessionResponse>()
+    }
+
+    @Suppress("UNUSED_PARAMETER", "UnusedParameter")
+    suspend fun signInWithGoogle(idToken: String, nonce: String) = request {
+        client.http.post(ApiRoutes.AUTH_GOOGLE) { setBody(GoogleSignInRequest(idToken)) }.body<AuthSessionResponse>()
     }
 
     suspend fun refresh(refreshToken: String?) = request {

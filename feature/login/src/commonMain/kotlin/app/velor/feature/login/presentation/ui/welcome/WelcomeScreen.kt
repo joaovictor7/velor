@@ -1,9 +1,7 @@
 package app.velor.feature.login.presentation.ui.welcome
 
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
@@ -26,6 +24,7 @@ import app.velor.core.designsystem.component.text.enums.TextVariant
 import app.velor.core.designsystem.composition.LocalWindowWidthClass
 import app.velor.core.designsystem.theme.VelorTheme
 import app.velor.core.designsystem.window.WindowWidthClass
+import app.velor.core.security.google.rememberGoogleCredentialRequester
 import app.velor.core.router.model.NavigationModel
 import app.velor.core.ui.interfaces.Intent
 import app.velor.core.ui.util.UiEventsObserver
@@ -37,11 +36,9 @@ import app.velor.feature.login.presentation.ui.welcome.viewmodel.WelcomeIntentRe
 import app.velor.feature.login.presentation.ui.welcome.viewmodel.WelcomeUiEvent
 import app.velor.feature.login.presentation.ui.welcome.viewmodel.WelcomeUiState
 import app.velor.feature.login.resources.Res
-import app.velor.feature.login.resources.login_continue_facebook
 import app.velor.feature.login.resources.login_continue_google
 import app.velor.feature.login.resources.login_create_account
 import app.velor.feature.login.resources.login_dev_server_open
-import app.velor.feature.login.resources.login_provider_facebook
 import app.velor.feature.login.resources.login_provider_google
 import app.velor.feature.login.resources.login_sign_in_button
 import app.velor.feature.login.resources.login_social_coming_soon
@@ -69,6 +66,7 @@ internal fun WelcomeScreen(
             is WelcomeUiEvent.NavigateTo -> onNavigate(it.navigationModel)
         }
     }
+    val googleRequester = rememberGoogleCredentialRequester()
     LoginLayout(
         lastAccess = lastAccess,
         showPreview = true,
@@ -85,33 +83,25 @@ internal fun WelcomeScreen(
             size = ButtonSize.Large,
             onClick = { onExecuteIntent(WelcomeIntent.OpenSignIn) },
         )
-        Row(horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.sm)) {
-            SocialButton(
-                modifier = Modifier.weight(1f),
-                text = stringResource(Res.string.login_provider_google),
-                glyph = "G",
-                enabled = false,
-                compact = true,
-                contentDescription = stringResource(Res.string.login_continue_google),
-                onClick = {},
-            )
-            SocialButton(
-                modifier = Modifier.weight(1f),
-                text = stringResource(Res.string.login_provider_facebook),
-                glyph = "f",
-                enabled = false,
-                compact = true,
-                contentDescription = stringResource(Res.string.login_continue_facebook),
-                onClick = {},
+        SocialButton(
+            modifier = Modifier.fillMaxWidth(),
+            text = stringResource(Res.string.login_provider_google),
+            glyph = "G",
+            enabled = uiState.googleAvailable,
+            loading = uiState.googleLoading,
+            compact = true,
+            contentDescription = stringResource(Res.string.login_continue_google),
+            onClick = { onExecuteIntent(WelcomeIntent.SignInWithGoogle(googleRequester)) },
+        )
+        if (!uiState.googleAvailable) {
+            Text(
+                modifier = Modifier.fillMaxWidth(),
+                text = stringResource(Res.string.login_social_coming_soon),
+                variant = TextVariant.Caption,
+                color = VelorTheme.colors.muted,
+                textAlign = TextAlign.Center,
             )
         }
-        Text(
-            modifier = Modifier.fillMaxWidth(),
-            text = stringResource(Res.string.login_social_coming_soon),
-            variant = TextVariant.Caption,
-            color = VelorTheme.colors.muted,
-            textAlign = TextAlign.Center,
-        )
         Button(
             modifier = Modifier.fillMaxWidth(),
             text = stringResource(Res.string.login_create_account),

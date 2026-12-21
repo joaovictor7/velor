@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -31,6 +32,7 @@ private const val DISABLED_ALPHA = 0.4f
 private val socialButtonHeight = VelorTheme.sizing.controlLg
 private val compactSocialButtonHeight = VelorTheme.sizing.controlMd
 private val socialGlyphSize = VelorTheme.sizing.iconLg
+private val loadingIndicatorSize = VelorTheme.sizing.iconSm
 
 @Composable
 fun SocialButton(
@@ -40,6 +42,7 @@ fun SocialButton(
     tag: String? = null,
     enabled: Boolean = true,
     compact: Boolean = false,
+    loading: Boolean = false,
     contentDescription: String? = null,
     onClick: () -> Unit,
 ) {
@@ -52,6 +55,7 @@ fun SocialButton(
             text = text,
             glyph = glyph,
             enabled = enabled,
+            loading = loading,
             contentDescription = contentDescription,
             onClick = onClick,
         )
@@ -63,7 +67,7 @@ fun SocialButton(
             .background(colors.surface, shape)
             .border(VelorTheme.stroke.hairline, colors.line, shape)
             .clip(shape)
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .clickable(enabled = enabled && !loading, role = Role.Button, onClick = onClick)
             .padding(horizontal = VelorTheme.spacing.md),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.sm),
@@ -75,7 +79,11 @@ fun SocialButton(
                 .background(colors.surface2, CircleShape),
             contentAlignment = Alignment.Center,
         ) {
-            Text(text = glyph, variant = TextVariant.AmountSmall, color = colors.ink)
+            if (loading) {
+                SocialLoadingIndicator()
+            } else {
+                Text(text = glyph, variant = TextVariant.AmountSmall, color = colors.ink)
+            }
         }
         Text(
             modifier = Modifier.weight(1f).alpha(contentAlpha),
@@ -105,6 +113,7 @@ private fun CompactSocialButton(
     text: String,
     glyph: String,
     enabled: Boolean,
+    loading: Boolean,
     contentDescription: String?,
     onClick: () -> Unit,
 ) {
@@ -117,7 +126,7 @@ private fun CompactSocialButton(
             .background(colors.surface, shape)
             .border(VelorTheme.stroke.hairline, colors.line, shape)
             .clip(shape)
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .clickable(enabled = enabled && !loading, role = Role.Button, onClick = onClick)
             .then(
                 if (contentDescription == null) {
                     Modifier
@@ -129,7 +138,11 @@ private fun CompactSocialButton(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs, Alignment.CenterHorizontally),
     ) {
-        Text(text = glyph, variant = TextVariant.Amount, color = colors.accent)
+        if (loading) {
+            SocialLoadingIndicator()
+        } else {
+            Text(text = glyph, variant = TextVariant.Amount, color = colors.accent)
+        }
         Text(
             text = text,
             variant = TextVariant.Label,
@@ -138,6 +151,15 @@ private fun CompactSocialButton(
             overflow = TextOverflow.Ellipsis,
         )
     }
+}
+
+@Composable
+private fun SocialLoadingIndicator() {
+    CircularProgressIndicator(
+        modifier = Modifier.size(loadingIndicatorSize),
+        color = VelorTheme.colors.accent,
+        strokeWidth = VelorTheme.stroke.regular,
+    )
 }
 
 @Composable
@@ -151,17 +173,16 @@ private fun Preview() {
             SocialButton(modifier = Modifier.fillMaxWidth(), text = "Continue with Google", glyph = "G") {}
             SocialButton(
                 modifier = Modifier.fillMaxWidth(),
-                text = "Continue with Facebook",
-                glyph = "f",
-                tag = "coming soon",
-                enabled = false,
+                text = "Continue with Google",
+                glyph = "G",
+                loading = true,
             ) {}
             Row(horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.sm)) {
                 SocialButton(modifier = Modifier.weight(1f), text = "Google", glyph = "G", compact = true) {}
                 SocialButton(
                     modifier = Modifier.weight(1f),
-                    text = "Facebook",
-                    glyph = "f",
+                    text = "Google",
+                    glyph = "G",
                     enabled = false,
                     compact = true,
                 ) {}

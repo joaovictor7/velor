@@ -3,6 +3,7 @@ package app.velor.di
 import android.app.Application
 import android.content.Context
 import androidx.lifecycle.SavedStateHandle
+import app.velor.core.domain.provider.GoogleSignInSupport
 import app.velor.core.router.enums.RootTabSlot
 import app.velor.core.router.interfaces.NavGraph
 import app.velor.core.router.interfaces.RootFeatureNavGraph
@@ -63,6 +64,9 @@ internal class AppModulesVerifyTest {
                 .mapNotNull { (it.beanDefinition.qualifier as? StringQualifier)?.value }
                 .toSet()
             assertEquals(emptySet(), expectedNavGraphs - graphs, "missing nav graphs")
+            val boundTypes = koin.instanceRegistry.instances.values
+                .flatMap { listOf(it.beanDefinition.primaryType) + it.beanDefinition.secondaryTypes }
+            assertTrue(GoogleSignInSupport::class in boundTypes, "google sign-in support")
         } finally {
             koinApp.close()
         }

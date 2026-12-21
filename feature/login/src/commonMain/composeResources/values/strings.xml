@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="login_continue_google">Continue with Google</string>
-    <string name="login_continue_facebook">Continue with Facebook</string>
     <string name="login_terms_link">Terms</string>
     <string name="login_privacy_link">Privacy</string>
     <string name="login_create_account">Create account</string>
@@ -24,6 +23,9 @@
     <string name="login_toast_enter_email">Type your e-mail to receive the link</string>
     <string name="login_toast_reset_sent">If there is an account with %1$s, we sent a link to create a new password</string>
     <string name="login_toast_network_error">No connection. Check your internet and try again.</string>
+    <string name="login_toast_google_no_account">No Google account on this device. Add one in the device settings and try again.</string>
+    <string name="login_toast_google_unavailable">Google sign-in is not available on this device right now.</string>
+    <string name="login_toast_google_failed">Could not sign in with Google. Try again.</string>
     <string name="login_toast_unknown_error">Something went wrong. Try again.</string>
     <string name="login_unavailable_title">Velor is unavailable</string>
     <string name="login_unavailable_text">The Velor server is not configured in this environment yet. Try again in a moment.</string>
@@ -73,7 +75,6 @@
     <string name="login_toast_too_many_requests">Too many attempts. Wait a moment and try again.</string>
     <string name="login_toast_too_many_requests_seconds">Too many attempts. Wait %1$d seconds and try again.</string>
     <string name="login_provider_google">Google</string>
-    <string name="login_provider_facebook">Facebook</string>
     <string name="login_terms_privacy">%1$s · %2$s</string>
     <string name="login_sample_name_5">Pharmacy</string>
     <string name="login_spending_chart_description">Spending per day this month</string>
@@ -81,7 +82,7 @@
     <string name="login_last_access_entry_income">Income</string>
     <string name="login_last_access_entry_transfer">Transfer</string>
     <string name="login_last_access_entry_expense">Expense</string>
-    <string name="login_social_coming_soon">Google and Facebook coming soon</string>
+    <string name="login_social_coming_soon">Google coming soon</string>
     <string name="login_notice_password_changed">Your password was changed. Sign in with the new password.</string>
     <string name="login_notice_password_maybe_changed">Your password may have been changed. If the old one does not work, try the new one.</string>
     <string name="login_notice_account_gone">This account was deleted and its data was removed from this device.</string>
