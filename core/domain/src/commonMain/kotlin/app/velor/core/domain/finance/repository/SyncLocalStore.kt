@@ -2,6 +2,7 @@ package app.velor.core.domain.finance.repository
 
 import app.velor.core.domain.finance.exchange.StorageOwner
 import app.velor.core.domain.finance.sync.PendingBatch
+import app.velor.core.domain.finance.sync.PendingIds
 import app.velor.core.domain.finance.sync.SentRows
 import app.velor.core.domain.finance.sync.ServerDecision
 import app.velor.core.domain.finance.sync.SyncIds
@@ -29,6 +30,9 @@ interface SyncLocalStore {
 
     /** How many rows have a change not yet sent; emits only while the storage is ready. */
     fun observePendingCount(): Flow<Int>
+
+    /** The ids of the rows with a change not yet sent; emits only while the storage is ready. */
+    fun observePendingIds(): Flow<PendingIds>
 
     /**
      * A stamp that rises with every local write that leaves a row pending, edits of a row that already was pending

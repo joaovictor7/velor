@@ -18,7 +18,8 @@ internal data class CategoriesUiState(
 
     fun setError() = copy(status = CategoriesStatus.Error)
 
-    fun setCategories(list: List<Category>) = copy(status = CategoriesStatus.Ready, categories = list.toSortedItems())
+    fun setCategories(list: List<Category>, unsentIds: Set<String> = emptySet()) =
+        copy(status = CategoriesStatus.Ready, categories = list.toSortedItems(unsentIds))
 
     fun setFlow(flow: CategoryFlow) = copy(flow = flow)
 }

@@ -9,6 +9,7 @@ import app.velor.core.domain.finance.repository.FinanceStorageState
 import app.velor.core.domain.finance.repository.FinanceStorageUnavailableException
 import app.velor.core.domain.finance.repository.SyncLocalStore
 import app.velor.core.domain.finance.sync.PendingBatch
+import app.velor.core.domain.finance.sync.PendingIds
 import app.velor.core.domain.finance.sync.SentRow
 import app.velor.core.domain.finance.sync.SentRows
 import app.velor.core.domain.finance.sync.ServerDecision
@@ -111,6 +112,18 @@ class FakeSyncLocalStore(var userId: String = "user-1") : SyncLocalStore {
     }
 
     override fun observePendingCount(): Flow<Int> = flow { emit(pendingCount) }
+
+    override fun observePendingIds(): Flow<PendingIds> = flow {
+        emit(
+            PendingIds(
+                categories = pendingIdsOf(categories),
+                accounts = pendingIdsOf(accounts),
+                transactions = pendingIdsOf(transactions),
+            ),
+        )
+    }
+
+    private fun pendingIdsOf(table: Table<*>) = table.rows.filterValues { it.pending > 0 }.keys.toSet()
 
     override fun observePendingStamp(): Flow<Long> = flow { emit(pendingStamp) }
 

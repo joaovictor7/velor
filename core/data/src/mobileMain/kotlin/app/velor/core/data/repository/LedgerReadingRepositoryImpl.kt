@@ -46,7 +46,9 @@ internal class LedgerReadingRepositoryImpl(
             }
             val visibleIds = visible.map { it.id }.toSet()
             val unsent = rows.transactions.filter { it.pendingSeq > 0 && it.id in visibleIds }.map { it.id }.toSet()
-            LedgerReading(accounts.rows, visible, errors.size, unsent)
+            val unsentAccounts = rows.accounts.filter { it.pendingSeq > 0 && it.id in readableAccounts }
+                .map { it.id }.toSet()
+            LedgerReading(accounts.rows, visible, errors.size, unsent, unsentAccounts)
         }
     }
 

@@ -61,10 +61,12 @@ class AccountsViewModelTest : BaseTest() {
         repository: InstitutionRepository = institutions,
         accountRepository: FinancialAccountRepository = accounts,
         unreadRecords: Int = 0,
+        unsentAccountIds: Set<String> = emptySet(),
     ) = AccountsViewModel(
         analyticSender = analyticSender,
         observeLedger = ObserveLedgerUseCase(
-            readings = FakeLedgerReadingRepository(accountRepository, transactions, unreadRecords),
+            readings = FakeLedgerReadingRepository(accountRepository, transactions, unreadRecords)
+                .also { it.unsentAccountIds.value = unsentAccountIds },
             clock = clock,
             dispatcher = dispatcher,
             principalCurrency = principal.observe(),
@@ -99,6 +101,16 @@ class AccountsViewModelTest : BaseTest() {
 
         assertEquals(listOf("Nubank"), state.active.map { it.name })
         assertTrue(state.hasUnreadRecords)
+    }
+
+    @Test
+    fun `GIVEN an account not sent yet WHEN created THEN only that item is flagged`() = runTest {
+        accounts.upsert(testAccount("a", name = "Nubank"))
+        accounts.upsert(testAccount("b", name = "Inter"))
+
+        val state = viewModel(unsentAccountIds = setOf("b")).uiState.value
+
+        assertEquals(listOf("Inter"), state.active.filter { it.unsent }.map { it.name })
     }
 
     @Test

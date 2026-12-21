@@ -21,6 +21,8 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import app.velor.core.designsystem.component.account.BalanceAdjustCard
 import app.velor.core.designsystem.component.account.label
 import app.velor.core.designsystem.component.amount.AmountDisplay
+import app.velor.core.designsystem.component.badge.UnsentBadge
+import app.velor.core.designsystem.component.badge.UnsentNote
 import app.velor.core.designsystem.component.delta.DeltaLabel
 import app.velor.core.designsystem.component.keypad.Keypad
 import app.velor.core.domain.finance.model.AmountKey
@@ -222,7 +224,9 @@ private fun DetailContent(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.md),
         ) {
-            Sigla(text = account.sigla, size = SiglaSize.Large, imageUrl = account.logoUrl)
+            UnsentBadge(unsent = account.unsent) {
+                Sigla(text = account.sigla, size = SiglaSize.Large, imageUrl = account.logoUrl)
+            }
             Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xxs)) {
                 Text(text = account.name, variant = TextVariant.Title)
                 Text(
@@ -256,6 +260,7 @@ private fun DetailContent(
                 }
             }
         }
+        if (account.unsent) UnsentNote()
         Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xxs)) {
             Text(text = stringResource(Res.string.account_balance_today), variant = TextVariant.Kicker)
             MoneyText(

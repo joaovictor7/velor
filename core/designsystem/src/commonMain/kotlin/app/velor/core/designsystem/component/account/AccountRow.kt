@@ -17,6 +17,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.runtime.Composable
 import androidx.compose.foundation.shape.RoundedCornerShape
+import app.velor.core.designsystem.component.badge.UnsentBadge
+import app.velor.core.designsystem.component.badge.unsentState
 import app.velor.core.designsystem.component.delta.DeltaLabel
 import app.velor.core.designsystem.component.chart.enums.DeltaTrend
 import app.velor.core.designsystem.component.divider.Divider
@@ -48,6 +50,7 @@ fun AccountRow(
     typeIcon: (@Composable () -> Unit)? = null,
     weight: AccountWeight? = null,
     trend: AccountTrend? = null,
+    unsent: Boolean = false,
     onClick: () -> Unit,
 ) {
     val shape = RoundedCornerShape(VelorTheme.radius.small)
@@ -58,12 +61,13 @@ fun AccountRow(
                 .clip(shape)
                 .pointerInteraction(shape = shape)
                 .clickable(role = Role.Button, onClick = onClick)
+                .unsentState(unsent)
                 .defaultMinSize(minHeight = VelorTheme.sizing.controlLg)
                 .padding(horizontal = rowHorizontalPadding, vertical = rowVerticalPadding),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.sm),
         ) {
-            Sigla(text = sigla, imageUrl = logoUrl)
+            UnsentBadge(unsent = unsent) { Sigla(text = sigla, imageUrl = logoUrl) }
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs)) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -153,6 +157,7 @@ private fun Preview() {
                 typeIcon = { AccountTypeIcon(kind = AccountKind.INVESTMENT) },
                 weight = AccountWeight(fraction = 0.18f, label = "18%", description = "18% do total"),
                 trend = AccountTrend(text = "R$ 400,00", trend = DeltaTrend.Down),
+                unsent = true,
                 onClick = { },
             )
             AccountRow(

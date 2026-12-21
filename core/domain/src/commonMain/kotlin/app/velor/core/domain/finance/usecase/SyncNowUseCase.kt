@@ -7,6 +7,7 @@ import app.velor.core.domain.finance.repository.FinanceStorageUnavailableExcepti
 import app.velor.core.domain.finance.repository.SyncLocalStore
 import app.velor.core.domain.finance.sync.FieldProblem
 import app.velor.core.domain.finance.sync.MAX_BATCH_ITEMS
+import app.velor.core.domain.finance.sync.PendingByType
 import app.velor.core.domain.finance.sync.PlannedItem
 import app.velor.core.domain.finance.sync.PreferenceState
 import app.velor.core.domain.finance.sync.PrincipalCurrencySync
@@ -45,8 +46,9 @@ class RejectedItem(val table: SyncTable, val id: String?, val problems: List<Fie
 /**
  * How many local changes wait to be sent. [unsendable] are the ones a run could not send and will not retry on its own:
  * rows that cannot be read and rows the server refused as invalid. [sendable] is what a new run can still send.
+ * [byType] splits the entries, accounts and categories a run can still send.
  */
-data class SyncPending(val total: Int, val unsendable: Int) {
+data class SyncPending(val total: Int, val unsendable: Int, val byType: PendingByType = PendingByType()) {
     val sendable get() = (total - unsendable).coerceAtLeast(0)
 }
 
@@ -117,8 +119,21 @@ class SyncNowUseCase(
      * [SyncPending.unsendable] is known only after a run reads the rows, so it starts at zero for each user and is
      * refreshed by every run.
      */
-    fun observePending(): Flow<SyncPending> = combine(store.observePendingCount(), unsendable) { total, blocked ->
-        SyncPending(total, blocked.coerceIn(0, total))
+    fun observePending(): Flow<SyncPending> = combine(
+        store.observePendingCount(),
+        store.observePendingIds(),
+        unsendable,
+        _refusedIds,
+    ) { total, ids, blocked, refused ->
+        SyncPending(
+            total = total,
+            unsendable = blocked.coerceIn(0, total),
+            byType = PendingByType(
+                entries = (ids.transactions - refused).size,
+                accounts = (ids.accounts - refused).size,
+                categories = (ids.categories - refused).size,
+            ),
+        )
     }
 
     /** Ids of the rows the server refused as invalid in the last run; empty for each new user until a run. */

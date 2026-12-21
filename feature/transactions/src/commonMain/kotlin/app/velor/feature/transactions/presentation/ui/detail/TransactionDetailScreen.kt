@@ -16,6 +16,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import app.velor.core.designsystem.component.badge.StatusBadge
+import app.velor.core.designsystem.component.badge.UnsentNote
 import app.velor.core.designsystem.component.button.Button
 import app.velor.core.designsystem.component.button.enums.ButtonVariant
 import app.velor.core.designsystem.component.dialog.ConfirmDialog
@@ -121,7 +122,6 @@ import app.velor.core.ui.resources.try_again
 import app.velor.core.designsystem.util.dayMonthYearText
 import app.velor.core.designsystem.util.monthInSentence
 import app.velor.core.designsystem.resources.Res as DesignSystemRes
-import app.velor.core.designsystem.resources.ledger_entry_unsent
 import app.velor.core.ui.resources.Res as UiRes
 
 @Composable
@@ -278,22 +278,10 @@ private fun DetailContent(
             }
         }
         if (entry.unsent) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs),
-            ) {
-                Text(
-                    modifier = Modifier.weight(1f),
-                    text = stringResource(DesignSystemRes.string.ledger_entry_unsent),
-                    variant = TextVariant.BodySmall,
-                    color = colors.muted,
-                )
-                Button(
-                    text = stringResource(Res.string.detail_see_sync),
-                    variant = ButtonVariant.Ghost,
-                    onClick = { onExecuteIntent(TransactionDetailIntent.OpenSync) },
-                )
-            }
+            UnsentNote(
+                actionLabel = stringResource(Res.string.detail_see_sync),
+                onAction = { onExecuteIntent(TransactionDetailIntent.OpenSync) },
+            )
         }
         Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs)) {
             if (transfer != null) {

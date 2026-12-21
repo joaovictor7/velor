@@ -251,6 +251,7 @@ private fun CompactList(
                 typeIcon = { AccountTypeIcon(kind = item.kind) },
                 weight = item.weight(),
                 trend = item.trend(forecastDate),
+                unsent = item.unsent,
                 onClick = { onExecuteIntent(AccountsIntent.OpenAccount(item.id)) },
             )
         }
@@ -299,6 +300,7 @@ private fun CardGrid(
                         typeIcon = { AccountTypeIcon(kind = item.kind, contentDescription = null) },
                         weight = item.weight(),
                         trend = item.trend(forecastDate),
+                        unsent = item.unsent,
                         onClick = { onExecuteIntent(AccountsIntent.OpenAccount(item.id)) },
                     )
                 }

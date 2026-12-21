@@ -3,12 +3,14 @@ package app.velor.core.designsystem.dimension
 import androidx.compose.ui.unit.dp
 
 object Sizing {
+    val iconXs = 12.dp
     val iconSm = 16.dp
     val iconMd = 20.dp
     val iconLg = 24.dp
     val iconXl = 28.dp
 
     val dot = 8.dp
+    val unsentBadge = 18.dp
     val statusIcon = 64.dp
 
     val controlXs = 32.dp

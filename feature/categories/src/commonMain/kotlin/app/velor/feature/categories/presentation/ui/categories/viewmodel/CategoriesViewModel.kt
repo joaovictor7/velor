@@ -13,16 +13,20 @@ import app.velor.core.ui.interfaces.UiState
 import app.velor.core.ui.util.AsyncTaskUtils
 import app.velor.feature.categories.analytic.screen.CategoriesScreenAnalytic
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 internal class CategoriesViewModel(
     private val analyticSender: AnalyticSender,
     private val categories: CategoryRepository,
+    private val unsentIds: Flow<Set<String>> = flowOf(emptySet()),
     private val asyncTaskUtils: AsyncTaskUtils,
 ) : BaseViewModel(), UiState<CategoriesUiState>, UiEvent<CategoriesUiEvent>, CategoriesIntentReceiver {
 
@@ -70,9 +74,9 @@ internal class CategoriesViewModel(
         observeJob?.cancel()
         observeJob = viewModelScope.launch {
             asyncTaskUtils.runFlowTask(
-                flow = categories.observeAll(),
+                flow = combine(categories.observeAll(), unsentIds) { list, unsent -> list to unsent },
                 onError = { _uiState.update { it.setError() } },
-            ) { list -> _uiState.update { it.setCategories(list) } }
+            ) { (list, unsent) -> _uiState.update { it.setCategories(list, unsent) } }
         }
     }
 }

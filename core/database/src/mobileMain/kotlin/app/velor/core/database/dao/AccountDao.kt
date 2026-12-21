@@ -72,6 +72,9 @@ interface AccountDao {
     @Query("SELECT COUNT(*) FROM accounts WHERE pending_seq > 0")
     fun observePendingCount(): Flow<Int>
 
+    @Query("SELECT id FROM accounts WHERE pending_seq > 0")
+    fun observePendingIds(): Flow<List<String>>
+
     @Query("SELECT COALESCE(SUM(pending_seq), 0) FROM accounts")
     fun observePendingStamp(): Flow<Long>
 

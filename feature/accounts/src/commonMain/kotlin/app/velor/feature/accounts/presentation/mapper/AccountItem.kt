@@ -24,6 +24,7 @@ internal data class AccountItem(
     val share: AccountShare? = null,
     val forecastChangeCents: Long? = null,
     val currency: String = FinanceLimits.DEFAULT_CURRENCY,
+    val unsent: Boolean = false,
 )
 
 internal fun FinancialAccount.toItem(
@@ -48,5 +49,6 @@ internal fun FinancialAccount.toItem(
         share = share,
         forecastChangeCents = ledger.forecastChange(id),
         currency = currency,
+        unsent = ledger.isUnsent(this),
     )
 }

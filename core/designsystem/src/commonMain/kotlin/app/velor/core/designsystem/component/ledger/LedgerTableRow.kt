@@ -21,8 +21,6 @@ import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
@@ -36,7 +34,8 @@ import app.velor.core.designsystem.component.flow.enums.FlowType
 import app.velor.core.designsystem.component.ledger.enums.LedgerTableLevel
 import app.velor.core.designsystem.component.money.MoneyText
 import app.velor.core.designsystem.component.money.enums.MoneyType
-import app.velor.core.designsystem.component.badge.UnsentOutline
+import app.velor.core.designsystem.component.badge.UnsentBadge
+import app.velor.core.designsystem.component.badge.unsentState
 import app.velor.core.designsystem.component.category.CategoryBadge
 import app.velor.core.designsystem.component.sigla.Sigla
 import app.velor.core.designsystem.component.sigla.enums.SiglaSize
@@ -46,7 +45,6 @@ import app.velor.core.designsystem.extension.pointerInteraction
 import app.velor.core.designsystem.theme.VelorTheme
 import app.velor.core.designsystem.resources.Res
 import app.velor.core.designsystem.resources.ic_arrow_forward
-import app.velor.core.designsystem.resources.ledger_entry_unsent
 import app.velor.core.designsystem.resources.ledger_transfer_description
 import app.velor.core.designsystem.util.DEFAULT_CURRENCY_CODE
 import app.velor.core.domain.finance.model.CategoryIcon
@@ -67,7 +65,7 @@ private val transferArrowSize = VelorTheme.sizing.iconSm
  * Row of the ledger table. Columns hidden by [level] move to the meta line. The pay action sits
  * beside the clickable area, not inside it; a [resolved] row shows a filled check there instead. The account shows its
  * small logo when [accountLogoUrl] is set, and a repeating entry shows its installments or a symbol under the title.
- * An [unsent] row has a dashed outline around its leading mark and says it is not in the account yet.
+ * An [unsent] row has the unsent seal on its leading mark and says it is not in the account yet.
  * With [transferTo] the account column shows the two accounts as small marks (logo, or the sigla when there is none)
  * with an arrow, and the meta line, when that column is hidden, reads "account → destination".
  */
@@ -108,7 +106,6 @@ fun LedgerTableRow(
 ) {
     val colors = VelorTheme.colors
     val columns = level.columns()
-    val unsentSpoken = if (unsent) stringResource(Res.string.ledger_entry_unsent) else null
     val statusLabel = status?.label(statementMonth)
     val accountText = account?.let { origin -> transferTo?.let { "$origin$TRANSFER_SEPARATOR$it" } ?: origin }
     val detail = listOfNotNull(
@@ -130,12 +127,12 @@ fun LedgerTableRow(
                     .heightIn(min = rowMinHeight)
                     .pointerInteraction(shape = RectangleShape)
                     .clickable(role = Role.Button, onClick = onClick)
-                    .semantics { unsentSpoken?.let { stateDescription = it } }
+                    .unsentState(unsent)
                     .padding(horizontal = tableRowHorizontalPadding),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(tableColumnGap),
             ) {
-                UnsentOutline(unsent = unsent, radius = SiglaSize.Regular.radius) {
+                UnsentBadge(unsent = unsent) {
                     when {
                         flow != null -> Box(
                             modifier = Modifier.size(tableSiglaColumn),

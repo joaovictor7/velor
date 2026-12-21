@@ -29,6 +29,7 @@ import app.velor.core.domain.finance.model.TransactionSeries
 import app.velor.core.domain.finance.repository.SyncLocalStore
 import app.velor.core.domain.finance.repository.TransactionSeriesRepository
 import app.velor.core.domain.finance.sync.PendingBatch
+import app.velor.core.domain.finance.sync.PendingIds
 import app.velor.core.domain.finance.sync.SentRow
 import app.velor.core.domain.finance.sync.SentRows
 import app.velor.core.domain.finance.sync.ServerDecision
@@ -83,6 +84,16 @@ internal class SyncLocalStoreImpl(
             db.transactionDao().observePendingCount(),
         ) { categories, accounts, series, transactions -> categories + accounts + series + transactions }
             .distinctUntilChanged()
+    }
+
+    override fun observePendingIds(): Flow<PendingIds> = databases.observe { db ->
+        combine(
+            db.categoryDao().observePendingIds(),
+            db.accountDao().observePendingIds(),
+            db.transactionDao().observePendingIds(),
+        ) { categories, accounts, transactions ->
+            PendingIds(categories.toSet(), accounts.toSet(), transactions.toSet())
+        }.distinctUntilChanged()
     }
 
     override fun observePendingStamp(): Flow<Long> = databases.observe { db ->

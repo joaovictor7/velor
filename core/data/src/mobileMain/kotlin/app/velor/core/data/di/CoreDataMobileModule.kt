@@ -43,6 +43,7 @@ import app.velor.core.domain.finance.repository.TransactionSeriesRepository
 import app.velor.core.domain.finance.sync.SyncRemote
 import app.velor.core.domain.finance.sync.SyncTrigger
 import app.velor.core.domain.finance.usecase.ObserveSyncStatusUseCase
+import app.velor.core.domain.finance.usecase.ObserveUnsentCategoriesUseCase
 import app.velor.core.domain.finance.usecase.SyncNowUseCase
 import app.velor.core.domain.repository.UserDataEraser
 import app.velor.core.domain.finance.usecase.AdjustAccountBalanceUseCase
@@ -162,6 +163,7 @@ internal val coreDataMobileModule = module {
             connectivity = get<NetworkProvider>().observeConnection(),
         )
     }
+    single { ObserveUnsentCategoriesUseCase(store = get(), refusedIds = get<SyncNowUseCase>().refusedIds) }
     single<SyncFailureReporter> { AnalyticSyncFailureReporter(get()) }
     single { SyncBackgroundSchedule(get()) }
     single<BackgroundWorker>(named(SYNC_WORKER_KEY)) {

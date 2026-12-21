@@ -39,8 +39,8 @@ import kotlin.time.Duration.Companion.seconds
  * delivered. The ledger carries the [principalCurrency] and is rebuilt when it changes. A read error is thrown to
  * every collector at the time, and collecting again reads anew.
  *
- * A transaction with a local change waiting to be sent is flagged in [Ledger.unsentTransactionIds] unless its id is in
- * [refusedIds] (the server refused it, so a new run will not send it).
+ * A transaction or an account with a local change waiting to be sent is flagged in [Ledger.unsentTransactionIds] and
+ * [Ledger.unsentAccountIds] unless its id is in [refusedIds] (the server refused it, so a new run will not send it).
  *
  * Accounts and transactions come from one read of both ([readings]), so the ledger never mixes the two moments of a
  * write that changes both.
@@ -128,6 +128,7 @@ class ObserveLedgerUseCase(
                 principalCurrency = currency,
                 unreadRecords = reading.unreadRecords,
                 unsentTransactionIds = reading.unsentTransactionIds - refused,
+                unsentAccountIds = reading.unsentAccountIds - refused,
             )
         }
             .map<Ledger, Reading> { Reading.Success(current, it) }

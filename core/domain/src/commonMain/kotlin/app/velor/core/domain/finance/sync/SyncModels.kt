@@ -36,6 +36,19 @@ class PendingBatch(
             "transactions=${transactions.size})"
 }
 
+/** The ids of the rows with a change not yet sent, deleted and unreadable ones included. */
+class PendingIds(
+    val categories: Set<String> = emptySet(),
+    val accounts: Set<String> = emptySet(),
+    val transactions: Set<String> = emptySet(),
+) {
+    override fun toString() =
+        "PendingIds(categories=${categories.size}, accounts=${accounts.size}, transactions=${transactions.size})"
+}
+
+/** How many entries, accounts and categories wait to be sent; preferences and series are not counted here. */
+data class PendingByType(val entries: Int = 0, val accounts: Int = 0, val categories: Int = 0)
+
 /** A row the server accepted: [pendingChange] is the one the row had when it was read for sending. */
 class SentRow(val id: String, val pendingChange: Long, val version: Long) {
     override fun toString() = "SentRow(version=$version)"

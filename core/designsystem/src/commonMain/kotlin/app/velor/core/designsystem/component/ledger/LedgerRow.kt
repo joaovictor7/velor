@@ -26,7 +26,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.Dp
 import app.velor.core.designsystem.component.badge.StatusBadge
-import app.velor.core.designsystem.component.badge.UnsentOutline
+import app.velor.core.designsystem.component.badge.UnsentBadge
+import app.velor.core.designsystem.component.badge.unsentState
 import app.velor.core.designsystem.component.badge.enums.DueUrgency
 import app.velor.core.designsystem.component.badge.enums.StatusType
 import app.velor.core.designsystem.component.badge.foreground
@@ -43,7 +44,6 @@ import app.velor.core.designsystem.component.text.enums.TextVariant
 import app.velor.core.designsystem.extension.pointerInteraction
 import app.velor.core.designsystem.resources.Res
 import app.velor.core.designsystem.resources.ic_check
-import app.velor.core.designsystem.resources.ledger_entry_unsent
 import app.velor.core.designsystem.resources.ledger_mark_as_paid
 import app.velor.core.designsystem.theme.VelorTheme
 import app.velor.core.designsystem.util.DEFAULT_CURRENCY_CODE
@@ -66,7 +66,7 @@ private val flowIconSize = VelorTheme.sizing.iconXl
  * category [icon] or the [sigla]. [supporting] replaces [meta]; a [note] replaces both and the status badge. A
  * [resolved] row shows a filled check in the place of the pay button, which is a button too when [onMarkPending] is
  * given ([payStateDescription] is then its spoken state); with neither, the amount goes up to the edge. An [unsent]
- * row has a dashed outline around its leading mark and says it is not in the account yet. [onClickLabel] is what the
+ * row has the unsent seal on its leading mark and says it is not in the account yet. [onClickLabel] is what the
  * row's action is called for a screen reader; [divider] false drops the line under the row.
  */
 @Composable
@@ -99,7 +99,6 @@ fun LedgerRow(
     onClick: () -> Unit,
 ) {
     val rowShape = RoundedCornerShape(VelorTheme.radius.small)
-    val unsentSpoken = if (unsent) stringResource(Res.string.ledger_entry_unsent) else null
     Column(modifier = modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(end = rowHorizontalPadding),
@@ -112,12 +111,12 @@ fun LedgerRow(
                     .clip(rowShape)
                     .pointerInteraction(shape = rowShape)
                     .clickable(role = Role.Button, onClickLabel = onClickLabel, onClick = onClick)
-                    .semantics { unsentSpoken?.let { stateDescription = it } }
+                    .unsentState(unsent)
                     .padding(start = rowHorizontalPadding, top = rowVerticalPadding, bottom = rowVerticalPadding),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.sm),
             ) {
-                UnsentOutline(unsent = unsent, radius = SiglaSize.Regular.radius) {
+                UnsentBadge(unsent = unsent) {
                     when {
                         leading != null -> leading()
                         flow != null -> Box(

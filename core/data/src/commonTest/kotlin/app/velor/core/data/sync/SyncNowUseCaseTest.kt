@@ -1,5 +1,6 @@
 package app.velor.core.data.sync
 
+import app.velor.core.domain.finance.sync.PendingByType
 import app.velor.core.domain.finance.sync.SyncRemoteException
 import app.velor.core.domain.finance.sync.SyncTable
 import app.velor.core.domain.finance.usecase.SyncNowUseCase
@@ -150,6 +151,33 @@ class SyncNowUseCaseTest {
         assertEquals(2, pending.total)
         assertEquals(1, pending.unsendable)
         assertEquals(1, pending.sendable)
+    }
+
+    @Test
+    fun theBreakdownCountsEntriesAccountsAndCategoriesThatARunCanStillSend() = runTest {
+        store.categories.save(category("c1"))
+        store.accounts.save(account("a1"))
+        store.accounts.save(account("a2"))
+        store.transactions.save(occurrence("t1"))
+        store.transactions.save(occurrence("t2"))
+        store.transactions.save(occurrence("t3"))
+
+        val pending = device.observePending().first()
+
+        assertEquals(PendingByType(entries = 3, accounts = 2, categories = 1), pending.byType)
+    }
+
+    @Test
+    fun theBreakdownLeavesOutTheRowsTheServerRefused() = runTest {
+        store.accounts.save(account("bad"))
+        store.accounts.save(account("good"))
+        server.invalidIds += "bad"
+        device.sync()
+        store.accounts.save(account("good"))
+
+        val pending = device.observePending().first()
+
+        assertEquals(PendingByType(accounts = 1), pending.byType)
     }
 
     @Test

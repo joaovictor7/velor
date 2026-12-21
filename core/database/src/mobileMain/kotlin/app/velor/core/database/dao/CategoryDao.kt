@@ -78,6 +78,9 @@ interface CategoryDao {
     @Query("SELECT COUNT(*) FROM categories WHERE pending_seq > 0")
     fun observePendingCount(): Flow<Int>
 
+    @Query("SELECT id FROM categories WHERE pending_seq > 0")
+    fun observePendingIds(): Flow<List<String>>
+
     @Query("SELECT COALESCE(SUM(pending_seq), 0) FROM categories")
     fun observePendingStamp(): Flow<Long>
 

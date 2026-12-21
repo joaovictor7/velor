@@ -2,6 +2,7 @@ package app.velor.feature.settings.presentation.ui.sync.viewmodel
 
 import app.cash.turbine.test
 import app.velor.core.analytic.sender.AnalyticSender
+import app.velor.core.domain.finance.sync.PendingByType
 import app.velor.core.domain.finance.sync.SyncPhase
 import app.velor.core.domain.finance.usecase.SyncOutcome
 import app.velor.core.router.model.NavigationModel
@@ -11,6 +12,8 @@ import app.velor.core.testing.messaging.RecordingMessenger
 import app.velor.core.ui.util.AsyncTaskUtils
 import app.velor.feature.settings.analytic.screen.SyncScreenAnalytic
 import app.velor.feature.settings.presentation.message.SyncMessage
+import app.velor.feature.settings.presentation.model.PendingItem
+import app.velor.feature.settings.presentation.model.PendingKind
 import app.velor.feature.settings.presentation.model.SyncStatusUi
 import dev.mokkery.MockMode
 import dev.mokkery.mock
@@ -47,6 +50,23 @@ class SyncViewModelTest : BaseTest() {
 
         assertEquals(SyncPhase.Offline, viewModel.uiState.value.status?.phase)
         assertEquals(3, viewModel.uiState.value.status?.sendable)
+    }
+
+    @Test
+    fun `the state carries the split of what is waiting by type and drops the empty ones`() {
+        status.value = ui(SyncPhase.Pending, sendable = 4).copy(byType = PendingByType(entries = 3, categories = 1))
+
+        val state = viewModel().uiState.value.status
+
+        assertEquals(
+            listOf(PendingItem(PendingKind.Entries, 3), PendingItem(PendingKind.Categories, 1)),
+            state?.pendingItems,
+        )
+    }
+
+    @Test
+    fun `without a split by type no item is listed`() {
+        assertEquals(emptyList(), viewModel().uiState.value.status?.pendingItems)
     }
 
     @Test

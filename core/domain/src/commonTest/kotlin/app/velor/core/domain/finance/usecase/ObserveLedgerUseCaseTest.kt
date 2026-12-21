@@ -107,6 +107,26 @@ class ObserveLedgerUseCaseTest {
         }
 
     @Test
+    fun `GIVEN unsent accounts WHEN the server refuses one THEN the ledger flags only the ones a run can send`() =
+        runTest {
+            val refused = MutableStateFlow(emptySet<String>())
+            val ledgers = mutableListOf<Ledger>()
+            val other = account(id = "b")
+            accounts.upsert(other)
+            readings.unsentAccountIds.value = setOf("a", "b")
+            collect(useCase(refused = refused), ledgers)
+            runCurrent()
+
+            assertTrue(ledgers.last().accounts.all { ledgers.last().isUnsent(it) })
+
+            refused.value = setOf("b")
+            runCurrent()
+
+            assertEquals(setOf("a"), ledgers.last().unsentAccountIds)
+            assertFalse(ledgers.last().isUnsent(other))
+        }
+
+    @Test
     fun `GIVEN several collectors WHEN a write happens THEN accounts and transactions are read once`() = runTest {
         val useCase = useCase()
         val lists = List(3) { mutableListOf<Ledger>() }

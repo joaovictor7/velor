@@ -185,6 +185,18 @@
         <item quantity="one">%1$d alteração</item>
         <item quantity="other">%1$d alterações</item>
     </plurals>
+    <plurals name="sync_pending_entries">
+        <item quantity="one">%1$d lançamento</item>
+        <item quantity="other">%1$d lançamentos</item>
+    </plurals>
+    <plurals name="sync_pending_accounts">
+        <item quantity="one">%1$d conta</item>
+        <item quantity="other">%1$d contas</item>
+    </plurals>
+    <plurals name="sync_pending_categories">
+        <item quantity="one">%1$d categoria</item>
+        <item quantity="other">%1$d categorias</item>
+    </plurals>
     <string name="sync_last_today">hoje, %1$s</string>
     <string name="sync_last_other">%1$s, %2$s</string>
     <string name="sync_now">Sincronizar agora</string>

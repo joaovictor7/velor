@@ -44,6 +44,7 @@ import app.velor.core.designsystem.resources.ic_sync_cloud_off
 import app.velor.core.designsystem.resources.ic_sync_cloud_pending
 import app.velor.core.designsystem.resources.ic_sync_running
 import app.velor.core.designsystem.theme.VelorTheme
+import app.velor.core.domain.finance.sync.PendingByType
 import app.velor.core.domain.finance.sync.SyncPhase
 import app.velor.core.router.model.NavigationModel
 import app.velor.core.ui.interfaces.Intent
@@ -52,6 +53,8 @@ import app.velor.feature.settings.presentation.component.lastSyncText
 import app.velor.feature.settings.presentation.component.syncText
 import app.velor.feature.settings.presentation.component.syncTitle
 import app.velor.feature.settings.presentation.model.LastSync
+import app.velor.feature.settings.presentation.model.PendingItem
+import app.velor.feature.settings.presentation.model.PendingKind
 import app.velor.feature.settings.presentation.model.SyncStatusUi
 import app.velor.feature.settings.presentation.ui.sync.viewmodel.SyncIntent
 import app.velor.feature.settings.presentation.ui.sync.viewmodel.SyncIntentReceiver
@@ -63,6 +66,9 @@ import app.velor.feature.settings.resources.sync_footer
 import app.velor.feature.settings.resources.sync_last
 import app.velor.feature.settings.resources.sync_never_value
 import app.velor.feature.settings.resources.sync_nothing
+import app.velor.feature.settings.resources.sync_pending_accounts
+import app.velor.feature.settings.resources.sync_pending_categories
+import app.velor.feature.settings.resources.sync_pending_entries
 import app.velor.feature.settings.resources.sync_now
 import app.velor.feature.settings.resources.sync_row_running
 import app.velor.feature.settings.resources.sync_title
@@ -78,6 +84,7 @@ import org.jetbrains.compose.resources.stringResource
 import app.velor.core.designsystem.resources.Res as DesignSystemRes
 
 private const val DISABLED_ALPHA = 0.5f
+private const val PENDING_SEPARATOR = " · "
 private const val SPIN_MILLIS = 1000
 private const val FULL_TURN = 360f
 
@@ -120,12 +127,16 @@ internal fun SyncScreen(
                         value = status.lastSync?.let { lastSyncText(it).replaceFirstChar(Char::uppercase) }
                             ?: stringResource(Res.string.sync_never_value),
                     )
+                    val breakdown = status.pendingItems.map { pendingText(it) }.joinToString(PENDING_SEPARATOR)
                     InfoRow(
                         label = stringResource(Res.string.sync_to_send),
                         value = if (status.sendable > 0) {
                             pluralStringResource(Res.plurals.sync_to_send_count, status.sendable, status.sendable)
                         } else {
                             stringResource(Res.string.sync_nothing)
+                        },
+                        extra = breakdown.takeIf { it.isNotEmpty() }?.let { text ->
+                            { Text(text = text, variant = TextVariant.Caption, color = VelorTheme.colors.muted) }
                         },
                     )
                 }
@@ -151,6 +162,13 @@ internal fun SyncScreen(
             }
         }
     }
+}
+
+@Composable
+private fun pendingText(item: PendingItem): String = when (item.kind) {
+    PendingKind.Entries -> pluralStringResource(Res.plurals.sync_pending_entries, item.count, item.count)
+    PendingKind.Accounts -> pluralStringResource(Res.plurals.sync_pending_accounts, item.count, item.count)
+    PendingKind.Categories -> pluralStringResource(Res.plurals.sync_pending_categories, item.count, item.count)
 }
 
 @Composable
@@ -221,6 +239,7 @@ private fun Preview() {
                     sendable = 3,
                     lastSync = LastSync(LocalDate(2026, 12, 20), 14, 32, today = true),
                     attention = false,
+                    byType = PendingByType(entries = 3, accounts = 1, categories = 1),
                 ),
             ),
         )

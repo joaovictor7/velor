@@ -15,8 +15,10 @@ import app.velor.feature.categories.presentation.testCategory
 import dev.mokkery.MockMode
 import dev.mokkery.mock
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -36,9 +38,13 @@ class CategoriesViewModelTest : BaseTest() {
     private val categories = FakeCategoryRepository()
     private val analyticSender = mock<AnalyticSender>(MockMode.autoUnit)
 
-    private fun viewModel(repository: CategoryRepository = categories) = CategoriesViewModel(
+    private fun viewModel(
+        repository: CategoryRepository = categories,
+        unsentIds: Flow<Set<String>> = flowOf(emptySet()),
+    ) = CategoriesViewModel(
         analyticSender = analyticSender,
         categories = repository,
+        unsentIds = unsentIds,
         asyncTaskUtils = AsyncTaskUtils(analyticSender, CategoriesScreenAnalytic),
     )
 
@@ -53,6 +59,20 @@ class CategoriesViewModelTest : BaseTest() {
 
         assertEquals(CategoriesStatus.Ready, state.status)
         assertEquals(listOf("a", "b", "o"), state.visible.map { it.id })
+    }
+
+    @Test
+    fun `GIVEN categories not sent yet WHEN the set changes THEN only those are flagged`() = runTest {
+        categories.upsert(testCategory("a", name = "Alimentacao", sigla = "AL"))
+        categories.upsert(testCategory("b", name = "Banco", sigla = "BA"))
+        val unsent = MutableStateFlow(setOf("b"))
+        val viewModel = viewModel(unsentIds = unsent)
+
+        assertEquals(listOf("b"), viewModel.uiState.value.visible.filter { it.unsent }.map { it.id })
+
+        unsent.value = emptySet()
+
+        assertTrue(viewModel.uiState.value.visible.none { it.unsent })
     }
 
     @Test

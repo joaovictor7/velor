@@ -1,6 +1,7 @@
 package app.velor.feature.settings.presentation.model
 
 import app.velor.core.domain.finance.provider.FinanceClock
+import app.velor.core.domain.finance.sync.PendingByType
 import app.velor.core.domain.finance.sync.SyncFailure
 import app.velor.core.domain.finance.sync.SyncPhase
 import app.velor.core.domain.finance.sync.SyncStatus
@@ -13,13 +14,25 @@ import kotlinx.datetime.toLocalDateTime
 
 internal data class LastSync(val date: LocalDate, val hour: Int, val minute: Int, val today: Boolean)
 
+internal enum class PendingKind { Entries, Accounts, Categories }
+
+internal data class PendingItem(val kind: PendingKind, val count: Int)
+
 internal data class SyncStatusUi(
     val phase: SyncPhase,
     val failure: SyncFailure?,
     val sendable: Int,
     val lastSync: LastSync?,
     val attention: Boolean,
-)
+    val byType: PendingByType = PendingByType(),
+) {
+    val pendingItems: List<PendingItem>
+        get() = listOf(
+            PendingItem(PendingKind.Entries, byType.entries),
+            PendingItem(PendingKind.Accounts, byType.accounts),
+            PendingItem(PendingKind.Categories, byType.categories),
+        ).filter { it.count > 0 }
+}
 
 internal fun SyncStatus.toUi(today: LocalDate, zone: TimeZone) = SyncStatusUi(
     phase = phase,
@@ -29,6 +42,7 @@ internal fun SyncStatus.toUi(today: LocalDate, zone: TimeZone) = SyncStatusUi(
         LastSync(it.date, it.hour, it.minute, today = it.date == today)
     },
     attention = needsAttention,
+    byType = byType,
 )
 
 internal fun ObserveSyncStatusUseCase.observeUi(
