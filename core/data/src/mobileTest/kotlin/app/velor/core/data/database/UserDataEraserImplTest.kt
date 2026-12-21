@@ -62,6 +62,7 @@ class UserDataEraserImplTest : BaseTest() {
         override val authState = MutableStateFlow<AuthState>(AuthState.SignedOut)
 
         override suspend fun signIn(email: String, password: String) = Unit
+        override suspend fun signInWithGoogle(idToken: String, nonce: String) = Unit
 
         override suspend fun signUp(displayName: String, email: String, password: String) = Unit
 

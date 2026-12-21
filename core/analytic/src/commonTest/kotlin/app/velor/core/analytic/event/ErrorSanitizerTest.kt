@@ -6,6 +6,7 @@ import app.velor.core.analytic.sender.AnalyticSenderImpl
 import app.velor.core.common.error.ReportableMessage
 import app.velor.core.domain.enums.BuildType
 import app.velor.core.domain.enums.Flavor
+import app.velor.core.domain.model.auth.AuthError
 import app.velor.core.domain.model.buildconfig.BuildConfigModel
 import app.velor.core.domain.provider.BuildConfigProvider
 import app.velor.core.testing.BaseTest
@@ -89,6 +90,14 @@ class ErrorSanitizerTest : BaseTest() {
         val text = error.sanitizedForReport().stackTraceToString()
 
         assertFalse(MARKER in text)
+    }
+
+    @Test
+    fun `an app that could not be verified is reported while an expected auth error is not`() = runTest {
+        sender.sendErrorEvent(ErrorAnalyticEvent(AuthError.InvalidCredentials()))
+        sender.sendErrorEvent(ErrorAnalyticEvent(AuthError.AppNotVerified()))
+
+        assertEquals("AppNotVerified", sentParams.single()["message"])
     }
 
     private fun everythingThatLeft(): List<String> {

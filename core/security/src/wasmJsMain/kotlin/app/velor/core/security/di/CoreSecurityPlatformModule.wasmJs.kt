@@ -1,6 +1,6 @@
 package app.velor.core.security.di
 
-import app.velor.config.WebAppCheckConfig
+import app.velor.core.domain.config.WebAppCheckConfig
 import app.velor.core.domain.provider.AppCheckTokenProvider
 import app.velor.core.domain.provider.BuildConfigProvider
 import app.velor.core.domain.provider.GoogleSignInSupport
