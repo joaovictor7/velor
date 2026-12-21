@@ -53,7 +53,8 @@ internal fun isOnStatement(
  * month summaries and rankings take only the accounts in [principalCurrency] unless a currency is given, and the
  * other currencies have one total each ([otherCurrencyTotals]). The currency of a transaction is the one of its
  * account. [unreadRecords] counts the stored rows that could not be read and are left out, so the balances may be
- * incomplete.
+ * incomplete. [unsentTransactionIds] and [unsentAccountIds] are the transactions and accounts whose latest change a
+ * synchronization can still send.
  */
 class Ledger(
     val accounts: List<FinancialAccount>,
@@ -61,6 +62,8 @@ class Ledger(
     val today: LocalDate,
     val principalCurrency: String = FinanceLimits.DEFAULT_CURRENCY,
     val unreadRecords: Int = 0,
+    val unsentTransactionIds: Set<String> = emptySet(),
+    val unsentAccountIds: Set<String> = emptySet(),
 ) {
     private val accountsById = accounts.associateBy { it.id }
     private val currentMonth = today.yearMonth
@@ -71,6 +74,10 @@ class Ledger(
         isOnStatement(transaction) -> TransactionStatus.ON_STATEMENT
         else -> TransactionStatus.PENDING
     }
+
+    fun isUnsent(transaction: FinancialTransaction) = transaction.id in unsentTransactionIds
+
+    fun isUnsent(account: FinancialAccount) = account.id in unsentAccountIds
 
     fun isSettled(transaction: FinancialTransaction) = status(transaction) != TransactionStatus.PENDING
 

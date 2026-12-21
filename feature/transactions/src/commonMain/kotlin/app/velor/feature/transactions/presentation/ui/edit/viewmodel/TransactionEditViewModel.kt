@@ -53,6 +53,7 @@ import app.velor.feature.transactions.analytic.screen.TransactionEditScreenAnaly
 import app.velor.feature.transactions.domain.quickentry.GetQuickEntryContextUseCase
 import app.velor.feature.transactions.domain.quickentry.InterpretQuickEntryUseCase
 import app.velor.feature.transactions.presentation.message.TransactionMessage
+import app.velor.feature.transactions.domain.quickentry.RepeatableEntry
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asSharedFlow
@@ -392,6 +393,12 @@ internal class TransactionEditViewModel(
 
     override fun applyQuickEntry() {
         quickText.apply()
+        _uiState.update { it.withCounterNormalized().withCategoryLead(reveal = true) }
+        refreshStatementMoves()
+    }
+
+    override fun applyRepeat(entry: RepeatableEntry) {
+        quickText.applyRepeat(entry)
         _uiState.update { it.withCounterNormalized().withCategoryLead(reveal = true) }
         refreshStatementMoves()
     }

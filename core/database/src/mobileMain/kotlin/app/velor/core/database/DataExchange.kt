@@ -39,7 +39,7 @@ class ImportChange<out R>(
     val isEmpty get() = accounts.isEmpty() && categories.isEmpty() && series.isEmpty() && transactions.isEmpty()
 }
 
-private suspend fun VelorDatabase.readAll() = DatabaseSnapshot(
+internal suspend fun VelorDatabase.readAll() = DatabaseSnapshot(
     accounts = accountDao().findAll(),
     categories = categoryDao().findAll(),
     series = transactionSeriesDao().findAll(),

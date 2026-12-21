@@ -24,6 +24,8 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewLightDark
+import app.velor.core.designsystem.component.badge.UnsentBadge
+import app.velor.core.designsystem.component.badge.unsentState
 import app.velor.core.designsystem.component.card.Card
 import app.velor.core.designsystem.component.delta.DeltaLabel
 import app.velor.core.designsystem.component.chart.enums.DeltaTrend
@@ -78,13 +80,14 @@ fun AccountCard(
     typeIcon: (@Composable () -> Unit)? = null,
     weight: AccountWeight? = null,
     trend: AccountTrend? = null,
+    unsent: Boolean = false,
     onClick: (() -> Unit)? = null,
 ) {
     val colors = VelorTheme.colors
-    Card(modifier = modifier, onClick = onClick) {
+    Card(modifier = modifier.unsentState(unsent), onClick = onClick) {
         Column(verticalArrangement = Arrangement.spacedBy(cardGap)) {
             CardHeader(
-                sigla = { Sigla(text = sigla, imageUrl = logoUrl) },
+                sigla = { UnsentBadge(unsent = unsent) { Sigla(text = sigla, imageUrl = logoUrl) } },
                 name = {
                     Text(text = name, variant = TextVariant.Subtitle, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 },

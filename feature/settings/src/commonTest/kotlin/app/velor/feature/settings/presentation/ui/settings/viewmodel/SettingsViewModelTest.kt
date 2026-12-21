@@ -23,7 +23,10 @@ import app.velor.core.testing.finance.FakePrincipalCurrencyRepository
 import app.velor.core.testing.messaging.RecordingMessenger
 import app.velor.core.ui.util.AsyncTaskUtils
 import app.velor.feature.settings.analytic.screen.SettingsScreenAnalytic
+import app.velor.core.domain.finance.sync.SyncPhase
+import app.velor.core.router.navkey.settings.SyncNavKey
 import app.velor.feature.settings.presentation.message.SettingsMessage
+import app.velor.feature.settings.presentation.model.SyncStatusUi
 import app.velor.feature.settings.resources.Res
 import app.velor.feature.settings.resources.settings_version
 import dev.mokkery.MockMode
@@ -35,6 +38,11 @@ import dev.mokkery.verify.VerifyMode
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runTest
+import app.velor.core.domain.finance.usecase.SyncOutcome
+import app.velor.feature.settings.presentation.model.SignOutBlock
+import app.velor.feature.settings.presentation.model.SignOutError
+import app.velor.feature.settings.presentation.model.SignOutPrompt
+import kotlin.test.assertNull
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -74,6 +82,9 @@ class SettingsViewModelTest : BaseTest() {
         entryProviders: List<SettingsEntryProvider> = emptyList(),
         principalCurrency: PrincipalCurrencyRepository = principal,
         financeAvailable: Boolean = true,
+        syncStatus: Flow<SyncStatusUi>? = null,
+        runSync: (suspend () -> SyncOutcome)? = null,
+        online: Boolean = true,
     ) = SettingsViewModel(
         analyticSender = analyticSender,
         appPreferencesRepository = preferences,
@@ -95,7 +106,13 @@ class SettingsViewModelTest : BaseTest() {
         signOutUseCase = SignOutUseCase(authRepository),
         entryProviders = entryProviders,
         asyncTaskUtils = AsyncTaskUtils(analyticSender, SettingsScreenAnalytic),
+        syncStatus = syncStatus,
+        runSync = runSync,
+        isOnline = { online },
     )
+
+    private fun pending(count: Int = 2, phase: SyncPhase = SyncPhase.Pending) =
+        MutableStateFlow(SyncStatusUi(phase, failure = null, sendable = count, lastSync = null, attention = false))
 
     @Test
     fun `GIVEN stored preferences WHEN created THEN the state shows them and the version`() {
@@ -255,4 +272,127 @@ class SettingsViewModelTest : BaseTest() {
             assertFalse(state.currencySheetVisible)
             assertEquals("BRL", principal.current.value)
         }
+
+    @Test
+    fun `GIVEN a sync status WHEN created THEN the state carries it and opening sync navigates`() = runTest {
+        val status = SyncStatusUi(SyncPhase.Failed, failure = null, sendable = 2, lastSync = null, attention = true)
+        val viewModel = viewModel(syncStatus = MutableStateFlow(status))
+
+        assertEquals(status, viewModel.uiState.value.sync)
+        viewModel.uiEvent.test {
+            viewModel.openSync()
+            assertEquals(SettingsUiEvent.NavigateTo(NavigationModel(SyncNavKey)), awaitItem())
+        }
+    }
+
+    @Test
+    fun `GIVEN no sync status WHEN created THEN there is no sync row and opening sync does nothing`() = runTest {
+        val viewModel = viewModel()
+
+        assertEquals(null, viewModel.uiState.value.sync)
+        viewModel.uiEvent.test {
+            viewModel.openSync()
+            expectNoEvents()
+        }
+    }
+
+    @Test
+    fun `GIVEN changes to send WHEN asking to sign out THEN the pending prompt opens in place of the plain one`() =
+        runTest {
+            val viewModel = viewModel(syncStatus = pending(3), runSync = { SyncOutcome.Offline })
+
+            viewModel.requestSignOut()
+
+            val state = viewModel.uiState.value
+            assertFalse(state.signOutConfirmVisible)
+            assertEquals(SignOutPrompt(pending = 3), state.signOutPrompt)
+        }
+
+    @Test
+    fun `GIVEN nothing to send WHEN asking to sign out THEN the plain confirmation opens`() = runTest {
+        val viewModel = viewModel(syncStatus = pending(0, SyncPhase.Synced), runSync = { SyncOutcome.Offline })
+
+        viewModel.requestSignOut()
+
+        assertTrue(viewModel.uiState.value.signOutConfirmVisible)
+        assertNull(viewModel.uiState.value.signOutPrompt)
+    }
+
+    @Test
+    fun `GIVEN changes to send but no internet or an unconfirmed email WHEN asking THEN syncing to leave is blocked`() =
+        runTest {
+            val offline = viewModel(syncStatus = pending(), runSync = { SyncOutcome.Offline }, online = false)
+            val unverified = viewModel(
+                syncStatus = pending(phase = SyncPhase.EmailNotVerified),
+                runSync = { SyncOutcome.EmailNotVerified },
+            )
+
+            offline.requestSignOut()
+            unverified.requestSignOut()
+            offline.syncAndSignOut()
+
+            assertEquals(SignOutBlock.Offline, offline.uiState.value.signOutPrompt?.block)
+            assertEquals(SignOutBlock.EmailNotVerified, unverified.uiState.value.signOutPrompt?.block)
+            assertFalse(offline.uiState.value.signOutPrompt?.syncing == true)
+            verifySuspend(VerifyMode.not) { authRepository.signOut() }
+        }
+
+    @Test
+    fun `GIVEN the pending prompt WHEN the sync succeeds THEN it signs out`() = runTest {
+        val viewModel = viewModel(syncStatus = pending(), runSync = { SyncOutcome.Completed(2, 0, emptyList()) })
+
+        viewModel.requestSignOut()
+        viewModel.syncAndSignOut()
+
+        assertNull(viewModel.uiState.value.signOutPrompt)
+        verifySuspend { authRepository.signOut() }
+    }
+
+    @Test
+    fun `GIVEN the pending prompt WHEN the sync fails THEN it stays with the reason and does not sign out`() = runTest {
+        val viewModel = viewModel(syncStatus = pending(), runSync = { SyncOutcome.ServerError })
+
+        viewModel.requestSignOut()
+        viewModel.syncAndSignOut()
+
+        val prompt = viewModel.uiState.value.signOutPrompt
+        assertEquals(SignOutError.Server, prompt?.error)
+        assertFalse(prompt?.syncing == true)
+        verifySuspend(VerifyMode.not) { authRepository.signOut() }
+    }
+
+    @Test
+    fun `GIVEN the pending prompt WHEN the sync finds no internet THEN the first option goes away`() = runTest {
+        val viewModel = viewModel(syncStatus = pending(), runSync = { SyncOutcome.Offline })
+
+        viewModel.requestSignOut()
+        viewModel.syncAndSignOut()
+
+        assertEquals(SignOutBlock.Offline, viewModel.uiState.value.signOutPrompt?.block)
+        verifySuspend(VerifyMode.not) { authRepository.signOut() }
+    }
+
+    @Test
+    fun `GIVEN the pending prompt WHEN signing out anyway THEN it signs out without syncing`() = runTest {
+        var syncs = 0
+        val viewModel = viewModel(syncStatus = pending(), runSync = { syncs++; SyncOutcome.Offline })
+
+        viewModel.requestSignOut()
+        viewModel.signOutAnyway()
+
+        assertEquals(0, syncs)
+        assertNull(viewModel.uiState.value.signOutPrompt)
+        verifySuspend { authRepository.signOut() }
+    }
+
+    @Test
+    fun `GIVEN the pending prompt WHEN cancelled THEN the session stays`() = runTest {
+        val viewModel = viewModel(syncStatus = pending(), runSync = { SyncOutcome.Offline })
+
+        viewModel.requestSignOut()
+        viewModel.dismissSignOut()
+
+        assertNull(viewModel.uiState.value.signOutPrompt)
+        verifySuspend(VerifyMode.not) { authRepository.signOut() }
+    }
 }

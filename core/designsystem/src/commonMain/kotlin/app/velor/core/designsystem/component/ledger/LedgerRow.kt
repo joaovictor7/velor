@@ -26,6 +26,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.Dp
 import app.velor.core.designsystem.component.badge.StatusBadge
+import app.velor.core.designsystem.component.badge.UnsentBadge
+import app.velor.core.designsystem.component.badge.unsentState
 import app.velor.core.designsystem.component.badge.enums.DueUrgency
 import app.velor.core.designsystem.component.badge.enums.StatusType
 import app.velor.core.designsystem.component.badge.foreground
@@ -63,7 +65,9 @@ private val flowIconSize = VelorTheme.sizing.iconXl
  * Row of a transaction list. The leading mark is, in order of precedence, [leading], the [flow] icon (transfers), the
  * category [icon] or the [sigla]. [supporting] replaces [meta]; a [note] replaces both and the status badge. A
  * [resolved] row shows a filled check in the place of the pay button, which is a button too when [onMarkPending] is
- * given ([payStateDescription] is then its spoken state); with neither, the amount goes up to the edge.
+ * given ([payStateDescription] is then its spoken state); with neither, the amount goes up to the edge. An [unsent]
+ * row has the unsent seal on its leading mark and says it is not in the account yet. [onClickLabel] is what the
+ * row's action is called for a screen reader; [divider] false drops the line under the row.
  */
 @Composable
 fun LedgerRow(
@@ -89,12 +93,15 @@ fun LedgerRow(
     urgency: DueUrgency = DueUrgency.Later,
     resolved: Boolean = false,
     statementMonth: Int? = null,
+    unsent: Boolean = false,
+    onClickLabel: String? = null,
+    divider: Boolean = true,
     onClick: () -> Unit,
 ) {
     val rowShape = RoundedCornerShape(VelorTheme.radius.small)
     Column(modifier = modifier.fillMaxWidth()) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = rowHorizontalPadding),
+            modifier = Modifier.fillMaxWidth().padding(end = rowHorizontalPadding),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(rowGap),
         ) {
@@ -103,21 +110,24 @@ fun LedgerRow(
                     .weight(1f)
                     .clip(rowShape)
                     .pointerInteraction(shape = rowShape)
-                    .clickable(role = Role.Button, onClick = onClick)
-                    .padding(vertical = rowVerticalPadding),
+                    .clickable(role = Role.Button, onClickLabel = onClickLabel, onClick = onClick)
+                    .unsentState(unsent)
+                    .padding(start = rowHorizontalPadding, top = rowVerticalPadding, bottom = rowVerticalPadding),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.sm),
             ) {
-                when {
-                    leading != null -> leading()
-                    flow != null -> Box(
-                        modifier = Modifier.size(SiglaSize.Regular.size),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        FlowIcon(flow = flow, size = flowIconSize)
+                UnsentBadge(unsent = unsent) {
+                    when {
+                        leading != null -> leading()
+                        flow != null -> Box(
+                            modifier = Modifier.size(SiglaSize.Regular.size),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            FlowIcon(flow = flow, size = flowIconSize)
+                        }
+                        icon != null -> CategoryBadge(icon = icon)
+                        else -> Sigla(text = sigla)
                     }
-                    icon != null -> CategoryBadge(icon = icon)
-                    else -> Sigla(text = sigla)
                 }
                 Column(
                     modifier = Modifier.weight(1f),
@@ -167,7 +177,7 @@ fun LedgerRow(
                 )
             }
         }
-        Divider()
+        if (divider) Divider()
     }
 }
 

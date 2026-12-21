@@ -3,6 +3,7 @@ package app.velor.feature.transactions.presentation.ui.edit.viewmodel
 import app.velor.core.domain.finance.model.AmountKey
 import app.velor.core.domain.finance.model.TransactionType
 import app.velor.core.ui.interfaces.Intent
+import app.velor.feature.transactions.domain.quickentry.RepeatableEntry
 import kotlinx.datetime.LocalDate
 
 internal sealed interface TransactionEditIntent : Intent<TransactionEditIntentReceiver> {
@@ -109,6 +110,12 @@ internal sealed interface TransactionEditIntent : Intent<TransactionEditIntentRe
 
     data object ApplyQuickEntry : TransactionEditIntent {
         override fun execute(intentReceiver: TransactionEditIntentReceiver) = intentReceiver.applyQuickEntry()
+    }
+
+    data class ApplyRepeat(val entry: RepeatableEntry) : TransactionEditIntent {
+        override fun execute(intentReceiver: TransactionEditIntentReceiver) = intentReceiver.applyRepeat(entry)
+
+        override fun toString() = "ApplyRepeat"
     }
 
     data object Save : TransactionEditIntent {

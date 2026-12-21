@@ -4,15 +4,21 @@ import app.velor.core.designsystem.component.toast.ToastCenterMessenger
 import app.velor.core.router.interfaces.NavGraph
 import app.velor.core.ui.util.AsyncTaskUtils
 import app.velor.core.domain.finance.repository.FinanceStorageAvailability
+import app.velor.core.domain.finance.usecase.ObserveSyncStatusUseCase
+import app.velor.core.domain.finance.usecase.SyncNowUseCase
 import app.velor.core.router.interfaces.SettingsEntryProvider
 import app.velor.feature.settings.analytic.screen.ExportDataScreenAnalytic
 import app.velor.feature.settings.analytic.screen.ImportDataScreenAnalytic
 import app.velor.feature.settings.analytic.screen.SettingsScreenAnalytic
+import app.velor.feature.settings.analytic.screen.SyncScreenAnalytic
 import app.velor.feature.settings.navigation.DataExchangeSettingsEntries
 import app.velor.feature.settings.navigation.NavGraphImpl
 import app.velor.feature.settings.presentation.ui.dataexport.ExportViewModel
 import app.velor.feature.settings.presentation.ui.dataimport.ImportViewModel
+import app.velor.feature.settings.presentation.model.observeUi
+import app.velor.core.common.provider.NetworkProvider
 import app.velor.feature.settings.presentation.ui.settings.viewmodel.SettingsViewModel
+import app.velor.feature.settings.presentation.ui.sync.viewmodel.SyncViewModel
 import org.koin.core.module.dsl.viewModel
 import org.koin.core.qualifier.named
 import org.koin.dsl.module
@@ -40,6 +46,16 @@ val featureSettingsModule = module {
         )
     }
     viewModel {
+        val syncNow = get<SyncNowUseCase>()
+        SyncViewModel(
+            analyticSender = get(),
+            runSync = { syncNow() },
+            status = get<ObserveSyncStatusUseCase>().observeUi(get()),
+            messenger = ToastCenterMessenger(get()),
+            asyncTaskUtils = AsyncTaskUtils(get(), SyncScreenAnalytic),
+        )
+    }
+    viewModel {
         SettingsViewModel(
             analyticSender = get(),
             appPreferencesRepository = get(),
@@ -51,6 +67,13 @@ val featureSettingsModule = module {
             signOutUseCase = get(),
             entryProviders = getAll(),
             asyncTaskUtils = AsyncTaskUtils(get(), SettingsScreenAnalytic),
+            syncStatus = if (get<FinanceStorageAvailability>().isAvailable()) {
+                getOrNull<ObserveSyncStatusUseCase>()?.observeUi(get())
+            } else {
+                null
+            },
+            runSync = getOrNull<SyncNowUseCase>()?.let { syncNow -> { syncNow() } },
+            isOnline = { get<NetworkProvider>().internetIsConnected },
         )
     }
 }

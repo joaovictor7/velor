@@ -34,6 +34,8 @@ import app.velor.core.designsystem.component.flow.enums.FlowType
 import app.velor.core.designsystem.component.ledger.enums.LedgerTableLevel
 import app.velor.core.designsystem.component.money.MoneyText
 import app.velor.core.designsystem.component.money.enums.MoneyType
+import app.velor.core.designsystem.component.badge.UnsentBadge
+import app.velor.core.designsystem.component.badge.unsentState
 import app.velor.core.designsystem.component.category.CategoryBadge
 import app.velor.core.designsystem.component.sigla.Sigla
 import app.velor.core.designsystem.component.sigla.enums.SiglaSize
@@ -63,6 +65,7 @@ private val transferArrowSize = VelorTheme.sizing.iconSm
  * Row of the ledger table. Columns hidden by [level] move to the meta line. The pay action sits
  * beside the clickable area, not inside it; a [resolved] row shows a filled check there instead. The account shows its
  * small logo when [accountLogoUrl] is set, and a repeating entry shows its installments or a symbol under the title.
+ * An [unsent] row has the unsent seal on its leading mark and says it is not in the account yet.
  * With [transferTo] the account column shows the two accounts as small marks (logo, or the sigla when there is none)
  * with an arrow, and the meta line, when that column is hidden, reads "account → destination".
  */
@@ -98,6 +101,7 @@ fun LedgerTableRow(
     statementMonth: Int? = null,
     onPay: (() -> Unit)? = null,
     onMarkPending: (() -> Unit)? = null,
+    unsent: Boolean = false,
     onClick: () -> Unit,
 ) {
     val colors = VelorTheme.colors
@@ -123,17 +127,20 @@ fun LedgerTableRow(
                     .heightIn(min = rowMinHeight)
                     .pointerInteraction(shape = RectangleShape)
                     .clickable(role = Role.Button, onClick = onClick)
+                    .unsentState(unsent)
                     .padding(horizontal = tableRowHorizontalPadding),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(tableColumnGap),
             ) {
-                when {
-                    flow != null -> Box(
-                        modifier = Modifier.size(tableSiglaColumn),
-                        contentAlignment = Alignment.Center,
-                    ) { FlowIcon(flow = flow, size = flowIconSize) }
-                    icon != null -> CategoryBadge(icon = icon)
-                    else -> Sigla(text = sigla)
+                UnsentBadge(unsent = unsent) {
+                    when {
+                        flow != null -> Box(
+                            modifier = Modifier.size(tableSiglaColumn),
+                            contentAlignment = Alignment.Center,
+                        ) { FlowIcon(flow = flow, size = flowIconSize) }
+                        icon != null -> CategoryBadge(icon = icon)
+                        else -> Sigla(text = sigla)
+                    }
                 }
                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(textGap)) {
                     Text(text = title, variant = TextVariant.BodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)

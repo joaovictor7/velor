@@ -1,0 +1,416 @@
+package app.velor.core.data.sync
+
+import app.velor.contract.ApiHeaders
+import app.velor.core.common.provider.DispatcherProvider
+import app.velor.core.common.provider.NetworkProvider
+import app.velor.core.domain.enums.BuildType
+import app.velor.core.domain.enums.Flavor
+import app.velor.core.domain.finance.model.AccountKind
+import app.velor.core.domain.finance.model.Category
+import app.velor.core.domain.finance.model.CategoryFlow
+import app.velor.core.domain.finance.model.FinancialAccount
+import app.velor.core.domain.finance.model.FinancialTransaction
+import app.velor.core.domain.finance.model.TransactionType
+import app.velor.core.domain.finance.sync.PreferenceChange
+import app.velor.core.domain.finance.sync.SyncChange
+import app.velor.core.domain.finance.sync.SyncItemStatus
+import app.velor.core.domain.finance.sync.SyncPush
+import app.velor.core.domain.finance.sync.SyncRemoteException
+import app.velor.core.domain.finance.sync.SyncTable
+import app.velor.core.domain.model.bff.BffOverrideResult
+import app.velor.core.domain.model.buildconfig.BuildConfigModel
+import app.velor.core.domain.provider.AuthTokenProvider
+import app.velor.core.domain.provider.BuildConfigProvider
+import app.velor.core.domain.repository.BffEndpointRepository
+import app.velor.core.domain.session.SessionEvents
+import app.velor.core.network.BffClient
+import app.velor.core.network.HttpClientBuilder
+import app.velor.core.network.util.ApiCallUtils
+import app.velor.core.network.util.ApiHandlerUtils
+import io.ktor.client.HttpClient
+import io.ktor.client.HttpClientConfig
+import io.ktor.client.engine.mock.MockEngine
+import io.ktor.client.engine.mock.MockRequestHandleScope
+import io.ktor.client.engine.mock.respond
+import io.ktor.client.plugins.HttpRequestTimeoutException
+import io.ktor.client.request.HttpRequestData
+import io.ktor.client.request.HttpResponseData
+import io.ktor.content.TextContent
+import io.ktor.http.HttpHeaders
+import io.ktor.http.HttpMethod
+import io.ktor.http.HttpStatusCode
+import io.ktor.http.headersOf
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.YearMonth
+import kotlinx.io.IOException
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.boolean
+import kotlinx.serialization.json.int
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.long
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertIs
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
+
+class BffSyncRemoteTest {
+
+    private object Endpoint : BffEndpointRepository {
+        override val isOverrideAllowed = false
+        override val baseUrl: Flow<String> = flowOf("http://bff.test")
+        override suspend fun getBaseUrl() = "http://bff.test"
+        override suspend fun getOverride(): String? = null
+        override suspend fun setOverride(url: String): BffOverrideResult = BffOverrideResult.NotAllowed
+        override suspend fun clearOverride() = Unit
+    }
+
+    private object Config : BuildConfigProvider {
+        override val buildConfig =
+            BuildConfigModel("app.velor.test", "1", 1, BuildType.RELEASE, Flavor.DEVELOP, "android", "1")
+    }
+
+    private object Token : AuthTokenProvider {
+        override suspend fun getIdToken(forceRefresh: Boolean, rejectedToken: String?) = "id-token"
+    }
+
+    private class Setup(handler: suspend MockRequestHandleScope.(HttpRequestData) -> HttpResponseData) {
+        val requests = mutableListOf<HttpRequestData>()
+        val sessionEvents = SessionEvents()
+        private val engine = MockEngine { request ->
+            requests += request
+            handler(request)
+        }
+        private val builder = object : HttpClientBuilder(Config) {
+            override fun createClient(config: HttpClientConfig<*>.() -> Unit) = HttpClient(engine) { config() }
+        }
+        private val dispatchers = object : DispatcherProvider {
+            override val io: CoroutineDispatcher = Dispatchers.Unconfined
+            override val main: CoroutineDispatcher = Dispatchers.Unconfined
+            override val default: CoroutineDispatcher = Dispatchers.Unconfined
+        }
+        val remote = BffSyncRemote(
+            client = BffClient(builder, Endpoint, Token, sessionEvents, Config),
+            apiCallUtils = ApiCallUtils(dispatchers),
+            apiHandlerUtils = ApiHandlerUtils(object : NetworkProvider {
+                override val internetIsConnected = true
+            }),
+        )
+    }
+
+    private fun MockRequestHandleScope.json(body: String, status: HttpStatusCode = HttpStatusCode.OK) = respond(
+        content = body,
+        status = status,
+        headers = headersOf(HttpHeaders.ContentType to listOf("application/json")),
+    )
+
+    private fun MockRequestHandleScope.error(
+        status: HttpStatusCode,
+        code: String,
+        vararg headers: Pair<String, String>,
+    ) = respond(
+        content = """{"code":"$code","message":"x"}""",
+        status = status,
+        headers = headersOf(
+            HttpHeaders.ContentType to listOf("application/json"),
+            *headers.map { it.first to listOf(it.second) }.toTypedArray(),
+        ),
+    )
+
+    private fun at(millis: Long) = Instant.fromEpochMilliseconds(millis)
+
+    private val category = Category("c1", "Mercado", "MER", CategoryFlow.EXPENSE, null, at(10), at(20), "groceries")
+
+    private val account = FinancialAccount(
+        id = "a1", name = "Conta", sigla = "CON", kind = AccountKind.CHECKING, currency = "BRL",
+        openingBalanceCents = -500, openingDate = LocalDate(2026, 1, 1), settleInstallmentsFrom = LocalDate(2026, 2, 1),
+        statementClosingDay = 5, institutionIspb = "18236120", archivedAt = at(99), createdAt = at(1),
+        updatedAt = at(2),
+    )
+
+    private val transaction = FinancialTransaction(
+        id = "t1", type = TransactionType.EXPENSE, amountCents = -1250, date = LocalDate(2026, 6, 10),
+        settledOn = LocalDate(2026, 6, 11), accountId = "a1", categoryId = "c1", description = "Feira",
+        seriesId = "s1", occurrenceMonth = YearMonth(2026, 6), createdAt = at(5), updatedAt = at(6),
+    )
+
+    private fun body(request: HttpRequestData) =
+        Json.parseToJsonElement((request.body as TextContent).text).jsonObject
+
+    private val pushAnswer = """{"results":[
+        {"entity":"CATEGORY","id":"c1","status":"ACCEPTED","version":41},
+        {"entity":"ACCOUNT","id":"a1","status":"IGNORED","version":7,"reason":"DELETED"},
+        {"entity":"TRANSACTION","id":"t1","status":"INVALID","errors":[{"field":"amountCents","code":"TOO_LARGE"}]},
+        {"entity":"PREFERENCES","status":"ACCEPTED","version":3}
+    ]}"""
+
+    @Test
+    fun `push sends the key and the bearer to the push route with the rows as text and numbers`() = runTest {
+        val setup = Setup { json(pushAnswer) }
+        val batch = SyncPush(
+            categories = listOf(SyncChange(category, null, baseVersion = null, generated = true)),
+            accounts = listOf(SyncChange(account, at(77), baseVersion = 6, generated = false)),
+            transactions = listOf(SyncChange(transaction, null, baseVersion = 2, generated = false)),
+            preferences = PreferenceChange("USD", at(33), baseVersion = 1),
+        )
+
+        setup.remote.push(batch, "key-1")
+
+        val request = setup.requests.single()
+        assertEquals(HttpMethod.Post, request.method)
+        assertEquals("/v1/sync/push", request.url.encodedPath)
+        assertEquals("key-1", request.headers[ApiHeaders.IDEMPOTENCY_KEY])
+        assertEquals("Bearer id-token", request.headers[HttpHeaders.Authorization])
+        val sent = body(request)
+        assertEquals(1, sent.getValue("schemaVersion").jsonPrimitive.int)
+        val sentCategory = sent.getValue("categories").jsonArray.single().jsonObject
+        assertEquals("EXPENSE", sentCategory.getValue("flow").jsonPrimitive.content)
+        assertEquals("groceries", sentCategory.getValue("icon").jsonPrimitive.content)
+        assertEquals(10L, sentCategory.getValue("createdAt").jsonPrimitive.long)
+        assertEquals(true, sentCategory.getValue("generated").jsonPrimitive.boolean)
+        assertNull(sentCategory["baseVersion"]?.takeIf { it !is kotlinx.serialization.json.JsonNull })
+        val sentAccount = sent.getValue("accounts").jsonArray.single().jsonObject
+        assertEquals("CHECKING", sentAccount.getValue("kind").jsonPrimitive.content)
+        assertEquals("2026-01-01", sentAccount.getValue("openingDate").jsonPrimitive.content)
+        assertEquals("2026-02-01", sentAccount.getValue("settleInstallmentsFrom").jsonPrimitive.content)
+        assertEquals(-500L, sentAccount.getValue("openingBalanceCents").jsonPrimitive.long)
+        assertEquals(77L, sentAccount.getValue("deletedAt").jsonPrimitive.long)
+        assertEquals(6L, sentAccount.getValue("baseVersion").jsonPrimitive.long)
+        val sentTransaction = sent.getValue("transactions").jsonArray.single().jsonObject
+        assertEquals("EXPENSE", sentTransaction.getValue("type").jsonPrimitive.content)
+        assertEquals("2026-06", sentTransaction.getValue("occurrenceMonth").jsonPrimitive.content)
+        assertEquals("2026-06-10", sentTransaction.getValue("date").jsonPrimitive.content)
+        assertEquals(-1250L, sentTransaction.getValue("amountCents").jsonPrimitive.long)
+        val preferences = sent.getValue("preferences").jsonObject
+        assertEquals("USD", preferences.getValue("principalCurrency").jsonPrimitive.content)
+        assertEquals(33L, preferences.getValue("updatedAt").jsonPrimitive.long)
+    }
+
+    @Test
+    fun `push maps every result with its table status version reason and refused fields`() = runTest {
+        val setup = Setup { json(pushAnswer) }
+
+        val results = setup.remote.push(SyncPush(), "key-1")
+
+        assertEquals(
+            listOf(SyncTable.CATEGORY, SyncTable.ACCOUNT, SyncTable.TRANSACTION, SyncTable.PREFERENCES),
+            results.map { it.table },
+        )
+        assertEquals(listOf("c1", "a1", "t1", null), results.map { it.id })
+        assertEquals(
+            listOf(SyncItemStatus.ACCEPTED, SyncItemStatus.IGNORED, SyncItemStatus.INVALID, SyncItemStatus.ACCEPTED),
+            results.map { it.status },
+        )
+        assertEquals(listOf(41L, 7L, null, 3L), results.map { it.version })
+        assertEquals(app.velor.core.domain.finance.sync.SyncIgnoreReason.DELETED, results[1].reason)
+        assertEquals("amountCents:TOO_LARGE", results[2].problems.single().let { it.field + ":" + it.code })
+    }
+
+    @Test
+    fun `a result the app does not know asks for an update`() = runTest {
+        val setup = Setup { json("""{"results":[{"entity":"BUDGET","id":"b","status":"ACCEPTED","version":1}]}""") }
+
+        assertFailsWith<SyncRemoteException.UpdateRequired> { setup.remote.push(SyncPush(), "key-1") }
+    }
+
+    private val pullPage = """{
+        "categories":[{"id":"c1","name":"Mercado","sigla":"MER","flow":"EXPENSE","createdAt":10,"updatedAt":20,
+            "deletedAt":null,"version":41}],
+        "accounts":[{"id":"a1","name":"Conta","sigla":"CON","kind":"CHECKING","currency":"BRL",
+            "openingBalanceCents":-500,"openingDate":"2026-01-01","includeInTotal":true,"createdAt":1,
+            "updatedAt":2,"deletedAt":9,            "version":42}],
+        "series":[],
+        "transactions":[{"id":"t1","type":"EXPENSE","amountCents":-1250,"date":"2026-06-10","accountId":"a1",
+            "currency":"BRL","description":"Feira","excludedFromTotals":false,"occurrenceMonth":"2026-06",
+            "seriesId":"s1","autoSettle":true,"onNextStatement":false,"createdAt":5,"updatedAt":6,
+            "version":43}],
+        "preferences":{"principalCurrency":"USD","updatedAt":33,"version":4},
+        "nextCursor":"c-2","hasMore":true}"""
+
+    @Test
+    fun `pull asks for the cursor and the limit and keeps every row exactly as the server sent it`() = runTest {
+        val setup = Setup { json(pullPage) }
+
+        val page = setup.remote.pull("c-1", 500)
+
+        val request = setup.requests.single()
+        assertEquals(HttpMethod.Get, request.method)
+        assertEquals("/v1/sync/pull", request.url.encodedPath)
+        assertEquals("c-1", request.url.parameters["cursor"])
+        assertEquals("500", request.url.parameters["limit"])
+        assertEquals("c-2", page.nextCursor)
+        assertTrue(page.hasMore)
+        val category = page.categories.single()
+        assertNull(category.rawKind)
+        assertEquals(41L, category.version)
+        assertEquals(CategoryFlow.EXPENSE, category.value.flow)
+        assertEquals(at(20), category.value.updatedAt)
+        assertNull(category.deletedAt)
+        val account = page.accounts.single()
+        assertEquals(at(9), account.deletedAt)
+        assertEquals(LocalDate(2026, 1, 1), account.value.openingDate)
+        assertEquals(-500L, account.value.openingBalanceCents)
+        val transaction = page.transactions.single().value
+        assertEquals(YearMonth(2026, 6), transaction.occurrenceMonth)
+        assertEquals("Feira", transaction.description)
+        assertEquals("USD", page.preferences?.principalCurrency)
+        assertEquals(4L, page.preferences?.version)
+    }
+
+    @Test
+    fun `the first page goes without a cursor and the next one carries the cursor it returned`() = runTest {
+        val pages = ArrayDeque(
+            listOf(
+                """{"nextCursor":"c-1","hasMore":true}""",
+                """{"nextCursor":"c-2","hasMore":false}""",
+            ),
+        )
+        val setup = Setup { json(pages.removeFirst()) }
+
+        val first = setup.remote.pull(null, 100)
+        val second = setup.remote.pull(first.nextCursor, 100)
+
+        assertNull(setup.requests[0].url.parameters["cursor"])
+        assertEquals("c-1", setup.requests[1].url.parameters["cursor"])
+        assertEquals("100", setup.requests[1].url.parameters["limit"])
+        assertTrue(first.hasMore)
+        assertEquals(false, second.hasMore)
+    }
+
+    @Test
+    fun `a value of a row that this app does not know is kept as it came and the page goes on`() = runTest {
+        val setup = Setup {
+            json(
+                """{"categories":[{"id":"c1","name":"x","sigla":"X","flow":"SAVING","createdAt":1,"updatedAt":1,
+                "version":1}],
+                "accounts":[{"id":"a1","name":"x","sigla":"X","kind":"PREPAID","currency":"BRL",
+                "openingBalanceCents":0,"openingDate":"2026-01-01","includeInTotal":true,"createdAt":1,"updatedAt":1,
+                "version":2}],
+                "transactions":[{"id":"t1","type":"REFUND","amountCents":-1250,"date":"2026-06-10","accountId":"a1",
+                "currency":"BRL","description":"x","excludedFromTotals":false,"autoSettle":true,
+                "onNextStatement":false,"createdAt":5,"updatedAt":6,"version":3}],
+                "nextCursor":"c","hasMore":false}""",
+            )
+        }
+
+        val page = setup.remote.pull(null, 10)
+
+        assertEquals("SAVING", page.categories.single().rawKind)
+        assertEquals("PREPAID", page.accounts.single().rawKind)
+        assertEquals("REFUND", page.transactions.single().rawKind)
+        assertEquals("c", page.nextCursor)
+    }
+
+    @Test
+    fun `a malformed date in a row is a server failure`() = runTest {
+        val setup = Setup {
+            json(
+                """{"accounts":[{"id":"a1","name":"x","sigla":"X","kind":"CASH","currency":"BRL",
+                "openingBalanceCents":0,"openingDate":"not-a-date","includeInTotal":true,"createdAt":1,"updatedAt":1,
+                "version":1}],
+                "nextCursor":"c","hasMore":false}""",
+            )
+        }
+
+        assertFailsWith<SyncRemoteException.ServerFailure> { setup.remote.pull(null, 10) }
+    }
+
+    @Test
+    fun `401 is an invalid session and still reaches the session events`() = runTest {
+        val setup = Setup { error(HttpStatusCode.Unauthorized, "UNAUTHENTICATED") }
+        val event = backgroundScope.async(UnconfinedTestDispatcher(testScheduler), CoroutineStart.UNDISPATCHED) {
+            setup.sessionEvents.events.first()
+        }
+
+        assertFailsWith<SyncRemoteException.InvalidSession> { setup.remote.pull(null, 10) }
+
+        val received = withContext(Dispatchers.Default) { withTimeout(10.seconds) { event.await() } }
+        assertEquals("id-token", received.rejectedToken)
+    }
+
+    @Test
+    fun `403 with EMAIL_NOT_VERIFIED is an e-mail failure and another 403 is a server failure`() = runTest {
+        val unverified = Setup { error(HttpStatusCode.Forbidden, "EMAIL_NOT_VERIFIED") }
+        val appCheck = Setup { error(HttpStatusCode.Forbidden, "APP_CHECK_FAILED") }
+
+        assertFailsWith<SyncRemoteException.EmailNotVerified> { unverified.remote.pull(null, 10) }
+        assertFailsWith<SyncRemoteException.ServerFailure> { appCheck.remote.pull(null, 10) }
+    }
+
+    @Test
+    fun `426 asks for an update`() = runTest {
+        val setup = Setup { error(HttpStatusCode.UpgradeRequired, "APP_UPDATE_REQUIRED") }
+
+        assertFailsWith<SyncRemoteException.UpdateRequired> { setup.remote.push(SyncPush(), "key-1") }
+    }
+
+    @Test
+    fun `429 carries the Retry-After wait and tolerates its absence`() = runTest {
+        val withWait = Setup { error(HttpStatusCode.TooManyRequests, "RATE_LIMITED", HttpHeaders.RetryAfter to "30") }
+        val withoutWait = Setup { error(HttpStatusCode.TooManyRequests, "RATE_LIMITED") }
+
+        val limited = assertFailsWith<SyncRemoteException.TooManyRequests> { withWait.remote.pull(null, 10) }
+        val unknown = assertFailsWith<SyncRemoteException.TooManyRequests> { withoutWait.remote.pull(null, 10) }
+
+        assertEquals(30.seconds, limited.retryAfter)
+        assertNull(unknown.retryAfter)
+    }
+
+    @Test
+    fun `409 with a reused idempotency key is a key reused failure`() = runTest {
+        val setup = Setup { error(HttpStatusCode.Conflict, "IDEMPOTENCY_KEY_REUSED") }
+
+        assertFailsWith<SyncRemoteException.KeyReused> { setup.remote.push(SyncPush(), "key-1") }
+    }
+
+    @Test
+    fun `503 and other 5xx answers are server failures`() = runTest {
+        listOf(
+            HttpStatusCode.ServiceUnavailable to "SERVICE_UNAVAILABLE",
+            HttpStatusCode.InternalServerError to "INTERNAL",
+        )
+            .forEach { (status, code) ->
+                val setup = Setup { error(status, code) }
+
+                assertFailsWith<SyncRemoteException.ServerFailure> { setup.remote.pull(null, 10) }
+            }
+    }
+
+    @Test
+    fun `a network failure and a timeout are network failures`() = runTest {
+        val down = Setup { throw IOException("down") }
+        val slow = Setup { throw HttpRequestTimeoutException("http://bff.test", 20_000) }
+
+        assertIs<SyncRemoteException.Network>(assertFailsWith<SyncRemoteException> { down.remote.pull(null, 10) })
+        assertIs<SyncRemoteException.Network>(
+            assertFailsWith<SyncRemoteException> { slow.remote.push(SyncPush(), "k") },
+        )
+    }
+
+    @Test
+    fun `no failure message carries row content`() = runTest {
+        val setup = Setup { error(HttpStatusCode.InternalServerError, "INTERNAL") }
+
+        val failure = assertFailsWith<SyncRemoteException.ServerFailure> {
+            setup.remote.push(SyncPush(categories = listOf(SyncChange(category, null, null, false))), "k")
+        }
+
+        assertTrue("Mercado" !in failure.message.orEmpty())
+    }
+}

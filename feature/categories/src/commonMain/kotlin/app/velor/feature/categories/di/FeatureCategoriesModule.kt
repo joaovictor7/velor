@@ -2,6 +2,7 @@ package app.velor.feature.categories.di
 
 import app.velor.core.designsystem.component.toast.ToastCenterMessenger
 import app.velor.core.domain.finance.repository.FinanceStorageAvailability
+import app.velor.core.domain.finance.usecase.ObserveUnsentCategoriesUseCase
 import app.velor.core.router.interfaces.NavGraph
 import app.velor.core.router.interfaces.SettingsEntryProvider
 import app.velor.core.router.navkey.categories.CategoryEditNavKey
@@ -25,6 +26,7 @@ val featureCategoriesModule = module {
         CategoriesViewModel(
             analyticSender = get(),
             categories = get(),
+            unsentIds = get<ObserveUnsentCategoriesUseCase>().invoke(),
             asyncTaskUtils = AsyncTaskUtils(get(), CategoriesScreenAnalytic),
         )
     }

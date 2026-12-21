@@ -1,6 +1,8 @@
 package app.velor.core.data.di
 
 import app.velor.core.data.repository.WebUserDataEraser
+import app.velor.core.domain.finance.sync.NoSyncTrigger
+import app.velor.core.domain.finance.sync.SyncTrigger
 import app.velor.core.domain.repository.UserDataEraser
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
@@ -30,4 +32,5 @@ internal actual val coreDataPlatformModule: Module = module {
     }
 
     singleOf(::UnsupportedBackgroundScheduler) bind BackgroundScheduler::class
+    single<SyncTrigger> { NoSyncTrigger }
 }

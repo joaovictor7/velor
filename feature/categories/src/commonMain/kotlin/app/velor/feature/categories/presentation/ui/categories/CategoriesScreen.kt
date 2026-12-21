@@ -14,6 +14,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.PreviewLightDark
+import app.velor.core.designsystem.component.badge.UnsentBadge
+import app.velor.core.designsystem.component.badge.unsentState
 import app.velor.core.designsystem.component.button.Button
 import app.velor.core.designsystem.component.button.IconButton
 import app.velor.core.designsystem.component.empty.EmptyState
@@ -174,9 +176,9 @@ private fun CategoryRow(item: CategoryItem, onClick: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.sm),
     ) {
-        CategoryBadge(icon = item.icon)
+        UnsentBadge(unsent = item.unsent) { CategoryBadge(icon = item.icon) }
         ListRow(
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.weight(1f).unsentState(item.unsent),
             title = item.name,
             onClick = onClick,
             trailing = {
@@ -212,7 +214,14 @@ private fun Preview() {
             uiState = CategoriesUiState(
                 status = CategoriesStatus.Ready,
                 categories = listOf(
-                    CategoryItem("1", CategoryIcon.FOOD, "Alimentação", CategoryFlow.EXPENSE, isProtected = false),
+                    CategoryItem(
+                        id = "1",
+                        icon = CategoryIcon.FOOD,
+                        name = "Alimentação",
+                        flow = CategoryFlow.EXPENSE,
+                        isProtected = false,
+                        unsent = true,
+                    ),
                     CategoryItem("2", CategoryIcon.OTHER, "Outros", CategoryFlow.EXPENSE, isProtected = true),
                 ),
             ),

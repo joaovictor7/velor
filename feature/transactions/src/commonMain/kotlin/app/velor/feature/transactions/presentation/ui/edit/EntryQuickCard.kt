@@ -2,7 +2,26 @@ package app.velor.feature.transactions.presentation.ui.edit
 
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
+import app.velor.core.designsystem.component.ledger.LedgerRow
+import app.velor.core.designsystem.component.money.enums.MoneyType
+import app.velor.core.designsystem.component.text.Text
+import app.velor.core.designsystem.component.text.enums.TextVariant
+import app.velor.core.designsystem.component.textfield.capitalizeFirst
+import app.velor.core.designsystem.theme.VelorTheme
+import app.velor.core.domain.finance.model.TransactionType
+import app.velor.feature.transactions.domain.quickentry.RepeatableEntry
+import app.velor.feature.transactions.resources.tx_quick_repeat_action
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -86,6 +105,83 @@ internal fun QuickEntryCard(
         },
     )
 }
+
+@Composable
+internal fun RepeatEntryCards(
+    uiState: TransactionEditUiState,
+    entries: List<RepeatableEntry>,
+    onExecuteIntent: (Intent<TransactionEditIntentReceiver>) -> Unit,
+) {
+    val focusManager = LocalFocusManager.current
+    val action = stringResource(Res.string.tx_quick_repeat_action)
+    Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs)) {
+        entries.forEach { entry ->
+            RepeatEntryCard(uiState = uiState, entry = entry, action = action) {
+                focusManager.clearFocus()
+                onExecuteIntent(TransactionEditIntent.ApplyRepeat(entry))
+            }
+        }
+    }
+}
+
+@Composable
+private fun RepeatEntryCard(
+    uiState: TransactionEditUiState,
+    entry: RepeatableEntry,
+    action: String,
+    onClick: () -> Unit,
+) {
+    val colors = VelorTheme.colors
+    val shape = RoundedCornerShape(VelorTheme.radius.large)
+    val transfer = entry.type == TransactionType.TRANSFER
+    val income = entry.type == TransactionType.INCOME
+    val date = dateLabel(entry.date, uiState.today)
+    val destination = entry.counterAccountName.orEmpty()
+    val spokenFrom = stringResource(Res.string.tx_quick_from, entry.accountName)
+    val spokenTo = stringResource(Res.string.tx_quick_to, destination)
+    val shown = listOfNotNull(
+        entry.categoryName,
+        if (transfer) "${entry.accountName} \u2192 $destination" else entry.accountName,
+        date,
+    ).joinToString(SEPARATOR)
+    val spoken = listOfNotNull(
+        entry.categoryName,
+        if (transfer) "$spokenFrom $spokenTo" else entry.accountName,
+        date,
+    ).joinToString(SEPARATOR)
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(colors.surface, shape)
+            .border(VelorTheme.stroke.hairline, colors.line, shape)
+            .padding(horizontal = VelorTheme.spacing.sm),
+    ) {
+        LedgerRow(
+            sigla = uiState.account(entry.accountId)?.sigla.orEmpty(),
+            icon = uiState.categories.firstOrNull { it.id == entry.categoryId }?.icon,
+            flow = FlowType.Transfer.takeIf { transfer },
+            title = entry.description.capitalizeFirst(),
+            supporting = {
+                Text(
+                    modifier = Modifier.semantics { contentDescription = spoken },
+                    text = shown,
+                    variant = TextVariant.Caption,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            },
+            amountCents = if (transfer || income) entry.amountCents else -entry.amountCents,
+            currencyCode = entry.currency,
+            amountType = if (income) MoneyType.Income else MoneyType.Neutral,
+            showSign = !transfer,
+            onClickLabel = action,
+            divider = false,
+            onClick = onClick,
+        )
+    }
+}
+
+private const val SEPARATOR = " \u00B7 "
 
 @Composable
 private fun QuickPiece.toParsePiece(

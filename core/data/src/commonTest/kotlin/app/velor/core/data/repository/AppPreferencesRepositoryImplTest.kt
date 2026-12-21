@@ -1,5 +1,6 @@
 package app.velor.core.data.repository
 
+import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.preferencesOf
 import app.cash.turbine.test
@@ -22,6 +23,13 @@ class AppPreferencesRepositoryImplTest : BaseTest() {
 
         override suspend fun <T> setData(key: Preferences.Key<T>, value: T) {
             state.update { current -> current.toMutablePreferences().also { it[key] = value } }
+        }
+
+        override suspend fun <T> update(block: (MutablePreferences) -> T): T {
+            val edited = state.value.toMutablePreferences()
+            val result = block(edited)
+            state.value = edited
+            return result
         }
 
         override suspend fun <T> removeData(key: Preferences.Key<T>) {

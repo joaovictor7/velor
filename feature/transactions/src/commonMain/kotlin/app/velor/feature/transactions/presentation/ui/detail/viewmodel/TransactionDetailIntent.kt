@@ -14,6 +14,10 @@ internal sealed interface TransactionDetailIntent : Intent<TransactionDetailInte
             intentReceiver.moveStatement(direction)
     }
 
+    data object OpenSync : TransactionDetailIntent {
+        override fun execute(intentReceiver: TransactionDetailIntentReceiver) = intentReceiver.openSync()
+    }
+
     data object Edit : TransactionDetailIntent {
         override fun execute(intentReceiver: TransactionDetailIntentReceiver) = intentReceiver.edit()
     }

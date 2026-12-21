@@ -18,6 +18,7 @@ internal val sharedModule = module {
             observeAuthStateUseCase = get(),
             toastCenter = get(),
             financeClock = get(),
+            syncTrigger = get(),
             navGraphs = getAll(),
             asyncTaskUtils = AsyncTaskUtils(get(), MainScreenAnalytic),
         )

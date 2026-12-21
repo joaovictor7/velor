@@ -38,22 +38,72 @@ interface AccountDao {
     @Upsert
     suspend fun rawUpsert(entity: AccountEntity)
 
-    /** Writes the row keeping the `version` and `deleted_at` already stored for the id. */
+    /** Writes the row keeping the `version` and `deleted_at` already stored for the id, and marks it pending. */
     @Transaction
     suspend fun upsert(entity: AccountEntity) {
         val stored = find(entity.id)
-        rawUpsert(if (stored == null) entity else entity.copy(version = stored.version, deletedAt = stored.deletedAt))
+        rawUpsert(
+            if (stored == null) {
+                entity.copy(pendingSeq = 1)
+            } else {
+                entity.copy(version = stored.version, deletedAt = stored.deletedAt, pendingSeq = stored.pendingSeq + 1)
+            },
+        )
+    }
+
+    /** Writes the row as the server sent it, `version` and `deleted_at` included, without marking it pending. */
+    @Transaction
+    suspend fun upsertFromServer(entity: AccountEntity) = rawUpsert(entity.copy(pendingSeq = 0))
+
+    /** Rows with a local change not yet sent, deleted ones included. */
+    @Query("SELECT * FROM accounts WHERE pending_seq > 0 ORDER BY created_at, id LIMIT :limit")
+    suspend fun findPending(limit: Int): List<AccountEntity>
+
+    /** Like [findPending], leaving out the rows with an id in [skip]. */
+    @Query(
+        "SELECT * FROM accounts WHERE pending_seq > 0 AND id NOT IN (:skip) ORDER BY created_at, id LIMIT :limit",
+    )
+    suspend fun findPendingExcept(limit: Int, skip: List<String>): List<AccountEntity>
+
+    /** Includes rows marked as deleted. */
+    @Query("SELECT * FROM accounts WHERE id IN (:ids)")
+    suspend fun findByIds(ids: List<String>): List<AccountEntity>
+
+    @Query("SELECT COUNT(*) FROM accounts WHERE pending_seq > 0")
+    fun observePendingCount(): Flow<Int>
+
+    @Query("SELECT id FROM accounts WHERE pending_seq > 0")
+    fun observePendingIds(): Flow<List<String>>
+
+    @Query("SELECT COALESCE(SUM(pending_seq), 0) FROM accounts")
+    fun observePendingStamp(): Flow<Long>
+
+    @Query("UPDATE accounts SET pending_seq = 0 WHERE id = :id AND pending_seq = :seen")
+    suspend fun clearPending(id: String, seen: Long): Int
+
+    @Query("UPDATE accounts SET version = MAX(version, :version) WHERE id = :id")
+    suspend fun raiseVersion(id: String, version: Long)
+
+    /**
+     * Records the `version` the server gave and clears the pending mark only if the row is still at the change [seen]
+     * when it was read. Returns whether the mark was cleared.
+     */
+    @Transaction
+    suspend fun confirmSent(id: String, seen: Long, version: Long): Boolean {
+        val cleared = clearPending(id, seen) > 0
+        raiseVersion(id, version)
+        return cleared
     }
 
     @Query(
-        "UPDATE accounts SET deleted_at = :deletedAt, updated_at = :deletedAt " +
+        "UPDATE accounts SET deleted_at = :deletedAt, updated_at = :deletedAt, pending_seq = pending_seq + 1 " +
             "WHERE id = :id AND deleted_at IS NULL",
     )
     suspend fun softDelete(id: String, deletedAt: Long)
 
     /** Clears the deleted mark of the row; does nothing when it is not deleted. */
     @Query(
-        "UPDATE accounts SET deleted_at = NULL, updated_at = :restoredAt " +
+        "UPDATE accounts SET deleted_at = NULL, updated_at = :restoredAt, pending_seq = pending_seq + 1 " +
             "WHERE id = :id AND deleted_at IS NOT NULL",
     )
     suspend fun restore(id: String, restoredAt: Long)

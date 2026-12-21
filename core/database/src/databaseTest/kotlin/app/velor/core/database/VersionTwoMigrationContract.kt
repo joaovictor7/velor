@@ -190,20 +190,20 @@ abstract class VersionTwoMigrationContract {
         database: VelorDatabase,
         counterAmounts: Map<String, Long?> = emptyMap(),
     ) {
-        assertEquals(accounts.sortedBy { it.id }, database.accountDao().findAll().sortedBy { it.id })
+        assertEquals(accounts.sortedBy { it.id }, database.accountDao().findAll().map { it.copy(pendingSeq = 0) }.sortedBy { it.id })
         assertEquals(
             categories.sortedBy { it.id },
-            database.categoryDao().findAll().sortedBy { it.id },
+            database.categoryDao().findAll().map { it.copy(pendingSeq = 0) }.sortedBy { it.id },
         )
-        assertEquals(series.sortedBy { it.id }, database.transactionSeriesDao().findAll().sortedBy { it.id })
+        assertEquals(series.sortedBy { it.id }, database.transactionSeriesDao().findAll().map { it.copy(pendingSeq = 0) }.sortedBy { it.id })
         assertEquals(
             transactions.map { it.copy(counterAmountCents = counterAmounts[it.id]) }.sortedBy { it.id },
-            database.transactionDao().findAll().sortedBy { it.id },
+            database.transactionDao().findAll().map { it.copy(pendingSeq = 0) }.sortedBy { it.id },
         )
     }
 
     @Test
-    fun realVersionTwoFileOpensInVersionSixWithEverythingEqual() = runTest {
+    fun realVersionTwoFileOpensInVersionSevenWithEverythingEqual() = runTest {
         val user = "migration-user-two"
         deleteFiles(listOf(user))
         try {

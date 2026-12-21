@@ -138,4 +138,17 @@ class LedgerEntryFactoryTest {
         assertEquals("USD", entry.currencyCode)
         assertEquals(-1_000L, entry.amountCents)
     }
+
+    @Test
+    fun `GIVEN a transaction not yet sent WHEN creating THEN the entry is unsent only for it`() {
+        val sent = transfer("a", "c").copy(id = "sent")
+        val unsent = sent.copy(id = "unsent")
+        val ledger = Ledger(
+            listOf(account("a"), account("c")), listOf(sent, unsent), today, unsentTransactionIds = setOf("unsent"),
+        )
+        val factory = LedgerEntryFactory(ledger, emptyList(), emptyList())
+
+        assertTrue(factory.create(unsent).unsent)
+        assertFalse(factory.create(sent).unsent)
+    }
 }

@@ -19,6 +19,7 @@ class QuickEntryContext internal constructor(
     val categories: List<QuickEntryCategory>,
     internal val history: QuickEntryHistory,
     internal val vocabulary: VocabularyIndex,
+    internal val repeatCandidates: List<RepeatCandidate> = emptyList(),
 ) {
     internal val accountPhrases: PhraseIndex<List<String>> = PhraseIndex(accountEntries())
 
@@ -55,7 +56,8 @@ class QuickEntryContext internal constructor(
  * Indexes accounts (only the ones an entry can use), categories and the description history of [transactions] for
  * [InterpretQuickEntryUseCase]. Does the work that must not run on every keystroke: call it when the screen opens
  * or the data changes. The history keeps, per flow, the most recent category and account of each description and of
- * each of its words; balance adjustments, transfers and entries without description or category are left out.
+ * each of its words; balance adjustments, transfers and entries without description or category are left out. It
+ * also keeps the entries a person can repeat, one per description, type, category and account, newest first.
  */
 fun buildQuickEntryContext(
     today: LocalDate,
@@ -65,11 +67,14 @@ fun buildQuickEntryContext(
     vocabulary: QuickEntryVocabulary = PortugueseQuickEntryVocabulary,
 ): QuickEntryContext {
     val index = VocabularyIndex(vocabulary)
+    val selectable = accounts.selectableForEntry().map { QuickEntryAccount(it.id, it.name, it.sigla) }
+    val categoryList = categories.map { QuickEntryCategory(it.id, it.name, it.flow, it.systemKey) }
     return QuickEntryContext(
         today = today,
-        accounts = accounts.selectableForEntry().map { QuickEntryAccount(it.id, it.name, it.sigla) },
-        categories = categories.map { QuickEntryCategory(it.id, it.name, it.flow, it.systemKey) },
+        accounts = selectable,
+        categories = categoryList,
         history = buildHistory(transactions, categories, index),
         vocabulary = index,
+        repeatCandidates = buildRepeatCandidates(selectable, categoryList, transactions, today),
     )
 }

@@ -45,6 +45,7 @@ import app.velor.core.domain.finance.usecase.ObserveLedgerUseCase
 import app.velor.core.domain.finance.usecase.SetTransactionSettledUseCase
 import app.velor.core.domain.finance.usecase.UndoSaveTransactionUseCase
 import app.velor.core.router.model.NavigationModel
+import app.velor.core.router.navkey.settings.SyncNavKey
 import app.velor.core.router.navkey.transactions.TransactionEditNavKey
 import app.velor.core.ui.base.BaseViewModel
 import app.velor.core.ui.interfaces.UiEvent
@@ -126,6 +127,10 @@ internal class TransactionDetailViewModel(
     override fun retry() {
         _uiState.update { it.copy(status = DetailStatus.Loading) }
         observe()
+    }
+
+    override fun openSync() {
+        navigate(SyncNavKey)
     }
 
     override fun edit() {

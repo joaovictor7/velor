@@ -3,6 +3,7 @@ package app.velor.feature.transactions.presentation.ui.edit.viewmodel
 import app.velor.core.domain.finance.model.AmountKey
 import app.velor.core.domain.finance.model.TransactionType
 import app.velor.core.ui.interfaces.IntentReceiver
+import app.velor.feature.transactions.domain.quickentry.RepeatableEntry
 import kotlinx.datetime.LocalDate
 
 internal interface TransactionEditIntentReceiver : IntentReceiver<TransactionEditIntentReceiver> {
@@ -30,6 +31,7 @@ internal interface TransactionEditIntentReceiver : IntentReceiver<TransactionEdi
     fun createCategory()
     fun createAccount()
     fun applyQuickEntry()
+    fun applyRepeat(entry: RepeatableEntry)
     fun save()
     fun retry()
     fun requestClose()

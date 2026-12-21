@@ -39,6 +39,9 @@ import kotlin.time.Duration.Companion.seconds
  * delivered. The ledger carries the [principalCurrency] and is rebuilt when it changes. A read error is thrown to
  * every collector at the time, and collecting again reads anew.
  *
+ * A transaction or an account with a local change waiting to be sent is flagged in [Ledger.unsentTransactionIds] and
+ * [Ledger.unsentAccountIds] unless its id is in [refusedIds] (the server refused it, so a new run will not send it).
+ *
  * Accounts and transactions come from one read of both ([readings]), so the ledger never mixes the two moments of a
  * write that changes both.
  */
@@ -49,6 +52,7 @@ class ObserveLedgerUseCase(
     private val generation: StateFlow<Long> = MutableStateFlow(0L),
     private val idleTimeout: Duration = 5.seconds,
     private val principalCurrency: Flow<String> = flowOf(FinanceLimits.DEFAULT_CURRENCY),
+    private val refusedIds: Flow<Set<String>> = flowOf(emptySet()),
 ) {
     private sealed class Reading(val generation: Long) {
         class Success(generation: Long, val ledger: Ledger) : Reading(generation)
@@ -115,8 +119,17 @@ class ObserveLedgerUseCase(
             readings.observe(),
             clock.observeToday(),
             principalCurrency,
-        ) { reading, today, currency ->
-            Ledger(reading.accounts, reading.transactions, today, currency, reading.unreadRecords)
+            refusedIds,
+        ) { reading, today, currency, refused ->
+            Ledger(
+                accounts = reading.accounts,
+                transactions = reading.transactions,
+                today = today,
+                principalCurrency = currency,
+                unreadRecords = reading.unreadRecords,
+                unsentTransactionIds = reading.unsentTransactionIds - refused,
+                unsentAccountIds = reading.unsentAccountIds - refused,
+            )
         }
             .map<Ledger, Reading> { Reading.Success(current, it) }
             .catch { emit(Reading.Failure(current, it)) }

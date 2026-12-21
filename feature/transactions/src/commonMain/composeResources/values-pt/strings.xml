@@ -81,6 +81,7 @@
     <string name="ledger_error_title">Não foi possível carregar o extrato</string>
     <string name="ledger_error_text">Tente de novo em instantes.</string>
     <string name="detail_title">Lançamento</string>
+    <string name="detail_see_sync">Ver sincronização</string>
     <string name="detail_on_statement_note">Na fatura, já conta como paga</string>
     <string name="detail_not_found">Lançamento não encontrado</string>
     <string name="detail_date">Data</string>
@@ -233,6 +234,7 @@
     <string name="tx_quick_warning_installments_unclear">Não tomei esse número como parcelas. Para parcelar, use a opção de parcelas.</string>
     <string name="tx_quick_warning_installment_value_not_applied">O valor da parcela não foi aplicado porque o valor ou as parcelas já tinham sido definidos por você.</string>
     <string name="tx_quick_warning_installment_value_unclear">Não deu para saber se o valor é de cada parcela ou o total. Confira depois de aplicar.</string>
+    <string name="tx_quick_repeat_action">Preencher com este lançamento</string>
     <string name="tx_quick_not_understood">Não entendi</string>
     <string name="tx_series_differs">Este lançamento tem valores próprios. O formulário mostra os da série, e o que você não mudar continua como está neste.</string>
     <string name="tx_invoice_title">Fatura de %1$s</string>

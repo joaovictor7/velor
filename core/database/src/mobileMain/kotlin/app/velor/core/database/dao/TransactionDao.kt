@@ -76,11 +76,17 @@ interface TransactionDao {
     @Upsert
     suspend fun rawUpsert(entity: TransactionEntity)
 
-    /** Writes the row keeping the `version` and `deleted_at` already stored for the id. */
+    /** Writes the row keeping the `version` and `deleted_at` already stored for the id, and marks it pending. */
     @Transaction
     suspend fun upsert(entity: TransactionEntity) {
         val stored = find(entity.id)
-        rawUpsert(if (stored == null) entity else entity.copy(version = stored.version, deletedAt = stored.deletedAt))
+        rawUpsert(
+            if (stored == null) {
+                entity.copy(pendingSeq = 1)
+            } else {
+                entity.copy(version = stored.version, deletedAt = stored.deletedAt, pendingSeq = stored.pendingSeq + 1)
+            },
+        )
     }
 
     @Transaction
@@ -91,20 +97,67 @@ interface TransactionDao {
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertIgnoringExisting(entities: List<TransactionEntity>): List<Long>
 
-    /** Inserts only the ids that do not exist yet, deleted rows included, in one transaction. Returns how many. */
+    /**
+     * Inserts, marked pending, the ids that do not exist yet, deleted rows included, in one transaction. Returns how
+     * many.
+     */
     @Transaction
     suspend fun insertMissing(entities: List<TransactionEntity>): Int =
-        insertIgnoringExisting(entities).count { it != -1L }
+        insertIgnoringExisting(entities.map { it.copy(pendingSeq = 1) }).count { it != -1L }
+
+    /** Writes the row as the server sent it, `version` and `deleted_at` included, without marking it pending. */
+    @Transaction
+    suspend fun upsertFromServer(entity: TransactionEntity) = rawUpsert(entity.copy(pendingSeq = 0))
+
+    /** Rows with a local change not yet sent, deleted ones included. */
+    @Query("SELECT * FROM transactions WHERE pending_seq > 0 ORDER BY created_at, id LIMIT :limit")
+    suspend fun findPending(limit: Int): List<TransactionEntity>
+
+    /** Like [findPending], leaving out the rows with an id in [skip]. */
+    @Query(
+        "SELECT * FROM transactions WHERE pending_seq > 0 AND id NOT IN (:skip) ORDER BY created_at, id LIMIT :limit",
+    )
+    suspend fun findPendingExcept(limit: Int, skip: List<String>): List<TransactionEntity>
+
+    /** Includes rows marked as deleted. */
+    @Query("SELECT * FROM transactions WHERE id IN (:ids)")
+    suspend fun findByIds(ids: List<String>): List<TransactionEntity>
+
+    @Query("SELECT COUNT(*) FROM transactions WHERE pending_seq > 0")
+    fun observePendingCount(): Flow<Int>
+
+    @Query("SELECT id FROM transactions WHERE pending_seq > 0")
+    fun observePendingIds(): Flow<List<String>>
+
+    @Query("SELECT COALESCE(SUM(pending_seq), 0) FROM transactions")
+    fun observePendingStamp(): Flow<Long>
+
+    @Query("UPDATE transactions SET pending_seq = 0 WHERE id = :id AND pending_seq = :seen")
+    suspend fun clearPending(id: String, seen: Long): Int
+
+    @Query("UPDATE transactions SET version = MAX(version, :version) WHERE id = :id")
+    suspend fun raiseVersion(id: String, version: Long)
+
+    /**
+     * Records the `version` the server gave and clears the pending mark only if the row is still at the change [seen]
+     * when it was read. Returns whether the mark was cleared.
+     */
+    @Transaction
+    suspend fun confirmSent(id: String, seen: Long, version: Long): Boolean {
+        val cleared = clearPending(id, seen) > 0
+        raiseVersion(id, version)
+        return cleared
+    }
 
     @Query(
-        "UPDATE transactions SET deleted_at = :deletedAt, updated_at = :deletedAt " +
+        "UPDATE transactions SET deleted_at = :deletedAt, updated_at = :deletedAt, pending_seq = pending_seq + 1 " +
             "WHERE id = :id AND deleted_at IS NULL",
     )
     suspend fun softDelete(id: String, deletedAt: Long)
 
     /** Clears the deleted mark of the row; does nothing when it is not deleted. */
     @Query(
-        "UPDATE transactions SET deleted_at = NULL, updated_at = :restoredAt " +
+        "UPDATE transactions SET deleted_at = NULL, updated_at = :restoredAt, pending_seq = pending_seq + 1 " +
             "WHERE id = :id AND deleted_at IS NOT NULL",
     )
     suspend fun restore(id: String, restoredAt: Long)

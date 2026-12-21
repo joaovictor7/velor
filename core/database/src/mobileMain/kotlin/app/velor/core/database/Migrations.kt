@@ -23,4 +23,19 @@ internal val MIGRATION_5_6 = Migration(5, 6) { connection ->
     connection.execSQL("DROP INDEX IF EXISTS `index_transactions_date`")
 }
 
-internal val ALL_MIGRATIONS = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
+private val PENDING_TABLES = listOf("accounts", "categories", "transaction_series", "transactions")
+
+internal val MIGRATION_6_7 = Migration(6, 7) { connection ->
+    PENDING_TABLES.forEach { table ->
+        connection.execSQL("ALTER TABLE `$table` ADD COLUMN `pending_seq` INTEGER NOT NULL DEFAULT 0")
+        connection.execSQL("UPDATE `$table` SET `pending_seq` = 1 WHERE `version` = 0")
+    }
+    connection.execSQL(
+        "CREATE TABLE IF NOT EXISTS `sync_state` (`id` INTEGER NOT NULL, `cursor` TEXT, `last_success_at` INTEGER, " +
+            "`last_attempt_at` INTEGER, `last_error` TEXT, `schema_version` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+    )
+}
+
+internal val ALL_MIGRATIONS = arrayOf(
+    MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7,
+)

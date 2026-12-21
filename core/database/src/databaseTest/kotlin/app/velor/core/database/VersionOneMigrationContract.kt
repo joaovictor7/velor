@@ -186,17 +186,17 @@ abstract class VersionOneMigrationContract {
     )
 
     private suspend fun assertEverythingStored(database: VelorDatabase, icons: Map<String, String?> = emptyMap()) {
-        assertEquals(accounts.sortedBy { it.id }, database.accountDao().findAll().sortedBy { it.id })
+        assertEquals(accounts.sortedBy { it.id }, database.accountDao().findAll().map { it.copy(pendingSeq = 0) }.sortedBy { it.id })
         assertEquals(
             categories.map { it.copy(icon = icons[it.id]) }.sortedBy { it.id },
-            database.categoryDao().findAll().sortedBy { it.id },
+            database.categoryDao().findAll().map { it.copy(pendingSeq = 0) }.sortedBy { it.id },
         )
-        assertEquals(series.sortedBy { it.id }, database.transactionSeriesDao().findAll().sortedBy { it.id })
-        assertEquals(transactions.sortedBy { it.id }, database.transactionDao().findAll().sortedBy { it.id })
+        assertEquals(series.sortedBy { it.id }, database.transactionSeriesDao().findAll().map { it.copy(pendingSeq = 0) }.sortedBy { it.id })
+        assertEquals(transactions.sortedBy { it.id }, database.transactionDao().findAll().map { it.copy(pendingSeq = 0) }.sortedBy { it.id })
     }
 
     @Test
-    fun realVersionOneFileOpensInVersionSixWithEverythingEqual() = runTest {
+    fun realVersionOneFileOpensInVersionSevenWithEverythingEqual() = runTest {
         val user = "migration-user"
         deleteFiles(listOf(user))
         try {

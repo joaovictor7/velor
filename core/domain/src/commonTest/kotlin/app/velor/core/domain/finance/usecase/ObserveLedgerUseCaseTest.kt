@@ -31,6 +31,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
@@ -66,16 +67,64 @@ class ObserveLedgerUseCaseTest {
     private val transactions = ProbedTransactions(FakeFinancialTransactionRepository())
     private val clock = FakeFinanceClock(today = TODAY)
 
-    private fun TestScope.useCase(generation: MutableStateFlow<Long> = MutableStateFlow(0L)) = ObserveLedgerUseCase(
-        readings = FakeLedgerReadingRepository(accounts, transactions),
+    private val readings = FakeLedgerReadingRepository(accounts, transactions)
+
+    private fun TestScope.useCase(
+        generation: MutableStateFlow<Long> = MutableStateFlow(0L),
+        refused: Flow<Set<String>> = MutableStateFlow(emptySet()),
+    ) = ObserveLedgerUseCase(
+        readings = readings,
         clock = clock,
         dispatcher = StandardTestDispatcher(testScheduler),
         generation = generation,
         idleTimeout = 5.seconds,
+        refusedIds = refused,
     )
 
     private fun TestScope.collect(useCase: ObserveLedgerUseCase, into: MutableList<Ledger>): Job =
         backgroundScope.launch { useCase().collect { into += it } }
+
+    @Test
+    fun `GIVEN unsent transactions WHEN the server refuses one THEN the ledger flags only the ones a run can send`() =
+        runTest {
+            val refused = MutableStateFlow(emptySet<String>())
+            val ledgers = mutableListOf<Ledger>()
+            val first = transaction(id = "t1")
+            val second = transaction(id = "t2")
+            FakeTransactionWriter.write(transactions, first)
+            FakeTransactionWriter.write(transactions, second)
+            readings.unsentTransactionIds.value = setOf("t1", "t2")
+            collect(useCase(refused = refused), ledgers)
+            runCurrent()
+
+            assertTrue(ledgers.last().isUnsent(first) && ledgers.last().isUnsent(second))
+
+            refused.value = setOf("t2")
+            runCurrent()
+
+            assertTrue(ledgers.last().isUnsent(first))
+            assertFalse(ledgers.last().isUnsent(second))
+        }
+
+    @Test
+    fun `GIVEN unsent accounts WHEN the server refuses one THEN the ledger flags only the ones a run can send`() =
+        runTest {
+            val refused = MutableStateFlow(emptySet<String>())
+            val ledgers = mutableListOf<Ledger>()
+            val other = account(id = "b")
+            accounts.upsert(other)
+            readings.unsentAccountIds.value = setOf("a", "b")
+            collect(useCase(refused = refused), ledgers)
+            runCurrent()
+
+            assertTrue(ledgers.last().accounts.all { ledgers.last().isUnsent(it) })
+
+            refused.value = setOf("b")
+            runCurrent()
+
+            assertEquals(setOf("a"), ledgers.last().unsentAccountIds)
+            assertFalse(ledgers.last().isUnsent(other))
+        }
 
     @Test
     fun `GIVEN several collectors WHEN a write happens THEN accounts and transactions are read once`() = runTest {

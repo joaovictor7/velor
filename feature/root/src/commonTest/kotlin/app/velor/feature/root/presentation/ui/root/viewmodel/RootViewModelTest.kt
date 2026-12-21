@@ -128,6 +128,7 @@ class RootViewModelTest : BaseTest() {
     private fun viewModel(
         storage: FakeStorage?,
         graphs: List<RootFeatureNavGraph> = emptyList(),
+        online: Boolean = true,
     ) = RootViewModel(
         analyticSender = analyticSender,
         navGraphs = graphs,
@@ -138,6 +139,7 @@ class RootViewModelTest : BaseTest() {
         signOutUseCase = SignOutUseCase(authRepository),
         defaultCategoryNames = DefaultCategoryNameProvider { DefaultCategory.entries.associateWith { it.key } },
         asyncTaskUtils = AsyncTaskUtils(analyticSender, RootScreenAnalytic),
+        isOnline = { online },
     )
 
     @Test
@@ -216,6 +218,22 @@ class RootViewModelTest : BaseTest() {
         assertEquals(1, storage.recoveries)
         assertFalse(viewModel.uiState.value.recoverConfirmVisible)
     }
+
+    @Test
+    fun `GIVEN an unreadable storage and no internet WHEN restoring THEN it warns and keeps the old file in place`() =
+        runTest {
+            val storage = FakeStorage(FinanceStorageState.Unreadable)
+            val viewModel = viewModel(storage, online = false)
+
+            viewModel.uiEvent.test {
+                viewModel.requestRecoverDatabase()
+                viewModel.confirmRecoverDatabase()
+                assertEquals(RootUiEvent.RestoreOffline, awaitItem())
+            }
+
+            assertEquals(0, storage.recoveries)
+            assertFalse(viewModel.uiState.value.recoverConfirmVisible)
+        }
 
     @Test
     fun `GIVEN a readable storage WHEN asking to recover THEN the confirmation does not open`() {

@@ -59,6 +59,10 @@ import app.velor.core.designsystem.component.text.Text
 import app.velor.core.designsystem.component.text.enums.TextVariant
 import app.velor.core.designsystem.component.textfield.TextField
 import app.velor.core.designsystem.component.textfield.rememberSyncedTextFieldState
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.then
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import app.velor.core.designsystem.component.textfield.capitalizeFirstLetter
 import app.velor.core.designsystem.component.textfield.textLimit
 import app.velor.core.designsystem.resources.ic_check
 import app.velor.core.designsystem.resources.ic_chevron_right
@@ -197,7 +201,7 @@ internal fun TransactionEditScreen(
             },
         )
     }
-    val typingQuick = imeOpen && quickPreview != null
+    val typingQuick = imeOpen && (quickPreview != null || uiState.quick.repeats.isNotEmpty())
     val keypad: @Composable (Modifier) -> Unit = { keypadModifier ->
         AmountKeypad(
             modifier = keypadModifier,
@@ -442,8 +446,12 @@ private fun EntryBody(
                         else -> Res.string.tx_description_expense
                     },
                 ),
-                inputTransformation = textLimit(FinanceLimits.DESCRIPTION_MAX_LENGTH),
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                inputTransformation = textLimit(FinanceLimits.DESCRIPTION_MAX_LENGTH).then(capitalizeFirstLetter()),
             )
+        }
+        if (uiState.quick.repeats.isNotEmpty()) {
+            RepeatEntryCards(uiState = uiState, entries = uiState.quick.repeats, onExecuteIntent = onExecuteIntent)
         }
         if (quickPreview != null) {
             QuickEntryCard(uiState = uiState, preview = quickPreview, onExecuteIntent = onExecuteIntent)

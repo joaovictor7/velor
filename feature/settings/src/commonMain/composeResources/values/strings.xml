@@ -14,6 +14,15 @@
     <string name="settings_sign_out_title">Sign out?</string>
     <string name="settings_sign_out_text">Your data stays saved on this device.</string>
     <string name="settings_sign_out_confirm">Sign out</string>
+    <string name="logout_pending_title">Sign out without sending your changes?</string>
+    <plurals name="logout_pending_text">
+        <item quantity="one">%1$d change made on this device has not reached your account yet. If you sign out now, it will be lost.</item>
+        <item quantity="other">%1$d changes made on this device have not reached your account yet. If you sign out now, they will be lost.</item>
+    </plurals>
+    <string name="logout_pending_offline">You are offline.</string>
+    <string name="logout_pending_email">Confirm your email to send them.</string>
+    <string name="logout_sync_and_exit">Sync and sign out</string>
+    <string name="logout_anyway">Sign out anyway</string>
     <string name="settings_export_title">Export data</string>
     <string name="settings_import_title">Import data</string>
     <string name="export_intro">Creates a backup file with your accounts, categories, entries and repeats.</string>
@@ -132,4 +141,67 @@
         <item quantity="one">%1$d record imported</item>
         <item quantity="other">%1$d records imported</item>
     </plurals>
+    <string name="sync_title">Sync</string>
+    <string name="sync_row_ok">Synced %1$s</string>
+    <string name="sync_row_ok_never">Not synced yet</string>
+    <plurals name="sync_row_pending">
+        <item quantity="one">%1$d change to send</item>
+        <item quantity="other">%1$d changes to send</item>
+    </plurals>
+    <string name="sync_row_running">Syncing…</string>
+    <string name="sync_row_offline">No internet</string>
+    <plurals name="sync_row_offline_pending">
+        <item quantity="one">No internet · %1$d change to send</item>
+        <item quantity="other">No internet · %1$d changes to send</item>
+    </plurals>
+    <string name="sync_row_error">Sync failed</string>
+    <string name="sync_row_email">Confirm your email</string>
+    <string name="sync_row_update">Update the app</string>
+    <string name="sync_ok_title">All synced</string>
+    <string name="sync_ok_text">Your data is saved to your account.</string>
+    <string name="sync_pending_title">Changes to send</string>
+    <plurals name="sync_pending_text">
+        <item quantity="one">%1$d change made on this device has not reached your account yet.</item>
+        <item quantity="other">%1$d changes made on this device have not reached your account yet.</item>
+    </plurals>
+    <string name="sync_running_title">Syncing…</string>
+    <string name="sync_running_text">You can keep using the app.</string>
+    <string name="sync_offline_title">No internet</string>
+    <string name="sync_offline_text">Your changes stay on this device and reach your account when you are back online.</string>
+    <string name="sync_error_title">Could not sync</string>
+    <string name="sync_error_server">The server did not respond. Try again in a few minutes.</string>
+    <string name="sync_error_rate_limited">Too many attempts. Try again in a few minutes.</string>
+    <string name="sync_error_session">Your session is no longer valid. Sign in again to sync.</string>
+    <string name="sync_error_invalid_items">The server refused some changes. They stay only on this device.</string>
+    <string name="sync_email_title">Confirm your email to sync</string>
+    <string name="sync_email_text">Until your email is confirmed, your data stays only on this device.</string>
+    <string name="sync_update_title">Update the app to sync</string>
+    <string name="sync_update_text">This version of the app is too old to sync. Your data stays safe on this device.</string>
+    <string name="sync_last">Last sync</string>
+    <string name="sync_to_send">To send</string>
+    <string name="sync_never_value">Not yet</string>
+    <string name="sync_nothing">Nothing</string>
+    <plurals name="sync_to_send_count">
+        <item quantity="one">%1$d change</item>
+        <item quantity="other">%1$d changes</item>
+    </plurals>
+    <plurals name="sync_pending_entries">
+        <item quantity="one">%1$d entry</item>
+        <item quantity="other">%1$d entries</item>
+    </plurals>
+    <plurals name="sync_pending_accounts">
+        <item quantity="one">%1$d account</item>
+        <item quantity="other">%1$d accounts</item>
+    </plurals>
+    <plurals name="sync_pending_categories">
+        <item quantity="one">%1$d category</item>
+        <item quantity="other">%1$d categories</item>
+    </plurals>
+    <string name="sync_last_today">today, %1$s</string>
+    <string name="sync_last_other">%1$s, %2$s</string>
+    <string name="sync_now">Sync now</string>
+    <string name="sync_confirm_email">Confirm email</string>
+    <string name="sync_footer">Your data lives on this device and a copy goes to your account. If you change devices, it comes back.</string>
+    <string name="sync_done">Synced</string>
+    <string name="sync_offline_toast">No internet. Try again when you are back online.</string>
 </resources>

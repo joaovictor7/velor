@@ -35,6 +35,12 @@ internal sealed interface SettingsIntent : Intent<SettingsIntentReceiver> {
         }
     }
 
+    data object OpenSync : SettingsIntent {
+        override fun execute(intentReceiver: SettingsIntentReceiver) {
+            intentReceiver.openSync()
+        }
+    }
+
     data object OpenDevServer : SettingsIntent {
         override fun execute(intentReceiver: SettingsIntentReceiver) {
             intentReceiver.openDevServer()
@@ -50,6 +56,18 @@ internal sealed interface SettingsIntent : Intent<SettingsIntentReceiver> {
     data object DismissSignOut : SettingsIntent {
         override fun execute(intentReceiver: SettingsIntentReceiver) {
             intentReceiver.dismissSignOut()
+        }
+    }
+
+    data object SyncAndSignOut : SettingsIntent {
+        override fun execute(intentReceiver: SettingsIntentReceiver) {
+            intentReceiver.syncAndSignOut()
+        }
+    }
+
+    data object SignOutAnyway : SettingsIntent {
+        override fun execute(intentReceiver: SettingsIntentReceiver) {
+            intentReceiver.signOutAnyway()
         }
     }
 

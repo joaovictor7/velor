@@ -11,10 +11,11 @@ internal data class CategoryItem(
     val name: String,
     val flow: CategoryFlow,
     val isProtected: Boolean,
+    val unsent: Boolean = false,
 )
 
-internal fun Category.toItem() =
-    CategoryItem(id = id, icon = displayIcon, name = name, flow = flow, isProtected = isProtected)
+internal fun Category.toItem(unsent: Boolean = false) =
+    CategoryItem(id = id, icon = displayIcon, name = name, flow = flow, isProtected = isProtected, unsent = unsent)
 
-internal fun List<Category>.toSortedItems(): List<CategoryItem> =
-    map { it.toItem() }.sortedWith(compareBy({ it.isProtected }, { it.name.lowercase() }))
+internal fun List<Category>.toSortedItems(unsentIds: Set<String> = emptySet()): List<CategoryItem> =
+    map { it.toItem(unsent = it.id in unsentIds) }.sortedWith(compareBy({ it.isProtected }, { it.name.lowercase() }))

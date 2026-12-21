@@ -20,6 +20,7 @@ import app.velor.core.router.navkey.login.CheckEmailNavKey
 import app.velor.core.router.navkey.login.WelcomeNavKey
 import app.velor.core.router.navkey.root.RootNavKey
 import app.velor.core.testing.BaseTest
+import app.velor.core.domain.finance.sync.NoSyncTrigger
 import app.velor.core.testing.finance.FakeFinanceClock
 import app.velor.core.ui.util.AsyncTaskUtils
 import app.velor.shared.analytic.screen.MainScreenAnalytic
@@ -73,6 +74,7 @@ class MainViewModelTest : BaseTest() {
             observeAuthStateUseCase = ObserveAuthStateUseCase(auth),
             toastCenter = toastCenter,
             financeClock = FakeFinanceClock(),
+            syncTrigger = NoSyncTrigger,
             navGraphs = emptyList(),
             asyncTaskUtils = AsyncTaskUtils(analyticSender, MainScreenAnalytic),
         )

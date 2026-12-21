@@ -16,6 +16,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import app.velor.core.designsystem.component.badge.StatusBadge
+import app.velor.core.designsystem.component.badge.UnsentNote
 import app.velor.core.designsystem.component.button.Button
 import app.velor.core.designsystem.component.button.enums.ButtonVariant
 import app.velor.core.designsystem.component.dialog.ConfirmDialog
@@ -90,6 +91,7 @@ import app.velor.feature.transactions.resources.tx_invoice_title
 import app.velor.feature.transactions.resources.detail_stop_repeating
 import app.velor.feature.transactions.resources.detail_transfer_received
 import app.velor.feature.transactions.resources.detail_transfer_sent
+import app.velor.feature.transactions.resources.detail_see_sync
 import app.velor.feature.transactions.resources.detail_title
 import app.velor.feature.transactions.resources.ledger_error_text
 import app.velor.feature.transactions.resources.series_delete_all_balance
@@ -274,6 +276,12 @@ private fun DetailContent(
                 Text(text = entry.displayTitle(), variant = TextVariant.Title)
                 entry.categoryName?.let { Text(text = it, variant = TextVariant.BodySmall, color = colors.muted) }
             }
+        }
+        if (entry.unsent) {
+            UnsentNote(
+                actionLabel = stringResource(Res.string.detail_see_sync),
+                onAction = { onExecuteIntent(TransactionDetailIntent.OpenSync) },
+            )
         }
         Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs)) {
             if (transfer != null) {

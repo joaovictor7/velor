@@ -25,7 +25,10 @@ internal class KmpBackgroundScheduler(
 
     private fun BackgroundTrigger.toTaskTrigger(): TaskTrigger = when (this) {
         is BackgroundTrigger.OneTime -> TaskTrigger.OneTime(initialDelayMs = delay.inWholeMilliseconds)
-        is BackgroundTrigger.Periodic -> TaskTrigger.Periodic(intervalMs = interval.inWholeMilliseconds)
+        is BackgroundTrigger.Periodic -> TaskTrigger.Periodic(
+            intervalMs = interval.inWholeMilliseconds,
+            initialDelayMs = initialDelay.inWholeMilliseconds,
+        )
     }
 
     private fun BackgroundConstraints.toLibConstraints() = Constraints(

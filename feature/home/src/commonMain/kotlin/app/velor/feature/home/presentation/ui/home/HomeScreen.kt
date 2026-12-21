@@ -34,6 +34,7 @@ import app.velor.core.designsystem.component.badge.CountBadge
 import app.velor.core.designsystem.component.badge.DueDayBadge
 import app.velor.core.designsystem.component.badge.enums.DueUrgency
 import app.velor.core.designsystem.component.button.Button
+import app.velor.core.designsystem.component.badge.AttentionDotBox
 import app.velor.core.designsystem.component.button.IconButton
 import app.velor.core.designsystem.component.button.enums.ButtonVariant
 import app.velor.core.designsystem.component.button.enums.IconButtonStyle
@@ -127,6 +128,7 @@ import app.velor.core.designsystem.resources.ic_config_filled
 import app.velor.core.designsystem.resources.ic_visibility
 import app.velor.core.designsystem.resources.ic_visibility_off
 import app.velor.core.ui.resources.settings
+import app.velor.core.ui.resources.settings_attention
 import app.velor.core.ui.resources.try_again
 import app.velor.core.ui.resources.unread_records_notice
 import app.velor.core.designsystem.util.dayMonthText
@@ -230,10 +232,15 @@ private fun HomeHeader(uiState: HomeUiState, onExecuteIntent: (Intent<HomeIntent
             }
             if (LocalWindowWidthClass.current == WindowWidthClass.Compact) {
                 IconButton(onClick = { onExecuteIntent(HomeIntent.OpenSettings) }) {
-                    Icon(
-                        painter = painterResource(DesignSystemRes.drawable.ic_config_filled),
-                        contentDescription = stringResource(UiRes.string.settings),
-                    )
+                    AttentionDotBox(
+                        visible = uiState.syncAttention,
+                        description = stringResource(UiRes.string.settings_attention),
+                    ) {
+                        Icon(
+                            painter = painterResource(DesignSystemRes.drawable.ic_config_filled),
+                            contentDescription = stringResource(UiRes.string.settings),
+                        )
+                    }
                 }
             }
         },

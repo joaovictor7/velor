@@ -33,11 +33,15 @@ internal fun FinancialAccount.toEntity() = AccountEntity(
     updatedAt = updatedAt.toEpochMilliseconds(),
 )
 
+private val LEGACY_ACCOUNT_KINDS = mapOf("CREDIT_CARD" to AccountKind.OTHER.name)
+
+private val LEGACY_SERIES_KINDS = mapOf("INSTALLMENTS" to SeriesKind.INSTALLMENT.name)
+
 internal fun AccountEntity.toDomain() = FinancialAccount(
     id = id,
     name = name,
     sigla = sigla,
-    kind = AccountKind.fromKey(kind),
+    kind = AccountKind.valueOf(LEGACY_ACCOUNT_KINDS[kind] ?: kind),
     currency = currency,
     openingBalanceCents = openingBalanceCents,
     openingDate = LocalDate.parse(openingDate),
@@ -135,7 +139,7 @@ internal fun TransactionSeries.toEntity() = TransactionSeriesEntity(
 
 internal fun TransactionSeriesEntity.toDomain() = TransactionSeries(
     id = id,
-    kind = SeriesKind.valueOf(kind),
+    kind = SeriesKind.valueOf(LEGACY_SERIES_KINDS[kind] ?: kind),
     description = description,
     accountId = accountId,
     categoryId = categoryId,

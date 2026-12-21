@@ -41,6 +41,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.launch
 import app.velor.core.domain.finance.model.TransactionType
 import app.velor.core.domain.finance.rule.SeriesWrite
+import app.velor.core.router.navkey.settings.SyncNavKey
 import app.velor.core.router.navkey.transactions.SeriesEditScope
 import app.velor.core.router.navkey.transactions.TransactionEditNavKey
 import kotlinx.datetime.LocalDate
@@ -79,10 +80,12 @@ class TransactionDetailViewModelTest : BaseTest() {
     private val dispatcher = UnconfinedTestDispatcher()
     private val analyticSender = mock<AnalyticSender>(MockMode.autoUnit)
 
+    private val readings = FakeLedgerReadingRepository(accounts, transactions)
+
     private fun viewModel(id: String) = TransactionDetailViewModel(
         transactionId = id,
         analyticSender = analyticSender,
-        observeLedger = ObserveLedgerUseCase(FakeLedgerReadingRepository(accounts, transactions), clock, dispatcher),
+        observeLedger = ObserveLedgerUseCase(readings, clock, dispatcher),
         categories = categories,
         series = seriesRepository,
         institutions = FakeInstitutionRepository(),
@@ -105,6 +108,21 @@ class TransactionDetailViewModelTest : BaseTest() {
     fun `GIVEN a simple entry WHEN opening THEN it can be edited and a series entry cannot`() = runTest {
         assertTrue(viewModel("simple").uiState.value.entry?.simple == true)
         assertFalse(viewModel("series").uiState.value.entry?.simple == true)
+    }
+
+    @Test
+    fun `GIVEN an entry not sent yet WHEN opening THEN it is flagged and the link opens the sync screen`() = runTest {
+        readings.unsentTransactionIds.value = setOf("simple")
+        val viewModel = viewModel("simple")
+        val events = mutableListOf<TransactionDetailUiEvent>()
+        val job = launch(dispatcher) { viewModel.uiEvent.collect { events += it } }
+
+        viewModel.openSync()
+
+        job.cancel()
+        assertTrue(viewModel.uiState.value.entry?.unsent == true)
+        assertEquals(SyncNavKey, (events.single() as TransactionDetailUiEvent.NavigateTo).navigationModel.navKey)
+        assertFalse(viewModel("series").uiState.value.entry?.unsent == true)
     }
 
     @Test

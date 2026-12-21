@@ -11,3 +11,8 @@ internal object ImportDataScreenAnalytic : SettingsModuleAnalytic() {
     const val SCREEN = "import_data"
     override val screen = SCREEN
 }
+
+internal object SyncScreenAnalytic : SettingsModuleAnalytic() {
+    const val SCREEN = "sync"
+    override val screen = SCREEN
+}

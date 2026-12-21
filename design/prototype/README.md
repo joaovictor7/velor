@@ -114,3 +114,62 @@ de layout são feitas aqui e depois levadas ao canvas.
   "Sem gastos de 1 a 18 de nov para comparar." e somem variação, traços e "O que mudou"; uma categoria sem gasto
   antes mostra "nada antes". Gasto já pago com data depois de hoje entra no total, fora da variação, com o aviso
   "O total inclui R$ … já pagos com data depois de hoje."
+
+## Sincronização (celular; a web não tem banco local)
+
+- **Ajustes › Sincronização:** linha entre Moeda principal e Exportar dados, com subtítulo do estado. A tela mostra o
+  estado (ícone, título e frase), "Última sincronização", "A enviar" e o botão "Sincronizar agora".
+- **Estados:** sincronizado, alterações a enviar, sincronizando (ícone girando, botão desabilitado), sem internet
+  (botão esmaecido; tocar avisa), erro com o motivo, e "confirme o e-mail" (o botão vira "Confirmar e-mail" e abre o
+  Perfil).
+- **Ponto de atenção:** ponto de 8 px na cor de saída sobre o ícone de Ajustes (cabeçalho do Início no compacto; rodapé
+  do rail ou do painel nos tamanhos maiores) e sobre o ícone da linha Sincronização. Só aparece com erro ou com
+  alterações pendentes há muito tempo; sincronizado, nada. O nome acessível do botão passa a ser
+  "Ajustes. A sincronização precisa de atenção".
+- **Sair com alterações não enviadas:** diálogo com "Sincronizar e sair", "Sair mesmo assim" (cor de saída) e
+  "Cancelar". Sem internet ou com e-mail não confirmado, "Sincronizar e sair" não aparece e o texto diz o motivo.
+- **Dados ilegíveis:** "Começar vazio" vira "Restaurar da conta", com confirmação.
+- **Item que ainda não foi para a conta:** um selo redondo de 18 px no canto inferior direito do ícone, com a nuvem
+  riscada (12 px, cor de saída) sobre o fundo da tela. Vale igual para lançamentos (ícone da categoria; selo do dia em
+  "A resolver"), contas (logo do banco, na lista e no detalhe) e categorias (lista de Categorias). A linha de baixo não
+  muda. O nome acessível ganha ", ainda não foi para a sua conta". No detalhe do lançamento e da conta, uma linha
+  "Ainda não foi para a sua conta" (no lançamento, com o link "Ver sincronização"). Some quando sincroniza.
+- **A enviar por tipo:** na tela de Sincronização, abaixo do total, a divisão "3 lançamentos · 1 conta · 1 categoria".
+  Preferências (moeda principal, aparência) entram só na contagem, sem selo.
+
+| Chave sugerida | pt | en |
+|---|---|---|
+| sync_title | Sincronização | Sync |
+| sync_row_ok | Sincronizado %1$s | Synced %1$s |
+| sync_row_pending | %1$d alterações a enviar | %1$d changes to send |
+| sync_row_running | Sincronizando… | Syncing… |
+| sync_row_offline | Sem internet | No internet |
+| sync_row_error | Erro ao sincronizar | Sync failed |
+| sync_row_email | Confirme o e-mail | Confirm your email |
+| sync_ok_title / text | Tudo sincronizado / Seus dados estão salvos na sua conta. | All synced / Your data is saved to your account. |
+| sync_pending_title / text | Alterações a enviar / %1$d alterações feitas neste aparelho ainda não foram para a sua conta. | Changes to send / %1$d changes made on this device have not reached your account yet. |
+| sync_running_title / text | Sincronizando… / Pode continuar usando o app. | Syncing… / You can keep using the app. |
+| sync_offline_title / text | Sem internet / As alterações ficam neste aparelho e vão para a sua conta quando a conexão voltar. | No internet / Your changes stay on this device and reach your account when you are back online. |
+| sync_error_title | Não foi possível sincronizar | Could not sync |
+| sync_error_server (exemplo de motivo) | O servidor não respondeu. Tente de novo em alguns minutos. | The server did not respond. Try again in a few minutes. |
+| sync_email_title / text | Confirme o e-mail para sincronizar / Enquanto o e-mail não for confirmado, seus dados ficam só neste aparelho. | Confirm your email to sync / Until your email is confirmed, your data stays only on this device. |
+| sync_last / sync_to_send / sync_nothing | Última sincronização / A enviar / Nada | Last sync / To send / Nothing |
+| sync_breakdown (exemplo) | 3 lançamentos · 1 conta · 1 categoria | 3 entries · 1 account · 1 category |
+| sync_entry_local / sync_entry_see | Ainda não foi para a sua conta / Ver sincronização | Not in your account yet / See sync |
+| sync_now / sync_confirm_email | Sincronizar agora / Confirmar e-mail | Sync now / Confirm email |
+| sync_footer | Seus dados ficam neste aparelho e uma cópia vai para a sua conta. Se trocar de aparelho, eles voltam. | Your data lives on this device and a copy goes to your account. If you change devices, it comes back. |
+| sync_done / sync_offline_toast | Sincronizado / Sem internet. Tente quando a conexão voltar. | Synced / No internet. Try again when you are back online. |
+| settings_attention | Ajustes. A sincronização precisa de atenção | Settings. Sync needs attention |
+| logout_pending_title | Sair sem enviar as alterações? | Sign out without sending your changes? |
+| logout_pending_text | %1$d alterações feitas neste aparelho ainda não foram para a sua conta. Se sair agora, elas se perdem. | %1$d changes made on this device have not reached your account yet. If you sign out now, they will be lost. |
+| logout_pending_offline / email | Você está sem internet. / Confirme o e-mail para poder enviá-las. | You are offline. / Confirm your email to send them. |
+| logout_sync_and_exit / logout_anyway | Sincronizar e sair / Sair mesmo assim | Sync and sign out / Sign out anyway |
+| root_database_unreadable_text | O arquivo pode estar danificado ou a chave de segurança foi perdida. O que já estava sincronizado volta da sua conta. O arquivo antigo fica guardado neste aparelho e não é apagado. | The file may be damaged or its security key was lost. Whatever was already synced comes back from your account. The old file stays saved on this device and is not deleted. |
+| root_database_recover | Restaurar da conta | Restore from account |
+| root_database_recover_confirm_title | Restaurar da sua conta? | Restore from your account? |
+| root_database_recover_confirm_text | O app baixa da sua conta o que já foi sincronizado. Alterações que não chegaram a ser enviadas não voltam. O arquivo antigo fica guardado neste aparelho, mas não é usado. | The app downloads what was already synced to your account. Changes that were never sent do not come back. The old file stays saved on this device but is not used. |
+| root_database_recover_confirm | Restaurar | Restore |
+| root_database_restore_offline | Sem internet. Conecte-se para baixar seus dados. | No internet. Connect to download your data. |
+
+Os textos com quantidade usam plural (1 alteração / %d alterações; "ainda não foi" / "foram"; "ela se perde" /
+"elas se perdem").

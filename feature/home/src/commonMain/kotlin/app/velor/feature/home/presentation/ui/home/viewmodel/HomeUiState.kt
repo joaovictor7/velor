@@ -34,6 +34,7 @@ internal data class HomeAccount(
 
 internal data class HomeUiState(
     val status: HomeStatus = HomeStatus.Loading,
+    val syncAttention: Boolean = false,
     val today: LocalDate? = null,
     val hasAccounts: Boolean = false,
     val hasUnreadRecords: Boolean = false,

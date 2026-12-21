@@ -2,6 +2,7 @@ package app.velor.core.database
 
 import app.velor.core.database.entity.AccountEntity
 import app.velor.core.database.entity.CategoryEntity
+import app.velor.core.database.entity.SyncStateEntity
 import app.velor.core.database.entity.TransactionEntity
 import app.velor.core.database.entity.TransactionSeriesEntity
 import androidx.room3.useWriterConnection
@@ -535,6 +536,285 @@ abstract class FinanceDatabaseContract {
     fun unreadableFileIsReportedAndKept() = runTest {
         val result = openUnreadable()
         assertIs<DatabaseOpenResult.Unreadable>(result)
+    }
+
+    private suspend fun VelorDatabase.pendingIds(): Set<String> = readPending(limit = 1_000).let { pending ->
+        (pending.categories.map { it.id } + pending.accounts.map { it.id } + pending.series.map { it.id } +
+            pending.transactions.map { it.id }).toSet()
+    }
+
+    private suspend fun VelorDatabase.sendEverything(version: Long = 10): Int {
+        val pending = readPending(limit = 1_000)
+        return confirmSent(
+            SentRows(
+                accounts = pending.accounts.map { SentRow(it.id, it.pendingSeq, version) },
+                categories = pending.categories.map { SentRow(it.id, it.pendingSeq, version) },
+                series = pending.series.map { SentRow(it.id, it.pendingSeq, version) },
+                transactions = pending.transactions.map { SentRow(it.id, it.pendingSeq, version) },
+            ),
+        )
+    }
+
+    @Test
+    fun upsertSoftDeleteRestoreAndInsertMissingMarkTheRowPending() = runTest {
+        val user = "user-pending-single"
+        val db = database(user)
+        db.categoryDao().upsert(category("c1"))
+        db.accountDao().upsert(account("a1"))
+        db.transactionSeriesDao().upsert(series("s1"))
+        db.transactionDao().upsert(expense("t1", "a1", "2026-06-10"))
+        assertEquals(setOf("c1", "a1", "s1", "t1"), db.pendingIds())
+        assertEquals(1, db.accountDao().observePendingCount().first())
+        assertEquals(4, db.sendEverything())
+        assertEquals(emptySet(), db.pendingIds())
+        assertEquals(0, db.accountDao().observePendingCount().first())
+
+        db.transactionDao().softDelete("t1", deletedAt = 5_000)
+        assertEquals(setOf("t1"), db.pendingIds())
+        assertTrue(db.readPending(10).transactions.single().deletedAt == 5_000L)
+        db.sendEverything()
+        db.transactionDao().restore("t1", restoredAt = 6_000)
+        assertEquals(setOf("t1"), db.pendingIds())
+        db.sendEverything()
+
+        db.accountDao().upsert(account("a1", name = "Renamed"))
+        assertEquals(setOf("a1"), db.pendingIds())
+        assertEquals(10L, db.accountDao().find("a1")?.version)
+        db.sendEverything()
+
+        db.categoryDao().softDelete("c1", deletedAt = 7_000)
+        db.transactionSeriesDao().softDelete("s1", deletedAt = 7_000)
+        db.accountDao().softDelete("a1", deletedAt = 7_000)
+        db.categoryDao().restore("c1", restoredAt = 8_000)
+        db.transactionSeriesDao().restore("s1", restoredAt = 8_000)
+        db.accountDao().restore("a1", restoredAt = 8_000)
+        assertEquals(setOf("c1", "s1", "a1"), db.pendingIds())
+        assertEquals(2L, db.accountDao().find("a1")?.pendingSeq)
+        db.sendEverything()
+
+        assertEquals(1, db.categoryDao().insertMissing(listOf(category("c1"), category("c2"))))
+        val missing = listOf(expense("t1", "a1", "2026-06-10"), expense("t9", "a1", "2026-06-11"))
+        assertEquals(1, db.transactionDao().insertMissing(missing))
+        assertEquals(setOf("c2", "t9"), db.pendingIds())
+        finish(user)
+    }
+
+    @Test
+    fun atomicWritesAndImportMarkEveryRowTheyTouch() = runTest {
+        val user = "user-pending-atomic"
+        val db = database(user)
+        val installment = expense("t1", "a1", "2026-06-10", seriesId = "s1")
+        db.applySeriesChange(SeriesChange(series("s1"), upserts = listOf(installment), at = 1_000))
+        assertEquals(setOf("s1", "t1"), db.pendingIds())
+        db.sendEverything()
+
+        db.applySeriesChange(
+            SeriesChange(
+                series("s1"), deleteSeries = true, deletedTransactionIds = setOf("t1"), at = 2_000,
+            ),
+        )
+        assertEquals(setOf("s1", "t1"), db.pendingIds())
+        db.sendEverything()
+        db.applySeriesChange(
+            SeriesChange(
+                series("s1"), restoreSeries = true, restoredTransactionIds = setOf("t1"), at = 3_000,
+            ),
+        )
+        assertEquals(setOf("s1", "t1"), db.pendingIds())
+        db.sendEverything()
+
+        val settled = expense("t1", "a1", "2026-06-10", settledOn = "2026-06-11")
+        db.applyInstallmentSettlement(account("a1"), listOf(settled))
+        assertEquals(setOf("a1", "t1"), db.pendingIds())
+        db.sendEverything()
+
+        db.completeMonthlyOccurrences { _, _ -> listOf(expense("occurrence-1", "a1", "2026-07-01", seriesId = "s1")) }
+        assertEquals(setOf("occurrence-1"), db.pendingIds())
+        db.sendEverything()
+
+        db.importInTransaction { _ ->
+            ImportChange(
+                accounts = listOf(RowChange(account("a2"), restore = false)),
+                categories = listOf(RowChange(category("c5"), restore = false)),
+                series = emptyList(),
+                transactions = listOf(
+                    RowChange(expense("t1", "a1", "2026-06-10"), restore = false, deletedAt = 4_000),
+                ),
+                at = 4_000,
+                result = Unit,
+            )
+        }
+        assertEquals(setOf("a2", "c5", "t1"), db.pendingIds())
+        finish(user)
+    }
+
+    @Test
+    fun serverWritesKeepTheRowAsReceivedWithoutMarkingItPending() = runTest {
+        val user = "user-server-write"
+        val db = database(user)
+        db.accountDao().upsert(account("a-local"))
+        db.accountDao().upsert(account("a-conflict"))
+        assertEquals(setOf("a-local", "a-conflict"), db.pendingIds())
+
+        val result = db.applyServerChange(RowIds(accounts = setOf("a-conflict", "a-new"))) { snapshot ->
+            assertEquals(setOf("a-conflict"), snapshot.accounts.map { it.id }.toSet())
+            ServerChange(
+                accounts = listOf(
+                    account("a-new").copy(version = 7),
+                    account("a-gone").copy(version = 8, deletedAt = 9_000),
+                    account("a-conflict", name = "From the server").copy(version = 9, updatedAt = 3),
+                ),
+                categories = listOf(category("c-new").copy(version = 11)),
+                series = listOf(series("s-new").copy(version = 12)),
+                transactions = listOf(expense("t-new", "a-new", "2026-06-10").copy(version = 13)),
+                cursor = "cursor-1",
+                result = "applied",
+            )
+        }
+
+        assertEquals("applied", result)
+        assertEquals(setOf("a-local"), db.pendingIds())
+        assertEquals(7L, db.accountDao().find("a-new")?.version)
+        assertEquals(0L, db.accountDao().find("a-new")?.pendingSeq)
+        assertEquals(9_000L, db.accountDao().find("a-gone")?.deletedAt)
+        assertEquals(8L, db.accountDao().find("a-gone")?.version)
+        assertEquals("From the server", db.accountDao().find("a-conflict")?.name)
+        assertEquals(9L, db.accountDao().find("a-conflict")?.version)
+        assertEquals(11L, db.categoryDao().find("c-new")?.version)
+        assertEquals(12L, db.transactionSeriesDao().find("s-new")?.version)
+        assertEquals(13L, db.transactionDao().find("t-new")?.version)
+        assertEquals("cursor-1", db.syncStateDao().find()?.cursor)
+
+        db.applyServerChange(RowIds()) { ServerChange(result = Unit) }
+        assertEquals("cursor-1", db.syncStateDao().find()?.cursor)
+        db.applyServerChange(RowIds()) { ServerChange(cursor = "cursor-2", result = Unit) }
+        assertEquals("cursor-2", db.syncStateDao().find()?.cursor)
+        finish(user)
+    }
+
+    @Test
+    fun serverBatchThatFailsKeepsNeitherRowsNorCursor() = runTest {
+        val user = "user-server-rollback"
+        val db = database(user)
+        db.applyServerChange(RowIds()) { ServerChange(cursor = "before", result = Unit) }
+        db.useWriterConnection { connection ->
+            connection.usePrepared(
+                "CREATE TRIGGER reject_server_boom BEFORE INSERT ON transactions WHEN NEW.id = 'boom' " +
+                    "BEGIN SELECT RAISE(ABORT, 'boom'); END",
+            ) { it.step() }
+        }
+
+        val failed = runCatching {
+            db.applyServerChange(RowIds()) { _ ->
+                ServerChange(
+                    accounts = listOf(account("a-new").copy(version = 3)),
+                    transactions = listOf(expense("boom", "a-new", "2026-06-10")),
+                    cursor = "after",
+                    result = Unit,
+                )
+            }
+        }.isFailure
+
+        assertTrue(failed)
+        assertNull(db.accountDao().find("a-new"))
+        assertEquals("before", db.syncStateDao().find()?.cursor)
+        finish(user)
+    }
+
+    @Test
+    fun confirmationDoesNotClearARowThatChangedAfterItWasRead() = runTest {
+        val user = "user-confirm-changed"
+        val db = database(user)
+        db.accountDao().upsert(account("a1"))
+        db.transactionDao().upsert(expense("t1", "a1", "2026-06-10"))
+        val read = db.readPending(10)
+        val accountSeen = read.accounts.single().pendingSeq
+        val transactionSeen = read.transactions.single().pendingSeq
+
+        db.accountDao().upsert(account("a1", name = "Changed meanwhile"))
+        db.transactionDao().softDelete("t1", deletedAt = 5_000)
+
+        val cleared = db.confirmSent(
+            SentRows(
+                accounts = listOf(SentRow("a1", accountSeen, version = 5)),
+                transactions = listOf(SentRow("t1", transactionSeen, version = 6)),
+            ),
+        )
+
+        assertEquals(0, cleared)
+        assertEquals(setOf("a1", "t1"), db.pendingIds())
+        assertEquals(5L, db.accountDao().find("a1")?.version)
+        assertEquals(6L, db.transactionDao().find("t1")?.version)
+
+        val again = db.readPending(10)
+        val second = db.confirmSent(
+            SentRows(
+                accounts = again.accounts.map { SentRow(it.id, it.pendingSeq, version = 8) },
+                transactions = again.transactions.map { SentRow(it.id, it.pendingSeq, version = 3) },
+            ),
+        )
+        assertEquals(2, second)
+        assertEquals(emptySet(), db.pendingIds())
+        assertEquals(8L, db.accountDao().find("a1")?.version)
+        assertEquals(6L, db.transactionDao().find("t1")?.version)
+        finish(user)
+    }
+
+    @Test
+    fun pendingRowsComeInDependencyOrderWithinTheLimit() = runTest {
+        val user = "user-pending-order"
+        val db = database(user)
+        db.transactionDao().upsert(expense("t2", "a1", "2026-06-11"))
+        db.transactionDao().upsert(expense("t1", "a1", "2026-06-10"))
+        db.transactionSeriesDao().upsert(series("s1"))
+        db.accountDao().upsert(account("a2"))
+        db.accountDao().upsert(account("a1"))
+        db.categoryDao().upsert(category("c1"))
+        db.transactionDao().softDelete("t2", deletedAt = 5_000)
+
+        fun PendingRows.ids() = categories.map { it.id } + accounts.map { it.id } + series.map { it.id } +
+            transactions.map { it.id }
+
+        assertEquals(emptyList(), db.readPending(0).ids())
+        assertEquals(listOf("c1"), db.readPending(1).ids())
+        assertEquals(listOf("c1", "a1", "a2"), db.readPending(3).ids())
+        assertEquals(listOf("c1", "a1", "a2", "s1"), db.readPending(4).ids())
+        assertEquals(listOf("c1", "a1", "a2", "s1", "t1"), db.readPending(5).ids())
+        assertEquals(listOf("c1", "a1", "a2", "s1", "t1", "t2"), db.readPending(500).ids())
+        assertEquals(5_000L, db.readPending(500).transactions.single { it.id == "t2" }.deletedAt)
+        assertEquals(6, db.readPending(500).size)
+
+        db.confirmSent(SentRows(accounts = listOf(SentRow("a1", seen = 1, version = 4))))
+        assertEquals(listOf("c1", "a2", "s1", "t1", "t2"), db.readPending(500).ids())
+        finish(user)
+    }
+
+    @Test
+    fun syncStateStartsEmptyAndKeepsTheLastSuccessWhenAnAttemptFails() = runTest {
+        val user = "user-sync-state"
+        val db = database(user)
+        assertNull(db.syncStateDao().find())
+
+        db.syncStateDao().recordFailure(at = 1_000, code = "NETWORK")
+        assertEquals(
+            SyncStateEntity(lastAttemptAt = 1_000, lastError = "NETWORK", schemaVersion = DATABASE_VERSION),
+            db.syncStateDao().find(),
+        )
+        db.syncStateDao().recordSuccess(at = 2_000)
+        db.syncStateDao().recordFailure(at = 3_000, code = "SERVER")
+        val failed = db.syncStateDao().find()
+        assertEquals(2_000L, failed?.lastSuccessAt)
+        assertEquals(3_000L, failed?.lastAttemptAt)
+        assertEquals("SERVER", failed?.lastError)
+
+        db.applyServerChange(RowIds()) { ServerChange(cursor = "cursor-9", result = Unit) }
+        db.syncStateDao().recordSuccess(at = 4_000)
+        val ok = db.syncStateDao().find()
+        assertEquals("cursor-9", ok?.cursor)
+        assertEquals(4_000L, ok?.lastSuccessAt)
+        assertNull(ok?.lastError)
+        assertEquals(ok, db.syncStateDao().observe().first())
+        finish(user)
     }
 
     private fun account(id: String, name: String = "Account $id") = AccountEntity(

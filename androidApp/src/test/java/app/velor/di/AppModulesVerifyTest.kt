@@ -15,6 +15,8 @@ import app.velor.core.router.navkey.transactions.TransactionEditNavKey
 import app.velor.core.common.messaging.Messenger
 import app.velor.core.ui.util.AsyncTaskUtils
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.Flow
 import org.koin.core.annotation.KoinInternalApi
 import org.koin.core.qualifier.StringQualifier
 import org.koin.dsl.koinApplication
@@ -24,6 +26,7 @@ import kotlin.reflect.KClass
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import kotlin.time.Duration
 
 internal class AppModulesVerifyTest {
 
@@ -76,6 +79,10 @@ internal class AppModulesVerifyTest {
         val builtInline: List<KClass<*>> = listOf(
             AsyncTaskUtils::class,
             CoroutineDispatcher::class,
+            CoroutineScope::class,
+            Duration::class,
+            Flow::class,
+            Function0::class,
             Function1::class,
             Function3::class,
             Messenger::class,

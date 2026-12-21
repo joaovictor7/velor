@@ -81,6 +81,7 @@
     <string name="ledger_error_title">Could not load the statement</string>
     <string name="ledger_error_text">Try again in a moment.</string>
     <string name="detail_title">Transaction</string>
+    <string name="detail_see_sync">See sync</string>
     <string name="detail_on_statement_note">On the statement, already counted as paid</string>
     <string name="detail_not_found">Transaction not found</string>
     <string name="detail_date">Date</string>
@@ -233,6 +234,7 @@
     <string name="tx_quick_warning_installments_unclear">I did not take that number as installments. To split it, use the installments option.</string>
     <string name="tx_quick_warning_installment_value_not_applied">The installment value was not applied because the amount or the installments were already set by you.</string>
     <string name="tx_quick_warning_installment_value_unclear">I could not tell whether the amount is for each installment or the total. Check after applying.</string>
+    <string name="tx_quick_repeat_action">Fill in with this entry</string>
     <string name="tx_quick_not_understood">I did not understand</string>
     <string name="tx_series_differs">This one has its own values. The form shows the series values, and what you do not change stays as it is on this one.</string>
     <string name="tx_invoice_title">%1$s statement</string>

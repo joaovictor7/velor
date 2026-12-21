@@ -4,6 +4,8 @@ import app.velor.core.ui.util.AsyncTaskUtils
 import app.velor.feature.transactions.domain.quickentry.GetQuickEntryContextUseCase
 import app.velor.feature.transactions.domain.quickentry.InterpretQuickEntryUseCase
 import app.velor.feature.transactions.domain.quickentry.QuickEntryContext
+import app.velor.feature.transactions.domain.quickentry.RepeatableEntry
+import app.velor.feature.transactions.domain.quickentry.findRepeatableEntries
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -30,14 +32,42 @@ internal class QuickEntryText(
 
     fun onTextChanged(text: String) {
         if (!enabled) return
-        if (text.isNotBlank() && contextJob == null) {
+        if (text.isNotBlank() && contextJob?.isActive != true) {
             contextJob = scope.launch {
                 asyncTaskUtils.runFlowTask(flow = contextSource()) {
                     context = it
                     refresh()
+                    refreshRepeats()
                 }
             }
         }
+        state.update {
+            if (it.quick.repeatsHidden) it.copy(quick = it.quick.copy(repeatsHidden = false)) else it
+        }
+        refresh()
+        refreshRepeats()
+    }
+
+    private fun refreshRepeats() {
+        val current = state.value
+        val text = current.form.description
+        val ready = context
+        val found = if (ready == null || current.quick.repeatsHidden) {
+            emptyList()
+        } else {
+            findRepeatableEntries(text, ready)
+        }
+        state.update {
+            if (it.form.description != text || it.quick.repeats == found) {
+                it
+            } else {
+                it.copy(quick = it.quick.copy(repeats = found))
+            }
+        }
+    }
+
+    fun applyRepeat(entry: RepeatableEntry) {
+        state.update { it.withRepeat(entry) }
         refresh()
     }
 
