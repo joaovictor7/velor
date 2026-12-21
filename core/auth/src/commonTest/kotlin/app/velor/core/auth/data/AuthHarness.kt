@@ -8,6 +8,7 @@ import app.velor.core.auth.data.repository.AuthRepositoryImpl
 import app.velor.core.auth.usecase.AccountDataCleanup
 import app.velor.core.auth.usecase.DeleteUserAccountUseCase
 import app.velor.core.domain.provider.GoogleSignInSupport
+import app.velor.core.domain.provider.NoAppCheckTokenProvider
 import app.velor.core.domain.repository.UserDataEraser
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -191,10 +192,11 @@ internal class AuthHarness(
         override val internetIsConnected = true
     })
     val store = FakeSecureStringStore()
-    private val publicApi =
-        PublicAuthApi(BffPublicClient(builder, FakeEndpoint, FakeBuildConfig), callUtils, handlerUtils)
+    private val publicClient = BffPublicClient(builder, FakeEndpoint, FakeBuildConfig, NoAppCheckTokenProvider)
+    private val publicApi = PublicAuthApi(publicClient, callUtils, handlerUtils)
     val session = SessionManager(publicApi, SessionStorage(store), notices)
-    private val client = BffClient(builder, FakeEndpoint, session, events, FakeBuildConfig)
+    private val client =
+        BffClient(builder, FakeEndpoint, session, events, FakeBuildConfig, NoAppCheckTokenProvider)
     val accounts = AccountRepositoryImpl(client, callUtils, handlerUtils, session, notices)
     val googleSupport = FakeGoogleSignInSupport()
     val auth = AuthRepositoryImpl(

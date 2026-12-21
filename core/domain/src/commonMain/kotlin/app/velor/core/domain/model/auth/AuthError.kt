@@ -34,5 +34,7 @@ sealed class AuthError : Throwable() {
 
     class ServiceUnavailable : AuthError()
 
+    class AppNotVerified : AuthError()
+
     class Unknown(override val cause: Throwable?) : AuthError()
 }

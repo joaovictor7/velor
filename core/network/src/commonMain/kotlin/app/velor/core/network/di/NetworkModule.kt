@@ -12,7 +12,10 @@ import org.koin.core.module.dsl.singleOf
 import org.koin.dsl.bind
 import org.koin.dsl.module
 
-/** Requires an `AuthTokenProvider` in the same Koin graph, which `coreAuthModule` provides. */
+/**
+ * Requires in the same Koin graph an `AuthTokenProvider`, which `coreAuthModule` provides, and an
+ * `AppCheckTokenProvider`, which `coreDataModule` provides.
+ */
 val coreNetworkModule = module {
     singleOf(::HttpClientBuilder)
     singleOf(::ApiCallUtils)

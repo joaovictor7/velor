@@ -3,6 +3,7 @@ package app.velor.di
 import android.app.Application
 import android.content.Context
 import androidx.lifecycle.SavedStateHandle
+import app.velor.core.domain.provider.AppCheckTokenProvider
 import app.velor.core.domain.provider.GoogleSignInSupport
 import app.velor.core.router.enums.RootTabSlot
 import app.velor.core.router.interfaces.NavGraph
@@ -67,6 +68,7 @@ internal class AppModulesVerifyTest {
             val boundTypes = koin.instanceRegistry.instances.values
                 .flatMap { listOf(it.beanDefinition.primaryType) + it.beanDefinition.secondaryTypes }
             assertTrue(GoogleSignInSupport::class in boundTypes, "google sign-in support")
+            assertTrue(AppCheckTokenProvider::class in boundTypes, "app check token provider")
         } finally {
             koinApp.close()
         }

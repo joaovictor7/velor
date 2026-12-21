@@ -10,6 +10,7 @@ import app.velor.core.domain.finance.repository.FinancialAccountRepository
 import app.velor.core.domain.finance.repository.FinancialTransactionRepository
 import app.velor.core.domain.finance.repository.TransactionSeriesRepository
 import app.velor.core.domain.finance.usecase.SeedDefaultCategoriesUseCase
+import app.velor.core.domain.provider.AppCheckTokenProvider
 import app.velor.core.domain.provider.AuthTokenProvider
 import app.velor.core.domain.provider.BuildConfigProvider
 import app.velor.core.domain.repository.AuthRepository
@@ -31,6 +32,7 @@ class IosModulesResolutionTest {
             assertNotNull(koin.get<AnalyticSender>())
             assertNotNull(koin.get<AuthRepository>())
             assertNotNull(koin.get<AuthTokenProvider>())
+            assertNotNull(koin.get<AppCheckTokenProvider>())
             assertNotNull(koin.get<BackgroundScheduler>())
             assertNotNull(koin.get<BiometricAvailabilityProvider>())
             assertNotNull(koin.get<MainViewModel>())

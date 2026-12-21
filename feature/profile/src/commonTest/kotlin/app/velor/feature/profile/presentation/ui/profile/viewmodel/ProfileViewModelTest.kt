@@ -268,6 +268,28 @@ class ProfileViewModelTest : BaseTest() {
     }
 
     @Test
+    fun `GIVEN an app check refusal WHEN changing the password THEN the error is the generic one`() {
+        val viewModel = viewModel()
+        viewModel.openSheet(ProfileSheet.Password)
+        failure = AuthError.AppNotVerified()
+
+        viewModel.submitPassword("secret-pass-1", "newer-pass-22")
+
+        assertEquals(ProfileError.Unknown, viewModel.uiState.value.error)
+    }
+
+    @Test
+    fun `GIVEN an app check refusal WHEN deleting THEN the error is the generic one`() {
+        val viewModel = viewModel()
+        viewModel.openSheet(ProfileSheet.Delete)
+        failure = AuthError.AppNotVerified()
+
+        viewModel.submitDelete("secret-pass-1")
+
+        assertEquals(ProfileError.Unknown, viewModel.uiState.value.error)
+    }
+
+    @Test
     fun `GIVEN a definitive refusal WHEN changing the password THEN the session keeps and the error is inline`() {
         val viewModel = viewModel()
         viewModel.openSheet(ProfileSheet.Password)

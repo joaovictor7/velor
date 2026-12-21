@@ -17,6 +17,7 @@ import app.velor.core.domain.model.bff.BffOverrideResult
 import app.velor.core.domain.model.buildconfig.BuildConfigModel
 import app.velor.core.domain.provider.AuthTokenProvider
 import app.velor.core.domain.provider.BuildConfigProvider
+import app.velor.core.domain.provider.NoAppCheckTokenProvider
 import app.velor.core.domain.repository.AuthRepository
 import app.velor.core.domain.repository.BffEndpointRepository
 import app.velor.core.domain.session.SessionEvents
@@ -156,7 +157,7 @@ class InstitutionRepositoryImplTest {
             override val default: CoroutineDispatcher = Dispatchers.Unconfined
         }
         val repository = InstitutionRepositoryImpl(
-            client = BffClient(builder, Endpoint, Token, SessionEvents(), Config),
+            client = BffClient(builder, Endpoint, Token, SessionEvents(), Config, NoAppCheckTokenProvider),
             apiCallUtils = ApiCallUtils(dispatchers),
             apiHandlerUtils = ApiHandlerUtils(object : NetworkProvider {
                 override val internetIsConnected = true

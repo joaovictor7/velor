@@ -12,6 +12,8 @@ import app.velor.core.data.datastore.APP_PREFERENCES_QUALIFIER
 import app.velor.core.data.datastore.createAppPreferencesDataStore
 import app.velor.core.data.firebase.FirebaseAvailabilityImpl
 import app.velor.core.data.provider.NetworkProviderImpl
+import app.velor.core.domain.provider.AppCheckTokenProvider
+import app.velor.core.domain.provider.NoAppCheckTokenProvider
 import app.velor.core.database.VelorDatabase
 import org.koin.core.module.Module
 import org.koin.core.module.dsl.singleOf
@@ -24,6 +26,7 @@ internal actual val coreDataPlatformModule: Module = module {
     single<UserDatabaseGateway<VelorDatabase>> { IosUserDatabaseGateway(get()) }
 
     singleOf(::NetworkProviderImpl) bind NetworkProvider::class
+    single<AppCheckTokenProvider> { NoAppCheckTokenProvider }
     single<FirebaseAvailability>(createdAtStart = true) { FirebaseAvailabilityImpl() }
 
     single<DataStore<Preferences>>(named(APP_PREFERENCES_QUALIFIER)) {

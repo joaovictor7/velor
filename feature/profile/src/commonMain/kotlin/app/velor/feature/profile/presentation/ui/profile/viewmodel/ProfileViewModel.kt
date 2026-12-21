@@ -222,6 +222,7 @@ internal class ProfileViewModel(
         is AuthError.WeakPassword -> ProfileError.WeakPassword
         is AuthError.TooManyRequests -> ProfileError.TooManyRequests(retryAfterSeconds)
         is AuthError.EndpointNotConfigured -> ProfileError.EndpointNotConfigured
+        is AuthError.AppNotVerified -> ProfileError.Unknown
         else -> when (kind) {
             FailureKind.Password -> ProfileError.PasswordChangeUnconfirmed
             FailureKind.Delete -> ProfileError.DeleteUnconfirmed
