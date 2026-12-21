@@ -22,7 +22,6 @@ import app.velor.core.domain.model.buildconfig.BuildConfigModel
 import app.velor.core.domain.provider.AuthTokenProvider
 import app.velor.core.domain.provider.BuildConfigProvider
 import app.velor.core.domain.repository.BffEndpointRepository
-import app.velor.core.domain.session.SessionEvent
 import app.velor.core.domain.session.SessionEvents
 import app.velor.core.network.BffClient
 import app.velor.core.network.HttpClientBuilder
@@ -42,12 +41,16 @@ import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.YearMonth
 import kotlinx.io.IOException
@@ -331,13 +334,14 @@ class BffSyncRemoteTest {
     @Test
     fun `401 is an invalid session and still reaches the session events`() = runTest {
         val setup = Setup { error(HttpStatusCode.Unauthorized, "UNAUTHENTICATED") }
-        val events = mutableListOf<SessionEvent>()
-        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
-            setup.sessionEvents.events.collect { events += it }
+        val event = backgroundScope.async(UnconfinedTestDispatcher(testScheduler), CoroutineStart.UNDISPATCHED) {
+            setup.sessionEvents.events.first()
         }
 
         assertFailsWith<SyncRemoteException.InvalidSession> { setup.remote.pull(null, 10) }
-        assertEquals(1, events.size)
+
+        val received = withContext(Dispatchers.Default) { withTimeout(10.seconds) { event.await() } }
+        assertEquals("id-token", received.rejectedToken)
     }
 
     @Test
