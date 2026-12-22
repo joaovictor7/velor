@@ -9,7 +9,8 @@ data class FinancialTransaction(
     val type: TransactionType,
     val amountCents: Long,
     val date: LocalDate,
-    val settledOn: LocalDate? = null,
+    /** Marked as paid; unlike `Ledger.isSettled`, it does not include an installment on the statement. */
+    val settled: Boolean = false,
     val accountId: String,
     val counterAccountId: String? = null,
     val counterAmountCents: Long? = null,

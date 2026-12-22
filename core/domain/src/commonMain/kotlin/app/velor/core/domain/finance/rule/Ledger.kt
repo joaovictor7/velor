@@ -68,9 +68,9 @@ class Ledger(
     private val accountsById = accounts.associateBy { it.id }
     private val currentMonth = today.yearMonth
 
-    /** Settled when it has a payment date or is an installment on the statement of an account that settles them. */
+    /** Settled when it is marked as paid or is an installment on the statement of an account that settles them. */
     fun status(transaction: FinancialTransaction): TransactionStatus = when {
-        transaction.settledOn != null -> TransactionStatus.SETTLED
+        transaction.settled -> TransactionStatus.SETTLED
         isOnStatement(transaction) -> TransactionStatus.ON_STATEMENT
         else -> TransactionStatus.PENDING
     }

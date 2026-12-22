@@ -128,8 +128,8 @@ internal fun detectDelimiter(text: String, file: ExchangeFile): DelimiterChoice 
             null
         } ?: continue
         val names = normalizedHeader(header.cells).toSet()
-        val score = file.columns.count { it in names }
-        if (score == file.columns.size) viable += candidate
+        val score = file.requiredColumns.count { it in names }
+        if (score == file.requiredColumns.size) viable += candidate
         if (score > bestScore) {
             bestScore = score
             best = candidate

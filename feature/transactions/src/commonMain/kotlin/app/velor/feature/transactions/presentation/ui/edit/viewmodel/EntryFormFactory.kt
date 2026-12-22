@@ -82,7 +82,7 @@ internal class EntryFormFactory(private val defaultAccount: GetDefaultEntryAccou
                 ?: defaultCounterAccountId(accounts, accountId)
         }
         val categoryId = resolveCategory(source, categories)?.id
-        val settled = !editing || source.settledOn != null || Ledger(accounts, listOf(source), today).isSettled(source)
+        val settled = !editing || Ledger(accounts, listOf(source), today).isSettled(source)
         fun currencyOf(id: String?) = accounts.firstOrNull { it.id == id }?.currency
         val originEmptied = transfer && accountId == null
         val counterEmptied = transfer && counterId == null

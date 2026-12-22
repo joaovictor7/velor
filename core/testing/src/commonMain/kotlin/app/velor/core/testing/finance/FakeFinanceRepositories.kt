@@ -60,7 +60,7 @@ class FakeFinancialAccountRepository(
     override suspend fun hasRecords(accountId: String) =
         transactions?.everUsed(accountId) == true || series?.everUsed(accountId) == true
 
-    /** Installments that received a payment date through [applyInstallmentSettlement]. */
+    /** Installments marked as paid through [applyInstallmentSettlement]. */
     val settledInstallments = mutableListOf<FinancialTransaction>()
 
     override suspend fun delete(id: String, deletedAt: Instant) {

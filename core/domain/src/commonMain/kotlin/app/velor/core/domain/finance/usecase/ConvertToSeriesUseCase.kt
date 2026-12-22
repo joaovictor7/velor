@@ -18,7 +18,7 @@ import app.velor.core.domain.finance.rule.isSimpleEntry
 
 /**
  * Turns the saved entry [transactionId] into the first installment or occurrence of the series of [draft], in a single
- * atomic write: the entry keeps its id and creation time (and its payment date when [SeriesDraft.firstSettled]), the
+ * atomic write: the entry keeps its id and creation time, the
  * rest of the series is created around it, and the draft holds the values the entry takes (amount, type, date,
  * account, category, description, "outside the totals"). The rules are those of [CreateSeriesUseCase]. The result
  * feeds [UndoCreateSeriesUseCase], which gives the entry back as it was. Returns [FinanceError.TransactionNotFound]

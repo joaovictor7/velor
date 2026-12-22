@@ -3,7 +3,7 @@ package app.velor.core.domain.finance.exchange
 import kotlinx.datetime.LocalDate
 
 object FinanceExchange {
-    const val FORMAT_VERSION = 1
+    const val FORMAT_VERSION = 2
     const val MAX_ARCHIVE_BYTES = 16 * 1024 * 1024
     const val MAX_CONTENT_BYTES = 32 * 1024 * 1024
     const val MAX_ENTRIES = 32
@@ -23,6 +23,7 @@ enum class ExchangeFile(
     val maxRows: Int,
     val columns: List<String>,
     val optionalColumns: List<String> = emptyList(),
+    val replacedColumns: Map<String, String> = emptyMap(),
 ) {
     ACCOUNTS(
         "contas.csv",
@@ -44,11 +45,12 @@ enum class ExchangeFile(
         "lancamentos.csv",
         FinanceExchange.MAX_TRANSACTION_ROWS,
         listOf(
-            "format", "id", "type", "amount_cents", "date", "settled_on", "account_id", "counter_account_id",
+            "format", "id", "type", "amount_cents", "date", "settled", "account_id", "counter_account_id",
             "category_id", "currency", "description", "excluded_from_totals", "series_id", "installment_number",
             "occurrence_month", "auto_settle", "created_at", "updated_at", "deleted_at",
         ),
         optionalColumns = listOf("counter_amount_cents", "on_next_statement"),
+        replacedColumns = mapOf("settled" to "settled_on"),
     ),
     SERIES(
         "repeticoes.csv",
@@ -59,4 +61,12 @@ enum class ExchangeFile(
             "updated_at",
         ),
     ),
+    ;
+
+    internal val requiredColumns get() = columns.filter { it !in replacedColumns }
+
+    internal val readableColumns get() = columns + optionalColumns + replacedColumns.values
+
+    internal fun missingColumns(header: Collection<String>) =
+        columns.filter { it !in header && replacedColumns[it]?.let { old -> old in header } != true }
 }

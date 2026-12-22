@@ -11,16 +11,14 @@ import app.velor.core.domain.finance.repository.FinancialTransactionRepository
 import app.velor.core.domain.finance.rule.Ledger
 import app.velor.core.domain.finance.rule.isOverdue
 import app.velor.core.domain.finance.rule.markPending
-import app.velor.core.domain.finance.rule.paymentDateOnOwnDate
-import app.velor.core.domain.finance.rule.settledOnForEntry
 
 /** When an overdue entry that is not an installment was paid; only the person knows. */
 enum class OverduePayment { ON_ITS_DATE, TODAY }
 
 /**
- * Marks the transaction as paid or as pending again. An installment, whatever its date, keeps it and is paid on that
- * same date. An entry that is not an installment is paid today, moving to today when dated in the future; an overdue
- * one needs [OverduePayment] (paid on its own date, or moved to today): without it nothing is written and it fails
+ * Marks the transaction as paid or as pending again. An installment, whatever its date, keeps it. An entry that is not
+ * an installment also keeps it, except one dated in the future, which moves to today; an overdue one needs
+ * [OverduePayment] (paid on its own date, or moved to today): without it nothing is written and it fails
  * with [FinanceError.PaymentDateRequired]. The month of a monthly occurrence never changes. An installment that would
  * fall back on the statement of its account leaves the statement (`autoSettle` off), so it really is pending; asking
  * for pending on one that is on the statement does exactly that. Fails with [FinanceError.TransactionNotFound],
@@ -44,21 +42,12 @@ class SetTransactionSettledUseCase(
         val now = clock.now()
         val ledger = Ledger(listOfNotNull(accounts.get(stored.accountId)), listOf(stored), today)
         val updated = if (settled) {
-            if (stored.settledOn != null) return FinanceError.NoChange.failure()
+            if (stored.settled) return FinanceError.NoChange.failure()
             val overdue = !stored.isInstallment && ledger.isOverdue(stored)
             if (overdue && overduePayment == null) return FinanceError.PaymentDateRequired.failure()
             val movesToToday = !stored.isInstallment &&
                 (stored.date > today || (overdue && overduePayment == OverduePayment.TODAY))
-            val date = if (movesToToday) today else stored.date
-            stored.copy(
-                date = date,
-                settledOn = if (overdue && !movesToToday) {
-                    paymentDateOnOwnDate(date)
-                } else {
-                    settledOnForEntry(true, date, today, stored)
-                },
-                updatedAt = now,
-            )
+            stored.copy(date = if (movesToToday) today else stored.date, settled = true, updatedAt = now)
         } else {
             stored.markPending(ledger, now).also {
                 if (it.copy(updatedAt = stored.updatedAt) == stored) return FinanceError.NoChange.failure()

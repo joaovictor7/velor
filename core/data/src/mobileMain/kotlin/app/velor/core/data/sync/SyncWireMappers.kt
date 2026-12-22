@@ -38,7 +38,7 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.YearMonth
 import kotlin.time.Instant
 
-internal const val SYNC_SCHEMA_VERSION = 1
+internal const val SYNC_SCHEMA_VERSION = 2
 
 internal fun SyncPush.toRequest() = SyncPushRequest(
     schemaVersion = SYNC_SCHEMA_VERSION,
@@ -109,7 +109,7 @@ internal fun SyncPush.toRequest() = SyncPushRequest(
             type = item.type.name,
             amountCents = item.amountCents,
             date = item.date.toString(),
-            settledOn = item.settledOn?.toString(),
+            settled = item.settled,
             accountId = item.accountId,
             counterAccountId = item.counterAccountId,
             counterAmountCents = item.counterAmountCents,
@@ -241,7 +241,7 @@ private fun SyncTransactionRecord.toDomain() = ServerRecord(
         type = kindOf(TransactionType.entries, type).value,
         amountCents = amountCents,
         date = date(date),
-        settledOn = settledOn?.let(::date),
+        settled = settled,
         accountId = accountId,
         counterAccountId = counterAccountId,
         counterAmountCents = counterAmountCents,

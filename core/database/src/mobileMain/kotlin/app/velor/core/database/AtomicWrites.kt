@@ -63,7 +63,7 @@ suspend fun VelorDatabase.completeMonthlyOccurrences(
     return inserted
 }
 
-/** Writes the account and the installments that received a payment date in one transaction. */
+/** Writes the account and the installments marked as paid in one transaction. */
 suspend fun VelorDatabase.applyInstallmentSettlement(account: AccountEntity, installments: List<TransactionEntity>) {
     useWriterConnection {
         it.immediateTransaction {

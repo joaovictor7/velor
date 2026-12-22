@@ -259,7 +259,7 @@ private fun endedBefore(transaction: FinancialTransaction, series: Map<String, T
     val owner = transaction.seriesId?.let { series[it] } ?: return false
     val end = owner.endDate ?: return false
     return owner.kind == SeriesKind.MONTHLY && transaction.occurrenceMonth != null &&
-        transaction.settledOn == null && transaction.date > end
+        !transaction.settled && transaction.date > end
 }
 
 private fun slotOf(transaction: FinancialTransaction): String? {

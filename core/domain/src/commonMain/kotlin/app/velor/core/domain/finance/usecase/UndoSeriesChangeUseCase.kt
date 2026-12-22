@@ -5,8 +5,8 @@ import app.velor.core.domain.finance.repository.TransactionSeriesRepository
 import app.velor.core.domain.finance.rule.stampedAt
 
 /**
- * Reverts an edit, a deletion or a stop of a series: the series (end date included), the changed transactions (paid
- * ones with their payment date) and the deleted ones go back to what they were before, in a single atomic write
+ * Reverts an edit, a deletion or a stop of a series: the series (end date included), the changed transactions (their
+ * paid state included) and the deleted ones go back to what they were before, in a single atomic write
  * stamped with the time of the undo, under the same lock as the changes themselves.
  */
 class UndoSeriesChangeUseCase(

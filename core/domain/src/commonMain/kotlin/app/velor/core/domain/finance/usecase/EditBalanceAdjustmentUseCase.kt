@@ -8,7 +8,6 @@ import app.velor.core.domain.finance.model.failure
 import app.velor.core.domain.finance.provider.FinanceClock
 import app.velor.core.domain.finance.repository.FinancialTransactionRepository
 import app.velor.core.domain.finance.rule.canSettleEntry
-import app.velor.core.domain.finance.rule.settledOnForEntry
 import kotlinx.datetime.LocalDate
 
 /**
@@ -47,7 +46,6 @@ class EditBalanceAdjustmentUseCase(
         val updated = stored.copy(
             amountCents = edit.amountCents,
             date = edit.date,
-            settledOn = settledOnForEntry(true, edit.date, today, stored),
             description = edit.description,
             updatedAt = clock.now(),
         )

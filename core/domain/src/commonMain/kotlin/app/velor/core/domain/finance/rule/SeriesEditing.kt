@@ -82,9 +82,8 @@ fun SeriesImpact.editReach(scope: SeriesScope, edit: OccurrenceEdit): SeriesEdit
  * [OccurrenceEdit.settled] are refused there with [FinanceError.ScopeNotAllowed]. A type or an installment count
  * that differs from the series' fails with [FinanceError.SeriesTypeLocked] or [FinanceError.InstallmentCountLocked].
  * Marking as paid, from not paid, something dated in the future fails with [FinanceError.FutureSettlement], except an
- * installment, which is paid ahead on its own date and keeps its date and statement mark (see [settledOnForEntry]); a
- * paid one whose date moves to the future keeps its payment date, except an installment paid on its own date, whose
- * payment date follows it. A purchase total above [FinanceLimits.MAX_AMOUNT_CENTS] fails with
+ * installment, which can be paid ahead and keeps its date and statement mark; a paid one stays paid when its date
+ * moves to the future. A purchase total above [FinanceLimits.MAX_AMOUNT_CENTS] fails with
  * [FinanceError.AmountTooLarge]. A day moves each
  * affected transaction inside the month of its current date. A transaction on the next statement keeps the mark
  * when its date or day changes (it counts in the month after the new date) and when the account stays; moved to
@@ -184,7 +183,7 @@ fun occurrencePaymentAfterEdit(
     val edited = (settlementAfterEdit(target, moved, settled, wasPaid, account, today) as? FinanceResult.Success)
         ?.value ?: return OccurrencePayment.PENDING
     return when {
-        edited.settledOn != null -> OccurrencePayment.PAID
+        edited.settled -> OccurrencePayment.PAID
         isOnStatement(edited, account, today.yearMonth) -> OccurrencePayment.ON_STATEMENT
         else -> OccurrencePayment.PENDING
     }
@@ -215,21 +214,19 @@ private fun settlementAfterEdit(
     today: LocalDate,
 ): FinanceResult<FinancialTransaction> {
     val month = today.yearMonth
-    val dateChanged = moved.date != before.date
     return when {
         settled == false -> {
-            val pending = moved.copy(settledOn = null)
+            val pending = moved.copy(settled = false)
             (if (isOnStatement(pending, account, month)) pending.copy(autoSettle = false) else pending).success()
         }
         settled == null && !wasPaid -> moved.success()
-        settled == true && wasPaid && before.settledOn == null && moved.isInstallment &&
+        settled == true && wasPaid && !before.settled && moved.isInstallment &&
             !canSettleEntry(moved.date, today) && !isOnStatement(moved, account, month) ->
-            moved.copy(settledOn = settledOnForEntry(true, moved.date, today, before)).success()
+            moved.copy(settled = true).success()
         wasPaid -> keepPaid(before, moved, account, today).success()
-        isOnStatement(moved, account, month) && before.settledOn == null -> moved.success()
-        before.settledOn != null && !dateChanged -> moved.success()
+        isOnStatement(moved, account, month) -> moved.success()
         !canSettleEntry(moved.date, today, moved.isInstallment) -> FinanceError.FutureSettlement.failure()
-        else -> moved.copy(settledOn = settledOnForEntry(true, moved.date, today, before)).success()
+        else -> moved.copy(settled = true).success()
     }
 }
 
@@ -239,16 +236,9 @@ private fun keepPaid(
     account: FinancialAccount?,
     today: LocalDate,
 ): FinancialTransaction = when {
-    before.settledOn != null -> moved.copy(
-        settledOn = if (canSettleEntry(moved.date, today) || before.isInstallment) {
-            settledOnForEntry(true, moved.date, today, before)
-        } else {
-            before.settledOn
-        },
-    )
-    isOnStatement(moved, account, today.yearMonth) -> moved
+    before.settled || isOnStatement(moved, account, today.yearMonth) -> moved
     moved.date.yearMonth > today.yearMonth -> moved
-    else -> moved.copy(settledOn = paymentDateAtMonthStart(moved.date))
+    else -> moved.copy(settled = true)
 }
 
 private fun planEditFromHere(

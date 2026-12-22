@@ -20,12 +20,9 @@ import app.velor.core.domain.finance.rule.SeriesWrite
 import app.velor.core.domain.finance.rule.canSettleEntry
 import app.velor.core.domain.finance.rule.entryCategoryFlow
 import app.velor.core.domain.finance.rule.nextStatementMonthEnded
-import app.velor.core.domain.finance.rule.paymentDateOnOwnDate
 import app.velor.core.domain.finance.rule.planInstallmentStart
 import app.velor.core.domain.finance.rule.planNewSeries
-import app.velor.core.domain.finance.rule.settledOnForEntry
 import app.velor.core.domain.finance.rule.signedEntryAmount
-import kotlinx.datetime.LocalDate
 
 internal class SeriesCreator(
     private val accounts: FinancialAccountRepository,
@@ -35,7 +32,7 @@ internal class SeriesCreator(
 ) {
     /**
      * The write that creates [draft]. With [stored], that saved entry becomes the first transaction: same id and
-     * creation time, and its payment date is kept when the first one is paid. Nothing is written here.
+     * creation time. Nothing is written here.
      */
     suspend fun plan(draft: SeriesDraft, stored: FinancialTransaction?): FinanceResult<SeriesWrite> {
         val flow = draft.type.entryCategoryFlow() ?: return FinanceError.InvalidSeriesLink.failure()
@@ -84,30 +81,25 @@ internal class SeriesCreator(
             val marked = if (nextStatement) {
                 planned.copy(
                     upserts = planned.upserts.map {
-                        it.copy(
-                            onNextStatement = true,
-                            settledOn = paymentDateOnOwnDate(it.date)
-                                .takeIf { date -> nextStatementMonthEnded(date, today) },
-                        )
+                        it.copy(onNextStatement = true, settled = nextStatementMonthEnded(it.date, today))
                     },
                 )
             } else {
                 planned
             }
-            marked.withFirstSettled(draft.firstSettled, start, today, stored).success()
+            marked.withFirstSettled(draft.firstSettled, start, stored).success()
         }
     }
 
     private fun SeriesWrite.withFirstSettled(
         settled: Boolean,
         start: InstallmentStart?,
-        today: LocalDate,
         stored: FinancialTransaction?,
     ): SeriesWrite {
         val first = upserts.firstOrNull() ?: return this
         val onStatement = start?.outcome == FirstInstallmentOutcome.ON_STATEMENT
         val settledFirst = if (settled && !onStatement) {
-            first.copy(settledOn = settledOnForEntry(true, first.date, today, stored, first.isInstallment))
+            first.copy(settled = true)
         } else {
             first
         }

@@ -173,7 +173,7 @@ private fun readTable(file: ExchangeFile, bytes: ByteArray, log: IssueLog): Tabl
                 } catch (_: CsvFailure) {
                     emptyList()
                 }
-                file.columns.filter { it !in names }.forEach {
+                file.missingColumns(names).forEach {
                     log.add(ImportIssue(file, 1, it, ImportIssueReason.MissingColumn))
                 }
             }
@@ -191,10 +191,15 @@ private fun readTable(file: ExchangeFile, bytes: ByteArray, log: IssueLog): Tabl
         return null
     }
     val names = normalizedHeader(records[0].cells)
+    val missing = file.missingColumns(names)
+    if (missing.isNotEmpty()) {
+        missing.forEach { log.add(ImportIssue(file, 1, it, ImportIssueReason.MissingColumn)) }
+        return null
+    }
     val index = HashMap<String, Int>()
     var duplicated = false
     names.forEachIndexed { position, name ->
-        if (name in file.columns || name in file.optionalColumns) {
+        if (name in file.readableColumns) {
             if (name in index) {
                 duplicated = true
                 log.add(ImportIssue(file, 1, name, ImportIssueReason.DuplicateColumn))
@@ -203,7 +208,7 @@ private fun readTable(file: ExchangeFile, bytes: ByteArray, log: IssueLog): Tabl
         }
     }
     if (duplicated) return null
-    val ignored = names.count { it.isNotEmpty() && it !in file.columns && it !in file.optionalColumns }
+    val ignored = names.count { it.isNotEmpty() && it !in file.readableColumns }
     return Table(index, names.size, records.drop(1), ignored)
 }
 
@@ -426,6 +431,9 @@ private class Cells(
         return found
     }
 
+    fun settled(): Boolean? =
+        if ("settled" in index) bool("settled") else date("settled_on", required = false) != null
+
     fun has(column: String) = raw(column).isNotBlank()
 
     fun rule(error: FinanceError) = fail(null, ImportIssueReason.BrokenRule, rule = error)
@@ -544,7 +552,7 @@ private fun transactionOf(c: Cells): TransactionRow? {
     val type = c.choice("type", TransactionType.entries)
     val amount = c.amount("amount_cents")
     val date = c.date("date")
-    val settled = c.date("settled_on", required = false)
+    val settled = c.settled()
     val account = c.id("account_id")
     val counter = c.id("counter_account_id", required = false)
     val category = c.id("category_id", required = false)
@@ -569,7 +577,7 @@ private fun transactionOf(c: Cells): TransactionRow? {
         return null
     }
     val transaction = FinancialTransaction(
-        id = id!!, type = type!!, amountCents = amount!!, date = date!!, settledOn = settled, accountId = account!!,
+        id = id!!, type = type!!, amountCents = amount!!, date = date!!, settled = settled!!, accountId = account!!,
         counterAccountId = counter, counterAmountCents = counterAmount, categoryId = category, currency = currency!!,
         description = description,
         excludedFromTotals = excluded!!, seriesId = seriesId, installmentNumber = installment,

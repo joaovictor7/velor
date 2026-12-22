@@ -93,7 +93,7 @@ internal fun encodeExport(content: ExportContent, today: LocalDate): Pair<Export
         transactions.appendCsvRow(
             listOf(
                 version, csvText(it.id), it.type.name, it.amountCents.toString(), it.date.toString(),
-                it.settledOn?.toString().orEmpty(), csvText(it.accountId), csvText(it.counterAccountId),
+                it.settled.text(), csvText(it.accountId), csvText(it.counterAccountId),
                 csvText(it.categoryId), csvText(it.currency), csvText(it.description), it.excludedFromTotals.text(),
                 csvText(it.seriesId), it.installmentNumber?.toString().orEmpty(),
                 it.occurrenceMonth?.toString().orEmpty(), it.autoSettle.text(), it.createdAt.toExchangeText(),

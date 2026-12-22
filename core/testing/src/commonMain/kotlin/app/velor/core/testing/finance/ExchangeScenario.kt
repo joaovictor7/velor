@@ -79,12 +79,12 @@ object ExchangeScenario {
         val deleted = mutableListOf<FinancialTransaction>()
         deletedMonths.forEach { deleted += occurrence(rent, it) }
         deleted += occurrence(gym, YearMonth(2026, 2))
-        live += occurrence(rent, YearMonth(2026, 6)).copy(settledOn = LocalDate(2026, 6, 5))
+        live += occurrence(rent, YearMonth(2026, 6)).copy(settled = true)
         live += occurrence(rent, YearMonth(2026, 4)).copy(amountCents = -155_000, description = "Aluguel com reajuste")
         listOf(10_001L, 10_000L, 10_000L).forEachIndexed { index, part ->
             live += FinancialTransaction(
                 "inst-$index", TransactionType.EXPENSE, -part, LocalDate(2026, 10 + index, 28),
-                if (index == 0) LocalDate(2026, 11, 1) else null, "acc-main", categoryId = "cat-hobby",
+                index == 0, "acc-main", categoryId = "cat-hobby",
                 description = "TV", seriesId = "ser-tv", installmentNumber = index + 1,
                 createdAt = editedAt, updatedAt = editedAt,
             )
@@ -102,7 +102,7 @@ object ExchangeScenario {
             autoSettle = false,
         )
         live += FinancialTransaction(
-            "tx-transfer", TransactionType.TRANSFER, -2_500, LocalDate(2026, 7, 1), LocalDate(2026, 7, 1), "acc-main",
+            "tx-transfer", TransactionType.TRANSFER, -2_500, LocalDate(2026, 7, 1), true, "acc-main",
             counterAccountId = "acc-nu", createdAt = editedAt, updatedAt = editedAt,
         )
         live += tx("tx-adjust", 777, LocalDate(2026, 7, 2), type = TransactionType.ADJUSTMENT, description = "Ajuste")
@@ -227,7 +227,7 @@ object ExchangeScenario {
 
     private fun occurrence(series: TransactionSeries, month: YearMonth) = FinancialTransaction(
         occurrenceId(series.id, month), TransactionType.EXPENSE, series.amountCents,
-        LocalDate(month.year, month.month, series.dayOfMonth), null, series.accountId,
+        LocalDate(month.year, month.month, series.dayOfMonth), false, series.accountId,
         categoryId = series.categoryId, description = series.description, seriesId = series.id,
         occurrenceMonth = month, createdAt = editedAt, updatedAt = editedAt,
     )
