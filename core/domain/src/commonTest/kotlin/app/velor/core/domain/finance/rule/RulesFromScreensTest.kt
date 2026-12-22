@@ -67,7 +67,7 @@ class RulesFromScreensTest {
 
         assertEquals(setOf("a"), scoped.accountIds)
         assertEquals(listOf("a"), ledger.insightsAccounts.map { it.id })
-        assertTrue(ledger.hasOtherFlowCurrencies)
+        assertTrue(ledger.hasOtherFlowCurrencies(DateRange(TODAY, TODAY)))
     }
 
     @Test

@@ -131,7 +131,7 @@ internal class CategoryInsightViewModel(
             status = CategoryInsightStatus.Ready,
             today = ledger.today,
             currencyCode = principal,
-            hasOtherCurrencies = ledger.hasOtherFlowCurrencies,
+            hasOtherCurrencies = ledger.hasOtherFlowCurrencies(detail.range),
             name = category.name,
             icon = category.displayIcon,
             editable = !category.isProtected,

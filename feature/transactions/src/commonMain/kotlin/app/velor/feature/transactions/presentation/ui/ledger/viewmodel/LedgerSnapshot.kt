@@ -95,12 +95,15 @@ internal fun snapshotOf(
         }
     }
     val summary = ledger.monthSummary(current.month)
+    val view = if (current.filter == StatementFilter.TO_RESOLVE) current.filter else StatementFilter.ALL
+    val viewEntries = ledger.statementDays(current.month, view, search).flatMap { it.transactions } +
+        ledger.statementGroup(current.month, view, search)?.transactions.orEmpty()
     return Snapshot(
         balanceCents = ledger.totalBalance(),
         resultCents = summary.resultCents,
         forecastResultCents = summary.forecastResultCents,
         currencyCode = principal,
-        hasOtherCurrencies = ledger.accounts.any { it.currency != principal },
+        hasOtherCurrencies = ledger.hasOtherCurrencies(viewEntries),
         today = today,
         month = current.month,
         items = items,

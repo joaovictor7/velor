@@ -109,6 +109,19 @@ class Ledger(
         .filter { it.countsInBalance && it.currency != principalCurrency }
         .map { it.currency }.distinct().sorted()
 
+    /**
+     * Whether a screen has to say that it counts the principal currency only: one of [accounts] is in another one and
+     * is not archived, or one of [entries] is of such an account, as origin or destination, archived or not.
+     */
+    fun hasOtherCurrencies(
+        entries: List<FinancialTransaction>,
+        accounts: List<FinancialAccount> = this.accounts,
+    ): Boolean {
+        val others = accounts.filter { it.currency != principalCurrency }
+        val ids = others.mapTo(mutableSetOf()) { it.id }
+        return others.any { !it.isArchived } || entries.any { it.accountId in ids || it.counterAccountId in ids }
+    }
+
     /** Balance and forecast of each currency other than the principal, in code order. */
     fun otherCurrencyTotals(month: YearMonth = currentMonth): List<CurrencyTotal> = otherCurrencies().map {
         CurrencyTotal(it, totalBalance(it), totalForecast(month, it))

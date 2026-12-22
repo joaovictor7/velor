@@ -157,7 +157,6 @@ internal class InsightsViewModel(
         val principal = ledger.principalCurrency
         val principalAccounts = ledger.insightsAccounts
         val scoped = ledger.scopedInsightsFilter(filter)
-        val hasOtherCurrencies = ledger.hasOtherFlowCurrencies
         val onlyOtherCurrencies = ledger.accounts.none { it.currency == principal } &&
             ledger.accounts.any { it.currency != principal }
         val report = ledger.spendingReport(scoped, categoryList)
@@ -168,7 +167,7 @@ internal class InsightsViewModel(
         return InsightsData(
             today = ledger.today,
             currencyCode = principal,
-            hasOtherCurrencies = hasOtherCurrencies,
+            hasOtherCurrencies = ledger.hasOtherFlowCurrencies(report.range),
             range = report.range,
             previousRange = report.previousRange,
             totalCents = report.totalCents,
