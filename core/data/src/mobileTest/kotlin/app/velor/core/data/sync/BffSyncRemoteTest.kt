@@ -14,11 +14,11 @@ import app.velor.core.domain.finance.model.TransactionType
 import app.velor.core.domain.finance.sync.PreferenceChange
 import app.velor.core.domain.finance.sync.SyncChange
 import app.velor.core.domain.finance.sync.SyncItemStatus
-import app.velor.core.domain.finance.sync.SyncOutcome
 import app.velor.core.domain.finance.sync.SyncPush
 import app.velor.core.domain.finance.sync.SyncRemoteException
 import app.velor.core.domain.finance.sync.SyncTable
 import app.velor.core.domain.finance.usecase.SyncNowUseCase
+import app.velor.core.domain.finance.usecase.SyncOutcome
 import app.velor.core.domain.model.bff.BffOverrideResult
 import app.velor.core.domain.model.buildconfig.BuildConfigModel
 import app.velor.core.domain.provider.AuthTokenProvider
