@@ -57,6 +57,10 @@ de layout são feitas aqui e depois levadas ao canvas.
 - **Datas no extrato:** o número do dia é o elemento forte do cabeçalho, alinhado com os ícones; o dia da semana fica ao
   lado, alinhado com os nomes. Hoje tem o número preenchido, e "Hoje", "Ontem" e "Amanhã" aparecem por extenso. O
   cabeçalho do dia visível fica preso no topo ao rolar, no celular e na web.
+- **Mês ou período no cabeçalho (padrão do app):** quando a tela depende de um mês ou período, o controle fica na linha do
+  título, antes das ações, como botão preenchido com ícone de calendário. Nunca ganha linha própria, a não ser que não
+  caiba, nem no celular nem na janela larga. As setas só aparecem onde se anda mês a mês. Hoje: Extrato (mês) e
+  Análises (período, que some na aba Fluxo, onde não vale). Tela que só mostra o mês, sem trocar, usa o título.
 - **Escolher mês:** o mês é um botão preenchido com ícone de calendário, entre as setas. No celular fica na linha do
   título, abreviado ("Dez"; em outro ano, "Jan 2027"), e só desce para a própria linha se não couber. Tocar nele abre o
   ano com os 12 meses (folha no celular, janela junto do botão na web). O mês aberto fica preenchido e o atual,
