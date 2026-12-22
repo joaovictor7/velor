@@ -1,6 +1,7 @@
 package app.velor.feature.accounts.presentation.ui.detail.viewmodel
 
 import app.velor.core.domain.finance.model.AmountKey
+import app.velor.core.domain.finance.usecase.OverduePayment
 import app.velor.core.ui.interfaces.IntentReceiver
 
 internal interface AccountDetailIntentReceiver : IntentReceiver<AccountDetailIntentReceiver> {
@@ -17,4 +18,6 @@ internal interface AccountDetailIntentReceiver : IntentReceiver<AccountDetailInt
     fun retry()
     fun confirmAdjust()
     fun toggleArchive()
+    fun confirmOverduePayment(payment: OverduePayment)
+    fun dismissOverduePayment()
 }

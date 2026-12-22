@@ -1,6 +1,7 @@
 package app.velor.feature.transactions.presentation.ui.ledger.viewmodel
 
 import app.velor.core.domain.finance.rule.StatementFilter
+import app.velor.core.domain.finance.usecase.OverduePayment
 import app.velor.core.ui.interfaces.Intent
 import kotlinx.datetime.YearMonth
 
@@ -59,5 +60,15 @@ internal sealed interface LedgerIntent : Intent<LedgerIntentReceiver> {
 
     data object Retry : LedgerIntent {
         override fun execute(intentReceiver: LedgerIntentReceiver) = intentReceiver.retry()
+    }
+
+    data class ConfirmOverduePayment(private val payment: OverduePayment) : LedgerIntent {
+        override fun execute(intentReceiver: LedgerIntentReceiver) = intentReceiver.confirmOverduePayment(payment)
+
+        override fun toString() = "ConfirmOverduePayment"
+    }
+
+    data object DismissOverduePayment : LedgerIntent {
+        override fun execute(intentReceiver: LedgerIntentReceiver) = intentReceiver.dismissOverduePayment()
     }
 }

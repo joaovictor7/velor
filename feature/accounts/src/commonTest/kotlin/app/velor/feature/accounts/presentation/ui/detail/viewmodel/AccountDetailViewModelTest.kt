@@ -439,7 +439,7 @@ class AccountDetailViewModelTest : BaseTest() {
     private suspend fun givenPaidAndPending() {
         givenAccount()
         transactions.upsert(testTransaction("paid", "a"))
-        transactions.upsert(testTransaction("pending", "a", date = LocalDate(2026, 6, 10), settled = false))
+        transactions.upsert(testTransaction("pending", "a", date = TEST_TODAY, settled = false))
     }
 
     @Test

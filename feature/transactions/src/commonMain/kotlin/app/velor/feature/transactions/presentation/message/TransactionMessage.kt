@@ -4,8 +4,10 @@ import app.velor.core.designsystem.component.toast.ToastMessage
 import app.velor.core.designsystem.component.toast.enums.ToastKind
 import app.velor.core.designsystem.resources.toast_action_failed
 import app.velor.core.designsystem.resources.toast_marked_paid
+import app.velor.core.designsystem.resources.toast_marked_paid_today
 import app.velor.core.designsystem.resources.toast_marked_pending
 import app.velor.core.designsystem.resources.toast_marked_received
+import app.velor.core.designsystem.resources.toast_marked_received_today
 import app.velor.core.designsystem.resources.toast_read_failed
 import app.velor.core.designsystem.resources.toast_unreadable_records
 import app.velor.feature.transactions.resources.Res
@@ -33,6 +35,8 @@ internal sealed class TransactionMessage(
     data object MonthlySaved : TransactionMessage(Res.string.tx_message_monthly_saved, ToastKind.Success)
     data object MarkedPaid : TransactionMessage(DsRes.string.toast_marked_paid, ToastKind.Success)
     data object MarkedReceived : TransactionMessage(DsRes.string.toast_marked_received, ToastKind.Success)
+    data object MarkedPaidToday : TransactionMessage(DsRes.string.toast_marked_paid_today, ToastKind.Success)
+    data object MarkedReceivedToday : TransactionMessage(DsRes.string.toast_marked_received_today, ToastKind.Success)
     data object MarkedPending : TransactionMessage(DsRes.string.toast_marked_pending, ToastKind.Success)
     data object TakenOffStatement : TransactionMessage(Res.string.tx_message_off_statement, ToastKind.Success)
     data object Deleted : TransactionMessage(Res.string.tx_message_deleted, ToastKind.Success)

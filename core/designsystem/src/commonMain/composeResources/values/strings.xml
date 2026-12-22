@@ -38,6 +38,8 @@
     <string name="toast_undo">Undo</string>
     <string name="toast_marked_paid">Marked as paid</string>
     <string name="toast_marked_received">Marked as received</string>
+    <string name="toast_marked_paid_today">Marked as paid today</string>
+    <string name="toast_marked_received_today">Marked as received today</string>
     <string name="toast_marked_pending">Marked as pending</string>
     <string name="toast_read_failed">Could not refresh the data. What you typed is still here.</string>
     <string name="form_save">Save</string>

@@ -30,6 +30,7 @@ import app.velor.core.domain.finance.rule.outcomeOf
 import app.velor.core.domain.finance.usecase.ObserveLedgerUseCase
 import app.velor.core.designsystem.component.toast.SettleMessages
 import app.velor.core.designsystem.component.toast.settleWithMessage
+import app.velor.core.domain.finance.usecase.OverduePayment
 import app.velor.core.domain.finance.usecase.SettleEntryUseCase
 import app.velor.core.domain.repository.AppPreferencesRepository
 import app.velor.core.router.enums.RootTabSlot
@@ -150,6 +151,8 @@ internal class HomeViewModel(
     private val settleMessages = SettleMessages(
         paid = HomeMessage.Paid,
         received = HomeMessage.Received,
+        paidToday = HomeMessage.PaidToday,
+        receivedToday = HomeMessage.ReceivedToday,
         pending = HomeMessage.Pending,
         failed = HomeMessage.Failed,
     )
@@ -158,9 +161,21 @@ internal class HomeViewModel(
 
     override fun markEntryPending(id: String) = settle(id, paid = false)
 
-    private fun settle(id: String, paid: Boolean) {
+    override fun confirmOverduePayment(payment: OverduePayment) {
+        val id = _uiState.value.overduePayment?.id ?: return
+        dismissOverduePayment()
+        settle(id, paid = true, payment)
+    }
+
+    override fun dismissOverduePayment() {
+        _uiState.update { it.copy(overduePayment = null) }
+    }
+
+    private fun settle(id: String, paid: Boolean, payment: OverduePayment? = null) {
         viewModelScope.launch {
-            settleEntry.settleWithMessage(id, paid, messenger, asyncTaskUtils, settleMessages)
+            settleEntry.settleWithMessage(id, paid, messenger, asyncTaskUtils, settleMessages, payment) {
+                _uiState.update { state -> state.copy(overduePayment = state.entries.firstOrNull { it.id == id }) }
+            }
         }
     }
 
@@ -181,7 +196,12 @@ internal class HomeViewModel(
                     stateOf(ledger, institutionList, categoryList, seriesList)
                 }.flowOn(computation),
                 onError = { _uiState.update { it.setError() } },
-            ) { state -> _uiState.value = state.copy(syncAttention = syncAttention) }
+            ) { state ->
+                _uiState.update {
+                    state.copy(syncAttention = syncAttention, overduePayment = it.overduePayment)
+                        .refreshOverduePayment()
+                }
+            }
         }
     }
 

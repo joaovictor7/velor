@@ -38,6 +38,8 @@
     <string name="toast_undo">Desfazer</string>
     <string name="toast_marked_paid">Marcado como pago</string>
     <string name="toast_marked_received">Marcado como recebido</string>
+    <string name="toast_marked_paid_today">Marcado como pago hoje</string>
+    <string name="toast_marked_received_today">Marcado como recebido hoje</string>
     <string name="toast_marked_pending">Marcado como pendente</string>
     <string name="toast_read_failed">Não foi possível atualizar os dados. O que você digitou continua aqui.</string>
     <string name="form_save">Salvar</string>

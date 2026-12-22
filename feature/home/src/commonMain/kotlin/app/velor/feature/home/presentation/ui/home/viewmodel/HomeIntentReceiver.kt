@@ -1,5 +1,6 @@
 package app.velor.feature.home.presentation.ui.home.viewmodel
 
+import app.velor.core.domain.finance.usecase.OverduePayment
 import app.velor.core.ui.interfaces.IntentReceiver
 
 internal interface HomeIntentReceiver : IntentReceiver<HomeIntentReceiver> {
@@ -18,4 +19,6 @@ internal interface HomeIntentReceiver : IntentReceiver<HomeIntentReceiver> {
     fun openAccounts()
     fun launch()
     fun openInsights()
+    fun confirmOverduePayment(payment: OverduePayment)
+    fun dismissOverduePayment()
 }

@@ -63,12 +63,12 @@ class LedgerEntryFactoryStatementTest {
     }
 
     @Test
-    fun `GIVEN a pending marked installment WHEN seen in the purchase month THEN it is on the next invoice and not payable`() {
+    fun `GIVEN a pending marked installment WHEN seen in the purchase month THEN it is payable on the next invoice`() {
         val entry = entry(installment(), today = LocalDate(2026, 12, 29))
 
         assertEquals(LedgerEntryStatus.NextInvoice, entry.status)
         assertEquals(1, entry.statementMonth)
-        assertFalse(entry.canPay)
+        assertTrue(entry.canPay)
         assertFalse(entry.dueToday)
     }
 
@@ -77,7 +77,7 @@ class LedgerEntryFactoryStatementTest {
         val entry = entry(installment(), today = purchase)
 
         assertEquals(LedgerEntryStatus.NextInvoice, entry.status)
-        assertFalse(entry.canPay)
+        assertTrue(entry.canPay)
         assertFalse(entry.dueToday)
     }
 
@@ -150,7 +150,7 @@ class LedgerEntryFactoryStatementTest {
         val entry = entry(installment(), today = LocalDate(2027, 1, 5), shownMonth = YearMonth(2026, 12))
 
         assertEquals(LedgerEntryStatus.NextInvoice, entry.status)
-        assertFalse(entry.canPay)
+        assertTrue(entry.canPay)
     }
 
     @Test
@@ -159,7 +159,7 @@ class LedgerEntryFactoryStatementTest {
 
         assertEquals(LedgerEntryStatus.NextInvoice, entry.status)
         assertEquals(1, entry.statementMonth)
-        assertFalse(entry.canPay)
+        assertTrue(entry.canPay)
     }
 
     @Test
@@ -196,7 +196,7 @@ class LedgerEntryFactoryStatementTest {
 
         assertEquals(LedgerEntryStatus.NextInvoice, entry.status)
         assertEquals(3, entry.statementMonth)
-        assertFalse(entry.canPay)
+        assertTrue(entry.canPay)
     }
 
     @Test
@@ -226,11 +226,11 @@ class LedgerEntryFactoryStatementTest {
     }
 
     @Test
-    fun `GIVEN an unmarked pending installment in the future WHEN seen THEN it is pending and not payable`() {
+    fun `GIVEN an unmarked pending installment in the future WHEN seen THEN it is pending and payable`() {
         val entry = entry(installment(onNextStatement = false), today = LocalDate(2026, 12, 20))
 
         assertEquals(LedgerEntryStatus.Pending, entry.status)
-        assertFalse(entry.canPay)
+        assertTrue(entry.canPay)
     }
 
     @Test
@@ -242,11 +242,11 @@ class LedgerEntryFactoryStatementTest {
     }
 
     @Test
-    fun `GIVEN a marked installment WHEN today is before its statement month THEN the open statement month has no pay circle`() {
+    fun `GIVEN a marked installment WHEN today is before the statement month THEN that open month has a pay circle`() {
         val entry = entry(installment(), today = LocalDate(2026, 12, 29), shownMonth = YearMonth(2027, 1))
 
         assertEquals(LedgerEntryStatus.Pending, entry.status)
-        assertFalse(entry.canPay)
+        assertTrue(entry.canPay)
     }
 
     @Test

@@ -49,7 +49,7 @@ class SettleEntryUseCaseTest : BaseTest() {
 
     @Test
     fun `GIVEN a pending expense WHEN paying THEN it is paid and the outcome undoes it`() = runTest {
-        transactions.upsert(transaction("t", date = LocalDate(2026, 6, 10)))
+        transactions.upsert(transaction("t", date = TODAY))
 
         val outcome = useCase()("t", paid = true)
 
@@ -63,7 +63,7 @@ class SettleEntryUseCaseTest : BaseTest() {
     @Test
     fun `GIVEN a pending income WHEN paying THEN the outcome says it was received`() = runTest {
         transactions.upsert(
-            transaction("t", type = TransactionType.INCOME, amountCents = 1_000L, date = LocalDate(2026, 6, 10)),
+            transaction("t", type = TransactionType.INCOME, amountCents = 1_000L, date = TODAY),
         )
 
         val outcome = useCase()("t", paid = true)
@@ -80,10 +80,10 @@ class SettleEntryUseCaseTest : BaseTest() {
     }
 
     @Test
-    fun `GIVEN an entry dated in the future WHEN paying THEN it fails`() = runTest {
-        transactions.upsert(transaction("t", date = LocalDate(2026, 7, 10)))
+    fun `GIVEN an overdue entry WHEN paying without saying when THEN it asks and nothing is written`() = runTest {
+        transactions.upsert(transaction("t", date = LocalDate(2026, 6, 1)))
 
-        assertEquals(SettleEntryUseCase.Outcome.Failed, useCase()("t", paid = true))
+        assertEquals(SettleEntryUseCase.Outcome.PaymentDateRequired, useCase()("t", paid = true))
         assertNull(transactions.get("t")?.settledOn)
     }
 
@@ -94,7 +94,7 @@ class SettleEntryUseCaseTest : BaseTest() {
 
     @Test
     fun `GIVEN a payment in progress WHEN paying the same entry again THEN the second ask is ignored`() = runTest {
-        transactions.upsert(transaction("t", date = LocalDate(2026, 6, 10)))
+        transactions.upsert(transaction("t", date = TODAY))
         val useCase = useCase(gated)
 
         val first = async { useCase("t", paid = true) }
@@ -111,7 +111,7 @@ class SettleEntryUseCaseTest : BaseTest() {
     fun `GIVEN a paid entry WHEN marking it pending THEN it is pending and the outcome restores the exact payment`() =
         runTest {
             val paidOn = LocalDate(2026, 6, 12)
-            transactions.upsert(transaction("t", date = LocalDate(2026, 6, 10), settledOn = paidOn))
+            transactions.upsert(transaction("t", date = TODAY, settledOn = paidOn))
 
             val outcome = useCase()("t", paid = false)
 
@@ -134,7 +134,7 @@ class SettleEntryUseCaseTest : BaseTest() {
 
     @Test
     fun `GIVEN a pending entry WHEN marking it pending THEN nothing changes`() = runTest {
-        transactions.upsert(transaction("t", date = LocalDate(2026, 6, 10)))
+        transactions.upsert(transaction("t", date = TODAY))
 
         assertEquals(SettleEntryUseCase.Outcome.Unchanged, useCase()("t", paid = false))
     }
@@ -190,7 +190,7 @@ class SettleEntryUseCaseTest : BaseTest() {
     @Test
     fun `GIVEN an entry just paid WHEN the opposite arrives at once THEN it is ignored and the payment stays`() =
         runTest {
-            transactions.upsert(transaction("t", date = LocalDate(2026, 6, 10)))
+            transactions.upsert(transaction("t", date = TODAY))
             val useCase = useCase()
 
             assertIs<SettleEntryUseCase.Outcome.Paid>(useCase("t", paid = true))
@@ -216,7 +216,7 @@ class SettleEntryUseCaseTest : BaseTest() {
 
     @Test
     fun `GIVEN an entry just paid WHEN the same state arrives again THEN it is unchanged`() = runTest {
-        transactions.upsert(transaction("t", date = LocalDate(2026, 6, 10)))
+        transactions.upsert(transaction("t", date = TODAY))
         val useCase = useCase()
 
         useCase("t", paid = true)
@@ -226,7 +226,7 @@ class SettleEntryUseCaseTest : BaseTest() {
 
     @Test
     fun `GIVEN an entry paid a while ago WHEN marking it pending THEN it is not held back`() = runTest {
-        transactions.upsert(transaction("t", date = LocalDate(2026, 6, 10)))
+        transactions.upsert(transaction("t", date = TODAY))
         val useCase = useCase()
 
         useCase("t", paid = true)
@@ -239,7 +239,7 @@ class SettleEntryUseCaseTest : BaseTest() {
     @Test
     fun `GIVEN an entry just paid WHEN the clock goes back and the opposite arrives THEN it is not held back`() =
         runTest {
-            transactions.upsert(transaction("t", date = LocalDate(2026, 6, 10)))
+            transactions.upsert(transaction("t", date = TODAY))
             val useCase = useCase()
 
             useCase("t", paid = true)
@@ -251,7 +251,7 @@ class SettleEntryUseCaseTest : BaseTest() {
 
     @Test
     fun `GIVEN a change just made on one entry WHEN another entry is changed THEN it is not held back`() = runTest {
-        transactions.upsert(transaction("t", date = LocalDate(2026, 6, 10)))
+        transactions.upsert(transaction("t", date = TODAY))
         transactions.upsert(transaction("u", settledOn = TODAY))
         val useCase = useCase()
 

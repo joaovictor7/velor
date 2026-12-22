@@ -13,7 +13,8 @@ import kotlin.time.Instant
  * says the state it wants ([paid]), never "toggle". Asking again for an id that is still being changed does nothing
  * ([Outcome.InProgress]), and neither does asking for the opposite of a change made a moment ago (a double tap on the
  * circle that became a check does not pay and unpay), while the same state again is [Outcome.Unchanged]. The first
- * ask is never delayed. Failures reading or writing are thrown.
+ * ask is never delayed. Paying an overdue entry without saying when it was paid writes nothing
+ * ([Outcome.PaymentDateRequired]). Failures reading or writing are thrown.
  */
 class SettleEntryUseCase(
     private val setSettled: SetTransactionSettledUseCase,
@@ -23,21 +24,25 @@ class SettleEntryUseCase(
     private val changing = mutableSetOf<String>()
     private val lastChange = mutableMapOf<String, Change>()
 
-    suspend operator fun invoke(id: String, paid: Boolean): Outcome {
+    suspend operator fun invoke(id: String, paid: Boolean, overduePayment: OverduePayment? = null): Outcome {
         if (!changing.add(id)) return Outcome.InProgress
         try {
             val now = clock.now()
             lastChange.values.removeAll { !it.guards(now) }
             if (lastChange[id]?.let { it.paid != paid } == true) return Outcome.InProgress
-            return when (val result = setSettled(id, paid)) {
+            return when (val result = setSettled(id, paid, overduePayment)) {
                 is FinanceResult.Success -> {
                     lastChange[id] = Change(paid, now)
                     val income = result.value.transaction.type == TransactionType.INCOME
                     val undo: suspend () -> Unit = { undoSave(result.value) }
-                    if (paid) Outcome.Paid(income, undo) else Outcome.MarkedPending(income, undo)
+                    val movedToToday = result.value.previous?.date != result.value.transaction.date
+                    if (paid) Outcome.Paid(income, movedToToday, undo) else Outcome.MarkedPending(income, undo)
                 }
-                is FinanceResult.Failure ->
-                    if (result.error == FinanceError.NoChange) Outcome.Unchanged else Outcome.Failed
+                is FinanceResult.Failure -> when (result.error) {
+                    FinanceError.NoChange -> Outcome.Unchanged
+                    FinanceError.PaymentDateRequired -> Outcome.PaymentDateRequired
+                    else -> Outcome.Failed
+                }
             }
         } finally {
             changing.remove(id)
@@ -52,7 +57,8 @@ class SettleEntryUseCase(
         data object InProgress : Outcome
         data object Unchanged : Outcome
         data object Failed : Outcome
-        class Paid(val income: Boolean, val undo: suspend () -> Unit) : Outcome
+        data object PaymentDateRequired : Outcome
+        class Paid(val income: Boolean, val movedToToday: Boolean, val undo: suspend () -> Unit) : Outcome
         class MarkedPending(val income: Boolean, val undo: suspend () -> Unit) : Outcome
     }
 

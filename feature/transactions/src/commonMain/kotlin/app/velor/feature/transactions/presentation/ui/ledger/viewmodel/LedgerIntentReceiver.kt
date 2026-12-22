@@ -1,6 +1,7 @@
 package app.velor.feature.transactions.presentation.ui.ledger.viewmodel
 
 import app.velor.core.domain.finance.rule.StatementFilter
+import app.velor.core.domain.finance.usecase.OverduePayment
 import app.velor.core.ui.interfaces.IntentReceiver
 import kotlinx.datetime.YearMonth
 
@@ -18,4 +19,6 @@ internal interface LedgerIntentReceiver : IntentReceiver<LedgerIntentReceiver> {
     fun markEntryPending(id: String)
     fun scrollHandled(id: Int)
     fun retry()
+    fun confirmOverduePayment(payment: OverduePayment)
+    fun dismissOverduePayment()
 }

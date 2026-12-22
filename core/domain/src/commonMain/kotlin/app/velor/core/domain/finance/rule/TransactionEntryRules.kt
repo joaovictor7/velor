@@ -24,7 +24,7 @@ fun signedEntryAmount(type: TransactionType, magnitudeCents: Long): Long =
 
 /**
  * Whether an entry dated [date] can be marked as paid: its date must not be in the future, except for an [installment]
- * of a purchase, which can be paid ahead (the payment is dated today, see [settledOnForEntry]). Without [installment]
+ * of a purchase, which can be paid ahead (see [settledOnForEntry]). Without [installment]
  * this also tells whether the date has been reached.
  */
 fun canSettleEntry(date: LocalDate, today: LocalDate, installment: Boolean = false): Boolean =
@@ -33,14 +33,15 @@ fun canSettleEntry(date: LocalDate, today: LocalDate, installment: Boolean = fal
 /**
  * The payment date to store: none when pending. A new paid entry is paid on its own date. An entry that was pending
  * is paid [today]. One already paid keeps its payment date, which follows the entry date only when both were equal.
- * Never later than [today]: an installment paid ahead is paid today, whatever its date.
+ * Never later than [today], except for an installment already paid on its own date (how the lists and the detail pay
+ * one), whose payment date follows its date even into the future.
  */
 fun settledOnForEntry(settled: Boolean, date: LocalDate, today: LocalDate, stored: FinancialTransaction?): LocalDate? =
     when {
         !settled -> null
         stored == null -> minOf(date, today)
         stored.settledOn == null -> today
-        stored.settledOn == stored.date -> minOf(date, today)
+        stored.settledOn == stored.date -> if (stored.isInstallment) date else minOf(date, today)
         else -> stored.settledOn
     }
 

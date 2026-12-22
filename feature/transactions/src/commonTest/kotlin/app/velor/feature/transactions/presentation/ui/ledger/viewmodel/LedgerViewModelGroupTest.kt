@@ -99,7 +99,7 @@ class LedgerViewModelGroupTest : BaseTest() {
             assertEquals(listOf("june"), viewModel.groupIds())
             val entry = (items[1] as LedgerListItem.GroupEntry).entry
             assertEquals(LedgerEntryStatus.Pending, entry.status)
-            assertFalse(entry.canPay)
+            assertTrue(entry.canPay)
             assertEquals(LocalDate(2026, 6, 10), entry.date)
             assertTrue(items.none { it is LedgerListItem.Empty })
         }

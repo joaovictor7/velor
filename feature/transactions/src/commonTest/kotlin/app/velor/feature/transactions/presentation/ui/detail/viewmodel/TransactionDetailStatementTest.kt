@@ -516,7 +516,7 @@ class TransactionDetailStatementTest : BaseTest() {
     }
 
     @Test
-    fun `GIVEN a pending marked installment of today WHEN opened THEN it is on the next invoice and can be paid ahead`() =
+    fun `GIVEN a pending marked installment of today WHEN opened THEN it is on the next invoice and can be paid`() =
         runTest {
             purchase(date = TEST_TODAY, nextStatement = true)
 
@@ -524,8 +524,7 @@ class TransactionDetailStatementTest : BaseTest() {
 
             assertEquals(LedgerEntryStatus.NextInvoice, state.entry!!.status)
             assertEquals(7, state.entry!!.statementMonth)
-            assertFalse(state.entry!!.canPay)
-            assertTrue(state.canPayAhead)
+            assertTrue(state.entry!!.canPay)
         }
 
     @Test
@@ -540,7 +539,7 @@ class TransactionDetailStatementTest : BaseTest() {
         }
 
     @Test
-    fun `GIVEN a pending marked installment WHEN paying ahead THEN it is paid today and counts in its statement month`() =
+    fun `GIVEN a pending marked installment WHEN paying ahead THEN it is paid on its date and counts later`() =
         runTest {
             purchase(date = TEST_TODAY, nextStatement = true)
             val viewModel = viewModel(installmentId(1))
@@ -569,36 +568,35 @@ class TransactionDetailStatementTest : BaseTest() {
         }
 
     @Test
-    fun `GIVEN a marked installment dated in the future WHEN paid ahead THEN it is paid today and keeps its date and mark`() =
+    fun `GIVEN a marked installment dated in the future WHEN paid ahead THEN paid on its date, mark kept`() =
         runTest {
             purchase(date = TEST_TODAY, nextStatement = true)
             val viewModel = viewModel(installmentId(2))
 
             assertEquals(LedgerEntryStatus.NextInvoice, viewModel.uiState.value.entry!!.status)
-            assertTrue(viewModel.uiState.value.canPayAhead)
+            assertTrue(viewModel.uiState.value.outcome!!.canPay)
             viewModel.togglePaid()
 
             assertEquals(TransactionMessage.MarkedPaid, messenger.shown.single().message)
             val stored = transactions.get(installmentId(2))!!
-            assertEquals(TEST_TODAY, stored.settledOn)
+            assertEquals(LocalDate(2026, 7, 15), stored.settledOn)
             assertEquals(LocalDate(2026, 7, 15), stored.date)
             assertTrue(stored.onNextStatement)
         }
 
     @Test
-    fun `GIVEN an unmarked installment dated in the future WHEN paid ahead and undone THEN it is paid today and then pending again`() =
+    fun `GIVEN an unmarked installment dated in the future WHEN paid and undone THEN paid on its date, then pending`() =
         runTest {
             purchase(accountId = "plain", date = LocalDate(2026, 8, 10))
             val id = installmentId(1)
             val first = viewModel(id)
             assertEquals(LedgerEntryStatus.Pending, first.uiState.value.entry!!.status)
-            assertFalse(first.uiState.value.entry!!.canPay)
-            assertTrue(first.uiState.value.canPayAhead)
+            assertTrue(first.uiState.value.entry!!.canPay)
 
             first.togglePaid()
 
             assertEquals(TransactionMessage.MarkedPaid, messenger.shown.single().message)
-            assertEquals(TEST_TODAY, transactions.get(id)?.settledOn)
+            assertEquals(LocalDate(2026, 8, 10), transactions.get(id)?.settledOn)
             assertEquals(LocalDate(2026, 8, 10), transactions.get(id)?.date)
             messenger.shown.clear()
             val second = viewModel(id)
@@ -609,17 +607,18 @@ class TransactionDetailStatementTest : BaseTest() {
         }
 
     @Test
-    fun `GIVEN a monthly occurrence dated in the future WHEN opened THEN it cannot be paid ahead and nothing happens`() =
+    fun `GIVEN a monthly occurrence dated in the future WHEN paid THEN it moves to today`() =
         runTest {
             purchase(id = "m1", accountId = "plain", kind = SeriesKind.MONTHLY, date = LocalDate(2026, 8, 10))
             val id = transactions.stored.first { it.seriesId == "m1" }.id
             val viewModel = viewModel(id)
 
-            assertFalse(viewModel.uiState.value.canPayAhead)
+            assertTrue(viewModel.uiState.value.outcome!!.canPay)
             viewModel.togglePaid()
 
-            assertTrue(messenger.shown.isEmpty())
-            assertNull(transactions.get(id)?.settledOn)
+            assertEquals(TransactionMessage.MarkedPaidToday, messenger.shown.single().message)
+            assertEquals(TEST_TODAY, transactions.get(id)?.date)
+            assertEquals(TEST_TODAY, transactions.get(id)?.settledOn)
         }
 
     @Test

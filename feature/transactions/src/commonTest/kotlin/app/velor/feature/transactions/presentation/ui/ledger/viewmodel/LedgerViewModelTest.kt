@@ -117,7 +117,7 @@ class LedgerViewModelTest : BaseTest() {
                 .first { it.entry.id == "marked" }.entry
             assertEquals(LedgerEntryStatus.NextInvoice, entry.status)
             assertEquals(7, entry.statementMonth)
-            assertFalse(entry.canPay)
+            assertTrue(entry.canPay)
             assertNull(viewModel.dayOf(LocalDate(2026, 6, 10)).totalCents)
         }
 

@@ -4,8 +4,10 @@ import app.velor.core.designsystem.component.toast.ToastMessage
 import app.velor.core.designsystem.component.toast.enums.ToastKind
 import app.velor.core.designsystem.resources.toast_action_failed
 import app.velor.core.designsystem.resources.toast_marked_paid
+import app.velor.core.designsystem.resources.toast_marked_paid_today
 import app.velor.core.designsystem.resources.toast_marked_pending
 import app.velor.core.designsystem.resources.toast_marked_received
+import app.velor.core.designsystem.resources.toast_marked_received_today
 import app.velor.core.designsystem.resources.toast_read_failed
 import app.velor.core.designsystem.resources.toast_unreadable_records
 import app.velor.feature.accounts.resources.Res
@@ -24,6 +26,8 @@ internal enum class AccountMessage(override val text: StringResource, override v
     BalanceAdjusted(Res.string.account_message_adjusted, ToastKind.Success),
     EntryPaid(DsRes.string.toast_marked_paid, ToastKind.Success),
     EntryReceived(DsRes.string.toast_marked_received, ToastKind.Success),
+    EntryPaidToday(DsRes.string.toast_marked_paid_today, ToastKind.Success),
+    EntryReceivedToday(DsRes.string.toast_marked_received_today, ToastKind.Success),
     EntryPending(DsRes.string.toast_marked_pending, ToastKind.Success),
     DeleteBlocked(Res.string.account_message_delete_blocked, ToastKind.Error),
     Failed(DsRes.string.toast_action_failed, ToastKind.Error),

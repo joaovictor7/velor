@@ -46,6 +46,7 @@ import app.velor.core.designsystem.component.ledger.LedgerEntryRow
 import app.velor.core.designsystem.component.ledger.LedgerEntryTableRow
 import app.velor.core.designsystem.component.ledger.LedgerTable
 import app.velor.core.designsystem.component.ledger.LedgerTableDayHeader
+import app.velor.core.designsystem.component.ledger.OverduePaymentDialog
 import app.velor.core.designsystem.component.ledger.enums.LedgerTableLevel
 import app.velor.core.designsystem.component.ledger.TodayPill
 import app.velor.core.designsystem.component.money.MoneyText
@@ -65,6 +66,7 @@ import app.velor.core.designsystem.window.WindowWidthClass
 import app.velor.core.designsystem.util.fullMonthName
 import app.velor.core.designsystem.util.monthYearLabel
 import app.velor.core.domain.finance.rule.StatementFilter
+import app.velor.core.domain.finance.usecase.OverduePayment
 import app.velor.core.router.enums.RootTabSlot
 import app.velor.core.router.model.NavigationModel
 import app.velor.core.router.navstack.LocalTabReselections
@@ -217,6 +219,17 @@ internal fun LedgerScreen(
                 },
             )
         }
+    }
+    val overdue = uiState.overduePayment
+    val paymentToday = uiState.today
+    if (overdue != null && paymentToday != null) {
+        OverduePaymentDialog(
+            entry = overdue,
+            today = paymentToday,
+            onDatePaid = { onExecuteIntent(LedgerIntent.ConfirmOverduePayment(OverduePayment.ON_ITS_DATE)) },
+            onToday = { onExecuteIntent(LedgerIntent.ConfirmOverduePayment(OverduePayment.TODAY)) },
+            onDismiss = { onExecuteIntent(LedgerIntent.DismissOverduePayment) },
+        )
     }
 }
 

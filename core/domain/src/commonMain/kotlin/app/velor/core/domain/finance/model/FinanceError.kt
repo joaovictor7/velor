@@ -45,6 +45,7 @@ sealed interface FinanceError {
     data object TransactionNotFound : FinanceError
     data object NotEditableTransaction : FinanceError
     data object FutureSettlement : FinanceError
+    data object PaymentDateRequired : FinanceError
     data object AmountTooLarge : FinanceError
     data object NoChange : FinanceError
     data object UnreadableRecords : FinanceError

@@ -2,6 +2,7 @@ package app.velor.feature.home.presentation.ui.home.viewmodel
 
 import app.velor.core.designsystem.component.ledger.LedgerEntry
 import app.velor.core.designsystem.component.pace.enums.Pace
+import app.velor.core.designsystem.component.toast.stillOverdueIn
 import app.velor.core.domain.finance.model.FinanceLimits
 import app.velor.core.domain.finance.rule.CurrencyAmount
 import kotlinx.datetime.LocalDate
@@ -62,8 +63,13 @@ internal data class HomeUiState(
     val accounts: List<HomeAccount> = emptyList(),
     val recent: List<LedgerEntry> = emptyList(),
     val topCategory: TopCategory? = null,
+    val overduePayment: LedgerEntry? = null,
 ) {
+    val entries get() = toResolve.map { it.entry } + recent
+
+    fun refreshOverduePayment() = copy(overduePayment = overduePayment?.stillOverdueIn(entries))
+
     fun setLoading() = copy(status = HomeStatus.Loading)
 
-    fun setError() = copy(status = HomeStatus.Error)
+    fun setError() = copy(status = HomeStatus.Error, overduePayment = null)
 }

@@ -13,6 +13,7 @@ import app.velor.core.domain.finance.repository.CategoryRepository
 import app.velor.core.domain.finance.repository.TransactionSeriesRepository
 import app.velor.core.designsystem.component.toast.SettleMessages
 import app.velor.core.designsystem.component.toast.settleWithMessage
+import app.velor.core.domain.finance.usecase.OverduePayment
 import app.velor.core.domain.finance.usecase.SettleEntryUseCase
 import app.velor.core.domain.finance.model.AmountKey
 import app.velor.core.domain.finance.model.FinanceError
@@ -90,6 +91,7 @@ internal class AccountDetailViewModel(
         val item: AccountItem?,
         val canTransfer: Boolean,
         val forecastDate: LocalDate,
+        val today: LocalDate,
         val month: YearMonth,
         val monthResultCents: Long,
         val monthEntries: List<LedgerEntry>,
@@ -140,6 +142,8 @@ internal class AccountDetailViewModel(
     private val settleMessages = SettleMessages(
         paid = AccountMessage.EntryPaid,
         received = AccountMessage.EntryReceived,
+        paidToday = AccountMessage.EntryPaidToday,
+        receivedToday = AccountMessage.EntryReceivedToday,
         pending = AccountMessage.EntryPending,
         failed = AccountMessage.Failed,
     )
@@ -148,9 +152,21 @@ internal class AccountDetailViewModel(
 
     override fun markEntryPending(id: String) = settle(id, paid = false)
 
-    private fun settle(id: String, paid: Boolean) {
+    override fun confirmOverduePayment(payment: OverduePayment) {
+        val id = _uiState.value.overduePayment?.id ?: return
+        dismissOverduePayment()
+        settle(id, paid = true, payment)
+    }
+
+    override fun dismissOverduePayment() {
+        _uiState.update { it.copy(overduePayment = null) }
+    }
+
+    private fun settle(id: String, paid: Boolean, payment: OverduePayment? = null) {
         viewModelScope.launch {
-            settleEntry.settleWithMessage(id, paid, messenger, asyncTaskUtils, settleMessages)
+            settleEntry.settleWithMessage(id, paid, messenger, asyncTaskUtils, settleMessages, payment) {
+                _uiState.update { state -> state.copy(overduePayment = state.entries.firstOrNull { it.id == id }) }
+            }
         }
     }
 
@@ -278,11 +294,17 @@ internal class AccountDetailViewModel(
             item = account?.toItem(ledger, institutions),
             canTransfer = ledger.accounts.count { !it.isArchived } >= 2,
             forecastDate = ledger.today.yearMonth.lastDay,
+            today = ledger.today,
         )
     }
 
     private fun AccountDetailUiState.withSnapshot(snapshot: Snapshot): AccountDetailUiState {
-        val item = snapshot.item ?: return copy(status = DetailStatus.NotFound, account = null, adjust = null)
+        val item = snapshot.item ?: return copy(
+            status = DetailStatus.NotFound,
+            account = null,
+            adjust = null,
+            overduePayment = null,
+        )
         return copy(
             status = DetailStatus.Ready,
             account = item,
@@ -298,7 +320,8 @@ internal class AccountDetailViewModel(
                 currentBalanceCents = item.balanceCents,
                 differenceCents = adjust.input.cents - item.balanceCents,
             ),
-        )
+            today = snapshot.today,
+        ).refreshOverduePayment()
     }
 
     private fun setAdjustSaving(saving: Boolean) {

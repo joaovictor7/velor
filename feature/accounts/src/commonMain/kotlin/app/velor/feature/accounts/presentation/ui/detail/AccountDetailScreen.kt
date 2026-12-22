@@ -24,6 +24,7 @@ import app.velor.core.designsystem.component.badge.UnsentBadge
 import app.velor.core.designsystem.component.badge.UnsentNote
 import app.velor.core.designsystem.component.delta.DeltaLabel
 import app.velor.core.designsystem.component.keypad.Keypad
+import app.velor.core.designsystem.component.ledger.OverduePaymentDialog
 import app.velor.core.domain.finance.model.AmountKey
 import app.velor.core.designsystem.component.button.ActionTileItem
 import app.velor.core.designsystem.component.button.ActionTileRow
@@ -54,6 +55,7 @@ import app.velor.core.designsystem.resources.ic_transfer
 import app.velor.core.designsystem.theme.VelorTheme
 import app.velor.core.designsystem.util.DEFAULT_CURRENCY_CODE
 import app.velor.core.domain.finance.model.AccountKind
+import app.velor.core.domain.finance.usecase.OverduePayment
 import app.velor.core.router.model.NavigationModel
 import app.velor.core.ui.interfaces.Intent
 import app.velor.core.ui.util.UiEventsObserver
@@ -185,6 +187,17 @@ internal fun AccountDetailScreen(
     }
     uiState.adjust?.let { adjust ->
         AdjustSheet(account = uiState.account, adjust = adjust, onExecuteIntent = onExecuteIntent)
+    }
+    val overdue = uiState.overduePayment
+    val paymentToday = uiState.today
+    if (overdue != null && paymentToday != null) {
+        OverduePaymentDialog(
+            entry = overdue,
+            today = paymentToday,
+            onDatePaid = { onExecuteIntent(AccountDetailIntent.ConfirmOverduePayment(OverduePayment.ON_ITS_DATE)) },
+            onToday = { onExecuteIntent(AccountDetailIntent.ConfirmOverduePayment(OverduePayment.TODAY)) },
+            onDismiss = { onExecuteIntent(AccountDetailIntent.DismissOverduePayment) },
+        )
     }
 }
 

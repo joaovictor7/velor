@@ -282,7 +282,7 @@ class HomeViewModelTest : BaseTest() {
     @Test
     fun `GIVEN a pending expense WHEN paying THEN it is settled and the message undoes it`() = runTest {
         givenAccount()
-        transactions.upsert(testTransaction("bill", date = LocalDate(2026, 6, 10), settled = false))
+        transactions.upsert(testTransaction("bill", date = TEST_TODAY, settled = false))
         val viewModel = viewModel()
 
         viewModel.payEntry("bill")
@@ -874,7 +874,7 @@ class HomeViewModelTest : BaseTest() {
     private suspend fun givenPaidAndPending() {
         givenAccount()
         transactions.upsert(testTransaction("paid"))
-        transactions.upsert(testTransaction("pending", date = LocalDate(2026, 6, 10), settled = false))
+        transactions.upsert(testTransaction("pending", date = TEST_TODAY, settled = false))
     }
 
     @Test
