@@ -4,7 +4,6 @@ import app.velor.core.domain.finance.model.CategoryIcon
 import app.velor.core.domain.finance.model.FinanceLimits
 import app.velor.core.domain.finance.rule.DateRange
 import app.velor.core.domain.finance.rule.InsightsFilter
-import app.velor.core.domain.finance.rule.InsightsPeriod
 import app.velor.core.domain.finance.rule.Variation
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.YearMonth
@@ -73,8 +72,7 @@ internal data class InsightsUiState(
     val data: InsightsData? = null,
 ) {
     val activeFilterCount
-        get() = (if (tab == InsightsTab.Categories && filter.period != InsightsPeriod.THIS_MONTH) 1 else 0) +
-            filter.accountIds.size + (if (filter.includePending) 1 else 0)
+        get() = filter.accountIds.size + (if (filter.includePending) 1 else 0)
 
     fun setLoading() = copy(status = InsightsStatus.Loading)
 

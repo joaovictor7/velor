@@ -49,6 +49,7 @@
     <string name="insights_flow_chart">Fluxo dos últimos 3 meses. %1$s</string>
     <string name="insights_flow_chart_hidden">Fluxo dos últimos 3 meses. Valores ocultos.</string>
     <string name="insights_sheet_title">Filtrar análises</string>
+    <string name="insights_period_description">%1$s. Escolher período</string>
     <string name="insights_period_title">Período</string>
     <string name="insights_period_this_month">Este mês</string>
     <string name="insights_period_last_month">Mês passado</string>

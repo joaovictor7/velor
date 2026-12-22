@@ -33,7 +33,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -62,6 +61,7 @@ import app.velor.core.designsystem.component.chip.RemovableChip
 import app.velor.core.designsystem.component.dialog.DateDialog
 import app.velor.core.designsystem.component.divider.Divider
 import app.velor.core.designsystem.component.empty.EmptyState
+import app.velor.core.designsystem.component.header.CalendarButton
 import app.velor.core.designsystem.component.header.ScreenHeader
 import app.velor.core.designsystem.component.money.MoneyText
 import app.velor.core.designsystem.component.money.enums.MoneyType
@@ -141,6 +141,7 @@ import app.velor.feature.insights.resources.insights_legend_expense
 import app.velor.feature.insights.resources.insights_legend_income
 import app.velor.feature.insights.resources.insights_other
 import app.velor.feature.insights.resources.insights_period_custom
+import app.velor.feature.insights.resources.insights_period_description
 import app.velor.feature.insights.resources.insights_period_last_month
 import app.velor.feature.insights.resources.insights_period_three_months
 import app.velor.feature.insights.resources.insights_period_title
@@ -163,7 +164,6 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.yearMonth
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
-import app.velor.core.designsystem.resources.ic_chevron_right
 import app.velor.core.designsystem.resources.ic_filter
 import app.velor.core.ui.resources.try_again
 import app.velor.core.designsystem.util.dayMonthText
@@ -172,7 +172,6 @@ import app.velor.core.designsystem.resources.Res as DesignSystemRes
 import app.velor.core.ui.resources.Res as UiRes
 
 private const val SKELETON_ROWS = 5
-private const val QUARTER_TURN = 90f
 
 @Composable
 internal fun InsightsScreen(
@@ -257,6 +256,18 @@ private fun InsightsHeader(
     ScreenHeader(
         title = stringResource(Res.string.insights_title),
         onBack = onBack,
+        besideTitle = if (enabled && uiState.tab == InsightsTab.Categories) {
+            {
+                val label = periodLabel(uiState.filter.period, data.range)
+                CalendarButton(
+                    label = label,
+                    description = stringResource(Res.string.insights_period_description, label),
+                    onClick = { onExecuteIntent(InsightsIntent.OpenFilters) },
+                )
+            }
+        } else {
+            null
+        },
         actions = {
             if (enabled) {
                 Box {
@@ -295,28 +306,6 @@ private fun InsightsHeader(
     )
 }
 
-@Composable
-private fun PeriodButton(label: String, onClick: () -> Unit) {
-    val shape = RoundedCornerShape(VelorTheme.radius.medium)
-    Row(
-        modifier = Modifier
-            .defaultMinSize(minHeight = VelorTheme.sizing.controlMd)
-            .clip(shape)
-            .border(VelorTheme.stroke.hairline, VelorTheme.colors.line, shape)
-            .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = VelorTheme.spacing.sm),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xxs),
-    ) {
-        Text(text = label, variant = TextVariant.Label, maxLines = 1)
-        Icon(
-            modifier = Modifier.size(VelorTheme.sizing.iconSm).rotate(QUARTER_TURN),
-            painter = painterResource(DesignSystemRes.drawable.ic_chevron_right),
-            contentDescription = null,
-        )
-    }
-}
-
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ActiveFilters(
@@ -325,28 +314,14 @@ private fun ActiveFilters(
     onExecuteIntent: (Intent<InsightsIntentReceiver>) -> Unit,
 ) {
     val filter = uiState.filter
-    val categories = uiState.tab == InsightsTab.Categories
-    if (!categories && uiState.activeFilterCount == 0) return
+    val accounts = data.accounts.filter { it.id in filter.accountIds }
+    if (accounts.isEmpty() && !filter.includePending) return
     FlowRow(
         horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs),
         verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs),
         itemVerticalAlignment = Alignment.CenterVertically,
     ) {
-        if (categories) {
-            PeriodButton(
-                label = periodLabel(filter.period, data.range),
-                onClick = { onExecuteIntent(InsightsIntent.OpenFilters) },
-            )
-        }
-        if (categories && filter.period != InsightsPeriod.THIS_MONTH) {
-            val label = periodLabel(filter.period, data.range)
-            RemovableChip(
-                text = label,
-                removeLabel = stringResource(Res.string.insights_remove_filter, label),
-                onRemove = { onExecuteIntent(InsightsIntent.SelectPeriod(InsightsPeriod.THIS_MONTH)) },
-            )
-        }
-        data.accounts.filter { it.id in filter.accountIds }.forEach { account ->
+        accounts.forEach { account ->
             RemovableChip(
                 text = account.sigla,
                 removeLabel = stringResource(Res.string.insights_remove_filter, account.name),

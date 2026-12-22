@@ -2,7 +2,6 @@ package app.velor.feature.transactions.presentation.ui.ledger
 
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -32,7 +31,6 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import app.velor.core.designsystem.component.button.Button
 import app.velor.core.designsystem.component.button.IconButton
 import app.velor.core.designsystem.component.button.enums.IconButtonStyle
@@ -54,7 +52,6 @@ import app.velor.core.designsystem.component.ledger.TodayPill
 import app.velor.core.designsystem.component.money.MoneyText
 import app.velor.core.designsystem.component.money.enums.MoneyType
 import app.velor.core.designsystem.component.scaffold.ContentContainer
-import app.velor.core.designsystem.component.scaffold.HeaderSlot
 import app.velor.core.designsystem.component.sheet.AdaptiveSheet
 import app.velor.core.designsystem.component.skeleton.LedgerRowSkeleton
 import app.velor.core.designsystem.component.skeleton.Skeleton
@@ -131,8 +128,6 @@ import app.velor.core.ui.resources.Res as UiRes
 private const val SKELETON_ROWS = 6
 private val tableMinHeight = VelorTheme.sizing.maxHeightList
 private const val LEADING_ITEMS = 1
-private val headerSlotHeight = VelorTheme.spacing.sm + VelorTheme.sizing.controlMd + VelorTheme.spacing.md
-private val searchSlotHeight = VelorTheme.sizing.controlSm + VelorTheme.spacing.sm
 
 @Composable
 internal fun LedgerScreen(
@@ -161,85 +156,75 @@ internal fun LedgerScreen(
     ContentContainer(
         modifier = Modifier.fillMaxSize(),
         maxWidth = if (compact) VelorTheme.sizing.maxWidthContent else Dp.Unspecified,
-    ) {
-        BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-            val contentHeight = maxHeight - headerSlotHeight - if (uiState.searching) searchSlotHeight else 0.dp
-            val table = LedgerTableLevel.fromWidth(maxWidth) != LedgerTableLevel.Narrow &&
-                contentHeight >= tableMinHeight
-            val monthBesideTitle = !table && uiState.status == LedgerStatus.Ready && uiState.monthWide
-            Column(modifier = Modifier.fillMaxSize()) {
-                HeaderSlot {
-                    ScreenHeader(
-                        title = stringResource(Res.string.ledger_title),
-                        onBack = onBack,
-                        besideTitle = if (monthBesideTitle) {
-                            {
-                                Month(
-                                    month = uiState.month,
-                                    onExecuteIntent = onExecuteIntent,
-                                    onPickMonth = { pickingMonth = true },
-                                    compact = true,
-                                    currentYear = uiState.today?.year,
-                                )
-                            }
-                        } else {
-                            null
-                        },
-                        actions = {
-                            IconButton(
-                                style = if (uiState.searching) IconButtonStyle.Filled else IconButtonStyle.Outlined,
-                                onClick = { onExecuteIntent(LedgerIntent.ToggleSearch) },
-                            ) {
-                                Icon(
-                                    modifier = Modifier.size(VelorTheme.sizing.iconMd),
-                                    painter = painterResource(DesignSystemRes.drawable.ic_search),
-                                    contentDescription = searchLabel,
-                                )
-                            }
-                        },
-                    )
-                }
-                if (uiState.searching) {
-                    val queryState = rememberSyncedTextFieldState(uiState.query) {
-                        onExecuteIntent(LedgerIntent.SetQuery(it))
+        header = {
+            ScreenHeader(
+                title = stringResource(Res.string.ledger_title),
+                onBack = onBack,
+                besideTitle = if (uiState.status == LedgerStatus.Ready && uiState.monthWide) {
+                    {
+                        Month(
+                            month = uiState.month,
+                            onExecuteIntent = onExecuteIntent,
+                            onPickMonth = { pickingMonth = true },
+                            compact = compact,
+                            currentYear = uiState.today?.year,
+                        )
                     }
-                    val focusRequester = remember { FocusRequester() }
-                    LaunchedEffect(Unit) { focusRequester.requestFocus() }
-                    SearchField(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(bottom = VelorTheme.spacing.sm)
-                            .focusRequester(focusRequester),
-                        state = queryState,
-                        placeholderText = stringResource(Res.string.ledger_search_hint),
-                    )
-                }
-                when (uiState.status) {
-                    LedgerStatus.Loading -> Skeleton(
-                        loading = true,
-                        placeholder = { Column { repeat(SKELETON_ROWS) { LedgerRowSkeleton(index = it) } } },
-                        content = {},
-                    )
-                    LedgerStatus.Error -> EmptyState(
-                        title = stringResource(Res.string.ledger_error_title),
-                        text = stringResource(Res.string.ledger_error_text),
-                        action = {
-                            Button(
-                                text = stringResource(UiRes.string.try_again),
-                                onClick = { onExecuteIntent(LedgerIntent.Retry) },
-                            )
-                        },
-                    )
-                    LedgerStatus.Ready -> LedgerList(
-                        uiState = uiState,
-                        listState = listState,
-                        onExecuteIntent = onExecuteIntent,
-                        onPickMonth = { pickingMonth = true },
-                        fullScreen = onBack != null,
-                        table = table,
-                    )
-                }
+                } else {
+                    null
+                },
+                actions = {
+                    IconButton(
+                        style = if (uiState.searching) IconButtonStyle.Filled else IconButtonStyle.Outlined,
+                        onClick = { onExecuteIntent(LedgerIntent.ToggleSearch) },
+                    ) {
+                        Icon(
+                            modifier = Modifier.size(VelorTheme.sizing.iconMd),
+                            painter = painterResource(DesignSystemRes.drawable.ic_search),
+                            contentDescription = searchLabel,
+                        )
+                    }
+                },
+            )
+        },
+    ) {
+        if (uiState.searching) {
+            val queryState = rememberSyncedTextFieldState(uiState.query) {
+                onExecuteIntent(LedgerIntent.SetQuery(it))
             }
+            val focusRequester = remember { FocusRequester() }
+            LaunchedEffect(Unit) { focusRequester.requestFocus() }
+            SearchField(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = VelorTheme.spacing.sm)
+                    .focusRequester(focusRequester),
+                state = queryState,
+                placeholderText = stringResource(Res.string.ledger_search_hint),
+            )
+        }
+        when (uiState.status) {
+            LedgerStatus.Loading -> Skeleton(
+                loading = true,
+                placeholder = { Column { repeat(SKELETON_ROWS) { LedgerRowSkeleton(index = it) } } },
+                content = {},
+            )
+            LedgerStatus.Error -> EmptyState(
+                title = stringResource(Res.string.ledger_error_title),
+                text = stringResource(Res.string.ledger_error_text),
+                action = {
+                    Button(
+                        text = stringResource(UiRes.string.try_again),
+                        onClick = { onExecuteIntent(LedgerIntent.Retry) },
+                    )
+                },
+            )
+            LedgerStatus.Ready -> LedgerList(
+                uiState = uiState,
+                listState = listState,
+                onExecuteIntent = onExecuteIntent,
+                fullScreen = onBack != null,
+            )
         }
     }
     val today = uiState.today
@@ -273,9 +258,7 @@ private fun LedgerList(
     uiState: LedgerUiState,
     listState: LazyListState,
     onExecuteIntent: (Intent<LedgerIntentReceiver>) -> Unit,
-    onPickMonth: () -> Unit,
     fullScreen: Boolean,
-    table: Boolean,
 ) {
     val scope = rememberCoroutineScope()
     val items by rememberUpdatedState(uiState.items)
@@ -296,7 +279,8 @@ private fun LedgerList(
         val next = if (today < 0) -1 else uiState.items.drop(today + 1).indexOfFirst { it is LedgerListItem.DayHeader }
         next.takeIf { it >= 0 }?.plus(today + 1 + LEADING_ITEMS)
     }
-    Box(modifier = Modifier.fillMaxSize()) {
+    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+        val table = LedgerTableLevel.fromWidth(maxWidth) != LedgerTableLevel.Narrow && maxHeight >= tableMinHeight
         val todayAbove by remember(todayIndex, nextHeaderIndex) {
             derivedStateOf {
                 val target = todayIndex
@@ -313,12 +297,7 @@ private fun LedgerList(
                 modifier = Modifier.fillMaxSize(),
                 verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.md),
             ) {
-                Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.sm)) {
-                    if (uiState.monthWide) {
-                        Month(month = uiState.month, onExecuteIntent = onExecuteIntent, onPickMonth = onPickMonth)
-                    }
-                    Summary(uiState = uiState, onExecuteIntent = onExecuteIntent)
-                }
+                Summary(uiState = uiState, onExecuteIntent = onExecuteIntent)
                 LedgerTable(modifier = Modifier.weight(1f).fillMaxWidth(), state = listState) { level ->
                     uiState.items.forEach { item ->
                         tableItem(item = item, level = level, uiState = uiState, onExecuteIntent = onExecuteIntent)

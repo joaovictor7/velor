@@ -49,6 +49,7 @@
     <string name="insights_flow_chart">Flow of the last 3 months. %1$s</string>
     <string name="insights_flow_chart_hidden">Flow of the last 3 months. Values hidden.</string>
     <string name="insights_sheet_title">Filter the insights</string>
+    <string name="insights_period_description">%1$s. Choose period</string>
     <string name="insights_period_title">Period</string>
     <string name="insights_period_this_month">This month</string>
     <string name="insights_period_last_month">Last month</string>
