@@ -457,8 +457,12 @@ class TransactionEditQuickEntryTest : BaseTest() {
         assertFalse("7351" in printed)
     }
 
-    private fun withHistory(history: FinancialTransaction, key: TransactionEditNavKey): TransactionEditViewModel {
-        val repository = FakeFinancialTransactionRepository(listOf(history))
+    private fun withHistory(
+        history: FinancialTransaction,
+        key: TransactionEditNavKey,
+        vararg older: FinancialTransaction,
+    ): TransactionEditViewModel {
+        val repository = FakeFinancialTransactionRepository(listOf(history) + older)
         return TransactionEditViewModel(
             key = key,
             analyticSender = analyticSender,
@@ -788,4 +792,116 @@ class TransactionEditQuickEntryTest : BaseTest() {
             assertFalse(vm.form.settled)
             assertTrue(transactions.stored.all { !it.settled })
         }
+
+    private val perfume = qeTransaction("h1", "perfume", DefaultCategory.GROCERIES.key, accountId = "dn")
+
+    private fun TransactionEditViewModel.fillByHand(text: String) {
+        type("5000")
+        selectCategory("pets", fromTile = true)
+        setDescription(text)
+    }
+
+    @Test
+    fun `GIVEN amount and category by hand WHEN the history has the form account THEN only the past card shows`() {
+        val vm = withHistory(perfume, TransactionEditNavKey())
+
+        vm.fillByHand("Perfume")
+
+        assertEquals("dn", vm.form.accountId)
+        assertNotNull(vm.uiState.value.quick.draft)
+        assertNull(vm.uiState.value.quickPreview)
+        assertEquals(listOf("perfume"), vm.uiState.value.repeatSuggestions.map { it.description })
+    }
+
+    @Test
+    fun `GIVEN amount and category by hand WHEN the history has another account THEN the card shows`() {
+        val rent = qeTransaction("h0", "aluguel", DefaultCategory.HOUSING.key, accountId = "nu")
+        val vm = withHistory(rent, TransactionEditNavKey(), perfume)
+
+        vm.fillByHand("Perfume")
+
+        assertEquals("nu", vm.form.accountId)
+        val pieces = vm.uiState.value.quickPreview!!.pieces
+        assertEquals("dn", pieces.filterIsInstance<QuickPiece.Account>().single().id)
+    }
+
+    @Test
+    fun `GIVEN an untouched category WHEN the history suggests another THEN the card shows every piece`() {
+        val vm = withHistory(perfume, TransactionEditNavKey())
+        vm.type("5000")
+
+        vm.setDescription("Perfume")
+
+        assertEquals(
+            listOf(
+                QuickPiece.Description("Perfume"),
+                QuickPiece.Category(DefaultCategory.GROCERIES.key),
+                QuickPiece.Account("dn", transfer = false),
+                QuickPiece.Type(TransactionType.EXPENSE),
+            ),
+            vm.uiState.value.quickPreview!!.pieces,
+        )
+    }
+
+    @Test
+    fun `GIVEN income chosen by hand WHEN a free description is typed THEN no card shows`() {
+        val vm = viewModel()
+        vm.setType(TransactionType.INCOME)
+        vm.type("5000")
+
+        vm.setDescription("Perfume")
+
+        assertNotNull(vm.uiState.value.quick.draft)
+        assertNull(vm.uiState.value.quickPreview)
+    }
+
+    @Test
+    fun `GIVEN a transfer chosen by hand WHEN a free description is typed THEN no card shows`() {
+        val vm = viewModel()
+        vm.setType(TransactionType.TRANSFER)
+        vm.type("5000")
+
+        vm.setDescription("Perfume")
+
+        assertNotNull(vm.uiState.value.quick.draft)
+        assertNull(vm.uiState.value.quickPreview)
+    }
+
+    @Test
+    fun `GIVEN the written account already selected WHEN applied THEN the card shows and the name leaves the text`() {
+        val vm = viewModel(TransactionEditNavKey(accountId = "in"))
+        vm.type("5000")
+        vm.setDescription("perfume inter")
+        assertNotNull(vm.uiState.value.quickPreview)
+
+        vm.applyQuickEntry()
+
+        assertEquals("in", vm.form.accountId)
+        assertEquals("Perfume", vm.form.description)
+        assertEquals(5_000L, vm.form.amount.magnitudeCents)
+        assertNull(vm.uiState.value.quickPreview)
+    }
+
+    @Test
+    fun `GIVEN an applied line and a corrected amount WHEN the text loses its hints THEN no card shows`() {
+        val vm = viewModel()
+        vm.write("mercado 160 ontem inter")
+        vm.pressAmountKey(AmountKey.Backspace)
+
+        vm.setDescription("zzz")
+
+        assertNull(vm.uiState.value.quickPreview)
+        assertEquals(TEST_TODAY.minus(1, DateTimeUnit.DAY), vm.form.date)
+        assertEquals("in", vm.form.accountId)
+        assertEquals(1_600L, vm.form.amount.magnitudeCents)
+    }
+
+    @Test
+    fun `GIVEN a description with an amount WHEN typed THEN the card shows`() {
+        val vm = viewModel()
+
+        vm.setDescription("Almoço 30")
+
+        assertNotNull(vm.uiState.value.quickPreview)
+    }
 }
