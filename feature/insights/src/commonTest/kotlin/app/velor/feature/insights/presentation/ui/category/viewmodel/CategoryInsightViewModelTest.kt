@@ -4,6 +4,7 @@ import app.cash.turbine.test
 import app.velor.core.analytic.sender.AnalyticSender
 import app.velor.core.domain.finance.model.Category
 import app.velor.core.domain.finance.model.DefaultCategory
+import app.velor.core.domain.finance.rule.DateRange
 import app.velor.core.domain.finance.usecase.ObserveLedgerUseCase
 import app.velor.core.router.navkey.categories.CategoryEditNavKey
 import app.velor.core.router.navkey.insights.CategoryInsightNavKey
@@ -184,5 +185,24 @@ class CategoryInsightViewModelTest : BaseTest() {
             includePending = true,
         )
         assertEquals(LocalDate(2026, 5, 31), viewModel(closed).uiState.value.shownEnd)
+    }
+
+    private fun whole(start: LocalDate, end: LocalDate) =
+        CategoryInsightUiState(today = TEST_TODAY, range = DateRange(start, end)).wholeMonth
+
+    @Test
+    fun `GIVEN a closed month or the open one up to today WHEN reading the range THEN it is a whole month`() {
+        assertTrue(whole(LocalDate(2026, 5, 1), LocalDate(2026, 5, 31)))
+        assertTrue(whole(LocalDate(2026, 6, 1), TEST_TODAY))
+    }
+
+    @Test
+    fun `GIVEN several months or partial dates WHEN reading the range THEN it is not a whole month`() {
+        assertFalse(whole(LocalDate(2026, 4, 1), TEST_TODAY))
+        assertFalse(whole(LocalDate(2026, 4, 1), LocalDate(2026, 5, 31)))
+        assertFalse(whole(LocalDate(2026, 5, 2), LocalDate(2026, 5, 31)))
+        assertFalse(whole(LocalDate(2026, 5, 1), LocalDate(2026, 5, 30)))
+        assertFalse(whole(LocalDate(2026, 6, 1), LocalDate(2026, 6, 14)))
+        assertFalse(CategoryInsightUiState(today = TEST_TODAY).wholeMonth)
     }
 }

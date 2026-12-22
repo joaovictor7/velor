@@ -240,7 +240,7 @@ class AccountDetailViewModelTest : BaseTest() {
         }
 
     @Test
-    fun `GIVEN an unreadable entry in the account WHEN confirming the adjustment THEN it warns and keeps what was typed`() =
+    fun `GIVEN an unreadable entry in the account WHEN confirming the adjustment THEN it warns and keeps the input`() =
         runTest {
             givenAccount()
             val viewModel = viewModel()
@@ -400,7 +400,7 @@ class AccountDetailViewModelTest : BaseTest() {
         }
 
     @Test
-    fun `GIVEN a marked installment of last month WHEN opening the detail THEN it leads in its own group and leaves the list`() =
+    fun `GIVEN a marked installment of last month WHEN opening THEN it leads its own group and leaves the list`() =
         runTest {
             givenAccount()
             transactions.upsert(
@@ -443,7 +443,7 @@ class AccountDetailViewModelTest : BaseTest() {
     }
 
     @Test
-    fun `GIVEN a paid entry WHEN marking it pending THEN it is pending and undo restores the exact payment`() = runTest {
+    fun `GIVEN a paid entry WHEN marking it pending THEN undo restores the exact payment`() = runTest {
         givenPaidAndPending()
         val viewModel = viewModel()
 
@@ -493,7 +493,10 @@ class AccountDetailViewModelTest : BaseTest() {
     @Test
     fun `GIVEN an installment paid ahead WHEN marking it pending THEN undo brings the payment back`() = runTest {
         givenPaidAndPending()
-        transactions.upsert(testTransaction("ahead", "a", date = LocalDate(2026, 7, 10)).copy(settledOn = TEST_TODAY, seriesId = "s", installmentNumber = 2))
+        transactions.upsert(
+            testTransaction("ahead", "a", date = LocalDate(2026, 7, 10))
+                .copy(settledOn = TEST_TODAY, seriesId = "s", installmentNumber = 2),
+        )
         val viewModel = viewModel()
 
         viewModel.markEntryPending("ahead")
