@@ -135,6 +135,7 @@ import app.velor.feature.insights.resources.insights_flow_empty_title
 import app.velor.feature.insights.resources.insights_flow_left
 import app.velor.feature.insights.resources.insights_flow_month
 import app.velor.feature.insights.resources.insights_flow_note
+import app.velor.feature.insights.resources.insights_flow_note_pending
 import app.velor.feature.insights.resources.insights_flow_short
 import app.velor.feature.insights.resources.insights_legend_expense
 import app.velor.feature.insights.resources.insights_legend_income
@@ -159,6 +160,7 @@ import kotlin.math.abs
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.yearMonth
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import app.velor.core.designsystem.resources.ic_chevron_right
@@ -229,7 +231,7 @@ internal fun InsightsScreen(
                 )
                 uiState.status == InsightsStatus.Loading || data == null -> InsightsSkeleton()
                 uiState.tab == InsightsTab.Categories -> CategoriesContent(uiState, data, onExecuteIntent)
-                else -> FlowContent(data)
+                else -> FlowContent(data = data, includePending = uiState.filter.includePending)
             }
         }
     }
@@ -553,7 +555,7 @@ private fun PreviousMarkerLegend() {
 }
 
 @Composable
-private fun FlowContent(data: InsightsData) {
+private fun FlowContent(data: InsightsData, includePending: Boolean) {
     if (data.empty == InsightsEmpty.OnlyOtherCurrencies) {
         OnlyOtherCurrenciesState(data.currencyCode)
         return
@@ -627,7 +629,11 @@ private fun FlowContent(data: InsightsData) {
             }
         }
         Text(
-            text = stringResource(Res.string.insights_flow_note, dayMonthText(data.today)),
+            text = if (includePending) {
+                stringResource(Res.string.insights_flow_note_pending, dayMonthText(data.today.yearMonth.lastDay))
+            } else {
+                stringResource(Res.string.insights_flow_note, dayMonthText(data.today))
+            },
             variant = TextVariant.Caption,
             color = colors.muted,
         )
@@ -749,27 +755,29 @@ private fun FiltersSheet(
                     }
                 }
             }
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(text = stringResource(Res.string.insights_accounts_title), variant = TextVariant.Kicker)
-                if (filter.accountIds.isNotEmpty()) {
-                    Button(
-                        text = stringResource(Res.string.insights_accounts_all),
-                        variant = ButtonVariant.Ghost,
-                        onClick = { onExecuteIntent(InsightsIntent.ClearAccounts) },
-                    )
+            if (data.accounts.isNotEmpty()) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(text = stringResource(Res.string.insights_accounts_title), variant = TextVariant.Kicker)
+                    if (filter.accountIds.isNotEmpty()) {
+                        Button(
+                            text = stringResource(Res.string.insights_accounts_all),
+                            variant = ButtonVariant.Ghost,
+                            onClick = { onExecuteIntent(InsightsIntent.ClearAccounts) },
+                        )
+                    }
                 }
-            }
-            Column {
-                data.accounts.forEach { account ->
-                    AccountOption(
-                        account = account,
-                        selected = account.id in filter.accountIds,
-                        onToggle = { onExecuteIntent(InsightsIntent.ToggleAccount(account.id)) },
-                    )
+                Column {
+                    data.accounts.forEach { account ->
+                        AccountOption(
+                            account = account,
+                            selected = account.id in filter.accountIds,
+                            onToggle = { onExecuteIntent(InsightsIntent.ToggleAccount(account.id)) },
+                        )
+                    }
                 }
             }
             Text(text = stringResource(Res.string.insights_consider_title), variant = TextVariant.Kicker)

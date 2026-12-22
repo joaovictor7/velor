@@ -10,8 +10,8 @@
     <string name="insights_compare">Variação de %1$s contra %2$s.</string>
     <string name="insights_compare_none">Sem gastos de %1$s para comparar.</string>
     <string name="insights_range">%1$s a %2$s</string>
-    <string name="insights_after_today">O total inclui %1$s já pagos com data depois de hoje.</string>
-    <string name="insights_after_today_hidden">O total inclui lançamentos já pagos com data depois de hoje.</string>
+    <string name="insights_after_today">O total inclui %1$s com data depois de hoje.</string>
+    <string name="insights_after_today_hidden">O total inclui lançamentos com data depois de hoje.</string>
     <string name="insights_delta_new">nada antes</string>
     <string name="insights_delta_flat">igual</string>
     <string name="insights_delta_new_description">novo, sem gasto de %1$s a %2$s</string>
@@ -44,6 +44,7 @@
     <string name="insights_flow_left">sobrou</string>
     <string name="insights_flow_short">faltou</string>
     <string name="insights_flow_note">O mês atual vai até %1$s.</string>
+    <string name="insights_flow_note_pending">O mês atual vai até %1$s, com os pendentes.</string>
     <string name="insights_flow_month">%1$s: entrou %2$s, saiu %3$s, %4$s %5$s.</string>
     <string name="insights_flow_chart">Fluxo dos últimos 3 meses. %1$s</string>
     <string name="insights_flow_chart_hidden">Fluxo dos últimos 3 meses. Valores ocultos.</string>
@@ -75,6 +76,7 @@
     <string name="insights_category_average">média %1$s</string>
     <string name="insights_category_average_hidden">média ••••</string>
     <string name="insights_category_open_month">O mês atual vai até o dia %1$d.</string>
+    <string name="insights_category_open_month_pending">O mês atual vai até o dia %1$d, com os pendentes.</string>
     <string name="insights_category_chart">Últimos 6 meses. %1$s</string>
     <string name="insights_category_chart_month">%1$s: %2$s</string>
     <string name="insights_category_chart_hidden">Últimos 6 meses. Valores ocultos.</string>

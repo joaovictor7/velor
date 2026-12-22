@@ -32,6 +32,11 @@ internal data class CategoryInsightUiState(
 ) {
     val monthIsOpen get() = today != null && range?.end?.yearMonth == today.yearMonth
 
+    val currentMonthLastDay get() = today?.yearMonth?.lastDay
+
+    val shownEnd
+        get() = range?.end?.let { if (includePending && it == today) it.yearMonth.lastDay else it }
+
     val wholeMonth
         get() = range?.let {
             val month = it.start.yearMonth

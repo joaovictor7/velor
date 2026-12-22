@@ -129,9 +129,9 @@ class Ledger(
 
     /**
      * The one rule behind every income and expense total: entries that count in the totals ([countsInTotals]) dated
-     * from [range] start. A confirmed one counts up to the end of the month when [range] reaches today (it can be dated
-     * later: an installment on the statement, a payment made in advance); a pending one only up to the [range] end, and
-     * not at all without [includePending]. Only the accounts in [currency] take part. An installment on the next
+     * from [range] start up to its end, or up to the end of that month when [range] reaches today (an entry can be
+     * dated later: an installment on the statement, a payment made in advance, a bill still to pay). Pending ones are
+     * left out without [includePending]. Only the accounts in [currency] take part. An installment on the next
      * statement counts from the first day of the statement month ([countingDate]), paid or not.
      */
     internal fun countedEntries(
@@ -139,10 +139,10 @@ class Ledger(
         includePending: Boolean = true,
         currency: String = principalCurrency,
     ): List<FinancialTransaction> {
-        val confirmedEnd = if (range.end >= today) range.end.yearMonth.lastDay else range.end
+        val end = if (range.end >= today) range.end.yearMonth.lastDay else range.end
         return transactions.filter {
-            it.countsInTotals(currency) && it.countingDate >= range.start &&
-                if (isSettled(it)) it.countingDate <= confirmedEnd else includePending && it.countingDate <= range.end
+            it.countsInTotals(currency) && it.countingDate >= range.start && it.countingDate <= end &&
+                (includePending || isSettled(it))
         }
     }
 

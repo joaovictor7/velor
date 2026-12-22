@@ -37,9 +37,12 @@ data class InsightsFilter(
     val includePending: Boolean = false,
 )
 
-/** The accounts an analysis can be limited to: the ones in the month flow, in the principal currency. */
+/**
+ * The accounts an analysis can be limited to: the ones in the month flow, in the principal currency, not archived.
+ * The entries of an archived one still count while no account is picked.
+ */
 val Ledger.insightsAccounts: List<FinancialAccount>
-    get() = accounts.filter { it.countsInMonthFlow && it.currency == principalCurrency }
+    get() = accounts.filter { it.countsInMonthFlow && !it.isArchived && it.currency == principalCurrency }
 
 /** Whether some account in the month flow is in a currency other than the principal. */
 val Ledger.hasOtherFlowCurrencies: Boolean
@@ -170,10 +173,10 @@ data class SpendingReport(
 /**
  * Expenses that count in the period (the one rule of [Ledger.countedEntries], the same as the month totals), grouped by
  * category (a deleted one goes to "Outros"), for [filter]. Pending entries only with [InsightsFilter.includePending].
- * The total can include confirmed entries dated after today ([SpendingReport.afterTodayCents]); the variations compare
+ * The total can include entries dated after today ([SpendingReport.afterTodayCents]); the variations compare
  * only what is dated up to today, on both sides. [CategorySpending.fraction] is the share of the category in the total
  * and [CategorySpending.previousFraction] is the previous value on the same scale (capped at 1), so the tick lands on
- * the same bar; the tick is null while the previous period spent nothing and for a category with confirmed entries
+ * the same bar; the tick is null while the previous period spent nothing and for a category with entries
  * dated after today, whose bar would not be comparable.
  */
 fun Ledger.spendingReport(filter: InsightsFilter, categories: List<Category>): SpendingReport {

@@ -212,7 +212,7 @@ internal class InsightsViewModel(
             },
             flowEmpty = flow.all { it.incomeCents == 0L && it.expenseCents == 0L },
             accounts = principalAccounts
-                .sortedWith(compareBy({ it.isArchived }, { it.name.lowercase() }))
+                .sortedBy { it.name.lowercase() }
                 .map { InsightsAccount(it.id, it.sigla, it.name) },
         )
     }

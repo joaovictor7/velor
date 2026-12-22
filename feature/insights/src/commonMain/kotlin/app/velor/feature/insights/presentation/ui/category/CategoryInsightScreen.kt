@@ -58,6 +58,7 @@ import app.velor.feature.insights.resources.insights_category_last_six
 import app.velor.feature.insights.resources.insights_category_not_found_text
 import app.velor.feature.insights.resources.insights_category_not_found_title
 import app.velor.feature.insights.resources.insights_category_open_month
+import app.velor.feature.insights.resources.insights_category_open_month_pending
 import app.velor.feature.insights.resources.insights_category_share
 import app.velor.feature.insights.resources.insights_category_share_small
 import app.velor.feature.insights.resources.insights_category_filter_pending
@@ -171,7 +172,7 @@ private fun CategoryContent(
                 stringResource(
                     Res.string.insights_category_spent_range,
                     dayMonthYearText(range.start, shortYear = true),
-                    dayMonthYearText(range.end, shortYear = true),
+                    dayMonthYearText(uiState.shownEnd ?: range.end, shortYear = true),
                 )
             },
             variant = TextVariant.Kicker,
@@ -190,7 +191,14 @@ private fun CategoryContent(
         }
         if (uiState.monthIsOpen) {
             Text(
-                text = stringResource(Res.string.insights_category_open_month, uiState.today?.day ?: 0),
+                text = if (uiState.includePending) {
+                    stringResource(
+                        Res.string.insights_category_open_month_pending,
+                        uiState.currentMonthLastDay?.day ?: 0,
+                    )
+                } else {
+                    stringResource(Res.string.insights_category_open_month, uiState.today?.day ?: 0)
+                },
                 variant = TextVariant.Caption,
                 color = VelorTheme.colors.muted,
             )
