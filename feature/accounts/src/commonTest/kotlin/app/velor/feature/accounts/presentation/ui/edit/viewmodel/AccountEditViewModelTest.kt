@@ -1019,4 +1019,175 @@ class AccountEditViewModelTest : BaseTest() {
             assertEquals("Nubank", viewModel.uiState.value.form.name)
             assertEquals(listOf(AccountMessage.ReadFailed), messenger.shown.map { it.message })
         }
+
+    @Test
+    fun `GIVEN suggestions from a bank WHEN choosing another bank THEN name and sigla are emptied`() = runTest {
+        val viewModel = create()
+        catalog()
+        viewModel.selectInstitution(ITAU.ispb)
+
+        viewModel.selectInstitution(null)
+
+        assertEquals("", state.form.name)
+        assertEquals("", state.form.sigla)
+        assertNull(state.form.institutionIspb)
+        assertNull(state.selectedBankIndex)
+    }
+
+    @Test
+    fun `GIVEN a typed name and a bank WHEN choosing another bank THEN the sigla is suggested by the name`() = runTest {
+        val viewModel = create()
+        catalog()
+        viewModel.setName("Minha conta")
+        viewModel.selectInstitution(ITAU.ispb)
+        assertEquals("IT", state.form.sigla)
+
+        viewModel.selectInstitution(null)
+
+        assertEquals("Minha conta", state.form.name)
+        assertEquals("MC", state.form.sigla)
+    }
+
+    @Test
+    fun `GIVEN a typed sigla and a bank WHEN choosing another bank THEN the sigla stays and the name is emptied`() =
+        runTest {
+            val viewModel = create()
+            catalog()
+            viewModel.setSigla("xx")
+            viewModel.selectInstitution(ITAU.ispb)
+
+            viewModel.selectInstitution(null)
+
+            assertEquals("", state.form.name)
+            assertEquals("XX", state.form.sigla)
+        }
+
+    @Test
+    fun `GIVEN a stored account with a bank WHEN choosing another bank THEN name and sigla are intact`() = runTest {
+        accounts.upsert(testAccount("a", name = "Principal", sigla = "PR", institutionIspb = ITAU.ispb))
+        val viewModel = create("a")
+        catalog()
+
+        viewModel.selectInstitution(null)
+
+        assertNull(state.form.institutionIspb)
+        assertEquals("Principal", state.form.name)
+        assertEquals("PR", state.form.sigla)
+    }
+
+    @Test
+    fun `GIVEN no bank chosen WHEN choosing another bank THEN nothing is erased`() = runTest {
+        val viewModel = create()
+        catalog()
+        viewModel.setName("Carteira")
+
+        viewModel.selectInstitution(null)
+        assertEquals("Carteira", state.form.name)
+        assertEquals("CA", state.form.sigla)
+
+        val other = create()
+        other.setInstitutionPickerVisible(true)
+        other.setInstitutionQuery("Banco Xpto")
+        other.useTypedName()
+        other.selectInstitution(null)
+
+        assertEquals("Banco Xpto", state.form.name)
+        assertEquals("BX", state.form.sigla)
+    }
+
+    @Test
+    fun `GIVEN a search without the bank WHEN using the typed name THEN it fills the form and closes the picker`() =
+        runTest {
+            val viewModel = create()
+            catalog()
+            viewModel.selectInstitution(ITAU.ispb)
+            viewModel.setInstitutionPickerVisible(true)
+            viewModel.setInstitutionQuery("  Banco Xpto  ")
+
+            viewModel.useTypedName()
+
+            assertNull(state.form.institutionIspb)
+            assertEquals("Banco Xpto", state.form.name)
+            assertEquals("BX", state.form.sigla)
+            assertFalse(state.institutionPickerVisible)
+            assertEquals("", state.institutionQuery)
+        }
+
+    @Test
+    fun `GIVEN a long typed name WHEN using it THEN it is trimmed to the name limit`() = runTest {
+        val viewModel = create()
+        viewModel.setInstitutionQuery("  " + "a".repeat(39) + " bbbb")
+
+        viewModel.useTypedName()
+
+        assertEquals("a".repeat(39), state.form.name)
+
+        val other = create()
+        other.setInstitutionQuery("x".repeat(50))
+        other.useTypedName()
+
+        assertEquals("x".repeat(40), state.form.name)
+    }
+
+    @Test
+    fun `GIVEN the sigla of the typed name in use WHEN using it THEN another one is suggested`() = runTest {
+        accounts.upsert(testAccount("a", sigla = "BX"))
+        val viewModel = create()
+        viewModel.setInstitutionQuery("Banco Xpto")
+
+        viewModel.useTypedName()
+
+        assertEquals("BA", state.form.sigla)
+    }
+
+    @Test
+    fun `GIVEN an edited name or sigla WHEN using the typed name THEN what was edited is kept`() = runTest {
+        val named = create()
+        named.setName("Minha conta")
+        named.setInstitutionQuery("Banco Xpto")
+        named.useTypedName()
+
+        assertEquals("Minha conta", state.form.name)
+        assertEquals("MC", state.form.sigla)
+
+        val initialed = create()
+        initialed.setSigla("xx")
+        initialed.setInstitutionQuery("Banco Xpto")
+        initialed.useTypedName()
+
+        assertEquals("Banco Xpto", state.form.name)
+        assertEquals("XX", state.form.sigla)
+    }
+
+    @Test
+    fun `GIVEN a blank search WHEN using the typed name THEN nothing changes`() = runTest {
+        val viewModel = create()
+        catalog()
+        viewModel.selectInstitution(ITAU.ispb)
+        viewModel.setInstitutionPickerVisible(true)
+        viewModel.setInstitutionQuery("   ")
+        val before = state.form
+
+        viewModel.useTypedName()
+
+        assertEquals(before, state.form)
+        assertTrue(state.institutionPickerVisible)
+    }
+
+    @Test
+    fun `GIVEN the picker WHEN searching THEN the typed name is offered only without results`() = runTest {
+        val viewModel = create()
+        catalog()
+        viewModel.setInstitutionPickerVisible(true)
+        assertFalse(state.offersTypedName)
+
+        viewModel.setInstitutionQuery("Itaú")
+        assertFalse(state.offersTypedName)
+
+        viewModel.setInstitutionQuery("Banco Xpto")
+        assertTrue(state.offersTypedName)
+
+        viewModel.setInstitutionQuery("   ")
+        assertFalse(state.offersTypedName)
+    }
 }

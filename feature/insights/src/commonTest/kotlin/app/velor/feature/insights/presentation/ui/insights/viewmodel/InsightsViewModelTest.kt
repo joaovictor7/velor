@@ -329,4 +329,17 @@ class InsightsViewModelTest : BaseTest() {
             assertEquals(7_000L, state.data?.totalCents)
             assertEquals(listOf("usd"), state.data?.accounts?.map { it.id })
         }
+
+    @Test
+    fun `GIVEN an archived account WHEN created THEN it has no chip and its spending still counts`() = runTest {
+        givenData()
+        accounts.upsert(testAccount("old").copy(archivedAt = TEST_NOW))
+        transactions.upsert(testExpense("old-spending", 5_000L, "food", accountId = "old"))
+
+        val data = viewModel().uiState.value.data
+
+        assertNotNull(data)
+        assertEquals(listOf("a", "b"), data.accounts.map { it.id })
+        assertEquals(45_000L, data.totalCents)
+    }
 }

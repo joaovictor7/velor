@@ -157,4 +157,32 @@ class CategoryInsightViewModelTest : BaseTest() {
         assertEquals(9_000L, state.cents)
         assertTrue(state.accountLabels.isEmpty())
     }
+
+    @Test
+    fun `GIVEN pending included and a period up to today WHEN created THEN it shows up to the end of the month`() =
+        runTest {
+            givenData()
+            transactions.upsert(testExpense("bill", 4_000L, "food", LocalDate(2026, 6, 25), settled = false))
+
+            val state = viewModel(CategoryInsightNavKey("food", includePending = true)).uiState.value
+
+            assertEquals(LocalDate(2026, 6, 30), state.shownEnd)
+            assertEquals(13_000L, state.cents)
+            assertEquals(listOf("bill", "jun-2", "jun-1"), state.entries.map { it.id })
+        }
+
+    @Test
+    fun `GIVEN pending not included or a closed period WHEN created THEN the end of the period is shown`() = runTest {
+        givenData()
+
+        assertEquals(TEST_TODAY, viewModel(CategoryInsightNavKey("food")).uiState.value.shownEnd)
+
+        val closed = CategoryInsightNavKey(
+            "food",
+            start = "2026-05-01",
+            end = "2026-05-31",
+            includePending = true,
+        )
+        assertEquals(LocalDate(2026, 5, 31), viewModel(closed).uiState.value.shownEnd)
+    }
 }
