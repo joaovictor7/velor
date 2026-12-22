@@ -1347,7 +1347,6 @@ class Component extends DCLogic {
     const totDl = dl(tot - futSum, prevTot);
     const insights = this.changes(saidas.map((k) => futBy[k.id] ? Object.assign({}, k, { v: k.v - futBy[k.id] }) : k), prev, c, h, (id) => () => set({ screen: 'catDet', catDet: id })), cmp = fac === 1, cmpPrev = cmp && prevTot > 0;
     const activeChips = [];
-    if (s.fPer !== 'mes') activeChips.push({ label: perLabels[s.fPer], clear: () => set({ fPer: 'mes' }) });
     s.fAcc.forEach((id) => activeChips.push({ label: accOf(id).sn, clear: () => set({ fAcc: this.state.fAcc.filter((x) => x !== id) }) }));
     if (s.fSt === 'conf') activeChips.push({ label: 'Só confirmados', clear: () => set({ fSt: 'tudo' }) });
     const hasFilt = activeChips.length > 0;
