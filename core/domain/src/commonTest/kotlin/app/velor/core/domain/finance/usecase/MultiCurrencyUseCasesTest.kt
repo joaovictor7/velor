@@ -96,7 +96,7 @@ class MultiCurrencyUseCasesTest : BaseTest() {
     )
 
     private suspend fun lockWithTransaction(accountId: String = "b") {
-        transactions.upsert(transaction("x1", accountId = accountId, settledOn = TODAY))
+        transactions.upsert(transaction("x1", accountId = accountId, settled = true))
     }
 
     @Test
@@ -188,7 +188,7 @@ class MultiCurrencyUseCasesTest : BaseTest() {
     @Test
     fun `GIVEN a stored account with an unknown currency WHEN editing it unchanged THEN it is kept`() = runTest {
         val future = FakeFinancialAccountRepository(listOf(account("z", currency = "XYZ")), transactions)
-        transactions.upsert(transaction("x2", accountId = "z", settledOn = TODAY))
+        transactions.upsert(transaction("x2", accountId = "z", settled = true))
         val save = SaveAccountUseCase(future, transactions, clock, FakeIdGenerator())
 
         assertNull(save(accountDraft(id = "z")).errorOrNull())

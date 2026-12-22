@@ -1,7 +1,5 @@
 package app.velor.core.domain.finance.rule
 
-import kotlinx.datetime.plus
-import kotlinx.datetime.DateTimeUnit
 import app.velor.core.domain.finance.FakeIdGenerator
 import app.velor.core.domain.finance.NOW
 import app.velor.core.domain.finance.TODAY
@@ -10,11 +8,14 @@ import app.velor.core.domain.finance.model.FinanceError
 import app.velor.core.domain.finance.model.TransactionType
 import app.velor.core.domain.finance.transaction
 import app.velor.core.testing.BaseTest
-import kotlinx.datetime.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.plus
 
 class LedgerBalanceTest : BaseTest() {
 
@@ -25,7 +26,7 @@ class LedgerBalanceTest : BaseTest() {
         val ledger = Ledger(
             accounts = listOf(account(openingBalanceCents = 100_000L)),
             transactions = listOf(
-                transaction("paid", amountCents = -20_000L, settledOn = settledDay),
+                transaction("paid", amountCents = -20_000L, settled = true),
                 transaction("pending", amountCents = -5_000L),
             ),
             today = TODAY,
@@ -44,7 +45,7 @@ class LedgerBalanceTest : BaseTest() {
                     "transfer",
                     type = TransactionType.TRANSFER,
                     amountCents = -30_000L,
-                    settledOn = settledDay,
+                    settled = true,
                     counterAccountId = "b",
                 ),
             ),
@@ -65,7 +66,7 @@ class LedgerBalanceTest : BaseTest() {
                     "transfer",
                     type = TransactionType.TRANSFER,
                     amountCents = -30_000L,
-                    settledOn = settledDay,
+                    settled = true,
                     counterAccountId = "b",
                 ),
             ),
@@ -100,7 +101,7 @@ class LedgerBalanceTest : BaseTest() {
                     "adjustment",
                     type = TransactionType.ADJUSTMENT,
                     amountCents = -2_500L,
-                    settledOn = settledDay,
+                    settled = true,
                 ),
             ),
             today = TODAY,
@@ -115,7 +116,7 @@ class LedgerBalanceTest : BaseTest() {
         val ledger = Ledger(
             accounts = listOf(account("a", 50_000L), account("old", 20_000L, archived = true)),
             transactions = listOf(
-                transaction("spent", amountCents = -4_000L, accountId = "old", settledOn = settledDay),
+                transaction("spent", amountCents = -4_000L, accountId = "old", settled = true),
             ),
             today = TODAY,
         )
@@ -131,13 +132,13 @@ class LedgerBalanceTest : BaseTest() {
         val ledger = Ledger(
             accounts = listOf(account("a", 50_000L), account("side", 20_000L, includeInTotal = false)),
             transactions = listOf(
-                transaction("spent", amountCents = -4_000L, accountId = "side", settledOn = settledDay),
+                transaction("spent", amountCents = -4_000L, accountId = "side", settled = true),
                 transaction(
                     "earned",
                     type = TransactionType.INCOME,
                     amountCents = 9_000L,
                     accountId = "side",
-                    settledOn = settledDay,
+                    settled = true,
                 ),
             ),
             today = TODAY,
@@ -172,7 +173,7 @@ class LedgerBalanceTest : BaseTest() {
         assertNotNull(adjustment)
         assertEquals(TransactionType.ADJUSTMENT, adjustment.type)
         assertEquals(2_500L, adjustment.amountCents)
-        assertEquals(TODAY, adjustment.settledOn)
+        assertTrue(adjustment.settled)
         assertEquals(TODAY, adjustment.date)
         assertNull(adjustment.categoryId)
     }
@@ -201,7 +202,7 @@ class LedgerBalanceTest : BaseTest() {
     @Test
     fun `GIVEN an entry paid with a future payment date WHEN asking the balance THEN it is already out`() {
         val date = TODAY.plus(1, DateTimeUnit.MONTH)
-        val ledger = Ledger(listOf(account("a")), listOf(transaction("t", date = date, settledOn = date)), TODAY)
+        val ledger = Ledger(listOf(account("a")), listOf(transaction("t", date = date, settled = true)), TODAY)
 
         assertEquals(-1_000L, ledger.balance("a"))
     }

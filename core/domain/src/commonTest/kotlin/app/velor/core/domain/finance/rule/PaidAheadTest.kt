@@ -66,21 +66,10 @@ class PaidAheadTest : BaseTest() {
     }
 
     @Test
-    fun `GIVEN a payment ahead WHEN computing the payment date THEN it is never after today`() {
-        val pending = transaction("p", date = nextMonth)
-
-        assertEquals(TODAY, settledOnForEntry(true, nextMonth, TODAY, pending))
-        assertEquals(TODAY, settledOnForEntry(true, nextMonth, TODAY, null))
-        assertEquals(yesterday, settledOnForEntry(true, yesterday, TODAY, null))
-        assertEquals(TODAY, settledOnForEntry(true, TODAY, TODAY, null))
-        assertNull(settledOnForEntry(false, nextMonth, TODAY, pending))
-    }
-
-    @Test
     fun `GIVEN an installment of next month paid today WHEN reading the ledger THEN it leaves the balance and is neither pending nor counted twice`() {
         val date = LocalDate(2026, 7, 10)
-        val paid = transaction("p", amountCents = -10_000L, date = date, settledOn = TODAY, seriesId = "s", installmentNumber = 2)
-        val open = paid.copy(settledOn = null)
+        val paid = transaction("p", amountCents = -10_000L, date = date, settled = true, seriesId = "s", installmentNumber = 2)
+        val open = paid.copy(settled = false)
         val ledger = Ledger(listOf(plain), listOf(paid), TODAY)
         val pendingLedger = Ledger(listOf(plain), listOf(open), TODAY)
 
@@ -102,7 +91,7 @@ class PaidAheadTest : BaseTest() {
     @Test
     fun `GIVEN an installment later this month paid today WHEN reading the ledger THEN it counts as spent now and not as missing to pay`() {
         val date = LocalDate(2026, 6, 25)
-        val paid = transaction("p", amountCents = -10_000L, date = date, settledOn = TODAY, seriesId = "s", installmentNumber = 1)
+        val paid = transaction("p", amountCents = -10_000L, date = date, settled = true, seriesId = "s", installmentNumber = 1)
         val ledger = Ledger(listOf(plain), listOf(paid), TODAY)
 
         val summary = ledger.monthSummary(YearMonth(2026, 6))
@@ -117,7 +106,7 @@ class PaidAheadTest : BaseTest() {
     @Test
     fun `GIVEN a marked installment paid ahead WHEN reading the ledger THEN it counts in its statement month only`() {
         val paid = transaction(
-            "p", amountCents = -10_000L, date = TODAY, settledOn = TODAY, seriesId = "s", installmentNumber = 1,
+            "p", amountCents = -10_000L, date = TODAY, settled = true, seriesId = "s", installmentNumber = 1,
             onNextStatement = true,
         )
         val ledger = Ledger(listOf(card), listOf(paid), TODAY)
@@ -140,7 +129,7 @@ class PaidAheadTest : BaseTest() {
             val result = editInstallment(marked, OccurrenceEdit(settled = true), today, others, listOf(card))
 
             val written = result.getOrNull()!!.upserts.single { it.id == marked.id }
-            assertEquals(marked.date, written.settledOn)
+            assertTrue(written.settled)
             assertEquals(marked.date, written.date)
             assertTrue(written.onNextStatement)
         }
@@ -152,13 +141,13 @@ class PaidAheadTest : BaseTest() {
 
         val written = editInstallment(future, OccurrenceEdit(settled = true)).getOrNull()!!.upserts.single { it.id == future.id }
 
-        assertEquals(LocalDate(2026, 7, 10), written.settledOn)
+        assertTrue(written.settled)
         assertEquals(LocalDate(2026, 7, 10), written.date)
     }
 
     @Test
     fun `GIVEN a paid ahead installment WHEN turning it off THEN it is pending and a paid one moved to the future keeps its payment`() {
-        val future = purchaseTransactions.single { it.installmentNumber == 4 }.copy(settledOn = TODAY)
+        val future = purchaseTransactions.single { it.installmentNumber == 4 }.copy(settled = true)
         val withPaid = purchaseTransactions.map { if (it.id == future.id) future else it }
 
         val pending = editInstallment(future, OccurrenceEdit(settled = false), transactions = withPaid)
@@ -166,8 +155,8 @@ class PaidAheadTest : BaseTest() {
         val moved = editInstallment(future, OccurrenceEdit(date = LocalDate(2026, 9, 10)), transactions = withPaid)
             .getOrNull()!!.upserts.single { it.id == future.id }
 
-        assertNull(pending.settledOn)
-        assertEquals(TODAY, moved.settledOn)
+        assertFalse(pending.settled)
+        assertTrue(moved.settled)
         assertEquals(LocalDate(2026, 9, 10), moved.date)
     }
 
@@ -181,8 +170,8 @@ class PaidAheadTest : BaseTest() {
         val paidAhead = editInstallment(onStatement, OccurrenceEdit(date = moveTo, settled = true), accounts = listOf(card))
             .getOrNull()!!.upserts.single { it.id == onStatement.id }
 
-        assertNull(untouched.settledOn)
-        assertEquals(moveTo, paidAhead.settledOn)
+        assertFalse(untouched.settled)
+        assertTrue(paidAhead.settled)
         assertEquals(moveTo, paidAhead.date)
     }
 

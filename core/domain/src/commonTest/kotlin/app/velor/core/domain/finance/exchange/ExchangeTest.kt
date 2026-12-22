@@ -172,13 +172,13 @@ class ExchangeTest {
         val zip = exported()
         val target = MemoryStore()
         val future = rebuild(zip) { file, rows ->
-            val edited = rows.mapIndexed { i, r -> if (i == 0) r else r.toMutableList().also { c -> c[0] = "2" } }
+            val edited = rows.mapIndexed { i, r -> if (i == 0) r else r.toMutableList().also { c -> c[0] = "3" } }
             renderCsv(if (file == ExchangeFile.ACCOUNTS) edited else rows)
         }
         val futurePreview = target.prepare().invoke(future)
         val futureIssue = futurePreview.issues.single()
         assertEquals(ImportIssueReason.UnsupportedFormatVersion, futureIssue.reason)
-        assertEquals(2L, futureIssue.number)
+        assertEquals(3L, futureIssue.number)
         val withoutSeries = readFiles(zip).filterKeys { it != ExchangeFile.SERIES }
         val missingFile = writeZip(withoutSeries.map { (file, rows) -> file.entryName to renderCsv(rows) })
         assertEquals(ImportIssueReason.MissingFile, target.prepare().invoke(missingFile).issues.single().reason)
@@ -290,7 +290,7 @@ class ExchangeTest {
             FinancialTransaction(
                 id = "bulk-$index", type = TransactionType.EXPENSE, amountCents = -(index + 1L),
                 date = LocalDate(2026, 1 + index % 12, 1 + index % 28),
-                settledOn = if (index % 2 == 0) LocalDate(2026, 1 + index % 12, 1 + index % 28) else null,
+                settled = index % 2 == 0,
                 accountId = "acc-1", categoryId = "category-food",
                 description = "Lançamento número $index, com \"aspas\"; e = fórmula",
                 createdAt = STAMP, updatedAt = STAMP,
@@ -341,7 +341,7 @@ class ExchangeTest {
             sample.categories,
             sample.series,
             sample.transactions.map {
-                if (it.value.id == "inst-2") StoredRecord(it.value.copy(date = ahead, settledOn = ahead)) else it
+                if (it.value.id == "inst-2") StoredRecord(it.value.copy(date = ahead, settled = true)) else it
             },
         )
         val source = MemoryStore().also { it.load(snapshot) }

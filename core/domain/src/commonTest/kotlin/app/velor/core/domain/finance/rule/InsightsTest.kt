@@ -39,7 +39,7 @@ class InsightsTest : BaseTest() {
         id,
         amountCents = -cents,
         date = date,
-        settledOn = date.takeIf { paid },
+        settled = paid,
         accountId = accountId,
         categoryId = categoryId,
         excludedFromTotals = excluded,
@@ -127,8 +127,8 @@ class InsightsTest : BaseTest() {
             spend("ok", 10_000L, "food"),
             spend("excluded", 99_000L, "food", excluded = true),
             spend("outside", 77_000L, "food", accountId = "off"),
-            transaction("transfer", TransactionType.TRANSFER, -5_000L, TODAY, TODAY, counterAccountId = "off"),
-            transaction("adjust", TransactionType.ADJUSTMENT, -4_000L, TODAY, TODAY),
+            transaction("transfer", TransactionType.TRANSFER, -5_000L, TODAY, true, counterAccountId = "off"),
+            transaction("adjust", TransactionType.ADJUSTMENT, -4_000L, TODAY, true),
         ).spendingReport(InsightsFilter(), categories)
 
         assertEquals(10_000L, report.totalCents)
@@ -266,7 +266,7 @@ class InsightsTest : BaseTest() {
 
     @Test
     fun `GIVEN only income WHEN reporting THEN nothing was spent`() {
-        val report = ledger(transaction("in", TransactionType.INCOME, 50_000L, TODAY, TODAY, categoryId = "salary"))
+        val report = ledger(transaction("in", TransactionType.INCOME, 50_000L, TODAY, true, categoryId = "salary"))
             .spendingReport(InsightsFilter(), categories)
 
         assertEquals(0L, report.totalCents)
@@ -295,7 +295,7 @@ class InsightsTest : BaseTest() {
     @Test
     fun `GIVEN income and expense WHEN reading the flow THEN it has three months and the leftover can be negative`() {
         val flow = ledger(
-            transaction("in-jun", TransactionType.INCOME, 50_000L, TODAY, TODAY, categoryId = "salary"),
+            transaction("in-jun", TransactionType.INCOME, 50_000L, TODAY, true, categoryId = "salary"),
             spend("out-jun", 20_000L, "food"),
             spend("out-may", 80_000L, "food", november),
             transaction(
@@ -303,7 +303,7 @@ class InsightsTest : BaseTest() {
                 TransactionType.INCOME,
                 9_000L,
                 LocalDate(2026, 6, 30),
-                null,
+                false,
                 categoryId = "salary",
             ),
         ).monthlyFlow(InsightsFilter())
@@ -329,12 +329,12 @@ class InsightsTest : BaseTest() {
                 "advance",
                 amountCents = -7_000L,
                 date = LocalDate(2026, 6, 28),
-                settledOn = TODAY,
+                settled = true,
                 categoryId = "rent",
             ),
             spend("overdue", 50_000L, "rent", LocalDate(2026, 6, 5), paid = false),
-            transaction("salary", TransactionType.INCOME, 80_000L, TODAY, TODAY, categoryId = "salary"),
-            transaction("late", TransactionType.INCOME, 9_000L, LocalDate(2026, 6, 6), null, categoryId = "salary"),
+            transaction("salary", TransactionType.INCOME, 80_000L, TODAY, true, categoryId = "salary"),
+            transaction("late", TransactionType.INCOME, 9_000L, LocalDate(2026, 6, 6), false, categoryId = "salary"),
         ),
         TODAY,
     )

@@ -126,7 +126,7 @@ class SeriesChangeUseCasesTest : BaseTest() {
 
         val paid = transactions.get("m1@2026-06")!!
         assertEquals(-9_000L, paid.amountCents)
-        assertNotNull(paid.settledOn)
+        assertTrue(paid.settled)
         undo(saved)
         assertEquals(before, snapshot())
     }
@@ -144,7 +144,7 @@ class SeriesChangeUseCasesTest : BaseTest() {
             val paid = transactions.get("m1@2026-06")!!
             val original = before.second.first { it.id == "m1@2026-06" }
             assertEquals(original.copy(description = "Fixed", categoryId = "rent", updatedAt = NOW), paid)
-            assertNotNull(paid.settledOn)
+            assertTrue(paid.settled)
             assertEquals(before.first, seriesRepository.stored)
             undo(saved)
             assertEquals(before, snapshot())
@@ -164,7 +164,7 @@ class SeriesChangeUseCasesTest : BaseTest() {
             val paid = transactions.get("m1@2026-06")!!
             assertEquals(before.second.first().description, paid.description)
             assertEquals(before.second.first().amountCents, paid.amountCents)
-            assertNotNull(paid.settledOn)
+            assertTrue(paid.settled)
             assertEquals(-9_000L, transactions.get("m1@2026-07")?.amountCents)
             undo(saved)
             assertEquals(before, snapshot())
@@ -185,7 +185,7 @@ class SeriesChangeUseCasesTest : BaseTest() {
             assertTrue(transactions.getBySeries("m1").isEmpty())
             undo(saved)
             assertEquals(before, snapshot())
-            assertNotNull(transactions.get("m1@2026-06")?.settledOn)
+            assertTrue(transactions.get("m1@2026-06")!!.settled)
         }
 
     @Test

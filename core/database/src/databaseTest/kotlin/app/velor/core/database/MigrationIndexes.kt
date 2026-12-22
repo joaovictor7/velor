@@ -2,6 +2,9 @@ package app.velor.core.database
 
 import androidx.room3.useReaderConnection
 
+/** What the old `settled_on` column of the paid rows holds. */
+internal const val OLD_PAYMENT_DATE = "2026-03-03"
+
 internal val INDEXES_OF_VERSION_SIX = setOf(
     "index_transactions_account_id_date",
     "index_transactions_counter_account_id_date",

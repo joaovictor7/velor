@@ -21,12 +21,13 @@ import app.velor.core.testing.finance.FakeFinanceClock
 import app.velor.core.testing.finance.FakeFinancialAccountRepository
 import app.velor.core.testing.finance.FakeFinancialTransactionRepository
 import app.velor.core.testing.finance.FakeTransactionSeriesRepository
-import kotlinx.coroutines.test.runTest
-import kotlinx.datetime.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNull
+import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.LocalDate
 
 class StatementClosingUseCasesTest {
 
@@ -125,7 +126,7 @@ class StatementClosingUseCasesTest {
             assertEquals(28, stored.statementClosingDay)
             assertEquals(LocalDate(2026, 3, 1), stored.settleInstallmentsFrom)
             assertEquals(emptyList(), accounts.settledInstallments)
-            assertNull(transactions.get("p1")!!.settledOn)
+            assertFalse(transactions.get("p1")!!.settled)
         }
 
     @Test

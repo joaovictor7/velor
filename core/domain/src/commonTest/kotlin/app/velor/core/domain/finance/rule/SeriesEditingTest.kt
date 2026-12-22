@@ -11,15 +11,16 @@ import app.velor.core.domain.finance.model.SeriesKind
 import app.velor.core.domain.finance.series
 import app.velor.core.domain.finance.transaction
 import app.velor.core.testing.BaseTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.YearMonth
 import kotlinx.datetime.plus
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertNotNull
-import kotlin.test.assertNull
-import kotlin.test.assertTrue
 
 class SeriesEditingTest : BaseTest() {
 
@@ -35,7 +36,7 @@ class SeriesEditingTest : BaseTest() {
     private val monthly = series(startDate = LocalDate(2026, 4, 10), description = "Old")
     private val monthlyTransactions: List<FinancialTransaction> =
         planNewSeries(monthly, TODAY, FakeIdGenerator(), NOW).getOrNull()!!.upserts.map {
-            if (it.occurrenceMonth!! <= YearMonth(2026, 5)) it.copy(settledOn = it.date) else it
+            if (it.occurrenceMonth!! <= YearMonth(2026, 5)) it.copy(settled = true) else it
         }
 
     // Four installments from April, with April paid.
@@ -47,7 +48,7 @@ class SeriesEditingTest : BaseTest() {
     )
     private val installmentTransactions: List<FinancialTransaction> =
         planNewSeries(installments, TODAY, FakeIdGenerator(), NOW).getOrNull()!!.upserts.mapIndexed { index, it ->
-            if (index == 0) it.copy(settledOn = it.date) else it
+            if (index == 0) it.copy(settled = true) else it
         }
 
     private fun editMonthly(targetId: String, scope: SeriesScope, change: OccurrenceEdit = edit) =
@@ -105,7 +106,7 @@ class SeriesEditingTest : BaseTest() {
         assertEquals("New", changed.description)
         assertEquals("b", changed.accountId)
         assertEquals(-4_000L, changed.amountCents)
-        assertEquals(monthlyTransactions.first { it.id == "s@2026-05" }.settledOn, changed.settledOn)
+        assertEquals(monthlyTransactions.first { it.id == "s@2026-05" }.settled, changed.settled)
     }
 
     @Test
@@ -275,7 +276,8 @@ class SeriesEditingTest : BaseTest() {
             TODAY, NOW,
         ).getOrNull()
 
-        assertEquals(LocalDate(2026, 6, 1), write?.upserts?.single()?.settledOn)
+        assertEquals(LocalDate(2026, 6, 10), write!!.upserts!!.single().date)
+        assertTrue(write!!.upserts!!.single().settled)
     }
 
     @Test
@@ -323,7 +325,7 @@ class SeriesEditingTest : BaseTest() {
 
     @Test
     fun `GIVEN a series with nothing paid WHEN deleting this and the next from the first THEN deletes the whole series`() {
-        val pending = monthlyTransactions.map { it.copy(settledOn = null) }
+        val pending = monthlyTransactions.map { it.copy(settled = false) }
 
         val write = planOccurrenceDeletion(
             monthly, pending, "s@2026-04", SeriesScope.THIS_AND_NEXT, accounts, TODAY, NOW,
@@ -470,7 +472,7 @@ class SeriesEditingTest : BaseTest() {
         assertNotNull(impact)
         assertEquals(monthlyTransactions.size, impact.seriesCount)
         assertEquals(2, impact.seriesSettled)
-        assertEquals(-monthlyTransactions.filter { it.settledOn != null }.sumOf { it.amountCents }, impact.balanceChangeIfDeletedCents)
+        assertEquals(-monthlyTransactions.filter { it.settled }.sumOf { it.amountCents }, impact.balanceChangeIfDeletedCents)
     }
 
     @Test
@@ -558,7 +560,7 @@ class SeriesEditingTest : BaseTest() {
         accountId = accountId,
     ).let { plan ->
         plan to planNewSeries(plan, TODAY, FakeIdGenerator(), NOW).getOrNull()!!.upserts
-            .map { it.copy(accountId = accountId, settledOn = it.date) }
+            .map { it.copy(accountId = accountId, settled = true) }
     }
 
     @Test
@@ -687,7 +689,7 @@ class SeriesEditingTest : BaseTest() {
 
     @Test
     fun `GIVEN a monthly series all paid so far WHEN editing this and the next with only the account THEN the series is saved for the next ones`() {
-        val allPaid = monthlyTransactions.map { it.copy(settledOn = it.date) }.filter { it.date <= TODAY }
+        val allPaid = monthlyTransactions.map { it.copy(settled = true) }.filter { it.date <= TODAY }
 
         val write = planOccurrenceEdit(
             monthly, allPaid, allPaid.first().id, SeriesScope.THIS_AND_NEXT, OccurrenceEdit(accountId = "b"), accounts,
@@ -704,9 +706,9 @@ class SeriesEditingTest : BaseTest() {
 
     private fun cardInstallment(
         date: LocalDate,
-        settledOn: LocalDate? = null,
+        settled: Boolean = false,
     ) = transaction(
-        "i1", amountCents = -2_500L, date = date, settledOn = settledOn, accountId = "card", seriesId = "s",
+        "i1", amountCents = -2_500L, date = date, settled = settled, accountId = "card", seriesId = "s",
         installmentNumber = 1,
     )
 
@@ -727,14 +729,15 @@ class SeriesEditingTest : BaseTest() {
         ).getOrNull()!!.upserts.single()
 
         val after = Ledger(cardAccounts, listOf(saved), TODAY)
-        assertEquals(LocalDate(2026, 6, 1), saved.settledOn)
+        assertEquals(LocalDate(2026, 6, 25), saved.date)
+        assertTrue(saved.settled)
         assertEquals(0L, after.balance("card"))
         assertEquals(-2_500L, after.balance("plain"))
     }
 
     @Test
     fun `GIVEN a manually paid installment with a future date WHEN changing the date THEN it stays paid without the date check`() {
-        val row = cardInstallment(LocalDate(2026, 6, 25), settledOn = LocalDate(2026, 6, 1))
+        val row = cardInstallment(LocalDate(2026, 6, 25), settled = true)
         val before = Ledger(cardAccounts, listOf(row), TODAY).balance("card")
 
         val saved = planOccurrenceEdit(
@@ -742,7 +745,8 @@ class SeriesEditingTest : BaseTest() {
             cardAccounts, TODAY, NOW,
         ).getOrNull()!!.upserts.single()
 
-        assertEquals(LocalDate(2026, 6, 1), saved.settledOn)
+        assertEquals(LocalDate(2026, 6, 26), saved.date)
+        assertTrue(saved.settled)
         assertEquals(before, Ledger(cardAccounts, listOf(saved), TODAY).balance("card"))
     }
 
@@ -762,7 +766,7 @@ class SeriesEditingTest : BaseTest() {
         ).getOrNull()!!.upserts.single()
 
         listOf(implicit, explicit).forEach { saved ->
-            assertNull(saved.settledOn)
+            assertFalse(saved.settled)
             assertTrue(saved.autoSettle)
             assertEquals(0L, Ledger(cardAccounts, listOf(saved), TODAY).balance("card"))
             assertEquals(-2_500L, Ledger(cardAccounts, listOf(saved), LocalDate(2026, 7, 15)).balance("card"))
@@ -834,7 +838,7 @@ class SeriesEditingTest : BaseTest() {
 
     @Test
     fun `GIVEN a paid by hand occurrence WHEN moved to a future date THEN the payment follows what the plan writes`() {
-        val paid = monthlyTransactions.first { it.settledOn != null }
+        val paid = monthlyTransactions.first { it.settled }
         val future = TODAY.plus(20, DateTimeUnit.DAY)
 
         val payment = occurrencePaymentAfterEdit(paid, paid.accountId, future, null, accounts, TODAY)
@@ -845,7 +849,7 @@ class SeriesEditingTest : BaseTest() {
         val turnedOff = occurrencePaymentAfterEdit(paid, paid.accountId, future, false, accounts, TODAY)
 
         assertEquals(OccurrencePayment.PAID, payment)
-        assertNotNull(written.settledOn)
+        assertTrue(written.settled)
         assertEquals(OccurrencePayment.PENDING, turnedOff)
     }
 }

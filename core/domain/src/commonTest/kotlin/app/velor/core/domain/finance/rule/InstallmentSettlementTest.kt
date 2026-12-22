@@ -7,10 +7,11 @@ import app.velor.core.domain.finance.model.FinancialTransaction
 import app.velor.core.domain.finance.model.TransactionStatus
 import app.velor.core.domain.finance.transaction
 import app.velor.core.testing.BaseTest
-import kotlinx.datetime.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlinx.datetime.LocalDate
 
 class InstallmentSettlementTest : BaseTest() {
 
@@ -19,7 +20,7 @@ class InstallmentSettlementTest : BaseTest() {
         month: Int,
         accountId: String = "a",
         autoSettle: Boolean = true,
-        settledOn: LocalDate? = null,
+        settled: Boolean = false,
     ) = transaction(
         id = id,
         date = LocalDate(2026, month, 20),
@@ -27,7 +28,7 @@ class InstallmentSettlementTest : BaseTest() {
         installmentNumber = 1,
         seriesId = "s",
         autoSettle = autoSettle,
-        settledOn = settledOn,
+        settled = settled,
     )
 
     @Test
@@ -52,8 +53,8 @@ class InstallmentSettlementTest : BaseTest() {
         assertNull(change.account.settleInstallmentsFrom)
         assertEquals(listOf("april", "june"), change.settledInstallments.map(FinancialTransaction::id))
         assertEquals(
-            listOf(LocalDate(2026, 4, 1), LocalDate(2026, 6, 1)),
-            change.settledInstallments.map { it.settledOn },
+            listOf(LocalDate(2026, 4, 20), LocalDate(2026, 6, 20)),
+            change.settledInstallments.map { it.date.takeIf { _ -> it.settled } },
         )
     }
 
@@ -62,7 +63,7 @@ class InstallmentSettlementTest : BaseTest() {
         val acc = account(settleInstallmentsFrom = LocalDate(2026, 4, 1))
         val transactions = listOf(
             installment("taken-off", 5, autoSettle = false),
-            installment("already-paid", 5, settledOn = LocalDate(2026, 5, 3)),
+            installment("already-paid", 5, settled = true),
             installment("other-account", 5, accountId = "b"),
             transaction("plain", date = LocalDate(2026, 5, 20)),
         )
@@ -88,7 +89,7 @@ class InstallmentSettlementTest : BaseTest() {
     fun `GIVEN an installment on the statement WHEN marking it pending THEN it leaves the statement for good`() {
         val acc = account(settleInstallmentsFrom = LocalDate(2026, 4, 1))
         val ledger = Ledger(listOf(acc), emptyList(), TODAY)
-        val paid = installment("june", 6, settledOn = LocalDate(2026, 6, 3))
+        val paid = installment("june", 6, settled = true)
         val pending = paid.markPending(ledger, NOW)
 
         assertEquals(false, pending.autoSettle)
@@ -100,8 +101,8 @@ class InstallmentSettlementTest : BaseTest() {
         val ledger = Ledger(listOf(account()), emptyList(), TODAY)
         val oldMonth = Ledger(listOf(account(settleInstallmentsFrom = LocalDate(2026, 6, 1))), emptyList(), TODAY)
 
-        assertEquals(true, installment("june", 6, settledOn = LocalDate(2026, 6, 3)).markPending(ledger, NOW).autoSettle)
-        assertEquals(true, installment("april", 4, settledOn = LocalDate(2026, 4, 3)).markPending(oldMonth, NOW).autoSettle)
+        assertEquals(true, installment("june", 6, settled = true).markPending(ledger, NOW).autoSettle)
+        assertEquals(true, installment("april", 4, settled = true).markPending(oldMonth, NOW).autoSettle)
     }
 
     @Test
@@ -112,11 +113,11 @@ class InstallmentSettlementTest : BaseTest() {
     }
 
     @Test
-    fun `GIVEN a settled transaction WHEN marking it pending THEN the payment date is cleared`() {
-        val settled = transaction("t").copy(settledOn = LocalDate(2026, 6, 3))
+    fun `GIVEN a settled transaction WHEN marking it pending THEN the paid mark is cleared`() {
+        val settled = transaction("t").copy(settled = true)
 
         val ledger = Ledger(listOf(account()), emptyList(), TODAY)
-        assertNull(settled.markPending(ledger, NOW).settledOn)
+        assertFalse(settled.markPending(ledger, NOW).settled)
         assertEquals(true, settled.markPending(ledger, NOW).autoSettle)
     }
 }

@@ -19,7 +19,7 @@ class EntryOutcomeTest {
 
     @Test
     fun `GIVEN a paid entry WHEN reading the outcome THEN it is paid and not payable`() {
-        val paid = transaction("t", date = TODAY, settledOn = TODAY)
+        val paid = transaction("t", date = TODAY, settled = true)
 
         val outcome = ledger(paid).outcomeOf(paid)
 

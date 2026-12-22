@@ -85,7 +85,7 @@ abstract class VersionFourMigrationContract {
 
     private val transactions = listOf(
         transaction("tx-plain", date = "2026-03-01", categoryId = "category-groceries", amount = -5_000),
-        transaction("tx-settled", date = "2026-03-02", settledOn = "2026-03-03", categoryId = "cat-own", amount = -900),
+        transaction("tx-settled", date = "2026-03-02", settled = true, categoryId = "cat-own", amount = -900),
         transaction(
             "tx-deleted", date = "2026-03-04", categoryId = "cat-deleted", amount = 7_000, type = "INCOME",
             deletedAt = 50, version = 4,
@@ -117,14 +117,14 @@ abstract class VersionFourMigrationContract {
         accountId: String = "acc-checking",
         counterAccountId: String? = null,
         counterAmountCents: Long? = null,
-        settledOn: String? = null,
+        settled: Boolean = false,
         seriesId: String? = null,
         installmentNumber: Int? = null,
         occurrenceMonth: String? = null,
         deletedAt: Long? = null,
         version: Long = 0,
     ) = TransactionEntity(
-        id = id, type = type, amountCents = amount, date = date, settledOn = settledOn, accountId = accountId,
+        id = id, type = type, amountCents = amount, date = date, settled = settled, accountId = accountId,
         counterAccountId = counterAccountId, counterAmountCents = counterAmountCents, categoryId = categoryId,
         currency = "BRL", description = "Item $id",
         excludedFromTotals = false, seriesId = seriesId, installmentNumber = installmentNumber,
@@ -180,7 +180,7 @@ abstract class VersionFourMigrationContract {
     )
 
     private fun TransactionEntity.columns() = listOf(
-        "id" to id, "type" to type, "amount_cents" to amountCents, "date" to date, "settled_on" to settledOn,
+        "id" to id, "type" to type, "amount_cents" to amountCents, "date" to date, "settled_on" to OLD_PAYMENT_DATE.takeIf { settled },
         "account_id" to accountId, "counter_account_id" to counterAccountId,
         "counter_amount_cents" to counterAmountCents, "category_id" to categoryId,
         "currency" to currency, "description" to description, "excluded_from_totals" to excludedFromTotals,
@@ -206,7 +206,7 @@ abstract class VersionFourMigrationContract {
     }
 
     @Test
-    fun realVersionFourFileOpensInVersionSevenWithEverythingEqual() = runTest {
+    fun realVersionFourFileOpensInTheCurrentVersionWithEverythingEqual() = runTest {
         val user = "migration-user-four"
         deleteFiles(listOf(user))
         try {

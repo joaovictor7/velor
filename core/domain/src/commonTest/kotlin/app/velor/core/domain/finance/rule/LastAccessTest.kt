@@ -18,7 +18,7 @@ class LastAccessTest {
     @Test
     fun `GIVEN more than five entries WHEN summarizing THEN keeps the latest five of the month without amounts`() {
         val entries = (1..7).map {
-            transaction(id = "t$it", date = LocalDate(2026, 6, it), settledOn = TODAY).copy(description = "Item $it")
+            transaction(id = "t$it", date = LocalDate(2026, 6, it), settled = true).copy(description = "Item $it")
         }
         val snapshot = ledger(*entries.toTypedArray()).toLastAccess("u")
 
@@ -33,9 +33,9 @@ class LastAccessTest {
     @Test
     fun `GIVEN spending on some days WHEN summarizing THEN each day is a share of the highest one`() {
         val snapshot = ledger(
-            transaction(id = "t1", date = LocalDate(2026, 6, 2), amountCents = -4_000L, settledOn = TODAY),
-            transaction(id = "t2", date = LocalDate(2026, 6, 3), amountCents = -1_000L, settledOn = TODAY),
-            transaction(id = "t3", date = LocalDate(2026, 6, 3), amountCents = -1_000L, settledOn = TODAY),
+            transaction(id = "t1", date = LocalDate(2026, 6, 2), amountCents = -4_000L, settled = true),
+            transaction(id = "t2", date = LocalDate(2026, 6, 3), amountCents = -1_000L, settled = true),
+            transaction(id = "t3", date = LocalDate(2026, 6, 3), amountCents = -1_000L, settled = true),
         ).toLastAccess("u")
 
         assertEquals(30, snapshot.spendingShares.size)
@@ -48,10 +48,10 @@ class LastAccessTest {
     fun `GIVEN pending income and an account outside the total WHEN summarizing THEN only confirmed spending counts`() {
         val snapshot = ledger(
             transaction(id = "pending", date = LocalDate(2026, 6, 4), amountCents = -9_000L),
-            transaction(id = "off", date = LocalDate(2026, 6, 5), amountCents = -9_000L, accountId = "off", settledOn = TODAY),
+            transaction(id = "off", date = LocalDate(2026, 6, 5), amountCents = -9_000L, accountId = "off", settled = true),
             transaction(
                 id = "income", type = TransactionType.INCOME, amountCents = 5_000L, date = LocalDate(2026, 6, 6),
-                settledOn = TODAY,
+                settled = true,
             ),
         ).toLastAccess("u")
 
@@ -64,9 +64,9 @@ class LastAccessTest {
         val snapshot = ledger(
             transaction(
                 id = "transfer", type = TransactionType.TRANSFER, amountCents = -5_000L, counterAccountId = "off",
-                settledOn = TODAY,
+                settled = true,
             ),
-            transaction(id = "expense", date = LocalDate(2026, 6, 1), settledOn = TODAY),
+            transaction(id = "expense", date = LocalDate(2026, 6, 1), settled = true),
         ).toLastAccess("u")
 
         assertEquals(listOf(TransactionType.TRANSFER, TransactionType.EXPENSE), snapshot.entries.map { it.type })

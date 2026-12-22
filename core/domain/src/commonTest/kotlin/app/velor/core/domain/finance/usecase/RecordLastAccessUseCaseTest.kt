@@ -97,8 +97,8 @@ class RecordLastAccessUseCaseTest {
         assertEquals("u1", snapshots.stored?.userId)
         val first = snapshots.saves
 
-        transactions.upsert(transaction(id = "t1", settledOn = TODAY))
-        transactions.upsert(transaction(id = "t2", settledOn = TODAY))
+        transactions.upsert(transaction(id = "t1", settled = true))
+        transactions.upsert(transaction(id = "t2", settled = true))
         runCurrent()
         assertEquals(first, snapshots.saves)
         advanceTimeBy(2.seconds)
@@ -119,7 +119,7 @@ class RecordLastAccessUseCaseTest {
         val saves = snapshots.saves
 
         recorder.halt("u1")
-        transactions.upsert(transaction(id = "t1", settledOn = TODAY))
+        transactions.upsert(transaction(id = "t1", settled = true))
         advanceTimeBy(2.seconds)
         runCurrent()
         assertEquals(saves, snapshots.saves)

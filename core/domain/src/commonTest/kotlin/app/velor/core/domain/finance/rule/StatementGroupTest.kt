@@ -28,21 +28,21 @@ class StatementGroupTest {
         id: String,
         date: LocalDate,
         amount: Long = -10_000L,
-        settledOn: LocalDate? = null,
+        settled: Boolean = false,
         accountId: String = "a",
     ) = transaction(
-        id, amountCents = amount, date = date, settledOn = settledOn, accountId = accountId,
+        id, amountCents = amount, date = date, settled = settled, accountId = accountId,
         seriesId = "s", installmentNumber = 1, onNextStatement = true,
     )
 
     private val entries = listOf(
         marked("p1", LocalDate(2025, 12, 20)),
-        marked("p2", LocalDate(2025, 12, 28), amount = -5_000L, settledOn = LocalDate(2026, 1, 5)),
+        marked("p2", LocalDate(2025, 12, 28), amount = -5_000L, settled = true),
         marked("p3", LocalDate(2026, 1, 20), amount = -7_000L),
-        transaction("e1", amountCents = -2_000L, date = LocalDate(2026, 1, 10), settledOn = LocalDate(2026, 1, 10)),
+        transaction("e1", amountCents = -2_000L, date = LocalDate(2026, 1, 10), settled = true),
         transaction(
             "e2", type = TransactionType.INCOME, amountCents = 30_000L, date = LocalDate(2026, 1, 12),
-            settledOn = LocalDate(2026, 1, 12),
+            settled = true,
         ),
         transaction("e3", amountCents = -1_500L, date = LocalDate(2026, 2, 3)),
     )

@@ -209,32 +209,32 @@ internal fun sampleSnapshot(): FinanceSnapshot {
             id = "tx-$index", type = if (index % 2 == 0) TransactionType.EXPENSE else TransactionType.INCOME,
             amountCents = if (index % 2 == 0) -(index + 1) * 99L else (index + 1) * 101L,
             date = LocalDate(2026, 6, 1 + index),
-            settledOn = if (index % 3 == 0) LocalDate(2026, 6, 2 + index) else null,
+            settled = index % 3 == 0,
             accountId = "acc-1", categoryId = if (index % 2 == 0) "category-food" else "category-salary",
             description = text, excludedFromTotals = index == 4, autoSettle = index != 5,
             createdAt = STAMP, updatedAt = STAMP.plusMillis(index),
         )
     }
     transactions += FinancialTransaction(
-        "tx-transfer", TransactionType.TRANSFER, -2_500, LocalDate(2026, 7, 1), LocalDate(2026, 7, 1), "acc-1",
+        "tx-transfer", TransactionType.TRANSFER, -2_500, LocalDate(2026, 7, 1), true, "acc-1",
         counterAccountId = "acc-2", createdAt = STAMP, updatedAt = STAMP,
     )
     transactions += FinancialTransaction(
-        "tx-adjust", TransactionType.ADJUSTMENT, 777, LocalDate(2026, 7, 2), LocalDate(2026, 7, 2), "acc-1",
+        "tx-adjust", TransactionType.ADJUSTMENT, 777, LocalDate(2026, 7, 2), true, "acc-1",
         description = "Ajuste", createdAt = STAMP, updatedAt = STAMP,
     )
     transactions += FinancialTransaction(
-        "tx-dangling", TransactionType.EXPENSE, -100, LocalDate(2026, 7, 3), null, "acc-1", categoryId = "deleted-cat",
+        "tx-dangling", TransactionType.EXPENSE, -100, LocalDate(2026, 7, 3), false, "acc-1", categoryId = "deleted-cat",
         createdAt = STAMP, updatedAt = STAMP,
     )
     transactions += FinancialTransaction(
-        "occ-ser-m-2026-06", TransactionType.EXPENSE, -150_000, LocalDate(2026, 6, 5), null, "acc-1",
+        "occ-ser-m-2026-06", TransactionType.EXPENSE, -150_000, LocalDate(2026, 6, 5), false, "acc-1",
         categoryId = "category-housing", description = "Aluguel\n+ condomínio", seriesId = "ser-m",
         occurrenceMonth = YearMonth(2026, 6), createdAt = STAMP, updatedAt = STAMP,
     )
     listOf(10_001L, 10_000L, 10_000L).forEachIndexed { index, part ->
         transactions += FinancialTransaction(
-            "inst-$index", TransactionType.EXPENSE, -part, LocalDate(2026, 8 + index, 28), null, "acc-0",
+            "inst-$index", TransactionType.EXPENSE, -part, LocalDate(2026, 8 + index, 28), false, "acc-0",
             categoryId = "cat-custom", description = "TV", excludedFromTotals = true, seriesId = "ser-i",
             installmentNumber = index + 1, createdAt = STAMP, updatedAt = STAMP,
         )

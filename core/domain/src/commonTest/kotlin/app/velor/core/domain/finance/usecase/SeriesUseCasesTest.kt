@@ -22,17 +22,18 @@ import app.velor.core.testing.finance.FakeFinanceClock
 import app.velor.core.testing.finance.FakeFinancialAccountRepository
 import app.velor.core.testing.finance.FakeFinancialTransactionRepository
 import app.velor.core.testing.finance.FakeTransactionSeriesRepository
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
+import kotlin.test.assertIs
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.YearMonth
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
-import kotlin.test.assertIs
-import kotlin.test.assertNull
-import kotlin.test.assertTrue
 
 class SeriesUseCasesTest : BaseTest() {
 
@@ -122,8 +123,9 @@ class SeriesUseCasesTest : BaseTest() {
         create(installments(firstSettled = true))
 
         val stored = transactions.stored.sortedBy { it.installmentNumber }
-        assertEquals(TODAY, stored.first().settledOn)
-        assertTrue(stored.drop(1).all { it.settledOn == null })
+        assertEquals(TODAY, stored.first().date)
+        assertTrue(stored.first().settled)
+        assertTrue(stored.drop(1).all { !it.settled })
     }
 
     @Test
@@ -131,7 +133,7 @@ class SeriesUseCasesTest : BaseTest() {
         runTest {
             create(installments(firstSettled = true, accountId = "card"))
 
-            assertNull(transactions.stored.single { it.installmentNumber == 1 }.settledOn)
+            assertFalse(transactions.stored.single { it.installmentNumber == 1 }.settled)
         }
 
     @Test
@@ -177,8 +179,8 @@ class SeriesUseCasesTest : BaseTest() {
         val stored = transactions.stored.sortedBy { it.date }
         assertEquals(12, stored.size)
         assertEquals(LocalDate(2026, 6, 5), stored.first().date)
-        assertEquals(LocalDate(2026, 6, 5), stored.first().settledOn)
-        assertTrue(stored.drop(1).all { it.settledOn == null })
+        assertTrue(stored.first().settled)
+        assertTrue(stored.drop(1).all { !it.settled })
         assertTrue(stored.all { it.amountCents == 5_000L })
     }
 
@@ -204,9 +206,9 @@ class SeriesUseCasesTest : BaseTest() {
 
         assertIs<FinanceResult.Success<SavedSeries>>(result)
         val stored = transactions.stored.sortedBy { it.installmentNumber }
-        assertEquals(date, stored.first().settledOn)
+        assertTrue(stored.first().settled)
         assertEquals(date, stored.first().date)
-        assertTrue(stored.drop(1).all { it.settledOn == null })
+        assertTrue(stored.drop(1).all { !it.settled })
     }
 
     @Test
@@ -226,8 +228,8 @@ class SeriesUseCasesTest : BaseTest() {
             val stored = transactions.stored.sortedBy { it.installmentNumber }
             assertTrue(stored.all { it.onNextStatement })
             assertEquals(TODAY, stored.first().date)
-            assertEquals(TODAY, stored.first().settledOn)
-            assertTrue(stored.drop(1).all { it.settledOn == null })
+            assertTrue(stored.first().settled)
+            assertTrue(stored.drop(1).all { !it.settled })
         }
 
     @Test
@@ -235,7 +237,7 @@ class SeriesUseCasesTest : BaseTest() {
         runTest {
             create(installments(accountId = "card", afterClosing = true))
 
-            assertTrue(transactions.stored.all { it.onNextStatement && it.settledOn == null })
+            assertTrue(transactions.stored.all { it.onNextStatement && !it.settled })
         }
 
     @Test

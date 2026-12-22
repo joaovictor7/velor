@@ -144,7 +144,8 @@ class AccountUseCasesTest {
 
             assertNull(accounts.get("a")!!.settleInstallmentsFrom)
             assertEquals(listOf("p1"), accounts.settledInstallments.map { it.id })
-            assertEquals(LocalDate(2026, 5, 1), accounts.settledInstallments.single().settledOn)
+            assertEquals(LocalDate(2026, 5, 20), accounts.settledInstallments.single().date)
+            assertTrue(accounts.settledInstallments.single().settled)
         }
 
     @Test
@@ -161,7 +162,7 @@ class AccountUseCasesTest {
     @Test
     fun `GIVEN an account with a transaction WHEN deleting THEN nothing is deleted`() = runTest {
         accounts.upsert(account("a"))
-        transactions.upsert(transaction("t", settledOn = TODAY))
+        transactions.upsert(transaction("t", settled = true))
 
         assertFalse(delete("a"))
         assertEquals(1, accounts.stored.size)
@@ -194,7 +195,8 @@ class AccountUseCasesTest {
             val adjustment = assertIs<FinanceResult.Success<FinancialTransaction>>(result).value
             assertEquals(TransactionType.ADJUSTMENT, adjustment.type)
             assertEquals(5_000L, adjustment.amountCents)
-            assertEquals(TODAY, adjustment.settledOn)
+            assertEquals(TODAY, adjustment.date)
+            assertTrue(adjustment.settled)
             assertEquals(adjustment, transactions.stored.single())
         }
 
@@ -228,7 +230,7 @@ class AccountUseCasesTest {
         assertEquals(TODAY, first.today)
         assertEquals(1_000L, first.balance("a"))
 
-        transactions.upsert(transaction("t", amountCents = -300L, settledOn = TODAY))
+        transactions.upsert(transaction("t", amountCents = -300L, settled = true))
         assertEquals(700L, observeLedger().first().balance("a"))
     }
 
@@ -236,7 +238,7 @@ class AccountUseCasesTest {
     fun `GIVEN a deleted account or transaction WHEN observing THEN the ledger leaves them out`() = runTest {
         accounts.upsert(account("a"))
         accounts.upsert(account("b"))
-        transactions.upsert(transaction("t", accountId = "b", settledOn = TODAY))
+        transactions.upsert(transaction("t", accountId = "b", settled = true))
         accounts.delete("a", NOW)
         transactions.delete("t", NOW)
 

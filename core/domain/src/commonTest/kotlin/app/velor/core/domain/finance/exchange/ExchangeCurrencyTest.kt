@@ -24,13 +24,13 @@ class ExchangeCurrencyTest {
     private fun transfer(id: String, from: String, to: String, currency: String, counter: Long?) =
         FinancialTransaction(
             id = id, type = TransactionType.TRANSFER, amountCents = -1_000, date = LocalDate(2026, 7, 1),
-            settledOn = LocalDate(2026, 7, 1), accountId = from, counterAccountId = to, counterAmountCents = counter,
+            settled = true, accountId = from, counterAccountId = to, counterAmountCents = counter,
             currency = currency, createdAt = STAMP, updatedAt = STAMP,
         )
 
     private fun expense(id: String, from: String, currency: String) = FinancialTransaction(
         id = id, type = TransactionType.EXPENSE, amountCents = -500, date = LocalDate(2026, 7, 2),
-        settledOn = LocalDate(2026, 7, 2), accountId = from, categoryId = "category-food", currency = currency,
+        settled = true, accountId = from, categoryId = "category-food", currency = currency,
         createdAt = STAMP, updatedAt = STAMP,
     )
 

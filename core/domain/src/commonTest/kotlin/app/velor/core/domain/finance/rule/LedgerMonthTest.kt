@@ -17,8 +17,8 @@ class LedgerMonthTest : BaseTest() {
 
     private val paidOn = LocalDate(2026, 6, 2)
 
-    private fun income(id: String, cents: Long, date: LocalDate = TODAY, settledOn: LocalDate? = null) =
-        transaction(id, TransactionType.INCOME, cents, date, settledOn)
+    private fun income(id: String, cents: Long, date: LocalDate = TODAY, settled: Boolean = false) =
+        transaction(id, TransactionType.INCOME, cents, date, settled)
 
     private fun installment(id: String, month: Int, number: Int = 1, autoSettle: Boolean = true) = transaction(
         id,
@@ -33,9 +33,9 @@ class LedgerMonthTest : BaseTest() {
         val ledger = Ledger(
             accounts = listOf(account()),
             transactions = listOf(
-                income("in-paid", 100_000L, settledOn = paidOn),
+                income("in-paid", 100_000L, settled = true),
                 income("in-pending", 30_000L),
-                transaction("out-paid", amountCents = -40_000L, settledOn = paidOn),
+                transaction("out-paid", amountCents = -40_000L, settled = true),
                 transaction("out-pending", amountCents = -7_000L),
             ),
             today = TODAY,
@@ -56,10 +56,10 @@ class LedgerMonthTest : BaseTest() {
         val ledger = Ledger(
             accounts = listOf(account()),
             transactions = listOf(
-                transaction("may", amountCents = -1_000L, date = LocalDate(2026, 5, 31), settledOn = paidOn),
-                transaction("july", amountCents = -2_000L, date = LocalDate(2026, 7, 1), settledOn = paidOn),
-                transaction("hidden", amountCents = -4_000L, settledOn = paidOn, excludedFromTotals = true),
-                transaction("june", amountCents = -8_000L, settledOn = paidOn),
+                transaction("may", amountCents = -1_000L, date = LocalDate(2026, 5, 31), settled = true),
+                transaction("july", amountCents = -2_000L, date = LocalDate(2026, 7, 1), settled = true),
+                transaction("hidden", amountCents = -4_000L, settled = true, excludedFromTotals = true),
+                transaction("june", amountCents = -8_000L, settled = true),
             ),
             today = TODAY,
         )
@@ -103,7 +103,7 @@ class LedgerMonthTest : BaseTest() {
         assertEquals(TransactionStatus.PENDING, ledger.status(transaction("plain", date = LocalDate(2026, 6, 10))))
         assertEquals(
             TransactionStatus.SETTLED,
-            ledger.status(installment("paid", 6).copy(settledOn = paidOn)),
+            ledger.status(installment("paid", 6).copy(settled = true)),
         )
     }
 
@@ -129,7 +129,7 @@ class LedgerMonthTest : BaseTest() {
                 transaction("june-25", date = LocalDate(2026, 6, 25)),
                 transaction("march", date = LocalDate(2026, 3, 3)),
                 transaction("july", date = LocalDate(2026, 7, 1)),
-                transaction("paid", date = LocalDate(2026, 6, 1), settledOn = paidOn),
+                transaction("paid", date = LocalDate(2026, 6, 1), settled = true),
                 installment("statement", 6),
                 transaction("june-02", date = LocalDate(2026, 6, 2)),
             ),
@@ -144,8 +144,8 @@ class LedgerMonthTest : BaseTest() {
         val ledger = Ledger(
             accounts = listOf(account()),
             transactions = listOf(
-                income("salary", 100_000L, settledOn = paidOn),
-                transaction("rent", amountCents = -60_000L, settledOn = paidOn),
+                income("salary", 100_000L, settled = true),
+                transaction("rent", amountCents = -60_000L, settled = true),
                 transaction("bill", amountCents = -10_000L, date = LocalDate(2026, 6, 20)),
             ),
             today = TODAY,
@@ -159,7 +159,7 @@ class LedgerMonthTest : BaseTest() {
     fun `GIVEN the last day of the month WHEN computing free per day THEN divides by one day`() {
         val ledger = Ledger(
             accounts = listOf(account()),
-            transactions = listOf(income("salary", 9_000L, settledOn = paidOn)),
+            transactions = listOf(income("salary", 9_000L, settled = true)),
             today = LocalDate(2026, 6, 30),
         )
 
@@ -171,8 +171,8 @@ class LedgerMonthTest : BaseTest() {
         val ledger = Ledger(
             accounts = listOf(account()),
             transactions = listOf(
-                income("salary", 10_000L, settledOn = paidOn),
-                transaction("rent", amountCents = -12_000L, settledOn = paidOn),
+                income("salary", 10_000L, settled = true),
+                transaction("rent", amountCents = -12_000L, settled = true),
             ),
             today = TODAY,
         )
@@ -185,7 +185,7 @@ class LedgerMonthTest : BaseTest() {
         val ledger = Ledger(
             accounts = listOf(account()),
             transactions = listOf(
-                income("salary", 16_000L, settledOn = paidOn),
+                income("salary", 16_000L, settled = true),
                 transaction("bill", amountCents = -1_600L),
             ),
             today = TODAY,

@@ -39,34 +39,36 @@ class SetTransactionSettledUseCaseTest : BaseTest() {
 
         val result = useCase("t", settled = true)
 
-        assertEquals(TODAY, transactions.get("t")?.settledOn)
+        assertEquals(TODAY, transactions.get("t")!!.date)
+        assertTrue(transactions.get("t")!!.settled)
         undo((result as FinanceResult.Success).value)
-        assertNull(transactions.get("t")?.settledOn)
+        assertFalse(transactions.get("t")!!.settled)
     }
 
     @Test
-    fun `GIVEN a paid entry WHEN marking pending THEN the payment date is cleared`() = runTest {
-        transactions.upsert(transaction("t", settledOn = TODAY))
+    fun `GIVEN a paid entry WHEN marking pending THEN the paid mark is cleared`() = runTest {
+        transactions.upsert(transaction("t", settled = true))
 
         useCase("t", settled = false)
 
-        assertNull(transactions.get("t")?.settledOn)
+        assertFalse(transactions.get("t")!!.settled)
     }
 
     @Test
     fun `GIVEN an installment paid by hand on a settling account WHEN marking pending THEN it really is pending`() =
         runTest {
-            transactions.upsert(transaction("t", settledOn = TODAY, seriesId = "s", installmentNumber = 1))
+            transactions.upsert(transaction("t", settled = true, seriesId = "s", installmentNumber = 1))
 
             val result = useCase("t", settled = false)
 
             val stored = transactions.get("t")!!
-            assertNull(stored.settledOn)
+            assertFalse(stored.settled)
             assertFalse(stored.autoSettle)
             val ledger = Ledger(accounts.stored, listOf(stored), TODAY)
             assertEquals(TransactionStatus.PENDING, ledger.status(stored))
             undo((result as FinanceResult.Success).value)
-            assertEquals(TODAY, transactions.get("t")?.settledOn)
+            assertEquals(TODAY, transactions.get("t")!!.date)
+            assertTrue(transactions.get("t")!!.settled)
             assertTrue(transactions.get("t")!!.autoSettle)
         }
 
@@ -89,7 +91,7 @@ class SetTransactionSettledUseCaseTest : BaseTest() {
         useCase("t", settled = true)
 
         assertEquals(TODAY, transactions.get("t")?.date)
-        assertEquals(TODAY, transactions.get("t")?.settledOn)
+        assertTrue(transactions.get("t")!!.settled)
     }
 
     @Test
@@ -107,23 +109,23 @@ class SetTransactionSettledUseCaseTest : BaseTest() {
                 val result = useCase(id, settled = true)
 
                 val stored = transactions.get(id)!!
-                assertEquals(date, stored.settledOn)
+                assertTrue(stored.settled)
                 assertEquals(date, stored.date)
                 assertEquals(index == 1, stored.onNextStatement)
                 assertIs<FinanceResult.Success<*>>(result)
                 undo((result as FinanceResult.Success).value)
-                assertNull(transactions.get(id)?.settledOn)
+                assertFalse(transactions.get(id)!!.settled)
             }
         }
 
     @Test
     fun `GIVEN an installment paid ahead WHEN marking pending THEN it is pending with the same date`() = runTest {
         val date = TODAY.plus(1, DateTimeUnit.MONTH)
-        transactions.upsert(transaction("t", date = date, settledOn = TODAY, seriesId = "s", installmentNumber = 2))
+        transactions.upsert(transaction("t", date = date, settled = true, seriesId = "s", installmentNumber = 2))
 
         useCase("t", settled = false)
 
-        assertNull(transactions.get("t")?.settledOn)
+        assertFalse(transactions.get("t")!!.settled)
         assertEquals(date, transactions.get("t")?.date)
     }
 
@@ -141,7 +143,7 @@ class SetTransactionSettledUseCaseTest : BaseTest() {
 
     @Test
     fun `GIVEN an adjustment or a missing entry WHEN marking THEN it fails`() = runTest {
-        transactions.upsert(transaction("adj", TransactionType.ADJUSTMENT, 500L, settledOn = TODAY))
+        transactions.upsert(transaction("adj", TransactionType.ADJUSTMENT, 500L, settled = true))
 
         assertEquals(FinanceError.NotEditableTransaction, (useCase("adj", false) as FinanceResult.Failure).error)
         assertIs<FinanceResult.Failure>(useCase("none", true))
@@ -149,13 +151,14 @@ class SetTransactionSettledUseCaseTest : BaseTest() {
 
     @Test
     fun `GIVEN an entry already in the asked state WHEN marking again THEN nothing is written`() = runTest {
-        transactions.upsert(transaction("t", settledOn = TODAY.minus(3, DateTimeUnit.DAY)))
+        val paid = transaction("t", date = TODAY.minus(3, DateTimeUnit.DAY), settled = true)
+        transactions.upsert(paid)
 
         val result = useCase("t", settled = true)
 
         assertEquals(FinanceError.NoChange, (result as FinanceResult.Failure).error)
-        assertEquals(TODAY.minus(3, DateTimeUnit.DAY), transactions.get("t")?.settledOn)
-        transactions.upsert(transaction("p", settledOn = null))
+        assertEquals(paid, transactions.get("t"))
+        transactions.upsert(transaction("p", settled = false))
         assertEquals(FinanceError.NoChange, (useCase("p", settled = false) as FinanceResult.Failure).error)
     }
 
@@ -183,7 +186,7 @@ class SetTransactionSettledUseCaseTest : BaseTest() {
 
                 val stored = transactions.get(id)!!
                 assertEquals(date, stored.date, id)
-                assertEquals(date, stored.settledOn, id)
+                assertTrue(stored.settled, id)
                 assertEquals(next, stored.onNextStatement, id)
                 undo((result as FinanceResult.Success).value)
                 assertEquals(pending, transactions.get(id), id)
@@ -198,7 +201,7 @@ class SetTransactionSettledUseCaseTest : BaseTest() {
         useCase("t", settled = true)
 
         assertEquals(TODAY, transactions.get("t")?.date)
-        assertEquals(TODAY, transactions.get("t")?.settledOn)
+        assertTrue(transactions.get("t")!!.settled)
     }
 
     @Test
@@ -222,7 +225,7 @@ class SetTransactionSettledUseCaseTest : BaseTest() {
         val result = useCase("t", settled = true, overduePayment = OverduePayment.ON_ITS_DATE)
 
         assertEquals(date, transactions.get("t")?.date)
-        assertEquals(date, transactions.get("t")?.settledOn)
+        assertTrue(transactions.get("t")!!.settled)
         undo((result as FinanceResult.Success).value)
         assertEquals(overdue, transactions.get("t"))
     }
@@ -242,7 +245,7 @@ class SetTransactionSettledUseCaseTest : BaseTest() {
 
             val stored = transactions.get("m")!!
             assertEquals(TODAY, stored.date)
-            assertEquals(TODAY, stored.settledOn)
+            assertTrue(stored.settled)
             assertEquals(YearMonth(2026, 5), stored.occurrenceMonth)
             undo((result as FinanceResult.Success).value)
             assertEquals(overdue, transactions.get("m"))
@@ -271,7 +274,7 @@ class SetTransactionSettledUseCaseTest : BaseTest() {
 
             val stored = transactions.get(entry.id)!!
             assertEquals(TODAY, stored.date, entry.id)
-            assertEquals(TODAY, stored.settledOn, entry.id)
+            assertTrue(stored.settled, entry.id)
             assertEquals(entry.occurrenceMonth, stored.occurrenceMonth, entry.id)
             undo((result as FinanceResult.Success).value)
             assertEquals(entry, transactions.get(entry.id), entry.id)
