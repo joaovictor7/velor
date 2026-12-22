@@ -32,6 +32,8 @@ import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.tooling.preview.PreviewLightDark
+import app.velor.core.designsystem.extension.dismissOnOutsideTouch
+import app.velor.core.designsystem.extension.keepOpenOnTouch
 import app.velor.core.designsystem.component.amount.AmountKeypad
 import app.velor.core.designsystem.component.button.Button
 import app.velor.core.designsystem.component.button.IconButton
@@ -207,11 +209,19 @@ internal fun TransactionEditScreen(
     } else {
         { ContentContainer(maxWidth = VelorTheme.sizing.maxWidthContent, header = header) }
     }
-    AppScaffold(topBar = topBar) {
+    val dismissKeypad = Modifier.dismissOnOutsideTouch(
+        isOpen = { ready && uiState.keypadVisible },
+        onDismiss = { onExecuteIntent(TransactionEditIntent.SetKeypadVisible(false)) },
+        scrollDismisses = { !(compactHeight && showKeypad) },
+    )
+    AppScaffold(modifier = dismissKeypad, topBar = topBar) {
         ContentContainer(modifier = Modifier.fillMaxSize().imePadding(), maxWidth = VelorTheme.sizing.maxWidthContent) {
             Column(modifier = Modifier.fillMaxSize()) {
                 if (ready && uiState.keypadVisible) {
-                    Box(modifier = Modifier.padding(bottom = VelorTheme.spacing.md)) {
+                    Box(
+                        modifier = Modifier.fillMaxWidth().keepOpenOnTouch(showKeypad)
+                            .padding(bottom = VelorTheme.spacing.md),
+                    ) {
                         AmountSection(
                             uiState = uiState,
                             requester = errorScroll.getValue(EntryField.Amount),
@@ -236,7 +246,7 @@ internal fun TransactionEditScreen(
                 ) {
                     if (headerInScroll) HeaderSlot(header)
                     Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.md)) {
-                        if (ready && compactHeight && showKeypad) keypad(Modifier)
+                        if (ready && compactHeight && showKeypad) keypad(Modifier.keepOpenOnTouch())
                         when (uiState.status) {
                             EntryStatus.Loading -> Unit
                             EntryStatus.Ready -> EntryBody(
@@ -275,8 +285,10 @@ internal fun TransactionEditScreen(
                     }
                 }
                 if (ready && !compactHeight && !typingQuick) {
-                    if (showKeypad) keypad(Modifier.padding(top = VelorTheme.spacing.sm))
-                    saveButton()
+                    Column(modifier = Modifier.keepOpenOnTouch(showKeypad)) {
+                        if (showKeypad) keypad(Modifier.padding(top = VelorTheme.spacing.sm))
+                        saveButton()
+                    }
                 }
             }
         }
