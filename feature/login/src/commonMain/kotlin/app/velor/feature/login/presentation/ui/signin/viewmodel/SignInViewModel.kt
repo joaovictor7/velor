@@ -50,7 +50,7 @@ internal class SignInViewModel(
     }
 
     override fun signIn(email: String, password: String) {
-        if (_uiState.value.isLoading || !email.isValidEmail() || password.isEmpty()) return
+        if (_uiState.value.isBusy || !email.isValidEmail() || password.isEmpty()) return
         _uiState.update { it.setLoading(true).setError(null) }
         viewModelScope.launch {
             asyncTaskUtils.runAsyncTask(
@@ -63,13 +63,16 @@ internal class SignInViewModel(
     }
 
     override fun forgotPassword(email: String) {
+        if (_uiState.value.isBusy) return
         if (!email.isValidEmail()) {
             viewModelScope.launch { messenger.show(LoginMessage.EnterEmail) }
             return
         }
+        _uiState.update { it.setSendingReset(true) }
         viewModelScope.launch {
             asyncTaskUtils.runAsyncTask(
                 onError = { error -> messenger.show(error.toResetFailureMessage()) },
+                onCompletion = { _uiState.update { it.setSendingReset(false) } },
             ) {
                 sendPasswordResetUseCase(email)
                 messenger.show(LoginMessage.ResetSent(email.trim()))
