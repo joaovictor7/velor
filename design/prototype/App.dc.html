@@ -103,6 +103,7 @@ body{margin:0}
 </sc-if>
 
 <sc-if value="{{isExtrato}}" hint-placeholder-val="{{ false }}">
+<div aria-hidden="true" style="position:sticky;top:0;z-index:3;height:44px;margin-bottom:-44px;background:var(--bg)"></div>
 <div class="pg">
   <div class="hd">
     <h1 class="t1">Extrato</h1>
@@ -124,8 +125,8 @@ body{margin:0}
   <div style="display:flex;flex-direction:column">
     <sc-for list="{{groups}}" as="g" hint-placeholder-count="3">
       <div data-dia="{{g.n}}" style="display:flex;flex-direction:column">
-        <sc-if value="{{g.today}}" hint-placeholder-val="{{ false }}"><div data-hoje="1" style="display:flex;align-items:center;gap:8px;padding:18px 0 8px;border-bottom:2px solid var(--pri)"><span class="m" style="background:var(--pri);color:var(--onPri);font-size:11px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;padding:4px 8px;border-radius:6px">{{g.day}}</span><span style="flex:1"></span><span class="m" style="font-size:12px;color:var(--mut)">saldo {{saldo}}</span></div></sc-if>
-        <sc-if value="{{g.notToday}}" hint-placeholder-val="{{ true }}"><div style="display:flex;justify-content:space-between;gap:12px;padding:14px 2px 6px;border-bottom:1px solid var(--line)"><span class="k" style="min-width:0">{{g.day}}</span><span class="m" style="flex:none;font-size:12px;color:var(--mut)">{{g.total}}</span></div></sc-if>
+        <sc-if value="{{g.today}}" hint-placeholder-val="{{ false }}"><div data-hoje="1" style="position:sticky;top:44px;z-index:2;background:var(--bg);display:flex;align-items:center;gap:12px;padding:12px 2px 6px;border-bottom:2px solid var(--pri)"><sc-if value="{{g.isDay}}" hint-placeholder-val="{{ true }}"><span class="m" style="width:36px;flex:none;box-sizing:border-box;text-align:center;font-size:20px;line-height:28px;font-weight:700;letter-spacing:-.02em;border-radius:8px;background:{{g.nBg}};color:{{g.nFg}}">{{g.num}}</span></sc-if><span role="heading" aria-level="2" aria-label="{{g.aria}}" style="flex:1;min-width:0;font-size:14px;color:var(--mut)"><span style="font-weight:600;color:var(--ink)">{{g.rel}}</span>{{g.wk}}</span><span class="m" style="flex:none;font-size:12px;color:var(--mut)">saldo {{saldo}}</span></div></sc-if>
+        <sc-if value="{{g.notToday}}" hint-placeholder-val="{{ true }}"><div style="position:sticky;top:44px;z-index:2;background:var(--bg);display:flex;align-items:center;gap:12px;padding:12px 2px 6px;border-bottom:1px solid var(--line)"><sc-if value="{{g.isDay}}" hint-placeholder-val="{{ true }}"><span class="m" style="width:36px;flex:none;box-sizing:border-box;text-align:center;font-size:20px;line-height:28px;font-weight:700;letter-spacing:-.02em;border-radius:8px;background:{{g.nBg}};color:{{g.nFg}}">{{g.num}}</span></sc-if><span role="heading" aria-level="2" aria-label="{{g.aria}}" style="flex:1;min-width:0;font-size:14px;color:var(--mut)"><span style="font-weight:600;color:var(--ink)">{{g.rel}}</span>{{g.wk}}</span><span class="m" style="flex:none;font-size:12px;color:var(--mut)">{{g.total}}</span></div></sc-if>
         <sc-if value="{{g.empty}}" hint-placeholder-val="{{ false }}"><p style="margin:0;padding:14px 2px;font-size:14px;color:var(--mut)">Nada lançado hoje.</p></sc-if>
         <sc-for list="{{g.rows}}" as="r" hint-placeholder-count="2">
           <div class="ln" style="padding:0 2px;gap:6px">
@@ -894,15 +895,21 @@ class Component extends DCLogic {
     if (s.pfWait !== ps.pfWait) this.tickPf();
     if (s.toast && s.toast !== ps.toast) { clearTimeout(this.tt); this.tt = setTimeout(() => this.setState({ toast: null }), 4500); }
   }
-  goHoje() { if (this.noTopo) { this.noTopo = false; this.didHoje = true; return; } const sc = this.sc; if (!sc) return; const el = sc.querySelector('[data-hoje]'); if (el) sc.scrollTop = Math.max(0, el.offsetTop - 12); this.didHoje = true; this.exScroll = sc.scrollTop; this.checkPill(); }
-  goDia(n) { const sc = this.sc; if (!sc) return; const el = sc.querySelector('[data-dia="' + n + '"]'); if (el) sc.scrollTop = Math.max(0, el.offsetTop - 4); this.didHoje = true; this.exScroll = sc.scrollTop; this.setState({ dia: null }); this.checkPill(); }
+  grupoHoje() { const h = this.sc && this.sc.querySelector('[data-hoje]'); return h ? h.closest('[data-dia]') : null; }
+  goHoje() { if (this.noTopo) { this.noTopo = false; this.didHoje = true; return; } const sc = this.sc; if (!sc) return; const el = this.grupoHoje(); if (el) sc.scrollTop = Math.max(0, el.offsetTop - 44); this.didHoje = true; this.exScroll = sc.scrollTop; this.checkPill(); }
+  goDia(n) { const sc = this.sc; if (!sc) return; const el = sc.querySelector('[data-dia="' + n + '"]'); if (el) sc.scrollTop = Math.max(0, el.offsetTop - 44); this.didHoje = true; this.exScroll = sc.scrollTop; this.setState({ dia: null }); this.checkPill(); }
   checkPill() {
-    const sc = this.sc, el = sc && sc.querySelector('[data-hoje]'); let p = null;
-    if (el && this.state.screen === 'extrato') { if (el.offsetTop + el.offsetHeight < sc.scrollTop) p = 'up'; else if (el.offsetTop > sc.scrollTop + sc.clientHeight - 20) p = 'down'; }
+    const sc = this.sc, el = this.grupoHoje(); let p = null;
+    if (el && this.state.screen === 'extrato') { if (el.offsetTop + el.offsetHeight < sc.scrollTop + 44) p = 'up'; else if (el.offsetTop > sc.scrollTop + sc.clientHeight - 20) p = 'down'; }
     if (sc && this.state.screen === 'extrato') this.exScroll = sc.scrollTop;
     if (p !== this.state.pill) this.setState({ pill: p });
   }
   fmt(v) { const s = Math.abs(v).toFixed(2).split('.'); return s[0].replace(/\B(?=(\d{3})+(?!\d))/g, '.') + ',' + s[1]; }
+  dayHead(n, c) {
+    const wk = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'][(n + 1) % 7], rel = { 17: 'Ontem', 18: 'Hoje', 19: 'Amanhã' }[n] || '', on = n === 18;
+    if (n === 'ant') return { isDay: false, num: '', rel: 'Compras de novembro', wk: '', aria: 'Compras de novembro', nBg: '', nFg: '' };
+    return { isDay: true, num: String(n), rel, wk: rel ? ', ' + wk : wk, aria: (rel ? rel + ', ' : '') + wk + ', ' + n + ' de dezembro', nBg: on ? c.pri : 'transparent', nFg: on ? c.onPri : c.ink };
+  }
   wd(n) { return ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'][(n + 1) % 7]; }
   coins() { return [['BRL', 'R$', 'Real brasileiro'], ['USD', 'US$', 'Dólar americano'], ['EUR', '€', 'Euro'], ['GBP', '£', 'Libra esterlina'], ['CAD', 'C$', 'Dólar canadense'], ['AUD', 'A$', 'Dólar australiano'], ['CHF', 'CHF', 'Franco suíço'], ['ARS', 'AR$', 'Peso argentino']]; }
   coin(id) { const k = this.coins().find((x) => x[0] === id) || [id, id, id]; return { id, sy: k[1], n: k[2] }; }
@@ -1244,7 +1251,7 @@ class Component extends DCLogic {
       const xs = tx.filter((x) => (n === 'ant' ? x.ant : x.n === n && !x.ant) && keep(x) && match(x)), today = n === 18;
       const inSum = xs.filter((x) => !x.fora && !x.prox), sumOf = (k) => inSum.filter((x) => curOf(x) === k).reduce((t, x) => t + x.v, 0), hasMain = inSum.some((x) => curOf(x) === main);
       const sums = (hasMain ? [sgn(sumOf(main)) + f(sumOf(main))] : []).concat([...new Set(inSum.map(curOf))].filter((k) => k !== main).map((k) => sgn(sumOf(k)) + sy(k) + f(sumOf(k)))).join(' · ');
-      return { n: String(n), day: today ? 'Hoje · ' + this.wd(n).toLowerCase() + ' 18' : n === 'ant' ? 'Compras de novembro' : this.wd(n) + ' ' + pad(n), today: today && !ql2, notToday: !today || !!ql2,
+      return { ...this.dayHead(n, c), n: String(n), day: today ? 'Hoje · ' + this.wd(n).toLowerCase() + ' 18' : n === 'ant' ? 'Compras de novembro' : this.wd(n) + ' ' + pad(n), today: today && !ql2, notToday: !today || !!ql2,
         empty: today && !ql2 && xs.length === 0, rows: xs.map(row), total: xs.length && !h ? sums : '' };
     }).filter((g) => (g.today) || g.rows.length);
     const filters = [['tudo', 'Tudo', '', ''], ['pend', 'A resolver', this.stIcons().hora, c.mut], ['ent', 'Entradas', this.typeIcons().entrada, c.tin], ['sai', 'Saídas', this.typeIcons().saida, c.tout]].map(([id, label, ic, col]) => Object.assign({ label, ic, has: !!ic, ifg: s.filter === id ? c.onPri : col, pick: () => set({ filter: id }) }, chip(s.filter === id)));

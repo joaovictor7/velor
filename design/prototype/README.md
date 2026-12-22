@@ -40,6 +40,9 @@ de layout são feitas aqui e depois levadas ao canvas.
   da compra, que vira a nova soma. Quantidade de parcelas e tipo são da compra e não mudam.
 - Lançamento avulso tem "Repetir" no mesmo lugar do lançamento novo e, ao virar parcelado, passa a ser a 1ª parcela. No
   ajuste de saldo mudam valor, data e descrição; a conta fica apagada.
+- **Datas no extrato:** o número do dia é o elemento forte do cabeçalho, alinhado com os ícones; o dia da semana fica ao
+  lado, alinhado com os nomes. Hoje tem o número preenchido, e "Hoje", "Ontem" e "Amanhã" aparecem por extenso. O
+  cabeçalho do dia visível fica preso no topo ao rolar, no celular e na web.
 - **Escolher mês:** tocar no nome do mês abre o ano com os 12 meses (folha no celular, janela junto do botão na web). O mês
   aberto fica preenchido e o atual, contornado. Fora do mês atual aparece o botão para voltar. As setas continuam iguais.
 - **Livre por dia:** o cartão diz só "por 14 dias". Ao tocar, uma folha (no computador, uma janela) mostra a conta: o que
