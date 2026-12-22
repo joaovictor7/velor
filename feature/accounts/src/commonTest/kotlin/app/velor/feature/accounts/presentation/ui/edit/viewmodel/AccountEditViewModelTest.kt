@@ -1,6 +1,7 @@
 package app.velor.feature.accounts.presentation.ui.edit.viewmodel
 
 import kotlin.time.Instant
+import androidx.lifecycle.ViewModelStore
 import app.velor.core.analytic.sender.AnalyticSender
 import app.velor.core.domain.finance.model.AccountKind
 import app.velor.core.domain.finance.model.AmountKey
@@ -1715,5 +1716,172 @@ class AccountEditViewModelTest : BaseTest() {
         assertFalse(state.deleting)
         gate.complete(Unit)
         assertFalse(state.busy)
+    }
+
+    @Test
+    fun `GIVEN an unchanged form WHEN archiving THEN it writes and announces and leaves`() = runTest {
+        givenAccount()
+        val viewModel = create("a")
+
+        viewModel.toggleArchive()
+
+        assertFalse(state.discardConfirmVisible)
+        assertEquals(TEST_NOW, stored().archivedAt)
+        assertEquals(listOf(AccountMessage.Archived), messages)
+        assertTrue(state.leaving)
+        assertFalse(state.closed)
+    }
+
+    @Test
+    fun `GIVEN a changed form WHEN archiving is cancelled THEN nothing is archived even after a later discard`() =
+        runTest {
+            givenAccount()
+            val viewModel = create("a")
+            viewModel.setName("Digitado")
+
+            viewModel.toggleArchive()
+
+            assertTrue(state.discardConfirmVisible)
+            assertNull(stored().archivedAt)
+            assertTrue(messages.isEmpty())
+
+            viewModel.keepEditing()
+
+            assertFalse(state.discardConfirmVisible)
+            assertEquals("Digitado", state.form.name)
+            assertNull(stored().archivedAt)
+            assertFalse(state.leaving)
+
+            viewModel.requestClose()
+            viewModel.discard()
+
+            assertTrue(state.closed)
+            assertFalse(state.leaving)
+            assertNull(stored().archivedAt)
+            assertTrue(messages.isEmpty())
+        }
+
+    @Test
+    fun `GIVEN a changed form WHEN the discard is confirmed for archiving THEN it leaves without closing`() = runTest {
+        givenAccount()
+        val viewModel = create("a")
+        viewModel.setName("Digitado")
+        viewModel.toggleArchive()
+
+        viewModel.discard()
+
+        assertEquals(TEST_NOW, stored().archivedAt)
+        assertEquals("Conta a", stored().name)
+        assertTrue(state.leaving)
+        assertFalse(state.closed)
+        assertFalse(state.discardConfirmVisible)
+    }
+
+    @Test
+    fun `GIVEN the write fails WHEN the discard is confirmed for archiving THEN it stays with the typed form`() =
+        runTest {
+            givenAccount()
+            val viewModel = create("a")
+            viewModel.setName("Digitado")
+            viewModel.toggleArchive()
+            accounts.failure = IllegalStateException("disk")
+
+            viewModel.discard()
+
+            assertEquals(listOf(AccountMessage.Failed), messages)
+            assertFalse(state.leaving)
+            assertFalse(state.closed)
+            assertFalse(state.busy)
+            assertFalse(state.discardConfirmVisible)
+            assertEquals("Digitado", state.form.name)
+            assertTrue(state.dirty)
+        }
+
+    @Test
+    fun `GIVEN an archived account WHEN unarchiving unchanged THEN it neither leaves nor asks to discard`() = runTest {
+        accounts.upsert(testAccount("a", archived = true))
+        val viewModel = create("a")
+
+        viewModel.toggleArchive()
+
+        assertNull(stored().archivedAt)
+        assertFalse(state.leaving)
+        assertFalse(state.discardConfirmVisible)
+    }
+
+    @Test
+    fun `GIVEN an archived account with changes WHEN unarchiving THEN it neither leaves nor asks to discard`() =
+        runTest {
+            accounts.upsert(testAccount("a", archived = true))
+            val viewModel = create("a")
+            viewModel.setName("Digitado")
+
+            viewModel.toggleArchive()
+
+            assertNull(stored().archivedAt)
+            assertEquals("Conta a", stored().name)
+            assertEquals("Digitado", state.form.name)
+            assertFalse(state.leaving)
+            assertFalse(state.discardConfirmVisible)
+        }
+
+    @Test
+    fun `GIVEN the screen leaving WHEN closing or toggling the archive again THEN both are ignored`() = runTest {
+        givenAccount()
+        val viewModel = create("a")
+        viewModel.toggleArchive()
+
+        viewModel.requestClose()
+        viewModel.toggleArchive()
+
+        assertTrue(state.leaving)
+        assertFalse(state.closed)
+        assertFalse(state.discardConfirmVisible)
+        assertEquals(TEST_NOW, stored().archivedAt)
+        assertEquals(listOf(AccountMessage.Archived), messages)
+    }
+
+    @Test
+    fun `GIVEN a changed form WHEN deleting THEN it leaves without asking to discard`() = runTest {
+        givenAccount()
+        val viewModel = create("a")
+        viewModel.setName("Digitado")
+
+        viewModel.requestDelete()
+        viewModel.confirmDelete()
+
+        assertTrue(state.leaving)
+        assertFalse(state.dirty)
+        assertFalse(state.discardConfirmVisible)
+        assertFalse(state.closed)
+        assertTrue(accounts.stored.isEmpty())
+    }
+
+    @Test
+    fun `GIVEN the screen gone after archiving WHEN undoing THEN the account is restored`() = runTest {
+        givenAccount()
+        val viewModel = create("a")
+        val store = ViewModelStore().apply { put("edit", viewModel) }
+        viewModel.toggleArchive()
+
+        store.clear()
+        messenger.shown.single().undo?.invoke()
+
+        assertNull(stored().archivedAt)
+    }
+
+    @Test
+    fun `GIVEN the screen gone after deleting WHEN undoing THEN the account is restored`() = runTest {
+        givenAccount()
+        val viewModel = create("a")
+        val store = ViewModelStore().apply { put("edit", viewModel) }
+        viewModel.requestDelete()
+        viewModel.confirmDelete()
+        assertTrue(accounts.stored.isEmpty())
+
+        store.clear()
+        messenger.shown.single().undo?.invoke()
+
+        assertEquals("Conta a", stored().name)
     }
 }
