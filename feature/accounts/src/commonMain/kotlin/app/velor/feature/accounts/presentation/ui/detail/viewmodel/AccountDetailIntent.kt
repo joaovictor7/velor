@@ -55,16 +55,4 @@ internal sealed interface AccountDetailIntent : Intent<AccountDetailIntentReceiv
     data object ToggleArchive : AccountDetailIntent {
         override fun execute(intentReceiver: AccountDetailIntentReceiver) = intentReceiver.toggleArchive()
     }
-
-    data object RequestDelete : AccountDetailIntent {
-        override fun execute(intentReceiver: AccountDetailIntentReceiver) = intentReceiver.requestDelete()
-    }
-
-    data object DismissDelete : AccountDetailIntent {
-        override fun execute(intentReceiver: AccountDetailIntentReceiver) = intentReceiver.dismissDelete()
-    }
-
-    data object ConfirmDelete : AccountDetailIntent {
-        override fun execute(intentReceiver: AccountDetailIntentReceiver) = intentReceiver.confirmDelete()
-    }
 }

@@ -30,6 +30,15 @@ import app.velor.feature.accounts.presentation.testAccount
 import app.velor.feature.accounts.presentation.testTransaction
 import dev.mokkery.MockMode
 import dev.mokkery.mock
+import app.velor.core.domain.finance.model.SeriesKind
+import app.velor.core.domain.finance.model.TransactionSeries
+import app.velor.core.domain.finance.rule.SeriesWrite
+import app.velor.core.domain.finance.usecase.ArchiveAccountUseCase
+import app.velor.core.domain.finance.usecase.DeleteAccountUseCase
+import app.velor.core.domain.finance.usecase.ObserveLedgerUseCase
+import app.velor.core.testing.finance.FakeLedgerReadingRepository
+import app.velor.core.testing.finance.FakeTransactionSeriesRepository
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
@@ -51,6 +60,17 @@ class AccountEditViewModelTest : BaseTest() {
     private val analyticSender = mock<AnalyticSender>(MockMode.autoUnit)
     private val ids = SequentialIdGenerator()
     private val messenger = RecordingMessenger<AccountMessage>()
+    private val series = FakeTransactionSeriesRepository()
+    private val dispatcher = UnconfinedTestDispatcher()
+
+    private fun observeLedger() =
+        ObserveLedgerUseCase(FakeLedgerReadingRepository(accounts, transactions), clock, dispatcher)
+
+    private suspend fun givenAccount() {
+        accounts.upsert(testAccount("a", openingBalanceCents = 10_000L))
+    }
+
+    private val messages get() = messenger.shown.map { it.message }
 
     private fun viewModel(accountId: String? = null) = AccountEditViewModel(
         accountId = accountId,
@@ -59,9 +79,14 @@ class AccountEditViewModelTest : BaseTest() {
         institutionRepository = institutions,
         principalCurrency = principal,
         saveAccount = SaveAccountUseCase(accounts, transactions, clock, ids),
+        archiveAccount = ArchiveAccountUseCase(accounts, clock),
+        deleteAccount = DeleteAccountUseCase(accounts, transactions, series, clock),
+        observeLedger = observeLedger(),
+        series = series,
         clock = clock,
         ids = ids,
         messenger = messenger,
+        computation = dispatcher,
         asyncTaskUtils = AsyncTaskUtils(analyticSender, AccountEditScreenAnalytic),
     )
 
@@ -721,9 +746,14 @@ class AccountEditViewModelTest : BaseTest() {
             institutionRepository = institutions,
             principalCurrency = principal,
             saveAccount = SaveAccountUseCase(gated, transactions, clock, ids),
+            archiveAccount = ArchiveAccountUseCase(gated, clock),
+            deleteAccount = DeleteAccountUseCase(gated, transactions, series, clock),
+            observeLedger = observeLedger(),
+            series = series,
             clock = clock,
             ids = ids,
             messenger = messenger,
+            computation = dispatcher,
             asyncTaskUtils = AsyncTaskUtils(analyticSender, AccountEditScreenAnalytic),
         )
         viewModel.setName("Nubank")
@@ -786,9 +816,14 @@ class AccountEditViewModelTest : BaseTest() {
                 institutionRepository = institutions,
                 principalCurrency = principal,
                 saveAccount = SaveAccountUseCase(accounts, transactions, clock, ids),
+                archiveAccount = ArchiveAccountUseCase(accounts, clock),
+                deleteAccount = DeleteAccountUseCase(accounts, transactions, series, clock),
+                observeLedger = observeLedger(),
+                series = series,
                 clock = clock,
                 ids = ids,
                 messenger = messenger,
+                computation = dispatcher,
                 asyncTaskUtils = AsyncTaskUtils(analyticSender, AccountEditScreenAnalytic),
             )
             assertTrue(viewModel.uiState.value.loadFailed)
@@ -1008,9 +1043,14 @@ class AccountEditViewModelTest : BaseTest() {
                 institutionRepository = institutions,
                 principalCurrency = principal,
                 saveAccount = SaveAccountUseCase(accounts, transactions, clock, ids),
+                archiveAccount = ArchiveAccountUseCase(accounts, clock),
+                deleteAccount = DeleteAccountUseCase(accounts, transactions, series, clock),
+                observeLedger = observeLedger(),
+                series = series,
                 clock = clock,
                 ids = ids,
                 messenger = messenger,
+                computation = dispatcher,
                 asyncTaskUtils = AsyncTaskUtils(analyticSender, AccountEditScreenAnalytic),
             )
 
@@ -1189,5 +1229,86 @@ class AccountEditViewModelTest : BaseTest() {
 
         viewModel.setInstitutionQuery("   ")
         assertFalse(state.offersTypedName)
+    }
+
+    @Test
+    fun `GIVEN an account with transactions WHEN asking to delete THEN the confirmation never opens`() = runTest {
+        givenAccount()
+        transactions.upsert(testTransaction("t", "a"))
+        val viewModel = create("a")
+
+        viewModel.requestDelete()
+
+        assertFalse(state.canDelete)
+        assertFalse(state.deleteConfirmVisible)
+    }
+
+    @Test
+    fun `GIVEN an account without transactions WHEN confirming the delete THEN it is deleted and Desfazer restores it`() =
+        runTest {
+            givenAccount()
+            val viewModel = create("a")
+
+            viewModel.requestDelete()
+            assertTrue(state.deleteConfirmVisible)
+            viewModel.confirmDelete()
+
+            assertEquals(listOf(AccountMessage.Deleted), messages)
+            assertTrue(state.deleted)
+            assertTrue(accounts.stored.isEmpty())
+            assertFalse(state.deleteConfirmVisible)
+            assertFalse(state.busy)
+
+            messenger.shown.single().undo?.invoke()
+            assertEquals(listOf("a"), accounts.stored.map { it.id })
+        }
+
+    @Test
+    fun `GIVEN the confirmation open WHEN dismissing THEN the account stays`() = runTest {
+        givenAccount()
+        val viewModel = create("a")
+        viewModel.requestDelete()
+
+        viewModel.dismissDelete()
+
+        assertFalse(state.deleteConfirmVisible)
+        assertEquals(1, accounts.stored.size)
+    }
+
+    @Test
+    fun `GIVEN a transaction arrives after the confirmation opened WHEN confirming THEN the delete is blocked`() =
+        runTest {
+            givenAccount()
+            val viewModel = create("a")
+            viewModel.requestDelete()
+            transactions.upsert(testTransaction("t", "a"))
+
+            viewModel.confirmDelete()
+
+            assertEquals(listOf(AccountMessage.DeleteBlocked), messages)
+            assertFalse(state.deleted)
+            assertEquals(1, accounts.stored.size)
+            assertFalse(state.busy)
+        }
+
+    @Test
+    fun `GIVEN a recurring series on the account WHEN confirming the delete THEN the delete is blocked`() = runTest {
+        givenAccount()
+        series.apply(
+            SeriesWrite(
+                series = TransactionSeries(
+                    id = "s", kind = SeriesKind.MONTHLY, accountId = "a", categoryId = "c", amountCents = 1_000L,
+                    startDate = TEST_TODAY, createdAt = TEST_NOW, updatedAt = TEST_NOW,
+                ),
+                at = TEST_NOW,
+            ),
+        )
+        val viewModel = create("a")
+        viewModel.requestDelete()
+
+        viewModel.confirmDelete()
+
+        assertEquals(listOf(AccountMessage.DeleteBlocked), messages)
+        assertEquals(1, accounts.stored.size)
     }
 }

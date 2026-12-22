@@ -4,9 +4,7 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.Flow
 import app.velor.feature.accounts.presentation.message.AccountMessage
 import app.velor.core.designsystem.component.ledger.LedgerEntryStatus
-import app.velor.core.domain.finance.rule.SeriesWrite
 import app.velor.core.domain.finance.repository.FinancialAccountRepository
-import app.velor.core.domain.finance.model.SeriesKind
 import app.velor.core.domain.finance.model.FinancialAccount
 import app.cash.turbine.test
 import app.velor.core.analytic.sender.AnalyticSender
@@ -16,7 +14,6 @@ import app.velor.core.domain.finance.model.TransactionType
 import app.velor.core.domain.finance.model.TransactionSeries
 import app.velor.core.domain.finance.usecase.AdjustAccountBalanceUseCase
 import app.velor.core.domain.finance.usecase.ArchiveAccountUseCase
-import app.velor.core.domain.finance.usecase.DeleteAccountUseCase
 import app.velor.core.domain.finance.usecase.ObserveLedgerUseCase
 import app.velor.core.router.model.NavigationModel
 import app.velor.core.router.navkey.accounts.AccountEditNavKey
@@ -68,9 +65,7 @@ class AccountDetailViewModelTest : BaseTest() {
         analyticSender = analyticSender,
         observeLedger = ObserveLedgerUseCase(FakeLedgerReadingRepository(accounts, transactions), clock, dispatcher),
         institutionRepository = institutions,
-        accounts = accounts,
         transactions = transactions,
-        deleteAccount = DeleteAccountUseCase(accounts, transactions, series, clock),
         archiveAccount = ArchiveAccountUseCase(accounts, clock),
         adjustAccountBalance = AdjustAccountBalanceUseCase(accounts, transactions, clock, SequentialIdGenerator()),
         categories = FakeCategoryRepository(),
@@ -104,7 +99,6 @@ class AccountDetailViewModelTest : BaseTest() {
 
         assertEquals(DetailStatus.Ready, state.status)
         assertEquals(10_000L, state.account?.balanceCents)
-        assertTrue(state.canDelete)
         assertNull(state.adjust)
     }
 
@@ -299,88 +293,6 @@ class AccountDetailViewModelTest : BaseTest() {
     }
 
     @Test
-    fun `GIVEN an account with transactions WHEN asking to delete THEN the confirmation never opens`() = runTest {
-        givenAccount()
-        transactions.upsert(testTransaction("t", "a"))
-        val viewModel = viewModel()
-
-        viewModel.requestDelete()
-
-        assertFalse(viewModel.uiState.value.canDelete)
-        assertFalse(viewModel.uiState.value.deleteConfirmVisible)
-    }
-
-    @Test
-    fun `GIVEN an account without transactions WHEN confirming the delete THEN it is deleted and Desfazer restores it`() =
-        runTest {
-            givenAccount()
-            val viewModel = viewModel()
-
-            viewModel.requestDelete()
-            assertTrue(viewModel.uiState.value.deleteConfirmVisible)
-            viewModel.confirmDelete()
-
-            assertEquals(listOf(AccountMessage.Deleted), messages)
-            assertTrue(viewModel.uiState.value.closed)
-            assertTrue(accounts.stored.isEmpty())
-            assertFalse(viewModel.uiState.value.deleteConfirmVisible)
-            assertFalse(viewModel.uiState.value.busy)
-
-            messenger.shown.single().undo?.invoke()
-            assertEquals(listOf("a"), accounts.stored.map { it.id })
-            assertEquals(DetailStatus.Ready, viewModel.uiState.value.status)
-        }
-
-    @Test
-    fun `GIVEN the confirmation open WHEN dismissing THEN the account stays`() = runTest {
-        givenAccount()
-        val viewModel = viewModel()
-        viewModel.requestDelete()
-
-        viewModel.dismissDelete()
-
-        assertFalse(viewModel.uiState.value.deleteConfirmVisible)
-        assertEquals(1, accounts.stored.size)
-    }
-
-    @Test
-    fun `GIVEN a transaction arrives after the confirmation opened WHEN confirming THEN the delete is blocked`() =
-        runTest {
-            givenAccount()
-            val viewModel = viewModel()
-            viewModel.requestDelete()
-            transactions.upsert(testTransaction("t", "a"))
-
-            viewModel.confirmDelete()
-
-            assertEquals(listOf(AccountMessage.DeleteBlocked), messages)
-            assertFalse(viewModel.uiState.value.closed)
-            assertEquals(1, accounts.stored.size)
-            assertFalse(viewModel.uiState.value.busy)
-        }
-
-    @Test
-    fun `GIVEN a recurring series on the account WHEN confirming the delete THEN the delete is blocked`() = runTest {
-        givenAccount()
-        series.apply(
-            SeriesWrite(
-                series = TransactionSeries(
-                    id = "s", kind = SeriesKind.MONTHLY, accountId = "a", categoryId = "c", amountCents = 1_000L,
-                    startDate = TEST_TODAY, createdAt = TEST_NOW, updatedAt = TEST_NOW,
-                ),
-                at = TEST_NOW,
-            ),
-        )
-        val viewModel = viewModel()
-        viewModel.requestDelete()
-
-        viewModel.confirmDelete()
-
-        assertEquals(listOf(AccountMessage.DeleteBlocked), messages)
-        assertEquals(1, accounts.stored.size)
-    }
-
-    @Test
     fun `GIVEN the ledger fails WHEN created THEN the error state shows and retry recovers`() = runTest {
         givenAccount()
         val flaky = object : FinancialAccountRepository by accounts {
@@ -394,9 +306,7 @@ class AccountDetailViewModelTest : BaseTest() {
             analyticSender = analyticSender,
             observeLedger = ObserveLedgerUseCase(FakeLedgerReadingRepository(flaky, transactions), clock, dispatcher),
             institutionRepository = institutions,
-            accounts = accounts,
             transactions = transactions,
-            deleteAccount = DeleteAccountUseCase(accounts, transactions, series, clock),
             archiveAccount = ArchiveAccountUseCase(accounts, clock),
             adjustAccountBalance = AdjustAccountBalanceUseCase(accounts, transactions, clock, SequentialIdGenerator()),
             categories = FakeCategoryRepository(),

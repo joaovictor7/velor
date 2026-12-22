@@ -41,6 +41,12 @@ internal data class AccountEditUiState(
     val nameError: Boolean = false,
     val siglaError: Boolean = false,
     val saveFailed: Boolean = false,
+    val logoUrl: String? = null,
+    val archived: Boolean = false,
+    val canDelete: Boolean = false,
+    val deleteConfirmVisible: Boolean = false,
+    val busy: Boolean = false,
+    val deleted: Boolean = false,
     val formStatus: FormStatus = FormStatus(),
 ) {
     val saving get() = formStatus.saving
@@ -51,7 +57,13 @@ internal data class AccountEditUiState(
 
     val discardConfirmVisible get() = formStatus.discardConfirmVisible
 
-    val dirty get() = form != initialForm && !notFound
+    val dirty get() = form != initialForm && !notFound && !deleted
+
+    val canManage get() = !isNew && loaded && !notFound && !loadFailed
+
+    val siglaWarning get() = siglaTaken && !siglaError && logoUrl == null
+
+    val idle get() = !busy && !deleted && !saving && !saved && !closed
 
     val selectedBankIndex get() = bankGrid.indexOfFirst { it.ispb == form.institutionIspb }.takeIf { it >= 0 }
 

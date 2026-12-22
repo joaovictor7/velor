@@ -19,18 +19,15 @@ import app.velor.core.domain.finance.model.FinanceError
 import app.velor.core.domain.finance.model.FinanceResult
 import app.velor.core.domain.finance.model.Institution
 import app.velor.core.domain.finance.provider.FinanceClock
-import app.velor.core.domain.finance.repository.FinancialAccountRepository
 import app.velor.core.domain.finance.repository.FinancialTransactionRepository
 import app.velor.core.domain.finance.repository.InstitutionRepository
 import app.velor.core.domain.finance.repository.observeByIspb
 import app.velor.core.domain.finance.rule.Ledger
 import app.velor.core.domain.finance.rule.StatementFilter
 import app.velor.core.domain.finance.rule.accountMonthEntries
-import app.velor.core.domain.finance.rule.canDeleteAccount
 import app.velor.core.domain.finance.rule.statementGroup
 import app.velor.core.domain.finance.usecase.AdjustAccountBalanceUseCase
 import app.velor.core.domain.finance.usecase.ArchiveAccountUseCase
-import app.velor.core.domain.finance.usecase.DeleteAccountUseCase
 import app.velor.core.domain.finance.usecase.ObserveLedgerUseCase
 import app.velor.core.router.model.NavigationModel
 import app.velor.core.router.navkey.accounts.AccountEditNavKey
@@ -66,9 +63,7 @@ internal class AccountDetailViewModel(
     private val analyticSender: AnalyticSender,
     private val observeLedger: ObserveLedgerUseCase,
     private val institutionRepository: InstitutionRepository,
-    private val accounts: FinancialAccountRepository,
     private val transactions: FinancialTransactionRepository,
-    private val deleteAccount: DeleteAccountUseCase,
     private val archiveAccount: ArchiveAccountUseCase,
     private val adjustAccountBalance: AdjustAccountBalanceUseCase,
     private val categories: CategoryRepository,
@@ -93,7 +88,6 @@ internal class AccountDetailViewModel(
 
     private class Snapshot(
         val item: AccountItem?,
-        val canDelete: Boolean,
         val canTransfer: Boolean,
         val forecastDate: LocalDate,
         val month: YearMonth,
@@ -239,33 +233,6 @@ internal class AccountDetailViewModel(
         }
     }
 
-    override fun requestDelete() {
-        if (!_uiState.value.canDelete) return
-        _uiState.update { it.setDeleteConfirmVisible(true) }
-    }
-
-    override fun dismissDelete() {
-        _uiState.update { it.setDeleteConfirmVisible(false) }
-    }
-
-    override fun confirmDelete() {
-        if (_uiState.value.busy) return
-        _uiState.update { it.setDeleteConfirmVisible(false).setBusy(true) }
-        viewModelScope.launch {
-            asyncTaskUtils.runAsyncTask(
-                onError = { messenger.show(AccountMessage.Failed) },
-                onCompletion = { _uiState.update { it.setBusy(false) } },
-            ) {
-                if (deleteAccount(accountId)) {
-                    messenger.show(AccountMessage.Deleted) { accounts.restore(accountId, clock.now()) }
-                    _uiState.update { it.copy(closed = true) }
-                } else {
-                    messenger.show(AccountMessage.DeleteBlocked)
-                }
-            }
-        }
-    }
-
     private fun observe() {
         observeJob?.cancel()
         observeJob = viewModelScope.launch {
@@ -300,7 +267,6 @@ internal class AccountDetailViewModel(
         val group = ledger.statementGroup(month, StatementFilter.ALL, accountId = accountId)
         val monthEntries = ledger.accountMonthEntries(accountId, month)
             .map { factory.create(it, perspectiveAccountId = accountId) }
-        val hasTransactions = ledger.transactions.any { it.accountId == accountId || it.counterAccountId == accountId }
         return Snapshot(
             month = month,
             monthResultCents = ledger.accountMonthSummary(accountId, month).resultCents,
@@ -310,7 +276,6 @@ internal class AccountDetailViewModel(
             groupPurchaseMonth = group?.purchaseMonth,
             groupTotalCents = group?.let(ledger::accountGroupTotal),
             item = account?.toItem(ledger, institutions),
-            canDelete = canDeleteAccount(accountId = accountId, hasTransactions = hasTransactions, series = seriesList),
             canTransfer = ledger.accounts.count { !it.isArchived } >= 2,
             forecastDate = ledger.today.yearMonth.lastDay,
         )
@@ -328,7 +293,6 @@ internal class AccountDetailViewModel(
             groupEntries = snapshot.groupEntries,
             groupPurchaseMonth = snapshot.groupPurchaseMonth,
             groupTotalCents = snapshot.groupTotalCents,
-            canDelete = snapshot.canDelete,
             canTransfer = snapshot.canTransfer,
             adjust = adjust?.copy(
                 currentBalanceCents = item.balanceCents,

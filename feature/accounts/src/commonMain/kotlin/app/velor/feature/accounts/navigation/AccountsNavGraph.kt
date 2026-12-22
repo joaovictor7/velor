@@ -45,6 +45,9 @@ internal class AccountsNavGraph : NavGraph {
                 uiState = uiState,
                 onExecuteIntent = viewModel::executeIntent,
                 onBack = navBackStack::navigateBack,
+                onDeleted = {
+                    navBackStack.removeAll { it == key || it == key.accountId?.let(::AccountDetailNavKey) }
+                },
             )
         }
     }

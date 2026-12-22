@@ -14,6 +14,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
@@ -27,6 +28,11 @@ import app.velor.core.designsystem.component.account.label
 import app.velor.core.designsystem.component.bank.BankTileGrid
 import app.velor.core.designsystem.component.bank.BankTileItem
 import app.velor.core.designsystem.component.button.Button
+import app.velor.core.designsystem.component.button.enums.ButtonVariant
+import app.velor.core.designsystem.component.dialog.ConfirmDialog
+import app.velor.core.designsystem.resources.ic_archive
+import app.velor.core.designsystem.resources.ic_search
+import app.velor.core.designsystem.resources.ic_trash
 import app.velor.core.designsystem.component.amount.AmountValueField
 import app.velor.core.designsystem.component.currency.CurrencyField
 import app.velor.core.designsystem.component.currency.CurrencyList
@@ -62,7 +68,13 @@ import app.velor.feature.accounts.presentation.ui.edit.viewmodel.AccountEditInte
 import app.velor.feature.accounts.presentation.ui.edit.viewmodel.AccountEditUiState
 import app.velor.feature.accounts.presentation.ui.edit.viewmodel.AccountForm
 import app.velor.feature.accounts.resources.Res
+import app.velor.feature.accounts.resources.account_archive
+import app.velor.feature.accounts.resources.account_delete
+import app.velor.feature.accounts.resources.account_delete_confirm
+import app.velor.feature.accounts.resources.account_delete_text
+import app.velor.feature.accounts.resources.account_delete_title
 import app.velor.feature.accounts.resources.account_not_found
+import app.velor.feature.accounts.resources.account_unarchive
 import app.velor.feature.accounts.resources.edit_currency
 import app.velor.feature.accounts.resources.edit_currency_sheet_title
 import app.velor.feature.accounts.resources.edit_error_generic
@@ -99,11 +111,12 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import app.velor.core.designsystem.resources.Res as DesignSystemRes
 import app.velor.core.ui.resources.Res as UiRes
+import app.velor.core.ui.resources.cancel
 import app.velor.core.ui.resources.ok
 import app.velor.core.ui.resources.try_again
 
 private val pickerMaxHeight = VelorTheme.sizing.maxHeightList
-private const val SEARCH_BANK_MARK = "+"
+private const val BALANCE_WEIGHT = 1.5f
 private const val STACK_FONT_SCALE = 1.3f
 
 @Composable
@@ -111,11 +124,15 @@ internal fun AccountEditScreen(
     uiState: AccountEditUiState,
     onExecuteIntent: (Intent<AccountEditIntentReceiver>) -> Unit = {},
     onBack: () -> Unit = {},
+    onDeleted: () -> Unit = {},
 ) {
+    LaunchedEffect(uiState.deleted) { if (uiState.deleted) onDeleted() }
     FormScaffold(
         title = stringResource(if (uiState.isNew) Res.string.edit_title_new else Res.string.edit_title_edit),
         status = uiState.formStatus,
         dirty = uiState.dirty,
+        busy = uiState.busy,
+        saveEnabled = !uiState.busy,
         showSave = uiState.loaded && !uiState.notFound && !uiState.loadFailed,
         onSave = { onExecuteIntent(AccountEditIntent.Save) },
         onRequestClose = { onExecuteIntent(AccountEditIntent.RequestClose) },
@@ -202,6 +219,17 @@ private fun EditOverlays(
     if (uiState.institutionPickerVisible) {
         InstitutionPicker(uiState = uiState, onExecuteIntent = onExecuteIntent)
     }
+    if (uiState.deleteConfirmVisible) {
+        ConfirmDialog(
+            title = stringResource(Res.string.account_delete_title),
+            text = stringResource(Res.string.account_delete_text),
+            confirmLabel = stringResource(Res.string.account_delete_confirm),
+            dismissLabel = stringResource(UiRes.string.cancel),
+            destructive = true,
+            onConfirm = { onExecuteIntent(AccountEditIntent.ConfirmDelete) },
+            onDismiss = { onExecuteIntent(AccountEditIntent.DismissDelete) },
+        )
+    }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -224,8 +252,9 @@ private fun EditForm(
             namePlaceholder = stringResource(Res.string.edit_name_placeholder),
             onNameChange = { onExecuteIntent(AccountEditIntent.SetName(it)) },
             onSiglaChange = { onExecuteIntent(AccountEditIntent.SetSigla(it)) },
+            logoUrl = uiState.logoUrl,
         )
-        if (uiState.siglaTaken && !uiState.siglaError) {
+        if (uiState.siglaWarning) {
             Text(
                 text = stringResource(Res.string.edit_warning_sigla_taken),
                 variant = TextVariant.BodySmall,
@@ -289,6 +318,39 @@ private fun EditForm(
         if (uiState.saveFailed) {
             FieldError(text = stringResource(Res.string.edit_error_generic))
         }
+        if (uiState.canManage) {
+            ManageActions(uiState = uiState, onExecuteIntent = onExecuteIntent)
+        }
+    }
+}
+
+@Composable
+private fun ManageActions(
+    uiState: AccountEditUiState,
+    onExecuteIntent: (Intent<AccountEditIntentReceiver>) -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs)) {
+        Button(
+            modifier = Modifier.fillMaxWidth(),
+            text = stringResource(
+                if (uiState.archived) Res.string.account_unarchive else Res.string.account_archive,
+            ),
+            variant = ButtonVariant.GhostMuted,
+            icon = DesignSystemRes.drawable.ic_archive,
+            enabled = !uiState.saving,
+            loading = uiState.busy,
+            onClick = { onExecuteIntent(AccountEditIntent.ToggleArchive) },
+        )
+        if (uiState.canDelete) {
+            Button(
+                modifier = Modifier.fillMaxWidth(),
+                text = stringResource(Res.string.account_delete),
+                variant = ButtonVariant.GhostDestructive,
+                icon = DesignSystemRes.drawable.ic_trash,
+                enabled = !uiState.busy && !uiState.saving,
+                onClick = { onExecuteIntent(AccountEditIntent.RequestDelete) },
+            )
+        }
     }
 }
 
@@ -349,7 +411,11 @@ private fun CurrencyAndBalance(
         } else {
             Row(horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.sm)) {
                 CurrencyBlock(modifier = Modifier.weight(1f), uiState = uiState, onExecuteIntent = onExecuteIntent)
-                BalanceBlock(modifier = Modifier.weight(1f), uiState = uiState, onExecuteIntent = onExecuteIntent)
+                BalanceBlock(
+                    modifier = Modifier.weight(BALANCE_WEIGHT),
+                    uiState = uiState,
+                    onExecuteIntent = onExecuteIntent,
+                )
             }
         }
         if (uiState.currencyLocked) {
@@ -410,8 +476,10 @@ private fun InstitutionGrid(
     val noInstitution = uiState.form.institutionIspb == null
     val items = uiState.bankGrid.map {
         BankTileItem(name = it.name, sigla = it.suggestedSigla(), logoUrl = it.logoUrl)
-    } + BankTileItem(name = other, sigla = "", icon = DesignSystemRes.drawable.ic_account_checking) +
-        BankTileItem(name = search, sigla = SEARCH_BANK_MARK)
+    } + listOf(
+        BankTileItem(name = other, sigla = "", icon = DesignSystemRes.drawable.ic_account_checking),
+        BankTileItem(name = search, sigla = "", icon = DesignSystemRes.drawable.ic_search),
+    )
     val otherIndex = uiState.bankGrid.size
     Field(label = stringResource(Res.string.edit_institution)) { fieldModifier ->
         BankTileGrid(

@@ -29,7 +29,6 @@
     <string name="account_delete_title">Excluir esta conta?</string>
     <string name="account_delete_text">A conta será removida. Você pode desfazer logo depois.</string>
     <string name="account_delete_confirm">Excluir</string>
-    <string name="account_has_transactions_hint">Contas com lançamentos ou repetição mensal não podem ser excluídas, só arquivadas.</string>
     <string name="account_message_deleted">Conta excluída</string>
     <string name="account_message_archived">Conta arquivada</string>
     <string name="account_message_unarchived">Conta desarquivada</string>

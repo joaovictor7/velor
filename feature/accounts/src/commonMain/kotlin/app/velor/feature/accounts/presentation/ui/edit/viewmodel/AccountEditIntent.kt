@@ -76,6 +76,22 @@ internal sealed interface AccountEditIntent : Intent<AccountEditIntentReceiver> 
         override fun execute(intentReceiver: AccountEditIntentReceiver) = intentReceiver.save()
     }
 
+    data object ToggleArchive : AccountEditIntent {
+        override fun execute(intentReceiver: AccountEditIntentReceiver) = intentReceiver.toggleArchive()
+    }
+
+    data object RequestDelete : AccountEditIntent {
+        override fun execute(intentReceiver: AccountEditIntentReceiver) = intentReceiver.requestDelete()
+    }
+
+    data object DismissDelete : AccountEditIntent {
+        override fun execute(intentReceiver: AccountEditIntentReceiver) = intentReceiver.dismissDelete()
+    }
+
+    data object ConfirmDelete : AccountEditIntent {
+        override fun execute(intentReceiver: AccountEditIntentReceiver) = intentReceiver.confirmDelete()
+    }
+
     data object Retry : AccountEditIntent {
         override fun execute(intentReceiver: AccountEditIntentReceiver) = intentReceiver.retry()
     }

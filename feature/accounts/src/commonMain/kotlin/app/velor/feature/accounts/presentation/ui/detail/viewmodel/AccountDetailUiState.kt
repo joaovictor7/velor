@@ -27,18 +27,13 @@ internal data class AccountDetailUiState(
     val groupEntries: List<LedgerEntry> = emptyList(),
     val groupPurchaseMonth: YearMonth? = null,
     val groupTotalCents: Long? = null,
-    val canDelete: Boolean = false,
     val canTransfer: Boolean = false,
     val adjust: AdjustState? = null,
-    val deleteConfirmVisible: Boolean = false,
     val busy: Boolean = false,
-    val closed: Boolean = false,
 ) {
     fun setLoading() = copy(status = DetailStatus.Loading)
 
     fun setError() = copy(status = DetailStatus.Error)
-
-    fun setDeleteConfirmVisible(visible: Boolean) = copy(deleteConfirmVisible = visible)
 
     fun setBusy(busy: Boolean) = copy(busy = busy)
 }

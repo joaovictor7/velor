@@ -17,7 +17,4 @@ internal interface AccountDetailIntentReceiver : IntentReceiver<AccountDetailInt
     fun retry()
     fun confirmAdjust()
     fun toggleArchive()
-    fun requestDelete()
-    fun dismissDelete()
-    fun confirmDelete()
 }
