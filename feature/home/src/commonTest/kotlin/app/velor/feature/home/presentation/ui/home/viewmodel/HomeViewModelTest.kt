@@ -113,7 +113,7 @@ class HomeViewModelTest : BaseTest() {
         series = series,
         appPreferences = preferences,
         settleEntry = SettleEntryUseCase(
-            SetTransactionSettledUseCase(transactions, accountRepository, clock),
+            SetTransactionSettledUseCase(transactions, accountRepository, series, clock),
             UndoSaveTransactionUseCase(transactions, clock),
             clock,
         ),

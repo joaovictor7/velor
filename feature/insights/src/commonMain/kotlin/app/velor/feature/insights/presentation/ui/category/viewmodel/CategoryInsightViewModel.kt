@@ -13,9 +13,11 @@ import app.velor.core.domain.finance.rule.DateRange
 import app.velor.core.domain.finance.repository.InstitutionRepository
 import app.velor.core.domain.finance.repository.observeLogos
 import app.velor.core.domain.finance.rule.InsightsFilter
+import app.velor.core.domain.finance.rule.InsightsPeriod
 import app.velor.core.domain.finance.rule.Ledger
 import app.velor.core.domain.finance.rule.categoryDetail
 import app.velor.core.domain.finance.rule.hasOtherFlowCurrencies
+import app.velor.core.domain.finance.rule.periods
 import app.velor.core.domain.finance.rule.scopedInsightsFilter
 import app.velor.core.domain.finance.rule.displayIcon
 import app.velor.core.domain.finance.usecase.ObserveLedgerUseCase
@@ -115,8 +117,7 @@ internal class CategoryInsightViewModel(
     ): CategoryInsightUiState {
         val category = categoryList.firstOrNull { it.id == key.categoryId }
             ?: return CategoryInsightUiState(status = CategoryInsightStatus.NotFound, today = ledger.today)
-        val range = runCatching { DateRange(LocalDate.parse(key.start.orEmpty()), LocalDate.parse(key.end.orEmpty())) }
-            .getOrNull() ?: DateRange(ledger.today.yearMonth.firstDay, ledger.today)
+        val range = rangeOf(ledger.today)
         val principal = ledger.principalCurrency
         val scoped = ledger.scopedInsightsFilter(filter)
         val detail = ledger.categoryDetail(category.id, range, scoped, categoryList)
@@ -136,6 +137,7 @@ internal class CategoryInsightViewModel(
             icon = category.displayIcon,
             editable = !category.isProtected,
             range = detail.range,
+            shownEnd = detail.range.end.let { if (scoped.includePending) ledger.countedEnd(it) else it },
             accountLabels = ledger.accounts.filter { it.id in scoped.accountIds }.map { it.sigla },
             includePending = scoped.includePending,
             cents = detail.cents,
@@ -145,5 +147,12 @@ internal class CategoryInsightViewModel(
             months = detail.months.map { MonthBar(it.month, it.cents, it.cents.toFloat() / peak) },
             entries = detail.entries.map(factory::create),
         )
+    }
+
+    private fun rangeOf(today: LocalDate): DateRange {
+        val openPeriod = InsightsPeriod.entries.firstOrNull { it.name == key.openPeriod }
+        if (openPeriod != null) return InsightsFilter(period = openPeriod).periods(today).current
+        return runCatching { DateRange(LocalDate.parse(key.start.orEmpty()), LocalDate.parse(key.end.orEmpty())) }
+            .getOrNull() ?: DateRange(today.yearMonth.firstDay, today)
     }
 }

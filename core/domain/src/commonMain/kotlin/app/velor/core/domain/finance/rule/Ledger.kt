@@ -141,9 +141,14 @@ class Ledger(
         summarize(countedEntries(DateRange(month.firstDay, month.lastDay), currency = currency))
 
     /**
+     * The last day the totals of a period ending on [end] reach: the end of its month when it reaches today (an entry
+     * can be dated later: an installment on the statement, a payment made in advance, a bill still to pay).
+     */
+    fun countedEnd(end: LocalDate): LocalDate = if (end >= today) end.yearMonth.lastDay else end
+
+    /**
      * The one rule behind every income and expense total: entries that count in the totals ([countsInTotals]) dated
-     * from [range] start up to its end, or up to the end of that month when [range] reaches today (an entry can be
-     * dated later: an installment on the statement, a payment made in advance, a bill still to pay). Pending ones are
+     * from [range] start up to [countedEnd] of its end. Pending ones are
      * left out without [includePending]. Only the accounts in [currency] take part. An installment on the next
      * statement counts from the first day of the statement month ([countingDate]), paid or not.
      */
@@ -152,7 +157,7 @@ class Ledger(
         includePending: Boolean = true,
         currency: String = principalCurrency,
     ): List<FinancialTransaction> {
-        val end = if (range.end >= today) range.end.yearMonth.lastDay else range.end
+        val end = countedEnd(range.end)
         return transactions.filter {
             it.countsInTotals(currency) && it.countingDate >= range.start && it.countingDate <= end &&
                 (includePending || isSettled(it))

@@ -1567,6 +1567,7 @@ class AccountEditViewModelTest : BaseTest() {
         catalog()
         viewModel.selectInstitution(BRADESCO.ispb)
         viewModel.setName("A")
+        viewModel.setSigla("A")
 
         viewModel.save()
 

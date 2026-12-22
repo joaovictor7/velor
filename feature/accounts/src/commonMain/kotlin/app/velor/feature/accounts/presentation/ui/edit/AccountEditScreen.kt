@@ -335,8 +335,8 @@ private fun ManageActions(
             ),
             variant = ButtonVariant.GhostMuted,
             icon = DesignSystemRes.drawable.ic_archive,
-            enabled = !uiState.saving,
-            loading = uiState.busy,
+            enabled = !uiState.saving && !uiState.deleting,
+            loading = uiState.busy && !uiState.deleting,
             onClick = { onExecuteIntent(AccountEditIntent.ToggleArchive) },
         )
         if (uiState.canDelete) {
@@ -345,7 +345,8 @@ private fun ManageActions(
                 text = stringResource(Res.string.account_delete),
                 variant = ButtonVariant.GhostDestructive,
                 icon = DesignSystemRes.drawable.ic_trash,
-                enabled = !uiState.busy && !uiState.saving,
+                enabled = uiState.deleting || (!uiState.busy && !uiState.saving),
+                loading = uiState.deleting,
                 onClick = { onExecuteIntent(AccountEditIntent.RequestDelete) },
             )
         }

@@ -264,19 +264,22 @@ class SeriesPlanningTest : BaseTest() {
         series.occurrencesFrom(today, FakeIdGenerator(), NOW, existing).map { it.occurrenceMonth }
 
     @Test
-    fun `GIVEN a yearly series started in the past WHEN planning THEN there is one per year up to the next one`() {
+    fun `GIVEN a yearly series started in the past WHEN planning THEN there is one per year up to the two next ones`() {
         val write = plan(yearly(LocalDate(2024, 3, 10))).getOrNull()
 
         assertEquals(
-            listOf(LocalDate(2024, 3, 10), LocalDate(2025, 3, 10), LocalDate(2026, 3, 10), LocalDate(2027, 3, 10)),
+            listOf(
+                LocalDate(2024, 3, 10), LocalDate(2025, 3, 10), LocalDate(2026, 3, 10), LocalDate(2027, 3, 10),
+                LocalDate(2028, 3, 10),
+            ),
             write?.upserts?.map { it.date },
         )
     }
 
     @Test
     fun `GIVEN a yearly series starting today or ahead WHEN planning THEN only the needed years are created`() {
-        assertEquals(listOf(YearMonth(2026, 6), YearMonth(2027, 6)), monthsOf(yearly(TODAY)))
-        assertEquals(listOf(YearMonth(2026, 9)), monthsOf(yearly(LocalDate(2026, 9, 5))))
+        assertEquals(listOf(YearMonth(2026, 6), YearMonth(2027, 6), YearMonth(2028, 6)), monthsOf(yearly(TODAY)))
+        assertEquals(listOf(YearMonth(2026, 9), YearMonth(2027, 9)), monthsOf(yearly(LocalDate(2026, 9, 5))))
         assertEquals(listOf(YearMonth(2028, 1)), monthsOf(yearly(LocalDate(2028, 1, 5))))
     }
 
@@ -309,7 +312,7 @@ class SeriesPlanningTest : BaseTest() {
         assertEquals(
             listOf(
                 LocalDate(2024, 2, 29), LocalDate(2025, 2, 28), LocalDate(2026, 2, 28), LocalDate(2027, 2, 28),
-                LocalDate(2028, 2, 29),
+                LocalDate(2028, 2, 29), LocalDate(2029, 2, 28),
             ),
             dates,
         )
@@ -318,11 +321,11 @@ class SeriesPlanningTest : BaseTest() {
     @Test
     fun `GIVEN a yearly series already created WHEN the year turns THEN only the new one comes once`() {
         val series = yearly(LocalDate(2025, 1, 15))
-        val existing = setOf(YearMonth(2025, 1), YearMonth(2026, 1), YearMonth(2027, 1))
+        val existing = setOf(YearMonth(2025, 1), YearMonth(2026, 1), YearMonth(2027, 1), YearMonth(2028, 1))
 
         assertEquals(emptyList(), monthsOf(series, LocalDate(2026, 12, 31), existing))
-        assertEquals(listOf(YearMonth(2028, 1)), monthsOf(series, LocalDate(2027, 1, 1), existing))
-        assertEquals(emptyList(), monthsOf(series, LocalDate(2027, 1, 1), existing + YearMonth(2028, 1)))
+        assertEquals(listOf(YearMonth(2029, 1)), monthsOf(series, LocalDate(2027, 1, 1), existing))
+        assertEquals(emptyList(), monthsOf(series, LocalDate(2027, 1, 1), existing + YearMonth(2029, 1)))
     }
 
     @Test
@@ -330,7 +333,7 @@ class SeriesPlanningTest : BaseTest() {
         val existing = setOf(YearMonth(2024, 3), YearMonth(2026, 3))
 
         assertEquals(
-            listOf(YearMonth(2025, 3), YearMonth(2027, 3)),
+            listOf(YearMonth(2025, 3), YearMonth(2027, 3), YearMonth(2028, 3)),
             monthsOf(yearly(LocalDate(2024, 3, 10)), existing = existing),
         )
     }
@@ -347,7 +350,7 @@ class SeriesPlanningTest : BaseTest() {
     fun `GIVEN a yearly start at the 60 month limit WHEN planning THEN the limit is accepted and the day before is not`() {
         val earliest = earliestMonthlyStart(TODAY)
 
-        assertEquals(7, plan(yearly(earliest)).getOrNull()?.upserts?.size)
+        assertEquals(8, plan(yearly(earliest)).getOrNull()?.upserts?.size)
         assertEquals(
             FinanceError.MonthlyStartTooOld,
             plan(yearly(earliest.minus(1, DateTimeUnit.DAY))).errorOrNull(),

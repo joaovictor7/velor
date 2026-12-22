@@ -12,6 +12,7 @@ import app.velor.core.testing.BaseTest
 import app.velor.core.testing.finance.FakeFinanceClock
 import app.velor.core.testing.finance.FakeFinancialAccountRepository
 import app.velor.core.testing.finance.FakeFinancialTransactionRepository
+import app.velor.core.testing.finance.FakeTransactionSeriesRepository
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
@@ -30,7 +31,7 @@ class SetTransactionSettledUseCaseTest : BaseTest() {
     private val transactions = FakeFinancialTransactionRepository()
     private val clock = FakeFinanceClock(today = TODAY, now = app.velor.core.domain.finance.NOW)
     private val accounts = FakeFinancialAccountRepository(listOf(account("a", settleInstallmentsFrom = LocalDate(2026, 6, 1))))
-    private val useCase = SetTransactionSettledUseCase(transactions, accounts, clock)
+    private val useCase = SetTransactionSettledUseCase(transactions, accounts, FakeTransactionSeriesRepository(), clock)
     private val undo = UndoSaveTransactionUseCase(transactions, clock)
 
     @Test

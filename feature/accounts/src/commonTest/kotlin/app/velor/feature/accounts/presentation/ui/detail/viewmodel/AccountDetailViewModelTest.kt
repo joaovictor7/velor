@@ -72,7 +72,7 @@ class AccountDetailViewModelTest : BaseTest() {
         categories = FakeCategoryRepository(),
         series = series,
         settleEntry = SettleEntryUseCase(
-            SetTransactionSettledUseCase(transactions, accounts, clock),
+            SetTransactionSettledUseCase(transactions, accounts, series, clock),
             UndoSaveTransactionUseCase(transactions, clock),
             clock,
         ),
@@ -313,7 +313,7 @@ class AccountDetailViewModelTest : BaseTest() {
             categories = FakeCategoryRepository(),
             series = series,
             settleEntry = SettleEntryUseCase(
-                SetTransactionSettledUseCase(transactions, accounts, clock),
+                SetTransactionSettledUseCase(transactions, accounts, series, clock),
                 UndoSaveTransactionUseCase(transactions, clock),
                 clock,
             ),

@@ -85,7 +85,7 @@ class TransactionDetailCurrencyTest : BaseTest() {
         series = seriesRepository,
         institutions = FakeInstitutionRepository(),
         transactions = transactions,
-        setSettled = SetTransactionSettledUseCase(transactions, accounts, clock),
+        setSettled = SetTransactionSettledUseCase(transactions, accounts, seriesRepository, clock),
         undoSave = UndoSaveTransactionUseCase(transactions, clock),
         deleteSeries = DeleteSeriesOccurrenceUseCase(seriesRepository, transactions, accounts, clock),
         stopSeries = StopSeriesRepeatingUseCase(seriesRepository, transactions, accounts, clock),

@@ -103,8 +103,8 @@ fun nextYearlyDate(start: LocalDate, today: LocalDate): LocalDate {
 
 /**
  * Occurrences of a recurring series, one every [SeriesKind.intervalMonths] from its start month through the current
- * month plus [FinanceLimits.OCCURRENCE_HORIZON_MONTHS] - 1, or plus the interval when that is longer (so there is
- * always a future one), limited by its start and end dates, and always at least the start month. Months in [existing]
+ * month plus [FinanceLimits.OCCURRENCE_HORIZON_MONTHS] - 1, or plus two intervals when that is longer (so there are
+ * always the two next ones), limited by its start and end dates, and always at least the start month. Months in [existing]
  * are skipped. Ids are derived, so the repository ignores the ones that already exist (deleted included) through
  * `insertMissing`.
  */
@@ -115,7 +115,7 @@ fun TransactionSeries.occurrencesFrom(
     existing: Set<YearMonth> = emptySet(),
 ): List<FinancialTransaction> {
     val interval = kind.intervalMonths ?: return emptyList()
-    val ahead = maxOf(FinanceLimits.OCCURRENCE_HORIZON_MONTHS - 1, interval)
+    val ahead = maxOf(FinanceLimits.OCCURRENCE_HORIZON_MONTHS - 1, interval * 2)
     val last = maxOf(startDate.yearMonth, today.yearMonth.plus(ahead, DateTimeUnit.MONTH))
     return recurringDates(startDate, dayOfMonth, endDate, last, interval)
         .filter { (month, _) -> month !in existing }

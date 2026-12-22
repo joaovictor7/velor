@@ -387,7 +387,7 @@ class SeriesUseCasesTest : BaseTest() {
         complete()
         val before = transactions.stored.map { it.id }.toSet()
         val future = transactions.stored.sortedBy { it.date }[2]
-        SetTransactionSettledUseCase(transactions, accounts, clock)(future.id, settled = true)
+        SetTransactionSettledUseCase(transactions, accounts, seriesRepository, clock)(future.id, settled = true)
 
         complete()
         clock.today = LocalDate(2026, 7, 15)

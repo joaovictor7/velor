@@ -194,6 +194,7 @@ internal class AccountEditViewModel(
         val institution = ispb?.let { id -> institutions.orEmpty().firstOrNull { it.ispb == id } }
         if (ispb != null && institution == null) return
         ispb?.let { pin(it) }
+        val before = _uiState.value.form
         updateForm { form ->
             when {
                 institution != null -> form.copy(
@@ -209,7 +210,8 @@ internal class AccountEditViewModel(
             it.copy(
                 institutionPickerVisible = false,
                 institutionQuery = "",
-                siglaError = it.siglaError && institution?.logoUrl == null,
+                nameError = it.nameError && it.form.name == before.name,
+                siglaError = it.siglaError && it.form.sigla == before.sigla && institution?.logoUrl == null,
             )
         }
         recompute()
@@ -218,6 +220,7 @@ internal class AccountEditViewModel(
     override fun useTypedName() {
         val typed = _uiState.value.typedInstitutionName
         if (typed.isEmpty()) return
+        val before = _uiState.value.form
         updateForm { form ->
             val name = if (!nameTouched || form.name.isBlank()) typed else form.name
             form.copy(
@@ -227,7 +230,13 @@ internal class AccountEditViewModel(
             )
         }
         _uiState.update {
-            it.copy(institutionPickerVisible = false, institutionQuery = "", nameError = false, saveFailed = false)
+            it.copy(
+                institutionPickerVisible = false,
+                institutionQuery = "",
+                nameError = false,
+                siglaError = it.siglaError && it.form.sigla == before.sigla,
+                saveFailed = false,
+            )
         }
         recompute()
     }
@@ -289,7 +298,7 @@ internal class AccountEditViewModel(
 
     override fun confirmDelete() {
         val id = accountId ?: return
-        runManaging {
+        runManaging(deleting = true) {
             if (deleteAccount(id)) {
                 messenger.show(AccountMessage.Deleted) { accounts.restore(id, clock.now()) }
                 _uiState.update { it.copy(deleted = true) }
@@ -299,14 +308,14 @@ internal class AccountEditViewModel(
         }
     }
 
-    private fun runManaging(action: suspend () -> Unit) {
+    private fun runManaging(deleting: Boolean = false, action: suspend () -> Unit) {
         val state = _uiState.value
         if (!state.canManage || !state.idle) return
-        _uiState.update { it.copy(deleteConfirmVisible = false, busy = true) }
+        _uiState.update { it.copy(deleteConfirmVisible = false, busy = true, deleting = deleting) }
         viewModelScope.launch {
             asyncTaskUtils.runAsyncTask(
                 onError = { messenger.show(AccountMessage.Failed) },
-                onCompletion = { _uiState.update { it.copy(busy = false) } },
+                onCompletion = { _uiState.update { it.copy(busy = false, deleting = false) } },
             ) { action() }
         }
     }

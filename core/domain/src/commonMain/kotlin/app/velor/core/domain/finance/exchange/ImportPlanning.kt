@@ -11,6 +11,7 @@ import app.velor.core.domain.finance.model.SupportedCurrencies
 import app.velor.core.domain.finance.model.TransactionSeries
 import app.velor.core.domain.finance.model.TransactionType
 import app.velor.core.domain.finance.rule.counterAmountError
+import app.velor.core.domain.finance.rule.dateInMonth
 import app.velor.core.domain.finance.rule.entryCategoryFlow
 import app.velor.core.domain.finance.rule.occurrenceOf
 import kotlin.time.Instant
@@ -258,8 +259,8 @@ private fun FinancialTransaction.isGeneratedOccurrence() =
 private fun endedBefore(transaction: FinancialTransaction, series: Map<String, TransactionSeries>): Boolean {
     val owner = transaction.seriesId?.let { series[it] } ?: return false
     val end = owner.endDate ?: return false
-    return owner.kind.isRecurring && transaction.occurrenceMonth != null &&
-        !transaction.settled && transaction.date > end
+    val month = transaction.occurrenceMonth ?: return false
+    return owner.kind.isRecurring && !transaction.settled && dateInMonth(month, owner.dayOfMonth) > end
 }
 
 private fun slotOf(transaction: FinancialTransaction): String? {

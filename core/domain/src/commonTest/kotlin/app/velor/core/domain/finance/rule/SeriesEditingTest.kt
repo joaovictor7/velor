@@ -868,7 +868,7 @@ class SeriesEditingTest : BaseTest() {
         val write = deleteYearly("s@2026-04", SeriesScope.THIS_AND_NEXT)
 
         assertNotNull(write)
-        assertEquals(setOf("s@2026-04", "s@2027-04"), write.deletedTransactionIds)
+        assertEquals(setOf("s@2026-04", "s@2027-04", "s@2028-04"), write.deletedTransactionIds)
         assertEquals(LocalDate(2025, 4, 30), write.series?.endDate)
         val inverse = write.inverse(yearly, yearlyTransactions, NOW)
         assertEquals(write.deletedTransactionIds, inverse.restoredTransactionIds)
@@ -889,7 +889,7 @@ class SeriesEditingTest : BaseTest() {
     fun `GIVEN a paid first yearly one WHEN deleting from it THEN the paid stay and the series ends at its start`() {
         val write = deleteYearly("s@2024-04", SeriesScope.THIS_AND_NEXT)
 
-        assertEquals(setOf("s@2026-04", "s@2027-04"), write?.deletedTransactionIds)
+        assertEquals(setOf("s@2026-04", "s@2027-04", "s@2028-04"), write?.deletedTransactionIds)
         assertEquals(yearly.startDate, write?.series?.endDate)
     }
 
@@ -910,7 +910,7 @@ class SeriesEditingTest : BaseTest() {
         val write = planStopRepeating(yearly, yearlyTransactions, "s@2026-04", accounts, TODAY, NOW).getOrNull()
 
         assertNotNull(write)
-        assertEquals(setOf("s@2027-04"), write.deletedTransactionIds)
+        assertEquals(setOf("s@2027-04", "s@2028-04"), write.deletedTransactionIds)
         assertEquals(LocalDate(2026, 4, 30), write.series?.endDate)
         val stopped = write.series!!
         val left = yearlyTransactions.filter { it.id !in write.deletedTransactionIds }
@@ -937,7 +937,10 @@ class SeriesEditingTest : BaseTest() {
 
         assertNotNull(write)
         assertEquals(20, write.series?.dayOfMonth)
-        assertEquals(listOf(LocalDate(2026, 4, 20), LocalDate(2027, 4, 20)), write.upserts.map { it.date }.sorted())
+        assertEquals(
+            listOf(LocalDate(2026, 4, 20), LocalDate(2027, 4, 20), LocalDate(2028, 4, 20)),
+            write.upserts.map { it.date }.sorted(),
+        )
     }
 
     @Test

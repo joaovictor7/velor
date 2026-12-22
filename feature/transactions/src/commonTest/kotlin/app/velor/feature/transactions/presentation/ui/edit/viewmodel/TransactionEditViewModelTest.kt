@@ -2711,7 +2711,10 @@ class TransactionEditViewModelTest : BaseTest() {
 
         val stored = transactions.stored.sortedBy { it.date }
         assertEquals(SeriesKind.YEARLY, seriesRepository.stored.single().kind)
-        assertEquals(listOf(TEST_TODAY, TEST_TODAY.plus(1, DateTimeUnit.YEAR)), stored.map { it.date })
+        assertEquals(
+            listOf(TEST_TODAY, TEST_TODAY.plus(1, DateTimeUnit.YEAR), TEST_TODAY.plus(2, DateTimeUnit.YEAR)),
+            stored.map { it.date },
+        )
         assertTrue(stored.first().settled)
         assertFalse(stored.last().settled)
         assertEquals(TransactionMessage.YearlySaved, messenger.shown.single().message)

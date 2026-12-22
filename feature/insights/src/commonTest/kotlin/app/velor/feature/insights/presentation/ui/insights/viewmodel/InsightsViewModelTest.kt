@@ -219,7 +219,10 @@ class InsightsViewModelTest : BaseTest() {
         viewModel.uiEvent.test {
             viewModel.openCategory("food")
             val key = (awaitItem() as InsightsUiEvent.NavigateTo).navigationModel.navKey
-            assertEquals(CategoryInsightNavKey("food", "2026-06-01", TEST_TODAY.toString(), listOf("a"), true), key)
+            assertEquals(
+                CategoryInsightNavKey("food", "2026-06-01", TEST_TODAY.toString(), listOf("a"), true, "THIS_MONTH"),
+                key,
+            )
         }
     }
 

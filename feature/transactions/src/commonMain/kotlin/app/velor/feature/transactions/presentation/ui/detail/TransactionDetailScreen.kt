@@ -22,7 +22,7 @@ import app.velor.core.designsystem.component.button.enums.ButtonVariant
 import app.velor.core.designsystem.component.dialog.ConfirmDialog
 import app.velor.core.designsystem.component.divider.Divider
 import app.velor.core.designsystem.component.empty.EmptyState
-import app.velor.core.designsystem.component.header.ScreenHeader
+import app.velor.core.designsystem.component.header.DetailHeader
 import app.velor.core.designsystem.component.info.InfoRow
 import app.velor.core.designsystem.component.ledger.LedgerEntry
 import app.velor.core.designsystem.component.ledger.LedgerEntryKind
@@ -151,9 +151,8 @@ internal fun TransactionDetailScreen(
             ContentContainer(
                 maxWidth = VelorTheme.sizing.maxWidthContent,
                 header = {
-                    ScreenHeader(
+                    DetailHeader(
                         title = stringResource(Res.string.detail_title),
-                        compact = true,
                         onBack = { if (!uiState.busy) onBack() },
                     )
                 },

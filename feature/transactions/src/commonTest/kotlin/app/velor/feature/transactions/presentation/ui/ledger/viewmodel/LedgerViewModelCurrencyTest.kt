@@ -72,7 +72,7 @@ class LedgerViewModelCurrencyTest : BaseTest() {
         series = FakeTransactionSeriesRepository(),
         institutions = FakeInstitutionRepository(),
         settleEntry = SettleEntryUseCase(
-            SetTransactionSettledUseCase(transactions, accounts, clock),
+            SetTransactionSettledUseCase(transactions, accounts, FakeTransactionSeriesRepository(), clock),
             UndoSaveTransactionUseCase(transactions, clock),
             clock,
         ),

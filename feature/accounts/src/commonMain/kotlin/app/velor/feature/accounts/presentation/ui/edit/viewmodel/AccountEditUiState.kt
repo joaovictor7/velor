@@ -46,6 +46,7 @@ internal data class AccountEditUiState(
     val canDelete: Boolean = false,
     val deleteConfirmVisible: Boolean = false,
     val busy: Boolean = false,
+    val deleting: Boolean = false,
     val deleted: Boolean = false,
     val formStatus: FormStatus = FormStatus(),
 ) {

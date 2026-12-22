@@ -39,6 +39,9 @@ import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.yearMonth
 
+private val OPEN_PERIODS =
+    setOf(InsightsPeriod.THIS_MONTH, InsightsPeriod.LAST_THREE_MONTHS, InsightsPeriod.THIS_YEAR)
+
 internal class InsightsViewModel(
     private val analyticSender: AnalyticSender,
     private val observeLedger: ObserveLedgerUseCase,
@@ -124,6 +127,7 @@ internal class InsightsViewModel(
             end = range?.end?.toString(),
             accountIds = state.filter.accountIds.sorted(),
             includePending = state.filter.includePending,
+            openPeriod = state.filter.period.takeIf { it in OPEN_PERIODS }?.name,
         )
         _uiEvent.emitEvent(InsightsUiEvent.NavigateTo(NavigationModel(key)))
     }

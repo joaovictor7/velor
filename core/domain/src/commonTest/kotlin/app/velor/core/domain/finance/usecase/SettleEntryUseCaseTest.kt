@@ -13,6 +13,7 @@ import app.velor.core.testing.BaseTest
 import app.velor.core.testing.finance.FakeFinanceClock
 import app.velor.core.testing.finance.FakeFinancialAccountRepository
 import app.velor.core.testing.finance.FakeFinancialTransactionRepository
+import app.velor.core.testing.finance.FakeTransactionSeriesRepository
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.test.runCurrent
@@ -43,7 +44,7 @@ class SettleEntryUseCaseTest : BaseTest() {
     }
 
     private fun useCase(repository: FinancialTransactionRepository = transactions) = SettleEntryUseCase(
-        SetTransactionSettledUseCase(repository, accounts, clock),
+        SetTransactionSettledUseCase(repository, accounts, FakeTransactionSeriesRepository(), clock),
         UndoSaveTransactionUseCase(repository, clock),
         clock,
     )
