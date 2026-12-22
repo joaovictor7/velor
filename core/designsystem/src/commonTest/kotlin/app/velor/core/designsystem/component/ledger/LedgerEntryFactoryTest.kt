@@ -35,7 +35,7 @@ class LedgerEntryFactoryTest {
         type = TransactionType.TRANSFER,
         amountCents = -1_000L,
         date = today,
-        settledOn = today,
+        settled = true,
         accountId = from,
         counterAccountId = to,
         createdAt = now,

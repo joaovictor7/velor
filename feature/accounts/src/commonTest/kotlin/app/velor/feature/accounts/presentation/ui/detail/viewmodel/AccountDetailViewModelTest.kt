@@ -365,7 +365,7 @@ class AccountDetailViewModelTest : BaseTest() {
                     type = TransactionType.TRANSFER,
                     amountCents = -54_000L,
                     date = TEST_TODAY,
-                    settledOn = TEST_TODAY,
+                    settled = true,
                     accountId = "b",
                     counterAccountId = "a",
                     counterAmountCents = 10_000L,
@@ -450,10 +450,11 @@ class AccountDetailViewModelTest : BaseTest() {
 
         viewModel.markEntryPending("paid")
 
-        assertNull(transactions.get("paid")?.settledOn)
+        assertFalse(transactions.get("paid")!!.settled)
         assertEquals(listOf(AccountMessage.EntryPending), messenger.shown.map { it.message })
         messenger.shown.single().undo?.invoke()
-        assertEquals(TEST_TODAY, transactions.get("paid")?.settledOn)
+        assertEquals(TEST_TODAY, transactions.get("paid")!!.date)
+        assertTrue(transactions.get("paid")!!.settled)
     }
 
     @Test
@@ -463,7 +464,7 @@ class AccountDetailViewModelTest : BaseTest() {
 
         viewModel.markEntryPending("pending")
 
-        assertNull(transactions.get("pending")?.settledOn)
+        assertFalse(transactions.get("pending")!!.settled)
         assertTrue(messenger.shown.isEmpty())
     }
 
@@ -475,7 +476,8 @@ class AccountDetailViewModelTest : BaseTest() {
         viewModel.payEntry("pending")
         viewModel.markEntryPending("pending")
 
-        assertEquals(TEST_TODAY, transactions.get("pending")?.settledOn)
+        assertEquals(TEST_TODAY, transactions.get("pending")!!.date)
+        assertTrue(transactions.get("pending")!!.settled)
         assertEquals(listOf(AccountMessage.EntryPaid), messenger.shown.map { it.message })
     }
 
@@ -487,7 +489,7 @@ class AccountDetailViewModelTest : BaseTest() {
         viewModel.markEntryPending("paid")
         viewModel.payEntry("paid")
 
-        assertNull(transactions.get("paid")?.settledOn)
+        assertFalse(transactions.get("paid")!!.settled)
         assertEquals(listOf(AccountMessage.EntryPending), messenger.shown.map { it.message })
     }
 
@@ -496,16 +498,17 @@ class AccountDetailViewModelTest : BaseTest() {
         givenPaidAndPending()
         transactions.upsert(
             testTransaction("ahead", "a", date = LocalDate(2026, 7, 10))
-                .copy(settledOn = TEST_TODAY, seriesId = "s", installmentNumber = 2),
+                .copy(settled = true, seriesId = "s", installmentNumber = 2),
         )
         val viewModel = viewModel()
 
         viewModel.markEntryPending("ahead")
 
-        assertNull(transactions.get("ahead")?.settledOn)
+        assertFalse(transactions.get("ahead")!!.settled)
         assertEquals(LocalDate(2026, 7, 10), transactions.get("ahead")?.date)
         messenger.shown.single().undo?.invoke()
-        assertEquals(TEST_TODAY, transactions.get("ahead")?.settledOn)
+        assertEquals(LocalDate(2026, 7, 10), transactions.get("ahead")!!.date)
+        assertTrue(transactions.get("ahead")!!.settled)
     }
 
     @Test
@@ -516,7 +519,8 @@ class AccountDetailViewModelTest : BaseTest() {
 
         viewModel.markEntryPending("adjust")
 
-        assertEquals(TEST_TODAY, transactions.get("adjust")?.settledOn)
+        assertEquals(TEST_TODAY, transactions.get("adjust")!!.date)
+        assertTrue(transactions.get("adjust")!!.settled)
         assertEquals(listOf(AccountMessage.Failed), messenger.shown.map { it.message })
     }
 
@@ -529,13 +533,13 @@ class AccountDetailViewModelTest : BaseTest() {
         viewModel.payEntry("late")
 
         assertEquals("late", viewModel.uiState.value.overduePayment?.id)
-        assertNull(transactions.get("late")?.settledOn)
+        assertFalse(transactions.get("late")!!.settled)
         assertTrue(messenger.shown.isEmpty())
 
         viewModel.dismissOverduePayment()
         assertNull(viewModel.uiState.value.overduePayment)
         viewModel.confirmOverduePayment(OverduePayment.TODAY)
-        assertNull(transactions.get("late")?.settledOn)
+        assertFalse(transactions.get("late")!!.settled)
     }
 
     @Test
@@ -550,7 +554,7 @@ class AccountDetailViewModelTest : BaseTest() {
 
         assertNull(viewModel.uiState.value.overduePayment)
         assertEquals(LocalDate(2026, 6, 1), transactions.get("late")?.date)
-        assertEquals(LocalDate(2026, 6, 1), transactions.get("late")?.settledOn)
+        assertTrue(transactions.get("late")!!.settled)
         assertEquals(listOf(AccountMessage.EntryPaid), messenger.shown.map { it.message })
     }
 
@@ -564,11 +568,11 @@ class AccountDetailViewModelTest : BaseTest() {
         viewModel.confirmOverduePayment(OverduePayment.TODAY)
 
         assertEquals(TEST_TODAY, transactions.get("late")?.date)
-        assertEquals(TEST_TODAY, transactions.get("late")?.settledOn)
+        assertTrue(transactions.get("late")!!.settled)
         assertEquals(listOf(AccountMessage.EntryPaidToday), messenger.shown.map { it.message })
         messenger.shown.single().undo?.invoke()
         assertEquals(LocalDate(2026, 6, 1), transactions.get("late")?.date)
-        assertNull(transactions.get("late")?.settledOn)
+        assertFalse(transactions.get("late")!!.settled)
     }
 
     @Test

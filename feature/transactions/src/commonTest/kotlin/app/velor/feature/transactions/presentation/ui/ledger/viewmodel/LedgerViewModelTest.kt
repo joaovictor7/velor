@@ -55,7 +55,7 @@ class LedgerViewModelTest : BaseTest() {
     private val transactions = FakeFinancialTransactionRepository(
         listOf(
             testTransaction("paid"),
-            testTransaction("pending", settledOn = null),
+            testTransaction("pending", settled = false),
         ),
     )
     private val clock = FakeFinanceClock(today = TEST_TODAY, now = TEST_NOW)
@@ -98,9 +98,9 @@ class LedgerViewModelTest : BaseTest() {
             assertTrue(state.items.any { it is LedgerListItem.DayHeader && it.today })
         }
 
-    private suspend fun givenMarkedInstallment(settledOn: LocalDate?) {
+    private suspend fun givenMarkedInstallment(settled: Boolean) {
         transactions.upsert(
-            testTransaction("marked", date = LocalDate(2026, 6, 10), settledOn = settledOn)
+            testTransaction("marked", date = LocalDate(2026, 6, 10), settled = settled)
                 .copy(onNextStatement = true, seriesId = "s", installmentNumber = 1),
         )
     }
@@ -111,7 +111,7 @@ class LedgerViewModelTest : BaseTest() {
     @Test
     fun `GIVEN a pending marked installment WHEN opening its month THEN it is on the next invoice and its day has no total`() =
         runTest {
-            givenMarkedInstallment(settledOn = null)
+            givenMarkedInstallment(settled = false)
             val viewModel = viewModel()
 
             val entry = viewModel.uiState.value.items.filterIsInstance<LedgerListItem.Entry>()
@@ -125,7 +125,7 @@ class LedgerViewModelTest : BaseTest() {
     @Test
     fun `GIVEN a paid marked installment WHEN opening its month THEN it is paid on the next invoice and its day has no total`() =
         runTest {
-            givenMarkedInstallment(settledOn = LocalDate(2026, 6, 12))
+            givenMarkedInstallment(settled = true)
             val viewModel = viewModel()
 
             val entry = viewModel.uiState.value.items.filterIsInstance<LedgerListItem.Entry>()
@@ -137,7 +137,7 @@ class LedgerViewModelTest : BaseTest() {
     @Test
     fun `GIVEN a marked installment and another entry on the same day WHEN opening THEN the total counts only the other one`() =
         runTest {
-            givenMarkedInstallment(settledOn = null)
+            givenMarkedInstallment(settled = false)
             transactions.upsert(testTransaction("same", date = LocalDate(2026, 6, 10), amountCents = -2_500L))
             val viewModel = viewModel()
 
@@ -222,7 +222,7 @@ class LedgerViewModelTest : BaseTest() {
 
     @Test
     fun `GIVEN two quick choices WHEN the first month loads late THEN the list shows the last month`() = runTest {
-        transactions.upsert(testTransaction("may", date = LocalDate(2026, 5, 10), settledOn = LocalDate(2026, 5, 10)))
+        transactions.upsert(testTransaction("may", date = LocalDate(2026, 5, 10), settled = true))
         val viewModel = viewModel()
 
         viewModel.selectMonth(YearMonth(2026, 7))
@@ -255,10 +255,11 @@ class LedgerViewModelTest : BaseTest() {
 
         viewModel.payEntry("pending")
 
-        assertEquals(TEST_TODAY, transactions.get("pending")?.settledOn)
+        assertEquals(TEST_TODAY, transactions.get("pending")!!.date)
+        assertTrue(transactions.get("pending")!!.settled)
         assertEquals(TransactionMessage.MarkedPaid, messenger.shown.single().message)
         messenger.shown.single().undo?.invoke()
-        assertNull(transactions.get("pending")?.settledOn)
+        assertFalse(transactions.get("pending")!!.settled)
     }
 
     @Test
@@ -271,7 +272,7 @@ class LedgerViewModelTest : BaseTest() {
 
             assertEquals(1, messenger.shown.size)
             messenger.shown.single().undo?.invoke()
-            assertNull(transactions.get("pending")?.settledOn)
+            assertFalse(transactions.get("pending")!!.settled)
         }
 
     @Test
@@ -354,10 +355,11 @@ class LedgerViewModelTest : BaseTest() {
 
         viewModel.markEntryPending("paid")
 
-        assertNull(transactions.get("paid")?.settledOn)
+        assertFalse(transactions.get("paid")!!.settled)
         assertEquals(listOf(TransactionMessage.MarkedPending), messenger.shown.map { it.message })
         messenger.shown.single().undo?.invoke()
-        assertEquals(TEST_TODAY, transactions.get("paid")?.settledOn)
+        assertEquals(TEST_TODAY, transactions.get("paid")!!.date)
+        assertTrue(transactions.get("paid")!!.settled)
     }
 
     @Test
@@ -366,7 +368,7 @@ class LedgerViewModelTest : BaseTest() {
 
         viewModel.markEntryPending("pending")
 
-        assertNull(transactions.get("pending")?.settledOn)
+        assertFalse(transactions.get("pending")!!.settled)
         assertTrue(messenger.shown.map { it.message }.isEmpty())
     }
 
@@ -377,7 +379,8 @@ class LedgerViewModelTest : BaseTest() {
         viewModel.payEntry("pending")
         viewModel.markEntryPending("pending")
 
-        assertEquals(TEST_TODAY, transactions.get("pending")?.settledOn)
+        assertEquals(TEST_TODAY, transactions.get("pending")!!.date)
+        assertTrue(transactions.get("pending")!!.settled)
         assertEquals(1, messenger.shown.size)
         assertEquals(TransactionMessage.MarkedPaid, messenger.shown.map { it.message }.single())
     }
@@ -389,21 +392,22 @@ class LedgerViewModelTest : BaseTest() {
         viewModel.markEntryPending("paid")
         viewModel.payEntry("paid")
 
-        assertNull(transactions.get("paid")?.settledOn)
+        assertFalse(transactions.get("paid")!!.settled)
         assertEquals(listOf(TransactionMessage.MarkedPending), messenger.shown.map { it.message })
     }
 
     @Test
     fun `GIVEN an installment paid ahead WHEN marking it pending THEN undo brings the payment back`() = runTest {
-        transactions.upsert(testTransaction("ahead", date = LocalDate(2026, 7, 10), settledOn = TEST_TODAY, seriesId = "s").copy(installmentNumber = 2))
+        transactions.upsert(testTransaction("ahead", date = LocalDate(2026, 7, 10), settled = true, seriesId = "s").copy(installmentNumber = 2))
         val viewModel = viewModel()
 
         viewModel.markEntryPending("ahead")
 
-        assertNull(transactions.get("ahead")?.settledOn)
+        assertFalse(transactions.get("ahead")!!.settled)
         assertEquals(LocalDate(2026, 7, 10), transactions.get("ahead")?.date)
         messenger.shown.single().undo?.invoke()
-        assertEquals(TEST_TODAY, transactions.get("ahead")?.settledOn)
+        assertEquals(LocalDate(2026, 7, 10), transactions.get("ahead")!!.date)
+        assertTrue(transactions.get("ahead")!!.settled)
     }
 
     @Test
@@ -413,30 +417,31 @@ class LedgerViewModelTest : BaseTest() {
 
         viewModel.markEntryPending("adjust")
 
-        assertEquals(TEST_TODAY, transactions.get("adjust")?.settledOn)
+        assertEquals(TEST_TODAY, transactions.get("adjust")!!.date)
+        assertTrue(transactions.get("adjust")!!.settled)
         assertEquals(listOf(TransactionMessage.Failed), messenger.shown.map { it.message })
     }
 
     @Test
     fun `GIVEN an overdue entry WHEN paying THEN it asks and nothing is written until it is answered`() = runTest {
-        transactions.upsert(testTransaction("late", date = LocalDate(2026, 6, 1), settledOn = null))
+        transactions.upsert(testTransaction("late", date = LocalDate(2026, 6, 1), settled = false))
         val viewModel = viewModel()
 
         viewModel.payEntry("late")
 
         assertEquals("late", viewModel.uiState.value.overduePayment?.id)
-        assertNull(transactions.get("late")?.settledOn)
+        assertFalse(transactions.get("late")!!.settled)
         assertTrue(messenger.shown.isEmpty())
 
         viewModel.dismissOverduePayment()
         assertNull(viewModel.uiState.value.overduePayment)
         viewModel.confirmOverduePayment(OverduePayment.TODAY)
-        assertNull(transactions.get("late")?.settledOn)
+        assertFalse(transactions.get("late")!!.settled)
     }
 
     @Test
     fun `GIVEN the date was asked WHEN answering its own date twice THEN it is paid once on that date`() = runTest {
-        transactions.upsert(testTransaction("late", date = LocalDate(2026, 6, 1), settledOn = null))
+        transactions.upsert(testTransaction("late", date = LocalDate(2026, 6, 1), settled = false))
         val viewModel = viewModel()
         viewModel.payEntry("late")
 
@@ -445,29 +450,29 @@ class LedgerViewModelTest : BaseTest() {
 
         assertNull(viewModel.uiState.value.overduePayment)
         assertEquals(LocalDate(2026, 6, 1), transactions.get("late")?.date)
-        assertEquals(LocalDate(2026, 6, 1), transactions.get("late")?.settledOn)
+        assertTrue(transactions.get("late")!!.settled)
         assertEquals(listOf(TransactionMessage.MarkedPaid), messenger.shown.map { it.message })
     }
 
     @Test
     fun `GIVEN the date was asked WHEN answering today THEN it moves to today and undo restores it`() = runTest {
-        transactions.upsert(testTransaction("late", date = LocalDate(2026, 6, 1), settledOn = null))
+        transactions.upsert(testTransaction("late", date = LocalDate(2026, 6, 1), settled = false))
         val viewModel = viewModel()
         viewModel.payEntry("late")
 
         viewModel.confirmOverduePayment(OverduePayment.TODAY)
 
         assertEquals(TEST_TODAY, transactions.get("late")?.date)
-        assertEquals(TEST_TODAY, transactions.get("late")?.settledOn)
+        assertTrue(transactions.get("late")!!.settled)
         assertEquals(listOf(TransactionMessage.MarkedPaidToday), messenger.shown.map { it.message })
         messenger.shown.single().undo?.invoke()
         assertEquals(LocalDate(2026, 6, 1), transactions.get("late")?.date)
-        assertNull(transactions.get("late")?.settledOn)
+        assertFalse(transactions.get("late")!!.settled)
     }
 
     @Test
     fun `GIVEN the date was asked WHEN the entry goes away or stops being overdue THEN the question closes`() = runTest {
-        transactions.upsert(testTransaction("late", date = LocalDate(2026, 6, 1), settledOn = null))
+        transactions.upsert(testTransaction("late", date = LocalDate(2026, 6, 1), settled = false))
         val viewModel = viewModel()
         viewModel.payEntry("late")
         val late = transactions.get("late")!!

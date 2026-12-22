@@ -547,7 +547,8 @@ class TransactionDetailStatementTest : BaseTest() {
             viewModel.togglePaid()
 
             assertEquals(TransactionMessage.MarkedPaid, messenger.shown.single().message)
-            assertEquals(TEST_TODAY, transactions.get(installmentId(1))?.settledOn)
+            assertEquals(TEST_TODAY, transactions.get(installmentId(1))!!.date)
+            assertTrue(transactions.get(installmentId(1))!!.settled)
             assertEquals(LedgerEntryStatus.NextInvoicePaid, viewModel.uiState.value.entry!!.status)
         }
 
@@ -563,7 +564,7 @@ class TransactionDetailStatementTest : BaseTest() {
             viewModel.togglePaid()
 
             assertEquals(TransactionMessage.MarkedPending, messenger.shown.single().message)
-            assertNull(transactions.get(installmentId(1))?.settledOn)
+            assertFalse(transactions.get(installmentId(1))!!.settled)
             assertEquals(LedgerEntryStatus.NextInvoice, viewModel.uiState.value.entry!!.status)
         }
 
@@ -579,7 +580,7 @@ class TransactionDetailStatementTest : BaseTest() {
 
             assertEquals(TransactionMessage.MarkedPaid, messenger.shown.single().message)
             val stored = transactions.get(installmentId(2))!!
-            assertEquals(LocalDate(2026, 7, 15), stored.settledOn)
+            assertTrue(stored.settled)
             assertEquals(LocalDate(2026, 7, 15), stored.date)
             assertTrue(stored.onNextStatement)
         }
@@ -596,14 +597,14 @@ class TransactionDetailStatementTest : BaseTest() {
             first.togglePaid()
 
             assertEquals(TransactionMessage.MarkedPaid, messenger.shown.single().message)
-            assertEquals(LocalDate(2026, 8, 10), transactions.get(id)?.settledOn)
+            assertTrue(transactions.get(id)!!.settled)
             assertEquals(LocalDate(2026, 8, 10), transactions.get(id)?.date)
             messenger.shown.clear()
             val second = viewModel(id)
             assertEquals(LedgerEntryStatus.Settled, second.uiState.value.entry!!.status)
             second.togglePaid()
             assertEquals(TransactionMessage.MarkedPending, messenger.shown.single().message)
-            assertNull(transactions.get(id)?.settledOn)
+            assertFalse(transactions.get(id)!!.settled)
         }
 
     @Test
@@ -618,7 +619,7 @@ class TransactionDetailStatementTest : BaseTest() {
 
             assertEquals(TransactionMessage.MarkedPaidToday, messenger.shown.single().message)
             assertEquals(TEST_TODAY, transactions.get(id)?.date)
-            assertEquals(TEST_TODAY, transactions.get(id)?.settledOn)
+            assertTrue(transactions.get(id)!!.settled)
         }
 
     @Test

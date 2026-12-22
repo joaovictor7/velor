@@ -46,7 +46,7 @@ internal fun testTransaction(
     type = if (amountCents > 0) TransactionType.INCOME else TransactionType.EXPENSE,
     amountCents = amountCents,
     date = date,
-    settledOn = if (settled) date else null,
+    settled = settled,
     accountId = accountId,
     categoryId = "c",
     excludedFromTotals = excludedFromTotals,

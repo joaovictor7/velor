@@ -59,7 +59,7 @@ internal fun testTransaction(
     type = TransactionType.EXPENSE,
     amountCents = amountCents,
     date = date,
-    settledOn = if (settled) date else null,
+    settled = settled,
     accountId = accountId,
     categoryId = "c",
     createdAt = TEST_NOW,

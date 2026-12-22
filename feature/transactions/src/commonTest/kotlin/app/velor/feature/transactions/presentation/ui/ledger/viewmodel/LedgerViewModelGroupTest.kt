@@ -49,9 +49,9 @@ class LedgerViewModelGroupTest : BaseTest() {
     private val transactions = FakeFinancialTransactionRepository(
         listOf(
             testTransaction("paid"),
-            testTransaction("june", date = LocalDate(2026, 6, 10), settledOn = null)
+            testTransaction("june", date = LocalDate(2026, 6, 10), settled = false)
                 .copy(onNextStatement = true, seriesId = "s", installmentNumber = 1),
-            testTransaction("may", date = LocalDate(2026, 5, 20), settledOn = null)
+            testTransaction("may", date = LocalDate(2026, 5, 20), settled = false)
                 .copy(onNextStatement = true, seriesId = "s", installmentNumber = 1),
         ),
     )

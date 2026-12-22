@@ -32,14 +32,14 @@ class LedgerEntryFactoryStatementTest {
 
     private fun installment(
         date: LocalDate = purchase,
-        settledOn: LocalDate? = null,
+        settled: Boolean = false,
         onNextStatement: Boolean = true,
     ) = FinancialTransaction(
         id = "i",
         type = TransactionType.EXPENSE,
         amountCents = -10_000L,
         date = date,
-        settledOn = settledOn,
+        settled = settled,
         accountId = "card",
         seriesId = "s",
         installmentNumber = 1,
@@ -118,7 +118,7 @@ class LedgerEntryFactoryStatementTest {
 
     @Test
     fun `GIVEN a paid marked installment WHEN seen in the purchase month THEN it stays paid on the next invoice`() {
-        val entry = entry(installment(settledOn = LocalDate(2026, 12, 29)), today = LocalDate(2026, 12, 29))
+        val entry = entry(installment(settled = true), today = LocalDate(2026, 12, 29))
 
         assertEquals(LedgerEntryStatus.NextInvoicePaid, entry.status)
         assertEquals(1, entry.statementMonth)
@@ -127,7 +127,7 @@ class LedgerEntryFactoryStatementTest {
 
     @Test
     fun `GIVEN a paid marked installment WHEN its statement month starts THEN it is settled`() {
-        val entry = entry(installment(settledOn = LocalDate(2026, 12, 29)), today = LocalDate(2027, 1, 1))
+        val entry = entry(installment(settled = true), today = LocalDate(2027, 1, 1))
 
         assertEquals(LedgerEntryStatus.Settled, entry.status)
         assertNull(entry.statementMonth)
@@ -136,7 +136,7 @@ class LedgerEntryFactoryStatementTest {
     @Test
     fun `GIVEN a paid marked installment WHEN the open month is the purchase one THEN it is on the next invoice`() {
         val entry = entry(
-            installment(settledOn = LocalDate(2026, 12, 29)),
+            installment(settled = true),
             today = LocalDate(2027, 1, 5),
             shownMonth = YearMonth(2026, 12),
         )
@@ -174,7 +174,7 @@ class LedgerEntryFactoryStatementTest {
     @Test
     fun `GIVEN a paid marked installment past its statement month WHEN the open month is the purchase one THEN it stays on the next invoice`() {
         val entry = entry(
-            installment(settledOn = LocalDate(2026, 12, 29)),
+            installment(settled = true),
             today = LocalDate(2027, 3, 1),
             shownMonth = YearMonth(2026, 12),
         )

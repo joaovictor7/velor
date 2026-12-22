@@ -366,7 +366,7 @@ abstract class UnreadRecordsContract {
         description: String = "",
         accountId: String = "a1",
     ) = TransactionEntity(
-        id = id, type = type, amountCents = -1000, date = date, settledOn = null, accountId = accountId,
+        id = id, type = type, amountCents = -1000, date = date, settled = false, accountId = accountId,
         counterAccountId = null, categoryId = "c1", currency = "BRL", description = description,
         excludedFromTotals = false, seriesId = null, installmentNumber = null, occurrenceMonth = null,
         autoSettle = true, createdAt = 1, updatedAt = 1,

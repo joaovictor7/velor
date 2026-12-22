@@ -682,7 +682,7 @@ class TransactionEditQuickEntryTest : BaseTest() {
             id = "s", kind = SeriesKind.MONTHLY, accountId = "nu", categoryId = "food", amountCents = -1_000L,
             description = "mercado", startDate = TEST_TODAY, createdAt = TEST_NOW, updatedAt = TEST_NOW,
         )
-        val row = testTransaction("m1", settledOn = null, seriesId = "s")
+        val row = testTransaction("m1", settled = false, seriesId = "s")
             .copy(occurrenceMonth = YearMonth(2026, 6), accountId = "nu", categoryId = "food", description = "mercado",
                 amountCents = amountCents)
         seriesRepository.apply(SeriesWrite(series = series, upserts = listOf(row), at = TEST_NOW))
@@ -729,7 +729,7 @@ class TransactionEditQuickEntryTest : BaseTest() {
             assertFalse(vm.form.settled)
             vm.save()
             assertEquals(3, transactions.stored.size)
-            assertTrue(transactions.stored.all { it.settledOn == null })
+            assertTrue(transactions.stored.all { !it.settled })
         }
 
     @Test
@@ -742,7 +742,7 @@ class TransactionEditQuickEntryTest : BaseTest() {
             assertEquals(LocalDate(2026, 6, 25), vm.form.date)
             assertFalse(vm.form.settled)
             vm.save()
-            assertTrue(transactions.stored.all { it.settledOn == null })
+            assertTrue(transactions.stored.all { !it.settled })
         }
 
     @Test
@@ -786,6 +786,6 @@ class TransactionEditQuickEntryTest : BaseTest() {
                 transactions.stored.sortedBy { it.installmentNumber }.map { it.date },
             )
             assertFalse(vm.form.settled)
-            assertTrue(transactions.stored.all { it.settledOn == null })
+            assertTrue(transactions.stored.all { !it.settled })
         }
 }

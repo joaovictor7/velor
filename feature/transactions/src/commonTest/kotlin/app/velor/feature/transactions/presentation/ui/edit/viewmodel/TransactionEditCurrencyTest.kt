@@ -650,7 +650,7 @@ class TransactionEditCurrencyTest : BaseTest() {
     )
 
     private fun dollarOccurrence() = testTransaction(
-        "m1", accountId = "w", amountCents = -10_000L, date = LocalDate(2026, 1, 31), settledOn = null,
+        "m1", accountId = "w", amountCents = -10_000L, date = LocalDate(2026, 1, 31), settled = false,
         seriesId = "s", currency = "USD",
     ).copy(occurrenceMonth = YearMonth(2026, 1))
 }

@@ -60,10 +60,10 @@ class TransactionDetailViewModelTest : BaseTest() {
     private val categories = FakeCategoryRepository(listOf(testCategory("food")))
     private val transactions = FakeFinancialTransactionRepository(
         listOf(
-            testTransaction("simple", settledOn = null),
+            testTransaction("simple", settled = false),
             testTransaction("series", seriesId = "p"),
-            testTransaction("m1", seriesId = "s", settledOn = null),
-            testTransaction("m2", seriesId = "s", settledOn = null)
+            testTransaction("m1", seriesId = "s", settled = false),
+            testTransaction("m2", seriesId = "s", settled = false)
                 .copy(occurrenceMonth = YearMonth(2026, 7), date = TEST_TODAY.plus(1, DateTimeUnit.MONTH)),
         ),
     )
@@ -137,7 +137,7 @@ class TransactionDetailViewModelTest : BaseTest() {
 
         viewModel.togglePaid()
 
-        assertNotNull(transactions.get("simple")?.settledOn)
+        assertTrue(transactions.get("simple")!!.settled)
         assertTrue(viewModel.uiState.value.closed)
         assertEquals(TransactionMessage.MarkedPaid, messenger.shown.single().message)
     }
@@ -164,15 +164,15 @@ class TransactionDetailViewModelTest : BaseTest() {
         assertFalse(viewModel.uiState.value.closed)
     }
 
-    private suspend fun settlingInstallment(settledOn: LocalDate?) {
+    private suspend fun settlingInstallment(settled: Boolean) {
         accounts.upsert(testAccount("a").copy(settleInstallmentsFrom = LocalDate(2026, 6, 1)))
-        transactions.upsert(testTransaction("inst", seriesId = "s", settledOn = settledOn).copy(installmentNumber = 1))
+        transactions.upsert(testTransaction("inst", seriesId = "s", settled = settled).copy(installmentNumber = 1))
     }
 
     @Test
     fun `GIVEN an installment paid by hand on a settling account WHEN marking pending THEN it is really pending`() =
         runTest {
-            settlingInstallment(TEST_TODAY)
+            settlingInstallment(true)
             val viewModel = viewModel("inst")
 
             viewModel.togglePaid()
@@ -184,7 +184,7 @@ class TransactionDetailViewModelTest : BaseTest() {
     @Test
     fun `GIVEN an installment on the statement WHEN taking it off THEN it becomes pending with its own message`() =
         runTest {
-            settlingInstallment(null)
+            settlingInstallment(false)
             val viewModel = viewModel("inst")
             assertEquals(LedgerEntryStatus.OnInvoice, viewModel.uiState.value.entry?.status)
 
@@ -228,7 +228,7 @@ class TransactionDetailViewModelTest : BaseTest() {
         val rows = (1..2).map { number ->
             testTransaction(
                 "i$number", amountCents = -3_000L, seriesId = "i",
-                settledOn = TEST_TODAY.takeIf { number == 1 },
+                settled = number == 1,
             ).copy(occurrenceMonth = null, installmentNumber = number, date = TEST_TODAY.plus(number - 1, DateTimeUnit.MONTH))
         }
         val series = TransactionSeries(
@@ -317,7 +317,7 @@ class TransactionDetailViewModelTest : BaseTest() {
 
     private suspend fun addPaidMember() {
         transactions.upsert(
-            testTransaction("m0", seriesId = "s", settledOn = TEST_TODAY)
+            testTransaction("m0", seriesId = "s", settled = true)
                 .copy(occurrenceMonth = YearMonth(2026, 5), date = TEST_TODAY.minus(1, DateTimeUnit.MONTH)),
         )
     }
@@ -384,7 +384,7 @@ class TransactionDetailViewModelTest : BaseTest() {
         assertTrue(viewModel.uiState.value.closed)
         assertEquals(TransactionMessage.SeriesDeleted, messenger.shown.single().message)
         messenger.shown.single().undo?.invoke()
-        assertEquals(before?.settledOn, transactions.get("m0")?.settledOn)
+        assertEquals(before?.date to before?.settled, transactions.get("m0")?.date to transactions.get("m0")?.settled)
         assertNotNull(transactions.get("m2"))
         assertEquals(1, seriesRepository.stored.size)
     }
@@ -469,7 +469,7 @@ class TransactionDetailViewModelTest : BaseTest() {
     }
 
     private suspend fun givenLate() {
-        transactions.upsert(testTransaction("late", date = LocalDate(2026, 6, 1), settledOn = null))
+        transactions.upsert(testTransaction("late", date = LocalDate(2026, 6, 1), settled = false))
     }
 
     @Test
@@ -485,7 +485,7 @@ class TransactionDetailViewModelTest : BaseTest() {
         viewModel.dismissOverduePayment()
         viewModel.confirmOverduePayment(OverduePayment.TODAY)
         assertNull(viewModel.uiState.value.overduePayment)
-        assertNull(transactions.get("late")?.settledOn)
+        assertFalse(transactions.get("late")!!.settled)
     }
 
     @Test
@@ -499,7 +499,7 @@ class TransactionDetailViewModelTest : BaseTest() {
             viewModel.confirmOverduePayment(OverduePayment.TODAY)
 
             assertEquals(LocalDate(2026, 6, 1), transactions.get("late")?.date)
-            assertEquals(LocalDate(2026, 6, 1), transactions.get("late")?.settledOn)
+            assertTrue(transactions.get("late")!!.settled)
             assertEquals(listOf(TransactionMessage.MarkedPaid), messenger.shown.map { it.message })
             assertTrue(viewModel.uiState.value.closed)
         }
@@ -516,7 +516,7 @@ class TransactionDetailViewModelTest : BaseTest() {
         assertEquals(listOf(TransactionMessage.MarkedPaidToday), messenger.shown.map { it.message })
         messenger.shown.single().undo?.invoke()
         assertEquals(LocalDate(2026, 6, 1), transactions.get("late")?.date)
-        assertNull(transactions.get("late")?.settledOn)
+        assertFalse(transactions.get("late")!!.settled)
     }
 
     @Test

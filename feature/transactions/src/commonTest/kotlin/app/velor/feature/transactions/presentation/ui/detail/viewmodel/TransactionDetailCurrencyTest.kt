@@ -31,12 +31,13 @@ import app.velor.feature.transactions.presentation.testCategory
 import app.velor.feature.transactions.presentation.testTransaction
 import dev.mokkery.MockMode
 import dev.mokkery.mock
-import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.runTest
 
 class TransactionDetailCurrencyTest : BaseTest() {
 
@@ -58,7 +59,7 @@ class TransactionDetailCurrencyTest : BaseTest() {
                 "same", accountId = "brl", type = TransactionType.TRANSFER, counterAccountId = "brl2",
                 amountCents = -5_000L, categoryId = null,
             ),
-            testTransaction("dollar", accountId = "usd", currency = "USD", settledOn = null),
+            testTransaction("dollar", accountId = "usd", currency = "USD", settled = false),
             testTransaction("m1", accountId = "usd", currency = "USD", amountCents = -1_000L, seriesId = "s"),
         ),
     )
@@ -135,7 +136,7 @@ class TransactionDetailCurrencyTest : BaseTest() {
 
             viewModel.togglePaid()
 
-            assertNotNull(transactions.get("dollar")?.settledOn)
+            assertTrue(transactions.get("dollar")!!.settled)
             assertEquals(TransactionMessage.MarkedPaid, messenger.shown.single().message)
         }
 }

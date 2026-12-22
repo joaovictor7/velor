@@ -90,9 +90,9 @@ class LedgerViewModelCurrencyTest : BaseTest() {
 
     @Test
     fun `GIVEN entries in two currencies WHEN opening THEN each entry is in the currency of its account`() = runTest {
-        transactions.upsert(testTransaction("real", accountId = "brl", date = earlier, settledOn = earlier))
+        transactions.upsert(testTransaction("real", accountId = "brl", date = earlier, settled = true))
         transactions.upsert(
-            testTransaction("dollar", accountId = "usd", date = earlier, settledOn = earlier, currency = "USD"),
+            testTransaction("dollar", accountId = "usd", date = earlier, settled = true, currency = "USD"),
         )
 
         val viewModel = viewModel()
@@ -105,11 +105,11 @@ class LedgerViewModelCurrencyTest : BaseTest() {
     fun `GIVEN a day with both currencies WHEN opening THEN the principal total comes first and the other is listed`() =
         runTest {
             transactions.upsert(
-                testTransaction("real", accountId = "brl", amountCents = -2_000L, date = earlier, settledOn = earlier),
+                testTransaction("real", accountId = "brl", amountCents = -2_000L, date = earlier, settled = true),
             )
             transactions.upsert(
                 testTransaction(
-                    "dollar", accountId = "usd", amountCents = -700L, date = earlier, settledOn = earlier,
+                    "dollar", accountId = "usd", amountCents = -700L, date = earlier, settled = true,
                     currency = "USD",
                 ),
             )
@@ -124,7 +124,7 @@ class LedgerViewModelCurrencyTest : BaseTest() {
     fun `GIVEN a day with only another currency WHEN opening THEN the principal total is empty`() = runTest {
         transactions.upsert(
             testTransaction(
-                "dollar", accountId = "usd", amountCents = -700L, date = earlier, settledOn = earlier,
+                "dollar", accountId = "usd", amountCents = -700L, date = earlier, settled = true,
                 currency = "USD",
             ),
         )
@@ -138,7 +138,7 @@ class LedgerViewModelCurrencyTest : BaseTest() {
     @Test
     fun `GIVEN only the principal currency WHEN opening THEN no other total and no scope note`() = runTest {
         accounts.delete("usd", TEST_NOW)
-        transactions.upsert(testTransaction("real", accountId = "brl", date = earlier, settledOn = earlier))
+        transactions.upsert(testTransaction("real", accountId = "brl", date = earlier, settled = true))
 
         val viewModel = viewModel()
 
@@ -217,14 +217,15 @@ class LedgerViewModelCurrencyTest : BaseTest() {
     @Test
     fun `GIVEN a pending entry in another currency WHEN paying it THEN it is marked as paid`() = runTest {
         transactions.upsert(
-            testTransaction("dollar", accountId = "usd", settledOn = null, currency = "USD", date = TEST_TODAY),
+            testTransaction("dollar", accountId = "usd", settled = false, currency = "USD", date = TEST_TODAY),
         )
         val viewModel = viewModel()
 
         viewModel.payEntry("dollar")
 
         assertEquals(TransactionMessage.MarkedPaid, messenger.shown.single().message)
-        assertEquals(TEST_TODAY, transactions.get("dollar")?.settledOn)
+        assertEquals(TEST_TODAY, transactions.get("dollar")!!.date)
+        assertTrue(transactions.get("dollar")!!.settled)
     }
 
     @Test
