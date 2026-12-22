@@ -3,18 +3,22 @@ package app.velor.core.auth.data
 import app.velor.core.auth.usecase.SyncAccountBestEffortUseCase
 import app.velor.core.auth.usecase.SyncAccountUseCase
 import app.velor.core.domain.model.auth.AuthState
+import app.velor.core.domain.session.SessionEvent
 import io.ktor.http.HttpStatusCode
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.channels.ReceiveChannel
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.test.runTest
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertIs
 
 class TokenRaceTest {
 
@@ -52,10 +56,20 @@ class TokenRaceTest {
             }
         }
 
-    private fun AuthHarness.listenToSessionEvents(): CoroutineScope {
+    // The event is emitted on the engine thread, so it may be handled only after the call has already returned.
+    private class Listener(val scope: CoroutineScope, val handled: ReceiveChannel<SessionEvent>) {
+        suspend fun awaitHandled() = handled.receive()
+        fun cancel() = scope.cancel()
+    }
+
+    private fun AuthHarness.listenToSessionEvents(): Listener {
         val scope = CoroutineScope(Dispatchers.Unconfined)
-        events.events.onEach { session.invalidateRejected(it.rejectedToken) }.launchIn(scope)
-        return scope
+        val handled = Channel<SessionEvent>(Channel.UNLIMITED)
+        events.events.onEach {
+            session.invalidateRejected(it.rejectedToken)
+            handled.send(it)
+        }.launchIn(scope)
+        return Listener(scope, handled)
     }
 
     @Test
@@ -70,6 +84,7 @@ class TokenRaceTest {
         h.accounts.changePassword("current-pass-1", "new-pass-22")
         race.releaseOldCall.complete(Unit)
         late.await()
+        listener.awaitHandled()
 
         assertIs<AuthState.SignedIn>(h.session.state.value)
         assertEquals("new-id", h.session.getIdToken(forceRefresh = false))
@@ -89,6 +104,7 @@ class TokenRaceTest {
         race.oldCallReached.await()
         race.releaseOldCall.complete(Unit)
         late.await()
+        listener.awaitHandled()
         assertIs<AuthState.SignedIn>(h.session.state.value)
         race.releasePassword.complete(Unit)
         change.await()
@@ -129,6 +145,7 @@ class TokenRaceTest {
         race.oldCallReached.await()
         race.releaseOldCall.complete(Unit)
         late.await()
+        listener.awaitHandled()
         assertIs<AuthState.SignedIn>(h.session.state.value)
         race.releasePassword.complete(Unit)
         change.await()
@@ -151,6 +168,7 @@ class TokenRaceTest {
         h.accounts.changePassword("current-pass-1", "new-pass-22")
         race.releaseOldCall.complete(Unit)
         late.await()
+        listener.awaitHandled()
 
         assertIs<AuthState.SignedIn>(h.session.state.value)
         assertEquals("new-id", h.session.getIdToken(forceRefresh = false))
@@ -168,6 +186,7 @@ class TokenRaceTest {
         race.oldCallReached.await()
         race.releaseOldCall.complete(Unit)
         call.await()
+        h.session.state.first { it == AuthState.SignedOut }
 
         assertEquals(AuthState.SignedOut, h.session.state.value)
         listener.cancel()
