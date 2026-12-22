@@ -194,4 +194,16 @@ class LedgerMonthTest : BaseTest() {
         assertFalse(ledger.freePerDay().overspent)
         assertEquals(900L, ledger.freePerDay().cents)
     }
+
+
+    @Test
+    fun `GIVEN a period end WHEN asking the counted end THEN it reaches the month end only from today on`() {
+        val ledger = Ledger(emptyList(), emptyList(), TODAY)
+
+        assertEquals(LocalDate(2026, 6, 14), ledger.countedEnd(LocalDate(2026, 6, 14)))
+        assertEquals(LocalDate(2026, 5, 31), ledger.countedEnd(LocalDate(2026, 5, 31)))
+        assertEquals(LocalDate(2026, 6, 30), ledger.countedEnd(TODAY))
+        assertEquals(LocalDate(2026, 6, 30), ledger.countedEnd(LocalDate(2026, 6, 16)))
+        assertEquals(LocalDate(2026, 8, 31), ledger.countedEnd(LocalDate(2026, 8, 2)))
+    }
 }

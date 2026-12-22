@@ -401,4 +401,32 @@ class SeriesChangeUseCasesTest : BaseTest() {
 
         assertTrue(completed)
     }
+
+
+    @Test
+    fun `GIVEN a yearly series WHEN stopping it and undoing THEN both next ones go and come back`() = runTest {
+        create(
+            SeriesDraft(
+                id = "y1",
+                kind = SeriesKind.YEARLY,
+                type = TransactionType.EXPENSE,
+                amountMagnitudeCents = 5_000L,
+                date = TODAY,
+                firstSettled = false,
+                accountId = "a",
+                categoryId = "rent",
+            ),
+        )
+        val rows = transactions.getBySeries("y1").sortedBy { it.date }
+        assertEquals(3, rows.size)
+        val before = seriesRepository.stored to rows
+
+        val saved = stop(rows.first().id).value()
+
+        assertEquals(listOf(rows.first().id), transactions.getBySeries("y1").map { it.id })
+        complete()
+        assertEquals(1, transactions.getBySeries("y1").size)
+        undo(saved)
+        assertEquals(before, seriesRepository.stored to transactions.getBySeries("y1").sortedBy { it.date })
+    }
 }

@@ -205,4 +205,64 @@ class CategoryInsightViewModelTest : BaseTest() {
         assertFalse(whole(LocalDate(2026, 6, 1), LocalDate(2026, 6, 14)))
         assertFalse(CategoryInsightUiState(today = TEST_TODAY).wholeMonth)
     }
+
+
+    private fun openKey(openPeriod: String?) = CategoryInsightNavKey(
+        "food",
+        start = "2026-06-01",
+        end = TEST_TODAY.toString(),
+        includePending = true,
+        openPeriod = openPeriod,
+    )
+
+    private suspend fun givenPendingBills() {
+        givenData()
+        transactions.upsert(testExpense("bill", 4_000L, "food", LocalDate(2026, 6, 25), settled = false))
+        transactions.upsert(testExpense("july", 2_000L, "food", LocalDate(2026, 7, 20), settled = false))
+    }
+
+    @Test
+    fun `GIVEN an open period WHEN the day and the month turn THEN the range follows with the pending ones`() =
+        runTest {
+            givenPendingBills()
+            val viewModel = viewModel(openKey("THIS_MONTH"))
+
+            clock.today = LocalDate(2026, 6, 16)
+            var state = viewModel.uiState.value
+            assertEquals(DateRange(LocalDate(2026, 6, 1), LocalDate(2026, 6, 16)), state.range)
+            assertEquals(LocalDate(2026, 6, 30), state.shownEnd)
+            assertEquals(13_000L, state.cents)
+
+            clock.today = LocalDate(2026, 7, 2)
+            state = viewModel.uiState.value
+            assertEquals(DateRange(LocalDate(2026, 7, 1), LocalDate(2026, 7, 2)), state.range)
+            assertEquals(LocalDate(2026, 7, 31), state.shownEnd)
+            assertEquals(2_000L, state.cents)
+            assertEquals(listOf("july"), state.entries.map { it.id })
+        }
+
+    @Test
+    fun `GIVEN a closed period WHEN the month turns THEN the range stays`() = runTest {
+        givenPendingBills()
+        val viewModel = viewModel(openKey(null))
+
+        clock.today = LocalDate(2026, 7, 2)
+
+        val state = viewModel.uiState.value
+        assertEquals(DateRange(LocalDate(2026, 6, 1), TEST_TODAY), state.range)
+        assertEquals(TEST_TODAY, state.shownEnd)
+        assertEquals(9_000L, state.cents)
+    }
+
+    @Test
+    fun `GIVEN an unknown open period WHEN created THEN the start and end of the key are used`() = runTest {
+        givenData()
+
+        val key = openKey("SOMETHING").copy(start = "2026-05-01", end = "2026-05-31")
+
+        assertEquals(
+            DateRange(LocalDate(2026, 5, 1), LocalDate(2026, 5, 31)),
+            viewModel(key).uiState.value.range,
+        )
+    }
 }

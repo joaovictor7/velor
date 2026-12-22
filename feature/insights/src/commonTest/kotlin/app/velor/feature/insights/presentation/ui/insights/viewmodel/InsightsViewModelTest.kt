@@ -374,4 +374,26 @@ class InsightsViewModelTest : BaseTest() {
 
         assertEquals(false, viewModel().uiState.value.data?.hasOtherCurrencies)
     }
+
+
+    @Test
+    fun `GIVEN each period WHEN opening a category THEN only the ones ending today are named as open`() = runTest {
+        givenData()
+        val viewModel = viewModel()
+
+        viewModel.uiEvent.test {
+            listOf(
+                InsightsPeriod.THIS_MONTH to "THIS_MONTH",
+                InsightsPeriod.LAST_MONTH to null,
+                InsightsPeriod.LAST_THREE_MONTHS to "LAST_THREE_MONTHS",
+                InsightsPeriod.THIS_YEAR to "THIS_YEAR",
+                InsightsPeriod.CUSTOM to null,
+            ).forEach { (period, expected) ->
+                viewModel.selectPeriod(period)
+                viewModel.openCategory("food")
+                val key = (awaitItem() as InsightsUiEvent.NavigateTo).navigationModel.navKey
+                assertEquals(expected, (key as CategoryInsightNavKey).openPeriod, period.name)
+            }
+        }
+    }
 }

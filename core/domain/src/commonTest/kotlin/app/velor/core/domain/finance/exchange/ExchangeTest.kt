@@ -397,7 +397,8 @@ class ExchangeTest {
         assertIs<ImportResult.Imported>(target.apply().invoke(preview))
 
         assertEquals(source.series.values.map { it.value }.toSet(), target.series.values.map { it.value }.toSet())
-        assertEquals(source.transactions.keys, target.transactions.keys)
+        // The completer adds the second yearly one ahead of the open repetition.
+        assertEquals(source.transactions.keys + "occ-ser-open-2028-03", target.transactions.keys)
         assertEquals(
             setOf("occ-ser-open-2026-3", "occ-ser-ended-2025-6"),
             target.transactions.values.filter { it.deletedAt != null }.map { it.value.id }.toSet(),
@@ -415,5 +416,26 @@ class ExchangeTest {
         importInto(target, source.exportData().bytes)
 
         assertFalse("occ-ser-open-2027-3" in target.transactions)
+    }
+
+
+    @Test
+    fun anOccurrenceWithAMovedDateIsDecidedByItsScheduledDayInAnEndedRepetition() = runTest {
+        suspend fun comesBack(end: LocalDate, movedTo: LocalDate): Boolean {
+            val source = MemoryStore().also { it.load(yearlySnapshot()) }
+            val moved = source.transactions.getValue("occ-ser-open-2027-3")
+            source.transactions["occ-ser-open-2027-3"] = StoredRecord(moved.value.copy(date = movedTo))
+            val target = MemoryStore().also { it.load(yearlySnapshot(endDate = end)) }
+            target.transactions.remove("occ-ser-open-2027-3")
+            val row = target.series.getValue("ser-open").value
+            target.series["ser-open"] = StoredRecord(row.copy(updatedAt = CLOCK_NOW))
+
+            importInto(target, source.exportData().bytes)
+
+            return "occ-ser-open-2027-3" in target.transactions
+        }
+
+        assertTrue(comesBack(end = LocalDate(2027, 3, 31), movedTo = LocalDate(2027, 4, 10)))
+        assertFalse(comesBack(end = LocalDate(2026, 3, 31), movedTo = LocalDate(2026, 3, 20)))
     }
 }

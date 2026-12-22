@@ -1,5 +1,11 @@
 package app.velor.core.domain.finance.usecase
 
+import kotlin.test.assertFailsWith
+import kotlin.coroutines.cancellation.CancellationException
+import app.velor.core.domain.finance.series
+import app.velor.core.domain.finance.repository.TransactionSeriesRepository
+import app.velor.core.domain.finance.model.TransactionSeries
+import app.velor.core.domain.finance.model.SeriesKind
 import app.velor.core.domain.finance.TODAY
 import app.velor.core.domain.finance.account
 import app.velor.core.domain.finance.model.FinanceError
@@ -291,5 +297,119 @@ class SetTransactionSettledUseCaseTest : BaseTest() {
 
         assertEquals(FinanceError.NotEditableTransaction, (result as FinanceResult.Failure).error)
         assertEquals(adjustment, transactions.get("adj"))
+    }
+
+
+    private fun settledWith(series: TransactionSeriesRepository) =
+        SetTransactionSettledUseCase(transactions, accounts, series, clock)
+
+    private fun occurrence(month: YearMonth, date: LocalDate = TODAY, settled: Boolean = true) =
+        transaction("o", date = date, settled = settled, seriesId = "s", occurrenceMonth = month)
+
+    private fun repository(kind: SeriesKind = SeriesKind.MONTHLY, dayOfMonth: Int = 5) = FakeTransactionSeriesRepository(
+        listOf(series(kind = kind, startDate = LocalDate(2026, 1, 5), dayOfMonth = dayOfMonth)),
+    )
+
+    @Test
+    fun `GIVEN a recurring occurrence paid in advance WHEN marking pending THEN it goes back to its day and undo restores`() =
+        runTest {
+            listOf(
+                SeriesKind.MONTHLY to YearMonth(2026, 8),
+                SeriesKind.YEARLY to YearMonth(2027, 1),
+            ).forEach { (kind, month) ->
+                val pending = occurrence(month, date = LocalDate(month.year, month.month, 5), settled = false)
+                transactions.upsert(pending)
+                val useCase = settledWith(repository(kind))
+                useCase("o", settled = true)
+                val paid = transactions.get("o")!!
+                assertEquals(TODAY, paid.date, kind.name)
+
+                val result = useCase("o", settled = false)
+
+                val stored = transactions.get("o")!!
+                assertEquals(pending.date, stored.date, kind.name)
+                assertFalse(stored.settled, kind.name)
+                assertEquals(month, stored.occurrenceMonth, kind.name)
+                undo((result as FinanceResult.Success).value)
+                assertEquals(paid, transactions.get("o"), kind.name)
+            }
+        }
+
+    @Test
+    fun `GIVEN a day thirty one series paid in advance in a short month WHEN marking pending THEN the last day is used`() =
+        runTest {
+            transactions.upsert(occurrence(YearMonth(2026, 9)))
+
+            settledWith(repository(dayOfMonth = 31))("o", settled = false)
+
+            assertEquals(LocalDate(2026, 9, 30), transactions.get("o")?.date)
+        }
+
+    @Test
+    fun `GIVEN an occurrence dated after its day WHEN marking pending THEN the date stays`() = runTest {
+        transactions.upsert(occurrence(YearMonth(2026, 6), date = LocalDate(2026, 6, 12)))
+
+        settledWith(repository())("o", settled = false)
+
+        assertEquals(LocalDate(2026, 6, 12), transactions.get("o")?.date)
+        assertFalse(transactions.get("o")!!.settled)
+    }
+
+    @Test
+    fun `GIVEN a one off and an installment paid before today WHEN marking pending THEN their dates stay`() = runTest {
+        transactions.upsert(transaction("one", date = TODAY, settled = true))
+        transactions.upsert(
+            transaction("part", date = TODAY, settled = true, seriesId = "s", installmentNumber = 2),
+        )
+        val useCase = settledWith(repository(SeriesKind.INSTALLMENT, dayOfMonth = 25))
+
+        useCase("one", settled = false)
+        useCase("part", settled = false)
+
+        assertEquals(TODAY, transactions.get("one")?.date)
+        assertEquals(TODAY, transactions.get("part")?.date)
+        assertFalse(transactions.get("part")!!.settled)
+    }
+
+    @Test
+    fun `GIVEN a series that is missing or fails to load WHEN marking pending THEN the date is kept`() = runTest {
+        val missing = FakeTransactionSeriesRepository()
+        val failing = object : TransactionSeriesRepository by missing {
+            override suspend fun get(id: String): TransactionSeries? = error("disk")
+        }
+        listOf(missing, failing).forEach { repository ->
+            transactions.upsert(occurrence(YearMonth(2026, 8)))
+
+            val result = settledWith(repository)("o", settled = false)
+
+            assertIs<FinanceResult.Success<*>>(result)
+            assertEquals(TODAY, transactions.get("o")?.date)
+            assertFalse(transactions.get("o")!!.settled)
+        }
+    }
+
+    @Test
+    fun `GIVEN a cancellation while reading the series WHEN marking pending THEN it propagates and nothing is written`() =
+        runTest {
+            val cancelling = object : TransactionSeriesRepository by FakeTransactionSeriesRepository() {
+                override suspend fun get(id: String): TransactionSeries? = throw CancellationException("stop")
+            }
+            val paid = occurrence(YearMonth(2026, 8))
+            transactions.upsert(paid)
+
+            assertFailsWith<CancellationException> { settledWith(cancelling)("o", settled = false) }
+
+            assertEquals(paid, transactions.get("o"))
+        }
+
+    @Test
+    fun `GIVEN a pending occurrence with a moved date WHEN marking pending THEN nothing changes`() = runTest {
+        val pending = occurrence(YearMonth(2026, 8), date = TODAY, settled = false)
+        transactions.upsert(pending)
+
+        val result = settledWith(repository())("o", settled = false)
+
+        assertEquals(FinanceError.NoChange, (result as FinanceResult.Failure).error)
+        assertEquals(pending, transactions.get("o"))
     }
 }

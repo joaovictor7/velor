@@ -1,5 +1,6 @@
 package app.velor.feature.accounts.presentation.ui.edit.viewmodel
 
+import kotlin.time.Instant
 import app.velor.core.analytic.sender.AnalyticSender
 import app.velor.core.domain.finance.model.AccountKind
 import app.velor.core.domain.finance.model.AmountKey
@@ -1567,7 +1568,7 @@ class AccountEditViewModelTest : BaseTest() {
         catalog()
         viewModel.selectInstitution(BRADESCO.ispb)
         viewModel.setName("A")
-        viewModel.setSigla("A")
+        viewModel.setSigla("B")
 
         viewModel.save()
 
@@ -1597,5 +1598,133 @@ class AccountEditViewModelTest : BaseTest() {
 
         viewModel.selectInstitution(ITAU.ispb)
         assertFalse(state.siglaWarning)
+    }
+
+
+    @Test
+    fun `GIVEN a name error WHEN an institution suggests the name THEN the error clears`() = runTest {
+        val viewModel = create()
+        catalog()
+        viewModel.save()
+        assertTrue(state.nameError)
+
+        viewModel.selectInstitution(BRADESCO.ispb)
+
+        assertEquals("Bradesco", state.form.name)
+        assertFalse(state.nameError)
+    }
+
+    @Test
+    fun `GIVEN a sigla error WHEN an institution suggests the sigla THEN the error clears`() = runTest {
+        val viewModel = create()
+        catalog()
+        viewModel.setName("N")
+        viewModel.save()
+        assertTrue(state.siglaError)
+
+        viewModel.selectInstitution(BRADESCO.ispb)
+
+        assertEquals("BR", state.form.sigla)
+        assertFalse(state.siglaError)
+    }
+
+    @Test
+    fun `GIVEN a typed name with an error WHEN choosing an institution THEN the error stays`() = runTest {
+        val viewModel = create()
+        catalog()
+        viewModel.setName(" ")
+        viewModel.save()
+
+        viewModel.selectInstitution(BRADESCO.ispb)
+
+        assertEquals(" ", state.form.name)
+        assertTrue(state.nameError)
+    }
+
+    @Test
+    fun `GIVEN a typed sigla with an error WHEN using the typed name THEN the error stays`() = runTest {
+        catalog()
+        val viewModel = create()
+        viewModel.setName("Nubank")
+        viewModel.setSigla("n")
+        viewModel.save()
+        viewModel.setInstitutionQuery("Banco Xpto")
+
+        viewModel.useTypedName()
+
+        assertEquals("N", state.form.sigla)
+        assertTrue(state.siglaError)
+    }
+
+    @Test
+    fun `GIVEN a name error WHEN using the typed name THEN the error clears`() = runTest {
+        catalog()
+        val viewModel = create()
+        viewModel.save()
+        assertTrue(state.nameError)
+        viewModel.setInstitutionQuery("Banco Xpto")
+
+        viewModel.useTypedName()
+
+        assertEquals("Banco Xpto", state.form.name)
+        assertFalse(state.nameError)
+    }
+
+    @Test
+    fun `GIVEN a delete in progress WHEN watching the state THEN deleting is on until it ends`() = runTest {
+        givenAccount()
+        val gate = CompletableDeferred<Unit>()
+        val gated = object : FinancialAccountRepository by accounts {
+            override suspend fun delete(id: String, deletedAt: Instant) {
+                gate.await()
+                accounts.delete(id, deletedAt)
+            }
+        }
+        val viewModel = viewModel("a", gated).also { lastViewModel = it }
+        viewModel.requestDelete()
+
+        viewModel.confirmDelete()
+
+        assertTrue(state.deleting)
+        assertTrue(state.busy)
+        gate.complete(Unit)
+        assertFalse(state.deleting)
+        assertFalse(state.busy)
+        assertTrue(state.deleted)
+    }
+
+    @Test
+    fun `GIVEN the write fails WHEN deleting THEN deleting is turned off`() = runTest {
+        givenAccount()
+        val viewModel = create("a")
+        viewModel.requestDelete()
+        accounts.failure = IllegalStateException("disk")
+
+        viewModel.confirmDelete()
+
+        assertEquals(listOf(AccountMessage.Failed), messages)
+        assertFalse(state.deleting)
+        assertFalse(state.busy)
+        assertFalse(state.deleted)
+    }
+
+    @Test
+    fun `GIVEN an archive in progress WHEN watching the state THEN deleting stays off`() = runTest {
+        givenAccount()
+        val gate = CompletableDeferred<Unit>()
+        val gated = object : FinancialAccountRepository by accounts {
+            override suspend fun upsert(account: FinancialAccount) {
+                gate.await()
+                accounts.upsert(account)
+            }
+        }
+        val viewModel = viewModel("a", gated).also { lastViewModel = it }
+
+        viewModel.toggleArchive()
+
+        assertTrue(state.busy)
+        assertFalse(state.deleting)
+        gate.complete(Unit)
+        assertFalse(state.busy)
     }
 }

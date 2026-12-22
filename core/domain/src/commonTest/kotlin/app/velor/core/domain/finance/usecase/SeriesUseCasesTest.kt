@@ -1,5 +1,8 @@
 package app.velor.core.domain.finance.usecase
 
+import kotlinx.coroutines.flow.first
+import app.velor.core.domain.finance.rule.seriesScopeReaches
+import app.velor.core.domain.finance.rule.SeriesScope
 import app.velor.core.domain.finance.FakeIdGenerator
 import app.velor.core.domain.finance.NOW
 import app.velor.core.domain.finance.TODAY
@@ -404,4 +407,80 @@ class SeriesUseCasesTest : BaseTest() {
     @Test
     fun `GIVEN a paid first installment dated in the past WHEN creating THEN it is paid on its own date`() =
         runTest { assertFirstPaidAhead(LocalDate(2026, 6, 1), "a") }
+
+
+    private fun yearly(date: LocalDate = LocalDate(2026, 6, 20)) =
+        monthly(date = date).copy(id = "y1", kind = SeriesKind.YEARLY)
+
+    private fun liveYears() = transactions.stored.map { it.occurrenceMonth!!.year }.sorted()
+
+    private fun pendingAfterToday() =
+        transactions.stored.filter { !it.settled && it.date > clock.today }.map { it.date }.sorted()
+
+    @Test
+    fun `GIVEN a yearly entry WHEN creating THEN the two next ones exist and completing adds nothing`() = runTest {
+        assertIs<FinanceResult.Success<SavedSeries>>(create(yearly(date = TODAY)))
+
+        assertEquals(listOf(2026, 2027, 2028), liveYears())
+        complete()
+        assertEquals(listOf(2026, 2027, 2028), liveYears())
+
+        clock.today = LocalDate(2027, 6, 1)
+        complete()
+        assertEquals(listOf(2026, 2027, 2028, 2029), liveYears())
+    }
+
+    @Test
+    fun `GIVEN a yearly series WHEN the next one is paid ahead and completed THEN a future one is still there`() =
+        runTest {
+            create(yearly())
+            val next = transactions.stored.sortedBy { it.date }[1]
+
+            SetTransactionSettledUseCase(transactions, accounts, seriesRepository, clock)(next.id, settled = true)
+            SetTransactionSettledUseCase(transactions, accounts, seriesRepository, clock)(
+                transactions.stored.minBy { it.occurrenceMonth!! }.id,
+                settled = true,
+            )
+            complete()
+
+            assertEquals(listOf(2026, 2027, 2028), liveYears())
+            assertEquals(listOf(LocalDate(2028, 6, 20)), pendingAfterToday())
+        }
+
+    @Test
+    fun `GIVEN a yearly series WHEN only the next one is deleted and completed THEN it stays deleted`() = runTest {
+        create(yearly())
+        val next = transactions.stored.sortedBy { it.date }[1]
+        DeleteSeriesOccurrenceUseCase(seriesRepository, transactions, accounts, clock)(next.id, SeriesScope.THIS_ONLY)
+
+        complete()
+
+        assertEquals(listOf(2026, 2028), liveYears())
+        assertTrue(LocalDate(2028, 6, 20) in pendingAfterToday())
+    }
+
+    @Test
+    fun `GIVEN a monthly series WHEN completing THEN it reaches eleven months ahead`() = runTest {
+        create(monthly())
+
+        complete()
+
+        assertEquals(YearMonth(2027, 5), transactions.stored.maxOf { it.occurrenceMonth!! })
+        assertEquals(12, transactions.stored.size)
+    }
+
+    @Test
+    fun `GIVEN a yearly series WHEN asking the reach THEN it follows the future only when the end allows`() = runTest {
+        create(yearly())
+        val rows = transactions.stored.sortedBy { it.date }
+        val stored = seriesRepository.stored.single()
+        suspend fun follows(endDate: LocalDate?) = seriesScopeReaches(
+            stored.copy(endDate = endDate), rows, rows[1].id, accounts.observeAll().first(), TODAY,
+        )!![1].followsFuture
+
+        assertTrue(follows(null))
+        assertFalse(follows(LocalDate(2028, 6, 20)))
+        assertFalse(follows(LocalDate(2029, 6, 19)))
+        assertTrue(follows(LocalDate(2029, 6, 20)))
+    }
 }
