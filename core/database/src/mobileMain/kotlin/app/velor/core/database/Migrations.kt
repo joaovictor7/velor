@@ -36,6 +36,14 @@ internal val MIGRATION_6_7 = Migration(6, 7) { connection ->
     )
 }
 
+internal val MIGRATION_7_8 = Migration(7, 8) { connection ->
+    connection.execSQL("ALTER TABLE `transactions` ADD COLUMN `settled` INTEGER NOT NULL DEFAULT 0")
+    connection.execSQL("UPDATE `transactions` SET `settled` = 1 WHERE `settled_on` IS NOT NULL")
+    connection.execSQL("ALTER TABLE `transactions` DROP COLUMN `settled_on`")
+    connection.execSQL("UPDATE `sync_state` SET `cursor` = NULL")
+}
+
 internal val ALL_MIGRATIONS = arrayOf(
     MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7,
+    MIGRATION_7_8,
 )

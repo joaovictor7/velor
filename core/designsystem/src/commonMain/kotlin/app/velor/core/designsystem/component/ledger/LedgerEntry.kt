@@ -5,6 +5,7 @@ import app.velor.core.domain.finance.model.Category
 import app.velor.core.domain.finance.model.CategoryIcon
 import app.velor.core.domain.finance.model.FinancialAccount
 import app.velor.core.domain.finance.model.FinancialTransaction
+import app.velor.core.domain.finance.model.SeriesKind
 import app.velor.core.domain.finance.model.TransactionSeries
 import app.velor.core.domain.finance.model.TransactionType
 import app.velor.core.domain.finance.rule.EntryOutcome
@@ -61,6 +62,7 @@ data class LedgerEntry(
     val currencyCode: String = DEFAULT_CURRENCY_CODE,
     val statementMonth: Int? = null,
     val unsent: Boolean = false,
+    val yearly: Boolean = false,
 )
 
 /**
@@ -73,10 +75,10 @@ data class LedgerEntry(
  *
  * [shownMonth] is the month the list counts its entries in (today's month by default; the statement passes the open
  * month). An entry on the next statement that does not count yet in [shownMonth] is [LedgerEntryStatus.NextInvoice]
- * or [LedgerEntryStatus.NextInvoicePaid], never payable from the list, even when its statement month is already over;
- * from its statement month on it is pending or settled like any other, and overdue by [isOverdue]. A marked
- * installment is never due today and can only be paid from the list once today is in its statement month; before that
- * it is paid ahead from its detail ([EntryOutcome.canPayAhead]). The rules are in [outcomeOf]; this only translates.
+ * or [LedgerEntryStatus.NextInvoicePaid], even when its statement month is already over; from its statement month on it
+ * is pending or settled like any other, and overdue by [isOverdue]. A marked installment is never due today. Anything
+ * pending but a balance adjustment can be paid ([EntryOutcome.canPay]). The rules are in [outcomeOf]; this only
+ * translates.
  */
 class LedgerEntryFactory(
     private val ledger: Ledger,
@@ -86,6 +88,7 @@ class LedgerEntryFactory(
     private val shownMonth: YearMonth = ledger.today.yearMonth,
 ) {
     private val installmentCounts = series.mapNotNull { s -> s.installments?.let { s.id to it } }.toMap()
+    private val yearlySeries = series.filter { it.kind == SeriesKind.YEARLY }.map { it.id }.toSet()
     private val accountsById = ledger.accounts.associateBy { it.id }
     private val logos = ledger.accounts.associate { it.id to logoOf(it) }
     private val sharedLogos = sharedLogoAccountIds(ledger.accounts, logos)
@@ -124,8 +127,9 @@ class LedgerEntryFactory(
             installmentNumber = transaction.installmentNumber,
             installmentCount = seriesId?.let(installmentCounts::get),
             monthly = seriesId != null && transaction.installmentNumber == null,
+            yearly = seriesId in yearlySeries,
             outOfCalc = transaction.excludedFromTotals,
-            canPay = outcome.canPayFromList,
+            canPay = outcome.canPay,
             simple = transaction.isSimpleEntry(),
             showAccount = perspectiveAccountId == null,
             seriesId = seriesId,

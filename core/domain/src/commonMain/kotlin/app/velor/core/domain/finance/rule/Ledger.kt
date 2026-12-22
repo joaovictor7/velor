@@ -68,9 +68,9 @@ class Ledger(
     private val accountsById = accounts.associateBy { it.id }
     private val currentMonth = today.yearMonth
 
-    /** Settled when it has a payment date or is an installment on the statement of an account that settles them. */
+    /** Settled when it is marked as paid or is an installment on the statement of an account that settles them. */
     fun status(transaction: FinancialTransaction): TransactionStatus = when {
-        transaction.settledOn != null -> TransactionStatus.SETTLED
+        transaction.settled -> TransactionStatus.SETTLED
         isOnStatement(transaction) -> TransactionStatus.ON_STATEMENT
         else -> TransactionStatus.PENDING
     }
@@ -109,6 +109,19 @@ class Ledger(
         .filter { it.countsInBalance && it.currency != principalCurrency }
         .map { it.currency }.distinct().sorted()
 
+    /**
+     * Whether a screen has to say that it counts the principal currency only: one of [accounts] is in another one and
+     * is not archived, or one of [entries] is of such an account, as origin or destination, archived or not.
+     */
+    fun hasOtherCurrencies(
+        entries: List<FinancialTransaction>,
+        accounts: List<FinancialAccount> = this.accounts,
+    ): Boolean {
+        val others = accounts.filter { it.currency != principalCurrency }
+        val ids = others.mapTo(mutableSetOf()) { it.id }
+        return others.any { !it.isArchived } || entries.any { it.accountId in ids || it.counterAccountId in ids }
+    }
+
     /** Balance and forecast of each currency other than the principal, in code order. */
     fun otherCurrencyTotals(month: YearMonth = currentMonth): List<CurrencyTotal> = otherCurrencies().map {
         CurrencyTotal(it, totalBalance(it), totalForecast(month, it))
@@ -128,10 +141,15 @@ class Ledger(
         summarize(countedEntries(DateRange(month.firstDay, month.lastDay), currency = currency))
 
     /**
+     * The last day the totals of a period ending on [end] reach: the end of its month when it reaches today (an entry
+     * can be dated later: an installment on the statement, a payment made in advance, a bill still to pay).
+     */
+    fun countedEnd(end: LocalDate): LocalDate = if (end >= today) end.yearMonth.lastDay else end
+
+    /**
      * The one rule behind every income and expense total: entries that count in the totals ([countsInTotals]) dated
-     * from [range] start. A confirmed one counts up to the end of the month when [range] reaches today (it can be dated
-     * later: an installment on the statement, a payment made in advance); a pending one only up to the [range] end, and
-     * not at all without [includePending]. Only the accounts in [currency] take part. An installment on the next
+     * from [range] start up to [countedEnd] of its end. Pending ones are
+     * left out without [includePending]. Only the accounts in [currency] take part. An installment on the next
      * statement counts from the first day of the statement month ([countingDate]), paid or not.
      */
     internal fun countedEntries(
@@ -139,10 +157,10 @@ class Ledger(
         includePending: Boolean = true,
         currency: String = principalCurrency,
     ): List<FinancialTransaction> {
-        val confirmedEnd = if (range.end >= today) range.end.yearMonth.lastDay else range.end
+        val end = countedEnd(range.end)
         return transactions.filter {
-            it.countsInTotals(currency) && it.countingDate >= range.start &&
-                if (isSettled(it)) it.countingDate <= confirmedEnd else includePending && it.countingDate <= range.end
+            it.countsInTotals(currency) && it.countingDate >= range.start && it.countingDate <= end &&
+                (includePending || isSettled(it))
         }
     }
 

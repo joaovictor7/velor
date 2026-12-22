@@ -8,6 +8,7 @@ import app.velor.core.common.messaging.Messenger
 import app.velor.core.designsystem.component.ledger.LedgerEntryFactory
 import app.velor.core.designsystem.component.ledger.LedgerEntry
 import app.velor.core.designsystem.component.ledger.LedgerEntryKind
+import app.velor.core.designsystem.component.toast.stillOverdueIn
 import app.velor.core.domain.finance.model.FinanceResult
 import app.velor.core.domain.finance.repository.InstitutionRepository
 import app.velor.core.domain.finance.repository.observeLogos
@@ -17,7 +18,6 @@ import app.velor.core.domain.finance.repository.CategoryRepository
 import app.velor.core.domain.finance.repository.FinancialTransactionRepository
 import app.velor.core.domain.finance.model.FinanceError
 import app.velor.core.domain.finance.model.FinancialTransaction
-import app.velor.core.domain.finance.model.SeriesKind
 import app.velor.core.domain.finance.model.TransactionSeries
 import app.velor.core.domain.finance.model.TransactionType
 import app.velor.core.domain.finance.rule.EntryOutcome
@@ -34,6 +34,7 @@ import app.velor.core.domain.finance.rule.seriesImpact
 import app.velor.core.domain.finance.rule.seriesScopeReaches
 import app.velor.core.domain.finance.usecase.DeleteSeriesOccurrenceUseCase
 import app.velor.core.domain.finance.usecase.MoveInstallmentStatementUseCase
+import app.velor.core.domain.finance.usecase.OverduePayment
 import app.velor.core.domain.finance.usecase.SavedSeries
 import app.velor.core.domain.finance.usecase.StopSeriesRepeatingUseCase
 import app.velor.core.domain.finance.usecase.UndoSeriesChangeUseCase
@@ -64,6 +65,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.YearMonth
 
 internal class TransactionDetailViewModel(
@@ -96,6 +98,7 @@ internal class TransactionDetailViewModel(
         val invoice: StatementInvoice?,
         val editScopes: EditScopes?,
         val outcome: EntryOutcome,
+        val today: LocalDate,
     )
 
     override val intentReceiver = this
@@ -259,31 +262,53 @@ internal class TransactionDetailViewModel(
 
     override fun togglePaid() {
         val state = _uiState.value
+        val outcome = state.outcome ?: return
+        val settle = outcome.state != EntryState.PAID && outcome.state != EntryState.ON_STATEMENT
+        if (settle && !outcome.canPay) return
+        changeSettled(settle)
+    }
+
+    override fun confirmOverduePayment(payment: OverduePayment) {
+        if (_uiState.value.overduePayment == null) return
+        dismissOverduePayment()
+        changeSettled(settle = true, payment)
+    }
+
+    override fun dismissOverduePayment() {
+        _uiState.update { it.copy(overduePayment = null) }
+    }
+
+    private fun changeSettled(settle: Boolean, payment: OverduePayment? = null) {
+        val state = _uiState.value
         val entry = state.entry ?: return
         if (state.locked) return
-        val outcome = state.outcome ?: return
-        val onInvoice = outcome.state == EntryState.ON_STATEMENT
-        val settle = outcome.state != EntryState.PAID && !onInvoice
-        if (settle && !outcome.canPay) return
+        val onInvoice = state.outcome?.state == EntryState.ON_STATEMENT
         _uiState.update { it.copy(busy = true) }
         viewModelScope.launch {
             asyncTaskUtils.runAsyncTask(
                 onError = { messenger.show(TransactionMessage.Failed) },
                 onCompletion = { _uiState.update { it.copy(busy = false) } },
             ) {
-                when (val result = setSettled(transactionId, settle)) {
+                when (val result = setSettled(transactionId, settle, payment)) {
                     is FinanceResult.Success -> {
+                        val movedToToday = result.value.previous?.date != result.value.transaction.date
+                        val income = entry.kind == LedgerEntryKind.Income
                         val message = when {
                             onInvoice -> TransactionMessage.TakenOffStatement
                             !settle -> TransactionMessage.MarkedPending
-                            entry.kind == LedgerEntryKind.Income -> TransactionMessage.MarkedReceived
+                            movedToToday && income -> TransactionMessage.MarkedReceivedToday
+                            movedToToday -> TransactionMessage.MarkedPaidToday
+                            income -> TransactionMessage.MarkedReceived
                             else -> TransactionMessage.MarkedPaid
                         }
                         messenger.show(message, undo = { undoSave(result.value) })
                         _uiState.update { it.copy(closed = true, finished = true) }
                     }
-                    is FinanceResult.Failure ->
-                        if (result.error != FinanceError.NoChange) messenger.show(TransactionMessage.Failed)
+                    is FinanceResult.Failure -> when (result.error) {
+                        FinanceError.PaymentDateRequired -> _uiState.update { it.copy(overduePayment = it.entry) }
+                        FinanceError.NoChange -> Unit
+                        else -> messenger.show(TransactionMessage.Failed)
+                    }
                 }
             }
         }
@@ -367,6 +392,7 @@ internal class TransactionDetailViewModel(
                             invoice = owner?.let { one -> invoiceOf(ledger, one, members, tx, entry) },
                             editScopes = owner?.let { one -> editScopesOf(one, members, tx, ledger) },
                             outcome = ledger.outcomeOf(tx),
+                            today = ledger.today,
                         )
                     }
                 }.flowOn(computation),
@@ -385,6 +411,7 @@ internal class TransactionDetailViewModel(
                                 invoice = null,
                                 editScopes = null,
                                 outcome = null,
+                                overduePayment = null,
                             )
                         }
                     } else {
@@ -396,6 +423,8 @@ internal class TransactionDetailViewModel(
                             invoice = found.invoice,
                             editScopes = found.editScopes,
                             outcome = found.outcome,
+                            today = found.today,
+                            overduePayment = it.overduePayment?.stillOverdueIn(listOf(found.entry)),
                         )
                     }
                 }
@@ -413,7 +442,7 @@ internal class TransactionDetailViewModel(
         val only = reaches.firstOrNull { it.scope == SeriesScope.THIS_ONLY } ?: return null
         val next = reaches.firstOrNull { it.scope == SeriesScope.THIS_AND_NEXT } ?: return null
         return EditScopes(
-            monthly = series.kind == SeriesKind.MONTHLY,
+            monthly = series.kind.isRecurring,
             total = series.installments ?: 0,
             onlyThis = only.changed.mapNotNull { it.installmentNumber }.toSet(),
             nextOnes = next.changed.mapNotNull { it.installmentNumber }.toSet(),

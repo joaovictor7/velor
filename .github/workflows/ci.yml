@@ -89,6 +89,7 @@ jobs:
           :core:domain:iosSimulatorArm64Test
           :core:database:iosSimulatorArm64Test
           :core:data:iosSimulatorArm64Test
+          :core:security:iosSimulatorArm64Test
       - name: Build Velor Dev for the simulator
         env:
           PACKAGES_READ_TOKEN: ${{ secrets.PACKAGES_READ_TOKEN }}
@@ -133,6 +134,7 @@ jobs:
           --continue
           :webApp:wasmJsBrowserDistribution
           :core:data:wasmJsBrowserTest
+          :core:security:wasmJsBrowserTest
           :shared:wasmJsBrowserTest
       - name: Upload test reports
         if: failure()

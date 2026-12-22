@@ -112,9 +112,9 @@ abstract class FinanceDatabaseContract {
         dao.upsertAll(
             listOf(
                 transfer("tr", from = "a1", to = "a2", date = "2026-06-15"),
-                expense("e1", "a1", "2026-05-31", settledOn = "2026-05-31"),
+                expense("e1", "a1", "2026-05-31", settled = true),
                 expense("e2", "a3", "2026-06-20"),
-                expense("e3", "a2", "2026-07-01", settledOn = "2026-07-01"),
+                expense("e3", "a2", "2026-07-01", settled = true),
             ),
         )
 
@@ -237,11 +237,12 @@ abstract class FinanceDatabaseContract {
 
         db.applyInstallmentSettlement(
             account("a1", name = "Renamed"),
-            listOf(expense("p1", "a1", "2026-06-01", settledOn = "2026-06-01")),
+            listOf(expense("p1", "a1", "2026-06-01", settled = true)),
         )
 
         assertEquals("Renamed", db.accountDao().get("a1")?.name)
-        assertEquals("2026-06-01", db.transactionDao().get("p1")?.settledOn)
+        assertEquals("2026-06-01", db.transactionDao().get("p1")?.date)
+        assertEquals(true, db.transactionDao().get("p1")?.settled)
         finish(user)
     }
 
@@ -255,8 +256,8 @@ abstract class FinanceDatabaseContract {
             applyInstallmentSettlement(
                 account("a1", name = AFTER),
                 listOf(
-                    expense("p1", "a1", "2026-06-01", settledOn = "2026-06-01", description = AFTER),
-                    expense("p2", "a1", "2026-07-01", settledOn = "2026-07-01", description = AFTER),
+                    expense("p1", "a1", "2026-06-01", settled = true, description = AFTER),
+                    expense("p2", "a1", "2026-07-01", settled = true, description = AFTER),
                 ),
             )
         }
@@ -623,7 +624,7 @@ abstract class FinanceDatabaseContract {
         assertEquals(setOf("s1", "t1"), db.pendingIds())
         db.sendEverything()
 
-        val settled = expense("t1", "a1", "2026-06-10", settledOn = "2026-06-11")
+        val settled = expense("t1", "a1", "2026-06-10", settled = true)
         db.applyInstallmentSettlement(account("a1"), listOf(settled))
         assertEquals(setOf("a1", "t1"), db.pendingIds())
         db.sendEverything()
@@ -837,18 +838,18 @@ abstract class FinanceDatabaseContract {
         id: String,
         accountId: String,
         date: String,
-        settledOn: String? = null,
+        settled: Boolean = false,
         description: String = "",
         seriesId: String? = null,
     ) = TransactionEntity(
-        id = id, type = "EXPENSE", amountCents = -1000, date = date, settledOn = settledOn, accountId = accountId,
+        id = id, type = "EXPENSE", amountCents = -1000, date = date, settled = settled, accountId = accountId,
         counterAccountId = null, categoryId = "c1", currency = "BRL", description = description,
         excludedFromTotals = false, seriesId = seriesId, installmentNumber = null, occurrenceMonth = null,
         autoSettle = true, createdAt = 1, updatedAt = 1,
     )
 
     private fun transfer(id: String, from: String, to: String, date: String) = TransactionEntity(
-        id = id, type = "TRANSFER", amountCents = -2500, date = date, settledOn = null, accountId = from,
+        id = id, type = "TRANSFER", amountCents = -2500, date = date, accountId = from,
         counterAccountId = to, categoryId = null, currency = "BRL", description = "", excludedFromTotals = false,
         seriesId = null, installmentNumber = null, occurrenceMonth = null, autoSettle = true,
         createdAt = 1, updatedAt = 1,
@@ -858,5 +859,29 @@ abstract class FinanceDatabaseContract {
         const val WAIT_MS = 10_000L
         const val BEFORE = "Before"
         const val AFTER = "After"
+    }
+
+    @Test
+    fun yearlySeriesAreCompletedAndFetchedWithTheMonthlyOnes() = runTest {
+        val user = "user-yearly"
+        val db = database(user)
+        db.accountDao().upsert(account("a1"))
+        db.categoryDao().upsert(category("c1"))
+        db.transactionSeriesDao().upsert(series("yearly").copy(kind = "YEARLY"))
+        db.transactionSeriesDao().upsert(series("monthly").copy(createdAt = 2))
+        db.transactionSeriesDao().upsert(series("parts").copy(kind = "INSTALLMENT", installments = 2))
+        db.transactionDao().upsertAll(
+            listOf(expense("yearly@2026-06", "a1", "2026-06-01", seriesId = "yearly").copy(occurrenceMonth = "2026-06")),
+        )
+        val seen = mutableMapOf<String, Set<String>>()
+
+        db.completeMonthlyOccurrences { series, months ->
+            seen[series.id] = months
+            emptyList()
+        }
+
+        assertEquals(listOf("yearly", "monthly"), db.transactionSeriesDao().getMonthly().map { it.id })
+        assertEquals(mapOf("yearly" to setOf("2026-06"), "monthly" to emptySet<String>()), seen)
+        finish(user)
     }
 }

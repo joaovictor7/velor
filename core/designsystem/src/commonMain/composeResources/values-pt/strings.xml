@@ -26,7 +26,6 @@
     <string name="ledger_table_account">Conta</string>
     <string name="ledger_table_status">Situação</string>
     <string name="ledger_table_amount">Valor</string>
-    <string name="ledger_today_marker">Hoje</string>
     <string name="money_hidden">Valor oculto</string>
     <string name="toast_action_failed">Não foi possível concluir a ação. Tente de novo.</string>
     <string name="toast_unreadable_records">Alguns registros não puderam ser lidos, então esta alteração foi recusada. Atualize o app.</string>
@@ -39,6 +38,8 @@
     <string name="toast_undo">Desfazer</string>
     <string name="toast_marked_paid">Marcado como pago</string>
     <string name="toast_marked_received">Marcado como recebido</string>
+    <string name="toast_marked_paid_today">Marcado como pago hoje</string>
+    <string name="toast_marked_received_today">Marcado como recebido hoje</string>
     <string name="toast_marked_pending">Marcado como pendente</string>
     <string name="toast_read_failed">Não foi possível atualizar os dados. O que você digitou continua aqui.</string>
     <string name="form_save">Salvar</string>
@@ -52,7 +53,8 @@
     <string name="ledger_entry_others">Outros</string>
     <string name="ledger_entry_unsent">Ainda não foi para a sua conta</string>
     <string name="ledger_entry_installment">parcela %1$d/%2$d</string>
-    <string name="ledger_entry_monthly">todo mês</string>
+    <string name="ledger_entry_monthly">mensal</string>
+    <string name="ledger_entry_yearly">anual</string>
     <string name="ledger_entry_mark_paid">Marcar %1$s como pago</string>
     <string name="ledger_entry_mark_received">Marcar %1$s como recebido</string>
     <string name="ledger_entry_mark_pending">Marcar %1$s como pendente</string>
@@ -60,7 +62,6 @@
     <string name="ledger_today_up">Hoje ↑</string>
     <string name="ledger_today_down">Hoje ↓</string>
     <string name="ledger_today_go">Ir para hoje</string>
-    <string name="ledger_today_day">Hoje · %1$s</string>
     <string name="weekday_short_mon">Seg</string>
     <string name="weekday_short_tue">Ter</string>
     <string name="weekday_short_wed">Qua</string>

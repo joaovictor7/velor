@@ -5,6 +5,7 @@ import app.velor.core.domain.finance.rule.CurrencyAmount
 import app.velor.core.domain.finance.model.CategoryFlow
 import app.velor.core.domain.finance.model.TransactionType
 import app.velor.core.domain.finance.rule.GenericEntryTitles
+import app.velor.core.domain.finance.rule.StatementFilter
 import app.velor.core.domain.finance.usecase.ObserveLedgerUseCase
 import app.velor.core.domain.finance.usecase.SettleEntryUseCase
 import app.velor.core.domain.finance.usecase.SetTransactionSettledUseCase
@@ -71,7 +72,7 @@ class LedgerViewModelCurrencyTest : BaseTest() {
         series = FakeTransactionSeriesRepository(),
         institutions = FakeInstitutionRepository(),
         settleEntry = SettleEntryUseCase(
-            SetTransactionSettledUseCase(transactions, accounts, clock),
+            SetTransactionSettledUseCase(transactions, accounts, FakeTransactionSeriesRepository(), clock),
             UndoSaveTransactionUseCase(transactions, clock),
             clock,
         ),
@@ -90,9 +91,9 @@ class LedgerViewModelCurrencyTest : BaseTest() {
 
     @Test
     fun `GIVEN entries in two currencies WHEN opening THEN each entry is in the currency of its account`() = runTest {
-        transactions.upsert(testTransaction("real", accountId = "brl", date = earlier, settledOn = earlier))
+        transactions.upsert(testTransaction("real", accountId = "brl", date = earlier, settled = true))
         transactions.upsert(
-            testTransaction("dollar", accountId = "usd", date = earlier, settledOn = earlier, currency = "USD"),
+            testTransaction("dollar", accountId = "usd", date = earlier, settled = true, currency = "USD"),
         )
 
         val viewModel = viewModel()
@@ -105,11 +106,11 @@ class LedgerViewModelCurrencyTest : BaseTest() {
     fun `GIVEN a day with both currencies WHEN opening THEN the principal total comes first and the other is listed`() =
         runTest {
             transactions.upsert(
-                testTransaction("real", accountId = "brl", amountCents = -2_000L, date = earlier, settledOn = earlier),
+                testTransaction("real", accountId = "brl", amountCents = -2_000L, date = earlier, settled = true),
             )
             transactions.upsert(
                 testTransaction(
-                    "dollar", accountId = "usd", amountCents = -700L, date = earlier, settledOn = earlier,
+                    "dollar", accountId = "usd", amountCents = -700L, date = earlier, settled = true,
                     currency = "USD",
                 ),
             )
@@ -124,7 +125,7 @@ class LedgerViewModelCurrencyTest : BaseTest() {
     fun `GIVEN a day with only another currency WHEN opening THEN the principal total is empty`() = runTest {
         transactions.upsert(
             testTransaction(
-                "dollar", accountId = "usd", amountCents = -700L, date = earlier, settledOn = earlier,
+                "dollar", accountId = "usd", amountCents = -700L, date = earlier, settled = true,
                 currency = "USD",
             ),
         )
@@ -138,7 +139,7 @@ class LedgerViewModelCurrencyTest : BaseTest() {
     @Test
     fun `GIVEN only the principal currency WHEN opening THEN no other total and no scope note`() = runTest {
         accounts.delete("usd", TEST_NOW)
-        transactions.upsert(testTransaction("real", accountId = "brl", date = earlier, settledOn = earlier))
+        transactions.upsert(testTransaction("real", accountId = "brl", date = earlier, settled = true))
 
         val viewModel = viewModel()
 
@@ -217,14 +218,15 @@ class LedgerViewModelCurrencyTest : BaseTest() {
     @Test
     fun `GIVEN a pending entry in another currency WHEN paying it THEN it is marked as paid`() = runTest {
         transactions.upsert(
-            testTransaction("dollar", accountId = "usd", settledOn = null, currency = "USD", date = TEST_TODAY),
+            testTransaction("dollar", accountId = "usd", settled = false, currency = "USD", date = TEST_TODAY),
         )
         val viewModel = viewModel()
 
         viewModel.payEntry("dollar")
 
         assertEquals(TransactionMessage.MarkedPaid, messenger.shown.single().message)
-        assertEquals(TEST_TODAY, transactions.get("dollar")?.settledOn)
+        assertEquals(TEST_TODAY, transactions.get("dollar")!!.date)
+        assertTrue(transactions.get("dollar")!!.settled)
     }
 
     @Test
@@ -234,4 +236,100 @@ class LedgerViewModelCurrencyTest : BaseTest() {
 
             assertTrue(viewModel().uiState.value.hasOtherCurrencies)
         }
+
+    private suspend fun archiveDollars() =
+        accounts.upsert(testAccount("usd", currency = "USD").copy(archivedAt = TEST_NOW))
+
+    private suspend fun storeDollar(date: LocalDate = earlier, settled: Boolean = true) = transactions.upsert(
+        testTransaction("dollar", accountId = "usd", date = date, settled = settled, currency = "USD")
+            .copy(description = "hotel"),
+    )
+
+    @Test
+    fun `GIVEN an archived foreign account without entries in the month WHEN opening THEN there is no note`() = runTest {
+        archiveDollars()
+        storeDollar(date = LocalDate(2026, 5, 10))
+        val viewModel = viewModel()
+
+        assertFalse(viewModel.uiState.value.hasOtherCurrencies)
+
+        viewModel.previousMonth()
+        assertTrue(viewModel.uiState.value.hasOtherCurrencies)
+
+        viewModel.nextMonth()
+        assertFalse(viewModel.uiState.value.hasOtherCurrencies)
+    }
+
+    @Test
+    fun `GIVEN an archived foreign account with an entry in the month WHEN opening THEN the note shows`() = runTest {
+        archiveDollars()
+        storeDollar()
+
+        assertTrue(viewModel().uiState.value.hasOtherCurrencies)
+    }
+
+    @Test
+    fun `GIVEN a transfer into an archived foreign account WHEN opening THEN the note shows`() = runTest {
+        archiveDollars()
+        transactions.upsert(
+            testTransaction(
+                "move", accountId = "brl", type = TransactionType.TRANSFER, counterAccountId = "usd",
+                amountCents = -5_000L, counterAmountCents = 1_000L, categoryId = null,
+            ),
+        )
+
+        assertTrue(viewModel().uiState.value.hasOtherCurrencies)
+    }
+
+    @Test
+    fun `GIVEN only a paid foreign entry WHEN looking at what to resolve THEN there is no note`() = runTest {
+        archiveDollars()
+        storeDollar()
+        val viewModel = viewModel()
+
+        viewModel.selectFilter(StatementFilter.TO_RESOLVE)
+        assertFalse(viewModel.uiState.value.hasOtherCurrencies)
+
+        viewModel.selectFilter(StatementFilter.ALL)
+        assertTrue(viewModel.uiState.value.hasOtherCurrencies)
+    }
+
+    @Test
+    fun `GIVEN an overdue foreign entry WHEN looking at what to resolve THEN the note shows`() = runTest {
+        archiveDollars()
+        storeDollar(settled = false)
+        val viewModel = viewModel()
+
+        viewModel.selectFilter(StatementFilter.TO_RESOLVE)
+
+        assertTrue(viewModel.uiState.value.hasOtherCurrencies)
+    }
+
+    @Test
+    fun `GIVEN a search that leaves the foreign entry out WHEN typing THEN the note follows the list`() = runTest {
+        archiveDollars()
+        storeDollar()
+        transactions.upsert(testTransaction("real", accountId = "brl", date = earlier).copy(description = "mercado"))
+        val viewModel = viewModel()
+        viewModel.toggleSearch()
+
+        viewModel.setQuery("mercado")
+        testScheduler.advanceUntilIdle()
+        assertFalse(viewModel.uiState.value.hasOtherCurrencies)
+
+        viewModel.setQuery("hotel")
+        testScheduler.advanceUntilIdle()
+        assertTrue(viewModel.uiState.value.hasOtherCurrencies)
+    }
+
+    @Test
+    fun `GIVEN the income filter WHEN the month has a foreign expense THEN the note stays`() = runTest {
+        archiveDollars()
+        storeDollar()
+        val viewModel = viewModel()
+
+        viewModel.selectFilter(StatementFilter.INCOME)
+
+        assertTrue(viewModel.uiState.value.hasOtherCurrencies)
+    }
 }

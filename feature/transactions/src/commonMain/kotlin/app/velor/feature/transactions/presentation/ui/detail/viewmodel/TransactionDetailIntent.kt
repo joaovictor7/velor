@@ -2,6 +2,7 @@ package app.velor.feature.transactions.presentation.ui.detail.viewmodel
 
 import app.velor.core.domain.finance.rule.SeriesScope
 import app.velor.core.domain.finance.rule.StatementDirection
+import app.velor.core.domain.finance.usecase.OverduePayment
 import app.velor.core.ui.interfaces.Intent
 
 internal sealed interface TransactionDetailIntent : Intent<TransactionDetailIntentReceiver> {
@@ -58,5 +59,14 @@ internal sealed interface TransactionDetailIntent : Intent<TransactionDetailInte
         override fun execute(intentReceiver: TransactionDetailIntentReceiver) {
             intentReceiver.closeHandled()
         }
+    }
+
+    data class ConfirmOverduePayment(private val payment: OverduePayment) : TransactionDetailIntent {
+        override fun execute(intentReceiver: TransactionDetailIntentReceiver) =
+            intentReceiver.confirmOverduePayment(payment)
+    }
+
+    data object DismissOverduePayment : TransactionDetailIntent {
+        override fun execute(intentReceiver: TransactionDetailIntentReceiver) = intentReceiver.dismissOverduePayment()
     }
 }

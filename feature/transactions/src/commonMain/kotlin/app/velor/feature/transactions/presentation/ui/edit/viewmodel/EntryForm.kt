@@ -17,7 +17,12 @@ import app.velor.core.domain.finance.usecase.AdjustmentEdit
 import app.velor.core.router.navkey.transactions.SeriesEditScope
 import kotlinx.datetime.LocalDate
 
-internal enum class EntryRepeat { None, Installments, Monthly }
+internal enum class EntryRepeat(val seriesKind: SeriesKind?) {
+    None(null),
+    Installments(SeriesKind.INSTALLMENT),
+    Monthly(SeriesKind.MONTHLY),
+    Yearly(SeriesKind.YEARLY),
+}
 
 internal enum class InstallmentAmountMode { Total, PerInstallment }
 
@@ -161,10 +166,11 @@ internal fun EntryForm.toSeriesDraft(id: String, today: LocalDate, firstOnStatem
     val date = date ?: return null
     val accountId = accountId ?: return null
     val categoryId = categoryId ?: return null
+    val kind = repeat.seriesKind ?: return null
     val installments = repeat == EntryRepeat.Installments
     return SeriesDraft(
         id = id,
-        kind = if (installments) SeriesKind.INSTALLMENT else SeriesKind.MONTHLY,
+        kind = kind,
         type = type,
         amountMagnitudeCents = if (installments) installmentTotalCents else amount.magnitudeCents,
         installments = if (installments) installmentCountValue ?: 0 else null,

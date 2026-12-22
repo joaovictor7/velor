@@ -93,10 +93,10 @@ class InstallmentStartEquivalenceTest {
                     assertEquals(
                         start.outcome == FirstInstallmentOutcome.PAID ||
                             start.outcome == FirstInstallmentOutcome.PAID_AHEAD,
-                        first.settledOn != null,
+                        first.settled,
                         label,
                     )
-                    val paid = written.count { it.onNextStatement && it.settledOn != null }
+                    val paid = written.count { it.onNextStatement && it.settled }
                     assertEquals(start.paidOnCreation, paid, label)
                 }
             }

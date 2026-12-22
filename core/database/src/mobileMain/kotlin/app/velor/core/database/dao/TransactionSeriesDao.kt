@@ -27,8 +27,11 @@ interface TransactionSeriesDao {
     @Query("SELECT EXISTS(SELECT 1 FROM transaction_series WHERE account_id = :accountId)")
     suspend fun hasAnyOnAccount(accountId: String): Boolean
 
-    /** Monthly series not deleted, ended ones included: the caller knows today and decides which are still open. */
-    @Query("SELECT * FROM transaction_series WHERE kind = 'MONTHLY' AND deleted_at IS NULL ORDER BY created_at, id")
+    /** Recurring series not deleted, ended ones included: the caller knows today and decides which are still open. */
+    @Query(
+        "SELECT * FROM transaction_series WHERE kind IN ('MONTHLY', 'YEARLY') AND deleted_at IS NULL " +
+            "ORDER BY created_at, id",
+    )
     suspend fun getMonthly(): List<TransactionSeriesEntity>
 
     /** Every row, deleted ones included. */

@@ -29,7 +29,6 @@
     <string name="account_delete_title">Excluir esta conta?</string>
     <string name="account_delete_text">A conta será removida. Você pode desfazer logo depois.</string>
     <string name="account_delete_confirm">Excluir</string>
-    <string name="account_has_transactions_hint">Contas com lançamentos ou repetição mensal não podem ser excluídas, só arquivadas.</string>
     <string name="account_message_deleted">Conta excluída</string>
     <string name="account_message_archived">Conta arquivada</string>
     <string name="account_message_unarchived">Conta desarquivada</string>
@@ -47,7 +46,6 @@
     <string name="edit_warning_sigla_taken">Outra conta já usa esta sigla. No lançamento por texto, as duas podem se confundir.</string>
     <string name="edit_error_generic">Não foi possível salvar. Tente de novo.</string>
     <string name="edit_institution">Instituição</string>
-    <string name="edit_institution_none">Sem instituição</string>
     <string name="edit_institution_more">Há mais instituições. Continue digitando para filtrar.</string>
     <string name="edit_institution_picker_title">Escolher a instituição</string>
     <string name="edit_institution_search">Buscar por nome ou código</string>
@@ -62,9 +60,9 @@
     <string name="account_weight_description">%1$s do saldo positivo</string>
     <string name="account_weight_description_small">Menos de 1 por cento do saldo positivo</string>
     <string name="account_badge_day1">parcelas dia 1</string>
-    <string name="edit_institution_other">Outro</string>
-    <string name="edit_institution_hint">Toque em Outro para buscar na lista ou escolher nenhuma.</string>
-    <string name="edit_institution_hint_none">Sem instituição. Toque em Outro para buscar na lista.</string>
+    <string name="edit_institution_other">Outro banco</string>
+    <string name="edit_institution_search_tile">Buscar</string>
+    <string name="edit_institution_use_typed">Usar “%1$s”</string>
     <string name="edit_statement_title">Fechamento da fatura</string>
     <string name="edit_statement_value_day">Dia %1$d</string>
     <string name="edit_statement_value_none">Sem fatura</string>

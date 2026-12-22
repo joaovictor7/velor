@@ -219,7 +219,10 @@ class InsightsViewModelTest : BaseTest() {
         viewModel.uiEvent.test {
             viewModel.openCategory("food")
             val key = (awaitItem() as InsightsUiEvent.NavigateTo).navigationModel.navKey
-            assertEquals(CategoryInsightNavKey("food", "2026-06-01", TEST_TODAY.toString(), listOf("a"), true), key)
+            assertEquals(
+                CategoryInsightNavKey("food", "2026-06-01", TEST_TODAY.toString(), listOf("a"), true, "THIS_MONTH"),
+                key,
+            )
         }
     }
 
@@ -329,4 +332,68 @@ class InsightsViewModelTest : BaseTest() {
             assertEquals(7_000L, state.data?.totalCents)
             assertEquals(listOf("usd"), state.data?.accounts?.map { it.id })
         }
+
+    @Test
+    fun `GIVEN an archived account WHEN created THEN it has no chip and its spending still counts`() = runTest {
+        givenData()
+        accounts.upsert(testAccount("old").copy(archivedAt = TEST_NOW))
+        transactions.upsert(testExpense("old-spending", 5_000L, "food", accountId = "old"))
+
+        val data = viewModel().uiState.value.data
+
+        assertNotNull(data)
+        assertEquals(listOf("a", "b"), data.accounts.map { it.id })
+        assertEquals(45_000L, data.totalCents)
+    }
+
+    private suspend fun givenArchivedDollars(date: LocalDate) {
+        givenData()
+        accounts.upsert(testAccount("usd", currency = "USD").copy(archivedAt = TEST_NOW))
+        transactions.upsert(testExpense("dollars", 99_000L, "food", date, accountId = "usd"))
+    }
+
+    @Test
+    fun `GIVEN an archived foreign account with spending in the period WHEN created THEN the note shows`() = runTest {
+        givenArchivedDollars(TEST_TODAY)
+
+        assertEquals(true, viewModel().uiState.value.data?.hasOtherCurrencies)
+    }
+
+    @Test
+    fun `GIVEN foreign spending only in the compared period WHEN created THEN there is no note`() = runTest {
+        givenArchivedDollars(LocalDate(2026, 5, 10))
+
+        assertEquals(false, viewModel().uiState.value.data?.hasOtherCurrencies)
+    }
+
+    @Test
+    fun `GIVEN a foreign account out of the total WHEN created THEN there is no note`() = runTest {
+        givenData()
+        accounts.upsert(testAccount("usd", includeInTotal = false, currency = "USD"))
+        transactions.upsert(testExpense("dollars", 5_000L, "food", accountId = "usd"))
+
+        assertEquals(false, viewModel().uiState.value.data?.hasOtherCurrencies)
+    }
+
+
+    @Test
+    fun `GIVEN each period WHEN opening a category THEN only the ones ending today are named as open`() = runTest {
+        givenData()
+        val viewModel = viewModel()
+
+        viewModel.uiEvent.test {
+            listOf(
+                InsightsPeriod.THIS_MONTH to "THIS_MONTH",
+                InsightsPeriod.LAST_MONTH to null,
+                InsightsPeriod.LAST_THREE_MONTHS to "LAST_THREE_MONTHS",
+                InsightsPeriod.THIS_YEAR to "THIS_YEAR",
+                InsightsPeriod.CUSTOM to null,
+            ).forEach { (period, expected) ->
+                viewModel.selectPeriod(period)
+                viewModel.openCategory("food")
+                val key = (awaitItem() as InsightsUiEvent.NavigateTo).navigationModel.navKey
+                assertEquals(expected, (key as CategoryInsightNavKey).openPeriod, period.name)
+            }
+        }
+    }
 }

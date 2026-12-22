@@ -14,6 +14,7 @@ import app.velor.core.domain.finance.rule.StatementFilter
 import app.velor.core.domain.finance.usecase.ObserveLedgerUseCase
 import app.velor.core.designsystem.component.toast.SettleMessages
 import app.velor.core.designsystem.component.toast.settleWithMessage
+import app.velor.core.domain.finance.usecase.OverduePayment
 import app.velor.core.domain.finance.usecase.SettleEntryUseCase
 import app.velor.core.router.model.NavigationModel
 import app.velor.core.router.navkey.transactions.LedgerFilter
@@ -95,9 +96,9 @@ internal class LedgerViewModel(
         }
     }
 
-    override fun previousMonth() = moveMonth(-1)
+    override fun previousMonth() = selectMonth(_uiState.value.month.minus(1, DateTimeUnit.MONTH))
 
-    override fun nextMonth() = moveMonth(1)
+    override fun nextMonth() = selectMonth(_uiState.value.month.plus(1, DateTimeUnit.MONTH))
 
     override fun selectMonth(month: YearMonth) {
         if (month == _uiState.value.month) return
@@ -146,6 +147,8 @@ internal class LedgerViewModel(
     private val settleMessages = SettleMessages(
         paid = TransactionMessage.MarkedPaid,
         received = TransactionMessage.MarkedReceived,
+        paidToday = TransactionMessage.MarkedPaidToday,
+        receivedToday = TransactionMessage.MarkedReceivedToday,
         pending = TransactionMessage.MarkedPending,
         failed = TransactionMessage.Failed,
     )
@@ -154,9 +157,21 @@ internal class LedgerViewModel(
 
     override fun markEntryPending(id: String) = settle(id, paid = false)
 
-    private fun settle(id: String, paid: Boolean) {
+    override fun confirmOverduePayment(payment: OverduePayment) {
+        val id = _uiState.value.overduePayment?.id ?: return
+        dismissOverduePayment()
+        settle(id, paid = true, payment)
+    }
+
+    override fun dismissOverduePayment() {
+        _uiState.update { it.copy(overduePayment = null) }
+    }
+
+    private fun settle(id: String, paid: Boolean, payment: OverduePayment? = null) {
         viewModelScope.launch {
-            settleEntry.settleWithMessage(id, paid, messenger, asyncTaskUtils, settleMessages)
+            settleEntry.settleWithMessage(id, paid, messenger, asyncTaskUtils, settleMessages, payment) {
+                _uiState.update { state -> state.copy(overduePayment = state.entries.firstOrNull { it.id == id }) }
+            }
         }
     }
 
@@ -171,16 +186,6 @@ internal class LedgerViewModel(
         val filter = key?.filter?.toStatementFilter() ?: StatementFilter.ALL
         val target = if (day != null) ScrollTarget.Day(day) else defaultTarget(month, filter, "")
         return Selection(month, filter, "", ScrollRequest(1, target))
-    }
-
-    private fun moveMonth(delta: Int) {
-        val month = if (delta < 0) {
-            _uiState.value.month.minus(1, DateTimeUnit.MONTH)
-        } else {
-            _uiState.value.month.plus(1, DateTimeUnit.MONTH)
-        }
-        _uiState.update { it.copy(month = month) }
-        changeSelection { it.copy(month = month) }
     }
 
     private fun changeSelection(change: (Selection) -> Selection) {
@@ -256,9 +261,10 @@ internal class LedgerViewModel(
                         hasOtherCurrencies = snapshot.hasOtherCurrencies,
                         today = snapshot.today,
                         items = snapshot.items,
+                        itemsMonth = snapshot.month,
                         monthWide = snapshot.monthWide,
                         scroll = snapshot.scroll,
-                    )
+                    ).refreshOverduePayment()
                 }
             }
         }

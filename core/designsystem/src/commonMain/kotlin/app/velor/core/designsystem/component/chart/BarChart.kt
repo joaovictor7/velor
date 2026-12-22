@@ -1,5 +1,6 @@
 package app.velor.core.designsystem.component.chart
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -8,6 +9,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -19,6 +21,7 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -35,6 +38,7 @@ import app.velor.core.designsystem.theme.VelorTheme
 private val barWidth = VelorTheme.spacing.lg
 private val barGap = VelorTheme.spacing.xxs
 private val groupGap = VelorTheme.spacing.sm
+private val legendWidth = VelorTheme.sizing.iconMd
 private val minBarHeight = VelorTheme.spacing.xxs
 
 @Immutable
@@ -47,8 +51,8 @@ class BarGroup(val label: String, val bars: List<Bar>)
  * Columns grouped by [BarGroup] on a common baseline; each [Bar.fraction] (0 to 1) is a share of [height]. The chart
  * never draws a number: [contentDescription] is what a screen reader says, and the caller decides whether it may carry
  * values. [referenceFraction] (0 to 1, on the same scale as the bars) draws a dashed line across the plot, for an
- * average. While values are hidden every bar sits at the minimum height and the line is not drawn, with the same
- * layout.
+ * average; [ReferenceLegend] explains it. [wideBars] makes the bars fill the width of their group. While values are
+ * hidden every bar sits at the minimum height and the line is not drawn, with the same layout.
  */
 @Composable
 fun BarChart(
@@ -57,6 +61,7 @@ fun BarChart(
     height: Dp,
     contentDescription: String,
     referenceFraction: Float? = null,
+    wideBars: Boolean = false,
 ) {
     val colors = VelorTheme.colors
     val hidden = LocalPrivacy.current
@@ -80,15 +85,7 @@ fun BarChart(
                         drawContent()
                         if (referenceFraction != null && !hidden) {
                             val level = (minBarHeight + (height - minBarHeight) * referenceFraction.coerceIn(0f, 1f))
-                            val y = size.height - level.toPx()
-                            val dash = barGap.toPx()
-                            drawLine(
-                                color = referenceColor,
-                                start = Offset(0f, y),
-                                end = Offset(size.width, y),
-                                strokeWidth = VelorTheme.stroke.regular.toPx(),
-                                pathEffect = PathEffect.dashPathEffect(floatArrayOf(dash, dash)),
-                            )
+                            drawReferenceLine(color = referenceColor, y = size.height - level.toPx())
                         }
                     },
                 horizontalArrangement = Arrangement.spacedBy(groupGap),
@@ -104,7 +101,7 @@ fun BarChart(
                             val barFraction = if (hidden) 0f else bar.fraction.coerceIn(0f, 1f)
                             Box(
                                 modifier = Modifier
-                                    .width(barWidth)
+                                    .then(if (wideBars) Modifier.weight(1f) else Modifier.width(barWidth))
                                     .height(minBarHeight + (height - minBarHeight) * barFraction)
                                     .background(bar.color, shape),
                             )
@@ -129,6 +126,33 @@ fun BarChart(
     }
 }
 
+/** Explains the dashed line of a [BarChart], for its header. */
+@Composable
+fun ReferenceLegend(modifier: Modifier = Modifier, text: String) {
+    val color = VelorTheme.colors.muted
+    Row(
+        modifier = modifier,
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs),
+    ) {
+        Canvas(modifier = Modifier.size(width = legendWidth, height = VelorTheme.stroke.regular)) {
+            drawReferenceLine(color = color, y = size.height / 2)
+        }
+        Text(text = text, variant = TextVariant.MonoCaption, color = color, maxLines = 1)
+    }
+}
+
+private fun DrawScope.drawReferenceLine(color: Color, y: Float) {
+    val dash = barGap.toPx()
+    drawLine(
+        color = color,
+        start = Offset(0f, y),
+        end = Offset(size.width, y),
+        strokeWidth = VelorTheme.stroke.regular.toPx(),
+        pathEffect = PathEffect.dashPathEffect(floatArrayOf(dash, dash)),
+    )
+}
+
 @Composable
 @PreviewLightDark
 private fun Preview() {
@@ -143,6 +167,16 @@ private fun Preview() {
                 height = VelorTheme.sizing.barHeight,
                 contentDescription = "Flow",
                 referenceFraction = 0.55f,
+            )
+            ReferenceLegend(text = "média R$ 2.266,94")
+            BarChart(
+                groups = listOf("Out" to 0.8f, "Nov" to 1f, "Dez" to 0.9f).map { (label, fraction) ->
+                    BarGroup(label, listOf(Bar(fraction, VelorTheme.colors.primary)))
+                },
+                height = VelorTheme.sizing.barHeight,
+                contentDescription = "Category",
+                referenceFraction = 0.9f,
+                wideBars = true,
             )
         }
     }

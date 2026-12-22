@@ -2,8 +2,14 @@ import appconfig.AppConfig
 import enums.Flavor
 import extension.velorNamespace
 import modularization.GenerateEnvironmentConfigTask
+import modularization.appCheckRecaptchaSiteKey
 import modularization.bffBaseUrl
+import modularization.googleWebClientId
 import modularization.optionalProperty
+import modularization.privacyUrl
+import modularization.privacyVersion
+import modularization.termsUrl
+import modularization.termsVersion
 import modularization.velorVersionCode
 import modularization.velorVersionName
 import modularization.webEnvironment
@@ -24,6 +30,16 @@ internal class EnvironmentConfigConventionPlugin : Plugin<Project> {
                 packageName.set("$velorNamespace.config")
                 developBffUrl.set(bffBaseUrl(Flavor.DEVELOP))
                 productionBffUrl.set(bffBaseUrl(Flavor.PRODUCTION))
+                developGoogleWebClientId.set(googleWebClientId(Flavor.DEVELOP))
+                productionGoogleWebClientId.set(googleWebClientId(Flavor.PRODUCTION))
+                developTermsVersion.set(termsVersion(Flavor.DEVELOP))
+                productionTermsVersion.set(termsVersion(Flavor.PRODUCTION))
+                developPrivacyVersion.set(privacyVersion(Flavor.DEVELOP))
+                productionPrivacyVersion.set(privacyVersion(Flavor.PRODUCTION))
+                developTermsUrl.set(termsUrl(Flavor.DEVELOP))
+                productionTermsUrl.set(termsUrl(Flavor.PRODUCTION))
+                developPrivacyUrl.set(privacyUrl(Flavor.DEVELOP))
+                productionPrivacyUrl.set(privacyUrl(Flavor.PRODUCTION))
                 webEnvironment.set(flavor.map { it.toString() })
                 webDebuggable.set(flavor.map { it != Flavor.PRODUCTION })
                 webApplicationId.set(flavor.map { it.suffixed(AppConfig.APPLICATION_ID, ".") })
@@ -37,6 +53,8 @@ internal class EnvironmentConfigConventionPlugin : Plugin<Project> {
                 firebaseMeasurementId.set(
                     optionalProperty("velor.firebase.web.measurementId", "VELOR_FIREBASE_WEB_MEASUREMENT_ID"),
                 )
+                developRecaptchaSiteKey.set(appCheckRecaptchaSiteKey(Flavor.DEVELOP))
+                productionRecaptchaSiteKey.set(appCheckRecaptchaSiteKey(Flavor.PRODUCTION))
                 commonOutputDirectory.set(layout.buildDirectory.dir("generated/velor/environmentConfig/common"))
                 wasmJsOutputDirectory.set(layout.buildDirectory.dir("generated/velor/environmentConfig/wasmJs"))
             }

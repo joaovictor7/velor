@@ -49,9 +49,8 @@ fun installmentDate(purchase: LocalDate, number: Int): LocalDate =
     dateInMonth(purchase.yearMonth.plus(number - 1, DateTimeUnit.MONTH), purchase.day)
 
 /**
- * Validates [series] and builds everything its creation writes: the installments, or the monthly occurrences
- * from its start month through the current month plus [FinanceLimits.OCCURRENCE_HORIZON_MONTHS] - 1 (at least the
- * start month). A monthly series cannot start before [earliestMonthlyStart].
+ * Validates [series] and builds everything its creation writes: the installments, or the occurrences of a recurring
+ * series (see [occurrencesFrom]). A recurring series cannot start before [earliestMonthlyStart].
  */
 fun planNewSeries(
     series: TransactionSeries,
@@ -59,37 +58,55 @@ fun planNewSeries(
     ids: IdGenerator,
     now: Instant,
 ): FinanceResult<SeriesWrite> = series.validated().flatMap { valid ->
-    if (valid.kind == SeriesKind.MONTHLY && valid.startDate < earliestMonthlyStart(today)) {
+    if (valid.kind.isRecurring && valid.startDate < earliestMonthlyStart(today)) {
         return@flatMap FinanceError.MonthlyStartTooOld.failure()
     }
     val transactions = when (valid.kind) {
         SeriesKind.INSTALLMENT -> valid.installmentTransactions(ids, now)
-        SeriesKind.MONTHLY -> valid.occurrencesFrom(today, ids, now).success()
+        SeriesKind.MONTHLY, SeriesKind.YEARLY -> valid.occurrencesFrom(today, ids, now).success()
     }
     transactions.flatMap { list ->
         list.validatedAll().flatMap { SeriesWrite(valid, upserts = it, at = now).success() }
     }
 }
 
-/** The first day a monthly series may start: [FinanceLimits.MONTHLY_START_MAX_MONTHS_BACK] months before this one. */
+/** The first day a recurring series may start: [FinanceLimits.MONTHLY_START_MAX_MONTHS_BACK] months before this one. */
 fun earliestMonthlyStart(today: LocalDate): LocalDate =
     today.yearMonth.minus(FinanceLimits.MONTHLY_START_MAX_MONTHS_BACK, DateTimeUnit.MONTH).firstDay
 
 /**
- * How many overdue pending transactions creating a monthly series that starts on [startDate] leaves behind: the
+ * How many overdue pending transactions creating a recurring series that starts on [startDate] leaves behind: the
  * occurrences dated before [today], not counting the first one when it is created paid ([firstSettled]).
  */
-fun overdueOnMonthlyCreation(startDate: LocalDate, today: LocalDate, firstSettled: Boolean): Int {
+fun overdueOnMonthlyCreation(
+    startDate: LocalDate,
+    today: LocalDate,
+    firstSettled: Boolean,
+    kind: SeriesKind = SeriesKind.MONTHLY,
+): Int {
+    val interval = kind.intervalMonths ?: return 0
     if (startDate >= today) return 0
-    val past = monthlyDates(startDate, startDate.day, null, today.yearMonth).count { (_, date) -> date < today }
+    val past = recurringDates(startDate, startDate.day, null, today.yearMonth, interval)
+        .count { (_, date) -> date < today }
     return if (firstSettled) past - 1 else past
 }
 
+/** The first date after [today], other than [start] itself, of a yearly series that starts on [start]. */
+fun nextYearlyDate(start: LocalDate, today: LocalDate): LocalDate {
+    var years = maxOf(1, today.year - start.year)
+    while (true) {
+        val date = dateInMonth(start.yearMonth.plus(years, DateTimeUnit.YEAR), start.day)
+        if (date > today) return date
+        years++
+    }
+}
+
 /**
- * Occurrences of a monthly series from its start month through the current month plus
- * [FinanceLimits.OCCURRENCE_HORIZON_MONTHS] - 1, limited by its start and end dates, and always at least the start
- * month. Months in [existing] are skipped. Ids are derived, so the repository ignores the ones that already exist
- * (deleted included) through `insertMissing`.
+ * Occurrences of a recurring series, one every [SeriesKind.intervalMonths] from its start month through the current
+ * month plus [FinanceLimits.OCCURRENCE_HORIZON_MONTHS] - 1, or plus two intervals when that is longer (so there are
+ * always the two next ones), limited by its start and end dates, and always at least the start month. Months in [existing]
+ * are skipped. Ids are derived, so the repository ignores the ones that already exist (deleted included) through
+ * `insertMissing`.
  */
 fun TransactionSeries.occurrencesFrom(
     today: LocalDate,
@@ -97,16 +114,17 @@ fun TransactionSeries.occurrencesFrom(
     now: Instant,
     existing: Set<YearMonth> = emptySet(),
 ): List<FinancialTransaction> {
-    if (kind != SeriesKind.MONTHLY) return emptyList()
-    val horizon = today.yearMonth.plus(FinanceLimits.OCCURRENCE_HORIZON_MONTHS - 1, DateTimeUnit.MONTH)
-    val last = maxOf(startDate.yearMonth, horizon)
-    return monthlyDates(startDate, dayOfMonth, endDate, last)
+    val interval = kind.intervalMonths ?: return emptyList()
+    val ahead = maxOf(FinanceLimits.OCCURRENCE_HORIZON_MONTHS - 1, interval * 2)
+    val last = maxOf(startDate.yearMonth, today.yearMonth.plus(ahead, DateTimeUnit.MONTH))
+    return recurringDates(startDate, dayOfMonth, endDate, last, interval)
         .filter { (month, _) -> month !in existing }
         .map { (month, date) -> occurrence(ids.occurrenceId(id, month), month, date, now) }
 }
 
 internal fun TransactionSeries.occurrenceOf(month: YearMonth, id: String, now: Instant): FinancialTransaction? {
-    if (kind != SeriesKind.MONTHLY) return null
+    val interval = kind.intervalMonths ?: return null
+    if (startDate.yearMonth.monthsUntil(month) % interval != 0) return null
     val date = dateInMonth(month, dayOfMonth)
     if (date < startDate || (endDate != null && date > endDate)) return null
     return occurrence(id, month, date, now)
@@ -115,15 +133,16 @@ internal fun TransactionSeries.occurrenceOf(month: YearMonth, id: String, now: I
 private fun TransactionSeries.occurrence(id: String, month: YearMonth, date: LocalDate, now: Instant) =
     newTransaction(id, type, amountCents, date, now).copy(occurrenceMonth = month)
 
-private fun monthlyDates(
+private fun recurringDates(
     startDate: LocalDate,
     dayOfMonth: Int,
     endDate: LocalDate?,
     last: YearMonth,
+    interval: Int,
 ): List<Pair<YearMonth, LocalDate>> {
     val first = startDate.yearMonth
     if (first > last) return emptyList()
-    return (0..first.monthsUntil(last)).mapNotNull { offset ->
+    return (0..first.monthsUntil(last) step interval).mapNotNull { offset ->
         val month = first.plus(offset, DateTimeUnit.MONTH)
         val date = dateInMonth(month, dayOfMonth)
         if (date < startDate || (endDate != null && date > endDate)) null else month to date

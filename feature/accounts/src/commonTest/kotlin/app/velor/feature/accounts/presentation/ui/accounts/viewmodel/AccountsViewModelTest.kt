@@ -378,4 +378,88 @@ class AccountsViewModelTest : BaseTest() {
             assertEquals(5_000L, state.totalBalanceCents)
             assertEquals(listOf("BRL"), state.otherGroups.map { it.currency })
         }
+
+    @Test
+    fun `GIVEN an active account and an archived one WHEN created THEN the archived section is closed`() = runTest {
+        accounts.upsert(testAccount("brl"))
+        accounts.upsert(testAccount("old", archived = true))
+
+        assertFalse(viewModel().uiState.value.archivedExpanded)
+    }
+
+    @Test
+    fun `GIVEN only another currency active and an archived account WHEN created THEN the section is closed`() =
+        runTest {
+            accounts.upsert(testAccount("usd", currency = "USD"))
+            accounts.upsert(testAccount("old", archived = true))
+
+            val state = viewModel().uiState.value
+
+            assertTrue(state.active.isEmpty())
+            assertFalse(state.archivedExpanded)
+        }
+
+    @Test
+    fun `GIVEN only archived accounts WHEN created THEN the archived section is open`() = runTest {
+        accounts.upsert(testAccount("old", archived = true))
+
+        assertTrue(viewModel().uiState.value.archivedExpanded)
+    }
+
+    @Test
+    fun `GIVEN the user chose to open the section WHEN the data renews THEN the choice stays`() = runTest {
+        accounts.upsert(testAccount("brl"))
+        accounts.upsert(testAccount("old", archived = true))
+        val viewModel = viewModel()
+
+        viewModel.setArchivedExpanded(true)
+        accounts.upsert(testAccount("other"))
+
+        assertEquals(2, viewModel.uiState.value.active.size)
+        assertTrue(viewModel.uiState.value.archivedExpanded)
+    }
+
+    @Test
+    fun `GIVEN the user chose to close the section WHEN the data renews and retrying THEN the choice stays`() =
+        runTest {
+            accounts.upsert(testAccount("old", archived = true))
+            val viewModel = viewModel()
+
+            viewModel.setArchivedExpanded(false)
+            accounts.upsert(testAccount("older", archived = true))
+            assertFalse(viewModel.uiState.value.archivedExpanded)
+
+            viewModel.retry()
+
+            assertEquals(AccountsStatus.Ready, viewModel.uiState.value.status)
+            assertEquals(2, viewModel.uiState.value.archived.size)
+            assertFalse(viewModel.uiState.value.archivedExpanded)
+        }
+
+    @Test
+    fun `GIVEN no active account WHEN an archived one is opened and unarchived THEN the section stays open`() =
+        runTest {
+            accounts.upsert(testAccount("old", archived = true))
+            accounts.upsert(testAccount("older", archived = true))
+            val viewModel = viewModel()
+
+            viewModel.openAccount("old")
+            accounts.upsert(testAccount("old"))
+
+            assertEquals(listOf("old"), viewModel.uiState.value.active.map { it.id })
+            assertTrue(viewModel.uiState.value.archivedExpanded)
+        }
+
+    @Test
+    fun `GIVEN an account that is not archived WHEN opened THEN the section keeps following the default`() = runTest {
+        accounts.upsert(testAccount("brl"))
+        accounts.upsert(testAccount("old", archived = true))
+        val viewModel = viewModel()
+
+        viewModel.openAccount("brl")
+        accounts.upsert(testAccount("brl", archived = true))
+
+        assertNull(viewModel.uiState.value.archivedExpandedChoice)
+        assertTrue(viewModel.uiState.value.archivedExpanded)
+    }
 }

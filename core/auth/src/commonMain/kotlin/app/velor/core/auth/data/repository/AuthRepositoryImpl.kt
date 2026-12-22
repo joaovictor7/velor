@@ -1,11 +1,15 @@
 package app.velor.core.auth.data.repository
 
 import app.velor.core.auth.data.mapper.mapAuthErrors
+import app.velor.core.auth.data.mapper.toDto
+import app.velor.contract.auth.AuthSessionResponse
 import app.velor.core.auth.data.remote.PublicAuthApi
 import app.velor.core.auth.data.remote.SecuredAuthApi
 import app.velor.core.auth.data.session.SessionManager
 import app.velor.core.domain.model.auth.AuthError
 import app.velor.core.domain.model.auth.AuthState
+import app.velor.core.domain.provider.GoogleSignInSupport
+import app.velor.core.domain.provider.LegalDocumentsProvider
 import app.velor.core.domain.repository.AccountNoticeRepository
 import app.velor.core.domain.repository.AuthRepository
 import kotlinx.coroutines.NonCancellable
@@ -19,6 +23,8 @@ internal class AuthRepositoryImpl(
     private val securedApi: SecuredAuthApi,
     private val sessionManager: SessionManager,
     private val notices: AccountNoticeRepository,
+    private val googleSignInSupport: GoogleSignInSupport,
+    private val legalDocumentsProvider: LegalDocumentsProvider,
 ) : AuthRepository {
 
     override val authState: StateFlow<AuthState> = sessionManager.state
@@ -26,6 +32,16 @@ internal class AuthRepositoryImpl(
     override suspend fun signIn(email: String, password: String) = mapAuthErrors {
         val startedAt = Clock.System.now().toEpochMilliseconds()
         val response = publicApi.signIn(email, password)
+        establishSignedIn(response, startedAt, email.trim())
+    }
+
+    override suspend fun signInWithGoogle(idToken: String, nonce: String) = mapAuthErrors {
+        val startedAt = Clock.System.now().toEpochMilliseconds()
+        val response = publicApi.signInWithGoogle(idToken, nonce)
+        establishSignedIn(response, startedAt, response.user.email)
+    }
+
+    private suspend fun establishSignedIn(response: AuthSessionResponse, startedAt: Long, signedInEmail: String?) =
         withContext(NonCancellable) {
             sessionManager.establish(response)
             notices.clearPasswordChanged()
@@ -33,14 +49,13 @@ internal class AuthRepositoryImpl(
             notices.confirmAlive(response.user.userId, startedAt)
             val pending = notices.get().pendingEmailChange
             val anotherUser = pending?.userId != response.user.userId
-            if (pending != null && (anotherUser || pending.newEmail.equals(email.trim(), ignoreCase = true))) {
-                notices.clearPendingEmailChange()
-            }
+            val sameEmail = signedInEmail != null && pending?.newEmail.equals(signedInEmail, ignoreCase = true)
+            if (pending != null && (anotherUser || sameEmail)) notices.clearPendingEmailChange()
         }
-    }
 
     override suspend fun signUp(displayName: String, email: String, password: String) = mapAuthErrors {
-        val response = publicApi.signUp(displayName, email, password)
+        val accepted = legalDocumentsProvider.documents.versions.map { it.toDto() }
+        val response = publicApi.signUp(displayName, email, password, accepted)
         withContext(NonCancellable) {
             sessionManager.establish(response)
             notices.clearPasswordChanged()
@@ -68,9 +83,24 @@ internal class AuthRepositoryImpl(
             throw error
         } catch (ignored: Throwable) {
         } finally {
-            withContext(NonCancellable) { sessionManager.invalidate() }
+            withContext(NonCancellable) {
+                sessionManager.invalidate()
+                clearGoogleCredentialState()
+            }
         }
     }
 
-    override suspend fun invalidateSession() = sessionManager.invalidate()
+    override suspend fun invalidateSession() {
+        withContext(NonCancellable) {
+            sessionManager.invalidate()
+            clearGoogleCredentialState()
+        }
+    }
+
+    private suspend fun clearGoogleCredentialState() {
+        try {
+            googleSignInSupport.clearCredentialState()
+        } catch (ignored: Throwable) {
+        }
+    }
 }

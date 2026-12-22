@@ -2,6 +2,7 @@ package app.velor.core.auth.data.session
 
 import app.velor.contract.auth.AuthSessionResponse
 import app.velor.contract.auth.AuthUserDto
+import app.velor.contract.consent.ConsentStatusDto
 import app.velor.core.auth.data.mapper.toAuthError
 import app.velor.core.auth.data.mapper.toDomain
 import app.velor.core.auth.data.remote.PublicAuthApi
@@ -38,6 +39,7 @@ internal class SessionManager(
     private val mutex = Mutex()
     private var refreshToken: String? = null
     private var userDto: AuthUserDto? = null
+    private var consent: ConsentStatusDto? = null
     private val issuedTokens = LinkedHashMap<String, String>()
     private val credentialChanges = MutableStateFlow(0)
     private val refused = Channel<String>(Channel.UNLIMITED)
@@ -49,6 +51,8 @@ internal class SessionManager(
     val goneUsers: Channel<String> get() = gone
 
     fun currentIdToken(): String? = session.value?.idToken
+
+    fun currentUserId(): String? = userDto?.userId
 
     override suspend fun getIdToken(forceRefresh: Boolean, rejectedToken: String?): String? {
         if (mutableState.value is AuthState.Loading) mutableState.first { it !is AuthState.Loading }
@@ -106,19 +110,29 @@ internal class SessionManager(
         if (mutableState.value !is AuthState.SignedIn) return@withLock
         val updated = AuthUserDto(current.userId, current.email, displayName, current.emailVerified, current.providers)
         userDto = updated
-        storage.write(StoredSession(refreshToken = refreshToken, user = updated))
-        mutableState.value = AuthState.SignedIn(updated.toDomain())
+        storage.write(StoredSession(refreshToken = refreshToken, user = updated, consent = consent))
+        mutableState.value = AuthState.SignedIn(updated.toDomain(consent))
+    }
+
+    suspend fun updateConsent(userId: String?, status: ConsentStatusDto) = mutex.withLock {
+        val current = userDto ?: return@withLock
+        if (userId != current.userId || mutableState.value !is AuthState.SignedIn) return@withLock
+        if (status == consent) return@withLock
+        consent = status
+        storage.write(StoredSession(refreshToken = refreshToken, user = current, consent = status))
+        mutableState.value = AuthState.SignedIn(current.toDomain(status))
     }
 
     private suspend fun restoreLocked() {
         val stored = storage.read()
         refreshToken = stored?.refreshToken
         userDto = stored?.user
+        consent = stored?.consent
         if (storage.persistsRefreshToken && refreshToken == null) {
             mutableState.value = AuthState.SignedOut
             return
         }
-        val cached = stored?.user?.let { AuthState.SignedIn(it.toDomain()) }
+        val cached = stored?.user?.let { AuthState.SignedIn(it.toDomain(consent)) }
         if (cached != null) mutableState.value = cached
         try {
             refreshLocked()
@@ -157,11 +171,12 @@ internal class SessionManager(
             expiresAtMillis = nowMillis() + response.expiresIn * MILLIS_PER_SECOND,
         )
         if (storage.persistsRefreshToken) refreshToken = response.refreshToken ?: refreshToken
+        consent = response.consent ?: consent.takeIf { userDto?.userId == response.user.userId }
         userDto = response.user
         issuedTokens[response.idToken] = response.user.userId
         if (issuedTokens.size > MAX_ISSUED_TOKENS) issuedTokens.remove(issuedTokens.keys.first())
-        storage.write(StoredSession(refreshToken = refreshToken, user = response.user))
-        mutableState.value = AuthState.SignedIn(response.user.toDomain())
+        storage.write(StoredSession(refreshToken = refreshToken, user = response.user, consent = consent))
+        mutableState.value = AuthState.SignedIn(response.user.toDomain(consent))
     }
 
     private suspend fun accountGoneLocked(userId: String?) {
@@ -178,6 +193,7 @@ internal class SessionManager(
         session.value = null
         refreshToken = null
         userDto = null
+        consent = null
         storage.clear()
         mutableState.value = AuthState.SignedOut
         if (refused && userId != null) this.refused.trySend(userId)

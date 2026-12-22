@@ -45,11 +45,11 @@ class FinanceMappersTest {
     fun `GIVEN transactions of every shape WHEN mapping to entity and back THEN nothing changes`() {
         val installment = FinancialTransaction(
             id = "t1", type = TransactionType.EXPENSE, amountCents = -3_334, date = LocalDate(2026, 6, 10),
-            settledOn = LocalDate(2026, 6, 1), accountId = "a1", categoryId = "c1", description = "TV",
+            settled = true, accountId = "a1", categoryId = "c1", description = "TV",
             excludedFromTotals = true, seriesId = "s1", installmentNumber = 2, autoSettle = false,
             createdAt = created, updatedAt = updated,
         )
-        val occurrence = installment.copy(installmentNumber = null, occurrenceMonth = YearMonth(2026, 6), settledOn = null)
+        val occurrence = installment.copy(installmentNumber = null, occurrenceMonth = YearMonth(2026, 6), settled = false)
         val transfer = FinancialTransaction(
             id = "t2", type = TransactionType.TRANSFER, amountCents = -500, date = LocalDate(2026, 6, 11),
             accountId = "a1", counterAccountId = "a2", createdAt = created, updatedAt = updated,

@@ -21,8 +21,8 @@ fun FinancialAccount.withInstallmentSettlement(today: LocalDate, now: Instant): 
     }
 
 /**
- * Turns the option off and gives a payment date (day 1 of their month) to the installments it had settled, so
- * they do not go back to pending. [transactions] are the account's transactions not deleted.
+ * Turns the option off and marks as paid the installments it had settled, so they do not go back to pending.
+ * [transactions] are the account's transactions not deleted.
  */
 fun withoutInstallmentSettlement(
     account: FinancialAccount,
@@ -32,8 +32,8 @@ fun withoutInstallmentSettlement(
 ): InstallmentSettlementChange {
     val current = today.yearMonth
     val settled = transactions
-        .filter { it.accountId == account.id && it.settledOn == null && isOnStatement(it, account, current) }
-        .map { it.copy(settledOn = paymentDateAtMonthStart(it.date), updatedAt = now) }
+        .filter { it.accountId == account.id && !it.settled && isOnStatement(it, account, current) }
+        .map { it.copy(settled = true, updatedAt = now) }
     val off = account.copy(settleInstallmentsFrom = null, statementClosingDay = null, updatedAt = now)
     return InstallmentSettlementChange(off, settled)
 }
@@ -43,7 +43,7 @@ fun withoutInstallmentSettlement(
  * leaves the statement, so the account does not settle it again.
  */
 fun FinancialTransaction.markPending(ledger: Ledger, now: Instant): FinancialTransaction {
-    val pending = copy(settledOn = null, updatedAt = now)
+    val pending = copy(settled = false, updatedAt = now)
     val wouldBeOnStatement = ledger.status(pending) == TransactionStatus.ON_STATEMENT
     return if (wouldBeOnStatement) pending.copy(autoSettle = false) else pending
 }

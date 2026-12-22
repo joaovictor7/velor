@@ -14,6 +14,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
@@ -27,10 +28,16 @@ import app.velor.core.designsystem.component.account.label
 import app.velor.core.designsystem.component.bank.BankTileGrid
 import app.velor.core.designsystem.component.bank.BankTileItem
 import app.velor.core.designsystem.component.button.Button
+import app.velor.core.designsystem.component.button.enums.ButtonVariant
+import app.velor.core.designsystem.component.dialog.ConfirmDialog
+import app.velor.core.designsystem.resources.ic_archive
+import app.velor.core.designsystem.resources.ic_search
+import app.velor.core.designsystem.resources.ic_trash
 import app.velor.core.designsystem.component.amount.AmountValueField
 import app.velor.core.designsystem.component.currency.CurrencyField
 import app.velor.core.designsystem.component.currency.CurrencyList
 import app.velor.core.designsystem.component.currency.CurrencyLockedNote
+import app.velor.core.designsystem.resources.ic_account_checking
 import app.velor.core.designsystem.resources.ic_chevron_right
 import app.velor.core.designsystem.resources.ic_house_filled
 import app.velor.core.designsystem.resources.ic_invoice
@@ -61,21 +68,26 @@ import app.velor.feature.accounts.presentation.ui.edit.viewmodel.AccountEditInte
 import app.velor.feature.accounts.presentation.ui.edit.viewmodel.AccountEditUiState
 import app.velor.feature.accounts.presentation.ui.edit.viewmodel.AccountForm
 import app.velor.feature.accounts.resources.Res
+import app.velor.feature.accounts.resources.account_archive
+import app.velor.feature.accounts.resources.account_delete
+import app.velor.feature.accounts.resources.account_delete_confirm
+import app.velor.feature.accounts.resources.account_delete_text
+import app.velor.feature.accounts.resources.account_delete_title
 import app.velor.feature.accounts.resources.account_not_found
+import app.velor.feature.accounts.resources.account_unarchive
 import app.velor.feature.accounts.resources.edit_currency
 import app.velor.feature.accounts.resources.edit_currency_sheet_title
 import app.velor.feature.accounts.resources.edit_error_generic
 import app.velor.feature.accounts.resources.edit_include_total_text
 import app.velor.feature.accounts.resources.edit_include_total_title
 import app.velor.feature.accounts.resources.edit_institution
-import app.velor.feature.accounts.resources.edit_institution_hint
-import app.velor.feature.accounts.resources.edit_institution_hint_none
 import app.velor.feature.accounts.resources.edit_institution_more
 import app.velor.feature.accounts.resources.edit_institution_no_results
-import app.velor.feature.accounts.resources.edit_institution_none
 import app.velor.feature.accounts.resources.edit_institution_other
 import app.velor.feature.accounts.resources.edit_institution_picker_title
 import app.velor.feature.accounts.resources.edit_institution_search
+import app.velor.feature.accounts.resources.edit_institution_search_tile
+import app.velor.feature.accounts.resources.edit_institution_use_typed
 import app.velor.feature.accounts.resources.edit_kind
 import app.velor.feature.accounts.resources.edit_name_placeholder
 import app.velor.feature.accounts.resources.edit_opening_balance
@@ -97,11 +109,12 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import app.velor.core.designsystem.resources.Res as DesignSystemRes
 import app.velor.core.ui.resources.Res as UiRes
+import app.velor.core.ui.resources.cancel
 import app.velor.core.ui.resources.ok
 import app.velor.core.ui.resources.try_again
 
 private val pickerMaxHeight = VelorTheme.sizing.maxHeightList
-private const val OTHER_BANK_MARK = "+"
+private const val BALANCE_WEIGHT = 1.5f
 private const val STACK_FONT_SCALE = 1.3f
 
 @Composable
@@ -109,11 +122,15 @@ internal fun AccountEditScreen(
     uiState: AccountEditUiState,
     onExecuteIntent: (Intent<AccountEditIntentReceiver>) -> Unit = {},
     onBack: () -> Unit = {},
+    onDeleted: () -> Unit = {},
 ) {
+    LaunchedEffect(uiState.deleted) { if (uiState.deleted) onDeleted() }
     FormScaffold(
         title = stringResource(if (uiState.isNew) Res.string.edit_title_new else Res.string.edit_title_edit),
         status = uiState.formStatus,
         dirty = uiState.dirty,
+        busy = uiState.busy,
+        saveEnabled = !uiState.busy,
         showSave = uiState.loaded && !uiState.notFound && !uiState.loadFailed,
         onSave = { onExecuteIntent(AccountEditIntent.Save) },
         onRequestClose = { onExecuteIntent(AccountEditIntent.RequestClose) },
@@ -200,6 +217,17 @@ private fun EditOverlays(
     if (uiState.institutionPickerVisible) {
         InstitutionPicker(uiState = uiState, onExecuteIntent = onExecuteIntent)
     }
+    if (uiState.deleteConfirmVisible) {
+        ConfirmDialog(
+            title = stringResource(Res.string.account_delete_title),
+            text = stringResource(Res.string.account_delete_text),
+            confirmLabel = stringResource(Res.string.account_delete_confirm),
+            dismissLabel = stringResource(UiRes.string.cancel),
+            destructive = true,
+            onConfirm = { onExecuteIntent(AccountEditIntent.ConfirmDelete) },
+            onDismiss = { onExecuteIntent(AccountEditIntent.DismissDelete) },
+        )
+    }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -222,8 +250,9 @@ private fun EditForm(
             namePlaceholder = stringResource(Res.string.edit_name_placeholder),
             onNameChange = { onExecuteIntent(AccountEditIntent.SetName(it)) },
             onSiglaChange = { onExecuteIntent(AccountEditIntent.SetSigla(it)) },
+            logoUrl = uiState.logoUrl,
         )
-        if (uiState.siglaTaken && !uiState.siglaError) {
+        if (uiState.siglaWarning) {
             Text(
                 text = stringResource(Res.string.edit_warning_sigla_taken),
                 variant = TextVariant.BodySmall,
@@ -287,6 +316,40 @@ private fun EditForm(
         if (uiState.saveFailed) {
             FieldError(text = stringResource(Res.string.edit_error_generic))
         }
+        if (uiState.canManage) {
+            ManageActions(uiState = uiState, onExecuteIntent = onExecuteIntent)
+        }
+    }
+}
+
+@Composable
+private fun ManageActions(
+    uiState: AccountEditUiState,
+    onExecuteIntent: (Intent<AccountEditIntentReceiver>) -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs)) {
+        Button(
+            modifier = Modifier.fillMaxWidth(),
+            text = stringResource(
+                if (uiState.archived) Res.string.account_unarchive else Res.string.account_archive,
+            ),
+            variant = ButtonVariant.GhostMuted,
+            icon = DesignSystemRes.drawable.ic_archive,
+            enabled = !uiState.saving && !uiState.deleting,
+            loading = uiState.busy && !uiState.deleting,
+            onClick = { onExecuteIntent(AccountEditIntent.ToggleArchive) },
+        )
+        if (uiState.canDelete) {
+            Button(
+                modifier = Modifier.fillMaxWidth(),
+                text = stringResource(Res.string.account_delete),
+                variant = ButtonVariant.GhostDestructive,
+                icon = DesignSystemRes.drawable.ic_trash,
+                enabled = uiState.deleting || (!uiState.busy && !uiState.saving),
+                loading = uiState.deleting,
+                onClick = { onExecuteIntent(AccountEditIntent.RequestDelete) },
+            )
+        }
     }
 }
 
@@ -347,7 +410,11 @@ private fun CurrencyAndBalance(
         } else {
             Row(horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.sm)) {
                 CurrencyBlock(modifier = Modifier.weight(1f), uiState = uiState, onExecuteIntent = onExecuteIntent)
-                BalanceBlock(modifier = Modifier.weight(1f), uiState = uiState, onExecuteIntent = onExecuteIntent)
+                BalanceBlock(
+                    modifier = Modifier.weight(BALANCE_WEIGHT),
+                    uiState = uiState,
+                    onExecuteIntent = onExecuteIntent,
+                )
             }
         }
         if (uiState.currencyLocked) {
@@ -404,34 +471,27 @@ private fun InstitutionGrid(
     onExecuteIntent: (Intent<AccountEditIntentReceiver>) -> Unit,
 ) {
     val other = stringResource(Res.string.edit_institution_other)
+    val search = stringResource(Res.string.edit_institution_search_tile)
+    val noInstitution = uiState.form.institutionIspb == null
     val items = uiState.bankGrid.map {
         BankTileItem(name = it.name, sigla = it.suggestedSigla(), logoUrl = it.logoUrl)
-    } + BankTileItem(name = other, sigla = OTHER_BANK_MARK)
+    } + listOf(
+        BankTileItem(name = other, sigla = "", icon = DesignSystemRes.drawable.ic_account_checking),
+        BankTileItem(name = search, sigla = "", icon = DesignSystemRes.drawable.ic_search),
+    )
+    val otherIndex = uiState.bankGrid.size
     Field(label = stringResource(Res.string.edit_institution)) { fieldModifier ->
         BankTileGrid(
             modifier = fieldModifier,
             items = items,
-            selectedIndex = uiState.selectedBankIndex,
+            selectedIndex = if (noInstitution) otherIndex else uiState.selectedBankIndex,
             onSelect = { index ->
-                val bank = uiState.bankGrid.getOrNull(index)
-                if (bank == null) {
+                if (index > otherIndex) {
                     onExecuteIntent(AccountEditIntent.SetInstitutionPickerVisible(true))
                 } else {
-                    onExecuteIntent(AccountEditIntent.SelectInstitution(bank.ispb))
+                    onExecuteIntent(AccountEditIntent.SelectInstitution(uiState.bankGrid.getOrNull(index)?.ispb))
                 }
             },
-        )
-        Text(
-            modifier = Modifier.padding(top = VelorTheme.spacing.xs),
-            text = stringResource(
-                if (uiState.selectedBankIndex == null) {
-                    Res.string.edit_institution_hint_none
-                } else {
-                    Res.string.edit_institution_hint
-                },
-            ),
-            variant = TextVariant.BodySmall,
-            color = VelorTheme.colors.muted,
         )
     }
 }
@@ -455,7 +515,7 @@ private fun InstitutionPicker(
         )
         Column(modifier = Modifier.heightIn(max = pickerMaxHeight).verticalScroll(rememberScrollState())) {
             ListRow(
-                title = stringResource(Res.string.edit_institution_none),
+                title = stringResource(Res.string.edit_institution_other),
                 onClick = { onExecuteIntent(AccountEditIntent.SelectInstitution(null)) },
             )
             uiState.institutionResults.forEach { institution ->
@@ -475,6 +535,12 @@ private fun InstitutionPicker(
                     ),
                     variant = TextVariant.BodySmall,
                     color = VelorTheme.colors.muted,
+                )
+            }
+            if (uiState.offersTypedName) {
+                ListRow(
+                    title = stringResource(Res.string.edit_institution_use_typed, uiState.typedInstitutionName),
+                    onClick = { onExecuteIntent(AccountEditIntent.UseTypedName) },
                 )
             }
         }

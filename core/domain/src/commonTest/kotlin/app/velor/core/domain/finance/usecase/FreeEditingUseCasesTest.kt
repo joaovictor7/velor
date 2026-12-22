@@ -25,15 +25,16 @@ import app.velor.core.testing.finance.FakeFinanceClock
 import app.velor.core.testing.finance.FakeFinancialAccountRepository
 import app.velor.core.testing.finance.FakeFinancialTransactionRepository
 import app.velor.core.testing.finance.FakeTransactionSeriesRepository
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.YearMonth
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertNotNull
-import kotlin.test.assertNull
-import kotlin.test.assertTrue
 
 class FreeEditingUseCasesTest : BaseTest() {
 
@@ -188,7 +189,7 @@ class FreeEditingUseCasesTest : BaseTest() {
 
             val ahead = future.value()
             assertEquals(LocalDate(2026, 8, 1), transactions.get(second.id)?.date)
-            assertEquals(TODAY, transactions.get(second.id)?.settledOn)
+            assertTrue(transactions.get(second.id)!!.settled)
             assertEquals(-20_000L, balance("a"))
             undo(ahead)
             undo(pending)
@@ -260,7 +261,7 @@ class FreeEditingUseCasesTest : BaseTest() {
     fun `GIVEN a paid single entry WHEN turning it into installments THEN it is the first one and undo gives it back`() =
         runTest {
             val entry = transaction(
-                "t1", amountCents = -30_000L, date = LocalDate(2026, 6, 10), settledOn = LocalDate(2026, 6, 10),
+                "t1", amountCents = -30_000L, date = LocalDate(2026, 6, 10), settled = true,
                 categoryId = "food",
             )
             transactions.upsert(entry)
@@ -273,7 +274,8 @@ class FreeEditingUseCasesTest : BaseTest() {
             assertEquals(1, converted.installmentNumber)
             assertEquals("p1", converted.seriesId)
             assertEquals(-10_000L, converted.amountCents)
-            assertEquals(LocalDate(2026, 6, 10), converted.settledOn)
+            assertEquals(LocalDate(2026, 6, 10), converted.date)
+            assertTrue(converted.settled)
             assertEquals(entry.createdAt, converted.createdAt)
             assertEquals(listOf(-10_000L, -10_000L, -10_000L), rows().map { it.amountCents })
             assertEquals(-10_000L, balance("a"))
@@ -308,7 +310,7 @@ class FreeEditingUseCasesTest : BaseTest() {
 
             val first = transactions.get("t2")!!
             assertEquals(YearMonth(2026, 6), first.occurrenceMonth)
-            assertNull(first.settledOn)
+            assertFalse(first.settled)
             assertTrue(transactions.getBySeries("m1").size > 1)
             undoCreate(saved)
             assertEquals(listOf("t2"), transactions.observeAll().first().map { it.id })
@@ -358,7 +360,7 @@ class FreeEditingUseCasesTest : BaseTest() {
         runTest {
             transactions.upsert(
                 transaction(
-                    "adj", type = TransactionType.ADJUSTMENT, amountCents = 500L, date = TODAY, settledOn = TODAY,
+                    "adj", type = TransactionType.ADJUSTMENT, amountCents = 500L, date = TODAY, settled = true,
                     categoryId = null,
                 ),
             )
@@ -371,7 +373,7 @@ class FreeEditingUseCasesTest : BaseTest() {
             val changed = transactions.get("adj")!!
             assertEquals(-700L, changed.amountCents)
             assertEquals(LocalDate(2026, 6, 1), changed.date)
-            assertEquals(LocalDate(2026, 6, 1), changed.settledOn)
+            assertTrue(changed.settled)
             assertEquals("Fix", changed.description)
             assertEquals(-700L, balance("a"))
             undoSave(saved)
@@ -383,7 +385,7 @@ class FreeEditingUseCasesTest : BaseTest() {
     fun `GIVEN a balance adjustment WHEN editing its type account or date in the future THEN it is refused`() = runTest {
         transactions.upsert(
             transaction(
-                "adj", type = TransactionType.ADJUSTMENT, amountCents = 500L, date = TODAY, settledOn = TODAY,
+                "adj", type = TransactionType.ADJUSTMENT, amountCents = 500L, date = TODAY, settled = true,
                 categoryId = null,
             ),
         )
@@ -402,4 +404,40 @@ class FreeEditingUseCasesTest : BaseTest() {
         assertNotNull(transactions.get("adj"))
         assertEquals(FinanceError.TransactionNotFound, editAdjustment(base.copy(id = "none")).error())
     }
+
+    @Test
+    fun `GIVEN an overdue pending installment WHEN the form marks it paid THEN it is paid on its own date`() = runTest {
+        createInstallments(firstSettled = false)
+        val first = rows().first()
+
+        edit(first.id, SeriesScope.THIS_ONLY, OccurrenceEdit(settled = true)).value()
+
+        assertEquals(first.date, rows().first().date)
+        assertTrue(rows().first().settled)
+    }
+
+    @Test
+    fun `GIVEN an old paid installment WHEN editing without touching the payment THEN it stays paid on its date`() =
+        runTest {
+            createInstallments()
+            val first = rows().first().copy(settled = true)
+            transactions.upsert(first)
+
+            edit(first.id, SeriesScope.THIS_ONLY, OccurrenceEdit(amountCents = -12_000L)).value()
+
+            assertEquals(first.date, rows().first().date)
+            assertTrue(rows().first().settled)
+        }
+
+    @Test
+    fun `GIVEN a pending past entry WHEN turning it into paid installments THEN the first is paid on its date`() =
+        runTest {
+            val date = LocalDate(2026, 6, 10)
+            transactions.upsert(transaction("t1", amountCents = -30_000L, date = date, categoryId = "food"))
+
+            convert("t1", installmentDraft()).value()
+
+            assertEquals(date, transactions.get("t1")!!.date)
+            assertTrue(transactions.get("t1")!!.settled)
+        }
 }

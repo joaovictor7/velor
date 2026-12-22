@@ -4,6 +4,7 @@ import app.cash.turbine.test
 import app.velor.core.analytic.sender.AnalyticSender
 import app.velor.core.domain.finance.model.Category
 import app.velor.core.domain.finance.model.DefaultCategory
+import app.velor.core.domain.finance.rule.DateRange
 import app.velor.core.domain.finance.usecase.ObserveLedgerUseCase
 import app.velor.core.router.navkey.categories.CategoryEditNavKey
 import app.velor.core.router.navkey.insights.CategoryInsightNavKey
@@ -156,5 +157,112 @@ class CategoryInsightViewModelTest : BaseTest() {
 
         assertEquals(9_000L, state.cents)
         assertTrue(state.accountLabels.isEmpty())
+    }
+
+    @Test
+    fun `GIVEN pending included and a period up to today WHEN created THEN it shows up to the end of the month`() =
+        runTest {
+            givenData()
+            transactions.upsert(testExpense("bill", 4_000L, "food", LocalDate(2026, 6, 25), settled = false))
+
+            val state = viewModel(CategoryInsightNavKey("food", includePending = true)).uiState.value
+
+            assertEquals(LocalDate(2026, 6, 30), state.shownEnd)
+            assertEquals(13_000L, state.cents)
+            assertEquals(listOf("bill", "jun-2", "jun-1"), state.entries.map { it.id })
+        }
+
+    @Test
+    fun `GIVEN pending not included or a closed period WHEN created THEN the end of the period is shown`() = runTest {
+        givenData()
+
+        assertEquals(TEST_TODAY, viewModel(CategoryInsightNavKey("food")).uiState.value.shownEnd)
+
+        val closed = CategoryInsightNavKey(
+            "food",
+            start = "2026-05-01",
+            end = "2026-05-31",
+            includePending = true,
+        )
+        assertEquals(LocalDate(2026, 5, 31), viewModel(closed).uiState.value.shownEnd)
+    }
+
+    private fun whole(start: LocalDate, end: LocalDate) =
+        CategoryInsightUiState(today = TEST_TODAY, range = DateRange(start, end)).wholeMonth
+
+    @Test
+    fun `GIVEN a closed month or the open one up to today WHEN reading the range THEN it is a whole month`() {
+        assertTrue(whole(LocalDate(2026, 5, 1), LocalDate(2026, 5, 31)))
+        assertTrue(whole(LocalDate(2026, 6, 1), TEST_TODAY))
+    }
+
+    @Test
+    fun `GIVEN several months or partial dates WHEN reading the range THEN it is not a whole month`() {
+        assertFalse(whole(LocalDate(2026, 4, 1), TEST_TODAY))
+        assertFalse(whole(LocalDate(2026, 4, 1), LocalDate(2026, 5, 31)))
+        assertFalse(whole(LocalDate(2026, 5, 2), LocalDate(2026, 5, 31)))
+        assertFalse(whole(LocalDate(2026, 5, 1), LocalDate(2026, 5, 30)))
+        assertFalse(whole(LocalDate(2026, 6, 1), LocalDate(2026, 6, 14)))
+        assertFalse(CategoryInsightUiState(today = TEST_TODAY).wholeMonth)
+    }
+
+
+    private fun openKey(openPeriod: String?) = CategoryInsightNavKey(
+        "food",
+        start = "2026-06-01",
+        end = TEST_TODAY.toString(),
+        includePending = true,
+        openPeriod = openPeriod,
+    )
+
+    private suspend fun givenPendingBills() {
+        givenData()
+        transactions.upsert(testExpense("bill", 4_000L, "food", LocalDate(2026, 6, 25), settled = false))
+        transactions.upsert(testExpense("july", 2_000L, "food", LocalDate(2026, 7, 20), settled = false))
+    }
+
+    @Test
+    fun `GIVEN an open period WHEN the day and the month turn THEN the range follows with the pending ones`() =
+        runTest {
+            givenPendingBills()
+            val viewModel = viewModel(openKey("THIS_MONTH"))
+
+            clock.today = LocalDate(2026, 6, 16)
+            var state = viewModel.uiState.value
+            assertEquals(DateRange(LocalDate(2026, 6, 1), LocalDate(2026, 6, 16)), state.range)
+            assertEquals(LocalDate(2026, 6, 30), state.shownEnd)
+            assertEquals(13_000L, state.cents)
+
+            clock.today = LocalDate(2026, 7, 2)
+            state = viewModel.uiState.value
+            assertEquals(DateRange(LocalDate(2026, 7, 1), LocalDate(2026, 7, 2)), state.range)
+            assertEquals(LocalDate(2026, 7, 31), state.shownEnd)
+            assertEquals(2_000L, state.cents)
+            assertEquals(listOf("july"), state.entries.map { it.id })
+        }
+
+    @Test
+    fun `GIVEN a closed period WHEN the month turns THEN the range stays`() = runTest {
+        givenPendingBills()
+        val viewModel = viewModel(openKey(null))
+
+        clock.today = LocalDate(2026, 7, 2)
+
+        val state = viewModel.uiState.value
+        assertEquals(DateRange(LocalDate(2026, 6, 1), TEST_TODAY), state.range)
+        assertEquals(TEST_TODAY, state.shownEnd)
+        assertEquals(9_000L, state.cents)
+    }
+
+    @Test
+    fun `GIVEN an unknown open period WHEN created THEN the start and end of the key are used`() = runTest {
+        givenData()
+
+        val key = openKey("SOMETHING").copy(start = "2026-05-01", end = "2026-05-31")
+
+        assertEquals(
+            DateRange(LocalDate(2026, 5, 1), LocalDate(2026, 5, 31)),
+            viewModel(key).uiState.value.range,
+        )
     }
 }

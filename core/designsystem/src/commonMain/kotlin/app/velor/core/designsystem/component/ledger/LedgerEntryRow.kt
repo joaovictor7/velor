@@ -21,6 +21,7 @@ import app.velor.core.designsystem.resources.ledger_entry_mark_not_received
 import app.velor.core.designsystem.resources.ledger_entry_mark_pending
 import app.velor.core.designsystem.resources.ledger_entry_mark_received
 import app.velor.core.designsystem.resources.ledger_entry_monthly
+import app.velor.core.designsystem.resources.ledger_entry_yearly
 import app.velor.core.designsystem.resources.ledger_entry_others
 import app.velor.core.designsystem.resources.ledger_entry_transfer
 import app.velor.core.designsystem.resources.status_paid
@@ -83,8 +84,10 @@ fun LedgerEntryRow(
     )
 }
 
+/** An installment on the statement already counts as paid. */
 internal val LedgerEntry.isPaid: Boolean
-    get() = status == LedgerEntryStatus.Settled || status == LedgerEntryStatus.NextInvoicePaid
+    get() = status == LedgerEntryStatus.Settled || status == LedgerEntryStatus.OnInvoice ||
+        status == LedgerEntryStatus.NextInvoicePaid
 
 internal val LedgerEntry.showsPaidMark: Boolean
     get() = isPaid && kind != LedgerEntryKind.Adjustment
@@ -124,6 +127,7 @@ fun LedgerEntry.displayTitle(): String = when {
 fun LedgerEntry.repetitionText(): String? = when {
     installmentNumber != null && installmentCount != null ->
         stringResource(Res.string.ledger_entry_installment, installmentNumber, installmentCount)
+    yearly -> stringResource(Res.string.ledger_entry_yearly)
     monthly -> stringResource(Res.string.ledger_entry_monthly)
     else -> null
 }
@@ -147,6 +151,7 @@ private fun LedgerEntry.supportLine(date: String?): (@Composable () -> Unit)? {
             installmentCurrent = installmentNumber,
             installmentTotal = installmentCount,
             monthly = monthly,
+            yearly = yearly,
         )
     }
 }
@@ -222,7 +227,11 @@ private fun Preview() {
                     )
                     LedgerEntryRow(entry = entry, showDate = true, onPay = { }, onClick = { })
                     LedgerEntryRow(entry = entry.copy(id = "3", unsent = true), onPay = { }, onClick = { })
-                    listOf(LedgerEntryStatus.NextInvoice, LedgerEntryStatus.NextInvoicePaid).forEach { status ->
+                    listOf(
+                        LedgerEntryStatus.OnInvoice,
+                        LedgerEntryStatus.NextInvoice,
+                        LedgerEntryStatus.NextInvoicePaid,
+                    ).forEach { status ->
                         LedgerEntryRow(
                             entry = entry.copy(status = status, canPay = false, statementMonth = 1),
                             onClick = { },

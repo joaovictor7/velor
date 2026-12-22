@@ -1,6 +1,7 @@
 package app.velor.feature.accounts.presentation.ui.detail.viewmodel
 
 import app.velor.core.designsystem.component.ledger.LedgerEntry
+import app.velor.core.designsystem.component.toast.stillOverdueIn
 import app.velor.core.domain.finance.model.AmountInput
 import app.velor.feature.accounts.presentation.mapper.AccountItem
 import kotlinx.datetime.LocalDate
@@ -27,18 +28,19 @@ internal data class AccountDetailUiState(
     val groupEntries: List<LedgerEntry> = emptyList(),
     val groupPurchaseMonth: YearMonth? = null,
     val groupTotalCents: Long? = null,
-    val canDelete: Boolean = false,
     val canTransfer: Boolean = false,
     val adjust: AdjustState? = null,
-    val deleteConfirmVisible: Boolean = false,
     val busy: Boolean = false,
-    val closed: Boolean = false,
+    val today: LocalDate? = null,
+    val overduePayment: LedgerEntry? = null,
 ) {
+    val entries get() = monthEntries + groupEntries
+
+    fun refreshOverduePayment() = copy(overduePayment = overduePayment?.stillOverdueIn(entries))
+
     fun setLoading() = copy(status = DetailStatus.Loading)
 
-    fun setError() = copy(status = DetailStatus.Error)
-
-    fun setDeleteConfirmVisible(visible: Boolean) = copy(deleteConfirmVisible = visible)
+    fun setError() = copy(status = DetailStatus.Error, overduePayment = null)
 
     fun setBusy(busy: Boolean) = copy(busy = busy)
 }

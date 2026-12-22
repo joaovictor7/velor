@@ -6,6 +6,8 @@ import app.velor.core.domain.finance.model.TransactionType
 import app.velor.core.domain.finance.series
 import app.velor.core.domain.finance.transaction
 import app.velor.core.testing.BaseTest
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.YearMonth
 import kotlin.test.Test
@@ -24,12 +26,12 @@ class MultiCurrencyLedgerTest : BaseTest() {
         principal: String = "BRL",
     ) = Ledger(accounts, entries.toList(), TODAY, principal)
 
-    private fun income(id: String, cents: Long, settledOn: LocalDate) = transaction(
+    private fun income(id: String, cents: Long, settled: Boolean) = transaction(
         id,
         type = TransactionType.INCOME,
         amountCents = cents,
         accountId = "usd",
-        settledOn = settledOn,
+        settled = settled,
     )
 
     private fun transfer(counterAmount: Long?) = transaction(
@@ -39,7 +41,7 @@ class MultiCurrencyLedgerTest : BaseTest() {
         accountId = "brl",
         counterAccountId = "usd",
         counterAmountCents = counterAmount,
-        settledOn = paidDay,
+        settled = true,
     )
 
     @Test
@@ -68,7 +70,7 @@ class MultiCurrencyLedgerTest : BaseTest() {
 
     @Test
     fun `GIVEN a pending transfer with a destination amount WHEN forecasting THEN the destination forecast uses it`() {
-        val pending = transfer(counterAmount = 700L).copy(settledOn = null, date = LocalDate(2026, 6, 20))
+        val pending = transfer(counterAmount = 700L).copy(settled = false, date = LocalDate(2026, 6, 20))
         val subject = ledger(pending)
 
         assertEquals(97_000L, subject.forecastBalance("brl"))
@@ -115,9 +117,9 @@ class MultiCurrencyLedgerTest : BaseTest() {
     @Test
     fun `GIVEN entries in two currencies WHEN summarizing the month THEN only the principal counts`() {
         val subject = ledger(
-            transaction("brl", amountCents = -1_000L, accountId = "brl", settledOn = paidDay),
-            transaction("usd", amountCents = -9_000L, accountId = "usd", settledOn = paidDay),
-            income("usdIn", 4_000L, settledOn = paidDay),
+            transaction("brl", amountCents = -1_000L, accountId = "brl", settled = true),
+            transaction("usd", amountCents = -9_000L, accountId = "usd", settled = true),
+            income("usdIn", 4_000L, settled = true),
         )
 
         assertEquals(MonthSummary(0L, 1_000L, 0L, 0L), subject.monthSummary())
@@ -127,10 +129,10 @@ class MultiCurrencyLedgerTest : BaseTest() {
 
     @Test
     fun `GIVEN a foreign pending expense WHEN reading the pace THEN free per day and average ignore it`() {
-        val base = ledger(transaction("brl", amountCents = -1_000L, accountId = "brl", settledOn = TODAY))
+        val base = ledger(transaction("brl", amountCents = -1_000L, accountId = "brl", settled = true))
         val withForeign = ledger(
-            transaction("brl", amountCents = -1_000L, accountId = "brl", settledOn = TODAY),
-            transaction("usd", amountCents = -900_000L, accountId = "usd", settledOn = TODAY),
+            transaction("brl", amountCents = -1_000L, accountId = "brl", settled = true),
+            transaction("usd", amountCents = -900_000L, accountId = "usd", settled = true),
             transaction("usdLater", amountCents = -900_000L, accountId = "usd", date = LocalDate(2026, 6, 25)),
         )
 
@@ -187,9 +189,9 @@ class MultiCurrencyLedgerTest : BaseTest() {
     @Test
     fun `GIVEN spending in two currencies WHEN reporting THEN the ranking and the flow use the principal only`() {
         val entries = arrayOf(
-            transaction("brl", amountCents = -1_000L, accountId = "brl", settledOn = TODAY),
-            transaction("usd", amountCents = -9_000L, accountId = "usd", settledOn = TODAY),
-            income("usdIn", 4_000L, settledOn = TODAY),
+            transaction("brl", amountCents = -1_000L, accountId = "brl", settled = true),
+            transaction("usd", amountCents = -9_000L, accountId = "usd", settled = true),
+            income("usdIn", 4_000L, settled = true),
         )
         val subject = ledger(*entries)
 
@@ -213,11 +215,56 @@ class MultiCurrencyLedgerTest : BaseTest() {
             amountCents = -1_000L,
             seriesId = "s",
             occurrenceMonth = YearMonth(2026, 6),
-            settledOn = TODAY,
+            settled = true,
         )
 
         val impact = seriesImpact(usdSeries, listOf(occurrence), "o1", listOf(reais, dollars), TODAY)
 
         assertEquals(1_000L, impact?.balanceChangeIfDeletedCents)
+    }
+
+    private val archivedDollars = account("usd", 0L, currency = "USD", archived = true)
+
+    @Test
+    fun `GIVEN an archived foreign account WHEN no listed entry is its own THEN no note is needed`() {
+        val subject = ledger(accounts = listOf(reais, archivedDollars))
+
+        assertFalse(subject.hasOtherCurrencies(listOf(transaction("b", accountId = "brl"))))
+    }
+
+    @Test
+    fun `GIVEN an archived foreign account WHEN an entry comes from or goes to it THEN the note is needed`() {
+        val subject = ledger(accounts = listOf(reais, archivedDollars))
+
+        assertTrue(subject.hasOtherCurrencies(listOf(transaction("u", accountId = "usd"))))
+        assertTrue(subject.hasOtherCurrencies(listOf(transfer(counterAmount = 700L))))
+    }
+
+    @Test
+    fun `GIVEN an active foreign account without entries WHEN checking THEN the note is needed`() {
+        assertTrue(ledger(accounts = listOf(reais, dollars)).hasOtherCurrencies(emptyList()))
+        assertFalse(ledger(accounts = listOf(reais)).hasOtherCurrencies(emptyList()))
+    }
+
+    @Test
+    fun `GIVEN an archived foreign account WHEN analysing THEN only entries of the range count`() {
+        val june = DateRange(LocalDate(2026, 6, 1), TODAY)
+        val may = transaction("may", accountId = "usd", date = LocalDate(2026, 5, 10), settled = true)
+        val inJune = transaction("june", accountId = "usd", date = paidDay, settled = true)
+        val accounts = listOf(reais, archivedDollars)
+
+        assertFalse(ledger(may, accounts = accounts).hasOtherFlowCurrencies(june))
+        assertTrue(ledger(may, inJune, accounts = accounts).hasOtherFlowCurrencies(june))
+    }
+
+    @Test
+    fun `GIVEN a transfer or an account out of the flow WHEN analysing THEN they do not count`() {
+        val june = DateRange(LocalDate(2026, 6, 1), TODAY)
+        val out = account("out", currency = "USD", includeInTotal = false)
+        val outEntry = transaction("o", accountId = "out", date = paidDay, settled = true)
+
+        assertFalse(ledger(transfer(700L), accounts = listOf(reais, archivedDollars)).hasOtherFlowCurrencies(june))
+        assertFalse(ledger(outEntry, accounts = listOf(reais, out)).hasOtherFlowCurrencies(june))
+        assertTrue(ledger(accounts = listOf(reais, dollars)).hasOtherFlowCurrencies(june))
     }
 }

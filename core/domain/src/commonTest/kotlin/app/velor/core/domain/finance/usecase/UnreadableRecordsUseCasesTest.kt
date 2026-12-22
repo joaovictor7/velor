@@ -26,7 +26,7 @@ class UnreadableRecordsUseCasesTest : BaseTest() {
     private val accounts = FakeFinancialAccountRepository(listOf(account("a")))
     private val occurrence = transaction("m1@2026-08", seriesId = "m1", occurrenceMonth = YearMonth(2026, 8))
     private val transactions = FakeFinancialTransactionRepository(
-        listOf(transaction("t1", accountId = "a", settledOn = TODAY), occurrence),
+        listOf(transaction("t1", accountId = "a", settled = true), occurrence),
     )
     private val seriesRepository = FakeTransactionSeriesRepository(
         listOf(series("m1", kind = SeriesKind.MONTHLY)),

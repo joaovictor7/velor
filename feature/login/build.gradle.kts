@@ -14,6 +14,7 @@ kotlin {
             implementation(projects.core.auth)
             implementation(projects.core.common)
             implementation(projects.core.domain)
+            implementation(projects.core.security)
             implementation(libs.koin.compose.viewmodel)
         }
     }

@@ -49,9 +49,9 @@ class LedgerViewModelGroupTest : BaseTest() {
     private val transactions = FakeFinancialTransactionRepository(
         listOf(
             testTransaction("paid"),
-            testTransaction("june", date = LocalDate(2026, 6, 10), settledOn = null)
+            testTransaction("june", date = LocalDate(2026, 6, 10), settled = false)
                 .copy(onNextStatement = true, seriesId = "s", installmentNumber = 1),
-            testTransaction("may", date = LocalDate(2026, 5, 20), settledOn = null)
+            testTransaction("may", date = LocalDate(2026, 5, 20), settled = false)
                 .copy(onNextStatement = true, seriesId = "s", installmentNumber = 1),
         ),
     )
@@ -68,7 +68,7 @@ class LedgerViewModelGroupTest : BaseTest() {
         series = FakeTransactionSeriesRepository(),
         institutions = institutions,
         settleEntry = SettleEntryUseCase(
-            SetTransactionSettledUseCase(transactions, accounts, clock),
+            SetTransactionSettledUseCase(transactions, accounts, FakeTransactionSeriesRepository(), clock),
             UndoSaveTransactionUseCase(transactions, clock),
             clock,
         ),
@@ -99,7 +99,7 @@ class LedgerViewModelGroupTest : BaseTest() {
             assertEquals(listOf("june"), viewModel.groupIds())
             val entry = (items[1] as LedgerListItem.GroupEntry).entry
             assertEquals(LedgerEntryStatus.Pending, entry.status)
-            assertFalse(entry.canPay)
+            assertTrue(entry.canPay)
             assertEquals(LocalDate(2026, 6, 10), entry.date)
             assertTrue(items.none { it is LedgerListItem.Empty })
         }

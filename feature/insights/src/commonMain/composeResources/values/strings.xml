@@ -10,8 +10,8 @@
     <string name="insights_compare">Change for %1$s against %2$s.</string>
     <string name="insights_compare_none">No spending from %1$s to compare.</string>
     <string name="insights_range">%1$s to %2$s</string>
-    <string name="insights_after_today">The total includes %1$s already paid and dated after today.</string>
-    <string name="insights_after_today_hidden">The total includes entries already paid and dated after today.</string>
+    <string name="insights_after_today">The total includes %1$s dated after today.</string>
+    <string name="insights_after_today_hidden">The total includes entries dated after today.</string>
     <string name="insights_delta_new">none before</string>
     <string name="insights_delta_flat">same</string>
     <string name="insights_delta_new_description">new, nothing spent from %1$s to %2$s</string>
@@ -44,6 +44,7 @@
     <string name="insights_flow_left">left</string>
     <string name="insights_flow_short">short</string>
     <string name="insights_flow_note">The current month runs up to %1$s.</string>
+    <string name="insights_flow_note_pending">The current month runs up to %1$s, with pending entries.</string>
     <string name="insights_flow_month">%1$s: income %2$s, expense %3$s, %4$s %5$s.</string>
     <string name="insights_flow_chart">Flow of the last 3 months. %1$s</string>
     <string name="insights_flow_chart_hidden">Flow of the last 3 months. Values hidden.</string>
@@ -75,6 +76,7 @@
     <string name="insights_category_average">average %1$s</string>
     <string name="insights_category_average_hidden">average ••••</string>
     <string name="insights_category_open_month">The current month runs up to day %1$d.</string>
+    <string name="insights_category_open_month_pending">The current month runs up to day %1$d, with pending entries.</string>
     <string name="insights_category_chart">Last 6 months. %1$s</string>
     <string name="insights_category_chart_month">%1$s: %2$s</string>
     <string name="insights_category_chart_hidden">Last 6 months. Values hidden.</string>

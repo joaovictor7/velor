@@ -58,6 +58,7 @@ private val textGap = VelorTheme.spacing.xxs
 private val payTouchSize = VelorTheme.sizing.controlMd
 private val payCircleSize = VelorTheme.sizing.iconMd
 private val payBorderWidth = VelorTheme.stroke.regular
+private val payLaterBorderWidth = VelorTheme.stroke.hairline
 private val payIconSize = VelorTheme.sizing.iconSm
 private val flowIconSize = VelorTheme.sizing.iconXl
 
@@ -235,7 +236,15 @@ internal fun PayButton(
             .clickable(role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Box(modifier = Modifier.size(circleSize).border(payBorderWidth, urgency.foreground(), CircleShape))
+        Box(
+            modifier = Modifier
+                .size(circleSize)
+                .border(
+                    width = if (urgency == DueUrgency.Later) payLaterBorderWidth else payBorderWidth,
+                    color = urgency.foreground(),
+                    shape = CircleShape,
+                ),
+        )
     }
 }
 

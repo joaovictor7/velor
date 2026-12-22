@@ -47,7 +47,6 @@ import app.velor.feature.profile.resources.profile_delete_account
 import app.velor.feature.profile.resources.profile_pending_dismiss
 import app.velor.feature.profile.resources.profile_pending_hint
 import app.velor.feature.profile.resources.profile_pending_title
-import app.velor.feature.profile.resources.profile_provider_facebook
 import app.velor.feature.profile.resources.profile_provider_google
 import app.velor.feature.profile.resources.profile_provider_other
 import app.velor.feature.profile.resources.profile_provider_password
@@ -216,7 +215,6 @@ private fun PendingEmailNotice(email: String, onExecuteIntent: (Intent<ProfileIn
 private fun AuthProvider.label() = when (this) {
     AuthProvider.PASSWORD -> Res.string.profile_provider_password
     AuthProvider.GOOGLE -> Res.string.profile_provider_google
-    AuthProvider.FACEBOOK -> Res.string.profile_provider_facebook
     AuthProvider.OTHER -> Res.string.profile_provider_other
 }
 

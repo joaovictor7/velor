@@ -1,12 +1,11 @@
 package app.velor.feature.accounts.presentation.ui.detail.viewmodel
 
+import app.velor.core.domain.finance.usecase.OverduePayment
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.Flow
 import app.velor.feature.accounts.presentation.message.AccountMessage
 import app.velor.core.designsystem.component.ledger.LedgerEntryStatus
-import app.velor.core.domain.finance.rule.SeriesWrite
 import app.velor.core.domain.finance.repository.FinancialAccountRepository
-import app.velor.core.domain.finance.model.SeriesKind
 import app.velor.core.domain.finance.model.FinancialAccount
 import app.cash.turbine.test
 import app.velor.core.analytic.sender.AnalyticSender
@@ -16,7 +15,6 @@ import app.velor.core.domain.finance.model.TransactionType
 import app.velor.core.domain.finance.model.TransactionSeries
 import app.velor.core.domain.finance.usecase.AdjustAccountBalanceUseCase
 import app.velor.core.domain.finance.usecase.ArchiveAccountUseCase
-import app.velor.core.domain.finance.usecase.DeleteAccountUseCase
 import app.velor.core.domain.finance.usecase.ObserveLedgerUseCase
 import app.velor.core.router.model.NavigationModel
 import app.velor.core.router.navkey.accounts.AccountEditNavKey
@@ -68,15 +66,13 @@ class AccountDetailViewModelTest : BaseTest() {
         analyticSender = analyticSender,
         observeLedger = ObserveLedgerUseCase(FakeLedgerReadingRepository(accounts, transactions), clock, dispatcher),
         institutionRepository = institutions,
-        accounts = accounts,
         transactions = transactions,
-        deleteAccount = DeleteAccountUseCase(accounts, transactions, series, clock),
         archiveAccount = ArchiveAccountUseCase(accounts, clock),
         adjustAccountBalance = AdjustAccountBalanceUseCase(accounts, transactions, clock, SequentialIdGenerator()),
         categories = FakeCategoryRepository(),
         series = series,
         settleEntry = SettleEntryUseCase(
-            SetTransactionSettledUseCase(transactions, accounts, clock),
+            SetTransactionSettledUseCase(transactions, accounts, series, clock),
             UndoSaveTransactionUseCase(transactions, clock),
             clock,
         ),
@@ -104,7 +100,6 @@ class AccountDetailViewModelTest : BaseTest() {
 
         assertEquals(DetailStatus.Ready, state.status)
         assertEquals(10_000L, state.account?.balanceCents)
-        assertTrue(state.canDelete)
         assertNull(state.adjust)
     }
 
@@ -246,7 +241,7 @@ class AccountDetailViewModelTest : BaseTest() {
         }
 
     @Test
-    fun `GIVEN an unreadable entry in the account WHEN confirming the adjustment THEN it warns and keeps what was typed`() =
+    fun `GIVEN an unreadable entry in the account WHEN confirming the adjustment THEN it warns and keeps the input`() =
         runTest {
             givenAccount()
             val viewModel = viewModel()
@@ -299,88 +294,6 @@ class AccountDetailViewModelTest : BaseTest() {
     }
 
     @Test
-    fun `GIVEN an account with transactions WHEN asking to delete THEN the confirmation never opens`() = runTest {
-        givenAccount()
-        transactions.upsert(testTransaction("t", "a"))
-        val viewModel = viewModel()
-
-        viewModel.requestDelete()
-
-        assertFalse(viewModel.uiState.value.canDelete)
-        assertFalse(viewModel.uiState.value.deleteConfirmVisible)
-    }
-
-    @Test
-    fun `GIVEN an account without transactions WHEN confirming the delete THEN it is deleted and Desfazer restores it`() =
-        runTest {
-            givenAccount()
-            val viewModel = viewModel()
-
-            viewModel.requestDelete()
-            assertTrue(viewModel.uiState.value.deleteConfirmVisible)
-            viewModel.confirmDelete()
-
-            assertEquals(listOf(AccountMessage.Deleted), messages)
-            assertTrue(viewModel.uiState.value.closed)
-            assertTrue(accounts.stored.isEmpty())
-            assertFalse(viewModel.uiState.value.deleteConfirmVisible)
-            assertFalse(viewModel.uiState.value.busy)
-
-            messenger.shown.single().undo?.invoke()
-            assertEquals(listOf("a"), accounts.stored.map { it.id })
-            assertEquals(DetailStatus.Ready, viewModel.uiState.value.status)
-        }
-
-    @Test
-    fun `GIVEN the confirmation open WHEN dismissing THEN the account stays`() = runTest {
-        givenAccount()
-        val viewModel = viewModel()
-        viewModel.requestDelete()
-
-        viewModel.dismissDelete()
-
-        assertFalse(viewModel.uiState.value.deleteConfirmVisible)
-        assertEquals(1, accounts.stored.size)
-    }
-
-    @Test
-    fun `GIVEN a transaction arrives after the confirmation opened WHEN confirming THEN the delete is blocked`() =
-        runTest {
-            givenAccount()
-            val viewModel = viewModel()
-            viewModel.requestDelete()
-            transactions.upsert(testTransaction("t", "a"))
-
-            viewModel.confirmDelete()
-
-            assertEquals(listOf(AccountMessage.DeleteBlocked), messages)
-            assertFalse(viewModel.uiState.value.closed)
-            assertEquals(1, accounts.stored.size)
-            assertFalse(viewModel.uiState.value.busy)
-        }
-
-    @Test
-    fun `GIVEN a recurring series on the account WHEN confirming the delete THEN the delete is blocked`() = runTest {
-        givenAccount()
-        series.apply(
-            SeriesWrite(
-                series = TransactionSeries(
-                    id = "s", kind = SeriesKind.MONTHLY, accountId = "a", categoryId = "c", amountCents = 1_000L,
-                    startDate = TEST_TODAY, createdAt = TEST_NOW, updatedAt = TEST_NOW,
-                ),
-                at = TEST_NOW,
-            ),
-        )
-        val viewModel = viewModel()
-        viewModel.requestDelete()
-
-        viewModel.confirmDelete()
-
-        assertEquals(listOf(AccountMessage.DeleteBlocked), messages)
-        assertEquals(1, accounts.stored.size)
-    }
-
-    @Test
     fun `GIVEN the ledger fails WHEN created THEN the error state shows and retry recovers`() = runTest {
         givenAccount()
         val flaky = object : FinancialAccountRepository by accounts {
@@ -394,15 +307,13 @@ class AccountDetailViewModelTest : BaseTest() {
             analyticSender = analyticSender,
             observeLedger = ObserveLedgerUseCase(FakeLedgerReadingRepository(flaky, transactions), clock, dispatcher),
             institutionRepository = institutions,
-            accounts = accounts,
             transactions = transactions,
-            deleteAccount = DeleteAccountUseCase(accounts, transactions, series, clock),
             archiveAccount = ArchiveAccountUseCase(accounts, clock),
             adjustAccountBalance = AdjustAccountBalanceUseCase(accounts, transactions, clock, SequentialIdGenerator()),
             categories = FakeCategoryRepository(),
             series = series,
             settleEntry = SettleEntryUseCase(
-                SetTransactionSettledUseCase(transactions, accounts, clock),
+                SetTransactionSettledUseCase(transactions, accounts, series, clock),
                 UndoSaveTransactionUseCase(transactions, clock),
                 clock,
             ),
@@ -454,7 +365,7 @@ class AccountDetailViewModelTest : BaseTest() {
                     type = TransactionType.TRANSFER,
                     amountCents = -54_000L,
                     date = TEST_TODAY,
-                    settledOn = TEST_TODAY,
+                    settled = true,
                     accountId = "b",
                     counterAccountId = "a",
                     counterAmountCents = 10_000L,
@@ -490,7 +401,7 @@ class AccountDetailViewModelTest : BaseTest() {
         }
 
     @Test
-    fun `GIVEN a marked installment of last month WHEN opening the detail THEN it leads in its own group and leaves the list`() =
+    fun `GIVEN a marked installment of last month WHEN opening THEN it leads its own group and leaves the list`() =
         runTest {
             givenAccount()
             transactions.upsert(
@@ -529,20 +440,21 @@ class AccountDetailViewModelTest : BaseTest() {
     private suspend fun givenPaidAndPending() {
         givenAccount()
         transactions.upsert(testTransaction("paid", "a"))
-        transactions.upsert(testTransaction("pending", "a", date = LocalDate(2026, 6, 10), settled = false))
+        transactions.upsert(testTransaction("pending", "a", date = TEST_TODAY, settled = false))
     }
 
     @Test
-    fun `GIVEN a paid entry WHEN marking it pending THEN it is pending and undo restores the exact payment`() = runTest {
+    fun `GIVEN a paid entry WHEN marking it pending THEN undo restores the exact payment`() = runTest {
         givenPaidAndPending()
         val viewModel = viewModel()
 
         viewModel.markEntryPending("paid")
 
-        assertNull(transactions.get("paid")?.settledOn)
+        assertFalse(transactions.get("paid")!!.settled)
         assertEquals(listOf(AccountMessage.EntryPending), messenger.shown.map { it.message })
         messenger.shown.single().undo?.invoke()
-        assertEquals(TEST_TODAY, transactions.get("paid")?.settledOn)
+        assertEquals(TEST_TODAY, transactions.get("paid")!!.date)
+        assertTrue(transactions.get("paid")!!.settled)
     }
 
     @Test
@@ -552,7 +464,7 @@ class AccountDetailViewModelTest : BaseTest() {
 
         viewModel.markEntryPending("pending")
 
-        assertNull(transactions.get("pending")?.settledOn)
+        assertFalse(transactions.get("pending")!!.settled)
         assertTrue(messenger.shown.isEmpty())
     }
 
@@ -564,7 +476,8 @@ class AccountDetailViewModelTest : BaseTest() {
         viewModel.payEntry("pending")
         viewModel.markEntryPending("pending")
 
-        assertEquals(TEST_TODAY, transactions.get("pending")?.settledOn)
+        assertEquals(TEST_TODAY, transactions.get("pending")!!.date)
+        assertTrue(transactions.get("pending")!!.settled)
         assertEquals(listOf(AccountMessage.EntryPaid), messenger.shown.map { it.message })
     }
 
@@ -576,22 +489,26 @@ class AccountDetailViewModelTest : BaseTest() {
         viewModel.markEntryPending("paid")
         viewModel.payEntry("paid")
 
-        assertNull(transactions.get("paid")?.settledOn)
+        assertFalse(transactions.get("paid")!!.settled)
         assertEquals(listOf(AccountMessage.EntryPending), messenger.shown.map { it.message })
     }
 
     @Test
     fun `GIVEN an installment paid ahead WHEN marking it pending THEN undo brings the payment back`() = runTest {
         givenPaidAndPending()
-        transactions.upsert(testTransaction("ahead", "a", date = LocalDate(2026, 7, 10)).copy(settledOn = TEST_TODAY, seriesId = "s", installmentNumber = 2))
+        transactions.upsert(
+            testTransaction("ahead", "a", date = LocalDate(2026, 7, 10))
+                .copy(settled = true, seriesId = "s", installmentNumber = 2),
+        )
         val viewModel = viewModel()
 
         viewModel.markEntryPending("ahead")
 
-        assertNull(transactions.get("ahead")?.settledOn)
+        assertFalse(transactions.get("ahead")!!.settled)
         assertEquals(LocalDate(2026, 7, 10), transactions.get("ahead")?.date)
         messenger.shown.single().undo?.invoke()
-        assertEquals(TEST_TODAY, transactions.get("ahead")?.settledOn)
+        assertEquals(LocalDate(2026, 7, 10), transactions.get("ahead")!!.date)
+        assertTrue(transactions.get("ahead")!!.settled)
     }
 
     @Test
@@ -602,7 +519,77 @@ class AccountDetailViewModelTest : BaseTest() {
 
         viewModel.markEntryPending("adjust")
 
-        assertEquals(TEST_TODAY, transactions.get("adjust")?.settledOn)
+        assertEquals(TEST_TODAY, transactions.get("adjust")!!.date)
+        assertTrue(transactions.get("adjust")!!.settled)
         assertEquals(listOf(AccountMessage.Failed), messenger.shown.map { it.message })
+    }
+
+    @Test
+    fun `GIVEN an overdue entry WHEN paying THEN it asks and nothing is written until it is answered`() = runTest {
+        givenAccount()
+        transactions.upsert(testTransaction("late", "a", date = LocalDate(2026, 6, 1), settled = false))
+        val viewModel = viewModel()
+
+        viewModel.payEntry("late")
+
+        assertEquals("late", viewModel.uiState.value.overduePayment?.id)
+        assertFalse(transactions.get("late")!!.settled)
+        assertTrue(messenger.shown.isEmpty())
+
+        viewModel.dismissOverduePayment()
+        assertNull(viewModel.uiState.value.overduePayment)
+        viewModel.confirmOverduePayment(OverduePayment.TODAY)
+        assertFalse(transactions.get("late")!!.settled)
+    }
+
+    @Test
+    fun `GIVEN the date was asked WHEN answering its own date twice THEN it is paid once on that date`() = runTest {
+        givenAccount()
+        transactions.upsert(testTransaction("late", "a", date = LocalDate(2026, 6, 1), settled = false))
+        val viewModel = viewModel()
+        viewModel.payEntry("late")
+
+        viewModel.confirmOverduePayment(OverduePayment.ON_ITS_DATE)
+        viewModel.confirmOverduePayment(OverduePayment.TODAY)
+
+        assertNull(viewModel.uiState.value.overduePayment)
+        assertEquals(LocalDate(2026, 6, 1), transactions.get("late")?.date)
+        assertTrue(transactions.get("late")!!.settled)
+        assertEquals(listOf(AccountMessage.EntryPaid), messenger.shown.map { it.message })
+    }
+
+    @Test
+    fun `GIVEN the date was asked WHEN answering today THEN it moves to today and undo restores it`() = runTest {
+        givenAccount()
+        transactions.upsert(testTransaction("late", "a", date = LocalDate(2026, 6, 1), settled = false))
+        val viewModel = viewModel()
+        viewModel.payEntry("late")
+
+        viewModel.confirmOverduePayment(OverduePayment.TODAY)
+
+        assertEquals(TEST_TODAY, transactions.get("late")?.date)
+        assertTrue(transactions.get("late")!!.settled)
+        assertEquals(listOf(AccountMessage.EntryPaidToday), messenger.shown.map { it.message })
+        messenger.shown.single().undo?.invoke()
+        assertEquals(LocalDate(2026, 6, 1), transactions.get("late")?.date)
+        assertFalse(transactions.get("late")!!.settled)
+    }
+
+    @Test
+    fun `GIVEN the date was asked WHEN the entry goes away or stops being overdue THEN the question closes`() = runTest {
+        givenAccount()
+        transactions.upsert(testTransaction("late", "a", date = LocalDate(2026, 6, 1), settled = false))
+        val viewModel = viewModel()
+        viewModel.payEntry("late")
+        val late = transactions.get("late")!!
+
+        transactions.upsert(late.copy(date = TEST_TODAY))
+        assertNull(viewModel.uiState.value.overduePayment)
+
+        transactions.upsert(late)
+        viewModel.payEntry("late")
+        assertEquals("late", viewModel.uiState.value.overduePayment?.id)
+        transactions.delete("late", TEST_NOW)
+        assertNull(viewModel.uiState.value.overduePayment)
     }
 }

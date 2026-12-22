@@ -17,16 +17,15 @@ import app.velor.core.domain.finance.rule.counterAmountError
 import app.velor.core.domain.finance.rule.entryCategoryFlow
 import app.velor.core.domain.finance.rule.isSimpleEntry
 import app.velor.core.domain.finance.rule.resolveCategory
-import app.velor.core.domain.finance.rule.settledOnForEntry
 import app.velor.core.domain.finance.rule.signedEntryAmount
 import kotlinx.coroutines.flow.first
 
 /**
  * Creates the simple transaction of the draft, or updates the stored one when the draft is not
- * [TransactionDraft.creating], in a single write. The sign comes from the type, the entry always takes the currency of
- * its account (the origin one in a transfer) and the payment date follows [settledOnForEntry]. A transfer between
- * accounts of different currencies needs the destination amount, and one between accounts of the same currency
- * cannot have it ([FinanceError.MissingCounterAmount], [FinanceError.InvalidCounterAmount],
+ * [TransactionDraft.creating], in a single write. The sign comes from the type and the entry always takes the currency
+ * of its account (the origin one in a transfer). A transfer between accounts of different currencies needs the
+ * destination amount, and one between accounts of the same currency cannot have it
+ * ([FinanceError.MissingCounterAmount], [FinanceError.InvalidCounterAmount],
  * [FinanceError.UnexpectedCounterAmount]). When the stored category was deleted and the draft still
  * carries the "Outros" the screen showed in its place, the original category id is kept, so a restored category shows
  * again. Returns the validation error without writing anything when the entry is invalid,
@@ -68,7 +67,7 @@ class SaveTransactionUseCase(
             type = draft.type,
             amountCents = signedEntryAmount(draft.type, draft.amountMagnitudeCents),
             date = draft.date,
-            settledOn = settledOnForEntry(draft.settled, draft.date, today, stored),
+            settled = draft.settled,
             accountId = draft.accountId,
             counterAccountId = counterId,
             counterAmountCents = draft.counterAmountMagnitudeCents,

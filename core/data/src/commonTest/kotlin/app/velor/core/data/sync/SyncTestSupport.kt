@@ -39,7 +39,7 @@ internal fun occurrence(id: String, created: Long = 1, updated: Long = created) 
     updatedAt = at(updated),
 )
 
-private class PrefixedIds(private val prefix: String) : IdGenerator {
+internal class PrefixedIds(private val prefix: String) : IdGenerator {
     private var counter = 0
 
     override fun newId() = "$prefix-${++counter}"

@@ -11,6 +11,7 @@ kotlin {
             implementation(projects.core.network)
             implementation(libs.koin.core)
             implementation(libs.kermit)
+            implementation(libs.okio)
             implementation(libs.kotlin.json.serializable)
         }
         commonTest.dependencies {

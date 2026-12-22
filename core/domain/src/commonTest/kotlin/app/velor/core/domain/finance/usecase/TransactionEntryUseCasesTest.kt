@@ -1,5 +1,6 @@
 package app.velor.core.domain.finance.usecase
 
+import app.velor.core.domain.finance.rule.Ledger
 import app.velor.core.domain.finance.NOW
 import app.velor.core.domain.finance.TODAY
 import app.velor.core.domain.finance.account
@@ -77,7 +78,8 @@ class TransactionEntryUseCasesTest {
         assertEquals(-2_500L, transfer.amountCents)
         assertNull(transfer.categoryId)
         assertEquals("lunch", expense.description)
-        assertEquals(TODAY, expense.settledOn)
+        assertEquals(TODAY, expense.date)
+        assertTrue(expense.settled)
         assertEquals(3, transactions.stored.size)
     }
 
@@ -106,7 +108,7 @@ class TransactionEntryUseCasesTest {
 
     @Test
     fun `GIVEN a stored entry WHEN edited THEN createdAt and archived account stay and undo restores it`() = runTest {
-        val stored = transaction("t1", accountId = "old", categoryId = "food", settledOn = TODAY)
+        val stored = transaction("t1", accountId = "old", categoryId = "food", settled = true)
         transactions.upsert(stored)
 
         val saved = save(draft(accountId = "old", creating = false)).getOrNull()!!
@@ -130,7 +132,7 @@ class TransactionEntryUseCasesTest {
                 updatedAt = NOW,
             ),
         )
-        transactions.upsert(transaction("t1", categoryId = "gone", settledOn = TODAY))
+        transactions.upsert(transaction("t1", categoryId = "gone", settled = true))
         categories.delete("gone", NOW)
     }
 
@@ -223,22 +225,25 @@ class TransactionEntryUseCasesTest {
         }
 
     @Test
-    fun `GIVEN entries WHEN saved THEN the payment date follows the entry date only when both were equal`() = runTest {
+    fun `GIVEN entries WHEN saved THEN each keeps the date of the form and is paid`() = runTest {
         val old = TODAY.plus(-5, DateTimeUnit.DAY)
         val older = TODAY.plus(-7, DateTimeUnit.DAY)
-        transactions.upsert(transaction("pending", date = old, settledOn = null))
-        transactions.upsert(transaction("same", date = old, settledOn = old))
-        transactions.upsert(transaction("apart", date = old, settledOn = TODAY.plus(-1, DateTimeUnit.DAY)))
+        transactions.upsert(transaction("pending", date = old, settled = false))
+        transactions.upsert(transaction("same", date = old, settled = true))
+        transactions.upsert(transaction("apart", date = old, settled = true))
 
         save(draft(id = "pending", creating = false, date = old))
         save(draft(id = "same", creating = false, date = older))
         save(draft(id = "apart", creating = false, date = older))
         val created = save(draft(id = "new", date = old)).getOrNull()!!.transaction
 
-        assertEquals(TODAY, transactions.get("pending")!!.settledOn)
-        assertEquals(older, transactions.get("same")!!.settledOn)
-        assertEquals(TODAY.plus(-1, DateTimeUnit.DAY), transactions.get("apart")!!.settledOn)
-        assertEquals(old, created.settledOn)
+        assertEquals(old, transactions.get("pending")!!.date)
+        assertEquals(older, transactions.get("same")!!.date)
+        assertEquals(older, transactions.get("apart")!!.date)
+        assertEquals(old, created.date)
+        assertTrue(listOf("pending", "same", "apart").all { transactions.get(it)!!.settled })
+        assertTrue(created.settled)
+        assertTrue(Ledger(listOf(account("a")), listOf(transactions.get("pending")!!), TODAY).toResolve().isEmpty())
     }
 
     @Test

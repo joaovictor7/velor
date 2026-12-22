@@ -1,5 +1,6 @@
 package app.velor.feature.home.presentation.ui.home.viewmodel
 
+import app.velor.core.domain.finance.usecase.OverduePayment
 import app.velor.core.analytic.sender.AnalyticSender
 import app.velor.core.domain.finance.rule.CurrencyAmount
 import app.velor.core.designsystem.component.ledger.LedgerEntryStatus
@@ -112,7 +113,7 @@ class HomeViewModelTest : BaseTest() {
         series = series,
         appPreferences = preferences,
         settleEntry = SettleEntryUseCase(
-            SetTransactionSettledUseCase(transactions, accountRepository, clock),
+            SetTransactionSettledUseCase(transactions, accountRepository, series, clock),
             UndoSaveTransactionUseCase(transactions, clock),
             clock,
         ),
@@ -282,15 +283,15 @@ class HomeViewModelTest : BaseTest() {
     @Test
     fun `GIVEN a pending expense WHEN paying THEN it is settled and the message undoes it`() = runTest {
         givenAccount()
-        transactions.upsert(testTransaction("bill", date = LocalDate(2026, 6, 10), settled = false))
+        transactions.upsert(testTransaction("bill", date = TEST_TODAY, settled = false))
         val viewModel = viewModel()
 
         viewModel.payEntry("bill")
 
-        assertNotNull(transactions.get("bill")?.settledOn)
+        assertTrue(transactions.get("bill")!!.settled)
         assertEquals(listOf(HomeMessage.Paid), messenger.shown.map { it.message })
         messenger.shown.single().undo?.invoke()
-        assertNull(transactions.get("bill")?.settledOn)
+        assertFalse(transactions.get("bill")!!.settled)
         assertEquals(listOf("bill"), viewModel.uiState.value.toResolve.map { it.entry.id })
     }
 
@@ -874,7 +875,7 @@ class HomeViewModelTest : BaseTest() {
     private suspend fun givenPaidAndPending() {
         givenAccount()
         transactions.upsert(testTransaction("paid"))
-        transactions.upsert(testTransaction("pending", date = LocalDate(2026, 6, 10), settled = false))
+        transactions.upsert(testTransaction("pending", date = TEST_TODAY, settled = false))
     }
 
     @Test
@@ -884,10 +885,11 @@ class HomeViewModelTest : BaseTest() {
 
         viewModel.markEntryPending("paid")
 
-        assertNull(transactions.get("paid")?.settledOn)
+        assertFalse(transactions.get("paid")!!.settled)
         assertEquals(listOf(HomeMessage.Pending), messenger.shown.map { it.message })
         messenger.shown.single().undo?.invoke()
-        assertEquals(TEST_TODAY, transactions.get("paid")?.settledOn)
+        assertEquals(TEST_TODAY, transactions.get("paid")!!.date)
+        assertTrue(transactions.get("paid")!!.settled)
     }
 
     @Test
@@ -897,7 +899,7 @@ class HomeViewModelTest : BaseTest() {
 
         viewModel.markEntryPending("pending")
 
-        assertNull(transactions.get("pending")?.settledOn)
+        assertFalse(transactions.get("pending")!!.settled)
         assertTrue(messenger.shown.isEmpty())
     }
 
@@ -909,7 +911,8 @@ class HomeViewModelTest : BaseTest() {
         viewModel.payEntry("pending")
         viewModel.markEntryPending("pending")
 
-        assertEquals(TEST_TODAY, transactions.get("pending")?.settledOn)
+        assertEquals(TEST_TODAY, transactions.get("pending")!!.date)
+        assertTrue(transactions.get("pending")!!.settled)
         assertEquals(listOf(HomeMessage.Paid), messenger.shown.map { it.message })
     }
 
@@ -921,22 +924,23 @@ class HomeViewModelTest : BaseTest() {
         viewModel.markEntryPending("paid")
         viewModel.payEntry("paid")
 
-        assertNull(transactions.get("paid")?.settledOn)
+        assertFalse(transactions.get("paid")!!.settled)
         assertEquals(listOf(HomeMessage.Pending), messenger.shown.map { it.message })
     }
 
     @Test
     fun `GIVEN an installment paid ahead WHEN marking it pending THEN undo brings the payment back`() = runTest {
         givenPaidAndPending()
-        transactions.upsert(testTransaction("ahead", date = LocalDate(2026, 7, 10)).copy(settledOn = TEST_TODAY, seriesId = "s", installmentNumber = 2))
+        transactions.upsert(testTransaction("ahead", date = LocalDate(2026, 7, 10)).copy(settled = true, seriesId = "s", installmentNumber = 2))
         val viewModel = viewModel()
 
         viewModel.markEntryPending("ahead")
 
-        assertNull(transactions.get("ahead")?.settledOn)
+        assertFalse(transactions.get("ahead")!!.settled)
         assertEquals(LocalDate(2026, 7, 10), transactions.get("ahead")?.date)
         messenger.shown.single().undo?.invoke()
-        assertEquals(TEST_TODAY, transactions.get("ahead")?.settledOn)
+        assertEquals(LocalDate(2026, 7, 10), transactions.get("ahead")!!.date)
+        assertTrue(transactions.get("ahead")!!.settled)
     }
 
     @Test
@@ -947,7 +951,77 @@ class HomeViewModelTest : BaseTest() {
 
         viewModel.markEntryPending("adjust")
 
-        assertEquals(TEST_TODAY, transactions.get("adjust")?.settledOn)
+        assertEquals(TEST_TODAY, transactions.get("adjust")!!.date)
+        assertTrue(transactions.get("adjust")!!.settled)
         assertEquals(listOf(HomeMessage.Failed), messenger.shown.map { it.message })
+    }
+
+    @Test
+    fun `GIVEN an overdue entry WHEN paying THEN it asks and nothing is written until it is answered`() = runTest {
+        givenAccount()
+        transactions.upsert(testTransaction("late", date = LocalDate(2026, 6, 1), settled = false))
+        val viewModel = viewModel()
+
+        viewModel.payEntry("late")
+
+        assertEquals("late", viewModel.uiState.value.overduePayment?.id)
+        assertFalse(transactions.get("late")!!.settled)
+        assertTrue(messenger.shown.isEmpty())
+
+        viewModel.dismissOverduePayment()
+        assertNull(viewModel.uiState.value.overduePayment)
+        viewModel.confirmOverduePayment(OverduePayment.TODAY)
+        assertFalse(transactions.get("late")!!.settled)
+    }
+
+    @Test
+    fun `GIVEN the date was asked WHEN answering its own date twice THEN it is paid once on that date`() = runTest {
+        givenAccount()
+        transactions.upsert(testTransaction("late", date = LocalDate(2026, 6, 1), settled = false))
+        val viewModel = viewModel()
+        viewModel.payEntry("late")
+
+        viewModel.confirmOverduePayment(OverduePayment.ON_ITS_DATE)
+        viewModel.confirmOverduePayment(OverduePayment.TODAY)
+
+        assertNull(viewModel.uiState.value.overduePayment)
+        assertEquals(LocalDate(2026, 6, 1), transactions.get("late")?.date)
+        assertTrue(transactions.get("late")!!.settled)
+        assertEquals(listOf(HomeMessage.Paid), messenger.shown.map { it.message })
+    }
+
+    @Test
+    fun `GIVEN the date was asked WHEN answering today THEN it moves to today and undo restores it`() = runTest {
+        givenAccount()
+        transactions.upsert(testTransaction("late", date = LocalDate(2026, 6, 1), settled = false))
+        val viewModel = viewModel()
+        viewModel.payEntry("late")
+
+        viewModel.confirmOverduePayment(OverduePayment.TODAY)
+
+        assertEquals(TEST_TODAY, transactions.get("late")?.date)
+        assertTrue(transactions.get("late")!!.settled)
+        assertEquals(listOf(HomeMessage.PaidToday), messenger.shown.map { it.message })
+        messenger.shown.single().undo?.invoke()
+        assertEquals(LocalDate(2026, 6, 1), transactions.get("late")?.date)
+        assertFalse(transactions.get("late")!!.settled)
+    }
+
+    @Test
+    fun `GIVEN the date was asked WHEN the entry goes away or stops being overdue THEN the question closes`() = runTest {
+        givenAccount()
+        transactions.upsert(testTransaction("late", date = LocalDate(2026, 6, 1), settled = false))
+        val viewModel = viewModel()
+        viewModel.payEntry("late")
+        val late = transactions.get("late")!!
+
+        transactions.upsert(late.copy(date = TEST_TODAY))
+        assertNull(viewModel.uiState.value.overduePayment)
+
+        transactions.upsert(late)
+        viewModel.payEntry("late")
+        assertEquals("late", viewModel.uiState.value.overduePayment?.id)
+        transactions.delete("late", TEST_NOW)
+        assertNull(viewModel.uiState.value.overduePayment)
     }
 }

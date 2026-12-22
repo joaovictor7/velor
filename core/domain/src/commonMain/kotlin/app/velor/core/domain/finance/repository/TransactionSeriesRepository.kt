@@ -14,7 +14,7 @@ interface TransactionSeriesRepository {
     suspend fun get(id: String): TransactionSeries?
 
     /**
-     * In one atomic operation, for each monthly series not deleted (ended ones included: they may still lack
+     * In one atomic operation, for each recurring series not deleted (ended ones included: they may still lack
      * occurrences up to their end): calls [missingFor] with the series as stored now and the months it already has,
      * deleted transactions included, and inserts what it returns, ignoring ids that exist. [missingFor] is pure.
      */

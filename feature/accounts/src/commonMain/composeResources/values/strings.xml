@@ -29,7 +29,6 @@
     <string name="account_delete_title">Delete this account?</string>
     <string name="account_delete_text">The account will be removed. You can undo it right after.</string>
     <string name="account_delete_confirm">Delete</string>
-    <string name="account_has_transactions_hint">Accounts with entries or a monthly repeat cannot be deleted, only archived.</string>
     <string name="account_message_deleted">Account deleted</string>
     <string name="account_message_archived">Account archived</string>
     <string name="account_message_unarchived">Account unarchived</string>
@@ -47,7 +46,6 @@
     <string name="edit_warning_sigla_taken">Another account already uses these initials. In text entry, the two can be mixed up.</string>
     <string name="edit_error_generic">Could not save. Try again.</string>
     <string name="edit_institution">Institution</string>
-    <string name="edit_institution_none">No institution</string>
     <string name="edit_institution_more">There are more institutions. Keep typing to narrow the list.</string>
     <string name="edit_institution_picker_title">Choose the institution</string>
     <string name="edit_institution_search">Search by name or code</string>
@@ -62,9 +60,9 @@
     <string name="account_weight_description">%1$s of the positive balance</string>
     <string name="account_weight_description_small">Under 1 percent of the positive balance</string>
     <string name="account_badge_day1">installments day 1</string>
-    <string name="edit_institution_other">Other</string>
-    <string name="edit_institution_hint">Tap Other to search the list or choose none.</string>
-    <string name="edit_institution_hint_none">No institution. Tap Other to search the list.</string>
+    <string name="edit_institution_other">Other bank</string>
+    <string name="edit_institution_search_tile">Search</string>
+    <string name="edit_institution_use_typed">Use "%1$s"</string>
     <string name="edit_statement_title">Statement closing</string>
     <string name="edit_statement_value_day">Day %1$d</string>
     <string name="edit_statement_value_none">No statement</string>

@@ -47,6 +47,7 @@ import app.velor.core.designsystem.component.hero.FreePerDayBreakdown
 import app.velor.core.designsystem.component.card.Card
 import app.velor.core.designsystem.component.hero.HeroCard
 import app.velor.core.designsystem.component.ledger.LedgerEntryRow
+import app.velor.core.designsystem.component.ledger.OverduePaymentDialog
 import app.velor.core.designsystem.component.ruler.MonthRuler
 import app.velor.core.designsystem.component.scaffold.ContentContainer
 import app.velor.core.designsystem.component.sheet.AdaptiveSheet
@@ -63,6 +64,7 @@ import app.velor.core.designsystem.util.formatMoney
 import app.velor.core.designsystem.util.fullMonthName
 import app.velor.core.designsystem.util.shortMonthName
 import app.velor.core.designsystem.window.WindowWidthClass
+import app.velor.core.domain.finance.usecase.OverduePayment
 import app.velor.core.router.enums.RootTabSlot
 import app.velor.core.router.model.NavigationModel
 import app.velor.core.router.navstack.LocalTabReselections
@@ -203,6 +205,17 @@ internal fun HomeScreen(
     LaunchedEffect(breakdownAvailable) { if (!breakdownAvailable) showBreakdown = false }
     if (showBreakdown && breakdownAvailable && today != null) {
         FreePerDaySheet(uiState = uiState, today = today, onDismiss = { showBreakdown = false })
+    }
+    val overdue = uiState.overduePayment
+    val paymentToday = uiState.today
+    if (overdue != null && paymentToday != null) {
+        OverduePaymentDialog(
+            entry = overdue,
+            today = paymentToday,
+            onDatePaid = { onExecuteIntent(HomeIntent.ConfirmOverduePayment(OverduePayment.ON_ITS_DATE)) },
+            onToday = { onExecuteIntent(HomeIntent.ConfirmOverduePayment(OverduePayment.TODAY)) },
+            onDismiss = { onExecuteIntent(HomeIntent.DismissOverduePayment) },
+        )
     }
 }
 

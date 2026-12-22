@@ -26,12 +26,12 @@ class StatementTest : BaseTest() {
     private val ledger = Ledger(
         accounts = listOf(account("a"), account("b")),
         transactions = listOf(
-            transaction("today", amountCents = -2_000L, date = TODAY, settledOn = TODAY),
-            transaction("income", TransactionType.INCOME, 5_000L, LocalDate(2026, 6, 10), LocalDate(2026, 6, 10)),
+            transaction("today", amountCents = -2_000L, date = TODAY, settled = true),
+            transaction("income", TransactionType.INCOME, 5_000L, LocalDate(2026, 6, 10), true),
             transaction("old-overdue", amountCents = -900L, date = LocalDate(2026, 4, 3)),
             transaction("july", amountCents = -700L, date = LocalDate(2026, 7, 2)),
             transaction("deleted-category", amountCents = -300L, date = LocalDate(2026, 5, 20), categoryId = "gone"),
-            transaction("transfer", TransactionType.TRANSFER, -150_000L, TODAY, TODAY, counterAccountId = "b"),
+            transaction("transfer", TransactionType.TRANSFER, -150_000L, TODAY, true, counterAccountId = "b"),
         ),
         today = TODAY,
     )
@@ -95,7 +95,7 @@ class StatementTest : BaseTest() {
                     TransactionType.TRANSFER,
                     -50_000L,
                     TODAY,
-                    TODAY,
+                    true,
                     counterAccountId = "b",
                     counterAmountCents = 9_876L,
                 ),
@@ -130,7 +130,7 @@ class StatementTest : BaseTest() {
         val titles = GenericEntryTitles(transfer = "Transferência", adjustment = "Ajuste de saldo")
         val withAdjustment = Ledger(
             accounts = ledger.accounts,
-            transactions = ledger.transactions + transaction("adj", TransactionType.ADJUSTMENT, 500L, TODAY, TODAY),
+            transactions = ledger.transactions + transaction("adj", TransactionType.ADJUSTMENT, 500L, TODAY, true),
             today = TODAY,
         )
 
@@ -146,7 +146,7 @@ class StatementTest : BaseTest() {
         val mixed = Ledger(
             accounts = listOf(account("a"), account("out", includeInTotal = false)),
             transactions = listOf(
-                transaction("in", amountCents = -2_000L, date = TODAY, settledOn = TODAY),
+                transaction("in", amountCents = -2_000L, date = TODAY, settled = true),
                 transaction("pending", amountCents = -500L, date = TODAY, accountId = "a"),
                 transaction("out", amountCents = -9_000L, date = TODAY, accountId = "out"),
             ),

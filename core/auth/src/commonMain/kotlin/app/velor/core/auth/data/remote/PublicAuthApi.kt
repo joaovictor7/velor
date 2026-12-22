@@ -2,10 +2,12 @@ package app.velor.core.auth.data.remote
 
 import app.velor.contract.ApiRoutes
 import app.velor.contract.auth.AuthSessionResponse
+import app.velor.contract.auth.GoogleSignInRequest
 import app.velor.contract.auth.PasswordResetRequest
 import app.velor.contract.auth.RefreshRequest
 import app.velor.contract.auth.SignInRequest
 import app.velor.contract.auth.SignUpRequest
+import app.velor.contract.consent.ConsentVersionDto
 import app.velor.core.network.BffPublicClient
 import app.velor.core.network.util.ApiCallUtils
 import app.velor.core.network.util.ApiHandlerUtils
@@ -19,13 +21,20 @@ internal class PublicAuthApi(
     private val apiHandlerUtils: ApiHandlerUtils,
 ) {
 
-    suspend fun signUp(displayName: String, email: String, password: String) = request {
-        client.http.post(ApiRoutes.AUTH_SIGN_UP) { setBody(SignUpRequest(displayName, email, password)) }
-            .body<AuthSessionResponse>()
-    }
+    suspend fun signUp(displayName: String, email: String, password: String, accepted: List<ConsentVersionDto>) =
+        request {
+            client.http.post(ApiRoutes.AUTH_SIGN_UP) {
+                setBody(SignUpRequest(displayName, email, password, accepted))
+            }.body<AuthSessionResponse>()
+        }
 
     suspend fun signIn(email: String, password: String) = request {
         client.http.post(ApiRoutes.AUTH_SIGN_IN) { setBody(SignInRequest(email, password)) }.body<AuthSessionResponse>()
+    }
+
+    suspend fun signInWithGoogle(idToken: String, nonce: String) = request {
+        client.http.post(ApiRoutes.AUTH_GOOGLE) { setBody(GoogleSignInRequest(idToken, nonce)) }
+            .body<AuthSessionResponse>()
     }
 
     suspend fun refresh(refreshToken: String?) = request {

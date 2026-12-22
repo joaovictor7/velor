@@ -1,13 +1,13 @@
 package app.velor.feature.transactions.presentation.ui.edit
 
+import app.velor.feature.transactions.resources.tx_series_title_yearly
+import app.velor.core.domain.finance.model.SeriesKind
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -25,27 +25,20 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalWindowInfo
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
-import androidx.compose.ui.semantics.role
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import app.velor.core.designsystem.component.amount.AmountKeypad
 import app.velor.core.designsystem.component.button.Button
 import app.velor.core.designsystem.component.button.IconButton
-import app.velor.core.designsystem.component.chip.Chip
 import app.velor.core.designsystem.component.empty.EmptyState
 import app.velor.core.designsystem.component.field.Field
 import app.velor.core.designsystem.component.field.FieldError
 import app.velor.core.designsystem.component.form.FormCloseGuard
-import app.velor.core.designsystem.component.list.ListRow
-import app.velor.core.designsystem.component.list.SwitchRow
 import app.velor.core.designsystem.component.scaffold.AppScaffold
 import app.velor.core.designsystem.component.scaffold.ContentContainer
 import app.velor.core.designsystem.component.scaffold.HeaderSlot
@@ -64,18 +57,13 @@ import androidx.compose.foundation.text.input.then
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import app.velor.core.designsystem.component.textfield.capitalizeFirstLetter
 import app.velor.core.designsystem.component.textfield.textLimit
-import app.velor.core.designsystem.resources.ic_check
-import app.velor.core.designsystem.resources.ic_chevron_right
 import app.velor.core.designsystem.resources.ic_close
-import app.velor.core.designsystem.resources.ic_more
-import app.velor.core.designsystem.resources.ic_recurrence
 import app.velor.core.designsystem.resources.toast_unreadable_records
 import app.velor.core.designsystem.theme.VelorTheme
 import app.velor.core.domain.finance.model.AmountInput
 import app.velor.core.domain.finance.model.CategoryFlow
 import app.velor.core.domain.finance.model.FinanceLimits
 import app.velor.core.domain.finance.model.TransactionType
-import app.velor.core.domain.finance.rule.OccurrencePayment
 import app.velor.core.router.model.NavigationModel
 import app.velor.core.ui.interfaces.Intent
 import app.velor.core.ui.util.UiEventsObserver
@@ -83,7 +71,6 @@ import app.velor.feature.transactions.presentation.ui.edit.viewmodel.AccountOpti
 import app.velor.feature.transactions.presentation.ui.edit.viewmodel.CategoryOption
 import app.velor.feature.transactions.presentation.ui.edit.viewmodel.SaveIssue
 import app.velor.feature.transactions.presentation.ui.edit.viewmodel.EntryForm
-import app.velor.feature.transactions.presentation.ui.edit.viewmodel.EntryRepeat
 import app.velor.feature.transactions.presentation.ui.edit.viewmodel.QuickEntryMerge
 import app.velor.feature.transactions.presentation.ui.edit.viewmodel.EntryField
 import app.velor.feature.transactions.presentation.ui.edit.viewmodel.EntryStatus
@@ -104,18 +91,11 @@ import app.velor.feature.transactions.resources.tx_error_generic
 import app.velor.feature.transactions.resources.tx_error_load_text
 import app.velor.feature.transactions.resources.tx_error_load_title
 import app.velor.feature.transactions.resources.tx_future_pending
-import app.velor.feature.transactions.resources.tx_more
-import app.velor.feature.transactions.resources.tx_more_options
 import app.velor.feature.transactions.resources.tx_no_accounts_action
 import app.velor.feature.transactions.resources.tx_no_accounts_text
 import app.velor.feature.transactions.resources.tx_no_accounts_title
 import app.velor.feature.transactions.resources.tx_not_editable
 import app.velor.feature.transactions.resources.tx_not_found
-import app.velor.feature.transactions.resources.tx_out_of_calc
-import app.velor.feature.transactions.resources.tx_out_of_calc_text
-import app.velor.feature.transactions.resources.tx_repeat_installments
-import app.velor.feature.transactions.resources.tx_repeat_monthly
-import app.velor.feature.transactions.resources.tx_repeat_none
 import app.velor.feature.transactions.resources.tx_save_changes
 import app.velor.feature.transactions.resources.tx_save_expense
 import app.velor.feature.transactions.resources.tx_save_income
@@ -314,6 +294,7 @@ private fun TransactionEditUiState.headerTitle(): String {
     return when {
         info != null && info.installment && info.position != null && info.count != null ->
             stringResource(Res.string.tx_series_title_installment, info.position, info.count)
+        info?.stored?.kind == SeriesKind.YEARLY -> stringResource(Res.string.tx_series_title_yearly)
         info != null -> stringResource(Res.string.tx_series_title_monthly)
         isAdjustment -> stringResource(Res.string.tx_adjustment_title)
         else -> stringResource(if (isNew) Res.string.tx_title_new else Res.string.tx_title_edit)
@@ -456,10 +437,8 @@ private fun EntryBody(
         if (quickPreview != null) {
             QuickEntryCard(uiState = uiState, preview = quickPreview, onExecuteIntent = onExecuteIntent)
         }
-        if (keypad) {
-            QuickOptions(uiState = uiState, onExecuteIntent = onExecuteIntent)
-        } else {
-            SwapChip(uiState = uiState, onExecuteIntent = onExecuteIntent)
+        EntryOptionsRow(uiState = uiState, onExecuteIntent = onExecuteIntent)
+        if (!keypad) {
             if (uiState.series?.thisOnly == false) {
                 DayField(
                     uiState = uiState,
@@ -467,21 +446,7 @@ private fun EntryBody(
                     onExecuteIntent = onExecuteIntent,
                 )
             }
-            Column {
-                if (uiState.canRepeat) {
-                    RepeatSection(
-                        uiState = uiState,
-                        installmentsRequester = errorScroll.getValue(EntryField.Installments),
-                        repeatRequester = errorScroll.getValue(EntryField.Repeat),
-                        onExecuteIntent = onExecuteIntent,
-                    )
-                }
-                SeriesSummary(uiState = uiState)
-                SettledRow(uiState = uiState, onExecuteIntent = onExecuteIntent)
-                if (!transfer && !uiState.isAdjustment) {
-                    MoreOptions(uiState = uiState, onExecuteIntent = onExecuteIntent)
-                }
-            }
+            SeriesSummary(uiState = uiState)
         }
         if (uiState.installmentsCountingAsPaid > 0) {
             Text(
@@ -511,12 +476,7 @@ private fun EntryBody(
                 color = colors.muted,
             )
         }
-        val seriesInfo = uiState.series
-        val staysPending = seriesInfo == null || (seriesInfo.thisOnly && uiState.payment == OccurrencePayment.PENDING)
-        val paidAhead = uiState.offersSettledChoice && uiState.form.settled
-        if (uiState.dateInFuture && staysPending && !uiState.isAdjustment && !uiState.firstInstallmentCountsAsPaid &&
-            !paidAhead
-        ) {
+        if (uiState.futureStaysPending) {
             Text(
                 text = stringResource(Res.string.tx_future_pending),
                 variant = TextVariant.BodySmall,
@@ -539,97 +499,6 @@ private fun EntryBody(
                 ),
             )
         }
-    }
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun QuickOptions(
-    uiState: TransactionEditUiState,
-    onExecuteIntent: (Intent<TransactionEditIntentReceiver>) -> Unit,
-) {
-    val form = uiState.form
-    val showSettled = uiState.offersSettledChoice
-    val showRepeat = uiState.canRepeat
-    val showMore = form.type != TransactionType.TRANSFER && !uiState.isAdjustment
-    val showSwap = form.type == TransactionType.TRANSFER && form.accountId != null && form.counterAccountId != null
-    if (!showSettled && !showRepeat && !showMore && !showSwap) return
-    val closeKeypad = { onExecuteIntent(TransactionEditIntent.SetKeypadVisible(false)) }
-    FlowRow(
-        horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs),
-        verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs),
-    ) {
-        if (showSettled) {
-            Chip(
-                text = stringResource(uiState.settledLabel()),
-                selected = form.settled,
-                enabled = !uiState.saving,
-                leadingIcon = DesignSystemRes.drawable.ic_check,
-                onClick = { onExecuteIntent(TransactionEditIntent.SetSettled(!form.settled)) },
-            )
-        }
-        SwapChip(uiState = uiState, onExecuteIntent = onExecuteIntent)
-        if (showRepeat) {
-            Chip(
-                text = when (form.repeat) {
-                    EntryRepeat.None -> stringResource(Res.string.tx_repeat_none)
-                    EntryRepeat.Monthly -> stringResource(Res.string.tx_repeat_monthly)
-                    EntryRepeat.Installments -> form.installmentCount.takeIf { it.isNotEmpty() }
-                        ?.let { "$it$TIMES_SIGN" }
-                        ?: stringResource(Res.string.tx_repeat_installments)
-                },
-                selected = form.repeat != EntryRepeat.None,
-                enabled = !uiState.saving,
-                leadingIcon = DesignSystemRes.drawable.ic_recurrence,
-                onClick = closeKeypad,
-            )
-        }
-        if (showMore) {
-            val moreLabel = stringResource(Res.string.tx_more)
-            Chip(
-                modifier = Modifier.clearAndSetSemantics {
-                    contentDescription = moreLabel
-                    role = Role.Button
-                    if (!uiState.saving) {
-                        onClick {
-                            closeKeypad()
-                            true
-                        }
-                    }
-                },
-                text = moreLabel,
-                selected = false,
-                enabled = !uiState.saving,
-                leadingIcon = DesignSystemRes.drawable.ic_more,
-                onClick = closeKeypad,
-            )
-        }
-    }
-}
-
-@Composable
-private fun MoreOptions(
-    uiState: TransactionEditUiState,
-    onExecuteIntent: (Intent<TransactionEditIntentReceiver>) -> Unit,
-) {
-    ListRow(
-        title = stringResource(Res.string.tx_more_options),
-        onClick = { onExecuteIntent(TransactionEditIntent.ToggleMoreOptions) },
-        trailing = {
-            Icon(
-                modifier = Modifier.size(VelorTheme.sizing.iconMd).rotate(if (uiState.moreOptionsOpen) -90f else 90f),
-                painter = painterResource(DesignSystemRes.drawable.ic_chevron_right),
-                contentDescription = null,
-            )
-        },
-    )
-    if (uiState.moreOptionsOpen) {
-        SwitchRow(
-            title = stringResource(Res.string.tx_out_of_calc),
-            subtitle = stringResource(Res.string.tx_out_of_calc_text),
-            checked = uiState.form.excludedFromTotals,
-            onCheckedChange = { onExecuteIntent(TransactionEditIntent.SetExcludedFromTotals(it)) },
-        )
     }
 }
 

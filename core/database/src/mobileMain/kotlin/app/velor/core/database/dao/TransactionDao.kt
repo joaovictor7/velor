@@ -49,7 +49,7 @@ interface TransactionDao {
     @Query(
         "SELECT series_id AS seriesId, occurrence_month AS month FROM transactions " +
             "WHERE occurrence_month IS NOT NULL AND series_id IN " +
-            "(SELECT id FROM transaction_series WHERE kind = 'MONTHLY' AND deleted_at IS NULL)",
+            "(SELECT id FROM transaction_series WHERE kind IN ('MONTHLY', 'YEARLY') AND deleted_at IS NULL)",
     )
     suspend fun monthlyOccurrenceMonths(): List<OccurrenceMonthRow>
 

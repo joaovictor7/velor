@@ -4,7 +4,6 @@ import app.velor.core.domain.finance.model.AmountInput
 import app.velor.core.domain.finance.model.Category
 import app.velor.core.domain.finance.model.FinancialAccount
 import app.velor.core.domain.finance.model.FinancialTransaction
-import app.velor.core.domain.finance.model.SeriesKind
 import app.velor.core.domain.finance.model.TransactionSeries
 import app.velor.core.domain.finance.model.TransactionType
 import app.velor.core.domain.finance.rule.Ledger
@@ -82,7 +81,7 @@ internal class EntryFormFactory(private val defaultAccount: GetDefaultEntryAccou
                 ?: defaultCounterAccountId(accounts, accountId)
         }
         val categoryId = resolveCategory(source, categories)?.id
-        val settled = !editing || source.settledOn != null || Ledger(accounts, listOf(source), today).isSettled(source)
+        val settled = !editing || Ledger(accounts, listOf(source), today).isSettled(source)
         fun currencyOf(id: String?) = accounts.firstOrNull { it.id == id }?.currency
         val originEmptied = transfer && accountId == null
         val counterEmptied = transfer && counterId == null
@@ -122,5 +121,5 @@ internal fun FinancialTransaction.withSeriesValues(series: TransactionSeries) = 
     accountId = series.accountId,
     categoryId = series.categoryId,
     excludedFromTotals = series.excludedFromTotals,
-    amountCents = if (series.kind == SeriesKind.MONTHLY) series.amountCents else amountCents,
+    amountCents = if (series.kind.isRecurring) series.amountCents else amountCents,
 )

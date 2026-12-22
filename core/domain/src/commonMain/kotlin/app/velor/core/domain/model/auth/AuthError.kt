@@ -20,11 +20,21 @@ sealed class AuthError : Throwable() {
 
     class PasswordChangedSignInRequired : AuthError()
 
+    class NoGoogleAccount : AuthError()
+
+    class GoogleSignInUnavailable : AuthError()
+
+    class AccountExistsWithOtherProvider : AuthError()
+
+    class ConsentVersionMismatch : AuthError()
+
     class Network : AuthError()
 
     class EndpointNotConfigured : AuthError()
 
     class ServiceUnavailable : AuthError()
+
+    class AppNotVerified : AuthError()
 
     class Unknown(override val cause: Throwable?) : AuthError()
 }

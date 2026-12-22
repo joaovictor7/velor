@@ -24,7 +24,7 @@ fun Throwable.sanitizedForReport(): Throwable = sanitize()
 internal fun Throwable.sanitize(): SanitizedException = sanitize(depth = 0, budget = intArrayOf(MAX_NODES))
 
 internal fun Throwable.isExpectedAuthError() = when (this) {
-    is AuthError.Unknown, is AuthError.ServiceUnavailable -> false
+    is AuthError.Unknown, is AuthError.ServiceUnavailable, is AuthError.AppNotVerified -> false
     is AuthError -> true
     else -> false
 }

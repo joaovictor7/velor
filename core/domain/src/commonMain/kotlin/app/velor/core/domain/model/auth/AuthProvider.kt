@@ -3,7 +3,6 @@ package app.velor.core.domain.model.auth
 enum class AuthProvider(val id: String) {
     PASSWORD("password"),
     GOOGLE("google.com"),
-    FACEBOOK("facebook.com"),
     OTHER(""),
     ;
 

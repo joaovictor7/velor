@@ -8,6 +8,7 @@ import app.velor.core.data.datastore.APP_PREFERENCES_QUALIFIER
 import app.velor.core.data.provider.DispatcherProviderImpl
 import app.velor.core.data.provider.FinanceClockImpl
 import app.velor.core.data.provider.IdGeneratorImpl
+import app.velor.core.data.provider.LegalDocumentsProviderImpl
 import app.velor.core.data.repository.AppPreferencesRepositoryImpl
 import app.velor.core.data.repository.BffEndpointRepositoryImpl
 import app.velor.core.data.repository.InstitutionRepositoryImpl
@@ -18,6 +19,7 @@ import app.velor.core.domain.finance.provider.IdGenerator
 import app.velor.core.domain.finance.repository.InstitutionRepository
 import app.velor.core.domain.finance.repository.PrincipalCurrencyRepository
 import app.velor.core.domain.finance.sync.PrincipalCurrencySync
+import app.velor.core.domain.provider.LegalDocumentsProvider
 import app.velor.core.domain.repository.AppPreferencesRepository
 import app.velor.core.domain.repository.BffEndpointRepository
 import app.velor.core.domain.repository.SystemBarsThemeRepository
@@ -34,6 +36,7 @@ private val coreDataCommonModule = module {
     singleOf(::DispatcherProviderImpl) bind DispatcherProvider::class
     singleOf(::IdGeneratorImpl) bind IdGenerator::class
     singleOf(::FinanceClockImpl) bind FinanceClock::class
+    singleOf(::LegalDocumentsProviderImpl) bind LegalDocumentsProvider::class
 
     single<PreferenceDataSource> { PreferenceDataSourceImpl(get(named(APP_PREFERENCES_QUALIFIER))) }
     singleOf(::StatusBarsThemeDataSource)

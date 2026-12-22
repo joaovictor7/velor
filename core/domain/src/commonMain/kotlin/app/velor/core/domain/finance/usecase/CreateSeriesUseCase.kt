@@ -20,11 +20,11 @@ data class SavedSeries(val write: SeriesWrite, val undo: SeriesWrite)
  * (expense or income; the amount is that of each occurrence) with everything it generates, in a single atomic
  * write. Only the first transaction can be paid by choice, and not when it falls on the statement of an account that
  * settles installments. The first installment of a purchase can be paid even when dated in the future or marked for
- * the next statement: it is paid today and keeps its date and mark. A purchase made
- * [SeriesDraft.afterStatementClosing] keeps every date (31/01 gives 28/02,
+ * the next statement: it keeps its date and mark. A purchase
+ * made [SeriesDraft.afterStatementClosing] keeps every date (31/01 gives 28/02,
  * 31/03 and so on) but marks every installment as counting on the next statement (`onNextStatement`: each one counts
  * in the month after its date and is never settled by the statement). Only the installments whose statement month already ended
- * are created paid, on their own date ([nextStatementMonthEnded]); the first one is also kept paid when it comes from
+ * are created paid ([nextStatementMonthEnded]); the first one is also kept paid when it comes from
  * a saved entry that was paid. This only applies when the first installment would count in a month the statement is
  * valid for ([firstInstallmentLandsOnStatement], so a purchase in the month before the statement starts can already
  * go to it), otherwise the flag is ignored. Returns

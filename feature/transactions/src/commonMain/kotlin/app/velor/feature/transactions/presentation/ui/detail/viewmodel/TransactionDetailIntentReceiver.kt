@@ -2,6 +2,7 @@ package app.velor.feature.transactions.presentation.ui.detail.viewmodel
 
 import app.velor.core.domain.finance.rule.SeriesScope
 import app.velor.core.domain.finance.rule.StatementDirection
+import app.velor.core.domain.finance.usecase.OverduePayment
 import app.velor.core.ui.interfaces.IntentReceiver
 
 internal interface TransactionDetailIntentReceiver : IntentReceiver<TransactionDetailIntentReceiver> {
@@ -18,4 +19,6 @@ internal interface TransactionDetailIntentReceiver : IntentReceiver<TransactionD
     fun dismissDeleteAll()
     fun closeHandled()
     fun retry()
+    fun confirmOverduePayment(payment: OverduePayment)
+    fun dismissOverduePayment()
 }

@@ -19,8 +19,7 @@ class ResolveStartDestinationUseCase(
         if (endpointRepository.getBaseUrl().isBlank()) return StartDestination.UNAVAILABLE
         return when (val state = authRepository.authState.first { it !is AuthState.Loading }) {
             is AuthState.Loading, is AuthState.SignedOut -> StartDestination.LOGIN
-            is AuthState.SignedIn ->
-                if (state.user.requiresEmailVerification) StartDestination.CHECK_EMAIL else StartDestination.HOME
+            is AuthState.SignedIn -> state.user.startDestination
         }
     }
 }

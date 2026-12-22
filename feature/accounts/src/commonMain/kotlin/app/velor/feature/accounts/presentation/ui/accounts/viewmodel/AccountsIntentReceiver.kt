@@ -6,4 +6,5 @@ internal interface AccountsIntentReceiver : IntentReceiver<AccountsIntentReceive
     fun retry()
     fun newAccount()
     fun openAccount(accountId: String)
+    fun setArchivedExpanded(expanded: Boolean)
 }

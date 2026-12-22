@@ -4,6 +4,7 @@ import app.velor.core.analytic.sender.AnalyticSender
 import app.velor.core.data.background.BackgroundScheduler
 import app.velor.core.domain.finance.provider.FinanceClock
 import app.velor.core.domain.finance.provider.IdGenerator
+import app.velor.core.domain.provider.AppCheckTokenProvider
 import app.velor.core.domain.provider.AuthTokenProvider
 import app.velor.core.domain.provider.BuildConfigProvider
 import app.velor.core.domain.repository.AuthRepository
@@ -25,6 +26,7 @@ class WasmModulesResolutionTest {
             assertNotNull(koin.get<AnalyticSender>())
             assertNotNull(koin.get<AuthRepository>())
             assertNotNull(koin.get<AuthTokenProvider>())
+            assertNotNull(koin.get<AppCheckTokenProvider>())
             assertNotNull(koin.get<BackgroundScheduler>())
             assertNotNull(koin.get<BiometricAvailabilityProvider>())
             assertNotNull(koin.get<MainViewModel>())

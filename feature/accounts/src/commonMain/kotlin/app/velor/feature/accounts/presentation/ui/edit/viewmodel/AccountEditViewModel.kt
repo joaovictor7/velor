@@ -21,10 +21,15 @@ import app.velor.core.domain.finance.provider.IdGenerator
 import app.velor.core.domain.finance.repository.FinancialAccountRepository
 import app.velor.core.domain.finance.repository.InstitutionRepository
 import app.velor.core.domain.finance.repository.PrincipalCurrencyRepository
+import app.velor.core.domain.finance.repository.TransactionSeriesRepository
+import app.velor.core.domain.finance.rule.canDeleteAccount
 import app.velor.core.domain.finance.rule.isSiglaTaken
 import app.velor.core.domain.finance.rule.search
 import app.velor.core.domain.finance.rule.suggestedName
 import app.velor.core.domain.finance.rule.suggestedSigla
+import app.velor.core.domain.finance.usecase.ArchiveAccountUseCase
+import app.velor.core.domain.finance.usecase.DeleteAccountUseCase
+import app.velor.core.domain.finance.usecase.ObserveLedgerUseCase
 import app.velor.core.domain.finance.usecase.SaveAccountUseCase
 import app.velor.core.ui.base.BaseViewModel
 import app.velor.core.ui.interfaces.UiState
@@ -33,13 +38,17 @@ import app.velor.feature.accounts.analytic.screen.AccountEditScreenAnalytic
 import app.velor.feature.accounts.presentation.mapper.bankGrid
 import app.velor.feature.accounts.presentation.message.AccountMessage
 import kotlin.math.abs
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
 
 private const val MAX_RESULTS = 50
+private const val SIGLA_PADDING = '-'
 
 internal class AccountEditViewModel(
     private val accountId: String?,
@@ -49,9 +58,14 @@ internal class AccountEditViewModel(
     institutionRepository: InstitutionRepository,
     private val principalCurrency: PrincipalCurrencyRepository,
     private val saveAccount: SaveAccountUseCase,
+    private val archiveAccount: ArchiveAccountUseCase,
+    private val deleteAccount: DeleteAccountUseCase,
+    private val observeLedger: ObserveLedgerUseCase,
+    private val series: TransactionSeriesRepository,
     private val clock: FinanceClock,
     ids: IdGenerator,
     private val messenger: Messenger<AccountMessage>,
+    private val computation: CoroutineDispatcher,
     private val asyncTaskUtils: AsyncTaskUtils,
 ) : BaseViewModel(), UiState<AccountEditUiState>, AccountEditIntentReceiver {
 
@@ -73,6 +87,7 @@ internal class AccountEditViewModel(
         load()
         observeAccounts()
         observeInstitutions(institutionRepository)
+        accountId?.let { observeCanDelete(it) }
     }
 
     override fun sendOpenScreenAnalytic() {
@@ -87,8 +102,7 @@ internal class AccountEditViewModel(
         val name = value.take(FinanceLimits.NAME_MAX_LENGTH)
         if (name == _uiState.value.form.name) return
         nameTouched = true
-        val taken = allAccounts.activeSiglas(except = accountId)
-        val suggestion = if (siglaTouched) null else suggestedSigla(name, taken)
+        val suggestion = if (siglaTouched) null else suggestedSigla(name, takenSiglas())
         updateForm { it.copy(name = name, sigla = suggestion ?: it.sigla) }
         _uiState.update {
             it.copy(
@@ -180,21 +194,57 @@ internal class AccountEditViewModel(
         val institution = ispb?.let { id -> institutions.orEmpty().firstOrNull { it.ispb == id } }
         if (ispb != null && institution == null) return
         ispb?.let { pin(it) }
+        val before = _uiState.value.form
         updateForm { form ->
-            form.copy(
-                institutionIspb = ispb,
-                name = if (institution != null && !nameTouched) institution.suggestedName() else form.name,
-                sigla = if (institution != null && !siglaTouched) institution.suggestedSigla() else form.sigla,
+            when {
+                institution != null -> form.copy(
+                    institutionIspb = ispb,
+                    name = if (!nameTouched) institution.suggestedName() else form.name,
+                    sigla = if (!siglaTouched) institution.suggestedSigla() else form.sigla,
+                )
+                form.institutionIspb != null -> form.withoutBankSuggestions()
+                else -> form
+            }
+        }
+        _uiState.update {
+            it.copy(
+                institutionPickerVisible = false,
+                institutionQuery = "",
+                nameError = it.nameError && it.form.name == before.name,
+                siglaError = it.siglaError && it.form.sigla == before.sigla && institution?.logoUrl == null,
             )
         }
-        _uiState.update { it.copy(institutionPickerVisible = false, institutionQuery = "") }
+        recompute()
+    }
+
+    override fun useTypedName() {
+        val typed = _uiState.value.typedInstitutionName
+        if (typed.isEmpty()) return
+        val before = _uiState.value.form
+        updateForm { form ->
+            val name = if (!nameTouched || form.name.isBlank()) typed else form.name
+            form.copy(
+                institutionIspb = null,
+                name = name,
+                sigla = if (!siglaTouched) suggestedSigla(name, takenSiglas()) else form.sigla,
+            )
+        }
+        _uiState.update {
+            it.copy(
+                institutionPickerVisible = false,
+                institutionQuery = "",
+                nameError = false,
+                siglaError = it.siglaError && it.form.sigla == before.sigla,
+                saveFailed = false,
+            )
+        }
         recompute()
     }
 
     override fun save() {
         val state = _uiState.value
         val form = state.form
-        if (state.saving || state.saved || !state.loaded || state.notFound || state.loadFailed) return
+        if (!state.idle || !state.loaded || state.notFound || state.loadFailed) return
         _uiState.update { it.copy(formStatus = it.formStatus.startSaving(), saveFailed = false) }
         viewModelScope.launch {
             asyncTaskUtils.runAsyncTask(
@@ -204,7 +254,7 @@ internal class AccountEditViewModel(
                 val draft = AccountDraft(
                     id = formId,
                     name = form.name,
-                    sigla = form.sigla,
+                    sigla = siglaToSave(form, state.logoUrl),
                     kind = form.kind,
                     currency = form.currency,
                     openingBalanceCents = signedAmount(form.balanceMagnitudeCents, form.balanceNegative),
@@ -225,12 +275,58 @@ internal class AccountEditViewModel(
         }
     }
 
+    override fun toggleArchive() {
+        val id = accountId ?: return
+        runManaging {
+            when (val outcome = archiveAccount(id)) {
+                is ArchiveAccountUseCase.Outcome.Archived -> messenger.show(AccountMessage.Archived, outcome.undo)
+                is ArchiveAccountUseCase.Outcome.Unarchived -> messenger.show(AccountMessage.Unarchived, outcome.undo)
+                ArchiveAccountUseCase.Outcome.NotFound -> Unit
+            }
+        }
+    }
+
+    override fun requestDelete() {
+        val state = _uiState.value
+        if (!state.canManage || !state.idle || !state.canDelete) return
+        _uiState.update { it.copy(deleteConfirmVisible = true) }
+    }
+
+    override fun dismissDelete() {
+        _uiState.update { it.copy(deleteConfirmVisible = false) }
+    }
+
+    override fun confirmDelete() {
+        val id = accountId ?: return
+        runManaging(deleting = true) {
+            if (deleteAccount(id)) {
+                messenger.show(AccountMessage.Deleted) { accounts.restore(id, clock.now()) }
+                _uiState.update { it.copy(deleted = true) }
+            } else {
+                messenger.show(AccountMessage.DeleteBlocked)
+            }
+        }
+    }
+
+    private fun runManaging(deleting: Boolean = false, action: suspend () -> Unit) {
+        val state = _uiState.value
+        if (!state.canManage || !state.idle) return
+        _uiState.update { it.copy(deleteConfirmVisible = false, busy = true, deleting = deleting) }
+        viewModelScope.launch {
+            asyncTaskUtils.runAsyncTask(
+                onError = { messenger.show(AccountMessage.Failed) },
+                onCompletion = { _uiState.update { it.copy(busy = false, deleting = false) } },
+            ) { action() }
+        }
+    }
+
     override fun retry() {
         _uiState.update { it.copy(loaded = false, loadFailed = false) }
         load()
     }
 
     override fun requestClose() {
+        if (_uiState.value.busy) return
         _uiState.update { it.copy(formStatus = it.formStatus.requestClose(it.dirty)) }
     }
 
@@ -279,6 +375,18 @@ internal class AccountEditViewModel(
         }
     }
 
+    private fun observeCanDelete(id: String) {
+        viewModelScope.launch {
+            asyncTaskUtils.runFlowTask(
+                flow = combine(observeLedger(), series.observeAll()) { ledger, seriesList ->
+                    val hasTransactions = ledger.transactions.any { it.accountId == id || it.counterAccountId == id }
+                    canDeleteAccount(accountId = id, hasTransactions = hasTransactions, series = seriesList)
+                }.flowOn(computation),
+                onError = { readFailed() },
+            ) { canDelete -> _uiState.update { it.copy(canDelete = canDelete) } }
+        }
+    }
+
     private suspend fun readFailed() {
         if (readFailureShown) return
         readFailureShown = true
@@ -303,6 +411,8 @@ internal class AccountEditViewModel(
                 emptyList()
             }
             state.copy(
+                logoUrl = list?.firstOrNull { it.ispb == state.form.institutionIspb }?.logoUrl,
+                archived = allAccounts.firstOrNull { it.id == accountId }?.isArchived == true,
                 siglaTaken = allAccounts.isSiglaTaken(state.form.sigla, accountId),
                 institutionAvailable = list != null,
                 bankGrid = list?.bankGrid(pinnedIspbs).orEmpty(),
@@ -312,8 +422,24 @@ internal class AccountEditViewModel(
         }
     }
 
-    private fun List<FinancialAccount>.activeSiglas(except: String?) =
-        filter { it.id != except && !it.isArchived }.map { it.sigla }
+    private fun takenSiglas() = allAccounts.filter { it.id != accountId && !it.isArchived }.map { it.sigla }
+
+    private fun siglaToSave(form: AccountForm, logoUrl: String?): String {
+        if (logoUrl == null || form.sigla.trim().length == FinanceLimits.SIGLA_LENGTH) return form.sigla
+        val bank = institutions.orEmpty().firstOrNull { it.ispb == form.institutionIspb }
+        val candidates = listOfNotNull(suggestedSigla(form.name, takenSiglas()), bank?.suggestedSigla())
+        return candidates.firstOrNull { it.length == FinanceLimits.SIGLA_LENGTH }
+            ?: candidates.first().padEnd(FinanceLimits.SIGLA_LENGTH, SIGLA_PADDING)
+    }
+
+    private fun AccountForm.withoutBankSuggestions(): AccountForm {
+        val keptName = if (nameTouched) name else ""
+        return copy(
+            institutionIspb = null,
+            name = keptName,
+            sigla = if (siglaTouched) sigla else suggestedSigla(keptName, takenSiglas()),
+        )
+    }
 
     private fun pin(ispb: String) {
         if (ispb !in pinnedIspbs) pinnedIspbs += ispb

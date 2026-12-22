@@ -17,6 +17,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
+import kotlinx.datetime.plus
 
 class SeriesPlanningTest : BaseTest() {
 
@@ -254,5 +255,128 @@ class SeriesPlanningTest : BaseTest() {
             series(startDate = TODAY, endDate = LocalDate(2026, 6, 14)).validated().errorOrNull(),
         )
         assertEquals(FinanceError.InvalidInstallmentCount, series(installments = 3).validated().errorOrNull())
+    }
+
+    private fun yearly(start: LocalDate, endDate: LocalDate? = null) =
+        series(kind = SeriesKind.YEARLY, startDate = start, endDate = endDate)
+
+    private fun monthsOf(series: TransactionSeries, today: LocalDate = TODAY, existing: Set<YearMonth> = emptySet()) =
+        series.occurrencesFrom(today, FakeIdGenerator(), NOW, existing).map { it.occurrenceMonth }
+
+    @Test
+    fun `GIVEN a yearly series started in the past WHEN planning THEN there is one per year up to the two next ones`() {
+        val write = plan(yearly(LocalDate(2024, 3, 10))).getOrNull()
+
+        assertEquals(
+            listOf(
+                LocalDate(2024, 3, 10), LocalDate(2025, 3, 10), LocalDate(2026, 3, 10), LocalDate(2027, 3, 10),
+                LocalDate(2028, 3, 10),
+            ),
+            write?.upserts?.map { it.date },
+        )
+    }
+
+    @Test
+    fun `GIVEN a yearly series starting today or ahead WHEN planning THEN only the needed years are created`() {
+        assertEquals(listOf(YearMonth(2026, 6), YearMonth(2027, 6), YearMonth(2028, 6)), monthsOf(yearly(TODAY)))
+        assertEquals(listOf(YearMonth(2026, 9), YearMonth(2027, 9)), monthsOf(yearly(LocalDate(2026, 9, 5))))
+        assertEquals(listOf(YearMonth(2028, 1)), monthsOf(yearly(LocalDate(2028, 1, 5))))
+    }
+
+    @Test
+    fun `GIVEN any yearly start WHEN planning THEN there is always an occurrence after today`() {
+        val starts = listOf(
+            LocalDate(2021, 6, 1), LocalDate(2024, 6, 15), LocalDate(2024, 6, 16), LocalDate(2025, 5, 31),
+            LocalDate(2025, 7, 1), LocalDate(2026, 6, 14), TODAY, LocalDate(2026, 6, 16),
+        )
+
+        starts.forEach { start ->
+            val dates = plan(yearly(start)).getOrNull()?.upserts?.map { it.date }.orEmpty()
+            assertTrue(dates.any { it > TODAY }, "no future occurrence for $start")
+        }
+    }
+
+    @Test
+    fun `GIVEN a monthly series WHEN generating THEN every month from the start to today plus 11 comes`() {
+        val months = monthsOf(series(startDate = LocalDate(2026, 3, 10)))
+
+        assertEquals((0..14).map { YearMonth(2026, 3).plus(it, DateTimeUnit.MONTH) }, months)
+    }
+
+    @Test
+    fun `GIVEN a yearly series on February 29 WHEN generating THEN common years use the 28th and the leap one the 29th`() {
+        val leap = yearly(LocalDate(2024, 2, 29))
+
+        val dates = leap.occurrencesFrom(LocalDate(2027, 6, 15), FakeIdGenerator(), NOW).map { it.date }
+
+        assertEquals(
+            listOf(
+                LocalDate(2024, 2, 29), LocalDate(2025, 2, 28), LocalDate(2026, 2, 28), LocalDate(2027, 2, 28),
+                LocalDate(2028, 2, 29), LocalDate(2029, 2, 28),
+            ),
+            dates,
+        )
+    }
+
+    @Test
+    fun `GIVEN a yearly series already created WHEN the year turns THEN only the new one comes once`() {
+        val series = yearly(LocalDate(2025, 1, 15))
+        val existing = setOf(YearMonth(2025, 1), YearMonth(2026, 1), YearMonth(2027, 1), YearMonth(2028, 1))
+
+        assertEquals(emptyList(), monthsOf(series, LocalDate(2026, 12, 31), existing))
+        assertEquals(listOf(YearMonth(2029, 1)), monthsOf(series, LocalDate(2027, 1, 1), existing))
+        assertEquals(emptyList(), monthsOf(series, LocalDate(2027, 1, 1), existing + YearMonth(2029, 1)))
+    }
+
+    @Test
+    fun `GIVEN a yearly occurrence deleted WHEN completing THEN its month is skipped`() {
+        val existing = setOf(YearMonth(2024, 3), YearMonth(2026, 3))
+
+        assertEquals(
+            listOf(YearMonth(2025, 3), YearMonth(2027, 3), YearMonth(2028, 3)),
+            monthsOf(yearly(LocalDate(2024, 3, 10)), existing = existing),
+        )
+    }
+
+    @Test
+    fun `GIVEN an ended yearly series WHEN completing THEN nothing beyond the end comes`() {
+        val ended = yearly(LocalDate(2025, 3, 10), endDate = LocalDate(2026, 3, 31))
+        val existing = setOf(YearMonth(2025, 3), YearMonth(2026, 3))
+
+        assertEquals(emptyList(), monthsOf(ended, LocalDate(2030, 1, 1), existing))
+    }
+
+    @Test
+    fun `GIVEN a yearly start at the 60 month limit WHEN planning THEN the limit is accepted and the day before is not`() {
+        val earliest = earliestMonthlyStart(TODAY)
+
+        assertEquals(8, plan(yearly(earliest)).getOrNull()?.upserts?.size)
+        assertEquals(
+            FinanceError.MonthlyStartTooOld,
+            plan(yearly(earliest.minus(1, DateTimeUnit.DAY))).errorOrNull(),
+        )
+    }
+
+    @Test
+    fun `GIVEN a yearly start WHEN counting overdue THEN the first is left out only when paid`() {
+        val kind = SeriesKind.YEARLY
+
+        assertEquals(6, overdueOnMonthlyCreation(LocalDate(2021, 6, 1), TODAY, false, kind))
+        assertEquals(5, overdueOnMonthlyCreation(LocalDate(2021, 6, 1), TODAY, true, kind))
+        assertEquals(3, overdueOnMonthlyCreation(LocalDate(2024, 3, 10), TODAY, false, kind))
+        assertEquals(2, overdueOnMonthlyCreation(LocalDate(2024, 3, 10), TODAY, true, kind))
+        assertEquals(0, overdueOnMonthlyCreation(TODAY, TODAY, false, kind))
+        assertEquals(0, overdueOnMonthlyCreation(LocalDate(2026, 9, 1), TODAY, true, kind))
+        assertEquals(0, overdueOnMonthlyCreation(LocalDate(2024, 3, 10), TODAY, false, SeriesKind.INSTALLMENT))
+    }
+
+    @Test
+    fun `GIVEN a yearly start WHEN asking the next date THEN it is the first after today other than the start`() {
+        assertEquals(LocalDate(2027, 6, 15), nextYearlyDate(TODAY, TODAY))
+        assertEquals(LocalDate(2027, 3, 10), nextYearlyDate(LocalDate(2024, 3, 10), TODAY))
+        assertEquals(LocalDate(2026, 9, 1), nextYearlyDate(LocalDate(2024, 9, 1), TODAY))
+        assertEquals(LocalDate(2027, 9, 5), nextYearlyDate(LocalDate(2026, 9, 5), TODAY))
+        assertEquals(LocalDate(2027, 2, 28), nextYearlyDate(LocalDate(2024, 2, 29), TODAY))
+        assertEquals(LocalDate(2028, 2, 29), nextYearlyDate(LocalDate(2024, 2, 29), LocalDate(2027, 6, 15)))
     }
 }

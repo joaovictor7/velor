@@ -180,7 +180,9 @@ internal fun Overlays(
         ) {
             InstallmentOptions(uiState = uiState, onExecuteIntent = onExecuteIntent)
         }
-        null -> Unit
+        null -> if (uiState.optionsOpen && !uiState.datePickerVisible && uiState.hasMoreOptions) {
+            EntryOptionsSheet(uiState = uiState, onExecuteIntent = onExecuteIntent)
+        }
     }
 }
 

@@ -204,10 +204,7 @@ private fun RootShell(
         val provider = entryProvider {
             graphs.forEach { graph -> graph.run { registerEntries() } }
         }
-        val homeContentKey = remember(startKey) { provider(startKey).contentKey }
-        val sceneStrategies = remember(navigator, homeContentKey) {
-            listOf(RootTabSceneStrategy(navigator, homeContentKey))
-        }
+        val sceneStrategies = remember { listOf(RootTabSceneStrategy()) }
         val reduceMotion = LocalReduceMotion.current
         val tabTransition = remember(reduceMotion) {
             if (reduceMotion) {
@@ -223,7 +220,7 @@ private fun RootShell(
         ) {
             NavDisplay(
                 backStack = backStack,
-                onBack = { navigator.back(backStack, startKey) },
+                onBack = {},
                 entryDecorators = listOf(
                     rememberSaveableStateHolderNavEntryDecorator(),
                     rememberViewModelStoreNavEntryDecorator(),
@@ -232,7 +229,6 @@ private fun RootShell(
                 sceneStrategies = sceneStrategies,
                 transitionSpec = { tabTransition },
                 popTransitionSpec = { tabTransition },
-                predictivePopTransitionSpec = { tabTransition },
                 entryProvider = provider,
             )
         }

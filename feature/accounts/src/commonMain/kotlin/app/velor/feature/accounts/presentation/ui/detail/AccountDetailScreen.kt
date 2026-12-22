@@ -14,7 +14,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.PreviewLightDark
@@ -25,17 +24,19 @@ import app.velor.core.designsystem.component.badge.UnsentBadge
 import app.velor.core.designsystem.component.badge.UnsentNote
 import app.velor.core.designsystem.component.delta.DeltaLabel
 import app.velor.core.designsystem.component.keypad.Keypad
+import app.velor.core.designsystem.component.ledger.OverduePaymentDialog
 import app.velor.core.domain.finance.model.AmountKey
+import app.velor.core.designsystem.component.button.ActionTileItem
+import app.velor.core.designsystem.component.button.ActionTileRow
 import app.velor.core.designsystem.component.button.Button
 import app.velor.core.designsystem.component.card.AmountPair
 import app.velor.core.designsystem.component.ledger.DayHeader
 import app.velor.core.designsystem.component.ledger.LedgerEntryRow
-import app.velor.core.designsystem.util.monthYearLabel
+import app.velor.core.designsystem.util.fullMonthName
 import app.velor.core.designsystem.component.button.IconButton
 import app.velor.core.designsystem.component.button.enums.ButtonVariant
-import app.velor.core.designsystem.component.dialog.ConfirmDialog
 import app.velor.core.designsystem.component.empty.EmptyState
-import app.velor.core.designsystem.component.header.ScreenHeader
+import app.velor.core.designsystem.component.header.DetailHeader
 import app.velor.core.designsystem.composition.BackInterceptor
 import app.velor.core.designsystem.component.money.MoneyText
 import app.velor.core.designsystem.component.scaffold.AppScaffold
@@ -47,10 +48,14 @@ import app.velor.core.designsystem.component.skeleton.LedgerRowSkeleton
 import app.velor.core.designsystem.component.skeleton.Skeleton
 import app.velor.core.designsystem.component.text.Text
 import app.velor.core.designsystem.component.text.enums.TextVariant
+import app.velor.core.designsystem.resources.ic_add
+import app.velor.core.designsystem.resources.ic_adjust
 import app.velor.core.designsystem.resources.ic_edit
+import app.velor.core.designsystem.resources.ic_transfer
 import app.velor.core.designsystem.theme.VelorTheme
 import app.velor.core.designsystem.util.DEFAULT_CURRENCY_CODE
 import app.velor.core.domain.finance.model.AccountKind
+import app.velor.core.domain.finance.usecase.OverduePayment
 import app.velor.core.router.model.NavigationModel
 import app.velor.core.ui.interfaces.Intent
 import app.velor.core.ui.util.UiEventsObserver
@@ -65,18 +70,12 @@ import app.velor.feature.accounts.presentation.ui.detail.viewmodel.DetailStatus
 import app.velor.feature.accounts.resources.Res
 import app.velor.feature.accounts.resources.account_adjust
 import app.velor.feature.accounts.resources.account_adjust_confirm
-import app.velor.feature.accounts.resources.account_archive
 import app.velor.feature.accounts.resources.account_archived_badge
 import app.velor.feature.accounts.resources.account_balance_today
-import app.velor.feature.accounts.resources.account_delete
-import app.velor.feature.accounts.resources.account_delete_confirm
-import app.velor.feature.accounts.resources.account_delete_text
-import app.velor.feature.accounts.resources.account_delete_title
 import app.velor.feature.accounts.resources.account_detail_title
 import app.velor.feature.accounts.resources.account_edit
 import app.velor.feature.accounts.resources.account_forecast
 import app.velor.feature.accounts.resources.account_group_title
-import app.velor.feature.accounts.resources.account_has_transactions_hint
 import app.velor.feature.accounts.resources.account_launch
 import app.velor.feature.accounts.resources.account_month_empty
 import app.velor.feature.accounts.resources.account_month_entries
@@ -115,7 +114,6 @@ internal fun AccountDetailScreen(
             is AccountDetailUiEvent.NavigateTo -> onNavigate(event.navigationModel)
         }
     }
-    LaunchedEffect(uiState.closed) { if (uiState.closed) onBack() }
     BackInterceptor(enabled = uiState.busy, onBack = {})
     val editLabel = stringResource(Res.string.account_edit)
     AppScaffold(
@@ -123,9 +121,8 @@ internal fun AccountDetailScreen(
             ContentContainer(
                 maxWidth = VelorTheme.sizing.maxWidthContent,
                 header = {
-                    ScreenHeader(
+                    DetailHeader(
                         title = stringResource(Res.string.account_detail_title),
-                        compact = true,
                         onBack = { if (!uiState.busy) onBack() },
                         actions = if (uiState.account != null) {
                             {
@@ -177,7 +174,6 @@ internal fun AccountDetailScreen(
                                 account = account,
                                 forecastDate = uiState.forecastDate,
                                 monthResultCents = uiState.monthResultCents,
-                                canDelete = uiState.canDelete,
                                 canTransfer = uiState.canTransfer,
                                 busy = uiState.busy,
                                 onExecuteIntent = onExecuteIntent,
@@ -192,15 +188,15 @@ internal fun AccountDetailScreen(
     uiState.adjust?.let { adjust ->
         AdjustSheet(account = uiState.account, adjust = adjust, onExecuteIntent = onExecuteIntent)
     }
-    if (uiState.deleteConfirmVisible) {
-        ConfirmDialog(
-            title = stringResource(Res.string.account_delete_title),
-            text = stringResource(Res.string.account_delete_text),
-            confirmLabel = stringResource(Res.string.account_delete_confirm),
-            dismissLabel = stringResource(UiRes.string.cancel),
-            destructive = true,
-            onConfirm = { onExecuteIntent(AccountDetailIntent.ConfirmDelete) },
-            onDismiss = { onExecuteIntent(AccountDetailIntent.DismissDelete) },
+    val overdue = uiState.overduePayment
+    val paymentToday = uiState.today
+    if (overdue != null && paymentToday != null) {
+        OverduePaymentDialog(
+            entry = overdue,
+            today = paymentToday,
+            onDatePaid = { onExecuteIntent(AccountDetailIntent.ConfirmOverduePayment(OverduePayment.ON_ITS_DATE)) },
+            onToday = { onExecuteIntent(AccountDetailIntent.ConfirmOverduePayment(OverduePayment.TODAY)) },
+            onDismiss = { onExecuteIntent(AccountDetailIntent.DismissOverduePayment) },
         )
     }
 }
@@ -210,7 +206,6 @@ private fun DetailContent(
     account: AccountItem,
     forecastDate: LocalDate?,
     monthResultCents: Long,
-    canDelete: Boolean,
     canTransfer: Boolean,
     busy: Boolean,
     onExecuteIntent: (Intent<AccountDetailIntentReceiver>) -> Unit,
@@ -230,8 +225,7 @@ private fun DetailContent(
             Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xxs)) {
                 Text(text = account.name, variant = TextVariant.Title)
                 Text(
-                    text = listOfNotNull(account.kind.label(), account.institutionName)
-                        .joinToString(" · "),
+                    text = account.kind.label(),
                     variant = TextVariant.BodySmall,
                     color = colors.muted,
                 )
@@ -278,6 +272,7 @@ private fun DetailContent(
             endLabel = stringResource(Res.string.account_month_result),
             endCents = monthResultCents,
             currencyCode = account.currency,
+            endSigned = true,
             startNote = trend?.let { change ->
                 {
                     DeltaLabel(
@@ -290,57 +285,38 @@ private fun DetailContent(
                 }
             },
         )
-        Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs)) {
-            if (!account.archived) {
-                Row(horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs)) {
-                    Button(
-                        modifier = Modifier.weight(1f),
-                        text = stringResource(Res.string.account_launch),
-                        enabled = !busy,
-                        onClick = { onExecuteIntent(AccountDetailIntent.Launch) },
-                    )
-                    if (canTransfer) {
-                        Button(
-                            modifier = Modifier.weight(1f),
-                            text = stringResource(Res.string.account_transfer),
-                            variant = ButtonVariant.Secondary,
-                            enabled = !busy,
-                            onClick = { onExecuteIntent(AccountDetailIntent.Transfer) },
-                        )
-                    }
-                }
-                Button(
-                    modifier = Modifier.fillMaxWidth(),
-                    text = stringResource(Res.string.account_adjust),
-                    variant = ButtonVariant.Secondary,
-                    enabled = !busy,
-                    onClick = { onExecuteIntent(AccountDetailIntent.OpenAdjust) },
-                )
-            }
+        if (account.archived) {
             Button(
                 modifier = Modifier.fillMaxWidth(),
-                text = stringResource(
-                    if (account.archived) Res.string.account_unarchive else Res.string.account_archive,
-                ),
+                text = stringResource(Res.string.account_unarchive),
                 variant = ButtonVariant.Secondary,
                 loading = busy,
                 onClick = { onExecuteIntent(AccountDetailIntent.ToggleArchive) },
             )
-            if (!canDelete) {
-                Text(
-                    text = stringResource(Res.string.account_has_transactions_hint),
-                    variant = TextVariant.Caption,
-                    color = colors.muted,
-                )
-            } else {
-                Button(
-                    modifier = Modifier.fillMaxWidth(),
-                    text = stringResource(Res.string.account_delete),
-                    variant = ButtonVariant.Destructive,
-                    enabled = !busy,
-                    onClick = { onExecuteIntent(AccountDetailIntent.RequestDelete) },
-                )
-            }
+        } else {
+            ActionTileRow(
+                items = listOfNotNull(
+                    ActionTileItem(
+                        text = stringResource(Res.string.account_launch),
+                        icon = DesignSystemRes.drawable.ic_add,
+                        primary = true,
+                        enabled = !busy,
+                        onClick = { onExecuteIntent(AccountDetailIntent.Launch) },
+                    ),
+                    ActionTileItem(
+                        text = stringResource(Res.string.account_transfer),
+                        icon = DesignSystemRes.drawable.ic_transfer,
+                        enabled = !busy,
+                        onClick = { onExecuteIntent(AccountDetailIntent.Transfer) },
+                    ).takeIf { canTransfer },
+                    ActionTileItem(
+                        text = stringResource(Res.string.account_adjust),
+                        icon = DesignSystemRes.drawable.ic_adjust,
+                        enabled = !busy,
+                        onClick = { onExecuteIntent(AccountDetailIntent.OpenAdjust) },
+                    ),
+                ),
+            )
         }
     }
 }
@@ -354,7 +330,7 @@ private fun LazyListScope.monthEntries(
             modifier = Modifier.padding(top = VelorTheme.spacing.lg, bottom = VelorTheme.spacing.xs),
             text = stringResource(
                 Res.string.account_month_entries,
-                uiState.month?.let { monthYearLabel(it) }.orEmpty(),
+                uiState.month?.let { fullMonthName(it.month.ordinal + 1) }.orEmpty(),
             ),
             variant = TextVariant.Kicker,
         )

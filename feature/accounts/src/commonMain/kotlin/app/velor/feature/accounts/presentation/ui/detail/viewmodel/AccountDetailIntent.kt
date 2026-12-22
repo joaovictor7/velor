@@ -1,6 +1,7 @@
 package app.velor.feature.accounts.presentation.ui.detail.viewmodel
 
 import app.velor.core.domain.finance.model.AmountKey
+import app.velor.core.domain.finance.usecase.OverduePayment
 import app.velor.core.ui.interfaces.Intent
 
 internal sealed interface AccountDetailIntent : Intent<AccountDetailIntentReceiver> {
@@ -56,15 +57,12 @@ internal sealed interface AccountDetailIntent : Intent<AccountDetailIntentReceiv
         override fun execute(intentReceiver: AccountDetailIntentReceiver) = intentReceiver.toggleArchive()
     }
 
-    data object RequestDelete : AccountDetailIntent {
-        override fun execute(intentReceiver: AccountDetailIntentReceiver) = intentReceiver.requestDelete()
+    data class ConfirmOverduePayment(private val payment: OverduePayment) : AccountDetailIntent {
+        override fun execute(intentReceiver: AccountDetailIntentReceiver) =
+            intentReceiver.confirmOverduePayment(payment)
     }
 
-    data object DismissDelete : AccountDetailIntent {
-        override fun execute(intentReceiver: AccountDetailIntentReceiver) = intentReceiver.dismissDelete()
-    }
-
-    data object ConfirmDelete : AccountDetailIntent {
-        override fun execute(intentReceiver: AccountDetailIntentReceiver) = intentReceiver.confirmDelete()
+    data object DismissOverduePayment : AccountDetailIntent {
+        override fun execute(intentReceiver: AccountDetailIntentReceiver) = intentReceiver.dismissOverduePayment()
     }
 }

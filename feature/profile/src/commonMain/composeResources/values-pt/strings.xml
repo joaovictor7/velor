@@ -12,7 +12,6 @@
     <string name="profile_signs_in_with">Entra com</string>
     <string name="profile_provider_password">Senha</string>
     <string name="profile_provider_google">Google</string>
-    <string name="profile_provider_facebook">Facebook</string>
     <string name="profile_provider_other">Outro</string>
     <string name="profile_delete_account">Excluir conta</string>
     <string name="profile_label_name">Nome</string>

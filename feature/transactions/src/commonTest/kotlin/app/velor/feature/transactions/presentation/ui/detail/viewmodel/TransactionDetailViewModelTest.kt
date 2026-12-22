@@ -1,5 +1,6 @@
 package app.velor.feature.transactions.presentation.ui.detail.viewmodel
 
+import app.velor.core.domain.finance.usecase.OverduePayment
 import app.velor.core.analytic.sender.AnalyticSender
 import app.velor.core.domain.finance.model.SeriesKind
 import app.velor.core.domain.finance.model.TransactionSeries
@@ -52,6 +53,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.datetime.yearMonth
 
 class TransactionDetailViewModelTest : BaseTest() {
 
@@ -59,10 +61,10 @@ class TransactionDetailViewModelTest : BaseTest() {
     private val categories = FakeCategoryRepository(listOf(testCategory("food")))
     private val transactions = FakeFinancialTransactionRepository(
         listOf(
-            testTransaction("simple", settledOn = null),
+            testTransaction("simple", settled = false),
             testTransaction("series", seriesId = "p"),
-            testTransaction("m1", seriesId = "s", settledOn = null),
-            testTransaction("m2", seriesId = "s", settledOn = null)
+            testTransaction("m1", seriesId = "s", settled = false),
+            testTransaction("m2", seriesId = "s", settled = false)
                 .copy(occurrenceMonth = YearMonth(2026, 7), date = TEST_TODAY.plus(1, DateTimeUnit.MONTH)),
         ),
     )
@@ -90,7 +92,7 @@ class TransactionDetailViewModelTest : BaseTest() {
         series = seriesRepository,
         institutions = FakeInstitutionRepository(),
         transactions = transactions,
-        setSettled = SetTransactionSettledUseCase(transactions, accounts, clock),
+        setSettled = SetTransactionSettledUseCase(transactions, accounts, seriesRepository, clock),
         undoSave = UndoSaveTransactionUseCase(transactions, clock),
         deleteSeries = DeleteSeriesOccurrenceUseCase(seriesRepository, transactions, accounts, clock),
         stopSeries = StopSeriesRepeatingUseCase(seriesRepository, transactions, accounts, clock),
@@ -136,7 +138,7 @@ class TransactionDetailViewModelTest : BaseTest() {
 
         viewModel.togglePaid()
 
-        assertNotNull(transactions.get("simple")?.settledOn)
+        assertTrue(transactions.get("simple")!!.settled)
         assertTrue(viewModel.uiState.value.closed)
         assertEquals(TransactionMessage.MarkedPaid, messenger.shown.single().message)
     }
@@ -163,15 +165,15 @@ class TransactionDetailViewModelTest : BaseTest() {
         assertFalse(viewModel.uiState.value.closed)
     }
 
-    private suspend fun settlingInstallment(settledOn: LocalDate?) {
+    private suspend fun settlingInstallment(settled: Boolean) {
         accounts.upsert(testAccount("a").copy(settleInstallmentsFrom = LocalDate(2026, 6, 1)))
-        transactions.upsert(testTransaction("inst", seriesId = "s", settledOn = settledOn).copy(installmentNumber = 1))
+        transactions.upsert(testTransaction("inst", seriesId = "s", settled = settled).copy(installmentNumber = 1))
     }
 
     @Test
     fun `GIVEN an installment paid by hand on a settling account WHEN marking pending THEN it is really pending`() =
         runTest {
-            settlingInstallment(TEST_TODAY)
+            settlingInstallment(true)
             val viewModel = viewModel("inst")
 
             viewModel.togglePaid()
@@ -183,7 +185,7 @@ class TransactionDetailViewModelTest : BaseTest() {
     @Test
     fun `GIVEN an installment on the statement WHEN taking it off THEN it becomes pending with its own message`() =
         runTest {
-            settlingInstallment(null)
+            settlingInstallment(false)
             val viewModel = viewModel("inst")
             assertEquals(LedgerEntryStatus.OnInvoice, viewModel.uiState.value.entry?.status)
 
@@ -227,7 +229,7 @@ class TransactionDetailViewModelTest : BaseTest() {
         val rows = (1..2).map { number ->
             testTransaction(
                 "i$number", amountCents = -3_000L, seriesId = "i",
-                settledOn = TEST_TODAY.takeIf { number == 1 },
+                settled = number == 1,
             ).copy(occurrenceMonth = null, installmentNumber = number, date = TEST_TODAY.plus(number - 1, DateTimeUnit.MONTH))
         }
         val series = TransactionSeries(
@@ -316,7 +318,7 @@ class TransactionDetailViewModelTest : BaseTest() {
 
     private suspend fun addPaidMember() {
         transactions.upsert(
-            testTransaction("m0", seriesId = "s", settledOn = TEST_TODAY)
+            testTransaction("m0", seriesId = "s", settled = true)
                 .copy(occurrenceMonth = YearMonth(2026, 5), date = TEST_TODAY.minus(1, DateTimeUnit.MONTH)),
         )
     }
@@ -383,7 +385,7 @@ class TransactionDetailViewModelTest : BaseTest() {
         assertTrue(viewModel.uiState.value.closed)
         assertEquals(TransactionMessage.SeriesDeleted, messenger.shown.single().message)
         messenger.shown.single().undo?.invoke()
-        assertEquals(before?.settledOn, transactions.get("m0")?.settledOn)
+        assertEquals(before?.date to before?.settled, transactions.get("m0")?.date to transactions.get("m0")?.settled)
         assertNotNull(transactions.get("m2"))
         assertEquals(1, seriesRepository.stored.size)
     }
@@ -465,5 +467,105 @@ class TransactionDetailViewModelTest : BaseTest() {
         viewModel.stopRepeating()
 
         assertNull(viewModel.uiState.value.sheet)
+    }
+
+    private suspend fun givenLate() {
+        transactions.upsert(testTransaction("late", date = LocalDate(2026, 6, 1), settled = false))
+    }
+
+    @Test
+    fun `GIVEN an overdue entry WHEN toggling paid THEN it asks and dismissing writes nothing`() = runTest {
+        givenLate()
+        val viewModel = viewModel("late")
+
+        viewModel.togglePaid()
+
+        assertEquals("late", viewModel.uiState.value.overduePayment?.id)
+        assertFalse(viewModel.uiState.value.closed)
+        assertTrue(messenger.shown.isEmpty())
+        viewModel.dismissOverduePayment()
+        viewModel.confirmOverduePayment(OverduePayment.TODAY)
+        assertNull(viewModel.uiState.value.overduePayment)
+        assertFalse(transactions.get("late")!!.settled)
+    }
+
+    @Test
+    fun `GIVEN the date was asked WHEN answering its own date twice THEN it is paid once and the screen closes`() =
+        runTest {
+            givenLate()
+            val viewModel = viewModel("late")
+            viewModel.togglePaid()
+
+            viewModel.confirmOverduePayment(OverduePayment.ON_ITS_DATE)
+            viewModel.confirmOverduePayment(OverduePayment.TODAY)
+
+            assertEquals(LocalDate(2026, 6, 1), transactions.get("late")?.date)
+            assertTrue(transactions.get("late")!!.settled)
+            assertEquals(listOf(TransactionMessage.MarkedPaid), messenger.shown.map { it.message })
+            assertTrue(viewModel.uiState.value.closed)
+        }
+
+    @Test
+    fun `GIVEN the date was asked WHEN answering today THEN it moves to today and undo restores it`() = runTest {
+        givenLate()
+        val viewModel = viewModel("late")
+        viewModel.togglePaid()
+
+        viewModel.confirmOverduePayment(OverduePayment.TODAY)
+
+        assertEquals(TEST_TODAY, transactions.get("late")?.date)
+        assertEquals(listOf(TransactionMessage.MarkedPaidToday), messenger.shown.map { it.message })
+        messenger.shown.single().undo?.invoke()
+        assertEquals(LocalDate(2026, 6, 1), transactions.get("late")?.date)
+        assertFalse(transactions.get("late")!!.settled)
+    }
+
+    @Test
+    fun `GIVEN the date was asked WHEN the entry stops being overdue or goes away THEN the question closes`() =
+        runTest {
+            givenLate()
+            val viewModel = viewModel("late")
+            viewModel.togglePaid()
+            val late = transactions.get("late")!!
+
+            transactions.upsert(late.copy(date = TEST_TODAY))
+            assertNull(viewModel.uiState.value.overduePayment)
+
+            transactions.upsert(late)
+            viewModel.togglePaid()
+            assertEquals("late", viewModel.uiState.value.overduePayment?.id)
+            transactions.delete("late", TEST_NOW)
+            assertNull(viewModel.uiState.value.overduePayment)
+        }
+
+    @Test
+    fun `GIVEN a yearly entry WHEN stopping THEN the next years go and undo restores them`() = runTest {
+        seriesRepository.apply(
+            SeriesWrite(
+                series = TransactionSeries(
+                    id = "y", kind = SeriesKind.YEARLY, accountId = "a", categoryId = "food", amountCents = -1_000L,
+                    startDate = TEST_TODAY, createdAt = TEST_NOW, updatedAt = TEST_NOW,
+                ),
+                upserts = listOf(
+                    testTransaction("y1", seriesId = "y", settled = false),
+                    testTransaction("y2", seriesId = "y", settled = false).copy(
+                        occurrenceMonth = TEST_TODAY.plus(1, DateTimeUnit.YEAR).yearMonth,
+                        date = TEST_TODAY.plus(1, DateTimeUnit.YEAR),
+                    ),
+                ),
+                at = TEST_NOW,
+            ),
+        )
+        val viewModel = viewModel("y1")
+
+        viewModel.stopRepeating()
+        assertEquals(SeriesAction.Stop, viewModel.uiState.value.sheet)
+        viewModel.selectScope(SeriesScope.THIS_AND_NEXT)
+
+        assertNotNull(transactions.get("y1"))
+        assertNull(transactions.get("y2"))
+        assertEquals(TransactionMessage.SeriesStopped, messenger.shown.single().message)
+        messenger.shown.single().undo?.invoke()
+        assertNotNull(transactions.get("y2"))
     }
 }

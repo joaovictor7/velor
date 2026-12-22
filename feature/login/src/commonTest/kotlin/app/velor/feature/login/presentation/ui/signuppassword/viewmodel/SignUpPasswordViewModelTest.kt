@@ -12,6 +12,7 @@ import app.velor.core.router.enums.NavigationMode
 import app.velor.core.router.model.NavigationModel
 import app.velor.core.router.navkey.login.SignInNavKey
 import app.velor.core.testing.BaseTest
+import app.velor.core.testing.provider.FakeLegalDocumentsProvider
 import app.velor.core.ui.util.AsyncTaskUtils
 import app.velor.feature.login.analytic.screen.SignUpPasswordScreenAnalytic
 import dev.mokkery.MockMode
@@ -39,6 +40,7 @@ class SignUpPasswordViewModelTest : BaseTest() {
         return SignUpPasswordViewModel(
             analyticSender = analyticSender,
             signUpUseCase = SignUpUseCase(auth, SyncAccountBestEffortUseCase(SyncAccountUseCase(accounts))),
+            legalDocumentsProvider = FakeLegalDocumentsProvider(),
             asyncTaskUtils = AsyncTaskUtils(analyticSender, SignUpPasswordScreenAnalytic),
         )
     }

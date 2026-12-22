@@ -24,7 +24,7 @@ internal actual val coreDataPlatformModule: Module = module {
     single<UserDatabaseGateway<VelorDatabase>> { IosUserDatabaseGateway(get()) }
 
     singleOf(::NetworkProviderImpl) bind NetworkProvider::class
-    single<FirebaseAvailability>(createdAtStart = true) { FirebaseAvailabilityImpl() }
+    single<FirebaseAvailability>(createdAtStart = true) { FirebaseAvailabilityImpl(get()) }
 
     single<DataStore<Preferences>>(named(APP_PREFERENCES_QUALIFIER)) {
         createAppPreferencesDataStore()

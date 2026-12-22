@@ -34,13 +34,30 @@ de layout são feitas aqui e depois levadas ao canvas.
   banco, do catálogo de instituições, e a sigla sobre fundo neutro quando não há logo.
 - **Situação com símbolo:** relógio (a pagar, a receber), cartão (na fatura), alerta (vencida) e check
   (pago). Âmbar é para hoje; vermelho só para o que venceu e para excluir. Um círculo vazio na linha
-  marca como pago. Repetição é um símbolo; parcela é uma barra pequena com 4/10.
+  marca como pago e, nos lançamentos futuros, é mais fino; o check cheio desmarca. A parcela na fatura já conta como
+  paga e tem o mesmo check: desmarcada, sai da fatura e fica pendente. Pagar um lançamento futuro o leva para hoje, e
+  Desfazer devolve a data; uma parcela mantém a data. Ao pagar um vencido, o app pergunta quando foi: na data dele, que
+  não muda, ou hoje, e o lançamento passa para hoje. Parcela vencida não pergunta.
+  Repetição é um símbolo; parcela é uma barra pequena com 4/10.
+- **Trocar de mês:** no celular, título, mês e busca ficam fixos ao rolar o Extrato. Deslizar a lista troca o mês: para a
+  direita, o anterior; para a esquerda, o próximo. Só a lista acompanha o dedo, e o mês vizinho aparece no espaço aberto,
+  preenchido quando já dá para soltar. O gesto não começa nas bordas da tela, que são do voltar do sistema, e fica
+  desligado na busca e em "A resolver". Ao chegar ao mês atual, a lista abre em hoje; nos outros, no topo. As setas e o
+  calendário continuam. Com movimento reduzido, a troca é sem deslize.
 - **Editar lançamento:** tudo do próprio lançamento muda, pago ou não. Em série, uma folha pergunta "Só esta" ou "Esta e
   as próximas" e mostra quais mudam; as já pagas só mudam em "Só esta". O formulário mostra a posição da parcela e o total
   da compra, que vira a nova soma. Quantidade de parcelas e tipo são da compra e não mudam.
-- Lançamento avulso tem "Repetir" no mesmo lugar do lançamento novo e, ao virar parcelado, passa a ser a 1ª parcela. No
+- **Mais opções no lançamento:** abaixo da descrição ficam só o pagamento, com o mesmo check do Extrato, e "Mais". A folha
+  reúne repetição, parcelas e "Fora dos cálculos". O que foi escolhido vira etiqueta na linha ("Anual", "10× de
+  R$ 900,00") e reabre a folha; o que não foi escolhido não aparece.
+- **Períodos de repetição:** só mensal e anual, no mesmo seletor de "Uma vez" e "Parcelado". Vale o dia do lançamento ou o
+  último dia de um mês mais curto. A mensal mostra o dia e o total por ano; a anual, a próxima data. Igual na web.
+- Lançamento avulso tem "Mais opções" no mesmo lugar do lançamento novo e, ao virar parcelado, passa a ser a 1ª parcela. No
   ajuste de saldo mudam valor, data e descrição; a conta fica apagada.
-- **Escolher mês:** tocar no nome do mês abre o ano com os 12 meses (folha no celular, janela junto do botão na web). O mês
+- **Datas no extrato:** o número do dia é o elemento forte do cabeçalho, alinhado com os ícones; o dia da semana fica ao
+  lado, alinhado com os nomes. Hoje tem o número preenchido, e "Hoje", "Ontem" e "Amanhã" aparecem por extenso. O
+  cabeçalho do dia visível fica preso no topo ao rolar, no celular e na web.
+- **Escolher mês:** o mês é um botão preenchido com ícone de calendário, entre as setas. Tocar nele abre o ano com os 12 meses (folha no celular, janela junto do botão na web). O mês
   aberto fica preenchido e o atual, contornado. Fora do mês atual aparece o botão para voltar. As setas continuam iguais.
 - **Livre por dia:** o cartão diz só "por 14 dias". Ao tocar, uma folha (no computador, uma janela) mostra a conta: o que
   entrou, falta receber, saiu e falta pagar no mês, a sobra prevista e a divisão pelos dias, contando hoje. O saldo das
@@ -53,6 +70,15 @@ de layout são feitas aqui e depois levadas ao canvas.
 - **Contas:** a barra mostra o peso da conta no total e o triângulo mostra quanto o saldo muda até o
   fim do mês. Cada tipo de conta tem um ícone. O peso conta só os saldos positivos, para não passar
   de 100% quando há conta negativa.
+- **Conta:** o detalhe tem três ações numa linha (Lançar, Transferir e Ajustar saldo). Arquivar e Excluir ficam no fim da
+  edição; Excluir só aparece se a conta não tem lançamentos. Na edição, o logo fica ao lado do nome, a sigla só aparece
+  sem logo e o banco é escolhido numa grade, com Outro e Buscar no fim.
+- **Telas de detalhe:** conta e categoria não mostram a barra de navegação. O título é pequeno e centralizado, para o
+  nome logo abaixo ser o destaque. Formulários fecham com X.
+- **Lançamentos da categoria:** o dia fica no lugar do ícone, que seria sempre o mesmo, e o valor de um gasto vai sem sinal.
+- **Contas arquivadas:** ficam recolhidas numa linha no fim de Contas, com a quantidade. O toque abre ali mesmo, em linhas
+  só com logo, nome e saldo. Não entram no saldo nem na previsão. A lista continua aberta ao voltar de uma conta, começa
+  fechada quando o app abre e já vem aberta se não houver nenhuma conta ativa.
 - **Valores ocultos:** além dos números, somem as proporções (barras vazias, régua do mês sem
   altura, sem porcentagem do total) e a direção das variações em dinheiro (sem triângulo, em tom neutro).
 - **Configuração inicial:** bancos em grade com logo, e um calendário pequeno mostra a diferença entre

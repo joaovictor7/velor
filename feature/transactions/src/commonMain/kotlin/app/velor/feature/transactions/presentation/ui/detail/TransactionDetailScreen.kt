@@ -22,11 +22,12 @@ import app.velor.core.designsystem.component.button.enums.ButtonVariant
 import app.velor.core.designsystem.component.dialog.ConfirmDialog
 import app.velor.core.designsystem.component.divider.Divider
 import app.velor.core.designsystem.component.empty.EmptyState
-import app.velor.core.designsystem.component.header.ScreenHeader
+import app.velor.core.designsystem.component.header.DetailHeader
 import app.velor.core.designsystem.component.info.InfoRow
 import app.velor.core.designsystem.component.ledger.LedgerEntry
 import app.velor.core.designsystem.component.ledger.LedgerEntryKind
 import app.velor.core.designsystem.component.ledger.LedgerEntryStatus
+import app.velor.core.designsystem.component.ledger.OverduePaymentDialog
 import app.velor.core.designsystem.component.ledger.amountType
 import app.velor.core.designsystem.component.ledger.displayTitle
 import app.velor.core.designsystem.component.ledger.repetitionText
@@ -54,6 +55,7 @@ import app.velor.core.domain.finance.rule.EntryOutcome
 import app.velor.core.domain.finance.rule.EntryState
 import app.velor.core.domain.finance.rule.SeriesImpact
 import app.velor.core.domain.finance.rule.StatementDirection
+import app.velor.core.domain.finance.usecase.OverduePayment
 import app.velor.core.router.model.NavigationModel
 import app.velor.core.ui.interfaces.Intent
 import app.velor.core.ui.util.UiEventsObserver
@@ -149,9 +151,8 @@ internal fun TransactionDetailScreen(
             ContentContainer(
                 maxWidth = VelorTheme.sizing.maxWidthContent,
                 header = {
-                    ScreenHeader(
+                    DetailHeader(
                         title = stringResource(Res.string.detail_title),
-                        compact = true,
                         onBack = { if (!uiState.busy) onBack() },
                     )
                 },
@@ -220,6 +221,17 @@ internal fun TransactionDetailScreen(
             impact = impact,
             onSelect = { onExecuteIntent(TransactionDetailIntent.SelectScope(it)) },
             onDismiss = { onExecuteIntent(TransactionDetailIntent.DismissSheet) },
+        )
+    }
+    val overdue = uiState.overduePayment
+    val paymentToday = uiState.today
+    if (overdue != null && paymentToday != null) {
+        OverduePaymentDialog(
+            entry = overdue,
+            today = paymentToday,
+            onDatePaid = { onExecuteIntent(TransactionDetailIntent.ConfirmOverduePayment(OverduePayment.ON_ITS_DATE)) },
+            onToday = { onExecuteIntent(TransactionDetailIntent.ConfirmOverduePayment(OverduePayment.TODAY)) },
+            onDismiss = { onExecuteIntent(TransactionDetailIntent.DismissOverduePayment) },
         )
     }
 }
@@ -539,7 +551,7 @@ private fun Preview() {
                 ),
                 outcome = EntryOutcome(
                     state = EntryState.PENDING, countsLater = false, due = EntryDue.UPCOMING, dueToday = false,
-                    canPayFromList = true, canPayAhead = false,
+                    canPay = true,
                 ),
             ),
         )

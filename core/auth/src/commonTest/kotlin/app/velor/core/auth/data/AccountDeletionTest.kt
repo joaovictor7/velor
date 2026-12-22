@@ -81,6 +81,36 @@ class AccountDeletionTest {
     }
 
     @Test
+    fun `an app check refusal without an earlier attempt removes the marker`() = runTest {
+        val h = harness(deletion = { refuse(HttpStatusCode.Forbidden, "APP_CHECK_FAILED") }).signedIn()
+
+        assertFailsWith<AuthError.AppNotVerified> { h.deleteAccount("x") }
+
+        assertNull(h.stage())
+        assertTrue(h.eraser.erased.isEmpty())
+        assertIs<AuthState.SignedIn>(h.session.state.value)
+    }
+
+    @Test
+    fun `an app check refusal keeps the marker of an earlier uncertain attempt`() = runTest {
+        var appCheckRefuses = false
+        val h = harness(
+            deletion = {
+                if (appCheckRefuses) refuse(HttpStatusCode.Forbidden, "APP_CHECK_FAILED")
+                else refuse(HttpStatusCode.ServiceUnavailable, "SERVICE_UNAVAILABLE")
+            },
+        ).signedIn()
+        assertFailsWith<AuthError.ServiceUnavailable> { h.deleteAccount("x") }
+        appCheckRefuses = true
+
+        assertFailsWith<AuthError.AppNotVerified> { h.deleteAccount("x") }
+
+        assertEquals(DeletionStage.Uncertain, h.stage())
+        assertTrue(h.eraser.erased.isEmpty())
+        assertIs<AuthState.SignedIn>(h.session.state.value)
+    }
+
+    @Test
     fun `an uncertain answer keeps the marker and erases nothing`() = runTest {
         val h = harness(deletion = { refuse(HttpStatusCode.ServiceUnavailable, "SERVICE_UNAVAILABLE") }).signedIn()
 

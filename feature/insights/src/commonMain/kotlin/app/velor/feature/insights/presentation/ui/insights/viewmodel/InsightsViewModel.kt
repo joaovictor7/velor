@@ -39,6 +39,9 @@ import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.yearMonth
 
+private val OPEN_PERIODS =
+    setOf(InsightsPeriod.THIS_MONTH, InsightsPeriod.LAST_THREE_MONTHS, InsightsPeriod.THIS_YEAR)
+
 internal class InsightsViewModel(
     private val analyticSender: AnalyticSender,
     private val observeLedger: ObserveLedgerUseCase,
@@ -124,6 +127,7 @@ internal class InsightsViewModel(
             end = range?.end?.toString(),
             accountIds = state.filter.accountIds.sorted(),
             includePending = state.filter.includePending,
+            openPeriod = state.filter.period.takeIf { it in OPEN_PERIODS }?.name,
         )
         _uiEvent.emitEvent(InsightsUiEvent.NavigateTo(NavigationModel(key)))
     }
@@ -157,7 +161,6 @@ internal class InsightsViewModel(
         val principal = ledger.principalCurrency
         val principalAccounts = ledger.insightsAccounts
         val scoped = ledger.scopedInsightsFilter(filter)
-        val hasOtherCurrencies = ledger.hasOtherFlowCurrencies
         val onlyOtherCurrencies = ledger.accounts.none { it.currency == principal } &&
             ledger.accounts.any { it.currency != principal }
         val report = ledger.spendingReport(scoped, categoryList)
@@ -168,7 +171,7 @@ internal class InsightsViewModel(
         return InsightsData(
             today = ledger.today,
             currencyCode = principal,
-            hasOtherCurrencies = hasOtherCurrencies,
+            hasOtherCurrencies = ledger.hasOtherFlowCurrencies(report.range),
             range = report.range,
             previousRange = report.previousRange,
             totalCents = report.totalCents,
@@ -212,7 +215,7 @@ internal class InsightsViewModel(
             },
             flowEmpty = flow.all { it.incomeCents == 0L && it.expenseCents == 0L },
             accounts = principalAccounts
-                .sortedWith(compareBy({ it.isArchived }, { it.name.lowercase() }))
+                .sortedBy { it.name.lowercase() }
                 .map { InsightsAccount(it.id, it.sigla, it.name) },
         )
     }

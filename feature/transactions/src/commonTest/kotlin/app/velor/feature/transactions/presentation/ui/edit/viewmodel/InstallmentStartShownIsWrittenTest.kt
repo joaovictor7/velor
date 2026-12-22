@@ -88,14 +88,14 @@ class InstallmentStartShownIsWrittenTest {
                         Ledger(listOf(account), written, TEST_TODAY).status(first) == TransactionStatus.ON_STATEMENT,
                         label,
                     )
-                    val paidOnCreation = written.count { it.onNextStatement && it.settledOn != null }
+                    val paidOnCreation = written.count { it.onNextStatement && it.settled }
                     assertEquals(state.installmentsPaidOnCreation, paidOnCreation, label)
                     val firstPaid = if (state.firstOnStatement) {
                         state.form.settled && !state.firstInstallmentCountsAsPaid
                     } else {
                         state.installmentsPaidOnCreation > 0
                     }
-                    assertEquals(firstPaid, first.settledOn != null, label)
+                    assertEquals(firstPaid, first.settled, label)
                 }
             }
             assertTrue(cases > 1_000)

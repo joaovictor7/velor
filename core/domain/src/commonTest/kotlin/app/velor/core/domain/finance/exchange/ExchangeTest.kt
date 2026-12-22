@@ -3,6 +3,7 @@ package app.velor.core.domain.finance.exchange
 import app.velor.core.domain.finance.model.Category
 import app.velor.core.domain.finance.model.DefaultCategory
 import app.velor.core.domain.finance.model.FinancialTransaction
+import app.velor.core.domain.finance.model.SeriesKind
 import app.velor.core.domain.finance.model.TransactionType
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
@@ -16,6 +17,7 @@ import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 import kotlin.time.measureTime
+import kotlinx.datetime.YearMonth
 
 class ExchangeTest {
 
@@ -172,13 +174,13 @@ class ExchangeTest {
         val zip = exported()
         val target = MemoryStore()
         val future = rebuild(zip) { file, rows ->
-            val edited = rows.mapIndexed { i, r -> if (i == 0) r else r.toMutableList().also { c -> c[0] = "2" } }
+            val edited = rows.mapIndexed { i, r -> if (i == 0) r else r.toMutableList().also { c -> c[0] = "3" } }
             renderCsv(if (file == ExchangeFile.ACCOUNTS) edited else rows)
         }
         val futurePreview = target.prepare().invoke(future)
         val futureIssue = futurePreview.issues.single()
         assertEquals(ImportIssueReason.UnsupportedFormatVersion, futureIssue.reason)
-        assertEquals(2L, futureIssue.number)
+        assertEquals(3L, futureIssue.number)
         val withoutSeries = readFiles(zip).filterKeys { it != ExchangeFile.SERIES }
         val missingFile = writeZip(withoutSeries.map { (file, rows) -> file.entryName to renderCsv(rows) })
         assertEquals(ImportIssueReason.MissingFile, target.prepare().invoke(missingFile).issues.single().reason)
@@ -290,7 +292,7 @@ class ExchangeTest {
             FinancialTransaction(
                 id = "bulk-$index", type = TransactionType.EXPENSE, amountCents = -(index + 1L),
                 date = LocalDate(2026, 1 + index % 12, 1 + index % 28),
-                settledOn = if (index % 2 == 0) LocalDate(2026, 1 + index % 12, 1 + index % 28) else null,
+                settled = index % 2 == 0,
                 accountId = "acc-1", categoryId = "category-food",
                 description = "Lançamento número $index, com \"aspas\"; e = fórmula",
                 createdAt = STAMP, updatedAt = STAMP,
@@ -330,5 +332,110 @@ class ExchangeTest {
         val preview = other.prepare().invoke(zip)
         assertEquals(1, preview.summary.accounts.olderIgnored)
         assertEquals(0, preview.summary.changed)
+    }
+
+    @Test
+    fun aPaymentDatedInTheFutureGoesAndComesBack() = runTest {
+        val sample = sampleSnapshot()
+        val ahead = LocalDate(2027, 2, 10)
+        val snapshot = FinanceSnapshot(
+            sample.accounts,
+            sample.categories,
+            sample.series,
+            sample.transactions.map {
+                if (it.value.id == "inst-2") StoredRecord(it.value.copy(date = ahead, settled = true)) else it
+            },
+        )
+        val source = MemoryStore().also { it.load(snapshot) }
+        val target = MemoryStore()
+
+        val result = importInto(target, exported(source))
+
+        assertIs<ImportResult.Imported>(result)
+        assertSameLive(snapshot, target.snapshot())
+    }
+
+    private fun yearlySnapshot(endDate: LocalDate? = null): FinanceSnapshot {
+        val base = sampleSnapshot()
+        fun yearly(id: String, start: LocalDate, end: LocalDate?) = base.series.first().value.copy(
+            id = id, kind = SeriesKind.YEARLY, startDate = start, endDate = end, dayOfMonth = start.day,
+        )
+        val template = base.transactions.first { it.value.id == "occ-ser-m-2026-06" }.value
+        fun row(series: String, year: Int, month: Int, deleted: Boolean = false) = StoredRecord(
+            template.copy(
+                id = "occ-$series-$year-$month", seriesId = series, date = LocalDate(year, month, 5),
+                occurrenceMonth = YearMonth(year, month),
+            ),
+            if (deleted) CLOCK_NOW else null,
+        )
+        return FinanceSnapshot(
+            base.accounts,
+            base.categories,
+            listOf(
+                StoredRecord(yearly("ser-open", LocalDate(2025, 3, 5), endDate)),
+                StoredRecord(yearly("ser-ended", LocalDate(2024, 6, 5), LocalDate(2026, 6, 30))),
+            ),
+            listOf(
+                row("ser-open", 2025, 3),
+                row("ser-open", 2026, 3, deleted = true),
+                row("ser-open", 2027, 3),
+                row("ser-ended", 2024, 6),
+                row("ser-ended", 2025, 6, deleted = true),
+                row("ser-ended", 2026, 6),
+            ),
+        )
+    }
+
+    @Test
+    fun yearlySeriesGoAndComeBackWithTheirDeletedAndEndedOccurrences() = runTest {
+        val source = MemoryStore().also { it.load(yearlySnapshot()) }
+        val target = MemoryStore()
+
+        val preview = target.prepare().invoke(source.exportData().bytes)
+        assertEquals(0, preview.issueTotal, preview.issues.toString())
+        assertEquals(2, preview.summary.deletedOccurrences)
+        assertIs<ImportResult.Imported>(target.apply().invoke(preview))
+
+        assertEquals(source.series.values.map { it.value }.toSet(), target.series.values.map { it.value }.toSet())
+        // The completer adds the second yearly one ahead of the open repetition.
+        assertEquals(source.transactions.keys + "occ-ser-open-2028-03", target.transactions.keys)
+        assertEquals(
+            setOf("occ-ser-open-2026-3", "occ-ser-ended-2025-6"),
+            target.transactions.values.filter { it.deletedAt != null }.map { it.value.id }.toSet(),
+        )
+    }
+
+    @Test
+    fun aPendingYearlyOccurrenceAfterTheStoredEndDoesNotComeBack() = runTest {
+        val source = MemoryStore().also { it.load(yearlySnapshot()) }
+        val target = MemoryStore().also { it.load(yearlySnapshot(endDate = LocalDate(2026, 3, 31))) }
+        target.transactions.remove("occ-ser-open-2027-3")
+        val row = target.series.getValue("ser-open").value
+        target.series["ser-open"] = StoredRecord(row.copy(updatedAt = CLOCK_NOW))
+
+        importInto(target, source.exportData().bytes)
+
+        assertFalse("occ-ser-open-2027-3" in target.transactions)
+    }
+
+
+    @Test
+    fun anOccurrenceWithAMovedDateIsDecidedByItsScheduledDayInAnEndedRepetition() = runTest {
+        suspend fun comesBack(end: LocalDate, movedTo: LocalDate): Boolean {
+            val source = MemoryStore().also { it.load(yearlySnapshot()) }
+            val moved = source.transactions.getValue("occ-ser-open-2027-3")
+            source.transactions["occ-ser-open-2027-3"] = StoredRecord(moved.value.copy(date = movedTo))
+            val target = MemoryStore().also { it.load(yearlySnapshot(endDate = end)) }
+            target.transactions.remove("occ-ser-open-2027-3")
+            val row = target.series.getValue("ser-open").value
+            target.series["ser-open"] = StoredRecord(row.copy(updatedAt = CLOCK_NOW))
+
+            importInto(target, source.exportData().bytes)
+
+            return "occ-ser-open-2027-3" in target.transactions
+        }
+
+        assertTrue(comesBack(end = LocalDate(2027, 3, 31), movedTo = LocalDate(2027, 4, 10)))
+        assertFalse(comesBack(end = LocalDate(2026, 3, 31), movedTo = LocalDate(2026, 3, 20)))
     }
 }

@@ -88,10 +88,10 @@ internal class TransactionSaver(
         val saved = transactionId?.let { convertToSeries(it, draft) } ?: createSeries(draft)
         return when (val result = saved) {
             is FinanceResult.Success -> {
-                val message = if (draft.kind == SeriesKind.INSTALLMENT) {
-                    TransactionMessage.InstallmentsSaved
-                } else {
-                    TransactionMessage.MonthlySaved
+                val message = when (draft.kind) {
+                    SeriesKind.INSTALLMENT -> TransactionMessage.InstallmentsSaved
+                    SeriesKind.MONTHLY -> TransactionMessage.MonthlySaved
+                    SeriesKind.YEARLY -> TransactionMessage.YearlySaved
                 }
                 SaveOutcome.Saved(message) { undoCreateSeries(result.value) }
             }

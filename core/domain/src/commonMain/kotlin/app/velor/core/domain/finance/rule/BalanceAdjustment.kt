@@ -32,7 +32,7 @@ fun adjustBalance(
         type = TransactionType.ADJUSTMENT,
         amountCents = difference,
         date = ledger.today,
-        settledOn = ledger.today,
+        settled = true,
         accountId = account.id,
         currency = account.currency,
         createdAt = now,

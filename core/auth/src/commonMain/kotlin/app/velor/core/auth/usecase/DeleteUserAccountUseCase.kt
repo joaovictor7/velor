@@ -49,13 +49,16 @@ class DeleteUserAccountUseCase(
         when {
             error is AuthError.AccountNotFound -> Unit
             error.isCertainRefusal() -> notices.clearDeletion(userId)
-            error is AuthError.InvalidSession && !earlierAttempt -> notices.clearDeletion(userId)
+            error.isRefusalOfThisRequest() && !earlierAttempt -> notices.clearDeletion(userId)
             else -> {
                 notices.markDeletionUncertain(userId)
                 if (error is AuthError.InvalidSession) cleanup.onSessionRefused(userId)
             }
         }
     }
+
+    private fun Throwable.isRefusalOfThisRequest() =
+        this is AuthError.InvalidSession || this is AuthError.AppNotVerified
 
     private fun Throwable.isCertainRefusal() = this is AuthError.CurrentPasswordIncorrect ||
         this is AuthError.PasswordNotSet || this is AuthError.TooManyRequests ||

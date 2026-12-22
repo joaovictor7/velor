@@ -5,6 +5,7 @@ import app.velor.core.domain.finance.rule.EntryOutcome
 import app.velor.core.domain.finance.rule.SeriesImpact
 import app.velor.feature.transactions.presentation.ui.series.EditScopes
 import app.velor.feature.transactions.presentation.ui.series.SeriesAction
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.YearMonth
 
 internal data class TransferAmounts(
@@ -33,6 +34,8 @@ internal data class TransactionDetailUiState(
     val invoice: StatementInvoice? = null,
     val editScopes: EditScopes? = null,
     val outcome: EntryOutcome? = null,
+    val today: LocalDate? = null,
+    val overduePayment: LedgerEntry? = null,
     val sheet: SeriesAction? = null,
     val confirmDeleteAll: Boolean = false,
     val busy: Boolean = false,
@@ -42,6 +45,4 @@ internal data class TransactionDetailUiState(
     val locked get() = busy || finished
 
     val canChangeSeries get() = impact != null
-
-    val canPayAhead get() = outcome?.canPayAhead == true
 }

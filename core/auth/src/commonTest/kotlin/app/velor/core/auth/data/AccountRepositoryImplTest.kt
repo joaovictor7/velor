@@ -65,6 +65,16 @@ class AccountRepositoryImplTest {
     }
 
     @Test
+    fun `an app check refusal is reported as such and keeps the session`() = runTest {
+        val h = harnessAnswering(HttpStatusCode.Forbidden, "APP_CHECK_FAILED").signedIn()
+
+        assertFailsWith<AuthError.AppNotVerified> { h.accounts.changePassword("a", "new-pass-22") }
+
+        assertIs<AuthState.SignedIn>(h.session.state.value)
+        assertEquals("old-id", h.session.getIdToken(forceRefresh = false))
+    }
+
+    @Test
     fun `an unavailable service on the password change keeps the session and is reported as such`() = runTest {
         val h = harnessAnswering(HttpStatusCode.ServiceUnavailable, "SERVICE_UNAVAILABLE").signedIn()
 

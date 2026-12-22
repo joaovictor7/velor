@@ -19,7 +19,7 @@ class EntryOutcomeTest {
 
     @Test
     fun `GIVEN a paid entry WHEN reading the outcome THEN it is paid and not payable`() {
-        val paid = transaction("t", date = TODAY, settledOn = TODAY)
+        val paid = transaction("t", date = TODAY, settled = true)
 
         val outcome = ledger(paid).outcomeOf(paid)
 
@@ -29,7 +29,7 @@ class EntryOutcomeTest {
     }
 
     @Test
-    fun `GIVEN a pending entry dated today WHEN reading the outcome THEN it is due today and payable from the list`() {
+    fun `GIVEN a pending entry dated today WHEN reading the outcome THEN it is due today and payable`() {
         val pending = transaction("t", date = TODAY)
 
         val outcome = ledger(pending).outcomeOf(pending)
@@ -37,7 +37,7 @@ class EntryOutcomeTest {
         assertEquals(EntryState.PENDING, outcome.state)
         assertEquals(EntryDue.TODAY, outcome.due)
         assertTrue(outcome.dueToday)
-        assertTrue(outcome.canPayFromList)
+        assertTrue(outcome.canPay)
     }
 
     @Test
@@ -49,11 +49,11 @@ class EntryOutcomeTest {
         assertEquals(EntryState.OVERDUE, outcome.state)
         assertEquals(EntryDue.OVERDUE, outcome.due)
         assertFalse(outcome.dueToday)
-        assertTrue(outcome.canPayFromList)
+        assertTrue(outcome.canPay)
     }
 
     @Test
-    fun `GIVEN a future installment WHEN reading the outcome THEN only the detail pays it ahead`() {
+    fun `GIVEN a future installment WHEN reading the outcome THEN it can be paid`() {
         val installment = transaction("t", date = LocalDate(2026, 8, 10), seriesId = "s", installmentNumber = 3)
             .copy(autoSettle = false)
 
@@ -61,16 +61,14 @@ class EntryOutcomeTest {
 
         assertEquals(EntryState.PENDING, outcome.state)
         assertEquals(EntryDue.UPCOMING, outcome.due)
-        assertFalse(outcome.canPayFromList)
-        assertTrue(outcome.canPayAhead)
         assertTrue(outcome.canPay)
     }
 
     @Test
-    fun `GIVEN a future simple entry WHEN reading the outcome THEN nothing pays it`() {
+    fun `GIVEN a future simple entry WHEN reading the outcome THEN it can be paid`() {
         val future = transaction("t", date = LocalDate(2026, 8, 10))
 
-        assertFalse(ledger(future).outcomeOf(future).canPay)
+        assertTrue(ledger(future).outcomeOf(future).canPay)
     }
 
     @Test
@@ -89,16 +87,15 @@ class EntryOutcomeTest {
 
         assertTrue(shownEarlier.countsLater)
         assertEquals(EntryDue.STATEMENT, shownEarlier.due)
-        assertFalse(shownEarlier.canPayFromList)
-        assertTrue(shownEarlier.canPayAhead)
+        assertTrue(shownEarlier.canPay)
         assertFalse(shownInStatementMonth.countsLater)
     }
 
     @Test
-    fun `GIVEN a balance adjustment WHEN reading the outcome THEN the list does not offer payment`() {
+    fun `GIVEN a balance adjustment WHEN reading the outcome THEN payment is not offered`() {
         val adjustment = transaction("t", type = TransactionType.ADJUSTMENT, date = TODAY)
 
-        assertFalse(ledger(adjustment).outcomeOf(adjustment).canPayFromList)
+        assertFalse(ledger(adjustment).outcomeOf(adjustment).canPay)
     }
 
     @Test

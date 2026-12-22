@@ -9,6 +9,7 @@ import app.velor.core.auth.data.repository.LastAccessSnapshotRepositoryImpl
 import app.velor.core.auth.data.session.SessionApplicationRunner
 import app.velor.core.auth.data.session.SessionManager
 import app.velor.core.auth.data.session.SessionStorage
+import app.velor.core.auth.usecase.AcceptConsentsUseCase
 import app.velor.core.auth.usecase.AccountDataCleanup
 import app.velor.core.auth.usecase.ConfirmEmailVerifiedUseCase
 import app.velor.core.auth.usecase.DeleteUserAccountUseCase
@@ -18,20 +19,24 @@ import app.velor.core.auth.usecase.ResendEmailVerificationUseCase
 import app.velor.core.auth.usecase.ResolveStartDestinationUseCase
 import app.velor.core.auth.usecase.SendPasswordResetUseCase
 import app.velor.core.auth.usecase.SignInUseCase
+import app.velor.core.auth.usecase.SignInWithGoogleUseCase
 import app.velor.core.auth.usecase.SignOutUseCase
 import app.velor.core.auth.usecase.SignUpUseCase
 import app.velor.core.auth.usecase.SyncAccountBestEffortUseCase
 import app.velor.core.auth.usecase.SyncAccountUseCase
+import app.velor.core.auth.util.GoogleNonceGenerator
 import app.velor.core.common.application.ApplicationRunner
 import app.velor.core.domain.provider.AuthTokenProvider
 import app.velor.core.domain.repository.AccountNoticeRepository
 import app.velor.core.domain.repository.AccountRepository
 import app.velor.core.domain.repository.AuthRepository
+import app.velor.core.domain.repository.ConsentRepository
 import app.velor.core.domain.repository.LastAccessSnapshotRepository
 import org.koin.core.module.Module
 import org.koin.core.module.dsl.singleOf
 import org.koin.core.qualifier.named
 import org.koin.dsl.bind
+import org.koin.dsl.binds
 import org.koin.dsl.module
 
 internal expect val coreAuthPlatformModule: Module
@@ -50,11 +55,14 @@ private val coreAuthCommonModule = module {
 
     singleOf(::AuthRepositoryImpl) bind AuthRepository::class
     single<AccountNoticeRepository> { AccountNoticeRepositoryImpl(get(named(NOTICES_STORE))) }
-    singleOf(::AccountRepositoryImpl) bind AccountRepository::class
+    singleOf(::AccountRepositoryImpl) binds arrayOf(AccountRepository::class, ConsentRepository::class)
     single<LastAccessSnapshotRepository> { LastAccessSnapshotRepositoryImpl(get(named(LAST_ACCESS_STORE))) }
 
     singleOf(::AccountDataCleanup)
+    singleOf(::GoogleNonceGenerator)
+    singleOf(::AcceptConsentsUseCase)
     singleOf(::SignInUseCase)
+    singleOf(::SignInWithGoogleUseCase)
     singleOf(::SignUpUseCase)
     singleOf(::ResendEmailVerificationUseCase)
     singleOf(::ConfirmEmailVerifiedUseCase)

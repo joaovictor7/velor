@@ -126,9 +126,9 @@ fun statementMoveAvailability(
 /**
  * Turns the "next statement" mark on ([StatementDirection.NEXT]) or off ([StatementDirection.PREVIOUS]) for the
  * installment [targetId] and the following ones, without touching any date: the installment counts in the month of its
- * date or in the next one. Payment dates, ids and amounts stay, and an installment paid by hand stays paid. Turning
- * the mark on keeps as paid (on its own date) an installment the statement was settling whose new statement month
- * already started, so a past payment is never undone. Fails with
+ * date or in the next one. Ids and amounts stay, and an installment paid by hand stays paid. Turning the mark on
+ * keeps as paid an installment the statement was settling whose new statement month already started, so a past payment
+ * is never undone. Fails with
  * [FinanceError.InvalidSeriesLink] for series that are not installments, [FinanceError.OccurrenceNotInSeries] for an
  * unknown target, [FinanceError.StatementNotEnabled] when turning the mark on for an account without a statement and
  * [FinanceError.StatementMoveBlocked] when the target already has the wanted state, when turning it on would count the
@@ -161,13 +161,13 @@ fun planStatementMove(
     if (blocked) return FinanceError.StatementMoveBlocked.failure()
     val currentMonth = today.yearMonth
     val moved = transactions.filter { (it.installmentNumber ?: 0) >= number && it.onNextStatement != turnOn }.map {
-        val rejoins = !turnOn && it.id == targetId && it.settledOn == null
-        val keepsPayment = turnOn && it.settledOn == null && isOnStatement(it, account, currentMonth) &&
+        val rejoins = !turnOn && it.id == targetId && !it.settled
+        val keepsPayment = turnOn && !it.settled && isOnStatement(it, account, currentMonth) &&
             countingMonth(it.date, onNextStatement = true) <= currentMonth
         it.copy(
             onNextStatement = turnOn,
             autoSettle = it.autoSettle || rejoins,
-            settledOn = if (keepsPayment) paymentDateOnOwnDate(it.date) else it.settledOn,
+            settled = it.settled || keepsPayment,
             updatedAt = now,
         )
     }

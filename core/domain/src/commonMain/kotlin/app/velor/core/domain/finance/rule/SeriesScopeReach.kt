@@ -25,7 +25,7 @@ data class InstallmentPurchaseTotals(val currentCents: Long, val newCents: Long)
 /**
  * The reach of "only this" and "this and next" for [targetId], for the sheet that asks which one to edit: "only this"
  * changes the target, paid or not; "this and next" changes the pending transactions from the target on, never the paid
- * ones, and on a monthly series also the ones not created yet. Null when the target is not in [transactions].
+ * ones, and on a recurring series also the ones not created yet. Null when the target is not in [transactions].
  */
 fun seriesScopeReaches(
     series: TransactionSeries,
@@ -72,8 +72,8 @@ fun installmentPurchaseTotals(
 }
 
 private fun TransactionSeries.generatesAfterLast(transactions: List<FinancialTransaction>): Boolean {
-    if (kind != SeriesKind.MONTHLY) return false
+    val interval = kind.intervalMonths ?: return false
     val end = endDate ?: return true
     val last = transactions.maxOfOrNull { it.scheduleMonth() } ?: return true
-    return dateInMonth(last.plus(1, DateTimeUnit.MONTH), dayOfMonth) <= end
+    return dateInMonth(last.plus(interval, DateTimeUnit.MONTH), dayOfMonth) <= end
 }

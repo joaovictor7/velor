@@ -42,7 +42,7 @@ class TransferPreviewTest : BaseTest() {
             amountCents = -30_000L,
             accountId = from,
             counterAccountId = to,
-            settledOn = TODAY.takeIf { settled },
+            settled = settled,
         )
 
     @Test
@@ -248,7 +248,7 @@ class TransferPreviewTest : BaseTest() {
             "salary",
             type = TransactionType.INCOME,
             amountCents = 5_000L,
-            settledOn = TODAY,
+            settled = true,
             accountId = "nu",
         )
         val result = preview(ledger(listOf(nubank, inter), salary))

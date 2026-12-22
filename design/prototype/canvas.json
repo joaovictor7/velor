@@ -267,8 +267,17 @@
       "is_interactive": true,
       "page": "celular"
     },
+    "ContaEditarFim.dc.html": {
+      "x": 1880,
+      "y": 6984,
+      "w": 390,
+      "h": 844,
+      "title": "Editar conta · fim da tela",
+      "is_interactive": true,
+      "page": "celular"
+    },
     "AjusteSaldo.dc.html": {
-      "x": 2820,
+      "x": 3290,
       "y": 6984,
       "w": 390,
       "h": 844,
@@ -652,7 +661,7 @@
       "page": "celular"
     },
     "ContaMoeda.dc.html": {
-      "x": 1880,
+      "x": 2350,
       "y": 6984,
       "w": 390,
       "h": 844,
@@ -697,7 +706,7 @@
       "page": "celular"
     },
     "ContaFechamento.dc.html": {
-      "x": 2350,
+      "x": 2820,
       "y": 6984,
       "w": 390,
       "h": 844,
@@ -911,6 +920,78 @@
       "title": "Categorias · fora da conta",
       "is_interactive": true,
       "page": "celular"
+    },
+    "ContasArquivadas.dc.html": {
+      "w": 390,
+      "h": 844,
+      "is_interactive": true,
+      "x": 3760,
+      "y": 6984,
+      "title": "Contas · arquivadas abertas",
+      "page": "celular"
+    },
+    "WebContasArquivadas.dc.html": {
+      "x": 3040,
+      "y": 6100,
+      "w": 1440,
+      "h": 900,
+      "title": "Contas · arquivadas abertas",
+      "is_interactive": true,
+      "page": "web"
+    },
+    "PagarVencido.dc.html": {
+      "x": 3760,
+      "y": 3492,
+      "w": 390,
+      "h": 844,
+      "title": "Extrato · pagar um vencido",
+      "is_interactive": true,
+      "page": "celular"
+    },
+    "ExtratoDeslizar.dc.html": {
+      "x": 4230,
+      "y": 3492,
+      "w": 390,
+      "h": 844,
+      "title": "Extrato · deslizar para trocar de mês",
+      "is_interactive": true,
+      "page": "celular"
+    },
+    "ExtratoNovembro.dc.html": {
+      "x": 4700,
+      "y": 3492,
+      "w": 390,
+      "h": 844,
+      "title": "Extrato · mês anterior",
+      "is_interactive": true,
+      "page": "celular"
+    },
+    "LancamentoOpcoes.dc.html": {
+      "x": 3760,
+      "y": 4656,
+      "w": 390,
+      "h": 844,
+      "title": "Lançar · mais opções",
+      "is_interactive": true,
+      "page": "celular"
+    },
+    "LancamentoRepete.dc.html": {
+      "x": 4230,
+      "y": 4656,
+      "w": 390,
+      "h": 844,
+      "title": "Lançar · repetição anual",
+      "is_interactive": true,
+      "page": "celular"
+    },
+    "LancamentoRepetido.dc.html": {
+      "x": 4700,
+      "y": 4656,
+      "w": 390,
+      "h": 844,
+      "title": "Lançar · repetição escolhida",
+      "is_interactive": true,
+      "page": "celular"
     }
   },
   "order": [
@@ -936,6 +1017,9 @@
     "ParcelaProxima.dc.html",
     "ExtratoFaturaAnterior.dc.html",
     "CarregandoExtrato.dc.html",
+    "PagarVencido.dc.html",
+    "ExtratoDeslizar.dc.html",
+    "ExtratoNovembro.dc.html",
     "LancamentoRapido.dc.html",
     "LancamentoTexto.dc.html",
     "CategoriaSeletor.dc.html",
@@ -950,8 +1034,10 @@
     "CarregandoAnalises.dc.html",
     "Contas.dc.html",
     "ContasMoedas.dc.html",
+    "ContasArquivadas.dc.html",
     "ContaDetalhe.dc.html",
     "ContaEditar.dc.html",
+    "ContaEditarFim.dc.html",
     "ContaMoeda.dc.html",
     "ContaFechamento.dc.html",
     "AjusteSaldo.dc.html",
@@ -1002,6 +1088,7 @@
     "WebAnalises.dc.html",
     "WebContas.dc.html",
     "WebContasMoedas.dc.html",
+    "WebContasArquivadas.dc.html",
     "WebAjustes.dc.html",
     "WebImportar.dc.html",
     "WebImportarErro.dc.html",
@@ -1012,7 +1099,10 @@
     "Main.dc.html",
     "Icones.dc.html",
     "Navegacao.dc.html",
-    "Web.dc.html"
+    "Web.dc.html",
+    "LancamentoOpcoes.dc.html",
+    "LancamentoRepete.dc.html",
+    "LancamentoRepetido.dc.html"
   ],
   "notes": {
     "celular-1": {
@@ -1046,7 +1136,7 @@
       "kind": "section",
       "x": -80,
       "y": 3412,
-      "w": 3840,
+      "w": 5250,
       "h": 1004,
       "name": "4 · Extrato",
       "page": "celular"
@@ -1055,7 +1145,7 @@
       "kind": "section",
       "x": -80,
       "y": 4576,
-      "w": 3840,
+      "w": 5250,
       "h": 1004,
       "name": "5 · Lançar",
       "page": "celular"
@@ -1073,7 +1163,7 @@
       "kind": "section",
       "x": -80,
       "y": 6904,
-      "w": 3370,
+      "w": 4310,
       "h": 1004,
       "name": "7 · Contas",
       "page": "celular"
@@ -1145,7 +1235,7 @@
       "kind": "section",
       "x": -80,
       "y": 6020,
-      "w": 3120,
+      "w": 4640,
       "h": 1060,
       "name": "7 · Contas",
       "page": "web"

@@ -10,6 +10,7 @@ import app.velor.core.router.extension.navigateBack
 import app.velor.core.router.extension.navigateTo
 import app.velor.core.router.interfaces.NavGraph
 import app.velor.core.router.navkey.login.CheckEmailNavKey
+import app.velor.core.router.navkey.login.ConsentNavKey
 import app.velor.core.router.navkey.login.DevServerNavKey
 import app.velor.core.router.navkey.login.SignInNavKey
 import app.velor.core.router.navkey.login.SignUpNameNavKey
@@ -19,6 +20,8 @@ import app.velor.core.router.navkey.login.WelcomeNavKey
 import app.velor.core.router.navstack.LocalMainNavBackStack
 import app.velor.feature.login.presentation.ui.checkemail.CheckEmailScreen
 import app.velor.feature.login.presentation.ui.checkemail.viewmodel.CheckEmailViewModel
+import app.velor.feature.login.presentation.ui.consent.ConsentScreen
+import app.velor.feature.login.presentation.ui.consent.viewmodel.ConsentViewModel
 import app.velor.feature.login.presentation.ui.devserver.DevServerScreen
 import app.velor.feature.login.presentation.ui.devserver.viewmodel.DevServerViewModel
 import app.velor.feature.login.presentation.ui.lastaccess.LastAccessViewModel
@@ -133,6 +136,17 @@ internal class NavGraphImpl(
                 onExecuteIntent = viewModel::executeIntent,
             )
         }
+        entry<ConsentNavKey> { _ ->
+            val viewModel = koinViewModel<ConsentViewModel>()
+            val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+            LaunchedEffect(viewModel) { viewModel.sendOpenScreenAnalytic() }
+            val lastAccess by koinViewModel<LastAccessViewModel>().state.collectAsStateWithLifecycle()
+            ConsentScreen(
+                lastAccess = lastAccess,
+                uiState = uiState,
+                onExecuteIntent = viewModel::executeIntent,
+            )
+        }
     }
 
     override fun PolymorphicModuleBuilder<NavKey>.registerNavKeys() {
@@ -142,6 +156,7 @@ internal class NavGraphImpl(
         subclass(SignUpNameNavKey::class, SignUpNameNavKey.serializer())
         subclass(SignUpPasswordNavKey::class, SignUpPasswordNavKey.serializer())
         subclass(CheckEmailNavKey::class, CheckEmailNavKey.serializer())
+        subclass(ConsentNavKey::class, ConsentNavKey.serializer())
         if (bffEndpointRepository.isOverrideAllowed) {
             subclass(DevServerNavKey::class, DevServerNavKey.serializer())
         }

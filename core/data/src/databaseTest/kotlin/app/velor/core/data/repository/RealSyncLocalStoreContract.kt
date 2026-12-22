@@ -77,6 +77,7 @@ abstract class RealSyncLocalStoreContract {
         override val authState = MutableStateFlow(initial)
 
         override suspend fun signIn(email: String, password: String) = Unit
+        override suspend fun signInWithGoogle(idToken: String, nonce: String) = Unit
 
         override suspend fun signUp(displayName: String, email: String, password: String) = Unit
 

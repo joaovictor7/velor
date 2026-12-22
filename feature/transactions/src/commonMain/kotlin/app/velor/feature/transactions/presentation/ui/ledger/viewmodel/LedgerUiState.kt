@@ -1,6 +1,7 @@
 package app.velor.feature.transactions.presentation.ui.ledger.viewmodel
 
 import app.velor.core.designsystem.component.ledger.LedgerEntry
+import app.velor.core.designsystem.component.toast.stillOverdueIn
 import app.velor.core.designsystem.util.DEFAULT_CURRENCY_CODE
 import app.velor.core.domain.finance.rule.CurrencyAmount
 import app.velor.core.domain.finance.rule.StatementFilter
@@ -69,9 +70,22 @@ internal data class LedgerUiState(
     val hasOtherCurrencies: Boolean = false,
     val today: LocalDate? = null,
     val items: List<LedgerListItem> = emptyList(),
+    val itemsMonth: YearMonth? = null,
     val monthWide: Boolean = true,
     val scroll: ScrollRequest = ScrollRequest(1, ScrollTarget.Today),
     val scrollHandled: Int = 0,
+    val overduePayment: LedgerEntry? = null,
 ) {
+    val entries
+        get() = items.mapNotNull {
+            when (it) {
+                is LedgerListItem.Entry -> it.entry
+                is LedgerListItem.GroupEntry -> it.entry
+                else -> null
+            }
+        }
+
+    fun refreshOverduePayment() = copy(overduePayment = overduePayment?.stillOverdueIn(entries))
+
     val hasForecast get() = forecastResultCents != resultCents
 }

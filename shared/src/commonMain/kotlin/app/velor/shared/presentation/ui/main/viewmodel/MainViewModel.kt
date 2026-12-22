@@ -12,7 +12,6 @@ import app.velor.core.domain.repository.AppPreferencesRepository
 import app.velor.core.router.enums.NavigationMode
 import app.velor.core.router.interfaces.NavGraph
 import app.velor.core.router.model.NavigationModel
-import app.velor.core.router.navkey.login.CheckEmailNavKey
 import app.velor.core.router.navkey.login.WelcomeNavKey
 import app.velor.core.router.navkey.root.RootNavKey
 import app.velor.core.ui.base.BaseViewModel
@@ -89,11 +88,7 @@ class MainViewModel internal constructor(
     private fun observeAuthState() = observeAuthStateUseCase()
         .filter { it !is AuthState.Loading }
         .map<AuthState, NavKey> { state ->
-            when {
-                state !is AuthState.SignedIn -> WelcomeNavKey
-                state.user.requiresEmailVerification -> CheckEmailNavKey
-                else -> RootNavKey
-            }
+            if (state is AuthState.SignedIn) state.user.startDestination.toNavKey() else WelcomeNavKey
         }
         .distinctUntilChanged()
 

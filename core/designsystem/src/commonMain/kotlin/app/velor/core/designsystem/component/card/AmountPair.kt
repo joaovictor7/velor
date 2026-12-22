@@ -17,12 +17,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import app.velor.core.designsystem.component.money.MoneyText
+import app.velor.core.designsystem.component.money.enums.MoneyType
 import app.velor.core.designsystem.component.text.Text
 import app.velor.core.designsystem.component.text.enums.TextVariant
 import app.velor.core.designsystem.theme.VelorTheme
 import app.velor.core.designsystem.util.DEFAULT_CURRENCY_CODE
 
-/** Two labelled amounts side by side in one outlined box; [startNote] and [endNote] sit under each amount. */
+/**
+ * Two labelled amounts side by side in one outlined box; [startNote] and [endNote] sit under each amount. [endSigned]
+ * is for a result: the end amount shows its sign, and a gain is in the income color.
+ */
 @Composable
 fun AmountPair(
     modifier: Modifier = Modifier,
@@ -33,6 +37,7 @@ fun AmountPair(
     currencyCode: String = DEFAULT_CURRENCY_CODE,
     startNote: (@Composable () -> Unit)? = null,
     endNote: (@Composable () -> Unit)? = null,
+    endSigned: Boolean = false,
 ) {
     val colors = VelorTheme.colors
     val shape = RoundedCornerShape(VelorTheme.radius.large)
@@ -56,6 +61,7 @@ fun AmountPair(
             cents = endCents,
             currencyCode = currencyCode,
             note = endNote,
+            signed = endSigned,
         )
     }
 }
@@ -66,14 +72,21 @@ private fun PairCell(
     label: String,
     cents: Long,
     currencyCode: String,
-    note: (@Composable () -> Unit)? = null,
+    note: (@Composable () -> Unit)?,
+    signed: Boolean = false,
 ) {
     Column(
         modifier = modifier.padding(horizontal = VelorTheme.spacing.md, vertical = VelorTheme.spacing.sm),
         verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xxs),
     ) {
         Text(text = label, variant = TextVariant.Kicker, maxLines = 1)
-        MoneyText(cents = cents, currencyCode = currencyCode, variant = TextVariant.AmountMedium)
+        MoneyText(
+            cents = cents,
+            currencyCode = currencyCode,
+            type = if (signed && cents > 0) MoneyType.Income else MoneyType.Neutral,
+            variant = TextVariant.Amount,
+            showSign = signed,
+        )
         note?.invoke()
     }
 }
@@ -87,9 +100,10 @@ private fun Preview() {
             startLabel = "Saldo atual",
             startCents = 1245030,
             endLabel = "Resultado do mês",
-            endCents = -32050,
+            endCents = 32050,
             startNote = { Text(text = "em 3 contas", variant = TextVariant.Caption) },
             endNote = { Text(text = "previsto R$ 120,00", variant = TextVariant.Caption) },
+            endSigned = true,
         )
     }
 }

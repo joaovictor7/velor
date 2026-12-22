@@ -56,7 +56,7 @@ class NextInvoiceEntryTest {
         assertTrue(entry.copy(status = LedgerEntryStatus.Settled).showsPaidMark)
         assertTrue(entry.copy(status = LedgerEntryStatus.NextInvoicePaid).showsPaidMark)
         assertFalse(entry.copy(status = LedgerEntryStatus.Pending).showsPaidMark)
-        assertFalse(entry.copy(status = LedgerEntryStatus.OnInvoice).showsPaidMark)
+        assertTrue(entry.copy(status = LedgerEntryStatus.OnInvoice).showsPaidMark)
         assertFalse(
             entry.copy(kind = LedgerEntryKind.Adjustment, status = LedgerEntryStatus.Settled).showsPaidMark,
         )

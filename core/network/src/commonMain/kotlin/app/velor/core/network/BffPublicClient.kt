@@ -1,5 +1,6 @@
 package app.velor.core.network
 
+import app.velor.core.domain.provider.AppCheckTokenProvider
 import app.velor.core.domain.provider.BuildConfigProvider
 import app.velor.core.domain.repository.BffEndpointRepository
 import app.velor.core.network.extension.toClientPlatform
@@ -11,12 +12,14 @@ class BffPublicClient(
     private val clientBuilder: HttpClientBuilder,
     private val endpointRepository: BffEndpointRepository,
     private val buildConfigProvider: BuildConfigProvider,
+    private val appCheckTokenProvider: AppCheckTokenProvider,
 ) {
     val http: HttpClient by lazy {
         clientBuilder.build {
             install(BffPlugin) {
                 endpointRepository = this@BffPublicClient.endpointRepository
                 clientPlatform = buildConfigProvider.buildConfig.toClientPlatform()
+                appCheckTokenProvider = this@BffPublicClient.appCheckTokenProvider
             }
         }
     }

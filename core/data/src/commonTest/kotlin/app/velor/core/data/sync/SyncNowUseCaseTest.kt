@@ -323,6 +323,25 @@ class SyncNowUseCaseTest {
     }
 
     @Test
+    fun theFullPullAfterTheMigrationFixesAWrongRowAndKeepsThePendingOne() = runTest {
+        val other = SyncDevice(server, "other")
+        other.store.transactions.save(occurrence("wrong").copy(settled = true))
+        other.store.transactions.save(occurrence("mine"))
+        other.sync()
+        store.transactions.seed(occurrence("wrong"), checkNotNull(server.row(SyncTable.TRANSACTION, "wrong")).version)
+        store.transactions.seed(occurrence("mine"), checkNotNull(server.row(SyncTable.TRANSACTION, "mine")).version)
+        store.transactions.save(occurrence("mine", updated = 5).copy(settled = true))
+
+        val outcome = device.sync()
+
+        assertIs<SyncOutcome.Completed>(outcome)
+        assertNull(remote.pulls.first())
+        assertEquals(true, store.transactions["wrong"]?.value?.settled)
+        assertEquals(true, store.transactions["mine"]?.value?.settled)
+        assertEquals(0L, store.transactions["mine"]?.pending)
+    }
+
+    @Test
     fun aSuccessfulRunRecordsTheMomentAndClearsTheError() = runTest {
         remote.failures += SyncRemoteException.Network()
         device.sync()

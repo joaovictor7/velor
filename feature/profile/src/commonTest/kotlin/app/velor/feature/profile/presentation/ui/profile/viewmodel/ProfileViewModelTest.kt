@@ -46,6 +46,7 @@ class ProfileViewModelTest : BaseTest() {
     private val auth = object : AuthRepository {
         override val authState = MutableStateFlow<AuthState>(AuthState.SignedIn(passwordUser))
         override suspend fun signIn(email: String, password: String) = Unit
+        override suspend fun signInWithGoogle(idToken: String, nonce: String) = Unit
         override suspend fun signUp(displayName: String, email: String, password: String) = Unit
         override suspend fun resendVerification() = Unit
         override suspend fun refreshEmailVerified() = true
@@ -264,6 +265,28 @@ class ProfileViewModelTest : BaseTest() {
             assertEquals(ProfileError.PasswordChangeUnconfirmed, viewModel.uiState.value.error)
             assertEquals(ProfileSheet.Password, viewModel.uiState.value.sheet)
         }
+    }
+
+    @Test
+    fun `GIVEN an app check refusal WHEN changing the password THEN the error is the generic one`() {
+        val viewModel = viewModel()
+        viewModel.openSheet(ProfileSheet.Password)
+        failure = AuthError.AppNotVerified()
+
+        viewModel.submitPassword("secret-pass-1", "newer-pass-22")
+
+        assertEquals(ProfileError.Unknown, viewModel.uiState.value.error)
+    }
+
+    @Test
+    fun `GIVEN an app check refusal WHEN deleting THEN the error is the generic one`() {
+        val viewModel = viewModel()
+        viewModel.openSheet(ProfileSheet.Delete)
+        failure = AuthError.AppNotVerified()
+
+        viewModel.submitDelete("secret-pass-1")
+
+        assertEquals(ProfileError.Unknown, viewModel.uiState.value.error)
     }
 
     @Test

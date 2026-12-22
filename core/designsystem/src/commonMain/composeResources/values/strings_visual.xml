@@ -77,4 +77,23 @@
     <string name="purchase_total_before">before %1$s</string>
     <string name="status_invoice_of_month">%1$s statement</string>
     <string name="status_next_invoice">next statement</string>
+    <string name="section_expanded">expanded</string>
+    <string name="section_collapsed">collapsed</string>
+    <string name="weekday_full_mon">Monday</string>
+    <string name="weekday_full_tue">Tuesday</string>
+    <string name="weekday_full_wed">Wednesday</string>
+    <string name="weekday_full_thu">Thursday</string>
+    <string name="weekday_full_fri">Friday</string>
+    <string name="weekday_full_sat">Saturday</string>
+    <string name="weekday_full_sun">Sunday</string>
+    <string name="day_today">Today</string>
+    <string name="day_yesterday">Yesterday</string>
+    <string name="day_tomorrow">Tomorrow</string>
+    <string name="day_heading_relative">%1$s, %2$s</string>
+    <string name="day_heading_month">%1$s · %2$s</string>
+    <string name="day_heading_date">%1$s, %4$s %2$d</string>
+    <string name="overdue_payment_title_paid">When was it paid?</string>
+    <string name="overdue_payment_title_received">When was it received?</string>
+    <string name="overdue_payment_text">%1$s was dated %2$s. If you choose today, the entry moves to today.</string>
+    <string name="overdue_payment_on_date">On %1$s</string>
 </resources>

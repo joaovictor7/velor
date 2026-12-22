@@ -19,11 +19,12 @@ import app.velor.core.designsystem.component.button.Button
 import app.velor.core.designsystem.component.button.IconButton
 import app.velor.core.designsystem.component.chart.Bar
 import app.velor.core.designsystem.component.chart.BarChart
+import app.velor.core.designsystem.component.chart.ReferenceLegend
 import app.velor.core.designsystem.component.currency.CurrencyScopeNote
 import app.velor.core.designsystem.component.chart.BarGroup
 import app.velor.core.designsystem.component.empty.EmptyState
-import app.velor.core.designsystem.component.header.ScreenHeader
-import app.velor.core.designsystem.component.ledger.LedgerEntryRow
+import app.velor.core.designsystem.component.header.DetailHeader
+import app.velor.core.designsystem.component.ledger.CategoryEntryRow
 import app.velor.core.designsystem.component.money.MoneyText
 import app.velor.core.designsystem.component.scaffold.ContentContainer
 import app.velor.core.designsystem.component.category.CategoryBadge
@@ -58,6 +59,7 @@ import app.velor.feature.insights.resources.insights_category_last_six
 import app.velor.feature.insights.resources.insights_category_not_found_text
 import app.velor.feature.insights.resources.insights_category_not_found_title
 import app.velor.feature.insights.resources.insights_category_open_month
+import app.velor.feature.insights.resources.insights_category_open_month_pending
 import app.velor.feature.insights.resources.insights_category_share
 import app.velor.feature.insights.resources.insights_category_share_small
 import app.velor.feature.insights.resources.insights_category_filter_pending
@@ -83,7 +85,7 @@ internal fun CategoryInsightScreen(
     uiEvent: Flow<CategoryInsightUiEvent> = emptyFlow(),
     onExecuteIntent: (Intent<CategoryInsightIntentReceiver>) -> Unit = {},
     onNavigate: (NavigationModel) -> Unit = {},
-    onBack: (() -> Unit)? = null,
+    onBack: () -> Unit = {},
 ) {
     UiEventsObserver(uiEvent) {
         when (it) {
@@ -94,8 +96,10 @@ internal fun CategoryInsightScreen(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
         maxWidth = VelorTheme.sizing.maxWidthContent,
         header = {
-            ScreenHeader(
-                title = stringResource(Res.string.insights_category_title),
+            val category = stringResource(Res.string.insights_category_title)
+            val month = uiState.range?.takeIf { uiState.wholeMonth }?.let { fullMonthName(it.end.month.ordinal + 1) }
+            DetailHeader(
+                title = listOfNotNull(category, month).joinToString(" · "),
                 onBack = onBack,
                 actions = {
                     if (uiState.status == CategoryInsightStatus.Ready && uiState.editable) {
@@ -171,7 +175,7 @@ private fun CategoryContent(
                 stringResource(
                     Res.string.insights_category_spent_range,
                     dayMonthYearText(range.start, shortYear = true),
-                    dayMonthYearText(range.end, shortYear = true),
+                    dayMonthYearText(uiState.shownEnd ?: range.end, shortYear = true),
                 )
             },
             variant = TextVariant.Kicker,
@@ -190,7 +194,14 @@ private fun CategoryContent(
         }
         if (uiState.monthIsOpen) {
             Text(
-                text = stringResource(Res.string.insights_category_open_month, uiState.today?.day ?: 0),
+                text = if (uiState.includePending) {
+                    stringResource(
+                        Res.string.insights_category_open_month_pending,
+                        uiState.currentMonthLastDay?.day ?: 0,
+                    )
+                } else {
+                    stringResource(Res.string.insights_category_open_month, uiState.today?.day ?: 0)
+                },
                 variant = TextVariant.Caption,
                 color = VelorTheme.colors.muted,
             )
@@ -207,14 +218,12 @@ private fun CategoryContent(
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Text(text = stringResource(Res.string.insights_category_last_six), variant = TextVariant.Kicker)
             uiState.averageCents?.let { average ->
-                Text(
+                ReferenceLegend(
                     text = if (hidden) {
                         stringResource(Res.string.insights_category_average_hidden)
                     } else {
                         stringResource(Res.string.insights_category_average, formatMoney(average, uiState.currencyCode))
                     },
-                    variant = TextVariant.MonoCaption,
-                    color = VelorTheme.colors.muted,
                 )
             }
         }
@@ -248,6 +257,7 @@ private fun CategoryContent(
             height = VelorTheme.sizing.barHeight,
             contentDescription = description,
             referenceFraction = uiState.averageFraction,
+            wideBars = true,
         )
     }
     Column {
@@ -264,7 +274,7 @@ private fun CategoryContent(
             )
         }
         uiState.entries.forEach { entry ->
-            LedgerEntryRow(
+            CategoryEntryRow(
                 entry = entry,
                 onClick = { onExecuteIntent(CategoryInsightIntent.OpenEntry(entry.id)) },
             )

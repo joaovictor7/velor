@@ -10,6 +10,8 @@ import app.velor.core.domain.finance.model.Category
 import app.velor.core.domain.finance.model.CategoryFlow
 import app.velor.core.domain.finance.model.FinancialAccount
 import app.velor.core.domain.finance.model.FinancialTransaction
+import app.velor.core.domain.finance.model.SeriesKind
+import app.velor.core.domain.finance.model.TransactionSeries
 import app.velor.core.domain.finance.model.TransactionType
 import app.velor.core.domain.finance.sync.PreferenceChange
 import app.velor.core.domain.finance.sync.SyncChange
@@ -17,16 +19,22 @@ import app.velor.core.domain.finance.sync.SyncItemStatus
 import app.velor.core.domain.finance.sync.SyncPush
 import app.velor.core.domain.finance.sync.SyncRemoteException
 import app.velor.core.domain.finance.sync.SyncTable
+import app.velor.core.domain.finance.usecase.SyncNowUseCase
+import app.velor.core.domain.finance.usecase.SyncOutcome
 import app.velor.core.domain.model.bff.BffOverrideResult
 import app.velor.core.domain.model.buildconfig.BuildConfigModel
 import app.velor.core.domain.provider.AuthTokenProvider
 import app.velor.core.domain.provider.BuildConfigProvider
+import app.velor.core.domain.provider.NoAppCheckTokenProvider
 import app.velor.core.domain.repository.BffEndpointRepository
 import app.velor.core.domain.session.SessionEvents
 import app.velor.core.network.BffClient
 import app.velor.core.network.HttpClientBuilder
 import app.velor.core.network.util.ApiCallUtils
 import app.velor.core.network.util.ApiHandlerUtils
+import app.velor.core.testing.finance.FakeFinanceClock
+import app.velor.core.testing.finance.FakePrincipalCurrencySync
+import app.velor.core.testing.finance.FakeSyncLocalStore
 import io.ktor.client.HttpClient
 import io.ktor.client.HttpClientConfig
 import io.ktor.client.engine.mock.MockEngine
@@ -40,6 +48,14 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertIs
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
@@ -61,14 +77,6 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.long
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
-import kotlin.test.assertIs
-import kotlin.test.assertNull
-import kotlin.test.assertTrue
-import kotlin.time.Duration.Companion.seconds
-import kotlin.time.Instant
 
 class BffSyncRemoteTest {
 
@@ -106,7 +114,7 @@ class BffSyncRemoteTest {
             override val default: CoroutineDispatcher = Dispatchers.Unconfined
         }
         val remote = BffSyncRemote(
-            client = BffClient(builder, Endpoint, Token, sessionEvents, Config),
+            client = BffClient(builder, Endpoint, Token, sessionEvents, Config, NoAppCheckTokenProvider),
             apiCallUtils = ApiCallUtils(dispatchers),
             apiHandlerUtils = ApiHandlerUtils(object : NetworkProvider {
                 override val internetIsConnected = true
@@ -146,7 +154,7 @@ class BffSyncRemoteTest {
 
     private val transaction = FinancialTransaction(
         id = "t1", type = TransactionType.EXPENSE, amountCents = -1250, date = LocalDate(2026, 6, 10),
-        settledOn = LocalDate(2026, 6, 11), accountId = "a1", categoryId = "c1", description = "Feira",
+        settled = true, accountId = "a1", categoryId = "c1", description = "Feira",
         seriesId = "s1", occurrenceMonth = YearMonth(2026, 6), createdAt = at(5), updatedAt = at(6),
     )
 
@@ -178,7 +186,7 @@ class BffSyncRemoteTest {
         assertEquals("key-1", request.headers[ApiHeaders.IDEMPOTENCY_KEY])
         assertEquals("Bearer id-token", request.headers[HttpHeaders.Authorization])
         val sent = body(request)
-        assertEquals(1, sent.getValue("schemaVersion").jsonPrimitive.int)
+        assertEquals(2, sent.getValue("schemaVersion").jsonPrimitive.int)
         val sentCategory = sent.getValue("categories").jsonArray.single().jsonObject
         assertEquals("EXPENSE", sentCategory.getValue("flow").jsonPrimitive.content)
         assertEquals("groceries", sentCategory.getValue("icon").jsonPrimitive.content)
@@ -197,6 +205,8 @@ class BffSyncRemoteTest {
         assertEquals("2026-06", sentTransaction.getValue("occurrenceMonth").jsonPrimitive.content)
         assertEquals("2026-06-10", sentTransaction.getValue("date").jsonPrimitive.content)
         assertEquals(-1250L, sentTransaction.getValue("amountCents").jsonPrimitive.long)
+        assertEquals(true, sentTransaction.getValue("settled").jsonPrimitive.boolean)
+        assertTrue("settledOn" !in sentTransaction)
         val preferences = sent.getValue("preferences").jsonObject
         assertEquals("USD", preferences.getValue("principalCurrency").jsonPrimitive.content)
         assertEquals(33L, preferences.getValue("updatedAt").jsonPrimitive.long)
@@ -236,7 +246,7 @@ class BffSyncRemoteTest {
             "openingBalanceCents":-500,"openingDate":"2026-01-01","includeInTotal":true,"createdAt":1,
             "updatedAt":2,"deletedAt":9,            "version":42}],
         "series":[],
-        "transactions":[{"id":"t1","type":"EXPENSE","amountCents":-1250,"date":"2026-06-10","accountId":"a1",
+        "transactions":[{"id":"t1","type":"EXPENSE","amountCents":-1250,"date":"2026-06-10","settled":true,"accountId":"a1",
             "currency":"BRL","description":"Feira","excludedFromTotals":false,"occurrenceMonth":"2026-06",
             "seriesId":"s1","autoSettle":true,"onNextStatement":false,"createdAt":5,"updatedAt":6,
             "version":43}],
@@ -267,6 +277,8 @@ class BffSyncRemoteTest {
         assertEquals(LocalDate(2026, 1, 1), account.value.openingDate)
         assertEquals(-500L, account.value.openingBalanceCents)
         val transaction = page.transactions.single().value
+        assertEquals(LocalDate(2026, 6, 10), transaction.date)
+        assertTrue(transaction.settled)
         assertEquals(YearMonth(2026, 6), transaction.occurrenceMonth)
         assertEquals("Feira", transaction.description)
         assertEquals("USD", page.preferences?.principalCurrency)
@@ -302,7 +314,7 @@ class BffSyncRemoteTest {
                 "accounts":[{"id":"a1","name":"x","sigla":"X","kind":"PREPAID","currency":"BRL",
                 "openingBalanceCents":0,"openingDate":"2026-01-01","includeInTotal":true,"createdAt":1,"updatedAt":1,
                 "version":2}],
-                "transactions":[{"id":"t1","type":"REFUND","amountCents":-1250,"date":"2026-06-10","accountId":"a1",
+                "transactions":[{"id":"t1","type":"REFUND","amountCents":-1250,"date":"2026-06-10","settled":false,"accountId":"a1",
                 "currency":"BRL","description":"x","excludedFromTotals":false,"autoSettle":true,
                 "onNextStatement":false,"createdAt":5,"updatedAt":6,"version":3}],
                 "nextCursor":"c","hasMore":false}""",
@@ -315,6 +327,31 @@ class BffSyncRemoteTest {
         assertEquals("PREPAID", page.accounts.single().rawKind)
         assertEquals("REFUND", page.transactions.single().rawKind)
         assertEquals("c", page.nextCursor)
+    }
+
+    @Test
+    fun `a page with a row without the paid mark is not written and does not move the cursor`() = runTest {
+        val pages = ArrayDeque(
+            listOf(
+                """{"nextCursor":"c-1","hasMore":true}""",
+                """{"transactions":[{"id":"t1","type":"EXPENSE","amountCents":-1250,"date":"2026-06-10",
+                "accountId":"a1","currency":"BRL","description":"x","excludedFromTotals":false,"autoSettle":true,
+                "onNextStatement":false,"createdAt":5,"updatedAt":6,"version":3}],
+                "nextCursor":"c-2","hasMore":false}""",
+            ),
+        )
+        val setup = Setup { json(pages.removeFirst()) }
+        val store = FakeSyncLocalStore("user-1")
+        val engine = SyncNowUseCase(
+            store, setup.remote, FakePrincipalCurrencySync("user-1"), FakeFinanceClock(now = at(1_000_000)),
+            PrefixedIds("device"), { true },
+        ) {}
+
+        val outcome = engine()
+
+        assertEquals(SyncOutcome.ServerError, outcome)
+        assertEquals("c-1", store.readState().cursor)
+        assertTrue(store.transactions.rows.isEmpty())
     }
 
     @Test
@@ -412,5 +449,42 @@ class BffSyncRemoteTest {
         }
 
         assertTrue("Mercado" !in failure.message.orEmpty())
+    }
+
+    @Test
+    fun `push sends a yearly series with its kind as text`() = runTest {
+        val setup = Setup { json(pushAnswer) }
+        val yearly = TransactionSeries(
+            id = "s1", kind = SeriesKind.YEARLY, description = "Seguro", accountId = "a1", categoryId = "c1",
+            excludedFromTotals = false, amountCents = -1250, installments = null,
+            startDate = LocalDate(2026, 6, 10), endDate = null, dayOfMonth = 10, createdAt = at(1), updatedAt = at(2),
+        )
+
+        setup.remote.push(
+            SyncPush(series = listOf(SyncChange(yearly, null, baseVersion = null, generated = false))),
+            "key-1",
+        )
+
+        val sent = body(setup.requests.single()).getValue("series").jsonArray.single().jsonObject
+        assertEquals("YEARLY", sent.getValue("kind").jsonPrimitive.content)
+    }
+
+    @Test
+    fun `pull reads a yearly series and keeps an unknown series kind as it came`() = runTest {
+        fun row(id: String, kind: String) = """{"id":"$id","kind":"$kind","description":"x","accountId":"a1",
+            "categoryId":"c1","excludedFromTotals":false,"amountCents":-1250,"currency":"BRL",
+            "startDate":"2026-06-10","dayOfMonth":10,"createdAt":1,"updatedAt":2,"version":3}"""
+        val setup = Setup {
+            json(
+                """{"categories":[],"accounts":[],"transactions":[],
+                "series":[${row("s1", "YEARLY")},${row("s2", "WEEKLY")}],"nextCursor":"c","hasMore":false}""",
+            )
+        }
+
+        val series = setup.remote.pull(null, 10).series
+
+        assertEquals(SeriesKind.YEARLY, series[0].value.kind)
+        assertNull(series[0].rawKind)
+        assertEquals("WEEKLY", series[1].rawKind)
     }
 }

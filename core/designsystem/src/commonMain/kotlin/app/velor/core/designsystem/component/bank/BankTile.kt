@@ -3,6 +3,7 @@ package app.velor.core.designsystem.component.bank
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
@@ -13,9 +14,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -31,17 +34,24 @@ import app.velor.core.designsystem.component.text.Text
 import app.velor.core.designsystem.component.text.enums.TextVariant
 import app.velor.core.designsystem.extension.pointerInteraction
 import app.velor.core.designsystem.theme.VelorTheme
+import org.jetbrains.compose.resources.DrawableResource
+import org.jetbrains.compose.resources.painterResource
 
 private val tileMinHeight = VelorTheme.sizing.tileMinHeight
 private val tileMinWidth = VelorTheme.sizing.tileMinWidth
 private val tileGap = VelorTheme.spacing.xs
 
-class BankTileItem(val name: String, val sigla: String, val logoUrl: String? = null)
+class BankTileItem(
+    val name: String,
+    val sigla: String,
+    val logoUrl: String? = null,
+    val icon: DrawableResource? = null,
+)
 
 /**
- * Bank choice for the first account: large logo (or the letters) over the name, with a primary border when
- * [selected]. The height grows with the font. It is a radio option, so put it inside a `selectableGroup`, as
- * [BankTileGrid] does.
+ * Bank choice for the first account: large logo (or the letters, or [icon] in their place) over the name, with a
+ * primary border when [selected]. The height grows with the font. It is a radio option, so put it inside a
+ * `selectableGroup`, as [BankTileGrid] does.
  */
 @Composable
 fun BankTile(
@@ -49,6 +59,7 @@ fun BankTile(
     name: String,
     sigla: String,
     logoUrl: String? = null,
+    icon: DrawableResource? = null,
     selected: Boolean,
     onClick: () -> Unit,
 ) {
@@ -66,13 +77,35 @@ fun BankTile(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs, Alignment.CenterVertically),
     ) {
-        Sigla(text = sigla, size = SiglaSize.Medium, imageUrl = logoUrl)
+        if (icon == null) {
+            Sigla(text = sigla, size = SiglaSize.Medium, imageUrl = logoUrl)
+        } else {
+            IconMark(icon = icon)
+        }
         Text(
             text = name,
             variant = TextVariant.Label,
             textAlign = TextAlign.Center,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+@Composable
+private fun IconMark(icon: DrawableResource) {
+    val colors = VelorTheme.colors
+    Box(
+        modifier = Modifier
+            .size(SiglaSize.Medium.size)
+            .background(colors.surface2, RoundedCornerShape(SiglaSize.Medium.radius)),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            modifier = Modifier.size(VelorTheme.sizing.iconLg),
+            painter = painterResource(icon),
+            contentDescription = null,
+            tint = colors.ink,
         )
     }
 }
@@ -105,6 +138,7 @@ fun BankTileGrid(
                             name = item.name,
                             sigla = item.sigla,
                             logoUrl = item.logoUrl,
+                            icon = item.icon,
                             selected = index == selectedIndex,
                             onClick = { onSelect(index) },
                         )

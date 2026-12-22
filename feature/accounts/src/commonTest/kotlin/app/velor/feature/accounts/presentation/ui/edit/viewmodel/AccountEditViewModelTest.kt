@@ -1,5 +1,6 @@
 package app.velor.feature.accounts.presentation.ui.edit.viewmodel
 
+import kotlin.time.Instant
 import app.velor.core.analytic.sender.AnalyticSender
 import app.velor.core.domain.finance.model.AccountKind
 import app.velor.core.domain.finance.model.AmountKey
@@ -30,6 +31,15 @@ import app.velor.feature.accounts.presentation.testAccount
 import app.velor.feature.accounts.presentation.testTransaction
 import dev.mokkery.MockMode
 import dev.mokkery.mock
+import app.velor.core.domain.finance.model.SeriesKind
+import app.velor.core.domain.finance.model.TransactionSeries
+import app.velor.core.domain.finance.rule.SeriesWrite
+import app.velor.core.domain.finance.usecase.ArchiveAccountUseCase
+import app.velor.core.domain.finance.usecase.DeleteAccountUseCase
+import app.velor.core.domain.finance.usecase.ObserveLedgerUseCase
+import app.velor.core.testing.finance.FakeLedgerReadingRepository
+import app.velor.core.testing.finance.FakeTransactionSeriesRepository
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
@@ -51,17 +61,36 @@ class AccountEditViewModelTest : BaseTest() {
     private val analyticSender = mock<AnalyticSender>(MockMode.autoUnit)
     private val ids = SequentialIdGenerator()
     private val messenger = RecordingMessenger<AccountMessage>()
+    private val series = FakeTransactionSeriesRepository()
+    private val dispatcher = UnconfinedTestDispatcher()
 
-    private fun viewModel(accountId: String? = null) = AccountEditViewModel(
+    private fun observeLedger() =
+        ObserveLedgerUseCase(FakeLedgerReadingRepository(accounts, transactions), clock, dispatcher)
+
+    private suspend fun givenAccount() {
+        accounts.upsert(testAccount("a", openingBalanceCents = 10_000L))
+    }
+
+    private val messages get() = messenger.shown.map { it.message }
+
+    private fun viewModel(
+        accountId: String? = null,
+        repository: FinancialAccountRepository = accounts,
+    ) = AccountEditViewModel(
         accountId = accountId,
         analyticSender = analyticSender,
-        accounts = accounts,
+        accounts = repository,
         institutionRepository = institutions,
         principalCurrency = principal,
-        saveAccount = SaveAccountUseCase(accounts, transactions, clock, ids),
+        saveAccount = SaveAccountUseCase(repository, transactions, clock, ids),
+        archiveAccount = ArchiveAccountUseCase(repository, clock),
+        deleteAccount = DeleteAccountUseCase(repository, transactions, series, clock),
+        observeLedger = observeLedger(),
+        series = series,
         clock = clock,
         ids = ids,
         messenger = messenger,
+        computation = dispatcher,
         asyncTaskUtils = AsyncTaskUtils(analyticSender, AccountEditScreenAnalytic),
     )
 
@@ -375,7 +404,7 @@ class AccountEditViewModelTest : BaseTest() {
         }
 
     @Test
-    fun `GIVEN a name already typed WHEN choosing an institution THEN the typed name is kept and the sigla is suggested`() =
+    fun `GIVEN a name already typed WHEN choosing an institution THEN the name is kept and the sigla suggested`() =
         runTest {
             val viewModel = create()
             catalog()
@@ -566,7 +595,7 @@ class AccountEditViewModelTest : BaseTest() {
     }
 
     @Test
-    fun `GIVEN an account with a statement WHEN the kind stops accepting one and the statement is cleared THEN the turn off warning stays`() =
+    fun `GIVEN an account with a statement WHEN the kind refuses one and it is cleared THEN the warning stays`() =
         runTest {
             accounts.upsert(
                 testAccount(
@@ -721,9 +750,14 @@ class AccountEditViewModelTest : BaseTest() {
             institutionRepository = institutions,
             principalCurrency = principal,
             saveAccount = SaveAccountUseCase(gated, transactions, clock, ids),
+            archiveAccount = ArchiveAccountUseCase(gated, clock),
+            deleteAccount = DeleteAccountUseCase(gated, transactions, series, clock),
+            observeLedger = observeLedger(),
+            series = series,
             clock = clock,
             ids = ids,
             messenger = messenger,
+            computation = dispatcher,
             asyncTaskUtils = AsyncTaskUtils(analyticSender, AccountEditScreenAnalytic),
         )
         viewModel.setName("Nubank")
@@ -786,9 +820,14 @@ class AccountEditViewModelTest : BaseTest() {
                 institutionRepository = institutions,
                 principalCurrency = principal,
                 saveAccount = SaveAccountUseCase(accounts, transactions, clock, ids),
+                archiveAccount = ArchiveAccountUseCase(accounts, clock),
+                deleteAccount = DeleteAccountUseCase(accounts, transactions, series, clock),
+                observeLedger = observeLedger(),
+                series = series,
                 clock = clock,
                 ids = ids,
                 messenger = messenger,
+                computation = dispatcher,
                 asyncTaskUtils = AsyncTaskUtils(analyticSender, AccountEditScreenAnalytic),
             )
             assertTrue(viewModel.uiState.value.loadFailed)
@@ -802,7 +841,7 @@ class AccountEditViewModelTest : BaseTest() {
         }
 
     @Test
-    fun `GIVEN a stored account with the option on WHEN its kind does not allow it THEN the switch still shows to turn it off`() =
+    fun `GIVEN a stored account with the option on WHEN its kind forbids it THEN the switch still shows`() =
         runTest {
             accounts.upsert(testAccount("a", kind = AccountKind.CASH, settleInstallmentsFrom = LocalDate(2026, 3, 1)))
 
@@ -863,7 +902,7 @@ class AccountEditViewModelTest : BaseTest() {
     }
 
     @Test
-    fun `GIVEN a stored bank outside the featured ones WHEN another bank is picked THEN the original stays in the grid`() =
+    fun `GIVEN a stored bank outside the featured ones WHEN picking another THEN the original stays in the grid`() =
         runTest {
             accounts.upsert(testAccount("a", institutionIspb = SANTANDER.ispb))
             val viewModel = create("a")
@@ -1008,9 +1047,14 @@ class AccountEditViewModelTest : BaseTest() {
                 institutionRepository = institutions,
                 principalCurrency = principal,
                 saveAccount = SaveAccountUseCase(accounts, transactions, clock, ids),
+                archiveAccount = ArchiveAccountUseCase(accounts, clock),
+                deleteAccount = DeleteAccountUseCase(accounts, transactions, series, clock),
+                observeLedger = observeLedger(),
+                series = series,
                 clock = clock,
                 ids = ids,
                 messenger = messenger,
+                computation = dispatcher,
                 asyncTaskUtils = AsyncTaskUtils(analyticSender, AccountEditScreenAnalytic),
             )
 
@@ -1019,4 +1063,668 @@ class AccountEditViewModelTest : BaseTest() {
             assertEquals("Nubank", viewModel.uiState.value.form.name)
             assertEquals(listOf(AccountMessage.ReadFailed), messenger.shown.map { it.message })
         }
+
+    @Test
+    fun `GIVEN suggestions from a bank WHEN choosing another bank THEN name and sigla are emptied`() = runTest {
+        val viewModel = create()
+        catalog()
+        viewModel.selectInstitution(ITAU.ispb)
+
+        viewModel.selectInstitution(null)
+
+        assertEquals("", state.form.name)
+        assertEquals("", state.form.sigla)
+        assertNull(state.form.institutionIspb)
+        assertNull(state.selectedBankIndex)
+    }
+
+    @Test
+    fun `GIVEN a typed name and a bank WHEN choosing another bank THEN the sigla is suggested by the name`() = runTest {
+        val viewModel = create()
+        catalog()
+        viewModel.setName("Minha conta")
+        viewModel.selectInstitution(ITAU.ispb)
+        assertEquals("IT", state.form.sigla)
+
+        viewModel.selectInstitution(null)
+
+        assertEquals("Minha conta", state.form.name)
+        assertEquals("MC", state.form.sigla)
+    }
+
+    @Test
+    fun `GIVEN a typed sigla and a bank WHEN choosing another bank THEN the sigla stays and the name is emptied`() =
+        runTest {
+            val viewModel = create()
+            catalog()
+            viewModel.setSigla("xx")
+            viewModel.selectInstitution(ITAU.ispb)
+
+            viewModel.selectInstitution(null)
+
+            assertEquals("", state.form.name)
+            assertEquals("XX", state.form.sigla)
+        }
+
+    @Test
+    fun `GIVEN a stored account with a bank WHEN choosing another bank THEN name and sigla are intact`() = runTest {
+        accounts.upsert(testAccount("a", name = "Principal", sigla = "PR", institutionIspb = ITAU.ispb))
+        val viewModel = create("a")
+        catalog()
+
+        viewModel.selectInstitution(null)
+
+        assertNull(state.form.institutionIspb)
+        assertEquals("Principal", state.form.name)
+        assertEquals("PR", state.form.sigla)
+    }
+
+    @Test
+    fun `GIVEN no bank chosen WHEN choosing another bank THEN nothing is erased`() = runTest {
+        val viewModel = create()
+        catalog()
+        viewModel.setName("Carteira")
+
+        viewModel.selectInstitution(null)
+        assertEquals("Carteira", state.form.name)
+        assertEquals("CA", state.form.sigla)
+
+        val other = create()
+        other.setInstitutionPickerVisible(true)
+        other.setInstitutionQuery("Banco Xpto")
+        other.useTypedName()
+        other.selectInstitution(null)
+
+        assertEquals("Banco Xpto", state.form.name)
+        assertEquals("BX", state.form.sigla)
+    }
+
+    @Test
+    fun `GIVEN a search without the bank WHEN using the typed name THEN it fills the form and closes the picker`() =
+        runTest {
+            val viewModel = create()
+            catalog()
+            viewModel.selectInstitution(ITAU.ispb)
+            viewModel.setInstitutionPickerVisible(true)
+            viewModel.setInstitutionQuery("  Banco Xpto  ")
+
+            viewModel.useTypedName()
+
+            assertNull(state.form.institutionIspb)
+            assertEquals("Banco Xpto", state.form.name)
+            assertEquals("BX", state.form.sigla)
+            assertFalse(state.institutionPickerVisible)
+            assertEquals("", state.institutionQuery)
+        }
+
+    @Test
+    fun `GIVEN a long typed name WHEN using it THEN it is trimmed to the name limit`() = runTest {
+        val viewModel = create()
+        viewModel.setInstitutionQuery("  " + "a".repeat(39) + " bbbb")
+
+        viewModel.useTypedName()
+
+        assertEquals("a".repeat(39), state.form.name)
+
+        val other = create()
+        other.setInstitutionQuery("x".repeat(50))
+        other.useTypedName()
+
+        assertEquals("x".repeat(40), state.form.name)
+    }
+
+    @Test
+    fun `GIVEN the sigla of the typed name in use WHEN using it THEN another one is suggested`() = runTest {
+        accounts.upsert(testAccount("a", sigla = "BX"))
+        val viewModel = create()
+        viewModel.setInstitutionQuery("Banco Xpto")
+
+        viewModel.useTypedName()
+
+        assertEquals("BA", state.form.sigla)
+    }
+
+    @Test
+    fun `GIVEN an edited name or sigla WHEN using the typed name THEN what was edited is kept`() = runTest {
+        val named = create()
+        named.setName("Minha conta")
+        named.setInstitutionQuery("Banco Xpto")
+        named.useTypedName()
+
+        assertEquals("Minha conta", state.form.name)
+        assertEquals("MC", state.form.sigla)
+
+        val initialed = create()
+        initialed.setSigla("xx")
+        initialed.setInstitutionQuery("Banco Xpto")
+        initialed.useTypedName()
+
+        assertEquals("Banco Xpto", state.form.name)
+        assertEquals("XX", state.form.sigla)
+    }
+
+    @Test
+    fun `GIVEN a blank search WHEN using the typed name THEN nothing changes`() = runTest {
+        val viewModel = create()
+        catalog()
+        viewModel.selectInstitution(ITAU.ispb)
+        viewModel.setInstitutionPickerVisible(true)
+        viewModel.setInstitutionQuery("   ")
+        val before = state.form
+
+        viewModel.useTypedName()
+
+        assertEquals(before, state.form)
+        assertTrue(state.institutionPickerVisible)
+    }
+
+    @Test
+    fun `GIVEN the picker WHEN searching THEN the typed name is offered only without results`() = runTest {
+        val viewModel = create()
+        catalog()
+        viewModel.setInstitutionPickerVisible(true)
+        assertFalse(state.offersTypedName)
+
+        viewModel.setInstitutionQuery("Itaú")
+        assertFalse(state.offersTypedName)
+
+        viewModel.setInstitutionQuery("Banco Xpto")
+        assertTrue(state.offersTypedName)
+
+        viewModel.setInstitutionQuery("   ")
+        assertFalse(state.offersTypedName)
+    }
+
+    @Test
+    fun `GIVEN an account with transactions WHEN asking to delete THEN the confirmation never opens`() = runTest {
+        givenAccount()
+        transactions.upsert(testTransaction("t", "a"))
+        val viewModel = create("a")
+
+        viewModel.requestDelete()
+
+        assertFalse(state.canDelete)
+        assertFalse(state.deleteConfirmVisible)
+    }
+
+    @Test
+    fun `GIVEN an account without transactions WHEN confirming the delete THEN it is deleted and Desfazer restores`() =
+        runTest {
+            givenAccount()
+            val viewModel = create("a")
+
+            viewModel.requestDelete()
+            assertTrue(state.deleteConfirmVisible)
+            viewModel.confirmDelete()
+
+            assertEquals(listOf(AccountMessage.Deleted), messages)
+            assertTrue(state.deleted)
+            assertTrue(accounts.stored.isEmpty())
+            assertFalse(state.deleteConfirmVisible)
+            assertFalse(state.busy)
+
+            messenger.shown.single().undo?.invoke()
+            assertEquals(listOf("a"), accounts.stored.map { it.id })
+        }
+
+    @Test
+    fun `GIVEN the confirmation open WHEN dismissing THEN the account stays`() = runTest {
+        givenAccount()
+        val viewModel = create("a")
+        viewModel.requestDelete()
+
+        viewModel.dismissDelete()
+
+        assertFalse(state.deleteConfirmVisible)
+        assertEquals(1, accounts.stored.size)
+    }
+
+    @Test
+    fun `GIVEN a transaction arrives after the confirmation opened WHEN confirming THEN the delete is blocked`() =
+        runTest {
+            givenAccount()
+            val viewModel = create("a")
+            viewModel.requestDelete()
+            transactions.upsert(testTransaction("t", "a"))
+
+            viewModel.confirmDelete()
+
+            assertEquals(listOf(AccountMessage.DeleteBlocked), messages)
+            assertFalse(state.deleted)
+            assertEquals(1, accounts.stored.size)
+            assertFalse(state.busy)
+        }
+
+    @Test
+    fun `GIVEN a recurring series on the account WHEN confirming the delete THEN the delete is blocked`() = runTest {
+        givenAccount()
+        series.apply(
+            SeriesWrite(
+                series = TransactionSeries(
+                    id = "s", kind = SeriesKind.MONTHLY, accountId = "a", categoryId = "c", amountCents = 1_000L,
+                    startDate = TEST_TODAY, createdAt = TEST_NOW, updatedAt = TEST_NOW,
+                ),
+                at = TEST_NOW,
+            ),
+        )
+        val viewModel = create("a")
+        viewModel.requestDelete()
+
+        viewModel.confirmDelete()
+
+        assertEquals(listOf(AccountMessage.DeleteBlocked), messages)
+        assertEquals(1, accounts.stored.size)
+    }
+
+    private suspend fun stored(id: String = "a") = accounts.get(id)!!
+
+    @Test
+    fun `GIVEN a typed form WHEN archiving and undoing THEN the form is kept and nothing typed is written`() = runTest {
+        givenAccount()
+        val viewModel = create("a")
+        viewModel.setName("Digitado")
+
+        viewModel.toggleArchive()
+
+        assertEquals(listOf(AccountMessage.Archived), messages)
+        assertTrue(state.archived)
+        assertEquals("Digitado", state.form.name)
+        assertTrue(state.dirty)
+        assertFalse(state.busy)
+        assertEquals("Conta a", stored().name)
+        assertEquals(TEST_NOW, stored().archivedAt)
+
+        messenger.shown.single().undo?.invoke()
+
+        assertFalse(state.archived)
+        assertNull(stored().archivedAt)
+        assertEquals("Digitado", state.form.name)
+    }
+
+    @Test
+    fun `GIVEN an archived account WHEN unarchiving and undoing THEN it goes back to the archived ones`() = runTest {
+        accounts.upsert(testAccount("a", archived = true))
+        val viewModel = create("a")
+        assertTrue(state.archived)
+
+        viewModel.toggleArchive()
+
+        assertEquals(listOf(AccountMessage.Unarchived), messages)
+        assertFalse(state.archived)
+
+        messenger.shown.single().undo?.invoke()
+
+        assertTrue(state.archived)
+        assertEquals(TEST_NOW, stored().archivedAt)
+    }
+
+    @Test
+    fun `GIVEN an account just archived WHEN saving the form THEN it stays archived`() = runTest {
+        givenAccount()
+        val viewModel = create("a")
+        viewModel.setName("Digitado")
+        viewModel.toggleArchive()
+
+        viewModel.save()
+
+        assertEquals("Digitado", stored().name)
+        assertEquals(TEST_NOW, stored().archivedAt)
+    }
+
+    @Test
+    fun `GIVEN an archive that was undone WHEN saving the form THEN it is not archived again`() = runTest {
+        givenAccount()
+        val viewModel = create("a")
+        viewModel.setName("Digitado")
+        viewModel.toggleArchive()
+        messenger.shown.single().undo?.invoke()
+
+        viewModel.save()
+
+        assertEquals("Digitado", stored().name)
+        assertNull(stored().archivedAt)
+    }
+
+    @Test
+    fun `GIVEN the write fails WHEN archiving THEN the failure shows and the screen is not left busy`() = runTest {
+        givenAccount()
+        val failing = object : FinancialAccountRepository by accounts {
+            override suspend fun upsert(account: FinancialAccount) = error("disk")
+        }
+        lastViewModel = viewModel("a", failing)
+
+        lastViewModel!!.toggleArchive()
+
+        assertEquals(listOf(AccountMessage.Failed), messages)
+        assertFalse(state.busy)
+        assertTrue(state.idle)
+        assertFalse(state.archived)
+    }
+
+    @Test
+    fun `GIVEN an archive in progress WHEN acting again THEN everything is ignored until it finishes`() = runTest {
+        givenAccount()
+        val gate = CompletableDeferred<Unit>()
+        var writes = 0
+        val gated = object : FinancialAccountRepository by accounts {
+            override suspend fun upsert(account: FinancialAccount) {
+                writes++
+                gate.await()
+                accounts.upsert(account)
+            }
+        }
+        val viewModel = viewModel("a", gated).also { lastViewModel = it }
+        viewModel.setName("Digitado")
+        viewModel.toggleArchive()
+        assertTrue(state.busy)
+
+        viewModel.toggleArchive()
+        viewModel.save()
+        viewModel.requestClose()
+        viewModel.requestDelete()
+        viewModel.confirmDelete()
+
+        assertFalse(state.saving)
+        assertFalse(state.discardConfirmVisible)
+        assertFalse(state.deleteConfirmVisible)
+        assertFalse(state.closed)
+        gate.complete(Unit)
+        assertEquals(1, writes)
+        assertEquals(listOf(AccountMessage.Archived), messages)
+        assertEquals("Conta a", stored().name)
+        assertFalse(state.busy)
+    }
+
+    @Test
+    fun `GIVEN a new account WHEN asking to archive or delete THEN nothing happens`() = runTest {
+        givenAccount()
+        val viewModel = create()
+
+        viewModel.toggleArchive()
+        viewModel.requestDelete()
+        viewModel.confirmDelete()
+
+        assertFalse(state.canManage)
+        assertFalse(state.deleteConfirmVisible)
+        assertFalse(state.deleted)
+        assertTrue(messages.isEmpty())
+        assertNull(stored().archivedAt)
+    }
+
+    @Test
+    fun `GIVEN a deletable account WHEN a transaction arrives THEN it can no longer be deleted`() = runTest {
+        givenAccount()
+        create("a")
+        assertTrue(state.canDelete)
+
+        transactions.upsert(testTransaction("t", "a"))
+
+        assertFalse(state.canDelete)
+    }
+
+    @Test
+    fun `GIVEN a deletable account WHEN a series arrives THEN it can no longer be deleted`() = runTest {
+        givenAccount()
+        create("a")
+        assertTrue(state.canDelete)
+
+        series.apply(
+            SeriesWrite(
+                series = TransactionSeries(
+                    id = "s", kind = SeriesKind.MONTHLY, accountId = "a", categoryId = "c", amountCents = 1_000L,
+                    startDate = TEST_TODAY, createdAt = TEST_NOW, updatedAt = TEST_NOW,
+                ),
+                at = TEST_NOW,
+            ),
+        )
+
+        assertFalse(state.canDelete)
+    }
+
+    @Test
+    fun `GIVEN the catalog WHEN choosing banks THEN the logo follows the bank`() = runTest {
+        create()
+        catalog()
+        val viewModel = lastViewModel!!
+
+        viewModel.selectInstitution(ITAU.ispb)
+        assertEquals(ITAU.logoUrl, state.logoUrl)
+
+        viewModel.selectInstitution(BRADESCO.ispb)
+        assertNull(state.logoUrl)
+
+        viewModel.selectInstitution(ITAU.ispb)
+        viewModel.selectInstitution(null)
+        assertNull(state.logoUrl)
+    }
+
+    @Test
+    fun `GIVEN a stored bank and no catalog WHEN opening THEN there is no logo`() = runTest {
+        accounts.upsert(testAccount("a", institutionIspb = ITAU.ispb))
+
+        create("a")
+
+        assertNull(state.logoUrl)
+    }
+
+    private fun savedSigla() = accounts.stored.single().sigla
+
+    @Test
+    fun `GIVEN a bank with logo and a one letter name WHEN saving THEN the sigla of the bank is used`() = runTest {
+        val viewModel = create()
+        catalog()
+        viewModel.selectInstitution(ITAU.ispb)
+        viewModel.setName("A")
+        assertEquals("A", state.form.sigla)
+
+        viewModel.save()
+
+        assertFalse(state.siglaError)
+        assertEquals("IT", savedSigla())
+    }
+
+    @Test
+    fun `GIVEN a bank with logo and a name of emoji only WHEN saving THEN the sigla of the bank is used`() = runTest {
+        val viewModel = create()
+        catalog()
+        viewModel.selectInstitution(ITAU.ispb)
+        viewModel.setName("\uD83D\uDCB0")
+        assertEquals("", state.form.sigla)
+
+        viewModel.save()
+
+        assertEquals("IT", savedSigla())
+    }
+
+    @Test
+    fun `GIVEN a bank with logo and an emptied sigla WHEN saving THEN the sigla comes from the name`() = runTest {
+        val viewModel = create()
+        catalog()
+        viewModel.selectInstitution(ITAU.ispb)
+        viewModel.setName("Minha conta")
+        viewModel.setSigla("")
+
+        viewModel.save()
+
+        assertEquals("MC", savedSigla())
+    }
+
+    @Test
+    fun `GIVEN a bank with logo and no two letters anywhere WHEN saving THEN the sigla is padded`() = runTest {
+        val numbered = ITAU.copy(ispb = "12345678", name = "7")
+        institutions.catalog.value = InstitutionCatalog.Available(listOf(numbered))
+        val viewModel = create()
+        viewModel.selectInstitution(numbered.ispb)
+        viewModel.setName("A")
+
+        viewModel.save()
+
+        assertEquals("A-", savedSigla())
+    }
+
+    @Test
+    fun `GIVEN a bank without logo and a one letter sigla WHEN saving THEN the sigla error shows`() = runTest {
+        val viewModel = create()
+        catalog()
+        viewModel.selectInstitution(BRADESCO.ispb)
+        viewModel.setName("A")
+        viewModel.setSigla("B")
+
+        viewModel.save()
+
+        assertTrue(state.siglaError)
+        assertTrue(accounts.stored.isEmpty())
+
+        viewModel.selectInstitution(BRADESCO.ispb)
+        assertTrue(state.siglaError)
+
+        viewModel.selectInstitution(ITAU.ispb)
+        assertFalse(state.siglaError)
+    }
+
+    @Test
+    fun `GIVEN a sigla in use WHEN the bank has a logo THEN there is no warning`() = runTest {
+        accounts.upsert(testAccount("a", sigla = "IT"))
+        val viewModel = create()
+        catalog()
+
+        viewModel.selectInstitution(ITAU.ispb)
+        assertTrue(state.siglaTaken)
+        assertFalse(state.siglaWarning)
+
+        viewModel.selectInstitution(BRADESCO.ispb)
+        viewModel.setSigla("it")
+        assertTrue(state.siglaWarning)
+
+        viewModel.selectInstitution(ITAU.ispb)
+        assertFalse(state.siglaWarning)
+    }
+
+
+    @Test
+    fun `GIVEN a name error WHEN an institution suggests the name THEN the error clears`() = runTest {
+        val viewModel = create()
+        catalog()
+        viewModel.save()
+        assertTrue(state.nameError)
+
+        viewModel.selectInstitution(BRADESCO.ispb)
+
+        assertEquals("Bradesco", state.form.name)
+        assertFalse(state.nameError)
+    }
+
+    @Test
+    fun `GIVEN a sigla error WHEN an institution suggests the sigla THEN the error clears`() = runTest {
+        val viewModel = create()
+        catalog()
+        viewModel.setName("N")
+        viewModel.save()
+        assertTrue(state.siglaError)
+
+        viewModel.selectInstitution(BRADESCO.ispb)
+
+        assertEquals("BR", state.form.sigla)
+        assertFalse(state.siglaError)
+    }
+
+    @Test
+    fun `GIVEN a typed name with an error WHEN choosing an institution THEN the error stays`() = runTest {
+        val viewModel = create()
+        catalog()
+        viewModel.setName(" ")
+        viewModel.save()
+
+        viewModel.selectInstitution(BRADESCO.ispb)
+
+        assertEquals(" ", state.form.name)
+        assertTrue(state.nameError)
+    }
+
+    @Test
+    fun `GIVEN a typed sigla with an error WHEN using the typed name THEN the error stays`() = runTest {
+        catalog()
+        val viewModel = create()
+        viewModel.setName("Nubank")
+        viewModel.setSigla("n")
+        viewModel.save()
+        viewModel.setInstitutionQuery("Banco Xpto")
+
+        viewModel.useTypedName()
+
+        assertEquals("N", state.form.sigla)
+        assertTrue(state.siglaError)
+    }
+
+    @Test
+    fun `GIVEN a name error WHEN using the typed name THEN the error clears`() = runTest {
+        catalog()
+        val viewModel = create()
+        viewModel.save()
+        assertTrue(state.nameError)
+        viewModel.setInstitutionQuery("Banco Xpto")
+
+        viewModel.useTypedName()
+
+        assertEquals("Banco Xpto", state.form.name)
+        assertFalse(state.nameError)
+    }
+
+    @Test
+    fun `GIVEN a delete in progress WHEN watching the state THEN deleting is on until it ends`() = runTest {
+        givenAccount()
+        val gate = CompletableDeferred<Unit>()
+        val gated = object : FinancialAccountRepository by accounts {
+            override suspend fun delete(id: String, deletedAt: Instant) {
+                gate.await()
+                accounts.delete(id, deletedAt)
+            }
+        }
+        val viewModel = viewModel("a", gated).also { lastViewModel = it }
+        viewModel.requestDelete()
+
+        viewModel.confirmDelete()
+
+        assertTrue(state.deleting)
+        assertTrue(state.busy)
+        gate.complete(Unit)
+        assertFalse(state.deleting)
+        assertFalse(state.busy)
+        assertTrue(state.deleted)
+    }
+
+    @Test
+    fun `GIVEN the write fails WHEN deleting THEN deleting is turned off`() = runTest {
+        givenAccount()
+        val viewModel = create("a")
+        viewModel.requestDelete()
+        accounts.failure = IllegalStateException("disk")
+
+        viewModel.confirmDelete()
+
+        assertEquals(listOf(AccountMessage.Failed), messages)
+        assertFalse(state.deleting)
+        assertFalse(state.busy)
+        assertFalse(state.deleted)
+    }
+
+    @Test
+    fun `GIVEN an archive in progress WHEN watching the state THEN deleting stays off`() = runTest {
+        givenAccount()
+        val gate = CompletableDeferred<Unit>()
+        val gated = object : FinancialAccountRepository by accounts {
+            override suspend fun upsert(account: FinancialAccount) {
+                gate.await()
+                accounts.upsert(account)
+            }
+        }
+        val viewModel = viewModel("a", gated).also { lastViewModel = it }
+
+        viewModel.toggleArchive()
+
+        assertTrue(state.busy)
+        assertFalse(state.deleting)
+        gate.complete(Unit)
+        assertFalse(state.busy)
+    }
 }

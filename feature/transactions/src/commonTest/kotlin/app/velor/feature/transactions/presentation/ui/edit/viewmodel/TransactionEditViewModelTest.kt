@@ -317,7 +317,7 @@ class TransactionEditViewModelTest : BaseTest() {
         vm.save()
 
         assertEquals(EntryField.Installments, vm.uiState.value.errorFocus?.field)
-        assertFalse(vm.uiState.value.keypadVisible)
+        assertTrue(vm.uiState.value.optionsOpen)
         assertTrue(transactions.stored.isEmpty())
     }
 
@@ -331,7 +331,7 @@ class TransactionEditViewModelTest : BaseTest() {
         vm.save()
 
         assertEquals(EntryField.Repeat, vm.uiState.value.errorFocus?.field)
-        assertFalse(vm.uiState.value.keypadVisible)
+        assertTrue(vm.uiState.value.optionsOpen)
         assertTrue(seriesRepository.stored.isEmpty())
     }
 
@@ -348,6 +348,7 @@ class TransactionEditViewModelTest : BaseTest() {
             assertTrue(vm.uiState.value.dayError)
             assertEquals(EntryField.Day, vm.uiState.value.errorFocus?.field)
             assertFalse(vm.uiState.value.keypadVisible)
+            assertFalse(vm.uiState.value.optionsOpen)
             assertTrue(messenger.shown.isEmpty())
         }
 
@@ -448,7 +449,7 @@ class TransactionEditViewModelTest : BaseTest() {
     @Test
     fun `GIVEN a pending stored entry WHEN its date moves to the past THEN it is not marked as paid`() = runTest {
         val future = TEST_TODAY.plus(10, DateTimeUnit.DAY)
-        transactions.upsert(testTransaction("t1", date = future, settledOn = null))
+        transactions.upsert(testTransaction("t1", date = future, settled = false))
         val vm = viewModel(TransactionEditNavKey(transactionId = "t1"))
 
         vm.setDate(TEST_TODAY.minus(1, DateTimeUnit.DAY))
@@ -477,7 +478,7 @@ class TransactionEditViewModelTest : BaseTest() {
         vm.save()
 
         assertFalse(vm.uiState.value.form.settled)
-        assertNull(transactions.stored.single().settledOn)
+        assertFalse(transactions.stored.single().settled)
     }
 
     @Test
@@ -666,8 +667,9 @@ class TransactionEditViewModelTest : BaseTest() {
 
         val stored = transactions.stored.sortedBy { it.date }
         assertEquals(12, stored.size)
-        assertEquals(TEST_TODAY, stored.first().settledOn)
-        assertTrue(stored.drop(1).all { it.settledOn == null })
+        assertEquals(TEST_TODAY, stored.first().date)
+        assertTrue(stored.first().settled)
+        assertTrue(stored.drop(1).all { !it.settled })
         assertEquals(TransactionMessage.MonthlySaved, messenger.shown.single().message)
         messenger.shown.single().undo!!.invoke()
         assertTrue(transactions.stored.isEmpty())
@@ -681,7 +683,7 @@ class TransactionEditViewModelTest : BaseTest() {
 
         vm.save()
 
-        assertTrue(transactions.stored.all { it.settledOn == null })
+        assertTrue(transactions.stored.all { !it.settled })
     }
 
     private fun cardAccounts(settleFrom: LocalDate = LocalDate(2026, 1, 1)) = FakeFinancialAccountRepository(
@@ -705,7 +707,7 @@ class TransactionEditViewModelTest : BaseTest() {
             vm.save()
 
             assertEquals(listOf(TEST_TODAY, TEST_TODAY.plus(1, DateTimeUnit.MONTH)), vm.installmentDates())
-            assertNull(transactions.stored.single { it.installmentNumber == 1 }.settledOn)
+            assertFalse(transactions.stored.single { it.installmentNumber == 1 }.settled)
             vm.setRepeat(EntryRepeat.Monthly)
             assertFalse(vm.uiState.value.offersStatementChoice)
         }
@@ -726,7 +728,7 @@ class TransactionEditViewModelTest : BaseTest() {
                 listOf(LocalDate(2026, 6, 15), LocalDate(2026, 7, 15), LocalDate(2026, 8, 15)),
                 stored.map { it.date },
             )
-            assertTrue(stored.all { it.onNextStatement && it.autoSettle && it.settledOn == null })
+            assertTrue(stored.all { it.onNextStatement && it.autoSettle && !it.settled })
             messenger.shown.single().undo!!.invoke()
             assertTrue(transactions.stored.isEmpty())
             assertTrue(seriesRepository.stored.isEmpty())
@@ -792,7 +794,7 @@ class TransactionEditViewModelTest : BaseTest() {
             vm.save()
 
             assertEquals(listOf(LocalDate(2026, 12, 31), LocalDate(2027, 1, 31)), vm.installmentDates())
-            assertTrue(transactions.stored.all { it.onNextStatement && it.settledOn == null })
+            assertTrue(transactions.stored.all { it.onNextStatement && !it.settled })
         }
 
     @Test
@@ -859,7 +861,7 @@ class TransactionEditViewModelTest : BaseTest() {
 
             vm.save()
 
-            assertTrue(transactions.stored.all { it.settledOn == null })
+            assertTrue(transactions.stored.all { !it.settled })
         }
 
     @Test
@@ -873,15 +875,15 @@ class TransactionEditViewModelTest : BaseTest() {
             assertTrue(transactions.stored.single().excludedFromTotals)
 
             val marked = viewModel(TransactionEditNavKey(transactionId = transactions.stored.single().id))
-            assertTrue(marked.uiState.value.moreOptionsOpen)
-            assertFalse(viewModel().uiState.value.moreOptionsOpen)
+            assertTrue(marked.uiState.value.form.excludedFromTotals)
+            assertFalse(marked.uiState.value.optionsOpen)
         }
 
     private suspend fun seedMonthly() {
         val month = YearMonth(2026, 6)
         val rows = listOf(
-            testTransaction("m1", settledOn = null, seriesId = "s").copy(occurrenceMonth = month),
-            testTransaction("m2", settledOn = null, seriesId = "s")
+            testTransaction("m1", settled = false, seriesId = "s").copy(occurrenceMonth = month),
+            testTransaction("m2", settled = false, seriesId = "s")
                 .copy(occurrenceMonth = YearMonth(2026, 7), date = LocalDate(2026, 7, 15)),
         )
         val series = TransactionSeries(
@@ -929,7 +931,7 @@ class TransactionEditViewModelTest : BaseTest() {
         description: String = "mercado",
         cents: Long = -10_000L,
     ) = testTransaction(
-        id, accountId = account, amountCents = cents, date = date, settledOn = date.takeIf { settled },
+        id, accountId = account, amountCents = cents, date = date, settled = settled,
         seriesId = "s",
     ).copy(occurrenceMonth = month, description = description)
 
@@ -1048,7 +1050,7 @@ class TransactionEditViewModelTest : BaseTest() {
             val card = testAccount("card", "Cartao").copy(settleInstallmentsFrom = LocalDate(2026, 5, 1))
             val withCard = FakeFinancialAccountRepository(listOf(testAccount("a", "Alfa"), card))
             val rows = (1..3).map { number ->
-                testTransaction("i$number", amountCents = -3_000L, settledOn = null, seriesId = "i")
+                testTransaction("i$number", amountCents = -3_000L, settled = false, seriesId = "i")
                     .copy(
                         occurrenceMonth = null,
                         installmentNumber = number,
@@ -1109,7 +1111,7 @@ class TransactionEditViewModelTest : BaseTest() {
         val rows = (1..3).map { number ->
             testTransaction(
                 "i$number", accountId = account, amountCents = -3_000L, seriesId = "i", currency = currency,
-                settledOn = LocalDate(2026, 5, 10).takeIf { firstPaid && number == 1 },
+                settled = firstPaid && number == 1,
             ).copy(occurrenceMonth = null, installmentNumber = number, date = LocalDate(2026, 4 + number, 10))
         }
         val series = TransactionSeries(
@@ -1141,7 +1143,7 @@ class TransactionEditViewModelTest : BaseTest() {
         assertEquals(-9L, saved.amountCents)
         assertTrue(saved.excludedFromTotals)
         assertEquals(LocalDate(2026, 5, 10), saved.date)
-        assertNotNull(saved.settledOn)
+        assertTrue(saved.settled)
         assertEquals(TransactionMessage.Saved, messenger.shown.single().message)
         messenger.shown.single().undo?.invoke()
         assertEquals(before, transactions.getBySeries("s").sortedBy { it.id })
@@ -1156,7 +1158,7 @@ class TransactionEditViewModelTest : BaseTest() {
         viewModel.setSettled(true)
         viewModel.save()
 
-        assertNotNull(transactions.get("p2")!!.settledOn)
+        assertTrue(transactions.get("p2")!!.settled)
     }
 
     @Test
@@ -1168,7 +1170,7 @@ class TransactionEditViewModelTest : BaseTest() {
         viewModel.setSettled(false)
         viewModel.save()
 
-        assertNull(transactions.get("p1")!!.settledOn)
+        assertFalse(transactions.get("p1")!!.settled)
     }
 
     @Test
@@ -1183,7 +1185,7 @@ class TransactionEditViewModelTest : BaseTest() {
             assertTrue(viewModel.uiState.value.offersSettledChoice)
             viewModel.save()
 
-            assertNotNull(transactions.get("p1")!!.settledOn)
+            assertTrue(transactions.get("p1")!!.settled)
             assertEquals(TEST_TODAY.plus(10, DateTimeUnit.DAY), transactions.get("p1")!!.date)
         }
 
@@ -1197,7 +1199,7 @@ class TransactionEditViewModelTest : BaseTest() {
             viewModel.setSettled(false)
             viewModel.save()
 
-            assertNull(transactions.get("p1")!!.settledOn)
+            assertFalse(transactions.get("p1")!!.settled)
         }
 
     @Test
@@ -1214,7 +1216,7 @@ class TransactionEditViewModelTest : BaseTest() {
             assertEquals(OccurrencePayment.PAID, viewModel.uiState.value.payment)
             assertTrue(viewModel.uiState.value.form.settled)
             viewModel.save()
-            assertNotNull(transactions.get("i2")!!.settledOn)
+            assertTrue(transactions.get("i2")!!.settled)
         }
 
     @Test
@@ -1362,7 +1364,7 @@ class TransactionEditViewModelTest : BaseTest() {
         runTest {
             seedInstallments()
             listOf("i1", "i2", "i3").forEach { id ->
-                transactions.upsert(transactions.get(id)!!.copy(settledOn = LocalDate(2026, 6, 1)))
+                transactions.upsert(transactions.get(id)!!.copy(settled = true))
             }
             val viewModel = viewModel(key("i1", SeriesEditScope.THIS_AND_NEXT))
             viewModel.setDescription("fixed")
@@ -1401,7 +1403,7 @@ class TransactionEditViewModelTest : BaseTest() {
         viewModel.save()
 
         assertFalse(transactions.get("i2")!!.autoSettle)
-        assertNull(transactions.get("i2")!!.settledOn)
+        assertFalse(transactions.get("i2")!!.settled)
     }
 
     @Test
@@ -1419,12 +1421,12 @@ class TransactionEditViewModelTest : BaseTest() {
             assertTrue(viewModel.uiState.value.offersSettledChoice)
             viewModel.save()
             assertEquals(LocalDate(2026, 7, 10), transactions.get("i2")!!.date)
-            assertNull(transactions.get("i2")!!.settledOn)
+            assertFalse(transactions.get("i2")!!.settled)
             assertTrue(transactions.get("i2")!!.autoSettle)
         }
 
     @Test
-    fun `GIVEN an installment on the statement moved to a future month WHEN paid ahead THEN it is paid today and keeps the new date`() =
+    fun `GIVEN an installment on the statement moved to a future month WHEN paid ahead THEN it is paid on its new date`() =
         runTest {
             val card = testAccount("card", "Cartao").copy(settleInstallmentsFrom = LocalDate(2026, 5, 1))
             val withCard = FakeFinancialAccountRepository(listOf(testAccount("a", "Alfa"), card))
@@ -1437,7 +1439,7 @@ class TransactionEditViewModelTest : BaseTest() {
             viewModel.save()
 
             assertEquals(LocalDate(2026, 7, 10), transactions.get("i2")!!.date)
-            assertEquals(TEST_TODAY, transactions.get("i2")!!.settledOn)
+            assertTrue(transactions.get("i2")!!.settled)
         }
 
     @Test
@@ -1570,6 +1572,102 @@ class TransactionEditViewModelTest : BaseTest() {
         assertFalse(viewModel.uiState.value.dirty)
     }
 
+    @Test
+    fun `GIVEN an expense WHEN asking for the options THEN they open and close`() {
+        val vm = viewModel()
+
+        vm.setOptionsVisible(true)
+        assertTrue(vm.uiState.value.optionsOpen)
+        vm.setOptionsVisible(false)
+
+        assertFalse(vm.uiState.value.optionsOpen)
+    }
+
+    @Test
+    fun `GIVEN a transfer or an adjustment WHEN asking for the options THEN they stay closed`() = runTest {
+        seedAdjustment()
+        listOf(
+            viewModel(TransactionEditNavKey(kind = TransactionEntryKind.TRANSFER)),
+            viewModel(key("adj")),
+        ).forEach { vm ->
+            assertEquals(EntryStatus.Ready, vm.uiState.value.status)
+
+            vm.setOptionsVisible(true)
+
+            assertFalse(vm.uiState.value.hasMoreOptions)
+            assertFalse(vm.uiState.value.optionsOpen)
+        }
+    }
+
+    @Test
+    fun `GIVEN a new future entry WHEN single or monthly THEN it stays pending and today it does not`() {
+        listOf(EntryRepeat.None, EntryRepeat.Monthly).forEach { repeat ->
+            val vm = viewModel()
+            vm.setRepeat(repeat)
+            assertFalse(vm.uiState.value.futureStaysPending)
+
+            vm.setDate(TEST_TODAY.plus(3, DateTimeUnit.DAY))
+
+            assertTrue(vm.uiState.value.futureStaysPending)
+        }
+    }
+
+    @Test
+    fun `GIVEN future installments WHEN paid ahead THEN they no longer stay pending`() {
+        val vm = viewModel()
+        vm.fill("10000", EntryRepeat.Installments)
+        vm.setDate(TEST_TODAY.plus(3, DateTimeUnit.DAY))
+        assertTrue(vm.uiState.value.firstInstallmentPaysAhead)
+        assertTrue(vm.uiState.value.futureStaysPending)
+
+        vm.setSettled(true)
+
+        assertTrue(vm.uiState.value.form.settled)
+        assertFalse(vm.uiState.value.futureStaysPending)
+    }
+
+    @Test
+    fun `GIVEN only this occurrence WHEN it is in the future THEN only a pending one stays pending`() = runTest {
+        seedWithPaid()
+        val pending = viewModel(key("p2", SeriesEditScope.THIS_ONLY))
+        pending.setDate(TEST_TODAY.plus(10, DateTimeUnit.DAY))
+        assertTrue(pending.uiState.value.futureStaysPending)
+
+        val paid = viewModel(key("p1", SeriesEditScope.THIS_ONLY))
+        paid.setDate(TEST_TODAY.plus(10, DateTimeUnit.DAY))
+        assertFalse(paid.uiState.value.futureStaysPending)
+    }
+
+    @Test
+    fun `GIVEN this and the next WHEN the occurrence is in the future THEN nothing is said about staying pending`() =
+        runTest {
+            seedWithPaid()
+
+            val vm = viewModel(key("p3", SeriesEditScope.THIS_AND_NEXT))
+
+            assertTrue(vm.uiState.value.dateInFuture)
+            assertFalse(vm.uiState.value.futureStaysPending)
+        }
+
+    @Test
+    fun `GIVEN only a choice from the options WHEN closing THEN it asks before discarding`() {
+        listOf<TransactionEditViewModel.() -> Unit>(
+            { setExcludedFromTotals(true) },
+            { setRepeat(EntryRepeat.Monthly) },
+        ).forEach { choose ->
+            val vm = viewModel()
+            vm.setOptionsVisible(true)
+            vm.choose()
+            vm.setOptionsVisible(false)
+
+            vm.requestClose()
+
+            assertTrue(vm.uiState.value.dirty)
+            assertTrue(vm.uiState.value.formStatus.discardConfirmVisible)
+            assertFalse(vm.uiState.value.formStatus.closed)
+        }
+    }
+
     private suspend fun seedAdjustment() {
         transactions.upsert(
             testTransaction("adj", categoryId = null, amountCents = 5_000L, type = TransactionType.ADJUSTMENT),
@@ -1649,7 +1747,7 @@ class TransactionEditViewModelTest : BaseTest() {
             val paid = transactions.get("p1")!!
             assertEquals(before.first().description, paid.description)
             assertEquals(before.first().amountCents, paid.amountCents)
-            assertNotNull(paid.settledOn)
+            assertTrue(paid.settled)
             assertEquals("fixed", transactions.get("p3")?.description)
             assertEquals(5L, kotlin.math.abs(transactions.get("p3")!!.amountCents))
             assertEquals(TransactionMessage.SeriesSaved, messenger.shown.single().message)
@@ -1687,7 +1785,7 @@ class TransactionEditViewModelTest : BaseTest() {
 
     @Test
     fun `GIVEN an installment WHEN editing THEN the amount can change`() = runTest {
-        val installment = testTransaction("i1", amountCents = -3_000L, settledOn = null, seriesId = "i")
+        val installment = testTransaction("i1", amountCents = -3_000L, settled = false, seriesId = "i")
             .copy(occurrenceMonth = null, installmentNumber = 1)
         val series = TransactionSeries(
             id = "i", kind = SeriesKind.INSTALLMENT, accountId = "a", categoryId = "food", amountCents = -9_000L,
@@ -1917,7 +2015,7 @@ class TransactionEditViewModelTest : BaseTest() {
             vm.save()
 
             assertEquals(listOf(LocalDate(2026, 6, 14), LocalDate(2026, 7, 14)), vm.installmentDates())
-            assertTrue(transactions.stored.all { it.settledOn == null })
+            assertTrue(transactions.stored.all { !it.settled })
         }
 
     @Test
@@ -1929,7 +2027,7 @@ class TransactionEditViewModelTest : BaseTest() {
             vm.save()
 
             assertEquals(listOf(LocalDate(2026, 6, 15), LocalDate(2026, 7, 15)), vm.installmentDates())
-            assertTrue(transactions.stored.all { it.onNextStatement && it.settledOn == null })
+            assertTrue(transactions.stored.all { it.onNextStatement && !it.settled })
         }
 
     @Test
@@ -1986,7 +2084,7 @@ class TransactionEditViewModelTest : BaseTest() {
 
             assertEquals(listOf(LocalDate(2026, 8, 20), LocalDate(2026, 9, 20)), vm.installmentDates())
             assertEquals(plan.lastDate, vm.installmentDates().last())
-            assertTrue(transactions.stored.all { it.onNextStatement && it.settledOn == null })
+            assertTrue(transactions.stored.all { it.onNextStatement && !it.settled })
         }
 
     @Test
@@ -2137,7 +2235,7 @@ class TransactionEditViewModelTest : BaseTest() {
 
             val first = transactions.stored.single { it.installmentNumber == 1 }
             assertEquals(LocalDate(2026, 5, 28), first.date)
-            assertNotNull(first.settledOn)
+            assertTrue(first.settled)
         }
 
     @Test
@@ -2151,7 +2249,7 @@ class TransactionEditViewModelTest : BaseTest() {
 
             val first = transactions.stored.single { it.installmentNumber == 1 }
             assertEquals(LocalDate(2026, 5, 28), first.date)
-            assertNull(first.settledOn)
+            assertFalse(first.settled)
         }
 
     @Test
@@ -2186,7 +2284,8 @@ class TransactionEditViewModelTest : BaseTest() {
             vm.save()
 
             val first = transactions.stored.minBy { it.installmentNumber!! }
-            assertEquals(first.date, first.settledOn)
+            assertEquals(first.date, first.date)
+            assertTrue(first.settled)
         }
 
     @Test
@@ -2450,7 +2549,7 @@ class TransactionEditViewModelTest : BaseTest() {
     }
 
     @Test
-    fun `GIVEN installments on a future date WHEN the switch is turned on and saved THEN only the first is paid today with its own date`() =
+    fun `GIVEN installments on a future date WHEN the switch is turned on and saved THEN only the first is paid on its own date`() =
         runTest {
             val vm = aheadViewModel()
 
@@ -2459,9 +2558,9 @@ class TransactionEditViewModelTest : BaseTest() {
             vm.save()
 
             val stored = transactions.stored.sortedBy { it.installmentNumber }
-            assertEquals(TEST_TODAY, stored.first().settledOn)
+            assertTrue(stored.first().settled)
             assertEquals(aheadDate, stored.first().date)
-            assertTrue(stored.drop(1).all { it.settledOn == null })
+            assertTrue(stored.drop(1).all { !it.settled })
         }
 
     @Test
@@ -2471,7 +2570,7 @@ class TransactionEditViewModelTest : BaseTest() {
         vm.save()
 
         assertTrue(transactions.stored.isNotEmpty())
-        assertTrue(transactions.stored.all { it.settledOn == null })
+        assertTrue(transactions.stored.all { !it.settled })
     }
 
     @Test
@@ -2509,11 +2608,11 @@ class TransactionEditViewModelTest : BaseTest() {
         vm.save()
 
         assertFalse(vm.uiState.value.form.settled)
-        assertTrue(transactions.stored.all { it.settledOn == null })
+        assertTrue(transactions.stored.all { !it.settled })
     }
 
     @Test
-    fun `GIVEN the first installment going to the next statement WHEN turned on THEN it is paid today and keeps its mark and date`() =
+    fun `GIVEN the first installment going to the next statement WHEN turned on THEN it is paid on its own date and keeps its mark`() =
         runTest {
             val vm = cardViewModel(LocalDate(2026, 6, 28))
             assertTrue(vm.uiState.value.offersSettledChoice)
@@ -2525,8 +2624,8 @@ class TransactionEditViewModelTest : BaseTest() {
             val first = transactions.stored.single { it.installmentNumber == 1 }
             assertTrue(first.onNextStatement)
             assertEquals(LocalDate(2026, 6, 28), first.date)
-            assertEquals(TEST_TODAY, first.settledOn)
-            assertTrue(transactions.stored.filter { it.installmentNumber != 1 }.all { it.settledOn == null })
+            assertTrue(first.settled)
+            assertTrue(transactions.stored.filter { it.installmentNumber != 1 }.all { !it.settled })
         }
 
     @Test
@@ -2551,7 +2650,7 @@ class TransactionEditViewModelTest : BaseTest() {
 
         vm.save()
 
-        assertTrue(transactions.stored.all { it.onNextStatement && it.settledOn == null })
+        assertTrue(transactions.stored.all { it.onNextStatement && !it.settled })
     }
 
     @Test
@@ -2566,14 +2665,14 @@ class TransactionEditViewModelTest : BaseTest() {
             assertTrue(viewModel.uiState.value.form.settled)
             viewModel.save()
 
-            assertEquals(TEST_TODAY, transactions.get("i3")!!.settledOn)
+            assertTrue(transactions.get("i3")!!.settled)
             assertEquals(LocalDate(2026, 7, 10), transactions.get("i3")!!.date)
         }
 
     @Test
     fun `GIVEN a saved pending entry on a future date WHEN repeated in installments THEN the first can be paid ahead`() =
         runTest {
-            transactions.upsert(testTransaction("t1", amountCents = -9_000L, date = aheadDate, settledOn = null))
+            transactions.upsert(testTransaction("t1", amountCents = -9_000L, date = aheadDate, settled = false))
             val viewModel = viewModel(key("t1"))
 
             viewModel.setRepeat(EntryRepeat.Installments)
@@ -2582,7 +2681,7 @@ class TransactionEditViewModelTest : BaseTest() {
             viewModel.setSettled(true)
             viewModel.save()
 
-            assertEquals(TEST_TODAY, transactions.get("t1")!!.settledOn)
+            assertTrue(transactions.get("t1")!!.settled)
             assertEquals(aheadDate, transactions.get("t1")!!.date)
         }
 
@@ -2602,4 +2701,60 @@ class TransactionEditViewModelTest : BaseTest() {
             assertEquals(1_250L, viewModel.uiState.value.form.amount.magnitudeCents)
             assertEquals(listOf(TransactionMessage.ReadFailed), messenger.shown.map { it.message })
         }
+
+    @Test
+    fun `GIVEN a paid yearly entry WHEN saved THEN this and next year exist and undo removes them`() = runTest {
+        val vm = viewModel()
+        vm.fill("5000", EntryRepeat.Yearly)
+
+        vm.save()
+
+        val stored = transactions.stored.sortedBy { it.date }
+        assertEquals(SeriesKind.YEARLY, seriesRepository.stored.single().kind)
+        assertEquals(
+            listOf(TEST_TODAY, TEST_TODAY.plus(1, DateTimeUnit.YEAR), TEST_TODAY.plus(2, DateTimeUnit.YEAR)),
+            stored.map { it.date },
+        )
+        assertTrue(stored.first().settled)
+        assertFalse(stored.last().settled)
+        assertEquals(TransactionMessage.YearlySaved, messenger.shown.single().message)
+        messenger.shown.single().undo!!.invoke()
+        assertTrue(transactions.stored.isEmpty())
+    }
+
+    @Test
+    fun `GIVEN an income WHEN choosing yearly THEN it is accepted and saved as income`() = runTest {
+        val vm = viewModel()
+        vm.setType(TransactionType.INCOME)
+        vm.type("5000")
+        vm.selectCategory(vm.uiState.value.categories.first().id)
+        vm.setRepeat(EntryRepeat.Yearly)
+
+        assertEquals(EntryRepeat.Yearly, vm.uiState.value.form.repeat)
+    }
+
+    @Test
+    fun `GIVEN a paid date two years back WHEN choosing yearly THEN only the other past year is overdue`() = runTest {
+        val vm = viewModel()
+        vm.fill("5000", EntryRepeat.Yearly)
+        val start = TEST_TODAY.minus(2, DateTimeUnit.YEAR)
+
+        vm.setDate(start)
+
+        assertEquals(start, vm.uiState.value.monthlyStart)
+        assertEquals(1, vm.uiState.value.overdueOnCreation)
+    }
+
+    @Test
+    fun `GIVEN a yearly occurrence WHEN editing it THEN the screen knows the series is yearly`() = runTest {
+        val creating = viewModel()
+        creating.fill("5000", EntryRepeat.Yearly)
+        creating.save()
+        val id = transactions.stored.minBy { it.date }.id
+
+        val vm = viewModel(key(id, SeriesEditScope.THIS_ONLY))
+
+        assertEquals(SeriesKind.YEARLY, vm.uiState.value.series?.stored?.kind)
+        assertEquals(false, vm.uiState.value.series?.installment)
+    }
 }

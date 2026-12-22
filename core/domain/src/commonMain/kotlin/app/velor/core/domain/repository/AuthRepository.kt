@@ -11,6 +11,9 @@ interface AuthRepository {
 
     suspend fun signIn(email: String, password: String)
 
+    /** [nonce] is the raw value whose SHA-256 hex digest was sent to Google when the token was requested. */
+    suspend fun signInWithGoogle(idToken: String, nonce: String)
+
     suspend fun signUp(displayName: String, email: String, password: String)
 
     suspend fun resendVerification()

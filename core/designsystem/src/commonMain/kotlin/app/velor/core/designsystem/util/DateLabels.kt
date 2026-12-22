@@ -5,7 +5,9 @@ import app.velor.core.designsystem.resources.Res
 import app.velor.core.designsystem.resources.date_day_month
 import app.velor.core.designsystem.resources.date_day_month_short_year
 import app.velor.core.designsystem.resources.date_day_month_year
-import app.velor.core.designsystem.resources.ledger_today_day
+import app.velor.core.designsystem.resources.day_today
+import app.velor.core.designsystem.resources.day_tomorrow
+import app.velor.core.designsystem.resources.day_yesterday
 import app.velor.core.designsystem.resources.month_full_1
 import app.velor.core.designsystem.resources.month_full_2
 import app.velor.core.designsystem.resources.month_full_3
@@ -33,6 +35,13 @@ import app.velor.core.designsystem.resources.month_short_7
 import app.velor.core.designsystem.resources.month_short_8
 import app.velor.core.designsystem.resources.month_short_9
 import app.velor.core.designsystem.resources.month_with_year
+import app.velor.core.designsystem.resources.weekday_full_fri
+import app.velor.core.designsystem.resources.weekday_full_mon
+import app.velor.core.designsystem.resources.weekday_full_sat
+import app.velor.core.designsystem.resources.weekday_full_sun
+import app.velor.core.designsystem.resources.weekday_full_thu
+import app.velor.core.designsystem.resources.weekday_full_tue
+import app.velor.core.designsystem.resources.weekday_full_wed
 import app.velor.core.designsystem.resources.weekday_short_fri
 import app.velor.core.designsystem.resources.weekday_short_mon
 import app.velor.core.designsystem.resources.weekday_short_sat
@@ -43,6 +52,7 @@ import app.velor.core.designsystem.resources.weekday_short_wed
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.YearMonth
+import kotlinx.datetime.daysUntil
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.getStringArray
 import org.jetbrains.compose.resources.stringArrayResource
@@ -101,6 +111,31 @@ fun shortWeekdayName(day: DayOfWeek): String = stringResource(
 )
 
 @Composable
+fun fullWeekdayName(day: DayOfWeek): String = stringResource(
+    when (day) {
+        DayOfWeek.MONDAY -> Res.string.weekday_full_mon
+        DayOfWeek.TUESDAY -> Res.string.weekday_full_tue
+        DayOfWeek.WEDNESDAY -> Res.string.weekday_full_wed
+        DayOfWeek.THURSDAY -> Res.string.weekday_full_thu
+        DayOfWeek.FRIDAY -> Res.string.weekday_full_fri
+        DayOfWeek.SATURDAY -> Res.string.weekday_full_sat
+        DayOfWeek.SUNDAY -> Res.string.weekday_full_sun
+    }
+)
+
+/** "Today", "Yesterday" or "Tomorrow", or null for the other days. */
+@Composable
+fun relativeDayName(date: LocalDate, today: LocalDate?): String? {
+    val name = when (today?.daysUntil(date)) {
+        -1 -> Res.string.day_yesterday
+        0 -> Res.string.day_today
+        1 -> Res.string.day_tomorrow
+        else -> return null
+    }
+    return stringResource(name)
+}
+
+@Composable
 fun dayLabel(date: LocalDate): String = "${shortWeekdayName(date.dayOfWeek)} ${date.day.toString().padStart(2, '0')}"
 
 /** Day and short month ("28 nov"), for rows whose header does not say the date. */
@@ -113,15 +148,12 @@ private fun shortMonthInText(date: LocalDate): String {
     return stringResource(Res.string.month_short_in_text, name.lowercase(), name)
 }
 
-/** [dayLabel] with the month, and the year when it is not [currentYear]; for lists that span several months. */
+/** The short month of [date] inside a text, with the year when it is not [currentYear]. */
 @Composable
-fun dayMonthLabel(date: LocalDate, currentYear: Int): String {
-    val base = "${dayLabel(date)} ${shortMonthInText(date)}"
-    return if (date.year == currentYear) base else "$base ${date.year}"
+fun monthAndYearInText(date: LocalDate, currentYear: Int): String {
+    val month = shortMonthInText(date)
+    return if (date.year == currentYear) month else "$month ${date.year}"
 }
-
-@Composable
-fun todayLabel(date: LocalDate): String = stringResource(Res.string.ledger_today_day, dayLabel(date).lowercase())
 
 /** Day and month as the language writes them: "12/12" in Portuguese, "12 Dec" in English. */
 @Composable

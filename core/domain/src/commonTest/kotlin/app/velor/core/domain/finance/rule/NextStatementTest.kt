@@ -41,11 +41,11 @@ class NextStatementTest {
         number: Int,
         date: LocalDate,
         marked: Boolean = true,
-        settledOn: LocalDate? = null,
+        settled: Boolean = false,
         accountId: String = "a",
         amount: Long = -10_000L,
     ) = transaction(
-        "p$number", amountCents = amount, date = date, settledOn = settledOn, accountId = accountId,
+        "p$number", amountCents = amount, date = date, settled = settled, accountId = accountId,
         seriesId = "s", installmentNumber = number, onNextStatement = marked,
     )
 
@@ -115,7 +115,7 @@ class NextStatementTest {
 
     @Test
     fun `GIVEN a marked installment paid by hand early WHEN summing THEN it counts in the statement month`() {
-        val item = parcel(1, LocalDate(2026, 12, 20), settledOn = LocalDate(2026, 12, 22))
+        val item = parcel(1, LocalDate(2026, 12, 20), settled = true)
         val ledger = ledger(LocalDate(2026, 12, 26), item)
 
         assertEquals(-10_000L, ledger.balance("a"))
@@ -130,7 +130,7 @@ class NextStatementTest {
         val dates = listOf(LocalDate(2026, 11, 20), LocalDate(2026, 12, 20), LocalDate(2027, 1, 20))
         val plainParcels = dates.mapIndexed { index, date -> parcel(index + 1, date, marked = false) }
         val markedParcels = dates.mapIndexed { index, date ->
-            parcel(index + 1, date, settledOn = LocalDate(2027, 2, 1))
+            parcel(index + 1, date, settled = true)
         }
         val months = (0 until 6).map { LocalDate(2026, 11, 1).plus(it, DateTimeUnit.MONTH).yearMonth }
 
@@ -146,7 +146,7 @@ class NextStatementTest {
         val item = parcel(1, LocalDate(2026, 12, 20), amount = -300_000L)
         val income = transaction(
             "i", type = TransactionType.INCOME, amountCents = 600_000L,
-            date = LocalDate(2026, 12, 25), settledOn = LocalDate(2026, 12, 25),
+            date = LocalDate(2026, 12, 25), settled = true,
         )
         val december = ledger(LocalDate(2026, 12, 26), item, income)
         val january = ledger(LocalDate(2027, 1, 2), item, income)
@@ -158,7 +158,7 @@ class NextStatementTest {
 
     @Test
     fun `GIVEN a marked installment of a foreign card WHEN summing THEN it counts only for that currency`() {
-        val item = parcel(1, LocalDate(2026, 12, 20), accountId = "usd", settledOn = LocalDate(2026, 12, 21))
+        val item = parcel(1, LocalDate(2026, 12, 20), accountId = "usd", settled = true)
         val ledger = ledger(LocalDate(2027, 1, 5), item)
 
         assertEquals(10_000L, ledger.monthSummary(month(2027, 1), "USD").expenseCents)
@@ -186,7 +186,7 @@ class NextStatementTest {
 
     @Test
     fun `GIVEN a marked installment paid early WHEN reading Insights THEN it counts in the statement month`() {
-        val item = parcel(1, LocalDate(2026, 12, 20), settledOn = LocalDate(2026, 12, 22))
+        val item = parcel(1, LocalDate(2026, 12, 20), settled = true)
         val filter = InsightsFilter()
         val inDecember = ledger(LocalDate(2026, 12, 26), item).spendingReport(filter, listOf(food))
         val inJanuary = ledger(LocalDate(2027, 1, 5), item).spendingReport(filter, listOf(food))
@@ -199,7 +199,7 @@ class NextStatementTest {
 
     @Test
     fun `GIVEN a custom period in the purchase month WHEN reading Insights THEN a marked installment stays out`() {
-        val item = parcel(1, LocalDate(2026, 12, 20), settledOn = LocalDate(2026, 12, 22))
+        val item = parcel(1, LocalDate(2026, 12, 20), settled = true)
         val filter = InsightsFilter(
             period = InsightsPeriod.CUSTOM,
             customRange = DateRange(LocalDate(2026, 12, 15), LocalDate(2026, 12, 31)),
@@ -215,7 +215,7 @@ class NextStatementTest {
 
     @Test
     fun `GIVEN a marked installment of the 31st in a short month WHEN drawing the ruler THEN it lands on day 1`() {
-        val item = parcel(1, LocalDate(2026, 1, 31), settledOn = LocalDate(2026, 2, 1))
+        val item = parcel(1, LocalDate(2026, 1, 31), settled = true)
         val shares = ledger(LocalDate(2026, 2, 15), item).dailySpendingShares()
 
         assertEquals(28, shares.size)
@@ -270,13 +270,14 @@ class NextStatementTest {
     @Test
     fun `GIVEN an installment paid by hand WHEN turning the mark on THEN the payment stays`() {
         val parcels = listOf(
-            parcel(1, LocalDate(2026, 3, 20), marked = false, settledOn = LocalDate(2026, 3, 21)),
-            parcel(2, LocalDate(2026, 4, 20), marked = false, settledOn = LocalDate(2026, 4, 25)),
+            parcel(1, LocalDate(2026, 3, 20), marked = false, settled = true),
+            parcel(2, LocalDate(2026, 4, 20), marked = false, settled = true),
         )
 
         val written = plan(parcels, "p2", StatementDirection.NEXT).upserts()
 
-        assertEquals(LocalDate(2026, 4, 25), written.single().settledOn)
+        assertEquals(LocalDate(2026, 4, 20), written.single().date)
+        assertTrue(written.single().settled)
     }
 
     @Test
@@ -352,7 +353,7 @@ class NextStatementTest {
 
     @Test
     fun `GIVEN marked installments WHEN editing this and next to another account THEN pending ones follow the rule`() {
-        val paid = parcel(1, LocalDate(2026, 3, 20), settledOn = LocalDate(2026, 3, 21))
+        val paid = parcel(1, LocalDate(2026, 3, 20), settled = true)
         val parcels = listOf(paid, parcel(2, LocalDate(2026, 4, 20)), parcel(3, LocalDate(2026, 5, 20)))
 
         val written = planOccurrenceEdit(
@@ -430,12 +431,13 @@ class NextStatementTest {
 
     @Test
     fun `GIVEN an installment paid by hand and off the statement WHEN turning the mark off THEN it does not join`() {
-        val paid = parcel(1, LocalDate(2026, 8, 10), settledOn = LocalDate(2026, 8, 12)).copy(autoSettle = false)
+        val paid = parcel(1, LocalDate(2026, 8, 10), settled = true).copy(autoSettle = false)
 
         val moved = plan(listOf(paid), "p1", StatementDirection.PREVIOUS).upserts().single()
 
         assertFalse(moved.autoSettle)
-        assertEquals(LocalDate(2026, 8, 12), moved.settledOn)
+        assertEquals(LocalDate(2026, 8, 10), moved.date)
+        assertTrue(moved.settled)
     }
 
     @Test
@@ -471,7 +473,7 @@ class NextStatementTest {
     @Test
     fun `GIVEN marked and plain pending items WHEN listing what to resolve THEN the order follows the due date`() {
         val marked = parcel(1, LocalDate(2026, 12, 20))
-        val plainPending = transaction("t", date = LocalDate(2027, 1, 10), accountId = "a", settledOn = null)
+        val plainPending = transaction("t", date = LocalDate(2027, 1, 10), accountId = "a", settled = false)
 
         val items = ledger(LocalDate(2027, 1, 15), marked, plainPending).toResolve()
 
@@ -492,7 +494,7 @@ class NextStatementTest {
         val after = ledger(TODAY, parcels[0], *written.toTypedArray())
 
         assertEquals(listOf("p2", "p3", "p4"), written.map { it.id })
-        assertEquals(listOf<LocalDate?>(LocalDate(2026, 4, 20), null, null), written.map { it.settledOn })
+        assertEquals(listOf<LocalDate?>(LocalDate(2026, 4, 20), null, null), written.map { it.date.takeIf { _ -> it.settled } })
         assertEquals(-30_000L, before.balance("a"))
         assertEquals(-20_000L, after.balance("a"))
         assertTrue(after.isSettled(written[0]))

@@ -1,5 +1,6 @@
 package app.velor.feature.home.presentation.ui.home.viewmodel
 
+import app.velor.core.domain.finance.usecase.OverduePayment
 import app.velor.core.ui.interfaces.Intent
 
 internal sealed interface HomeIntent : Intent<HomeIntentReceiver> {
@@ -57,5 +58,13 @@ internal sealed interface HomeIntent : Intent<HomeIntentReceiver> {
 
     data object Launch : HomeIntent {
         override fun execute(intentReceiver: HomeIntentReceiver) = intentReceiver.launch()
+    }
+
+    data class ConfirmOverduePayment(private val payment: OverduePayment) : HomeIntent {
+        override fun execute(intentReceiver: HomeIntentReceiver) = intentReceiver.confirmOverduePayment(payment)
+    }
+
+    data object DismissOverduePayment : HomeIntent {
+        override fun execute(intentReceiver: HomeIntentReceiver) = intentReceiver.dismissOverduePayment()
     }
 }

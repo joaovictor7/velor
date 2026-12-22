@@ -21,6 +21,7 @@ internal data class CategoryInsightUiState(
     val icon: CategoryIcon = CategoryIcon.TAG,
     val editable: Boolean = false,
     val range: DateRange? = null,
+    val shownEnd: LocalDate? = null,
     val accountLabels: List<String> = emptyList(),
     val includePending: Boolean = false,
     val cents: Long = 0L,
@@ -31,6 +32,8 @@ internal data class CategoryInsightUiState(
     val entries: List<LedgerEntry> = emptyList(),
 ) {
     val monthIsOpen get() = today != null && range?.end?.yearMonth == today.yearMonth
+
+    val currentMonthLastDay get() = today?.yearMonth?.lastDay
 
     val wholeMonth
         get() = range?.let {

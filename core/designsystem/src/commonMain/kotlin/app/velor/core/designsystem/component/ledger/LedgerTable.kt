@@ -19,6 +19,7 @@ import app.velor.core.designsystem.component.badge.enums.StatusType
 import app.velor.core.designsystem.component.ledger.enums.LedgerTableLevel
 import app.velor.core.designsystem.component.money.enums.MoneyType
 import app.velor.core.designsystem.theme.VelorTheme
+import kotlinx.datetime.LocalDate
 
 private val tableRadius = VelorTheme.radius.card
 
@@ -52,9 +53,10 @@ private const val HEADER_KEY = "ledger-table-header"
 
 @Composable
 private fun PreviewTable(modifier: Modifier = Modifier) {
+    val today = LocalDate(2026, 12, 18)
     LedgerTable(modifier = modifier) { level ->
         stickyHeader(key = "today", contentType = "today") {
-            LedgerTableTodayDivider(label = "Hoje · sex 18", balanceCents = 163425)
+            LedgerTableDayHeader(date = today, today = today, balanceCents = 163425)
         }
         item(key = "r1", contentType = "row") {
             LedgerTableRow(
@@ -85,7 +87,7 @@ private fun PreviewTable(modifier: Modifier = Modifier) {
             )
         }
         stickyHeader(key = "day-17", contentType = "day") {
-            LedgerTableDayHeader(label = "Qui 17 dez", totalCents = -2150)
+            LedgerTableDayHeader(date = LocalDate(2026, 12, 17), today = today, totalCents = -2150)
         }
         item(key = "r3", contentType = "row") {
             LedgerTableRow(

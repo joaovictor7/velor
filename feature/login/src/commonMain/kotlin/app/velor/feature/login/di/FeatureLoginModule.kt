@@ -4,6 +4,7 @@ import app.velor.core.designsystem.component.toast.ToastCenterMessenger
 import app.velor.core.router.interfaces.NavGraph
 import app.velor.core.ui.util.AsyncTaskUtils
 import app.velor.feature.login.analytic.screen.CheckEmailScreenAnalytic
+import app.velor.feature.login.analytic.screen.ConsentScreenAnalytic
 import app.velor.feature.login.analytic.screen.DevServerScreenAnalytic
 import app.velor.feature.login.analytic.screen.SignInScreenAnalytic
 import app.velor.feature.login.analytic.screen.SignUpNameScreenAnalytic
@@ -12,6 +13,7 @@ import app.velor.feature.login.analytic.screen.UnavailableScreenAnalytic
 import app.velor.feature.login.analytic.screen.WelcomeScreenAnalytic
 import app.velor.feature.login.navigation.NavGraphImpl
 import app.velor.feature.login.presentation.ui.checkemail.viewmodel.CheckEmailViewModel
+import app.velor.feature.login.presentation.ui.consent.viewmodel.ConsentViewModel
 import app.velor.feature.login.presentation.ui.devserver.viewmodel.DevServerViewModel
 import app.velor.feature.login.presentation.ui.lastaccess.LastAccessViewModel
 import app.velor.feature.login.presentation.ui.signin.viewmodel.SignInViewModel
@@ -30,6 +32,10 @@ val featureLoginModule = module {
         WelcomeViewModel(
             analyticSender = get(),
             bffEndpointRepository = get(),
+            googleSignInSupport = get(),
+            legalDocumentsProvider = get(),
+            signInWithGoogleUseCase = get(),
+            messenger = ToastCenterMessenger(get()),
             asyncTaskUtils = AsyncTaskUtils(get(), WelcomeScreenAnalytic),
         )
     }
@@ -70,7 +76,20 @@ val featureLoginModule = module {
         SignUpPasswordViewModel(
             analyticSender = get(),
             signUpUseCase = get(),
+            legalDocumentsProvider = get(),
             asyncTaskUtils = AsyncTaskUtils(get(), SignUpPasswordScreenAnalytic),
+        )
+    }
+    viewModel {
+        ConsentViewModel(
+            analyticSender = get(),
+            observeAuthStateUseCase = get(),
+            acceptConsentsUseCase = get(),
+            signOutUseCase = get(),
+            invalidateSessionUseCase = get(),
+            legalDocumentsProvider = get(),
+            messenger = ToastCenterMessenger(get()),
+            asyncTaskUtils = AsyncTaskUtils(get(), ConsentScreenAnalytic),
         )
     }
     viewModel {

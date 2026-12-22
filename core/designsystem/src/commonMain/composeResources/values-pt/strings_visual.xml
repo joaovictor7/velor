@@ -77,4 +77,23 @@
     <string name="purchase_total_before">antes %1$s</string>
     <string name="status_invoice_of_month">fatura de %1$s</string>
     <string name="status_next_invoice">próxima fatura</string>
+    <string name="section_expanded">expandida</string>
+    <string name="section_collapsed">recolhida</string>
+    <string name="weekday_full_mon">segunda</string>
+    <string name="weekday_full_tue">terça</string>
+    <string name="weekday_full_wed">quarta</string>
+    <string name="weekday_full_thu">quinta</string>
+    <string name="weekday_full_fri">sexta</string>
+    <string name="weekday_full_sat">sábado</string>
+    <string name="weekday_full_sun">domingo</string>
+    <string name="day_today">Hoje</string>
+    <string name="day_yesterday">Ontem</string>
+    <string name="day_tomorrow">Amanhã</string>
+    <string name="day_heading_relative">%1$s, %2$s</string>
+    <string name="day_heading_month">%1$s · %2$s</string>
+    <string name="day_heading_date">%1$s, %2$d de %3$s</string>
+    <string name="overdue_payment_title_paid">Quando foi pago?</string>
+    <string name="overdue_payment_title_received">Quando foi recebido?</string>
+    <string name="overdue_payment_text">%1$s tinha data de %2$s. Se escolher hoje, o lançamento passa para hoje.</string>
+    <string name="overdue_payment_on_date">Em %1$s</string>
 </resources>
