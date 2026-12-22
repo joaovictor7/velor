@@ -2,6 +2,7 @@ package app.velor.feature.root.presentation.ui.root
 
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -217,6 +218,13 @@ private fun RootShell(
                     fadeOut(tween(TAB_EXIT_MILLIS))
             }
         }
+        val tabGestureTransition = remember(reduceMotion) {
+            if (reduceMotion) {
+                EnterTransition.None togetherWith ExitTransition.None
+            } else {
+                EnterTransition.None togetherWith fadeOut(tween(TAB_ENTER_MILLIS, easing = LinearEasing))
+            }
+        }
         CompositionLocalProvider(
             LocalTabReselections provides reselections,
             LocalTabSelector provides tabSelector,
@@ -232,7 +240,7 @@ private fun RootShell(
                 sceneStrategies = sceneStrategies,
                 transitionSpec = { tabTransition },
                 popTransitionSpec = { tabTransition },
-                predictivePopTransitionSpec = { tabTransition },
+                predictivePopTransitionSpec = { tabGestureTransition },
                 entryProvider = provider,
             )
         }

@@ -96,9 +96,9 @@ internal class LedgerViewModel(
         }
     }
 
-    override fun previousMonth() = moveMonth(-1)
+    override fun previousMonth() = selectMonth(_uiState.value.month.minus(1, DateTimeUnit.MONTH))
 
-    override fun nextMonth() = moveMonth(1)
+    override fun nextMonth() = selectMonth(_uiState.value.month.plus(1, DateTimeUnit.MONTH))
 
     override fun selectMonth(month: YearMonth) {
         if (month == _uiState.value.month) return
@@ -188,16 +188,6 @@ internal class LedgerViewModel(
         return Selection(month, filter, "", ScrollRequest(1, target))
     }
 
-    private fun moveMonth(delta: Int) {
-        val month = if (delta < 0) {
-            _uiState.value.month.minus(1, DateTimeUnit.MONTH)
-        } else {
-            _uiState.value.month.plus(1, DateTimeUnit.MONTH)
-        }
-        _uiState.update { it.copy(month = month) }
-        changeSelection { it.copy(month = month) }
-    }
-
     private fun changeSelection(change: (Selection) -> Selection) {
         selection.update { current ->
             val next = change(current)
@@ -271,6 +261,7 @@ internal class LedgerViewModel(
                         hasOtherCurrencies = snapshot.hasOtherCurrencies,
                         today = snapshot.today,
                         items = snapshot.items,
+                        itemsMonth = snapshot.month,
                         monthWide = snapshot.monthWide,
                         scroll = snapshot.scroll,
                     ).refreshOverduePayment()

@@ -2,6 +2,7 @@ package app.velor.shared.presentation.ui.main
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
@@ -13,6 +14,7 @@ import androidx.navigation3.ui.NavDisplay
 import app.velor.core.designsystem.component.scaffold.rememberOpaqueNavEntryDecorator
 import app.velor.core.designsystem.component.toast.ToastCenter
 import app.velor.core.designsystem.component.toast.ToastProvider
+import app.velor.core.designsystem.composition.LocalReduceMotion
 import app.velor.core.designsystem.composition.PrivacyProvider
 import app.velor.core.designsystem.extension.dismissKeyboardOnOutsideTouch
 import app.velor.core.designsystem.theme.VelorTheme
@@ -51,6 +53,8 @@ private fun Navigation(
     val firstNavKey = uiState.firstNavKey ?: return
     val navBackStack = rememberNavGraphBackStack(uiState.navGraphs, firstNavKey)
     val toastCenter = koinInject<ToastCenter>()
+    val reduceMotion = LocalReduceMotion.current
+    val transitions = remember(reduceMotion) { if (reduceMotion) noNavTransitions() else platformNavTransitions() }
     CompositionLocalProvider(LocalMainNavBackStack provides navBackStack) {
         WindowSizeProvider {
             PrivacyProvider(hidden = uiState.hideValues) {
@@ -63,6 +67,9 @@ private fun Navigation(
                             rememberViewModelStoreNavEntryDecorator(),
                             rememberOpaqueNavEntryDecorator(),
                         ),
+                        transitionSpec = transitions.forward,
+                        popTransitionSpec = transitions.pop,
+                        predictivePopTransitionSpec = transitions.predictivePop,
                         entryProvider = entryProvider {
                             uiState.navGraphs.forEach { navGraph ->
                                 navGraph.run { registerEntries() }

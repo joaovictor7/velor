@@ -70,6 +70,7 @@ internal data class LedgerUiState(
     val hasOtherCurrencies: Boolean = false,
     val today: LocalDate? = null,
     val items: List<LedgerListItem> = emptyList(),
+    val itemsMonth: YearMonth? = null,
     val monthWide: Boolean = true,
     val scroll: ScrollRequest = ScrollRequest(1, ScrollTarget.Today),
     val scrollHandled: Int = 0,

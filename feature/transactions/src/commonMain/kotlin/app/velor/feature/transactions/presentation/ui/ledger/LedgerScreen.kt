@@ -55,6 +55,7 @@ import app.velor.core.designsystem.component.scaffold.ContentContainer
 import app.velor.core.designsystem.component.sheet.AdaptiveSheet
 import app.velor.core.designsystem.component.skeleton.LedgerRowSkeleton
 import app.velor.core.designsystem.component.skeleton.Skeleton
+import app.velor.core.designsystem.component.swipe.SwipeBetween
 import app.velor.core.designsystem.component.text.Text
 import app.velor.core.designsystem.component.text.enums.TextVariant
 import app.velor.core.designsystem.component.textfield.SearchField
@@ -107,8 +108,11 @@ import app.velor.feature.transactions.resources.ledger_title
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.launch
+import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.YearMonth
+import kotlinx.datetime.minus
+import kotlinx.datetime.plus
 import kotlinx.datetime.yearMonth
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
@@ -285,13 +289,22 @@ private fun LedgerList(
                 }
             }
         } else {
-            LazyColumn(modifier = Modifier.fillMaxSize(), state = listState) {
-                item(key = "summary", contentType = "summary") {
-                    Summary(uiState = uiState, onExecuteIntent = onExecuteIntent, onPickMonth = onPickMonth)
+            Column(modifier = Modifier.fillMaxSize()) {
+                if (uiState.monthWide) {
+                    Month(
+                        modifier = Modifier.padding(bottom = VelorTheme.spacing.sm),
+                        month = uiState.month,
+                        onExecuteIntent = onExecuteIntent,
+                        onPickMonth = onPickMonth,
+                    )
                 }
-                uiState.items.forEach { item ->
-                    listItem(item = item, uiState = uiState, onExecuteIntent = onExecuteIntent)
-                }
+                SwipeList(
+                    modifier = Modifier.weight(1f).fillMaxWidth(),
+                    uiState = uiState,
+                    listState = listState,
+                    onExecuteIntent = onExecuteIntent,
+                    onPickMonth = onPickMonth,
+                )
             }
         }
         todayAbove?.let { above ->
@@ -318,24 +331,70 @@ internal fun scrollIndexOf(items: List<LedgerListItem>, target: ScrollTarget): I
 }
 
 @Composable
+private fun SwipeList(
+    modifier: Modifier = Modifier,
+    uiState: LedgerUiState,
+    listState: LazyListState,
+    onExecuteIntent: (Intent<LedgerIntentReceiver>) -> Unit,
+    onPickMonth: () -> Unit,
+) {
+    SwipeBetween(
+        modifier = modifier,
+        contentKey = uiState.itemsMonth,
+        previousLabel = fullMonthName(uiState.month.minus(1, DateTimeUnit.MONTH).month.ordinal + 1),
+        nextLabel = fullMonthName(uiState.month.plus(1, DateTimeUnit.MONTH).month.ordinal + 1),
+        enabled = uiState.monthWide && !uiState.searching,
+        onPrevious = { onExecuteIntent(LedgerIntent.PreviousMonth) },
+        onNext = { onExecuteIntent(LedgerIntent.NextMonth) },
+    ) {
+        val follow = Modifier.followsSwipe()
+        LazyColumn(modifier = Modifier.fillMaxSize(), state = listState) {
+            item(key = "summary", contentType = "summary") {
+                Summary(
+                    uiState = uiState,
+                    onExecuteIntent = onExecuteIntent,
+                    onPickMonth = onPickMonth,
+                    withMonth = false,
+                )
+            }
+            uiState.items.forEach { item ->
+                listItem(item = item, modifier = follow, uiState = uiState, onExecuteIntent = onExecuteIntent)
+            }
+        }
+    }
+}
+
+@Composable
+private fun Month(
+    modifier: Modifier = Modifier,
+    month: YearMonth,
+    onExecuteIntent: (Intent<LedgerIntentReceiver>) -> Unit,
+    onPickMonth: () -> Unit,
+) {
+    MonthSwitcher(
+        modifier = modifier,
+        label = monthYearLabel(month),
+        onPrevious = { onExecuteIntent(LedgerIntent.PreviousMonth) },
+        onNext = { onExecuteIntent(LedgerIntent.NextMonth) },
+        onLabelClick = onPickMonth,
+        labelDescription = stringResource(
+            Res.string.ledger_month_description,
+            fullMonthName(month.month.ordinal + 1),
+            month.year,
+        ),
+    )
+}
+
+@Composable
 private fun Summary(
     uiState: LedgerUiState,
     onExecuteIntent: (Intent<LedgerIntentReceiver>) -> Unit,
     onPickMonth: () -> Unit,
+    withMonth: Boolean = true,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.sm)) {
-        if (uiState.monthWide) {
-            MonthSwitcher(
-                label = monthYearLabel(uiState.month),
-                onPrevious = { onExecuteIntent(LedgerIntent.PreviousMonth) },
-                onNext = { onExecuteIntent(LedgerIntent.NextMonth) },
-                onLabelClick = onPickMonth,
-                labelDescription = stringResource(
-                    Res.string.ledger_month_description,
-                    fullMonthName(uiState.month.month.ordinal + 1),
-                    uiState.month.year,
-                ),
-            )
+        if (withMonth && uiState.monthWide) {
+            Month(month = uiState.month, onExecuteIntent = onExecuteIntent, onPickMonth = onPickMonth)
         }
         AmountPair(
             startLabel = stringResource(Res.string.ledger_balance),
@@ -475,6 +534,7 @@ private fun Filters(selected: StatementFilter, onSelect: (StatementFilter) -> Un
 
 private fun LazyListScope.listItem(
     item: LedgerListItem,
+    modifier: Modifier,
     uiState: LedgerUiState,
     onExecuteIntent: (Intent<LedgerIntentReceiver>) -> Unit,
 ) {
@@ -482,6 +542,7 @@ private fun LazyListScope.listItem(
     when (item) {
         is LedgerListItem.DayHeader -> stickyHeader(key = item.key, contentType = contentType) {
             DayHeader(
+                modifier = modifier,
                 date = item.date,
                 today = uiState.today,
                 showMonth = !uiState.monthWide,
@@ -493,6 +554,7 @@ private fun LazyListScope.listItem(
         }
         is LedgerListItem.Entry -> item(key = item.key, contentType = contentType) {
             LedgerEntryRow(
+                modifier = modifier,
                 entry = item.entry,
                 onPay = { onExecuteIntent(LedgerIntent.PayEntry(item.entry.id)) },
                 onMarkPending = { onExecuteIntent(LedgerIntent.MarkEntryPending(item.entry.id)) },
@@ -501,6 +563,7 @@ private fun LazyListScope.listItem(
         }
         is LedgerListItem.GroupHeader -> stickyHeader(key = item.key, contentType = contentType) {
             DayHeader(
+                modifier = modifier,
                 label = groupTitle(item.purchaseMonth),
                 totalCents = item.totalCents,
                 currencyCode = uiState.currencyCode,
@@ -509,6 +572,7 @@ private fun LazyListScope.listItem(
         }
         is LedgerListItem.GroupEntry -> item(key = item.key, contentType = contentType) {
             GroupEntryRow(
+                modifier = modifier,
                 entry = item.entry,
                 onPay = { onExecuteIntent(LedgerIntent.PayEntry(item.entry.id)) },
                 onMarkPending = { onExecuteIntent(LedgerIntent.MarkEntryPending(item.entry.id)) },
@@ -516,10 +580,10 @@ private fun LazyListScope.listItem(
             )
         }
         LedgerListItem.EmptyToday -> item(key = item.key, contentType = contentType) {
-            EmptyLine(stringResource(Res.string.ledger_empty_today))
+            EmptyLine(stringResource(Res.string.ledger_empty_today), modifier = modifier)
         }
         is LedgerListItem.Empty -> item(key = item.key, contentType = contentType) {
-            EmptyLine(emptyText(item.reason))
+            EmptyLine(emptyText(item.reason), modifier = modifier)
         }
     }
 }
@@ -530,9 +594,9 @@ private fun groupTitle(purchaseMonth: YearMonth): String {
 }
 
 @Composable
-private fun EmptyLine(text: String, inset: Dp = VelorTheme.spacing.xxs) {
+private fun EmptyLine(text: String, modifier: Modifier = Modifier, inset: Dp = VelorTheme.spacing.xxs) {
     Text(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .padding(vertical = VelorTheme.spacing.md, horizontal = inset),
         text = text,
