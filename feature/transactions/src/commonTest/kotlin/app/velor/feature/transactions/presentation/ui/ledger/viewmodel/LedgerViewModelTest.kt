@@ -36,6 +36,7 @@ import dev.mokkery.mock
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
@@ -318,6 +319,67 @@ class LedgerViewModelTest : BaseTest() {
         viewModel.scrollHandled(id - 1)
 
         assertEquals(id, viewModel.uiState.value.scrollHandled)
+    }
+
+    @Test
+    fun `GIVEN the month next to the current one WHEN arriving by the arrows THEN the scroll goes to today`() = runTest {
+        val viewModel = viewModel()
+
+        viewModel.previousMonth()
+        assertEquals(ScrollTarget.Top, viewModel.uiState.value.scroll.target)
+        viewModel.nextMonth()
+        assertEquals(ScrollTarget.Today, viewModel.uiState.value.scroll.target)
+
+        viewModel.nextMonth()
+        assertEquals(ScrollTarget.Top, viewModel.uiState.value.scroll.target)
+        viewModel.previousMonth()
+        assertEquals(ScrollTarget.Today, viewModel.uiState.value.scroll.target)
+    }
+
+    @Test
+    fun `GIVEN a month change WHEN observing the states THEN the scroll request arrives with the new items`() = runTest {
+        val viewModel = viewModel()
+        val states = mutableListOf<LedgerUiState>()
+        val collecting = backgroundScope.launch(dispatcher) { viewModel.uiState.collect { states += it } }
+
+        viewModel.previousMonth()
+        viewModel.nextMonth()
+
+        collecting.cancel()
+        val arrivals = states.zipWithNext().filter { (before, after) -> before.scroll.id != after.scroll.id }
+            .map { it.second }
+        assertEquals(listOf(YearMonth(2026, 5), YearMonth(2026, 6)), arrivals.map { it.itemsMonth })
+        assertEquals(listOf(ScrollTarget.Top, ScrollTarget.Today), arrivals.map { it.scroll.target })
+        assertTrue(states.all { state ->
+            val ids = state.items.filterIsInstance<LedgerListItem.Entry>().map { it.entry.id }
+            if (state.itemsMonth == YearMonth(2026, 6)) ids.size == 2 else ids.isEmpty()
+        })
+    }
+
+    @Test
+    fun `GIVEN an empty month WHEN moving to it THEN the items month follows`() = runTest {
+        val viewModel = viewModel()
+        assertEquals(YearMonth(2026, 6), viewModel.uiState.value.itemsMonth)
+
+        viewModel.nextMonth()
+
+        assertTrue(viewModel.uiState.value.items.single() is LedgerListItem.Empty)
+        assertEquals(YearMonth(2026, 7), viewModel.uiState.value.itemsMonth)
+    }
+
+    @Test
+    fun `GIVEN the list shown WHEN paying and undoing or receiving data THEN no new scroll is requested`() = runTest {
+        val viewModel = viewModel()
+        val before = viewModel.uiState.value.scroll.id
+
+        viewModel.payEntry("pending")
+        assertEquals(before, viewModel.uiState.value.scroll.id)
+        messenger.shown.single().undo?.invoke()
+        assertEquals(before, viewModel.uiState.value.scroll.id)
+        transactions.upsert(testTransaction("new"))
+
+        assertTrue("new" in viewModel.entryIds())
+        assertEquals(before, viewModel.uiState.value.scroll.id)
     }
 
     private fun LedgerViewModel.logos() = uiState.value.items

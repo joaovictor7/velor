@@ -348,6 +348,7 @@ class TransactionEditViewModelTest : BaseTest() {
             assertTrue(vm.uiState.value.dayError)
             assertEquals(EntryField.Day, vm.uiState.value.errorFocus?.field)
             assertFalse(vm.uiState.value.keypadVisible)
+            assertFalse(vm.uiState.value.optionsOpen)
             assertTrue(messenger.shown.isEmpty())
         }
 
@@ -1569,6 +1570,102 @@ class TransactionEditViewModelTest : BaseTest() {
         viewModel.setRepeat(EntryRepeat.None)
 
         assertFalse(viewModel.uiState.value.dirty)
+    }
+
+    @Test
+    fun `GIVEN an expense WHEN asking for the options THEN they open and close`() {
+        val vm = viewModel()
+
+        vm.setOptionsVisible(true)
+        assertTrue(vm.uiState.value.optionsOpen)
+        vm.setOptionsVisible(false)
+
+        assertFalse(vm.uiState.value.optionsOpen)
+    }
+
+    @Test
+    fun `GIVEN a transfer or an adjustment WHEN asking for the options THEN they stay closed`() = runTest {
+        seedAdjustment()
+        listOf(
+            viewModel(TransactionEditNavKey(kind = TransactionEntryKind.TRANSFER)),
+            viewModel(key("adj")),
+        ).forEach { vm ->
+            assertEquals(EntryStatus.Ready, vm.uiState.value.status)
+
+            vm.setOptionsVisible(true)
+
+            assertFalse(vm.uiState.value.hasMoreOptions)
+            assertFalse(vm.uiState.value.optionsOpen)
+        }
+    }
+
+    @Test
+    fun `GIVEN a new future entry WHEN single or monthly THEN it stays pending and today it does not`() {
+        listOf(EntryRepeat.None, EntryRepeat.Monthly).forEach { repeat ->
+            val vm = viewModel()
+            vm.setRepeat(repeat)
+            assertFalse(vm.uiState.value.futureStaysPending)
+
+            vm.setDate(TEST_TODAY.plus(3, DateTimeUnit.DAY))
+
+            assertTrue(vm.uiState.value.futureStaysPending)
+        }
+    }
+
+    @Test
+    fun `GIVEN future installments WHEN paid ahead THEN they no longer stay pending`() {
+        val vm = viewModel()
+        vm.fill("10000", EntryRepeat.Installments)
+        vm.setDate(TEST_TODAY.plus(3, DateTimeUnit.DAY))
+        assertTrue(vm.uiState.value.firstInstallmentPaysAhead)
+        assertTrue(vm.uiState.value.futureStaysPending)
+
+        vm.setSettled(true)
+
+        assertTrue(vm.uiState.value.form.settled)
+        assertFalse(vm.uiState.value.futureStaysPending)
+    }
+
+    @Test
+    fun `GIVEN only this occurrence WHEN it is in the future THEN only a pending one stays pending`() = runTest {
+        seedWithPaid()
+        val pending = viewModel(key("p2", SeriesEditScope.THIS_ONLY))
+        pending.setDate(TEST_TODAY.plus(10, DateTimeUnit.DAY))
+        assertTrue(pending.uiState.value.futureStaysPending)
+
+        val paid = viewModel(key("p1", SeriesEditScope.THIS_ONLY))
+        paid.setDate(TEST_TODAY.plus(10, DateTimeUnit.DAY))
+        assertFalse(paid.uiState.value.futureStaysPending)
+    }
+
+    @Test
+    fun `GIVEN this and the next WHEN the occurrence is in the future THEN nothing is said about staying pending`() =
+        runTest {
+            seedWithPaid()
+
+            val vm = viewModel(key("p3", SeriesEditScope.THIS_AND_NEXT))
+
+            assertTrue(vm.uiState.value.dateInFuture)
+            assertFalse(vm.uiState.value.futureStaysPending)
+        }
+
+    @Test
+    fun `GIVEN only a choice from the options WHEN closing THEN it asks before discarding`() {
+        listOf<TransactionEditViewModel.() -> Unit>(
+            { setExcludedFromTotals(true) },
+            { setRepeat(EntryRepeat.Monthly) },
+        ).forEach { choose ->
+            val vm = viewModel()
+            vm.setOptionsVisible(true)
+            vm.choose()
+            vm.setOptionsVisible(false)
+
+            vm.requestClose()
+
+            assertTrue(vm.uiState.value.dirty)
+            assertTrue(vm.uiState.value.formStatus.discardConfirmVisible)
+            assertFalse(vm.uiState.value.formStatus.closed)
+        }
     }
 
     private suspend fun seedAdjustment() {
