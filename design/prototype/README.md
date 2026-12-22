@@ -57,8 +57,18 @@ de layout são feitas aqui e depois levadas ao canvas.
 - **Datas no extrato:** o número do dia é o elemento forte do cabeçalho, alinhado com os ícones; o dia da semana fica ao
   lado, alinhado com os nomes. Hoje tem o número preenchido, e "Hoje", "Ontem" e "Amanhã" aparecem por extenso. O
   cabeçalho do dia visível fica preso no topo ao rolar, no celular e na web.
-- **Escolher mês:** o mês é um botão preenchido com ícone de calendário, entre as setas. Tocar nele abre o ano com os 12 meses (folha no celular, janela junto do botão na web). O mês
-  aberto fica preenchido e o atual, contornado. Fora do mês atual aparece o botão para voltar. As setas continuam iguais.
+- **Mês ou período no cabeçalho (padrão do app):** quando a tela depende de um mês ou período, o controle fica na linha do
+  título, antes das ações, como botão preenchido com ícone de calendário. Nunca ganha linha própria, a não ser que não
+  caiba, nem no celular nem na janela larga. As setas só aparecem onde se anda mês a mês. Hoje: Extrato (mês) e
+  Análises (período, que some na aba Fluxo, onde não vale). Tela que só mostra o mês, sem trocar, usa o título.
+  O período não vira chip nem conta no número do filtro: o botão já o mostra, e o "Limpar" da folha volta para o mês
+  atual.
+- **Entrada ou saída:** escolher o tipo usa sempre o seletor do Lançar, com a seta e a cor do tipo. Vale também para criar
+  e editar categoria.
+- **Escolher mês:** o mês é um botão preenchido com ícone de calendário, entre as setas. No celular fica na linha do
+  título, abreviado ("Dez"; em outro ano, "Jan 2027"), e só desce para a própria linha se não couber. Tocar nele abre o
+  ano com os 12 meses (folha no celular, janela junto do botão na web). O mês aberto fica preenchido e o atual,
+  contornado. Fora do mês atual aparece o botão para voltar. As setas continuam iguais.
 - **Livre por dia:** o cartão diz só "por 14 dias". Ao tocar, uma folha (no computador, uma janela) mostra a conta: o que
   entrou, falta receber, saiu e falta pagar no mês, a sobra prevista e a divisão pelos dias, contando hoje. O saldo das
   contas não entra.

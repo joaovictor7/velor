@@ -122,9 +122,9 @@ internal fun AccountEditScreen(
     uiState: AccountEditUiState,
     onExecuteIntent: (Intent<AccountEditIntentReceiver>) -> Unit = {},
     onBack: () -> Unit = {},
-    onDeleted: () -> Unit = {},
+    onLeaveAccount: () -> Unit = {},
 ) {
-    LaunchedEffect(uiState.deleted) { if (uiState.deleted) onDeleted() }
+    LaunchedEffect(uiState.leaving) { if (uiState.leaving) onLeaveAccount() }
     FormScaffold(
         title = stringResource(if (uiState.isNew) Res.string.edit_title_new else Res.string.edit_title_edit),
         status = uiState.formStatus,

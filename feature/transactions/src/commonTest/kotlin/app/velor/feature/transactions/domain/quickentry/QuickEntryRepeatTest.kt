@@ -121,7 +121,7 @@ class QuickEntryRepeatTest {
     }
 
     @Test
-    fun `GIVEN five groups WHEN searching THEN the 3 most recent come newest first`() {
+    fun `GIVEN five groups WHEN searching THEN the 2 most recent come newest first`() {
         val names = listOf("um", "dois", "tres", "quatro", "cinco")
         val stored = names.mapIndexed { index, name ->
             entry("t$index", "Lanche $name", date = LocalDate(2026, 6, index + 1))
@@ -129,7 +129,7 @@ class QuickEntryRepeatTest {
 
         val result = findRepeatableEntries("lanche", qeContext(transactions = stored))
 
-        assertEquals(listOf("Lanche cinco", "Lanche quatro", "Lanche tres"), result.map { it.description })
+        assertEquals(listOf("Lanche cinco", "Lanche quatro"), result.map { it.description })
     }
 
     @Test

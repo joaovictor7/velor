@@ -314,6 +314,32 @@ class TransactionEditCurrencyTest : BaseTest() {
     }
 
     @Test
+    fun `GIVEN both amounts WHEN the keypad closes and reopens THEN both stay and typing goes on from them`() {
+        val vm = transferToDollars()
+        vm.type("54000")
+        vm.setCounterAmountTargeted(true)
+        vm.type("1000")
+
+        vm.setKeypadVisible(false)
+
+        assertFalse(vm.uiState.value.keypadVisible)
+        assertFalse(vm.uiState.value.counterTargeted)
+        assertEquals(54_000L, vm.uiState.value.form.amount.magnitudeCents)
+        assertEquals(1000L, vm.uiState.value.form.counterAmount.magnitudeCents)
+
+        vm.setKeypadVisible(true)
+
+        assertTrue(vm.uiState.value.keypadVisible)
+        assertEquals(54_000L, vm.uiState.value.form.amount.magnitudeCents)
+        assertEquals(1000L, vm.uiState.value.form.counterAmount.magnitudeCents)
+        vm.type("0")
+        assertEquals(540_000L, vm.uiState.value.form.amount.magnitudeCents)
+        vm.setCounterAmountTargeted(true)
+        vm.type("0")
+        assertEquals(10_000L, vm.uiState.value.form.counterAmount.magnitudeCents)
+    }
+
+    @Test
     fun `GIVEN both amounts WHEN the accounts are swapped THEN the amounts go with them`() {
         val vm = transferToDollars()
         vm.type("54000")

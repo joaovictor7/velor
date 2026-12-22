@@ -26,6 +26,9 @@ import app.velor.core.domain.finance.rule.previewTransfer
 import app.velor.core.domain.finance.rule.occurrencePaymentAfterEdit
 import app.velor.core.router.navkey.transactions.SeriesEditScope
 import app.velor.core.ui.util.FormStatus
+import app.velor.feature.transactions.domain.quickentry.QuickEntryDraft
+import app.velor.feature.transactions.domain.quickentry.QuickEntryOrigin
+import app.velor.feature.transactions.domain.quickentry.RepeatableEntry
 import kotlinx.datetime.LocalDate
 
 internal enum class EntryStatus { Loading, Ready, NoAccounts, NotFound, NotEditable, Failed }
@@ -35,8 +38,13 @@ internal enum class EntryPicker { Category, Account, From, To, Installments }
 private const val CATEGORY_TILE_LIMIT = 8
 private const val CATEGORY_LEAD_FROM = 4
 
-private fun QuickPiece.carriesNews() = this !is QuickPiece.Description &&
-    !(this is QuickPiece.Type && type == TransactionType.EXPENSE)
+private fun QuickPiece.carriesNews(form: EntryForm, draft: QuickEntryDraft) = when (this) {
+    is QuickPiece.Description -> false
+    is QuickPiece.Type -> type != form.type && type != TransactionType.EXPENSE
+    is QuickPiece.Category -> id != form.categoryId
+    is QuickPiece.Account -> id != form.accountId || draft.accountId?.origin == QuickEntryOrigin.WRITTEN
+    is QuickPiece.Amount, is QuickPiece.Installments, is QuickPiece.Counter, is QuickPiece.Date -> true
+}
 
 internal enum class SaveIssue {
     Mismatch, UnexpectedCounterAmount, FutureSettlement, NothingPending, AmountTooLarge, UnreadableRecords
@@ -468,10 +476,12 @@ internal data class TransactionEditUiState(
                 categoryFlow = { id -> categories.firstOrNull { it.id == id }?.flow },
                 defaultCounter = { accountId -> onlyOtherAccountId(selectableAccounts.map { it.id }, accountId) },
             ).takeIf { merge ->
-                merge.pieces.any { it.carriesNews() } || merge.warnings.isNotEmpty() ||
+                merge.pieces.any { it.carriesNews(form, draft) } || merge.warnings.isNotEmpty() ||
                     draft.warnings.isNotEmpty()
             }
         }
+
+    val repeatSuggestions get() = quick.repeats.filter(::repeatChangesEntry)
 
     fun account(id: String?) = accounts.firstOrNull { it.id == id }
 

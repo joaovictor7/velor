@@ -151,7 +151,7 @@ body{margin:0}
   <div class="hd">
     <h1 class="t1">Análises</h1>
     <div style="display:flex;gap:6px;align-items:center">
-      <button class="b" onClick="{{openFilt}}" style="height:44px;padding:0 12px;border-radius:14px;border:1px solid var(--line);display:flex;align-items:center;gap:6px;font-size:14px;font-weight:600">{{perLabel}}<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+      <sc-if value="{{anaCat}}" hint-placeholder-val="{{ true }}"><button class="b" aria-label="{{perLabel}}. Escolher período" aria-haspopup="dialog" onClick="{{openFilt}}" style="height:36px;display:flex;align-items:center;gap:6px;padding:0 12px 0 10px;border-radius:12px;background:var(--sf2);font-size:14px;font-weight:600;white-space:nowrap"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"/></svg>{{perLabel}}</button></sc-if>
       <button class="b ib" aria-label="Filtros" onClick="{{openFilt}}" style="position:relative;background:{{filtBtnBg}};color:{{filtBtnFg}};border-color:{{filtBtnBd}}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>
         <sc-if value="{{hasFilt}}" hint-placeholder-val="{{ false }}"><span class="m" style="position:absolute;top:-6px;right:-6px;min-width:20px;height:20px;border-radius:10px;background:var(--exp);color:#FFFFFF;font-size:11px;font-weight:600;display:flex;align-items:center;justify-content:center">{{filtCount}}</span></sc-if></button>
     </div>
@@ -376,7 +376,7 @@ body{margin:0}
     <button class="b" onClick="{{ed.save}}" style="height:44px;padding:0 4px;font-size:15px;font-weight:700;color:var(--acc);opacity:{{ed.op}}">Salvar</button>
   </div>
   <div style="display:flex;flex-direction:column;align-items:center;gap:10px;padding:12px 0 4px"><span class="sg" style="width:72px;height:72px;border-radius:22px;font-size:22px;background:var(--pri);color:var(--onPri)"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ed.ic}}"/></svg></span><span style="font-size:20px;font-weight:700">{{ed.n}}</span></div>
-  <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));background:var(--sf2);border-radius:14px;padding:4px"><sc-for list="{{ed.tipos}}" as="a" hint-placeholder-count="2"><button class="b" onClick="{{a.pick}}" style="height:38px;border-radius:11px;text-align:center;font-size:14px;font-weight:600;background:{{a.bg}};color:{{a.fg}}">{{a.label}}</button></sc-for></div>
+  <div role="group" aria-label="Tipo" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));background:var(--sf2);border-radius:16px;padding:4px"><sc-for list="{{ed.tipos}}" as="t" hint-placeholder-count="2"><button class="b" aria-pressed="{{t.on}}" onClick="{{t.pick}}" style="height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;gap:4px;font-size:13px;font-weight:600;background:{{t.bg}};color:{{t.fg}}"><span style="display:flex;color:{{t.ifg}}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{t.ic}}"/></svg></span>{{t.label}}</button></sc-for></div>
   <label style="display:flex;flex-direction:column;gap:8px"><span class="k">Nome</span><input class="in" value="{{ed.nRaw}}" onChange="{{ed.setN}}" placeholder="Ex.: Pets"></label>
   <div style="display:flex;flex-direction:column;gap:8px"><span class="k">Ícone</span><div role="radiogroup" aria-label="Ícone" style="display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px"><sc-for list="{{ed.grid}}" as="g" hint-placeholder-count="24"><button class="b" role="radio" aria-checked="{{g.on}}" aria-label="{{g.n}}" onClick="{{g.pick}}" style="height:48px;border-radius:12px;display:flex;align-items:center;justify-content:center;background:{{g.bg}};color:{{g.fg}}"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{g.ic}}"/></svg></button></sc-for></div></div>
   <sc-if value="{{ed.editing}}" hint-placeholder-val="{{ false }}"><div style="display:flex;flex-direction:column;gap:4px;border-top:1px solid var(--line);padding-top:16px"><button class="b" onClick="{{ed.close}}" style="height:44px;font-size:15px;font-weight:600;color:var(--exp)">Excluir categoria</button><span style="font-size:12px;color:var(--mut)">Os lançamentos dela passam para Outros.</span></div></sc-if>
@@ -1311,7 +1311,7 @@ class Component extends DCLogic {
     const vizSoma = viz.reduce((q, x) => q + x.v, 0);
     const gx = { x: ar ? 'translateX(' + ar + 'px)' : 'none', antT: vT(vk - 1), proxT: vT(vk + 1), antO: gA.O, antBd: gA.Bd, antBg: gA.Bg, antFg: gA.Fg, proxO: gP.O, proxBd: gP.Bd, proxBg: gP.Bg, proxFg: gP.Fg };
     const irMes = (k) => set({ mes: ((k % 12) + 12) % 12, mesA: Math.floor(k / 12), mpOn: false, mpY: null, dia: null });
-    const mp = { open: !!s.mpOn, t: my === 2026 ? MES[mi] : MES[mi].slice(0, 3) + ' ' + my, tw: MES[mi].slice(0, 3).toUpperCase() + ' ' + my, aria: MES[mi] + ' de ' + my + '. Escolher mês',
+    const mp = { open: !!s.mpOn, t: MES[mi].slice(0, 3) + (my === 2026 ? '' : ' ' + my), tw: MES[mi].slice(0, 3).toUpperCase() + ' ' + my, aria: MES[mi] + ' de ' + my + '. Escolher mês',
       show: () => set({ mpOn: true, mpY: my }), close: () => set({ mpOn: false, mpY: null }), prev: () => irMes(my * 12 + mi - 1), next: () => irMes(my * 12 + mi + 1),
       y: pY, prevY: () => set({ mpY: pY - 1 }), nextY: () => set({ mpY: pY + 1 }), away: !emDez, now: () => irMes(2026 * 12 + 11), vazio: !emDez && !viz.length, vazioT: 'Nenhum lançamento em ' + MES[mi].toLowerCase() + (my === 2026 ? '' : ' de ' + my) + '.', left: '0px',
       ms: MES.map((m, k) => { const on = k === mi && pY === my, hj = k === 11 && pY === 2026; return { t: m.slice(0, 3), aria: m + ' de ' + pY + (hj ? ', mês atual' : ''), on: on ? 'true' : 'false', bg: on ? c.pri : 'transparent', fg: on ? c.onPri : hj ? c.acc : c.ink, bd: on ? c.pri : hj ? c.acc : c.line, pick: () => irMes(pY * 12 + k) }; }) };
@@ -1347,7 +1347,6 @@ class Component extends DCLogic {
     const totDl = dl(tot - futSum, prevTot);
     const insights = this.changes(saidas.map((k) => futBy[k.id] ? Object.assign({}, k, { v: k.v - futBy[k.id] }) : k), prev, c, h, (id) => () => set({ screen: 'catDet', catDet: id })), cmp = fac === 1, cmpPrev = cmp && prevTot > 0;
     const activeChips = [];
-    if (s.fPer !== 'mes') activeChips.push({ label: perLabels[s.fPer], clear: () => set({ fPer: 'mes' }) });
     s.fAcc.forEach((id) => activeChips.push({ label: accOf(id).sn, clear: () => set({ fAcc: this.state.fAcc.filter((x) => x !== id) }) }));
     if (s.fSt === 'conf') activeChips.push({ label: 'Só confirmados', clear: () => set({ fSt: 'tudo' }) });
     const hasFilt = activeChips.length > 0;
@@ -1410,7 +1409,7 @@ class Component extends DCLogic {
     const ed = { title: edd.id ? 'Editar categoria' : 'Nova categoria', n: edd.n || 'Nome da categoria', nRaw: edd.n, ic: lib[edIc], editing: !!edd.id, op: edd.n ? 1 : .4,
       setN: (e) => upEd({ n: e.target.value }),
       grid: Object.keys(lib).map((g) => ({ n: libN[g], ic: lib[g], on: g === edIc ? 'true' : 'false', bg: g === edIc ? c.pri : c.sf2, fg: g === edIc ? c.onPri : c.ink, pick: () => upEd({ i: g }) })),
-      tipos: [['saida', 'Saída'], ['entrada', 'Entrada']].map(([id, label]) => Object.assign({ label, pick: () => upEd({ tipo: id }) }, seg(edd.tipo === id))),
+      tipos: [['saida', 'Saída'], ['entrada', 'Entrada']].map(([id, label]) => { const on = edd.tipo === id, col = this.typeCol(c, id); return { label, ic: this.typeIcons()[id], on: on ? 'true' : 'false', bg: on ? col : 'transparent', fg: on ? c.onType : c.ink, ifg: on ? c.onType : col, pick: () => upEd({ tipo: id }) }; }),
       close: () => set({ screen: s.edBack }),
       save: () => {
         if (!edd.n) return;

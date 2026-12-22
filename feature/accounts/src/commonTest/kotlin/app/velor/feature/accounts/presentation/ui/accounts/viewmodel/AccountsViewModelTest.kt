@@ -6,6 +6,7 @@ import app.velor.core.domain.finance.model.FinancialAccount
 import app.velor.core.domain.finance.model.InstitutionCatalog
 import app.velor.core.domain.finance.repository.FinancialAccountRepository
 import app.velor.core.domain.finance.repository.InstitutionRepository
+import app.velor.core.domain.finance.usecase.ArchiveAccountUseCase
 import app.velor.core.domain.finance.usecase.ObserveLedgerUseCase
 import app.velor.core.router.model.NavigationModel
 import app.velor.core.router.navkey.accounts.AccountDetailNavKey
@@ -462,4 +463,45 @@ class AccountsViewModelTest : BaseTest() {
         assertNull(viewModel.uiState.value.archivedExpandedChoice)
         assertTrue(viewModel.uiState.value.archivedExpanded)
     }
+
+    @Test
+    fun `GIVEN an archived account WHEN the archive is undone THEN it returns to its place and the totals follow`() =
+        runTest {
+            accounts.upsert(testAccount("a", name = "Alfa", openingBalanceCents = 1_000L))
+            accounts.upsert(testAccount("b", name = "Beta", openingBalanceCents = 2_000L))
+            accounts.upsert(testAccount("c", name = "Gama", openingBalanceCents = 4_000L))
+            val viewModel = viewModel()
+
+            val outcome = ArchiveAccountUseCase(accounts, clock)("b") as ArchiveAccountUseCase.Outcome.Archived
+
+            assertEquals(listOf("Alfa", "Gama"), viewModel.uiState.value.active.map { it.name })
+            assertEquals(listOf("Beta"), viewModel.uiState.value.archived.map { it.name })
+            assertEquals(5_000L, viewModel.uiState.value.totalBalanceCents)
+
+            outcome.undo()
+
+            val state = viewModel.uiState.value
+            assertEquals(listOf("Alfa", "Beta", "Gama"), state.active.map { it.name })
+            assertTrue(state.archived.isEmpty())
+            assertEquals(7_000L, state.totalBalanceCents)
+            assertEquals(7_000L, state.totalForecastCents)
+        }
+
+    @Test
+    fun `GIVEN a deleted archived account WHEN the delete is undone THEN it goes back to the archived ones`() =
+        runTest {
+            accounts.upsert(testAccount("a", name = "Alfa", openingBalanceCents = 1_000L))
+            accounts.upsert(testAccount("old", name = "Antiga", openingBalanceCents = 2_000L, archived = true))
+            val viewModel = viewModel()
+
+            accounts.delete("old", clock.now())
+            assertTrue(viewModel.uiState.value.archived.isEmpty())
+
+            accounts.restore("old", clock.now())
+
+            val state = viewModel.uiState.value
+            assertEquals(listOf("Antiga"), state.archived.map { it.name })
+            assertEquals(listOf("Alfa"), state.active.map { it.name })
+            assertEquals(1_000L, state.totalBalanceCents)
+        }
 }

@@ -24,6 +24,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import app.velor.core.designsystem.extension.keepOpenOnTouch
 import app.velor.core.designsystem.component.amount.AmountDisplay
 import app.velor.core.designsystem.component.amount.AmountField
 import app.velor.core.designsystem.component.button.Button
@@ -146,7 +147,10 @@ internal fun CounterAmountField(
             fieldRequester.bringIntoView()
         }
     }
-    Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs)) {
+    Column(
+        modifier = Modifier.keepOpenOnTouch(showKeypad),
+        verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs),
+    ) {
         AmountField(
             modifier = Modifier.bringIntoViewRequester(fieldRequester),
             label = stringResource(Res.string.tx_counter_amount_label, name),

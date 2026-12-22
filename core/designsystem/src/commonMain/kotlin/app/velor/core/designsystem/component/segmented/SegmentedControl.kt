@@ -21,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -39,7 +40,10 @@ private const val DISABLED_ALPHA = 0.4f
 private val containerPadding = VelorTheme.spacing.xxs
 private val segmentHeight = VelorTheme.sizing.controlSm
 
-/** Option of a [SegmentedControl]; [description] is required for the screen reader when there is no [text]. */
+/**
+ * Option of a [SegmentedControl]; [description] is required for the screen reader when there is no [text].
+ * [selectedColor] is a flow color: it fills the option when selected and tints only its icon when not.
+ */
 class SegmentedOption(
     val text: String? = null,
     val icon: DrawableResource? = null,
@@ -111,16 +115,22 @@ fun SegmentedControl(
 private fun RowScope.Segment(option: SegmentedOption, selected: Boolean, enabled: Boolean, onSelect: () -> Unit) {
     val colors = VelorTheme.colors
     val shape = RoundedCornerShape(VelorTheme.radius.medium)
+    val colored = option.selectedColor.isSpecified
+    val background = when {
+        !selected -> Color.Transparent
+        colored -> option.selectedColor
+        else -> colors.surface
+    }
     val content = when {
-        !selected -> colors.muted
-        option.selectedColor != Color.Unspecified -> option.selectedColor
-        else -> colors.ink
+        selected && colored -> colors.onFlow
+        selected || colored -> colors.ink
+        else -> colors.muted
     }
     Box(
         modifier = Modifier
             .weight(1f)
             .defaultMinSize(minHeight = segmentHeight)
-            .background(if (selected) colors.surface else Color.Transparent, shape)
+            .background(background, shape)
             .clip(shape)
             .selectable(selected = selected, enabled = enabled, role = Role.RadioButton, onClick = onSelect)
             .then(
@@ -141,7 +151,7 @@ private fun RowScope.Segment(option: SegmentedOption, selected: Boolean, enabled
                     modifier = Modifier.size(VelorTheme.sizing.iconSm),
                     painter = painterResource(option.icon),
                     contentDescription = null,
-                    tint = content,
+                    tint = if (colored && !selected) option.selectedColor else content,
                 )
             }
             if (option.text != null) {
@@ -183,7 +193,11 @@ private fun Preview() {
                         icon = Res.drawable.ic_flow_income,
                         selectedColor = VelorTheme.colors.flowIncome,
                     ),
-                    SegmentedOption(icon = Res.drawable.ic_flow_expense, description = "Saída"),
+                    SegmentedOption(
+                        text = "Saída",
+                        icon = Res.drawable.ic_flow_expense,
+                        selectedColor = VelorTheme.colors.flowExpense,
+                    ),
                 ),
                 selectedIndex = 0,
             ) { }

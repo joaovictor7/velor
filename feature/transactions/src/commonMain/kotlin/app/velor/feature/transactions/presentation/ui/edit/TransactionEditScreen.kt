@@ -32,6 +32,8 @@ import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.tooling.preview.PreviewLightDark
+import app.velor.core.designsystem.extension.dismissOnOutsideTouch
+import app.velor.core.designsystem.extension.keepOpenOnTouch
 import app.velor.core.designsystem.component.amount.AmountKeypad
 import app.velor.core.designsystem.component.button.Button
 import app.velor.core.designsystem.component.button.IconButton
@@ -67,6 +69,7 @@ import app.velor.core.domain.finance.model.TransactionType
 import app.velor.core.router.model.NavigationModel
 import app.velor.core.ui.interfaces.Intent
 import app.velor.core.ui.util.UiEventsObserver
+import app.velor.feature.transactions.domain.quickentry.RepeatableEntry
 import app.velor.feature.transactions.presentation.ui.edit.viewmodel.AccountOption
 import app.velor.feature.transactions.presentation.ui.edit.viewmodel.CategoryOption
 import app.velor.feature.transactions.presentation.ui.edit.viewmodel.SaveIssue
@@ -165,6 +168,7 @@ internal fun TransactionEditScreen(
     }
     val focusManager = LocalFocusManager.current
     val quickPreview = uiState.quickPreview
+    val repeatSuggestions = uiState.repeatSuggestions
     val flow = uiState.amountFlow()
     val imeOpen = WindowInsets.ime.getBottom(LocalDensity.current) > 0
     val saveButton: @Composable () -> Unit = {
@@ -181,7 +185,7 @@ internal fun TransactionEditScreen(
             },
         )
     }
-    val typingQuick = imeOpen && (quickPreview != null || uiState.quick.repeats.isNotEmpty())
+    val typingQuick = imeOpen && (quickPreview != null || repeatSuggestions.isNotEmpty())
     val keypad: @Composable (Modifier) -> Unit = { keypadModifier ->
         AmountKeypad(
             modifier = keypadModifier,
@@ -205,11 +209,19 @@ internal fun TransactionEditScreen(
     } else {
         { ContentContainer(maxWidth = VelorTheme.sizing.maxWidthContent, header = header) }
     }
-    AppScaffold(topBar = topBar) {
+    val dismissKeypad = Modifier.dismissOnOutsideTouch(
+        isOpen = { ready && uiState.keypadVisible },
+        onDismiss = { onExecuteIntent(TransactionEditIntent.SetKeypadVisible(false)) },
+        scrollDismisses = { !(compactHeight && showKeypad) },
+    )
+    AppScaffold(modifier = dismissKeypad, topBar = topBar) {
         ContentContainer(modifier = Modifier.fillMaxSize().imePadding(), maxWidth = VelorTheme.sizing.maxWidthContent) {
             Column(modifier = Modifier.fillMaxSize()) {
                 if (ready && uiState.keypadVisible) {
-                    Box(modifier = Modifier.padding(bottom = VelorTheme.spacing.md)) {
+                    Box(
+                        modifier = Modifier.fillMaxWidth().keepOpenOnTouch(showKeypad)
+                            .padding(bottom = VelorTheme.spacing.md),
+                    ) {
                         AmountSection(
                             uiState = uiState,
                             requester = errorScroll.getValue(EntryField.Amount),
@@ -234,12 +246,13 @@ internal fun TransactionEditScreen(
                 ) {
                     if (headerInScroll) HeaderSlot(header)
                     Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.md)) {
-                        if (ready && compactHeight && showKeypad) keypad(Modifier)
+                        if (ready && compactHeight && showKeypad) keypad(Modifier.keepOpenOnTouch())
                         when (uiState.status) {
                             EntryStatus.Loading -> Unit
                             EntryStatus.Ready -> EntryBody(
                                 uiState = uiState,
                                 quickPreview = quickPreview,
+                                repeatSuggestions = repeatSuggestions,
                                 errorScroll = errorScroll,
                                 showKeypad = showKeypad,
                                 counterOnTop = counterOnTop,
@@ -272,8 +285,10 @@ internal fun TransactionEditScreen(
                     }
                 }
                 if (ready && !compactHeight && !typingQuick) {
-                    if (showKeypad) keypad(Modifier.padding(top = VelorTheme.spacing.sm))
-                    saveButton()
+                    Column(modifier = Modifier.keepOpenOnTouch(showKeypad)) {
+                        if (showKeypad) keypad(Modifier.padding(top = VelorTheme.spacing.sm))
+                        saveButton()
+                    }
                 }
             }
         }
@@ -372,6 +387,7 @@ private fun EntryHeader(
 private fun EntryBody(
     uiState: TransactionEditUiState,
     quickPreview: QuickEntryMerge?,
+    repeatSuggestions: List<RepeatableEntry>,
     errorScroll: Map<EntryField, BringIntoViewRequester>,
     showKeypad: Boolean,
     counterOnTop: Boolean,
@@ -431,8 +447,8 @@ private fun EntryBody(
                 inputTransformation = textLimit(FinanceLimits.DESCRIPTION_MAX_LENGTH).then(capitalizeFirstLetter()),
             )
         }
-        if (uiState.quick.repeats.isNotEmpty()) {
-            RepeatEntryCards(uiState = uiState, entries = uiState.quick.repeats, onExecuteIntent = onExecuteIntent)
+        if (repeatSuggestions.isNotEmpty()) {
+            RepeatEntryCards(uiState = uiState, entries = repeatSuggestions, onExecuteIntent = onExecuteIntent)
         }
         if (quickPreview != null) {
             QuickEntryCard(uiState = uiState, preview = quickPreview, onExecuteIntent = onExecuteIntent)

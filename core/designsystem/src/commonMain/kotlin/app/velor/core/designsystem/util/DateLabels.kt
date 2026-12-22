@@ -94,6 +94,13 @@ fun fullMonthName(month: Int): String = stringResource(
     }
 )
 
+/** Short month name for tight places: "Dez" in [currentYear] and "Jan 2027" in the others. */
+@Composable
+fun shortMonthLabel(month: YearMonth, currentYear: Int?): String {
+    val name = shortMonthName(month.month.ordinal + 1)
+    return if (month.year == currentYear) name else "$name ${month.year}"
+}
+
 @Composable
 fun monthYearLabel(month: YearMonth): String = "${shortMonthName(month.month.ordinal + 1).uppercase()} ${month.year}"
 

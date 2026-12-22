@@ -49,10 +49,10 @@ import kotlin.test.assertTrue
 class TransactionEditRepeatTest : BaseTest() {
 
     private val accounts = FakeFinancialAccountRepository(
-        listOf(testAccount("a", "Alfa"), testAccount("b", "Beta")),
+        listOf(testAccount("a", "Alfa"), testAccount("b", "Beta"), testAccount("c", "Gama")),
     )
     private val categories = FakeCategoryRepository(
-        listOf(testCategory("food"), testCategory("pay", CategoryFlow.INCOME)),
+        listOf(testCategory("food"), testCategory("home"), testCategory("pay", CategoryFlow.INCOME)),
     )
     private val transactions = FakeFinancialTransactionRepository()
     private val seriesRepository = FakeTransactionSeriesRepository(transactions = transactions)
@@ -253,4 +253,110 @@ class TransactionEditRepeatTest : BaseTest() {
         vm.setDescription("Mercado zon")
         assertEquals(1, vm.repeats.size)
     }
+
+    private val TransactionEditViewModel.suggestions get() = uiState.value.repeatSuggestions
+
+    private fun TransactionEditViewModel.fillLikeMarket(
+        accountId: String = "b",
+        categoryId: String = "food",
+        digits: String = "5000",
+        description: String = "Mercado zona",
+    ) {
+        selectAccount(accountId)
+        selectCategory(categoryId, fromTile = true)
+        type(digits)
+        setDescription(description)
+    }
+
+    private suspend fun storeReserve() = transactions.upsert(
+        testTransaction(
+            "t1",
+            accountId = "a",
+            categoryId = null,
+            amountCents = -20_000L,
+            type = TransactionType.TRANSFER,
+            counterAccountId = "b",
+            date = oldDay,
+        ).copy(description = "reserva"),
+    )
+
+    @Test
+    fun `GIVEN a form equal to a past entry WHEN its description is typed THEN no past card shows`() = runTest {
+        storeMarket()
+        val vm = viewModel()
+
+        vm.fillLikeMarket()
+
+        assertEquals(1, vm.repeats.size)
+        assertTrue(vm.suggestions.isEmpty())
+        vm.setDescription("Mercado zona ")
+        assertEquals(1, vm.repeats.size)
+        assertTrue(vm.suggestions.isEmpty())
+    }
+
+    @Test
+    fun `GIVEN a form with another account WHEN the description is typed THEN the past card shows`() = runTest {
+        storeMarket()
+        val vm = viewModel()
+
+        vm.fillLikeMarket(accountId = "a")
+
+        assertEquals(1, vm.suggestions.size)
+    }
+
+    @Test
+    fun `GIVEN a form with another category WHEN the description is typed THEN the past card shows`() = runTest {
+        storeMarket()
+        val vm = viewModel()
+
+        vm.fillLikeMarket(categoryId = "home")
+
+        assertEquals(1, vm.suggestions.size)
+    }
+
+    @Test
+    fun `GIVEN a form without amount WHEN the description is typed THEN the past card shows`() = runTest {
+        storeMarket()
+        val vm = viewModel()
+
+        vm.fillLikeMarket(digits = "")
+
+        assertEquals(1, vm.suggestions.size)
+    }
+
+    @Test
+    fun `GIVEN a transfer equal to a past one WHEN only the destination differs THEN the past card shows`() = runTest {
+        storeReserve()
+        val vm = viewModel()
+        vm.setType(TransactionType.TRANSFER)
+        vm.selectAccount("a")
+        vm.setPicker(EntryPicker.To)
+        vm.selectAccount("b")
+        vm.type("20000")
+
+        vm.setDescription("Reserva")
+
+        assertEquals(1, vm.repeats.size)
+        assertTrue(vm.suggestions.isEmpty())
+        vm.setPicker(EntryPicker.To)
+        vm.selectAccount("c")
+        assertEquals("c", vm.form.counterAccountId)
+        assertEquals(1, vm.suggestions.size)
+    }
+
+    @Test
+    fun `GIVEN a tapped card WHEN the description changes and returns THEN the card shows only while it differs`() =
+        runTest {
+            storeMarket()
+            val vm = viewModel()
+            vm.setDescription("merc")
+
+            vm.tapFirstRepeat()
+
+            assertTrue(vm.suggestions.isEmpty())
+            vm.setDescription("Mercado zon")
+            assertEquals(1, vm.suggestions.size)
+            vm.setDescription("Mercado zona")
+            assertTrue(vm.suggestions.isEmpty())
+        }
 }

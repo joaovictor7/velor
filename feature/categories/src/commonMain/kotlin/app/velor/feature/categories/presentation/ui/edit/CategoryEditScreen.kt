@@ -18,8 +18,12 @@ import app.velor.core.designsystem.component.empty.EmptyState
 import app.velor.core.designsystem.component.field.Field
 import app.velor.core.designsystem.component.field.FieldError
 import app.velor.core.designsystem.component.field.NameField
+import app.velor.core.designsystem.component.flow.color
+import app.velor.core.designsystem.component.flow.enums.FlowType
+import app.velor.core.designsystem.component.flow.icon
 import app.velor.core.designsystem.component.form.FormScaffold
 import app.velor.core.designsystem.component.segmented.SegmentedControl
+import app.velor.core.designsystem.component.segmented.SegmentedOption
 import app.velor.core.designsystem.component.sigla.enums.SiglaSize
 import app.velor.core.designsystem.component.text.Text
 import app.velor.core.designsystem.component.text.enums.TextVariant
@@ -117,6 +121,16 @@ internal fun CategoryEditScreen(
     }
 }
 
+private fun CategoryFlow.label() = when (this) {
+    CategoryFlow.EXPENSE -> Res.string.category_edit_flow_expense
+    CategoryFlow.INCOME -> Res.string.category_edit_flow_income
+}
+
+private fun CategoryFlow.flowType() = when (this) {
+    CategoryFlow.EXPENSE -> FlowType.Expense
+    CategoryFlow.INCOME -> FlowType.Income
+}
+
 @Composable
 private fun EditForm(
     uiState: CategoryEditUiState,
@@ -138,10 +152,10 @@ private fun EditForm(
         Field(label = stringResource(Res.string.category_edit_flow)) { fieldModifier ->
             SegmentedControl(
                 modifier = Modifier.fillMaxWidth().then(fieldModifier),
-                options = listOf(
-                    stringResource(Res.string.category_edit_flow_expense),
-                    stringResource(Res.string.category_edit_flow_income),
-                ),
+                options = flowOrder.map { flow ->
+                    val type = flow.flowType()
+                    SegmentedOption(text = stringResource(flow.label()), icon = type.icon, selectedColor = type.color())
+                },
                 selectedIndex = flowOrder.indexOf(form.flow),
                 enabled = !uiState.flowLocked,
                 onSelect = { onExecuteIntent(CategoryEditIntent.SetFlow(flowOrder[it])) },

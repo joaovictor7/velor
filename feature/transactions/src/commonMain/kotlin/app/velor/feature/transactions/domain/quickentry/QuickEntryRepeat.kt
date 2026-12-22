@@ -27,7 +27,7 @@ data class RepeatableEntry(
 internal class RepeatCandidate(val entry: RepeatableEntry, val folded: String)
 
 private const val MIN_QUERY_LENGTH = 2
-private const val DEFAULT_LIMIT = 3
+private const val DEFAULT_LIMIT = 2
 private val WORD_SEPARATORS = charArrayOf(' ', '\t', '\n', '\r', '\u00A0')
 
 private fun String.foldedWords(): String =

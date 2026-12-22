@@ -66,6 +66,7 @@ import app.velor.core.designsystem.theme.VelorTheme
 import app.velor.core.designsystem.window.WindowWidthClass
 import app.velor.core.designsystem.util.fullMonthName
 import app.velor.core.designsystem.util.monthYearLabel
+import app.velor.core.designsystem.util.shortMonthLabel
 import app.velor.core.domain.finance.rule.StatementFilter
 import app.velor.core.domain.finance.usecase.OverduePayment
 import app.velor.core.router.enums.RootTabSlot
@@ -159,6 +160,19 @@ internal fun LedgerScreen(
             ScreenHeader(
                 title = stringResource(Res.string.ledger_title),
                 onBack = onBack,
+                besideTitle = if (uiState.status == LedgerStatus.Ready && uiState.monthWide) {
+                    {
+                        Month(
+                            month = uiState.month,
+                            onExecuteIntent = onExecuteIntent,
+                            onPickMonth = { pickingMonth = true },
+                            compact = compact,
+                            currentYear = uiState.today?.year,
+                        )
+                    }
+                } else {
+                    null
+                },
                 actions = {
                     IconButton(
                         style = if (uiState.searching) IconButtonStyle.Filled else IconButtonStyle.Outlined,
@@ -175,7 +189,9 @@ internal fun LedgerScreen(
         },
     ) {
         if (uiState.searching) {
-            val queryState = rememberSyncedTextFieldState(uiState.query) { onExecuteIntent(LedgerIntent.SetQuery(it)) }
+            val queryState = rememberSyncedTextFieldState(uiState.query) {
+                onExecuteIntent(LedgerIntent.SetQuery(it))
+            }
             val focusRequester = remember { FocusRequester() }
             LaunchedEffect(Unit) { focusRequester.requestFocus() }
             SearchField(
@@ -207,7 +223,6 @@ internal fun LedgerScreen(
                 uiState = uiState,
                 listState = listState,
                 onExecuteIntent = onExecuteIntent,
-                onPickMonth = { pickingMonth = true },
                 fullScreen = onBack != null,
             )
         }
@@ -243,7 +258,6 @@ private fun LedgerList(
     uiState: LedgerUiState,
     listState: LazyListState,
     onExecuteIntent: (Intent<LedgerIntentReceiver>) -> Unit,
-    onPickMonth: () -> Unit,
     fullScreen: Boolean,
 ) {
     val scope = rememberCoroutineScope()
@@ -283,7 +297,7 @@ private fun LedgerList(
                 modifier = Modifier.fillMaxSize(),
                 verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.md),
             ) {
-                Summary(uiState = uiState, onExecuteIntent = onExecuteIntent, onPickMonth = onPickMonth)
+                Summary(uiState = uiState, onExecuteIntent = onExecuteIntent)
                 LedgerTable(modifier = Modifier.weight(1f).fillMaxWidth(), state = listState) { level ->
                     uiState.items.forEach { item ->
                         tableItem(item = item, level = level, uiState = uiState, onExecuteIntent = onExecuteIntent)
@@ -291,24 +305,13 @@ private fun LedgerList(
                 }
             }
         } else {
-            Column(modifier = Modifier.fillMaxSize()) {
-                if (uiState.monthWide) {
-                    Month(
-                        modifier = Modifier.padding(bottom = VelorTheme.spacing.sm),
-                        month = uiState.month,
-                        onExecuteIntent = onExecuteIntent,
-                        onPickMonth = onPickMonth,
-                    )
-                }
-                SwipeList(
-                    modifier = Modifier.weight(1f).fillMaxWidth(),
-                    uiState = uiState,
-                    listState = listState,
-                    onExecuteIntent = onExecuteIntent,
-                    onPickMonth = onPickMonth,
-                    fullScreen = fullScreen,
-                )
-            }
+            SwipeList(
+                modifier = Modifier.fillMaxSize(),
+                uiState = uiState,
+                listState = listState,
+                onExecuteIntent = onExecuteIntent,
+                fullScreen = fullScreen,
+            )
         }
         todayAbove?.let { above ->
             TodayPill(
@@ -339,7 +342,6 @@ private fun SwipeList(
     uiState: LedgerUiState,
     listState: LazyListState,
     onExecuteIntent: (Intent<LedgerIntentReceiver>) -> Unit,
-    onPickMonth: () -> Unit,
     fullScreen: Boolean,
 ) {
     SwipeBetween(
@@ -355,12 +357,7 @@ private fun SwipeList(
         val follow = Modifier.followsSwipe()
         LazyColumn(modifier = Modifier.fillMaxSize(), state = listState) {
             item(key = "summary", contentType = "summary") {
-                Summary(
-                    uiState = uiState,
-                    onExecuteIntent = onExecuteIntent,
-                    onPickMonth = onPickMonth,
-                    withMonth = false,
-                )
+                Summary(uiState = uiState, onExecuteIntent = onExecuteIntent)
             }
             uiState.items.forEach { item ->
                 listItem(item = item, modifier = follow, uiState = uiState, onExecuteIntent = onExecuteIntent)
@@ -375,10 +372,13 @@ private fun Month(
     month: YearMonth,
     onExecuteIntent: (Intent<LedgerIntentReceiver>) -> Unit,
     onPickMonth: () -> Unit,
+    compact: Boolean = false,
+    currentYear: Int? = null,
 ) {
     MonthSwitcher(
         modifier = modifier,
-        label = monthYearLabel(month),
+        compact = compact,
+        label = if (compact) shortMonthLabel(month, currentYear) else monthYearLabel(month),
         onPrevious = { onExecuteIntent(LedgerIntent.PreviousMonth) },
         onNext = { onExecuteIntent(LedgerIntent.NextMonth) },
         onLabelClick = onPickMonth,
@@ -394,13 +394,8 @@ private fun Month(
 private fun Summary(
     uiState: LedgerUiState,
     onExecuteIntent: (Intent<LedgerIntentReceiver>) -> Unit,
-    onPickMonth: () -> Unit,
-    withMonth: Boolean = true,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.sm)) {
-        if (withMonth && uiState.monthWide) {
-            Month(month = uiState.month, onExecuteIntent = onExecuteIntent, onPickMonth = onPickMonth)
-        }
         AmountPair(
             startLabel = stringResource(Res.string.ledger_balance),
             startCents = uiState.balanceCents,
