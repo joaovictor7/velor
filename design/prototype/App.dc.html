@@ -105,7 +105,7 @@ body{margin:0}
 <sc-if value="{{isExtrato}}" hint-placeholder-val="{{ false }}">
 <div aria-hidden="true" style="position:sticky;top:0;z-index:3;height:44px;margin-bottom:-44px;background:var(--bg)"></div>
 <div class="pg">
-  <div class="hd">
+  <div class="hd" style="position:sticky;top:44px;z-index:3;background:var(--bg);margin:-12px 0 -8px;padding:12px 0 8px">
     <h1 class="t1">Extrato</h1>
     <div style="display:flex;align-items:center;gap:2px">
       <button class="b" aria-label="Mês anterior" onClick="{{mp.prev}}" style="width:32px;height:44px;display:flex;align-items:center;justify-content:center;color:var(--mut)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
@@ -122,11 +122,11 @@ body{margin:0}
   <div style="display:flex;gap:4px;overflow-x:auto;scrollbar-width:none">
     <sc-for list="{{filters}}" as="f" hint-placeholder-count="4"><button class="b" onClick="{{f.pick}}" style="height:36px;padding:0 10px;border-radius:18px;font-size:13px;font-weight:500;background:{{f.bg}};color:{{f.fg}};border:1px solid {{f.bd}};display:flex;align-items:center;gap:4px;white-space:nowrap"><sc-if value="{{f.has}}" hint-placeholder-val="{{ false }}"><span style="display:flex;color:{{f.ifg}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{f.ic}}"/></svg></span></sc-if>{{f.label}}</button></sc-for>
   </div>
-  <div style="display:flex;flex-direction:column">
+  <div data-lista="1" style="display:flex;flex-direction:column;min-height:440px;touch-action:pan-y;user-select:none;-webkit-user-select:none;transform:{{gx.x}}">
     <sc-for list="{{groups}}" as="g" hint-placeholder-count="3">
       <div data-dia="{{g.n}}" style="display:flex;flex-direction:column">
-        <sc-if value="{{g.today}}" hint-placeholder-val="{{ false }}"><div data-hoje="1" style="position:sticky;top:44px;z-index:2;background:var(--bg);display:flex;align-items:center;gap:12px;padding:12px 2px 6px;border-bottom:2px solid var(--pri)"><sc-if value="{{g.isDay}}" hint-placeholder-val="{{ true }}"><span class="m" style="width:36px;flex:none;box-sizing:border-box;text-align:center;font-size:20px;line-height:28px;font-weight:700;letter-spacing:-.02em;border-radius:8px;background:{{g.nBg}};color:{{g.nFg}}">{{g.num}}</span></sc-if><span role="heading" aria-level="2" aria-label="{{g.aria}}" style="flex:1;min-width:0;font-size:14px;color:var(--mut)"><span style="font-weight:600;color:var(--ink)">{{g.rel}}</span>{{g.wk}}</span><span class="m" style="flex:none;font-size:12px;color:var(--mut)">saldo {{saldo}}</span></div></sc-if>
-        <sc-if value="{{g.notToday}}" hint-placeholder-val="{{ true }}"><div style="position:sticky;top:44px;z-index:2;background:var(--bg);display:flex;align-items:center;gap:12px;padding:12px 2px 6px;border-bottom:1px solid var(--line)"><sc-if value="{{g.isDay}}" hint-placeholder-val="{{ true }}"><span class="m" style="width:36px;flex:none;box-sizing:border-box;text-align:center;font-size:20px;line-height:28px;font-weight:700;letter-spacing:-.02em;border-radius:8px;background:{{g.nBg}};color:{{g.nFg}}">{{g.num}}</span></sc-if><span role="heading" aria-level="2" aria-label="{{g.aria}}" style="flex:1;min-width:0;font-size:14px;color:var(--mut)"><span style="font-weight:600;color:var(--ink)">{{g.rel}}</span>{{g.wk}}</span><span class="m" style="flex:none;font-size:12px;color:var(--mut)">{{g.total}}</span></div></sc-if>
+        <sc-if value="{{g.today}}" hint-placeholder-val="{{ false }}"><div data-hoje="1" style="position:sticky;top:108px;z-index:2;background:var(--bg);display:flex;align-items:center;gap:12px;padding:12px 2px 6px;border-bottom:2px solid var(--pri)"><sc-if value="{{g.isDay}}" hint-placeholder-val="{{ true }}"><span class="m" style="width:36px;flex:none;box-sizing:border-box;text-align:center;font-size:20px;line-height:28px;font-weight:700;letter-spacing:-.02em;border-radius:8px;background:{{g.nBg}};color:{{g.nFg}}">{{g.num}}</span></sc-if><span role="heading" aria-level="2" aria-label="{{g.aria}}" style="flex:1;min-width:0;font-size:14px;color:var(--mut)"><span style="font-weight:600;color:var(--ink)">{{g.rel}}</span>{{g.wk}}</span><span class="m" style="flex:none;font-size:12px;color:var(--mut)">saldo {{saldo}}</span></div></sc-if>
+        <sc-if value="{{g.notToday}}" hint-placeholder-val="{{ true }}"><div style="position:sticky;top:108px;z-index:2;background:var(--bg);display:flex;align-items:center;gap:12px;padding:12px 2px 6px;border-bottom:1px solid var(--line)"><sc-if value="{{g.isDay}}" hint-placeholder-val="{{ true }}"><span class="m" style="width:36px;flex:none;box-sizing:border-box;text-align:center;font-size:20px;line-height:28px;font-weight:700;letter-spacing:-.02em;border-radius:8px;background:{{g.nBg}};color:{{g.nFg}}">{{g.num}}</span></sc-if><span role="heading" aria-level="2" aria-label="{{g.aria}}" style="flex:1;min-width:0;font-size:14px;color:var(--mut)"><span style="font-weight:600;color:var(--ink)">{{g.rel}}</span>{{g.wk}}</span><span class="m" style="flex:none;font-size:12px;color:var(--mut)">{{g.total}}</span></div></sc-if>
         <sc-if value="{{g.empty}}" hint-placeholder-val="{{ false }}"><p style="margin:0;padding:14px 2px;font-size:14px;color:var(--mut)">Nada lançado hoje.</p></sc-if>
         <sc-for list="{{g.rows}}" as="r" hint-placeholder-count="2">
           <div class="ln" style="padding:0 2px;gap:6px">
@@ -384,6 +384,7 @@ body{margin:0}
 </sc-if>
 </div>
 
+<sc-if value="{{isExtrato}}" hint-placeholder-val="{{ false }}"><div data-viz="ant" aria-hidden="true" style="position:absolute;top:46%;left:12px;width:80px;display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none;opacity:{{gx.antO}}"><span data-bola="1" style="width:44px;height:44px;border-radius:22px;box-sizing:border-box;border:1px solid {{gx.antBd}};background:{{gx.antBg}};color:{{gx.antFg}};display:flex;align-items:center;justify-content:center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></span><span style="font-size:13px;font-weight:600;white-space:nowrap">{{gx.antT}}</span></div><div data-viz="prox" aria-hidden="true" style="position:absolute;top:46%;right:12px;width:80px;display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none;opacity:{{gx.proxO}}"><span data-bola="1" style="width:44px;height:44px;border-radius:22px;box-sizing:border-box;border:1px solid {{gx.proxBd}};background:{{gx.proxBg}};color:{{gx.proxFg}};display:flex;align-items:center;justify-content:center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></span><span style="font-size:13px;font-weight:600;white-space:nowrap">{{gx.proxT}}</span></div></sc-if>
 <sc-if value="{{showPill}}" hint-placeholder-val="{{ false }}"><button class="b" onClick="{{goHojeBtn}}" style="position:absolute;left:50%;transform:translateX(-50%);bottom:100px;height:40px;padding:0 16px;border-radius:20px;background:var(--pri);color:var(--onPri);display:flex;align-items:center;gap:6px;font-size:14px;font-weight:700;box-shadow:0 6px 20px rgba(3,8,18,.25)">Hoje<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{pillIcon}}"/></svg></button></sc-if>
 
 <sc-if value="{{showSk}}" hint-placeholder-val="{{ false }}">
@@ -785,7 +786,7 @@ body{margin:0}
 
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"palette":{"editor":"enum","options":["tinta","prussiano","indigo"],"default":"tinta","section":"Identidade"},"dark":{"editor":"boolean","default":false,"section":"Identidade"},"start":{"editor":"enum","options":["inicio","inicioMoedas","contasMoedas","contasArquivadas","analisesMoedas","extratoMoedas","contaNova","contaMoeda","moedaPrincipal","transfMoedas","extrato","analises","contas","lancar","lancarEntrada","ajustes","categorias","catEdit","picker","conta","contaEdit","contaEditFim","transf","filtro","catDet","parcelado","rapido","detalhe","ajuste","texto","onboarding","onboarding2","onboarding3","login","loginSenha","loginErro","cadastro","cadastroSenha","cadastroEmail","termos","perfil","perfilPendente","perfilGoogle","perfilEmail","perfilSenha","perfilRedefinir","perfilExcluir","perfilExcluirGoogle","exportar","importar","importarErro","extratoNaoSincronizado","detalheNaoSincronizado","contasNaoSincronizado","categoriasNaoSincronizado","sincronizacao","sincronizacaoPendente","sincronizando","sincronizacaoSemInternet","sincronizacaoErro","sincronizacaoEmail","inicioNaoSincronizado","ajustesNaoSincronizado","sairPendente","sairPendenteSemInternet","dadosIlegiveis","dadosIlegiveisConfirmar","carregando","carregandoExtrato","carregandoAnalises","pagarVencido"],"default":"inicio","section":"Protótipo"},"$preview":{"width":390,"height":844}}'>
+<script type="text/x-dc" data-dc-script data-props='{"palette":{"editor":"enum","options":["tinta","prussiano","indigo"],"default":"tinta","section":"Identidade"},"dark":{"editor":"boolean","default":false,"section":"Identidade"},"start":{"editor":"enum","options":["inicio","inicioMoedas","contasMoedas","contasArquivadas","analisesMoedas","extratoMoedas","contaNova","contaMoeda","moedaPrincipal","transfMoedas","extrato","analises","contas","lancar","lancarEntrada","ajustes","categorias","catEdit","picker","conta","contaEdit","contaEditFim","transf","filtro","catDet","parcelado","rapido","detalhe","ajuste","texto","onboarding","onboarding2","onboarding3","login","loginSenha","loginErro","cadastro","cadastroSenha","cadastroEmail","termos","perfil","perfilPendente","perfilGoogle","perfilEmail","perfilSenha","perfilRedefinir","perfilExcluir","perfilExcluirGoogle","exportar","importar","importarErro","extratoNaoSincronizado","detalheNaoSincronizado","contasNaoSincronizado","categoriasNaoSincronizado","sincronizacao","sincronizacaoPendente","sincronizando","sincronizacaoSemInternet","sincronizacaoErro","sincronizacaoEmail","inicioNaoSincronizado","ajustesNaoSincronizado","sairPendente","sairPendenteSemInternet","dadosIlegiveis","dadosIlegiveisConfirmar","carregando","carregandoExtrato","carregandoAnalises","pagarVencido","extratoDeslizar","extratoNovembro"],"default":"inicio","section":"Protótipo"},"$preview":{"width":390,"height":844}}'>
 class Component extends DCLogic {
   constructor(p) {
     super(p);
@@ -821,6 +822,8 @@ class Component extends DCLogic {
       contaEdit: { screen: 'contaEdit', ce: { id: 'in', n: 'Inter', s: 'IN', t: 'Conta corrente', ini: '1.200,00', soma: true, liq: true, fd: 25 } },
       inicioLivre: { screen: 'inicio', lvOn: true },
       extratoMes: { screen: 'extrato', mpOn: true },
+      extratoDeslizar: { screen: 'extrato', arr: 104 },
+      extratoNovembro: { screen: 'extrato', mes: 10 },
       pagarVencido: { screen: 'extrato', pg: 't13' },
       contaEditFim: { screen: 'contaEdit', fim: true, ce: { id: 'nova', n: 'Bradesco', s: 'BR', t: 'Conta corrente', ini: '0,00', soma: true, liq: false } },
       contaFatura: { screen: 'contaEdit', sheetFd: 'conta', ce: { id: 'in', n: 'Inter', s: 'IN', t: 'Conta corrente', ini: '1.200,00', soma: true, liq: true, fd: 25 } },
@@ -872,7 +875,7 @@ class Component extends DCLogic {
     const st = p.start || 'inicio';
     this.state = Object.assign(base, presets[st] || { screen: st });
     if (this.state.mc) this.state.tx = [{ id: 't16', n: 23, t: 'Assinatura nos EUA', extra: 'fixa', cat: 'as', acc: 'wi', v: -45, ok: false }].concat(this.state.tx);
-    this.scRef = (el) => { this.sc = el; };
+    this.scRef = (el) => { if (el && el !== this.sc) this.ligaGesto(el); this.sc = el; };
     this.didHoje = false; this.exScroll = 0; this.noTopo = st === 'faturaAnterior';
   }
   seedAnt() { return [
@@ -907,17 +910,51 @@ class Component extends DCLogic {
       else { sc.scrollTop = this.exScroll; this.checkPill(); }
     } else if (s.screen === 'extrato' && s.dia && ps.dia !== s.dia) this.goDia(s.dia);
     if (ps.jump !== s.jump) this.goHoje();
+    if (s.screen === 'extrato' && ps.screen === s.screen && (ps.mes !== s.mes || ps.mesA !== s.mesA) && sc) { if (this.noMesAtual()) this.goHoje(); else { sc.scrollTop = 0; this.checkPill(); } }
     if (s.loading && !ps.loading && !s.loadHold) { clearTimeout(this.lt); this.lt = setTimeout(() => this.setState({ loading: false }), 1400); }
     if (s.lgWait !== ps.lgWait || s.lg !== ps.lg) this.tickWait();
     if (s.pfWait !== ps.pfWait) this.tickPf();
     if (s.toast && s.toast !== ps.toast) { clearTimeout(this.tt); this.tt = setTimeout(() => this.setState({ toast: null }), 4500); }
   }
+  // Posição na rolagem pela tela: offsetTop muda de referência enquanto a lista está transformada.
+  topo(el) { const r = this.sc.getBoundingClientRect(), z = r.width / this.sc.offsetWidth || 1; return Math.round((el.getBoundingClientRect().top - r.top) / z + this.sc.scrollTop); }
+  noMesAtual() { return (this.state.mes ?? 11) === 11 && (this.state.mesA ?? 2026) === 2026; }
+  // Deslizar a lista troca o mês. Fora das bordas do sistema; desligado na busca e em A resolver, que não são de um mês só.
+  ligaGesto(el) {
+    const LIM = 88, BORDA = 24; let g = null, travaClique = false;
+    const lista = () => el.querySelector('[data-lista]');
+    const lado = (k) => el.parentElement && el.parentElement.querySelector('[data-viz="' + k + '"]');
+    const pinta = (dx) => ['ant', 'prox'].forEach((k) => { const v = lado(k); if (!v) return; const d = k === 'ant' ? dx : -dx, b = v.querySelector('[data-bola]'), on = d >= LIM;
+      v.style.opacity = d > 0 ? Math.min(1, d / LIM) : 0; b.style.background = on ? 'var(--pri)' : 'transparent'; b.style.color = on ? 'var(--onPri)' : 'var(--mut)'; b.style.borderColor = on ? 'var(--pri)' : 'var(--line)'; });
+    const poe = (x, ms) => { const l = lista(); if (!l) return; l.style.transition = ms ? 'transform ' + ms + 'ms cubic-bezier(.2,.7,.2,1)' : 'none'; l.style.transform = x ? 'translateX(' + x + 'px)' : 'none'; };
+    const fim = (vale) => { if (!g) return; const dx = g.dx, h = g.h; g = null; if (!h) return; travaClique = true; setTimeout(() => { travaClique = false; }, 60); pinta(0);
+      if (!vale || Math.abs(dx) < LIM) { poe(0, 180); return; }
+      const dir = dx > 0 ? -1 : 1, calmo = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches, w = el.offsetWidth;
+      if (calmo) { poe(0, 0); this.mudaMes(dir); return; }
+      poe(-dir * w, 140); setTimeout(() => { this.mudaMes(dir); poe(dir * w, 0); setTimeout(() => poe(0, 220), 30); }, 140); };
+    el.addEventListener('pointerdown', (e) => { const s = this.state, r = el.getBoundingClientRect(), z = r.width / el.offsetWidth || 1, x = (e.clientX - r.left) / z;
+      if (s.screen !== 'extrato' || s.xs || s.filter === 'pend' || !e.isPrimary || e.button || x < BORDA || x > el.offsetWidth - BORDA || !e.target.closest('[data-lista]')) return;
+      g = { x: e.clientX, y: e.clientY, z, dx: 0, h: false }; });
+    el.addEventListener('pointermove', (e) => { if (!g || !e.isPrimary) return; const dx = (e.clientX - g.x) / g.z, dy = (e.clientY - g.y) / g.z;
+      if (!g.h) { if (Math.abs(dy) > 10 && Math.abs(dy) >= Math.abs(dx)) { g = null; return; } if (Math.abs(dx) < 12 || Math.abs(dx) < Math.abs(dy) * 1.5) return; g.h = true; if (el.setPointerCapture) el.setPointerCapture(e.pointerId); }
+      g.dx = dx; const a = Math.abs(dx); poe(Math.sign(dx) * (a < 104 ? a : 104 + (a - 104) * .2), 0); pinta(dx); });
+    el.addEventListener('pointerup', () => fim(true)); el.addEventListener('pointercancel', () => fim(false));
+    el.addEventListener('click', (e) => { if (travaClique) { e.stopPropagation(); e.preventDefault(); travaClique = false; } }, true);
+  }
+  mudaMes(dir) { const s = this.state, k = (s.mesA ?? 2026) * 12 + (s.mes ?? 11) + dir; this.setState({ mes: k % 12, mesA: Math.floor(k / 12), dia: null }); }
+  // Exemplo dos meses vizinhos: novembro já pago, janeiro só com parcelas por vir.
+  vizinhos(mi, my) {
+    const L = (id, n, t, cat, v, extra, acc) => ({ id, n, t, cat, acc: acc || 'in', v, extra, ok: mi === 10 });
+    if (my === 2026 && mi === 10) return [L('n1', 30, 'Aluguel', 'mo', -1650, 'fixa'), L('n2', 25, 'Internet', 'mo', -94.02, 'fixa'), L('n3', 21, 'Celular', 'ou', -208.25, 'parcela 6/12'), L('n4', 20, 'Academia', 'as', -119.90, 'fixa'), L('n5', 13, 'Salário', 'sa', 22387.76), L('n6', 12, 'Carro', 'ca', -1000, 'parcela 13/49'), L('n7', 12, 'Condomínio', 'mo', -285, 'fixa'), L('n8', 7, 'Compras do mês', 'su', -412.55)];
+    if (my === 2027 && mi === 0) return [L('j1', 28, 'Notebook', 'ou', -459.90, 'parcela 5/10'), L('j2', 21, 'Celular', 'ou', -208.25, 'parcela 8/12'), L('j3', 12, 'Carro', 'ca', -1000, 'parcela 15/49')];
+    return [];
+  }
   grupoHoje() { const h = this.sc && this.sc.querySelector('[data-hoje]'); return h ? h.closest('[data-dia]') : null; }
-  goHoje() { if (this.noTopo) { this.noTopo = false; this.didHoje = true; return; } const sc = this.sc; if (!sc) return; const el = this.grupoHoje(); if (el) sc.scrollTop = Math.max(0, el.offsetTop - 44); this.didHoje = true; this.exScroll = sc.scrollTop; this.checkPill(); }
-  goDia(n) { const sc = this.sc; if (!sc) return; const el = sc.querySelector('[data-dia="' + n + '"]'); if (el) sc.scrollTop = Math.max(0, el.offsetTop - 44); this.didHoje = true; this.exScroll = sc.scrollTop; this.setState({ dia: null }); this.checkPill(); }
+  goHoje() { if (this.noTopo) { this.noTopo = false; this.didHoje = true; return; } const sc = this.sc; if (!sc) return; const el = this.grupoHoje(); if (el) sc.scrollTop = Math.max(0, this.topo(el) - 108); this.didHoje = true; this.exScroll = sc.scrollTop; this.checkPill(); }
+  goDia(n) { const sc = this.sc; if (!sc) return; const el = sc.querySelector('[data-dia="' + n + '"]'); if (el) sc.scrollTop = Math.max(0, this.topo(el) - 108); this.didHoje = true; this.exScroll = sc.scrollTop; this.setState({ dia: null }); this.checkPill(); }
   checkPill() {
     const sc = this.sc, el = this.grupoHoje(); let p = null;
-    if (el && this.state.screen === 'extrato') { if (el.offsetTop + el.offsetHeight < sc.scrollTop + 44) p = 'up'; else if (el.offsetTop > sc.scrollTop + sc.clientHeight - 20) p = 'down'; }
+    if (el && this.state.screen === 'extrato') { if (this.topo(el) + el.offsetHeight < sc.scrollTop + 108) p = 'up'; else if (this.topo(el) > sc.scrollTop + sc.clientHeight - 20) p = 'down'; }
     if (sc && this.state.screen === 'extrato') this.exScroll = sc.scrollTop;
     if (p !== this.state.pill) this.setState({ pill: p });
   }
@@ -1262,10 +1299,14 @@ class Component extends DCLogic {
     const match = (x) => !ql2 || x.t.toLowerCase().includes(ql2) || f(x.v).includes(ql2) || f(x.v).replace(/\./g, '').includes(ql2);
     const MES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
     const mi = s.mes ?? 11, my = s.mesA ?? 2026, emDez = mi === 11 && my === 2026, pY = s.mpY ?? my;
+    const viz = emDez ? [] : this.vizinhos(mi, my).map((x) => s.viz && x.id in s.viz ? { ...x, ok: s.viz[x.id] } : x), vk = my * 12 + mi, vT = (k) => MES[((k % 12) + 12) % 12], ar = s.arr || 0;
+    const lx = (d) => ({ O: d > 0 ? 1 : 0, Bd: d >= 88 ? c.pri : c.line, Bg: d >= 88 ? c.pri : 'transparent', Fg: d >= 88 ? c.onPri : c.mut }), gA = lx(ar), gP = lx(-ar);
+    const vizSoma = viz.reduce((q, x) => q + x.v, 0);
+    const gx = { x: ar ? 'translateX(' + ar + 'px)' : 'none', antT: vT(vk - 1), proxT: vT(vk + 1), antO: gA.O, antBd: gA.Bd, antBg: gA.Bg, antFg: gA.Fg, proxO: gP.O, proxBd: gP.Bd, proxBg: gP.Bg, proxFg: gP.Fg };
     const irMes = (k) => set({ mes: ((k % 12) + 12) % 12, mesA: Math.floor(k / 12), mpOn: false, mpY: null, dia: null });
     const mp = { open: !!s.mpOn, t: my === 2026 ? MES[mi] : MES[mi].slice(0, 3) + ' ' + my, tw: MES[mi].slice(0, 3).toUpperCase() + ' ' + my, aria: MES[mi] + ' de ' + my + '. Escolher mês',
       show: () => set({ mpOn: true, mpY: my }), close: () => set({ mpOn: false, mpY: null }), prev: () => irMes(my * 12 + mi - 1), next: () => irMes(my * 12 + mi + 1),
-      y: pY, prevY: () => set({ mpY: pY - 1 }), nextY: () => set({ mpY: pY + 1 }), away: !emDez, now: () => irMes(2026 * 12 + 11), vazio: !emDez, vazioT: 'Nenhum lançamento em ' + MES[mi].toLowerCase() + (my === 2026 ? '' : ' de ' + my) + '.', left: '0px',
+      y: pY, prevY: () => set({ mpY: pY - 1 }), nextY: () => set({ mpY: pY + 1 }), away: !emDez, now: () => irMes(2026 * 12 + 11), vazio: !emDez && !viz.length, vazioT: 'Nenhum lançamento em ' + MES[mi].toLowerCase() + (my === 2026 ? '' : ' de ' + my) + '.', left: '0px',
       ms: MES.map((m, k) => { const on = k === mi && pY === my, hj = k === 11 && pY === 2026; return { t: m.slice(0, 3), aria: m + ' de ' + pY + (hj ? ', mês atual' : ''), on: on ? 'true' : 'false', bg: on ? c.pri : 'transparent', fg: on ? c.onPri : hj ? c.acc : c.ink, bd: on ? c.pri : hj ? c.acc : c.line, pick: () => irMes(pY * 12 + k) }; }) };
     const days = !emDez ? [] : (tx.some((x) => x.ant) ? ['ant'] : []).concat([...new Set(tx.filter((x) => !x.ant).map((x) => x.n).concat(18))].sort((a, b) => b - a));
     const groups = days.map((n) => {
@@ -1275,6 +1316,10 @@ class Component extends DCLogic {
       return { ...this.dayHead(n, c), n: String(n), day: today ? 'Hoje · ' + this.wd(n).toLowerCase() + ' 18' : n === 'ant' ? 'Compras de novembro' : this.wd(n) + ' ' + pad(n), today: today && !ql2, notToday: !today || !!ql2,
         empty: today && !ql2 && xs.length === 0, rows: xs.map(row), total: xs.length && !h ? sums : '' };
     }).filter((g) => (g.today) || g.rows.length);
+    if (viz.length) { const pode = viz.filter((x) => keep(x) && match(x)), troca = (x) => () => set({ viz: { ...(s.viz || {}), [x.id]: !x.ok } });
+      [...new Set(pode.map((x) => x.n))].forEach((n) => { const xs = pode.filter((x) => x.n === n), d = new Date(my, mi, n), soma = xs.reduce((q, x) => q + x.v, 0), wd = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'][d.getDay()];
+        groups.push({ isDay: true, num: String(n), rel: '', wk: wd.toLowerCase(), aria: wd + ', ' + n + ' de ' + MES[mi].toLowerCase(), nBg: 'transparent', nFg: c.ink, n: String(n), day: wd + ' ' + pad(n), today: false, notToday: true, empty: false, total: h ? '' : sgn(soma) + f(soma),
+          rows: xs.map((x) => ({ ...row({ ...x, n: x.n + 100 }), open: () => {}, pay: troca(x), unpay: troca(x) })) }); }); }
     const filters = [['tudo', 'Tudo', '', ''], ['pend', 'A resolver', this.stIcons().hora, c.mut], ['ent', 'Entradas', this.typeIcons().entrada, c.tin], ['sai', 'Saídas', this.typeIcons().saida, c.tout]].map(([id, label, ic, col]) => Object.assign({ label, ic, has: !!ic, ifg: s.filter === id ? c.onPri : col, pick: () => set({ filter: id }) }, chip(s.filter === id)));
 
     const perLabels = { mes: 'Dezembro', ant: 'Novembro', '3m': 'Out – Dez', ano: '2026', custom: '1 – 18 dez' };
@@ -1538,7 +1583,7 @@ class Component extends DCLogic {
       isConta: s.screen === 'conta', isContaEdit: s.screen === 'contaEdit', isAjustes: s.screen === 'ajustes', isCategorias: s.screen === 'categorias', isCatEdit: s.screen === 'catEdit', isCatDet: s.screen === 'catDet',
       showNav, scrollBottom: showNav ? '84px' : '0px', anaCat: s.ana === 'cat', anaFlux: s.ana === 'flux',
       livre: money(Math.max(0, prevV) / diasRest), lv, lvOn: !!s.lvOn, openLv: () => set({ lvOn: true }), closeLv: () => set({ lvOn: false }), entrouW: h ? '0%' : Math.round(entrouV / Math.max(entrouV, saiuV) * 100) + '%', saiuW: h ? '0%' : Math.round(saiuV / Math.max(entrouV, saiuV) * 100) + '%', ritmo: this.ritmo(prevV / diasRest, saiuV / 18, h), pendChips: this.pendVals(pendAll, c), livreSub: 'por ' + diasRest + ' dias',
-      saldo: money(saldoTotal), entrou: h ? '••••' : '+ ' + f(entrouV), saiu: h ? '••••' : '− ' + f(saiuV), resultado: h ? '••••' : emDez ? sgn(sobraV) + sy() + f(sobraV) : sy() + f(0),
+      saldo: money(saldoTotal), entrou: h ? '••••' : '+ ' + f(entrouV), saiu: h ? '••••' : '− ' + f(saiuV), resultado: h ? '••••' : emDez ? sgn(sobraV) + sy() + f(sobraV) : viz.length ? sgn(vizSoma) + sy() + f(vizSoma) : sy() + f(0),
       hasParse: !!lp, parseBits: bits(lp), applyParse, insights, tot: totDl, cmp, noCmp: !cmp, cmpPrev,
       cmpLine: prevTot > 0 ? 'Variação de 1 a 18 de dez contra 1 a 18 de nov.' : 'Sem gastos de 1 a 18 de nov para comparar.',
       hasFut: cmp && futSum > 0, futLine: 'O total inclui ' + (h ? 'lançamentos' : money(futSum)) + ' já pagos com data depois de hoje.',
@@ -1578,7 +1623,7 @@ class Component extends DCLogic {
       aparencia: this.themes(s, set, c),
       xs: s.xs, xq: s.xq, setXq: (e) => set({ xq: e.target.value }), toggleSearch: () => set({ xs: !s.xs, xq: '' }),
       srchBg: s.xs ? c.pri : 'transparent', srchFg: s.xs ? c.onPri : c.ink, srchBd: s.xs ? c.pri : c.line,
-      mp, noResults: emDez && !!ql2 && groups.every((g) => g.rows.length === 0),
+      mp, gx, noResults: emDez && !!ql2 && groups.every((g) => g.rows.length === 0),
       scRef: this.scRef, onSc: () => this.checkPill(), goHojeBtn: () => this.goHoje(),
       showPill: s.screen === 'extrato' && !!s.pill && !s.det, pillIcon: s.pill === 'down' ? 'M12 5v14M6 13l6 6 6-6' : 'M12 19V5M6 11l6-6 6 6',
       hasDet: !!dx && (s.screen === 'extrato' || s.screen === 'inicio' || s.screen === 'conta'), closeDet: () => set({ det: null }),

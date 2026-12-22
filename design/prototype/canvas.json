@@ -947,6 +947,24 @@
       "title": "Extrato · pagar um vencido",
       "is_interactive": true,
       "page": "celular"
+    },
+    "ExtratoDeslizar.dc.html": {
+      "x": 4230,
+      "y": 3492,
+      "w": 390,
+      "h": 844,
+      "title": "Extrato · deslizar para trocar de mês",
+      "is_interactive": true,
+      "page": "celular"
+    },
+    "ExtratoNovembro.dc.html": {
+      "x": 4700,
+      "y": 3492,
+      "w": 390,
+      "h": 844,
+      "title": "Extrato · mês anterior",
+      "is_interactive": true,
+      "page": "celular"
     }
   },
   "order": [
@@ -973,6 +991,8 @@
     "ExtratoFaturaAnterior.dc.html",
     "CarregandoExtrato.dc.html",
     "PagarVencido.dc.html",
+    "ExtratoDeslizar.dc.html",
+    "ExtratoNovembro.dc.html",
     "LancamentoRapido.dc.html",
     "LancamentoTexto.dc.html",
     "CategoriaSeletor.dc.html",
@@ -1086,7 +1106,7 @@
       "kind": "section",
       "x": -80,
       "y": 3412,
-      "w": 4310,
+      "w": 5250,
       "h": 1004,
       "name": "4 · Extrato",
       "page": "celular"

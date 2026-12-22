@@ -39,6 +39,11 @@ de layout são feitas aqui e depois levadas ao canvas.
   Desfazer devolve a data; uma parcela mantém a data. Ao pagar um vencido, o app pergunta quando foi: na data dele, que
   não muda, ou hoje, e o lançamento passa para hoje. Parcela vencida não pergunta.
   Repetição é um símbolo; parcela é uma barra pequena com 4/10.
+- **Trocar de mês:** no celular, título, mês e busca ficam fixos ao rolar o Extrato. Deslizar a lista troca o mês: para a
+  direita, o anterior; para a esquerda, o próximo. Só a lista acompanha o dedo, e o mês vizinho aparece no espaço aberto,
+  preenchido quando já dá para soltar. O gesto não começa nas bordas da tela, que são do voltar do sistema, e fica
+  desligado na busca e em "A resolver". Ao chegar ao mês atual, a lista abre em hoje; nos outros, no topo. As setas e o
+  calendário continuam. Com movimento reduzido, a troca é sem deslize.
 - **Editar lançamento:** tudo do próprio lançamento muda, pago ou não. Em série, uma folha pergunta "Só esta" ou "Esta e
   as próximas" e mostra quais mudam; as já pagas só mudam em "Só esta". O formulário mostra a posição da parcela e o total
   da compra, que vira a nova soma. Quantidade de parcelas e tipo são da compra e não mudam.
