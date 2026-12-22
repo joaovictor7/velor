@@ -402,4 +402,39 @@ class FreeEditingUseCasesTest : BaseTest() {
         assertNotNull(transactions.get("adj"))
         assertEquals(FinanceError.TransactionNotFound, editAdjustment(base.copy(id = "none")).error())
     }
+
+    @Test
+    fun `GIVEN an overdue pending installment WHEN the form marks it paid THEN it is paid on its own date`() = runTest {
+        createInstallments(firstSettled = false)
+        val first = rows().first()
+
+        edit(first.id, SeriesScope.THIS_ONLY, OccurrenceEdit(settled = true)).value()
+
+        assertEquals(first.date, rows().first().date)
+        assertEquals(first.date, rows().first().settledOn)
+    }
+
+    @Test
+    fun `GIVEN an old installment paid on another date WHEN editing without touching the payment THEN it is kept`() =
+        runTest {
+            createInstallments()
+            val paidOn = LocalDate(2026, 5, 3)
+            val first = rows().first().copy(settledOn = paidOn)
+            transactions.upsert(first)
+
+            edit(first.id, SeriesScope.THIS_ONLY, OccurrenceEdit(amountCents = -12_000L)).value()
+
+            assertEquals(paidOn, rows().first().settledOn)
+        }
+
+    @Test
+    fun `GIVEN a pending past entry WHEN turning it into paid installments THEN the first is paid on its date`() =
+        runTest {
+            val date = LocalDate(2026, 6, 10)
+            transactions.upsert(transaction("t1", amountCents = -30_000L, date = date, categoryId = "food"))
+
+            convert("t1", installmentDraft()).value()
+
+            assertEquals(date, transactions.get("t1")?.settledOn)
+        }
 }

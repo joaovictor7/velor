@@ -93,7 +93,7 @@ class SetTransactionSettledUseCaseTest : BaseTest() {
     }
 
     @Test
-    fun `GIVEN an installment dated in the future WHEN marking paid THEN paid on its date, mark kept`() =
+    fun `GIVEN an installment dated in the future WHEN marking paid THEN it is paid on its date and keeps the mark`() =
         runTest {
             listOf(
                 TODAY.plus(1, DateTimeUnit.DAY),
@@ -157,5 +157,135 @@ class SetTransactionSettledUseCaseTest : BaseTest() {
         assertEquals(TODAY.minus(3, DateTimeUnit.DAY), transactions.get("t")?.settledOn)
         transactions.upsert(transaction("p", settledOn = null))
         assertEquals(FinanceError.NoChange, (useCase("p", settled = false) as FinanceResult.Failure).error)
+    }
+
+    @Test
+    fun `GIVEN an installment of any date WHEN paying THEN it is paid on its date without asking and undo is exact`() =
+        runTest {
+            val cases = listOf(
+                Triple("overdue", TODAY.minus(1, DateTimeUnit.MONTH), false),
+                Triple("today", TODAY, false),
+                Triple("future", TODAY.plus(3, DateTimeUnit.DAY), false),
+                Triple("next", TODAY.minus(1, DateTimeUnit.MONTH), true),
+            )
+            cases.forEach { (id, date, next) ->
+                val pending = transaction(
+                    id,
+                    date = date,
+                    seriesId = "s",
+                    installmentNumber = 1,
+                    autoSettle = false,
+                    onNextStatement = next,
+                )
+                transactions.upsert(pending)
+
+                val result = useCase(id, settled = true)
+
+                val stored = transactions.get(id)!!
+                assertEquals(date, stored.date, id)
+                assertEquals(date, stored.settledOn, id)
+                assertEquals(next, stored.onNextStatement, id)
+                undo((result as FinanceResult.Success).value)
+                assertEquals(pending, transactions.get(id), id)
+            }
+        }
+
+    @Test
+    fun `GIVEN an installment taken off the statement WHEN paying it again THEN it is paid on its date`() = runTest {
+        transactions.upsert(transaction("t", date = TODAY, seriesId = "s", installmentNumber = 1))
+        useCase("t", settled = false)
+
+        useCase("t", settled = true)
+
+        assertEquals(TODAY, transactions.get("t")?.date)
+        assertEquals(TODAY, transactions.get("t")?.settledOn)
+    }
+
+    @Test
+    fun `GIVEN an overdue entry WHEN paying without a choice THEN a date is required and nothing is written`() =
+        runTest {
+            val overdue = transaction("t", date = TODAY.minus(1, DateTimeUnit.DAY))
+            transactions.upsert(overdue)
+
+            val result = useCase("t", settled = true)
+
+            assertEquals(FinanceError.PaymentDateRequired, (result as FinanceResult.Failure).error)
+            assertEquals(overdue, transactions.get("t"))
+        }
+
+    @Test
+    fun `GIVEN an overdue entry WHEN it was paid on its date THEN the date stays and undo is exact`() = runTest {
+        val date = TODAY.minus(5, DateTimeUnit.DAY)
+        val overdue = transaction("t", date = date, autoSettle = false)
+        transactions.upsert(overdue)
+
+        val result = useCase("t", settled = true, overduePayment = OverduePayment.ON_ITS_DATE)
+
+        assertEquals(date, transactions.get("t")?.date)
+        assertEquals(date, transactions.get("t")?.settledOn)
+        undo((result as FinanceResult.Success).value)
+        assertEquals(overdue, transactions.get("t"))
+    }
+
+    @Test
+    fun `GIVEN an overdue monthly occurrence WHEN it was paid today THEN both dates are today and the month stays`() =
+        runTest {
+            val overdue = transaction(
+                "m",
+                date = TODAY.minus(1, DateTimeUnit.MONTH),
+                seriesId = "s",
+                occurrenceMonth = YearMonth(2026, 5),
+            )
+            transactions.upsert(overdue)
+
+            val result = useCase("m", settled = true, overduePayment = OverduePayment.TODAY)
+
+            val stored = transactions.get("m")!!
+            assertEquals(TODAY, stored.date)
+            assertEquals(TODAY, stored.settledOn)
+            assertEquals(YearMonth(2026, 5), stored.occurrenceMonth)
+            undo((result as FinanceResult.Success).value)
+            assertEquals(overdue, transactions.get("m"))
+        }
+
+    @Test
+    fun `GIVEN future entries of every kind WHEN paying THEN they move to today and undo is exact`() = runTest {
+        val date = TODAY.plus(1, DateTimeUnit.MONTH)
+        val entries = listOf(
+            transaction("simple", date = date),
+            transaction("income", TransactionType.INCOME, 1_000L, date = date),
+            transaction("monthly", date = date, seriesId = "s", occurrenceMonth = YearMonth(2026, 7)),
+            transaction("transfer", TransactionType.TRANSFER, date = date, counterAccountId = "b"),
+            transaction(
+                "foreign",
+                TransactionType.TRANSFER,
+                date = date,
+                counterAccountId = "usd",
+                counterAmountCents = 200L,
+            ),
+        )
+        entries.forEach { entry ->
+            transactions.upsert(entry)
+
+            val result = useCase(entry.id, settled = true)
+
+            val stored = transactions.get(entry.id)!!
+            assertEquals(TODAY, stored.date, entry.id)
+            assertEquals(TODAY, stored.settledOn, entry.id)
+            assertEquals(entry.occurrenceMonth, stored.occurrenceMonth, entry.id)
+            undo((result as FinanceResult.Success).value)
+            assertEquals(entry, transactions.get(entry.id), entry.id)
+        }
+    }
+
+    @Test
+    fun `GIVEN a pending adjustment WHEN paying THEN it is not payable`() = runTest {
+        val adjustment = transaction("adj", TransactionType.ADJUSTMENT, 500L)
+        transactions.upsert(adjustment)
+
+        val result = useCase("adj", settled = true)
+
+        assertEquals(FinanceError.NotEditableTransaction, (result as FinanceResult.Failure).error)
+        assertEquals(adjustment, transactions.get("adj"))
     }
 }

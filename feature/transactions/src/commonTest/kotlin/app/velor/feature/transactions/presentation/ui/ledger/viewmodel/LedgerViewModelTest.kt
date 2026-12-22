@@ -1,5 +1,6 @@
 package app.velor.feature.transactions.presentation.ui.ledger.viewmodel
 
+import app.velor.core.domain.finance.usecase.OverduePayment
 import app.velor.core.analytic.sender.AnalyticSender
 import app.velor.core.designsystem.component.ledger.LedgerEntryStatus
 import app.velor.core.domain.finance.model.CategoryFlow
@@ -414,5 +415,70 @@ class LedgerViewModelTest : BaseTest() {
 
         assertEquals(TEST_TODAY, transactions.get("adjust")?.settledOn)
         assertEquals(listOf(TransactionMessage.Failed), messenger.shown.map { it.message })
+    }
+
+    @Test
+    fun `GIVEN an overdue entry WHEN paying THEN it asks and nothing is written until it is answered`() = runTest {
+        transactions.upsert(testTransaction("late", date = LocalDate(2026, 6, 1), settledOn = null))
+        val viewModel = viewModel()
+
+        viewModel.payEntry("late")
+
+        assertEquals("late", viewModel.uiState.value.overduePayment?.id)
+        assertNull(transactions.get("late")?.settledOn)
+        assertTrue(messenger.shown.isEmpty())
+
+        viewModel.dismissOverduePayment()
+        assertNull(viewModel.uiState.value.overduePayment)
+        viewModel.confirmOverduePayment(OverduePayment.TODAY)
+        assertNull(transactions.get("late")?.settledOn)
+    }
+
+    @Test
+    fun `GIVEN the date was asked WHEN answering its own date twice THEN it is paid once on that date`() = runTest {
+        transactions.upsert(testTransaction("late", date = LocalDate(2026, 6, 1), settledOn = null))
+        val viewModel = viewModel()
+        viewModel.payEntry("late")
+
+        viewModel.confirmOverduePayment(OverduePayment.ON_ITS_DATE)
+        viewModel.confirmOverduePayment(OverduePayment.TODAY)
+
+        assertNull(viewModel.uiState.value.overduePayment)
+        assertEquals(LocalDate(2026, 6, 1), transactions.get("late")?.date)
+        assertEquals(LocalDate(2026, 6, 1), transactions.get("late")?.settledOn)
+        assertEquals(listOf(TransactionMessage.MarkedPaid), messenger.shown.map { it.message })
+    }
+
+    @Test
+    fun `GIVEN the date was asked WHEN answering today THEN it moves to today and undo restores it`() = runTest {
+        transactions.upsert(testTransaction("late", date = LocalDate(2026, 6, 1), settledOn = null))
+        val viewModel = viewModel()
+        viewModel.payEntry("late")
+
+        viewModel.confirmOverduePayment(OverduePayment.TODAY)
+
+        assertEquals(TEST_TODAY, transactions.get("late")?.date)
+        assertEquals(TEST_TODAY, transactions.get("late")?.settledOn)
+        assertEquals(listOf(TransactionMessage.MarkedPaidToday), messenger.shown.map { it.message })
+        messenger.shown.single().undo?.invoke()
+        assertEquals(LocalDate(2026, 6, 1), transactions.get("late")?.date)
+        assertNull(transactions.get("late")?.settledOn)
+    }
+
+    @Test
+    fun `GIVEN the date was asked WHEN the entry goes away or stops being overdue THEN the question closes`() = runTest {
+        transactions.upsert(testTransaction("late", date = LocalDate(2026, 6, 1), settledOn = null))
+        val viewModel = viewModel()
+        viewModel.payEntry("late")
+        val late = transactions.get("late")!!
+
+        transactions.upsert(late.copy(date = TEST_TODAY))
+        assertNull(viewModel.uiState.value.overduePayment)
+
+        transactions.upsert(late)
+        viewModel.payEntry("late")
+        assertEquals("late", viewModel.uiState.value.overduePayment?.id)
+        transactions.delete("late", TEST_NOW)
+        assertNull(viewModel.uiState.value.overduePayment)
     }
 }

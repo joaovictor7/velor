@@ -331,4 +331,25 @@ class ExchangeTest {
         assertEquals(1, preview.summary.accounts.olderIgnored)
         assertEquals(0, preview.summary.changed)
     }
+
+    @Test
+    fun aPaymentDatedInTheFutureGoesAndComesBack() = runTest {
+        val sample = sampleSnapshot()
+        val ahead = LocalDate(2027, 2, 10)
+        val snapshot = FinanceSnapshot(
+            sample.accounts,
+            sample.categories,
+            sample.series,
+            sample.transactions.map {
+                if (it.value.id == "inst-2") StoredRecord(it.value.copy(date = ahead, settledOn = ahead)) else it
+            },
+        )
+        val source = MemoryStore().also { it.load(snapshot) }
+        val target = MemoryStore()
+
+        val result = importInto(target, exported(source))
+
+        assertIs<ImportResult.Imported>(result)
+        assertSameLive(snapshot, target.snapshot())
+    }
 }

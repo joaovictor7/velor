@@ -1,5 +1,6 @@
 package app.velor.core.domain.finance.usecase
 
+import kotlinx.datetime.minus
 import app.velor.core.domain.finance.NOW
 import app.velor.core.domain.finance.TODAY
 import app.velor.core.domain.finance.account
@@ -274,4 +275,44 @@ class SettleEntryUseCaseTest : BaseTest() {
         assertEquals(SettleEntryUseCase.Outcome.InProgress, second)
         assertIs<SettleEntryUseCase.Outcome.MarkedPending>(first.await())
     }
+
+    @Test
+    fun `GIVEN each kind of payment WHEN paying THEN moved to today is said only when the date changes`() = runTest {
+        val overdue = TODAY.minus(2, DateTimeUnit.DAY)
+        val future = TODAY.plus(2, DateTimeUnit.DAY)
+        transactions.upsert(transaction("today", date = TODAY))
+        transactions.upsert(transaction("future", date = future))
+        transactions.upsert(transaction("own", date = overdue))
+        transactions.upsert(transaction("moved", date = overdue))
+        transactions.upsert(transaction("part", date = future, seriesId = "s", installmentNumber = 1))
+        val useCase = useCase()
+
+        suspend fun moved(id: String, payment: OverduePayment? = null) =
+            assertIs<SettleEntryUseCase.Outcome.Paid>(useCase(id, true, payment)).movedToToday
+
+        assertFalse(moved("today"))
+        assertTrue(moved("future"))
+        assertFalse(moved("own", OverduePayment.ON_ITS_DATE))
+        assertTrue(moved("moved", OverduePayment.TODAY))
+        assertFalse(moved("part"))
+    }
+
+    @Test
+    fun `GIVEN the date was asked WHEN confirming at once THEN it is not held back and a second confirm writes once`() =
+        runTest {
+            val date = TODAY.minus(2, DateTimeUnit.DAY)
+            transactions.upsert(transaction("t", date = date))
+            val useCase = useCase()
+            assertEquals(SettleEntryUseCase.Outcome.PaymentDateRequired, useCase("t", paid = true))
+
+            val first = useCase("t", paid = true, overduePayment = OverduePayment.TODAY)
+            val second = useCase("t", paid = true, overduePayment = OverduePayment.ON_ITS_DATE)
+
+            assertIs<SettleEntryUseCase.Outcome.Paid>(first)
+            assertEquals(SettleEntryUseCase.Outcome.Unchanged, second)
+            assertEquals(TODAY, transactions.get("t")?.date)
+            first.undo()
+            assertEquals(date, transactions.get("t")?.date)
+            assertNull(transactions.get("t")?.settledOn)
+        }
 }

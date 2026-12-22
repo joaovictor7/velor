@@ -1,5 +1,7 @@
 package app.velor.core.domain.finance.rule
 
+import kotlinx.datetime.plus
+import kotlinx.datetime.DateTimeUnit
 import app.velor.core.domain.finance.FakeIdGenerator
 import app.velor.core.domain.finance.NOW
 import app.velor.core.domain.finance.TODAY
@@ -194,5 +196,13 @@ class LedgerBalanceTest : BaseTest() {
         val result = adjustBalance(Ledger(listOf(acc), emptyList(), TODAY), acc, 10_000L, FakeIdGenerator(), NOW)
 
         assertEquals(FinanceError.NoBalanceDifference, result.errorOrNull())
+    }
+
+    @Test
+    fun `GIVEN an entry paid with a future payment date WHEN asking the balance THEN it is already out`() {
+        val date = TODAY.plus(1, DateTimeUnit.MONTH)
+        val ledger = Ledger(listOf(account("a")), listOf(transaction("t", date = date, settledOn = date)), TODAY)
+
+        assertEquals(-1_000L, ledger.balance("a"))
     }
 }

@@ -378,4 +378,28 @@ class SeriesUseCasesTest : BaseTest() {
 
         assertEquals(12, transactions.stored.size)
     }
+
+    @Test
+    fun `GIVEN a future occurrence paid ahead WHEN completing again THEN none is duplicated or skipped`() = runTest {
+        seriesRepository.apply(SeriesWrite(series("m", startDate = LocalDate(2026, 6, 5)), at = NOW))
+        complete()
+        val before = transactions.stored.map { it.id }.toSet()
+        val future = transactions.stored.sortedBy { it.date }[2]
+        SetTransactionSettledUseCase(transactions, accounts, clock)(future.id, settled = true)
+
+        complete()
+        clock.today = LocalDate(2026, 7, 15)
+        complete()
+
+        val months = transactions.stored.map { it.occurrenceMonth }
+        assertEquals(months.size, months.toSet().size)
+        assertEquals(13, months.size)
+        assertTrue(transactions.stored.map { it.id }.containsAll(before))
+        assertEquals(TODAY, transactions.stored.single { it.id == future.id }.date)
+        assertEquals(future.occurrenceMonth, transactions.stored.single { it.id == future.id }.occurrenceMonth)
+    }
+
+    @Test
+    fun `GIVEN a paid first installment dated in the past WHEN creating THEN it is paid on its own date`() =
+        runTest { assertFirstPaidAhead(LocalDate(2026, 6, 1), "a") }
 }

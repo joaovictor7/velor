@@ -568,7 +568,7 @@ class TransactionDetailStatementTest : BaseTest() {
         }
 
     @Test
-    fun `GIVEN a marked installment dated in the future WHEN paid ahead THEN paid on its date, mark kept`() =
+    fun `GIVEN a marked installment dated in the future WHEN paid ahead THEN it is paid on its date and keeps the mark`() =
         runTest {
             purchase(date = TEST_TODAY, nextStatement = true)
             val viewModel = viewModel(installmentId(2))
@@ -585,7 +585,7 @@ class TransactionDetailStatementTest : BaseTest() {
         }
 
     @Test
-    fun `GIVEN an unmarked installment dated in the future WHEN paid and undone THEN paid on its date, then pending`() =
+    fun `GIVEN an unmarked installment dated in the future WHEN paid and undone THEN it is paid on its date and then pending`() =
         runTest {
             purchase(accountId = "plain", date = LocalDate(2026, 8, 10))
             val id = installmentId(1)

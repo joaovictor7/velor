@@ -96,6 +96,7 @@ class InstallmentStartEquivalenceTest {
                         first.settledOn != null,
                         label,
                     )
+                    written.filter { it.settledOn != null }.forEach { assertEquals(it.date, it.settledOn, label) }
                     val paid = written.count { it.onNextStatement && it.settledOn != null }
                     assertEquals(start.paidOnCreation, paid, label)
                 }
