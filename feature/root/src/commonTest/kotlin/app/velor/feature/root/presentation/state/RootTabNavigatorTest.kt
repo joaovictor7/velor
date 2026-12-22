@@ -49,40 +49,4 @@ class RootTabNavigatorTest {
 
         assertEquals(listOf<NavKey>(Start, Ledger), stack)
     }
-
-    @Test
-    fun `GIVEN another tab on top WHEN going back THEN the home tab is selected`() {
-        val stack = mutableListOf<NavKey>(Start, Ledger, Accounts)
-
-        navigator.back(stack, Start)
-
-        assertEquals(listOf<NavKey>(Ledger, Accounts, Start), stack)
-    }
-
-    @Test
-    fun `GIVEN the home tab on top WHEN going back THEN the stack stays for the system to leave the app`() {
-        val stack = mutableListOf<NavKey>(Ledger, Start)
-
-        navigator.back(stack, Start)
-
-        assertEquals(listOf<NavKey>(Ledger, Start), stack)
-    }
-
-    @Test
-    fun `GIVEN the home entry under another tab WHEN asking what is behind THEN only the home entry comes back`() {
-        val entries = listOf("home", "ledger", "accounts")
-
-        assertEquals(listOf("home"), navigator.previousOf(entries) { it == "home" })
-    }
-
-    @Test
-    fun `GIVEN the home entry on top WHEN asking what is behind THEN nothing is behind it`() {
-        assertEquals(emptyList(), navigator.previousOf(listOf("ledger", "home")) { it == "home" })
-    }
-
-    @Test
-    fun `GIVEN no home entry or no entries WHEN asking what is behind THEN nothing is behind`() {
-        assertEquals(emptyList(), navigator.previousOf(listOf("ledger", "accounts")) { it == "home" })
-        assertEquals(emptyList(), navigator.previousOf(emptyList<String>()) { it == "home" })
-    }
 }

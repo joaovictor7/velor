@@ -44,6 +44,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.unit.Dp
 import app.velor.core.designsystem.component.list.ListRow
 import app.velor.core.designsystem.component.text.Text
 import app.velor.core.designsystem.component.text.enums.TextVariant
@@ -65,7 +66,7 @@ private val hintGap = VelorTheme.spacing.xs
 private val hintBorderWidth = VelorTheme.stroke.hairline
 private val moveThreshold = VelorTheme.sizing.tileWidth + VelorTheme.spacing.xs
 private val restDistance = VelorTheme.sizing.tileWidth + VelorTheme.spacing.lg
-private val minEdge = VelorTheme.spacing.lg
+private val defaultMinEdge = VelorTheme.spacing.lg
 private const val EXIT_MILLIS = 140
 private const val ENTER_MILLIS = 220
 private const val RETURN_MILLIS = 180
@@ -83,7 +84,8 @@ interface SwipeBetweenScope {
  * filled once releasing is enough. The new content comes in when [contentKey] changes, so give it a value that changes
  * together with what is shown.
  *
- * Only touch counts, never the mouse, and never from the sides of the window, which belong to the system back gesture.
+ * Only touch counts, never the mouse, and never within [minEdge] of the sides of the window, which belong to back
+ * gestures.
  * A child that scrolls sideways keeps its own drag. Nothing here is announced: keep buttons for the same moves.
  */
 @Composable
@@ -93,6 +95,7 @@ fun SwipeBetween(
     previousLabel: String,
     nextLabel: String,
     enabled: Boolean = true,
+    minEdge: Dp = defaultMinEdge,
     onPrevious: () -> Unit,
     onNext: () -> Unit,
     content: @Composable SwipeBetweenScope.() -> Unit,
@@ -127,7 +130,7 @@ fun SwipeBetween(
     Box(
         modifier = modifier
             .onGloballyPositioned { state.left = it.positionInWindow().x }
-            .pointerInput(enabled, threshold, rest, gestures, layoutDirection) {
+            .pointerInput(enabled, threshold, rest, gestures, layoutDirection, minEdge) {
                 if (!enabled) return@pointerInput
                 val leftEdge = maxOf(gestures.getLeft(this, layoutDirection).toFloat(), minEdge.toPx())
                 val rightEdge = maxOf(gestures.getRight(this, layoutDirection).toFloat(), minEdge.toPx())

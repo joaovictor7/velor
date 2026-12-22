@@ -2,7 +2,6 @@ package app.velor.feature.root.presentation.ui.root
 
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
-import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -205,10 +204,7 @@ private fun RootShell(
         val provider = entryProvider {
             graphs.forEach { graph -> graph.run { registerEntries() } }
         }
-        val homeContentKey = remember(startKey) { provider(startKey).contentKey }
-        val sceneStrategies = remember(navigator, homeContentKey) {
-            listOf(RootTabSceneStrategy(navigator, homeContentKey))
-        }
+        val sceneStrategies = remember { listOf(RootTabSceneStrategy()) }
         val reduceMotion = LocalReduceMotion.current
         val tabTransition = remember(reduceMotion) {
             if (reduceMotion) {
@@ -218,20 +214,13 @@ private fun RootShell(
                     fadeOut(tween(TAB_EXIT_MILLIS))
             }
         }
-        val tabGestureTransition = remember(reduceMotion) {
-            if (reduceMotion) {
-                EnterTransition.None togetherWith ExitTransition.None
-            } else {
-                EnterTransition.None togetherWith fadeOut(tween(TAB_ENTER_MILLIS, easing = LinearEasing))
-            }
-        }
         CompositionLocalProvider(
             LocalTabReselections provides reselections,
             LocalTabSelector provides tabSelector,
         ) {
             NavDisplay(
                 backStack = backStack,
-                onBack = { navigator.back(backStack, startKey) },
+                onBack = {},
                 entryDecorators = listOf(
                     rememberSaveableStateHolderNavEntryDecorator(),
                     rememberViewModelStoreNavEntryDecorator(),
@@ -240,7 +229,6 @@ private fun RootShell(
                 sceneStrategies = sceneStrategies,
                 transitionSpec = { tabTransition },
                 popTransitionSpec = { tabTransition },
-                predictivePopTransitionSpec = { tabGestureTransition },
                 entryProvider = provider,
             )
         }

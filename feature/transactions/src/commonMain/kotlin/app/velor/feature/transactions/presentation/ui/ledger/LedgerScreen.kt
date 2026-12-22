@@ -208,6 +208,7 @@ internal fun LedgerScreen(
                 listState = listState,
                 onExecuteIntent = onExecuteIntent,
                 onPickMonth = { pickingMonth = true },
+                fullScreen = onBack != null,
             )
         }
     }
@@ -243,6 +244,7 @@ private fun LedgerList(
     listState: LazyListState,
     onExecuteIntent: (Intent<LedgerIntentReceiver>) -> Unit,
     onPickMonth: () -> Unit,
+    fullScreen: Boolean,
 ) {
     val scope = rememberCoroutineScope()
     val items by rememberUpdatedState(uiState.items)
@@ -304,6 +306,7 @@ private fun LedgerList(
                     listState = listState,
                     onExecuteIntent = onExecuteIntent,
                     onPickMonth = onPickMonth,
+                    fullScreen = fullScreen,
                 )
             }
         }
@@ -337,6 +340,7 @@ private fun SwipeList(
     listState: LazyListState,
     onExecuteIntent: (Intent<LedgerIntentReceiver>) -> Unit,
     onPickMonth: () -> Unit,
+    fullScreen: Boolean,
 ) {
     SwipeBetween(
         modifier = modifier,
@@ -344,6 +348,7 @@ private fun SwipeList(
         previousLabel = fullMonthName(uiState.month.minus(1, DateTimeUnit.MONTH).month.ordinal + 1),
         nextLabel = fullMonthName(uiState.month.plus(1, DateTimeUnit.MONTH).month.ordinal + 1),
         enabled = uiState.monthWide && !uiState.searching,
+        minEdge = if (fullScreen) VelorTheme.sizing.controlMd else VelorTheme.spacing.lg,
         onPrevious = { onExecuteIntent(LedgerIntent.PreviousMonth) },
         onNext = { onExecuteIntent(LedgerIntent.NextMonth) },
     ) {
