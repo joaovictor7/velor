@@ -88,6 +88,11 @@ fun Button(
             content = colors.expense
             hover = colors.expense.copy(alpha = DESTRUCTIVE_CONTAINER_ALPHA)
         }
+        ButtonVariant.GhostDestructive -> {
+            container = Color.Transparent
+            content = colors.expense
+            hover = colors.expense.copy(alpha = DESTRUCTIVE_CONTAINER_ALPHA)
+        }
     }
     val shape = RoundedCornerShape(size.radius)
     var boxModifier = modifier

@@ -267,8 +267,17 @@
       "is_interactive": true,
       "page": "celular"
     },
+    "ContaEditarFim.dc.html": {
+      "x": 1880,
+      "y": 6984,
+      "w": 390,
+      "h": 844,
+      "title": "Editar conta · fim da tela",
+      "is_interactive": true,
+      "page": "celular"
+    },
     "AjusteSaldo.dc.html": {
-      "x": 2820,
+      "x": 3290,
       "y": 6984,
       "w": 390,
       "h": 844,
@@ -652,7 +661,7 @@
       "page": "celular"
     },
     "ContaMoeda.dc.html": {
-      "x": 1880,
+      "x": 2350,
       "y": 6984,
       "w": 390,
       "h": 844,
@@ -697,7 +706,7 @@
       "page": "celular"
     },
     "ContaFechamento.dc.html": {
-      "x": 2350,
+      "x": 2820,
       "y": 6984,
       "w": 390,
       "h": 844,
@@ -916,7 +925,7 @@
       "w": 390,
       "h": 844,
       "is_interactive": true,
-      "x": 3290,
+      "x": 3760,
       "y": 6984,
       "title": "Contas · arquivadas abertas",
       "page": "celular"
@@ -971,6 +980,7 @@
     "ContasArquivadas.dc.html",
     "ContaDetalhe.dc.html",
     "ContaEditar.dc.html",
+    "ContaEditarFim.dc.html",
     "ContaMoeda.dc.html",
     "ContaFechamento.dc.html",
     "AjusteSaldo.dc.html",
@@ -1093,7 +1103,7 @@
       "kind": "section",
       "x": -80,
       "y": 6904,
-      "w": 3840,
+      "w": 4310,
       "h": 1004,
       "name": "7 · Contas",
       "page": "celular"

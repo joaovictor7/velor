@@ -56,6 +56,12 @@ de layout são feitas aqui e depois levadas ao canvas.
 - **Contas:** a barra mostra o peso da conta no total e o triângulo mostra quanto o saldo muda até o
   fim do mês. Cada tipo de conta tem um ícone. O peso conta só os saldos positivos, para não passar
   de 100% quando há conta negativa.
+- **Conta:** o detalhe tem três ações numa linha (Lançar, Transferir e Ajustar saldo). Arquivar e Excluir ficam no fim da
+  edição; Excluir só aparece se a conta não tem lançamentos. Na edição, o logo fica ao lado do nome, a sigla só aparece
+  sem logo e o banco é escolhido numa grade, com Outro e Buscar no fim.
+- **Telas de detalhe:** conta e categoria não mostram a barra de navegação. O título é pequeno e centralizado, para o
+  nome logo abaixo ser o destaque. Formulários fecham com X.
+- **Lançamentos da categoria:** o dia fica no lugar do ícone, que seria sempre o mesmo, e o valor de um gasto vai sem sinal.
 - **Contas arquivadas:** ficam recolhidas numa linha no fim de Contas, com a quantidade. O toque abre ali mesmo, em linhas
   só com logo, nome e saldo. Não entram no saldo nem na previsão. A lista continua aberta ao voltar de uma conta, começa
   fechada quando o app abre e já vem aberta se não houver nenhuma conta ativa.

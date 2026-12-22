@@ -9,7 +9,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import app.velor.core.designsystem.component.button.Button
 import app.velor.core.designsystem.component.button.enums.ButtonVariant
-import app.velor.core.designsystem.component.header.ScreenHeader
+import app.velor.core.designsystem.component.header.FormHeader
 import app.velor.core.designsystem.component.scaffold.AppScaffold
 import app.velor.core.designsystem.component.scaffold.ContentContainer
 import app.velor.core.designsystem.component.scaffold.rememberHeaderInScroll
@@ -20,7 +20,7 @@ import app.velor.core.ui.util.FormStatus
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * Screen of a form: header with back and save, scrolling body, back interception while [dirty], saving or [busy] and
+ * Screen of a form: header with close and save, scrolling body, back interception while [dirty], saving or [busy] and
  * the discard dialog. [onClosed] runs once [FormStatus.closed] turns true.
  */
 @Composable
@@ -48,10 +48,9 @@ fun FormScaffold(
         onClosed = onClosed,
     )
     val header: @Composable () -> Unit = {
-        ScreenHeader(
+        FormHeader(
             title = title,
-            compact = true,
-            onBack = onRequestClose,
+            onClose = onRequestClose,
             actions = if (showSave) {
                 {
                     Button(
