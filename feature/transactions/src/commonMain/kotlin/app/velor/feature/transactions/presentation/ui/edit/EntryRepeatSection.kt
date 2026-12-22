@@ -1,5 +1,13 @@
 package app.velor.feature.transactions.presentation.ui.edit
 
+import app.velor.feature.transactions.resources.tx_yearly_leap_day
+import app.velor.feature.transactions.resources.tx_yearly_info
+import app.velor.feature.transactions.resources.tx_series_yearly_marks_spoken
+import app.velor.feature.transactions.resources.tx_repeat_yearly
+import kotlinx.datetime.Month
+import app.velor.core.domain.finance.rule.nextYearlyDate
+import app.velor.core.domain.finance.model.SeriesKind
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.layout.Arrangement
@@ -117,6 +125,7 @@ private const val DAY_MAX_DIGITS = 2
 private const val STACKED_REPEAT_COLUMNS = 2
 private const val MONTHS_PER_YEAR = 12
 private const val MONTH_SHORTEST_DAYS = 28
+private val repeatSegmentMinWidth = VelorTheme.sizing.controlSm + VelorTheme.spacing.lg
 
 internal fun String.inSentence(code: String) =
     if (this == code || getOrNull(1)?.isUpperCase() == true) this else replaceFirstChar { it.lowercase() }
@@ -172,7 +181,14 @@ internal fun SeriesSummary(uiState: TransactionEditUiState) {
         val text = stringResource(
             if (info.thisOnly) Res.string.series_edit_only_this_text else Res.string.series_edit_next_monthly_text,
         )
-        val spoken = stringResource(Res.string.tx_series_monthly_marks_spoken, text)
+        val spoken = stringResource(
+            if (info.stored.kind == SeriesKind.YEARLY) {
+                Res.string.tx_series_yearly_marks_spoken
+            } else {
+                Res.string.tx_series_monthly_marks_spoken
+            },
+            text,
+        )
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -271,17 +287,22 @@ internal fun RepeatSection(
     val options = repeats.map {
         SegmentedOption(text = stringResource(it.label()), description = stringResource(it.spokenLabel()))
     }
-    SegmentedControl(
-        modifier = Modifier.fillMaxWidth(),
-        options = options,
-        selectedIndex = repeats.indexOf(form.repeat),
-        enabled = !uiState.saving,
-        columns = if (LocalDensity.current.fontScale >= STACK_FONT_SCALE) STACKED_REPEAT_COLUMNS else options.size,
-        onSelect = { onExecuteIntent(TransactionEditIntent.SetRepeat(repeats[it])) },
-    )
+    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+        val fontScale = LocalDensity.current.fontScale
+        val rowMinWidth = repeatSegmentMinWidth * options.size * fontScale.coerceAtLeast(1f)
+        val stacked = fontScale >= STACK_FONT_SCALE || maxWidth < rowMinWidth
+        SegmentedControl(
+            modifier = Modifier.fillMaxWidth(),
+            options = options,
+            selectedIndex = repeats.indexOf(form.repeat),
+            enabled = !uiState.saving,
+            columns = if (stacked) STACKED_REPEAT_COLUMNS else options.size,
+            onSelect = { onExecuteIntent(TransactionEditIntent.SetRepeat(repeats[it])) },
+        )
+    }
     when (form.repeat) {
         EntryRepeat.Installments -> InstallmentFields(uiState, installmentsRequester, onExecuteIntent)
-        EntryRepeat.Monthly -> MonthlyInfo(uiState, repeatRequester)
+        EntryRepeat.Monthly, EntryRepeat.Yearly -> RecurringInfo(uiState, repeatRequester)
         EntryRepeat.None -> Unit
     }
 }
@@ -290,45 +311,16 @@ internal fun EntryRepeat.label() = when (this) {
     EntryRepeat.None -> Res.string.tx_repeat_none
     EntryRepeat.Installments -> Res.string.tx_repeat_installments
     EntryRepeat.Monthly -> Res.string.tx_repeat_monthly
+    EntryRepeat.Yearly -> Res.string.tx_repeat_yearly
 }
 
 private fun EntryRepeat.spokenLabel() =
     if (this == EntryRepeat.Installments) Res.string.tx_repeat_installments_spoken else label()
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun MonthlyInfo(uiState: TransactionEditUiState, errorRequester: BringIntoViewRequester) {
-    val form = uiState.form
-    val date = form.date ?: return
-    val muted = VelorTheme.colors.muted
-    FlowRow(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xxs),
-    ) {
-        Text(
-            text = stringResource(
-                if (uiState.isNew) Res.string.tx_monthly_info else Res.string.tx_monthly_info_from_this,
-                date.day,
-            ),
-            variant = TextVariant.BodySmall,
-            color = muted,
-        )
-        if (form.amount.magnitudeCents > 0L) {
-            val masked = LocalPrivacy.current && form.amount.prefilled
-            val yearly = formatMoney(form.amount.magnitudeCents * MONTHS_PER_YEAR, uiState.currency)
-            val hiddenLabel = stringResource(DesignSystemRes.string.money_hidden)
-            val spoken = stringResource(Res.string.tx_monthly_per_year, hiddenLabel)
-            Text(
-                modifier = if (masked) Modifier.clearAndSetSemantics { contentDescription = spoken } else Modifier,
-                text = stringResource(Res.string.tx_monthly_per_year, if (masked) HIDDEN_AMOUNT else yearly),
-                variant = TextVariant.BodySmall,
-            )
-        }
-    }
-    if (date.day > MONTH_SHORTEST_DAYS) {
-        Text(text = stringResource(Res.string.tx_series_day_short), variant = TextVariant.BodySmall, color = muted)
-    }
+private fun RecurringInfo(uiState: TransactionEditUiState, errorRequester: BringIntoViewRequester) {
+    val date = uiState.form.date ?: return
+    if (uiState.form.repeat == EntryRepeat.Yearly) YearlyDates(uiState, date) else MonthlyDates(uiState, date)
     if (uiState.monthlyStartTooOld) {
         FieldError(
             modifier = Modifier.bringIntoViewRequester(errorRequester),
@@ -470,5 +462,54 @@ private fun InstallmentPlan.partsText(currencyCode: String): String {
             count - firstRun,
             formatMoney(parts.last(), currencyCode),
         )
+    }
+}
+
+@Composable
+private fun YearlyDates(uiState: TransactionEditUiState, date: LocalDate) {
+    val today = uiState.today ?: return
+    val muted = VelorTheme.colors.muted
+    Text(
+        text = stringResource(Res.string.tx_yearly_info, dayMonthYearText(nextYearlyDate(date, today))),
+        variant = TextVariant.BodySmall,
+        color = muted,
+    )
+    if (date.month == Month.FEBRUARY && date.day > MONTH_SHORTEST_DAYS) {
+        Text(text = stringResource(Res.string.tx_yearly_leap_day), variant = TextVariant.BodySmall, color = muted)
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun MonthlyDates(uiState: TransactionEditUiState, date: LocalDate) {
+    val form = uiState.form
+    val muted = VelorTheme.colors.muted
+    FlowRow(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xxs),
+    ) {
+        Text(
+            text = stringResource(
+                if (uiState.isNew) Res.string.tx_monthly_info else Res.string.tx_monthly_info_from_this,
+                date.day,
+            ),
+            variant = TextVariant.BodySmall,
+            color = muted,
+        )
+        if (form.amount.magnitudeCents > 0L) {
+            val masked = LocalPrivacy.current && form.amount.prefilled
+            val yearly = formatMoney(form.amount.magnitudeCents * MONTHS_PER_YEAR, uiState.currency)
+            val hiddenLabel = stringResource(DesignSystemRes.string.money_hidden)
+            val spoken = stringResource(Res.string.tx_monthly_per_year, hiddenLabel)
+            Text(
+                modifier = if (masked) Modifier.clearAndSetSemantics { contentDescription = spoken } else Modifier,
+                text = stringResource(Res.string.tx_monthly_per_year, if (masked) HIDDEN_AMOUNT else yearly),
+                variant = TextVariant.BodySmall,
+            )
+        }
+    }
+    if (date.day > MONTH_SHORTEST_DAYS) {
+        Text(text = stringResource(Res.string.tx_series_day_short), variant = TextVariant.BodySmall, color = muted)
     }
 }

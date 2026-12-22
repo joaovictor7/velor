@@ -258,7 +258,7 @@ private fun FinancialTransaction.isGeneratedOccurrence() =
 private fun endedBefore(transaction: FinancialTransaction, series: Map<String, TransactionSeries>): Boolean {
     val owner = transaction.seriesId?.let { series[it] } ?: return false
     val end = owner.endDate ?: return false
-    return owner.kind == SeriesKind.MONTHLY && transaction.occurrenceMonth != null &&
+    return owner.kind.isRecurring && transaction.occurrenceMonth != null &&
         !transaction.settled && transaction.date > end
 }
 
@@ -295,7 +295,7 @@ private fun planDeletedOccurrences(
         val owner = finalSeries[tombstone.seriesId]
         val reason = when {
             owner == null -> ImportIssueReason.UnknownSeries
-            owner.kind != SeriesKind.MONTHLY -> ImportIssueReason.SeriesLinkMismatch
+            !owner.kind.isRecurring -> ImportIssueReason.SeriesLinkMismatch
             else -> null
         }
         if (reason != null) {
@@ -412,7 +412,7 @@ private fun checkCoherence(
                         ExchangeFile.TRANSACTIONS, entry.row, "installment_number",
                         ImportIssueReason.SeriesLinkMismatch,
                     )
-                owner.kind == SeriesKind.MONTHLY && t.occurrenceMonth == null ->
+                owner.kind.isRecurring && t.occurrenceMonth == null ->
                     issue(
                         ExchangeFile.TRANSACTIONS, entry.row, "occurrence_month",
                         ImportIssueReason.SeriesLinkMismatch,

@@ -1,5 +1,7 @@
 package app.velor.feature.transactions.presentation.ui.edit
 
+import app.velor.feature.transactions.resources.tx_series_title_yearly
+import app.velor.core.domain.finance.model.SeriesKind
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.layout.Arrangement
@@ -292,6 +294,7 @@ private fun TransactionEditUiState.headerTitle(): String {
     return when {
         info != null && info.installment && info.position != null && info.count != null ->
             stringResource(Res.string.tx_series_title_installment, info.position, info.count)
+        info?.stored?.kind == SeriesKind.YEARLY -> stringResource(Res.string.tx_series_title_yearly)
         info != null -> stringResource(Res.string.tx_series_title_monthly)
         isAdjustment -> stringResource(Res.string.tx_adjustment_title)
         else -> stringResource(if (isNew) Res.string.tx_title_new else Res.string.tx_title_edit)

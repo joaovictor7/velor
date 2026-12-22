@@ -57,6 +57,7 @@ fun LedgerEntryTableRow(
         installmentCurrent = entry.installmentNumber,
         installmentTotal = entry.installmentCount,
         monthly = entry.monthly,
+        yearly = entry.yearly,
         flow = FlowType.Transfer.takeIf { transfer },
         urgency = entry.dueUrgency(),
         resolved = entry.showsPaidMark,

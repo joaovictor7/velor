@@ -386,7 +386,7 @@ internal data class TransactionEditUiState(
         }
 
     val monthlyStart
-        get() = form.date.takeIf { canRepeat && form.repeat == EntryRepeat.Monthly }
+        get() = form.date.takeIf { canRepeat && form.repeat.seriesKind?.isRecurring == true }
 
     val earliestStart get() = if (monthlyStart != null) today?.let(::earliestMonthlyStart) else null
 
@@ -394,7 +394,9 @@ internal data class TransactionEditUiState(
 
     val overdueOnCreation
         get() = monthlyStart?.let { start ->
-            today?.let { overdueOnMonthlyCreation(start, it, firstSettled = form.settled && canSettle) }
+            today?.let {
+                overdueOnMonthlyCreation(start, it, form.settled && canSettle, form.repeat.seriesKind ?: return@let 0)
+            }
         } ?: 0
 
     val offersSettledChoice

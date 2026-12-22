@@ -103,6 +103,7 @@
     <string name="tx_repeat_installments_spoken">Parcelado</string>
     <string name="tx_installment_chip">%1$s de %2$s</string>
     <string name="tx_repeat_monthly">Mensal</string>
+    <string name="tx_repeat_yearly">Anual</string>
     <string name="tx_installment_count">Parcelas</string>
     <string name="tx_installment_less">Menos uma parcela</string>
     <string name="tx_installment_more">Mais uma parcela</string>
@@ -118,6 +119,8 @@
     <string name="tx_installment_preview_split">%1$d de %2$s e %3$d de %4$s</string>
     <string name="tx_installment_preview_total">Total %1$s · última parcela em %2$s</string>
     <string name="tx_monthly_info">Todo dia %1$d</string>
+    <string name="tx_yearly_info">Próxima em %1$s</string>
+    <string name="tx_yearly_leap_day">Nos anos sem 29 de fevereiro, usa o dia 28.</string>
     <string name="tx_monthly_per_year">%1$s por ano</string>
     <string name="tx_monthly_start_old">O início pode ser, no máximo, %1$d meses atrás.</string>
     <plurals name="tx_monthly_overdue">
@@ -147,6 +150,7 @@
     <string name="tx_out_of_calc_text">Conta no saldo, não nas entradas e saídas do mês.</string>
     <string name="tx_message_installments_saved">Parcelas salvas</string>
     <string name="tx_message_monthly_saved">Lançamento mensal salvo</string>
+    <string name="tx_message_yearly_saved">Lançamento anual salvo</string>
     <string name="tx_message_off_statement">Parcela fora da fatura</string>
     <string name="detail_take_off_statement">Tirar da fatura</string>
     <string name="series_sheet_delete_title">Excluir da série</string>
@@ -195,7 +199,9 @@
     </plurals>
     <string name="tx_series_title_installment">Parcela %1$d de %2$d</string>
     <string name="tx_series_title_monthly">Mensal</string>
+    <string name="tx_series_title_yearly">Anual</string>
     <string name="tx_series_monthly_marks_spoken">Mensal. %1$s</string>
+    <string name="tx_series_yearly_marks_spoken">Anual. %1$s</string>
     <string name="tx_adjustment_title">Ajuste de saldo</string>
     <string name="tx_settled_on_statement_month">Na fatura de %1$s</string>
     <string name="tx_installment_becomes_first">Este lançamento vira a 1ª parcela.</string>

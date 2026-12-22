@@ -292,7 +292,7 @@ private fun planEditFromHere(
 /**
  * Plans the deletion of the transaction [targetId] of [series] without touching settled ones, except with
  * [SeriesScope.WHOLE_SERIES], which deletes the series and every transaction it has, paid ones included, so the
- * monthly generator has nothing left to complete. A monthly series deleted "this and next" ends before the target; a
+ * generator has nothing left to complete. A recurring series deleted "this and next" ends before the target; a
  * series left with no transaction is deleted. Installment series keep their original count and their purchase total
  * becomes the sum of the installments that are left ([withInstallmentTotals]), which the undo restores.
  */
@@ -318,7 +318,7 @@ fun planOccurrenceDeletion(
     if (transactions.all { it.id in removedIds } && !series.stillGeneratesAfter(target, scope)) {
         return SeriesWrite(series = series, deleteSeries = true, deletedTransactionIds = removedIds, at = now).success()
     }
-    val endsBeforeTarget = scope == SeriesScope.THIS_AND_NEXT && series.kind == SeriesKind.MONTHLY
+    val endsBeforeTarget = scope == SeriesScope.THIS_AND_NEXT && series.kind.isRecurring
     val updatedSeries = if (endsBeforeTarget) {
         series.copy(endDate = series.endBefore(target), updatedAt = now)
     } else {
@@ -333,7 +333,7 @@ fun planOccurrenceDeletion(
 }
 
 /**
- * Plans "stop repeating" a monthly series at [targetId]: the target and the earlier transactions stay, the pending
+ * Plans "stop repeating" a recurring series at [targetId]: the target and the earlier transactions stay, the pending
  * ones after it are deleted and the series ends before the next occurrence (the existing "this and next" deletion
  * applied to the next occurrence). Without a next occurrence the series ends with the target's month. Fails with
  * [FinanceError.NoChange] when there is nothing to remove and the end date would not change.
@@ -346,7 +346,7 @@ fun planStopRepeating(
     today: LocalDate,
     now: Instant,
 ): FinanceResult<SeriesWrite> {
-    if (series.kind != SeriesKind.MONTHLY) return FinanceError.InvalidSeriesLink.failure()
+    if (!series.kind.isRecurring) return FinanceError.InvalidSeriesLink.failure()
     val target = transactions.firstOrNull { it.id == targetId && it.seriesId == series.id }
         ?: return FinanceError.OccurrenceNotInSeries.failure()
     val targetMonth = target.scheduleMonth()
@@ -421,7 +421,7 @@ fun seriesImpact(
     val pending = range.filter { ledger.status(it) == TransactionStatus.PENDING }
     val nextPending = pending.count { it.id != target.id }
     val targetMonth = target.scheduleMonth()
-    val canStop = series.kind == SeriesKind.MONTHLY &&
+    val canStop = series.kind.isRecurring &&
         (nextPending > 0 || series.endDate == null || series.endDate > targetMonth.lastDay)
     val withoutSeries = Ledger(accounts, emptyList(), today)
     val currency = accounts.firstOrNull { it.id == series.accountId }?.currency ?: series.currency
@@ -459,14 +459,17 @@ internal fun TransactionSeries.withInstallmentTotals(
 internal fun FinancialTransaction.scheduleMonth() = occurrenceMonth ?: date.yearMonth
 
 private fun TransactionSeries.stillGeneratesAfter(target: FinancialTransaction, scope: SeriesScope): Boolean {
-    if (kind != SeriesKind.MONTHLY || scope != SeriesScope.THIS_ONLY) return false
+    val interval = kind.intervalMonths ?: return false
+    if (scope != SeriesScope.THIS_ONLY) return false
     val end = endDate ?: return true
     val month = target.scheduleMonth()
-    return dateInMonth(month.plus(1, DateTimeUnit.MONTH), dayOfMonth) <= end
+    return dateInMonth(month.plus(interval, DateTimeUnit.MONTH), dayOfMonth) <= end
 }
 
+private fun TransactionSeries.intervalMonths() = kind.intervalMonths ?: 1
+
 private fun TransactionSeries.endBefore(target: FinancialTransaction): LocalDate {
-    val previousMonth = target.occurrenceMonth?.minus(1, DateTimeUnit.MONTH)
+    val previousMonth = target.occurrenceMonth?.minus(intervalMonths(), DateTimeUnit.MONTH)
     val lastDay = previousMonth?.lastDay ?: target.date.minus(1, DateTimeUnit.DAY)
     return maxOf(minOf(lastDay, endDate ?: lastDay), startDate)
 }

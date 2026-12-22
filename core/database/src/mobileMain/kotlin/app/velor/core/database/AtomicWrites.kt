@@ -42,7 +42,7 @@ suspend fun VelorDatabase.applySeriesChange(change: SeriesChange) {
 }
 
 /**
- * In one transaction, reads the monthly series not deleted and the months they already have (deleted transactions
+ * In one transaction, reads the recurring series not deleted and the months they already have (deleted transactions
  * included), asks [missingFor] for what each lacks and inserts it, ignoring ids that exist. Returns how many rows
  * were inserted. [missingFor] is pure: it never touches the database.
  */

@@ -3,7 +3,6 @@ package app.velor.core.domain.finance.exchange
 import app.velor.core.domain.finance.model.Category
 import app.velor.core.domain.finance.model.FinancialAccount
 import app.velor.core.domain.finance.model.FinancialTransaction
-import app.velor.core.domain.finance.model.SeriesKind
 import app.velor.core.domain.finance.model.TransactionSeries
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
@@ -41,13 +40,13 @@ internal class ExportContent(
 
 internal fun exportContent(snapshot: FinanceSnapshot): ExportContent {
     val live = snapshot.live()
-    val monthly = live.series.map { it.value }.filter { it.kind == SeriesKind.MONTHLY }.map { it.id }.toSet()
+    val recurring = live.series.map { it.value }.filter { it.kind.isRecurring }.map { it.id }.toSet()
     val tombstones = snapshot.transactions.mapNotNull { stored ->
         val value = stored.value
         val month = value.occurrenceMonth
         val deletedAt = stored.deletedAt
         val seriesId = value.seriesId
-        if (deletedAt != null && month != null && seriesId != null && seriesId in monthly) {
+        if (deletedAt != null && month != null && seriesId != null && seriesId in recurring) {
             Tombstone(value.id, seriesId, month, deletedAt)
         } else {
             null

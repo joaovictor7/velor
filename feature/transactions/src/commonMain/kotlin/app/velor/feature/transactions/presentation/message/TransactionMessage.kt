@@ -14,6 +14,7 @@ import app.velor.feature.transactions.resources.Res
 import app.velor.feature.transactions.resources.tx_message_deleted
 import app.velor.feature.transactions.resources.tx_message_installments_saved
 import app.velor.feature.transactions.resources.tx_message_monthly_saved
+import app.velor.feature.transactions.resources.tx_message_yearly_saved
 import app.velor.feature.transactions.resources.tx_message_off_statement
 import app.velor.feature.transactions.resources.tx_message_saved
 import app.velor.feature.transactions.resources.tx_message_series_deleted
@@ -33,6 +34,7 @@ internal sealed class TransactionMessage(
     data object Saved : TransactionMessage(Res.string.tx_message_saved, ToastKind.Success)
     data object InstallmentsSaved : TransactionMessage(Res.string.tx_message_installments_saved, ToastKind.Success)
     data object MonthlySaved : TransactionMessage(Res.string.tx_message_monthly_saved, ToastKind.Success)
+    data object YearlySaved : TransactionMessage(Res.string.tx_message_yearly_saved, ToastKind.Success)
     data object MarkedPaid : TransactionMessage(DsRes.string.toast_marked_paid, ToastKind.Success)
     data object MarkedReceived : TransactionMessage(DsRes.string.toast_marked_received, ToastKind.Success)
     data object MarkedPaidToday : TransactionMessage(DsRes.string.toast_marked_paid_today, ToastKind.Success)

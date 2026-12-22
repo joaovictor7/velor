@@ -4,7 +4,6 @@ import app.velor.core.domain.finance.model.AmountInput
 import app.velor.core.domain.finance.model.Category
 import app.velor.core.domain.finance.model.FinancialAccount
 import app.velor.core.domain.finance.model.FinancialTransaction
-import app.velor.core.domain.finance.model.SeriesKind
 import app.velor.core.domain.finance.model.TransactionSeries
 import app.velor.core.domain.finance.model.TransactionType
 import app.velor.core.domain.finance.rule.Ledger
@@ -122,5 +121,5 @@ internal fun FinancialTransaction.withSeriesValues(series: TransactionSeries) = 
     accountId = series.accountId,
     categoryId = series.categoryId,
     excludedFromTotals = series.excludedFromTotals,
-    amountCents = if (series.kind == SeriesKind.MONTHLY) series.amountCents else amountCents,
+    amountCents = if (series.kind.isRecurring) series.amountCents else amountCents,
 )

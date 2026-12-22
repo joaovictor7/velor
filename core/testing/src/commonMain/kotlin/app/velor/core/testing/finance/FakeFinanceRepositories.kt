@@ -4,7 +4,6 @@ import app.velor.core.domain.finance.model.Category
 import app.velor.core.domain.finance.model.FinancialAccount
 import app.velor.core.domain.finance.model.FinancialTransaction
 import app.velor.core.domain.finance.model.InstitutionCatalog
-import app.velor.core.domain.finance.model.SeriesKind
 import app.velor.core.domain.finance.model.TransactionSeries
 import app.velor.core.domain.finance.model.TransactionType
 import app.velor.core.domain.finance.repository.CategoryRepository
@@ -191,7 +190,7 @@ class FakeTransactionSeriesRepository(
         val repository = transactions ?: return
         lock.withLock {
             val months = repository.occurrenceMonthsBySeries()
-            val missing = rows.value.filter { it.kind == SeriesKind.MONTHLY }
+            val missing = rows.value.filter { it.kind.isRecurring }
                 .flatMap { missingFor(it, months[it.id].orEmpty()) }
             repository.insertMissing(missing)
         }

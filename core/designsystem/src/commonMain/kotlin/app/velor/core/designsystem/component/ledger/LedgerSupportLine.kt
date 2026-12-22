@@ -44,6 +44,7 @@ import app.velor.core.designsystem.resources.ic_arrow_forward
 import app.velor.core.designsystem.resources.ic_recurrence
 import app.velor.core.designsystem.resources.installment_marks_description
 import app.velor.core.designsystem.resources.ledger_entry_monthly
+import app.velor.core.designsystem.resources.ledger_entry_yearly
 import app.velor.core.designsystem.resources.ledger_transfer_description
 import app.velor.core.designsystem.theme.VelorTheme
 import org.jetbrains.compose.resources.painterResource
@@ -84,6 +85,7 @@ internal fun LedgerSupportLine(
     installmentCurrent: Int? = null,
     installmentTotal: Int? = null,
     monthly: Boolean = false,
+    yearly: Boolean = false,
 ) {
     val spoken = if (account != null && transferTo != null) {
         stringResource(Res.string.ledger_transfer_description, account.name, transferTo.name)
@@ -126,6 +128,7 @@ internal fun LedgerSupportLine(
                     current = null,
                     total = null,
                     monthly = monthly,
+                    yearly = yearly,
                 )
             }
             if (installmentCurrent != null && installmentTotal != null) {
@@ -224,6 +227,7 @@ internal fun Repetition(
     total: Int?,
     monthly: Boolean,
     showBar: Boolean = true,
+    yearly: Boolean = false,
 ) {
     if (current != null && total != null) {
         InstallmentBadge(modifier = modifier, current = current, total = total, showBar = showBar)
@@ -231,7 +235,9 @@ internal fun Repetition(
         Icon(
             modifier = modifier.size(markSize),
             painter = painterResource(Res.drawable.ic_recurrence),
-            contentDescription = stringResource(Res.string.ledger_entry_monthly),
+            contentDescription = stringResource(
+                if (yearly) Res.string.ledger_entry_yearly else Res.string.ledger_entry_monthly,
+            ),
             tint = VelorTheme.colors.muted,
         )
     }

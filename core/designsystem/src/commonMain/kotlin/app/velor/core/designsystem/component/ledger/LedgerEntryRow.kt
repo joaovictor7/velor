@@ -21,6 +21,7 @@ import app.velor.core.designsystem.resources.ledger_entry_mark_not_received
 import app.velor.core.designsystem.resources.ledger_entry_mark_pending
 import app.velor.core.designsystem.resources.ledger_entry_mark_received
 import app.velor.core.designsystem.resources.ledger_entry_monthly
+import app.velor.core.designsystem.resources.ledger_entry_yearly
 import app.velor.core.designsystem.resources.ledger_entry_others
 import app.velor.core.designsystem.resources.ledger_entry_transfer
 import app.velor.core.designsystem.resources.status_paid
@@ -126,6 +127,7 @@ fun LedgerEntry.displayTitle(): String = when {
 fun LedgerEntry.repetitionText(): String? = when {
     installmentNumber != null && installmentCount != null ->
         stringResource(Res.string.ledger_entry_installment, installmentNumber, installmentCount)
+    yearly -> stringResource(Res.string.ledger_entry_yearly)
     monthly -> stringResource(Res.string.ledger_entry_monthly)
     else -> null
 }
@@ -149,6 +151,7 @@ private fun LedgerEntry.supportLine(date: String?): (@Composable () -> Unit)? {
             installmentCurrent = installmentNumber,
             installmentTotal = installmentCount,
             monthly = monthly,
+            yearly = yearly,
         )
     }
 }

@@ -18,7 +18,6 @@ import app.velor.core.domain.finance.repository.CategoryRepository
 import app.velor.core.domain.finance.repository.FinancialTransactionRepository
 import app.velor.core.domain.finance.model.FinanceError
 import app.velor.core.domain.finance.model.FinancialTransaction
-import app.velor.core.domain.finance.model.SeriesKind
 import app.velor.core.domain.finance.model.TransactionSeries
 import app.velor.core.domain.finance.model.TransactionType
 import app.velor.core.domain.finance.rule.EntryOutcome
@@ -443,7 +442,7 @@ internal class TransactionDetailViewModel(
         val only = reaches.firstOrNull { it.scope == SeriesScope.THIS_ONLY } ?: return null
         val next = reaches.firstOrNull { it.scope == SeriesScope.THIS_AND_NEXT } ?: return null
         return EditScopes(
-            monthly = series.kind == SeriesKind.MONTHLY,
+            monthly = series.kind.isRecurring,
             total = series.installments ?: 0,
             onlyThis = only.changed.mapNotNull { it.installmentNumber }.toSet(),
             nextOnes = next.changed.mapNotNull { it.installmentNumber }.toSet(),

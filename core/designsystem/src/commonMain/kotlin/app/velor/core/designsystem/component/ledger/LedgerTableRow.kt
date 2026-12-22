@@ -93,6 +93,7 @@ fun LedgerTableRow(
     installmentCurrent: Int? = null,
     installmentTotal: Int? = null,
     monthly: Boolean = false,
+    yearly: Boolean = false,
     flow: FlowType? = null,
     urgency: DueUrgency = DueUrgency.Later,
     resolved: Boolean = false,
@@ -159,7 +160,12 @@ fun LedgerTableRow(
                                     overflow = TextOverflow.Ellipsis,
                                 )
                             }
-                            Repetition(current = installmentCurrent, total = installmentTotal, monthly = monthly)
+                            Repetition(
+                                current = installmentCurrent,
+                                total = installmentTotal,
+                                monthly = monthly,
+                                yearly = yearly,
+                            )
                         }
                     }
                 }

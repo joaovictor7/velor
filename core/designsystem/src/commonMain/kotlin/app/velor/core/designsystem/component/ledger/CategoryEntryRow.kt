@@ -111,7 +111,12 @@ private fun EntryTitle(modifier: Modifier, entry: LedgerEntry) {
                 mark = LedgerAccountMark(entry.accountName, entry.accountLogoUrl, entry.accountLogoShared),
             )
         }
-        Repetition(current = entry.installmentNumber, total = entry.installmentCount, monthly = entry.monthly)
+        Repetition(
+            current = entry.installmentNumber,
+            total = entry.installmentCount,
+            monthly = entry.monthly,
+            yearly = entry.yearly,
+        )
     }
 }
 
