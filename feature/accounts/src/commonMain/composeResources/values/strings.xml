@@ -63,8 +63,6 @@
     <string name="edit_institution_other">Other bank</string>
     <string name="edit_institution_search_tile">Search</string>
     <string name="edit_institution_use_typed">Use "%1$s"</string>
-    <string name="edit_institution_hint">Not this one? Tap Search or Other bank.</string>
-    <string name="edit_institution_hint_none">The account uses the name and initials you enter. Tap Search to see the full list.</string>
     <string name="edit_statement_title">Statement closing</string>
     <string name="edit_statement_value_day">Day %1$d</string>
     <string name="edit_statement_value_none">No statement</string>

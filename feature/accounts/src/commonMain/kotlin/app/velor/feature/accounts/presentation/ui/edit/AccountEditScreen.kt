@@ -81,8 +81,6 @@ import app.velor.feature.accounts.resources.edit_error_generic
 import app.velor.feature.accounts.resources.edit_include_total_text
 import app.velor.feature.accounts.resources.edit_include_total_title
 import app.velor.feature.accounts.resources.edit_institution
-import app.velor.feature.accounts.resources.edit_institution_hint
-import app.velor.feature.accounts.resources.edit_institution_hint_none
 import app.velor.feature.accounts.resources.edit_institution_more
 import app.velor.feature.accounts.resources.edit_institution_no_results
 import app.velor.feature.accounts.resources.edit_institution_other
@@ -493,18 +491,6 @@ private fun InstitutionGrid(
                     onExecuteIntent(AccountEditIntent.SelectInstitution(uiState.bankGrid.getOrNull(index)?.ispb))
                 }
             },
-        )
-        Text(
-            modifier = Modifier.padding(top = VelorTheme.spacing.xs),
-            text = stringResource(
-                if (noInstitution) {
-                    Res.string.edit_institution_hint_none
-                } else {
-                    Res.string.edit_institution_hint
-                },
-            ),
-            variant = TextVariant.BodySmall,
-            color = VelorTheme.colors.muted,
         )
     }
 }

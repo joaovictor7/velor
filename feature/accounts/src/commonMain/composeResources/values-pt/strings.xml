@@ -63,8 +63,6 @@
     <string name="edit_institution_other">Outro banco</string>
     <string name="edit_institution_search_tile">Buscar</string>
     <string name="edit_institution_use_typed">Usar “%1$s”</string>
-    <string name="edit_institution_hint">Não é esse? Toque em Buscar ou em Outro banco.</string>
-    <string name="edit_institution_hint_none">A conta usa o nome e a sigla que você informar. Toque em Buscar para ver a lista completa.</string>
     <string name="edit_statement_title">Fechamento da fatura</string>
     <string name="edit_statement_value_day">Dia %1$d</string>
     <string name="edit_statement_value_none">Sem fatura</string>
