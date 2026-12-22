@@ -47,8 +47,15 @@ jobs:
           VELOR_SIGNING_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           VELOR_SIGNING_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
           PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
-          PLAY_TRACK: ${{ vars.PLAY_TRACK || 'production' }}
+          PLAY_TRACK: ${{ vars.PLAY_TRACK || 'internal' }}
           PLAY_ROLLOUT: ${{ vars.PLAY_ROLLOUT }}
+          PLAY_RELEASE_STATUS: ${{ vars.PLAY_RELEASE_STATUS }}
+          VELOR_BFF_PROD_URL: ${{ vars.VELOR_BFF_PROD_URL }}
+          VELOR_GOOGLE_WEB_CLIENT_ID_PROD: ${{ vars.VELOR_GOOGLE_WEB_CLIENT_ID_PROD }}
+          VELOR_LEGAL_TERMS_URL_PROD: ${{ vars.VELOR_LEGAL_TERMS_URL_PROD }}
+          VELOR_LEGAL_TERMS_VERSION_PROD: ${{ vars.VELOR_LEGAL_TERMS_VERSION_PROD }}
+          VELOR_LEGAL_PRIVACY_URL_PROD: ${{ vars.VELOR_LEGAL_PRIVACY_URL_PROD }}
+          VELOR_LEGAL_PRIVACY_VERSION_PROD: ${{ vars.VELOR_LEGAL_PRIVACY_VERSION_PROD }}
           PACKAGES_READ_TOKEN: ${{ secrets.PACKAGES_READ_TOKEN }}
         run: bundle exec fastlane android release
 
@@ -77,5 +84,11 @@ jobs:
           ASC_KEY_BASE64: ${{ secrets.ASC_KEY_BASE64 }}
           IOS_DIST_CERT_BASE64: ${{ secrets.IOS_DIST_CERT_BASE64 }}
           IOS_DIST_CERT_PASSWORD: ${{ secrets.IOS_DIST_CERT_PASSWORD }}
+          VELOR_BFF_PROD_URL: ${{ vars.VELOR_BFF_PROD_URL }}
+          VELOR_GOOGLE_WEB_CLIENT_ID_PROD: ${{ vars.VELOR_GOOGLE_WEB_CLIENT_ID_PROD }}
+          VELOR_LEGAL_TERMS_URL_PROD: ${{ vars.VELOR_LEGAL_TERMS_URL_PROD }}
+          VELOR_LEGAL_TERMS_VERSION_PROD: ${{ vars.VELOR_LEGAL_TERMS_VERSION_PROD }}
+          VELOR_LEGAL_PRIVACY_URL_PROD: ${{ vars.VELOR_LEGAL_PRIVACY_URL_PROD }}
+          VELOR_LEGAL_PRIVACY_VERSION_PROD: ${{ vars.VELOR_LEGAL_PRIVACY_VERSION_PROD }}
           PACKAGES_READ_TOKEN: ${{ secrets.PACKAGES_READ_TOKEN }}
         run: bundle exec fastlane ios release

@@ -1,6 +1,8 @@
 require "base64"
+require "fileutils"
 require "shellwords"
 require "tmpdir"
+require "uri"
 
 default_platform(:android)
 
@@ -14,6 +16,17 @@ SIGNING_ENV = %w[
   VELOR_SIGNING_KEY_ALIAS
   VELOR_SIGNING_KEY_PASSWORD
 ].freeze
+PRODUCTION_PROPERTIES = {
+  "velor.bff.prodUrl" => "VELOR_BFF_PROD_URL",
+  "velor.google.webClientId.prod" => "VELOR_GOOGLE_WEB_CLIENT_ID_PROD",
+  "velor.legal.termsUrl.prod" => "VELOR_LEGAL_TERMS_URL_PROD",
+  "velor.legal.termsVersion.prod" => "VELOR_LEGAL_TERMS_VERSION_PROD",
+  "velor.legal.privacyUrl.prod" => "VELOR_LEGAL_PRIVACY_URL_PROD",
+  "velor.legal.privacyVersion.prod" => "VELOR_LEGAL_PRIVACY_VERSION_PROD"
+}.freeze
+GOOGLE_SERVICES_PRODUCTION = File.join(ROOT, "androidApp", "src", "production", "google-services.json")
+PLAY_NOTES_LANGUAGE = "pt-BR"
+PLAY_NOTES_LIMIT = 500
 
 def env!(name)
   value = ENV[name].to_s.strip
@@ -33,47 +46,85 @@ def gradle_version_properties
   properties.compact
 end
 
-def build_android(task:, flavor:)
+def https_url!(name, value)
+  uri = URI.parse(value)
+  host = uri.host.to_s
+  return if uri.scheme == "https" && !host.empty? && !%w[localhost 127.0.0.1 10.0.2.2].include?(host)
+
+  UI.user_error!("#{name} must be a public https URL, got '#{value}'")
+rescue URI::InvalidURIError
+  UI.user_error!("#{name} is not a valid URL: '#{value}'")
+end
+
+def validate_production_config!(require_legal_urls: false)
+  https_url!("VELOR_BFF_PROD_URL", env!("VELOR_BFF_PROD_URL"))
+  %w[VELOR_LEGAL_TERMS_URL_PROD VELOR_LEGAL_PRIVACY_URL_PROD].each do |name|
+    value = require_legal_urls ? env!(name) : env_or_nil(name)
+    https_url!(name, value) if value
+  end
+end
+
+def gradle_production_properties
+  PRODUCTION_PROPERTIES.transform_values { |name| env_or_nil(name) }.compact
+end
+
+def build_production_bundle(require_legal_urls: false)
+  validate_production_config!(require_legal_urls: require_legal_urls)
   SIGNING_ENV.each { |name| env!(name) }
+  unless File.file?(GOOGLE_SERVICES_PRODUCTION)
+    UI.user_error!("Missing #{GOOGLE_SERVICES_PRODUCTION} (secret GOOGLE_SERVICES_JSON_BASE64)")
+  end
   gradle(
-    task: task,
-    flavor: flavor,
+    task: "bundle",
+    flavor: "Production",
     build_type: "Release",
-    properties: gradle_version_properties,
+    properties: gradle_version_properties.merge(gradle_production_properties),
     project_dir: ROOT,
     gradle_path: GRADLEW
   )
+  lane_context[SharedValues::GRADLE_AAB_OUTPUT_PATH]
+end
+
+def publish_to_play(track:, rollout: nil, release_notes: nil, require_legal_urls: false)
+  json_key = env!("PLAY_SERVICE_ACCOUNT_JSON")
+  aab = build_production_bundle(require_legal_urls: require_legal_urls)
+  Dir.mktmpdir do |metadata|
+    if release_notes
+      changelogs = File.join(metadata, PLAY_NOTES_LANGUAGE, "changelogs")
+      FileUtils.mkdir_p(changelogs)
+      File.write(File.join(changelogs, "default.txt"), release_notes[0, PLAY_NOTES_LIMIT])
+    end
+    upload_to_play_store(
+      track: track,
+      rollout: rollout,
+      release_status: env_or_nil("PLAY_RELEASE_STATUS") || "completed",
+      aab: aab,
+      json_key_data: json_key,
+      metadata_path: metadata,
+      skip_upload_metadata: true,
+      skip_upload_changelogs: release_notes.nil?,
+      skip_upload_images: true,
+      skip_upload_screenshots: true
+    )
+  end
 end
 
 platform :android do
-  desc "Production release APK to Firebase App Distribution"
+  desc "Signed production AAB, without uploading (used for the first manual upload)"
+  lane :bundle do
+    UI.success("AAB: #{build_production_bundle}")
+  end
+
+  desc "Production AAB to the Google Play internal testing track"
   lane :beta do
-    build_android(task: "assemble", flavor: "Production")
-    firebase_app_distribution(
-      app: env!("FIREBASE_APP_ID_ANDROID"),
-      service_credentials_json_data: env!("FIREBASE_SERVICE_ACCOUNT_JSON"),
-      android_artifact_type: "APK",
-      android_artifact_path: lane_context[SharedValues::GRADLE_APK_OUTPUT_PATH],
-      groups: env_or_nil("FIREBASE_TESTER_GROUPS"),
-      release_notes: env_or_nil("RELEASE_NOTES")
-    )
+    publish_to_play(track: "internal", release_notes: env_or_nil("RELEASE_NOTES"))
   end
 
   desc "Production AAB to Google Play (options: track, rollout)"
   lane :release do |options|
     track = options[:track] || env_or_nil("PLAY_TRACK") || "internal"
     rollout = options[:rollout] || env_or_nil("PLAY_ROLLOUT")
-    build_android(task: "bundle", flavor: "Production")
-    upload_to_play_store(
-      track: track,
-      rollout: rollout&.to_s,
-      aab: lane_context[SharedValues::GRADLE_AAB_OUTPUT_PATH],
-      json_key_data: env!("PLAY_SERVICE_ACCOUNT_JSON"),
-      skip_upload_metadata: true,
-      skip_upload_changelogs: true,
-      skip_upload_images: true,
-      skip_upload_screenshots: true
-    )
+    publish_to_play(track: track, rollout: rollout&.to_s, require_legal_urls: true)
   end
 end
 
@@ -149,6 +200,7 @@ end
 platform :ios do
   desc "Velor (Release-Production) to TestFlight"
   lane :beta do
+    validate_production_config!
     signing = prepare_ios_signing
     build_ios(
       scheme: "Velor",
@@ -163,6 +215,7 @@ platform :ios do
 
   desc "Velor (Release-Production) to App Store Connect, without submitting for review"
   lane :release do
+    validate_production_config!(require_legal_urls: true)
     signing = prepare_ios_signing
     build_ios(
       scheme: "Velor",

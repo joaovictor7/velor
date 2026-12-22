@@ -30,3 +30,18 @@ gh api -X PUT "repos/$repo/branches/main/protection" --silent --input - <<JSON
   "required_conversation_resolution": true
 }
 JSON
+
+for name in VELOR_BFF_PROD_URL VELOR_GOOGLE_WEB_CLIENT_ID_PROD \
+  VELOR_LEGAL_TERMS_URL_PROD VELOR_LEGAL_TERMS_VERSION_PROD \
+  VELOR_LEGAL_PRIVACY_URL_PROD VELOR_LEGAL_PRIVACY_VERSION_PROD; do
+  if [[ -n "${!name:-}" ]]; then
+    gh variable set "$name" --repo "$repo" --body "${!name}"
+  fi
+done
+
+echo "Repository variables:"
+gh variable list --repo "$repo"
+for environment in beta production; do
+  echo "Secrets of environment $environment (see DOCUMENTATION.md, section 17):"
+  gh secret list --repo "$repo" --env "$environment"
+done
