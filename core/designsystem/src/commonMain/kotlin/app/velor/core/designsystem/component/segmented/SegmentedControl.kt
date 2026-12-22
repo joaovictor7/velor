@@ -5,6 +5,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.size
@@ -57,6 +59,7 @@ fun SegmentedControl(
     options: List<String>,
     selectedIndex: Int,
     enabled: Boolean = true,
+    columns: Int = options.size,
     onSelect: (Int) -> Unit,
 ) {
     SegmentedControl(
@@ -64,10 +67,12 @@ fun SegmentedControl(
         options = options.map { SegmentedOption(text = it) },
         selectedIndex = selectedIndex,
         enabled = enabled,
+        columns = columns,
         onSelect = onSelect,
     )
 }
 
+/** Splits the options in rows of [columns], for text that does not fit in a single row. */
 @JvmName("SegmentedControlWithOptions")
 @Composable
 fun SegmentedControl(
@@ -75,56 +80,72 @@ fun SegmentedControl(
     options: List<SegmentedOption>,
     selectedIndex: Int,
     enabled: Boolean = true,
+    columns: Int = options.size,
     onSelect: (Int) -> Unit,
 ) {
     val colors = VelorTheme.colors
-    Row(
+    Column(
         modifier = modifier
             .alpha(if (enabled) 1f else DISABLED_ALPHA)
             .background(colors.surface2, RoundedCornerShape(VelorTheme.radius.large))
             .padding(containerPadding)
             .selectableGroup(),
     ) {
-        options.forEachIndexed { index, option ->
-            val selected = index == selectedIndex
-            val shape = RoundedCornerShape(VelorTheme.radius.medium)
-            val content = when {
-                !selected -> colors.muted
-                option.selectedColor != Color.Unspecified -> option.selectedColor
-                else -> colors.ink
-            }
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .defaultMinSize(minHeight = segmentHeight)
-                    .background(if (selected) colors.surface else Color.Transparent, shape)
-                    .clip(shape)
-                    .selectable(selected = selected, enabled = enabled, role = Role.RadioButton) { onSelect(index) }
-                    .then(
-                        if (option.description != null) {
-                            Modifier.semantics { contentDescription = option.description }
-                        } else {
-                            Modifier
-                        },
-                    ),
-                contentAlignment = Alignment.Center,
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xxs),
-                ) {
-                    if (option.icon != null) {
-                        Icon(
-                            modifier = Modifier.size(VelorTheme.sizing.iconSm),
-                            painter = painterResource(option.icon),
-                            contentDescription = null,
-                            tint = content,
-                        )
-                    }
-                    if (option.text != null) {
-                        Text(text = option.text, variant = TextVariant.Label, color = content, maxLines = 1)
-                    }
+        options.withIndex().chunked(columns.coerceAtLeast(1)).forEach { row ->
+            Row {
+                row.forEach { (index, option) ->
+                    Segment(
+                        option = option,
+                        selected = index == selectedIndex,
+                        enabled = enabled,
+                        onSelect = { onSelect(index) },
+                    )
                 }
+                repeat(columns - row.size) { Spacer(modifier = Modifier.weight(1f)) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun RowScope.Segment(option: SegmentedOption, selected: Boolean, enabled: Boolean, onSelect: () -> Unit) {
+    val colors = VelorTheme.colors
+    val shape = RoundedCornerShape(VelorTheme.radius.medium)
+    val content = when {
+        !selected -> colors.muted
+        option.selectedColor != Color.Unspecified -> option.selectedColor
+        else -> colors.ink
+    }
+    Box(
+        modifier = Modifier
+            .weight(1f)
+            .defaultMinSize(minHeight = segmentHeight)
+            .background(if (selected) colors.surface else Color.Transparent, shape)
+            .clip(shape)
+            .selectable(selected = selected, enabled = enabled, role = Role.RadioButton, onClick = onSelect)
+            .then(
+                if (option.description != null) {
+                    Modifier.semantics { contentDescription = option.description }
+                } else {
+                    Modifier
+                },
+            ),
+        contentAlignment = Alignment.Center,
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xxs),
+        ) {
+            if (option.icon != null) {
+                Icon(
+                    modifier = Modifier.size(VelorTheme.sizing.iconSm),
+                    painter = painterResource(option.icon),
+                    contentDescription = null,
+                    tint = content,
+                )
+            }
+            if (option.text != null) {
+                Text(text = option.text, variant = TextVariant.Label, color = content, maxLines = 1)
             }
         }
     }
@@ -147,6 +168,12 @@ private fun Preview() {
                 modifier = Modifier.fillMaxWidth(),
                 options = listOf("Claro", "Escuro", "Auto"),
                 selectedIndex = 2,
+            ) { }
+            SegmentedControl(
+                modifier = Modifier.fillMaxWidth(),
+                options = listOf("Uma vez", "Parcelado", "Mensal", "Anual"),
+                selectedIndex = 3,
+                columns = 2,
             ) { }
             SegmentedControl(
                 modifier = Modifier.fillMaxWidth(),

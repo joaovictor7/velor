@@ -965,6 +965,33 @@
       "title": "Extrato · mês anterior",
       "is_interactive": true,
       "page": "celular"
+    },
+    "LancamentoOpcoes.dc.html": {
+      "x": 3760,
+      "y": 4656,
+      "w": 390,
+      "h": 844,
+      "title": "Lançar · mais opções",
+      "is_interactive": true,
+      "page": "celular"
+    },
+    "LancamentoRepete.dc.html": {
+      "x": 4230,
+      "y": 4656,
+      "w": 390,
+      "h": 844,
+      "title": "Lançar · repetição anual",
+      "is_interactive": true,
+      "page": "celular"
+    },
+    "LancamentoRepetido.dc.html": {
+      "x": 4700,
+      "y": 4656,
+      "w": 390,
+      "h": 844,
+      "title": "Lançar · repetição escolhida",
+      "is_interactive": true,
+      "page": "celular"
     }
   },
   "order": [
@@ -1072,7 +1099,10 @@
     "Main.dc.html",
     "Icones.dc.html",
     "Navegacao.dc.html",
-    "Web.dc.html"
+    "Web.dc.html",
+    "LancamentoOpcoes.dc.html",
+    "LancamentoRepete.dc.html",
+    "LancamentoRepetido.dc.html"
   ],
   "notes": {
     "celular-1": {
@@ -1115,7 +1145,7 @@
       "kind": "section",
       "x": -80,
       "y": 4576,
-      "w": 3840,
+      "w": 5250,
       "h": 1004,
       "name": "5 · Lançar",
       "page": "celular"

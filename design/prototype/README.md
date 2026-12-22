@@ -47,7 +47,12 @@ de layout são feitas aqui e depois levadas ao canvas.
 - **Editar lançamento:** tudo do próprio lançamento muda, pago ou não. Em série, uma folha pergunta "Só esta" ou "Esta e
   as próximas" e mostra quais mudam; as já pagas só mudam em "Só esta". O formulário mostra a posição da parcela e o total
   da compra, que vira a nova soma. Quantidade de parcelas e tipo são da compra e não mudam.
-- Lançamento avulso tem "Repetir" no mesmo lugar do lançamento novo e, ao virar parcelado, passa a ser a 1ª parcela. No
+- **Mais opções no lançamento:** abaixo da descrição ficam só o pagamento, com o mesmo check do Extrato, e "Mais". A folha
+  reúne repetição, parcelas e "Fora dos cálculos". O que foi escolhido vira etiqueta na linha ("Anual", "10× de
+  R$ 900,00") e reabre a folha; o que não foi escolhido não aparece.
+- **Períodos de repetição:** só mensal e anual, no mesmo seletor de "Uma vez" e "Parcelado". Vale o dia do lançamento ou o
+  último dia de um mês mais curto. A mensal mostra o dia e o total por ano; a anual, a próxima data. Igual na web.
+- Lançamento avulso tem "Mais opções" no mesmo lugar do lançamento novo e, ao virar parcelado, passa a ser a 1ª parcela. No
   ajuste de saldo mudam valor, data e descrição; a conta fica apagada.
 - **Datas no extrato:** o número do dia é o elemento forte do cabeçalho, alinhado com os ícones; o dia da semana fica ao
   lado, alinhado com os nomes. Hoje tem o número preenchido, e "Hoje", "Ontem" e "Amanhã" aparecem por extenso. O
