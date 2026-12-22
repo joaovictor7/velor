@@ -8,7 +8,6 @@ import app.velor.core.designsystem.resources.date_day_month_year
 import app.velor.core.designsystem.resources.day_today
 import app.velor.core.designsystem.resources.day_tomorrow
 import app.velor.core.designsystem.resources.day_yesterday
-import app.velor.core.designsystem.resources.ledger_today_day
 import app.velor.core.designsystem.resources.month_full_1
 import app.velor.core.designsystem.resources.month_full_2
 import app.velor.core.designsystem.resources.month_full_3
@@ -155,14 +154,6 @@ fun monthAndYearInText(date: LocalDate, currentYear: Int): String {
     val month = shortMonthInText(date)
     return if (date.year == currentYear) month else "$month ${date.year}"
 }
-
-/** [dayLabel] with the month, and the year when it is not [currentYear]; for lists that span several months. */
-@Composable
-fun dayMonthLabel(date: LocalDate, currentYear: Int): String =
-    "${dayLabel(date)} ${monthAndYearInText(date, currentYear)}"
-
-@Composable
-fun todayLabel(date: LocalDate): String = stringResource(Res.string.ledger_today_day, dayLabel(date).lowercase())
 
 /** Day and month as the language writes them: "12/12" in Portuguese, "12 Dec" in English. */
 @Composable

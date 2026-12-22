@@ -63,7 +63,6 @@
     <string name="ledger_balance">Saldo atual</string>
     <string name="ledger_result">Resultado do mês</string>
     <string name="ledger_forecast">previsto</string>
-    <string name="ledger_balance_short">saldo</string>
     <string name="ledger_filter_all">Tudo</string>
     <string name="ledger_filter_to_resolve">A resolver</string>
     <string name="ledger_filter_income">Entradas</string>

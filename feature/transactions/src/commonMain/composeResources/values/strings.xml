@@ -63,7 +63,6 @@
     <string name="ledger_balance">Current balance</string>
     <string name="ledger_result">Month result</string>
     <string name="ledger_forecast">forecast</string>
-    <string name="ledger_balance_short">balance</string>
     <string name="ledger_filter_all">All</string>
     <string name="ledger_filter_to_resolve">To resolve</string>
     <string name="ledger_filter_income">Income</string>

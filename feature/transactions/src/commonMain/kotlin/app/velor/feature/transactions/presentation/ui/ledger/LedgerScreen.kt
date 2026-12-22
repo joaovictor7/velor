@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.Icon
@@ -47,9 +46,7 @@ import app.velor.core.designsystem.component.ledger.LedgerEntryRow
 import app.velor.core.designsystem.component.ledger.LedgerEntryTableRow
 import app.velor.core.designsystem.component.ledger.LedgerTable
 import app.velor.core.designsystem.component.ledger.LedgerTableDayHeader
-import app.velor.core.designsystem.component.ledger.LedgerTableTodayDivider
 import app.velor.core.designsystem.component.ledger.enums.LedgerTableLevel
-import app.velor.core.designsystem.component.ledger.TodayDivider
 import app.velor.core.designsystem.component.ledger.TodayPill
 import app.velor.core.designsystem.component.money.MoneyText
 import app.velor.core.designsystem.component.money.enums.MoneyType
@@ -65,11 +62,8 @@ import app.velor.core.designsystem.resources.ic_search
 import app.velor.core.designsystem.composition.LocalWindowWidthClass
 import app.velor.core.designsystem.theme.VelorTheme
 import app.velor.core.designsystem.window.WindowWidthClass
-import app.velor.core.designsystem.util.dayLabel
-import app.velor.core.designsystem.util.dayMonthLabel
 import app.velor.core.designsystem.util.fullMonthName
 import app.velor.core.designsystem.util.monthYearLabel
-import app.velor.core.designsystem.util.todayLabel
 import app.velor.core.domain.finance.rule.StatementFilter
 import app.velor.core.router.enums.RootTabSlot
 import app.velor.core.router.model.NavigationModel
@@ -89,7 +83,6 @@ import app.velor.feature.transactions.resources.ledger_all_months
 import app.velor.feature.transactions.resources.ledger_month_description
 import app.velor.feature.transactions.resources.ledger_pick_month
 import app.velor.feature.transactions.resources.ledger_balance
-import app.velor.feature.transactions.resources.ledger_balance_short
 import app.velor.feature.transactions.resources.ledger_empty_expense
 import app.velor.feature.transactions.resources.ledger_empty_income
 import app.velor.feature.transactions.resources.ledger_empty_month
@@ -255,13 +248,12 @@ private fun LedgerList(
     }
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val table = LedgerTableLevel.fromWidth(maxWidth) != LedgerTableLevel.Narrow && maxHeight >= tableMinHeight
-        val todayAbove by remember(todayIndex, nextHeaderIndex, table) {
+        val todayAbove by remember(todayIndex, nextHeaderIndex) {
             derivedStateOf {
                 val target = todayIndex
-                val leaves = if (table) nextHeaderIndex else target?.plus(1)
                 when {
                     target == null -> null
-                    leaves != null && listState.firstVisibleItemIndex >= leaves -> true
+                    nextHeaderIndex != null && listState.firstVisibleItemIndex >= nextHeaderIndex -> true
                     (listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0) < target -> false
                     else -> null
                 }
@@ -284,15 +276,8 @@ private fun LedgerList(
                 item(key = "summary", contentType = "summary") {
                     Summary(uiState = uiState, onExecuteIntent = onExecuteIntent, onPickMonth = onPickMonth)
                 }
-                items(items = uiState.items, key = { it.key }, contentType = { it::class }) { item ->
-                    ListItem(
-                        item = item,
-                        balanceCents = uiState.balanceCents,
-                        currencyCode = uiState.currencyCode,
-                        monthWide = uiState.monthWide,
-                        currentYear = uiState.today?.year,
-                        onExecuteIntent = onExecuteIntent,
-                    )
+                uiState.items.forEach { item ->
+                    listItem(item = item, uiState = uiState, onExecuteIntent = onExecuteIntent)
                 }
             }
         }
@@ -385,25 +370,15 @@ private fun LazyListScope.tableItem(
 ) {
     when (item) {
         is LedgerListItem.DayHeader -> stickyHeader(key = item.key, contentType = "day") {
-            if (item.today) {
-                LedgerTableTodayDivider(
-                    label = todayLabel(item.date),
-                    balanceCents = uiState.balanceCents,
-                    currencyCode = uiState.currencyCode,
-                )
-            } else {
-                val label = if (uiState.monthWide) {
-                    dayLabel(item.date)
-                } else {
-                    dayMonthLabel(item.date, uiState.today?.year ?: item.date.year)
-                }
-                LedgerTableDayHeader(
-                    label = label,
-                    totalCents = item.totalCents,
-                    currencyCode = uiState.currencyCode,
-                    otherTotals = item.otherTotals,
-                )
-            }
+            LedgerTableDayHeader(
+                date = item.date,
+                today = uiState.today,
+                showMonth = !uiState.monthWide,
+                totalCents = item.totalCents,
+                currencyCode = uiState.currencyCode,
+                otherTotals = item.otherTotals,
+                balanceCents = uiState.balanceCents.takeIf { item.today },
+            )
         }
         is LedgerListItem.Entry -> item(key = item.key, contentType = "row") {
             LedgerEntryTableRow(
@@ -485,61 +460,54 @@ private fun Filters(selected: StatementFilter, onSelect: (StatementFilter) -> Un
     }
 }
 
-@Composable
-private fun ListItem(
+private fun LazyListScope.listItem(
     item: LedgerListItem,
-    balanceCents: Long,
-    currencyCode: String,
-    monthWide: Boolean,
-    currentYear: Int?,
+    uiState: LedgerUiState,
     onExecuteIntent: (Intent<LedgerIntentReceiver>) -> Unit,
 ) {
+    val contentType = item::class
     when (item) {
-        is LedgerListItem.DayHeader -> if (item.today) {
-            TodayDivider(label = todayLabel(item.date)) {
-                Row(horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs)) {
-                    Text(
-                        text = stringResource(Res.string.ledger_balance_short),
-                        variant = TextVariant.MonoCaption,
-                        color = VelorTheme.colors.muted,
-                    )
-                    MoneyText(
-                        cents = balanceCents,
-                        currencyCode = currencyCode,
-                        type = MoneyType.Muted,
-                        variant = TextVariant.MonoCaption,
-                    )
-                }
-            }
-        } else {
-            val label = if (monthWide) dayLabel(item.date) else dayMonthLabel(item.date, currentYear ?: item.date.year)
+        is LedgerListItem.DayHeader -> stickyHeader(key = item.key, contentType = contentType) {
             DayHeader(
-                label = label,
+                date = item.date,
+                today = uiState.today,
+                showMonth = !uiState.monthWide,
                 totalCents = item.totalCents,
-                currencyCode = currencyCode,
+                currencyCode = uiState.currencyCode,
+                otherTotals = item.otherTotals,
+                balanceCents = uiState.balanceCents.takeIf { item.today },
+            )
+        }
+        is LedgerListItem.Entry -> item(key = item.key, contentType = contentType) {
+            LedgerEntryRow(
+                entry = item.entry,
+                onPay = { onExecuteIntent(LedgerIntent.PayEntry(item.entry.id)) },
+                onMarkPending = { onExecuteIntent(LedgerIntent.MarkEntryPending(item.entry.id)) },
+                onClick = { onExecuteIntent(LedgerIntent.OpenEntry(item.entry.id)) },
+            )
+        }
+        is LedgerListItem.GroupHeader -> stickyHeader(key = item.key, contentType = contentType) {
+            DayHeader(
+                label = groupTitle(item.purchaseMonth),
+                totalCents = item.totalCents,
+                currencyCode = uiState.currencyCode,
                 otherTotals = item.otherTotals,
             )
         }
-        is LedgerListItem.Entry -> LedgerEntryRow(
-            entry = item.entry,
-            onPay = { onExecuteIntent(LedgerIntent.PayEntry(item.entry.id)) },
-            onMarkPending = { onExecuteIntent(LedgerIntent.MarkEntryPending(item.entry.id)) },
-            onClick = { onExecuteIntent(LedgerIntent.OpenEntry(item.entry.id)) },
-        )
-        is LedgerListItem.GroupHeader -> DayHeader(
-            label = groupTitle(item.purchaseMonth),
-            totalCents = item.totalCents,
-            currencyCode = currencyCode,
-            otherTotals = item.otherTotals,
-        )
-        is LedgerListItem.GroupEntry -> GroupEntryRow(
-            entry = item.entry,
-            onPay = { onExecuteIntent(LedgerIntent.PayEntry(item.entry.id)) },
-            onMarkPending = { onExecuteIntent(LedgerIntent.MarkEntryPending(item.entry.id)) },
-            onClick = { onExecuteIntent(LedgerIntent.OpenEntry(item.entry.id)) },
-        )
-        LedgerListItem.EmptyToday -> EmptyLine(stringResource(Res.string.ledger_empty_today))
-        is LedgerListItem.Empty -> EmptyLine(emptyText(item.reason))
+        is LedgerListItem.GroupEntry -> item(key = item.key, contentType = contentType) {
+            GroupEntryRow(
+                entry = item.entry,
+                onPay = { onExecuteIntent(LedgerIntent.PayEntry(item.entry.id)) },
+                onMarkPending = { onExecuteIntent(LedgerIntent.MarkEntryPending(item.entry.id)) },
+                onClick = { onExecuteIntent(LedgerIntent.OpenEntry(item.entry.id)) },
+            )
+        }
+        LedgerListItem.EmptyToday -> item(key = item.key, contentType = contentType) {
+            EmptyLine(stringResource(Res.string.ledger_empty_today))
+        }
+        is LedgerListItem.Empty -> item(key = item.key, contentType = contentType) {
+            EmptyLine(emptyText(item.reason))
+        }
     }
 }
 

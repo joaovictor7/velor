@@ -59,7 +59,6 @@
     <string name="ledger_today_up">Hoje ↑</string>
     <string name="ledger_today_down">Hoje ↓</string>
     <string name="ledger_today_go">Ir para hoje</string>
-    <string name="ledger_today_day">Hoje · %1$s</string>
     <string name="weekday_short_mon">Seg</string>
     <string name="weekday_short_tue">Ter</string>
     <string name="weekday_short_wed">Qua</string>
