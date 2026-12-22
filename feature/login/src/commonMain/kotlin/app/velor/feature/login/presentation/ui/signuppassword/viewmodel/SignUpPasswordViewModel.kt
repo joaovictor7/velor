@@ -70,6 +70,7 @@ internal class SignUpPasswordViewModel(
         is AuthError.Network -> SignUpPasswordError.Network
         is AuthError.EndpointNotConfigured -> SignUpPasswordError.EndpointNotConfigured
         is AuthError.TooManyRequests -> SignUpPasswordError.TooManyRequests(retryAfterSeconds)
+        is AuthError.ServiceUnavailable -> SignUpPasswordError.ServiceUnavailable
         else -> SignUpPasswordError.Unknown
     }
 }

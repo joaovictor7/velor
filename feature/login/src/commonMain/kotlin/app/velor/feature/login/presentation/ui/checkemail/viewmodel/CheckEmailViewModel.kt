@@ -127,6 +127,7 @@ internal class CheckEmailViewModel(
                 if (seconds != null) LoginMessage.TooManyRequestsWait(seconds) else LoginMessage.TooManyRequests
             }
             is AuthError.Network -> LoginMessage.NetworkError
+            is AuthError.ServiceUnavailable -> LoginMessage.ServiceUnavailable
             else -> LoginMessage.UnknownError
         }
         messenger.show(message)

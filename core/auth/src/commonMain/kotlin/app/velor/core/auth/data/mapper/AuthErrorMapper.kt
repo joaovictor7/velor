@@ -7,6 +7,7 @@ import kotlin.coroutines.cancellation.CancellationException
 
 private const val TOO_MANY_REQUESTS = 429
 private const val UNAUTHORIZED = 401
+private val SERVER_ERRORS = 500..599
 
 internal fun ApiError.toAuthError(): AuthError = when (this) {
     is ApiError.Network -> AuthError.Network()
@@ -30,6 +31,7 @@ private fun ApiError.Server.serverToAuthError(): AuthError = when {
     code == ApiErrorCode.SERVICE_UNAVAILABLE -> AuthError.ServiceUnavailable()
     code == ApiErrorCode.APP_CHECK_FAILED -> AuthError.AppNotVerified()
     code == null && httpStatus == UNAUTHORIZED -> AuthError.InvalidSession()
+    code == null && httpStatus in SERVER_ERRORS -> AuthError.ServiceUnavailable()
     else -> AuthError.Unknown(this)
 }
 

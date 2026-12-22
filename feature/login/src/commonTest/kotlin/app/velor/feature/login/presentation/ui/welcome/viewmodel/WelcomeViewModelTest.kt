@@ -292,6 +292,16 @@ class WelcomeViewModelTest : BaseTest() {
     }
 
     @Test
+    fun `GIVEN the BFF is down WHEN tapping Google THEN the unavailable message is shown`() = runTest {
+        everySuspend { auth.signInWithGoogle(any(), any()) } throws AuthError.ServiceUnavailable()
+        val viewModel = viewModel()
+
+        viewModel.signInWithGoogle(granting())
+
+        assertEquals(listOf(LoginMessage.ServiceUnavailable), shown())
+    }
+
+    @Test
     fun `GIVEN the opened screen WHEN reading the state THEN there is a nonce ready for the Web button`() {
         assertTrue(viewModel().uiState.value.googleNonce != null)
     }

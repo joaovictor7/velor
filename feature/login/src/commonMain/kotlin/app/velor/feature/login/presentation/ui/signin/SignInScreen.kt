@@ -153,7 +153,9 @@ internal fun SignInScreen(
 private fun SignInError.message(): String = when (this) {
     is SignInError.InvalidCredentials -> stringResource(Res.string.login_error_invalid_credentials)
     is SignInError.Network -> stringResource(Res.string.login_error_network)
-    is SignInError.EndpointNotConfigured -> stringResource(Res.string.login_error_endpoint_not_configured)
+    is SignInError.EndpointNotConfigured,
+    is SignInError.ServiceUnavailable,
+    -> stringResource(Res.string.login_error_endpoint_not_configured)
     is SignInError.TooManyRequests ->
         if (retryAfterSeconds != null) {
             stringResource(Res.string.login_error_too_many_requests_seconds, retryAfterSeconds)

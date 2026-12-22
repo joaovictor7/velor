@@ -86,9 +86,13 @@ internal class SignInViewModel(
         is AuthError.Network -> SignInError.Network
         is AuthError.EndpointNotConfigured -> SignInError.EndpointNotConfigured
         is AuthError.TooManyRequests -> SignInError.TooManyRequests(retryAfterSeconds)
+        is AuthError.ServiceUnavailable -> SignInError.ServiceUnavailable
         else -> SignInError.Unknown
     }
 
-    private fun Throwable.toResetFailureMessage() =
-        if (this is AuthError.Network) LoginMessage.NetworkError else LoginMessage.UnknownError
+    private fun Throwable.toResetFailureMessage() = when (this) {
+        is AuthError.Network -> LoginMessage.NetworkError
+        is AuthError.ServiceUnavailable -> LoginMessage.ServiceUnavailable
+        else -> LoginMessage.UnknownError
+    }
 }

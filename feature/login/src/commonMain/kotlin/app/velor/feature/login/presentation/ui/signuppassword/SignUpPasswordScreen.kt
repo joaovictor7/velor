@@ -217,7 +217,9 @@ private fun SignUpPasswordError.message(): String = when (this) {
     is SignUpPasswordError.EmailAlreadyInUse -> stringResource(Res.string.login_error_email_in_use)
     is SignUpPasswordError.WeakPassword -> stringResource(Res.string.login_error_weak_password)
     is SignUpPasswordError.Network -> stringResource(Res.string.login_error_network)
-    is SignUpPasswordError.EndpointNotConfigured -> stringResource(Res.string.login_error_endpoint_not_configured)
+    is SignUpPasswordError.EndpointNotConfigured,
+    is SignUpPasswordError.ServiceUnavailable,
+    -> stringResource(Res.string.login_error_endpoint_not_configured)
     is SignUpPasswordError.TooManyRequests ->
         if (retryAfterSeconds != null) {
             stringResource(Res.string.login_error_too_many_requests_seconds, retryAfterSeconds)
