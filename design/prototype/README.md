@@ -34,7 +34,11 @@ de layout são feitas aqui e depois levadas ao canvas.
   banco, do catálogo de instituições, e a sigla sobre fundo neutro quando não há logo.
 - **Situação com símbolo:** relógio (a pagar, a receber), cartão (na fatura), alerta (vencida) e check
   (pago). Âmbar é para hoje; vermelho só para o que venceu e para excluir. Um círculo vazio na linha
-  marca como pago. Repetição é um símbolo; parcela é uma barra pequena com 4/10.
+  marca como pago e, nos lançamentos futuros, é mais fino; o check cheio desmarca. A parcela na fatura já conta como
+  paga e tem o mesmo check: desmarcada, sai da fatura e fica pendente. Pagar um lançamento futuro o leva para hoje, e
+  Desfazer devolve a data; uma parcela mantém a data. Ao pagar um vencido, o app pergunta quando foi: na data dele, que
+  não muda, ou hoje, e o lançamento passa para hoje. Parcela vencida não pergunta.
+  Repetição é um símbolo; parcela é uma barra pequena com 4/10.
 - **Editar lançamento:** tudo do próprio lançamento muda, pago ou não. Em série, uma folha pergunta "Só esta" ou "Esta e
   as próximas" e mostra quais mudam; as já pagas só mudam em "Só esta". O formulário mostra a posição da parcela e o total
   da compra, que vira a nova soma. Quantidade de parcelas e tipo são da compra e não mudam.

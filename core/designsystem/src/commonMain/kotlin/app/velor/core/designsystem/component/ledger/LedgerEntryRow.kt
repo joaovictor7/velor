@@ -83,8 +83,10 @@ fun LedgerEntryRow(
     )
 }
 
+/** An installment on the statement already counts as paid. */
 internal val LedgerEntry.isPaid: Boolean
-    get() = status == LedgerEntryStatus.Settled || status == LedgerEntryStatus.NextInvoicePaid
+    get() = status == LedgerEntryStatus.Settled || status == LedgerEntryStatus.OnInvoice ||
+        status == LedgerEntryStatus.NextInvoicePaid
 
 internal val LedgerEntry.showsPaidMark: Boolean
     get() = isPaid && kind != LedgerEntryKind.Adjustment
@@ -222,7 +224,11 @@ private fun Preview() {
                     )
                     LedgerEntryRow(entry = entry, showDate = true, onPay = { }, onClick = { })
                     LedgerEntryRow(entry = entry.copy(id = "3", unsent = true), onPay = { }, onClick = { })
-                    listOf(LedgerEntryStatus.NextInvoice, LedgerEntryStatus.NextInvoicePaid).forEach { status ->
+                    listOf(
+                        LedgerEntryStatus.OnInvoice,
+                        LedgerEntryStatus.NextInvoice,
+                        LedgerEntryStatus.NextInvoicePaid,
+                    ).forEach { status ->
                         LedgerEntryRow(
                             entry = entry.copy(status = status, canPay = false, statementMonth = 1),
                             onClick = { },

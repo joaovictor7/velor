@@ -92,4 +92,8 @@
     <string name="day_heading_relative">%1$s, %2$s</string>
     <string name="day_heading_month">%1$s · %2$s</string>
     <string name="day_heading_date">%1$s, %4$s %2$d</string>
+    <string name="overdue_payment_title_paid">When was it paid?</string>
+    <string name="overdue_payment_title_received">When was it received?</string>
+    <string name="overdue_payment_text">%1$s was dated %2$s. If you choose today, the entry moves to today.</string>
+    <string name="overdue_payment_on_date">On %1$s</string>
 </resources>

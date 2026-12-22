@@ -938,6 +938,15 @@
       "title": "Contas · arquivadas abertas",
       "is_interactive": true,
       "page": "web"
+    },
+    "PagarVencido.dc.html": {
+      "x": 3760,
+      "y": 3492,
+      "w": 390,
+      "h": 844,
+      "title": "Extrato · pagar um vencido",
+      "is_interactive": true,
+      "page": "celular"
     }
   },
   "order": [
@@ -963,6 +972,7 @@
     "ParcelaProxima.dc.html",
     "ExtratoFaturaAnterior.dc.html",
     "CarregandoExtrato.dc.html",
+    "PagarVencido.dc.html",
     "LancamentoRapido.dc.html",
     "LancamentoTexto.dc.html",
     "CategoriaSeletor.dc.html",
@@ -1076,7 +1086,7 @@
       "kind": "section",
       "x": -80,
       "y": 3412,
-      "w": 3840,
+      "w": 4310,
       "h": 1004,
       "name": "4 · Extrato",
       "page": "celular"
