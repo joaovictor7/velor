@@ -98,10 +98,11 @@
     <string name="detail_duplicate">Duplicar</string>
     <string name="detail_delete">Excluir</string>
     <string name="tx_message_deleted">Lançamento excluído</string>
-    <string name="tx_repeat">Repetir</string>
-    <string name="tx_repeat_none">Não repete</string>
-    <string name="tx_repeat_installments">Parcelar</string>
-    <string name="tx_repeat_monthly">Todo mês</string>
+    <string name="tx_repeat_none">Uma vez</string>
+    <string name="tx_repeat_installments">Parcelado</string>
+    <string name="tx_repeat_installments_spoken">Parcelado</string>
+    <string name="tx_installment_chip">%1$s de %2$s</string>
+    <string name="tx_repeat_monthly">Mensal</string>
     <string name="tx_installment_count">Parcelas</string>
     <string name="tx_installment_less">Menos uma parcela</string>
     <string name="tx_installment_more">Mais uma parcela</string>
@@ -116,8 +117,8 @@
     <string name="tx_installment_preview_each">%1$d parcelas de %2$s</string>
     <string name="tx_installment_preview_split">%1$d de %2$s e %3$d de %4$s</string>
     <string name="tx_installment_preview_total">Total %1$s · última parcela em %2$s</string>
-    <string name="tx_monthly_info">Repete todo dia %1$d, até você encerrar.</string>
-    <string name="tx_monthly_info_short">Repete todo dia %1$d, no último dia dos meses mais curtos, até você encerrar.</string>
+    <string name="tx_monthly_info">Todo dia %1$d</string>
+    <string name="tx_monthly_per_year">%1$s por ano</string>
     <string name="tx_monthly_start_old">O início pode ser, no máximo, %1$d meses atrás.</string>
     <plurals name="tx_monthly_overdue">
         <item quantity="one">O início é no passado: %1$d lançamento vencido será criado em A resolver.</item>
@@ -141,6 +142,7 @@
     <string name="tx_months_lowercase">true</string>
     <string name="tx_more">Mais</string>
     <string name="tx_more_options">Mais opções</string>
+    <string name="tx_option_change">Alterar</string>
     <string name="tx_out_of_calc">Fora dos cálculos</string>
     <string name="tx_out_of_calc_text">Conta no saldo, não nas entradas e saídas do mês.</string>
     <string name="tx_message_installments_saved">Parcelas salvas</string>
@@ -192,13 +194,12 @@
         <item quantity="other">%1$d parcelas</item>
     </plurals>
     <string name="tx_series_title_installment">Parcela %1$d de %2$d</string>
-    <string name="tx_series_title_monthly">Todo mês</string>
-    <string name="tx_series_monthly_marks_spoken">Todo mês. %1$s</string>
+    <string name="tx_series_title_monthly">Mensal</string>
+    <string name="tx_series_monthly_marks_spoken">Mensal. %1$s</string>
     <string name="tx_adjustment_title">Ajuste de saldo</string>
-    <string name="tx_settled_on_statement">Na fatura</string>
+    <string name="tx_settled_on_statement_month">Na fatura de %1$s</string>
     <string name="tx_installment_becomes_first">Este lançamento vira a 1ª parcela.</string>
-    <string name="tx_monthly_info_from_this">Repete todo dia %1$d, a partir deste.</string>
-    <string name="tx_monthly_info_short_from_this">Repete todo dia %1$d, no último dia nos meses mais curtos, a partir deste.</string>
+    <string name="tx_monthly_info_from_this">Todo dia %1$d, a partir deste</string>
     <string name="tx_error_future_settlement">Data futura não pode ficar como paga. Mude a data ou deixe pendente.</string>
     <string name="tx_error_amount_too_large">O total da compra não pode passar do valor máximo. Diminua o valor.</string>
     <string name="tx_error_nothing_pending">Não restam lançamentos pendentes para alterar.</string>

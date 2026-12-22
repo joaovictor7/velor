@@ -65,8 +65,8 @@ internal sealed interface TransactionEditIntent : Intent<TransactionEditIntentRe
             intentReceiver.setExcludedFromTotals(value)
     }
 
-    data object ToggleMoreOptions : TransactionEditIntent {
-        override fun execute(intentReceiver: TransactionEditIntentReceiver) = intentReceiver.toggleMoreOptions()
+    data class SetOptionsVisible(private val visible: Boolean) : TransactionEditIntent {
+        override fun execute(intentReceiver: TransactionEditIntentReceiver) = intentReceiver.setOptionsVisible(visible)
     }
 
     data class SetPicker(private val picker: EntryPicker?) : TransactionEditIntent {

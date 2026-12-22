@@ -42,14 +42,14 @@ internal enum class SaveIssue {
     Mismatch, UnexpectedCounterAmount, FutureSettlement, NothingPending, AmountTooLarge, UnreadableRecords
 }
 
-internal enum class EntryField(val hiddenWithKeypad: Boolean = false) {
+internal enum class EntryField(val hiddenWithKeypad: Boolean = false, val inOptions: Boolean = false) {
     Amount,
     Category,
     Account,
     Counter,
     CounterAmount,
-    Installments(hiddenWithKeypad = true),
-    Repeat(hiddenWithKeypad = true),
+    Installments(inOptions = true),
+    Repeat(inOptions = true),
     Day(hiddenWithKeypad = true),
     Generic,
 }
@@ -112,7 +112,7 @@ internal data class TransactionEditUiState(
     val accounts: List<AccountOption> = emptyList(),
     val categories: List<CategoryOption> = emptyList(),
     val picker: EntryPicker? = null,
-    val moreOptionsOpen: Boolean = false,
+    val optionsOpen: Boolean = false,
     val datePickerVisible: Boolean = false,
     val keypadVisible: Boolean = true,
     val amountError: Boolean = false,
@@ -426,6 +426,13 @@ internal data class TransactionEditUiState(
         get() = form.date?.let { date -> today?.let { canSettleEntry(date, it, settlesAsInstallment) } } ?: false
 
     val dateInFuture get() = form.date?.let { date -> today?.let { date > it } } ?: false
+
+    val hasMoreOptions get() = form.type != TransactionType.TRANSFER && !isAdjustment
+
+    val futureStaysPending
+        get() = dateInFuture && !isAdjustment && !firstInstallmentCountsAsPaid &&
+            !(offersSettledChoice && form.settled) &&
+            series.let { it == null || (it.thisOnly && payment == OccurrencePayment.PENDING) }
 
     val firstInstallmentPaysAhead get() = installmentStart?.canPayAhead == true
 

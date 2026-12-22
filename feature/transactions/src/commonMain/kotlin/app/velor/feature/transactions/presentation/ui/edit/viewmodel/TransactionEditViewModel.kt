@@ -299,8 +299,8 @@ internal class TransactionEditViewModel(
         updateForm { it.copy(excludedFromTotals = value) }
     }
 
-    override fun toggleMoreOptions() {
-        _uiState.update { it.copy(moreOptionsOpen = !it.moreOptionsOpen) }
+    override fun setOptionsVisible(visible: Boolean) {
+        _uiState.update { it.copy(optionsOpen = visible && it.hasMoreOptions) }
     }
 
     override fun setPicker(picker: EntryPicker?) {
@@ -570,7 +570,6 @@ internal class TransactionEditViewModel(
                         form = form,
                         today = today,
                         keypadVisible = source == null || form.amount.magnitudeCents == 0L,
-                        moreOptionsOpen = form.excludedFromTotals,
                     ).withCounterNormalized()
                     val reconciled = loaded.withOccurrencePayment(accountList)
                     reconciled.copy(initialForm = reconciled.form).withCategoryLead(reveal = true)
@@ -744,6 +743,7 @@ internal class TransactionEditViewModel(
     private fun TransactionEditUiState.focusing(field: EntryField) = copy(
         errorFocus = nextFocus(field),
         keypadVisible = keypadVisible && !field.hiddenWithKeypad,
+        optionsOpen = optionsOpen || field.inOptions,
     )
 
     private fun TransactionEditUiState.clearErrors() = copy(

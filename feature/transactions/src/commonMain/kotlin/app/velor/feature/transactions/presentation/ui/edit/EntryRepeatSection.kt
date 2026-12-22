@@ -21,12 +21,12 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.text.input.KeyboardType
-import app.velor.core.designsystem.component.chip.Chip
 import app.velor.core.designsystem.component.divider.Divider
 import app.velor.core.designsystem.component.field.Field
 import app.velor.core.designsystem.component.field.FieldError
 import app.velor.core.designsystem.component.list.SwitchRow
 import app.velor.core.designsystem.component.segmented.SegmentedControl
+import app.velor.core.designsystem.component.segmented.SegmentedOption
 import app.velor.core.designsystem.component.field.StepperField
 import app.velor.core.designsystem.component.field.enums.StepperSymbols
 import app.velor.core.designsystem.component.installment.InstallmentPurchaseSummary
@@ -69,13 +69,14 @@ import app.velor.feature.transactions.resources.tx_installment_preview_each
 import app.velor.feature.transactions.resources.tx_installment_preview_split
 import app.velor.feature.transactions.resources.tx_installment_preview_total
 import app.velor.feature.transactions.resources.tx_monthly_info
-import app.velor.feature.transactions.resources.tx_monthly_info_short
+import app.velor.feature.transactions.resources.tx_monthly_per_year
+import app.velor.feature.transactions.resources.tx_repeat_installments_spoken
+import app.velor.feature.transactions.resources.tx_settled_on_statement_month
 import app.velor.feature.transactions.resources.tx_monthly_overdue
 import app.velor.feature.transactions.resources.tx_monthly_start_old
 import app.velor.feature.transactions.resources.tx_on_statement_off
 import app.velor.feature.transactions.resources.tx_on_statement_none
 import app.velor.feature.transactions.resources.tx_on_statement_title
-import app.velor.feature.transactions.resources.tx_repeat
 import app.velor.feature.transactions.resources.tx_repeat_installments
 import app.velor.feature.transactions.resources.tx_repeat_monthly
 import app.velor.feature.transactions.resources.tx_repeat_none
@@ -83,9 +84,7 @@ import app.velor.feature.transactions.resources.series_edit_next_monthly_text
 import app.velor.feature.transactions.resources.series_edit_only_this_text
 import app.velor.feature.transactions.resources.tx_installment_becomes_first
 import app.velor.feature.transactions.resources.tx_monthly_info_from_this
-import app.velor.feature.transactions.resources.tx_monthly_info_short_from_this
 import app.velor.feature.transactions.resources.tx_series_monthly_marks_spoken
-import app.velor.feature.transactions.resources.tx_settled_on_statement
 import app.velor.feature.transactions.resources.tx_series_day
 import app.velor.feature.transactions.resources.tx_series_day_error
 import app.velor.feature.transactions.resources.tx_series_day_hint
@@ -98,9 +97,9 @@ import app.velor.feature.transactions.resources.tx_settled_income
 import app.velor.feature.transactions.resources.tx_settled_transfer
 import kotlin.math.abs
 import kotlinx.datetime.LocalDate
-import kotlinx.datetime.YearMonth
 import kotlinx.datetime.minus
 import kotlinx.datetime.plus
+import kotlinx.datetime.YearMonth
 import kotlinx.datetime.yearMonth
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
@@ -115,6 +114,8 @@ private const val PREVIEW_LIST_MAX = 4
 private const val MONTHLY_MARK_FROM = 4
 private const val MONTHLY_MARKS = 12
 private const val DAY_MAX_DIGITS = 2
+private const val STACKED_REPEAT_COLUMNS = 2
+private const val MONTHS_PER_YEAR = 12
 private const val MONTH_SHORTEST_DAYS = 28
 
 internal fun String.inSentence(code: String) =
@@ -195,51 +196,46 @@ internal fun SeriesSummary(uiState: TransactionEditUiState) {
 }
 
 @Composable
-internal fun SettledRow(
+internal fun StatementRow(
     uiState: TransactionEditUiState,
     onExecuteIntent: (Intent<TransactionEditIntentReceiver>) -> Unit,
 ) {
-    val form = uiState.form
+    val date = uiState.form.date ?: return
+    if (!uiState.offersStatementChoice) return
+    val onStatement = uiState.firstOnStatement
+    val counting = countingMonth(date, onNextStatement = true)
+    SwitchRow(
+        title = stringResource(Res.string.tx_on_statement_title),
+        subtitle = when {
+            uiState.firstMonthHasNoStatement -> stringResource(
+                Res.string.tx_on_statement_none,
+                statementMonthLabel(date.yearMonth, uiState.today, inSentence = true),
+            )
+            onStatement -> statementMonthLabel(date.yearMonth, uiState.today, inSentence = false)
+            else -> stringResource(
+                Res.string.tx_on_statement_off,
+                statementMonthLabel(counting, uiState.today, inSentence = true),
+            )
+        },
+        checked = onStatement,
+        enabled = !uiState.saving,
+        onCheckedChange = { onExecuteIntent(TransactionEditIntent.SetFirstOnStatement(it)) },
+    )
+}
+
+@Composable
+internal fun TransactionEditUiState.settledText(): String {
     val date = form.date
-    if (uiState.offersStatementChoice && date != null) {
-        val onStatement = uiState.firstOnStatement
-        val counting = countingMonth(date, onNextStatement = true)
-        SwitchRow(
-            title = stringResource(Res.string.tx_on_statement_title),
-            subtitle = when {
-                uiState.firstMonthHasNoStatement -> stringResource(
-                    Res.string.tx_on_statement_none,
-                    statementMonthLabel(date.yearMonth, uiState.today, inSentence = true),
-                )
-                onStatement -> statementMonthLabel(date.yearMonth, uiState.today, inSentence = false)
-                else -> stringResource(
-                    Res.string.tx_on_statement_off,
-                    statementMonthLabel(counting, uiState.today, inSentence = true),
-                )
-            },
-            checked = onStatement,
-            enabled = !uiState.saving,
-            onCheckedChange = { onExecuteIntent(TransactionEditIntent.SetFirstOnStatement(it)) },
-        )
-    }
-    if (uiState.offersSettledChoice) {
-        SwitchRow(
-            title = stringResource(uiState.settledLabel()),
-            subtitle = if (uiState.payment == OccurrencePayment.ON_STATEMENT && date != null) {
-                statementMonthLabel(date.yearMonth, uiState.today, inSentence = false)
-            } else {
-                null
-            },
-            checked = form.settled,
-            onCheckedChange = { onExecuteIntent(TransactionEditIntent.SetSettled(it)) },
-        )
+    return if (payment == OccurrencePayment.ON_STATEMENT && date != null) {
+        stringResource(Res.string.tx_settled_on_statement_month, statementMonthLabel(date.yearMonth, today, true))
+    } else {
+        stringResource(settledLabel())
     }
 }
 
-internal fun TransactionEditUiState.settledLabel(): StringResource {
+private fun TransactionEditUiState.settledLabel(): StringResource {
     val repeating = canRepeat && form.repeat != EntryRepeat.None
     return when {
-        payment == OccurrencePayment.ON_STATEMENT -> Res.string.tx_settled_on_statement
         repeating && form.repeat == EntryRepeat.Installments -> Res.string.tx_settled_first_installment
         repeating && form.type == TransactionType.INCOME -> Res.string.tx_settled_first_income
         repeating -> Res.string.tx_settled_first_expense
@@ -261,7 +257,6 @@ private fun statementMonthLabel(month: YearMonth, today: LocalDate?, inSentence:
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun RepeatSection(
     uiState: TransactionEditUiState,
@@ -270,76 +265,84 @@ internal fun RepeatSection(
     onExecuteIntent: (Intent<TransactionEditIntentReceiver>) -> Unit,
 ) {
     val form = uiState.form
-    Column(
-        modifier = Modifier.padding(vertical = VelorTheme.spacing.sm),
-        verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.sm),
+    val repeats = EntryRepeat.entries.filter {
+        it != EntryRepeat.Installments || form.type == TransactionType.EXPENSE
+    }
+    val options = repeats.map {
+        SegmentedOption(text = stringResource(it.label()), description = stringResource(it.spokenLabel()))
+    }
+    SegmentedControl(
+        modifier = Modifier.fillMaxWidth(),
+        options = options,
+        selectedIndex = repeats.indexOf(form.repeat),
+        enabled = !uiState.saving,
+        columns = if (LocalDensity.current.fontScale >= STACK_FONT_SCALE) STACKED_REPEAT_COLUMNS else options.size,
+        onSelect = { onExecuteIntent(TransactionEditIntent.SetRepeat(repeats[it])) },
+    )
+    when (form.repeat) {
+        EntryRepeat.Installments -> InstallmentFields(uiState, installmentsRequester, onExecuteIntent)
+        EntryRepeat.Monthly -> MonthlyInfo(uiState, repeatRequester)
+        EntryRepeat.None -> Unit
+    }
+}
+
+internal fun EntryRepeat.label() = when (this) {
+    EntryRepeat.None -> Res.string.tx_repeat_none
+    EntryRepeat.Installments -> Res.string.tx_repeat_installments
+    EntryRepeat.Monthly -> Res.string.tx_repeat_monthly
+}
+
+private fun EntryRepeat.spokenLabel() =
+    if (this == EntryRepeat.Installments) Res.string.tx_repeat_installments_spoken else label()
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun MonthlyInfo(uiState: TransactionEditUiState, errorRequester: BringIntoViewRequester) {
+    val form = uiState.form
+    val date = form.date ?: return
+    val muted = VelorTheme.colors.muted
+    FlowRow(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xxs),
     ) {
-        Field(label = stringResource(Res.string.tx_repeat)) { fieldModifier ->
-            FlowRow(
-                modifier = fieldModifier,
-                horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs),
-                verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs),
-            ) {
-                Chip(
-                    text = stringResource(Res.string.tx_repeat_none),
-                    selected = form.repeat == EntryRepeat.None,
-                    enabled = !uiState.saving,
-                    onClick = { onExecuteIntent(TransactionEditIntent.SetRepeat(EntryRepeat.None)) },
-                )
-                if (form.type == TransactionType.EXPENSE) {
-                    Chip(
-                        text = stringResource(Res.string.tx_repeat_installments),
-                        selected = form.repeat == EntryRepeat.Installments,
-                        enabled = !uiState.saving,
-                        onClick = { onExecuteIntent(TransactionEditIntent.SetRepeat(EntryRepeat.Installments)) },
-                    )
-                }
-                Chip(
-                    text = stringResource(Res.string.tx_repeat_monthly),
-                    selected = form.repeat == EntryRepeat.Monthly,
-                    enabled = !uiState.saving,
-                    onClick = { onExecuteIntent(TransactionEditIntent.SetRepeat(EntryRepeat.Monthly)) },
-                )
-            }
+        Text(
+            text = stringResource(
+                if (uiState.isNew) Res.string.tx_monthly_info else Res.string.tx_monthly_info_from_this,
+                date.day,
+            ),
+            variant = TextVariant.BodySmall,
+            color = muted,
+        )
+        if (form.amount.magnitudeCents > 0L) {
+            val masked = LocalPrivacy.current && form.amount.prefilled
+            val yearly = formatMoney(form.amount.magnitudeCents * MONTHS_PER_YEAR, uiState.currency)
+            val hiddenLabel = stringResource(DesignSystemRes.string.money_hidden)
+            val spoken = stringResource(Res.string.tx_monthly_per_year, hiddenLabel)
+            Text(
+                modifier = if (masked) Modifier.clearAndSetSemantics { contentDescription = spoken } else Modifier,
+                text = stringResource(Res.string.tx_monthly_per_year, if (masked) HIDDEN_AMOUNT else yearly),
+                variant = TextVariant.BodySmall,
+            )
         }
-        when (form.repeat) {
-            EntryRepeat.Installments -> InstallmentFields(uiState, installmentsRequester, onExecuteIntent)
-            EntryRepeat.Monthly -> form.date?.let { date ->
-                Text(
-                    text = stringResource(
-                        when {
-                            date.day > MONTH_SHORTEST_DAYS && !uiState.isNew ->
-                                Res.string.tx_monthly_info_short_from_this
-                            date.day > MONTH_SHORTEST_DAYS -> Res.string.tx_monthly_info_short
-                            !uiState.isNew -> Res.string.tx_monthly_info_from_this
-                            else -> Res.string.tx_monthly_info
-                        },
-                        date.day,
-                    ),
-                    variant = TextVariant.BodySmall,
-                    color = VelorTheme.colors.muted,
-                )
-                if (uiState.monthlyStartTooOld) {
-                    FieldError(
-                        modifier = Modifier.bringIntoViewRequester(repeatRequester),
-                        text = stringResource(
-                            Res.string.tx_monthly_start_old,
-                            FinanceLimits.MONTHLY_START_MAX_MONTHS_BACK,
-                        ),
-                    )
-                } else if (uiState.overdueOnCreation > 0) {
-                    Text(
-                        text = pluralStringResource(
-                            Res.plurals.tx_monthly_overdue,
-                            uiState.overdueOnCreation,
-                            uiState.overdueOnCreation,
-                        ),
-                        variant = TextVariant.BodySmall,
-                    )
-                }
-            }
-            EntryRepeat.None -> Unit
-        }
+    }
+    if (date.day > MONTH_SHORTEST_DAYS) {
+        Text(text = stringResource(Res.string.tx_series_day_short), variant = TextVariant.BodySmall, color = muted)
+    }
+    if (uiState.monthlyStartTooOld) {
+        FieldError(
+            modifier = Modifier.bringIntoViewRequester(errorRequester),
+            text = stringResource(Res.string.tx_monthly_start_old, FinanceLimits.MONTHLY_START_MAX_MONTHS_BACK),
+        )
+    } else if (uiState.overdueOnCreation > 0) {
+        Text(
+            text = pluralStringResource(
+                Res.plurals.tx_monthly_overdue,
+                uiState.overdueOnCreation,
+                uiState.overdueOnCreation,
+            ),
+            variant = TextVariant.BodySmall,
+        )
     }
 }
 

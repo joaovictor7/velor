@@ -20,7 +20,7 @@ internal interface TransactionEditIntentReceiver : IntentReceiver<TransactionEdi
     fun stepInstallments(forward: Boolean)
     fun setInstallmentMode(mode: InstallmentAmountMode)
     fun setExcludedFromTotals(value: Boolean)
-    fun toggleMoreOptions()
+    fun setOptionsVisible(visible: Boolean)
     fun setPicker(picker: EntryPicker?)
     fun selectCategory(id: String, fromTile: Boolean = false)
     fun selectAccount(id: String)

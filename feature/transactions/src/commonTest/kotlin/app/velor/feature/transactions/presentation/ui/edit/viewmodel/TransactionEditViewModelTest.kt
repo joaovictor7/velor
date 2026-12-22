@@ -317,7 +317,7 @@ class TransactionEditViewModelTest : BaseTest() {
         vm.save()
 
         assertEquals(EntryField.Installments, vm.uiState.value.errorFocus?.field)
-        assertFalse(vm.uiState.value.keypadVisible)
+        assertTrue(vm.uiState.value.optionsOpen)
         assertTrue(transactions.stored.isEmpty())
     }
 
@@ -331,7 +331,7 @@ class TransactionEditViewModelTest : BaseTest() {
         vm.save()
 
         assertEquals(EntryField.Repeat, vm.uiState.value.errorFocus?.field)
-        assertFalse(vm.uiState.value.keypadVisible)
+        assertTrue(vm.uiState.value.optionsOpen)
         assertTrue(seriesRepository.stored.isEmpty())
     }
 
@@ -874,8 +874,8 @@ class TransactionEditViewModelTest : BaseTest() {
             assertTrue(transactions.stored.single().excludedFromTotals)
 
             val marked = viewModel(TransactionEditNavKey(transactionId = transactions.stored.single().id))
-            assertTrue(marked.uiState.value.moreOptionsOpen)
-            assertFalse(viewModel().uiState.value.moreOptionsOpen)
+            assertTrue(marked.uiState.value.form.excludedFromTotals)
+            assertFalse(marked.uiState.value.optionsOpen)
         }
 
     private suspend fun seedMonthly() {

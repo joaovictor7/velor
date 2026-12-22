@@ -53,7 +53,7 @@
     <string name="ledger_entry_others">Outros</string>
     <string name="ledger_entry_unsent">Ainda não foi para a sua conta</string>
     <string name="ledger_entry_installment">parcela %1$d/%2$d</string>
-    <string name="ledger_entry_monthly">todo mês</string>
+    <string name="ledger_entry_monthly">mensal</string>
     <string name="ledger_entry_mark_paid">Marcar %1$s como pago</string>
     <string name="ledger_entry_mark_received">Marcar %1$s como recebido</string>
     <string name="ledger_entry_mark_pending">Marcar %1$s como pendente</string>
