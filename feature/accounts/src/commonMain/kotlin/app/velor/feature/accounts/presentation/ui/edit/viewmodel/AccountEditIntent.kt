@@ -68,6 +68,10 @@ internal sealed interface AccountEditIntent : Intent<AccountEditIntentReceiver> 
         override fun execute(intentReceiver: AccountEditIntentReceiver) = intentReceiver.selectInstitution(ispb)
     }
 
+    data object UseTypedName : AccountEditIntent {
+        override fun execute(intentReceiver: AccountEditIntentReceiver) = intentReceiver.useTypedName()
+    }
+
     data object Save : AccountEditIntent {
         override fun execute(intentReceiver: AccountEditIntentReceiver) = intentReceiver.save()
     }

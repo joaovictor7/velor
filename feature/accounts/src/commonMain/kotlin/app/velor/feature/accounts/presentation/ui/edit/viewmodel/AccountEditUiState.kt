@@ -55,6 +55,10 @@ internal data class AccountEditUiState(
 
     val selectedBankIndex get() = bankGrid.indexOfFirst { it.ispb == form.institutionIspb }.takeIf { it >= 0 }
 
+    val typedInstitutionName get() = institutionQuery.trim().take(FinanceLimits.NAME_MAX_LENGTH).trim()
+
+    val offersTypedName get() = institutionResults.isEmpty() && typedInstitutionName.isNotEmpty()
+
     val showSettleInstallments get() = form.kind.allowsInstallmentSettlement || form.settleInstallments
 
     val settleWillTurnOff get() = form.settleInstallments && !form.kind.allowsInstallmentSettlement

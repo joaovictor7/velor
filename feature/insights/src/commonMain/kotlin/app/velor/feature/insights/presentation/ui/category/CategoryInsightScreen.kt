@@ -266,6 +266,7 @@ private fun CategoryContent(
         uiState.entries.forEach { entry ->
             LedgerEntryRow(
                 entry = entry,
+                showPaidMark = false,
                 onClick = { onExecuteIntent(CategoryInsightIntent.OpenEntry(entry.id)) },
             )
         }

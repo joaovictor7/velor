@@ -31,6 +31,7 @@ import app.velor.core.designsystem.component.amount.AmountValueField
 import app.velor.core.designsystem.component.currency.CurrencyField
 import app.velor.core.designsystem.component.currency.CurrencyList
 import app.velor.core.designsystem.component.currency.CurrencyLockedNote
+import app.velor.core.designsystem.resources.ic_account_checking
 import app.velor.core.designsystem.resources.ic_chevron_right
 import app.velor.core.designsystem.resources.ic_house_filled
 import app.velor.core.designsystem.resources.ic_invoice
@@ -72,10 +73,11 @@ import app.velor.feature.accounts.resources.edit_institution_hint
 import app.velor.feature.accounts.resources.edit_institution_hint_none
 import app.velor.feature.accounts.resources.edit_institution_more
 import app.velor.feature.accounts.resources.edit_institution_no_results
-import app.velor.feature.accounts.resources.edit_institution_none
 import app.velor.feature.accounts.resources.edit_institution_other
 import app.velor.feature.accounts.resources.edit_institution_picker_title
 import app.velor.feature.accounts.resources.edit_institution_search
+import app.velor.feature.accounts.resources.edit_institution_search_tile
+import app.velor.feature.accounts.resources.edit_institution_use_typed
 import app.velor.feature.accounts.resources.edit_kind
 import app.velor.feature.accounts.resources.edit_name_placeholder
 import app.velor.feature.accounts.resources.edit_opening_balance
@@ -101,7 +103,7 @@ import app.velor.core.ui.resources.ok
 import app.velor.core.ui.resources.try_again
 
 private val pickerMaxHeight = VelorTheme.sizing.maxHeightList
-private const val OTHER_BANK_MARK = "+"
+private const val SEARCH_BANK_MARK = "+"
 private const val STACK_FONT_SCALE = 1.3f
 
 @Composable
@@ -404,27 +406,30 @@ private fun InstitutionGrid(
     onExecuteIntent: (Intent<AccountEditIntentReceiver>) -> Unit,
 ) {
     val other = stringResource(Res.string.edit_institution_other)
+    val search = stringResource(Res.string.edit_institution_search_tile)
+    val noInstitution = uiState.form.institutionIspb == null
     val items = uiState.bankGrid.map {
         BankTileItem(name = it.name, sigla = it.suggestedSigla(), logoUrl = it.logoUrl)
-    } + BankTileItem(name = other, sigla = OTHER_BANK_MARK)
+    } + BankTileItem(name = other, sigla = "", icon = DesignSystemRes.drawable.ic_account_checking) +
+        BankTileItem(name = search, sigla = SEARCH_BANK_MARK)
+    val otherIndex = uiState.bankGrid.size
     Field(label = stringResource(Res.string.edit_institution)) { fieldModifier ->
         BankTileGrid(
             modifier = fieldModifier,
             items = items,
-            selectedIndex = uiState.selectedBankIndex,
+            selectedIndex = if (noInstitution) otherIndex else uiState.selectedBankIndex,
             onSelect = { index ->
-                val bank = uiState.bankGrid.getOrNull(index)
-                if (bank == null) {
+                if (index > otherIndex) {
                     onExecuteIntent(AccountEditIntent.SetInstitutionPickerVisible(true))
                 } else {
-                    onExecuteIntent(AccountEditIntent.SelectInstitution(bank.ispb))
+                    onExecuteIntent(AccountEditIntent.SelectInstitution(uiState.bankGrid.getOrNull(index)?.ispb))
                 }
             },
         )
         Text(
             modifier = Modifier.padding(top = VelorTheme.spacing.xs),
             text = stringResource(
-                if (uiState.selectedBankIndex == null) {
+                if (noInstitution) {
                     Res.string.edit_institution_hint_none
                 } else {
                     Res.string.edit_institution_hint
@@ -455,7 +460,7 @@ private fun InstitutionPicker(
         )
         Column(modifier = Modifier.heightIn(max = pickerMaxHeight).verticalScroll(rememberScrollState())) {
             ListRow(
-                title = stringResource(Res.string.edit_institution_none),
+                title = stringResource(Res.string.edit_institution_other),
                 onClick = { onExecuteIntent(AccountEditIntent.SelectInstitution(null)) },
             )
             uiState.institutionResults.forEach { institution ->
@@ -475,6 +480,12 @@ private fun InstitutionPicker(
                     ),
                     variant = TextVariant.BodySmall,
                     color = VelorTheme.colors.muted,
+                )
+            }
+            if (uiState.offersTypedName) {
+                ListRow(
+                    title = stringResource(Res.string.edit_institution_use_typed, uiState.typedInstitutionName),
+                    onClick = { onExecuteIntent(AccountEditIntent.UseTypedName) },
                 )
             }
         }

@@ -34,7 +34,8 @@ import org.jetbrains.compose.resources.stringResource
  * of a paid one is the button of [onMarkPending] (never on a balance adjustment, which has no paid state). A [note]
  * (when it is due, for instance) replaces the supporting line and the status badge, because it already says it.
  * [leading] replaces the mark of the entry (a due-day badge, for instance). [showDate] puts the date of the entry in
- * the place of the category, for groups whose header is not a day; the category is still spoken.
+ * the place of the category, for groups whose header is not a day; the category is still spoken. [showPaidMark] false
+ * leaves the check of a paid entry out, for lists where being paid is the rule.
  */
 @Composable
 fun LedgerEntryRow(
@@ -45,6 +46,7 @@ fun LedgerEntryRow(
     onMarkPending: (() -> Unit)? = null,
     leading: (@Composable () -> Unit)? = null,
     showDate: Boolean = false,
+    showPaidMark: Boolean = true,
     onClick: () -> Unit,
 ) {
     val colors = VelorTheme.colors
@@ -77,7 +79,7 @@ fun LedgerEntryRow(
         onPay = if (entry.canPay) onPay else null,
         onMarkPending = onMarkPending.takeIf { markable },
         urgency = urgency,
-        resolved = entry.showsPaidMark,
+        resolved = showPaidMark && entry.showsPaidMark,
         unsent = entry.unsent,
         onClick = onClick,
     )

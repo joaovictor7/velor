@@ -19,6 +19,7 @@ internal interface AccountEditIntentReceiver : IntentReceiver<AccountEditIntentR
     fun setInstitutionPickerVisible(visible: Boolean)
     fun setInstitutionQuery(query: String)
     fun selectInstitution(ispb: String?)
+    fun useTypedName()
     fun save()
     fun retry()
     fun requestClose()

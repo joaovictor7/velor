@@ -87,8 +87,7 @@ internal class AccountEditViewModel(
         val name = value.take(FinanceLimits.NAME_MAX_LENGTH)
         if (name == _uiState.value.form.name) return
         nameTouched = true
-        val taken = allAccounts.activeSiglas(except = accountId)
-        val suggestion = if (siglaTouched) null else suggestedSigla(name, taken)
+        val suggestion = if (siglaTouched) null else suggestedSigla(name, takenSiglas())
         updateForm { it.copy(name = name, sigla = suggestion ?: it.sigla) }
         _uiState.update {
             it.copy(
@@ -181,13 +180,34 @@ internal class AccountEditViewModel(
         if (ispb != null && institution == null) return
         ispb?.let { pin(it) }
         updateForm { form ->
-            form.copy(
-                institutionIspb = ispb,
-                name = if (institution != null && !nameTouched) institution.suggestedName() else form.name,
-                sigla = if (institution != null && !siglaTouched) institution.suggestedSigla() else form.sigla,
-            )
+            when {
+                institution != null -> form.copy(
+                    institutionIspb = ispb,
+                    name = if (!nameTouched) institution.suggestedName() else form.name,
+                    sigla = if (!siglaTouched) institution.suggestedSigla() else form.sigla,
+                )
+                form.institutionIspb != null -> form.withoutBankSuggestions()
+                else -> form
+            }
         }
         _uiState.update { it.copy(institutionPickerVisible = false, institutionQuery = "") }
+        recompute()
+    }
+
+    override fun useTypedName() {
+        val typed = _uiState.value.typedInstitutionName
+        if (typed.isEmpty()) return
+        updateForm { form ->
+            val name = if (!nameTouched || form.name.isBlank()) typed else form.name
+            form.copy(
+                institutionIspb = null,
+                name = name,
+                sigla = if (!siglaTouched) suggestedSigla(name, takenSiglas()) else form.sigla,
+            )
+        }
+        _uiState.update {
+            it.copy(institutionPickerVisible = false, institutionQuery = "", nameError = false, saveFailed = false)
+        }
         recompute()
     }
 
@@ -312,8 +332,16 @@ internal class AccountEditViewModel(
         }
     }
 
-    private fun List<FinancialAccount>.activeSiglas(except: String?) =
-        filter { it.id != except && !it.isArchived }.map { it.sigla }
+    private fun takenSiglas() = allAccounts.filter { it.id != accountId && !it.isArchived }.map { it.sigla }
+
+    private fun AccountForm.withoutBankSuggestions(): AccountForm {
+        val keptName = if (nameTouched) name else ""
+        return copy(
+            institutionIspb = null,
+            name = keptName,
+            sigla = if (siglaTouched) sigla else suggestedSigla(keptName, takenSiglas()),
+        )
+    }
 
     private fun pin(ispb: String) {
         if (ispb !in pinnedIspbs) pinnedIspbs += ispb
