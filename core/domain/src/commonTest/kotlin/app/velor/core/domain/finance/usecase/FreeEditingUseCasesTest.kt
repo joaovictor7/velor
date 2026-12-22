@@ -188,7 +188,7 @@ class FreeEditingUseCasesTest : BaseTest() {
 
             val ahead = future.value()
             assertEquals(LocalDate(2026, 8, 1), transactions.get(second.id)?.date)
-            assertEquals(TODAY, transactions.get(second.id)?.settledOn)
+            assertEquals(LocalDate(2026, 8, 1), transactions.get(second.id)?.settledOn)
             assertEquals(-20_000L, balance("a"))
             undo(ahead)
             undo(pending)

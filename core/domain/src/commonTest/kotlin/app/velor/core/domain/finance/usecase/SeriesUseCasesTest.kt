@@ -204,21 +204,21 @@ class SeriesUseCasesTest : BaseTest() {
 
         assertIs<FinanceResult.Success<SavedSeries>>(result)
         val stored = transactions.stored.sortedBy { it.installmentNumber }
-        assertEquals(TODAY, stored.first().settledOn)
+        assertEquals(date, stored.first().settledOn)
         assertEquals(date, stored.first().date)
         assertTrue(stored.drop(1).all { it.settledOn == null })
     }
 
     @Test
-    fun `GIVEN a paid first installment dated tomorrow WHEN creating THEN it is paid today with its own date`() =
+    fun `GIVEN a paid first installment dated tomorrow WHEN creating THEN it is paid on its own date`() =
         runTest { assertFirstPaidAhead(LocalDate(2026, 6, 16), "a") }
 
     @Test
-    fun `GIVEN a paid first installment dated next month WHEN creating THEN it is paid today with its own date`() =
+    fun `GIVEN a paid first installment dated next month WHEN creating THEN it is paid on its own date`() =
         runTest { assertFirstPaidAhead(LocalDate(2026, 7, 15), "card") }
 
     @Test
-    fun `GIVEN a paid first installment marked for the next statement WHEN creating THEN it is paid today and keeps the mark`() =
+    fun `GIVEN a paid first installment marked for the next statement WHEN creating THEN it is paid on its own date and keeps the mark`() =
         runTest {
             val result = create(installments(firstSettled = true, accountId = "card", afterClosing = true))
 

@@ -31,19 +31,27 @@ fun canSettleEntry(date: LocalDate, today: LocalDate, installment: Boolean = fal
     installment || date <= today
 
 /**
- * The payment date to store: none when pending. A new paid entry is paid on its own date. An entry that was pending
- * is paid [today]. One already paid keeps its payment date, which follows the entry date only when both were equal.
- * Never later than [today], except for an installment already paid on its own date (how the lists and the detail pay
- * one), whose payment date follows its date even into the future.
+ * The payment date to store: none when pending. An [installment] is paid on its own date, even a future one, when it is
+ * new or was pending. Any other new paid entry is paid on its own date, never later than [today], and one that was
+ * pending is paid [today]. One already paid keeps its payment date, which follows the entry date only when both were
+ * equal (never past [today] outside installments).
  */
-fun settledOnForEntry(settled: Boolean, date: LocalDate, today: LocalDate, stored: FinancialTransaction?): LocalDate? =
-    when {
+fun settledOnForEntry(
+    settled: Boolean,
+    date: LocalDate,
+    today: LocalDate,
+    stored: FinancialTransaction?,
+    installment: Boolean = stored?.isInstallment == true,
+): LocalDate? {
+    val paid = stored?.settledOn
+    return when {
         !settled -> null
-        stored == null -> minOf(date, today)
-        stored.settledOn == null -> today
-        stored.settledOn == stored.date -> if (stored.isInstallment) date else minOf(date, today)
-        else -> stored.settledOn
+        paid != null && paid != stored.date -> paid
+        installment -> date
+        stored != null && paid == null -> today
+        else -> minOf(date, today)
     }
+}
 
 /** Only simple entries are edited as such: not part of a series and not a balance adjustment. */
 fun FinancialTransaction.isSimpleEntry(): Boolean =

@@ -12,6 +12,7 @@ import app.velor.core.domain.finance.rule.Ledger
 import app.velor.core.domain.finance.rule.isOverdue
 import app.velor.core.domain.finance.rule.markPending
 import app.velor.core.domain.finance.rule.paymentDateOnOwnDate
+import app.velor.core.domain.finance.rule.settledOnForEntry
 
 /** When an overdue entry that is not an installment was paid; only the person knows. */
 enum class OverduePayment { ON_ITS_DATE, TODAY }
@@ -49,10 +50,13 @@ class SetTransactionSettledUseCase(
             val movesToToday = !stored.isInstallment &&
                 (stored.date > today || (overdue && overduePayment == OverduePayment.TODAY))
             val date = if (movesToToday) today else stored.date
-            val paidOnItsDate = stored.isInstallment || (overdue && !movesToToday)
             stored.copy(
                 date = date,
-                settledOn = if (paidOnItsDate) paymentDateOnOwnDate(date) else today,
+                settledOn = if (overdue && !movesToToday) {
+                    paymentDateOnOwnDate(date)
+                } else {
+                    settledOnForEntry(true, date, today, stored)
+                },
                 updatedAt = now,
             )
         } else {

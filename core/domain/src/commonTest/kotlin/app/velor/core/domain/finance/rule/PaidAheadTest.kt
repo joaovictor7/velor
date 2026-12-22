@@ -131,7 +131,7 @@ class PaidAheadTest : BaseTest() {
     }
 
     @Test
-    fun `GIVEN a future installment WHEN paying only this THEN it is paid today with the same date and mark`() {
+    fun `GIVEN a future installment WHEN paying only this THEN it is paid on its own date and keeps the mark`() {
         val future = purchaseTransactions.single { it.installmentNumber == 4 }
         val marked = future.copy(onNextStatement = true)
         val others = purchaseTransactions.map { if (it.id == marked.id) marked else it }
@@ -140,19 +140,19 @@ class PaidAheadTest : BaseTest() {
             val result = editInstallment(marked, OccurrenceEdit(settled = true), today, others, listOf(card))
 
             val written = result.getOrNull()!!.upserts.single { it.id == marked.id }
-            assertEquals(today, written.settledOn)
+            assertEquals(marked.date, written.settledOn)
             assertEquals(marked.date, written.date)
             assertTrue(written.onNextStatement)
         }
     }
 
     @Test
-    fun `GIVEN an unmarked future installment WHEN paying only this THEN it is paid today and keeps its date`() {
+    fun `GIVEN an unmarked future installment WHEN paying only this THEN it is paid on its own date and keeps it`() {
         val future = purchaseTransactions.single { it.installmentNumber == 4 }
 
         val written = editInstallment(future, OccurrenceEdit(settled = true)).getOrNull()!!.upserts.single { it.id == future.id }
 
-        assertEquals(TODAY, written.settledOn)
+        assertEquals(LocalDate(2026, 7, 10), written.settledOn)
         assertEquals(LocalDate(2026, 7, 10), written.date)
     }
 
@@ -182,7 +182,7 @@ class PaidAheadTest : BaseTest() {
             .getOrNull()!!.upserts.single { it.id == onStatement.id }
 
         assertNull(untouched.settledOn)
-        assertEquals(TODAY, paidAhead.settledOn)
+        assertEquals(moveTo, paidAhead.settledOn)
         assertEquals(moveTo, paidAhead.date)
     }
 

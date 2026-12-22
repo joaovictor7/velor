@@ -82,9 +82,10 @@ fun SeriesImpact.editReach(scope: SeriesScope, edit: OccurrenceEdit): SeriesEdit
  * [OccurrenceEdit.settled] are refused there with [FinanceError.ScopeNotAllowed]. A type or an installment count
  * that differs from the series' fails with [FinanceError.SeriesTypeLocked] or [FinanceError.InstallmentCountLocked].
  * Marking as paid, from not paid, something dated in the future fails with [FinanceError.FutureSettlement], except an
- * installment, which is paid today (paid ahead) and keeps its date and statement mark; a paid one whose date moves to
- * the future keeps its payment date, except an installment paid on its own date, whose payment date follows it. A
- * purchase total above [FinanceLimits.MAX_AMOUNT_CENTS] fails with [FinanceError.AmountTooLarge]. A day moves each
+ * installment, which is paid ahead on its own date and keeps its date and statement mark (see [settledOnForEntry]); a
+ * paid one whose date moves to the future keeps its payment date, except an installment paid on its own date, whose
+ * payment date follows it. A purchase total above [FinanceLimits.MAX_AMOUNT_CENTS] fails with
+ * [FinanceError.AmountTooLarge]. A day moves each
  * affected transaction inside the month of its current date. A transaction on the next statement keeps the mark
  * when its date or day changes (it counts in the month after the new date) and when the account stays; moved to
  * another account it keeps the mark only if that account has a statement valid for the month it would count in
@@ -232,8 +233,6 @@ private fun settlementAfterEdit(
     }
 }
 
-private fun FinancialTransaction.isPaidInstallmentOnItsDate() = isInstallment && settledOn == date
-
 private fun keepPaid(
     before: FinancialTransaction,
     moved: FinancialTransaction,
@@ -241,7 +240,7 @@ private fun keepPaid(
     today: LocalDate,
 ): FinancialTransaction = when {
     before.settledOn != null -> moved.copy(
-        settledOn = if (canSettleEntry(moved.date, today) || before.isPaidInstallmentOnItsDate()) {
+        settledOn = if (canSettleEntry(moved.date, today) || before.isInstallment) {
             settledOnForEntry(true, moved.date, today, before)
         } else {
             before.settledOn

@@ -1424,7 +1424,7 @@ class TransactionEditViewModelTest : BaseTest() {
         }
 
     @Test
-    fun `GIVEN an installment on the statement moved to a future month WHEN paid ahead THEN it is paid today and keeps the new date`() =
+    fun `GIVEN an installment on the statement moved to a future month WHEN paid ahead THEN it is paid on its new date`() =
         runTest {
             val card = testAccount("card", "Cartao").copy(settleInstallmentsFrom = LocalDate(2026, 5, 1))
             val withCard = FakeFinancialAccountRepository(listOf(testAccount("a", "Alfa"), card))
@@ -1437,7 +1437,7 @@ class TransactionEditViewModelTest : BaseTest() {
             viewModel.save()
 
             assertEquals(LocalDate(2026, 7, 10), transactions.get("i2")!!.date)
-            assertEquals(TEST_TODAY, transactions.get("i2")!!.settledOn)
+            assertEquals(LocalDate(2026, 7, 10), transactions.get("i2")!!.settledOn)
         }
 
     @Test
@@ -2450,7 +2450,7 @@ class TransactionEditViewModelTest : BaseTest() {
     }
 
     @Test
-    fun `GIVEN installments on a future date WHEN the switch is turned on and saved THEN only the first is paid today with its own date`() =
+    fun `GIVEN installments on a future date WHEN the switch is turned on and saved THEN only the first is paid on its own date`() =
         runTest {
             val vm = aheadViewModel()
 
@@ -2459,7 +2459,7 @@ class TransactionEditViewModelTest : BaseTest() {
             vm.save()
 
             val stored = transactions.stored.sortedBy { it.installmentNumber }
-            assertEquals(TEST_TODAY, stored.first().settledOn)
+            assertEquals(aheadDate, stored.first().settledOn)
             assertEquals(aheadDate, stored.first().date)
             assertTrue(stored.drop(1).all { it.settledOn == null })
         }
@@ -2513,7 +2513,7 @@ class TransactionEditViewModelTest : BaseTest() {
     }
 
     @Test
-    fun `GIVEN the first installment going to the next statement WHEN turned on THEN it is paid today and keeps its mark and date`() =
+    fun `GIVEN the first installment going to the next statement WHEN turned on THEN it is paid on its own date and keeps its mark`() =
         runTest {
             val vm = cardViewModel(LocalDate(2026, 6, 28))
             assertTrue(vm.uiState.value.offersSettledChoice)
@@ -2525,7 +2525,7 @@ class TransactionEditViewModelTest : BaseTest() {
             val first = transactions.stored.single { it.installmentNumber == 1 }
             assertTrue(first.onNextStatement)
             assertEquals(LocalDate(2026, 6, 28), first.date)
-            assertEquals(TEST_TODAY, first.settledOn)
+            assertEquals(LocalDate(2026, 6, 28), first.settledOn)
             assertTrue(transactions.stored.filter { it.installmentNumber != 1 }.all { it.settledOn == null })
         }
 
@@ -2566,7 +2566,7 @@ class TransactionEditViewModelTest : BaseTest() {
             assertTrue(viewModel.uiState.value.form.settled)
             viewModel.save()
 
-            assertEquals(TEST_TODAY, transactions.get("i3")!!.settledOn)
+            assertEquals(LocalDate(2026, 7, 10), transactions.get("i3")!!.settledOn)
             assertEquals(LocalDate(2026, 7, 10), transactions.get("i3")!!.date)
         }
 
@@ -2582,7 +2582,7 @@ class TransactionEditViewModelTest : BaseTest() {
             viewModel.setSettled(true)
             viewModel.save()
 
-            assertEquals(TEST_TODAY, transactions.get("t1")!!.settledOn)
+            assertEquals(aheadDate, transactions.get("t1")!!.settledOn)
             assertEquals(aheadDate, transactions.get("t1")!!.date)
         }
 

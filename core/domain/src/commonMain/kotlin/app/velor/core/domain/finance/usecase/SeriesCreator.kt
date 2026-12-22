@@ -107,7 +107,7 @@ internal class SeriesCreator(
         val first = upserts.firstOrNull() ?: return this
         val onStatement = start?.outcome == FirstInstallmentOutcome.ON_STATEMENT
         val settledFirst = if (settled && !onStatement) {
-            first.copy(settledOn = settledOnForEntry(true, first.date, today, stored))
+            first.copy(settledOn = settledOnForEntry(true, first.date, today, stored, first.isInstallment))
         } else {
             first
         }
