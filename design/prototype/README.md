@@ -57,7 +57,7 @@ de layout são feitas aqui e depois levadas ao canvas.
 - **Datas no extrato:** o número do dia é o elemento forte do cabeçalho, alinhado com os ícones; o dia da semana fica ao
   lado, alinhado com os nomes. Hoje tem o número preenchido, e "Hoje", "Ontem" e "Amanhã" aparecem por extenso. O
   cabeçalho do dia visível fica preso no topo ao rolar, no celular e na web.
-- **Escolher mês:** tocar no nome do mês abre o ano com os 12 meses (folha no celular, janela junto do botão na web). O mês
+- **Escolher mês:** o mês é um botão preenchido com ícone de calendário, entre as setas. Tocar nele abre o ano com os 12 meses (folha no celular, janela junto do botão na web). O mês
   aberto fica preenchido e o atual, contornado. Fora do mês atual aparece o botão para voltar. As setas continuam iguais.
 - **Livre por dia:** o cartão diz só "por 14 dias". Ao tocar, uma folha (no computador, uma janela) mostra a conta: o que
   entrou, falta receber, saiu e falta pagar no mês, a sobra prevista e a divisão pelos dias, contando hoje. O saldo das
