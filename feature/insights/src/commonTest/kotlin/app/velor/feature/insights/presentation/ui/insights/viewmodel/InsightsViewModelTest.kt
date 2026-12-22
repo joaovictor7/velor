@@ -185,6 +185,46 @@ class InsightsViewModelTest : BaseTest() {
         }
 
     @Test
+    fun `GIVEN only the period changed WHEN switching tabs THEN the count stays at zero`() = runTest {
+        givenData()
+        val viewModel = viewModel()
+
+        viewModel.selectPeriod(InsightsPeriod.LAST_MONTH)
+
+        assertEquals(InsightsPeriod.LAST_MONTH, viewModel.uiState.value.filter.period)
+        assertEquals(0, viewModel.uiState.value.activeFilterCount)
+        viewModel.selectTab(InsightsTab.Flow)
+        assertEquals(0, viewModel.uiState.value.activeFilterCount)
+    }
+
+    @Test
+    fun `GIVEN a period and an account and pending WHEN switching tabs THEN both count only the last two`() = runTest {
+        givenData()
+        val viewModel = viewModel()
+
+        viewModel.selectPeriod(InsightsPeriod.LAST_MONTH)
+        viewModel.toggleAccount("b")
+        viewModel.setIncludePending(true)
+
+        assertEquals(2, viewModel.uiState.value.activeFilterCount)
+        viewModel.selectTab(InsightsTab.Flow)
+        assertEquals(2, viewModel.uiState.value.activeFilterCount)
+    }
+
+    @Test
+    fun `GIVEN only the period changed WHEN clearing the filters THEN it goes back to this month`() = runTest {
+        givenData()
+        val viewModel = viewModel()
+        viewModel.selectPeriod(InsightsPeriod.LAST_MONTH)
+        assertEquals(10_000L, viewModel.uiState.value.data?.totalCents)
+
+        viewModel.clearFilters()
+
+        assertEquals(InsightsPeriod.THIS_MONTH, viewModel.uiState.value.filter.period)
+        assertEquals(40_000L, viewModel.uiState.value.data?.totalCents)
+    }
+
+    @Test
     fun `GIVEN a picked account that is gone WHEN the data arrives THEN it leaves the filter and the count`() = runTest {
         givenData()
         val viewModel = viewModel()
