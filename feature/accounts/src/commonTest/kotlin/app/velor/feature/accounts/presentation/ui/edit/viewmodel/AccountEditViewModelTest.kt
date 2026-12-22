@@ -1258,7 +1258,7 @@ class AccountEditViewModelTest : BaseTest() {
             viewModel.confirmDelete()
 
             assertEquals(listOf(AccountMessage.Deleted), messages)
-            assertTrue(state.deleted)
+            assertTrue(state.leaving)
             assertTrue(accounts.stored.isEmpty())
             assertFalse(state.deleteConfirmVisible)
             assertFalse(state.busy)
@@ -1290,7 +1290,7 @@ class AccountEditViewModelTest : BaseTest() {
             viewModel.confirmDelete()
 
             assertEquals(listOf(AccountMessage.DeleteBlocked), messages)
-            assertFalse(state.deleted)
+            assertFalse(state.leaving)
             assertEquals(1, accounts.stored.size)
             assertFalse(state.busy)
         }
@@ -1319,17 +1319,18 @@ class AccountEditViewModelTest : BaseTest() {
     private suspend fun stored(id: String = "a") = accounts.get(id)!!
 
     @Test
-    fun `GIVEN a typed form WHEN archiving and undoing THEN the form is kept and nothing typed is written`() = runTest {
+    fun `GIVEN a typed form WHEN archiving and undoing THEN nothing typed is written`() = runTest {
         givenAccount()
         val viewModel = create("a")
         viewModel.setName("Digitado")
 
         viewModel.toggleArchive()
+        viewModel.discard()
 
         assertEquals(listOf(AccountMessage.Archived), messages)
         assertTrue(state.archived)
         assertEquals("Digitado", state.form.name)
-        assertTrue(state.dirty)
+        assertTrue(state.leaving)
         assertFalse(state.busy)
         assertEquals("Conta a", stored().name)
         assertEquals(TEST_NOW, stored().archivedAt)
@@ -1359,30 +1360,17 @@ class AccountEditViewModelTest : BaseTest() {
     }
 
     @Test
-    fun `GIVEN an account just archived WHEN saving the form THEN it stays archived`() = runTest {
+    fun `GIVEN an account just archived WHEN saving the form THEN nothing is written`() = runTest {
         givenAccount()
         val viewModel = create("a")
         viewModel.setName("Digitado")
         viewModel.toggleArchive()
+        viewModel.discard()
 
         viewModel.save()
 
-        assertEquals("Digitado", stored().name)
+        assertEquals("Conta a", stored().name)
         assertEquals(TEST_NOW, stored().archivedAt)
-    }
-
-    @Test
-    fun `GIVEN an archive that was undone WHEN saving the form THEN it is not archived again`() = runTest {
-        givenAccount()
-        val viewModel = create("a")
-        viewModel.setName("Digitado")
-        viewModel.toggleArchive()
-        messenger.shown.single().undo?.invoke()
-
-        viewModel.save()
-
-        assertEquals("Digitado", stored().name)
-        assertNull(stored().archivedAt)
     }
 
     @Test
@@ -1416,6 +1404,7 @@ class AccountEditViewModelTest : BaseTest() {
         val viewModel = viewModel("a", gated).also { lastViewModel = it }
         viewModel.setName("Digitado")
         viewModel.toggleArchive()
+        viewModel.discard()
         assertTrue(state.busy)
 
         viewModel.toggleArchive()
@@ -1446,7 +1435,7 @@ class AccountEditViewModelTest : BaseTest() {
 
         assertFalse(state.canManage)
         assertFalse(state.deleteConfirmVisible)
-        assertFalse(state.deleted)
+        assertFalse(state.leaving)
         assertTrue(messages.isEmpty())
         assertNull(stored().archivedAt)
     }
@@ -1690,7 +1679,7 @@ class AccountEditViewModelTest : BaseTest() {
         gate.complete(Unit)
         assertFalse(state.deleting)
         assertFalse(state.busy)
-        assertTrue(state.deleted)
+        assertTrue(state.leaving)
     }
 
     @Test
@@ -1705,7 +1694,7 @@ class AccountEditViewModelTest : BaseTest() {
         assertEquals(listOf(AccountMessage.Failed), messages)
         assertFalse(state.deleting)
         assertFalse(state.busy)
-        assertFalse(state.deleted)
+        assertFalse(state.leaving)
     }
 
     @Test

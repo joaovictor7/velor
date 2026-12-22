@@ -276,10 +276,25 @@ internal class AccountEditViewModel(
     }
 
     override fun toggleArchive() {
+        val state = _uiState.value
+        if (!state.canManage || !state.idle) return
+        if (state.dirty && !state.archived) {
+            _uiState.update {
+                it.copy(archiveAfterDiscard = true, formStatus = it.formStatus.requestClose(dirty = true))
+            }
+        } else {
+            archiveOrUnarchive()
+        }
+    }
+
+    private fun archiveOrUnarchive() {
         val id = accountId ?: return
         runManaging {
             when (val outcome = archiveAccount(id)) {
-                is ArchiveAccountUseCase.Outcome.Archived -> messenger.show(AccountMessage.Archived, outcome.undo)
+                is ArchiveAccountUseCase.Outcome.Archived -> {
+                    messenger.show(AccountMessage.Archived, outcome.undo)
+                    _uiState.update { it.copy(leaving = true) }
+                }
                 is ArchiveAccountUseCase.Outcome.Unarchived -> messenger.show(AccountMessage.Unarchived, outcome.undo)
                 ArchiveAccountUseCase.Outcome.NotFound -> Unit
             }
@@ -301,7 +316,7 @@ internal class AccountEditViewModel(
         runManaging(deleting = true) {
             if (deleteAccount(id)) {
                 messenger.show(AccountMessage.Deleted) { accounts.restore(id, clock.now()) }
-                _uiState.update { it.copy(deleted = true) }
+                _uiState.update { it.copy(leaving = true) }
             } else {
                 messenger.show(AccountMessage.DeleteBlocked)
             }
@@ -326,16 +341,22 @@ internal class AccountEditViewModel(
     }
 
     override fun requestClose() {
-        if (_uiState.value.busy) return
-        _uiState.update { it.copy(formStatus = it.formStatus.requestClose(it.dirty)) }
+        val state = _uiState.value
+        if (state.busy || state.leaving) return
+        _uiState.update { it.copy(archiveAfterDiscard = false, formStatus = it.formStatus.requestClose(it.dirty)) }
     }
 
     override fun keepEditing() {
-        _uiState.update { it.copy(formStatus = it.formStatus.keepEditing()) }
+        _uiState.update { it.copy(archiveAfterDiscard = false, formStatus = it.formStatus.keepEditing()) }
     }
 
     override fun discard() {
-        _uiState.update { it.copy(formStatus = it.formStatus.discard()) }
+        if (_uiState.value.archiveAfterDiscard) {
+            keepEditing()
+            archiveOrUnarchive()
+        } else {
+            _uiState.update { it.copy(formStatus = it.formStatus.discard()) }
+        }
     }
 
     private fun load() {
