@@ -10,6 +10,8 @@ import app.velor.core.domain.finance.model.Category
 import app.velor.core.domain.finance.model.CategoryFlow
 import app.velor.core.domain.finance.model.FinancialAccount
 import app.velor.core.domain.finance.model.FinancialTransaction
+import app.velor.core.domain.finance.model.SeriesKind
+import app.velor.core.domain.finance.model.TransactionSeries
 import app.velor.core.domain.finance.model.TransactionType
 import app.velor.core.domain.finance.sync.PreferenceChange
 import app.velor.core.domain.finance.sync.SyncChange
@@ -447,5 +449,42 @@ class BffSyncRemoteTest {
         }
 
         assertTrue("Mercado" !in failure.message.orEmpty())
+    }
+
+    @Test
+    fun `push sends a yearly series with its kind as text`() = runTest {
+        val setup = Setup { json(pushAnswer) }
+        val yearly = TransactionSeries(
+            id = "s1", kind = SeriesKind.YEARLY, description = "Seguro", accountId = "a1", categoryId = "c1",
+            excludedFromTotals = false, amountCents = -1250, installments = null,
+            startDate = LocalDate(2026, 6, 10), endDate = null, dayOfMonth = 10, createdAt = at(1), updatedAt = at(2),
+        )
+
+        setup.remote.push(
+            SyncPush(series = listOf(SyncChange(yearly, null, baseVersion = null, generated = false))),
+            "key-1",
+        )
+
+        val sent = body(setup.requests.single()).getValue("series").jsonArray.single().jsonObject
+        assertEquals("YEARLY", sent.getValue("kind").jsonPrimitive.content)
+    }
+
+    @Test
+    fun `pull reads a yearly series and keeps an unknown series kind as it came`() = runTest {
+        fun row(id: String, kind: String) = """{"id":"$id","kind":"$kind","description":"x","accountId":"a1",
+            "categoryId":"c1","excludedFromTotals":false,"amountCents":-1250,"currency":"BRL",
+            "startDate":"2026-06-10","dayOfMonth":10,"createdAt":1,"updatedAt":2,"version":3}"""
+        val setup = Setup {
+            json(
+                """{"categories":[],"accounts":[],"transactions":[],
+                "series":[${row("s1", "YEARLY")},${row("s2", "WEEKLY")}],"nextCursor":"c","hasMore":false}""",
+            )
+        }
+
+        val series = setup.remote.pull(null, 10).series
+
+        assertEquals(SeriesKind.YEARLY, series[0].value.kind)
+        assertNull(series[0].rawKind)
+        assertEquals("WEEKLY", series[1].rawKind)
     }
 }

@@ -2701,4 +2701,57 @@ class TransactionEditViewModelTest : BaseTest() {
             assertEquals(1_250L, viewModel.uiState.value.form.amount.magnitudeCents)
             assertEquals(listOf(TransactionMessage.ReadFailed), messenger.shown.map { it.message })
         }
+
+    @Test
+    fun `GIVEN a paid yearly entry WHEN saved THEN this and next year exist and undo removes them`() = runTest {
+        val vm = viewModel()
+        vm.fill("5000", EntryRepeat.Yearly)
+
+        vm.save()
+
+        val stored = transactions.stored.sortedBy { it.date }
+        assertEquals(SeriesKind.YEARLY, seriesRepository.stored.single().kind)
+        assertEquals(listOf(TEST_TODAY, TEST_TODAY.plus(1, DateTimeUnit.YEAR)), stored.map { it.date })
+        assertTrue(stored.first().settled)
+        assertFalse(stored.last().settled)
+        assertEquals(TransactionMessage.YearlySaved, messenger.shown.single().message)
+        messenger.shown.single().undo!!.invoke()
+        assertTrue(transactions.stored.isEmpty())
+    }
+
+    @Test
+    fun `GIVEN an income WHEN choosing yearly THEN it is accepted and saved as income`() = runTest {
+        val vm = viewModel()
+        vm.setType(TransactionType.INCOME)
+        vm.type("5000")
+        vm.selectCategory(vm.uiState.value.categories.first().id)
+        vm.setRepeat(EntryRepeat.Yearly)
+
+        assertEquals(EntryRepeat.Yearly, vm.uiState.value.form.repeat)
+    }
+
+    @Test
+    fun `GIVEN a paid date two years back WHEN choosing yearly THEN only the other past year is overdue`() = runTest {
+        val vm = viewModel()
+        vm.fill("5000", EntryRepeat.Yearly)
+        val start = TEST_TODAY.minus(2, DateTimeUnit.YEAR)
+
+        vm.setDate(start)
+
+        assertEquals(start, vm.uiState.value.monthlyStart)
+        assertEquals(1, vm.uiState.value.overdueOnCreation)
+    }
+
+    @Test
+    fun `GIVEN a yearly occurrence WHEN editing it THEN the screen knows the series is yearly`() = runTest {
+        val creating = viewModel()
+        creating.fill("5000", EntryRepeat.Yearly)
+        creating.save()
+        val id = transactions.stored.minBy { it.date }.id
+
+        val vm = viewModel(key(id, SeriesEditScope.THIS_ONLY))
+
+        assertEquals(SeriesKind.YEARLY, vm.uiState.value.series?.stored?.kind)
+        assertEquals(false, vm.uiState.value.series?.installment)
+    }
 }

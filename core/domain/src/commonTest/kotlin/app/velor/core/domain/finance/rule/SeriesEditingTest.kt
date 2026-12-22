@@ -852,4 +852,104 @@ class SeriesEditingTest : BaseTest() {
         assertTrue(written.settled)
         assertEquals(OccurrencePayment.PENDING, turnedOff)
     }
+
+    // Yearly from April 2024, with 2024 and 2025 paid.
+    private val yearly = series(kind = SeriesKind.YEARLY, startDate = LocalDate(2024, 4, 10), description = "Old")
+    private val yearlyTransactions: List<FinancialTransaction> =
+        planNewSeries(yearly, TODAY, FakeIdGenerator(), NOW).getOrNull()!!.upserts.map {
+            if (it.occurrenceMonth!! <= YearMonth(2025, 4)) it.copy(settled = true) else it
+        }
+
+    private fun deleteYearly(targetId: String, scope: SeriesScope, rows: List<FinancialTransaction> = yearlyTransactions) =
+        planOccurrenceDeletion(yearly, rows, targetId, scope, accounts, TODAY, NOW).getOrNull()
+
+    @Test
+    fun `GIVEN a yearly series WHEN deleting this and the next THEN it ends at the previous year and can be undone`() {
+        val write = deleteYearly("s@2026-04", SeriesScope.THIS_AND_NEXT)
+
+        assertNotNull(write)
+        assertEquals(setOf("s@2026-04", "s@2027-04"), write.deletedTransactionIds)
+        assertEquals(LocalDate(2025, 4, 30), write.series?.endDate)
+        val inverse = write.inverse(yearly, yearlyTransactions, NOW)
+        assertEquals(write.deletedTransactionIds, inverse.restoredTransactionIds)
+        assertNull(inverse.series?.endDate)
+    }
+
+    @Test
+    fun `GIVEN a yearly series with nothing paid WHEN deleting from the first THEN the series is deleted`() {
+        val pending = yearlyTransactions.map { it.copy(settled = false) }
+
+        val write = deleteYearly("s@2024-04", SeriesScope.THIS_AND_NEXT, pending)
+
+        assertEquals(true, write?.deleteSeries)
+        assertEquals(pending.map { it.id }.toSet(), write?.deletedTransactionIds)
+    }
+
+    @Test
+    fun `GIVEN a paid first yearly one WHEN deleting from it THEN the paid stay and the series ends at its start`() {
+        val write = deleteYearly("s@2024-04", SeriesScope.THIS_AND_NEXT)
+
+        assertEquals(setOf("s@2026-04", "s@2027-04"), write?.deletedTransactionIds)
+        assertEquals(yearly.startDate, write?.series?.endDate)
+    }
+
+    @Test
+    fun `GIVEN the only yearly occurrence WHEN deleting it THEN the series stays only if another year is still ahead`() {
+        val only = listOf(yearlyTransactions.first { it.id == "s@2026-04" })
+        fun delete(end: LocalDate?) = planOccurrenceDeletion(
+            yearly.copy(endDate = end), only, "s@2026-04", SeriesScope.THIS_ONLY, accounts, TODAY, NOW,
+        ).getOrNull()?.deleteSeries
+
+        assertEquals(false, delete(null))
+        assertEquals(false, delete(LocalDate(2027, 4, 10)))
+        assertEquals(true, delete(LocalDate(2027, 3, 31)))
+    }
+
+    @Test
+    fun `GIVEN a yearly series WHEN stopping THEN next years go it cannot stop again and the undo restores it`() {
+        val write = planStopRepeating(yearly, yearlyTransactions, "s@2026-04", accounts, TODAY, NOW).getOrNull()
+
+        assertNotNull(write)
+        assertEquals(setOf("s@2027-04"), write.deletedTransactionIds)
+        assertEquals(LocalDate(2026, 4, 30), write.series?.endDate)
+        val stopped = write.series!!
+        val left = yearlyTransactions.filter { it.id !in write.deletedTransactionIds }
+        assertTrue(seriesImpact(yearly, yearlyTransactions, "s@2026-04", accounts, TODAY)!!.canStop)
+        assertFalse(seriesImpact(stopped, left, "s@2026-04", accounts, TODAY)!!.canStop)
+        assertEquals(
+            FinanceError.NoChange,
+            planStopRepeating(stopped, left, "s@2026-04", accounts, TODAY, NOW).errorOrNull(),
+        )
+        assertTrue(stopped.occurrencesFrom(LocalDate(2030, 1, 1), FakeIdGenerator(), NOW, emptySet()).none {
+            it.occurrenceMonth!! > YearMonth(2026, 4)
+        })
+        val inverse = write.inverse(yearly, yearlyTransactions, NOW)
+        assertEquals(write.deletedTransactionIds, inverse.restoredTransactionIds)
+        assertNull(inverse.series?.endDate)
+    }
+
+    @Test
+    fun `GIVEN a new day WHEN editing this and the next years THEN the pending ones and the series follow it`() {
+        val write = planOccurrenceEdit(
+            yearly, yearlyTransactions, "s@2026-04", SeriesScope.THIS_AND_NEXT, OccurrenceEdit(dayOfMonth = 20),
+            accounts, TODAY, NOW,
+        ).getOrNull()
+
+        assertNotNull(write)
+        assertEquals(20, write.series?.dayOfMonth)
+        assertEquals(listOf(LocalDate(2026, 4, 20), LocalDate(2027, 4, 20)), write.upserts.map { it.date }.sorted())
+    }
+
+    @Test
+    fun `GIVEN a new date WHEN editing only one year THEN just it moves`() {
+        val write = planOccurrenceEdit(
+            yearly, yearlyTransactions, "s@2026-04", SeriesScope.THIS_ONLY,
+            OccurrenceEdit(date = LocalDate(2026, 7, 2)), accounts, TODAY, NOW,
+        ).getOrNull()
+
+        assertNotNull(write)
+        assertNull(write.series)
+        assertEquals(LocalDate(2026, 7, 2), write.upserts.single().date)
+        assertEquals(YearMonth(2026, 4), write.upserts.single().occurrenceMonth)
+    }
 }

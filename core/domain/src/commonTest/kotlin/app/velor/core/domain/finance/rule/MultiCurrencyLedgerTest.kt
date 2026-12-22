@@ -6,6 +6,8 @@ import app.velor.core.domain.finance.model.TransactionType
 import app.velor.core.domain.finance.series
 import app.velor.core.domain.finance.transaction
 import app.velor.core.testing.BaseTest
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.YearMonth
 import kotlin.test.Test
@@ -219,5 +221,50 @@ class MultiCurrencyLedgerTest : BaseTest() {
         val impact = seriesImpact(usdSeries, listOf(occurrence), "o1", listOf(reais, dollars), TODAY)
 
         assertEquals(1_000L, impact?.balanceChangeIfDeletedCents)
+    }
+
+    private val archivedDollars = account("usd", 0L, currency = "USD", archived = true)
+
+    @Test
+    fun `GIVEN an archived foreign account WHEN no listed entry is its own THEN no note is needed`() {
+        val subject = ledger(accounts = listOf(reais, archivedDollars))
+
+        assertFalse(subject.hasOtherCurrencies(listOf(transaction("b", accountId = "brl"))))
+    }
+
+    @Test
+    fun `GIVEN an archived foreign account WHEN an entry comes from or goes to it THEN the note is needed`() {
+        val subject = ledger(accounts = listOf(reais, archivedDollars))
+
+        assertTrue(subject.hasOtherCurrencies(listOf(transaction("u", accountId = "usd"))))
+        assertTrue(subject.hasOtherCurrencies(listOf(transfer(counterAmount = 700L))))
+    }
+
+    @Test
+    fun `GIVEN an active foreign account without entries WHEN checking THEN the note is needed`() {
+        assertTrue(ledger(accounts = listOf(reais, dollars)).hasOtherCurrencies(emptyList()))
+        assertFalse(ledger(accounts = listOf(reais)).hasOtherCurrencies(emptyList()))
+    }
+
+    @Test
+    fun `GIVEN an archived foreign account WHEN analysing THEN only entries of the range count`() {
+        val june = DateRange(LocalDate(2026, 6, 1), TODAY)
+        val may = transaction("may", accountId = "usd", date = LocalDate(2026, 5, 10), settled = true)
+        val inJune = transaction("june", accountId = "usd", date = paidDay, settled = true)
+        val accounts = listOf(reais, archivedDollars)
+
+        assertFalse(ledger(may, accounts = accounts).hasOtherFlowCurrencies(june))
+        assertTrue(ledger(may, inJune, accounts = accounts).hasOtherFlowCurrencies(june))
+    }
+
+    @Test
+    fun `GIVEN a transfer or an account out of the flow WHEN analysing THEN they do not count`() {
+        val june = DateRange(LocalDate(2026, 6, 1), TODAY)
+        val out = account("out", currency = "USD", includeInTotal = false)
+        val outEntry = transaction("o", accountId = "out", date = paidDay, settled = true)
+
+        assertFalse(ledger(transfer(700L), accounts = listOf(reais, archivedDollars)).hasOtherFlowCurrencies(june))
+        assertFalse(ledger(outEntry, accounts = listOf(reais, out)).hasOtherFlowCurrencies(june))
+        assertTrue(ledger(accounts = listOf(reais, dollars)).hasOtherFlowCurrencies(june))
     }
 }

@@ -860,4 +860,28 @@ abstract class FinanceDatabaseContract {
         const val BEFORE = "Before"
         const val AFTER = "After"
     }
+
+    @Test
+    fun yearlySeriesAreCompletedAndFetchedWithTheMonthlyOnes() = runTest {
+        val user = "user-yearly"
+        val db = database(user)
+        db.accountDao().upsert(account("a1"))
+        db.categoryDao().upsert(category("c1"))
+        db.transactionSeriesDao().upsert(series("yearly").copy(kind = "YEARLY"))
+        db.transactionSeriesDao().upsert(series("monthly").copy(createdAt = 2))
+        db.transactionSeriesDao().upsert(series("parts").copy(kind = "INSTALLMENT", installments = 2))
+        db.transactionDao().upsertAll(
+            listOf(expense("yearly@2026-06", "a1", "2026-06-01", seriesId = "yearly").copy(occurrenceMonth = "2026-06")),
+        )
+        val seen = mutableMapOf<String, Set<String>>()
+
+        db.completeMonthlyOccurrences { series, months ->
+            seen[series.id] = months
+            emptyList()
+        }
+
+        assertEquals(listOf("yearly", "monthly"), db.transactionSeriesDao().getMonthly().map { it.id })
+        assertEquals(mapOf("yearly" to setOf("2026-06"), "monthly" to emptySet<String>()), seen)
+        finish(user)
+    }
 }

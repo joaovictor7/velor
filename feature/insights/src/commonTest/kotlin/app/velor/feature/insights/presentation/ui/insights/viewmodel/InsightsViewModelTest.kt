@@ -342,4 +342,33 @@ class InsightsViewModelTest : BaseTest() {
         assertEquals(listOf("a", "b"), data.accounts.map { it.id })
         assertEquals(45_000L, data.totalCents)
     }
+
+    private suspend fun givenArchivedDollars(date: LocalDate) {
+        givenData()
+        accounts.upsert(testAccount("usd", currency = "USD").copy(archivedAt = TEST_NOW))
+        transactions.upsert(testExpense("dollars", 99_000L, "food", date, accountId = "usd"))
+    }
+
+    @Test
+    fun `GIVEN an archived foreign account with spending in the period WHEN created THEN the note shows`() = runTest {
+        givenArchivedDollars(TEST_TODAY)
+
+        assertEquals(true, viewModel().uiState.value.data?.hasOtherCurrencies)
+    }
+
+    @Test
+    fun `GIVEN foreign spending only in the compared period WHEN created THEN there is no note`() = runTest {
+        givenArchivedDollars(LocalDate(2026, 5, 10))
+
+        assertEquals(false, viewModel().uiState.value.data?.hasOtherCurrencies)
+    }
+
+    @Test
+    fun `GIVEN a foreign account out of the total WHEN created THEN there is no note`() = runTest {
+        givenData()
+        accounts.upsert(testAccount("usd", includeInTotal = false, currency = "USD"))
+        transactions.upsert(testExpense("dollars", 5_000L, "food", accountId = "usd"))
+
+        assertEquals(false, viewModel().uiState.value.data?.hasOtherCurrencies)
+    }
 }

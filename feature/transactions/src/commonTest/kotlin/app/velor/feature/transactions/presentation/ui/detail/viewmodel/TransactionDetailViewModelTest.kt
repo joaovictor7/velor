@@ -53,6 +53,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.datetime.yearMonth
 
 class TransactionDetailViewModelTest : BaseTest() {
 
@@ -536,4 +537,35 @@ class TransactionDetailViewModelTest : BaseTest() {
             transactions.delete("late", TEST_NOW)
             assertNull(viewModel.uiState.value.overduePayment)
         }
+
+    @Test
+    fun `GIVEN a yearly entry WHEN stopping THEN the next years go and undo restores them`() = runTest {
+        seriesRepository.apply(
+            SeriesWrite(
+                series = TransactionSeries(
+                    id = "y", kind = SeriesKind.YEARLY, accountId = "a", categoryId = "food", amountCents = -1_000L,
+                    startDate = TEST_TODAY, createdAt = TEST_NOW, updatedAt = TEST_NOW,
+                ),
+                upserts = listOf(
+                    testTransaction("y1", seriesId = "y", settled = false),
+                    testTransaction("y2", seriesId = "y", settled = false).copy(
+                        occurrenceMonth = TEST_TODAY.plus(1, DateTimeUnit.YEAR).yearMonth,
+                        date = TEST_TODAY.plus(1, DateTimeUnit.YEAR),
+                    ),
+                ),
+                at = TEST_NOW,
+            ),
+        )
+        val viewModel = viewModel("y1")
+
+        viewModel.stopRepeating()
+        assertEquals(SeriesAction.Stop, viewModel.uiState.value.sheet)
+        viewModel.selectScope(SeriesScope.THIS_AND_NEXT)
+
+        assertNotNull(transactions.get("y1"))
+        assertNull(transactions.get("y2"))
+        assertEquals(TransactionMessage.SeriesStopped, messenger.shown.single().message)
+        messenger.shown.single().undo?.invoke()
+        assertNotNull(transactions.get("y2"))
+    }
 }

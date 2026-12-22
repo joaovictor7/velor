@@ -141,7 +141,7 @@ internal class MemoryStore : FinanceDataRepository, TransactionSeriesRepository 
         missingFor: (TransactionSeries, Set<YearMonth>) -> List<FinancialTransaction>,
     ) = lock.withLock {
         completions++
-        series.values.filter { it.deletedAt == null && it.value.kind == SeriesKind.MONTHLY }.forEach { stored ->
+        series.values.filter { it.deletedAt == null && it.value.kind.isRecurring }.forEach { stored ->
             val months = transactions.values
                 .filter { it.value.seriesId == stored.value.id }
                 .mapNotNullTo(HashSet()) { it.value.occurrenceMonth }
