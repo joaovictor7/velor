@@ -1,5 +1,6 @@
 package app.velor.core.designsystem.component.header
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -24,7 +25,7 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.sp
 import app.velor.core.designsystem.extension.pointerInteraction
 import app.velor.core.designsystem.resources.Res
-import app.velor.core.designsystem.resources.ic_chevron_down
+import app.velor.core.designsystem.resources.ic_calendar
 import app.velor.core.designsystem.resources.ic_chevron_right
 import app.velor.core.designsystem.resources.month_next
 import app.velor.core.designsystem.resources.month_previous
@@ -39,11 +40,12 @@ private val chevronSize = VelorTheme.sizing.iconSm
 private val labelHorizontalPadding = VelorTheme.spacing.xs
 private val switcherGap = VelorTheme.spacing.xxs
 private val labelTargetHeight = VelorTheme.sizing.controlMd
-private val labelArrowGap = VelorTheme.spacing.xxs
+private val labelButtonPadding = VelorTheme.spacing.sm
+private val labelIconGap = VelorTheme.spacing.xs
 
 /**
- * Month label between the previous and next buttons. With [onLabelClick] the label becomes a button with a small
- * down arrow and a 48dp touch target, read as [labelDescription] (or [label]) followed by "choose month"; without
+ * Month label between the previous and next buttons. With [onLabelClick] the label becomes a filled button with a
+ * calendar icon and a 48dp touch target, read as [labelDescription] (or [label]) followed by "choose month"; without
  * it the label is plain text.
  */
 @Composable
@@ -89,24 +91,31 @@ private fun SwitcherLabel(modifier: Modifier = Modifier, label: String) {
 private fun ClickableSwitcherLabel(label: String, description: String, onClick: () -> Unit) {
     val shape = RoundedCornerShape(buttonRadius)
     val spoken = stringResource(Res.string.month_switcher_label_action, description)
-    Row(
+    Box(
         modifier = Modifier
             .heightIn(min = labelTargetHeight)
             .clip(shape)
             .pointerInteraction(shape = shape)
             .clickable(role = Role.Button, onClick = onClick)
-            .clearAndSetSemantics { contentDescription = spoken }
-            .padding(horizontal = labelHorizontalPadding),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(labelArrowGap),
+            .clearAndSetSemantics { contentDescription = spoken },
+        contentAlignment = Alignment.Center,
     ) {
-        SwitcherLabel(label = label)
-        Icon(
-            modifier = Modifier.size(chevronSize),
-            painter = painterResource(Res.drawable.ic_chevron_down),
-            contentDescription = null,
-            tint = VelorTheme.colors.muted,
-        )
+        Row(
+            modifier = Modifier
+                .heightIn(min = buttonSize)
+                .background(VelorTheme.colors.surface2, shape)
+                .padding(horizontal = labelButtonPadding),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(labelIconGap),
+        ) {
+            Icon(
+                modifier = Modifier.size(chevronSize),
+                painter = painterResource(Res.drawable.ic_calendar),
+                contentDescription = null,
+                tint = VelorTheme.colors.ink,
+            )
+            SwitcherLabel(label = label)
+        }
     }
 }
 
