@@ -22,6 +22,8 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.velor.core.designsystem.extension.pointerInteraction
 import app.velor.core.designsystem.resources.Res
@@ -35,6 +37,7 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 private val buttonSize = VelorTheme.sizing.controlSm
+private val compactButtonSize = DpSize(VelorTheme.sizing.controlXs, VelorTheme.sizing.controlMd)
 private val buttonRadius = VelorTheme.radius.medium
 private val chevronSize = VelorTheme.sizing.iconSm
 private val labelHorizontalPadding = VelorTheme.spacing.xs
@@ -46,7 +49,7 @@ private val labelIconGap = VelorTheme.spacing.xs
 /**
  * Month label between the previous and next buttons. With [onLabelClick] the label becomes a filled button with a
  * calendar icon and a 48dp touch target, read as [labelDescription] (or [label]) followed by "choose month"; without
- * it the label is plain text.
+ * it the label is plain text. [compact] is for sharing a line with a title: narrower arrows, just as tall to touch.
  */
 @Composable
 fun MonthSwitcher(
@@ -56,15 +59,17 @@ fun MonthSwitcher(
     onNext: () -> Unit,
     onLabelClick: (() -> Unit)? = null,
     labelDescription: String? = null,
+    compact: Boolean = false,
 ) {
     Row(
         modifier = modifier,
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(switcherGap),
+        horizontalArrangement = Arrangement.spacedBy(if (compact) 0.dp else switcherGap),
     ) {
         SwitcherButton(
             description = stringResource(Res.string.month_previous),
             rotation = 180f,
+            compact = compact,
             onClick = onPrevious,
         )
         if (onLabelClick == null) {
@@ -72,7 +77,12 @@ fun MonthSwitcher(
         } else {
             ClickableSwitcherLabel(label = label, description = labelDescription ?: label, onClick = onLabelClick)
         }
-        SwitcherButton(description = stringResource(Res.string.month_next), rotation = 0f, onClick = onNext)
+        SwitcherButton(
+            description = stringResource(Res.string.month_next),
+            rotation = 0f,
+            compact = compact,
+            onClick = onNext,
+        )
     }
 }
 
@@ -123,12 +133,13 @@ private fun ClickableSwitcherLabel(label: String, description: String, onClick: 
 private fun SwitcherButton(
     description: String,
     rotation: Float,
+    compact: Boolean,
     onClick: () -> Unit,
 ) {
     val shape = RoundedCornerShape(buttonRadius)
     Box(
         modifier = Modifier
-            .size(buttonSize)
+            .size(if (compact) compactButtonSize else DpSize(buttonSize, buttonSize))
             .clip(shape)
             .pointerInteraction(shape = shape)
             .clickable(role = Role.Button, onClick = onClick),
@@ -159,6 +170,7 @@ private fun Preview() {
                 onNext = { },
                 onLabelClick = { },
             )
+            MonthSwitcher(label = "Dez", onPrevious = { }, onNext = { }, onLabelClick = { }, compact = true)
         }
     }
 }

@@ -1,6 +1,7 @@
 package app.velor.core.designsystem.component.header
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -11,10 +12,12 @@ import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.unit.Constraints
 import app.velor.core.designsystem.component.button.IconButton
 import app.velor.core.designsystem.component.text.Text
 import app.velor.core.designsystem.component.text.enums.TextVariant
@@ -30,18 +33,65 @@ private val headerHeight = VelorTheme.sizing.controlMd
 private val titleGap = VelorTheme.spacing.sm
 private val actionsGap = VelorTheme.spacing.xs
 
+/**
+ * Title of a screen with its [actions]. [besideTitle] stays on the title line, next to the actions, and goes to a line
+ * of its own below when the whole title does not fit with it.
+ */
 @Composable
 fun ScreenHeader(
     modifier: Modifier = Modifier,
     title: String,
     compact: Boolean = false,
     onBack: (() -> Unit)? = null,
+    besideTitle: (@Composable () -> Unit)? = null,
     actions: (@Composable RowScope.() -> Unit)? = null,
 ) {
+    if (besideTitle == null) {
+        Row(
+            modifier = modifier.fillMaxWidth().height(headerHeight),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(titleGap),
+        ) {
+            Title(modifier = Modifier.weight(1f), title = title, compact = compact, onBack = onBack)
+            if (actions != null) Actions(actions)
+        }
+    } else {
+        Layout(
+            modifier = modifier.fillMaxWidth(),
+            contents = listOf(
+                { Title(title = title, compact = compact, onBack = onBack) },
+                { Box { besideTitle() } },
+                { Actions(actions) },
+            ),
+        ) { (titleSlot, besideSlot, actionsSlot), constraints ->
+            val loose = constraints.copy(minWidth = 0, minHeight = 0)
+            val beside = besideSlot.first().measure(loose)
+            val trailing = actionsSlot.first().measure(loose)
+            val gap = titleGap.roundToPx()
+            val trailingWidth = if (trailing.width > 0) trailing.width + gap else 0
+            val titleSpace = (constraints.maxWidth - trailingWidth).coerceAtLeast(0)
+            val sameLine = titleSlot.first().maxIntrinsicWidth(Constraints.Infinity) + gap + beside.width <= titleSpace
+            val titleWidth = if (sameLine) titleSpace - gap - beside.width else titleSpace
+            val heading = titleSlot.first().measure(loose.copy(maxWidth = titleWidth))
+            val besideHeight = if (sameLine) beside.height else 0
+            val line = maxOf(headerHeight.roundToPx(), heading.height, trailing.height, besideHeight)
+            layout(constraints.maxWidth, if (sameLine) line else line + beside.height) {
+                heading.placeRelative(0, (line - heading.height) / 2)
+                if (sameLine) {
+                    beside.placeRelative(titleSpace - beside.width, (line - beside.height) / 2)
+                } else {
+                    beside.placeRelative(0, line)
+                }
+                trailing.placeRelative(constraints.maxWidth - trailing.width, (line - trailing.height) / 2)
+            }
+        }
+    }
+}
+
+@Composable
+private fun Title(modifier: Modifier = Modifier, title: String, compact: Boolean, onBack: (() -> Unit)?) {
     Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .height(headerHeight),
+        modifier = modifier,
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(titleGap),
     ) {
@@ -54,19 +104,22 @@ fun ScreenHeader(
             }
         }
         Text(
-            modifier = Modifier.weight(1f).semantics { heading() },
+            modifier = Modifier.semantics { heading() },
             text = title,
             variant = if (compact) TextVariant.Title else TextVariant.Display,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
-        if (actions != null) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(actionsGap),
-                content = actions,
-            )
-        }
+    }
+}
+
+@Composable
+private fun Actions(content: (@Composable RowScope.() -> Unit)?) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(actionsGap),
+    ) {
+        content?.invoke(this)
     }
 }
 
@@ -81,6 +134,16 @@ private fun Preview() {
                 }
             }
             ScreenHeader(title = "Conta", compact = true, onBack = { })
+            ScreenHeader(
+                title = "Extrato",
+                besideTitle = {
+                    MonthSwitcher(label = "Dez", onPrevious = { }, onNext = { }, onLabelClick = { }, compact = true)
+                },
+            ) {
+                IconButton(onClick = { }) {
+                    Icon(painter = painterResource(Res.drawable.ic_search), contentDescription = null)
+                }
+            }
         }
     }
 }
