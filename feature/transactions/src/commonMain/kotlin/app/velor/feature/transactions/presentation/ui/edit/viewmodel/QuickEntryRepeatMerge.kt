@@ -7,6 +7,24 @@ import app.velor.core.domain.finance.model.TransactionType
 import app.velor.core.domain.finance.rule.onlyOtherAccountId
 import app.velor.feature.transactions.domain.quickentry.RepeatableEntry
 
+private fun EntryForm.entryContent(): List<Any?> {
+    val transfer = type == TransactionType.TRANSFER
+    return listOf(
+        type,
+        description.trim(),
+        accountId,
+        categoryId,
+        counterAccountId.takeIf { transfer },
+        amount.magnitudeCents,
+        counterAmount.magnitudeCents.takeIf { transfer },
+        settled,
+        repeat,
+    )
+}
+
+internal fun TransactionEditUiState.repeatChangesEntry(entry: RepeatableEntry) =
+    withRepeat(entry).form.entryContent() != form.entryContent()
+
 internal fun TransactionEditUiState.withRepeat(entry: RepeatableEntry): TransactionEditUiState {
     val transfer = entry.type == TransactionType.TRANSFER
     val usable = status == EntryStatus.Ready && quick.enabled && !saving && !formStatus.saved &&

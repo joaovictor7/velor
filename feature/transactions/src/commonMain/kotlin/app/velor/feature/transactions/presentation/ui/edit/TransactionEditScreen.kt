@@ -67,6 +67,7 @@ import app.velor.core.domain.finance.model.TransactionType
 import app.velor.core.router.model.NavigationModel
 import app.velor.core.ui.interfaces.Intent
 import app.velor.core.ui.util.UiEventsObserver
+import app.velor.feature.transactions.domain.quickentry.RepeatableEntry
 import app.velor.feature.transactions.presentation.ui.edit.viewmodel.AccountOption
 import app.velor.feature.transactions.presentation.ui.edit.viewmodel.CategoryOption
 import app.velor.feature.transactions.presentation.ui.edit.viewmodel.SaveIssue
@@ -165,6 +166,7 @@ internal fun TransactionEditScreen(
     }
     val focusManager = LocalFocusManager.current
     val quickPreview = uiState.quickPreview
+    val repeatSuggestions = uiState.repeatSuggestions
     val flow = uiState.amountFlow()
     val imeOpen = WindowInsets.ime.getBottom(LocalDensity.current) > 0
     val saveButton: @Composable () -> Unit = {
@@ -181,7 +183,7 @@ internal fun TransactionEditScreen(
             },
         )
     }
-    val typingQuick = imeOpen && (quickPreview != null || uiState.quick.repeats.isNotEmpty())
+    val typingQuick = imeOpen && (quickPreview != null || repeatSuggestions.isNotEmpty())
     val keypad: @Composable (Modifier) -> Unit = { keypadModifier ->
         AmountKeypad(
             modifier = keypadModifier,
@@ -240,6 +242,7 @@ internal fun TransactionEditScreen(
                             EntryStatus.Ready -> EntryBody(
                                 uiState = uiState,
                                 quickPreview = quickPreview,
+                                repeatSuggestions = repeatSuggestions,
                                 errorScroll = errorScroll,
                                 showKeypad = showKeypad,
                                 counterOnTop = counterOnTop,
@@ -372,6 +375,7 @@ private fun EntryHeader(
 private fun EntryBody(
     uiState: TransactionEditUiState,
     quickPreview: QuickEntryMerge?,
+    repeatSuggestions: List<RepeatableEntry>,
     errorScroll: Map<EntryField, BringIntoViewRequester>,
     showKeypad: Boolean,
     counterOnTop: Boolean,
@@ -431,8 +435,8 @@ private fun EntryBody(
                 inputTransformation = textLimit(FinanceLimits.DESCRIPTION_MAX_LENGTH).then(capitalizeFirstLetter()),
             )
         }
-        if (uiState.quick.repeats.isNotEmpty()) {
-            RepeatEntryCards(uiState = uiState, entries = uiState.quick.repeats, onExecuteIntent = onExecuteIntent)
+        if (repeatSuggestions.isNotEmpty()) {
+            RepeatEntryCards(uiState = uiState, entries = repeatSuggestions, onExecuteIntent = onExecuteIntent)
         }
         if (quickPreview != null) {
             QuickEntryCard(uiState = uiState, preview = quickPreview, onExecuteIntent = onExecuteIntent)
