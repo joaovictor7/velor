@@ -63,6 +63,8 @@ de layout são feitas aqui e depois levadas ao canvas.
   Análises (período, que some na aba Fluxo, onde não vale). Tela que só mostra o mês, sem trocar, usa o título.
   O período não vira chip nem conta no número do filtro: o botão já o mostra, e o "Limpar" da folha volta para o mês
   atual.
+- **Entrada ou saída:** escolher o tipo usa sempre o seletor do Lançar, com a seta e a cor do tipo. Vale também para criar
+  e editar categoria.
 - **Escolher mês:** o mês é um botão preenchido com ícone de calendário, entre as setas. No celular fica na linha do
   título, abreviado ("Dez"; em outro ano, "Jan 2027"), e só desce para a própria linha se não couber. Tocar nele abre o
   ano com os 12 meses (folha no celular, janela junto do botão na web). O mês aberto fica preenchido e o atual,
