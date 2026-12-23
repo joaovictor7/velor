@@ -63,6 +63,8 @@ private val centerIconSize = VelorTheme.sizing.iconLg
 private const val PILL_ALPHA = 0.16f
 private const val PILL_MILLIS = 200
 private const val PRESSED_ICON_SCALE = 0.92f
+private const val OPEN_ICON_ROTATION = 45f
+private const val MENU_ICON_MILLIS = 160
 
 @Immutable
 class NavBarItem(
@@ -106,27 +108,41 @@ fun NavBar(
     }
 }
 
+/** With [options] a tap opens their menu, instead of calling [onClick], and holding slides straight to one of them. */
 @Composable
 fun NavBarCenterButton(
     modifier: Modifier = Modifier,
     contentDescription: String,
+    options: List<NavActionOption> = emptyList(),
     onClick: () -> Unit,
 ) {
     val colors = VelorTheme.colors
+    val menu = rememberNavActionMenuState()
+    val iconRotation by animateFloatAsState(
+        targetValue = if (menu.visible) OPEN_ICON_ROTATION else 0f,
+        animationSpec = if (LocalReduceMotion.current) snap() else tween(MENU_ICON_MILLIS),
+    )
     val shape = RoundedCornerShape(VelorTheme.radius.large)
     Box(
         modifier = modifier
             .size(width = centerWidth, height = centerHeight)
             .background(colors.primary, shape)
             .clip(shape)
-            .clickable(role = Role.Button, onClick = onClick),
+            .then(if (options.isEmpty()) Modifier else Modifier.holdToChoose(menu, options))
+            .clickable(role = Role.Button, onClick = if (options.isEmpty()) onClick else menu::show),
         contentAlignment = Alignment.Center,
     ) {
         Icon(
-            modifier = Modifier.size(centerIconSize),
+            modifier = Modifier.size(centerIconSize).graphicsLayer { rotationZ = iconRotation },
             painter = painterResource(Res.drawable.ic_add),
             contentDescription = contentDescription,
             tint = colors.onPrimary,
+        )
+        NavActionMenu(
+            state = menu,
+            label = contentDescription,
+            options = options,
+            placement = NavActionMenuPlacement.Above,
         )
     }
 }

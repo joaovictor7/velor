@@ -21,7 +21,6 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.Density
-import app.velor.core.designsystem.component.divider.Divider
 import app.velor.core.designsystem.component.money.MoneyText
 import app.velor.core.designsystem.component.text.Text
 import app.velor.core.designsystem.component.text.enums.TextVariant
@@ -73,44 +72,44 @@ fun InstallmentPurchaseSummary(
         else -> "$label ${formatMoney(totalCents, currencyCode)}"
     }
     val spoken = listOfNotNull(spokenRange, spokenTotal).joinToString(". ")
-    Column(modifier = modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = spoken }) {
-        Column(
-            modifier = Modifier.padding(top = VelorTheme.spacing.xs, bottom = VelorTheme.spacing.sm),
-            verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs),
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(vertical = VelorTheme.spacing.xs)
+            .clearAndSetSemantics { contentDescription = spoken },
+        verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs),
+    ) {
+        InstallmentRangeMarks(highlighted = highlighted, total = total, color = color)
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xxs),
         ) {
-            InstallmentRangeMarks(highlighted = highlighted, total = total, color = color)
-            FlowRow(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xxs),
+            Text(
+                modifier = Modifier.padding(end = VelorTheme.spacing.xs),
+                text = label,
+                variant = TextVariant.Caption,
+                color = colors.muted,
+            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs),
             ) {
-                Text(
-                    modifier = Modifier.padding(end = VelorTheme.spacing.xs),
-                    text = label,
-                    variant = TextVariant.Caption,
-                    color = colors.muted,
-                )
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs),
-                ) {
-                    if (changed && !hidden) {
-                        Text(
-                            text = buildAnnotatedString {
-                                withStyle(SpanStyle(textDecoration = TextDecoration.LineThrough)) {
-                                    append(formatMoney(previousTotalCents, currencyCode))
-                                }
-                            },
-                            variant = TextVariant.AmountSmall,
-                            color = colors.muted,
-                            maxLines = 1,
-                        )
-                    }
-                    MoneyText(cents = totalCents, currencyCode = currencyCode, variant = TextVariant.AmountSmall)
+                if (changed && !hidden) {
+                    Text(
+                        text = buildAnnotatedString {
+                            withStyle(SpanStyle(textDecoration = TextDecoration.LineThrough)) {
+                                append(formatMoney(previousTotalCents, currencyCode))
+                            }
+                        },
+                        variant = TextVariant.AmountSmall,
+                        color = colors.muted,
+                        maxLines = 1,
+                    )
                 }
+                MoneyText(cents = totalCents, currencyCode = currencyCode, variant = TextVariant.AmountSmall)
             }
         }
-        Divider()
     }
 }
 

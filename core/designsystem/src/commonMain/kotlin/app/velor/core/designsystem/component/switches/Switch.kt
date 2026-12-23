@@ -41,7 +41,7 @@ fun Switch(
 ) {
     val colors = VelorTheme.colors
     val trackColor by animateColorAsState(if (checked) colors.primary else colors.line)
-    val thumbColor by animateColorAsState(if (checked) colors.onPrimary else colors.surface)
+    val thumbColor by animateColorAsState(if (checked) colors.onPrimary else colors.onHero)
     val thumbOffset by animateDpAsState(if (checked) trackWidth - thumbSize - thumbInset * 2 else 0.dp)
     val shape = RoundedCornerShape(VelorTheme.radius.full)
     Box(

@@ -20,9 +20,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewLightDark
+import app.velor.core.designsystem.component.flow.enums.FlowType
 import app.velor.core.designsystem.component.header.ScreenHeader
 import app.velor.core.designsystem.component.header.TopBar
 import app.velor.core.designsystem.component.navigation.NavAction
+import app.velor.core.designsystem.component.navigation.NavActionOption
 import app.velor.core.designsystem.component.navigation.NavBar
 import app.velor.core.designsystem.component.navigation.NavBarCenterButton
 import app.velor.core.designsystem.component.navigation.NavBarItem
@@ -74,6 +76,7 @@ fun AppScaffold(
                         {
                             NavBarCenterButton(
                                 contentDescription = action.label,
+                                options = action.options,
                                 onClick = { action.onClick() },
                             )
                         }
@@ -176,7 +179,13 @@ private fun AdaptivePreview() {
                     NavBarItem(Res.drawable.ic_nav_analytics, "Análises", selected = false, shortcut = "3") { },
                     NavBarItem(Res.drawable.ic_nav_accounts, "Contas", selected = false, shortcut = "4") { },
                 ),
-                primaryAction = NavAction(label = "Novo lançamento", shortcut = "N") { toast.show("Lançar") },
+                primaryAction = NavAction(
+                    label = "Novo lançamento",
+                    shortcut = "N",
+                    options = listOf(FlowType.Expense, FlowType.Income, FlowType.Transfer).map { flow ->
+                        NavActionOption(flow = flow) { toast.show("Lançar") }
+                    },
+                ) { toast.show("Lançar") },
                 toastState = toast,
             ) {
                 ContentContainer {

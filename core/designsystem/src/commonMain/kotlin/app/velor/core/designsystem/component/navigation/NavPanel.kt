@@ -101,6 +101,7 @@ internal fun NavBrand(text: String, compact: Boolean) {
 internal fun NavActionButton(action: NavAction, compact: Boolean) {
     val colors = VelorTheme.colors
     val shape = RoundedCornerShape(VelorTheme.radius.large)
+    val menu = rememberNavActionMenuState()
     val sizeModifier = if (compact) {
         Modifier.size(width = compactActionWidth, height = actionHeight)
     } else {
@@ -115,7 +116,7 @@ internal fun NavActionButton(action: NavAction, compact: Boolean) {
                 .clip(shape)
                 .background(colors.primary)
                 .pointerInteraction(shape = shape, hoverColor = colors.onPrimary.copy(alpha = ACTION_HOVER_ALPHA))
-                .clickable(role = Role.Button, onClick = action.onClick)
+                .clickable(role = Role.Button, onClick = if (action.options.isEmpty()) action.onClick else menu::show)
                 .padding(horizontal = actionHorizontalPadding),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = if (compact) Arrangement.Center else Arrangement.spacedBy(actionGap),
@@ -143,5 +144,11 @@ internal fun NavActionButton(action: NavAction, compact: Boolean) {
                 }
             }
         }
+        NavActionMenu(
+            state = menu,
+            label = action.label,
+            options = action.options,
+            placement = NavActionMenuPlacement.Beside,
+        )
     }
 }
