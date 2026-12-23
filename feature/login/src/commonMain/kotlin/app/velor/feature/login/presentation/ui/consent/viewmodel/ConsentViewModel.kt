@@ -16,6 +16,7 @@ import app.velor.core.ui.util.AsyncTaskUtils
 import app.velor.feature.login.analytic.screen.ConsentScreenAnalytic
 import app.velor.feature.login.presentation.base.LoginBaseViewModel
 import app.velor.feature.login.presentation.message.LoginMessage
+import app.velor.feature.login.presentation.message.toCommonMessage
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
@@ -93,11 +94,7 @@ internal class ConsentViewModel(
                 return
             }
             is AuthError.ConsentVersionMismatch -> LoginMessage.ConsentOutdated
-            is AuthError.TooManyRequests ->
-                error.retryAfterSeconds?.let { LoginMessage.TooManyRequestsWait(it) } ?: LoginMessage.TooManyRequests
-            is AuthError.Network -> LoginMessage.NetworkError
-            is AuthError.ServiceUnavailable -> LoginMessage.ServiceUnavailable
-            else -> LoginMessage.UnknownError
+            else -> error.toCommonMessage() ?: LoginMessage.UnknownError
         }
         messenger.show(message)
     }

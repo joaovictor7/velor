@@ -22,6 +22,7 @@ import app.velor.core.ui.util.AsyncTaskUtils
 import app.velor.feature.login.analytic.screen.WelcomeScreenAnalytic
 import app.velor.feature.login.presentation.base.LoginBaseViewModel
 import app.velor.feature.login.presentation.message.LoginMessage
+import app.velor.feature.login.presentation.message.toCommonMessage
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asSharedFlow
@@ -103,10 +104,6 @@ internal class WelcomeViewModel(
         is AuthError.NoGoogleAccount -> LoginMessage.GoogleNoAccount
         is AuthError.AccountExistsWithOtherProvider -> LoginMessage.GoogleAccountExists
         is AuthError.GoogleSignInUnavailable -> LoginMessage.GoogleUnavailable
-        is AuthError.Network -> LoginMessage.NetworkError
-        is AuthError.TooManyRequests ->
-            retryAfterSeconds?.let { LoginMessage.TooManyRequestsWait(it) } ?: LoginMessage.TooManyRequests
-        is AuthError.ServiceUnavailable -> LoginMessage.ServiceUnavailable
-        else -> LoginMessage.GoogleFailed
+        else -> toCommonMessage() ?: LoginMessage.GoogleFailed
     }
 }

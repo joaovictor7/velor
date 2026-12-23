@@ -16,6 +16,7 @@ import app.velor.core.ui.util.AsyncTaskUtils
 import app.velor.feature.login.analytic.screen.CheckEmailScreenAnalytic
 import app.velor.feature.login.presentation.base.LoginBaseViewModel
 import app.velor.feature.login.presentation.message.LoginMessage
+import app.velor.feature.login.presentation.message.toCommonMessage
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -121,14 +122,12 @@ internal class CheckEmailViewModel(
                 invalidateSessionUseCase()
                 return
             }
-            is AuthError.TooManyRequests -> {
-                val seconds = error.retryAfterSeconds
-                if (restartsCooldown) startCountdown(seconds ?: RESEND_COOLDOWN_SECONDS)
-                if (seconds != null) LoginMessage.TooManyRequestsWait(seconds) else LoginMessage.TooManyRequests
+            else -> {
+                if (error is AuthError.TooManyRequests && restartsCooldown) {
+                    startCountdown(error.retryAfterSeconds ?: RESEND_COOLDOWN_SECONDS)
+                }
+                error.toCommonMessage() ?: LoginMessage.UnknownError
             }
-            is AuthError.Network -> LoginMessage.NetworkError
-            is AuthError.ServiceUnavailable -> LoginMessage.ServiceUnavailable
-            else -> LoginMessage.UnknownError
         }
         messenger.show(message)
     }

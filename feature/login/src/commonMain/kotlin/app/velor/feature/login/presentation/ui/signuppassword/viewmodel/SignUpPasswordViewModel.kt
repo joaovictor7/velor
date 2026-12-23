@@ -4,6 +4,7 @@ import androidx.lifecycle.viewModelScope
 import app.velor.core.analytic.sender.AnalyticSender
 import app.velor.core.auth.usecase.WarmUpServerUseCase
 import app.velor.core.auth.usecase.SignUpUseCase
+import app.velor.core.common.messaging.Messenger
 import app.velor.core.domain.model.auth.AuthError
 import app.velor.core.domain.provider.LegalDocumentsProvider
 import app.velor.core.router.enums.NavigationMode
@@ -14,6 +15,8 @@ import app.velor.core.ui.interfaces.UiState
 import app.velor.core.ui.util.AsyncTaskUtils
 import app.velor.feature.login.analytic.screen.SignUpPasswordScreenAnalytic
 import app.velor.feature.login.presentation.base.LoginBaseViewModel
+import app.velor.feature.login.presentation.message.LoginMessage
+import app.velor.feature.login.presentation.message.toFormMessage
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asSharedFlow
@@ -25,6 +28,7 @@ internal class SignUpPasswordViewModel(
     analyticSender: AnalyticSender,
     private val signUpUseCase: SignUpUseCase,
     legalDocumentsProvider: LegalDocumentsProvider,
+    private val messenger: Messenger<LoginMessage>,
     warmUpServer: WarmUpServerUseCase,
     asyncTaskUtils: AsyncTaskUtils,
 ) : LoginBaseViewModel(analyticSender, SignUpPasswordScreenAnalytic, asyncTaskUtils),
@@ -52,7 +56,14 @@ internal class SignUpPasswordViewModel(
         _uiState.update { it.setLoading(true).setError(null) }
         viewModelScope.launch {
             asyncTaskUtils.runAsyncTask(
-                onError = { error -> _uiState.update { it.setError(error.toSignUpError()) } },
+                onError = { error ->
+                    val fieldError = error.toSignUpError()
+                    if (fieldError != null) {
+                        _uiState.update { it.setError(fieldError) }
+                    } else {
+                        messenger.show(error.toFormMessage())
+                    }
+                },
                 onCompletion = { _uiState.update { it.setLoading(false) } },
             ) {
                 signUpUseCase(displayName, email, password)
@@ -70,13 +81,9 @@ internal class SignUpPasswordViewModel(
         )
     }
 
-    private fun Throwable.toSignUpError(): SignUpPasswordError = when (this) {
+    private fun Throwable.toSignUpError(): SignUpPasswordError? = when (this) {
         is AuthError.EmailAlreadyInUse -> SignUpPasswordError.EmailAlreadyInUse
         is AuthError.WeakPassword -> SignUpPasswordError.WeakPassword
-        is AuthError.Network -> SignUpPasswordError.Network
-        is AuthError.EndpointNotConfigured -> SignUpPasswordError.EndpointNotConfigured
-        is AuthError.TooManyRequests -> SignUpPasswordError.TooManyRequests(retryAfterSeconds)
-        is AuthError.ServiceUnavailable -> SignUpPasswordError.ServiceUnavailable
-        else -> SignUpPasswordError.Unknown
+        else -> null
     }
 }

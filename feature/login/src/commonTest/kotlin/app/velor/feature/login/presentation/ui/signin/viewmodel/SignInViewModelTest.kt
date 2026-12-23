@@ -160,4 +160,62 @@ class SignInViewModelTest : BaseTest() {
         verifySuspend(VerifyMode.not) { auth.signIn(any(), any()) }
         gate.complete(Unit)
     }
+
+    @Test
+    fun `GIVEN wrong credentials WHEN signing in THEN the field shows the error and no message is sent`() {
+        everySuspend { auth.signIn(any(), any()) } throws AuthError.InvalidCredentials()
+        val viewModel = viewModel(AccountNotices())
+
+        viewModel.signIn("ana@email.com", "password-123")
+
+        assertEquals(SignInError.InvalidCredentials, viewModel.uiState.value.error)
+        assertEquals(emptyList(), messenger.shown.map { it.message })
+    }
+
+    @Test
+    fun `GIVEN a server failure WHEN signing in THEN only a message is shown`() {
+        val failures = listOf(
+            AuthError.Network() to LoginMessage.NetworkError,
+            AuthError.ServiceUnavailable() to LoginMessage.ServiceUnavailable,
+            AuthError.EndpointNotConfigured() to LoginMessage.EndpointNotConfigured,
+            AuthError.TooManyRequests(retryAfterSeconds = 30) to LoginMessage.TooManyRequestsWait(30),
+            AuthError.TooManyRequests(retryAfterSeconds = null) to LoginMessage.TooManyRequests,
+            AuthError.Unknown(null) to LoginMessage.UnknownError,
+        )
+        val viewModel = viewModel(AccountNotices())
+
+        failures.forEach { (failure, _) ->
+            everySuspend { auth.signIn(any(), any()) } throws failure
+            viewModel.signIn("ana@email.com", "password-123")
+
+            assertNull(viewModel.uiState.value.error)
+        }
+
+        assertEquals(failures.map { it.second }, messenger.shown.map { it.message })
+    }
+
+    @Test
+    fun `GIVEN a field error WHEN asking for a reset THEN the error is cleared`() {
+        everySuspend { auth.signIn(any(), any()) } throws AuthError.InvalidCredentials()
+        val viewModel = viewModel(AccountNotices())
+        viewModel.signIn("ana@email.com", "password-123")
+
+        viewModel.forgotPassword("ana@email.com")
+
+        assertNull(viewModel.uiState.value.error)
+    }
+
+    @Test
+    fun `GIVEN a field error WHEN signing in again THEN the error is cleared`() {
+        everySuspend { auth.signIn(any(), any()) } throws AuthError.InvalidCredentials()
+        val viewModel = viewModel(AccountNotices())
+        viewModel.signIn("ana@email.com", "password-123")
+        val gate = CompletableDeferred<Unit>()
+        everySuspend { auth.signIn(any(), any()) } calls { gate.await() }
+
+        viewModel.signIn("ana@email.com", "password-456")
+
+        assertNull(viewModel.uiState.value.error)
+        gate.complete(Unit)
+    }
 }

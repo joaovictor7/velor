@@ -14,6 +14,7 @@ import app.velor.core.ui.util.AsyncTaskUtils
 import app.velor.feature.login.analytic.screen.SignInScreenAnalytic
 import app.velor.feature.login.presentation.base.LoginBaseViewModel
 import app.velor.feature.login.presentation.message.LoginMessage
+import app.velor.feature.login.presentation.message.toFormMessage
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
@@ -57,7 +58,13 @@ internal class SignInViewModel(
         _uiState.update { it.setLoading(true).setError(null) }
         viewModelScope.launch {
             asyncTaskUtils.runAsyncTask(
-                onError = { error -> _uiState.update { it.setError(error.toSignInError()) } },
+                onError = { error ->
+                    if (error is AuthError.InvalidCredentials) {
+                        _uiState.update { it.setError(SignInError.InvalidCredentials) }
+                    } else {
+                        messenger.show(error.toFormMessage())
+                    }
+                },
                 onCompletion = { _uiState.update { it.setLoading(false) } },
             ) {
                 signInUseCase(email, password)
@@ -67,6 +74,7 @@ internal class SignInViewModel(
 
     override fun forgotPassword(email: String) {
         if (_uiState.value.isBusy) return
+        clearError()
         if (!email.isValidEmail()) {
             viewModelScope.launch { messenger.show(LoginMessage.EnterEmail) }
             return
@@ -74,7 +82,7 @@ internal class SignInViewModel(
         _uiState.update { it.setSendingReset(true) }
         viewModelScope.launch {
             asyncTaskUtils.runAsyncTask(
-                onError = { error -> messenger.show(error.toResetFailureMessage()) },
+                onError = { error -> messenger.show(error.toFormMessage()) },
                 onCompletion = { _uiState.update { it.setSendingReset(false) } },
             ) {
                 sendPasswordResetUseCase(email)
@@ -85,20 +93,5 @@ internal class SignInViewModel(
 
     override fun clearError() {
         if (_uiState.value.error != null) _uiState.update { it.setError(null) }
-    }
-
-    private fun Throwable.toSignInError(): SignInError = when (this) {
-        is AuthError.InvalidCredentials -> SignInError.InvalidCredentials
-        is AuthError.Network -> SignInError.Network
-        is AuthError.EndpointNotConfigured -> SignInError.EndpointNotConfigured
-        is AuthError.TooManyRequests -> SignInError.TooManyRequests(retryAfterSeconds)
-        is AuthError.ServiceUnavailable -> SignInError.ServiceUnavailable
-        else -> SignInError.Unknown
-    }
-
-    private fun Throwable.toResetFailureMessage() = when (this) {
-        is AuthError.Network -> LoginMessage.NetworkError
-        is AuthError.ServiceUnavailable -> LoginMessage.ServiceUnavailable
-        else -> LoginMessage.UnknownError
     }
 }

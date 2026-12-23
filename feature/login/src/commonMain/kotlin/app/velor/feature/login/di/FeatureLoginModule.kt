@@ -80,6 +80,7 @@ val featureLoginModule = module {
             analyticSender = get(),
             signUpUseCase = get(),
             legalDocumentsProvider = get(),
+            messenger = ToastCenterMessenger(get()),
             warmUpServer = get(),
             asyncTaskUtils = AsyncTaskUtils(get(), SignUpPasswordScreenAnalytic),
         )

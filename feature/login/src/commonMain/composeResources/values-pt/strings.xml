@@ -15,12 +15,8 @@
     <string name="login_sign_in_button">Entrar</string>
     <string name="login_forgot_password">Esqueci a senha</string>
     <string name="login_error_invalid_credentials">E-mail ou senha incorretos</string>
-    <string name="login_error_network">Não foi possível conectar. Verifique a internet e tente de novo.</string>
     <string name="login_error_endpoint_not_configured">O Velor está indisponível no momento.</string>
     <string name="login_error_service_unavailable">O Velor está iniciando ou indisponível. Tente de novo em alguns segundos.</string>
-    <string name="login_error_too_many_requests">Muitas tentativas. Aguarde um instante e tente de novo.</string>
-    <string name="login_error_too_many_requests_seconds">Muitas tentativas. Aguarde %1$d segundos e tente de novo.</string>
-    <string name="login_error_unknown">Algo deu errado. Tente de novo.</string>
     <string name="login_toast_enter_email">Digite o e-mail para receber o link</string>
     <string name="login_toast_reset_sent">Se houver uma conta com %1$s, enviamos um link para criar uma nova senha</string>
     <string name="login_toast_network_error">Sem conexão. Verifique a internet e tente de novo.</string>
