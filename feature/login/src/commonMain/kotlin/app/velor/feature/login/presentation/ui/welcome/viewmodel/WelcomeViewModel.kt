@@ -2,6 +2,7 @@ package app.velor.feature.login.presentation.ui.welcome.viewmodel
 
 import androidx.lifecycle.viewModelScope
 import app.velor.core.analytic.sender.AnalyticSender
+import app.velor.core.auth.usecase.WarmUpServerUseCase
 import app.velor.core.auth.usecase.SignInWithGoogleUseCase
 import app.velor.core.common.messaging.Messenger
 import app.velor.core.auth.usecase.GoogleSignInOutcome
@@ -35,6 +36,7 @@ internal class WelcomeViewModel(
     legalDocumentsProvider: LegalDocumentsProvider,
     private val signInWithGoogleUseCase: SignInWithGoogleUseCase,
     private val messenger: Messenger<LoginMessage>,
+    warmUpServer: WarmUpServerUseCase,
     asyncTaskUtils: AsyncTaskUtils,
 ) : LoginBaseViewModel(analyticSender, WelcomeScreenAnalytic, asyncTaskUtils),
     UiState<WelcomeUiState>, UiEvent<WelcomeUiEvent>, WelcomeIntentReceiver {
@@ -52,6 +54,10 @@ internal class WelcomeViewModel(
 
     private val _uiEvent = MutableSharedFlow<WelcomeUiEvent>()
     override val uiEvent = _uiEvent.asSharedFlow()
+
+    init {
+        warmUpServer()
+    }
 
     override fun openSignIn() {
         _uiEvent.emitEvent(WelcomeUiEvent.NavigateTo(NavigationModel(SignInNavKey)))

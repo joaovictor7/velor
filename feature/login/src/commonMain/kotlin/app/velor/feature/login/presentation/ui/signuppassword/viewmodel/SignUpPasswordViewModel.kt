@@ -2,6 +2,7 @@ package app.velor.feature.login.presentation.ui.signuppassword.viewmodel
 
 import androidx.lifecycle.viewModelScope
 import app.velor.core.analytic.sender.AnalyticSender
+import app.velor.core.auth.usecase.WarmUpServerUseCase
 import app.velor.core.auth.usecase.SignUpUseCase
 import app.velor.core.domain.model.auth.AuthError
 import app.velor.core.domain.provider.LegalDocumentsProvider
@@ -24,6 +25,7 @@ internal class SignUpPasswordViewModel(
     analyticSender: AnalyticSender,
     private val signUpUseCase: SignUpUseCase,
     legalDocumentsProvider: LegalDocumentsProvider,
+    warmUpServer: WarmUpServerUseCase,
     asyncTaskUtils: AsyncTaskUtils,
 ) : LoginBaseViewModel(analyticSender, SignUpPasswordScreenAnalytic, asyncTaskUtils),
     UiState<SignUpPasswordUiState>, UiEvent<SignUpPasswordUiEvent>, SignUpPasswordIntentReceiver {
@@ -40,6 +42,10 @@ internal class SignUpPasswordViewModel(
 
     private val _uiEvent = MutableSharedFlow<SignUpPasswordUiEvent>()
     override val uiEvent = _uiEvent.asSharedFlow()
+
+    init {
+        warmUpServer()
+    }
 
     override fun signUp(displayName: String, email: String, password: String) {
         if (_uiState.value.isLoading) return

@@ -11,6 +11,7 @@ import app.velor.core.domain.repository.AuthRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -22,6 +23,7 @@ import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
@@ -30,7 +32,10 @@ import kotlin.time.Duration.Companion.seconds
  * Starts the synchronization while the app is open: once the session is ready with a verified e-mail, when the app
  * comes back to the foreground and [debounce] after a local write. Nothing runs without a signed-in user
  * with a ready database. Also keeps the periodic background run scheduled while such a user is signed in and cancels
- * it otherwise. The engine joins overlapping runs and keeps the wait of a 429, so triggers never pile up requests.
+ * it otherwise. The engine keeps the wait of a 429, and triggers arriving during a run add a single one after it.
+ *
+ * A run that could not reach the server, or got a server error, is repeated after each of [retryDelays] and then left
+ * for the next trigger. A trigger during a wait synchronizes at once and starts the sequence over.
  */
 internal class SyncTriggers(
     private val auth: AuthRepository,
@@ -41,6 +46,7 @@ internal class SyncTriggers(
     private val reporter: SyncFailureReporter,
     private val scope: CoroutineScope,
     private val debounce: Duration = DEBOUNCE,
+    private val retryDelays: List<Duration> = RETRY_DELAYS,
 ) : ApplicationRunner, SyncTrigger {
 
     private class Ready(val userId: String, val generation: Long)
@@ -89,11 +95,24 @@ internal class SyncTriggers(
     }.distinctUntilChanged().map { pair -> pair?.let { Ready(it.first, it.second) } }
 
     @OptIn(FlowPreview::class)
-    private suspend fun triggerWhileReady() = coroutineScope {
-        launch { run() }
-        launch { resumed.collect { run() } }
-        launch { localWrites().debounce(debounce).collect { run() } }
+    private suspend fun triggerWhileReady(): Unit = coroutineScope {
+        val triggers = Channel<Unit>(Channel.CONFLATED)
+        launch { resumed.collect { triggers.send(Unit) } }
+        launch { localWrites().debounce(debounce).collect { triggers.send(Unit) } }
+        var retries = 0
+        while (true) {
+            val wait = if (run().isTransient()) retryDelays.getOrNull(retries) else null
+            val triggered = if (wait == null) {
+                triggers.receive()
+                true
+            } else {
+                withTimeoutOrNull(wait) { triggers.receive() } != null
+            }
+            retries = if (triggered) 0 else retries + 1
+        }
     }
+
+    private fun SyncOutcome?.isTransient() = this == SyncOutcome.ServerError || this == SyncOutcome.Offline
 
     private fun localWrites(): Flow<Unit> = flow {
         var previous: Long? = null
@@ -104,14 +123,13 @@ internal class SyncTriggers(
         }
     }
 
-    private suspend fun run() {
-        try {
-            sync()
-        } catch (error: CancellationException) {
-            throw error
-        } catch (error: Exception) {
-            report(error)
-        }
+    private suspend fun run(): SyncOutcome? = try {
+        sync()
+    } catch (error: CancellationException) {
+        throw error
+    } catch (error: Exception) {
+        report(error)
+        null
     }
 
     private suspend fun report(error: Exception) {
@@ -126,5 +144,6 @@ internal class SyncTriggers(
 
     companion object {
         val DEBOUNCE = 10.seconds
+        val RETRY_DELAYS = listOf(5.seconds, 15.seconds, 45.seconds)
     }
 }

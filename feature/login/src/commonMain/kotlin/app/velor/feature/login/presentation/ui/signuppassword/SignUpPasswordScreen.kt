@@ -54,6 +54,7 @@ import app.velor.feature.login.resources.login_error_email_in_use
 import app.velor.feature.login.resources.login_error_email_in_use_action
 import app.velor.feature.login.resources.login_error_endpoint_not_configured
 import app.velor.feature.login.resources.login_error_network
+import app.velor.feature.login.resources.login_error_service_unavailable
 import app.velor.feature.login.resources.login_error_too_many_requests
 import app.velor.feature.login.resources.login_error_too_many_requests_seconds
 import app.velor.feature.login.resources.login_error_unknown
@@ -217,9 +218,8 @@ private fun SignUpPasswordError.message(): String = when (this) {
     is SignUpPasswordError.EmailAlreadyInUse -> stringResource(Res.string.login_error_email_in_use)
     is SignUpPasswordError.WeakPassword -> stringResource(Res.string.login_error_weak_password)
     is SignUpPasswordError.Network -> stringResource(Res.string.login_error_network)
-    is SignUpPasswordError.EndpointNotConfigured,
-    is SignUpPasswordError.ServiceUnavailable,
-    -> stringResource(Res.string.login_error_endpoint_not_configured)
+    is SignUpPasswordError.EndpointNotConfigured -> stringResource(Res.string.login_error_endpoint_not_configured)
+    is SignUpPasswordError.ServiceUnavailable -> stringResource(Res.string.login_error_service_unavailable)
     is SignUpPasswordError.TooManyRequests ->
         if (retryAfterSeconds != null) {
             stringResource(Res.string.login_error_too_many_requests_seconds, retryAfterSeconds)

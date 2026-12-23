@@ -1,6 +1,7 @@
 package app.velor.feature.login.presentation.ui.signupname.viewmodel
 
 import app.velor.core.analytic.sender.AnalyticSender
+import app.velor.core.auth.usecase.WarmUpServerUseCase
 import app.velor.core.domain.util.isValidDisplayName
 import app.velor.core.domain.util.isValidEmail
 import app.velor.core.router.model.NavigationModel
@@ -14,6 +15,7 @@ import kotlinx.coroutines.flow.asSharedFlow
 
 internal class SignUpNameViewModel(
     analyticSender: AnalyticSender,
+    warmUpServer: WarmUpServerUseCase,
     asyncTaskUtils: AsyncTaskUtils,
 ) : LoginBaseViewModel(analyticSender, SignUpNameScreenAnalytic, asyncTaskUtils),
     UiEvent<SignUpNameUiEvent>, SignUpNameIntentReceiver {
@@ -22,6 +24,10 @@ internal class SignUpNameViewModel(
 
     private val _uiEvent = MutableSharedFlow<SignUpNameUiEvent>()
     override val uiEvent = _uiEvent.asSharedFlow()
+
+    init {
+        warmUpServer()
+    }
 
     override fun continueToPassword(displayName: String, email: String) {
         if (!displayName.isValidDisplayName() || !email.isValidEmail()) return

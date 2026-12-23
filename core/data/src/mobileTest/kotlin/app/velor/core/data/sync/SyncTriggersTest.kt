@@ -5,6 +5,11 @@ import app.velor.core.domain.finance.repository.SyncLocalStore
 import app.velor.core.domain.finance.usecase.SyncOutcome
 import app.velor.core.domain.model.auth.AuthState
 import app.velor.core.testing.finance.FakeSyncLocalStore
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -12,9 +17,6 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.time.Duration.Companion.seconds
 
 class SyncTriggersTest {
 
@@ -191,5 +193,81 @@ class SyncTriggersTest {
         setup.triggers.onAppResumed()
         runCurrent()
         assertEquals(2, setup.runs)
+    }
+
+    private fun TestScope.failing(outcome: SyncOutcome) = Setup(backgroundScope).also {
+        it.outcome = outcome
+        it.triggers.onCreate()
+        runCurrent()
+    }
+
+    private fun TestScope.pass(duration: Duration) {
+        advanceTimeBy(duration)
+        runCurrent()
+    }
+
+    @Test
+    fun `a server error or no connection is retried after each wait and then stops`() = runTest {
+        listOf(SyncOutcome.ServerError, SyncOutcome.Offline).forEach { outcome ->
+            val setup = failing(outcome)
+            listOf(5, 15, 45).forEachIndexed { index, wait ->
+                pass(wait.seconds - 1.seconds)
+                assertEquals(index + 1, setup.runs)
+                pass(1.seconds)
+                assertEquals(index + 2, setup.runs)
+            }
+
+            pass(10.minutes)
+
+            assertEquals(4, setup.runs)
+            setup.auth.state.value = AuthState.SignedOut
+            runCurrent()
+        }
+    }
+
+    @Test
+    fun `other outcomes are not retried`() = runTest {
+        listOf(
+            SyncOutcome.SessionInvalid,
+            SyncOutcome.EmailNotVerified,
+            SyncOutcome.UpdateRequired,
+            SyncOutcome.OwnerChanged,
+            SyncOutcome.StorageUnavailable,
+            SyncOutcome.Interrupted,
+            SyncOutcome.Completed(0, 0, emptyList()),
+        ).forEach { outcome ->
+            val setup = failing(outcome)
+
+            pass(10.minutes)
+
+            assertEquals(1, setup.runs)
+            setup.auth.state.value = AuthState.SignedOut
+            runCurrent()
+        }
+    }
+
+    @Test
+    fun `a trigger during a wait synchronizes at once and starts the sequence over`() = runTest {
+        val setup = failing(SyncOutcome.ServerError)
+        pass(5.seconds)
+        pass(10.seconds)
+
+        setup.triggers.onAppResumed()
+        runCurrent()
+        assertEquals(3, setup.runs)
+
+        pass(5.seconds)
+        assertEquals(4, setup.runs)
+    }
+
+    @Test
+    fun `signing out during a wait cancels the retries`() = runTest {
+        val setup = failing(SyncOutcome.ServerError)
+
+        setup.auth.state.value = AuthState.SignedOut
+        runCurrent()
+        pass(10.minutes)
+
+        assertEquals(1, setup.runs)
     }
 }

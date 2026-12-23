@@ -5,9 +5,12 @@ import app.velor.core.analytic.sender.AnalyticSender
 import app.velor.core.auth.usecase.SignUpUseCase
 import app.velor.core.auth.usecase.SyncAccountBestEffortUseCase
 import app.velor.core.auth.usecase.SyncAccountUseCase
+import app.velor.core.auth.usecase.WarmUpServerUseCase
 import app.velor.core.domain.model.auth.AuthError
+import app.velor.core.domain.model.bff.BffHealthResult
 import app.velor.core.domain.repository.AccountRepository
 import app.velor.core.domain.repository.AuthRepository
+import app.velor.core.domain.repository.BffHealthRepository
 import app.velor.core.router.enums.NavigationMode
 import app.velor.core.router.model.NavigationModel
 import app.velor.core.router.navkey.login.SignInNavKey
@@ -16,22 +19,27 @@ import app.velor.core.testing.provider.FakeLegalDocumentsProvider
 import app.velor.core.ui.util.AsyncTaskUtils
 import app.velor.feature.login.analytic.screen.SignUpPasswordScreenAnalytic
 import dev.mokkery.MockMode
+import dev.mokkery.answering.returns
 import dev.mokkery.answering.throws
 import dev.mokkery.everySuspend
 import dev.mokkery.matcher.any
 import dev.mokkery.mock
 import dev.mokkery.verify.VerifyMode
 import dev.mokkery.verifySuspend
-import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNull
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.test.runTest
 
 class SignUpPasswordViewModelTest : BaseTest() {
 
     private val analyticSender = mock<AnalyticSender>(MockMode.autoUnit)
+    private val health = mock<BffHealthRepository> { everySuspend { check(any()) } returns BffHealthResult.Ok }
+    private val warmUpServer = WarmUpServerUseCase(health, CoroutineScope(Dispatchers.Unconfined))
     private val auth = mock<AuthRepository>(MockMode.autoUnit)
     private val accounts = mock<AccountRepository>(MockMode.autoUnit)
 
@@ -41,6 +49,7 @@ class SignUpPasswordViewModelTest : BaseTest() {
             analyticSender = analyticSender,
             signUpUseCase = SignUpUseCase(auth, SyncAccountBestEffortUseCase(SyncAccountUseCase(accounts))),
             legalDocumentsProvider = FakeLegalDocumentsProvider(),
+            warmUpServer = warmUpServer,
             asyncTaskUtils = AsyncTaskUtils(analyticSender, SignUpPasswordScreenAnalytic),
         )
     }

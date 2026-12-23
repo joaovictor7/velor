@@ -5,11 +5,14 @@ import app.velor.core.auth.usecase.SendPasswordResetUseCase
 import app.velor.core.auth.usecase.SignInUseCase
 import app.velor.core.auth.usecase.SyncAccountBestEffortUseCase
 import app.velor.core.auth.usecase.SyncAccountUseCase
+import app.velor.core.auth.usecase.WarmUpServerUseCase
 import app.velor.core.domain.model.auth.AccountNotices
 import app.velor.core.domain.model.auth.AuthError
+import app.velor.core.domain.model.bff.BffHealthResult
 import app.velor.core.domain.repository.AccountNoticeRepository
 import app.velor.core.domain.repository.AccountRepository
 import app.velor.core.domain.repository.AuthRepository
+import app.velor.core.domain.repository.BffHealthRepository
 import app.velor.core.testing.BaseTest
 import app.velor.core.testing.messaging.RecordingMessenger
 import app.velor.core.ui.util.AsyncTaskUtils
@@ -24,16 +27,20 @@ import dev.mokkery.matcher.any
 import dev.mokkery.mock
 import dev.mokkery.verify.VerifyMode
 import dev.mokkery.verifySuspend
-import kotlinx.coroutines.CompletableDeferred
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 
 class SignInViewModelTest : BaseTest() {
 
     private val analyticSender = mock<AnalyticSender>(MockMode.autoUnit)
+    private val health = mock<BffHealthRepository> { everySuspend { check(any()) } returns BffHealthResult.Ok }
+    private val warmUpServer = WarmUpServerUseCase(health, CoroutineScope(Dispatchers.Unconfined))
     private val noticeRepository = mock<AccountNoticeRepository>()
     private val auth = mock<AuthRepository>(MockMode.autoUnit)
     private val accounts = mock<AccountRepository>(MockMode.autoUnit)
@@ -47,6 +54,7 @@ class SignInViewModelTest : BaseTest() {
             sendPasswordResetUseCase = SendPasswordResetUseCase(auth),
             accountNotices = noticeRepository,
             messenger = messenger,
+            warmUpServer = warmUpServer,
             asyncTaskUtils = AsyncTaskUtils(analyticSender, SignInScreenAnalytic),
         )
     }

@@ -54,6 +54,7 @@ import app.velor.feature.login.resources.login_email_label
 import app.velor.feature.login.resources.login_error_endpoint_not_configured
 import app.velor.feature.login.resources.login_error_invalid_credentials
 import app.velor.feature.login.resources.login_error_network
+import app.velor.feature.login.resources.login_error_service_unavailable
 import app.velor.feature.login.resources.login_error_too_many_requests
 import app.velor.feature.login.resources.login_error_too_many_requests_seconds
 import app.velor.feature.login.resources.login_error_unknown
@@ -167,9 +168,8 @@ internal fun SignInScreen(
 private fun SignInError.message(): String = when (this) {
     is SignInError.InvalidCredentials -> stringResource(Res.string.login_error_invalid_credentials)
     is SignInError.Network -> stringResource(Res.string.login_error_network)
-    is SignInError.EndpointNotConfigured,
-    is SignInError.ServiceUnavailable,
-    -> stringResource(Res.string.login_error_endpoint_not_configured)
+    is SignInError.EndpointNotConfigured -> stringResource(Res.string.login_error_endpoint_not_configured)
+    is SignInError.ServiceUnavailable -> stringResource(Res.string.login_error_service_unavailable)
     is SignInError.TooManyRequests ->
         if (retryAfterSeconds != null) {
             stringResource(Res.string.login_error_too_many_requests_seconds, retryAfterSeconds)

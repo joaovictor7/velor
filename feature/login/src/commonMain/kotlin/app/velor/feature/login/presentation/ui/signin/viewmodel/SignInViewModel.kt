@@ -2,6 +2,7 @@ package app.velor.feature.login.presentation.ui.signin.viewmodel
 
 import androidx.lifecycle.viewModelScope
 import app.velor.core.analytic.sender.AnalyticSender
+import app.velor.core.auth.usecase.WarmUpServerUseCase
 import app.velor.core.auth.usecase.SendPasswordResetUseCase
 import app.velor.core.auth.usecase.SignInUseCase
 import app.velor.core.common.messaging.Messenger
@@ -24,6 +25,7 @@ internal class SignInViewModel(
     private val sendPasswordResetUseCase: SendPasswordResetUseCase,
     private val accountNotices: AccountNoticeRepository,
     private val messenger: Messenger<LoginMessage>,
+    warmUpServer: WarmUpServerUseCase,
     asyncTaskUtils: AsyncTaskUtils,
 ) : LoginBaseViewModel(analyticSender, SignInScreenAnalytic, asyncTaskUtils),
     UiState<SignInUiState>, SignInIntentReceiver {
@@ -34,6 +36,7 @@ internal class SignInViewModel(
     override val uiState = _uiState.asStateFlow()
 
     init {
+        warmUpServer()
         viewModelScope.launch {
             asyncTaskUtils.runAsyncTask {
                 val notices = accountNotices.get()
