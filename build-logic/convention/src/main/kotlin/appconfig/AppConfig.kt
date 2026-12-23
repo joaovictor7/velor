@@ -9,5 +9,6 @@ internal object AppConfig {
     const val NAME_VERSION = "1.0.0"
     const val APP_NAME = "Velor"
     const val APPLICATION_ID = "app.velor"
+    const val ANDROID_PRODUCTION_APPLICATION_ID = "app.velor.finance"
     const val JDK_TARGET = 25
 }

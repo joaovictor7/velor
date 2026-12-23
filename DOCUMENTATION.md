@@ -40,7 +40,7 @@
 
 - **Alvos**: Android (`minSdk` 31, Android 12), iOS (`iosArm64` e `iosSimulatorArm64`, deployment target 17) e Web (`wasmJs`, navegador). Não há alvo desktop nem `js`.
 - **Ambientes**: apenas `develop` e `production`. O `develop` usa o sufixo `.develop` no identificador, o nome "Velor Dev" e fica como padrão quando nada é informado.
-- **Identificadores**: pacote base, `applicationId` e bundle ID de produção são `app.velor`; o `develop` é `app.velor.develop`. Os namespaces seguem o caminho do módulo (`:core:data` vira `app.velor.core.data`).
+- **Identificadores**: pacote base e bundle ID de produção do iOS são `app.velor`; o `applicationId` Android de produção é `app.velor.finance` (`app.velor` já está em uso na Play); o `develop` é `app.velor.develop` no Android e no iOS. Os namespaces seguem o caminho do módulo (`:core:data` vira `app.velor.core.data`).
 - **Arquitetura**: módulos pequenos e desacoplados. Features não enxergam features; tudo é amarrado por interfaces e pela DI (Koin) no módulo `shared`.
 - **Offline**: a Web é somente online (sem banco local); Android e iOS guardam preferências em DataStore.
 
@@ -312,13 +312,13 @@ O provedor só é instalado na primeira chamada ao BFF. Por isso, **não** ative
 
 O token de depuração é um **segredo**: quem o tiver passa pela verificação sem um aparelho íntegro. Não o commite nem o cole em PR, card, chat ou log compartilhado, e apague-o no mesmo menu se ele vazar. Se o logcat mostrar um token diferente do cadastrado (por exemplo, em outro aparelho ou após uma reinstalação), cadastre o novo.
 
-**Configuração de `production`** (projeto `velor-82437`, app `app.velor`). Cobre o App Check (Play Integrity) e o login com Google, e depende da primeira versão já enviada à Play (seção 17), porque é ela que cria a chave de assinatura do app.
+**Configuração de `production`** (projeto `velor-82437`, app `app.velor.finance`). Cobre o App Check (Play Integrity) e o login com Google, e depende da primeira versão já enviada à Play (seção 17), porque é ela que cria a chave de assinatura do app.
 
 1. Na [Play Console](https://play.google.com/console), abra **Protected with Play** e, em **Play Integrity API**, use **Link Cloud project** para vincular o projeto `velor-82437` (o guia do Firebase chama o caminho de **Release > App integrity**). É preciso ser proprietário (Owner) do projeto, diretamente e não só por um grupo.
 2. Em **Protected with Play > Play Store protection > Manage Play app signing**, copie o SHA-1 e o SHA-256 dos **dois** certificados: o da **chave de assinatura do app** (a que o Google guarda) e o da **chave de upload**.
-3. No console do Firebase, em **Project settings > Your apps > app.velor**, cadastre as quatro impressões (**Add fingerprint**). O login com Google depende delas.
+3. No console do Firebase, em **Project settings > Your apps > app.velor.finance**, cadastre as quatro impressões (**Add fingerprint**). O login com Google depende delas.
 4. Em **Authentication > Sign-in method**, habilite o provedor **Google**.
-5. Em **Security > App Check > Apps**, registre o app `app.velor` com o provedor **Play Integrity**, informando o SHA-256 da **chave de assinatura do app** (a Play reassina o app; o da chave de upload não serve aqui). O TTL do token é de 1 hora por padrão.
+5. Em **Security > App Check > Apps**, registre o app `app.velor.finance` com o provedor **Play Integrity**, informando o SHA-256 da **chave de assinatura do app** (a Play reassina o app; o da chave de upload não serve aqui). O TTL do token é de 1 hora por padrão.
 6. Baixe de novo o `google-services.json` (depois dos passos 3 e 4) e atualize o secret `GOOGLE_SERVICES_JSON_BASE64` nos environments `beta` e `production`.
 7. Copie o **client ID web** do provedor Google para a variável `VELOR_GOOGLE_WEB_CLIENT_ID_PROD` (iOS e Web; o Android o lê do `google-services.json`).
 8. Informe ao BFF de produção os App IDs do `velor-82437` (**Project settings > Your apps**, formato `1:123:android:abc`) dos apps cujo App Check ele deve aceitar.
@@ -530,7 +530,7 @@ Se algo faltar, o build avisa quais itens estão ausentes e gera o release sem a
 
 ## 16. Checklist externo ao repositório
 
-- **Firebase** (plano Spark, feito): projeto de produção `velor-82437` (apps Android e iOS `app.velor` e Web "Velor Web") e projeto de develop `velor-dev-app` (apps Android e iOS `app.velor.develop` e Web "Velor Dev Web"), ambos com Google Analytics ligado. Configs locais (não versionadas) já baixadas: `androidApp/src/develop/google-services.json`, `iosApp/Firebase/develop/GoogleService-Info.plist` e `iosApp/Firebase/production/GoogleService-Info.plist`; o `google-services.json` de produção chega pela CI em `androidApp/src/production/` (secret `GOOGLE_SERVICES_JSON_BASE64`) e o plist de produção, pelo secret `GOOGLE_SERVICE_INFO_PLIST_BASE64` já cadastrado. Web: `~/.gradle/gradle.properties` com as propriedades `velor.firebase.web.*` do app Web de develop; para build Web de produção, passe as do app Web de produção com `-P` (seção 10).
+- **Firebase** (plano Spark, feito): projeto de produção `velor-82437` (app Android `app.velor.finance`, app iOS `app.velor` e Web "Velor Web") e projeto de develop `velor-dev-app` (apps Android e iOS `app.velor.develop` e Web "Velor Dev Web"), ambos com Google Analytics ligado. Configs locais (não versionadas) já baixadas: `androidApp/src/develop/google-services.json`, `iosApp/Firebase/develop/GoogleService-Info.plist` e `iosApp/Firebase/production/GoogleService-Info.plist`; o `google-services.json` de produção chega pela CI em `androidApp/src/production/` (secret `GOOGLE_SERVICES_JSON_BASE64`) e o plist de produção, pelo secret `GOOGLE_SERVICE_INFO_PLIST_BASE64` já cadastrado. Web: `~/.gradle/gradle.properties` com as propriedades `velor.firebase.web.*` do app Web de develop; para build Web de produção, passe as do app Web de produção com `-P` (seção 10).
 - **iOS**: Team ID em `Local.xcconfig` (pendente, depende da conta Apple Developer); App IDs na Apple Developer com Background Modes; ícones reais em `Assets.xcassets` (`AppIcon` e `AppIcon-Develop`); o `GoogleService-Info.plist` por configuração já está em `iosApp/Firebase/<develop|production>/` (o build phase copia o do `VELOR_ENVIRONMENT`); falta o script de upload de dSYM do Crashlytics.
 - **Android**: ícones do launcher e do Play Store; Play Console (seção 17); keystore de release e senhas (seção 14); cadastro de produção no `velor-82437` (seção 10, "App Check (Android)").
 - **Web**: hospedagem e CORS do backend para a origem publicada.
@@ -633,7 +633,7 @@ Os segredos ficam nos environments (não no repositório) para que workflows de 
 | `ANDROID_KEYSTORE_PASSWORD` | beta, production | Senha do keystore (`VELOR_SIGNING_STORE_PASSWORD`). |
 | `ANDROID_KEY_ALIAS` | beta, production | Alias da chave (`VELOR_SIGNING_KEY_ALIAS`). |
 | `ANDROID_KEY_PASSWORD` | beta, production | Senha da chave (`VELOR_SIGNING_KEY_PASSWORD`). |
-| `GOOGLE_SERVICES_JSON_BASE64` | beta, production | `google-services.json` do app `app.velor` (Firebase de produção) em base64; escrito em `androidApp/src/production/`. Obrigatório para as entregas Android. |
+| `GOOGLE_SERVICES_JSON_BASE64` | beta, production | `google-services.json` do app `app.velor.finance` (Firebase de produção) em base64; escrito em `androidApp/src/production/`. Obrigatório para as entregas Android. |
 | `GOOGLE_SERVICE_INFO_PLIST_BASE64` | beta, production | `GoogleService-Info.plist` do app iOS de produção em base64; escrito em `iosApp/Firebase/production/`. Opcional. |
 | `PLAY_SERVICE_ACCOUNT_JSON` | beta, production | Conteúdo JSON de uma service account criada no Google Cloud (com a Google Play Android Developer API habilitada) e convidada no Play Console em **Users and permissions**, com permissão de release no app. |
 | `PACKAGES_READ_TOKEN` | repositório (Actions e Dependabot) | Token classic com `read:packages` para o contrato do BFF (seção 18). O Gradle autentica com `gpr.user`/`gpr.key` ou `GITHUB_ACTOR`/`PACKAGES_READ_TOKEN`. |
@@ -695,8 +695,8 @@ A API do Google Play não cria o app nem recebe o primeiro pacote.
 ### Fora do repositório
 
 - App Store Connect: um só app, `app.velor`, com o App ID e o Background Modes; o `Info.plist` declara `ITSAppUsesNonExemptEncryption = false`: o app usa apenas criptografia isenta (HTTPS/TLS e APIs do sistema); reveja a chave se o app passar a usar criptografia própria.
-- Firebase: só o projeto de produção (`velor-82437`) é usado pela CI, com os apps Android e iOS `app.velor`.
-- Google Play Console: app `app.velor` criado, primeira versão enviada manualmente, Play App Signing ativo, lista de testadores do teste interno e service account convidada.
+- Firebase: só o projeto de produção (`velor-82437`) é usado pela CI, com o app Android `app.velor.finance` e o app iOS `app.velor`.
+- Google Play Console: app `app.velor.finance` criado, primeira versão enviada manualmente, Play App Signing ativo, lista de testadores do teste interno e service account convidada.
 - GitHub: executar `.github/scripts/setup-repo.sh` (environments e proteção da `main`).
 
 ---

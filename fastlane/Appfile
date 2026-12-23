@@ -1,5 +1,5 @@
 for_platform :android do
-  package_name("app.velor")
+  package_name("app.velor.finance")
 end
 
 for_platform :ios do
