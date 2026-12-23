@@ -61,6 +61,9 @@ internal class AndroidApplicationConventionPlugin : Plugin<Project> {
                         create(flavor.toString()) {
                             dimension = ENVIRONMENT_DIMENSION
                             isDefault = flavor.isDefault
+                            if (flavor == Flavor.PRODUCTION) {
+                                applicationId = AppConfig.ANDROID_PRODUCTION_APPLICATION_ID
+                            }
                             if (flavor != Flavor.PRODUCTION) {
                                 applicationIdSuffix = ".$flavor"
                                 versionNameSuffix = "-$flavor"
