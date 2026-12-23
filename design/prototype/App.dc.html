@@ -54,6 +54,12 @@ body{margin:0}
 .tab:active .pill::before{opacity:.22;transform:none}
 .pill svg{transition:transform .2s cubic-bezier(.2,1.4,.4,1)}
 .tab:active .pill svg{transform:scale(.92)}
+@keyframes mnIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+.mn{animation:mnIn .16s ease-out}
+.mais{touch-action:none;-webkit-user-select:none;user-select:none}
+.mais svg{transition:transform .16s}
+.mais[aria-expanded="true"] svg{transform:rotate(45deg)}
+@media (prefers-reduced-motion:reduce){.mn{animation:none}.mais svg{transition:none}}
 @media (prefers-reduced-motion:reduce){.pill::before,.pill svg{transition:none}}
 .bp{height:54px;border-radius:16px;background:var(--pri);color:var(--onPri);text-align:center;font-size:16px;font-weight:700}
 .bo{height:54px;border-radius:16px;border:1px solid var(--line);text-align:center;font-size:16px;font-weight:600}
@@ -416,10 +422,15 @@ body{margin:0}
 </div>
 </sc-if>
 
+<sc-if value="{{mn.open}}" hint-placeholder-val="{{ false }}">
+<div onClick="{{mn.fecha}}" aria-hidden="true" style="position:absolute;inset:0"></div>
+<div style="position:absolute;left:0;right:0;bottom:96px;display:flex;justify-content:center;pointer-events:none"><div class="mn" role="menu" aria-label="Novo lançamento" style="pointer-events:auto;background:var(--sf);border:1px solid var(--line);border-radius:26px;padding:3px;display:flex;box-shadow:0 8px 24px rgba(3,8,18,.16)"><sc-for list="{{mn.itens}}" as="t" hint-placeholder-count="3"><button class="b" role="menuitem" data-tipo="{{t.id}}" onClick="{{t.pick}}" style="height:44px;border-radius:22px;padding:0 14px 0 12px;background:{{t.bg}};display:flex;align-items:center;gap:6px;font-size:14px;font-weight:600;white-space:nowrap;transition:background .12s"><span style="display:flex;color:{{t.col}}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{t.ic}}"/></svg></span>{{t.label}}</button></sc-for></div></div>
+</sc-if>
+
 <sc-if value="{{showNav}}" hint-placeholder-val="{{ true }}">
 <nav style="position:absolute;left:0;right:0;bottom:0;height:84px;background:var(--sf);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:start;padding-top:8px;box-sizing:border-box">
   <sc-for list="{{nav}}" as="n" hint-placeholder-count="5">
-    <sc-if value="{{n.center}}" hint-placeholder-val="{{ false }}"><button class="b" aria-label="Lançar" onClick="{{n.pick}}" style="justify-self:center;width:60px;height:46px;border-radius:16px;background:var(--pri);color:var(--onPri);display:flex;align-items:center;justify-content:center"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></sc-if>
+    <sc-if value="{{n.center}}" hint-placeholder-val="{{ false }}"><button class="b mais" ref="{{n.liga}}" aria-label="{{n.aria}}" aria-haspopup="menu" aria-expanded="{{n.ab}}" onClick="{{n.pick}}" style="justify-self:center;width:60px;height:46px;border-radius:16px;background:var(--pri);color:var(--onPri);display:flex;align-items:center;justify-content:center"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></sc-if>
     <sc-if value="{{n.plain}}" hint-placeholder-val="{{ true }}"><button class="b tab" onClick="{{n.pick}}" aria-current="{{n.cur}}" style="color:{{n.fg}}"><span class="pill" data-on="{{n.on}}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{n.icon}}"/></svg></span><span style="font-size:11px;font-weight:600">{{n.label}}</span></button></sc-if>
   </sc-for>
 </nav>
@@ -457,11 +468,11 @@ body{margin:0}
       <sc-if value="{{showPg}}" hint-placeholder-val="{{ true }}"><button class="b opt" role="checkbox" aria-checked="{{pagoOn}}" onClick="{{togglePago}}"><span style="width:22px;height:22px;flex:none;box-sizing:border-box;border-radius:11px;border:{{ckBd}};background:{{ckBg}};color:var(--bg);display:flex;align-items:center;justify-content:center"><sc-if value="{{ckOn}}" hint-placeholder-val="{{ true }}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 12.5l4 4 8-9"></path></svg></sc-if></span>{{optLabel}}</button></sc-if>
       <sc-if value="{{temRep}}" hint-placeholder-val="{{ false }}"><button class="b opt" onClick="{{openOpc}}" aria-label="{{repLabel}}. Alterar" style="background:var(--sf2);border-color:transparent"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11a6 6 0 0 1 6-6h9M16 2l3 3-3 3M20 13a6 6 0 0 1-6 6H5M8 22l-3-3 3-3"/></svg>{{repLabel}}</button></sc-if>
       <sc-if value="{{temFora}}" hint-placeholder-val="{{ false }}"><button class="b opt" onClick="{{openOpc}}" aria-label="Fora dos cálculos. Alterar" style="background:var(--sf2);border-color:transparent"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM6 18L18 6"></path></svg>Fora dos cálculos</button></sc-if>
-      <sc-if value="{{showMais}}" hint-placeholder-val="{{ true }}"><button class="b opt" aria-haspopup="dialog" onClick="{{openOpc}}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10M14 7a2 2 0 1 0 4 0 2 2 0 0 0-4 0M6 17a2 2 0 1 0 4 0 2 2 0 0 0-4 0"/></svg>Mais</button></sc-if>
+      <sc-if value="{{showMais}}" hint-placeholder-val="{{ true }}"><button class="b opt" aria-haspopup="dialog" onClick="{{openOpc}}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 12h.01M12 12h.01M18 12h.01" stroke-width="2.6"/></svg>Mais</button></sc-if>
       <sc-if value="{{isTransf}}" hint-placeholder-val="{{ false }}"><button class="b opt" onClick="{{swapAcc}}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h14l-3-3M20 16H6l3 3"/></svg>Inverter</button></sc-if>
     </div>
   </sc-if>
-  <sc-if value="{{serOn}}" hint-placeholder-val="{{ false }}"><div role="img" aria-label="{{ser.aria}}" style="display:flex;flex-direction:column;gap:8px;padding:8px 0 12px;border-bottom:1px solid var(--line)"><span aria-hidden="true" style="display:flex;gap:{{ser.gap}};height:12px"><sc-for list="{{ser.mk}}" as="q" hint-placeholder-count="12"><span style="flex:1;border-radius:4px;background:{{q.bg}}"></span></sc-for></span><span style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:13px;color:var(--mut)"><span>{{ser.l}}</span><span class="m" style="display:flex;gap:8px;white-space:nowrap"><sc-if value="{{ser.mudou}}" hint-placeholder-val="{{ false }}"><span style="text-decoration:line-through">{{ser.t0}}</span></sc-if><span style="color:var(--ink);font-weight:600">{{ser.t1}}</span></span></span></div></sc-if>
+  <sc-if value="{{serOn}}" hint-placeholder-val="{{ false }}"><div role="img" aria-label="{{ser.aria}}" style="display:flex;flex-direction:column;gap:8px;padding:8px 0"><span aria-hidden="true" style="display:flex;gap:{{ser.gap}};height:12px"><sc-for list="{{ser.mk}}" as="q" hint-placeholder-count="12"><span style="flex:1;border-radius:4px;background:{{q.bg}}"></span></sc-for></span><span style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:13px;color:var(--mut)"><span>{{ser.l}}</span><span class="m" style="display:flex;gap:8px;white-space:nowrap"><sc-if value="{{ser.mudou}}" hint-placeholder-val="{{ false }}"><span style="text-decoration:line-through">{{ser.t0}}</span></sc-if><span style="color:var(--ink);font-weight:600">{{ser.t1}}</span></span></span></div></sc-if>
   <sc-if value="{{kp}}" hint-placeholder-val="{{ true }}">
     <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:auto"><sc-for list="{{keys}}" as="q" hint-placeholder-count="12"><button class="b m" onClick="{{q.press}}" aria-label="{{q.aria}}" style="height:48px;border-radius:16px;background:var(--sf);border:1px solid var(--line);text-align:center;font-size:21px;font-weight:500">{{q.label}}</button></sc-for></div>
     <button class="b bp" onClick="{{save}}" style="display:flex;align-items:center;justify-content:center;gap:8px;background:{{tipoCol}};color:{{c.onType}}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{tipoIc}}"/></svg>{{saveLabel}}</button>
@@ -473,7 +484,7 @@ body{margin:0}
       <button class="b" aria-label="Fechar opções" onClick="{{closeOpc}}" style="flex:1"></button>
       <div class="sh" role="dialog" aria-label="Mais opções" style="padding-bottom:32px">
         <span style="align-self:center;width:36px;height:5px;border-radius:3px;background:var(--line)"></span>
-        <div class="hd"><h2 class="t2">Mais opções</h2><button class="b" onClick="{{closeOpc}}" style="height:44px;padding:0 16px;border-radius:22px;background:var(--pri);color:var(--onPri);font-size:15px;font-weight:700">Pronto</button></div>
+        <div class="hd"><h2 class="t2">Mais opções</h2><button class="b ib" aria-label="Fechar" onClick="{{closeOpc}}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
         <sc-if value="{{showRep}}" hint-placeholder-val="{{ true }}"><div role="group" aria-label="Repetição" style="display:flex;background:var(--sf2);border-radius:16px;padding:4px"><sc-for list="{{reps}}" as="r" hint-placeholder-count="3"><button class="b" aria-pressed="{{r.on}}" onClick="{{r.pick}}" style="flex:1;height:44px;border-radius:12px;text-align:center;font-size:14px;font-weight:600;background:{{r.bg}};color:{{r.fg}}">{{r.label}}</button></sc-for></div></sc-if>
         <sc-if value="{{isFixa}}" hint-placeholder-val="{{ false }}">
           <span style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:4px 0;font-size:14px;line-height:20px;color:var(--mut)"><span>{{fixaT}}</span><sc-if value="{{temAno}}" hint-placeholder-val="{{ false }}"><span class="m" style="white-space:nowrap;color:var(--ink);font-weight:600">{{porAno}}</span></sc-if></span>
@@ -481,12 +492,12 @@ body{margin:0}
         <sc-if value="{{isParc}}" hint-placeholder-val="{{ false }}">
         <div style="display:flex;align-items:center;gap:10px;height:52px">
           <div role="group" aria-label="Parcelas" style="display:flex;align-items:center;width:124px;flex:none;height:44px;box-sizing:border-box;border:1px solid var(--line);border-radius:14px;background:var(--sf)"><button class="b" aria-label="Menos uma parcela" aria-disabled="{{parcNoMenos}}" onClick="{{parcMenos}}" style="width:40px;align-self:stretch;flex:none;display:flex;align-items:center;justify-content:center;color:var(--mut);opacity:{{parcMenosOp}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 12h12"/></svg></button><button class="b m" aria-haspopup="dialog" aria-label="{{parcN}}. Escolher na lista" onClick="{{openParcPicker}}" style="flex:1;min-width:0;align-self:stretch;text-align:center;font-size:15px;font-weight:600">{{parcN}}</button><button class="b" aria-label="Mais uma parcela" aria-disabled="{{parcNoMais}}" onClick="{{parcMais}}" style="width:40px;align-self:stretch;flex:none;display:flex;align-items:center;justify-content:center;color:var(--mut);opacity:{{parcMaisOp}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 12h12M12 6v12"/></svg></button></div>
-          <div style="flex:1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));background:var(--sf2);border-radius:12px;padding:3px"><sc-for list="{{parcModes}}" as="p" hint-placeholder-count="2"><button class="b" onClick="{{p.pick}}" style="height:34px;border-radius:9px;text-align:center;font-size:12px;font-weight:600;background:{{p.bg}};color:{{p.fg}}">{{p.label}}</button></sc-for></div>
+          <div style="flex:1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));background:var(--sf2);border-radius:12px;padding:3px"><sc-for list="{{parcModes}}" as="p" hint-placeholder-count="2"><button class="b" onClick="{{p.pick}}" style="height:34px;border-radius:9px;text-align:center;font-size:13px;font-weight:600;background:{{p.bg}};color:{{p.fg}}">{{p.label}}</button></sc-for></div>
         </div>
-        <div role="img" aria-label="{{parcInfo}}" style="display:flex;flex-direction:column;gap:8px;padding:4px 0 12px;border-bottom:1px solid var(--line)"><span style="display:flex;gap:{{parcGap}};height:16px"><sc-for list="{{parcMarks}}" as="q" hint-placeholder-count="10"><span style="flex:1;border-radius:4px;background:{{q.bg}}"></span></sc-for></span><span class="m" style="display:flex;justify-content:space-between;font-size:12px;color:var(--mut)"><span>{{parcIni}}</span><span style="color:var(--ink);font-weight:600">{{parcShort}}</span><span>{{parcEnd}}</span></span><sc-if value="{{vira1}}" hint-placeholder-val="{{ false }}"><span style="font-size:13px;color:var(--mut)">Este lançamento vira a 1ª parcela.</span></sc-if></div>
+        <div role="img" aria-label="{{parcInfo}}" style="display:flex;flex-direction:column;gap:8px;padding:4px 0"><span style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:14px"><span class="m" style="font-weight:600">{{parcShort}}</span><span class="m" style="color:var(--mut)">Total {{parcTot}}</span></span><span style="display:flex;gap:{{parcGap}};height:12px"><sc-for list="{{parcMarks}}" as="q" hint-placeholder-count="10"><span style="flex:1;border-radius:4px;background:{{q.bg}}"></span></sc-for></span><span class="m" style="display:flex;justify-content:space-between;font-size:12px;color:var(--mut)"><span>{{parcIni}}</span><span>{{parcEnd}}</span></span><sc-if value="{{vira1}}" hint-placeholder-val="{{ false }}"><span style="font-size:13px;color:var(--mut)">Este lançamento vira a 1ª parcela.</span></sc-if></div>
       </sc-if>
         <sc-if value="{{pgFatura}}" hint-placeholder-val="{{ false }}"><button class="b" onClick="{{togglePago}}" style="display:flex;align-items:center;height:52px;width:100%;border-top:1px solid var(--line)"><span style="flex:1;display:flex;flex-direction:column;gap:1px"><span style="font-size:15px;font-weight:500">{{pagoLabel}}</span><sc-if value="{{hasPagoSub}}" hint-placeholder-val="{{ false }}"><span style="font-size:12px;color:var(--mut)">{{pagoSub}}</span></sc-if></span><span style="width:46px;height:28px;border-radius:14px;background:{{swBg}};display:flex;align-items:center;justify-content:{{swJust}};padding:3px;box-sizing:border-box"><span style="width:22px;height:22px;border-radius:11px;background:#FFFFFF"></span></span></button></sc-if>
-        <button class="b" onClick="{{toggleFora}}" style="display:flex;align-items:center;gap:10px;height:52px;width:100%;border-top:1px solid var(--line)"><span style="flex:1;display:flex;flex-direction:column;gap:1px"><span style="font-size:15px;font-weight:500">Fora dos cálculos</span><span style="font-size:12px;color:var(--mut)">Conta no saldo, não nas análises</span></span><span style="width:46px;height:28px;flex:none;border-radius:14px;background:{{foraBg}};display:flex;align-items:center;justify-content:{{foraJust}};padding:3px;box-sizing:border-box"><span style="width:22px;height:22px;border-radius:11px;background:#FFFFFF"></span></span></button>
+        <button class="b" onClick="{{toggleFora}}" style="display:flex;align-items:center;gap:10px;height:52px;width:100%;border-top:1px solid var(--line)"><span style="flex:1;display:flex;flex-direction:column;gap:1px"><span style="font-size:15px;font-weight:500">Fora dos cálculos</span><span style="font-size:12px;color:var(--mut)">Conta só no saldo</span></span><span style="width:46px;height:28px;flex:none;border-radius:14px;background:{{foraBg}};display:flex;align-items:center;justify-content:{{foraJust}};padding:3px;box-sizing:border-box"><span style="width:22px;height:22px;border-radius:11px;background:#FFFFFF"></span></span></button>
       </div>
     </div>
   </sc-if>
@@ -846,6 +857,7 @@ class Component extends DCLogic {
       lancarOpcoes: { screen: 'lancar', cents: '18900', cat: 'as', desc: 'Seguro do celular', kp: false, opc: true },
       lancarRepete: { screen: 'lancar', cents: '18900', cat: 'as', desc: 'Seguro do celular', kp: false, opc: true, rep: 'mes', freq: 12 },
       lancarRepetido: { screen: 'lancar', cents: '18900', cat: 'as', desc: 'Seguro do celular', kp: true, rep: 'mes', freq: 12 },
+      lancarTipo: { screen: 'inicio', menu: true },
       lancar: { screen: 'lancar' }, lancarEntrada: { screen: 'lancar', tipo: 'entrada', cat: 'sl', cents: '520000' },
       rapido: { screen: 'lancar', cents: '16030', desc: 'Merc' },
       detalhe: { screen: 'extrato', det: 't8' },
@@ -946,6 +958,22 @@ class Component extends DCLogic {
     el.addEventListener('pointerup', () => fim(true)); el.addEventListener('pointercancel', () => fim(false));
     el.addEventListener('click', (e) => { if (travaClique) { e.stopPropagation(); e.preventDefault(); travaClique = false; } }, true);
   }
+  // Abre o lançamento já no tipo escolhido no menu do "+".
+  novo(id) { const s = this.state; this.setState(Object.assign({ menu: false, menuAlvo: null, screen: 'lancar', prev: s.screen, tipo: id, cents: '', desc: '', rep: 'nao', freq: 1, opc: false, fora: false, kp: true, data: 'hoje', pago: true, editId: null },
+    id === 'transf' ? { to: s.acc === 'xp' ? 'in' : 'xp' } : { cat: id === 'entrada' ? 'sl' : 'su' })); }
+  // Segurar o "+", deslizar até um tipo e soltar. Soltar fora dos tipos deixa o menu aberto.
+  ligaMais = (el) => {
+    if (!el || el.ligado) return; el.ligado = true; let g = null, trava = false;
+    const alvo = (e) => { const b = document.elementFromPoint(e.clientX, e.clientY), t = b && b.closest('[data-tipo]'); return t ? t.dataset.tipo : null; };
+    const abre = () => { if (!g || g.h) return; g.h = true; this.setState({ menu: true, menuAlvo: null }); };
+    const fim = () => { if (g) clearTimeout(g.t); g = null; };
+    el.addEventListener('pointerdown', (e) => { trava = false; if (!e.isPrimary || e.button || this.state.menu) return; g = { y: e.clientY, h: false, t: setTimeout(abre, 300) }; if (el.setPointerCapture) el.setPointerCapture(e.pointerId); });
+    el.addEventListener('pointermove', (e) => { if (!g || !e.isPrimary) return; if (!g.h && g.y - e.clientY > 12) abre(); if (g.h) { const a = alvo(e); if (a !== this.state.menuAlvo) this.setState({ menuAlvo: a }); } });
+    el.addEventListener('pointerup', (e) => { if (!g) return; const h = g.h, a = h ? alvo(e) : null; fim(); if (!h) return; trava = true; if (a) this.novo(a); else this.setState({ menuAlvo: null }); });
+    el.addEventListener('pointercancel', () => { const h = g && g.h; fim(); if (h) this.setState({ menu: false, menuAlvo: null }); });
+    el.addEventListener('contextmenu', (e) => e.preventDefault());
+    el.addEventListener('click', (e) => { if (trava) { trava = false; e.stopPropagation(); e.preventDefault(); } }, true);
+  };
   mudaMes(dir) { const s = this.state, k = (s.mesA ?? 2026) * 12 + (s.mes ?? 11) + dir; this.setState({ mes: k % 12, mesA: Math.floor(k / 12), dia: null }); }
   // Exemplo dos meses vizinhos: novembro já pago, janeiro só com parcelas por vir.
   vizinhos(mi, my) {
@@ -1484,10 +1512,12 @@ class Component extends DCLogic {
     const navOn = { catDet: 'analises', conta: 'contas' }[s.screen] || s.screen;
     const nav = [['inicio', 'Início'], ['extrato', 'Extrato'], ['lancar', ''], ['analises', 'Análises'], ['contas', 'Contas']].map(([id, label]) => {
       const on = navOn === id;
-      return { label, center: id === 'lancar', plain: id !== 'lancar', icon: icons[id] || '', fg: on ? c.ink : c.mut, cur: on ? 'page' : 'false', on: on ? 'true' : 'false',
-        pick: () => set(id === 'lancar' ? { screen: 'lancar', prev: s.screen, tipo: 'saida', cents: '', desc: '', rep: 'nao', freq: 1, opc: false, fora: false, kp: true, data: 'hoje', pago: true, editId: null }
-          : id === 'extrato' && s.screen === 'extrato' ? { jump: s.jump + 1 } : { screen: id }) };
+      return { label, liga: this.ligaMais, aria: s.menu ? 'Fechar' : 'Novo lançamento', ab: s.menu ? 'true' : 'false', center: id === 'lancar', plain: id !== 'lancar', icon: icons[id] || '', fg: on ? c.ink : c.mut, cur: on ? 'page' : 'false', on: on ? 'true' : 'false',
+        pick: () => set(id === 'lancar' ? { menu: !s.menu, menuAlvo: null }
+          : id === 'extrato' && s.screen === 'extrato' ? { jump: s.jump + 1, menu: false } : { screen: id, menu: false }) };
     });
+    const mn = { open: !!s.menu && ['inicio', 'extrato', 'analises', 'contas'].includes(s.screen), fecha: () => set({ menu: false }),
+      itens: [['saida', 'Saída'], ['entrada', 'Entrada'], ['transf', 'Transferir']].map(([id, label]) => { const on = s.menuAlvo === id; return { id, label, ic: this.typeIcons()[id], col: this.typeCol(c, id), bg: on ? c.sf2 : 'transparent', pick: () => this.novo(id) }; }) };
     const showNav = ['inicio', 'extrato', 'analises', 'contas'].includes(s.screen);
 
     const tipoCol = this.typeCol(c, s.tipo), tIcons = this.typeIcons();
@@ -1582,7 +1612,7 @@ class Component extends DCLogic {
     };
 
     return {
-      c, ticks, split, groups, filters, rank, flux, anaTabs, accounts, nav, tipos, datas, keys, tipoCol, ct, ce, cd, ed, catTabs, catList, pickList, det, adj,
+      mn, c, ticks, split, groups, filters, rank, flux, anaTabs, accounts, nav, tipos, datas, keys, tipoCol, ct, ce, cd, ed, catTabs, catList, pickList, det, adj,
       activeChips, hasFilt, filtCount: String(activeChips.length), pers, fAccs, sts, perLabel: perLabels[s.fPer], anaTotal: money(tot * fac),
       filtBtnBg: hasFilt ? c.pri : 'transparent', filtBtnFg: hasFilt ? c.onPri : c.ink, filtBtnBd: hasFilt ? c.pri : c.line,
       isCustom: s.fPer === 'custom', filt: s.filt && s.screen === 'analises',
@@ -1653,7 +1683,7 @@ class Component extends DCLogic {
       temRep: showRepL && (isParc || s.rep === 'mes'), temFora: s.fora && s.tipo !== 'transf' && !aj, opcOn: s.screen === 'lancar' && s.opc, openOpc: () => set({ opc: true }), closeOpc: () => set({ opc: false }),
       temAno: val > 0 && s.freq < 12, porAno: sy(acCur) + f(val * 12 / s.freq) + ' por ano', pgFatura: liqP && !ser,
       ckOn: pgOn, ckBg: pgOn ? c.inc : 'transparent', ckBd: pgOn ? 'none' : '1.5px solid ' + c.mut,
-      parcMarks: Array.from({ length: s.parc }, (_, i) => ({ bg: i === 0 ? tipoCol : c.line })), parcGap: s.parc > 24 ? '2px' : '4px', parcEnd, parcIni: parcJan ? 'jan' : 'dez', parcShort: s.parc + '× de ' + sy(acCur) + f(perParc),
+      parcMarks: Array.from({ length: s.parc }, (_, i) => ({ bg: i === 0 ? tipoCol : c.line })), parcGap: s.parc > 24 ? '2px' : '4px', parcEnd, parcIni: parcJan ? 'jan' : 'dez', parcShort: s.parc + '× de ' + sy(acCur) + f(perParc), parcTot: sy(acCur) + f(totParc),
       notTransf: s.tipo !== 'transf', isTransf: s.tipo === 'transf', showRep: showRepL,
       accSel: accOf(s.acc),
       openCatPicker: () => set({ picker: 'cat' }), openAccPicker: () => { if (!aj) set({ picker: 'acc' }); }, openDePicker: () => set({ picker: 'de' }), openParaPicker: () => set({ picker: 'para' }),
@@ -1667,7 +1697,7 @@ class Component extends DCLogic {
       showCat: !aj, accAria: 'Conta: ' + accOf(s.acc).n + (aj ? ', não muda no ajuste' : ''), accOp: aj ? '.5' : '1', showPg: !aj && !(ser && ser.a === 'prox'), showMais: s.tipo !== 'transf' && !aj, vira1: !!s.editId && isParc, fixaT: freqProx,
       reps, isParc, isFixa: s.rep === 'mes' && s.tipo !== 'transf', diaN: String(dataN),
       parcN: s.parc + '×', parcMenos: () => { if (s.parc > 2) set({ parc: s.parc - 1 }); }, parcMais: () => { if (s.parc < 99) set({ parc: s.parc + 1 }); }, parcNoMenos: s.parc > 2 ? 'false' : 'true', parcNoMais: s.parc < 99 ? 'false' : 'true', parcMenosOp: s.parc > 2 ? '1' : '.35', parcMaisOp: s.parc < 99 ? '1' : '.35', openParcPicker: () => set({ picker: 'parc' }), pickIsParc: s.picker === 'parc', parcList,
-      parcModes: [['total', 'Valor total'], ['parc', 'Valor da parcela']].map(([id, label]) => Object.assign({ label, pick: () => set({ parcMode: id }) }, seg(s.parcMode === id))),
+      parcModes: [['total', 'Total'], ['parc', 'Por parcela']].map(([id, label]) => Object.assign({ label, pick: () => set({ parcMode: id }) }, seg(s.parcMode === id))),
       parcInfo: s.parc + '× de ' + sy(acCur) + f(perParc) + ' · total ' + sy(acCur) + f(totParc),
       pagoSub: fatura ? 'Dezembro' + (fdA ? ' · fecha dia ' + fdA : '') : 'Conta em janeiro. A data não muda.', hasPagoSub: liqP, pagoLabel: ser && ser.fat ? 'Na fatura de dezembro' : liqP ? 'Primeira parcela nesta fatura' : s.tipo === 'entrada' ? 'Já recebi' : s.tipo === 'saida' ? 'Já paguei' : 'Já transferi',
       swBg: pgOn ? c.pri : c.line, swJust: pgOn ? 'flex-end' : 'flex-start', togglePago: () => set(liqP ? { fat1: !fatura } : { pago: !s.pago }),
