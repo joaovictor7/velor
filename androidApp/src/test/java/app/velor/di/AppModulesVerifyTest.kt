@@ -14,6 +14,7 @@ import app.velor.core.router.navkey.categories.CategoryEditNavKey
 import app.velor.core.router.navkey.insights.CategoryInsightNavKey
 import app.velor.core.router.navkey.transactions.LedgerNavKey
 import app.velor.core.router.navkey.transactions.TransactionEditNavKey
+import app.velor.core.router.navkey.transactions.TransactionEntryKind
 import app.velor.core.common.messaging.Messenger
 import app.velor.core.ui.util.AsyncTaskUtils
 import kotlinx.coroutines.CoroutineDispatcher
@@ -59,7 +60,10 @@ internal class AppModulesVerifyTest {
             val rootGraphs = koin.getAll<RootFeatureNavGraph>()
             val slots = rootGraphs.flatMap { it.tabs }.map { it.slot }
             assertTrue(slots.containsAll(listOf(RootTabSlot.HOME, RootTabSlot.LEDGER, RootTabSlot.ACCOUNTS)), "tabs: $slots")
-            assertTrue(rootGraphs.any { it.launchNavKey is TransactionEditNavKey }, "launch screen")
+            assertTrue(rootGraphs.any { graph ->
+                val keys = graph.launchNavKeys
+                keys.keys == TransactionEntryKind.entries.toSet() && keys.values.all { it is TransactionEditNavKey }
+            }, "launch screens")
             val settingsKeys = koin.getAll<SettingsEntryProvider>().flatMap { it.entries }.map { it.navKey }
             assertTrue(CategoriesNavKey in settingsKeys, "settings rows: $settingsKeys")
             val graphs = koin.instanceRegistry.instances.values

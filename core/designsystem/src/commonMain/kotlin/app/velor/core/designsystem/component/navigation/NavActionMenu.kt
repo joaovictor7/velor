@@ -62,6 +62,13 @@ import app.velor.core.designsystem.component.text.enums.TextVariant
 import app.velor.core.designsystem.composition.LocalReduceMotion
 import app.velor.core.designsystem.theme.VelorTheme
 import org.jetbrains.compose.resources.painterResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.stateDescription
+import app.velor.core.designsystem.resources.Res
+import app.velor.core.designsystem.resources.bottom_sheet_close
+import app.velor.core.designsystem.resources.nav_action_collapsed
+import app.velor.core.designsystem.resources.nav_action_expanded
+import org.jetbrains.compose.resources.stringResource
 
 private const val ENTER_MILLIS = 160
 private const val HOLD_MILLIS = 300L
@@ -111,6 +118,19 @@ internal fun NavActionMenu(
                 },
             )
         }
+    }
+}
+
+@Composable
+internal fun Modifier.menuButtonSemantics(state: NavActionMenuState, options: List<NavActionOption>): Modifier {
+    if (options.isEmpty()) return this
+    val close = stringResource(Res.string.bottom_sheet_close)
+    val expansion = stringResource(
+        if (state.visible) Res.string.nav_action_expanded else Res.string.nav_action_collapsed,
+    )
+    return semantics {
+        if (state.visible) contentDescription = close
+        stateDescription = expansion
     }
 }
 

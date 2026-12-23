@@ -63,6 +63,7 @@ import app.velor.feature.transactions.presentation.ui.edit.viewmodel.Transaction
 import app.velor.feature.transactions.presentation.ui.edit.viewmodel.TransactionEditIntentReceiver
 import app.velor.feature.transactions.presentation.ui.edit.viewmodel.TransactionEditUiState
 import app.velor.feature.transactions.resources.Res
+import app.velor.feature.transactions.resources.tx_installment_chip
 import app.velor.feature.transactions.resources.tx_installment_count
 import app.velor.feature.transactions.resources.tx_installment_less
 import app.velor.feature.transactions.resources.tx_installment_more
@@ -70,9 +71,7 @@ import app.velor.feature.transactions.resources.tx_installment_error_count
 import app.velor.feature.transactions.resources.tx_installment_error_small
 import app.velor.feature.transactions.resources.tx_installment_mode_each
 import app.velor.feature.transactions.resources.tx_installment_mode_total
-import app.velor.feature.transactions.resources.tx_installment_preview_each
-import app.velor.feature.transactions.resources.tx_installment_preview_split
-import app.velor.feature.transactions.resources.tx_installment_preview_total
+import app.velor.feature.transactions.resources.tx_installment_preview_remainder
 import app.velor.feature.transactions.resources.tx_monthly_info
 import app.velor.feature.transactions.resources.tx_monthly_per_year
 import app.velor.feature.transactions.resources.tx_repeat_installments_spoken
@@ -111,9 +110,13 @@ import app.velor.core.designsystem.util.dayMonthYearText
 import app.velor.core.designsystem.util.monthInSentence
 import app.velor.core.designsystem.util.monthNameWithYear
 import app.velor.core.designsystem.resources.Res as DesignSystemRes
+import app.velor.feature.transactions.resources.tx_installment_total
+import app.velor.feature.transactions.resources.tx_installment_months_spoken
+import app.velor.core.designsystem.util.monthAndYearInText
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.plus
 
 private val installmentStepperWidth = VelorTheme.sizing.controlSm * 2 + VelorTheme.sizing.controlMd
-private const val PREVIEW_LIST_MAX = 4
 private const val MONTHLY_MARK_FROM = 4
 private const val MONTHLY_MARKS = 12
 private const val DAY_MAX_DIGITS = 2
@@ -124,6 +127,8 @@ private val repeatSegmentMinWidth = VelorTheme.sizing.controlSm + VelorTheme.spa
 
 internal fun String.inSentence(code: String) =
     if (this == code || getOrNull(1)?.isUpperCase() == true) this else replaceFirstChar { it.lowercase() }
+
+internal fun InstallmentPlan.largerPartsCount(): Int = parts.count { it != parts.last() }
 
 @Composable
 internal fun DayField(
@@ -408,55 +413,78 @@ private fun InstallmentFields(
     }
     if (errorText != null) FieldError(text = errorText)
     val plan = (uiState.installmentPlan as? FinanceResult.Success)?.value
-    if (plan != null) {
-        val masked = LocalPrivacy.current && form.amount.prefilled
-        val hiddenLabel = stringResource(DesignSystemRes.string.money_hidden)
-        val lastDate = dayMonthYearText(plan.lastDate)
-        Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xxs)) {
+    val date = form.date
+    if (plan != null && date != null) {
+        InstallmentPlanPreview(uiState = uiState, plan = plan, date = date)
+        if (!uiState.isNew) {
             Text(
-                modifier = if (masked) Modifier.clearAndSetSemantics { contentDescription = hiddenLabel } else Modifier,
-                text = if (masked) HIDDEN_AMOUNT else plan.partsText(uiState.currency),
-                variant = TextVariant.BodyMedium,
-            )
-            val total = stringResource(
-                Res.string.tx_installment_preview_total,
-                if (masked) HIDDEN_AMOUNT else formatMoney(plan.totalCents, uiState.currency),
-                lastDate,
-            )
-            val totalHidden = stringResource(Res.string.tx_installment_preview_total, hiddenLabel, lastDate)
-            Text(
-                modifier = if (masked) Modifier.clearAndSetSemantics { contentDescription = totalHidden } else Modifier,
-                text = total,
+                text = stringResource(Res.string.tx_installment_becomes_first),
                 variant = TextVariant.BodySmall,
                 color = VelorTheme.colors.muted,
             )
-            if (!uiState.isNew) {
-                Text(
-                    text = stringResource(Res.string.tx_installment_becomes_first),
-                    variant = TextVariant.BodySmall,
-                    color = VelorTheme.colors.muted,
-                )
-            }
         }
     }
 }
 
 @Composable
-private fun InstallmentPlan.partsText(currencyCode: String): String {
-    val count = parts.size
-    val first = parts.first()
-    val firstRun = parts.takeWhile { it == first }.size
-    return when {
-        count <= PREVIEW_LIST_MAX -> parts.joinToString(" + ") { formatMoney(it, currencyCode) }
-        firstRun == count ->
-            stringResource(Res.string.tx_installment_preview_each, count, formatMoney(first, currencyCode))
-        else -> stringResource(
-            Res.string.tx_installment_preview_split,
-            firstRun,
-            formatMoney(first, currencyCode),
-            count - firstRun,
-            formatMoney(parts.last(), currencyCode),
+private fun InstallmentPlanPreview(uiState: TransactionEditUiState, plan: InstallmentPlan, date: LocalDate) {
+    val form = uiState.form
+    val muted = VelorTheme.colors.muted
+    val masked = LocalPrivacy.current && form.amount.prefilled
+    val hiddenLabel = stringResource(DesignSystemRes.string.money_hidden)
+    val count = plan.parts.size
+    val times = count.toString() + TIMES_SIGN
+    val each = if (masked) HIDDEN_AMOUNT else formatMoney(plan.parts.last(), uiState.currency)
+    val total = if (masked) HIDDEN_AMOUNT else formatMoney(plan.totalCents, uiState.currency)
+    val firstMonth = countingMonth(date, onNextStatement = !uiState.firstOnStatement)
+    val currentYear = uiState.today?.year ?: firstMonth.year
+    val first = monthAndYearInText(firstMonth.firstDay, currentYear)
+    val last = monthAndYearInText(firstMonth.plus(count - 1, DateTimeUnit.MONTH).firstDay, currentYear)
+    val larger = plan.largerPartsCount()
+    val remainder = if (larger > 0 && !masked) {
+        pluralStringResource(
+            Res.plurals.tx_installment_preview_remainder,
+            larger,
+            larger,
+            formatMoney(plan.parts.first(), uiState.currency),
         )
+    } else {
+        null
+    }
+    val spoken = listOfNotNull(
+        stringResource(Res.string.tx_installment_chip, times, if (masked) hiddenLabel else each),
+        remainder,
+        stringResource(Res.string.tx_installment_total, if (masked) hiddenLabel else total),
+        stringResource(Res.string.tx_installment_months_spoken, first, last),
+    ).joinToString(". ")
+    Column(
+        modifier = Modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = spoken },
+        verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs),
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xxs)) {
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xxs),
+            ) {
+                Text(
+                    modifier = Modifier.padding(end = VelorTheme.spacing.sm),
+                    text = stringResource(Res.string.tx_installment_chip, times, each),
+                    variant = TextVariant.AmountSmall,
+                )
+                Text(
+                    text = stringResource(Res.string.tx_installment_total, total),
+                    variant = TextVariant.AmountSmall,
+                    color = muted,
+                )
+            }
+            if (remainder != null) Text(text = remainder, variant = TextVariant.Caption, color = muted)
+        }
+        InstallmentRangeMarks(highlighted = setOf(1), total = count, color = form.type.flowType().color())
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text(text = first, variant = TextVariant.Caption, color = muted)
+            Text(text = last, variant = TextVariant.Caption, color = muted)
+        }
     }
 }
 

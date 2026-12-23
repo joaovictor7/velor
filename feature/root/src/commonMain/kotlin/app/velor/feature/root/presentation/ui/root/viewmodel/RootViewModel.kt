@@ -53,7 +53,7 @@ internal class RootViewModel(
             database = if (financeStorage == null) RootDatabaseState.Ready else RootDatabaseState.Opening,
             navGraphs = navGraphs,
             tabs = navGraphs.flatMap { it.tabs },
-            launchNavKey = navGraphs.firstNotNullOfOrNull { it.launchNavKey },
+            launchNavKeys = navGraphs.map { it.launchNavKeys }.firstOrNull { it.isNotEmpty() }.orEmpty(),
         )
     )
     override val uiState = _uiState.asStateFlow()

@@ -26,8 +26,8 @@ internal class NavActionMenuState {
     var menuCoordinates: LayoutCoordinates? = null
     private val optionCoordinates = mutableMapOf<Int, LayoutCoordinates>()
 
-    fun show() {
-        visible = true
+    fun toggle() {
+        if (visible) dismiss() else visible = true
     }
 
     fun hold() {

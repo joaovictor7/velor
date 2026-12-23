@@ -129,13 +129,14 @@ fun NavBarCenterButton(
             .background(colors.primary, shape)
             .clip(shape)
             .then(if (options.isEmpty()) Modifier else Modifier.holdToChoose(menu, options))
-            .clickable(role = Role.Button, onClick = if (options.isEmpty()) onClick else menu::show),
+            .menuButtonSemantics(menu, options)
+            .clickable(role = Role.Button, onClick = if (options.isEmpty()) onClick else menu::toggle),
         contentAlignment = Alignment.Center,
     ) {
         Icon(
             modifier = Modifier.size(centerIconSize).graphicsLayer { rotationZ = iconRotation },
             painter = painterResource(Res.drawable.ic_add),
-            contentDescription = contentDescription,
+            contentDescription = contentDescription.takeUnless { menu.visible },
             tint = colors.onPrimary,
         )
         NavActionMenu(

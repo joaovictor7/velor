@@ -116,7 +116,8 @@ internal fun NavActionButton(action: NavAction, compact: Boolean) {
                 .clip(shape)
                 .background(colors.primary)
                 .pointerInteraction(shape = shape, hoverColor = colors.onPrimary.copy(alpha = ACTION_HOVER_ALPHA))
-                .clickable(role = Role.Button, onClick = if (action.options.isEmpty()) action.onClick else menu::show)
+                .menuButtonSemantics(menu, action.options)
+                .clickable(role = Role.Button, onClick = if (action.options.isEmpty()) action.onClick else menu::toggle)
                 .padding(horizontal = actionHorizontalPadding),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = if (compact) Arrangement.Center else Arrangement.spacedBy(actionGap),
@@ -124,7 +125,7 @@ internal fun NavActionButton(action: NavAction, compact: Boolean) {
             Icon(
                 modifier = Modifier.size(actionIconSize),
                 painter = painterResource(Res.drawable.ic_add),
-                contentDescription = if (compact) action.label else null,
+                contentDescription = action.label.takeIf { compact && !menu.visible },
                 tint = colors.onPrimary,
             )
             if (!compact) {

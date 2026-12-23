@@ -2,6 +2,7 @@ package app.velor.core.router.interfaces
 
 import androidx.navigation3.runtime.NavKey
 import app.velor.core.router.model.RootTab
+import app.velor.core.router.navkey.transactions.TransactionEntryKind
 
 /**
  * Navigation graph of a feature shown inside the root dock.
@@ -15,9 +16,9 @@ interface RootFeatureNavGraph : NavGraph {
     val tabs: List<RootTab> get() = emptyList()
 
     /**
-     * Screen opened by the primary action of the root navigation. It must be registered by a [NavGraph] of the main
-     * display; the action is hidden while no graph declares it.
-     * It is read again at every tap, so a graph can hand out a new key each time.
+     * Screens opened by the primary action of the root navigation, one per type of entry. They must be registered by a
+     * [NavGraph] of the main display; the action is hidden while no graph declares them.
+     * They are read again at every tap, so a graph can hand out new keys each time.
      */
-    val launchNavKey: NavKey? get() = null
+    val launchNavKeys: Map<TransactionEntryKind, NavKey> get() = emptyMap()
 }

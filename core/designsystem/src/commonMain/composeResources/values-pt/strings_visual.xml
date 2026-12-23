@@ -79,6 +79,8 @@
     <string name="status_next_invoice">próxima fatura</string>
     <string name="section_expanded">expandida</string>
     <string name="section_collapsed">recolhida</string>
+    <string name="nav_action_expanded">expandido</string>
+    <string name="nav_action_collapsed">recolhido</string>
     <string name="weekday_full_mon">segunda</string>
     <string name="weekday_full_tue">terça</string>
     <string name="weekday_full_wed">quarta</string>

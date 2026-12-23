@@ -25,13 +25,19 @@ import app.velor.feature.transactions.presentation.ui.edit.viewmodel.Transaction
 import kotlinx.serialization.modules.PolymorphicModuleBuilder
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
+import app.velor.core.router.navkey.transactions.TransactionEntryKind
 
 internal class TransactionsLaunchNavGraph(
     private val enabled: Boolean,
     private val ids: IdGenerator,
 ) : RootFeatureNavGraph {
 
-    override val launchNavKey: NavKey? get() = if (enabled) TransactionEditNavKey(entryId = ids.newId()) else null
+    override val launchNavKeys: Map<TransactionEntryKind, NavKey>
+        get() = if (enabled) {
+            TransactionEntryKind.entries.associateWith { TransactionEditNavKey(kind = it, entryId = ids.newId()) }
+        } else {
+            emptyMap()
+        }
 
     override fun EntryProviderScope<NavKey>.registerEntries() = Unit
 
