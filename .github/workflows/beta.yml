@@ -1,9 +1,6 @@
 name: Beta
 
 on:
-  pull_request:
-    types: [closed, labeled]
-    branches: [main]
   workflow_dispatch:
     inputs:
       platform:
@@ -19,17 +16,9 @@ on:
 permissions:
   contents: read
 
-env:
-  TARGET_SHA: ${{ github.event.pull_request.merge_commit_sha || github.sha }}
-
 jobs:
   plan:
     name: Resolve request
-    if: >
-      github.event_name == 'workflow_dispatch'
-      || (github.event.pull_request.merged == true
-      && contains(github.event.pull_request.labels.*.name, 'beta')
-      && (github.event.action == 'closed' || github.event.label.name == 'beta'))
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
@@ -39,7 +28,7 @@ jobs:
       - name: Choose platforms
         id: plan
         env:
-          PLATFORM: ${{ inputs.platform || 'both' }}
+          PLATFORM: ${{ inputs.platform }}
           IOS_ENABLED: ${{ vars.IOS_DELIVERY_ENABLED }}
         run: |
           android=false
@@ -59,56 +48,10 @@ jobs:
           echo "android=$android" >> "$GITHUB_OUTPUT"
           echo "ios=$ios" >> "$GITHUB_OUTPUT"
 
-  gate-android:
-    name: Wait for Android and Web checks
-    needs: plan
-    if: github.event_name == 'pull_request' && needs.plan.outputs.android == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 75
-    permissions:
-      actions: read
-      checks: read
-      contents: read
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          ref: ${{ env.TARGET_SHA }}
-          sparse-checkout: .github/scripts
-      - name: Wait for the checks of the merge commit
-        env:
-          GH_TOKEN: ${{ github.token }}
-          WAIT_SECONDS: '4000'
-        run: .github/scripts/wait-for-checks.sh "$TARGET_SHA" Changes "Android tests" "Android build" Web
-
-  gate-ios:
-    name: Wait for iOS checks
-    needs: plan
-    if: github.event_name == 'pull_request' && needs.plan.outputs.ios == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 240
-    permissions:
-      actions: read
-      checks: read
-      contents: read
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          ref: ${{ env.TARGET_SHA }}
-          sparse-checkout: .github/scripts
-      - name: Wait for the checks of the merge commit
-        env:
-          GH_TOKEN: ${{ github.token }}
-          WAIT_SECONDS: '14000'
-        run: .github/scripts/wait-for-checks.sh "$TARGET_SHA" Changes "Android tests" "Android build" Web iOS
-
   android:
     name: Android to Google Play internal testing
-    needs: [plan, gate-android]
-    if: >
-      !cancelled()
-      && needs.plan.outputs.android == 'true'
-      && (needs.gate-android.result == 'success'
-      || (needs.gate-android.result == 'skipped' && github.event_name == 'workflow_dispatch'))
+    needs: plan
+    if: needs.plan.outputs.android == 'true'
     runs-on: ubuntu-latest
     environment: beta
     timeout-minutes: 45
@@ -121,7 +64,6 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: ${{ env.TARGET_SHA }}
           fetch-depth: 0
       - uses: ./.github/actions/setup-build
         with:
@@ -147,7 +89,7 @@ jobs:
           VELOR_LEGAL_TERMS_VERSION_PROD: ${{ vars.VELOR_LEGAL_TERMS_VERSION_PROD }}
           VELOR_LEGAL_PRIVACY_URL_PROD: ${{ vars.VELOR_LEGAL_PRIVACY_URL_PROD }}
           VELOR_LEGAL_PRIVACY_VERSION_PROD: ${{ vars.VELOR_LEGAL_PRIVACY_VERSION_PROD }}
-          RELEASE_NOTES: ${{ inputs.notes || github.event.pull_request.title }}
+          RELEASE_NOTES: ${{ inputs.notes }}
           PACKAGES_READ_TOKEN: ${{ secrets.PACKAGES_READ_TOKEN }}
         run: |
           export RELEASE_NOTES="${RELEASE_NOTES:-$(git log -1 --format=%s)}"
@@ -155,12 +97,8 @@ jobs:
 
   ios:
     name: iOS to TestFlight
-    needs: [plan, gate-ios]
-    if: >
-      !cancelled()
-      && needs.plan.outputs.ios == 'true'
-      && (needs.gate-ios.result == 'success'
-      || (needs.gate-ios.result == 'skipped' && github.event_name == 'workflow_dispatch'))
+    needs: plan
+    if: needs.plan.outputs.ios == 'true'
     runs-on: macos-26
     environment: beta
     timeout-minutes: 90
@@ -173,7 +111,6 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: ${{ env.TARGET_SHA }}
           fetch-depth: 0
       - uses: ./.github/actions/setup-build
         with:
@@ -205,7 +142,7 @@ jobs:
 
   report:
     name: Delivery report
-    needs: [plan, gate-android, gate-ios, android, ios]
+    needs: [plan, android, ios]
     if: always() && needs.plan.result == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -216,7 +153,6 @@ jobs:
       - name: Report on the run summary and on the pull request
         env:
           GH_TOKEN: ${{ github.token }}
-          PR: ${{ github.event.pull_request.number }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           ANDROID_REQUESTED: ${{ needs.plan.outputs.android }}
           ANDROID_RESULT: ${{ needs.android.result }}
@@ -231,13 +167,12 @@ jobs:
           row() {
             local status="failed"
             [[ "$2" == "success" ]] && status="delivered"
-            [[ "$2" == "skipped" ]] && status="not delivered (checks did not pass)"
             [[ "$2" == "cancelled" ]] && status="cancelled"
             echo "| $1 | $status | ${3:-default} | ${4:--} |"
           }
           {
             echo "$marker"
-            echo "### Beta delivery of ${TARGET_SHA:0:8}"
+            echo "### Beta delivery of ${GITHUB_SHA:0:8}"
             echo
             echo "| Platform | Result | Version | Build |"
             echo "| --- | --- | --- | --- |"
@@ -251,12 +186,10 @@ jobs:
             echo "[Workflow run]($RUN_URL)"
           } > report.md
           cat report.md >> "$GITHUB_STEP_SUMMARY"
+          PR="$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/pulls" \
+            --jq '([.[] | select(.state == "open")] + .)[0].number // empty')"
           if [[ -z "$PR" ]]; then
-            PR="$(gh api "repos/$GITHUB_REPOSITORY/commits/$TARGET_SHA/pulls" \
-              --jq '([.[] | select(.state == "open")] + .)[0].number // empty')"
-          fi
-          if [[ -z "$PR" ]]; then
-            echo "No pull request is linked to $TARGET_SHA"
+            echo "No pull request is linked to $GITHUB_SHA"
             exit 0
           fi
           id="$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$PR/comments" \

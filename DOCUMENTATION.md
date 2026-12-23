@@ -549,16 +549,14 @@ GitHub Actions + fastlane. Nada de segredo é versionado: tudo chega por GitHub 
 |---|---|---|
 | Pull request para `main` | `ci.yml` | **Android tests** (`testAndroidHostTest` de todos os módulos, `testDevelopDebugUnitTest` e cobertura Kover), **Android build** (`assembleDevelopDebug`, `assembleProductionRelease` com R8, sem segredos nem envio de mapping, e `lintDevelopDebug`), **iOS** (`iosSimulatorArm64Test` de `shared`, `core:router`, `core:domain`, `core:database`, `core:data` e `core:security`, onde rodam as migrações do banco, os metadados comuns de `core:database`, `core:data` e `shared`, e o `xcodebuild` do "Velor Dev" para o simulador, sem assinatura) e **Web** (`wasmJsBrowserDistribution` + `wasmJsBrowserTest` dos módulos com teste próprio da web, com o Chrome do runner). Cada job roda o Gradle com `--continue`, para mostrar todas as falhas de uma vez. Os metadados comuns rodam no job do iOS porque no Linux os alvos iOS ficam desligados e a tarefa poderia ser pulada sem aviso. O banco com SQLCipher no Android não roda na CI: exige aparelho ou emulador. |
 | Push/merge na `main` | `ci.yml` | Os mesmos jobs. Não publica nada. |
-| PR **mergeado** na `main` com o label `beta` | `beta.yml` | Publica o beta do commit de merge: Android production (AAB assinado) no teste interno do Google Play, depois que `Android tests`, `Android build` e `Web` passam; iOS "Velor" (Release-Production) no TestFlight, depois que passam também os do iOS. O Android não espera o iOS. |
-| Manual (Actions > Beta > Run workflow) | `beta.yml` | Publica a branch escolhida **sem esperar a CI**, para testar antes de mesclar. Entradas: `platform` (`android`, padrão, `ios` ou `both`) e `notes` (novidades do Android; vazio usa o título do último commit). |
+| Manual (Actions > Beta > Run workflow) | `beta.yml` | Única forma de publicar um beta. Publica a branch escolhida **sem esperar a CI** (dá para testar antes de mesclar): Android production (AAB assinado) no teste interno do Google Play e iOS "Velor" (Release-Production) no TestFlight. Entradas: `platform` (`android`, padrão, `ios` ou `both`) e `notes` (novidades do Android; vazio usa o título do último commit). |
 | Fim de uma execução de `CI` ou `Beta` que falhou | `retry-missing-runner.yml` | Repete os jobs que o GitHub não conseguiu entregar a um runner (abaixo). |
 | Tag `v*` (ex.: `v1.2.3`) | `release.yml` | Valida a tag (`vX.Y.Z` e commit na `main`), pede aprovação do environment `production` e publica o Android production (AAB) na trilha do Google Play definida em `PLAY_TRACK` (padrão `internal`) e o iOS production no App Store Connect, sem enviar para revisão. |
 
 Detalhes:
 - **Merge só com CI verde**: o `ci.yml` sempre roda; um job `Changes` (dorny/paths-filter) pula os jobs pesados quando o PR só altera `*.md`, e o job agregador `CI OK` passa nesse caso. A proteção da `main` exige o check `CI OK`, PR e branch atualizada (veja "Configurar o repositório").
-- **Beta por label**: o label `beta` pode ser posto antes do merge (o beta sai no merge) ou depois (o beta sai ao pôr o label). Outros labels não disparam nada. O workflow usa `pull_request` (o GitHub bloqueia `pull_request_target` em repositório público): só PRs do próprio repositório publicam beta, pois PRs de fork não recebem segredos. O checkout é do commit de merge (já na `main`). Como o `ref` da execução é o do PR ou a branch escolhida no disparo manual, não restrinja o environment `beta` a branches. Quem pode pôr label (triage ou superior) pode disparar um beta; o disparo manual exige permissão de escrita e roda o código e o workflow da branch escolhida com os segredos do beta.
-- **Espera dos checks** (`wait-for-checks.sh`): cada plataforma espera os seus jobs no commit de merge; jobs pulados (só documentação) contam como aprovados. Um job sem runner não derruba a espera enquanto ainda houver nova tentativa. Limite de 67 minutos no Android e de 4 horas no iOS.
-- **iOS desligado**: sem `IOS_DELIVERY_ENABLED=true`, pedir só `ios` no disparo manual falha com a explicação; `both` e o label publicam o Android e avisam no resumo.
+- **Quem publica o beta**: o disparo manual exige permissão de escrita e roda o código e o workflow da branch escolhida com os segredos do beta; por isso, não restrinja o environment `beta` a branches se quiser publicar antes do merge. Nada é publicado automaticamente ao mesclar.
+- **iOS desligado**: sem `IOS_DELIVERY_ENABLED=true`, pedir só `ios` falha com a explicação; `both` publica o Android e avisam no resumo.
 - **Aviso de entrega**: ao fim do beta, com sucesso ou falha, um comentário no PR ligado ao commit (e o resumo da execução) traz plataforma, versão, código e link. Reexecuções atualizam o mesmo comentário. Sem PR ligado à branch, fica só o resumo.
 - **Falta de Mac**: quando todos os jobs com falha (fora o `CI OK`) não executaram nenhum passo e têm a anotação "The job was not acquired by Runner of type hosted", o `retry-missing-runner.yml` espera 2 minutos e reexecuta só os jobs falhos, até 8 tentativas; havendo qualquer falha real, não faz nada. Ele acompanha a execução em laço, porque eventos criados com o `GITHUB_TOKEN` não disparam novos workflows, e não insiste numa execução de PR já substituída por outra. Como todo `workflow_run`, só vale depois de estar na `main`.
 - PRs cancelam execuções antigas do mesmo PR. Beta e release não cancelam publicação em andamento (`concurrency` em fila, no beta uma por plataforma; o GitHub mantém só a mais recente na fila).
@@ -615,7 +613,6 @@ PRODUCTION_REVIEWER=<login-github> .github/scripts/setup-repo.sh joaovictor7/vel
 ```
 
 O script:
-- cria o label `beta`;
 - cria o environment `beta` (sem revisores) e o `production` (com o revisor informado em `PRODUCTION_REVIEWER`, se houver);
 - protege a `main` com `gh api -X PUT repos/<repo>/branches/main/protection`: check obrigatório `CI OK` com branch atualizada (`strict`), PR obrigatório (0 aprovações, para uso solo), histórico linear, conversas resolvidas, sem force push nem exclusão, regras valendo também para administradores (`ENFORCE_ADMINS=false` para liberar o admin).
 
@@ -700,7 +697,7 @@ A API do Google Play não cria o app nem recebe o primeiro pacote.
 - App Store Connect: um só app, `app.velor`, com o App ID e o Background Modes; o `Info.plist` declara `ITSAppUsesNonExemptEncryption = false`: o app usa apenas criptografia isenta (HTTPS/TLS e APIs do sistema); reveja a chave se o app passar a usar criptografia própria.
 - Firebase: só o projeto de produção (`velor-82437`) é usado pela CI, com os apps Android e iOS `app.velor`.
 - Google Play Console: app `app.velor` criado, primeira versão enviada manualmente, Play App Signing ativo, lista de testadores do teste interno e service account convidada.
-- GitHub: executar `.github/scripts/setup-repo.sh` (label, environments e proteção da `main`).
+- GitHub: executar `.github/scripts/setup-repo.sh` (environments e proteção da `main`).
 
 ---
 

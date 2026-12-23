@@ -1,14 +1,17 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-source "$(dirname "$0")/runner-missing.sh"
-
 run_id="$1"
 max_attempts="${MAX_ATTEMPTS:-8}"
 run_url="repos/$GITHUB_REPOSITORY/actions/runs/$run_id"
 
 field() {
   gh api "$run_url" --jq "$1"
+}
+
+runner_missing() {
+  gh api "repos/$GITHUB_REPOSITORY/check-runs/$1/annotations" --jq '.[].message' \
+    | grep 'The job was not acquired by Runner of type hosted' > /dev/null
 }
 
 only_missing_runners() {

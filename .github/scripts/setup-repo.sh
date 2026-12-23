@@ -4,9 +4,6 @@ set -euo pipefail
 repo="${1:-$(gh repo view --json nameWithOwner --jq .nameWithOwner)}"
 enforce_admins="${ENFORCE_ADMINS:-true}"
 
-gh label create beta --repo "$repo" --color FBCA04 \
-  --description "Publish a beta build after merge" --force
-
 gh api -X PUT "repos/$repo/environments/beta" --silent
 
 if [[ -n "${PRODUCTION_REVIEWER:-}" ]]; then
