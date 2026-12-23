@@ -34,16 +34,18 @@ jobs:
               - '!.github/pull_request_template.md'
               - '!.github/dependabot.yml'
 
-  android:
-    name: Android
+  android-tests:
+    name: Android tests
     needs: changes
     if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    outputs:
+      coverage: ${{ steps.coverage.outputs.markdown }}
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup-build
-      - name: Unit tests and debug build
+      - name: Unit tests and coverage
         env:
           PACKAGES_READ_TOKEN: ${{ secrets.PACKAGES_READ_TOKEN }}
         run: >
@@ -51,7 +53,25 @@ jobs:
           --continue
           testAndroidHostTest
           :androidApp:testDevelopDebugUnitTest
-          :androidApp:assembleDevelopDebug
+          koverXmlReportAll
+          :koverHtmlReportAll
+      - name: Coverage summary
+        id: coverage
+        run: |
+          python3 -I .github/scripts/coverage-summary.py . > "$RUNNER_TEMP/coverage.md"
+          cat "$RUNNER_TEMP/coverage.md" >> "$GITHUB_STEP_SUMMARY"
+          delimiter="coverage-$(openssl rand -hex 16)"
+          {
+            echo "markdown<<$delimiter"
+            cat "$RUNNER_TEMP/coverage.md"
+            echo "$delimiter"
+          } >> "$GITHUB_OUTPUT"
+      - name: Upload coverage report
+        uses: actions/upload-artifact@v7
+        with:
+          name: coverage-report
+          path: kover/Velor
+          retention-days: 7
       - name: Upload test reports
         if: failure()
         uses: actions/upload-artifact@v7
@@ -60,6 +80,61 @@ jobs:
           path: |
             **/build/reports/tests
             **/build/test-results
+          retention-days: 7
+
+  coverage-comment:
+    name: Coverage comment
+    needs: android-tests
+    if: >
+      github.event_name == 'pull_request'
+      && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pull-requests: write
+    steps:
+      - name: Create or update the comment
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          COVERAGE: ${{ needs.android-tests.outputs.coverage }}
+        run: |
+          marker='<!-- velor-coverage -->'
+          printf '%s\n%s\n' "$marker" "$COVERAGE" > comment.md
+          id="$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$PR/comments" \
+            --jq ".[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$marker\"))) | .id" \
+            | head -n 1)"
+          if [[ -n "$id" ]]; then
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$id" -F body=@comment.md --silent
+          else
+            gh api -X POST "repos/$GITHUB_REPOSITORY/issues/$PR/comments" -F body=@comment.md --silent
+          fi
+
+  android-build:
+    name: Android build
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup-build
+      - name: Debug build, production release build and lint
+        env:
+          PACKAGES_READ_TOKEN: ${{ secrets.PACKAGES_READ_TOKEN }}
+        run: >
+          ./gradlew
+          --continue
+          :androidApp:assembleDevelopDebug
+          :androidApp:assembleProductionRelease
+          :androidApp:lintDevelopDebug
+      - name: Upload lint report
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: android-lint-report
+          path: androidApp/build/reports/lint-results-*
           retention-days: 7
 
   ios:
@@ -78,7 +153,7 @@ jobs:
           path: build/SourcePackages
           key: spm-${{ hashFiles('iosApp/iosApp.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved') }}
           restore-keys: spm-
-      - name: Kotlin iOS tests
+      - name: Kotlin iOS tests and common metadata
         env:
           PACKAGES_READ_TOKEN: ${{ secrets.PACKAGES_READ_TOKEN }}
         run: >
@@ -90,6 +165,10 @@ jobs:
           :core:database:iosSimulatorArm64Test
           :core:data:iosSimulatorArm64Test
           :core:security:iosSimulatorArm64Test
+          :core:database:compileMobileMainKotlinMetadata
+          :core:data:compileCommonMainKotlinMetadata
+          :core:data:compileMobileMainKotlinMetadata
+          :shared:compileCommonMainKotlinMetadata
       - name: Build Velor Dev for the simulator
         env:
           PACKAGES_READ_TOKEN: ${{ secrets.PACKAGES_READ_TOKEN }}
@@ -149,7 +228,7 @@ jobs:
   ci-ok:
     name: CI OK
     if: always()
-    needs: [changes, android, ios, web]
+    needs: [changes, android-tests, android-build, ios, web]
     runs-on: ubuntu-latest
     steps:
       - name: Check results

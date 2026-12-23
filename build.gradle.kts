@@ -7,6 +7,7 @@ import org.jetbrains.kotlin.gradle.targets.wasm.yarn.WasmYarnRootEnvSpec
 
 plugins {
     alias(libs.plugins.velor.kmp.library) apply false
+    alias(libs.plugins.velor.kover)
 }
 
 plugins.withType<WasmNodeJsPlugin> {

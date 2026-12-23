@@ -4,56 +4,124 @@ on:
   pull_request:
     types: [closed, labeled]
     branches: [main]
-
-concurrency:
-  group: beta
-  cancel-in-progress: false
+  workflow_dispatch:
+    inputs:
+      platform:
+        description: Platforms to deliver from the selected branch, without waiting for CI
+        type: choice
+        options: [android, ios, both]
+        default: android
+      notes:
+        description: Release notes (Android); defaults to the title of the last commit
+        type: string
+        required: false
 
 permissions:
   contents: read
 
 env:
-  MERGE_SHA: ${{ github.event.pull_request.merge_commit_sha }}
+  TARGET_SHA: ${{ github.event.pull_request.merge_commit_sha || github.sha }}
 
 jobs:
-  gate:
-    name: Wait for CI
+  plan:
+    name: Resolve request
     if: >
-      github.event.pull_request.merged == true
+      github.event_name == 'workflow_dispatch'
+      || (github.event.pull_request.merged == true
       && contains(github.event.pull_request.labels.*.name, 'beta')
-      && (github.event.action == 'closed' || github.event.label.name == 'beta')
+      && (github.event.action == 'closed' || github.event.label.name == 'beta'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      android: ${{ steps.plan.outputs.android }}
+      ios: ${{ steps.plan.outputs.ios }}
+    steps:
+      - name: Choose platforms
+        id: plan
+        env:
+          PLATFORM: ${{ inputs.platform || 'both' }}
+          IOS_ENABLED: ${{ vars.IOS_DELIVERY_ENABLED }}
+        run: |
+          android=false
+          ios=false
+          [[ "$PLATFORM" == "android" || "$PLATFORM" == "both" ]] && android=true
+          [[ "$PLATFORM" == "ios" || "$PLATFORM" == "both" ]] && ios=true
+          if [[ "$ios" == "true" && "$IOS_ENABLED" != "true" ]]; then
+            ios=false
+            message="iOS delivery is turned off (repository variable IOS_DELIVERY_ENABLED is not 'true')."
+            echo "$message" >> "$GITHUB_STEP_SUMMARY"
+            if [[ "$PLATFORM" == "ios" ]]; then
+              echo "::error::$message"
+              exit 1
+            fi
+            echo "::warning::$message"
+          fi
+          echo "android=$android" >> "$GITHUB_OUTPUT"
+          echo "ios=$ios" >> "$GITHUB_OUTPUT"
+
+  gate-android:
+    name: Wait for Android and Web checks
+    needs: plan
+    if: github.event_name == 'pull_request' && needs.plan.outputs.android == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 75
     permissions:
+      actions: read
       checks: read
-    steps:
-      - name: Wait for the CI OK check of the merge commit
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          for _ in $(seq 1 135); do
-            state="$(gh api "repos/$GITHUB_REPOSITORY/commits/$MERGE_SHA/check-runs?check_name=CI%20OK" \
-              --jq '.check_runs[0] | "\(.status) \(.conclusion)"')"
-            echo "CI OK: $state"
-            case "$state" in
-              "completed success") exit 0 ;;
-              "completed "*) echo "CI did not pass on $MERGE_SHA"; exit 1 ;;
-            esac
-            sleep 30
-          done
-          echo "Timed out waiting for CI on $MERGE_SHA"
-          exit 1
-
-  android:
-    name: Android to Google Play internal testing
-    needs: gate
-    runs-on: ubuntu-latest
-    environment: beta
-    timeout-minutes: 45
+      contents: read
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: ${{ env.MERGE_SHA }}
+          ref: ${{ env.TARGET_SHA }}
+          sparse-checkout: .github/scripts
+      - name: Wait for the checks of the merge commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          WAIT_SECONDS: '4000'
+        run: .github/scripts/wait-for-checks.sh "$TARGET_SHA" Changes "Android tests" "Android build" Web
+
+  gate-ios:
+    name: Wait for iOS checks
+    needs: plan
+    if: github.event_name == 'pull_request' && needs.plan.outputs.ios == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    permissions:
+      actions: read
+      checks: read
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.TARGET_SHA }}
+          sparse-checkout: .github/scripts
+      - name: Wait for the checks of the merge commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          WAIT_SECONDS: '14000'
+        run: .github/scripts/wait-for-checks.sh "$TARGET_SHA" Changes "Android tests" "Android build" Web iOS
+
+  android:
+    name: Android to Google Play internal testing
+    needs: [plan, gate-android]
+    if: >
+      !cancelled()
+      && needs.plan.outputs.android == 'true'
+      && (needs.gate-android.result == 'success'
+      || (needs.gate-android.result == 'skipped' && github.event_name == 'workflow_dispatch'))
+    runs-on: ubuntu-latest
+    environment: beta
+    timeout-minutes: 45
+    concurrency:
+      group: beta-android
+      cancel-in-progress: false
+    outputs:
+      version-name: ${{ steps.version.outputs.name }}
+      version-code: ${{ steps.version.outputs.code }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.TARGET_SHA }}
           fetch-depth: 0
       - uses: ./.github/actions/setup-build
         with:
@@ -61,6 +129,11 @@ jobs:
           resolve-version: 'true'
           android-keystore-base64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           google-services-base64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
+      - name: Expose version
+        id: version
+        run: |
+          echo "name=${VELOR_VERSION_NAME:-}" >> "$GITHUB_OUTPUT"
+          echo "code=$VELOR_VERSION_CODE" >> "$GITHUB_OUTPUT"
       - name: Publish
         env:
           VELOR_SIGNING_STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -74,21 +147,33 @@ jobs:
           VELOR_LEGAL_TERMS_VERSION_PROD: ${{ vars.VELOR_LEGAL_TERMS_VERSION_PROD }}
           VELOR_LEGAL_PRIVACY_URL_PROD: ${{ vars.VELOR_LEGAL_PRIVACY_URL_PROD }}
           VELOR_LEGAL_PRIVACY_VERSION_PROD: ${{ vars.VELOR_LEGAL_PRIVACY_VERSION_PROD }}
-          RELEASE_NOTES: ${{ github.event.pull_request.title }}
+          RELEASE_NOTES: ${{ inputs.notes || github.event.pull_request.title }}
           PACKAGES_READ_TOKEN: ${{ secrets.PACKAGES_READ_TOKEN }}
-        run: bundle exec fastlane android beta
+        run: |
+          export RELEASE_NOTES="${RELEASE_NOTES:-$(git log -1 --format=%s)}"
+          bundle exec fastlane android beta
 
   ios:
     name: iOS to TestFlight
-    needs: gate
-    if: vars.IOS_DELIVERY_ENABLED == 'true'
+    needs: [plan, gate-ios]
+    if: >
+      !cancelled()
+      && needs.plan.outputs.ios == 'true'
+      && (needs.gate-ios.result == 'success'
+      || (needs.gate-ios.result == 'skipped' && github.event_name == 'workflow_dispatch'))
     runs-on: macos-26
     environment: beta
     timeout-minutes: 90
+    concurrency:
+      group: beta-ios
+      cancel-in-progress: false
+    outputs:
+      version-name: ${{ steps.version.outputs.name }}
+      version-code: ${{ steps.version.outputs.code }}
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: ${{ env.MERGE_SHA }}
+          ref: ${{ env.TARGET_SHA }}
           fetch-depth: 0
       - uses: ./.github/actions/setup-build
         with:
@@ -96,6 +181,11 @@ jobs:
           ruby: 'true'
           resolve-version: 'true'
           firebase-plist-base64: ${{ secrets.GOOGLE_SERVICE_INFO_PLIST_BASE64 }}
+      - name: Expose version
+        id: version
+        run: |
+          echo "name=${VELOR_VERSION_NAME:-}" >> "$GITHUB_OUTPUT"
+          echo "code=$VELOR_VERSION_CODE" >> "$GITHUB_OUTPUT"
       - name: Upload to TestFlight
         env:
           IOS_TEAM_ID: ${{ vars.IOS_TEAM_ID }}
@@ -112,3 +202,68 @@ jobs:
           VELOR_LEGAL_PRIVACY_VERSION_PROD: ${{ vars.VELOR_LEGAL_PRIVACY_VERSION_PROD }}
           PACKAGES_READ_TOKEN: ${{ secrets.PACKAGES_READ_TOKEN }}
         run: bundle exec fastlane ios beta
+
+  report:
+    name: Delivery report
+    needs: [plan, gate-android, gate-ios, android, ios]
+    if: always() && needs.plan.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - name: Report on the run summary and on the pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          ANDROID_REQUESTED: ${{ needs.plan.outputs.android }}
+          ANDROID_RESULT: ${{ needs.android.result }}
+          ANDROID_VERSION: ${{ needs.android.outputs.version-name }}
+          ANDROID_CODE: ${{ needs.android.outputs.version-code }}
+          IOS_REQUESTED: ${{ needs.plan.outputs.ios }}
+          IOS_RESULT: ${{ needs.ios.result }}
+          IOS_VERSION: ${{ needs.ios.outputs.version-name }}
+          IOS_CODE: ${{ needs.ios.outputs.version-code }}
+        run: |
+          marker="<!-- velor-delivery:$GITHUB_RUN_ID -->"
+          row() {
+            local status="failed"
+            [[ "$2" == "success" ]] && status="delivered"
+            [[ "$2" == "skipped" ]] && status="not delivered (checks did not pass)"
+            [[ "$2" == "cancelled" ]] && status="cancelled"
+            echo "| $1 | $status | ${3:-default} | ${4:--} |"
+          }
+          {
+            echo "$marker"
+            echo "### Beta delivery of ${TARGET_SHA:0:8}"
+            echo
+            echo "| Platform | Result | Version | Build |"
+            echo "| --- | --- | --- | --- |"
+            if [[ "$ANDROID_REQUESTED" == "true" ]]; then
+              row Android "$ANDROID_RESULT" "$ANDROID_VERSION" "$ANDROID_CODE"
+            fi
+            if [[ "$IOS_REQUESTED" == "true" ]]; then
+              row iOS "$IOS_RESULT" "$IOS_VERSION" "$IOS_CODE"
+            fi
+            echo
+            echo "[Workflow run]($RUN_URL)"
+          } > report.md
+          cat report.md >> "$GITHUB_STEP_SUMMARY"
+          if [[ -z "$PR" ]]; then
+            PR="$(gh api "repos/$GITHUB_REPOSITORY/commits/$TARGET_SHA/pulls" \
+              --jq '([.[] | select(.state == "open")] + .)[0].number // empty')"
+          fi
+          if [[ -z "$PR" ]]; then
+            echo "No pull request is linked to $TARGET_SHA"
+            exit 0
+          fi
+          id="$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$PR/comments" \
+            --jq ".[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$marker\"))) | .id" \
+            | head -n 1)"
+          if [[ -n "$id" ]]; then
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$id" -F body=@report.md --silent
+          else
+            gh api -X POST "repos/$GITHUB_REPOSITORY/issues/$PR/comments" -F body=@report.md --silent
+          fi

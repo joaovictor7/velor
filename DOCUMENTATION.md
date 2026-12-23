@@ -492,7 +492,12 @@ A fase "Compile Kotlin Framework" executa `:shared:embedAndSignAppleFrameworkFor
   ```
   O alvo `wasmJs` usa `kotlin-js-store/` (lockfile do Yarn) versionado.
 - Testes de ida e volta do `SavedStateConfiguration` rodam em `iosTest` (o host test Android sem Robolectric falha em `Bundle`).
-- **Cobertura**: `velor.kover` gera HTML em `kover/<módulo>`; o `androidApp` usa a variante fixa `developDebug`.
+- **Cobertura**: `velor.kover` gera HTML por módulo em `kover/<módulo>` (`koverHtmlReport`; o `androidApp` usa a variante fixa `developDebug`, `koverHtmlReportAll`). A raiz também aplica o plugin e agrega, na variante `all`, todos os módulos que o aplicam (testes no host Android; `core:testing` e `webApp` ficam fora):
+  ```bash
+  ./gradlew :koverHtmlReportAll :koverXmlReportAll   # total: kover/Velor e build/reports/kover/reportAll.xml
+  ./gradlew koverXmlReportAll                        # total e um XML por módulo
+  ```
+  Não há porcentagem mínima. Na CI, o total e a tabela por módulo aparecem no resumo do job e num único comentário do PR, atualizado a cada execução (só PRs do próprio repositório); o HTML fica no artefato `coverage-report` por 7 dias. A linha de cada módulo considera só os testes dele; o total considera todos.
 
 ---
 
@@ -542,18 +547,32 @@ GitHub Actions + fastlane. Nada de segredo é versionado: tudo chega por GitHub 
 
 | Evento | Workflow | O que faz |
 |---|---|---|
-| Pull request para `main` | `ci.yml` | Android (`testAndroidHostTest` de todos os módulos, `testDevelopDebugUnitTest` e `assembleDevelopDebug`), iOS (`iosSimulatorArm64Test` de `shared`, `core:router`, `core:domain`, `core:database` e `core:data`, onde rodam as migrações do banco, + `xcodebuild` do "Velor Dev" para o simulador, sem assinatura) e Web (`wasmJsBrowserDistribution` + `wasmJsBrowserTest` dos módulos com teste próprio da web, com o Chrome do runner). Cada job roda o Gradle com `--continue`, para mostrar todas as falhas de uma vez. O banco com SQLCipher no Android não roda na CI: exige aparelho ou emulador. |
+| Pull request para `main` | `ci.yml` | **Android tests** (`testAndroidHostTest` de todos os módulos, `testDevelopDebugUnitTest` e cobertura Kover), **Android build** (`assembleDevelopDebug`, `assembleProductionRelease` com R8, sem segredos nem envio de mapping, e `lintDevelopDebug`), **iOS** (`iosSimulatorArm64Test` de `shared`, `core:router`, `core:domain`, `core:database`, `core:data` e `core:security`, onde rodam as migrações do banco, os metadados comuns de `core:database`, `core:data` e `shared`, e o `xcodebuild` do "Velor Dev" para o simulador, sem assinatura) e **Web** (`wasmJsBrowserDistribution` + `wasmJsBrowserTest` dos módulos com teste próprio da web, com o Chrome do runner). Cada job roda o Gradle com `--continue`, para mostrar todas as falhas de uma vez. Os metadados comuns rodam no job do iOS porque no Linux os alvos iOS ficam desligados e a tarefa poderia ser pulada sem aviso. O banco com SQLCipher no Android não roda na CI: exige aparelho ou emulador. |
 | Push/merge na `main` | `ci.yml` | Os mesmos jobs. Não publica nada. |
-| PR **mergeado** na `main` com o label `beta` | `beta.yml` | Espera o check `CI OK` do commit de merge ficar verde (falha se não passar ou em 67 minutos) e publica o beta desse commit: Android production (AAB assinado) no teste interno do Google Play e iOS "Velor" (Release-Production) no TestFlight. |
+| PR **mergeado** na `main` com o label `beta` | `beta.yml` | Publica o beta do commit de merge: Android production (AAB assinado) no teste interno do Google Play, depois que `Android tests`, `Android build` e `Web` passam; iOS "Velor" (Release-Production) no TestFlight, depois que passam também os do iOS. O Android não espera o iOS. |
+| Manual (Actions > Beta > Run workflow) | `beta.yml` | Publica a branch escolhida **sem esperar a CI**, para testar antes de mesclar. Entradas: `platform` (`android`, padrão, `ios` ou `both`) e `notes` (novidades do Android; vazio usa o título do último commit). |
+| Fim de uma execução de `CI` ou `Beta` que falhou | `retry-missing-runner.yml` | Repete os jobs que o GitHub não conseguiu entregar a um runner (abaixo). |
 | Tag `v*` (ex.: `v1.2.3`) | `release.yml` | Valida a tag (`vX.Y.Z` e commit na `main`), pede aprovação do environment `production` e publica o Android production (AAB) na trilha do Google Play definida em `PLAY_TRACK` (padrão `internal`) e o iOS production no App Store Connect, sem enviar para revisão. |
 
 Detalhes:
 - **Merge só com CI verde**: o `ci.yml` sempre roda; um job `Changes` (dorny/paths-filter) pula os jobs pesados quando o PR só altera `*.md`, e o job agregador `CI OK` passa nesse caso. A proteção da `main` exige o check `CI OK`, PR e branch atualizada (veja "Configurar o repositório").
-- **Beta por label**: o label `beta` pode ser posto antes do merge (o beta sai no merge) ou depois (o beta sai ao pôr o label). Outros labels não disparam nada. O workflow usa `pull_request` (o GitHub bloqueia `pull_request_target` em repositório público): só PRs do próprio repositório publicam beta, pois PRs de fork não recebem segredos. O checkout é do commit de merge (já na `main`). Como o `ref` da execução é o do PR, não restrinja o environment `beta` a branches. Quem pode pôr label (triage ou superior) pode disparar um beta.
-- PRs cancelam execuções antigas do mesmo PR. Beta e release nunca são cancelados (`concurrency` em fila).
+- **Beta por label**: o label `beta` pode ser posto antes do merge (o beta sai no merge) ou depois (o beta sai ao pôr o label). Outros labels não disparam nada. O workflow usa `pull_request` (o GitHub bloqueia `pull_request_target` em repositório público): só PRs do próprio repositório publicam beta, pois PRs de fork não recebem segredos. O checkout é do commit de merge (já na `main`). Como o `ref` da execução é o do PR ou a branch escolhida no disparo manual, não restrinja o environment `beta` a branches. Quem pode pôr label (triage ou superior) pode disparar um beta; o disparo manual exige permissão de escrita e roda o código e o workflow da branch escolhida com os segredos do beta.
+- **Espera dos checks** (`wait-for-checks.sh`): cada plataforma espera os seus jobs no commit de merge; jobs pulados (só documentação) contam como aprovados. Um job sem runner não derruba a espera enquanto ainda houver nova tentativa. Limite de 67 minutos no Android e de 4 horas no iOS.
+- **iOS desligado**: sem `IOS_DELIVERY_ENABLED=true`, pedir só `ios` no disparo manual falha com a explicação; `both` e o label publicam o Android e avisam no resumo.
+- **Aviso de entrega**: ao fim do beta, com sucesso ou falha, um comentário no PR ligado ao commit (e o resumo da execução) traz plataforma, versão, código e link. Reexecuções atualizam o mesmo comentário. Sem PR ligado à branch, fica só o resumo.
+- **Falta de Mac**: quando todos os jobs com falha (fora o `CI OK`) não executaram nenhum passo e têm a anotação "The job was not acquired by Runner of type hosted", o `retry-missing-runner.yml` espera 2 minutos e reexecuta só os jobs falhos, até 8 tentativas; havendo qualquer falha real, não faz nada. Ele acompanha a execução em laço, porque eventos criados com o `GITHUB_TOKEN` não disparam novos workflows, e não insiste numa execução de PR já substituída por outra. Como todo `workflow_run`, só vale depois de estar na `main`.
+- PRs cancelam execuções antigas do mesmo PR. Beta e release não cancelam publicação em andamento (`concurrency` em fila, no beta uma por plataforma; o GitHub mantém só a mais recente na fila).
 - Runners: `ubuntu-latest` (Android e Web) e `macos-26` (iOS) com Xcode 26.6 (fixado na action `setup-build`, que o seleciona com `xcode: 'true'`). Os minutos de macOS são gratuitos em repositório público.
 - Os passos repetidos de beta e release (Xcode, Ruby, versão, credenciais Android e plist do Firebase) ficam na action local `setup-build`, com entradas opcionais; o `GITHUB_ACTOR` já vem do runner e não é repassado nos passos.
 - Caches: Gradle (`gradle/actions/setup-gradle`, gravação só na `main`), `~/.konan` e pacotes SwiftPM (`build/SourcePackages`).
+
+### Dependabot
+
+`.github/dependabot.yml` verifica Gradle, GitHub Actions e Bundler toda semana e agrupa as atualizações pequenas (minor e patch; nas Actions, todas) num PR por ecossistema. O contrato do BFF vem do GitHub Packages, então o Dependabot precisa do **seu próprio** segredo, com o mesmo nome, usado tanto na resolução das versões quanto na CI dos PRs dele:
+
+```bash
+gh secret set PACKAGES_READ_TOKEN --app dependabot --repo joaovictor7/velor
+```
 
 ### Versionamento
 
@@ -620,7 +639,7 @@ Os segredos ficam nos environments (não no repositório) para que workflows de 
 | `GOOGLE_SERVICES_JSON_BASE64` | beta, production | `google-services.json` do app `app.velor` (Firebase de produção) em base64; escrito em `androidApp/src/production/`. Obrigatório para as entregas Android. |
 | `GOOGLE_SERVICE_INFO_PLIST_BASE64` | beta, production | `GoogleService-Info.plist` do app iOS de produção em base64; escrito em `iosApp/Firebase/production/`. Opcional. |
 | `PLAY_SERVICE_ACCOUNT_JSON` | beta, production | Conteúdo JSON de uma service account criada no Google Cloud (com a Google Play Android Developer API habilitada) e convidada no Play Console em **Users and permissions**, com permissão de release no app. |
-| `PACKAGES_READ_TOKEN` | repositório | Token classic com `read:packages` para o contrato do BFF (seção 18). |
+| `PACKAGES_READ_TOKEN` | repositório (Actions e Dependabot) | Token classic com `read:packages` para o contrato do BFF (seção 18). O Gradle autentica com `gpr.user`/`gpr.key` ou `GITHUB_ACTOR`/`PACKAGES_READ_TOKEN`. |
 | `ASC_KEY_BASE64` | beta, production | Chave `.p8` da App Store Connect API em base64 (`base64 -i AuthKey_XXXX.p8`). Gere em App Store Connect > Users and Access > Integrations, com o papel **Admin** (exigido para o Xcode criar o certificado de distribuição gerenciado na nuvem). |
 | `IOS_DIST_CERT_BASE64` | beta, production | Opcional. Certificado "Apple Distribution" `.p12` em base64. Só use se a assinatura automática pela chave da API não bastar. |
 | `IOS_DIST_CERT_PASSWORD` | beta, production | Senha do `.p12` (obrigatória se `IOS_DIST_CERT_BASE64` existir). |
