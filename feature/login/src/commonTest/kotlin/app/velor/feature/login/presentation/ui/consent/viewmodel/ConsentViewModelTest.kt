@@ -164,7 +164,7 @@ class ConsentViewModelTest : BaseTest() {
     @Test
     fun `GIVEN an unexpected failure WHEN accepting THEN the generic message shows`() = runTest {
         val viewModel = viewModel()
-        everySuspend { consents.accept(any()) } throws AuthError.ServiceUnavailable()
+        everySuspend { consents.accept(any()) } throws AuthError.Unknown(null)
 
         viewModel.accept()
 

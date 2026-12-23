@@ -16,6 +16,12 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
@@ -72,7 +78,7 @@ internal fun SignInScreen(
         derivedStateOf { email.text.toString().isValidEmail() && password.text.isNotEmpty() }
     }
     val submit = {
-        if (canSubmit && !uiState.isLoading) {
+        if (canSubmit && !uiState.isBusy) {
             onExecuteIntent(SignInIntent.SignIn(email.text.toString(), password.text.toString()))
         }
     }
@@ -112,7 +118,7 @@ internal fun SignInScreen(
             TextField(
                 modifier = Modifier.fillMaxWidth().then(fieldModifier),
                 state = email,
-                enabled = !uiState.isLoading,
+                enabled = !uiState.isBusy,
                 isError = hasError,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Next),
             )
@@ -125,7 +131,7 @@ internal fun SignInScreen(
             PasswordTextField(
                 modifier = Modifier.fillMaxWidth().then(fieldModifier),
                 state = password,
-                enabled = !uiState.isLoading,
+                enabled = !uiState.isBusy,
                 isError = hasError,
                 onKeyboardAction = KeyboardActionHandler { submit() },
             )
@@ -135,15 +141,23 @@ internal fun SignInScreen(
             modifier = Modifier.fillMaxWidth(),
             text = stringResource(Res.string.login_sign_in_button),
             size = ButtonSize.Large,
-            enabled = canSubmit,
+            enabled = canSubmit && !uiState.isSendingReset,
             loading = uiState.isLoading,
             onClick = { submit() },
         )
+        val forgotPasswordText = stringResource(Res.string.login_forgot_password)
         Button(
-            modifier = Modifier.fillMaxWidth(),
-            text = stringResource(Res.string.login_forgot_password),
+            modifier = Modifier.fillMaxWidth().semantics {
+                if (uiState.isSendingReset) {
+                    contentDescription = forgotPasswordText
+                    progressBarRangeInfo = ProgressBarRangeInfo.Indeterminate
+                    liveRegion = LiveRegionMode.Polite
+                }
+            },
+            text = forgotPasswordText,
             variant = ButtonVariant.GhostMuted,
             enabled = !uiState.isLoading,
+            loading = uiState.isSendingReset,
             onClick = { onExecuteIntent(SignInIntent.ForgotPassword(email.text.toString())) },
         )
     }
@@ -153,7 +167,9 @@ internal fun SignInScreen(
 private fun SignInError.message(): String = when (this) {
     is SignInError.InvalidCredentials -> stringResource(Res.string.login_error_invalid_credentials)
     is SignInError.Network -> stringResource(Res.string.login_error_network)
-    is SignInError.EndpointNotConfigured -> stringResource(Res.string.login_error_endpoint_not_configured)
+    is SignInError.EndpointNotConfigured,
+    is SignInError.ServiceUnavailable,
+    -> stringResource(Res.string.login_error_endpoint_not_configured)
     is SignInError.TooManyRequests ->
         if (retryAfterSeconds != null) {
             stringResource(Res.string.login_error_too_many_requests_seconds, retryAfterSeconds)

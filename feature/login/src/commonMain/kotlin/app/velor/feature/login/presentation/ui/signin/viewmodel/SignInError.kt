@@ -5,5 +5,6 @@ internal sealed interface SignInError {
     data object Network : SignInError
     data object EndpointNotConfigured : SignInError
     data class TooManyRequests(val retryAfterSeconds: Int?) : SignInError
+    data object ServiceUnavailable : SignInError
     data object Unknown : SignInError
 }

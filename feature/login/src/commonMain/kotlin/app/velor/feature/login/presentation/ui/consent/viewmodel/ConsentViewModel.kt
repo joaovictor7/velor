@@ -96,6 +96,7 @@ internal class ConsentViewModel(
             is AuthError.TooManyRequests ->
                 error.retryAfterSeconds?.let { LoginMessage.TooManyRequestsWait(it) } ?: LoginMessage.TooManyRequests
             is AuthError.Network -> LoginMessage.NetworkError
+            is AuthError.ServiceUnavailable -> LoginMessage.ServiceUnavailable
             else -> LoginMessage.UnknownError
         }
         messenger.show(message)

@@ -310,11 +310,16 @@ O provedor só é instalado na primeira chamada ao BFF. Por isso, **não** ative
 
 O token de depuração é um **segredo**: quem o tiver passa pela verificação sem um aparelho íntegro. Não o commite nem o cole em PR, card, chat ou log compartilhado, e apague-o no mesmo menu se ele vazar. Se o logcat mostrar um token diferente do cadastrado (por exemplo, em outro aparelho ou após uma reinstalação), cadastre o novo.
 
-**Configuração de `production`** (projeto `velor-82437`, app `app.velor`)
+**Configuração de `production`** (projeto `velor-82437`, app `app.velor`). Cobre o App Check (Play Integrity) e o login com Google, e depende da primeira versão já enviada à Play (seção 17), porque é ela que cria a chave de assinatura do app.
 
-1. Na [Play Console](https://play.google.com/console), com o app criado, abra **Protected with Play** e, em **Play Integrity API**, use **Link Cloud project** para vincular o projeto `velor-82437` (o guia do Firebase chama o caminho de **Release > App integrity**). É preciso ser proprietário (Owner) do projeto, diretamente e não só por um grupo.
-2. Copie o SHA-256 do **certificado da chave de assinatura do app** (a chave que o Google guarda), em **Protected with Play > Play Store protection > Manage Play app signing**. **Não** é o da chave de upload nem o do keystore local, porque a Play reassina o app.
-3. No console do Firebase, no projeto `velor-82437`, abra **Security > App Check > Apps**, registre o app `app.velor` com o provedor **Play Integrity** e informe esse SHA-256. O TTL do token é de 1 hora por padrão.
+1. Na [Play Console](https://play.google.com/console), abra **Protected with Play** e, em **Play Integrity API**, use **Link Cloud project** para vincular o projeto `velor-82437` (o guia do Firebase chama o caminho de **Release > App integrity**). É preciso ser proprietário (Owner) do projeto, diretamente e não só por um grupo.
+2. Em **Protected with Play > Play Store protection > Manage Play app signing**, copie o SHA-1 e o SHA-256 dos **dois** certificados: o da **chave de assinatura do app** (a que o Google guarda) e o da **chave de upload**.
+3. No console do Firebase, em **Project settings > Your apps > app.velor**, cadastre as quatro impressões (**Add fingerprint**). O login com Google depende delas.
+4. Em **Authentication > Sign-in method**, habilite o provedor **Google**.
+5. Em **Security > App Check > Apps**, registre o app `app.velor` com o provedor **Play Integrity**, informando o SHA-256 da **chave de assinatura do app** (a Play reassina o app; o da chave de upload não serve aqui). O TTL do token é de 1 hora por padrão.
+6. Baixe de novo o `google-services.json` (depois dos passos 3 e 4) e atualize o secret `GOOGLE_SERVICES_JSON_BASE64` nos environments `beta` e `production`.
+7. Copie o **client ID web** do provedor Google para a variável `VELOR_GOOGLE_WEB_CLIENT_ID_PROD` (iOS e Web; o Android o lê do `google-services.json`).
+8. Informe ao BFF de produção os App IDs do `velor-82437` (**Project settings > Your apps**, formato `1:123:android:abc`) dos apps cujo App Check ele deve aceitar.
 
 Com as opções avançadas padrão, o app precisa ser reconhecido pela Play (`PLAY_RECOGNIZED`): builds de `production` instalados por fora da Play (gerados localmente ou pela CI) não recebem token. Teste por uma faixa de teste da Play (por exemplo, o teste interno). A cota padrão da Play Integrity é de 10.000 requisições por dia.
 
@@ -520,7 +525,7 @@ Se algo faltar, o build avisa quais itens estão ausentes e gera o release sem a
 
 - **Firebase** (plano Spark, feito): projeto de produção `velor-82437` (apps Android e iOS `app.velor` e Web "Velor Web") e projeto de develop `velor-dev-app` (apps Android e iOS `app.velor.develop` e Web "Velor Dev Web"), ambos com Google Analytics ligado. Configs locais (não versionadas) já baixadas: `androidApp/src/develop/google-services.json`, `iosApp/Firebase/develop/GoogleService-Info.plist` e `iosApp/Firebase/production/GoogleService-Info.plist`; o `google-services.json` de produção chega pela CI em `androidApp/src/production/` (secret `GOOGLE_SERVICES_JSON_BASE64`) e o plist de produção, pelo secret `GOOGLE_SERVICE_INFO_PLIST_BASE64` já cadastrado. Web: `~/.gradle/gradle.properties` com as propriedades `velor.firebase.web.*` do app Web de develop; para build Web de produção, passe as do app Web de produção com `-P` (seção 10).
 - **iOS**: Team ID em `Local.xcconfig` (pendente, depende da conta Apple Developer); App IDs na Apple Developer com Background Modes; ícones reais em `Assets.xcassets` (`AppIcon` e `AppIcon-Develop`); o `GoogleService-Info.plist` por configuração já está em `iosApp/Firebase/<develop|production>/` (o build phase copia o do `VELOR_ENVIRONMENT`); falta o script de upload de dSYM do Crashlytics.
-- **Android**: ícones do launcher e do Play Store; Play Console; keystore de release e senhas (seção 14).
+- **Android**: ícones do launcher e do Play Store; Play Console (seção 17); keystore de release e senhas (seção 14); cadastro de produção no `velor-82437` (seção 10, "App Check (Android)").
 - **Web**: hospedagem e CORS do backend para a origem publicada.
 - **Backend**: ambientes `develop` e `production` correspondentes aos do app.
 - **CI/CD**: itens da seção 17.
@@ -537,8 +542,8 @@ GitHub Actions + fastlane. Nada de segredo é versionado: tudo chega por GitHub 
 |---|---|---|
 | Pull request para `main` | `ci.yml` | Android (`testAndroidHostTest` de todos os módulos, `testDevelopDebugUnitTest` e `assembleDevelopDebug`), iOS (`iosSimulatorArm64Test` de `shared`, `core:router`, `core:domain`, `core:database` e `core:data`, onde rodam as migrações do banco, + `xcodebuild` do "Velor Dev" para o simulador, sem assinatura) e Web (`wasmJsBrowserDistribution` + `wasmJsBrowserTest` dos módulos com teste próprio da web, com o Chrome do runner). Cada job roda o Gradle com `--continue`, para mostrar todas as falhas de uma vez. O banco com SQLCipher no Android não roda na CI: exige aparelho ou emulador. |
 | Push/merge na `main` | `ci.yml` | Os mesmos jobs. Não publica nada. |
-| PR **mergeado** na `main` com o label `beta` | `beta.yml` | Espera o check `CI OK` do commit de merge ficar verde (falha se não passar ou em 67 minutos) e publica o beta desse commit: Android production (APK release assinado) no Firebase App Distribution e iOS "Velor" (Release-Production) no TestFlight. |
-| Tag `v*` (ex.: `v1.2.3`) | `release.yml` | Valida a tag (`vX.Y.Z` e commit na `main`), pede aprovação do environment `production` e publica o Android production (AAB) no Google Play e o iOS production no App Store Connect, sem enviar para revisão. |
+| PR **mergeado** na `main` com o label `beta` | `beta.yml` | Espera o check `CI OK` do commit de merge ficar verde (falha se não passar ou em 67 minutos) e publica o beta desse commit: Android production (AAB assinado) no teste interno do Google Play e iOS "Velor" (Release-Production) no TestFlight. |
+| Tag `v*` (ex.: `v1.2.3`) | `release.yml` | Valida a tag (`vX.Y.Z` e commit na `main`), pede aprovação do environment `production` e publica o Android production (AAB) na trilha do Google Play definida em `PLAY_TRACK` (padrão `internal`) e o iOS production no App Store Connect, sem enviar para revisão. |
 
 Detalhes:
 - **Merge só com CI verde**: o `ci.yml` sempre roda; um job `Changes` (dorny/paths-filter) pula os jobs pesados quando o PR só altera `*.md`, e o job agregador `CI OK` passa nesse caso. A proteção da `main` exige o check `CI OK`, PR e branch atualizada (veja "Configurar o repositório").
@@ -554,7 +559,7 @@ Detalhes:
 - `VELOR_VERSION_NAME`: numa tag `v1.2.3` vale `1.2.3`. No beta vale a **próxima versão de correção** da última tag `v*` (última `v1.2.3` gera beta `1.2.4`), porque o App Store Connect fecha a versão já lançada para novos builds; sem tag, vale o padrão do `AppConfig` (`1.0.0`).
 - `VELOR_VERSION_CODE` (Android `versionCode`, iOS `CURRENT_PROJECT_VERSION`): minutos desde a época Unix. É um número único e crescente entre beta e release, que compartilham o mesmo app nas lojas (um contador por workflow colidiria). Reexecutar um job gera um código novo.
 - O Web usa o mesmo `versionName`/`versionCode` no `WebBuildConfig`.
-- O APK de beta é assinado com a chave de upload, não com a do Play App Signing: quem tiver a versão da loja instalada precisa desinstalá-la antes de instalar o beta.
+- O beta vai pelo teste interno do Google Play, e não por APK avulso, porque o App Check com Play Integrity só atesta apps instalados pela Play.
 
 ### Criar uma release
 
@@ -564,7 +569,21 @@ git tag v1.2.3
 git push origin v1.2.3
 ```
 
-Depois aprove o deploy em Actions > Release (environment `production`). Um clique aprova Android e iOS. Com `PLAY_TRACK=production` e `PLAY_ROLLOUT=0.1`, o Android sai em rollout de 10%; a promoção para 100% e o envio do iOS para revisão são feitos nos consoles.
+Depois aprove o deploy em Actions > Release (environment `production`). Um clique aprova Android e iOS. A promoção para 100% e o envio do iOS para revisão são feitos nos consoles.
+
+### Trilhas do Google Play
+
+A passagem é feita pela variável `PLAY_TRACK` (e `PLAY_ROLLOUT`) do environment `production`:
+
+1. **Teste interno** (padrão, sem variável): vale enquanto a conta não tem acesso à produção. A release pode ser promovida no console para outra trilha.
+2. **Teste fechado**: `PLAY_TRACK=alpha` (nome da trilha fechada padrão na API; para uma trilha criada por você, use o nome dela). Contas pessoais novas precisam de um teste fechado com ao menos 12 testadores por 14 dias seguidos antes de pedir o acesso à produção.
+3. **Produção**: com o acesso concedido, `PLAY_TRACK=production` e `PLAY_ROLLOUT=0.1` (10%). A primeira versão em produção não admite rollout parcial: publique-a sem `PLAY_ROLLOUT` e use-o nas atualizações.
+
+Enquanto o app não estiver publicado (rascunho no console), a API pode recusar a release com "Only releases with status draft may be created on draft app". Nesse caso, defina `PLAY_RELEASE_STATUS=draft` (beta e production), lance o rascunho pelo console e apague a variável depois que o app for publicado. Não combine `draft` com `PLAY_ROLLOUT`.
+
+### Valores de produção
+
+Beta e release recebem os valores de produção por Variables, com os mesmos nomes das variáveis de ambiente lidas pelo Gradle. Antes de compilar, o fastlane exige `VELOR_BFF_PROD_URL` com `https` e host público, recusa links de Termos e Privacidade que não sejam `https` (obrigatórios na release; opcionais no beta e na lane `bundle`) e, no Android, exige o `google-services.json` de produção. A validação fica no fastlane, e não no Gradle, para não afetar builds de develop, PR e IDE. No Android, o fastlane repassa os valores ao Gradle como `-P`, que têm precedência sobre `gradle.properties` e `local.properties` da máquina.
 
 ### Configurar o repositório
 
@@ -583,7 +602,7 @@ Os checks só podem ser exigidos depois que o `CI OK` rodou ao menos uma vez no 
 
 ### Environments
 
-- `beta`: sem revisores. Guarda os segredos de distribuição do beta (sem as credenciais do Play).
+- `beta`: sem revisores. Guarda os segredos de distribuição do beta, inclusive o do Play.
 - `production`: **required reviewers**. Guarda os segredos de release, inclusive o do Play.
 
 Os segredos ficam nos environments (não no repositório) para que workflows de PR não os enxerguem. Os valores compartilhados (keystore, App Store Connect, config do Firebase de produção) são cadastrados nos dois.
@@ -596,10 +615,10 @@ Os segredos ficam nos environments (não no repositório) para que workflows de 
 | `ANDROID_KEYSTORE_PASSWORD` | beta, production | Senha do keystore (`VELOR_SIGNING_STORE_PASSWORD`). |
 | `ANDROID_KEY_ALIAS` | beta, production | Alias da chave (`VELOR_SIGNING_KEY_ALIAS`). |
 | `ANDROID_KEY_PASSWORD` | beta, production | Senha da chave (`VELOR_SIGNING_KEY_PASSWORD`). |
-| `GOOGLE_SERVICES_JSON_BASE64` | beta, production | `google-services.json` do app `app.velor` (Firebase de produção) em base64; escrito em `androidApp/src/production/`. Opcional: sem ele o build sai sem Firebase. |
+| `GOOGLE_SERVICES_JSON_BASE64` | beta, production | `google-services.json` do app `app.velor` (Firebase de produção) em base64; escrito em `androidApp/src/production/`. Obrigatório para as entregas Android. |
 | `GOOGLE_SERVICE_INFO_PLIST_BASE64` | beta, production | `GoogleService-Info.plist` do app iOS de produção em base64; escrito em `iosApp/Firebase/production/`. Opcional. |
-| `FIREBASE_SERVICE_ACCOUNT_JSON` | beta | Conteúdo JSON de uma service account com o papel "Firebase App Distribution Admin" no projeto `velor-82437`. |
-| `PLAY_SERVICE_ACCOUNT_JSON` | production | Conteúdo JSON da service account com acesso ao app no Play Console (Users and permissions, permissão de release; a API Google Play Android Developer precisa estar habilitada no projeto do Cloud). |
+| `PLAY_SERVICE_ACCOUNT_JSON` | beta, production | Conteúdo JSON de uma service account criada no Google Cloud (com a Google Play Android Developer API habilitada) e convidada no Play Console em **Users and permissions**, com permissão de release no app. |
+| `PACKAGES_READ_TOKEN` | repositório | Token classic com `read:packages` para o contrato do BFF (seção 18). |
 | `ASC_KEY_BASE64` | beta, production | Chave `.p8` da App Store Connect API em base64 (`base64 -i AuthKey_XXXX.p8`). Gere em App Store Connect > Users and Access > Integrations, com o papel **Admin** (exigido para o Xcode criar o certificado de distribuição gerenciado na nuvem). |
 | `IOS_DIST_CERT_BASE64` | beta, production | Opcional. Certificado "Apple Distribution" `.p12` em base64. Só use se a assinatura automática pela chave da API não bastar. |
 | `IOS_DIST_CERT_PASSWORD` | beta, production | Senha do `.p12` (obrigatória se `IOS_DIST_CERT_BASE64` existir). |
@@ -611,11 +630,18 @@ Os segredos ficam nos environments (não no repositório) para que workflows de 
 | `IOS_TEAM_ID` | beta, production | Team ID da Apple (10 caracteres); escrito em `iosApp/Configuration/Local.xcconfig` no runner. |
 | `ASC_KEY_ID` | beta, production | ID da chave da API do App Store Connect. |
 | `ASC_ISSUER_ID` | beta, production | Issuer ID da API do App Store Connect. |
-| `FIREBASE_APP_ID_ANDROID` | beta | ID do app Android `app.velor` no Firebase (`1:123:android:abc`). |
-| `FIREBASE_TESTER_GROUPS` | beta | Opcional. Grupos de testadores (aliases separados por vírgula). |
-| `PLAY_TRACK` | production | Trilha do Google Play. Padrão no workflow: `production`; use `internal` enquanto o app não estiver publicado. |
+| `PLAY_TRACK` | production | Opcional. Trilha do Google Play da release; padrão `internal`. O beta usa sempre `internal`. |
 | `PLAY_ROLLOUT` | production | Opcional. Fração do rollout (ex.: `0.1`). Vazio = 100%. |
+| `PLAY_RELEASE_STATUS` | beta, production | Opcional. `draft` enquanto o app não for publicado, se a API exigir; vazio = `completed`. |
+| `VELOR_BFF_PROD_URL` | repositório | **Obrigatória.** URL `https` do BFF de produção. |
+| `VELOR_LEGAL_TERMS_URL_PROD` | repositório | Link `https` dos Termos. Obrigatório na release; opcional no beta. |
+| `VELOR_LEGAL_PRIVACY_URL_PROD` | repositório | Link `https` da Política de Privacidade. Obrigatório na release; opcional no beta. |
+| `VELOR_LEGAL_TERMS_VERSION_PROD` | repositório | Opcional. Versão dos Termos vigente no BFF; vazio = `2026-01`. |
+| `VELOR_LEGAL_PRIVACY_VERSION_PROD` | repositório | Opcional. Versão da Privacidade vigente no BFF; vazio = `2026-01`. |
+| `VELOR_GOOGLE_WEB_CLIENT_ID_PROD` | repositório | Client ID web do provedor Google do `velor-82437` (usado por iOS e Web). |
 | `IOS_DELIVERY_ENABLED` | repositório | `true` liga os jobs iOS do beta e da release; sem ela (ou diferente de `true`) eles são pulados. |
+
+O `setup-repo.sh` cadastra as variáveis `VELOR_*` que estiverem exportadas no terminal e, ao final, lista as variáveis do repositório e os nomes dos secrets de cada environment.
 
 O iOS fica desligado até a conta Apple Developer existir; para ativar: `gh variable set IOS_DELIVERY_ENABLED --body true`.
 
@@ -625,13 +651,34 @@ Assinatura automática: o `xcodebuild` roda com `-allowProvisioningUpdates` e a 
 
 ### Lanes
 
-`bundle exec fastlane android beta | android release | ios beta | ios release`. As lanes leem os segredos das variáveis de ambiente listadas acima; para testar localmente exporte-as (inclusive `VELOR_VERSION_CODE`).
+`bundle exec fastlane android bundle | android beta | android release | ios beta | ios release`. As lanes leem os valores das variáveis de ambiente listadas acima; para testar localmente exporte-as (inclusive `VELOR_VERSION_CODE` nas lanes iOS).
+
+### Primeira versão enviada à mão
+
+A API do Google Play não cria o app nem recebe o primeiro pacote.
+
+1. Na Play Console, crie o app.
+2. Coloque o `google-services.json` de produção em `androidApp/src/production/` e, no mesmo terminal, exporte as variáveis abaixo (digite as senhas sem deixá-las no histórico, por exemplo com `read -rs`):
+
+   ```bash
+   export VELOR_BFF_PROD_URL=https://...
+   export VELOR_SIGNING_STORE_FILE=/caminho/upload.jks
+   read -rs VELOR_SIGNING_STORE_PASSWORD && export VELOR_SIGNING_STORE_PASSWORD
+   export VELOR_SIGNING_KEY_ALIAS=...
+   read -rs VELOR_SIGNING_KEY_PASSWORD && export VELOR_SIGNING_KEY_PASSWORD
+   export VELOR_VERSION_CODE=$(($(date +%s) / 60))
+   bundle install && bundle exec fastlane android bundle
+   ```
+
+   Exporte também as demais variáveis `VELOR_*` da tabela que tiverem valor. O AAB sai em `androidApp/build/outputs/bundle/productionRelease/`.
+3. Em **Testing > Internal testing**, crie a release, envie o AAB, aceite o Play App Signing e cadastre os testadores.
+4. Faça o cadastro de produção no `velor-82437` (seção 10) e atualize o secret `GOOGLE_SERVICES_JSON_BASE64`. A próxima versão, já pela CI, leva o `google-services.json` novo.
 
 ### Fora do repositório
 
 - App Store Connect: um só app, `app.velor`, com o App ID e o Background Modes; o `Info.plist` declara `ITSAppUsesNonExemptEncryption = false`: o app usa apenas criptografia isenta (HTTPS/TLS e APIs do sistema); reveja a chave se o app passar a usar criptografia própria.
-- Firebase: só o projeto de produção (`velor-82437`) é usado pela CI, com os apps Android e iOS `app.velor`, App Distribution habilitado e um grupo de testadores.
-- Google Play Console: app `app.velor` criado e com a primeira versão enviada manualmente (a API não cria o app), Play App Signing ativo, service account convidada.
+- Firebase: só o projeto de produção (`velor-82437`) é usado pela CI, com os apps Android e iOS `app.velor`.
+- Google Play Console: app `app.velor` criado, primeira versão enviada manualmente, Play App Signing ativo, lista de testadores do teste interno e service account convidada.
 - GitHub: executar `.github/scripts/setup-repo.sh` (label, environments e proteção da `main`).
 
 ---

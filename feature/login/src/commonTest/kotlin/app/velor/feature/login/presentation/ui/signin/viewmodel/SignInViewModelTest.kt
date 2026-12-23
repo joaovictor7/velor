@@ -16,6 +16,7 @@ import app.velor.core.ui.util.AsyncTaskUtils
 import app.velor.feature.login.analytic.screen.SignInScreenAnalytic
 import app.velor.feature.login.presentation.message.LoginMessage
 import dev.mokkery.MockMode
+import dev.mokkery.answering.calls
 import dev.mokkery.answering.returns
 import dev.mokkery.answering.throws
 import dev.mokkery.everySuspend
@@ -23,9 +24,12 @@ import dev.mokkery.matcher.any
 import dev.mokkery.mock
 import dev.mokkery.verify.VerifyMode
 import dev.mokkery.verifySuspend
+import kotlinx.coroutines.CompletableDeferred
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class SignInViewModelTest : BaseTest() {
 
@@ -106,5 +110,46 @@ class SignInViewModelTest : BaseTest() {
         viewModel.forgotPassword("ana@email.com")
 
         assertEquals(listOf(LoginMessage.UnknownError), messenger.shown.map { it.message })
+    }
+
+    @Test
+    fun `GIVEN a reset being sent WHEN it succeeds THEN the progress stops`() {
+        val gate = CompletableDeferred<Unit>()
+        everySuspend { auth.sendPasswordReset(any()) } calls { gate.await() }
+        val viewModel = viewModel(AccountNotices())
+
+        viewModel.forgotPassword("ana@email.com")
+        assertTrue(viewModel.uiState.value.isSendingReset)
+        assertFalse(viewModel.uiState.value.isLoading)
+        gate.complete(Unit)
+
+        assertFalse(viewModel.uiState.value.isSendingReset)
+    }
+
+    @Test
+    fun `GIVEN a reset being sent WHEN it fails THEN the progress stops`() {
+        val gate = CompletableDeferred<Unit>()
+        everySuspend { auth.sendPasswordReset(any()) } calls { gate.await() }
+        val viewModel = viewModel(AccountNotices())
+
+        viewModel.forgotPassword("ana@email.com")
+        gate.completeExceptionally(AuthError.Network())
+
+        assertFalse(viewModel.uiState.value.isSendingReset)
+    }
+
+    @Test
+    fun `GIVEN a reset being sent WHEN asking again or signing in THEN both are ignored`() {
+        val gate = CompletableDeferred<Unit>()
+        everySuspend { auth.sendPasswordReset(any()) } calls { gate.await() }
+        val viewModel = viewModel(AccountNotices())
+
+        viewModel.forgotPassword("ana@email.com")
+        viewModel.forgotPassword("ana@email.com")
+        viewModel.signIn("ana@email.com", "password-123")
+
+        verifySuspend(VerifyMode.exactly(1)) { auth.sendPasswordReset(any()) }
+        verifySuspend(VerifyMode.not) { auth.signIn(any(), any()) }
+        gate.complete(Unit)
     }
 }

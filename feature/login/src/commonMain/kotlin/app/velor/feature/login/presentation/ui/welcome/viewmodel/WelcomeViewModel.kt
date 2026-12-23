@@ -100,6 +100,7 @@ internal class WelcomeViewModel(
         is AuthError.Network -> LoginMessage.NetworkError
         is AuthError.TooManyRequests ->
             retryAfterSeconds?.let { LoginMessage.TooManyRequestsWait(it) } ?: LoginMessage.TooManyRequests
+        is AuthError.ServiceUnavailable -> LoginMessage.ServiceUnavailable
         else -> LoginMessage.GoogleFailed
     }
 }
