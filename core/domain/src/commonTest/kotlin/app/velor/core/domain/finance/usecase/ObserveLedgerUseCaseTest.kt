@@ -12,7 +12,6 @@ import app.velor.core.testing.finance.FakeFinanceClock
 import app.velor.core.testing.finance.FakeFinancialAccountRepository
 import app.velor.core.testing.finance.FakeFinancialTransactionRepository
 import app.velor.core.testing.finance.FakeLedgerReadingRepository
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -36,7 +35,6 @@ import kotlin.test.assertIs
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
 
-@OptIn(ExperimentalCoroutinesApi::class)
 class ObserveLedgerUseCaseTest {
 
     private class Probe<T>(private val source: () -> Flow<T>) {
@@ -230,7 +228,7 @@ class ObserveLedgerUseCaseTest {
         runTest {
             val useCase = useCase()
             accounts.failure = IllegalStateException("disk")
-            val holder = backgroundScope.launch { runCatching { useCase().collect {} } }
+            val holder = backgroundScope.launch { val _ = runCatching { useCase().collect {} } }
             runCurrent()
             accounts.failure = null
 

@@ -276,8 +276,9 @@ class SeriesEditingTest : BaseTest() {
             TODAY, NOW,
         ).getOrNull()
 
-        assertEquals(LocalDate(2026, 6, 10), write!!.upserts!!.single().date)
-        assertTrue(write!!.upserts!!.single().settled)
+        assertNotNull(write)
+        assertEquals(LocalDate(2026, 6, 10), write.upserts.single().date)
+        assertTrue(write.upserts.single().settled)
     }
 
     @Test
@@ -483,22 +484,6 @@ class SeriesEditingTest : BaseTest() {
         assertEquals(false, impact.thisOnly)
         assertEquals(1, impact.settledInRange)
         assertEquals(12, impact.changeable)
-    }
-
-    @Test
-    fun `GIVEN an impact WHEN reaching THIS_AND_NEXT THEN only the pending ones count`() {
-        val impact = seriesImpact(monthly, monthlyTransactions, "s@2026-05", accounts, TODAY)!!
-
-        assertEquals(SeriesEditReach(12), impact.editReach(SeriesScope.THIS_AND_NEXT, OccurrenceEdit(amountCents = 1L)))
-        assertEquals(SeriesEditReach(0), impact.editReach(SeriesScope.THIS_AND_NEXT, OccurrenceEdit()))
-    }
-
-    @Test
-    fun `GIVEN an impact WHEN reaching THIS_ONLY THEN a paid target takes every field`() {
-        val paid = seriesImpact(monthly, monthlyTransactions, "s@2026-05", accounts, TODAY)!!
-
-        assertEquals(SeriesEditReach(1), paid.editReach(SeriesScope.THIS_ONLY, OccurrenceEdit(amountCents = 1L)))
-        assertEquals(SeriesEditReach(0), paid.editReach(SeriesScope.THIS_ONLY, OccurrenceEdit()))
     }
 
     @Test

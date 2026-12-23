@@ -74,7 +74,7 @@ import app.velor.core.domain.finance.usecase.SetTransactionSettledUseCase
 import app.velor.core.domain.finance.usecase.UndoCreateSeriesUseCase
 import app.velor.core.domain.finance.usecase.UndoSaveTransactionUseCase
 import app.velor.core.domain.finance.usecase.SeedDefaultCategoriesUseCase
-import dev.brewkits.kmpworkmanager.KmpWorkManager
+import dev.brewkits.kmpworkmanager.background.domain.BackgroundTaskScheduler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import org.koin.core.qualifier.named
@@ -83,9 +83,11 @@ import org.koin.core.module.dsl.singleOf
 import org.koin.dsl.bind
 import org.koin.dsl.module
 
+internal expect fun platformTaskScheduler(): BackgroundTaskScheduler
+
 internal val coreDataMobileModule = module {
     single<BackgroundScheduler> {
-        KmpBackgroundScheduler { KmpWorkManager.getInstance().backgroundTaskScheduler }
+        KmpBackgroundScheduler(::platformTaskScheduler)
     }
     single<UserDatabaseFailureReporter> { AnalyticUserDatabaseFailureReporter(get()) }
     single<UnreadRecordsReporter> { AnalyticUnreadRecordsReporter(get()) }

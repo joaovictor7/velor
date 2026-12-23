@@ -3,9 +3,12 @@ package app.velor.core.database
 import android.content.Context
 import androidx.room3.Room
 import kotlinx.coroutines.Dispatchers
+import okio.FileSystem
 import okio.Path.Companion.toPath
 import net.zetetic.database.sqlcipher.driver.SQLCipherDriver
 import java.io.File
+
+internal actual val databaseFileSystem: FileSystem = FileSystem.SYSTEM
 
 /** Opens the database file of [userId], encrypted with [key]. Never deletes or recreates an unreadable file. */
 suspend fun openUserDatabase(context: Context, userId: String, key: ByteArray): DatabaseOpenResult =

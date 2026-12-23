@@ -15,7 +15,6 @@ import app.velor.core.testing.finance.FakeFinancialTransactionRepository
 import app.velor.core.testing.finance.FakeLedgerReadingRepository
 import app.velor.core.testing.finance.FakePrincipalCurrencyRepository
 import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -25,7 +24,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 
-@OptIn(ExperimentalCoroutinesApi::class)
 class UserDataEraserImplTest : BaseTest() {
 
     private class Gateway : UserDatabaseGateway<VelorDatabase> {

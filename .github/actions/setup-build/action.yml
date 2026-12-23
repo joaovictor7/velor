@@ -41,10 +41,17 @@ runs:
         distribution: temurin
         java-version: '25'
     - uses: actions/cache@v6
+      if: runner.os == 'macOS'
       with:
         path: ~/.konan
         key: konan-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml') }}
         restore-keys: konan-${{ runner.os }}-
+    - name: Ignore the iOS targets that Linux cannot build
+      if: runner.os == 'Linux'
+      shell: bash
+      run: |
+        mkdir -p "$HOME/.gradle"
+        echo "kotlin.native.ignoreDisabledTargets=true" >> "$HOME/.gradle/gradle.properties"
     - uses: gradle/actions/setup-gradle@v6
       with:
         cache-read-only: ${{ github.ref_name != 'main' }}

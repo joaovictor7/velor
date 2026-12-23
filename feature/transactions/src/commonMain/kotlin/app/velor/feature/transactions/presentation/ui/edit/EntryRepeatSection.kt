@@ -105,8 +105,6 @@ import app.velor.feature.transactions.resources.tx_settled_income
 import app.velor.feature.transactions.resources.tx_settled_transfer
 import kotlin.math.abs
 import kotlinx.datetime.LocalDate
-import kotlinx.datetime.minus
-import kotlinx.datetime.plus
 import kotlinx.datetime.YearMonth
 import kotlinx.datetime.yearMonth
 import org.jetbrains.compose.resources.StringResource

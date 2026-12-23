@@ -8,7 +8,9 @@ private val SIDE_FILE_SUFFIXES = listOf("-wal", "-shm", "-journal")
 private val LABEL_PATTERN = Regex("[A-Za-z0-9_-]+")
 private const val DATABASE_EXTENSION = ".db"
 
-internal fun databaseFileExists(file: Path): Boolean = FileSystem.SYSTEM.exists(file)
+internal expect val databaseFileSystem: FileSystem
+
+internal fun databaseFileExists(file: Path): Boolean = databaseFileSystem.exists(file)
 
 internal fun preservedDatabaseFileName(userId: String, label: String): String {
     require(LABEL_PATTERN.matches(label)) { "label has unsafe characters" }
@@ -22,12 +24,12 @@ internal fun preservedDatabaseFileName(userId: String, label: String): String {
 internal fun preserveDatabaseFiles(file: Path, userId: String, label: String) {
     val preserved = checkNotNull(file.parent).resolve(preservedDatabaseFileName(userId, label))
     val moves = SIDE_FILE_SUFFIXES.map { "$file$it".toPath() to "$preserved$it".toPath() } + (file to preserved)
-    check(moves.none { FileSystem.SYSTEM.exists(it.second) }) { "A preserved database already exists" }
-    moves.filter { FileSystem.SYSTEM.exists(it.first) }.forEach { FileSystem.SYSTEM.atomicMove(it.first, it.second) }
+    check(moves.none { databaseFileSystem.exists(it.second) }) { "A preserved database already exists" }
+    moves.filter { databaseFileSystem.exists(it.first) }.forEach { databaseFileSystem.atomicMove(it.first, it.second) }
 }
 
 internal fun deleteDatabaseFiles(file: Path, userId: String) {
-    val system = FileSystem.SYSTEM
+    val system = databaseFileSystem
     val directory = file.parent
     val preservedPrefix = databaseFileName(userId).removeSuffix(DATABASE_EXTENSION) + ".unreadable-"
     val preserved = if (directory != null && system.exists(directory)) {

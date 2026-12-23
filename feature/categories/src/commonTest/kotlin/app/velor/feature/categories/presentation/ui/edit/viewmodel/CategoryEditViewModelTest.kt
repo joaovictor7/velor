@@ -1,7 +1,6 @@
 package app.velor.feature.categories.presentation.ui.edit.viewmodel
 
 import app.velor.core.analytic.sender.AnalyticSender
-import app.velor.core.domain.finance.model.Category
 import app.velor.core.domain.finance.model.CategoryFlow
 import app.velor.core.domain.finance.model.CategoryIcon
 import app.velor.core.domain.finance.model.SeriesKind
@@ -26,7 +25,6 @@ import app.velor.feature.categories.presentation.testCategory
 import app.velor.feature.categories.presentation.testTransaction
 import dev.mokkery.MockMode
 import dev.mokkery.mock
-import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals

@@ -28,7 +28,6 @@ import app.velor.core.router.navkey.transactions.SeriesEditScope
 import app.velor.core.ui.util.FormStatus
 import app.velor.feature.transactions.domain.quickentry.QuickEntryDraft
 import app.velor.feature.transactions.domain.quickentry.QuickEntryOrigin
-import app.velor.feature.transactions.domain.quickentry.RepeatableEntry
 import kotlinx.datetime.LocalDate
 
 internal enum class EntryStatus { Loading, Ready, NoAccounts, NotFound, NotEditable, Failed }

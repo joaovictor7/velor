@@ -19,6 +19,7 @@ import app.velor.core.ui.util.AsyncTaskUtils
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
+import org.koin.core.annotation.KoinExperimentalAPI
 import org.koin.core.annotation.KoinInternalApi
 import org.koin.core.qualifier.StringQualifier
 import org.koin.dsl.koinApplication
@@ -32,6 +33,7 @@ import kotlin.time.Duration
 
 internal class AppModulesVerifyTest {
 
+    @OptIn(KoinExperimentalAPI::class)
     @Test
     fun `GIVEN all aggregated modules WHEN verify THEN every definition is resolvable`() {
         module { includes(appModules) }.verify(

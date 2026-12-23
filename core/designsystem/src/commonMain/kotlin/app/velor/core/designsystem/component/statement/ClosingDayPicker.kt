@@ -96,15 +96,11 @@ fun ClosingDayPicker(
             ) {
                 LegendItem(
                     text = stringResource(Res.string.statement_closing_this_statement),
-                    swatch = Modifier.background(colors.surface2, RoundedCornerShape(VelorTheme.radius.tiny)),
+                    fill = colors.surface2,
                 )
                 LegendItem(
                     text = stringResource(Res.string.statement_closing_next_statement),
-                    swatch = Modifier.border(
-                        VelorTheme.stroke.hairline,
-                        colors.line,
-                        RoundedCornerShape(VelorTheme.radius.tiny),
-                    ),
+                    outline = colors.line,
                 )
             }
         }
@@ -125,13 +121,19 @@ fun ClosingDayPicker(
 }
 
 @Composable
-private fun LegendItem(text: String, swatch: Modifier) {
+private fun LegendItem(text: String, fill: Color = Color.Transparent, outline: Color = Color.Transparent) {
+    val shape = RoundedCornerShape(VelorTheme.radius.tiny)
     Row(
         modifier = Modifier.clearAndSetSemantics { },
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs),
     ) {
-        Box(modifier = Modifier.size(VelorTheme.sizing.iconSm).then(swatch))
+        Box(
+            modifier = Modifier
+                .size(VelorTheme.sizing.iconSm)
+                .background(fill, shape)
+                .border(VelorTheme.stroke.hairline, outline, shape),
+        )
         Text(text = text, variant = TextVariant.Caption, color = VelorTheme.colors.muted)
     }
 }

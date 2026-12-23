@@ -36,7 +36,7 @@ class RootTabSceneStrategyTest {
     private fun entry(name: String) = NavEntry<NavKey>(Tab(name)) {}
 
     private fun sceneOf(vararg entries: NavEntry<NavKey>): Scene<NavKey> =
-        with(strategy) { SceneStrategyScope<NavKey>().calculateScene(entries.toList()) }!!
+        with(strategy) { SceneStrategyScope<NavKey>().calculateScene(entries.toList()) }
 
     private data class Tab(val name: String) : NavKey
 }

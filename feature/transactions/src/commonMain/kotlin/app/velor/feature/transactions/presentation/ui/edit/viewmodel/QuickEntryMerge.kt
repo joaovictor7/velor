@@ -116,8 +116,8 @@ internal fun mergeQuickEntry(
         result = result.copy(accountId = account.value)
         written += QuickField.Account
     }
-    val counterId = if (loneDestination) account?.value else counter?.value.takeIf { type == TransactionType.TRANSFER }
-    val counterOrigin = if (loneDestination) account?.origin else counter?.origin
+    val counterId = if (loneDestination) account.value else counter?.value.takeIf { type == TransactionType.TRANSFER }
+    val counterOrigin = if (loneDestination) account.origin else counter?.origin
     val counterApplied = counterId != null && counterOrigin != null && counterId != result.accountId &&
         writable(QuickField.Counter, counterOrigin)
     if (counterId != null && counterApplied) {

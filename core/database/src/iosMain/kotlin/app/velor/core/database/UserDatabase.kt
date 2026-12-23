@@ -5,12 +5,15 @@ import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
+import okio.FileSystem
 import okio.Path.Companion.toPath
 import platform.Foundation.NSApplicationSupportDirectory
 import platform.Foundation.NSFileManager
 import platform.Foundation.NSFileProtectionCompleteUntilFirstUserAuthentication
 import platform.Foundation.NSFileProtectionKey
 import platform.Foundation.NSUserDomainMask
+
+internal actual val databaseFileSystem: FileSystem = FileSystem.SYSTEM
 
 /**
  * Opens the database file of [userId] in the app support folder (not a cache). The folder gets the file protection

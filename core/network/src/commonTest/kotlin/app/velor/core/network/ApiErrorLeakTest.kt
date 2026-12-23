@@ -19,7 +19,7 @@ class ApiErrorLeakTest {
             sentBearerToken = TOKEN,
         )
 
-        val texts = listOf(error.message.orEmpty(), error.toString(), error.stackTraceToString())
+        val texts = listOf(error.message, error.toString(), error.stackTraceToString())
 
         assertFalse(texts.any { TOKEN in it || DETAIL in it })
     }

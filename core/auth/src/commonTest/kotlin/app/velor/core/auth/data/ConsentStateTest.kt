@@ -1,6 +1,5 @@
 package app.velor.core.auth.data
 
-import app.velor.contract.auth.AuthSessionResponse
 import app.velor.contract.consent.ConsentDocument
 import app.velor.contract.consent.ConsentStatusDto
 import app.velor.contract.consent.ConsentVersionDto

@@ -25,7 +25,6 @@
     <string name="home_due_overdue">overdue · %1$s</string>
     <string name="home_due_today">due today</string>
     <string name="home_due_statement">%1$s statement</string>
-    <string name="home_months_lowercase">false</string>
     <string name="home_due_on">due %1$s</string>
     <string name="home_accounts_title">Accounts</string>
     <string name="home_accounts_forecast_short">fcst.</string>

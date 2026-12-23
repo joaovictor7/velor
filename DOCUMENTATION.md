@@ -107,7 +107,7 @@ feature/
 
 | Módulo | Conteúdo |
 |---|---|
-| `core:common` | `ApplicationRunner`, `DispatcherProvider`, `NetworkProvider`, `FirebaseAvailability`, `Messenger` (aviso que sobrevive à tela), `ReportableMessage`, `velorJson`, extensions de data e texto, `formatCountdown` (m:ss) |
+| `core:common` | `ApplicationRunner`, `DispatcherProvider`, `NetworkProvider`, `FirebaseAvailability`, `Messenger` (aviso que sobrevive à tela), `ReportableMessage`, `velorJson`, extensions de data e texto, `formatCountdown` (m:ss), `topViewController` (iOS: a tela no topo da janela principal) |
 | `core:domain` | `BuildConfigModel`/`BuildConfigProvider`, `Flavor` (DEVELOP, PRODUCTION), `BuildType`, `Theme`, `SystemBarsThemeRepository`, `AppPreferencesRepository`, `BffEndpointRepository` e `BffHealthRepository` (com `BffHealthResult`); domínio financeiro em `finance` (modelos, portas e regras puras, seção 20); `util` com `BffBaseUrl` e as validações de e-mail e nome (`isValidEmail`, `isValidDisplayName`, mesma regra do BFF) |
 | `core:testing` | `BaseTest` (troca o dispatcher Main e silencia o Kermit), `RecordingMessenger` e os fakes financeiros (`FakeFinanceClock`, `FakeFinanceRepositories`, `FakeLedgerReadingRepository`, `FakePrincipalCurrencyRepository`, `ExchangeScenario`) |
 | `core:network` | `HttpClientBuilder`, `expect createPlatformHttpClient`, `ApiSetting`, `ApiError`, utilitários de chamada, `BffClient` e `BffHealthRepositoryImpl` (seção 18). O log HTTP (`RouteLogging`) só liga fora de release e registra apenas método, caminho sem query e status; o corpo só das rotas da lista `LOGGED_BODY_PATHS` (hoje `/health`) |
@@ -190,9 +190,9 @@ expect val platformModules: List<Module>
 - `platformModules`: Android é vazio (o `BuildConfigProvider` fica no `androidApp`, cujo `appModule` também inclui o `appCheckModule` do flavor); iOS traz `IosBuildConfigProvider`; Web traz `WebBuildConfigProvider`.
 - **`NavGraph` nomeados**: cada módulo registra o seu grafo com qualifier (`factory<NavGraph>(named("feature_login"))`, `factory<NavGraph>(named("feature_settings"))`), então `getAll<NavGraph>()` devolve todos sem "override". A raiz de cada aba faz bind **somente** como `RootFeatureNavGraph` (`named("feature_x_tab")`); as telas cheias da mesma feature ficam num `NavGraph` próprio (`named("feature_x")`).
 - **Ponto de entrada**:
-  - `initKoin(declaration)` (`shared`) faz `startKoin { declaration(); modules(sharedModules + platformModules) }` e lança se o Koin já foi iniciado.
+  - `initKoin(modules, declaration)` (`shared`) faz `startKoin { declaration(); modules(modules) }` (por padrão, `sharedModules + platformModules`) e lança se o Koin já foi iniciado.
   - `initApp()` roda uma única vez (idempotente), define a severidade do Kermit (`Warn` em release, `Debug` caso contrário), executa todos os `ApplicationRunner` e reporta falhas ao Crashlytics/analytics. Deve ser chamado depois do Koin, na thread principal.
-  - Android: `VelorApplication` chama `initKoin { androidLogger (só debug); androidContext; modules(appModule) }` e `initApp()`. iOS: `doInitKoin()` e `doInitApp()` no `AppDelegate`. Web: `initKoin { }` e `initApp()` em `main()`.
+  - Android: `VelorApplication` chama `initKoin(appModules) { androidLogger (só debug); androidContext }` (a mesma lista que o `AppModulesVerifyTest` confere) e `initApp()`. iOS: `doInitKoin()` e `doInitApp()` no `AppDelegate`. Web: `initKoin { }` e `initApp()` em `main()`.
 - **Verificação**: `ModulesRegistrationTest` (`shared/commonTest`, Android e iOS) monta o grafo sem override; `AppModulesVerifyTest` (`androidApp`) usa `verify()` do Koin; `IosModulesResolutionTest` e `WasmModulesResolutionTest` (`shared`) resolvem as definições principais em iOS e Web.
 
 ---
@@ -300,7 +300,7 @@ O BFF recebe em `X-Firebase-AppCheck` um token que atesta a instância do app. N
 | `production` | Play Integrity | padrão do `core:security` quando não há `AppCheckProviderFactory` no Koin |
 | `develop` (debug e release) | depuração | `androidApp/src/develop` registra o `DebugAppCheckProviderFactory` no `appCheckModule`; a biblioteca entra só por `developImplementation` |
 
-A biblioteca de depuração não existe no classpath de `production` (o `appCheckModule` de `androidApp/src/production` é vazio), e um flavor novo sem `appCheckModule` não compila. **Não** declare `firebase-appcheck-debug` com `implementation` nem em módulo KMP. A versão vem do `firebase-bom` (`firebaseAndroidBom` no version catalog), que deve acompanhar o BOM trazido pelo GitLive quando ele for atualizado.
+A biblioteca de depuração não existe no classpath de `production` (o `appCheckModule` de `androidApp/src/production` é vazio), e um flavor novo sem `appCheckModule` não compila. **Não** declare `firebase-appcheck-debug` com `implementation` nem em módulo KMP. A versão vem do `firebase-bom` (`firebaseAndroidBom` no version catalog), que pode ser mais novo que o BOM trazido pelo GitLive (o Gradle resolve a versão maior).
 
 O provedor só é instalado na primeira chamada ao BFF. Por isso, **não** ative a exigência (enforcement) de App Check em produtos do Firebase, como o Authentication, sem antes mover a instalação para a abertura do app.
 

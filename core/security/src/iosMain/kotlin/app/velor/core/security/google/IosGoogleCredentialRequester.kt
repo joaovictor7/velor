@@ -1,5 +1,6 @@
 package app.velor.core.security.google
 
+import app.velor.core.common.ui.topViewController
 import app.velor.core.domain.model.auth.GoogleCredentialResult
 import app.velor.core.domain.model.auth.GoogleNonce
 import app.velor.core.domain.provider.GoogleCredentialRequester
@@ -8,8 +9,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import platform.Foundation.NSError
-import platform.UIKit.UIApplication
-import platform.UIKit.UIViewController
 import swiftPMImport.Velor.core.core.security.GIDConfiguration
 import swiftPMImport.Velor.core.core.security.GIDSignIn
 import swiftPMImport.Velor.core.core.security.GIDSignInResult
@@ -44,12 +43,5 @@ internal class IosGoogleCredentialRequester(private val config: IosGoogleSignInC
         return if (token.isNullOrEmpty()) GoogleCredentialResult.Failure(null) else {
             GoogleCredentialResult.Success(token, nonce.raw)
         }
-    }
-
-    private fun topViewController(): UIViewController? {
-        @Suppress("DEPRECATION")
-        var top = UIApplication.sharedApplication.keyWindow?.rootViewController
-        while (top?.presentedViewController != null) top = top.presentedViewController
-        return top
     }
 }

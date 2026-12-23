@@ -10,7 +10,7 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
 import kotlinx.datetime.LocalDate
-import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.minutes
@@ -18,7 +18,7 @@ import kotlin.time.Instant
 
 internal open class FinanceClockImpl : FinanceClock {
 
-    override fun today(): LocalDate = now().toLocalDateTime(TimeZone.currentSystemDefault()).date
+    override fun today(): LocalDate = now().toLocalDateTime(TimeZoneContext.System.currentTimeZone()).date
 
     override fun now(): Instant = Clock.System.now()
 

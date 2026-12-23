@@ -59,11 +59,7 @@ interface TransactionSeriesDao {
     @Transaction
     suspend fun upsertFromServer(entity: TransactionSeriesEntity) = rawUpsert(entity.copy(pendingSeq = 0))
 
-    /** Rows with a local change not yet sent, deleted ones included. */
-    @Query("SELECT * FROM transaction_series WHERE pending_seq > 0 ORDER BY created_at, id LIMIT :limit")
-    suspend fun findPending(limit: Int): List<TransactionSeriesEntity>
-
-    /** Like [findPending], leaving out the rows with an id in [skip]. */
+    /** Rows with a local change not yet sent, deleted ones included, leaving out the ids in [skip]. */
     @Query(
         "SELECT * FROM transaction_series WHERE pending_seq > 0 AND id NOT IN (:skip) ORDER BY created_at, id LIMIT :limit",
     )

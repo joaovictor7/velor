@@ -31,10 +31,6 @@ class QuickEntryHistory internal constructor(
         val order = compareByDescending<Map.Entry<HistoryEntry, Int>> { it.value }.thenBy { it.key.rank }
         return votes.entries.sortedWith(order).firstOrNull()?.key
     }
-
-    companion object {
-        val EMPTY = QuickEntryHistory(emptyMap(), emptyMap())
-    }
 }
 
 internal fun buildHistory(

@@ -266,6 +266,6 @@ private fun TransferSideView.toTransferSide(uiState: TransactionEditUiState, err
 )
 
 @Composable
-internal fun AccountOption.tinyMark(uiState: TransactionEditUiState) {
+internal fun AccountOption.TinyMark(uiState: TransactionEditUiState) {
     Sigla(text = sigla, size = SiglaSize.Tiny, imageUrl = uiState.logoUrl(this))
 }

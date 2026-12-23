@@ -95,7 +95,7 @@ internal class WelcomeViewModel(
                     _uiState.update { it.setGoogleLoading(false).setGoogleNonce(signInWithGoogleUseCase.newNonce()) }
                 },
             ) {
-                attempt()
+                val _ = attempt()
             }
         }
     }

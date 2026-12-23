@@ -30,7 +30,7 @@ class SeedDefaultCategoriesUseCaseTest {
         }
 
         override suspend fun insertMissing(categories: List<Category>) {
-            categories.forEach { rows.getOrPut(it.id) { it } }
+            categories.forEach { val _ = rows.getOrPut(it.id) { it } }
         }
 
         override suspend fun delete(id: String, deletedAt: Instant) {

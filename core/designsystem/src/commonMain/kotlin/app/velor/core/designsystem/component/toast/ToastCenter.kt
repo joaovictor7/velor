@@ -78,7 +78,7 @@ class ToastCenter(
         } catch (reportError: CancellationException) {
             throw reportError
         } catch (_: Throwable) {
-            Unit
+            // A failing reporter must not keep the user from seeing the error.
         }
         if (owner == session) state.show(failureMessage(), ToastKind.Error)
     }

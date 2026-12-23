@@ -2,8 +2,6 @@ package app.velor.feature.login.presentation.ui.signin
 
 import app.velor.core.designsystem.component.field.FieldError
 import app.velor.core.designsystem.component.field.Field
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.input.KeyboardActionHandler
 import androidx.compose.foundation.text.input.TextFieldState

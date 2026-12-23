@@ -10,9 +10,7 @@ import app.velor.core.domain.finance.transaction
 import app.velor.core.testing.BaseTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
 import kotlin.test.assertNull
-import kotlin.test.assertTrue
 
 class CategoryRulesTest : BaseTest() {
 

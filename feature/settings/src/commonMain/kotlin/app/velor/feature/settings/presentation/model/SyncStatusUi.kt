@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.toLocalDateTime
 
 internal data class LastSync(val date: LocalDate, val hour: Int, val minute: Int, val today: Boolean)
@@ -47,5 +48,5 @@ internal fun SyncStatus.toUi(today: LocalDate, zone: TimeZone) = SyncStatusUi(
 
 internal fun ObserveSyncStatusUseCase.observeUi(
     clock: FinanceClock,
-    zone: TimeZone = TimeZone.currentSystemDefault(),
+    zone: TimeZone = TimeZoneContext.System.currentTimeZone(),
 ): Flow<SyncStatusUi> = combine(observe(), clock.observeToday()) { status, today -> status.toUi(today, zone) }

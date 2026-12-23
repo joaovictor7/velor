@@ -3,6 +3,8 @@ package app.velor.core.ui.file
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.geometry.Rect
+import app.velor.core.common.ui.topViewController
+import kotlinx.cinterop.BetaInteropApi
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.addressOf
 import kotlinx.cinterop.useContents
@@ -20,11 +22,9 @@ import platform.Foundation.create
 import platform.Foundation.dataWithContentsOfURL
 import platform.Foundation.writeToFile
 import platform.UIKit.UIActivityViewController
-import platform.UIKit.UIApplication
 import platform.UIKit.UIDocumentPickerDelegateProtocol
 import platform.UIKit.UIDocumentPickerViewController
 import platform.UIKit.UIScreen
-import platform.UIKit.UIViewController
 import platform.UIKit.popoverPresentationController
 import platform.UniformTypeIdentifiers.UTTypeData
 import platform.UniformTypeIdentifiers.UTTypeZIP
@@ -44,7 +44,7 @@ private class PickerDelegate(private val onFinish: (List<*>?) -> Unit) : NSObjec
     override fun documentPickerWasCancelled(controller: UIDocumentPickerViewController) = onFinish(null)
 }
 
-@OptIn(ExperimentalForeignApi::class)
+@OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
 private class IosFileExchange : FileExchange {
     private var delegate: PickerDelegate? = null
 
@@ -163,13 +163,6 @@ private class IosFileExchange : FileExchange {
         } finally {
             if (scoped) url.stopAccessingSecurityScopedResource()
         }
-    }
-
-    private fun topViewController(): UIViewController? {
-        @Suppress("DEPRECATION")
-        var top = UIApplication.sharedApplication.keyWindow?.rootViewController
-        while (top?.presentedViewController != null) top = top.presentedViewController
-        return top
     }
 }
 

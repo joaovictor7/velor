@@ -7,6 +7,7 @@ import androidx.compose.ui.layout.ContentScale
 import app.velor.core.designsystem.util.isPreview
 import coil3.ImageLoader
 import coil3.PlatformContext
+import coil3.annotation.ExperimentalCoilApi
 import coil3.compose.LocalPlatformContext
 import coil3.compose.SubcomposeAsyncImage
 import coil3.network.NetworkFetcher
@@ -21,6 +22,7 @@ internal fun isHttpsImageUrl(url: String?): Boolean = url != null && url.startsW
 
 private var loader: ImageLoader? = null
 
+@OptIn(ExperimentalCoilApi::class)
 private fun remoteImageLoader(context: PlatformContext): ImageLoader =
     loader ?: ImageLoader.Builder(context)
         .components {

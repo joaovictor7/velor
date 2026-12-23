@@ -55,7 +55,7 @@ class ExportViewModelTest : BaseTest() {
         val state = viewModel.uiState.value
         assertEquals(ExportStep.Ready, state.step)
         assertTrue(state.file!!.bytes.isNotEmpty())
-        assertTrue(state.file!!.name.endsWith(".zip"))
+        assertTrue(state.file.name.endsWith(".zip"))
         assertTrue(state.counts!!.transactions > 0)
     }
 

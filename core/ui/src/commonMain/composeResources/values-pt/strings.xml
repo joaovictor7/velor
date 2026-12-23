@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="close">Fechar</string>
     <string name="try_again">Tente novamente</string>
     <string name="unread_records_notice">Alguns registros não puderam ser lidos, então o saldo pode estar incompleto. Atualize o app.</string>
     <string name="ok">OK</string>

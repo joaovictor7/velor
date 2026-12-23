@@ -9,7 +9,6 @@ import app.velor.core.domain.finance.sync.FieldProblem
 import app.velor.core.domain.finance.sync.MAX_BATCH_ITEMS
 import app.velor.core.domain.finance.sync.PendingByType
 import app.velor.core.domain.finance.sync.PlannedItem
-import app.velor.core.domain.finance.sync.PreferenceState
 import app.velor.core.domain.finance.sync.PrincipalCurrencySync
 import app.velor.core.domain.finance.sync.SentRow
 import app.velor.core.domain.finance.sync.SentRows

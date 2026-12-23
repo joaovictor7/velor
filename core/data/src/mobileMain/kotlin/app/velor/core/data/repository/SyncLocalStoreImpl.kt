@@ -51,7 +51,10 @@ internal class SyncLocalStoreImpl(
 
     override suspend fun owner(): StorageOwner = databases.useOwned { userId, _ -> StorageOwner(userId) }
 
-    override suspend fun readPending(limit: Int, skip: Set<String>): PendingBatch = databases.use { db ->
+    override suspend fun readPending(limit: Int, skip: Set<String>): PendingBatch =
+        databases.use { db -> readReadable(db, limit, skip) }
+
+    private suspend fun readReadable(db: VelorDatabase, limit: Int, skip: Set<String>): PendingBatch {
         val excluded = skip.toMutableSet()
         var unread = 0
         while (true) {
@@ -62,7 +65,7 @@ internal class SyncLocalStoreImpl(
             val transactions = pending.transactions.syncRows({ it.id }) { it.toSync() }
             val unreadNow = categories.unreadIds + accounts.unreadIds + series.unreadIds + transactions.unreadIds
             if (unreadNow.isEmpty()) {
-                return@use PendingBatch(
+                return PendingBatch(
                     categories = categories.rows,
                     accounts = accounts.rows,
                     series = series.rows,
@@ -73,7 +76,6 @@ internal class SyncLocalStoreImpl(
             unread += unreadNow.size
             excluded += unreadNow
         }
-        error("unreachable")
     }
 
     override fun observePendingCount(): Flow<Int> = databases.observe { db ->
