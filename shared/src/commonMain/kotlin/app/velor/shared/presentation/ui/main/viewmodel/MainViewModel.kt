@@ -87,7 +87,7 @@ class MainViewModel internal constructor(
 
     private fun observeAuthState() = observeAuthStateUseCase()
         .filter { it !is AuthState.Loading }
-        .map<AuthState, NavKey> { state ->
+        .map { state ->
             if (state is AuthState.SignedIn) state.user.startDestination.toNavKey() else WelcomeNavKey
         }
         .distinctUntilChanged()

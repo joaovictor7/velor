@@ -2,7 +2,6 @@ package app.velor.core.designsystem.component.installment
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -45,7 +44,6 @@ import org.jetbrains.compose.resources.stringResource
  * hidden neither value is drawn nor read, so the change does not leak. It is read as one image, for example
  * "Parcela 7 de 12. Total da compra R$ 2.540,75, antes R$ 2.499,00".
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun InstallmentPurchaseSummary(
     modifier: Modifier = Modifier,

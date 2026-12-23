@@ -15,7 +15,6 @@ class ApiErrorLeakTest {
             requestId = "req-1",
             details = listOf(ApiFieldError(field = "field $DETAIL", code = "code $DETAIL")),
             retryAfterSeconds = null,
-            retryable = false,
             sentBearerToken = TOKEN,
         )
 

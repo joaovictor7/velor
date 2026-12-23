@@ -2,7 +2,6 @@ package app.velor.core.designsystem.component.keypad
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -86,7 +85,6 @@ fun Keypad(
 }
 
 @Composable
-@OptIn(ExperimentalFoundationApi::class)
 private fun KeypadKey(
     modifier: Modifier,
     description: String? = null,

@@ -17,7 +17,6 @@ import io.ktor.client.call.save
 import io.ktor.client.plugins.api.Send
 import io.ktor.client.plugins.api.createClientPlugin
 import io.ktor.client.request.HttpRequestBuilder
-import io.ktor.client.request.url
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.Url
@@ -26,7 +25,6 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
-import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
 
 internal class BffPluginConfig {
@@ -38,7 +36,6 @@ internal class BffPluginConfig {
     var sessionEvents: SessionEvents? = null
 }
 
-@OptIn(ExperimentalUuidApi::class)
 internal val BffPlugin = createClientPlugin("VelorBff", ::BffPluginConfig) {
     val endpointRepository = pluginConfig.endpointRepository
     val clientPlatform = pluginConfig.clientPlatform

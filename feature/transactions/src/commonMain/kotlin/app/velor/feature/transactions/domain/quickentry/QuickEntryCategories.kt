@@ -23,7 +23,7 @@ internal class ResolvedEntry(
     val historyHit: HistoryEntry?,
 )
 
-private class CategoryChoice(val id: String, val tier: Int, val field: QuickEntryField<String>)
+private class CategoryChoice(val tier: Int, val field: QuickEntryField<String>)
 
 private class FlowResolution(
     val choice: CategoryChoice?,
@@ -136,7 +136,7 @@ private fun QuickEntryScan.resolveFlow(flow: CategoryFlow, leftover: Leftover): 
 }
 
 private fun historyChoice(entry: HistoryEntry, tier: Int, leftover: Leftover) =
-    CategoryChoice(entry.categoryId, tier, field(entry.categoryId, QuickEntryOrigin.HISTORY, leftover.ranges))
+    CategoryChoice(tier, field(entry.categoryId, QuickEntryOrigin.HISTORY, leftover.ranges))
 
 private fun field(id: String, origin: QuickEntryOrigin, ranges: List<IntRange>) = QuickEntryField(id, origin, ranges)
 
@@ -148,7 +148,7 @@ private fun QuickEntryScan.writtenCategory(flow: CategoryFlow): Pair<CategoryCho
     if (best.value.size != 1) return null to true
     val id = best.value.single()
     val ranges = listOf(range(best.first, best.last))
-    return CategoryChoice(id, TIER_WRITTEN, field(id, QuickEntryOrigin.WRITTEN, ranges)) to false
+    return CategoryChoice(TIER_WRITTEN, field(id, QuickEntryOrigin.WRITTEN, ranges)) to false
 }
 
 private fun QuickEntryScan.keywordCategory(flow: CategoryFlow): Pair<CategoryChoice?, Boolean> {
@@ -161,5 +161,5 @@ private fun QuickEntryScan.keywordCategory(flow: CategoryFlow): Pair<CategoryCho
     }
     if (found.size > 1) return null to true
     val (id, range) = found.entries.firstOrNull() ?: return null to false
-    return CategoryChoice(id, TIER_KEYWORD, field(id, QuickEntryOrigin.KEYWORD, listOf(range))) to false
+    return CategoryChoice(TIER_KEYWORD, field(id, QuickEntryOrigin.KEYWORD, listOf(range))) to false
 }

@@ -96,7 +96,7 @@ abstract class RealSyncLocalStoreContract {
         override suspend fun report(failure: UserDatabaseFailure, cause: Throwable) = Unit
     }
 
-    private inner class Device(val userId: String) {
+    private inner class Device(userId: String) {
         val auth = Auth(signedIn(userId))
         val provider = UserDatabaseProvider(dispatchers, auth, gateway, NoReport)
         val series = TransactionSeriesRepositoryImpl(provider)

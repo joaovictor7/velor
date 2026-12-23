@@ -12,7 +12,6 @@ import app.velor.core.domain.model.buildconfig.BuildConfigModel
 import app.velor.core.domain.provider.BuildConfigProvider
 import app.velor.core.domain.repository.AppPreferencesRepository
 import app.velor.core.domain.repository.AuthRepository
-import app.velor.core.domain.repository.BffEndpointRepository
 import app.velor.core.router.interfaces.SettingsEntryProvider
 import app.velor.core.router.model.NavigationModel
 import app.velor.core.router.model.SettingsEntry
@@ -99,7 +98,7 @@ class SettingsViewModelTest : BaseTest() {
                 osVersion = "1",
             )
         },
-        bffEndpointRepository = mock<BffEndpointRepository> { every { isOverrideAllowed } returns devServerAllowed },
+        bffEndpointRepository = mock { every { isOverrideAllowed } returns devServerAllowed },
         principalCurrency = principalCurrency,
         storageAvailability = FinanceStorageAvailability { financeAvailable },
         messenger = messenger,

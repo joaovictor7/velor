@@ -19,7 +19,7 @@ import kotlin.test.assertTrue
 class AppPreferencesRepositoryImplTest : BaseTest() {
 
     private class InMemoryPreferenceDataSource : PreferenceDataSource {
-        private val state = MutableStateFlow<Preferences>(preferencesOf())
+        private val state = MutableStateFlow(preferencesOf())
 
         override suspend fun <T> setData(key: Preferences.Key<T>, value: T) {
             state.update { current -> current.toMutablePreferences().also { it[key] = value } }

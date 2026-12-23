@@ -94,7 +94,7 @@ abstract class RealDatabaseExchangeContract {
         override suspend fun invalidateSession() = Unit
     }
 
-    private inner class Device(val userId: String) {
+    private inner class Device(userId: String) {
         val clock = FakeFinanceClock(ExchangeScenario.today, ExchangeScenario.now)
         val auth = Auth(signedIn(userId))
         val provider = UserDatabaseProvider(dispatchers, auth, gateway, NoReport)

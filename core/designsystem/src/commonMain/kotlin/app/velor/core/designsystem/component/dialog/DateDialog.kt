@@ -52,7 +52,6 @@ fun DateDialog(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 private class Between(private val minDate: LocalDate?, private val maxDate: LocalDate?) : SelectableDates {
     private val lower = minDate?.atStartOfDayIn(TimeZone.UTC)?.toEpochMilliseconds()
     private val upper = maxDate?.atStartOfDayIn(TimeZone.UTC)?.toEpochMilliseconds()

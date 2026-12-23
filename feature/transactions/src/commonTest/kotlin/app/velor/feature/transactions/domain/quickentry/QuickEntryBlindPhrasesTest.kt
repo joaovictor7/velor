@@ -395,7 +395,7 @@ private val BLIND_PHRASES = listOf(
     ),
     BlindPhrase(
         text = "freela 1,5k caiu no inter", amount = 150000L, type = BlindType.INCOME, date = "2026-12-19",
-        account = "inter", categories = setOf(null, "other_income", "salary", "other_income", "freelance"),
+        account = "inter", categories = setOf(null, "other_income", "salary", "freelance"),
         floor = BlindClass.RIGHT,
     ),
     BlindPhrase(

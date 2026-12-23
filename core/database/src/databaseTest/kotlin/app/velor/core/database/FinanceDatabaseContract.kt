@@ -881,7 +881,7 @@ abstract class FinanceDatabaseContract {
         }
 
         assertEquals(listOf("yearly", "monthly"), db.transactionSeriesDao().getMonthly().map { it.id })
-        assertEquals(mapOf("yearly" to setOf("2026-06"), "monthly" to emptySet<String>()), seen)
+        assertEquals(mapOf("yearly" to setOf("2026-06"), "monthly" to emptySet()), seen)
         finish(user)
     }
 }

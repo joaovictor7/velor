@@ -10,6 +10,3 @@ fun Modifier.horizontalScreenMargin() = padding(horizontal = screenMargin)
 
 @Composable
 fun Modifier.topScreenMargin() = padding(top = screenMargin)
-
-@Composable
-fun Modifier.screenMargin() = topScreenMargin().horizontalScreenMargin()

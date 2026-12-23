@@ -33,7 +33,7 @@ internal class WebAppCheckTokenSource(private val attestation: WebAttestation) :
 
     override suspend fun getToken(forceRefresh: Boolean): String {
         val token = try {
-            tokenOf(requestAppCheckToken(appCheck, forceRefresh).await<JsAny?>())
+            tokenOf(requestAppCheckToken(appCheck, forceRefresh).await())
         } catch (error: CancellationException) {
             throw error
         } catch (ignored: Throwable) {

@@ -18,8 +18,6 @@ import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.test.advanceTimeBy
-import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import okio.IOException
 import kotlin.test.Test
@@ -31,7 +29,7 @@ import kotlin.time.Instant
 class PrincipalCurrencyRepositoryImplTest : BaseTest() {
 
     private class InMemoryPreferenceDataSource : PreferenceDataSource {
-        val state = MutableStateFlow<Preferences>(preferencesOf())
+        val state = MutableStateFlow(preferencesOf())
         var readFailures = 0
         var failWrites = false
         var reads = 0

@@ -27,8 +27,8 @@ import kotlin.test.assertTrue
 
 class InstallmentStartShownIsWrittenTest {
 
-    private val closingDays = listOf<Int?>(null, 10, 20, 31)
-    private val settleFromDates = listOf<LocalDate?>(
+    private val closingDays = listOf(null, 10, 20, 31)
+    private val settleFromDates = listOf(
         null,
         LocalDate(2026, 5, 1),
         LocalDate(2026, 6, 1),
@@ -52,7 +52,7 @@ class InstallmentStartShownIsWrittenTest {
         runTest {
             var cases = 0
             for (account in accounts) for (month in 4..8) for (day in listOf(5, 10, 19, 20, 25, 31)) {
-                for (choice in listOf<Boolean?>(null, true, false)) for (settled in listOf(false, true)) {
+                for (choice in listOf(null, true, false)) for (settled in listOf(false, true)) {
                     val date = dateInMonth(LocalDate(2026, month, 1).yearMonth, day)
                     val state = TransactionEditUiState(
                         status = EntryStatus.Ready,

@@ -1,4 +1,3 @@
-import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
 import org.jetbrains.kotlin.gradle.plugin.mpp.KotlinNativeTarget
 
 plugins {
@@ -7,7 +6,6 @@ plugins {
     alias(libs.plugins.velor.kmp.test)
 }
 
-@OptIn(ExperimentalWasmDsl::class)
 kotlin {
     wasmJs {
         // Compose plugin check for wasmJs tests of Compose modules requires an executable (CMP-4906).

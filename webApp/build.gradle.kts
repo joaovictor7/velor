@@ -6,7 +6,6 @@ kotlin {
     sourceSets {
         wasmJsMain.dependencies {
             implementation(projects.shared)
-            implementation(libs.cmp.runtime)
             implementation(libs.cmp.ui)
             implementation(libs.koin.core)
         }

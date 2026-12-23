@@ -20,7 +20,7 @@ internal class IosGoogleCredentialRequester(private val config: IosGoogleSignInC
     override suspend fun request(nonce: GoogleNonce): GoogleCredentialResult =
         withContext<GoogleCredentialResult>(Dispatchers.Main.immediate) {
             val presenter = topViewController() ?: return@withContext GoogleCredentialResult.Unavailable
-            suspendCancellableCoroutine<GoogleCredentialResult> { continuation ->
+            suspendCancellableCoroutine { continuation ->
                 val signIn = GIDSignIn.sharedInstance
                 signIn.configuration = GIDConfiguration(
                     clientID = config.clientId,

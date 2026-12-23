@@ -7,7 +7,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
@@ -306,7 +305,6 @@ private fun InsightsHeader(
     )
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ActiveFilters(
     uiState: InsightsUiState,
@@ -671,7 +669,6 @@ private fun InsightsSkeleton() {
 
 private enum class DatePick { Start, End }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun FiltersSheet(
     uiState: InsightsUiState,

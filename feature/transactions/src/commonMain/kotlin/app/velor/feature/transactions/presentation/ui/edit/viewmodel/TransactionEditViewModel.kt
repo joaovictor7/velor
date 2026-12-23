@@ -84,8 +84,8 @@ internal class TransactionEditViewModel(
     private val messenger: Messenger<TransactionMessage>,
     private val clock: FinanceClock,
     private val ids: IdGenerator,
-    private val interpretQuickEntry: InterpretQuickEntryUseCase,
-    private val quickEntryContext: GetQuickEntryContextUseCase,
+    interpretQuickEntry: InterpretQuickEntryUseCase,
+    quickEntryContext: GetQuickEntryContextUseCase,
     private val asyncTaskUtils: AsyncTaskUtils,
 ) : BaseViewModel(), UiState<TransactionEditUiState>, UiEvent<TransactionEditUiEvent>, TransactionEditIntentReceiver {
 

@@ -89,7 +89,7 @@ internal class VocabularyIndex(vocabulary: QuickEntryVocabulary) {
     val negated: Set<String> = expense + income + transfer + withdraw + deposit + movement +
         (receivedVerbs - negatedAfterReceiver)
 
-    private fun phrases(list: List<String>) = PhraseIndex<Unit>(list.map { phraseWords(it) to Unit })
+    private fun phrases(list: List<String>) = PhraseIndex(list.map { phraseWords(it) to Unit })
 
     val dayAfterTomorrow = phrases(vocabulary.dayAfterTomorrow)
     val nextMarkers = phrases(vocabulary.nextMarkers)

@@ -48,10 +48,6 @@ class StatementClosingUseCasesTest {
     private val clock = FakeFinanceClock(today = TODAY, now = NOW)
     private val ids = FakeIdGenerator()
     private val create = CreateSeriesUseCase(seriesRepository, accounts, categories, clock, ids)
-    private val move = MoveInstallmentStatementUseCase(seriesRepository, transactions, accounts, clock)
-    private val undo = UndoSeriesChangeUseCase(seriesRepository, clock)
-    private val edit = EditSeriesOccurrenceUseCase(seriesRepository, transactions, accounts, categories, clock)
-    private val delete = DeleteSeriesOccurrenceUseCase(seriesRepository, transactions, accounts, clock)
     private val save = SaveAccountUseCase(accounts, transactions, clock, ids)
 
     private fun purchase(

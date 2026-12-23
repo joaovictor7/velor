@@ -15,7 +15,6 @@ class AuthErrorMapperTest {
         requestId = null,
         details = emptyList(),
         retryAfterSeconds = null,
-        retryable = false,
     ).toAuthError()
 
     @Test

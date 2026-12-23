@@ -5,7 +5,6 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -55,7 +54,6 @@ import org.jetbrains.compose.resources.stringResource
  * invoice" (nothing is tinted with day 1 or null); the legend shows only with a day chosen. The "no invoice" button
  * shows only when [onClear] is given.
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ClosingDayPicker(
     modifier: Modifier = Modifier,

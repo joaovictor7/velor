@@ -20,14 +20,11 @@ import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.onClick
-import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import app.velor.core.designsystem.component.button.Button
 import app.velor.core.designsystem.component.button.enums.ButtonVariant
@@ -38,9 +35,6 @@ import app.velor.core.designsystem.component.sheet.AdaptiveSheet
 import app.velor.core.designsystem.component.category.CategoryBadge
 import app.velor.core.designsystem.component.category.CategoryTileItem
 import app.velor.core.designsystem.component.category.CategoryTileRow
-import app.velor.core.designsystem.component.category.drawable
-import app.velor.core.designsystem.component.flow.color
-import app.velor.core.designsystem.component.flow.icon
 import app.velor.core.designsystem.component.sigla.Sigla
 import app.velor.core.designsystem.component.text.Text
 import app.velor.core.designsystem.component.text.enums.TextVariant

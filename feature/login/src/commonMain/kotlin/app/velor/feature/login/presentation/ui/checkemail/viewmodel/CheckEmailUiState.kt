@@ -6,7 +6,7 @@ internal data class CheckEmailUiState(
     val email: String = "",
     val isConfirming: Boolean = false,
     val isResending: Boolean = false,
-    val isLeaving: Boolean = false,
+    private val isLeaving: Boolean = false,
     val resendSeconds: Int = 0,
     val showNotVerifiedNote: Boolean = false,
 ) {

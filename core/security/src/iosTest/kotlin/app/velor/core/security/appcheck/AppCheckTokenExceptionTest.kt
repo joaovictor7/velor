@@ -1,15 +1,12 @@
 package app.velor.core.security.appcheck
 
 import app.velor.core.testing.BaseTest
-import kotlinx.cinterop.BetaInteropApi
-import kotlinx.cinterop.ExperimentalForeignApi
 import platform.Foundation.NSError
 import platform.Foundation.NSLocalizedDescriptionKey
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
-@OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
 class AppCheckTokenExceptionTest : BaseTest() {
 
     @Test

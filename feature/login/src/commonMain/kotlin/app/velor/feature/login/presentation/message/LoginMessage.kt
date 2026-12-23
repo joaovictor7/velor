@@ -31,7 +31,7 @@ internal sealed class LoginMessage(
     data class VerificationResent(val email: String) :
         LoginMessage(Res.string.login_toast_resent, ToastKind.Info, listOf(email))
     data object TooManyRequests : LoginMessage(Res.string.login_toast_too_many_requests, ToastKind.Error)
-    data class TooManyRequestsWait(val seconds: Int) :
+    data class TooManyRequestsWait(private val seconds: Int) :
         LoginMessage(Res.string.login_toast_too_many_requests_seconds, ToastKind.Error, listOf(seconds))
     data object NetworkError : LoginMessage(Res.string.login_toast_network_error, ToastKind.Error)
     data object GoogleNoAccount : LoginMessage(Res.string.login_toast_google_no_account, ToastKind.Error)

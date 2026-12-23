@@ -57,7 +57,7 @@ class ImportViewModelTest : BaseTest() {
         asyncTaskUtils = AsyncTaskUtils(analyticSender, ImportDataScreenAnalytic),
     )
 
-    private suspend fun ImportViewModel.pick(bytes: ByteArray, name: String = "velor.zip") {
+    private fun ImportViewModel.pick(bytes: ByteArray, name: String = "velor.zip") {
         choose()
         picked(PickResult.Picked(name, bytes))
     }

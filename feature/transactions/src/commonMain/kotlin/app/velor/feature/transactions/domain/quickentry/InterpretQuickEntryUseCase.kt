@@ -16,7 +16,7 @@ private const val MAX_INPUT_LENGTH = 1_000
  *
  * Returns null when nothing is understood: no amount above zero, or an amount with nothing else around it.
  */
-class InterpretQuickEntryUseCase {
+internal class InterpretQuickEntryUseCase {
     operator fun invoke(
         text: String,
         context: QuickEntryContext,

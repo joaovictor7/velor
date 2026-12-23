@@ -14,7 +14,7 @@ import kotlinx.coroutines.flow.flowOn
  * any of them changes. Built on [dispatcher]; collect it only while the quick entry is open and interpret with the
  * latest value, since building it reads every transaction once.
  */
-class GetQuickEntryContextUseCase(
+internal class GetQuickEntryContextUseCase(
     private val accounts: FinancialAccountRepository,
     private val categories: CategoryRepository,
     private val transactions: FinancialTransactionRepository,

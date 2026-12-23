@@ -3,9 +3,9 @@ package app.velor.feature.transactions.domain.quickentry
 import app.velor.core.domain.finance.model.TransactionType
 import kotlinx.datetime.LocalDate
 
-enum class QuickEntryOrigin { WRITTEN, HISTORY, KEYWORD, DEFAULT }
+internal enum class QuickEntryOrigin { WRITTEN, HISTORY, KEYWORD, DEFAULT }
 
-data class QuickEntryField<out T>(
+internal data class QuickEntryField<out T>(
     val value: T,
     val origin: QuickEntryOrigin,
     val ranges: List<IntRange> = emptyList(),
@@ -13,20 +13,20 @@ data class QuickEntryField<out T>(
     override fun toString() = "QuickEntryField"
 }
 
-enum class QuickEntryAccountRole { UNMARKED, ORIGIN, DESTINATION }
+internal enum class QuickEntryAccountRole { UNMARKED, ORIGIN, DESTINATION }
 
-data class QuickEntryHints(
+internal data class QuickEntryHints(
     val amountKnown: Boolean = false,
     val ignoredNumbers: Set<String> = emptySet(),
 ) {
     override fun toString() = "QuickEntryHints"
 }
 
-enum class QuickInstallmentMode { TOTAL, PER_INSTALLMENT }
+internal enum class QuickInstallmentMode { TOTAL, PER_INSTALLMENT }
 
-data class QuickEntryInstallments(val count: Int, val mode: QuickInstallmentMode)
+internal data class QuickEntryInstallments(val count: Int, val mode: QuickInstallmentMode)
 
-enum class QuickEntryWarning {
+internal enum class QuickEntryWarning {
     AmbiguousAmount,
     AmountTooLarge,
     InvalidInstallments,
@@ -47,7 +47,7 @@ enum class QuickEntryWarning {
     InstallmentValueUnclear,
 }
 
-data class QuickEntryDraft(
+internal data class QuickEntryDraft(
     val amountMagnitudeCents: QuickEntryField<Long>,
     val type: QuickEntryField<TransactionType>,
     val date: QuickEntryField<LocalDate>,

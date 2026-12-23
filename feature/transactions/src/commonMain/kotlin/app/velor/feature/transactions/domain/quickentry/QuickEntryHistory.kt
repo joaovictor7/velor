@@ -17,7 +17,7 @@ internal fun similarityWords(tokens: List<Token>, stop: Set<String>): List<Strin
         .map { it.norm }
         .distinct()
 
-class QuickEntryHistory internal constructor(
+internal class QuickEntryHistory(
     private val exact: Map<CategoryFlow, Map<String, HistoryEntry>>,
     private val byWord: Map<CategoryFlow, Map<String, HistoryEntry>>,
 ) {

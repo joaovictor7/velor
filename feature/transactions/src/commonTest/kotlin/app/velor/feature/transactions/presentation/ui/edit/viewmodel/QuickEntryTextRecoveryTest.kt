@@ -1,6 +1,5 @@
 package app.velor.feature.transactions.presentation.ui.edit.viewmodel
 
-import app.velor.core.analytic.sender.AnalyticSender
 import app.velor.core.domain.finance.model.FinancialAccount
 import app.velor.core.domain.finance.repository.FinancialAccountRepository
 import app.velor.core.testing.BaseTest
@@ -57,7 +56,7 @@ class QuickEntryTextRecoveryTest : BaseTest() {
             scope = scope,
             interpret = InterpretQuickEntryUseCase(),
             contextSource = source,
-            asyncTaskUtils = AsyncTaskUtils(mock<AnalyticSender>(MockMode.autoUnit), TransactionEditScreenAnalytic),
+            asyncTaskUtils = AsyncTaskUtils(mock(MockMode.autoUnit), TransactionEditScreenAnalytic),
         )
     }
 

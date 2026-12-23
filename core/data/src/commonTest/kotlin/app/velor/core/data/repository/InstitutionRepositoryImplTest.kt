@@ -64,7 +64,7 @@ import kotlin.time.Duration.Companion.seconds
 class InstitutionRepositoryImplTest {
 
     private class MemoryPreferences : PreferenceDataSource {
-        val state = MutableStateFlow<Preferences>(preferencesOf())
+        val state = MutableStateFlow(preferencesOf())
         var failWrites = false
         var failReads = false
         override suspend fun <T> setData(key: Preferences.Key<T>, value: T) {

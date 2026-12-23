@@ -89,7 +89,7 @@ class NextStatementUseCasesTest {
                 parcels().map { it.date },
             )
             assertTrue(parcels().all { it.onNextStatement })
-            assertEquals(listOf<LocalDate?>(LocalDate(2026, 6, 10), null, null), parcels().map { it.date.takeIf { _ -> it.settled } })
+            assertEquals(listOf(LocalDate(2026, 6, 10), null, null), parcels().map { it.date.takeIf { _ -> it.settled } })
             val ledger = Ledger(accounts.stored, transactions.stored, TODAY)
             assertEquals(
                 listOf(TransactionStatus.SETTLED, TransactionStatus.PENDING, TransactionStatus.PENDING),
@@ -329,7 +329,7 @@ class NextStatementUseCasesTest {
 
             val after = ledger()
             assertEquals(
-                listOf<LocalDate?>(null, LocalDate(2026, 4, 20), LocalDate(2026, 5, 20), null, null, null),
+                listOf(null, LocalDate(2026, 4, 20), LocalDate(2026, 5, 20), null, null, null),
                 parcels().map { it.date.takeIf { _ -> it.settled } },
             )
             assertEquals(listOf(true, true, true, false, false, false), parcels().map { after.isSettled(it) })
@@ -365,7 +365,7 @@ class NextStatementUseCasesTest {
 
             val after = ledger()
             assertEquals(
-                listOf<LocalDate?>(LocalDate(2026, 3, 20), LocalDate(2026, 4, 20), null, null, null, null),
+                listOf(LocalDate(2026, 3, 20), LocalDate(2026, 4, 20), null, null, null, null),
                 parcels().map { it.date.takeIf { _ -> it.settled } },
             )
             assertTrue(parcels().all { it.onNextStatement })
@@ -378,7 +378,7 @@ class NextStatementUseCasesTest {
         runTest {
             create(purchase(LocalDate(2026, 5, 20), firstSettled = true))
 
-            assertEquals(listOf<LocalDate?>(LocalDate(2026, 5, 20), null, null), parcels().map { it.date.takeIf { _ -> it.settled } })
+            assertEquals(listOf(LocalDate(2026, 5, 20), null, null), parcels().map { it.date.takeIf { _ -> it.settled } })
             assertEquals(-10_000L, ledger().balance("a"))
         }
 
@@ -392,7 +392,7 @@ class NextStatementUseCasesTest {
             convert("loose", purchase(date, firstSettled = true))
 
             assertEquals("loose", parcels().first().id)
-            assertEquals(listOf<LocalDate?>(date, null, null), parcels().map { it.date.takeIf { _ -> it.settled } })
+            assertEquals(listOf(date, null, null), parcels().map { it.date.takeIf { _ -> it.settled } })
             assertEquals(-10_000L, ledger().balance("a"))
         }
 
@@ -405,7 +405,7 @@ class NextStatementUseCasesTest {
             convert("loose", purchase(date, count = 6, firstSettled = true))
 
             assertEquals(
-                listOf<LocalDate?>(date, LocalDate(2026, 4, 20), null, null, null, null),
+                listOf(date, LocalDate(2026, 4, 20), null, null, null, null),
                 parcels().map { it.date.takeIf { _ -> it.settled } },
             )
             assertEquals(-10_000L, ledger().balance("a"))

@@ -29,11 +29,11 @@ class ScenarioIds : IdGenerator {
 object ExchangeScenario {
     val today = LocalDate(2026, 12, 19)
     val now = Instant.parse("2026-12-19T12:00:00Z")
-    val installedAt = Instant.parse("2026-01-02T09:00:00.000Z")
+    private val installedAt = Instant.parse("2026-01-02T09:00:00.000Z")
     val editedAt = Instant.parse("2026-05-10T10:00:00.123Z")
     val futureStamp = Instant.parse("2027-02-01T00:00:00.000Z")
     val deletedMonths = listOf(YearMonth(2026, 3), YearMonth(2026, 5), YearMonth(2026, 8))
-    val cutOffEmoji = "recibo\tvia\u000B x 😀 meio" + "😀".first()
+    private val cutOffEmoji = "recibo\tvia\u000B x 😀 meio" + "😀".first()
 
     fun defaultName(category: DefaultCategory) = "Padrão ${category.key}"
 
@@ -114,7 +114,7 @@ object ExchangeScenario {
         )
     }
 
-    fun seededOnNewDevice(at: Instant): List<Category> = DefaultCategory.entries.map {
+    private fun seededOnNewDevice(at: Instant): List<Category> = DefaultCategory.entries.map {
         Category("category-${it.key}", defaultName(it), it.sigla, it.flow, it.key, at, at)
     }
 

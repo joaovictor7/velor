@@ -5,7 +5,6 @@ import app.velor.core.auth.usecase.InvalidateSessionUseCase
 import app.velor.core.domain.model.bff.BffOverrideResult
 import app.velor.core.domain.repository.AuthRepository
 import app.velor.core.domain.repository.BffEndpointRepository
-import app.velor.core.domain.repository.BffHealthRepository
 import app.velor.core.testing.BaseTest
 import app.velor.core.ui.util.AsyncTaskUtils
 import app.velor.feature.login.analytic.screen.DevServerScreenAnalytic
@@ -34,7 +33,7 @@ class DevServerViewModelTest : BaseTest() {
         return DevServerViewModel(
             analyticSender = analyticSender,
             bffEndpointRepository = endpoint,
-            bffHealthRepository = mock<BffHealthRepository>(),
+            bffHealthRepository = mock(),
             invalidateSessionUseCase = InvalidateSessionUseCase(auth),
             asyncTaskUtils = AsyncTaskUtils(analyticSender, DevServerScreenAnalytic),
         )

@@ -15,8 +15,6 @@ import kotlin.test.assertFalse
 
 class LedgerMonthTest : BaseTest() {
 
-    private val paidOn = LocalDate(2026, 6, 2)
-
     private fun income(id: String, cents: Long, date: LocalDate = TODAY, settled: Boolean = false) =
         transaction(id, TransactionType.INCOME, cents, date, settled)
 

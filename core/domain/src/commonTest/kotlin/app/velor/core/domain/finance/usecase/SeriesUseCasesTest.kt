@@ -81,8 +81,6 @@ class SeriesUseCasesTest : BaseTest() {
         categoryId = "food",
     )
 
-    private fun installmentDates() = transactions.stored.sortedBy { it.installmentNumber }.map { it.date }
-
     private fun monthly(
         type: TransactionType = TransactionType.EXPENSE,
         date: LocalDate = LocalDate(2026, 6, 5),

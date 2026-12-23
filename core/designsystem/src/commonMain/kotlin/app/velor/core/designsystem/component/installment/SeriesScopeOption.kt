@@ -5,7 +5,6 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -29,7 +28,6 @@ import app.velor.core.designsystem.theme.VelorTheme
  * [supportingText] share a line (the supporting text drops below when they do not fit) and the bar shows which
  * installments of [total] are in [highlighted]. The screen reader reads the title and the supporting text.
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SeriesScopeOption(
     modifier: Modifier = Modifier,

@@ -1,7 +1,6 @@
 package app.velor.core.data.provider
 
 import app.velor.core.common.provider.NetworkProvider
-import kotlinx.cinterop.ExperimentalForeignApi
 import platform.Network.nw_path_get_status
 import platform.Network.nw_path_monitor_create
 import platform.Network.nw_path_monitor_set_queue
@@ -11,7 +10,6 @@ import platform.Network.nw_path_status_satisfied
 import platform.darwin.dispatch_queue_create
 import kotlin.concurrent.Volatile
 
-@OptIn(ExperimentalForeignApi::class)
 internal class NetworkProviderImpl : NetworkProvider {
 
     @Volatile

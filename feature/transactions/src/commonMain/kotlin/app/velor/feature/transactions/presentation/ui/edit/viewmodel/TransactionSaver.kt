@@ -85,8 +85,7 @@ internal class TransactionSaver(
         }
 
     private suspend fun saveSeries(draft: SeriesDraft): SaveOutcome {
-        val saved = transactionId?.let { convertToSeries(it, draft) } ?: createSeries(draft)
-        return when (val result = saved) {
+        return when (val result = transactionId?.let { convertToSeries(it, draft) } ?: createSeries(draft)) {
             is FinanceResult.Success -> {
                 val message = when (draft.kind) {
                     SeriesKind.INSTALLMENT -> TransactionMessage.InstallmentsSaved

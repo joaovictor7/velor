@@ -71,7 +71,7 @@ internal class QuickEntryText(
         refresh()
     }
 
-    fun refresh() {
+    private fun refresh() {
         if (!enabled) return
         val current = state.value
         val text = current.form.description

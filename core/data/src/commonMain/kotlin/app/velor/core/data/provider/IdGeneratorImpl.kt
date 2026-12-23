@@ -3,10 +3,8 @@ package app.velor.core.data.provider
 import app.velor.core.domain.finance.provider.IdGenerator
 import kotlinx.datetime.YearMonth
 import okio.Buffer
-import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
 
-@OptIn(ExperimentalUuidApi::class)
 internal class IdGeneratorImpl : IdGenerator {
 
     override fun newId(): String = Uuid.generateV7().toString()
