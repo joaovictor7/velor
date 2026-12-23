@@ -49,7 +49,7 @@ internal class PrefixedIds(private val prefix: String) : IdGenerator {
     override fun occurrenceId(seriesId: String, month: YearMonth) = "$seriesId@$month"
 }
 
-internal class SyncDevice(val server: FakeSyncServer, name: String = "device", userId: String = "user-1") {
+internal class SyncDevice(server: FakeSyncServer, name: String = "device", userId: String = "user-1") {
     val clock = FakeFinanceClock(now = at(1_000_000))
     val store = FakeSyncLocalStore(userId)
     val remote = FakeSyncRemote(server)

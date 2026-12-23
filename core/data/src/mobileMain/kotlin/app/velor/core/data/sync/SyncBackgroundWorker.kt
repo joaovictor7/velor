@@ -41,7 +41,7 @@ internal class SyncBackgroundWorker(
         } catch (reporting: CancellationException) {
             throw reporting
         } catch (reporting: Exception) {
-            Unit
+            // A failing reporter must not replace the result of the job.
         }
         WorkResult.Success
     }

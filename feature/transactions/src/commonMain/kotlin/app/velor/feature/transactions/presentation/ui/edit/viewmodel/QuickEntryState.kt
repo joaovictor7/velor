@@ -12,7 +12,7 @@ internal data class QuickEntryState(
     val touched: Set<QuickField> = emptySet(),
     val seeded: Set<QuickField> = emptySet(),
     val appliedDescription: String? = null,
-    val before: EntryForm? = null,
+    private val before: EntryForm? = null,
     val written: Set<QuickField> = emptySet(),
     val repeats: List<RepeatableEntry> = emptyList(),
     val repeatsHidden: Boolean = false,

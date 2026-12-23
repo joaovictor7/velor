@@ -23,7 +23,7 @@ class NavBackStackExtensionsTest {
 
     @Test
     fun `GIVEN two entries WHEN navigating back THEN the top one is removed`() {
-        val stack = NavBackStack<NavKey>(First, Second)
+        val stack = NavBackStack(First, Second)
 
         stack.navigateBack()
 
@@ -32,13 +32,13 @@ class NavBackStackExtensionsTest {
 
     @Test
     fun `GIVEN a key already on top WHEN navigating to it THEN the stack does not change`() {
-        val stack = NavBackStack<NavKey>(First, Second)
+        val stack = NavBackStack(First, Second)
 
         stack.navigateTo(NavigationModel(Second))
         stack.navigateTo(NavigationModel(Second, NavigationMode.REMOVE_CURRENT_SCREEN))
         stack.navigateTo(NavigationModel(Second, NavigationMode.SAVE_SCREEN_STATE))
 
-        assertEquals(listOf<NavKey>(First, Second), stack.toList())
+        assertEquals(listOf(First, Second), stack.toList())
     }
 
     @Test
@@ -47,6 +47,6 @@ class NavBackStackExtensionsTest {
 
         stack.navigateTo(NavigationModel(Second))
 
-        assertEquals(listOf<NavKey>(First, Second), stack.toList())
+        assertEquals(listOf(First, Second), stack.toList())
     }
 }

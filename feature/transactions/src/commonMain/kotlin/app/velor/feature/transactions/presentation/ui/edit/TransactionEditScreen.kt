@@ -29,8 +29,6 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalWindowInfo
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import app.velor.core.designsystem.extension.dismissOnOutsideTouch
 import app.velor.core.designsystem.extension.keepOpenOnTouch
@@ -46,7 +44,6 @@ import app.velor.core.designsystem.component.scaffold.ContentContainer
 import app.velor.core.designsystem.component.scaffold.HeaderSlot
 import app.velor.core.designsystem.component.scaffold.rememberHeaderInScroll
 import app.velor.core.designsystem.component.segmented.SegmentedControl
-import app.velor.core.designsystem.component.category.drawable
 import app.velor.core.designsystem.component.flow.color
 import app.velor.core.designsystem.component.flow.icon
 import app.velor.core.designsystem.component.segmented.SegmentedOption
@@ -120,8 +117,6 @@ import app.velor.feature.transactions.resources.tx_transfer_needs_two
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.datetime.LocalDate
-import kotlinx.datetime.minus
-import kotlinx.datetime.plus
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource

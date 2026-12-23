@@ -4,7 +4,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -44,7 +43,6 @@ private const val TAG_ALPHA = 0.1f
  * the symbol and "••••", and the description read by screen readers carries no value. The whole row is one element,
  * and a button when [onClick] is set, with at least 48 of height to touch.
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun OtherCurrencies(
     modifier: Modifier = Modifier,

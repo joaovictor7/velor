@@ -52,6 +52,6 @@ internal sealed class TransactionMessage(
         TransactionMessage(DsRes.string.toast_unreadable_records, ToastKind.Error)
     data object ReadFailed : TransactionMessage(DsRes.string.toast_read_failed, ToastKind.Error)
 
-    data class StatementMoved(val monthName: String) :
+    data class StatementMoved(private val monthName: String) :
         TransactionMessage(Res.string.tx_message_statement_moved, ToastKind.Success, listOf(monthName))
 }

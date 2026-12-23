@@ -15,11 +15,10 @@ class ApiErrorLeakTest {
             requestId = "req-1",
             details = listOf(ApiFieldError(field = "field $DETAIL", code = "code $DETAIL")),
             retryAfterSeconds = null,
-            retryable = false,
             sentBearerToken = TOKEN,
         )
 
-        val texts = listOf(error.message.orEmpty(), error.toString(), error.stackTraceToString())
+        val texts = listOf(error.message, error.toString(), error.stackTraceToString())
 
         assertFalse(texts.any { TOKEN in it || DETAIL in it })
     }

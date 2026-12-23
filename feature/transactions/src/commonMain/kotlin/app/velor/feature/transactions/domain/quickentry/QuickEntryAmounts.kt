@@ -327,7 +327,7 @@ internal fun QuickEntryScan.recognizeAmount() {
             },
             cents = cents,
             marked = prefixed || centsSuffix || amountSuffix || thousand,
-            shorthand = thousand && next != null && next.norm in words.shorthandThousand,
+            shorthand = thousand && next.norm in words.shorthandThousand,
             doubtful = slangReais,
         )
     }

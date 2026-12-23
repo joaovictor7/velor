@@ -523,8 +523,8 @@ class TransactionDetailStatementTest : BaseTest() {
             val state = viewModel(installmentId(1)).uiState.value
 
             assertEquals(LedgerEntryStatus.NextInvoice, state.entry!!.status)
-            assertEquals(7, state.entry!!.statementMonth)
-            assertTrue(state.entry!!.canPay)
+            assertEquals(7, state.entry.statementMonth)
+            assertTrue(state.entry.canPay)
         }
 
     @Test
@@ -535,7 +535,7 @@ class TransactionDetailStatementTest : BaseTest() {
             val state = viewModel(installmentId(1)).uiState.value
 
             assertEquals(LedgerEntryStatus.Pending, state.entry!!.status)
-            assertTrue(state.entry!!.canPay)
+            assertTrue(state.entry.canPay)
         }
 
     @Test

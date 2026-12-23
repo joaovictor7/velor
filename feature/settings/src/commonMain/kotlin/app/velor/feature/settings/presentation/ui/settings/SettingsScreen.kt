@@ -2,7 +2,6 @@ package app.velor.feature.settings.presentation.ui.settings
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
@@ -311,7 +310,6 @@ private fun Chevron() {
     )
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun AppearanceRow(theme: Theme, onSelect: (Theme) -> Unit) {
     val labels = listOf(

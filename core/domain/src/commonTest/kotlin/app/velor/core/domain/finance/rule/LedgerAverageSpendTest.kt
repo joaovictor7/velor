@@ -11,8 +11,6 @@ import kotlin.test.assertEquals
 
 class LedgerAverageSpendTest : BaseTest() {
 
-    private val paidOn = LocalDate(2026, 6, 2)
-
     private fun ledger(today: LocalDate, vararg entries: app.velor.core.domain.finance.model.FinancialTransaction) =
         Ledger(accounts = listOf(account()), transactions = entries.toList(), today = today)
 

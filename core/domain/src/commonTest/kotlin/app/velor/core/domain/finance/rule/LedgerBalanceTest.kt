@@ -19,8 +19,6 @@ import kotlinx.datetime.plus
 
 class LedgerBalanceTest : BaseTest() {
 
-    private val settledDay = LocalDate(2026, 6, 2)
-
     @Test
     fun `GIVEN settled and pending expenses WHEN computing balance and forecast THEN only settled moves the balance`() {
         val ledger = Ledger(

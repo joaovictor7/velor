@@ -25,7 +25,6 @@
     <string name="home_due_overdue">vencida · %1$s</string>
     <string name="home_due_today">vence hoje</string>
     <string name="home_due_statement">Fatura de %1$s</string>
-    <string name="home_months_lowercase">true</string>
     <string name="home_due_on">vence %1$s</string>
     <string name="home_accounts_title">Contas</string>
     <string name="home_accounts_forecast_short">prev.</string>

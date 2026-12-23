@@ -7,7 +7,7 @@ import app.velor.core.domain.finance.rule.foldForSearch
 import kotlinx.datetime.LocalDate
 import kotlin.math.absoluteValue
 
-data class RepeatableEntry(
+internal data class RepeatableEntry(
     val description: String,
     val type: TransactionType,
     val amountCents: Long,
@@ -90,7 +90,11 @@ internal fun buildRepeatCandidates(
  * that, or the entry cannot be used now (account or category gone, archived or of another flow). Balance adjustments
  * never come.
  */
-fun findRepeatableEntries(text: String, context: QuickEntryContext, limit: Int = DEFAULT_LIMIT): List<RepeatableEntry> {
+internal fun findRepeatableEntries(
+    text: String,
+    context: QuickEntryContext,
+    limit: Int = DEFAULT_LIMIT,
+): List<RepeatableEntry> {
     val query = text.foldedWords()
     if (query.length < MIN_QUERY_LENGTH || numbersIn(text).isNotEmpty()) return emptyList()
     return context.repeatCandidates.asSequence()

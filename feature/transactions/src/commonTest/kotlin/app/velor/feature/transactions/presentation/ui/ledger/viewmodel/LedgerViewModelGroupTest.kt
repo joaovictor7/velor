@@ -3,7 +3,6 @@ package app.velor.feature.transactions.presentation.ui.ledger.viewmodel
 import app.velor.core.analytic.sender.AnalyticSender
 import app.velor.core.designsystem.component.ledger.LedgerEntryStatus
 import app.velor.core.domain.finance.model.CategoryFlow
-import app.velor.core.domain.finance.model.Institution
 import app.velor.core.domain.finance.repository.InstitutionRepository
 import app.velor.core.domain.finance.rule.GenericEntryTitles
 import app.velor.core.domain.finance.rule.StatementFilter
@@ -30,14 +29,12 @@ import app.velor.feature.transactions.presentation.testCategory
 import app.velor.feature.transactions.presentation.testTransaction
 import dev.mokkery.MockMode
 import dev.mokkery.mock
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.YearMonth
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class LedgerViewModelGroupTest : BaseTest() {

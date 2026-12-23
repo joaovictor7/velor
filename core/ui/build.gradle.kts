@@ -14,5 +14,8 @@ kotlin {
             implementation(libs.compose.activity)
             implementation(libs.androidx.core)
         }
+        iosMain.dependencies {
+            implementation(projects.core.common)
+        }
     }
 }

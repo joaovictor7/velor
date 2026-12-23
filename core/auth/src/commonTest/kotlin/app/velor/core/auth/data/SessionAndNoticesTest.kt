@@ -6,8 +6,6 @@ import app.velor.core.auth.usecase.SignInUseCase
 import app.velor.core.auth.usecase.SyncAccountBestEffortUseCase
 import app.velor.core.auth.usecase.SyncAccountUseCase
 import app.velor.core.domain.model.auth.PendingEmailChange
-import io.ktor.client.engine.mock.MockRequestHandleScope
-import io.ktor.client.request.HttpResponseData
 import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -17,7 +15,6 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
-import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 

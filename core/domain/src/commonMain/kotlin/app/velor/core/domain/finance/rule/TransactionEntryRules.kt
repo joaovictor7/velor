@@ -45,7 +45,7 @@ fun defaultCounterAccountId(accounts: List<FinancialAccount>, accountId: String?
 
 /** The only id of [selectableIds] other than [accountId], else none. */
 fun onlyOtherAccountId(selectableIds: List<String>, accountId: String?): String? =
-    selectableIds.filter { it != accountId }.singleOrNull()
+    selectableIds.singleOrNull { it != accountId }
 
 /**
  * The error of the destination amount of a transfer between [account] and [counterAccount]: required and above zero

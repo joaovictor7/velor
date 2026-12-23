@@ -79,7 +79,6 @@ import app.velor.core.ui.resources.Res as UiRes
 import app.velor.core.ui.resources.cancel
 import app.velor.core.ui.resources.settings
 import app.velor.core.ui.resources.settings_attention
-import app.velor.core.ui.resources.sign_out
 import app.velor.core.ui.resources.try_again
 
 private val tabShortcutKeys = listOf(Key.One, Key.Two, Key.Three, Key.Four)

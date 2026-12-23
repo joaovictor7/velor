@@ -4,7 +4,6 @@ import androidx.compose.ui.window.ComposeUIViewController
 import app.velor.core.domain.enums.Theme
 import platform.UIKit.UIUserInterfaceStyle
 import platform.UIKit.UIViewController
-import platform.UIKit.overrideUserInterfaceStyle
 
 fun MainViewController(): UIViewController {
     lateinit var controller: UIViewController

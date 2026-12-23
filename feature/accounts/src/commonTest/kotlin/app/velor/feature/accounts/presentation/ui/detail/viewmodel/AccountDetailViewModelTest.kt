@@ -12,7 +12,6 @@ import app.velor.core.analytic.sender.AnalyticSender
 import app.velor.core.domain.finance.model.AmountKey
 import app.velor.core.domain.finance.model.FinancialTransaction
 import app.velor.core.domain.finance.model.TransactionType
-import app.velor.core.domain.finance.model.TransactionSeries
 import app.velor.core.domain.finance.usecase.AdjustAccountBalanceUseCase
 import app.velor.core.domain.finance.usecase.ArchiveAccountUseCase
 import app.velor.core.domain.finance.usecase.ObserveLedgerUseCase

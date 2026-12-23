@@ -1,7 +1,6 @@
 package app.velor.feature.transactions.presentation.ui.edit
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.runtime.Composable
@@ -42,7 +41,6 @@ import app.velor.feature.transactions.resources.tx_repeat_installments
 import org.jetbrains.compose.resources.stringResource
 import app.velor.core.designsystem.resources.Res as DesignSystemRes
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun EntryOptionsRow(
     uiState: TransactionEditUiState,

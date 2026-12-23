@@ -1,5 +1,4 @@
 import org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi
-import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
 
 plugins {
     alias(libs.plugins.velor.kmp.library)
@@ -7,7 +6,7 @@ plugins {
     alias(libs.plugins.velor.kmp.test)
 }
 
-@OptIn(ExperimentalKotlinGradlePluginApi::class, ExperimentalWasmDsl::class)
+@OptIn(ExperimentalKotlinGradlePluginApi::class)
 kotlin {
     wasmJs {
         // Compose plugin check for wasmJs tests of Compose modules requires an executable (CMP-4906).

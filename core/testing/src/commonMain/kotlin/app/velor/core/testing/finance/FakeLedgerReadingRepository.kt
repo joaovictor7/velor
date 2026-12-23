@@ -13,7 +13,7 @@ class FakeLedgerReadingRepository(
     private val transactions: FinancialTransactionRepository,
     unreadRecords: Int = 0,
 ) : LedgerReadingRepository {
-    val unreadRecords = MutableStateFlow(unreadRecords)
+    private val unreadRecords = MutableStateFlow(unreadRecords)
     val unsentTransactionIds = MutableStateFlow<Set<String>>(emptySet())
     val unsentAccountIds = MutableStateFlow<Set<String>>(emptySet())
 

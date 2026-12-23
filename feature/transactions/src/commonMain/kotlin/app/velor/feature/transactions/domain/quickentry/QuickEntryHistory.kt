@@ -17,7 +17,7 @@ internal fun similarityWords(tokens: List<Token>, stop: Set<String>): List<Strin
         .map { it.norm }
         .distinct()
 
-class QuickEntryHistory internal constructor(
+internal class QuickEntryHistory(
     private val exact: Map<CategoryFlow, Map<String, HistoryEntry>>,
     private val byWord: Map<CategoryFlow, Map<String, HistoryEntry>>,
 ) {
@@ -30,10 +30,6 @@ class QuickEntryHistory internal constructor(
         words.forEach { word -> index[word]?.let { votes[it] = (votes[it] ?: 0) + 1 } }
         val order = compareByDescending<Map.Entry<HistoryEntry, Int>> { it.value }.thenBy { it.key.rank }
         return votes.entries.sortedWith(order).firstOrNull()?.key
-    }
-
-    companion object {
-        val EMPTY = QuickEntryHistory(emptyMap(), emptyMap())
     }
 }
 

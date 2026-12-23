@@ -3,7 +3,7 @@ package app.velor.feature.transactions.domain.quickentry
 import app.velor.core.domain.finance.model.DefaultCategory
 import kotlinx.datetime.DayOfWeek
 
-val PortugueseQuickEntryVocabulary = QuickEntryVocabulary(
+internal val PortugueseQuickEntryVocabulary = QuickEntryVocabulary(
     linkWords = listOf(
         "a", "o", "as", "os", "um", "uma", "uns", "umas", "e", "de", "do", "da", "dos", "das", "no", "na", "nos", "nas",
         "em", "para", "pra", "pro", "por", "pelo", "pela", "com", "ao", "aos",

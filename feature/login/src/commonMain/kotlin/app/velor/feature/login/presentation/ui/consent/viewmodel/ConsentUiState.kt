@@ -11,7 +11,7 @@ internal data class ConsentUiState(
     val email: String = "",
     val documents: List<ConsentDocumentRow> = emptyList(),
     val isAccepting: Boolean = false,
-    val isLeaving: Boolean = false,
+    private val isLeaving: Boolean = false,
 ) {
     val isBusy get() = isAccepting || isLeaving
 

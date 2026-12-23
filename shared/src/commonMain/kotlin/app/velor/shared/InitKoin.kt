@@ -4,10 +4,14 @@ import app.velor.shared.di.platformModules
 import app.velor.shared.di.sharedModules
 import org.koin.core.KoinApplication
 import org.koin.core.context.startKoin
+import org.koin.core.module.Module
 import org.koin.dsl.KoinAppDeclaration
 
-/** Starts Koin with the shared and platform modules; throws when Koin is already started. */
-fun initKoin(declaration: KoinAppDeclaration): KoinApplication = startKoin {
+/** Starts Koin with [modules] (the shared and platform ones by default); throws when Koin is already started. */
+fun initKoin(
+    modules: List<Module> = sharedModules + platformModules,
+    declaration: KoinAppDeclaration,
+): KoinApplication = startKoin {
     declaration()
-    modules(sharedModules + platformModules)
+    modules(modules)
 }

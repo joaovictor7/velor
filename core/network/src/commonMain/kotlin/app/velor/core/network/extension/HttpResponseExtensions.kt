@@ -14,8 +14,6 @@ import kotlin.coroutines.cancellation.CancellationException
 
 private const val BEARER_PREFIX = "Bearer "
 private const val TOO_MANY_REQUESTS = 429
-private const val BAD_GATEWAY = 502
-private const val GATEWAY_TIMEOUT = 504
 
 internal suspend fun HttpResponse.readErrorResponse(): ErrorResponse? = try {
     velorJson.decodeFromString(ErrorResponse.serializer(), bodyAsText())
@@ -39,8 +37,6 @@ internal suspend fun HttpResponse.toServerError(): ApiError.Server {
             ?.trim()
             ?.toIntOrNull()
             ?.takeIf { it >= 0 },
-        retryable = code?.retryable
-            ?: (statusValue == TOO_MANY_REQUESTS || statusValue in BAD_GATEWAY..GATEWAY_TIMEOUT),
         sentBearerToken = request.headers[HttpHeaders.Authorization]?.removePrefix(BEARER_PREFIX),
     )
 }

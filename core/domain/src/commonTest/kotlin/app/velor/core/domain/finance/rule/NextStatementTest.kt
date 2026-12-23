@@ -494,7 +494,7 @@ class NextStatementTest {
         val after = ledger(TODAY, parcels[0], *written.toTypedArray())
 
         assertEquals(listOf("p2", "p3", "p4"), written.map { it.id })
-        assertEquals(listOf<LocalDate?>(LocalDate(2026, 4, 20), null, null), written.map { it.date.takeIf { _ -> it.settled } })
+        assertEquals(listOf(LocalDate(2026, 4, 20), null, null), written.map { it.date.takeIf { _ -> it.settled } })
         assertEquals(-30_000L, before.balance("a"))
         assertEquals(-20_000L, after.balance("a"))
         assertTrue(after.isSettled(written[0]))

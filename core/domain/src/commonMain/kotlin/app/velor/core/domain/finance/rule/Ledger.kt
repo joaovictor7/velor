@@ -254,7 +254,7 @@ class Ledger(
     private fun pendingUpTo(month: YearMonth) =
         transactions.filter { !isSettled(it) && it.countingMonth <= month }
 
-    internal fun FinancialTransaction.countsInFlow() =
+    private fun FinancialTransaction.countsInFlow() =
         (type == TransactionType.INCOME || type == TransactionType.EXPENSE) &&
             !excludedFromTotals &&
             accountsById[accountId]?.countsInMonthFlow == true

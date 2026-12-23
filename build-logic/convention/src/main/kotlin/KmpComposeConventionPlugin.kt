@@ -26,7 +26,6 @@ internal class KmpComposeConventionPlugin : Plugin<Project> {
                 "cmp.material3",
                 "cmp.ui.tooling.preview",
                 "jb.lifecycle.runtime.compose",
-                "jb.lifecycle.viewmodel.compose",
             ).map { getLibrary(it) }
             val resourcesLibrary = getLibrary("cmp.components.resources")
             extensions.configure<KotlinMultiplatformExtension> {

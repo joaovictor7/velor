@@ -16,7 +16,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -73,7 +73,7 @@ fun MonthPicker(
     minYear: Int? = null,
     maxYear: Int? = null,
 ) {
-    var shownYear by rememberSaveable { mutableStateOf(selected.year.coerceInYears(minYear, maxYear)) }
+    var shownYear by rememberSaveable { mutableIntStateOf(selected.year.coerceInYears(minYear, maxYear)) }
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.md)) {
         YearRow(
             year = shownYear,

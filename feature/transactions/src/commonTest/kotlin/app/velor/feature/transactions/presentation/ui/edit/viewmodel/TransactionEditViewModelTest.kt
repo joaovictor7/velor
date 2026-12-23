@@ -693,7 +693,7 @@ class TransactionEditViewModelTest : BaseTest() {
         ),
     )
 
-    private fun TransactionEditViewModel.installmentDates() =
+    private fun installmentDates() =
         transactions.stored.sortedBy { it.installmentNumber }.map { it.date }
 
     @Test
@@ -706,7 +706,7 @@ class TransactionEditViewModelTest : BaseTest() {
             assertTrue(vm.uiState.value.firstOnStatement)
             vm.save()
 
-            assertEquals(listOf(TEST_TODAY, TEST_TODAY.plus(1, DateTimeUnit.MONTH)), vm.installmentDates())
+            assertEquals(listOf(TEST_TODAY, TEST_TODAY.plus(1, DateTimeUnit.MONTH)), installmentDates())
             assertFalse(transactions.stored.single { it.installmentNumber == 1 }.settled)
             vm.setRepeat(EntryRepeat.Monthly)
             assertFalse(vm.uiState.value.offersStatementChoice)
@@ -763,7 +763,7 @@ class TransactionEditViewModelTest : BaseTest() {
 
             assertEquals(
                 listOf(LocalDate(2026, 1, 31), LocalDate(2026, 2, 28), LocalDate(2026, 3, 31), LocalDate(2026, 4, 30)),
-                vm.installmentDates(),
+                installmentDates(),
             )
             assertTrue(transactions.stored.all { it.onNextStatement })
         }
@@ -777,7 +777,7 @@ class TransactionEditViewModelTest : BaseTest() {
 
         vm.save()
 
-        assertEquals(listOf(LocalDate(2026, 1, 29), LocalDate(2026, 2, 28)), vm.installmentDates())
+        assertEquals(listOf(LocalDate(2026, 1, 29), LocalDate(2026, 2, 28)), installmentDates())
     }
 
     @Test
@@ -793,7 +793,7 @@ class TransactionEditViewModelTest : BaseTest() {
             vm.setFirstOnStatement(false)
             vm.save()
 
-            assertEquals(listOf(LocalDate(2026, 12, 31), LocalDate(2027, 1, 31)), vm.installmentDates())
+            assertEquals(listOf(LocalDate(2026, 12, 31), LocalDate(2027, 1, 31)), installmentDates())
             assertTrue(transactions.stored.all { it.onNextStatement && !it.settled })
         }
 
@@ -2014,7 +2014,7 @@ class TransactionEditViewModelTest : BaseTest() {
             assertTrue(vm.uiState.value.firstOnStatement)
             vm.save()
 
-            assertEquals(listOf(LocalDate(2026, 6, 14), LocalDate(2026, 7, 14)), vm.installmentDates())
+            assertEquals(listOf(LocalDate(2026, 6, 14), LocalDate(2026, 7, 14)), installmentDates())
             assertTrue(transactions.stored.all { !it.settled })
         }
 
@@ -2026,7 +2026,7 @@ class TransactionEditViewModelTest : BaseTest() {
             assertFalse(vm.uiState.value.firstOnStatement)
             vm.save()
 
-            assertEquals(listOf(LocalDate(2026, 6, 15), LocalDate(2026, 7, 15)), vm.installmentDates())
+            assertEquals(listOf(LocalDate(2026, 6, 15), LocalDate(2026, 7, 15)), installmentDates())
             assertTrue(transactions.stored.all { it.onNextStatement && !it.settled })
         }
 
@@ -2047,7 +2047,7 @@ class TransactionEditViewModelTest : BaseTest() {
             assertFalse(vm.uiState.value.firstOnStatement)
             vm.save()
 
-            assertEquals(listOf(LocalDate(2026, 2, 28), LocalDate(2026, 3, 28)), vm.installmentDates())
+            assertEquals(listOf(LocalDate(2026, 2, 28), LocalDate(2026, 3, 28)), installmentDates())
             assertTrue(transactions.stored.all { it.onNextStatement })
         }
 
@@ -2082,8 +2082,8 @@ class TransactionEditViewModelTest : BaseTest() {
             val plan = (vm.uiState.value.installmentPlan as FinanceResult.Success).value
             vm.save()
 
-            assertEquals(listOf(LocalDate(2026, 8, 20), LocalDate(2026, 9, 20)), vm.installmentDates())
-            assertEquals(plan.lastDate, vm.installmentDates().last())
+            assertEquals(listOf(LocalDate(2026, 8, 20), LocalDate(2026, 9, 20)), installmentDates())
+            assertEquals(plan.lastDate, installmentDates().last())
             assertTrue(transactions.stored.all { it.onNextStatement && !it.settled })
         }
 

@@ -49,15 +49,13 @@ internal class SyncTriggers(
     private val retryDelays: List<Duration> = RETRY_DELAYS,
 ) : ApplicationRunner, SyncTrigger {
 
-    private class Ready(val userId: String, val generation: Long)
-
     private val resumed =
         MutableSharedFlow<Unit>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
 
     override fun onCreate() {
         scope.launch { keepBackgroundScheduled() }
         scope.launch {
-            readyUsers().collectLatest { ready -> if (ready != null) triggerWhileReady() }
+            readiness().collectLatest { ready -> if (ready) triggerWhileReady() }
         }
     }
 
@@ -81,7 +79,7 @@ internal class SyncTriggers(
             }
     }
 
-    private fun readyUsers(): Flow<Ready?> = combine(
+    private fun readiness(): Flow<Boolean> = combine(
         auth.authState,
         storage.state,
         storage.generation,
@@ -92,7 +90,7 @@ internal class SyncTriggers(
         } else {
             null
         }
-    }.distinctUntilChanged().map { pair -> pair?.let { Ready(it.first, it.second) } }
+    }.distinctUntilChanged().map { it != null }
 
     @OptIn(FlowPreview::class)
     private suspend fun triggerWhileReady(): Unit = coroutineScope {

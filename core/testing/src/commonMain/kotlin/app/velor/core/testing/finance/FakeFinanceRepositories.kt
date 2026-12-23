@@ -37,8 +37,6 @@ class FakeFinancialAccountRepository(
     /** When set, every write throws it, to exercise the error paths. */
     var failure: Throwable? = null
 
-    val deletedIds: Set<String> get() = snapshot.value.deleted
-
     val stored: List<FinancialAccount> get() = snapshot.value.visible
 
     override fun observeAll(): Flow<List<FinancialAccount>> = snapshot.map { it.visible }
@@ -128,12 +126,12 @@ class FakeFinancialTransactionRepository(initial: List<FinancialTransaction> = e
         snapshot.update { it.copy(rows = it.rows + (transaction.id to transaction)) }
     }
 
-    internal suspend fun upsertAll(transactions: List<FinancialTransaction>) {
+    internal fun upsertAll(transactions: List<FinancialTransaction>) {
         failure?.let { throw it }
         snapshot.update { it.copy(rows = it.rows + transactions.associateBy { t -> t.id }) }
     }
 
-    internal suspend fun insertMissing(transactions: List<FinancialTransaction>) {
+    internal fun insertMissing(transactions: List<FinancialTransaction>) {
         failure?.let { throw it }
         snapshot.update { it.copy(rows = it.rows + transactions.filter { t -> t.id !in it.rows }.associateBy { t -> t.id }) }
     }
@@ -225,8 +223,6 @@ class FakeCategoryRepository(initial: List<Category> = emptyList()) : CategoryRe
 
     /** When set, every write throws it, to exercise the error paths. */
     var failure: Throwable? = null
-
-    val deletedIds: Set<String> get() = snapshot.value.deleted
 
     val stored: List<Category> get() = snapshot.value.visible
 

@@ -12,15 +12,12 @@ import app.velor.core.domain.model.auth.AuthState
 import app.velor.core.domain.model.auth.AuthUser
 import app.velor.core.domain.repository.AuthRepository
 import app.velor.core.testing.BaseTest
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.test.advanceTimeBy
-import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import okio.IOException
 import kotlin.test.Test
@@ -29,11 +26,10 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 import kotlin.time.Instant
 
-@OptIn(ExperimentalCoroutinesApi::class)
 class PrincipalCurrencyRepositoryImplTest : BaseTest() {
 
     private class InMemoryPreferenceDataSource : PreferenceDataSource {
-        val state = MutableStateFlow<Preferences>(preferencesOf())
+        val state = MutableStateFlow(preferencesOf())
         var readFailures = 0
         var failWrites = false
         var reads = 0
@@ -50,10 +46,6 @@ class PrincipalCurrencyRepositoryImplTest : BaseTest() {
             val result = block(edited)
             state.value = edited
             return result
-        }
-
-        override suspend fun <T> removeData(key: Preferences.Key<T>) {
-            state.update { current -> current.toMutablePreferences().also { it.remove(key) } }
         }
 
         override fun <T> getData(onGetValue: (Preferences) -> T): Flow<T> = flow {

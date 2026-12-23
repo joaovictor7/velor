@@ -15,10 +15,6 @@ internal class PreferenceDataSourceImpl(
         }
     }
 
-    override suspend fun <T> removeData(key: Preferences.Key<T>) {
-        dataStore.edit { preferences -> preferences.remove(key) }
-    }
-
     override suspend fun <T> update(block: (MutablePreferences) -> T): T {
         var result: T? = null
         dataStore.edit { preferences -> result = block(preferences) }

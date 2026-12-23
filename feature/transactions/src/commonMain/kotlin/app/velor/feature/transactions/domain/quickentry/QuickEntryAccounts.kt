@@ -6,7 +6,7 @@ private enum class AccountMarker { NONE, ORIGIN, DESTINATION }
 
 private const val MAX_MARKER_DISTANCE = 2
 
-internal class AccountOccurrence(val first: Int, val last: Int, val wordCount: Int, val ids: List<String>)
+internal class AccountOccurrence(val first: Int, val last: Int, val ids: List<String>)
 
 internal fun QuickEntryScan.accountOccurrences(): List<AccountOccurrence> {
     val matches = ArrayList<PhraseMatch<List<String>>>()
@@ -24,7 +24,7 @@ internal fun QuickEntryScan.accountOccurrences(): List<AccountOccurrence> {
     taken.forEach { for (index in it.first..it.last) covered[index] = true }
     return taken.filterNot { it.first == it.last && isCommonWordUse(it.last, covered) }
         .sortedBy { it.first }
-        .map { AccountOccurrence(it.first, it.last, it.wordCount, it.value) }
+        .map { AccountOccurrence(it.first, it.last, it.value) }
 }
 
 private fun QuickEntryScan.isCommonWordUse(index: Int, covered: BooleanArray): Boolean {

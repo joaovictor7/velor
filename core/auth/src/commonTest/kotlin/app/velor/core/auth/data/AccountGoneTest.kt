@@ -219,8 +219,8 @@ class AccountGoneTest {
             val h = harnessForAll(reply).signedIn()
             val listener = h.listenToSession()
 
-            accountCalls.forEach { call -> runCatching { call.run(h) } }
-            runCatching { h.session.getIdToken(forceRefresh = true) }
+            accountCalls.forEach { call -> val _ = runCatching { call.run(h) } }
+            val _ = runCatching { h.session.getIdToken(forceRefresh = true) }
             h.settleGone()
 
             assertTrue(h.eraser.erased.isEmpty(), name)

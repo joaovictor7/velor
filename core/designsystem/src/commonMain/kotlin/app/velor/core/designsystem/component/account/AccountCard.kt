@@ -218,7 +218,7 @@ private fun CardHeader(
         val textHeight = nameP.height + lineGap + typeP.height
         val rowHeight = maxOf(siglaP.height, textHeight, if (inline) badgeP?.height ?: 0 else 0)
         val below = badgeP != null && !inline
-        val height = rowHeight + if (below && badgeP != null) lineGap + badgeP.height else 0
+        val height = rowHeight + if (below) lineGap + badgeP.height else 0
         layout(width, height) {
             val textX = siglaP.width + gap
             val textY = (rowHeight - textHeight) / 2

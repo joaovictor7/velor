@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
@@ -19,9 +18,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
-import app.velor.core.designsystem.component.button.Button
 import app.velor.core.designsystem.component.chip.Chip
-import app.velor.core.designsystem.component.category.drawable
 import app.velor.core.designsystem.component.field.SelectField
 import app.velor.core.designsystem.component.field.StepperField
 import app.velor.core.designsystem.component.sigla.enums.SiglaSize
@@ -266,6 +263,6 @@ private fun TransferSideView.toTransferSide(uiState: TransactionEditUiState, err
 )
 
 @Composable
-internal fun AccountOption.tinyMark(uiState: TransactionEditUiState) {
+internal fun AccountOption.TinyMark(uiState: TransactionEditUiState) {
     Sigla(text = sigla, size = SiglaSize.Tiny, imageUrl = uiState.logoUrl(this))
 }

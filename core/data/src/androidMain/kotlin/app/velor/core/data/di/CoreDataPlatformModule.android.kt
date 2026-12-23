@@ -17,6 +17,8 @@ import app.velor.core.data.firebase.FirebaseAvailabilityImpl
 import app.velor.core.data.provider.NetworkProviderImpl
 import app.velor.core.database.VelorDatabase
 import app.velor.core.security.di.DATABASE_CIPHER_QUALIFIER
+import dev.brewkits.kmpworkmanager.KmpWorkManager
+import dev.brewkits.kmpworkmanager.background.domain.BackgroundTaskScheduler
 import org.koin.core.module.Module
 import org.koin.core.module.dsl.singleOf
 import org.koin.core.qualifier.named
@@ -40,3 +42,6 @@ internal actual val coreDataPlatformModule: Module = module {
 
     single<ApplicationRunner>(named("core_data_background")) { BackgroundApplicationRunner(get()) }
 }
+
+internal actual fun platformTaskScheduler(): BackgroundTaskScheduler =
+    KmpWorkManager.getInstance().backgroundTaskScheduler

@@ -141,8 +141,6 @@
     <string name="tx_on_statement_title">First installment on this statement</string>
     <string name="tx_on_statement_off">Counts in %1$s. The date does not change.</string>
     <string name="tx_on_statement_none">No statement in %1$s</string>
-    <string name="tx_month_with_year">%1$s %2$d</string>
-    <string name="tx_months_lowercase">false</string>
     <string name="tx_more">More</string>
     <string name="tx_more_options">More options</string>
     <string name="tx_option_change">Change</string>

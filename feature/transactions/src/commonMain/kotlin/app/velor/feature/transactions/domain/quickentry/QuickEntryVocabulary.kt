@@ -3,7 +3,7 @@ package app.velor.feature.transactions.domain.quickentry
 import app.velor.core.domain.finance.model.DefaultCategory
 import kotlinx.datetime.DayOfWeek
 
-data class QuickEntryVocabulary(
+internal data class QuickEntryVocabulary(
     val linkWords: List<String>,
     val articles: List<String>,
     val commonWords: List<String>,

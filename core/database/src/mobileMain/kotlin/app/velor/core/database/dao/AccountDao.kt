@@ -55,11 +55,7 @@ interface AccountDao {
     @Transaction
     suspend fun upsertFromServer(entity: AccountEntity) = rawUpsert(entity.copy(pendingSeq = 0))
 
-    /** Rows with a local change not yet sent, deleted ones included. */
-    @Query("SELECT * FROM accounts WHERE pending_seq > 0 ORDER BY created_at, id LIMIT :limit")
-    suspend fun findPending(limit: Int): List<AccountEntity>
-
-    /** Like [findPending], leaving out the rows with an id in [skip]. */
+    /** Rows with a local change not yet sent, deleted ones included, leaving out the ids in [skip]. */
     @Query(
         "SELECT * FROM accounts WHERE pending_seq > 0 AND id NOT IN (:skip) ORDER BY created_at, id LIMIT :limit",
     )

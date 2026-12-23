@@ -26,7 +26,7 @@ private val VERSION_7_SCHEMA = listOf(
     "PRAGMA user_version = 7",
 )
 
-private val SYNC_STATE =
+private const val SYNC_STATE =
     "INSERT INTO sync_state (id, cursor, last_success_at, last_attempt_at, last_error, schema_version) " +
         "VALUES (1, 'cursor-42', 100, 200, 'OFFLINE', 7)"
 

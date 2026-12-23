@@ -8,7 +8,6 @@ import app.velor.core.domain.finance.model.TransactionType
 import app.velor.core.domain.finance.model.failure
 import app.velor.core.domain.finance.model.success
 import app.velor.core.domain.finance.provider.IdGenerator
-import kotlinx.datetime.LocalDate
 import kotlin.time.Instant
 
 /** Amount that, added to the balance of [accountId] in [this], makes it equal [realBalanceCents]. */

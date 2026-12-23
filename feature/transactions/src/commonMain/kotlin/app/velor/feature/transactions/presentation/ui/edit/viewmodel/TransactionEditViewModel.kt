@@ -8,11 +8,8 @@ import app.velor.core.domain.finance.model.AmountKey
 import app.velor.core.domain.finance.model.Category
 import app.velor.core.domain.finance.model.FinanceError
 import app.velor.core.domain.finance.model.FinanceLimits
-import app.velor.core.domain.finance.model.FinanceResult
 import app.velor.core.domain.finance.model.FinancialAccount
 import app.velor.core.domain.finance.model.FinancialTransaction
-import app.velor.core.domain.finance.model.SeriesDraft
-import app.velor.core.domain.finance.model.SeriesKind
 import app.velor.core.domain.finance.model.TransactionSeries
 import app.velor.core.domain.finance.model.TransactionType
 import app.velor.core.domain.finance.rule.displayIcon
@@ -87,8 +84,8 @@ internal class TransactionEditViewModel(
     private val messenger: Messenger<TransactionMessage>,
     private val clock: FinanceClock,
     private val ids: IdGenerator,
-    private val interpretQuickEntry: InterpretQuickEntryUseCase,
-    private val quickEntryContext: GetQuickEntryContextUseCase,
+    interpretQuickEntry: InterpretQuickEntryUseCase,
+    quickEntryContext: GetQuickEntryContextUseCase,
     private val asyncTaskUtils: AsyncTaskUtils,
 ) : BaseViewModel(), UiState<TransactionEditUiState>, UiEvent<TransactionEditUiEvent>, TransactionEditIntentReceiver {
 

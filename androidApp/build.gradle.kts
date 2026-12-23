@@ -9,8 +9,6 @@ dependencies {
     implementation(libs.androidx.splash.screen)
     implementation(libs.androidx.appcompat)
     implementation(libs.compose.activity)
-    implementation(libs.jb.lifecycle.viewmodel)
-    implementation(libs.kotlin.coroutines.android)
 
     "developImplementation"(platform(libs.firebase.android.bom))
     "developImplementation"(libs.firebase.android.appcheck.debug)

@@ -217,11 +217,11 @@ private fun QuickPiece.toParsePiece(
     is QuickPiece.Account -> uiState.account(id)?.let {
         ParsePiece(
             text = if (transfer) stringResource(Res.string.tx_quick_from, it.name) else it.name,
-            leadingContent = { it.tinyMark(uiState) },
+            leadingContent = { it.TinyMark(uiState) },
         )
     }
     is QuickPiece.Counter -> uiState.account(id)?.let {
-        ParsePiece(text = stringResource(Res.string.tx_quick_to, it.name), leadingContent = { it.tinyMark(uiState) })
+        ParsePiece(text = stringResource(Res.string.tx_quick_to, it.name), leadingContent = { it.TinyMark(uiState) })
     }
     is QuickPiece.Date -> ParsePiece(
         text = dateLabel(date, uiState.today),

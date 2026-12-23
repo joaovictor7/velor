@@ -4,7 +4,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -57,7 +56,6 @@ class ParsePiece(
  * the pieces (and [hiddenDescription] instead while values are hidden, so it must not carry amounts); the pieces and
  * the button stay reachable.
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ParseCard(
     modifier: Modifier = Modifier,

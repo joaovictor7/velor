@@ -12,7 +12,7 @@ data class AuthUser(
 ) {
     val requiresEmailVerification get() = !emailVerified && AuthProvider.PASSWORD in providers
 
-    val requiresConsent get() = consent?.required == true
+    private val requiresConsent get() = consent?.required == true
 
     val startDestination
         get() = when {

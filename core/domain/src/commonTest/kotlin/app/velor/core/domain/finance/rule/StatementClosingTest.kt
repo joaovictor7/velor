@@ -1,14 +1,7 @@
 package app.velor.core.domain.finance.rule
 
-import app.velor.core.domain.finance.NOW
 import app.velor.core.domain.finance.TODAY
 import app.velor.core.domain.finance.account
-import app.velor.core.domain.finance.model.FinanceResult
-import app.velor.core.domain.finance.model.FinancialAccount
-import app.velor.core.domain.finance.model.FinancialTransaction
-import app.velor.core.domain.finance.model.SeriesKind
-import app.velor.core.domain.finance.series
-import app.velor.core.domain.finance.transaction
 import kotlinx.datetime.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertFalse
@@ -17,34 +10,6 @@ import kotlin.test.assertTrue
 class StatementClosingTest {
 
     private val settling = account("a", settleInstallmentsFrom = LocalDate(2026, 1, 1), statementClosingDay = 20)
-
-    private fun installments(vararg dates: LocalDate, accountId: String = "a") = dates.mapIndexed { index, date ->
-        transaction(
-            "t${index + 1}",
-            date = date,
-            accountId = accountId,
-            seriesId = "s",
-            installmentNumber = index + 1,
-        )
-    }
-
-    private fun plan(
-        direction: StatementDirection,
-        target: String,
-        items: List<FinancialTransaction>,
-        day: Int = 31,
-        account: FinancialAccount? = settling,
-    ) = planStatementMove(
-        series = series(kind = SeriesKind.INSTALLMENT, installments = items.size, dayOfMonth = day),
-        transactions = items,
-        targetId = target,
-        direction = direction,
-        account = account,
-        today = TODAY,
-        now = NOW,
-    )
-
-    private fun FinanceResult<SeriesWrite>.upserts() = (this as FinanceResult.Success).value.upserts
 
     @Test
     fun `GIVEN closing day 25 WHEN buying around the day THEN only the days before it stay in the month`() {

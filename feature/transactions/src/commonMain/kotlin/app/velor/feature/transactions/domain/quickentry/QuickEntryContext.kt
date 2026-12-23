@@ -7,13 +7,13 @@ import app.velor.core.domain.finance.model.FinancialTransaction
 import app.velor.core.domain.finance.rule.selectableForEntry
 import kotlinx.datetime.LocalDate
 
-data class QuickEntryAccount(val id: String, val name: String, val sigla: String) {
+internal data class QuickEntryAccount(val id: String, val name: String, val sigla: String) {
     override fun toString() = "QuickEntryAccount"
 }
 
-data class QuickEntryCategory(val id: String, val name: String, val flow: CategoryFlow, val systemKey: String?)
+internal data class QuickEntryCategory(val id: String, val name: String, val flow: CategoryFlow, val systemKey: String?)
 
-class QuickEntryContext internal constructor(
+internal class QuickEntryContext(
     val today: LocalDate,
     val accounts: List<QuickEntryAccount>,
     val categories: List<QuickEntryCategory>,
@@ -59,7 +59,7 @@ class QuickEntryContext internal constructor(
  * each of its words; balance adjustments, transfers and entries without description or category are left out. It
  * also keeps the entries a person can repeat, one per description, type, category and account, newest first.
  */
-fun buildQuickEntryContext(
+internal fun buildQuickEntryContext(
     today: LocalDate,
     accounts: List<FinancialAccount>,
     categories: List<Category>,

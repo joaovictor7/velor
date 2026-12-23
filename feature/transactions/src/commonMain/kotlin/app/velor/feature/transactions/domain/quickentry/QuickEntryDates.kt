@@ -165,7 +165,7 @@ private fun nearestDate(month: Int, day: Int, today: LocalDate): LocalDate? =
     (today.year - 1..today.year + 1)
         .filter { isRealDate(it, month, day) }
         .map { LocalDate(it, month, day) }
-        .minByOrNull { abs(it.toEpochDays().toLong() - today.toEpochDays().toLong()) }
+        .minByOrNull { abs(it.toEpochDays() - today.toEpochDays()) }
 
 private fun QuickEntryScan.slashDate(index: Int, today: LocalDate): DateAttempt? {
     val norm = tokens[index].norm

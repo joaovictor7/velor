@@ -16,6 +16,9 @@ internal class KmpTestConventionPlugin : Plugin<Project> {
                 sourceSets.getByName("commonTest").dependencies {
                     implementation(testing)
                 }
+                sourceSets.matching { it.name.endsWith("Test") }.configureEach {
+                    languageSettings.optIn("kotlinx.coroutines.ExperimentalCoroutinesApi")
+                }
             }
         }
     }

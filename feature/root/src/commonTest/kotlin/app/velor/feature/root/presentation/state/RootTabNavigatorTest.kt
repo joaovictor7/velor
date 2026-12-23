@@ -18,7 +18,7 @@ class RootTabNavigatorTest {
 
         navigator.select(stack, Ledger)
 
-        assertEquals(listOf<NavKey>(Start, Ledger), stack)
+        assertEquals(listOf(Start, Ledger), stack)
     }
 
     @Test
@@ -29,24 +29,24 @@ class RootTabNavigatorTest {
         navigator.select(stack, Accounts)
         navigator.select(stack, Ledger)
 
-        assertEquals(listOf<NavKey>(Start, Accounts, Ledger), stack)
+        assertEquals(listOf(Start, Accounts, Ledger), stack)
     }
 
     @Test
     fun `GIVEN several visited tabs WHEN selecting the start tab THEN the other tabs stay in the stack`() {
-        val stack = mutableListOf<NavKey>(Start, Ledger, Accounts)
+        val stack = mutableListOf(Start, Ledger, Accounts)
 
         navigator.select(stack, Start)
 
-        assertEquals(listOf<NavKey>(Ledger, Accounts, Start), stack)
+        assertEquals(listOf(Ledger, Accounts, Start), stack)
     }
 
     @Test
     fun `GIVEN the current tab WHEN selecting it THEN nothing changes`() {
-        val stack = mutableListOf<NavKey>(Start, Ledger)
+        val stack = mutableListOf(Start, Ledger)
 
         navigator.select(stack, Ledger)
 
-        assertEquals(listOf<NavKey>(Start, Ledger), stack)
+        assertEquals(listOf(Start, Ledger), stack)
     }
 }

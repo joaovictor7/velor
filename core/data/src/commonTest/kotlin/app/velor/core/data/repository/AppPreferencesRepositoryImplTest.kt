@@ -19,7 +19,7 @@ import kotlin.test.assertTrue
 class AppPreferencesRepositoryImplTest : BaseTest() {
 
     private class InMemoryPreferenceDataSource : PreferenceDataSource {
-        private val state = MutableStateFlow<Preferences>(preferencesOf())
+        private val state = MutableStateFlow(preferencesOf())
 
         override suspend fun <T> setData(key: Preferences.Key<T>, value: T) {
             state.update { current -> current.toMutablePreferences().also { it[key] = value } }
@@ -30,10 +30,6 @@ class AppPreferencesRepositoryImplTest : BaseTest() {
             val result = block(edited)
             state.value = edited
             return result
-        }
-
-        override suspend fun <T> removeData(key: Preferences.Key<T>) {
-            state.update { current -> current.toMutablePreferences().also { it.remove(key) } }
         }
 
         override fun <T> getData(onGetValue: (Preferences) -> T) = state.map(onGetValue)

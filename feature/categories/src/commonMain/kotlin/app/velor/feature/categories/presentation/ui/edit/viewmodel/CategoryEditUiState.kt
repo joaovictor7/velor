@@ -32,6 +32,4 @@ internal data class CategoryEditUiState(
     val shownIcon get() = resolveCategoryIcon(form.icon, systemKey, form.name)
 
     val canDelete get() = !isNew && !isProtected
-
-    val deleteConfirmVisible get() = deleteUsage != null
 }

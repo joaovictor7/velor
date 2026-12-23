@@ -57,19 +57,6 @@ data class SeriesImpact(
     val balanceChangeOutsideTotalCents: Long,
 )
 
-/** How many transactions an edit reaches, every field of them. */
-data class SeriesEditReach(val full: Int)
-
-/**
- * What [edit] with [scope] reaches: "only this" the target, paid or not; "this and next" only the pending
- * transactions from the target on, so an edit never reaches a paid transaction there.
- */
-fun SeriesImpact.editReach(scope: SeriesScope, edit: OccurrenceEdit): SeriesEditReach = when {
-    edit.isEmpty || scope == SeriesScope.WHOLE_SERIES -> SeriesEditReach(0)
-    scope == SeriesScope.THIS_ONLY -> SeriesEditReach(1)
-    else -> SeriesEditReach(changeable)
-}
-
 /**
  * Plans the edit of the transaction [targetId] of [series]. "Only this" changes every field of the target, paid or
  * not (amount, category, account, date, description, "outside the totals" and paid or pending, including leaving

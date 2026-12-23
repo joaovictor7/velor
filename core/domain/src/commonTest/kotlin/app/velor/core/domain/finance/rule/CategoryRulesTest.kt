@@ -2,24 +2,17 @@ package app.velor.core.domain.finance.rule
 
 import app.velor.core.domain.finance.FakeIdGenerator
 import app.velor.core.domain.finance.NOW
-import app.velor.core.domain.finance.model.Category
-import app.velor.core.domain.finance.model.CategoryFlow
 import app.velor.core.domain.finance.model.DefaultCategory
 import app.velor.core.domain.finance.model.TransactionType
 import app.velor.core.domain.finance.transaction
 import app.velor.core.testing.BaseTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
 import kotlin.test.assertNull
-import kotlin.test.assertTrue
 
 class CategoryRulesTest : BaseTest() {
 
     private val categories = defaultCategories(FakeIdGenerator(), NOW) { it.key }
-
-    private fun category(id: String, sigla: String, flow: CategoryFlow = CategoryFlow.EXPENSE) =
-        Category(id, "Name", sigla, flow, createdAt = NOW, updatedAt = NOW)
 
     @Test
     fun `GIVEN the default categories WHEN seeding THEN creates the 13 with ids derived from the key`() {

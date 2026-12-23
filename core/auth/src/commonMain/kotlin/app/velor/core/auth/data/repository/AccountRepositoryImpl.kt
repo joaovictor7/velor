@@ -101,7 +101,6 @@ internal class AccountRepositoryImpl(
                     }.body<AuthSessionResponse>()
                 }
             }
-            Unit
         } catch (error: ApiError.Server) {
             if (error.code != ApiErrorCode.PASSWORD_CHANGED_SIGN_IN_REQUIRED) throw error
             withContext(NonCancellable) {

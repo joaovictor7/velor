@@ -88,13 +88,12 @@ class FakeSyncLocalStore(var userId: String = "user-1") : SyncLocalStore {
 
     val unreadable = mutableSetOf<String>()
     var unavailable = false
-    var cursor: String? = null
-        private set
+    private var cursor: String? = null
     private val stateFlow = MutableStateFlow(SyncState())
 
     val pendingCount get() = listOf(categories, accounts, series, transactions).sumOf { it.pending(emptySet()).size }
 
-    val pendingStamp
+    private val pendingStamp
         get() = listOf(categories, accounts, series, transactions).sumOf { it.rows.values.sumOf { row -> row.pending } }
 
     override suspend fun owner(): StorageOwner {

@@ -21,16 +21,12 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.onClick
-import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import app.velor.core.designsystem.extension.keepOpenOnTouch
 import app.velor.core.designsystem.component.amount.AmountDisplay
 import app.velor.core.designsystem.component.amount.AmountField
-import app.velor.core.designsystem.component.button.Button
 import app.velor.core.designsystem.component.currency.currencyName
 import app.velor.core.designsystem.component.field.FieldError
-import app.velor.core.designsystem.component.flow.color
 import app.velor.core.designsystem.component.flow.enums.FlowType
 import app.velor.core.designsystem.component.text.Text
 import app.velor.core.designsystem.component.text.enums.TextVariant

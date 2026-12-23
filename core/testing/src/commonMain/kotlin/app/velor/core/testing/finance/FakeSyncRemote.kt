@@ -1,9 +1,5 @@
 package app.velor.core.testing.finance
 
-import app.velor.core.domain.finance.model.Category
-import app.velor.core.domain.finance.model.FinancialAccount
-import app.velor.core.domain.finance.model.FinancialTransaction
-import app.velor.core.domain.finance.model.TransactionSeries
 import app.velor.core.domain.finance.sync.FieldProblem
 import app.velor.core.domain.finance.sync.ServerPreference
 import app.velor.core.domain.finance.sync.ServerRecord
@@ -100,10 +96,10 @@ class FakeSyncServer {
             .mapNotNull { (it.second as? Row)?.takeIf { row -> row.table == table } }
             .map { ServerRecord(it.value as T, it.deletedAt, it.version) }
         return SyncPage(
-            categories = typed<Category>(SyncTable.CATEGORY),
-            accounts = typed<FinancialAccount>(SyncTable.ACCOUNT),
-            series = typed<TransactionSeries>(SyncTable.SERIES),
-            transactions = typed<FinancialTransaction>(SyncTable.TRANSACTION),
+            categories = typed(SyncTable.CATEGORY),
+            accounts = typed(SyncTable.ACCOUNT),
+            series = typed(SyncTable.SERIES),
+            transactions = typed(SyncTable.TRANSACTION),
             preferences = taken.firstNotNullOfOrNull { it.second as? ServerPreference },
             nextCursor = last.toString(),
             hasMore = entries.size > taken.size,

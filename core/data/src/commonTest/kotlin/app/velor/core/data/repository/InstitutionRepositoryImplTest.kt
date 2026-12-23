@@ -38,6 +38,7 @@ import io.ktor.http.headersOf
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalForInheritanceCoroutinesApi
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.FlowCollector
@@ -63,7 +64,7 @@ import kotlin.time.Duration.Companion.seconds
 class InstitutionRepositoryImplTest {
 
     private class MemoryPreferences : PreferenceDataSource {
-        val state = MutableStateFlow<Preferences>(preferencesOf())
+        val state = MutableStateFlow(preferencesOf())
         var failWrites = false
         var failReads = false
         override suspend fun <T> setData(key: Preferences.Key<T>, value: T) {
@@ -78,16 +79,13 @@ class InstitutionRepositoryImplTest {
             return result
         }
 
-        override suspend fun <T> removeData(key: Preferences.Key<T>) {
-            state.update { current -> current.toMutablePreferences().also { it.remove(key) } }
-        }
-
         override fun <T> getData(onGetValue: (Preferences) -> T) = state.map {
             if (failReads) throw IOException("disk unreadable")
             onGetValue(it)
         }
     }
 
+    @OptIn(ExperimentalForInheritanceCoroutinesApi::class)
     private class FakeAuth(signedIn: Boolean) : AuthRepository {
         private val state = MutableStateFlow<AuthState>(
             if (signedIn) {
