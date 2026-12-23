@@ -12,30 +12,29 @@ internal class KoverConventionPlugin : Plugin<Project> {
             it != project.rootProject
         }?.path?.replace(":", "/") ?: project.name
 
-    private val Project.fixedVariantName: String?
-        get() = when {
-            plugins.hasPlugin("com.android.application") -> "developDebug"
-            else -> null
-        }
+    private val Project.isAndroidApplication: Boolean
+        get() = plugins.hasPlugin("com.android.application")
 
     override fun apply(target: Project) {
         with(target) {
             with(pluginManager) {
                 apply("org.jetbrains.kotlinx.kover")
             }
-            val fixedVariant = fixedVariantName
+            val isRoot = this == rootProject
+            val isAndroidApplication = isAndroidApplication
+            if (isRoot) aggregateModules()
             val htmlDirectory = file("$rootDir/kover/$koverDirectoryByModule")
             extensions.configure<KoverProjectExtension> {
                 useJacoco(findVersion("jacoco"))
-                if (fixedVariant != null) {
-                    currentProject {
-                        createVariant(KOVER_VARIANT_NAME_REPORT) {
-                            add(fixedVariant)
+                currentProject {
+                    createVariant(KOVER_VARIANT_NAME_REPORT) {
+                        if (!isRoot) {
+                            add(if (isAndroidApplication) APPLICATION_VARIANT else KMP_ANDROID_VARIANT)
                         }
                     }
                 }
                 reports {
-                    if (fixedVariant != null) {
+                    if (isRoot || isAndroidApplication) {
                         variant(KOVER_VARIANT_NAME_REPORT) {
                             html { htmlDir.set(htmlDirectory) }
                         }
@@ -58,8 +57,19 @@ internal class KoverConventionPlugin : Plugin<Project> {
         }
     }
 
+    private fun Project.aggregateModules() {
+        subprojects {
+            val module = this
+            pluginManager.withPlugin("org.jetbrains.kotlinx.kover") {
+                module.rootProject.dependencies.add("kover", module)
+            }
+        }
+    }
+
     private companion object {
         const val KOVER_VARIANT_NAME_REPORT = "all"
+        const val APPLICATION_VARIANT = "developDebug"
+        const val KMP_ANDROID_VARIANT = "android"
         val COVERED_CLASS_SUFFIXES =
             listOf("Provider", "Utils", "Extensions", "ViewModel", "UseCase", "Repository", "Impl")
     }

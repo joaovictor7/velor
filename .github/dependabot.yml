@@ -1,17 +1,36 @@
 version: 2
+registries:
+  velor-bff-contract:
+    type: maven-repository
+    url: https://maven.pkg.github.com/joaovictor7/velor-bff
+    username: joaovictor7
+    password: ${{secrets.PACKAGES_READ_TOKEN}}
 updates:
   - package-ecosystem: gradle
     directory: /
+    registries:
+      - velor-bff-contract
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+    groups:
+      gradle-minor-and-patch:
+        patterns: ['*']
+        update-types: [minor, patch]
   - package-ecosystem: github-actions
     directories:
       - /
       - /.github/actions/setup-build
     schedule:
       interval: weekly
+    groups:
+      github-actions:
+        patterns: ['*']
   - package-ecosystem: bundler
     directory: /
     schedule:
       interval: weekly
+    groups:
+      bundler-minor-and-patch:
+        patterns: ['*']
+        update-types: [minor, patch]
