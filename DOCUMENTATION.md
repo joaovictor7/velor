@@ -274,6 +274,8 @@ O app **funciona sem Firebase**: quando a plataforma não tem configuração, o 
 
 `FirebaseAvailability` (`core:common`) decide, em Koin, entre `FirebaseAnalyticsDataSource` e `NoOpAnalyticsDataSource`. Um flavor Android sem `google-services.json` de release desliga o upload de mapping do Crashlytics.
 
+No Android, o manifesto do app remove as permissões de ID de publicidade e de atribuição (`AD_ID`, `ACCESS_ADSERVICES_*`) trazidas pelo Analytics e a `SCHEDULE_EXACT_ALARM` do kmpworkmanager (a sincronização só usa trabalho periódico do WorkManager; agendar com `TaskTrigger.Exact` seria recusado), e desliga a coleta do ID de publicidade (`google_analytics_adid_collection_enabled`).
+
 **Propriedades do Firebase Web** (todas opcionais; **nunca** commite valores). Defina em `~/.gradle/gradle.properties`, em um `gradle.properties` local não versionado, via `-P` ou por variável de ambiente:
 
 | Propriedade | Variável de ambiente | Obrigatória para habilitar |

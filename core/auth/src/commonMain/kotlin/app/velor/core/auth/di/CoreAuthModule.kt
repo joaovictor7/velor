@@ -24,14 +24,18 @@ import app.velor.core.auth.usecase.SignOutUseCase
 import app.velor.core.auth.usecase.SignUpUseCase
 import app.velor.core.auth.usecase.SyncAccountBestEffortUseCase
 import app.velor.core.auth.usecase.SyncAccountUseCase
+import app.velor.core.auth.usecase.WarmUpServerUseCase
 import app.velor.core.auth.util.GoogleNonceGenerator
 import app.velor.core.common.application.ApplicationRunner
+import app.velor.core.common.provider.DispatcherProvider
 import app.velor.core.domain.provider.AuthTokenProvider
 import app.velor.core.domain.repository.AccountNoticeRepository
 import app.velor.core.domain.repository.AccountRepository
 import app.velor.core.domain.repository.AuthRepository
 import app.velor.core.domain.repository.ConsentRepository
 import app.velor.core.domain.repository.LastAccessSnapshotRepository
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
 import org.koin.core.module.Module
 import org.koin.core.module.dsl.singleOf
 import org.koin.core.qualifier.named
@@ -74,6 +78,7 @@ private val coreAuthCommonModule = module {
     singleOf(::SyncAccountUseCase)
     singleOf(::SyncAccountBestEffortUseCase)
     singleOf(::ResolveStartDestinationUseCase)
+    single { WarmUpServerUseCase(get(), CoroutineScope(SupervisorJob() + get<DispatcherProvider>().default)) }
 }
 
 /** Provides the `AuthTokenProvider` that `coreNetworkModule` needs; both must always be loaded together. */

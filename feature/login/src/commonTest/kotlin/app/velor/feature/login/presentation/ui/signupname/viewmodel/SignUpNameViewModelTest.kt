@@ -2,24 +2,35 @@ package app.velor.feature.login.presentation.ui.signupname.viewmodel
 
 import app.cash.turbine.test
 import app.velor.core.analytic.sender.AnalyticSender
+import app.velor.core.auth.usecase.WarmUpServerUseCase
+import app.velor.core.domain.model.bff.BffHealthResult
+import app.velor.core.domain.repository.BffHealthRepository
 import app.velor.core.router.model.NavigationModel
 import app.velor.core.router.navkey.login.SignUpPasswordNavKey
 import app.velor.core.testing.BaseTest
 import app.velor.core.ui.util.AsyncTaskUtils
 import app.velor.feature.login.analytic.screen.SignUpNameScreenAnalytic
 import dev.mokkery.MockMode
+import dev.mokkery.answering.returns
+import dev.mokkery.everySuspend
+import dev.mokkery.matcher.any
 import dev.mokkery.mock
-import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.test.runTest
 
 class SignUpNameViewModelTest : BaseTest() {
 
     private val analyticSender = mock<AnalyticSender>(MockMode.autoUnit)
+    private val health = mock<BffHealthRepository> { everySuspend { check(any()) } returns BffHealthResult.Ok }
+    private val warmUpServer = WarmUpServerUseCase(health, CoroutineScope(Dispatchers.Unconfined))
 
     private fun viewModel() = SignUpNameViewModel(
         analyticSender = analyticSender,
+        warmUpServer = warmUpServer,
         asyncTaskUtils = AsyncTaskUtils(analyticSender, SignUpNameScreenAnalytic),
     )
 

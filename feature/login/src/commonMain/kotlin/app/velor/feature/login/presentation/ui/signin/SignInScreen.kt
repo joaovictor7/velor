@@ -51,12 +51,7 @@ import app.velor.feature.login.presentation.ui.signin.viewmodel.SignInIntentRece
 import app.velor.feature.login.presentation.ui.signin.viewmodel.SignInUiState
 import app.velor.feature.login.resources.Res
 import app.velor.feature.login.resources.login_email_label
-import app.velor.feature.login.resources.login_error_endpoint_not_configured
 import app.velor.feature.login.resources.login_error_invalid_credentials
-import app.velor.feature.login.resources.login_error_network
-import app.velor.feature.login.resources.login_error_too_many_requests
-import app.velor.feature.login.resources.login_error_too_many_requests_seconds
-import app.velor.feature.login.resources.login_error_unknown
 import app.velor.feature.login.resources.login_forgot_password
 import app.velor.feature.login.resources.login_password_label
 import app.velor.feature.login.resources.login_sign_in_button
@@ -166,17 +161,6 @@ internal fun SignInScreen(
 @Composable
 private fun SignInError.message(): String = when (this) {
     is SignInError.InvalidCredentials -> stringResource(Res.string.login_error_invalid_credentials)
-    is SignInError.Network -> stringResource(Res.string.login_error_network)
-    is SignInError.EndpointNotConfigured,
-    is SignInError.ServiceUnavailable,
-    -> stringResource(Res.string.login_error_endpoint_not_configured)
-    is SignInError.TooManyRequests ->
-        if (retryAfterSeconds != null) {
-            stringResource(Res.string.login_error_too_many_requests_seconds, retryAfterSeconds)
-        } else {
-            stringResource(Res.string.login_error_too_many_requests)
-        }
-    is SignInError.Unknown -> stringResource(Res.string.login_error_unknown)
 }
 
 @Composable

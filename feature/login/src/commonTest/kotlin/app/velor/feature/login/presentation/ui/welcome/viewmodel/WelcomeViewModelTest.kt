@@ -5,25 +5,28 @@ import app.velor.core.analytic.sender.AnalyticSender
 import app.velor.core.auth.usecase.SignInWithGoogleUseCase
 import app.velor.core.auth.usecase.SyncAccountBestEffortUseCase
 import app.velor.core.auth.usecase.SyncAccountUseCase
+import app.velor.core.auth.usecase.WarmUpServerUseCase
 import app.velor.core.auth.util.GoogleNonceGenerator
 import app.velor.core.domain.model.auth.Account
 import app.velor.core.domain.model.auth.AuthError
 import app.velor.core.domain.model.auth.AuthProvider
 import app.velor.core.domain.model.auth.GoogleCredentialResult
 import app.velor.core.domain.model.auth.GoogleNonce
+import app.velor.core.domain.model.bff.BffHealthResult
+import app.velor.core.domain.model.consent.LegalDocuments
 import app.velor.core.domain.provider.GoogleCredentialRequester
 import app.velor.core.domain.provider.GoogleSignInSupport
 import app.velor.core.domain.repository.AccountRepository
 import app.velor.core.domain.repository.AuthRepository
 import app.velor.core.domain.repository.BffEndpointRepository
+import app.velor.core.domain.repository.BffHealthRepository
 import app.velor.core.router.model.NavigationModel
 import app.velor.core.router.navkey.login.DevServerNavKey
 import app.velor.core.router.navkey.login.SignInNavKey
 import app.velor.core.router.navkey.login.SignUpNameNavKey
-import app.velor.core.domain.model.consent.LegalDocuments
 import app.velor.core.testing.BaseTest
-import app.velor.core.testing.provider.FakeLegalDocumentsProvider
 import app.velor.core.testing.messaging.RecordingMessenger
+import app.velor.core.testing.provider.FakeLegalDocumentsProvider
 import app.velor.core.ui.util.AsyncTaskUtils
 import app.velor.feature.login.analytic.screen.WelcomeScreenAnalytic
 import app.velor.feature.login.presentation.message.LoginMessage
@@ -37,18 +40,22 @@ import dev.mokkery.matcher.any
 import dev.mokkery.mock
 import dev.mokkery.verify.VerifyMode
 import dev.mokkery.verifySuspend
-import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.test.runTest
 
 class WelcomeViewModelTest : BaseTest() {
 
     private val analyticSender = mock<AnalyticSender>(MockMode.autoUnit)
+    private val health = mock<BffHealthRepository> { everySuspend { check(any()) } returns BffHealthResult.Ok }
+    private val warmUpServer = WarmUpServerUseCase(health, CoroutineScope(Dispatchers.Unconfined))
     private val endpoint = mock<BffEndpointRepository>()
     private val auth = mock<AuthRepository>(MockMode.autoUnit)
     private val accounts = mock<AccountRepository>(MockMode.autoUnit)
@@ -84,6 +91,7 @@ class WelcomeViewModelTest : BaseTest() {
                 GoogleNonceGenerator(),
             ),
             messenger = messenger,
+            warmUpServer = warmUpServer,
             asyncTaskUtils = AsyncTaskUtils(analyticSender, WelcomeScreenAnalytic),
         )
     }

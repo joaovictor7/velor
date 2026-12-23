@@ -15,11 +15,8 @@
     <string name="login_sign_in_button">Sign in</string>
     <string name="login_forgot_password">Forgot password</string>
     <string name="login_error_invalid_credentials">Incorrect e-mail or password</string>
-    <string name="login_error_network">Could not connect. Check your internet and try again.</string>
     <string name="login_error_endpoint_not_configured">Velor is unavailable right now.</string>
-    <string name="login_error_too_many_requests">Too many attempts. Wait a moment and try again.</string>
-    <string name="login_error_too_many_requests_seconds">Too many attempts. Wait %1$d seconds and try again.</string>
-    <string name="login_error_unknown">Something went wrong. Try again.</string>
+    <string name="login_error_service_unavailable">Velor is starting or unavailable. Try again in a few seconds.</string>
     <string name="login_toast_enter_email">Type your e-mail to receive the link</string>
     <string name="login_toast_reset_sent">If there is an account with %1$s, we sent a link to create a new password</string>
     <string name="login_toast_network_error">No connection. Check your internet and try again.</string>
