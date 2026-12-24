@@ -299,7 +299,7 @@ internal class TransactionEditViewModel(
     }
 
     override fun setOptionsVisible(visible: Boolean) {
-        _uiState.update { it.copy(optionsOpen = visible && it.hasMoreOptions) }
+        _uiState.update { it.copy(optionsOpen = visible && it.canRepeat) }
     }
 
     override fun setPicker(picker: EntryPicker?) {

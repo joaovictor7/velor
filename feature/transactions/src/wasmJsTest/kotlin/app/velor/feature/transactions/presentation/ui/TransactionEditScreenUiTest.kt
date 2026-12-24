@@ -12,6 +12,8 @@ import app.velor.core.designsystem.resources.flow_income
 import app.velor.core.domain.finance.model.AmountInput
 import app.velor.core.domain.finance.model.CategoryFlow
 import app.velor.core.domain.finance.model.TransactionType
+import app.velor.core.testing.ui.PHONE_WIDTH
+import app.velor.core.testing.ui.assertWhole
 import app.velor.core.testing.ui.awaitNode
 import app.velor.core.testing.ui.phoneUiTest
 import app.velor.core.testing.ui.setThemedContent
@@ -24,12 +26,18 @@ import app.velor.feature.transactions.presentation.ui.edit.viewmodel.EntryStatus
 import app.velor.feature.transactions.presentation.ui.edit.viewmodel.TransactionEditIntent
 import app.velor.feature.transactions.presentation.ui.edit.viewmodel.TransactionEditIntentReceiver
 import app.velor.feature.transactions.presentation.ui.edit.viewmodel.TransactionEditUiState
+import app.velor.feature.transactions.resources.Res
+import app.velor.feature.transactions.resources.tx_repeat_never
+import app.velor.feature.transactions.resources.tx_settled_expense
+import app.velor.feature.transactions.resources.tx_settled_first_installment
 import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.getString
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import app.velor.core.designsystem.resources.Res as DesignSystemRes
+
+private const val FULL_ROW_SHARE = 0.8f
 
 @OptIn(ExperimentalTestApi::class)
 class TransactionEditScreenUiTest {
@@ -79,6 +87,88 @@ class TransactionEditScreenUiTest {
         onNodeWithText(income).performClick()
 
         assertTrue(TransactionEditIntent.SetType(TransactionType.INCOME) in intents, "$intents")
+    }
+
+    @Test
+    fun todayOffersThePaidCheck() = phoneUiTest {
+        show(state)
+
+        awaitNode(hasText(getString(Res.string.tx_settled_expense)))
+    }
+
+    @Test
+    fun aFutureDateHasNoPaidCheck() = phoneUiTest {
+        val paid = getString(Res.string.tx_settled_expense)
+        show(state.copy(form = state.form.copy(date = LocalDate(2026, 12, 27))))
+        awaitNode(hasContentDescription(getString(Res.string.tx_repeat_never), substring = true))
+
+        onNodeWithText(paid).assertDoesNotExist()
+    }
+
+    @Test
+    fun paymentAndRepetitionShareARowWithTheirWholeText() = phoneUiTest {
+        show(state)
+
+        assertSideBySide(getString(Res.string.tx_settled_expense), getString(Res.string.tx_repeat_never))
+    }
+
+    @Test
+    fun theLongestInstallmentTextStillSharesTheRow() = phoneUiTest {
+        show(
+            state.copy(
+                form = state.form.copy(
+                    amount = AmountInput(magnitudeCents = 99_999_999_999),
+                    repeat = EntryRepeat.Installments,
+                    installmentCount = "99",
+                ),
+            ),
+        )
+
+        assertSideBySide(getString(Res.string.tx_settled_first_installment), "99×")
+    }
+
+    @Test
+    fun largeTextStacksPaymentAndRepetitionWhole() = phoneUiTest(fontScale = 1.5f) {
+        show(state)
+        val paid = getString(Res.string.tx_settled_expense)
+        val never = getString(Res.string.tx_repeat_never)
+        awaitNode(hasText(paid))
+        awaitNode(hasContentDescription(never, substring = true))
+        val check = onNodeWithText(paid)
+        val repeat = onNodeWithContentDescription(never, substring = true)
+
+        assertTrue(repeat.fetchSemanticsNode().boundsInRoot.top >= check.fetchSemanticsNode().boundsInRoot.bottom)
+        check.assertWhole()
+        onNodeWithText(paid, useUnmergedTree = true).assertWhole()
+        onNodeWithText(never, useUnmergedTree = true).assertWhole()
+        repeat.assertWhole()
+    }
+
+    @Test
+    fun aFutureDateLeavesTheWholeRowToTheRepetition() = phoneUiTest {
+        show(state.copy(form = state.form.copy(date = LocalDate(2026, 12, 27))))
+        val never = getString(Res.string.tx_repeat_never)
+        awaitNode(hasContentDescription(never, substring = true))
+        val repeat = onNodeWithContentDescription(never, substring = true)
+
+        assertTrue(repeat.fetchSemanticsNode().boundsInRoot.width > PHONE_WIDTH * FULL_ROW_SHARE)
+        repeat.assertWhole()
+    }
+
+    private suspend fun SkikoComposeUiTest.assertSideBySide(payment: String, repetition: String) {
+        awaitNode(hasText(payment))
+        awaitNode(hasContentDescription(repetition, substring = true))
+        val check = onNodeWithText(payment)
+        val repeat = onNodeWithContentDescription(repetition, substring = true)
+        val checkBounds = check.fetchSemanticsNode().boundsInRoot
+        val repeatBounds = repeat.fetchSemanticsNode().boundsInRoot
+
+        assertTrue(checkBounds.right <= repeatBounds.left, "$checkBounds $repeatBounds")
+        assertTrue(checkBounds.center.y in repeatBounds.top..repeatBounds.bottom, "$checkBounds $repeatBounds")
+        check.assertWhole()
+        onNodeWithText(payment, useUnmergedTree = true).assertWhole()
+        onNodeWithText(repetition, substring = true, useUnmergedTree = true).assertWhole()
+        repeat.assertWhole()
     }
 
     private suspend fun SkikoComposeUiTest.show(uiState: TransactionEditUiState) {

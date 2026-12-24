@@ -22,6 +22,9 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import app.velor.core.designsystem.component.button.enums.ButtonSize
 import app.velor.core.designsystem.component.button.enums.ButtonVariant
@@ -43,6 +46,7 @@ private val iconSize = VelorTheme.sizing.iconMd
 private val loadingIndicatorSize = VelorTheme.sizing.iconMd
 private val loadingIndicatorStroke = VelorTheme.stroke.regular
 
+/** [spokenText] replaces [text] for a screen reader, so that the button has a single name. */
 @Composable
 fun Button(
     modifier: Modifier = Modifier,
@@ -53,6 +57,7 @@ fun Button(
     loading: Boolean = false,
     icon: DrawableResource? = null,
     flow: FlowType? = null,
+    spokenText: String? = null,
     onClick: () -> Unit,
 ) {
     val colors = VelorTheme.colors
@@ -73,6 +78,11 @@ fun Button(
             hover = colors.surface2
             border = BorderStroke(VelorTheme.stroke.hairline, colors.line)
         }
+        ButtonVariant.Tonal -> {
+            container = colors.surface2
+            content = colors.ink
+            hover = content.copy(alpha = HOVER_OVERLAY_ALPHA)
+        }
         ButtonVariant.Ghost -> {
             container = Color.Transparent
             content = colors.accent
@@ -87,6 +97,12 @@ fun Button(
             container = colors.expense.copy(alpha = DESTRUCTIVE_CONTAINER_ALPHA)
             content = colors.expense
             hover = colors.expense.copy(alpha = DESTRUCTIVE_CONTAINER_ALPHA)
+        }
+        ButtonVariant.OutlinedDestructive -> {
+            container = Color.Transparent
+            content = colors.expense
+            hover = colors.expense.copy(alpha = DESTRUCTIVE_CONTAINER_ALPHA)
+            border = BorderStroke(VelorTheme.stroke.hairline, colors.line)
         }
         ButtonVariant.GhostDestructive -> {
             container = Color.Transparent
@@ -105,11 +121,13 @@ fun Button(
             .clip(shape)
             .pointerInteraction(shape = shape, hoverColor = hover, enabled = enabled && !loading)
             .clickable(enabled = enabled && !loading, role = Role.Button, onClick = onClick)
+            .then(if (spokenText != null) Modifier.semantics { contentDescription = spokenText } else Modifier)
             .padding(horizontal = size.horizontalPadding),
         contentAlignment = Alignment.Center,
     ) {
+        val contentModifier = Modifier.alpha(if (loading) 0f else 1f)
         Row(
-            modifier = Modifier.alpha(if (loading) 0f else 1f),
+            modifier = if (spokenText != null) contentModifier.clearAndSetSemantics { } else contentModifier,
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs),
         ) {
@@ -126,6 +144,7 @@ fun Button(
                 variant = if (size == ButtonSize.Large) TextVariant.Subtitle else TextVariant.Label,
                 color = content,
                 maxLines = 1,
+                shrinkToFit = size == ButtonSize.Compact,
             )
         }
         if (loading) {
@@ -149,6 +168,21 @@ private fun Preview() {
             ButtonVariant.entries.forEach {
                 Button(modifier = Modifier.fillMaxWidth(), text = it.name, variant = it, size = ButtonSize.Large) { }
                 Button(text = it.name, variant = it) { }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs)) {
+                listOf(
+                    "Edit" to ButtonVariant.Tonal,
+                    "Duplicate" to ButtonVariant.Tonal,
+                    "Delete" to ButtonVariant.OutlinedDestructive,
+                ).forEach { (text, variant) ->
+                    Button(
+                        modifier = Modifier.weight(1f),
+                        text = text,
+                        variant = variant,
+                        size = ButtonSize.Compact,
+                        icon = Res.drawable.ic_check,
+                    ) { }
+                }
             }
             Button(modifier = Modifier.fillMaxWidth(), text = "Icon", icon = Res.drawable.ic_check) { }
             FlowType.entries.forEach {

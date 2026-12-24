@@ -67,7 +67,8 @@ private val transferArrowSize = VelorTheme.sizing.iconSm
  * small logo when [accountLogoUrl] is set, and a repeating entry shows its installments or a symbol under the title.
  * An [unsent] row has the unsent seal on its leading mark and says it is not in the account yet.
  * With [transferTo] the account column shows the two accounts as small marks (logo, or the sigla when there is none)
- * with an arrow, and the meta line, when that column is hidden, reads "account → destination".
+ * with an arrow, and the meta line, when that column is hidden, reads "account → destination". [divider] false drops
+ * the line under the row.
  */
 @Composable
 fun LedgerTableRow(
@@ -103,6 +104,7 @@ fun LedgerTableRow(
     onPay: (() -> Unit)? = null,
     onMarkPending: (() -> Unit)? = null,
     unsent: Boolean = false,
+    divider: Boolean = true,
     onClick: () -> Unit,
 ) {
     val colors = VelorTheme.colors
@@ -222,7 +224,7 @@ fun LedgerTableRow(
                 )
             }
         }
-        Divider()
+        if (divider) Divider()
     }
 }
 

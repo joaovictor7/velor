@@ -38,7 +38,7 @@ de layout são feitas aqui e depois levadas ao canvas.
   paga e tem o mesmo check: desmarcada, sai da fatura e fica pendente. Pagar um lançamento futuro o leva para hoje, e
   Desfazer devolve a data; uma parcela mantém a data. Ao pagar um vencido, o app pergunta quando foi: na data dele, que
   não muda, ou hoje, e o lançamento passa para hoje. Parcela vencida não pergunta.
-  Repetição é um símbolo; parcela é uma barra pequena com 4/10.
+  Repetição é um símbolo; parcela é só o número, "4/10". A barra com todas as parcelas fica no detalhe.
 - **Trocar de mês:** no celular, título, mês e busca ficam fixos ao rolar o Extrato. Deslizar a lista troca o mês: para a
   direita, o anterior; para a esquerda, o próximo. Só a lista acompanha o dedo, e o mês vizinho aparece no espaço aberto,
   preenchido quando já dá para soltar. O gesto não começa nas bordas da tela, que são do voltar do sistema, e fica
@@ -47,16 +47,32 @@ de layout são feitas aqui e depois levadas ao canvas.
 - **Editar lançamento:** tudo do próprio lançamento muda, pago ou não. Em série, uma folha pergunta "Só esta" ou "Esta e
   as próximas" e mostra quais mudam; as já pagas só mudam em "Só esta". O formulário mostra a posição da parcela e o total
   da compra, que vira a nova soma. Quantidade de parcelas e tipo são da compra e não mudam.
-- **Mais opções no lançamento:** abaixo da descrição ficam só o pagamento, com o mesmo check do Extrato, e "Mais". A folha
-  reúne repetição, parcelas e "Fora dos cálculos". O que foi escolhido vira etiqueta na linha ("Anual", "10× de
-  R$ 900,00") e reabre a folha; o que não foi escolhido não aparece.
+- **Pagamento e repetição no lançamento:** abaixo da descrição há uma linha de campos, iguais aos de conta e data: o
+  pagamento, com o mesmo check do Extrato, e a repetição, que mostra a escolha atual ("Não repete", "Mensal", "10× de
+  R$ 900,00") e abre a folha "Mais opções", com parcelas e "Fora dos cálculos". Ligado, "Fora dos cálculos" aparece
+  numa etiqueta logo abaixo, que reabre a folha. O pagamento ocupa só a largura do texto e a repetição, o resto da linha.
+- Com repetição, o pagamento fala só da primeira: "Paguei a 1ª", "Paguei o 1º" ou "Recebi o 1º". O check serve só para
+  pagamento: some quando a 1ª parcela já está na fatura, que conta como paga sozinha, e vem desmarcado quando seria pagar
+  adiantado. Trocar a fatura fica só na folha, em "Primeira parcela nesta fatura". Na edição de uma parcela ou
+  repetição, no lugar do campo de repetição vem o check "Fora dos cálculos", direto na linha, sem folha. Na transferência
+  vem "Inverter".
 - **Períodos de repetição:** só mensal e anual, no mesmo seletor de "Uma vez" e "Parcelado". Vale o dia do lançamento ou o
   último dia de um mês mais curto. A mensal mostra o dia e o total por ano; a anual, a próxima data. Igual na web.
-- Lançamento avulso tem "Mais opções" no mesmo lugar do lançamento novo e, ao virar parcelado, passa a ser a 1ª parcela. No
-  ajuste de saldo mudam valor, data e descrição; a conta fica apagada.
+- Lançamento avulso tem o campo de repetição no mesmo lugar do lançamento novo e, ao virar parcelado, passa a ser a 1ª
+  parcela. No ajuste de saldo mudam valor, data e descrição; a conta fica apagada.
 - **Datas no extrato:** o número do dia é o elemento forte do cabeçalho, alinhado com os ícones; o dia da semana fica ao
   lado, alinhado com os nomes. Hoje tem o número preenchido, e "Hoje", "Ontem" e "Amanhã" aparecem por extenso. O
   cabeçalho do dia visível fica preso no topo ao rolar, no celular e na web.
+- **Avisos do rodapé (toast):** têm a largura do texto, não a da tela, e um toque neles os fecha. Confirmação sem ação
+  dura 2 s; com Desfazer, informação ou erro, 4 s. Rolar ou tocar fora não fecha, para não perder o Desfazer.
+- **"Já paguei" e "Já recebi" no lançamento:** só aparecem quando podem ser marcados. Com data futura somem, e o
+  lançamento fica pendente; voltam quando a data é hoje ou passada. A 1ª parcela pode ser paga adiantada, então mantém.
+- **Botões do detalhe:** a ação principal ocupa a linha toda; Editar, Duplicar e Excluir dividem a linha de baixo em três
+  partes iguais, os dois primeiros preenchidos e Excluir só com contorno. "Parar de repetir" vem embaixo, preenchido e na
+  largura toda, só no que se repete todo mês ou todo ano. Texto que não cabe diminui, sem quebrar nem cortar.
+- **Separação entre os dias:** 24 de espaço antes de cada dia, menos do primeiro, e nenhuma linha embaixo do último
+  lançamento do dia; as linhas só separam lançamentos do mesmo dia. O espaço rola com a lista e não faz parte do
+  cabeçalho preso no topo. Igual na web e no grupo "Compras de" outro mês.
 - **Mês ou período no cabeçalho (padrão do app):** quando a tela depende de um mês ou período, o controle fica na linha do
   título, antes das ações, como botão preenchido com ícone de calendário. Nunca ganha linha própria, a não ser que não
   caiba, nem no celular nem na janela larga. As setas só aparecem onde se anda mês a mês. Hoje: Extrato (mês) e
@@ -136,13 +152,18 @@ de layout são feitas aqui e depois levadas ao canvas.
 - Ao parcelar, o interruptor "Primeira parcela nesta fatura" já vem ligado ou desligado conforme o dia da compra e o
   fechamento; mudar conta ou data recalcula. Desligado, a data não muda, mas cada parcela só conta no mês seguinte.
 - Parcela da próxima fatura fica no Extrato na data dela, apagada e com o selo "fatura de jan". Não entra nas somas nem em
-  "A resolver" até o mês da fatura e nunca se paga sozinha: a pessoa marca como paga.
-  Depois de paga, conta no mês da fatura; no mês da compra continua apagada, com o mesmo selo e o visto verde.
-- No mês da fatura, essas parcelas vêm num grupo no topo do Extrato, "Compras de novembro", com o total à direita, a data
-  da compra ("28 nov") na linha de apoio (no celular, no lugar da categoria, que o ícone já mostra), o valor normal e o
-  círculo de pagar.
-- No detalhe da parcela, as setas trocam só a fatura desta e das próximas, com Desfazer; a data não muda. A seta sem
-  destino fica apagada.
+  "A resolver" até o mês da fatura. Antes disso fica pendente e pode ser paga adiantado; no dia 1 do mês da fatura se
+  paga sozinha. Depois de paga, conta no mês da fatura; no mês da compra continua apagada, com o mesmo selo e o visto
+  verde.
+- No mês da fatura, essas parcelas vêm num grupo no fim da lista do Extrato, "Compras de novembro", depois do primeiro dia
+  do mês: o foco fica nos lançamentos do mês aberto. O grupo tem o total à direita, a data da compra ("28 nov") na linha
+  de apoio (no celular, no lugar da categoria, que o ícone já mostra), o valor normal e "na fatura" com o check cheio.
+  Desmarcar tira da fatura e a parcela volta a pendente, com o círculo de pagar. No detalhe da conta também ficam no fim.
+- No detalhe da parcela, as setas trocam só a fatura desta e das próximas, com Desfazer; a data não muda. A de voltar só
+  acende na parcela que está na próxima fatura, quando a conta já tinha fatura no mês da data e a parcela anterior conta
+  antes desse mês. Fora disso fica apagada, para não juntar duas parcelas da mesma compra na mesma fatura.
+- O título da linha é o mês em que a parcela conta ("Fatura de janeiro"). Depois de "Tirar da fatura" vira "Fora da
+  fatura", e trocar a fatura pelas setas a devolve, menos se ela foi paga à mão. O aviso usa as mesmas palavras.
 - **Várias moedas, sem conversão:** o app nunca soma moedas diferentes. Os totais usam só a moeda principal
   (em Ajustes). Em Contas, cada outra moeda tem o seu grupo, com o total quando há mais de uma conta; no Início
   aparece uma etiqueta por moeda com "fora do total"; nas Análises, "Só contas em R$". Quem só tem contas na

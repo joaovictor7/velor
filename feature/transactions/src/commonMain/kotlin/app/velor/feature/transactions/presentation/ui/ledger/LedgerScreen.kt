@@ -125,6 +125,7 @@ import app.velor.core.designsystem.util.monthInSentence
 import app.velor.core.designsystem.resources.Res as DesignSystemRes
 import app.velor.core.ui.resources.Res as UiRes
 
+private val sectionSpacing = VelorTheme.spacing.lg
 private const val SKELETON_ROWS = 6
 private val tableMinHeight = VelorTheme.sizing.maxHeightList
 private const val LEADING_ITEMS = 1
@@ -276,7 +277,9 @@ private fun LedgerList(
     }
     val nextHeaderIndex = remember(uiState.items) {
         val today = uiState.items.indexOfFirst { it is LedgerListItem.DayHeader && it.today }
-        val next = if (today < 0) -1 else uiState.items.drop(today + 1).indexOfFirst { it is LedgerListItem.DayHeader }
+        val next = if (today < 0) -1 else uiState.items.drop(today + 1).indexOfFirst {
+            it is LedgerListItem.DayHeader || it is LedgerListItem.GroupHeader
+        }
         next.takeIf { it >= 0 }?.plus(today + 1 + LEADING_ITEMS)
     }
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
@@ -326,13 +329,16 @@ private fun LedgerList(
 internal fun scrollIndexOf(items: List<LedgerListItem>, target: ScrollTarget): Int = when (target) {
     ScrollTarget.Top -> -1
     ScrollTarget.Today -> items.indexOfFirst { it is LedgerListItem.DayHeader && it.today }
-    is ScrollTarget.Day -> if (target.date.day == 1 && items.any { it is LedgerListItem.GroupHeader }) {
-        -1
-    } else {
-        val headers = items.withIndex().filter { it.value is LedgerListItem.DayHeader }
-        val hit = headers.firstOrNull { (it.value as LedgerListItem.DayHeader).date <= target.date }
-            ?: headers.lastOrNull()
-        hit?.index ?: -1
+    is ScrollTarget.Day -> {
+        val group = items.indexOfFirst { it is LedgerListItem.GroupHeader }
+        if (target.date.day == 1 && group >= 0) {
+            group
+        } else {
+            val headers = items.withIndex().filter { it.value is LedgerListItem.DayHeader }
+            val hit = headers.firstOrNull { (it.value as LedgerListItem.DayHeader).date <= target.date }
+                ?: headers.lastOrNull()
+            hit?.index ?: -1
+        }
     }
 }
 
@@ -454,6 +460,8 @@ private fun LazyListScope.tableItem(
         }
         is LedgerListItem.Entry -> item(key = item.key, contentType = "row") {
             LedgerEntryTableRow(
+                modifier = Modifier.sectionGap(item.endsSection),
+                divider = !item.endsSection,
                 level = level,
                 entry = item.entry,
                 onPay = { onExecuteIntent(LedgerIntent.PayEntry(item.entry.id)) },
@@ -471,6 +479,8 @@ private fun LazyListScope.tableItem(
         }
         is LedgerListItem.GroupEntry -> item(key = item.key, contentType = "group-row") {
             GroupEntryTableRow(
+                modifier = Modifier.sectionGap(item.endsSection),
+                divider = !item.endsSection,
                 level = level,
                 entry = item.entry,
                 onPay = { onExecuteIntent(LedgerIntent.PayEntry(item.entry.id)) },
@@ -479,7 +489,11 @@ private fun LazyListScope.tableItem(
             )
         }
         LedgerListItem.EmptyToday -> item(key = item.key, contentType = "empty") {
-            EmptyLine(stringResource(Res.string.ledger_empty_today), inset = VelorTheme.spacing.md)
+            EmptyLine(
+                text = stringResource(Res.string.ledger_empty_today),
+                modifier = Modifier.sectionGap(true),
+                inset = VelorTheme.spacing.md,
+            )
         }
         is LedgerListItem.Empty -> item(key = item.key, contentType = "empty") {
             EmptyLine(emptyText(item.reason), inset = VelorTheme.spacing.md)
@@ -554,7 +568,8 @@ private fun LazyListScope.listItem(
         }
         is LedgerListItem.Entry -> item(key = item.key, contentType = contentType) {
             LedgerEntryRow(
-                modifier = modifier,
+                modifier = modifier.sectionGap(item.endsSection),
+                divider = !item.endsSection,
                 entry = item.entry,
                 onPay = { onExecuteIntent(LedgerIntent.PayEntry(item.entry.id)) },
                 onMarkPending = { onExecuteIntent(LedgerIntent.MarkEntryPending(item.entry.id)) },
@@ -572,7 +587,8 @@ private fun LazyListScope.listItem(
         }
         is LedgerListItem.GroupEntry -> item(key = item.key, contentType = contentType) {
             GroupEntryRow(
-                modifier = modifier,
+                modifier = modifier.sectionGap(item.endsSection),
+                divider = !item.endsSection,
                 entry = item.entry,
                 onPay = { onExecuteIntent(LedgerIntent.PayEntry(item.entry.id)) },
                 onMarkPending = { onExecuteIntent(LedgerIntent.MarkEntryPending(item.entry.id)) },
@@ -580,13 +596,17 @@ private fun LazyListScope.listItem(
             )
         }
         LedgerListItem.EmptyToday -> item(key = item.key, contentType = contentType) {
-            EmptyLine(stringResource(Res.string.ledger_empty_today), modifier = modifier)
+            EmptyLine(stringResource(Res.string.ledger_empty_today), modifier = modifier.sectionGap(true))
         }
         is LedgerListItem.Empty -> item(key = item.key, contentType = contentType) {
             EmptyLine(emptyText(item.reason), modifier = modifier)
         }
     }
 }
+
+// Padding on the last row rather than a list item of its own, so list indices and the pinned header stay as they are.
+private fun Modifier.sectionGap(endsSection: Boolean): Modifier =
+    if (endsSection) padding(bottom = sectionSpacing) else this
 
 @Composable
 private fun groupTitle(purchaseMonth: YearMonth): String {

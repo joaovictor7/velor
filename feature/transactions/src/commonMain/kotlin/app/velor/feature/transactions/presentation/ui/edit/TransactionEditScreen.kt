@@ -108,7 +108,6 @@ import app.velor.feature.transactions.resources.tx_error_nothing_pending
 import app.velor.feature.transactions.resources.tx_series_title_installment
 import app.velor.feature.transactions.resources.tx_series_title_monthly
 import app.velor.feature.transactions.resources.tx_series_differs
-import app.velor.feature.transactions.resources.tx_series_paid_on_creation
 import app.velor.feature.transactions.resources.tx_series_to_statement
 import app.velor.feature.transactions.resources.tx_title_edit
 import app.velor.feature.transactions.resources.tx_title_new
@@ -468,16 +467,6 @@ private fun EntryBody(
                     uiState.installmentsCountingAsPaid,
                     uiState.installmentsCountingAsPaid,
                     uiState.account(form.accountId)?.name.orEmpty(),
-                ),
-                variant = TextVariant.BodySmall,
-            )
-        }
-        if (uiState.installmentsPaidOnCreation > 0) {
-            Text(
-                text = pluralStringResource(
-                    Res.plurals.tx_series_paid_on_creation,
-                    uiState.installmentsPaidOnCreation,
-                    uiState.installmentsPaidOnCreation,
                 ),
                 variant = TextVariant.BodySmall,
             )

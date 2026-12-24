@@ -21,8 +21,8 @@ data class StatementDay(val date: LocalDate, val transactions: List<FinancialTra
 fun Ledger.dayTotals(day: StatementDay): List<CurrencyAmount> = countedTotals(day.transactions)
 
 /**
- * The marked installments that count in [month] (their statement), dated in the month before. They are listed on
- * top of the statement of [month] and their [Ledger.groupTotals] is what the days leave out of that month.
+ * The marked installments that count in [month] (their statement), dated in the month before. They are listed at
+ * the end of the statement of [month] and their [Ledger.groupTotals] is what the days leave out of that month.
  */
 data class StatementGroup(val month: YearMonth, val transactions: List<FinancialTransaction>) {
     val purchaseMonth: YearMonth get() = month.minus(1, DateTimeUnit.MONTH)

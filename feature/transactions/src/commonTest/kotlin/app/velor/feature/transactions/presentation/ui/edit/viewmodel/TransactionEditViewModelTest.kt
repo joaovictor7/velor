@@ -1594,60 +1594,59 @@ class TransactionEditViewModelTest : BaseTest() {
 
             vm.setOptionsVisible(true)
 
-            assertFalse(vm.uiState.value.hasMoreOptions)
+            assertFalse(vm.uiState.value.canRepeat)
             assertFalse(vm.uiState.value.optionsOpen)
         }
     }
 
     @Test
-    fun `GIVEN a new future entry WHEN single or monthly THEN it stays pending and today it does not`() {
+    fun `GIVEN a new future entry WHEN single or monthly THEN the paid choice goes away and today it is there`() {
         listOf(EntryRepeat.None, EntryRepeat.Monthly).forEach { repeat ->
             val vm = viewModel()
             vm.setRepeat(repeat)
-            assertFalse(vm.uiState.value.futureStaysPending)
+            assertTrue(vm.uiState.value.offersSettledChoice)
 
             vm.setDate(TEST_TODAY.plus(3, DateTimeUnit.DAY))
 
-            assertTrue(vm.uiState.value.futureStaysPending)
+            assertFalse(vm.uiState.value.offersSettledChoice)
         }
     }
 
     @Test
-    fun `GIVEN future installments WHEN paid ahead THEN they no longer stay pending`() {
+    fun `GIVEN future installments WHEN paid ahead THEN the paid choice stays`() {
         val vm = viewModel()
         vm.fill("10000", EntryRepeat.Installments)
         vm.setDate(TEST_TODAY.plus(3, DateTimeUnit.DAY))
         assertTrue(vm.uiState.value.firstInstallmentPaysAhead)
-        assertTrue(vm.uiState.value.futureStaysPending)
+        assertTrue(vm.uiState.value.offersSettledChoice)
 
         vm.setSettled(true)
 
         assertTrue(vm.uiState.value.form.settled)
-        assertFalse(vm.uiState.value.futureStaysPending)
+        assertTrue(vm.uiState.value.offersSettledChoice)
     }
 
     @Test
-    fun `GIVEN only this occurrence WHEN it is in the future THEN only a pending one stays pending`() = runTest {
+    fun `GIVEN only this occurrence WHEN it is in the future THEN only a paid one offers the paid choice`() = runTest {
         seedWithPaid()
         val pending = viewModel(key("p2", SeriesEditScope.THIS_ONLY))
         pending.setDate(TEST_TODAY.plus(10, DateTimeUnit.DAY))
-        assertTrue(pending.uiState.value.futureStaysPending)
+        assertFalse(pending.uiState.value.offersSettledChoice)
 
         val paid = viewModel(key("p1", SeriesEditScope.THIS_ONLY))
         paid.setDate(TEST_TODAY.plus(10, DateTimeUnit.DAY))
-        assertFalse(paid.uiState.value.futureStaysPending)
+        assertTrue(paid.uiState.value.offersSettledChoice)
     }
 
     @Test
-    fun `GIVEN this and the next WHEN the occurrence is in the future THEN nothing is said about staying pending`() =
-        runTest {
-            seedWithPaid()
+    fun `GIVEN this and the next WHEN the occurrence is in the future THEN no paid choice is offered`() = runTest {
+        seedWithPaid()
 
-            val vm = viewModel(key("p3", SeriesEditScope.THIS_AND_NEXT))
+        val vm = viewModel(key("p3", SeriesEditScope.THIS_AND_NEXT))
 
-            assertTrue(vm.uiState.value.dateInFuture)
-            assertFalse(vm.uiState.value.futureStaysPending)
-        }
+        assertTrue(vm.uiState.value.dateInFuture)
+        assertFalse(vm.uiState.value.offersSettledChoice)
+    }
 
     @Test
     fun `GIVEN only a choice from the options WHEN closing THEN it asks before discarding`() {
@@ -2259,14 +2258,14 @@ class TransactionEditViewModelTest : BaseTest() {
     }
 
     @Test
-    fun `GIVEN a purchase in the month before the statement starts WHEN opened THEN the default is off and the paid row is offered off`() {
+    fun `GIVEN a purchase in the month before the statement starts WHEN opened THEN the default is off and there is no paid row`() {
         val vm = cardViewModel(LocalDate(2026, 5, 28))
 
         assertTrue(vm.uiState.value.offersStatementChoice)
         assertFalse(vm.uiState.value.firstOnStatement)
         assertFalse(vm.uiState.value.firstMonthHasNoStatement)
-        assertTrue(vm.uiState.value.offersSettledChoice)
-        assertFalse(vm.uiState.value.form.settled)
+        assertFalse(vm.uiState.value.offersSettledChoice)
+        assertTrue(vm.uiState.value.firstInstallmentCountsAsPaid)
     }
 
     @Test
@@ -2279,7 +2278,7 @@ class TransactionEditViewModelTest : BaseTest() {
         assertTrue(vm.uiState.value.offersSettledChoice)
         vm.setFirstOnStatement(false)
         assertFalse(vm.uiState.value.firstMonthHasNoStatement)
-        assertTrue(vm.uiState.value.offersSettledChoice)
+        assertFalse(vm.uiState.value.offersSettledChoice)
     }
 
     @Test
@@ -2320,58 +2319,33 @@ class TransactionEditViewModelTest : BaseTest() {
     }
 
     @Test
-    fun `GIVEN a past purchase on the next statement WHEN opened THEN the installments of ended statements are paid`() {
+    fun `GIVEN a past purchase on the next statement WHEN its statement month started THEN there is no paid choice`() {
         val vm = closingViewModel(15, LocalDate(2026, 4, 20))
         vm.setInstallmentCount("3")
 
         assertFalse(vm.uiState.value.firstOnStatement)
-        assertEquals(1, vm.uiState.value.installmentsPaidOnCreation)
-
-        vm.setDate(LocalDate(2026, 3, 20))
-        assertEquals(2, vm.uiState.value.installmentsPaidOnCreation)
+        assertTrue(vm.uiState.value.firstInstallmentCountsAsPaid)
+        assertFalse(vm.uiState.value.firstInstallmentPaysAhead)
+        assertFalse(vm.uiState.value.offersSettledChoice)
     }
 
     @Test
-    fun `GIVEN a first installment whose statement already ended WHEN opened THEN the switch is not offered and it is saved paid`() =
-        runTest {
-            val vm = closingViewModel(15, LocalDate(2026, 4, 20))
-            vm.setInstallmentCount("3")
+    fun `GIVEN a first installment whose statement started WHEN saved THEN it is on the statement`() = runTest {
+        val vm = closingViewModel(15, LocalDate(2026, 4, 20))
+        vm.setInstallmentCount("3")
 
-            assertFalse(vm.uiState.value.firstInstallmentPaysAhead)
-            assertFalse(vm.uiState.value.offersSettledChoice)
-            vm.save()
+        vm.save()
 
-            val first = transactions.stored.minBy { it.installmentNumber!! }
-            assertEquals(first.date, first.date)
-            assertTrue(first.settled)
-        }
+        assertTrue(transactions.stored.all { it.onNextStatement && !it.settled })
+    }
 
     @Test
-    fun `GIVEN a purchase of today on the next statement WHEN opened THEN no installment is paid on creation`() {
+    fun `GIVEN a purchase of today on the next statement WHEN opened THEN it does not count as paid yet`() {
         val vm = closingViewModel(15, LocalDate(2026, 6, 15))
         vm.setInstallmentCount("3")
 
         assertFalse(vm.uiState.value.firstOnStatement)
-        assertEquals(0, vm.uiState.value.installmentsPaidOnCreation)
-    }
-
-    @Test
-    fun `GIVEN a past purchase before the closing WHEN opened THEN the next statement rule does not pay any`() {
-        val vm = closingViewModel(15, LocalDate(2026, 4, 10))
-        vm.setInstallmentCount("3")
-
-        assertTrue(vm.uiState.value.firstOnStatement)
-        assertEquals(0, vm.uiState.value.installmentsPaidOnCreation)
-    }
-
-    @Test
-    fun `GIVEN a past purchase on the next statement WHEN the choice goes back to this statement THEN none is counted`() {
-        val vm = closingViewModel(15, LocalDate(2026, 4, 20))
-        vm.setInstallmentCount("3")
-
-        vm.setFirstOnStatement(true)
-
-        assertEquals(0, vm.uiState.value.installmentsPaidOnCreation)
+        assertFalse(vm.uiState.value.firstInstallmentCountsAsPaid)
     }
 
     @Test

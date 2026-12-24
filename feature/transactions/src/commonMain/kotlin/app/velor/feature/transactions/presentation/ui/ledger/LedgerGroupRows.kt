@@ -13,6 +13,7 @@ internal fun GroupEntryRow(
     entry: LedgerEntry,
     onPay: () -> Unit,
     onMarkPending: () -> Unit,
+    divider: Boolean = true,
     onClick: () -> Unit,
 ) {
     LedgerEntryRow(
@@ -21,24 +22,29 @@ internal fun GroupEntryRow(
         showDate = true,
         onPay = onPay,
         onMarkPending = onMarkPending,
+        divider = divider,
         onClick = onClick,
     )
 }
 
 @Composable
 internal fun GroupEntryTableRow(
+    modifier: Modifier = Modifier,
     level: LedgerTableLevel,
     entry: LedgerEntry,
     onPay: () -> Unit,
     onMarkPending: () -> Unit,
+    divider: Boolean = true,
     onClick: () -> Unit,
 ) {
     LedgerEntryTableRow(
+        modifier = modifier,
         level = level,
         entry = entry,
         showDate = true,
         onPay = onPay,
         onMarkPending = onMarkPending,
+        divider = divider,
         onClick = onClick,
     )
 }

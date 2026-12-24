@@ -460,7 +460,7 @@ internal class TransactionDetailViewModel(
         entry: LedgerEntry,
     ): StatementInvoice? {
         val account = ledger.accounts.firstOrNull { it.id == transaction.accountId }
-        val position = statementPositionOf(series, members, transaction, account, ledger.today, clock.now())
+        val position = statementPositionOf(series, members, transaction, account, clock.now())
             ?: return null
         return StatementInvoice(
             month = position.month,

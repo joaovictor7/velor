@@ -45,22 +45,26 @@ private const val DISABLED_ALPHA = 0.4f
  * Button that shows the current choice and opens a picker. The label is not drawn: the icon or [leading] (for
  * example a [Sigla] with the account logo) says what the field is, and the screen reader announces "label: value".
  * With [error] the border turns to the error colour and the text is drawn under the field unless [showError] is false.
+ * [spokenValue] replaces the value for the screen reader (a hidden amount, for instance). The value that does not fit
+ * ends in an ellipsis, or shrinks with [shrinkToFit].
  */
 @Composable
 fun SelectField(
     modifier: Modifier = Modifier,
     label: String,
     value: String,
+    spokenValue: String = value,
     icon: DrawableResource? = null,
     leading: (@Composable () -> Unit)? = null,
     error: String? = null,
     showError: Boolean = true,
+    shrinkToFit: Boolean = false,
     enabled: Boolean = true,
     onClick: () -> Unit,
 ) {
     val colors = VelorTheme.colors
     val shape = RoundedCornerShape(VelorTheme.radius.large)
-    val spoken = stringResource(Res.string.field_value_description, label, value)
+    val spoken = stringResource(Res.string.field_value_description, label, spokenValue)
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs)) {
         Box(
             modifier = Modifier
@@ -98,7 +102,8 @@ fun SelectField(
                     text = value,
                     variant = TextVariant.BodyMedium,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
+                    overflow = if (shrinkToFit) TextOverflow.Clip else TextOverflow.Ellipsis,
+                    shrinkToFit = shrinkToFit,
                 )
                 Icon(
                     modifier = Modifier.size(VelorTheme.sizing.iconSm),

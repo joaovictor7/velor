@@ -17,21 +17,20 @@ class LedgerScrollTest {
     private val group = LedgerListItem.GroupHeader(YearMonth(2026, 12), totalCents = -500L)
 
     @Test
-    fun `GIVEN a group WHEN scrolling to today THEN the index counts the group items`() {
-        assertEquals(0, scrollIndexOf(days, ScrollTarget.Today))
-        assertEquals(1 + 0, scrollIndexOf(listOf(group) + days, ScrollTarget.Today))
+    fun `GIVEN a group WHEN scrolling to today THEN today keeps its index`() {
+        assertEquals(0, scrollIndexOf(days + group, ScrollTarget.Today))
     }
 
     @Test
-    fun `GIVEN a group WHEN scrolling to the first day of the month THEN it goes to the top where the group is`() {
+    fun `GIVEN a group WHEN scrolling to the first day of the month THEN it goes to the group`() {
         val target = ScrollTarget.Day(LocalDate(2027, 1, 1))
 
-        assertEquals(-1, scrollIndexOf(listOf(group) + days, target))
+        assertEquals(days.size, scrollIndexOf(days + group, target))
         assertEquals(2, scrollIndexOf(days, target))
     }
 
     @Test
     fun `GIVEN a group WHEN scrolling to another day THEN the day header is found`() {
-        assertEquals(3, scrollIndexOf(listOf(group) + days, ScrollTarget.Day(LocalDate(2027, 1, 12))))
+        assertEquals(2, scrollIndexOf(days + group, ScrollTarget.Day(LocalDate(2027, 1, 12))))
     }
 }

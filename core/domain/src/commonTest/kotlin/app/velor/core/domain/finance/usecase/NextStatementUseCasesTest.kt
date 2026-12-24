@@ -89,7 +89,7 @@ class NextStatementUseCasesTest {
                 parcels().map { it.date },
             )
             assertTrue(parcels().all { it.onNextStatement })
-            assertEquals(listOf(LocalDate(2026, 6, 10), null, null), parcels().map { it.date.takeIf { _ -> it.settled } })
+            assertEquals(listOf(true, false, false), parcels().map { it.settled })
             val ledger = Ledger(accounts.stored, transactions.stored, TODAY)
             assertEquals(
                 listOf(TransactionStatus.SETTLED, TransactionStatus.PENDING, TransactionStatus.PENDING),
@@ -320,7 +320,7 @@ class NextStatementUseCasesTest {
         }
 
     @Test
-    fun `GIVEN installments paid by the statement WHEN passing them to the next statement THEN past payments stay`() =
+    fun `GIVEN installments paid by the statement WHEN passing them to the next statement THEN started months stay on it`() =
         runTest {
             create(purchase(LocalDate(2026, 3, 20), count = 6, nextStatement = false))
             assertEquals(-20_000L, ledger().balance("a"))
@@ -328,10 +328,7 @@ class NextStatementUseCasesTest {
             val saved = (move(parcels()[1].id, StatementDirection.NEXT) as FinanceResult.Success).value
 
             val after = ledger()
-            assertEquals(
-                listOf(null, LocalDate(2026, 4, 20), LocalDate(2026, 5, 20), null, null, null),
-                parcels().map { it.date.takeIf { _ -> it.settled } },
-            )
+            assertTrue(parcels().all { !it.settled })
             assertEquals(listOf(true, true, true, false, false, false), parcels().map { after.isSettled(it) })
             assertEquals(-15_000L, after.balance("a"))
 
@@ -349,36 +346,29 @@ class NextStatementUseCasesTest {
 
             move(parcels().first().id, StatementDirection.NEXT)
 
-            assertEquals(
-                listOf<LocalDate?>(LocalDate(2026, 3, 20), LocalDate(2026, 4, 20), LocalDate(2026, 5, 20)),
-                parcels().map { it.date.takeIf { _ -> it.settled } },
-            )
+            assertTrue(parcels().all { !it.settled })
             assertEquals(-30_000L, ledger().balance("a"))
         }
 
     @Test
-    fun `GIVEN an old purchase WHEN choosing the next statement THEN the ended statement months are born paid`() =
+    fun `GIVEN an old purchase WHEN choosing the next statement THEN the started statement months are on it`() =
         runTest {
             assertEquals(0L, ledger().balance("a"))
 
             create(purchase(LocalDate(2026, 3, 20), count = 6))
 
             val after = ledger()
-            assertEquals(
-                listOf(LocalDate(2026, 3, 20), LocalDate(2026, 4, 20), null, null, null, null),
-                parcels().map { it.date.takeIf { _ -> it.settled } },
-            )
-            assertTrue(parcels().all { it.onNextStatement })
-            assertEquals(listOf(true, true, false, false, false, false), parcels().map { after.isSettled(it) })
-            assertEquals(-10_000L, after.balance("a"))
+            assertTrue(parcels().all { it.onNextStatement && !it.settled })
+            assertEquals(listOf(true, true, true, false, false, false), parcels().map { after.isSettled(it) })
+            assertEquals(-15_000L, after.balance("a"))
         }
 
     @Test
-    fun `GIVEN a purchase whose statement month is the current one WHEN choosing the next statement THEN only the paid first is paid`() =
+    fun `GIVEN a purchase whose statement month is the current one WHEN creating it paid THEN the statement counts it`() =
         runTest {
             create(purchase(LocalDate(2026, 5, 20), firstSettled = true))
 
-            assertEquals(listOf(LocalDate(2026, 5, 20), null, null), parcels().map { it.date.takeIf { _ -> it.settled } })
+            assertTrue(parcels().all { !it.settled })
             assertEquals(-10_000L, ledger().balance("a"))
         }
 
@@ -397,32 +387,28 @@ class NextStatementUseCasesTest {
         }
 
     @Test
-    fun `GIVEN an old paid entry WHEN converting it on the next statement THEN the ended months are paid too`() =
+    fun `GIVEN an old paid entry WHEN converting it on the next statement THEN the started months are on it`() =
         runTest {
             val date = LocalDate(2026, 3, 20)
             transactions.upsert(paidEntry(date))
 
             convert("loose", purchase(date, count = 6, firstSettled = true))
 
-            assertEquals(
-                listOf(date, LocalDate(2026, 4, 20), null, null, null, null),
-                parcels().map { it.date.takeIf { _ -> it.settled } },
-            )
-            assertEquals(-10_000L, ledger().balance("a"))
+            assertTrue(parcels().all { !it.settled })
+            assertEquals(-15_000L, ledger().balance("a"))
         }
 
     @Test
-    fun `GIVEN marked installments before the statement starts WHEN turning the mark off THEN they stay pending`() =
+    fun `GIVEN marked installments at the start of the statement WHEN turning the mark off THEN it is blocked`() =
         runTest {
             create(purchase(LocalDate(2026, 6, 10), accountId = "late"))
             assertEquals(0L, ledger().balance("late"))
 
             val result = move(parcels().first().id, StatementDirection.PREVIOUS)
 
-            assertIs<FinanceResult.Success<*>>(result)
-            assertTrue(parcels().none { it.onNextStatement })
-            assertTrue(parcels().all { !it.settled })
-            assertEquals(0L, ledger().balance("late"))
+            assertIs<FinanceResult.Failure>(result)
+            assertEquals(FinanceError.StatementMoveBlocked, result.error)
+            assertTrue(parcels().all { it.onNextStatement })
         }
 
     @Test

@@ -188,7 +188,7 @@ private fun dateArguments(date: LocalDate, monthName: String): Array<Any> = arra
 /** The month inside a sentence ("in December" / "em dezembro"), with the year when [showYear]. */
 @Composable
 fun monthInSentence(month: YearMonth, showYear: Boolean = false): String {
-    val name = stringArrayResource(Res.array.month_in_sentence)[month.month.ordinal]
+    val name = stringArrayResource(Res.array.month_in_sentence).getOrNull(month.month.ordinal).orEmpty()
     return if (showYear) stringResource(Res.string.month_with_year, name, month.year) else name
 }
 

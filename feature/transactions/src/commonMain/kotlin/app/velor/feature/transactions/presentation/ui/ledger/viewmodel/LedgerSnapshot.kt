@@ -60,17 +60,6 @@ internal fun snapshotOf(
     val showToday = monthWide && current.filter == StatementFilter.ALL && current.month == today.yearMonth
     val group = ledger.statementGroup(current.month, current.filter, search)
     val items = buildList {
-        if (group != null) {
-            val totals = ledger.groupTotals(group).splitByPrincipal(principal)
-            add(
-                LedgerListItem.GroupHeader(
-                    purchaseMonth = group.purchaseMonth,
-                    totalCents = totals.principalCents,
-                    otherTotals = totals.others,
-                ),
-            )
-            group.transactions.forEach { add(LedgerListItem.GroupEntry(factory.create(it))) }
-        }
         val shown = if (showToday && days.none { it.date == today }) {
             (days + StatementDay(today, emptyList())).sortedByDescending { it.date }
         } else {
@@ -90,6 +79,17 @@ internal fun snapshotOf(
             day.transactions.forEach { add(LedgerListItem.Entry(factory.create(it))) }
             if (day.date == today && day.transactions.isEmpty() && showToday) add(LedgerListItem.EmptyToday)
         }
+        if (group != null) {
+            val totals = ledger.groupTotals(group).splitByPrincipal(principal)
+            add(
+                LedgerListItem.GroupHeader(
+                    purchaseMonth = group.purchaseMonth,
+                    totalCents = totals.principalCents,
+                    otherTotals = totals.others,
+                ),
+            )
+            group.transactions.forEach { add(LedgerListItem.GroupEntry(factory.create(it))) }
+        }
         if (days.isEmpty() && group == null && !showToday) {
             add(LedgerListItem.Empty(emptyReason(current, search != null)))
         }
@@ -106,7 +106,7 @@ internal fun snapshotOf(
         hasOtherCurrencies = ledger.hasOtherCurrencies(viewEntries),
         today = today,
         month = current.month,
-        items = items,
+        items = items.markingSectionEnds(),
         monthWide = monthWide,
         scroll = current.scroll,
     )

@@ -3,6 +3,7 @@ package app.velor.feature.transactions.presentation.ui.detail
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -12,6 +13,7 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import app.velor.core.designsystem.component.badge.StatusBadge
 import app.velor.core.designsystem.component.badge.UnsentNote
 import app.velor.core.designsystem.component.button.Button
+import app.velor.core.designsystem.component.button.enums.ButtonSize
 import app.velor.core.designsystem.component.button.enums.ButtonVariant
 import app.velor.core.designsystem.component.dialog.ConfirmDialog
 import app.velor.core.designsystem.component.divider.Divider
@@ -465,14 +467,16 @@ private fun Actions(
         val inSeries = entry.seriesId != null
         val canEdit = entry.simple || adjustment || canChangeSeries
         if (entry.simple || inSeries || adjustment) {
-            FlowRow(
+            Row(
+                modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs),
-                verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs),
             ) {
                 if (canEdit) {
                     Button(
+                        modifier = Modifier.weight(1f),
                         text = stringResource(Res.string.detail_edit),
-                        variant = ButtonVariant.Secondary,
+                        variant = ButtonVariant.Tonal,
+                        size = ButtonSize.Compact,
                         icon = DesignSystemRes.drawable.ic_edit,
                         enabled = !busy,
                         onClick = { onExecuteIntent(TransactionDetailIntent.Edit) },
@@ -480,8 +484,10 @@ private fun Actions(
                 }
                 if (!adjustment) {
                     Button(
+                        modifier = Modifier.weight(1f),
                         text = stringResource(Res.string.detail_duplicate),
-                        variant = ButtonVariant.Secondary,
+                        variant = ButtonVariant.Tonal,
+                        size = ButtonSize.Compact,
                         icon = DesignSystemRes.drawable.ic_duplicate,
                         enabled = !busy,
                         onClick = { onExecuteIntent(TransactionDetailIntent.Duplicate) },
@@ -489,8 +495,10 @@ private fun Actions(
                 }
                 if (canEdit) {
                     Button(
+                        modifier = Modifier.weight(1f),
                         text = stringResource(Res.string.detail_delete),
-                        variant = ButtonVariant.GhostDestructive,
+                        variant = ButtonVariant.OutlinedDestructive,
+                        size = ButtonSize.Compact,
                         icon = DesignSystemRes.drawable.ic_trash,
                         enabled = !busy,
                         onClick = { onExecuteIntent(TransactionDetailIntent.Delete) },
@@ -502,7 +510,7 @@ private fun Actions(
             Button(
                 modifier = Modifier.fillMaxWidth(),
                 text = stringResource(Res.string.detail_stop_repeating),
-                variant = ButtonVariant.Secondary,
+                variant = ButtonVariant.Tonal,
                 icon = DesignSystemRes.drawable.ic_recurrence,
                 enabled = !busy,
                 onClick = { onExecuteIntent(TransactionDetailIntent.StopRepeating) },

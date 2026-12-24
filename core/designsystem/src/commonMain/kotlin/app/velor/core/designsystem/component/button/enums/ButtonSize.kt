@@ -18,4 +18,11 @@ enum class ButtonSize(
         radius = VelorTheme.radius.large,
         horizontalPadding = VelorTheme.spacing.md,
     ),
+
+    /** For buttons that share a row in equal parts: the text shrinks to fit. */
+    Compact(
+        height = VelorTheme.sizing.controlMd,
+        radius = VelorTheme.radius.large,
+        horizontalPadding = VelorTheme.spacing.xxs,
+    ),
 }
