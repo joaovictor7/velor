@@ -43,8 +43,13 @@ suspend fun VelorDatabase.readPending(limit: Int, skip: Set<String> = emptySet()
     }
 }
 
-/** A row the server accepted: [seen] is the `pending_seq` it had when it was read for sending. */
-class SentRow(val id: String, val seen: Long, val version: Long)
+/**
+ * A sent row the server answered: [seen] is the `pending_seq` it had when it was read for sending. [deletedAt] is set
+ * when the server holds the row as deleted and the deletion is to be applied.
+ */
+class SentRow(val id: String, val seen: Long, val version: Long, val deletedAt: Long? = null)
+
+class CursorMove(val from: String, val to: String)
 
 class SentRows(
     val accounts: List<SentRow> = emptyList(),
@@ -54,15 +59,26 @@ class SentRows(
 )
 
 /**
- * In one write transaction, records the `version` of each sent row and clears the pending mark of the ones that did not
- * change since they were read. Returns how many marks were cleared.
+ * In one write transaction, records the `version` of each sent row, clears the pending mark of the ones that did not
+ * change since they were read and saves the [cursor]. A row with [SentRow.deletedAt] that did not change is also marked
+ * deleted; one that changed is left as it is. Returns how many marks were cleared.
  */
-suspend fun VelorDatabase.confirmSent(rows: SentRows): Int = useWriterConnection {
+suspend fun VelorDatabase.confirmSent(rows: SentRows, cursor: CursorMove? = null): Int = useWriterConnection {
     it.immediateTransaction {
-        rows.accounts.count { row -> accountDao().confirmSent(row.id, row.seen, row.version) } +
-            rows.categories.count { row -> categoryDao().confirmSent(row.id, row.seen, row.version) } +
-            rows.series.count { row -> transactionSeriesDao().confirmSent(row.id, row.seen, row.version) } +
-            rows.transactions.count { row -> transactionDao().confirmSent(row.id, row.seen, row.version) }
+        val accounts = rows.accounts.count { row ->
+            accountDao().confirmSent(row.id, row.seen, row.version, row.deletedAt)
+        }
+        val categories = rows.categories.count { row ->
+            categoryDao().confirmSent(row.id, row.seen, row.version, row.deletedAt)
+        }
+        val series = rows.series.count { row ->
+            transactionSeriesDao().confirmSent(row.id, row.seen, row.version, row.deletedAt)
+        }
+        val transactions = rows.transactions.count { row ->
+            transactionDao().confirmSent(row.id, row.seen, row.version, row.deletedAt)
+        }
+        if (cursor != null && syncStateDao().find()?.cursor == cursor.from) syncStateDao().saveCursor(cursor.to)
+        accounts + categories + series + transactions
     }
 }
 

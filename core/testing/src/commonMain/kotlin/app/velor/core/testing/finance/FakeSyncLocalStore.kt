@@ -8,6 +8,7 @@ import app.velor.core.domain.finance.model.TransactionSeries
 import app.velor.core.domain.finance.repository.FinanceStorageState
 import app.velor.core.domain.finance.repository.FinanceStorageUnavailableException
 import app.velor.core.domain.finance.repository.SyncLocalStore
+import app.velor.core.domain.finance.sync.CursorAdvance
 import app.velor.core.domain.finance.sync.PendingBatch
 import app.velor.core.domain.finance.sync.PendingIds
 import app.velor.core.domain.finance.sync.SentRow
@@ -70,8 +71,13 @@ class FakeSyncLocalStore(var userId: String = "user-1") : SyncLocalStore {
 
         internal fun confirm(sent: List<SentRow>) = sent.count { row ->
             val stored = rows[row.id] ?: return@count false
-            stored.version = maxOf(stored.version, row.version)
-            (stored.pending == row.pendingChange).also { if (it) stored.pending = 0 }
+            val unchanged = stored.pending == row.pendingChange
+            if (row.deletedAt == null || unchanged) stored.version = maxOf(stored.version, row.version)
+            if (unchanged) {
+                stored.pending = 0
+                row.deletedAt?.let { stored.deletedAt = stored.deletedAt ?: it }
+            }
+            unchanged
         }
 
         internal fun write(id: String, value: T, deletedAt: Instant?, version: Long) {
@@ -88,6 +94,7 @@ class FakeSyncLocalStore(var userId: String = "user-1") : SyncLocalStore {
 
     val unreadable = mutableSetOf<String>()
     var unavailable = false
+    var failApplyFromServer = false
     private var cursor: String? = null
     private val stateFlow = MutableStateFlow(SyncState())
 
@@ -126,10 +133,17 @@ class FakeSyncLocalStore(var userId: String = "user-1") : SyncLocalStore {
 
     override fun observePendingStamp(): Flow<Long> = flow { emit(pendingStamp) }
 
-    override suspend fun confirmSent(owner: StorageOwner, rows: SentRows): Int? {
+    override suspend fun confirmSent(owner: StorageOwner, rows: SentRows, cursor: CursorAdvance?): Int? {
         if (StorageOwner(userId) != owner) return null
-        return categories.confirm(rows.categories) + accounts.confirm(rows.accounts) +
+        val cleared = categories.confirm(rows.categories) + accounts.confirm(rows.accounts) +
             series.confirm(rows.series) + transactions.confirm(rows.transactions)
+        if (cursor != null && this.cursor == cursor.from) saveCursor(cursor.to)
+        return cleared
+    }
+
+    fun saveCursor(value: String) {
+        cursor = value
+        stateFlow.value = stateFlow.value.copy(cursor = value)
     }
 
     override suspend fun <R> applyFromServer(
@@ -137,6 +151,7 @@ class FakeSyncLocalStore(var userId: String = "user-1") : SyncLocalStore {
         ids: SyncIds,
         decide: (SyncSnapshot) -> ServerDecision<R>,
     ): R? {
+        if (failApplyFromServer) throw FinanceStorageUnavailableException(FinanceStorageState.Opening)
         if (StorageOwner(userId) != owner) return null
         val requested = ids.categories + ids.accounts + ids.series + ids.transactions
         val snapshot = SyncSnapshot(
@@ -153,10 +168,7 @@ class FakeSyncLocalStore(var userId: String = "user-1") : SyncLocalStore {
         writes.accounts.forEach { accounts.write(it.value.id, it.value, it.deletedAt, it.version) }
         writes.series.forEach { series.write(it.value.id, it.value, it.deletedAt, it.version) }
         writes.transactions.forEach { transactions.write(it.value.id, it.value, it.deletedAt, it.version) }
-        writes.cursor?.let {
-            cursor = it
-            stateFlow.value = stateFlow.value.copy(cursor = it)
-        }
+        writes.cursor?.let(::saveCursor)
         return decision.result
     }
 

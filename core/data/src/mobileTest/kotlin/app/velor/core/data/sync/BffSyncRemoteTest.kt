@@ -213,10 +213,20 @@ class BffSyncRemoteTest {
     }
 
     @Test
+    fun `push sends the pull cursor and reads the next one`() = runTest {
+        val setup = Setup { json("""{"results":[],"nextCursor":"c2"}""") }
+
+        val answer = setup.remote.push(SyncPush(pullCursor = "c1"), "key-1")
+
+        assertEquals("c1", body(setup.requests.single()).getValue("pullCursor").jsonPrimitive.content)
+        assertEquals("c2", answer.nextCursor)
+    }
+
+    @Test
     fun `push maps every result with its table status version reason and refused fields`() = runTest {
         val setup = Setup { json(pushAnswer) }
 
-        val results = setup.remote.push(SyncPush(), "key-1")
+        val results = setup.remote.push(SyncPush(), "key-1").results
 
         assertEquals(
             listOf(SyncTable.CATEGORY, SyncTable.ACCOUNT, SyncTable.TRANSACTION, SyncTable.PREFERENCES),

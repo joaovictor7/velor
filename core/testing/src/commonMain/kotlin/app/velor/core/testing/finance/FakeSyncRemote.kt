@@ -9,6 +9,7 @@ import app.velor.core.domain.finance.sync.SyncItemResult
 import app.velor.core.domain.finance.sync.SyncItemStatus
 import app.velor.core.domain.finance.sync.SyncPage
 import app.velor.core.domain.finance.sync.SyncPush
+import app.velor.core.domain.finance.sync.SyncPushResult
 import app.velor.core.domain.finance.sync.SyncRemote
 import app.velor.core.domain.finance.sync.SyncRemoteException
 import app.velor.core.domain.finance.sync.SyncTable
@@ -18,14 +19,16 @@ import kotlin.time.Instant
  * The server of one user, shared by every [FakeSyncRemote] (one per simulated device), with the rules of the real one:
  * the last write that arrives wins, a generated row only inserts, a live item over a deleted row is ignored unless its
  * base version is the one of the deletion, results come in the order of the batch and the same idempotency key with
- * the same batch returns the first answer. Rows come back exactly as they were sent.
+ * the same batch returns the first answer. The answer of a push has a next cursor unless there is no pull cursor,
+ * nothing was written, a row newer than the pull cursor and older than the first written one was not downloaded yet,
+ * or an ignored item points to a version of this push. Rows come back exactly as they were sent.
  */
 class FakeSyncServer {
 
     class Row(val table: SyncTable, val id: String, var value: Any, var deletedAt: Instant?, var version: Long)
 
     private val rows = linkedMapOf<Pair<SyncTable, String>, Row>()
-    private val answers = HashMap<String, Pair<List<String>, List<SyncItemResult>>>()
+    private val answers = HashMap<String, Pair<List<String>, SyncPushResult>>()
     private var versions = 0L
     var preference: ServerPreference? = null
         private set
@@ -36,17 +39,18 @@ class FakeSyncServer {
 
     fun row(table: SyncTable, id: String) = rows[table to id]
 
-    fun push(batch: SyncPush, key: String): List<SyncItemResult> {
+    fun push(batch: SyncPush, key: String): SyncPushResult {
         val fingerprint = batch.categories.map { "c:${it.value}:${it.deletedAt}:${it.baseVersion}:${it.generated}" } +
             batch.accounts.map { "a:${it.value}:${it.deletedAt}:${it.baseVersion}:${it.generated}" } +
             batch.series.map { "s:${it.value}:${it.deletedAt}:${it.baseVersion}:${it.generated}" } +
             batch.transactions.map { "t:${it.value}:${it.deletedAt}:${it.baseVersion}:${it.generated}" } +
-            listOf("p:${batch.preferences?.principalCurrency}:${batch.preferences?.updatedAt}")
-        answers[key]?.let { (stored, results) ->
+            listOf("p:${batch.preferences?.principalCurrency}:${batch.preferences?.updatedAt}", "k:${batch.pullCursor}")
+        answers[key]?.let { (stored, answer) ->
             if (stored != fingerprint) throw SyncRemoteException.KeyReused()
-            return results
+            return answer
         }
         applied++
+        val before = versions
         val results = batch.categories.map { item(SyncTable.CATEGORY, it.value.id, it) } +
             batch.accounts.map { item(SyncTable.ACCOUNT, it.value.id, it) } +
             batch.series.map { item(SyncTable.SERIES, it.value.id, it) } +
@@ -57,8 +61,17 @@ class FakeSyncServer {
                     SyncItemResult(SyncTable.PREFERENCES, null, SyncItemStatus.ACCEPTED, versions)
                 },
             )
-        answers[key] = fingerprint to results
-        return results
+        val answer = SyncPushResult(results, nextCursor(batch.pullCursor, before, results))
+        answers[key] = fingerprint to answer
+        return answer
+    }
+
+    private fun nextCursor(pullCursor: String?, before: Long, results: List<SyncItemResult>): String? {
+        val pulled = pullCursor?.toLongOrNull() ?: return null
+        val stored = rows.values.map { it.version } + listOfNotNull(preference?.version)
+        val unseen = stored.any { it > pulled && it <= before }
+        val ignoredHere = results.any { it.status == SyncItemStatus.IGNORED && (it.version ?: 0) > before }
+        return versions.toString().takeIf { versions > before && pulled <= before && !unseen && !ignoredHere }
     }
 
     private fun item(table: SyncTable, id: String, change: SyncChange<Any>): SyncItemResult {
@@ -120,16 +133,16 @@ class FakeSyncRemote(val server: FakeSyncServer = FakeSyncServer()) : SyncRemote
     /** The next push is applied by the server but the answer is lost, as in a network failure after the commit. */
     var loseNextAnswer = false
 
-    override suspend fun push(batch: SyncPush, idempotencyKey: String): List<SyncItemResult> {
+    override suspend fun push(batch: SyncPush, idempotencyKey: String): SyncPushResult {
         pushes += batch to idempotencyKey
         onPush()
         failures.removeFirstOrNull()?.let { throw it }
-        val results = server.push(batch, idempotencyKey)
+        val answer = server.push(batch, idempotencyKey)
         if (loseNextAnswer) {
             loseNextAnswer = false
             throw SyncRemoteException.Network()
         }
-        return results
+        return answer
     }
 
     override suspend fun pull(cursor: String?, limit: Int): SyncPage {

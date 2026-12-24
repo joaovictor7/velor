@@ -75,20 +75,24 @@ interface TransactionSeriesDao {
     @Query("SELECT COALESCE(SUM(pending_seq), 0) FROM transaction_series")
     fun observePendingStamp(): Flow<Long>
 
-    @Query("UPDATE transaction_series SET pending_seq = 0 WHERE id = :id AND pending_seq = :seen")
-    suspend fun clearPending(id: String, seen: Long): Int
+    @Query(
+        "UPDATE transaction_series SET pending_seq = 0, deleted_at = COALESCE(deleted_at, :deletedAt) " +
+            "WHERE id = :id AND pending_seq = :seen",
+    )
+    suspend fun clearPending(id: String, seen: Long, deletedAt: Long?): Int
 
     @Query("UPDATE transaction_series SET version = MAX(version, :version) WHERE id = :id")
     suspend fun raiseVersion(id: String, version: Long)
 
     /**
      * Records the `version` the server gave and clears the pending mark only if the row is still at the change [seen]
-     * when it was read. Returns whether the mark was cleared.
+     * when it was read. With [deletedAt], the server holds the row as deleted: an unchanged row is marked deleted,
+     * keeping an earlier deletion time, and a changed one is left as it is. Returns whether the mark was cleared.
      */
     @Transaction
-    suspend fun confirmSent(id: String, seen: Long, version: Long): Boolean {
-        val cleared = clearPending(id, seen) > 0
-        raiseVersion(id, version)
+    suspend fun confirmSent(id: String, seen: Long, version: Long, deletedAt: Long? = null): Boolean {
+        val cleared = clearPending(id, seen, deletedAt) > 0
+        if (cleared || deletedAt == null) raiseVersion(id, version)
         return cleared
     }
 
