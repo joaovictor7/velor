@@ -195,9 +195,9 @@ body{margin:0}
     <div style="border:1px solid var(--line);border-radius:18px;background:var(--sf)">
       <div class="k" style="display:grid;grid-template-columns:{{cols}};gap:12px;align-items:center;height:42px;padding:0 16px;border-bottom:1px solid var(--line)"><span></span><span>Lançamento</span><span style="visibility:{{catVis}};overflow:hidden">Categoria</span><span style="visibility:{{accVis}};overflow:hidden">Conta</span><span style="visibility:{{stVis}};overflow:hidden">Situação</span><span style="text-align:right">Valor</span><span></span></div>
       <sc-for list="{{groups}}" as="g" hint-placeholder-count="4">
-        <div data-dia="{{g.n}}"></div><sc-if value="{{g.hoje}}" hint-placeholder-val="{{ false }}"><div data-hoje="1"></div></sc-if>
+        <div aria-hidden="true" style="height:{{g.gap}}"></div><div data-dia="{{g.n}}"></div><sc-if value="{{g.hoje}}" hint-placeholder-val="{{ false }}"><div data-hoje="1"></div></sc-if>
         <div style="position:sticky;top:0;z-index:1;display:flex;align-items:center;gap:12px;height:44px;padding:0 16px;background:{{g.bg}};border-bottom:1px solid var(--line)"><sc-if value="{{g.isDay}}" hint-placeholder-val="{{ true }}"><span class="m" style="width:36px;flex:none;box-sizing:border-box;text-align:center;font-size:18px;line-height:28px;font-weight:700;letter-spacing:-.02em;border-radius:8px;background:{{g.nBg}};color:{{g.nFg}}">{{g.num}}</span></sc-if><span role="heading" aria-level="2" aria-label="{{g.aria}}" style="flex:1;min-width:0;font-size:14px;color:var(--mut)"><span style="font-weight:600;color:var(--ink)">{{g.rel}}</span>{{g.wk}}</span><span class="m" style="font-size:12px;color:var(--mut)">{{g.tot}}</span></div>
-        <sc-for list="{{g.rows}}" as="r" hint-placeholder-count="3"><div style="position:relative"><button class="b tr" onClick="{{r.open}}" style="display:grid;grid-template-columns:{{r.cols}};gap:12px;align-items:center;min-height:58px;padding:0 16px;border-bottom:1px solid var(--line);width:100%;box-sizing:border-box;background:{{r.bg}}">
+        <sc-for list="{{g.rows}}" as="r" hint-placeholder-count="3"><div style="position:relative"><button class="b tr" onClick="{{r.open}}" style="display:grid;grid-template-columns:{{r.cols}};gap:12px;align-items:center;min-height:58px;padding:0 16px;border-bottom:{{r.bb}} solid var(--line);width:100%;box-sizing:border-box;background:{{r.bg}}">
           <span class="sg"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{r.ic}}"/></svg></span>
           <span style="min-width:0;display:flex;flex-direction:column;gap:2px"><span style="font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{r.t}}</span><span style="display:flex;align-items:center;gap:8px;min-width:0;font-size:12px;color:var(--mut)"><sc-if value="{{r.hasMeta}}" hint-placeholder-val="{{ false }}"><span style="min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{r.meta}}</span></sc-if><sc-if value="{{r.pc}}" hint-placeholder-val="{{ false }}"><span role="img" aria-label="{{r.pa}}" style="display:flex;align-items:center;gap:4px;flex:none"><span class="pc"><span style="width:{{r.pw}}"></span></span><span class="m" style="font-size:11px">{{r.pl}}</span></span></sc-if><sc-if value="{{r.fx}}" hint-placeholder-val="{{ false }}"><span role="img" aria-label="{{r.fxa}}" style="display:flex;flex:none"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11a6 6 0 0 1 6-6h9M16 2l3 3-3 3M20 13a6 6 0 0 1-6 6H5M8 22l-3-3 3-3"/></svg></span></sc-if></span></span>
           <span style="visibility:{{r.catVis}};overflow:hidden;white-space:nowrap;font-size:14px;color:var(--mut)">{{r.catN}}</span>
@@ -398,8 +398,8 @@ body{margin:0}
 </sc-if>
 
 <sc-if value="{{hasToast}}" hint-placeholder-val="{{ false }}">
-  <div role="status" style="position:absolute;left:{{toastLeft}};bottom:24px;width:420px;min-height:52px;border-radius:16px;background:var(--ink);color:var(--bg);display:flex;align-items:center;gap:12px;padding:0 8px 0 18px;box-sizing:border-box;animation:fadeUp .2s both">
-    <span style="flex:1;font-size:15px;font-weight:600">{{toastMsg}}</span>
+  <div role="status" style="position:absolute;left:{{toastLeft}};bottom:24px;width:max-content;max-width:420px;min-height:52px;border-radius:16px;background:var(--ink);color:var(--bg);display:flex;align-items:center;gap:12px;padding:0 {{toastPad}} 0 18px;box-sizing:border-box;translate:{{toastX}};animation:fadeUp .2s both">
+    <button class="b" onClick="{{toastClose}}" aria-label="{{toastMsg}}. Fechar" style="min-width:0;min-height:52px;font-size:15px;font-weight:600;text-align:left">{{toastMsg}}</button>
     <sc-if value="{{toastUndo}}" hint-placeholder-val="{{ true }}"><button class="b" onClick="{{undo}}" style="height:40px;padding:0 12px;font-size:15px;font-weight:700;color:{{toastLink}}">Desfazer</button></sc-if>
   </div>
 </sc-if>
@@ -460,7 +460,7 @@ class Component extends DCLogic {
     if (s.loading && !ps.loading && !s.loadHold) { clearTimeout(this.lt); this.lt = setTimeout(() => this.setState({ loading: false }), 1400); }
     if (s.lgWait !== ps.lgWait || s.lg !== ps.lg) this.tickWait();
     if (s.pfWait !== ps.pfWait) this.tickPf();
-    if (s.toast && s.toast !== ps.toast) { clearTimeout(this.tt); this.tt = setTimeout(() => this.setState({ toast: null }), 4500); }
+    if (s.toast && s.toast !== ps.toast) { clearTimeout(this.tt); this.tt = setTimeout(() => this.setState({ toast: null }), s.toast.kind === 'info' && /salvas?$/.test(s.toast.msg) ? 2000 : 4000); }
   }
   key(e) {
     const s = this.state, t = e.target, typing = t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA');
@@ -834,6 +834,7 @@ class Component extends DCLogic {
       return { ...this.dayHead(n, c), n: String(n), hoje: today, label: (n === 'ant' ? 'Compras de novembro' : this.wd(n) + ' ' + pad(n) + ' DEZ').toUpperCase(), fg: today ? c.ink : c.mut, bg: today ? c.sf2 : c.sf, rows: xs.map(row), tot: xs.length ? (h ? '••••' : sums) : 'sem lançamentos' };
     }).filter((g) => g.rows.length || (g.hoje && !ql && !s.accF));
     const vis = tx.filter((x) => keep(x) && match(x) && !x.fora && curOf(x) === main);
+    groups.forEach((g, i) => { g.gap = i ? '24px' : '0'; g.rows.forEach((r, j) => { r.bb = j < g.rows.length - 1 ? '1px' : '0'; }); });
     const filters = [['tudo', 'Tudo', '', ''], ['pend', 'A resolver', this.stIcons().hora, c.mut], ['ent', 'Entradas', this.typeIcons().entrada, c.tin], ['sai', 'Saídas', this.typeIcons().saida, c.tout]].map(([id, label, ic, col]) => Object.assign({ label, ic, has: !!ic, ifg: s.filter === id ? c.onPri : col, pick: () => set({ filter: id }) }, chip(s.filter === id)));
 
     // análises
@@ -973,7 +974,7 @@ class Component extends DCLogic {
       saveLabel: s.editId ? 'Salvar alterações' : s.tipo === 'entrada' ? 'Salvar entrada' : s.tipo === 'saida' ? 'Salvar saída' : 'Transferir',
 
             pgOn: !!pgx, pgT: pgx && pgx.v > 0 ? 'Quando foi recebido?' : 'Quando foi pago?', pgD: pgx ? pgx.t + ' tinha data de ' + pgx.n + ' dez. Se escolher hoje, o lançamento passa para hoje.' : '', pgDataL: pgx ? 'Em ' + pgx.n + ' dez' : '', pgData: () => pagar(pgx, false), pgHoje: () => pagar(pgx, true), pgClose: () => set({ pg: null }),
-hasToast: !!t, toastMsg: t ? t.msg : '', toastUndo: !!t && ['add', 'del', 'pay', 'unpay', 'fat'].includes(t.kind), undo, toastLeft: s.screen === 'login' ? 'calc(50% - 210px)' : 'calc(' + sideW + ' + 24px)', toastLink: dark ? '#0B2545' : '#9DB8FF'
+hasToast: !!t, toastMsg: t ? t.msg : '', toastClose: () => set({ toast: null }), toastPad: t && t.kind !== 'info' ? '8px' : '18px', toastX: s.screen === 'login' ? '-50%' : '0', toastUndo: !!t && ['add', 'del', 'pay', 'unpay', 'fat'].includes(t.kind), undo, toastLeft: s.screen === 'login' ? '50%' : 'calc(' + sideW + ' + 24px)', toastLink: dark ? '#0B2545' : '#9DB8FF'
     };
   }
 }

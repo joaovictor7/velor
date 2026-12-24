@@ -57,6 +57,11 @@ de layout são feitas aqui e depois levadas ao canvas.
 - **Datas no extrato:** o número do dia é o elemento forte do cabeçalho, alinhado com os ícones; o dia da semana fica ao
   lado, alinhado com os nomes. Hoje tem o número preenchido, e "Hoje", "Ontem" e "Amanhã" aparecem por extenso. O
   cabeçalho do dia visível fica preso no topo ao rolar, no celular e na web.
+- **Avisos do rodapé (toast):** têm a largura do texto, não a da tela, e um toque neles os fecha. Confirmação sem ação
+  dura 2 s; com Desfazer, informação ou erro, 4 s. Rolar ou tocar fora não fecha, para não perder o Desfazer.
+- **Separação entre os dias:** 24 de espaço antes de cada dia, menos do primeiro, e nenhuma linha embaixo do último
+  lançamento do dia; as linhas só separam lançamentos do mesmo dia. O espaço rola com a lista e não faz parte do
+  cabeçalho preso no topo. Igual na web e no grupo "Compras de" outro mês.
 - **Mês ou período no cabeçalho (padrão do app):** quando a tela depende de um mês ou período, o controle fica na linha do
   título, antes das ações, como botão preenchido com ícone de calendário. Nunca ganha linha própria, a não ser que não
   caiba, nem no celular nem na janela larga. As setas só aparecem onde se anda mês a mês. Hoje: Extrato (mês) e

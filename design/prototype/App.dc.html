@@ -129,12 +129,12 @@ body{margin:0}
   </div>
   <div data-lista="1" style="display:flex;flex-direction:column;min-height:440px;touch-action:pan-y;user-select:none;-webkit-user-select:none;transform:{{gx.x}}">
     <sc-for list="{{groups}}" as="g" hint-placeholder-count="3">
-      <div data-dia="{{g.n}}" style="display:flex;flex-direction:column">
+      <div data-dia="{{g.n}}" style="display:flex;flex-direction:column;margin-top:{{g.gap}}">
         <sc-if value="{{g.today}}" hint-placeholder-val="{{ false }}"><div data-hoje="1" style="position:sticky;top:108px;z-index:2;background:var(--bg);display:flex;align-items:center;gap:12px;padding:12px 2px 6px;border-bottom:2px solid var(--pri)"><sc-if value="{{g.isDay}}" hint-placeholder-val="{{ true }}"><span class="m" style="width:36px;flex:none;box-sizing:border-box;text-align:center;font-size:20px;line-height:28px;font-weight:700;letter-spacing:-.02em;border-radius:8px;background:{{g.nBg}};color:{{g.nFg}}">{{g.num}}</span></sc-if><span role="heading" aria-level="2" aria-label="{{g.aria}}" style="flex:1;min-width:0;font-size:14px;color:var(--mut)"><span style="font-weight:600;color:var(--ink)">{{g.rel}}</span>{{g.wk}}</span><span class="m" style="flex:none;font-size:12px;color:var(--mut)">saldo {{saldo}}</span></div></sc-if>
         <sc-if value="{{g.notToday}}" hint-placeholder-val="{{ true }}"><div style="position:sticky;top:108px;z-index:2;background:var(--bg);display:flex;align-items:center;gap:12px;padding:12px 2px 6px;border-bottom:1px solid var(--line)"><sc-if value="{{g.isDay}}" hint-placeholder-val="{{ true }}"><span class="m" style="width:36px;flex:none;box-sizing:border-box;text-align:center;font-size:20px;line-height:28px;font-weight:700;letter-spacing:-.02em;border-radius:8px;background:{{g.nBg}};color:{{g.nFg}}">{{g.num}}</span></sc-if><span role="heading" aria-level="2" aria-label="{{g.aria}}" style="flex:1;min-width:0;font-size:14px;color:var(--mut)"><span style="font-weight:600;color:var(--ink)">{{g.rel}}</span>{{g.wk}}</span><span class="m" style="flex:none;font-size:12px;color:var(--mut)">{{g.total}}</span></div></sc-if>
         <sc-if value="{{g.empty}}" hint-placeholder-val="{{ false }}"><p style="margin:0;padding:14px 2px;font-size:14px;color:var(--mut)">Nada lançado hoje.</p></sc-if>
         <sc-for list="{{g.rows}}" as="r" hint-placeholder-count="2">
-          <div class="ln" style="padding:0 2px;gap:6px">
+          <div class="ln" style="padding:0 2px;gap:6px;border-bottom-width:{{r.bb}}">
             <button class="b" onClick="{{r.open}}" style="flex:1;min-width:0;display:flex;align-items:center;gap:12px;padding:12px 0">
               <span class="sg" style="position:relative"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{r.ic}}"/></svg><sc-if value="{{r.noUp}}" hint-placeholder-val="{{ false }}"><span aria-hidden="true" style="position:absolute;right:-5px;bottom:-5px;width:18px;height:18px;border-radius:9px;background:var(--bg);display:flex;align-items:center;justify-content:center;color:var(--exp)"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18h10.5a4 4 0 0 0 .4-7.98A6 6 0 0 0 6.3 9.1 4.5 4.5 0 0 0 7 18zM4 4l16 16"/></svg></span></sc-if></span>
               <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:4px"><span style="font-size:15px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{r.t}}</span><sc-if value="{{r.noUp}}" hint-placeholder-val="{{ false }}"><span style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap">, ainda não foi para a sua conta</span></sc-if><span style="display:flex;align-items:center;gap:8px;min-width:0;font-size:12px;color:var(--mut)"><span style="min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{r.cat}}</span><sc-if value="{{r.lg}}" hint-placeholder-val="{{ false }}"><span class="lo mini" role="img" aria-label="{{r.acc}}" style="background:{{r.lb}}"></span></sc-if><sc-if value="{{r.pc}}" hint-placeholder-val="{{ false }}"><span role="img" aria-label="{{r.pa}}" style="display:flex;align-items:center;gap:4px;flex:none"><span class="pc"><span style="width:{{r.pw}}"></span></span><span class="m" style="font-size:11px">{{r.pl}}</span></span></sc-if><sc-if value="{{r.fx}}" hint-placeholder-val="{{ false }}"><span role="img" aria-label="{{r.fxa}}" style="display:flex;flex:none"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11a6 6 0 0 1 6-6h9M16 2l3 3-3 3M20 13a6 6 0 0 1-6 6H5M8 22l-3-3 3-3"/></svg></span></sc-if></span></span>
@@ -790,8 +790,8 @@ body{margin:0}
 </sc-if>
 
 <sc-if value="{{hasToast}}" hint-placeholder-val="{{ false }}">
-  <div role="status" style="position:absolute;left:16px;right:16px;bottom:{{toastBottom}};min-height:52px;border-radius:16px;background:var(--ink);color:var(--bg);display:flex;align-items:center;gap:12px;padding:0 8px 0 16px;box-sizing:border-box;box-shadow:0 10px 30px rgba(3,8,18,.25)">
-    <span style="flex:1;font-size:15px;font-weight:600">{{toastMsg}}</span>
+  <div role="status" style="position:absolute;left:50%;transform:translateX(-50%);width:max-content;max-width:358px;bottom:{{toastBottom}};min-height:52px;border-radius:16px;background:var(--ink);color:var(--bg);display:flex;align-items:center;gap:12px;padding:0 {{toastPad}} 0 16px;box-sizing:border-box;box-shadow:0 10px 30px rgba(3,8,18,.25)">
+    <button class="b" onClick="{{toastClose}}" aria-label="{{toastMsg}}. Fechar" style="min-width:0;min-height:52px;font-size:15px;font-weight:600;text-align:left">{{toastMsg}}</button>
     <sc-if value="{{toastUndo}}" hint-placeholder-val="{{ true }}"><button class="b" onClick="{{undo}}" style="height:44px;padding:0 12px;font-size:15px;font-weight:700;color:{{toastLink}}">Desfazer</button></sc-if>
   </div>
 </sc-if>
@@ -930,7 +930,7 @@ class Component extends DCLogic {
     if (s.loading && !ps.loading && !s.loadHold) { clearTimeout(this.lt); this.lt = setTimeout(() => this.setState({ loading: false }), 1400); }
     if (s.lgWait !== ps.lgWait || s.lg !== ps.lg) this.tickWait();
     if (s.pfWait !== ps.pfWait) this.tickPf();
-    if (s.toast && s.toast !== ps.toast) { clearTimeout(this.tt); this.tt = setTimeout(() => this.setState({ toast: null }), 4500); }
+    if (s.toast && s.toast !== ps.toast) { clearTimeout(this.tt); this.tt = setTimeout(() => this.setState({ toast: null }), s.toast.kind === 'info' && /salvas?$|^Sincronizado|restaurados/.test(s.toast.msg) ? 2000 : 4000); }
   }
   // Posição na rolagem pela tela: offsetTop muda de referência enquanto a lista está transformada.
   topo(el) { const r = this.sc.getBoundingClientRect(), z = r.width / this.sc.offsetWidth || 1; return Math.round((el.getBoundingClientRect().top - r.top) / z + this.sc.scrollTop); }
@@ -1341,6 +1341,7 @@ class Component extends DCLogic {
       [...new Set(pode.map((x) => x.n))].forEach((n) => { const xs = pode.filter((x) => x.n === n), d = new Date(my, mi, n), soma = xs.reduce((q, x) => q + x.v, 0), wd = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'][d.getDay()];
         groups.push({ isDay: true, num: String(n), rel: '', wk: wd.toLowerCase(), aria: wd + ', ' + n + ' de ' + MES[mi].toLowerCase(), nBg: 'transparent', nFg: c.ink, n: String(n), day: wd + ' ' + pad(n), today: false, notToday: true, empty: false, total: h ? '' : sgn(soma) + f(soma),
           rows: xs.map((x) => ({ ...row({ ...x, n: x.n + 100 }), open: () => {}, pay: troca(x), unpay: troca(x) })) }); }); }
+    groups.forEach((g, i) => { g.gap = i ? '24px' : '0'; g.rows.forEach((r, j) => { r.bb = j < g.rows.length - 1 ? '1px' : '0'; }); });
     const filters = [['tudo', 'Tudo', '', ''], ['pend', 'A resolver', this.stIcons().hora, c.mut], ['ent', 'Entradas', this.typeIcons().entrada, c.tin], ['sai', 'Saídas', this.typeIcons().saida, c.tout]].map(([id, label, ic, col]) => Object.assign({ label, ic, has: !!ic, ifg: s.filter === id ? c.onPri : col, pick: () => set({ filter: id }) }, chip(s.filter === id)));
 
     const perLabels = { mes: 'Dezembro', ant: 'Novembro', '3m': 'Out – Dez', ano: '2026', custom: '1 – 18 dez' };
@@ -1655,7 +1656,7 @@ class Component extends DCLogic {
       hasDet: !!dx && (s.screen === 'extrato' || s.screen === 'inicio' || s.screen === 'conta'), closeDet: () => set({ det: null }),
       hasAdj: !!adjAcc && s.screen === 'conta', adjV: s.adjV, setAdjV: (e) => set({ adjV: e.target.value }), closeAdj: () => set({ adj: null }), confirmAdj,
       pgOn: !!pgx, pgT: pgx && pgx.v > 0 ? 'Quando foi recebido?' : 'Quando foi pago?', pgD: pgx ? pgx.t + ' tinha data de ' + pgx.n + ' dez. Se escolher hoje, o lançamento passa para hoje.' : '', pgDataL: pgx ? 'Em ' + pgx.n + ' dez' : '', pgData: () => pagar(pgx, false), pgHoje: () => pagar(pgx, true), pgClose: () => set({ pg: null }),
-      hasToast: !!s.toast, toastMsg: s.toast ? s.toast.msg : '', toastUndo: !!s.toast && s.toast.kind !== 'info', undo,
+      hasToast: !!s.toast, toastMsg: s.toast ? s.toast.msg : '', toastClose: () => set({ toast: null }), toastPad: s.toast && s.toast.kind !== 'info' ? '8px' : '16px', toastUndo: !!s.toast && s.toast.kind !== 'info', undo,
       toastBottom: showNav ? '100px' : '108px', toastLink: dark ? '#0B2545' : '#9DB8FF',
       valor: (s.tipo === 'saida' ? '− ' : s.tipo === 'entrada' ? '+ ' : '') + sy(acCur) + f(val), valorLabel: s.tipo === 'entrada' ? 'Quanto entrou' : s.tipo === 'saida' ? 'Quanto saiu' : duo ? 'Quanto saiu' : 'Quanto transferir', duo, inV: sy(toCur) + f(val2), inT: 'Entrou em ' + accOf(s.to).sn, inBd: toIn && s.kp ? tipoCol : c.line, inCol: val2 ? c.ink : c.mut, outOp: toIn && s.kp ? .5 : 1, kpIn: () => set({ kp: true, kpTo: true }),
       desc: s.desc, setDesc: (e) => set({ desc: e.target.value }), descPh: s.tipo === 'entrada' ? 'Descrição, ex.: Salário' : s.tipo === 'saida' ? 'Descrição ou “mercado 160 inter”' : 'Descrição (opcional)',
