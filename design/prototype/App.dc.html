@@ -896,8 +896,8 @@ class Component extends DCLogic {
     this.didHoje = false; this.exScroll = 0; this.noTopo = st === 'faturaAnterior';
   }
   seedAnt() { return [
-    { id: 'a1', ant: true, n: 28, t: 'Fone de ouvido', extra: 'parcela 1/3', cat: 'ou', acc: 'in', v: -129.90, ok: false },
-    { id: 'a2', ant: true, n: 26, t: 'Presente de aniversário', extra: 'parcela 2/4', cat: 'ou', acc: 'in', v: -87.50, ok: false }
+    { id: 'a1', ant: true, n: 28, t: 'Fone de ouvido', extra: 'parcela 1/3', cat: 'ou', acc: 'in', v: -129.90, ok: false, fat: true, was: true },
+    { id: 'a2', ant: true, n: 26, t: 'Presente de aniversário', extra: 'parcela 2/4', cat: 'ou', acc: 'in', v: -87.50, ok: false, fat: true, was: true }
   ]; }
   seed() { return [
     { id: 't1', n: 31, t: 'Aluguel', extra: 'fixa', cat: 'mo', acc: 'in', v: -1650, ok: false },

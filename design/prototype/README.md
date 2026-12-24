@@ -150,11 +150,12 @@ de layout são feitas aqui e depois levadas ao canvas.
 - Ao parcelar, o interruptor "Primeira parcela nesta fatura" já vem ligado ou desligado conforme o dia da compra e o
   fechamento; mudar conta ou data recalcula. Desligado, a data não muda, mas cada parcela só conta no mês seguinte.
 - Parcela da próxima fatura fica no Extrato na data dela, apagada e com o selo "fatura de jan". Não entra nas somas nem em
-  "A resolver" até o mês da fatura e nunca se paga sozinha: a pessoa marca como paga.
-  Depois de paga, conta no mês da fatura; no mês da compra continua apagada, com o mesmo selo e o visto verde.
+  "A resolver" até o mês da fatura. Antes disso fica pendente e pode ser paga adiantado; no dia 1 do mês da fatura se
+  paga sozinha. Depois de paga, conta no mês da fatura; no mês da compra continua apagada, com o mesmo selo e o visto
+  verde.
 - No mês da fatura, essas parcelas vêm num grupo no topo do Extrato, "Compras de novembro", com o total à direita, a data
-  da compra ("28 nov") na linha de apoio (no celular, no lugar da categoria, que o ícone já mostra), o valor normal e o
-  círculo de pagar.
+  da compra ("28 nov") na linha de apoio (no celular, no lugar da categoria, que o ícone já mostra), o valor normal e
+  "na fatura" com o check cheio. Desmarcar tira da fatura e a parcela volta a pendente, com o círculo de pagar.
 - No detalhe da parcela, as setas trocam só a fatura desta e das próximas, com Desfazer; a data não muda. A seta sem
   destino fica apagada.
 - **Várias moedas, sem conversão:** o app nunca soma moedas diferentes. Os totais usam só a moeda principal
