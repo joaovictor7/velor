@@ -325,7 +325,7 @@ private class Cells(
         return null
     }
 
-    fun nextStatement(column: String): Boolean? {
+    fun optionalBool(column: String): Boolean? {
         if (column !in index) return null
         return when (raw(column).trim().lowercase()) {
             "" -> null
@@ -528,11 +528,13 @@ private fun seriesOf(c: Cells): TransactionSeries? {
     val day = c.int("day_of_month")
     val created = c.instant("created_at")
     val updated = c.instant("updated_at")
+    val autoSettle = c.optionalBool("auto_settle")
     if (!c.ok) return null
     val series = TransactionSeries(
         id = id!!, kind = kind!!, description = description, accountId = account!!, categoryId = category!!,
         excludedFromTotals = excluded!!, amountCents = amount!!, currency = currency!!, installments = installments,
         startDate = start!!, endDate = end, dayOfMonth = day!!, createdAt = created!!, updatedAt = updated!!,
+        autoSettle = autoSettle ?: true,
     )
     return series.validated().orFail(c)
 }
@@ -566,7 +568,7 @@ private fun transactionOf(c: Cells): TransactionRow? {
     val created = c.instant("created_at")
     val updated = c.instant("updated_at")
     val counterAmount = c.counterAmount("counter_amount_cents")
-    val nextStatement = c.nextStatement("on_next_statement")
+    val nextStatement = c.optionalBool("on_next_statement")
     if (!c.ok) return null
     if (nextStatement == true && installment == null) {
         c.fail("on_next_statement", ImportIssueReason.UnexpectedNextStatement)

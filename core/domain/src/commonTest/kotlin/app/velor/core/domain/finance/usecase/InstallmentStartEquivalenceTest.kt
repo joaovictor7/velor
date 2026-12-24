@@ -83,11 +83,13 @@ class InstallmentStartEquivalenceTest {
                         accountId = account.id,
                         categoryId = "food",
                     )
-                    val written = assertIs<FinanceResult.Success<SavedSeries>>(create(draft)).value.write.upserts
+                    val write = assertIs<FinanceResult.Success<SavedSeries>>(create(draft)).value.write
+                    val written = write.upserts
                     val first = written.first { it.installmentNumber == 1 }
                     val label = "${account.id} $date $afterClosing $settled $automatic"
                     assertEquals(start.onNextStatement, first.onNextStatement, label)
                     assertTrue(written.all { it.autoSettle == !start.paidByHand }, label)
+                    assertEquals(!start.paidByHand, write.series?.autoSettle, label)
                     assertEquals(
                         start.outcome == FirstInstallmentOutcome.ON_STATEMENT,
                         Ledger(listOf(account), written, TODAY).status(first) == TransactionStatus.ON_STATEMENT,

@@ -60,6 +60,7 @@ enum class ExchangeFile(
             "amount_cents", "currency", "installments", "start_date", "end_date", "day_of_month", "created_at",
             "updated_at",
         ),
+        optionalColumns = listOf("auto_settle"),
     ),
     ;
 

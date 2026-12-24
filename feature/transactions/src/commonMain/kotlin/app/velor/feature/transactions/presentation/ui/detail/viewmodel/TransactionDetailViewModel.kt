@@ -9,7 +9,6 @@ import app.velor.core.designsystem.component.ledger.LedgerEntryFactory
 import app.velor.core.designsystem.component.ledger.LedgerEntry
 import app.velor.core.designsystem.component.ledger.LedgerEntryKind
 import app.velor.core.designsystem.component.toast.stillOverdueIn
-import app.velor.core.domain.finance.model.SeriesKind
 import app.velor.core.domain.finance.model.FinanceResult
 import app.velor.core.domain.finance.repository.InstitutionRepository
 import app.velor.core.domain.finance.repository.observeLogos
@@ -30,7 +29,6 @@ import app.velor.core.domain.finance.rule.countingMonth
 import app.velor.core.domain.finance.rule.StatementDirection
 import app.velor.core.domain.finance.rule.statementPositionOf
 import app.velor.core.domain.finance.rule.followsStatement
-import app.velor.core.domain.finance.rule.isPaidByHand
 import app.velor.core.domain.finance.rule.outcomeOf
 import app.velor.core.domain.finance.rule.seriesImpact
 import app.velor.core.domain.finance.rule.seriesScopeReaches
@@ -180,8 +178,8 @@ internal class TransactionDetailViewModel(
                         val target = moved.countingMonth
                         val ledger = observeLedger().first()
                         val account = ledger.accounts.firstOrNull { it.id == moved.accountId }
-                        val members = ledger.transactions.filter { it.seriesId == moved.seriesId }
-                        val message = if (followsStatement(account, moved, isPaidByHand(members))) {
+                        val paidByHand = moved.seriesId?.let { series.get(it) }?.autoSettle == false
+                        val message = if (followsStatement(account, moved, paidByHand)) {
                             TransactionMessage.StatementMoved(
                                 statementMonthName(target, target.year != clock.today().year),
                             )
@@ -397,7 +395,7 @@ internal class TransactionDetailViewModel(
                             impact = owner?.let { seriesImpact(it, members, tx.id, ledger.accounts, ledger.today) },
                             transfer = transfer,
                             invoice = owner?.let { one -> invoiceOf(ledger, one, members, tx, entry) },
-                            paidByHand = owner?.kind == SeriesKind.INSTALLMENT && isPaidByHand(members),
+                            paidByHand = owner?.autoSettle == false,
                             editScopes = owner?.let { one -> editScopesOf(one, members, tx, ledger) },
                             outcome = ledger.outcomeOf(tx),
                             today = ledger.today,

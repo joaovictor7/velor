@@ -115,7 +115,7 @@ internal fun encodeExport(content: ExportContent, today: LocalDate): Pair<Export
                 csvText(it.categoryId), it.excludedFromTotals.text(), it.amountCents.toString(),
                 csvText(it.currency), it.installments?.toString().orEmpty(), it.startDate.toString(),
                 it.endDate?.toString().orEmpty(), it.dayOfMonth.toString(), it.createdAt.toExchangeText(),
-                it.updatedAt.toExchangeText(),
+                it.updatedAt.toExchangeText(), it.autoSettle.text(),
             ),
         )
     }

@@ -518,12 +518,11 @@ class NextStatementTest {
         val parcels = listOf(
             parcel(1, LocalDate(2026, 8, 10)).copy(autoSettle = false),
             parcel(2, LocalDate(2026, 9, 10)).copy(autoSettle = false),
-            parcel(3, LocalDate(2026, 10, 10)),
         )
 
         val moved = plan(parcels, "p1", StatementDirection.PREVIOUS).upserts()
 
-        assertEquals(listOf(true, false, true), moved.map { it.autoSettle })
+        assertEquals(listOf(true, false), moved.map { it.autoSettle })
     }
 
     @Test
@@ -602,12 +601,11 @@ class NextStatementTest {
         val parcels = listOf(
             parcel(1, LocalDate(2026, 8, 10), marked = false).copy(autoSettle = false),
             parcel(2, LocalDate(2026, 9, 10), marked = false).copy(autoSettle = false),
-            parcel(3, LocalDate(2026, 10, 10), marked = false),
         )
 
         val moved = plan(parcels, "p1", StatementDirection.NEXT).upserts()
 
-        assertEquals(listOf(true, false, true), moved.map { it.autoSettle })
+        assertEquals(listOf(true, false), moved.map { it.autoSettle })
     }
 
     @Test

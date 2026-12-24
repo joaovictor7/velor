@@ -18,6 +18,7 @@ data class TransactionSeriesEntity(
     @ColumnInfo(name = "start_date") val startDate: String,
     @ColumnInfo(name = "end_date") val endDate: String?,
     @ColumnInfo(name = "day_of_month") val dayOfMonth: Int,
+    @ColumnInfo(name = "auto_settle", defaultValue = "1") val autoSettle: Boolean = true,
     @ColumnInfo(name = "created_at") val createdAt: Long,
     @ColumnInfo(name = "updated_at") val updatedAt: Long,
     @ColumnInfo(name = "deleted_at") val deletedAt: Long? = null,

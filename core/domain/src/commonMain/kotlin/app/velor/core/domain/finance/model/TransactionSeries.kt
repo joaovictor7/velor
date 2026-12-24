@@ -17,6 +17,7 @@ data class TransactionSeries(
     val startDate: LocalDate,
     val endDate: LocalDate? = null,
     val dayOfMonth: Int = startDate.day,
+    val autoSettle: Boolean = true,
     val createdAt: Instant,
     val updatedAt: Instant,
 ) {
@@ -38,6 +39,7 @@ data class TransactionSeries(
         dayOfMonth !in 1..FinanceLimits.MAX_DAY_OF_MONTH -> FinanceError.InvalidDayOfMonth
         endDate != null && endDate < startDate -> FinanceError.EndBeforeStart
         kind == SeriesKind.INSTALLMENT -> installmentError()
+        !autoSettle -> FinanceError.InvalidSeriesLink
         installments != null -> FinanceError.InvalidInstallmentCount
         else -> null
     }

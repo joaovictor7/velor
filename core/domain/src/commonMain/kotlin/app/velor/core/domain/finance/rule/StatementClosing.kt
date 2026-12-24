@@ -44,13 +44,6 @@ fun firstInstallmentLandsOnStatement(settleFrom: LocalDate?, purchase: LocalDate
         purchase.yearMonth.plus(if (afterClosing) 1 else 0, DateTimeUnit.MONTH) >= settleFrom.yearMonth
 
 /**
- * Whether the installment purchase made of [members] is paid by hand: none of its installments is paid by the statement
- * by itself. Taking every installment off the statement, one by one, counts as the same.
- */
-fun isPaidByHand(members: List<FinancialTransaction>): Boolean =
-    members.isNotEmpty() && members.all { it.isInstallment && !it.autoSettle }
-
-/**
  * Whether [transaction] follows the statement of [account]: one that follows the account option, counting from the
  * first statement month; on an account without a statement, only a marked one. Unlike the ledger rule behind
  * [Ledger.isSettled], it does not stop at the current month, so a future installment also follows it. An installment of
@@ -88,7 +81,7 @@ fun statementPositionOf(
     val moves = statementMoveAvailability(series, members, transaction.id, account, now)
     return StatementPosition(
         month = transaction.countingMonth,
-        followsStatement = followsStatement(account, transaction, isPaidByHand(members)),
+        followsStatement = followsStatement(account, transaction, paidByHand = !series.autoSettle),
         canGoBack = moves.canGoBack,
         canGoForward = moves.canGoForward,
     )
@@ -123,7 +116,7 @@ fun statementMoveAvailability(
  * target before the statement of the account is valid, or when turning it off would leave it in the same statement as
  * the previous installment. Turning it off is allowed on an account without a statement. The target goes back to
  * settling with the statement on either move, unless it was paid by hand or the whole purchase is
- * ([isPaidByHand]).
+ * ([TransactionSeries.autoSettle] off).
  */
 fun planStatementMove(
     series: TransactionSeries,
@@ -146,9 +139,8 @@ fun planStatementMove(
         (settleFrom != null && newMonth < settleFrom.yearMonth) ||
         (previousMonth != null && newMonth <= previousMonth)
     if (blocked) return FinanceError.StatementMoveBlocked.failure()
-    val paidByHand = isPaidByHand(transactions)
     val moved = transactions.filter { (it.installmentNumber ?: 0) >= number && it.onNextStatement != turnOn }.map {
-        val rejoins = it.id == targetId && !it.settled && !paidByHand
+        val rejoins = it.id == targetId && !it.settled && series.autoSettle
         it.copy(
             onNextStatement = turnOn,
             autoSettle = it.autoSettle || rejoins,

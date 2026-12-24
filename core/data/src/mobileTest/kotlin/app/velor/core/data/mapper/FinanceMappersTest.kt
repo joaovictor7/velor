@@ -70,8 +70,9 @@ class FinanceMappersTest {
             id = "s2", kind = SeriesKind.MONTHLY, installments = null, endDate = LocalDate(2027, 5, 31),
             excludedFromTotals = true,
         )
+        val byHand = installments.copy(id = "s3", autoSettle = false)
 
-        listOf(installments, monthly).forEach { assertEquals(it, it.toEntity().toDomain()) }
+        listOf(installments, monthly, byHand).forEach { assertEquals(it, it.toEntity().toDomain()) }
     }
 
     @Test

@@ -61,6 +61,7 @@ internal class SeriesCreator(
             null
         }
         val nextStatement = start?.onNextStatement == true
+        val autoSettle = start?.paidByHand != true
         val template = TransactionSeries(
             id = draft.id,
             kind = draft.kind,
@@ -73,14 +74,14 @@ internal class SeriesCreator(
             installments = draft.installments,
             startDate = draft.date,
             dayOfMonth = draft.date.day,
+            autoSettle = autoSettle,
             createdAt = now,
             updatedAt = now,
         )
         return planNewSeries(template, today, ids, now).flatMap { planned ->
-            val paidByHand = start?.paidByHand == true
             val marked = planned.copy(
                 upserts = planned.upserts.map {
-                    it.copy(onNextStatement = nextStatement, autoSettle = !paidByHand)
+                    it.copy(onNextStatement = nextStatement, autoSettle = autoSettle)
                 },
             )
             marked.withFirstSettled(draft.firstSettled, start, stored).success()

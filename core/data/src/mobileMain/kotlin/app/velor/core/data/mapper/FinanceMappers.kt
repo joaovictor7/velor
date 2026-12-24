@@ -133,6 +133,7 @@ internal fun TransactionSeries.toEntity() = TransactionSeriesEntity(
     startDate = startDate.toString(),
     endDate = endDate?.toString(),
     dayOfMonth = dayOfMonth,
+    autoSettle = autoSettle,
     createdAt = createdAt.toEpochMilliseconds(),
     updatedAt = updatedAt.toEpochMilliseconds(),
 )
@@ -150,6 +151,7 @@ internal fun TransactionSeriesEntity.toDomain() = TransactionSeries(
     startDate = LocalDate.parse(startDate),
     endDate = endDate?.let(LocalDate::parse),
     dayOfMonth = dayOfMonth,
+    autoSettle = autoSettle,
     createdAt = Instant.fromEpochMilliseconds(createdAt),
     updatedAt = Instant.fromEpochMilliseconds(updatedAt),
 )
