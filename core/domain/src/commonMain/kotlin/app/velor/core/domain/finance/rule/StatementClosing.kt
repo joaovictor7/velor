@@ -48,13 +48,13 @@ fun firstInstallmentLandsOnStatement(settleFrom: LocalDate?, purchase: LocalDate
         purchase.yearMonth.plus(if (afterClosing) 1 else 0, DateTimeUnit.MONTH) >= settleFrom.yearMonth
 
 /**
- * Whether [transaction] follows the statement of [account]: a marked installment, or one that follows the account
- * option, counting from the first statement month. Unlike the ledger rule behind [Ledger.isSettled], it does not stop
- * at the current month, so a future installment also follows it.
+ * Whether [transaction] follows the statement of [account]: one that follows the account option, counting from the
+ * first statement month; on an account without a statement, only a marked one. Unlike the ledger rule behind
+ * [Ledger.isSettled], it does not stop at the current month, so a future installment also follows it.
  */
 fun followsStatement(account: FinancialAccount?, transaction: FinancialTransaction): Boolean {
     val settleFrom = account?.settleInstallmentsFrom?.yearMonth ?: return transaction.onNextStatement
-    return (transaction.onNextStatement || transaction.autoSettle) && transaction.countingMonth >= settleFrom
+    return transaction.autoSettle && transaction.countingMonth >= settleFrom
 }
 
 data class StatementPosition(
@@ -111,11 +111,10 @@ fun statementMoveAvailability(
  * the month it then counts in. Fails with
  * [FinanceError.InvalidSeriesLink] for series that are not installments, [FinanceError.OccurrenceNotInSeries] for an
  * unknown target, [FinanceError.StatementNotEnabled] when turning the mark on for an account without a statement and
- * [FinanceError.StatementMoveBlocked] when the target already has the wanted state, when turning it on would count the
- * target before the statement is valid, or when turning it off would leave it in the same statement as the previous
- * installment. Turning it off is allowed with or without a statement; an installment dated before the statement is
- * valid just stays pending. The target goes back to settling with the statement when the mark is turned off, unless
- * it was paid by hand.
+ * [FinanceError.StatementMoveBlocked] when the target already has the wanted state, when the move would count the
+ * target before the statement of the account is valid, or when turning it off would leave it in the same statement as
+ * the previous installment. Turning it off is allowed on an account without a statement. The target goes back to
+ * settling with the statement on either move, unless it was paid by hand.
  */
 fun planStatementMove(
     series: TransactionSeries,
@@ -135,11 +134,11 @@ fun planStatementMove(
     val previousMonth = transactions.filter { (it.installmentNumber ?: 0) < number }
         .maxByOrNull { it.installmentNumber ?: 0 }?.countingMonth
     val blocked = target.onNextStatement == turnOn ||
-        (turnOn && settleFrom != null && newMonth < settleFrom.yearMonth) ||
+        (settleFrom != null && newMonth < settleFrom.yearMonth) ||
         (previousMonth != null && newMonth <= previousMonth)
     if (blocked) return FinanceError.StatementMoveBlocked.failure()
     val moved = transactions.filter { (it.installmentNumber ?: 0) >= number && it.onNextStatement != turnOn }.map {
-        val rejoins = !turnOn && it.id == targetId && !it.settled
+        val rejoins = it.id == targetId && !it.settled
         it.copy(
             onNextStatement = turnOn,
             autoSettle = it.autoSettle || rejoins,

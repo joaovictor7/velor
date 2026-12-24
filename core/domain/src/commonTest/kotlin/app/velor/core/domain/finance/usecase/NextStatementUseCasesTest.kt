@@ -399,17 +399,16 @@ class NextStatementUseCasesTest {
         }
 
     @Test
-    fun `GIVEN marked installments before the statement starts WHEN turning the mark off THEN they stay pending`() =
+    fun `GIVEN marked installments at the start of the statement WHEN turning the mark off THEN it is blocked`() =
         runTest {
             create(purchase(LocalDate(2026, 6, 10), accountId = "late"))
             assertEquals(0L, ledger().balance("late"))
 
             val result = move(parcels().first().id, StatementDirection.PREVIOUS)
 
-            assertIs<FinanceResult.Success<*>>(result)
-            assertTrue(parcels().none { it.onNextStatement })
-            assertTrue(parcels().all { !it.settled })
-            assertEquals(0L, ledger().balance("late"))
+            assertIs<FinanceResult.Failure>(result)
+            assertEquals(FinanceError.StatementMoveBlocked, result.error)
+            assertTrue(parcels().all { it.onNextStatement })
         }
 
     @Test

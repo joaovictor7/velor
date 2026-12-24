@@ -360,14 +360,15 @@ class NextStatementTest {
     }
 
     @Test
-    fun `GIVEN installments around the start of the statement WHEN moving THEN the month before it is refused`() {
+    fun `GIVEN installments around the start of the statement WHEN moving THEN the month before it is refused both ways`() {
         val early = account("a", settleInstallmentsFrom = LocalDate(2026, 2, 1))
         val before = listOf(parcel(1, LocalDate(2026, 1, 20)), parcel(2, LocalDate(2026, 2, 20)))
         val earlier = listOf(parcel(1, LocalDate(2025, 12, 20), marked = false))
 
-        val back = plan(before, "p1", StatementDirection.PREVIOUS, early).upserts()
-        assertEquals(listOf("p1", "p2"), back.map { it.id })
-        assertTrue(back.none { it.onNextStatement })
+        assertEquals(
+            FinanceError.StatementMoveBlocked,
+            (plan(before, "p1", StatementDirection.PREVIOUS, early) as FinanceResult.Failure).error,
+        )
         assertEquals(
             FinanceError.StatementMoveBlocked,
             (plan(earlier, "p1", StatementDirection.NEXT, early) as FinanceResult.Failure).error,
@@ -507,17 +508,16 @@ class NextStatementTest {
     }
 
     @Test
-    fun `GIVEN the first installment before the statement starts WHEN turning the mark off THEN it is allowed and stays pending`() {
+    fun `GIVEN the first installment before the statement starts WHEN turning the mark off THEN it is blocked`() {
         val start = parcel(1, LocalDate(2026, 1, 10))
         val before = parcel(1, LocalDate(2025, 12, 20))
 
         val atStart = plan(listOf(start), "p1", StatementDirection.PREVIOUS).upserts().single()
-        val earlier = plan(listOf(before), "p1", StatementDirection.PREVIOUS).upserts().single()
+        val earlier = plan(listOf(before), "p1", StatementDirection.PREVIOUS)
 
         assertFalse(atStart.onNextStatement)
-        assertFalse(earlier.onNextStatement)
         assertEquals(TransactionStatus.ON_STATEMENT, ledger(TODAY, atStart).status(atStart))
-        assertEquals(TransactionStatus.PENDING, ledger(TODAY, earlier).status(earlier))
+        assertEquals(FinanceError.StatementMoveBlocked, (earlier as FinanceResult.Failure).error)
     }
 
     @Test
@@ -565,5 +565,51 @@ class NextStatementTest {
         assertEquals(-20_000L, after.balance("a"))
         assertTrue(after.isSettled(written[0]))
         assertFalse(after.isSettled(written[1]))
+    }
+
+    @Test
+    fun `GIVEN an installment taken off the statement WHEN moving it forward THEN only it rejoins`() {
+        val parcels = listOf(
+            parcel(1, LocalDate(2026, 8, 10), marked = false).copy(autoSettle = false),
+            parcel(2, LocalDate(2026, 9, 10), marked = false).copy(autoSettle = false),
+        )
+
+        val moved = plan(parcels, "p1", StatementDirection.NEXT).upserts()
+
+        assertEquals(listOf(true, false), moved.map { it.autoSettle })
+    }
+
+    @Test
+    fun `GIVEN a marked installment off the statement WHEN asking if it follows the statement THEN it does not`() {
+        val item = parcel(1, LocalDate(2026, 8, 10)).copy(autoSettle = false)
+
+        assertFalse(followsStatement(card, item))
+        assertTrue(followsStatement(plain, item))
+    }
+
+    @Test
+    fun `GIVEN a marked installment on the statement WHEN moved to an account without one THEN it stays paid`() {
+        val item = parcel(1, LocalDate(2026, 5, 20))
+
+        val written = planOccurrenceEdit(
+            series(kind = SeriesKind.INSTALLMENT, installments = 1), listOf(item), "p1", SeriesScope.THIS_ONLY,
+            OccurrenceEdit(accountId = "plain"), listOf(card, plain), TODAY, NOW,
+        ).upserts().single()
+
+        assertTrue(written.settled)
+    }
+
+    @Test
+    fun `GIVEN a marked installment WHEN its statement month starts THEN the forecast of january does not change`() {
+        val item = parcel(1, LocalDate(2026, 12, 20))
+        val january = month(2027, 1)
+        val before = ledger(LocalDate(2026, 12, 31), item)
+        val after = ledger(LocalDate(2027, 1, 1), item)
+
+        assertEquals(before.forecastBalance("a", january), after.forecastBalance("a", january))
+        assertEquals(
+            before.monthSummary(january).forecastResultCents,
+            after.monthSummary(january).forecastResultCents,
+        )
     }
 }
