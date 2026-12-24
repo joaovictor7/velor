@@ -38,7 +38,7 @@ de layout são feitas aqui e depois levadas ao canvas.
   paga e tem o mesmo check: desmarcada, sai da fatura e fica pendente. Pagar um lançamento futuro o leva para hoje, e
   Desfazer devolve a data; uma parcela mantém a data. Ao pagar um vencido, o app pergunta quando foi: na data dele, que
   não muda, ou hoje, e o lançamento passa para hoje. Parcela vencida não pergunta.
-  Repetição é um símbolo; parcela é uma barra pequena com 4/10.
+  Repetição é um símbolo; parcela é só o número, "4/10". A barra com todas as parcelas fica no detalhe.
 - **Trocar de mês:** no celular, título, mês e busca ficam fixos ao rolar o Extrato. Deslizar a lista troca o mês: para a
   direita, o anterior; para a esquerda, o próximo. Só a lista acompanha o dedo, e o mês vizinho aparece no espaço aberto,
   preenchido quando já dá para soltar. O gesto não começa nas bordas da tela, que são do voltar do sistema, e fica
