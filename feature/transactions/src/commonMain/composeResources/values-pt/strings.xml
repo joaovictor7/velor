@@ -88,7 +88,6 @@
     <string name="detail_account_to">Para</string>
     <string name="detail_transfer_sent">Saiu</string>
     <string name="detail_transfer_received">Entrou</string>
-    <string name="detail_category">Categoria</string>
     <string name="detail_repetition">Repetição</string>
     <string name="detail_mark_paid">Marcar como pago</string>
     <string name="detail_mark_received">Marcar como recebido</string>

@@ -19,7 +19,7 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -52,7 +52,9 @@ import app.velor.core.designsystem.component.divider.Divider
 import app.velor.core.designsystem.component.kbd.Kbd
 import app.velor.core.designsystem.component.text.Text
 import app.velor.core.designsystem.component.text.enums.TextVariant
+import app.velor.core.designsystem.component.toast.ToastHost
 import app.velor.core.designsystem.composition.LocalWindowWidthClass
+import app.velor.core.designsystem.composition.LocalToastState
 import app.velor.core.designsystem.extension.dismissKeyboardOnOutsideTouch
 import app.velor.core.designsystem.extension.rememberKeyboardOpen
 import app.velor.core.designsystem.resources.Res
@@ -90,6 +92,8 @@ private val slideEasing = CubicBezierEasing(0.2f, 0.7f, 0.2f, 1f)
 fun SideSheet(
     modifier: Modifier = Modifier,
     title: String,
+    subtitle: String? = null,
+    leading: (@Composable () -> Unit)? = null,
     onDismiss: () -> Unit,
     actions: (@Composable RowScope.() -> Unit)? = null,
     dismissEnabled: Boolean = true,
@@ -142,6 +146,8 @@ fun SideSheet(
                 SideSheetContent(
                     modifier = modifier.width(width).fillMaxHeight(),
                     title = title,
+                    subtitle = subtitle,
+                    leading = leading,
                     onClose = dismiss,
                     keyboardOpen = keyboardOpen,
                     actions = actions,
@@ -156,6 +162,8 @@ fun SideSheet(
 internal fun SideSheetContent(
     modifier: Modifier = Modifier,
     title: String,
+    subtitle: String? = null,
+    leading: (@Composable () -> Unit)? = null,
     onClose: () -> Unit,
     keyboardOpen: () -> Boolean,
     actions: (@Composable RowScope.() -> Unit)?,
@@ -170,11 +178,11 @@ internal fun SideSheetContent(
         Box(modifier = Modifier.width(VelorTheme.stroke.hairline).fillMaxHeight().background(colors.line))
         Column(modifier = Modifier.weight(1f).fillMaxHeight()) {
             Row(
-                modifier = Modifier.fillMaxWidth().height(headerHeight).padding(horizontal = horizontalPadding),
+                modifier = Modifier.fillMaxWidth().heightIn(min = headerHeight).padding(horizontal = horizontalPadding),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(headerGap),
             ) {
-                Text(modifier = Modifier.weight(1f), text = title, variant = TextVariant.Title, maxLines = 1)
+                SheetTitle(modifier = Modifier.weight(1f), title = title, subtitle = subtitle, leading = leading)
                 Kbd(text = ESC_LABEL)
                 IconButton(onClick = onClose) {
                     Icon(
@@ -184,15 +192,24 @@ internal fun SideSheetContent(
                 }
             }
             Divider()
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = horizontalPadding, vertical = contentVerticalPadding),
-                verticalArrangement = Arrangement.spacedBy(contentGap),
-                content = content,
-            )
+            Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = horizontalPadding, vertical = contentVerticalPadding),
+                    verticalArrangement = Arrangement.spacedBy(contentGap),
+                    content = content,
+                )
+                LocalToastState.current?.let {
+                    ToastHost(
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .padding(horizontal = horizontalPadding, vertical = contentVerticalPadding),
+                        state = it,
+                    )
+                }
+            }
             if (actions != null) {
                 Divider()
                 Row(

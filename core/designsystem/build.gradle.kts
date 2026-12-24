@@ -13,6 +13,7 @@ kotlin {
             implementation(libs.coil)
             implementation(libs.coil.network)
             implementation(libs.coil.svg)
+            implementation(libs.jb.navigation3.ui)
             implementation(libs.jb.navigationevent.compose)
             implementation(libs.navigation3.runtime)
             implementation(libs.koin.core)
