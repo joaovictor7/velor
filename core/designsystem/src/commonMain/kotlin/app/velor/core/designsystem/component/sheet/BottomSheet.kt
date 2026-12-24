@@ -10,7 +10,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -56,6 +56,8 @@ fun BottomSheet(
     modifier: Modifier = Modifier,
     onDismiss: () -> Unit,
     title: String? = null,
+    subtitle: String? = null,
+    leading: (@Composable () -> Unit)? = null,
     actions: (@Composable RowScope.() -> Unit)? = null,
     dismissEnabled: Boolean = true,
     content: @Composable ColumnScope.() -> Unit,
@@ -83,6 +85,8 @@ fun BottomSheet(
     ) {
         BottomSheetContent(
             title = title,
+            subtitle = subtitle,
+            leading = leading,
             onClose = onDismiss,
             keyboardOpen = keyboardOpen,
             actions = actions,
@@ -94,6 +98,8 @@ fun BottomSheet(
 @Composable
 internal fun BottomSheetContent(
     title: String?,
+    subtitle: String? = null,
+    leading: (@Composable () -> Unit)? = null,
     onClose: () -> Unit,
     keyboardOpen: () -> Boolean,
     actions: (@Composable RowScope.() -> Unit)?,
@@ -108,11 +114,11 @@ internal fun BottomSheetContent(
     ) {
         if (title != null) {
             Row(
-                modifier = Modifier.fillMaxWidth().height(titleBarHeight),
+                modifier = Modifier.fillMaxWidth().heightIn(min = titleBarHeight),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(actionsGap),
             ) {
-                Text(modifier = Modifier.weight(1f), text = title, variant = TextVariant.Title, maxLines = 1)
+                SheetTitle(modifier = Modifier.weight(1f), title = title, subtitle = subtitle, leading = leading)
                 IconButton(onClick = onClose) {
                     Icon(
                         painter = painterResource(Res.drawable.ic_close),

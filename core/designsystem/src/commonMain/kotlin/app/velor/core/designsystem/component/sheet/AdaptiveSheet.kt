@@ -9,12 +9,15 @@ import app.velor.core.designsystem.window.WindowWidthClass
 
 /**
  * Shows a [BottomSheet] on Compact windows and a [SideSheet] on Medium and Expanded ones. With [dismissEnabled] false
- * the gesture, the scrim, Esc and Back do not close it.
+ * the gesture, the scrim, Esc and Back do not close it. [leading] and [subtitle] make the title of an item, such as an
+ * entry with its category.
  */
 @Composable
 fun AdaptiveSheet(
     modifier: Modifier = Modifier,
     title: String,
+    subtitle: String? = null,
+    leading: (@Composable () -> Unit)? = null,
     onDismiss: () -> Unit,
     actions: (@Composable RowScope.() -> Unit)? = null,
     dismissEnabled: Boolean = true,
@@ -25,6 +28,8 @@ fun AdaptiveSheet(
             modifier = modifier,
             onDismiss = onDismiss,
             title = title,
+            subtitle = subtitle,
+            leading = leading,
             actions = actions,
             dismissEnabled = dismissEnabled,
             content = content,
@@ -33,6 +38,8 @@ fun AdaptiveSheet(
         SideSheet(
             modifier = modifier,
             title = title,
+            subtitle = subtitle,
+            leading = leading,
             onDismiss = onDismiss,
             actions = actions,
             dismissEnabled = dismissEnabled,
