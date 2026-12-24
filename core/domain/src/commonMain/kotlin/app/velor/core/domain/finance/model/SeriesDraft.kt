@@ -11,6 +11,7 @@ data class SeriesDraft(
     val date: LocalDate,
     val firstSettled: Boolean,
     val afterStatementClosing: Boolean = false,
+    val autoSettle: Boolean = true,
     val accountId: String,
     val categoryId: String,
     val description: String = "",

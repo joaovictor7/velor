@@ -58,7 +58,8 @@ class InstallmentStartEquivalenceTest {
         runTest {
             var cases = 0
             for (account in accounts) for (month in 4..8) for (day in listOf(5, 10, 19, 20, 25, 31)) {
-                for (afterClosing in listOf(null, true, false)) for (settled in listOf(false, true)) {
+                for (afterClosing in listOf(null, true, false)) for (settled in listOf(false, true))
+                    for (automatic in listOf(true, false)) {
                     val date = dateInMonth(LocalDate(2026, month, 1).yearMonth, day)
                     val start = planInstallmentStart(
                         purchase = date,
@@ -67,6 +68,7 @@ class InstallmentStartEquivalenceTest {
                         today = TODAY,
                         afterClosing = afterClosing,
                         settled = settled,
+                        autoSettle = automatic,
                     )
                     val draft = SeriesDraft(
                         id = "s${cases++}",
@@ -76,14 +78,16 @@ class InstallmentStartEquivalenceTest {
                         installments = 3,
                         date = date,
                         firstSettled = settled,
+                        autoSettle = automatic,
                         afterStatementClosing = start.onNextStatement,
                         accountId = account.id,
                         categoryId = "food",
                     )
                     val written = assertIs<FinanceResult.Success<SavedSeries>>(create(draft)).value.write.upserts
                     val first = written.first { it.installmentNumber == 1 }
-                    val label = "${account.id} $date $afterClosing $settled"
+                    val label = "${account.id} $date $afterClosing $settled $automatic"
                     assertEquals(start.onNextStatement, first.onNextStatement, label)
+                    assertTrue(written.all { it.autoSettle == !start.paidByHand }, label)
                     assertEquals(
                         start.outcome == FirstInstallmentOutcome.ON_STATEMENT,
                         Ledger(listOf(account), written, TODAY).status(first) == TransactionStatus.ON_STATEMENT,

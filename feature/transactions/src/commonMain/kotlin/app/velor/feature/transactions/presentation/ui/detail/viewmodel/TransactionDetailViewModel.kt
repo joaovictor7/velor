@@ -9,6 +9,7 @@ import app.velor.core.designsystem.component.ledger.LedgerEntryFactory
 import app.velor.core.designsystem.component.ledger.LedgerEntry
 import app.velor.core.designsystem.component.ledger.LedgerEntryKind
 import app.velor.core.designsystem.component.toast.stillOverdueIn
+import app.velor.core.domain.finance.model.SeriesKind
 import app.velor.core.domain.finance.model.FinanceResult
 import app.velor.core.domain.finance.repository.InstitutionRepository
 import app.velor.core.domain.finance.repository.observeLogos
@@ -29,6 +30,7 @@ import app.velor.core.domain.finance.rule.countingMonth
 import app.velor.core.domain.finance.rule.StatementDirection
 import app.velor.core.domain.finance.rule.statementPositionOf
 import app.velor.core.domain.finance.rule.followsStatement
+import app.velor.core.domain.finance.rule.isPaidByHand
 import app.velor.core.domain.finance.rule.outcomeOf
 import app.velor.core.domain.finance.rule.seriesImpact
 import app.velor.core.domain.finance.rule.seriesScopeReaches
@@ -97,6 +99,7 @@ internal class TransactionDetailViewModel(
         val impact: SeriesImpact?,
         val transfer: TransferAmounts?,
         val invoice: StatementInvoice?,
+        val paidByHand: Boolean,
         val editScopes: EditScopes?,
         val outcome: EntryOutcome,
         val today: LocalDate,
@@ -175,8 +178,10 @@ internal class TransactionDetailViewModel(
                     is FinanceResult.Success -> {
                         val moved = result.value.write.upserts.first { it.id == transactionId }
                         val target = moved.countingMonth
-                        val account = observeLedger().first().accounts.firstOrNull { it.id == moved.accountId }
-                        val message = if (followsStatement(account, moved)) {
+                        val ledger = observeLedger().first()
+                        val account = ledger.accounts.firstOrNull { it.id == moved.accountId }
+                        val members = ledger.transactions.filter { it.seriesId == moved.seriesId }
+                        val message = if (followsStatement(account, moved, isPaidByHand(members))) {
                             TransactionMessage.StatementMoved(
                                 statementMonthName(target, target.year != clock.today().year),
                             )
@@ -392,6 +397,7 @@ internal class TransactionDetailViewModel(
                             impact = owner?.let { seriesImpact(it, members, tx.id, ledger.accounts, ledger.today) },
                             transfer = transfer,
                             invoice = owner?.let { one -> invoiceOf(ledger, one, members, tx, entry) },
+                            paidByHand = owner?.kind == SeriesKind.INSTALLMENT && isPaidByHand(members),
                             editScopes = owner?.let { one -> editScopesOf(one, members, tx, ledger) },
                             outcome = ledger.outcomeOf(tx),
                             today = ledger.today,
@@ -423,6 +429,7 @@ internal class TransactionDetailViewModel(
                             impact = found.impact,
                             transfer = found.transfer,
                             invoice = found.invoice,
+                            paidByHand = found.paidByHand,
                             editScopes = found.editScopes,
                             outcome = found.outcome,
                             today = found.today,

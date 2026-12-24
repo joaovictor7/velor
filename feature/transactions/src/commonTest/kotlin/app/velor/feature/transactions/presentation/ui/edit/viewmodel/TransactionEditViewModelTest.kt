@@ -2789,4 +2789,80 @@ class TransactionEditViewModelTest : BaseTest() {
         assertEquals(SeriesKind.YEARLY, vm.uiState.value.series?.stored?.kind)
         assertEquals(false, vm.uiState.value.series?.installment)
     }
+
+    private fun purchaseOnCard(settleFrom: LocalDate = LocalDate(2026, 1, 1)) =
+        viewModel(accounts = cardAccounts(settleFrom)).also { it.fill("10000", EntryRepeat.Installments) }
+
+    @Test
+    fun `GIVEN a purchase on a statement WHEN automatic payment is turned off THEN the first starts paid and is saved so`() =
+        runTest {
+            val vm = purchaseOnCard()
+            assertTrue(vm.uiState.value.offersAutoSettleChoice)
+            assertTrue(vm.uiState.value.form.autoSettle)
+            assertFalse(vm.uiState.value.offersSettledChoice)
+
+            vm.setAutoSettle(false)
+
+            assertTrue(vm.uiState.value.offersSettledChoice)
+            assertTrue(vm.uiState.value.form.settled)
+            vm.save()
+            val stored = transactions.stored.sortedBy { it.installmentNumber }
+            assertEquals(listOf(true, false), stored.map { it.settled })
+            assertTrue(stored.none { it.autoSettle })
+        }
+
+    @Test
+    fun `GIVEN the first on the next statement WHEN switching the payment THEN the check returns to each default`() =
+        runTest {
+            val vm = purchaseOnCard()
+            vm.setFirstOnStatement(false)
+            assertFalse(vm.uiState.value.form.settled)
+
+            vm.setAutoSettle(false)
+            assertTrue(vm.uiState.value.form.settled)
+            vm.setSettled(false)
+            assertFalse(vm.uiState.value.form.settled)
+
+            vm.setAutoSettle(true)
+            assertFalse(vm.uiState.value.form.settled)
+            vm.setSettled(true)
+            vm.setAutoSettle(false)
+            assertTrue(vm.uiState.value.form.settled)
+        }
+
+    @Test
+    fun `GIVEN a purchase paid by hand WHEN the date is in the future THEN the first is not marked alone`() = runTest {
+        val vm = purchaseOnCard()
+        vm.setAutoSettle(false)
+
+        vm.setDate(TEST_TODAY.plus(1, DateTimeUnit.MONTH))
+
+        assertTrue(vm.uiState.value.offersSettledChoice)
+        assertFalse(vm.uiState.value.form.settled)
+    }
+
+    @Test
+    fun `GIVEN a purchase paid by hand WHEN the account loses the statement THEN the choice has no effect`() = runTest {
+        val vm = purchaseOnCard()
+        vm.setAutoSettle(false)
+
+        vm.selectAccount("plain")
+
+        assertFalse(vm.uiState.value.offersAutoSettleChoice)
+        vm.save()
+        assertTrue(transactions.stored.all { it.autoSettle })
+    }
+
+    @Test
+    fun `GIVEN a saved entry WHEN duplicated THEN automatic payment starts on`() = runTest {
+        transactions.upsert(testTransaction("source", accountId = "card"))
+
+        val vm = viewModel(
+            key = TransactionEditNavKey(duplicateOfId = "source", entryId = "copy"),
+            accounts = cardAccounts(),
+        )
+
+        assertTrue(vm.uiState.value.form.autoSettle)
+    }
+
 }

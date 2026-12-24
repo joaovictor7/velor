@@ -640,4 +640,27 @@ class TransactionDetailStatementTest : BaseTest() {
             assertEquals(LedgerEntryStatus.OnInvoice, entry.status)
             assertNull(entry.statementMonth)
         }
+
+    @Test
+    fun `GIVEN a purchase paid by hand WHEN opened THEN it says so and keeps the statement row and the arrows`() =
+        runTest {
+            purchase(date = LocalDate(2026, 5, 10))
+            listOf(1, 2, 3).forEach { takeOffStatement(installmentId(it)) }
+
+            val state = viewModel(installmentId(2)).uiState.value
+
+            assertTrue(state.paidByHand)
+            assertTrue(state.invoice!!.followsStatement)
+            assertTrue(state.invoice!!.canGoForward)
+            assertEquals(LedgerEntryStatus.Overdue, viewModel(installmentId(1)).uiState.value.entry!!.status)
+        }
+
+    @Test
+    fun `GIVEN only one installment off the statement WHEN opened THEN the purchase is not paid by hand`() = runTest {
+        purchase()
+        takeOffStatement(installmentId(2))
+
+        assertFalse(viewModel(installmentId(2)).uiState.value.paidByHand)
+    }
+
 }
