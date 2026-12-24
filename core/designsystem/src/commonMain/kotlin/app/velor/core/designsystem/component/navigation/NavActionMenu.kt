@@ -10,9 +10,9 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -21,7 +21,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
@@ -43,8 +42,11 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
@@ -60,15 +62,13 @@ import app.velor.core.designsystem.component.flow.label
 import app.velor.core.designsystem.component.text.Text
 import app.velor.core.designsystem.component.text.enums.TextVariant
 import app.velor.core.designsystem.composition.LocalReduceMotion
-import app.velor.core.designsystem.theme.VelorTheme
-import org.jetbrains.compose.resources.painterResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.stateDescription
 import app.velor.core.designsystem.resources.Res
 import app.velor.core.designsystem.resources.bottom_sheet_close
 import app.velor.core.designsystem.resources.nav_action_collapsed
 import app.velor.core.designsystem.resources.nav_action_expanded
 import app.velor.core.designsystem.resources.nav_action_transfer
+import app.velor.core.designsystem.theme.VelorTheme
+import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 private const val ENTER_MILLIS = 160
@@ -221,23 +221,20 @@ private fun NavActionMenuContent(
     onSelect: (NavActionOption) -> Unit,
 ) {
     when (placement) {
-        NavActionMenuPlacement.Above -> {
-            val shape = RoundedCornerShape(VelorTheme.radius.full)
-            Row(
-                modifier = modifier
-                    .padding(horizontal = screenMargin)
-                    .menuSurface(shape)
-                    .horizontalScroll(rememberScrollState())
-                    .padding(menuPadding),
-            ) {
-                options.forEachIndexed { index, option ->
-                    NavActionMenuOption(
-                        modifier = optionModifier(index),
-                        option = option,
-                        shape = shape,
-                        highlighted = index == highlighted,
-                    ) { onSelect(option) }
-                }
+        NavActionMenuPlacement.Above -> FlowRow(
+            modifier = modifier
+                .padding(horizontal = screenMargin)
+                .menuSurface(RoundedCornerShape(VelorTheme.radius.large))
+                .padding(menuPadding),
+            horizontalArrangement = Arrangement.Center,
+        ) {
+            options.forEachIndexed { index, option ->
+                NavActionMenuOption(
+                    modifier = optionModifier(index),
+                    option = option,
+                    shape = RoundedCornerShape(VelorTheme.radius.full),
+                    highlighted = index == highlighted,
+                ) { onSelect(option) }
             }
         }
         NavActionMenuPlacement.Beside -> Column(
@@ -300,7 +297,8 @@ private fun Modifier.menuSurface(shape: Shape): Modifier = this
 
 @Composable
 @PreviewLightDark
-private fun Preview() {
+@Preview(name = "Large text", fontScale = 1.5f, widthDp = 360)
+private fun MenuPreview() {
     val options = listOf(FlowType.Expense, FlowType.Income, FlowType.Transfer).map { NavActionOption(flow = it) { } }
     VelorTheme {
         Column(
