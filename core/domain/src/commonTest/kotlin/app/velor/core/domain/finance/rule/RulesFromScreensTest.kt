@@ -76,7 +76,7 @@ class RulesFromScreensTest {
         val future = transaction("t", date = LocalDate(2026, 9, 10), seriesId = "s", installmentNumber = 4)
         val ledger = Ledger(listOf(account), listOf(future), TODAY)
 
-        assertTrue(followsStatement(account, future))
+        assertTrue(followsStatement(account, future, paidByHand = false))
         assertEquals(EntryState.PENDING, ledger.outcomeOf(future).state)
     }
 
@@ -86,8 +86,8 @@ class RulesFromScreensTest {
         val unmarked = transaction("t", seriesId = "s", installmentNumber = 1)
         val marked = unmarked.copy(onNextStatement = true)
 
-        assertFalse(followsStatement(plain, unmarked))
-        assertTrue(followsStatement(plain, marked))
+        assertFalse(followsStatement(plain, unmarked, paidByHand = false))
+        assertTrue(followsStatement(plain, marked, paidByHand = false))
     }
 
     @Test

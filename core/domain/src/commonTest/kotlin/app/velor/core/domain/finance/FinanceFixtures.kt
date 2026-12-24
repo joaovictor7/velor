@@ -31,7 +31,7 @@ internal fun account(
     settleInstallmentsFrom: LocalDate? = null,
     archived: Boolean = false,
     currency: String = "BRL",
-    statementClosingDay: Int? = null,
+    statementClosingDay: Int? = settleInstallmentsFrom?.let { 31 },
 ) = FinancialAccount(
     id = id,
     currency = currency,

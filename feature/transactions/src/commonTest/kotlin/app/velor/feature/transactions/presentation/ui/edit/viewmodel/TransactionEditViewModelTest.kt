@@ -688,7 +688,7 @@ class TransactionEditViewModelTest : BaseTest() {
 
     private fun cardAccounts(settleFrom: LocalDate = LocalDate(2026, 1, 1)) = FakeFinancialAccountRepository(
         listOf(
-            testAccount("card", "Alfa").copy(settleInstallmentsFrom = settleFrom),
+            testAccount("card", "Alfa").copy(settleInstallmentsFrom = settleFrom, statementClosingDay = settleFrom?.let { 31 }),
             testAccount("plain", "Beta"),
         ),
     )
@@ -1047,7 +1047,7 @@ class TransactionEditViewModelTest : BaseTest() {
     @Test
     fun `GIVEN an installment WHEN the account changes to one that settles on the statement THEN the move is counted`() =
         runTest {
-            val card = testAccount("card", "Cartao").copy(settleInstallmentsFrom = LocalDate(2026, 5, 1))
+            val card = testAccount("card", "Cartao").copy(settleInstallmentsFrom = LocalDate(2026, 5, 1), statementClosingDay = 31)
             val withCard = FakeFinancialAccountRepository(listOf(testAccount("a", "Alfa"), card))
             val rows = (1..3).map { number ->
                 testTransaction("i$number", amountCents = -3_000L, settled = false, seriesId = "i")
@@ -1205,7 +1205,7 @@ class TransactionEditViewModelTest : BaseTest() {
     @Test
     fun `GIVEN an installment on the statement WHEN the account has no statement THEN the form shows paid by hand and saves it`() =
         runTest {
-            val card = testAccount("card", "Cartao").copy(settleInstallmentsFrom = LocalDate(2026, 5, 1))
+            val card = testAccount("card", "Cartao").copy(settleInstallmentsFrom = LocalDate(2026, 5, 1), statementClosingDay = 31)
             val withCard = FakeFinancialAccountRepository(listOf(testAccount("a", "Alfa"), card))
             seedInstallments(account = "card")
             val viewModel = viewModel(key("i2", SeriesEditScope.THIS_ONLY), accounts = withCard)
@@ -1222,7 +1222,7 @@ class TransactionEditViewModelTest : BaseTest() {
     @Test
     fun `GIVEN a pending installment moved to a statement WHEN the person turns paid off THEN it stays pending`() =
         runTest {
-            val card = testAccount("card", "Cartao").copy(settleInstallmentsFrom = LocalDate(2026, 5, 1))
+            val card = testAccount("card", "Cartao").copy(settleInstallmentsFrom = LocalDate(2026, 5, 1), statementClosingDay = 31)
             val withCard = FakeFinancialAccountRepository(listOf(testAccount("a", "Alfa"), card))
             seedInstallments(account = "card")
             transactions.upsert(transactions.get("i3")!!.copy(date = LocalDate(2026, 8, 10)))
@@ -1377,7 +1377,7 @@ class TransactionEditViewModelTest : BaseTest() {
 
     @Test
     fun `GIVEN a pending installment WHEN the new date lands on a statement THEN the form warns`() = runTest {
-        val card = testAccount("card", "Cartao").copy(settleInstallmentsFrom = LocalDate(2026, 5, 1))
+        val card = testAccount("card", "Cartao").copy(settleInstallmentsFrom = LocalDate(2026, 5, 1), statementClosingDay = 31)
         val withCard = FakeFinancialAccountRepository(listOf(testAccount("a", "Alfa"), card))
         seedInstallments(account = "card")
         transactions.upsert(transactions.get("i3")!!.copy(date = LocalDate(2026, 8, 10)))
@@ -1391,7 +1391,7 @@ class TransactionEditViewModelTest : BaseTest() {
 
     @Test
     fun `GIVEN an installment on the statement WHEN opened THEN it is paid and can leave the statement`() = runTest {
-        val card = testAccount("card", "Cartao").copy(settleInstallmentsFrom = LocalDate(2026, 5, 1))
+        val card = testAccount("card", "Cartao").copy(settleInstallmentsFrom = LocalDate(2026, 5, 1), statementClosingDay = 31)
         val withCard = FakeFinancialAccountRepository(listOf(testAccount("a", "Alfa"), card))
         seedInstallments(account = "card")
         val viewModel = viewModel(key("i2", SeriesEditScope.THIS_ONLY), accounts = withCard)
@@ -1409,7 +1409,7 @@ class TransactionEditViewModelTest : BaseTest() {
     @Test
     fun `GIVEN an installment on the statement WHEN the date goes to a future month THEN the form shows pending and saves it so`() =
         runTest {
-            val card = testAccount("card", "Cartao").copy(settleInstallmentsFrom = LocalDate(2026, 5, 1))
+            val card = testAccount("card", "Cartao").copy(settleInstallmentsFrom = LocalDate(2026, 5, 1), statementClosingDay = 31)
             val withCard = FakeFinancialAccountRepository(listOf(testAccount("a", "Alfa"), card))
             seedInstallments(account = "card")
             val viewModel = viewModel(key("i2", SeriesEditScope.THIS_ONLY), accounts = withCard)
@@ -1428,7 +1428,7 @@ class TransactionEditViewModelTest : BaseTest() {
     @Test
     fun `GIVEN an installment on the statement moved to a future month WHEN paid ahead THEN it is paid on its new date`() =
         runTest {
-            val card = testAccount("card", "Cartao").copy(settleInstallmentsFrom = LocalDate(2026, 5, 1))
+            val card = testAccount("card", "Cartao").copy(settleInstallmentsFrom = LocalDate(2026, 5, 1), statementClosingDay = 31)
             val withCard = FakeFinancialAccountRepository(listOf(testAccount("a", "Alfa"), card))
             seedInstallments(account = "card")
             val viewModel = viewModel(key("i2", SeriesEditScope.THIS_ONLY), accounts = withCard)
@@ -1501,7 +1501,7 @@ class TransactionEditViewModelTest : BaseTest() {
     @Test
     fun `GIVEN an installment on a future statement date WHEN paid is turned off and on THEN it is offered and clean again`() =
         runTest {
-            val card = testAccount("card", "Cartao").copy(settleInstallmentsFrom = LocalDate(2026, 5, 1))
+            val card = testAccount("card", "Cartao").copy(settleInstallmentsFrom = LocalDate(2026, 5, 1), statementClosingDay = 31)
             val withCard = FakeFinancialAccountRepository(listOf(testAccount("a", "Alfa"), card))
             seedInstallments(account = "card")
             transactions.upsert(transactions.get("i2")!!.copy(date = LocalDate(2026, 6, 25)))
@@ -2045,7 +2045,7 @@ class TransactionEditViewModelTest : BaseTest() {
         assertEquals("https://logo/nu.png", vm.uiState.value.logoUrl(vm.uiState.value.account("n")))
     }
 
-    private fun closingAccounts(closingDay: Int?) = FakeFinancialAccountRepository(
+    private fun closingAccounts(closingDay: Int) = FakeFinancialAccountRepository(
         listOf(
             testAccount("card", "Alfa").copy(
                 settleInstallmentsFrom = LocalDate(2026, 1, 1),
@@ -2055,7 +2055,7 @@ class TransactionEditViewModelTest : BaseTest() {
         ),
     )
 
-    private fun closingViewModel(closingDay: Int?, purchase: LocalDate): TransactionEditViewModel {
+    private fun closingViewModel(closingDay: Int, purchase: LocalDate): TransactionEditViewModel {
         val vm = viewModel(accounts = closingAccounts(closingDay))
         vm.fill("10000", EntryRepeat.Installments)
         vm.setDate(purchase)
@@ -2107,14 +2107,6 @@ class TransactionEditViewModelTest : BaseTest() {
             assertEquals(listOf(LocalDate(2026, 2, 28), LocalDate(2026, 3, 28)), installmentDates())
             assertTrue(transactions.stored.all { it.onNextStatement })
         }
-
-    @Test
-    fun `GIVEN an account in the old mode without a day WHEN opened THEN the choice is on at any date`() {
-        val vm = closingViewModel(null, LocalDate(2026, 6, 30))
-
-        assertTrue(vm.uiState.value.offersStatementChoice)
-        assertTrue(vm.uiState.value.firstOnStatement)
-    }
 
     @Test
     fun `GIVEN an account without a statement WHEN installments are chosen THEN the paid first installment stays`() {

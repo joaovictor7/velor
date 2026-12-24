@@ -55,7 +55,7 @@ class AccountUseCasesTest {
         id: String? = null,
         name: String = " Itau ",
         sigla: String = "it",
-        settleInstallments: Boolean = false,
+        statementClosingDay: Int? = null,
         institutionIspb: String? = null,
     ) = AccountDraft(
         id = id,
@@ -65,7 +65,7 @@ class AccountUseCasesTest {
         openingBalanceCents = 12_345L,
         openingDate = LocalDate(2026, 1, 1),
         includeInTotal = true,
-        settleInstallments = settleInstallments,
+        statementClosingDay = statementClosingDay,
         institutionIspb = institutionIspb,
     )
 
@@ -112,7 +112,7 @@ class AccountUseCasesTest {
     fun `GIVEN the option off WHEN turning it on THEN it starts at the first day of the current month`() = runTest {
         accounts.upsert(account("a"))
 
-        save(draft(id = "a", settleInstallments = true))
+        save(draft(id = "a", statementClosingDay = 31))
 
         assertEquals(LocalDate(2026, 6, 1), accounts.get("a")!!.settleInstallmentsFrom)
     }
@@ -122,7 +122,7 @@ class AccountUseCasesTest {
         accounts.upsert(account("a", settleInstallmentsFrom = LocalDate(2026, 3, 1)))
         clock.today = LocalDate(2026, 9, 20)
 
-        save(draft(id = "a", settleInstallments = true))
+        save(draft(id = "a", statementClosingDay = 31))
 
         assertEquals(LocalDate(2026, 3, 1), accounts.get("a")!!.settleInstallmentsFrom)
     }
@@ -140,7 +140,7 @@ class AccountUseCasesTest {
                 ),
             )
 
-            save(draft(id = "a", settleInstallments = false))
+            save(draft(id = "a"))
 
             assertNull(accounts.get("a")!!.settleInstallmentsFrom)
             assertEquals(listOf("p1"), accounts.settledInstallments.map { it.id })
@@ -289,7 +289,7 @@ class AccountUseCasesTest {
     @Test
     fun `GIVEN a kind that does not allow the option WHEN saving it on THEN the account is saved with it off`() =
         runTest {
-            val result = save(draft(settleInstallments = true).copy(kind = AccountKind.CASH))
+            val result = save(draft(statementClosingDay = 31).copy(kind = AccountKind.CASH))
 
             assertNull(assertIs<FinanceResult.Success<FinancialAccount>>(result).value.settleInstallmentsFrom)
         }

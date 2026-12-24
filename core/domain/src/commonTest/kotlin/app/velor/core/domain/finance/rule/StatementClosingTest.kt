@@ -53,14 +53,6 @@ class StatementClosingTest {
     }
 
     @Test
-    fun `GIVEN an account without a closing day WHEN asking the default THEN the first installment stays`() {
-        val oldMode = account("a", settleInstallmentsFrom = LocalDate(2026, 1, 1))
-        assertTrue(firstInstallmentOnStatementByDefault(oldMode.statementClosingDay, TODAY))
-        assertFalse(firstInstallmentOnStatementByDefault(settling.statementClosingDay, LocalDate(2026, 12, 31)))
-        assertTrue(firstInstallmentOnStatementByDefault(settling.statementClosingDay, LocalDate(2026, 12, 19)))
-    }
-
-    @Test
     fun `GIVEN a statement valid from december WHEN the first installment falls before it THEN it does not land`() {
         val from = LocalDate(2026, 12, 1)
 

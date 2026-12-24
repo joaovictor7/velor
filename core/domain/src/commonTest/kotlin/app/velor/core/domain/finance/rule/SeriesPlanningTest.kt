@@ -154,10 +154,11 @@ class SeriesPlanningTest : BaseTest() {
     fun `GIVEN a monthly series starting in the past WHEN counting THEN overdue ones exclude the first when paid`() {
         val start = LocalDate(2026, 3, 10)
 
-        assertEquals(4, overdueOnMonthlyCreation(start, TODAY, firstSettled = false))
-        assertEquals(3, overdueOnMonthlyCreation(start, TODAY, firstSettled = true))
-        assertEquals(0, overdueOnMonthlyCreation(TODAY, TODAY, firstSettled = false))
-        assertEquals(0, overdueOnMonthlyCreation(LocalDate(2026, 9, 1), TODAY, firstSettled = false))
+        assertEquals(4, overdueOnMonthlyCreation(start, TODAY, firstSettled = false, kind = SeriesKind.MONTHLY))
+        assertEquals(3, overdueOnMonthlyCreation(start, TODAY, firstSettled = true, kind = SeriesKind.MONTHLY))
+        assertEquals(0, overdueOnMonthlyCreation(TODAY, TODAY, firstSettled = false, kind = SeriesKind.MONTHLY))
+        val future = LocalDate(2026, 9, 1)
+        assertEquals(0, overdueOnMonthlyCreation(future, TODAY, firstSettled = false, kind = SeriesKind.MONTHLY))
     }
 
     @Test
@@ -167,7 +168,7 @@ class SeriesPlanningTest : BaseTest() {
 
         val past = write?.upserts?.count { it.date < TODAY }
 
-        assertEquals(past, overdueOnMonthlyCreation(start, TODAY, firstSettled = false))
+        assertEquals(past, overdueOnMonthlyCreation(start, TODAY, firstSettled = false, kind = SeriesKind.MONTHLY))
     }
 
     @Test

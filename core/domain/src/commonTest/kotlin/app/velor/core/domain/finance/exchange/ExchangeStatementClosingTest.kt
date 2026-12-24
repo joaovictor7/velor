@@ -46,45 +46,6 @@ class ExchangeStatementClosingTest {
     }
 
     @Test
-    fun anOlderBackupWithoutTheColumnKeepsTheStoredDay() = runTest {
-        val zip = editFile(usedDevice().exportData().bytes, ExchangeFile.ACCOUNTS) { rows ->
-            rows.map { it.dropLast(1) }
-        }
-        val device = usedDevice(closingDay = 25)
-
-        val preview = device.prepare().invoke(zip)
-        assertEquals(0, preview.issueTotal, preview.issues.toString())
-        assertEquals(0, preview.summary.accounts.updated)
-        device.importZip(zip)
-
-        assertEquals(25, device.closingDay())
-    }
-
-    @Test
-    fun anEmptyCellKeepsTheStoredDay() = runTest {
-        val exported = usedDevice().exportData().bytes
-        val zip = editedAccounts(exported) { rows -> rows.setCell(rows.accountRow(), "statement_closing_day", "") }
-        val device = usedDevice(closingDay = 25)
-
-        val preview = device.prepare().invoke(zip)
-        assertEquals(0, preview.issueTotal, preview.issues.toString())
-        assertEquals(0, preview.summary.accounts.updated)
-        device.importZip(zip)
-
-        assertEquals(25, device.closingDay())
-    }
-
-    @Test
-    fun anEmptyCellOnADeviceWithoutADayStaysWithoutOne() = runTest {
-        val zip = usedDevice().exportData().bytes
-        val device = usedDevice()
-
-        device.importZip(zip)
-
-        assertNull(device.closingDay())
-    }
-
-    @Test
     fun aDayOutsideOneToThirtyOneIsRefusedWithTheReasonAndNothingIsWritten() = runTest {
         val exported = usedDevice(closingDay = 25).exportData().bytes
         listOf("0", "32", "-1", "abc", "2.5").forEach { value ->

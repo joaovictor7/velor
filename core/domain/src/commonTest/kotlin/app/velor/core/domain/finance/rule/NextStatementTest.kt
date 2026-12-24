@@ -612,8 +612,8 @@ class NextStatementTest {
     fun `GIVEN a marked installment off the statement WHEN asking if it follows the statement THEN it does not`() {
         val item = parcel(1, LocalDate(2026, 8, 10)).copy(autoSettle = false)
 
-        assertFalse(followsStatement(card, item))
-        assertTrue(followsStatement(plain, item))
+        assertFalse(followsStatement(card, item, paidByHand = false))
+        assertTrue(followsStatement(plain, item, paidByHand = false))
     }
 
     @Test

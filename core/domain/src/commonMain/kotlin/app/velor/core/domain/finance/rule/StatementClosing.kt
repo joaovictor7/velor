@@ -27,14 +27,6 @@ fun purchaseEntersStatementOfItsMonth(closingDay: Int, purchase: LocalDate): Boo
     purchase.day < dateInMonth(purchase.yearMonth, closingDay).day
 
 /**
- * The default of "first installment on this statement" for a purchase on [purchase]: follows [closingDay] when
- * there is one and is on otherwise (an account in the old mode, without a day, settles in the month of the
- * purchase). Only meaningful for an account that settles installments in the month of the purchase.
- */
-fun firstInstallmentOnStatementByDefault(closingDay: Int?, purchase: LocalDate): Boolean =
-    closingDay?.let { purchaseEntersStatementOfItsMonth(it, purchase) } ?: true
-
-/**
  * Whether the first installment of a purchase dated [purchase] lands on a statement of an account that settles from
  * [settleFrom]: the statement decides by the month the first installment falls in, one month after the purchase when
  * [afterClosing].
@@ -52,7 +44,7 @@ fun firstInstallmentLandsOnStatement(settleFrom: LocalDate?, purchase: LocalDate
 fun followsStatement(
     account: FinancialAccount?,
     transaction: FinancialTransaction,
-    paidByHand: Boolean = false,
+    paidByHand: Boolean,
 ): Boolean {
     val settleFrom = account?.settleInstallmentsFrom?.yearMonth ?: return transaction.onNextStatement
     return (paidByHand || transaction.autoSettle) && transaction.countingMonth >= settleFrom

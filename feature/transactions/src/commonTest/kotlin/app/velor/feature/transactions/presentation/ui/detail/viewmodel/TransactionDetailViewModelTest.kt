@@ -167,7 +167,7 @@ class TransactionDetailViewModelTest : BaseTest() {
     }
 
     private suspend fun settlingInstallment(settled: Boolean) {
-        accounts.upsert(testAccount("a").copy(settleInstallmentsFrom = LocalDate(2026, 6, 1)))
+        accounts.upsert(testAccount("a").copy(settleInstallmentsFrom = LocalDate(2026, 6, 1), statementClosingDay = 31))
         transactions.upsert(testTransaction("inst", seriesId = "s", settled = settled).copy(installmentNumber = 1))
     }
 

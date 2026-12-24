@@ -135,16 +135,8 @@ internal fun planImport(parsed: ParsedImport, snapshot: FinanceSnapshot, now: In
     }
 
     val storedAccounts = snapshot.accounts.associateBy { it.value.id }
-    val fileAccounts = parsed.accounts.map { row ->
-        val keptDay = storedAccounts[row.value.id]?.value?.statementClosingDay
-        if (row.value.statementClosingDay == null && keptDay != null && row.value.settleInstallmentsFrom != null) {
-            Parsed(row.row, row.value.copy(statementClosingDay = keptDay))
-        } else {
-            row
-        }
-    }
     val accounts = classify(
-        ExchangeFile.ACCOUNTS, fileAccounts, storedAccounts, now,
+        ExchangeFile.ACCOUNTS, parsed.accounts, storedAccounts, now,
         Versioning({ it.id }, { it.createdAt }, { it.updatedAt }, { it.cleaned() }) { v, created, updated ->
             v.copy(createdAt = created, updatedAt = updated)
         },

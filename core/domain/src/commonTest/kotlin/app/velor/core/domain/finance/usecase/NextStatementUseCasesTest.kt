@@ -224,7 +224,7 @@ class NextStatementUseCasesTest {
                 AccountDraft(
                     id = "target", name = "Target", sigla = "TG", kind = AccountKind.CHECKING,
                     openingBalanceCents = 0L, openingDate = LocalDate(2026, 1, 1), includeInTotal = true,
-                    settleInstallments = false, statementClosingDay = null, institutionIspb = null,
+                    statementClosingDay = null, institutionIspb = null,
                 ),
             )
 
@@ -259,7 +259,7 @@ class NextStatementUseCasesTest {
         }
 
     @Test
-    fun `GIVEN an account in the old mode WHEN choosing the next statement THEN the choice applies as before`() =
+    fun `GIVEN an account closing on day 31 WHEN choosing the next statement THEN the choice applies as before`() =
         runTest {
             create(purchase(LocalDate(2026, 6, 10), accountId = "old"))
 
@@ -419,7 +419,7 @@ class NextStatementUseCasesTest {
                 AccountDraft(
                     id = "target", name = "Target", sigla = "TG", kind = AccountKind.CHECKING,
                     openingBalanceCents = 0L, openingDate = LocalDate(2026, 1, 1), includeInTotal = true,
-                    settleInstallments = false, statementClosingDay = null, institutionIspb = null,
+                    statementClosingDay = null, institutionIspb = null,
                 ),
             )
             assertEquals(0L, ledger().balance("target"))

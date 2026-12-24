@@ -208,7 +208,8 @@ object ExchangeScenario {
         archivedAt: Instant? = null,
     ) = FinancialAccount(
         id = id, name = name, sigla = sigla, kind = kind, openingBalanceCents = opening, openingDate = openingDate,
-        includeInTotal = includeInTotal, settleInstallmentsFrom = settleFrom, institutionIspb = ispb,
+        includeInTotal = includeInTotal, settleInstallmentsFrom = settleFrom,
+        statementClosingDay = settleFrom?.let { 31 }, institutionIspb = ispb,
         archivedAt = archivedAt, createdAt = installedAt, updatedAt = editedAt,
     )
 

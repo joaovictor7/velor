@@ -62,7 +62,6 @@ class MultiCurrencyUseCasesTest : BaseTest() {
             openingBalanceCents = 0L,
             openingDate = LocalDate(2026, 1, 1),
             includeInTotal = true,
-            settleInstallments = false,
             institutionIspb = null,
             creating = creating,
         )

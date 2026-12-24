@@ -178,6 +178,7 @@ internal fun sampleSnapshot(): FinanceSnapshot {
             openingDate = LocalDate(2026, 1, 1 + index),
             includeInTotal = index != 2,
             settleInstallmentsFrom = if (kind.allowsInstallmentSettlement) LocalDate(2026, 11, 1) else null,
+            statementClosingDay = if (kind.allowsInstallmentSettlement) 31 else null,
             institutionIspb = if (index == 0) "00000000" else null,
             archivedAt = if (index == 3) STAMP else null,
             createdAt = STAMP, updatedAt = STAMP.plusMillis(index),

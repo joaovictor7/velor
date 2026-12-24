@@ -29,7 +29,7 @@ internal fun testAccount(
     includeInTotal: Boolean = true,
     archived: Boolean = false,
     settleInstallmentsFrom: LocalDate? = null,
-    statementClosingDay: Int? = null,
+    statementClosingDay: Int? = settleInstallmentsFrom?.let { 31 },
     institutionIspb: String? = null,
 ) = FinancialAccount(
     id = id,

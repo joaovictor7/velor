@@ -83,7 +83,6 @@ import app.velor.feature.accounts.resources.account_month_entries
 import app.velor.feature.accounts.resources.account_month_result
 import app.velor.feature.accounts.resources.account_transfer
 import app.velor.feature.accounts.resources.account_closing_day
-import app.velor.feature.accounts.resources.account_installments_day1
 import app.velor.feature.accounts.resources.account_not_found
 import app.velor.feature.accounts.resources.account_outside_total
 import app.velor.feature.accounts.resources.account_unarchive
@@ -230,11 +229,9 @@ private fun DetailContent(
                     variant = TextVariant.BodySmall,
                     color = colors.muted,
                 )
-                if (account.settlesInstallments) {
+                account.statementClosingDay?.let { day ->
                     Text(
-                        text = account.statementClosingDay
-                            ?.let { stringResource(Res.string.account_closing_day, it) }
-                            ?: stringResource(Res.string.account_installments_day1),
+                        text = stringResource(Res.string.account_closing_day, day),
                         variant = TextVariant.MonoCaption,
                         color = colors.accent,
                     )
@@ -446,7 +443,7 @@ private fun Preview() {
                 account = AccountItem(
                     id = "1", sigla = "NU", name = "Nubank", kind = AccountKind.CHECKING, logoUrl = null,
                     institutionName = null, balanceCents = 1245030, forecastCents = 1102000,
-                    includeInTotal = true, settlesInstallments = true, archived = false,
+                    includeInTotal = true, statementClosingDay = 25, archived = false,
                 ),
             ),
         )
