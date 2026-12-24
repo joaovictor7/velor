@@ -34,7 +34,6 @@ class NextStatementUseCasesTest {
     private val accounts = FakeFinancialAccountRepository(
         listOf(
             account("a", settleInstallmentsFrom = LocalDate(2026, 1, 1), statementClosingDay = 20),
-            account("usd", settleInstallmentsFrom = LocalDate(2026, 1, 1), statementClosingDay = 10, currency = "USD"),
             account("plain"),
             account("late", settleInstallmentsFrom = LocalDate(2026, 7, 1), statementClosingDay = 20),
             account("old", settleInstallmentsFrom = LocalDate(2026, 1, 1)),

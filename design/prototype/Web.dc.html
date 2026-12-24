@@ -975,7 +975,7 @@ class Component extends DCLogic {
       saveLabel: s.editId ? 'Salvar alterações' : s.tipo === 'entrada' ? 'Salvar entrada' : s.tipo === 'saida' ? 'Salvar saída' : 'Transferir',
 
             pgOn: !!pgx, pgT: pgx && pgx.v > 0 ? 'Quando foi recebido?' : 'Quando foi pago?', pgD: pgx ? pgx.t + ' tinha data de ' + pgx.n + ' dez. Se escolher hoje, o lançamento passa para hoje.' : '', pgDataL: pgx ? 'Em ' + pgx.n + ' dez' : '', pgData: () => pagar(pgx, false), pgHoje: () => pagar(pgx, true), pgClose: () => set({ pg: null }),
-hasToast: !!t, toastMsg: t ? t.msg : '', toastClose: () => set({ toast: null }), toastPad: t && t.kind !== 'info' ? '8px' : '18px', toastX: s.screen === 'login' ? '-50%' : '0', toastUndo: !!t && ['add', 'del', 'pay', 'unpay', 'fat'].includes(t.kind), undo, toastLeft: s.screen === 'login' ? '50%' : 'calc(' + sideW + ' + 24px)', toastLink: dark ? '#0B2545' : '#9DB8FF'
+hasToast: !!t, toastMsg: t ? t.msg : '', toastClose: () => set({ toast: null }), toastPad: t && t.kind !== 'info' ? '8px' : '18px', toastX: s.screen === 'login' ? '-50%' : '0', toastUndo: !!t && ['add', 'del', 'pay', 'unpay'].includes(t.kind), undo, toastLeft: s.screen === 'login' ? '50%' : 'calc(' + sideW + ' + 24px)', toastLink: dark ? '#0B2545' : '#9DB8FF'
     };
   }
 }

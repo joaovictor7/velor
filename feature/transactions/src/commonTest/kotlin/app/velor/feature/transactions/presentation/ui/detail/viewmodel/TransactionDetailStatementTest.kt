@@ -4,7 +4,9 @@ import app.velor.core.analytic.sender.AnalyticSender
 import app.velor.core.designsystem.component.ledger.LedgerEntryStatus
 import app.velor.core.domain.finance.model.SeriesDraft
 import app.velor.core.domain.finance.model.SeriesKind
+import app.velor.core.domain.finance.model.FinancialTransaction
 import app.velor.core.domain.finance.model.TransactionType
+import app.velor.core.domain.finance.repository.FinancialTransactionRepository
 import app.velor.core.domain.finance.usecase.CreateSeriesUseCase
 import app.velor.core.domain.finance.usecase.DeleteSeriesOccurrenceUseCase
 import app.velor.core.domain.finance.usecase.ObserveLedgerUseCase
@@ -31,6 +33,7 @@ import app.velor.feature.transactions.presentation.testAccount
 import app.velor.feature.transactions.presentation.testCategory
 import dev.mokkery.MockMode
 import dev.mokkery.mock
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
@@ -45,7 +48,6 @@ class TransactionDetailStatementTest : BaseTest() {
     private val accounts = FakeFinancialAccountRepository(
         listOf(
             testAccount("a").copy(settleInstallmentsFrom = LocalDate(2026, 1, 1), statementClosingDay = 20),
-            testAccount("late").copy(settleInstallmentsFrom = LocalDate(2026, 8, 1), statementClosingDay = 20),
             testAccount("plain"),
         ),
     )
@@ -91,7 +93,10 @@ class TransactionDetailStatementTest : BaseTest() {
         transactions.upsert(transactions.get(id)!!.copy(autoSettle = false))
     }
 
-    private fun viewModel(id: String) = TransactionDetailViewModel(
+    private fun viewModel(
+        id: String,
+        settledTransactions: FinancialTransactionRepository = transactions,
+    ) = TransactionDetailViewModel(
         transactionId = id,
         analyticSender = analyticSender,
         observeLedger = ObserveLedgerUseCase(FakeLedgerReadingRepository(accounts, transactions), clock, dispatcher),
@@ -99,7 +104,7 @@ class TransactionDetailStatementTest : BaseTest() {
         series = seriesRepository,
         institutions = FakeInstitutionRepository(),
         transactions = transactions,
-        setSettled = SetTransactionSettledUseCase(transactions, accounts, seriesRepository, clock),
+        setSettled = SetTransactionSettledUseCase(settledTransactions, accounts, seriesRepository, clock),
         undoSave = UndoSaveTransactionUseCase(transactions, clock),
         deleteSeries = DeleteSeriesOccurrenceUseCase(seriesRepository, transactions, accounts, clock),
         stopSeries = StopSeriesRepeatingUseCase(seriesRepository, transactions, accounts, clock),
@@ -280,5 +285,92 @@ class TransactionDetailStatementTest : BaseTest() {
         val state = viewModel(installmentId(2)).uiState.value
 
         assertFalse(state.paidByHand)
+    }
+
+    private class GatedTransactions(
+        private val stored: FinancialTransactionRepository,
+    ) : FinancialTransactionRepository by stored {
+        var gate = CompletableDeferred<Unit>()
+        var writes = 0
+
+        override suspend fun upsert(transaction: FinancialTransaction) {
+            gate.await()
+            writes++
+            stored.upsert(transaction)
+        }
+    }
+
+    @Test
+    fun `GIVEN a payment being written WHEN tapping again THEN it is written only once`() = runTest {
+        purchase()
+        val gated = GatedTransactions(transactions)
+        val viewModel = viewModel(installmentId(1), gated)
+
+        viewModel.togglePaid()
+        viewModel.togglePaid()
+
+        assertTrue(viewModel.uiState.value.locked)
+        gated.gate.complete(Unit)
+
+        assertEquals(1, gated.writes)
+        assertEquals(1, messenger.shown.size)
+    }
+
+    @Test
+    fun `GIVEN a payment that succeeded WHEN the screen is told to close THEN no other action is accepted`() = runTest {
+        purchase()
+        val id = installmentId(1)
+        val viewModel = viewModel(id)
+
+        viewModel.togglePaid()
+        viewModel.closeHandled()
+        viewModel.togglePaid()
+        viewModel.delete()
+        viewModel.edit()
+
+        assertTrue(transactions.get(id)!!.settled)
+        assertEquals(1, messenger.shown.size)
+        assertNull(viewModel.uiState.value.sheet)
+        assertTrue(viewModel.uiState.value.locked)
+    }
+
+    @Test
+    fun `GIVEN a payment that fails WHEN tapping again THEN the screen is free and the payment goes through`() = runTest {
+        purchase()
+        val id = installmentId(1)
+        val gated = GatedTransactions(transactions)
+        val viewModel = viewModel(id, gated)
+
+        viewModel.togglePaid()
+        assertTrue(viewModel.uiState.value.locked)
+        gated.gate.completeExceptionally(IllegalStateException("boom"))
+
+        assertEquals(TransactionMessage.Failed, messenger.shown.single().message)
+        assertFalse(viewModel.uiState.value.locked)
+
+        gated.gate = CompletableDeferred(Unit)
+        viewModel.togglePaid()
+
+        assertTrue(transactions.get(id)!!.settled)
+        assertTrue(viewModel.uiState.value.locked)
+    }
+
+    @Test
+    fun `GIVEN a payment that was undone WHEN the installment is opened again THEN a new action is accepted`() = runTest {
+        purchase()
+        val id = installmentId(1)
+        val first = viewModel(id)
+        first.togglePaid()
+        messenger.shown.single().undo?.invoke()
+
+        first.togglePaid()
+        assertFalse(transactions.get(id)!!.settled)
+
+        val reopened = viewModel(id)
+        reopened.togglePaid()
+
+        assertTrue(transactions.get(id)!!.settled)
+        assertEquals(2, messenger.shown.size)
+        assertTrue(reopened.uiState.value.locked)
     }
 }
