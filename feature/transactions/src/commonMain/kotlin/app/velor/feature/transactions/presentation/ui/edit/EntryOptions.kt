@@ -47,7 +47,7 @@ internal fun EntryOptionsRow(
     onExecuteIntent: (Intent<TransactionEditIntentReceiver>) -> Unit,
 ) {
     val form = uiState.form
-    val showSettled = uiState.offersSettledChoice || uiState.futureStaysPending
+    val showSettled = uiState.offersSettledChoice
     val showMore = uiState.hasMoreOptions
     val showSwap = form.type == TransactionType.TRANSFER && form.accountId != null &&
         form.counterAccountId != null
@@ -65,8 +65,8 @@ internal fun EntryOptionsRow(
         if (showSettled) {
             CheckChip(
                 text = uiState.settledText(),
-                checked = uiState.offersSettledChoice && form.settled,
-                enabled = uiState.offersSettledChoice && !uiState.saving,
+                checked = form.settled,
+                enabled = !uiState.saving,
                 onCheckedChange = { onExecuteIntent(TransactionEditIntent.SetSettled(it)) },
             )
         }

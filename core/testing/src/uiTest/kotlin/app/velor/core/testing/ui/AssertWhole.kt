@@ -1,14 +1,12 @@
-package app.velor.core.designsystem
+package app.velor.core.testing.ui
 
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.text.TextLayoutResult
-import app.velor.core.testing.ui.PHONE_HEIGHT
-import app.velor.core.testing.ui.PHONE_WIDTH
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
-internal fun SemanticsNodeInteraction.assertWhole() {
+fun SemanticsNodeInteraction.assertWhole() {
     val node = fetchSemanticsNode()
     val bounds = node.boundsInWindow
     assertTrue(bounds.left >= 0f && bounds.right <= PHONE_WIDTH && bounds.bottom <= PHONE_HEIGHT, "$bounds")

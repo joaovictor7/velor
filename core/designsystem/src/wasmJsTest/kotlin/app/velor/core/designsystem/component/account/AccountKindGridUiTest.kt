@@ -11,7 +11,6 @@ import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import app.velor.core.designsystem.assertWhole
 import app.velor.core.designsystem.resources.Res
 import app.velor.core.designsystem.resources.account_kind_benefit
 import app.velor.core.designsystem.resources.account_kind_cash
@@ -22,6 +21,7 @@ import app.velor.core.designsystem.resources.account_kind_investment
 import app.velor.core.designsystem.resources.account_kind_other
 import app.velor.core.designsystem.resources.account_kind_savings_short
 import app.velor.core.domain.finance.model.AccountKind
+import app.velor.core.testing.ui.assertWhole
 import app.velor.core.testing.ui.awaitNode
 import app.velor.core.testing.ui.phoneUiTest
 import app.velor.core.testing.ui.setThemedContent

@@ -438,11 +438,6 @@ internal data class TransactionEditUiState(
 
     val hasMoreOptions get() = form.type != TransactionType.TRANSFER && !isAdjustment
 
-    val futureStaysPending
-        get() = dateInFuture && !isAdjustment && !firstInstallmentCountsAsPaid &&
-            !(offersSettledChoice && form.settled) &&
-            series.let { it == null || (it.thisOnly && payment == OccurrencePayment.PENDING) }
-
     val firstInstallmentPaysAhead get() = installmentStart?.canPayAhead == true
 
     fun withPaidAheadKept(from: TransactionEditUiState, tapped: Boolean): TransactionEditUiState {

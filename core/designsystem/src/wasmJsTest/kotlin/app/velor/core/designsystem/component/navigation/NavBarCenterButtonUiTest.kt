@@ -18,12 +18,12 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.navigationevent.DirectNavigationEventInput
 import androidx.navigationevent.NavigationEventDispatcher
 import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
-import app.velor.core.designsystem.assertWhole
 import app.velor.core.designsystem.component.flow.enums.FlowType
 import app.velor.core.designsystem.resources.Res
 import app.velor.core.designsystem.resources.flow_expense
 import app.velor.core.designsystem.resources.flow_income
 import app.velor.core.designsystem.resources.nav_action_transfer
+import app.velor.core.testing.ui.assertWhole
 import app.velor.core.testing.ui.awaitNode
 import app.velor.core.testing.ui.phoneUiTest
 import app.velor.core.testing.ui.setThemedContent

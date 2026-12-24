@@ -24,6 +24,9 @@ import app.velor.feature.transactions.presentation.ui.edit.viewmodel.EntryStatus
 import app.velor.feature.transactions.presentation.ui.edit.viewmodel.TransactionEditIntent
 import app.velor.feature.transactions.presentation.ui.edit.viewmodel.TransactionEditIntentReceiver
 import app.velor.feature.transactions.presentation.ui.edit.viewmodel.TransactionEditUiState
+import app.velor.feature.transactions.resources.Res
+import app.velor.feature.transactions.resources.tx_more
+import app.velor.feature.transactions.resources.tx_settled_expense
 import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.getString
 import kotlin.test.Test
@@ -79,6 +82,22 @@ class TransactionEditScreenUiTest {
         onNodeWithText(income).performClick()
 
         assertTrue(TransactionEditIntent.SetType(TransactionType.INCOME) in intents, "$intents")
+    }
+
+    @Test
+    fun todayOffersThePaidChip() = phoneUiTest {
+        show(state)
+
+        awaitNode(hasText(getString(Res.string.tx_settled_expense)))
+    }
+
+    @Test
+    fun aFutureDateHasNoPaidChip() = phoneUiTest {
+        val paid = getString(Res.string.tx_settled_expense)
+        show(state.copy(form = state.form.copy(date = LocalDate(2026, 12, 27))))
+        awaitNode(hasText(getString(Res.string.tx_more)))
+
+        onNodeWithText(paid).assertDoesNotExist()
     }
 
     private suspend fun SkikoComposeUiTest.show(uiState: TransactionEditUiState) {

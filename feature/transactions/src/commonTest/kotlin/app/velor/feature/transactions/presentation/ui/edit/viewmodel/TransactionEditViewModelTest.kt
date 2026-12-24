@@ -1600,54 +1600,53 @@ class TransactionEditViewModelTest : BaseTest() {
     }
 
     @Test
-    fun `GIVEN a new future entry WHEN single or monthly THEN it stays pending and today it does not`() {
+    fun `GIVEN a new future entry WHEN single or monthly THEN the paid choice goes away and today it is there`() {
         listOf(EntryRepeat.None, EntryRepeat.Monthly).forEach { repeat ->
             val vm = viewModel()
             vm.setRepeat(repeat)
-            assertFalse(vm.uiState.value.futureStaysPending)
+            assertTrue(vm.uiState.value.offersSettledChoice)
 
             vm.setDate(TEST_TODAY.plus(3, DateTimeUnit.DAY))
 
-            assertTrue(vm.uiState.value.futureStaysPending)
+            assertFalse(vm.uiState.value.offersSettledChoice)
         }
     }
 
     @Test
-    fun `GIVEN future installments WHEN paid ahead THEN they no longer stay pending`() {
+    fun `GIVEN future installments WHEN paid ahead THEN the paid choice stays`() {
         val vm = viewModel()
         vm.fill("10000", EntryRepeat.Installments)
         vm.setDate(TEST_TODAY.plus(3, DateTimeUnit.DAY))
         assertTrue(vm.uiState.value.firstInstallmentPaysAhead)
-        assertTrue(vm.uiState.value.futureStaysPending)
+        assertTrue(vm.uiState.value.offersSettledChoice)
 
         vm.setSettled(true)
 
         assertTrue(vm.uiState.value.form.settled)
-        assertFalse(vm.uiState.value.futureStaysPending)
+        assertTrue(vm.uiState.value.offersSettledChoice)
     }
 
     @Test
-    fun `GIVEN only this occurrence WHEN it is in the future THEN only a pending one stays pending`() = runTest {
+    fun `GIVEN only this occurrence WHEN it is in the future THEN only a paid one offers the paid choice`() = runTest {
         seedWithPaid()
         val pending = viewModel(key("p2", SeriesEditScope.THIS_ONLY))
         pending.setDate(TEST_TODAY.plus(10, DateTimeUnit.DAY))
-        assertTrue(pending.uiState.value.futureStaysPending)
+        assertFalse(pending.uiState.value.offersSettledChoice)
 
         val paid = viewModel(key("p1", SeriesEditScope.THIS_ONLY))
         paid.setDate(TEST_TODAY.plus(10, DateTimeUnit.DAY))
-        assertFalse(paid.uiState.value.futureStaysPending)
+        assertTrue(paid.uiState.value.offersSettledChoice)
     }
 
     @Test
-    fun `GIVEN this and the next WHEN the occurrence is in the future THEN nothing is said about staying pending`() =
-        runTest {
-            seedWithPaid()
+    fun `GIVEN this and the next WHEN the occurrence is in the future THEN no paid choice is offered`() = runTest {
+        seedWithPaid()
 
-            val vm = viewModel(key("p3", SeriesEditScope.THIS_AND_NEXT))
+        val vm = viewModel(key("p3", SeriesEditScope.THIS_AND_NEXT))
 
-            assertTrue(vm.uiState.value.dateInFuture)
-            assertFalse(vm.uiState.value.futureStaysPending)
-        }
+        assertTrue(vm.uiState.value.dateInFuture)
+        assertFalse(vm.uiState.value.offersSettledChoice)
+    }
 
     @Test
     fun `GIVEN only a choice from the options WHEN closing THEN it asks before discarding`() {

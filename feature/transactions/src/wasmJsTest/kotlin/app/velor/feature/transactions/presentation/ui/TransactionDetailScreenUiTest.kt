@@ -21,6 +21,7 @@ import app.velor.core.designsystem.component.ledger.LedgerEntryStatus
 import app.velor.core.designsystem.component.toast.ToastState
 import app.velor.core.designsystem.composition.LocalToastState
 import app.velor.core.designsystem.resources.bottom_sheet_close
+import app.velor.core.testing.ui.assertWhole
 import app.velor.core.testing.ui.awaitNode
 import app.velor.core.testing.ui.phoneUiTest
 import app.velor.core.testing.ui.setThemedContent
@@ -34,6 +35,8 @@ import app.velor.feature.transactions.resources.Res
 import app.velor.feature.transactions.resources.detail_account
 import app.velor.feature.transactions.resources.detail_date
 import app.velor.feature.transactions.resources.detail_delete
+import app.velor.feature.transactions.resources.detail_duplicate
+import app.velor.feature.transactions.resources.detail_edit
 import app.velor.feature.transactions.resources.detail_repetition
 import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.getString
@@ -130,6 +133,27 @@ class TransactionDetailScreenUiTest {
         waitForIdle()
         assertTrue(TransactionDetailIntent.Delete !in intents, "$intents")
         assertNull(toasts.current)
+    }
+
+    @Test
+    fun theThreeActionsShareARowWithTheirWholeText() = assertActionsInOneRow(fontScale = 1f)
+
+    @Test
+    fun theThreeActionsShareARowWithLargeText() = assertActionsInOneRow(fontScale = 1.5f)
+
+    private fun assertActionsInOneRow(fontScale: Float) = phoneUiTest(fontScale = fontScale) {
+        show(state)
+        val labels = listOf(Res.string.detail_edit, Res.string.detail_duplicate, Res.string.detail_delete)
+            .map { getString(it) }
+        labels.forEach { awaitNode(hasText(it)) }
+
+        val buttons = labels.map { onNodeWithText(it).fetchSemanticsNode().boundsInRoot }
+
+        assertEquals(1, buttons.map { it.top to it.bottom }.distinct().size, "$buttons")
+        labels.forEach {
+            onNodeWithText(it).assertWhole()
+            onNodeWithText(it, useUnmergedTree = true).assertWhole()
+        }
     }
 
     @Test
