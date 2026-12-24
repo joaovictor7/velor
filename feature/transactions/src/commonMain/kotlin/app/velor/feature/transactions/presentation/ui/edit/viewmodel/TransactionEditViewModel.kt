@@ -518,11 +518,11 @@ internal class TransactionEditViewModel(
             asyncTaskUtils.runAsyncTask(
                 onError = { _uiState.update { it.copy(status = EntryStatus.Failed) } },
             ) {
-                val accountList = accounts.observeAll().first()
-                val categoryList = categories.observeAll().first()
                 asyncTaskUtils.runAsyncTask {
                     categoryUses = categoryUseCounts(observeLedger().first().transactions)
                 }
+                val accountList = accounts.observeAll().first()
+                val categoryList = categories.observeAll().first()
                 applyLists(accountList, categoryList)
                 val today = clock.today()
                 val sourceId = key.transactionId ?: key.duplicateOfId

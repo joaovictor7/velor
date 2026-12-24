@@ -47,6 +47,8 @@ import app.velor.core.designsystem.component.segmented.SegmentedControl
 import app.velor.core.designsystem.component.flow.color
 import app.velor.core.designsystem.component.flow.icon
 import app.velor.core.designsystem.component.segmented.SegmentedOption
+import app.velor.core.designsystem.component.skeleton.LedgerRowSkeleton
+import app.velor.core.designsystem.component.skeleton.Skeleton
 import app.velor.core.designsystem.component.text.Text
 import app.velor.core.designsystem.component.text.enums.TextVariant
 import app.velor.core.designsystem.component.textfield.TextField
@@ -241,7 +243,11 @@ internal fun TransactionEditScreen(
                     Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.md)) {
                         if (ready && compactHeight && showKeypad) keypad(Modifier.keepOpenOnTouch())
                         when (uiState.status) {
-                            EntryStatus.Loading -> Unit
+                            EntryStatus.Loading -> Skeleton(
+                                loading = true,
+                                placeholder = { Column { repeat(3) { LedgerRowSkeleton(index = it) } } },
+                                content = {},
+                            )
                             EntryStatus.Ready -> EntryBody(
                                 uiState = uiState,
                                 quickPreview = quickPreview,

@@ -49,6 +49,7 @@ import app.velor.feature.transactions.presentation.testTransaction
 import app.velor.feature.transactions.domain.quickentry.GetQuickEntryContextUseCase
 import app.velor.feature.transactions.domain.quickentry.InterpretQuickEntryUseCase
 import dev.mokkery.MockMode
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import dev.mokkery.mock
 import kotlinx.coroutines.flow.Flow
@@ -96,6 +97,7 @@ class TransactionEditViewModelTest : BaseTest() {
         accounts: FinancialAccountRepository = this.accounts,
         categories: FakeCategoryRepository = this.categories,
         institutions: FakeInstitutionRepository = this.institutions,
+        awaitFirstSync: suspend (Long) -> Unit = {},
     ) = TransactionEditViewModel(
         key = key,
         analyticSender = analyticSender,
@@ -107,6 +109,7 @@ class TransactionEditViewModelTest : BaseTest() {
             FakeLedgerReadingRepository(accounts, transactions),
             clock,
             Dispatchers.Unconfined,
+            awaitFirstSync = awaitFirstSync,
         ),
         seriesRepository = seriesRepository,
         saveTransaction = SaveTransactionUseCase(transactions, accounts, categories, clock),
@@ -130,6 +133,25 @@ class TransactionEditViewModelTest : BaseTest() {
 
     private fun TransactionEditViewModel.type(digits: String) =
         digits.forEach { pressAmountKey(AmountKey.Digits("$it")) }
+
+    @Test
+    fun `GIVEN the first sync running WHEN a new entry opens THEN it waits and opens with the accounts that came`() =
+        runTest {
+            val arriving = FakeFinancialAccountRepository(emptyList())
+            val firstSync = CompletableDeferred<Unit>()
+            val vm = viewModel(accounts = arriving, awaitFirstSync = { firstSync.await() })
+
+            assertEquals(EntryStatus.Loading, vm.uiState.value.status)
+
+            arriving.upsert(testAccount("a", "Alfa"))
+
+            assertEquals(EntryStatus.Loading, vm.uiState.value.status)
+
+            firstSync.complete(Unit)
+
+            assertEquals(EntryStatus.Ready, vm.uiState.value.status)
+            assertEquals("a", vm.uiState.value.form.accountId)
+        }
 
     @Test
     fun `GIVEN a new entry WHEN opened THEN it starts today as paid on the first active account`() {

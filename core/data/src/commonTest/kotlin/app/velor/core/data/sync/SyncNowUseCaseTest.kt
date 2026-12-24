@@ -201,6 +201,38 @@ class SyncNowUseCaseTest {
     }
 
     @Test
+    fun `GIVEN no call yet WHEN calls end THEN the finished generation is the one at the moment of each exit`() =
+        runTest {
+            assertNull(device.engine.finishedGeneration.value)
+
+            device.online = false
+            device.sync()
+
+            assertEquals(1L, device.engine.finishedGeneration.value)
+
+            device.online = true
+            remote.onPull = { device.generation.value = 2L }
+            device.sync()
+
+            assertEquals(2L, device.engine.finishedGeneration.value)
+        }
+
+    @Test
+    fun `GIVEN a run that is cancelled WHEN it ends THEN its generation counts as finished`() = runTest {
+        val never = CompletableDeferred<Unit>()
+        remote.onPull = { never.await() }
+        val run = launch { device.sync() }
+        runCurrent()
+
+        assertNull(device.engine.finishedGeneration.value)
+
+        run.cancel()
+        runCurrent()
+
+        assertEquals(1L, device.engine.finishedGeneration.value)
+    }
+
+    @Test
     fun aCallThatJoinsARunningOneIsNotCutByTheInternetDropping() = runTest {
         store.accounts.save(account("a"))
         val release = CompletableDeferred<Unit>()

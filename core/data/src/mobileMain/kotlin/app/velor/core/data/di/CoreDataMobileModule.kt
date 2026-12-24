@@ -40,6 +40,7 @@ import app.velor.core.domain.finance.repository.SyncLocalStore
 import app.velor.core.domain.finance.repository.TransactionSeriesRepository
 import app.velor.core.domain.finance.sync.SyncRemote
 import app.velor.core.domain.finance.sync.SyncTrigger
+import app.velor.core.domain.finance.usecase.AwaitFirstSyncUseCase
 import app.velor.core.domain.finance.usecase.ObserveSyncStatusUseCase
 import app.velor.core.domain.finance.usecase.ObserveUnsentCategoriesUseCase
 import app.velor.core.domain.finance.usecase.SyncNowUseCase
@@ -101,6 +102,15 @@ internal val coreDataMobileModule = module {
 
     factoryOf(::SeedDefaultCategoriesUseCase)
     single {
+        AwaitFirstSyncUseCase(
+            auth = get(),
+            store = get(),
+            finishedGeneration = get<SyncNowUseCase>().finishedGeneration,
+            connectivity = get<NetworkProvider>().observeConnection(),
+        )
+    }
+    single {
+        val awaitFirstSync = get<AwaitFirstSyncUseCase>()
         ObserveLedgerUseCase(
             readings = get(),
             clock = get(),
@@ -108,6 +118,7 @@ internal val coreDataMobileModule = module {
             generation = get<FinanceStorage>().generation,
             principalCurrency = get<PrincipalCurrencyRepository>().observe(),
             refusedIds = get<SyncNowUseCase>().refusedIds,
+            awaitFirstSync = { awaitFirstSync(it) },
         )
     }
     single { RecordLastAccessUseCase(get(), get(), get(), get<DispatcherProvider>().default) }
@@ -148,6 +159,7 @@ internal val coreDataMobileModule = module {
             clock = get(),
             ids = get(),
             isOnline = { network.internetIsConnected },
+            generation = get<FinanceStorage>().generation,
             completeOccurrences = { completeOccurrences() },
         )
     }
