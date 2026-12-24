@@ -11,6 +11,7 @@ private val SERVER_ERRORS = 500..599
 
 internal fun ApiError.toAuthError(): AuthError = when (this) {
     is ApiError.Network -> AuthError.Network()
+    is ApiError.ServerUnreachable -> AuthError.ServiceUnavailable()
     is ApiError.EndpointNotConfigured -> AuthError.EndpointNotConfigured()
     is ApiError.Server -> serverToAuthError()
     is ApiError.Unknown -> AuthError.Unknown(this)

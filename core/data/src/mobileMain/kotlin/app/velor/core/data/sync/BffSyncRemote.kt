@@ -65,6 +65,7 @@ internal class BffSyncRemote(
 
     private fun ApiError.toSyncException(): SyncRemoteException = when (this) {
         is ApiError.Network -> SyncRemoteException.Network()
+        is ApiError.ServerUnreachable -> SyncRemoteException.ServerFailure("Server did not answer")
         is ApiError.Server -> toSyncException()
         is ApiError.EndpointNotConfigured -> SyncRemoteException.ServerFailure("Endpoint not configured")
         is ApiError.Unknown -> SyncRemoteException.ServerFailure("Unexpected failure")

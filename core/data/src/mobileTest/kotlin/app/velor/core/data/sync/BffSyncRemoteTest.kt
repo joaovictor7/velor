@@ -16,9 +16,11 @@ import app.velor.core.domain.finance.model.TransactionType
 import app.velor.core.domain.finance.sync.PreferenceChange
 import app.velor.core.domain.finance.sync.SyncChange
 import app.velor.core.domain.finance.sync.SyncItemStatus
+import app.velor.core.domain.finance.sync.SyncPhase
 import app.velor.core.domain.finance.sync.SyncPush
 import app.velor.core.domain.finance.sync.SyncRemoteException
 import app.velor.core.domain.finance.sync.SyncTable
+import app.velor.core.domain.finance.usecase.ObserveSyncStatusUseCase
 import app.velor.core.domain.finance.usecase.SyncNowUseCase
 import app.velor.core.domain.finance.usecase.SyncOutcome
 import app.velor.core.domain.model.bff.BffOverrideResult
@@ -98,7 +100,10 @@ class BffSyncRemoteTest {
         override suspend fun getIdToken(forceRefresh: Boolean, rejectedToken: String?) = "id-token"
     }
 
-    private class Setup(handler: suspend MockRequestHandleScope.(HttpRequestData) -> HttpResponseData) {
+    private class Setup(
+        private val online: Boolean = true,
+        handler: suspend MockRequestHandleScope.(HttpRequestData) -> HttpResponseData,
+    ) {
         val requests = mutableListOf<HttpRequestData>()
         val sessionEvents = SessionEvents()
         private val engine = MockEngine { request ->
@@ -117,7 +122,7 @@ class BffSyncRemoteTest {
             client = BffClient(builder, Endpoint, Token, sessionEvents, Config, NoAppCheckTokenProvider),
             apiCallUtils = ApiCallUtils(dispatchers),
             apiHandlerUtils = ApiHandlerUtils(object : NetworkProvider {
-                override val internetIsConnected = true
+                override val internetIsConnected = online
             }),
         )
     }
@@ -440,14 +445,41 @@ class BffSyncRemoteTest {
     }
 
     @Test
-    fun `a network failure and a timeout are network failures`() = runTest {
-        val down = Setup { throw IOException("down") }
-        val slow = Setup { throw HttpRequestTimeoutException("http://bff.test", 20_000) }
+    fun `a network failure and a timeout without internet are network failures`() = runTest {
+        val down = Setup(online = false) { throw IOException("down") }
+        val slow = Setup(online = false) { throw HttpRequestTimeoutException("http://bff.test", 20_000) }
 
         assertIs<SyncRemoteException.Network>(assertFailsWith<SyncRemoteException> { down.remote.pull(null, 10) })
         assertIs<SyncRemoteException.Network>(
             assertFailsWith<SyncRemoteException> { slow.remote.push(SyncPush(), "k") },
         )
+    }
+
+    @Test
+    fun `a network failure and a timeout with internet are server failures`() = runTest {
+        val down = Setup { throw IOException("down") }
+        val slow = Setup { throw HttpRequestTimeoutException("http://bff.test", 20_000) }
+
+        assertFailsWith<SyncRemoteException.ServerFailure> { down.remote.pull(null, 10) }
+        assertFailsWith<SyncRemoteException.ServerFailure> { slow.remote.push(SyncPush(), "k") }
+    }
+
+    @Test
+    fun `an unreachable server leaves the synchronization failed`() = runTest {
+        val setup = Setup { throw IOException("down") }
+        val store = FakeSyncLocalStore("user-1")
+        store.categories.save(category)
+        val clock = FakeFinanceClock(now = at(1_000_000))
+        val engine = SyncNowUseCase(
+            store, setup.remote, FakePrincipalCurrencySync("user-1"), clock, PrefixedIds("device"), { true },
+        ) {}
+        val status = ObserveSyncStatusUseCase(FakeAuth(verifiedUser()), store, engine, clock, flowOf(true))
+
+        val outcome = engine()
+
+        assertEquals(SyncOutcome.ServerError, outcome)
+        assertEquals(SyncNowUseCase.CODE_SERVER, store.readState().lastErrorCode)
+        assertEquals(SyncPhase.Failed, status.observe().first().phase)
     }
 
     @Test

@@ -23,6 +23,16 @@ class AuthErrorMapperTest {
     }
 
     @Test
+    fun `a server that does not answer means the service is unavailable`() {
+        assertIs<AuthError.ServiceUnavailable>(ApiError.ServerUnreachable().toAuthError())
+    }
+
+    @Test
+    fun `no internet is a network error`() {
+        assertIs<AuthError.Network>(ApiError.Network().toAuthError())
+    }
+
+    @Test
     fun `server error with another code stays unknown`() {
         assertIs<AuthError.Unknown>(map(500, ApiErrorCode.INTERNAL))
     }
