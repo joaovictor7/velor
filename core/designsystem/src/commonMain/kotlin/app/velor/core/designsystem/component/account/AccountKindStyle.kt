@@ -5,11 +5,14 @@ import app.velor.core.designsystem.resources.Res
 import app.velor.core.designsystem.resources.account_kind_benefit
 import app.velor.core.designsystem.resources.account_kind_cash
 import app.velor.core.designsystem.resources.account_kind_checking
+import app.velor.core.designsystem.resources.account_kind_checking_short
 import app.velor.core.designsystem.resources.account_kind_crypto
 import app.velor.core.designsystem.resources.account_kind_international
+import app.velor.core.designsystem.resources.account_kind_international_short
 import app.velor.core.designsystem.resources.account_kind_investment
 import app.velor.core.designsystem.resources.account_kind_other
 import app.velor.core.designsystem.resources.account_kind_savings
+import app.velor.core.designsystem.resources.account_kind_savings_short
 import app.velor.core.designsystem.resources.ic_account_benefit
 import app.velor.core.designsystem.resources.ic_account_cash
 import app.velor.core.designsystem.resources.ic_account_checking
@@ -47,3 +50,12 @@ fun AccountKind.label(): String = stringResource(
         AccountKind.OTHER -> Res.string.account_kind_other
     },
 )
+
+/** [label] for where a "Type" title is already above it: "Corrente" instead of "Conta corrente". */
+@Composable
+fun AccountKind.shortLabel(): String = when (this) {
+    AccountKind.CHECKING -> stringResource(Res.string.account_kind_checking_short)
+    AccountKind.SAVINGS -> stringResource(Res.string.account_kind_savings_short)
+    AccountKind.INTERNATIONAL -> stringResource(Res.string.account_kind_international_short)
+    else -> label()
+}
