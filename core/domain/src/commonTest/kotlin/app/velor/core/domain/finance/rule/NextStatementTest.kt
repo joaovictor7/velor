@@ -7,7 +7,6 @@ import app.velor.core.domain.finance.model.Category
 import app.velor.core.domain.finance.model.CategoryFlow
 import app.velor.core.domain.finance.model.FinanceError
 import app.velor.core.domain.finance.model.FinanceResult
-import app.velor.core.domain.finance.model.FinancialAccount
 import app.velor.core.domain.finance.model.FinancialTransaction
 import app.velor.core.domain.finance.model.SeriesKind
 import app.velor.core.domain.finance.model.TransactionStatus
@@ -22,7 +21,6 @@ import kotlinx.datetime.yearMonth
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
-import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class NextStatementTest {
@@ -51,16 +49,6 @@ class NextStatementTest {
 
     private fun ledger(today: LocalDate, vararg items: FinancialTransaction) =
         Ledger(listOf(card, plain, usd, hidden), items.toList(), today)
-
-    private fun plan(
-        parcels: List<FinancialTransaction>,
-        targetId: String,
-        direction: StatementDirection,
-        target: FinancialAccount? = card,
-    ) = planStatementMove(
-        series(kind = SeriesKind.INSTALLMENT, installments = parcels.size, startDate = parcels.first().date),
-        parcels, targetId, direction, target, NOW,
-    )
 
     private fun FinanceResult<SeriesWrite>.upserts() = (this as FinanceResult.Success).value.upserts
 
@@ -328,95 +316,6 @@ class NextStatementTest {
     }
 
     @Test
-    fun `GIVEN plain installments WHEN marking from the second THEN dates stay and the rest follows`() {
-        val parcels = listOf(
-            parcel(1, LocalDate(2026, 11, 20), marked = false),
-            parcel(2, LocalDate(2026, 12, 20), marked = false),
-            parcel(3, LocalDate(2027, 1, 20), marked = false),
-        )
-
-        val written = plan(parcels, "p2", StatementDirection.NEXT).upserts()
-
-        assertEquals(listOf("p2", "p3"), written.map { it.id })
-        assertEquals(parcels.drop(1).map { it.date }, written.map { it.date })
-        assertTrue(written.all { it.onNextStatement })
-    }
-
-    @Test
-    fun `GIVEN marked installments WHEN turning off in the middle THEN it is blocked by the previous one`() {
-        val parcels = (1..3).map { parcel(it, LocalDate(2026, 3 + it, 20)) }
-
-        val blocked = plan(parcels, "p2", StatementDirection.PREVIOUS)
-        val allowed = plan(parcels, "p1", StatementDirection.PREVIOUS)
-
-        assertEquals(FinanceError.StatementMoveBlocked, (blocked as FinanceResult.Failure).error)
-        assertEquals(listOf("p1", "p2", "p3"), allowed.upserts().map { it.id })
-        assertTrue(allowed.upserts().none { it.onNextStatement })
-    }
-
-    @Test
-    fun `GIVEN a target already in the wanted state WHEN moving THEN it is blocked`() {
-        val parcels = (1..2).map { parcel(it, LocalDate(2026, 3 + it, 20), marked = false) }
-
-        val result = plan(parcels, "p1", StatementDirection.PREVIOUS)
-
-        assertEquals(FinanceError.StatementMoveBlocked, (result as FinanceResult.Failure).error)
-    }
-
-    @Test
-    fun `GIVEN an installment paid by hand WHEN turning the mark on THEN the payment stays`() {
-        val parcels = listOf(
-            parcel(1, LocalDate(2026, 3, 20), marked = false, settled = true),
-            parcel(2, LocalDate(2026, 4, 20), marked = false, settled = true),
-        )
-
-        val written = plan(parcels, "p2", StatementDirection.NEXT).upserts()
-
-        assertEquals(LocalDate(2026, 4, 20), written.single().date)
-        assertTrue(written.single().settled)
-    }
-
-    @Test
-    fun `GIVEN an account without a statement WHEN moving THEN only turning the mark off is allowed`() {
-        val parcels = (1..2).map { parcel(it, LocalDate(2026, 3 + it, 20)) }
-        val unmarked = parcels.map { it.copy(onNextStatement = false) }
-
-        val on = plan(unmarked, "p2", StatementDirection.NEXT, target = plain)
-        val off = plan(parcels, "p1", StatementDirection.PREVIOUS, target = plain)
-
-        assertEquals(FinanceError.StatementNotEnabled, (on as FinanceResult.Failure).error)
-        assertTrue(off is FinanceResult.Success)
-    }
-
-    @Test
-    fun `GIVEN installments around the start of the statement WHEN moving THEN the month before it is refused both ways`() {
-        val early = account("a", settleInstallmentsFrom = LocalDate(2026, 2, 1))
-        val before = listOf(parcel(1, LocalDate(2026, 1, 20)), parcel(2, LocalDate(2026, 2, 20)))
-        val earlier = listOf(parcel(1, LocalDate(2025, 12, 20), marked = false))
-
-        assertEquals(
-            FinanceError.StatementMoveBlocked,
-            (plan(before, "p1", StatementDirection.PREVIOUS, early) as FinanceResult.Failure).error,
-        )
-        assertEquals(
-            FinanceError.StatementMoveBlocked,
-            (plan(earlier, "p1", StatementDirection.NEXT, early) as FinanceResult.Failure).error,
-        )
-    }
-
-    @Test
-    fun `GIVEN marked and plain installments WHEN asking the availability THEN each arrow matches the move`() {
-        val parcels = listOf(parcel(1, LocalDate(2026, 3, 20), marked = false), parcel(2, LocalDate(2026, 4, 20)))
-        val series = series(kind = SeriesKind.INSTALLMENT, installments = 2, startDate = parcels.first().date)
-
-        val first = statementMoveAvailability(series, parcels, "p1", card, NOW)
-        val second = statementMoveAvailability(series, parcels, "p2", card, NOW)
-
-        assertEquals(StatementMoveAvailability(canGoBack = false, canGoForward = true), first)
-        assertEquals(StatementMoveAvailability(canGoBack = true, canGoForward = false), second)
-    }
-
-    @Test
     fun `GIVEN a marked installment WHEN editing only this with a new date THEN the mark stays`() {
         val parcels = listOf(parcel(1, LocalDate(2026, 3, 20)), parcel(2, LocalDate(2026, 4, 20)))
         val edit = OccurrenceEdit(date = LocalDate(2026, 3, 25))
@@ -478,94 +377,6 @@ class NextStatementTest {
     }
 
     @Test
-    fun `GIVEN a later installment WHEN moving it THEN the series itself is not written`() {
-        val parcels = listOf(
-            parcel(1, LocalDate(2026, 8, 10), marked = false),
-            parcel(2, LocalDate(2026, 9, 10), marked = false),
-        )
-
-        val write = (plan(parcels, "p2", StatementDirection.NEXT) as FinanceResult.Success).value
-
-        assertNull(write.series)
-    }
-
-    @Test
-    fun `GIVEN a monthly series WHEN moving THEN it fails with invalid series link`() {
-        val result = planStatementMove(
-            series = series(kind = SeriesKind.MONTHLY),
-            transactions = emptyList(),
-            targetId = "x",
-            direction = StatementDirection.NEXT,
-            account = card,
-            now = NOW,
-        )
-
-        assertEquals(FinanceError.InvalidSeriesLink, (result as FinanceResult.Failure).error)
-    }
-
-    @Test
-    fun `GIVEN an installment right at the start of the statement WHEN moving forward THEN it is allowed`() {
-        val parcels = listOf(parcel(1, LocalDate(2026, 1, 10), marked = false))
-
-        val moved = plan(parcels, "p1", StatementDirection.NEXT).upserts().single()
-
-        assertTrue(moved.onNextStatement)
-        assertEquals(LocalDate(2026, 1, 10), moved.date)
-    }
-
-    @Test
-    fun `GIVEN installments taken off the statement WHEN turning the mark off THEN only the chosen one joins it`() {
-        val parcels = listOf(
-            parcel(1, LocalDate(2026, 8, 10)).copy(autoSettle = false),
-            parcel(2, LocalDate(2026, 9, 10)).copy(autoSettle = false),
-        )
-
-        val moved = plan(parcels, "p1", StatementDirection.PREVIOUS).upserts()
-
-        assertEquals(listOf(true, false), moved.map { it.autoSettle })
-    }
-
-    @Test
-    fun `GIVEN an installment paid by hand and off the statement WHEN turning the mark off THEN it does not join`() {
-        val paid = parcel(1, LocalDate(2026, 8, 10), settled = true).copy(autoSettle = false)
-
-        val moved = plan(listOf(paid), "p1", StatementDirection.PREVIOUS).upserts().single()
-
-        assertFalse(moved.autoSettle)
-        assertEquals(LocalDate(2026, 8, 10), moved.date)
-        assertTrue(moved.settled)
-    }
-
-    @Test
-    fun `GIVEN the first installment before the statement starts WHEN turning the mark off THEN it is blocked`() {
-        val start = parcel(1, LocalDate(2026, 1, 10))
-        val before = parcel(1, LocalDate(2025, 12, 20))
-
-        val atStart = plan(listOf(start), "p1", StatementDirection.PREVIOUS).upserts().single()
-        val earlier = plan(listOf(before), "p1", StatementDirection.PREVIOUS)
-
-        assertFalse(atStart.onNextStatement)
-        assertEquals(TransactionStatus.ON_STATEMENT, ledger(TODAY, atStart).status(atStart))
-        assertEquals(FinanceError.StatementMoveBlocked, (earlier as FinanceResult.Failure).error)
-    }
-
-    @Test
-    fun `GIVEN accounts with and without a statement WHEN asking the availability THEN the arrows follow the mark`() {
-        val marked = parcel(1, LocalDate(2026, 3, 20), accountId = "plain")
-        val unmarked = parcel(1, LocalDate(2026, 3, 20), marked = false, accountId = "plain")
-        val series = series(kind = SeriesKind.INSTALLMENT, installments = 1, startDate = marked.date)
-
-        assertEquals(
-            StatementMoveAvailability(canGoBack = true, canGoForward = false),
-            statementMoveAvailability(series, listOf(marked), "p1", plain, NOW),
-        )
-        assertEquals(
-            StatementMoveAvailability(canGoBack = false, canGoForward = false),
-            statementMoveAvailability(series, listOf(unmarked), "p1", plain, NOW),
-        )
-    }
-
-    @Test
     fun `GIVEN marked and plain pending items WHEN listing what to resolve THEN the order follows the due date`() {
         val marked = parcel(1, LocalDate(2026, 12, 20)).copy(autoSettle = false)
         val plainPending = transaction("t", date = LocalDate(2027, 1, 10), accountId = "a", settled = false)
@@ -573,47 +384,6 @@ class NextStatementTest {
         val items = ledger(LocalDate(2027, 1, 15), marked, plainPending).toResolve()
 
         assertEquals(listOf("t", "p1"), items.map { it.id })
-    }
-
-    @Test
-    fun `GIVEN installments on the statement WHEN marking from the second THEN the started months stay on it`() {
-        val parcels = listOf(
-            parcel(1, LocalDate(2026, 3, 20), marked = false),
-            parcel(2, LocalDate(2026, 4, 20), marked = false),
-            parcel(3, LocalDate(2026, 6, 20), marked = false),
-            parcel(4, LocalDate(2026, 7, 20), marked = false),
-        )
-        val before = ledger(TODAY, *parcels.toTypedArray())
-
-        val written = plan(parcels, "p2", StatementDirection.NEXT).upserts()
-        val after = ledger(TODAY, parcels[0], *written.toTypedArray())
-
-        assertEquals(listOf("p2", "p3", "p4"), written.map { it.id })
-        assertTrue(written.none { it.settled })
-        assertEquals(-30_000L, before.balance("a"))
-        assertEquals(-20_000L, after.balance("a"))
-        assertTrue(after.isSettled(written[0]))
-        assertFalse(after.isSettled(written[1]))
-    }
-
-    @Test
-    fun `GIVEN an installment taken off the statement WHEN moving it forward THEN only it rejoins`() {
-        val parcels = listOf(
-            parcel(1, LocalDate(2026, 8, 10), marked = false).copy(autoSettle = false),
-            parcel(2, LocalDate(2026, 9, 10), marked = false).copy(autoSettle = false),
-        )
-
-        val moved = plan(parcels, "p1", StatementDirection.NEXT).upserts()
-
-        assertEquals(listOf(true, false), moved.map { it.autoSettle })
-    }
-
-    @Test
-    fun `GIVEN a marked installment off the statement WHEN asking if it follows the statement THEN it does not`() {
-        val item = parcel(1, LocalDate(2026, 8, 10)).copy(autoSettle = false)
-
-        assertFalse(followsStatement(card, item, paidByHand = false))
-        assertTrue(followsStatement(plain, item, paidByHand = false))
     }
 
     @Test

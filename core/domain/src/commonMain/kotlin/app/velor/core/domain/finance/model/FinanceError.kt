@@ -12,8 +12,6 @@ sealed interface FinanceError {
     data object UnexpectedCounterAmount : FinanceError
     data object InvalidSettleFrom : FinanceError
     data object InvalidStatementClosingDay : FinanceError
-    data object StatementNotEnabled : FinanceError
-    data object StatementMoveBlocked : FinanceError
     data object NextStatementNotAllowed : FinanceError
     data object InvalidInstitution : FinanceError
     data object ZeroAmount : FinanceError

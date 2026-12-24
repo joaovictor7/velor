@@ -27,7 +27,6 @@ import org.koin.core.qualifier.named
 import org.koin.dsl.module
 import app.velor.core.designsystem.resources.ledger_entry_adjustment
 import app.velor.core.designsystem.resources.ledger_entry_transfer
-import app.velor.core.designsystem.util.monthInSentenceText
 import app.velor.core.designsystem.resources.Res as DesignSystemRes
 
 val featureTransactionsModule = module {
@@ -84,11 +83,9 @@ val featureTransactionsModule = module {
             deleteSeries = get(),
             stopSeries = get(),
             undoSeries = get(),
-            moveInstallment = get(),
             messenger = ToastCenterMessenger(get()),
             clock = get(),
             ids = get(),
-            statementMonthName = ::monthInSentenceText,
             computation = get<DispatcherProvider>().default,
             asyncTaskUtils = AsyncTaskUtils(get(), TransactionDetailScreenAnalytic),
         )

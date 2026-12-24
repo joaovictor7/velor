@@ -6,7 +6,6 @@ import app.velor.core.domain.finance.model.SeriesKind
 import app.velor.core.domain.finance.model.TransactionSeries
 import app.velor.core.domain.finance.rule.SeriesScope
 import app.velor.core.domain.finance.usecase.DeleteSeriesOccurrenceUseCase
-import app.velor.core.domain.finance.usecase.MoveInstallmentStatementUseCase
 import app.velor.core.domain.finance.usecase.ObserveLedgerUseCase
 import app.velor.core.domain.finance.usecase.StopSeriesRepeatingUseCase
 import app.velor.core.domain.finance.usecase.UndoSeriesChangeUseCase
@@ -98,11 +97,9 @@ class TransactionDetailViewModelTest : BaseTest() {
         deleteSeries = DeleteSeriesOccurrenceUseCase(seriesRepository, transactions, accounts, clock),
         stopSeries = StopSeriesRepeatingUseCase(seriesRepository, transactions, accounts, clock),
         undoSeries = UndoSeriesChangeUseCase(seriesRepository, clock),
-        moveInstallment = MoveInstallmentStatementUseCase(seriesRepository, transactions, accounts, clock),
         messenger = messenger,
         clock = clock,
         ids = SequentialIdGenerator(),
-        statementMonthName = { month, withYear -> if (withYear) "$month+year" else month.toString() },
         computation = dispatcher,
         asyncTaskUtils = AsyncTaskUtils(analyticSender, TransactionDetailScreenAnalytic),
     )

@@ -41,19 +41,16 @@ import app.velor.core.designsystem.theme.VelorTheme
 import app.velor.core.designsystem.util.shortWeekdayName
 import app.velor.core.designsystem.util.DEFAULT_CURRENCY_CODE
 import app.velor.core.designsystem.util.formatMoney
-import app.velor.core.designsystem.component.statement.InstallmentInvoiceRow
 import app.velor.core.domain.finance.rule.EntryDue
 import app.velor.core.domain.finance.rule.EntryOutcome
 import app.velor.core.domain.finance.rule.EntryState
 import app.velor.core.domain.finance.rule.SeriesImpact
-import app.velor.core.domain.finance.rule.StatementDirection
 import app.velor.core.domain.finance.usecase.OverduePayment
 import app.velor.core.router.model.NavigationModel
 import app.velor.core.ui.interfaces.Intent
 import app.velor.core.ui.util.UiEventsObserver
 import app.velor.feature.transactions.presentation.mapper.detailStatuses
 import app.velor.feature.transactions.presentation.ui.detail.viewmodel.DetailStatus
-import app.velor.feature.transactions.presentation.ui.detail.viewmodel.StatementInvoice
 import app.velor.feature.transactions.presentation.ui.detail.viewmodel.TransactionDetailIntent
 import app.velor.feature.transactions.presentation.ui.detail.viewmodel.TransactionDetailIntentReceiver
 import app.velor.feature.transactions.presentation.ui.detail.viewmodel.TransactionDetailUiEvent
@@ -78,10 +75,6 @@ import app.velor.feature.transactions.resources.detail_not_found
 import app.velor.feature.transactions.resources.detail_on_statement_note
 import app.velor.feature.transactions.resources.detail_repetition
 import app.velor.feature.transactions.resources.detail_take_off_statement
-import app.velor.feature.transactions.resources.tx_invoice_last
-import app.velor.feature.transactions.resources.tx_invoice_next_together
-import app.velor.feature.transactions.resources.tx_invoice_outside
-import app.velor.feature.transactions.resources.tx_invoice_title
 import app.velor.feature.transactions.resources.tx_series_title_installment
 import app.velor.feature.transactions.resources.tx_series_title_monthly
 import app.velor.feature.transactions.resources.tx_series_title_yearly
@@ -116,7 +109,6 @@ import app.velor.core.designsystem.resources.money_hidden
 import app.velor.core.ui.resources.cancel
 import app.velor.core.ui.resources.try_again
 import app.velor.core.designsystem.util.dayMonthYearText
-import app.velor.core.designsystem.util.monthInSentence
 import app.velor.core.designsystem.resources.Res as DesignSystemRes
 import app.velor.core.ui.resources.Res as UiRes
 
@@ -171,7 +163,6 @@ internal fun TransactionDetailScreen(
                     canChangeSeries = uiState.canChangeSeries,
                     canStop = uiState.impact?.canStop == true,
                     outcome = uiState.outcome,
-                    invoice = uiState.invoice,
                     paidByHand = uiState.paidByHand,
                     busy = uiState.busy,
                     onExecuteIntent = onExecuteIntent,
@@ -248,7 +239,6 @@ private fun DetailContent(
     canChangeSeries: Boolean,
     canStop: Boolean,
     outcome: EntryOutcome?,
-    invoice: StatementInvoice?,
     paidByHand: Boolean,
     busy: Boolean,
     onExecuteIntent: (Intent<TransactionDetailIntentReceiver>) -> Unit,
@@ -357,7 +347,6 @@ private fun DetailContent(
                     },
                 )
             }
-            invoice?.let { InvoiceRow(invoice = it, onExecuteIntent = onExecuteIntent) }
         }
         Actions(
             entry = entry,
@@ -368,34 +357,6 @@ private fun DetailContent(
             onExecuteIntent = onExecuteIntent,
         )
     }
-}
-
-@Composable
-private fun InvoiceRow(
-    invoice: StatementInvoice,
-    onExecuteIntent: (Intent<TransactionDetailIntentReceiver>) -> Unit,
-) {
-    val month = monthInSentence(invoice.month, invoice.showYear)
-    InstallmentInvoiceRow(
-        title = if (invoice.followsStatement) {
-            stringResource(Res.string.tx_invoice_title, month)
-        } else {
-            stringResource(Res.string.tx_invoice_outside)
-        },
-        supportingText = stringResource(
-            if (invoice.lastInstallment) Res.string.tx_invoice_last else Res.string.tx_invoice_next_together,
-        ),
-        onPrevious = if (invoice.canGoBack) {
-            { onExecuteIntent(TransactionDetailIntent.MoveStatement(StatementDirection.PREVIOUS)) }
-        } else {
-            null
-        },
-        onNext = if (invoice.canGoForward) {
-            { onExecuteIntent(TransactionDetailIntent.MoveStatement(StatementDirection.NEXT)) }
-        } else {
-            null
-        },
-    )
 }
 
 @Composable

@@ -53,8 +53,6 @@ import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.YearMonth
 import kotlinx.datetime.daysUntil
-import org.jetbrains.compose.resources.getString
-import org.jetbrains.compose.resources.getStringArray
 import org.jetbrains.compose.resources.stringArrayResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -190,11 +188,6 @@ private fun dateArguments(date: LocalDate, monthName: String): Array<Any> = arra
 fun monthInSentence(month: YearMonth, showYear: Boolean = false): String {
     val name = stringArrayResource(Res.array.month_in_sentence).getOrNull(month.month.ordinal).orEmpty()
     return if (showYear) stringResource(Res.string.month_with_year, name, month.year) else name
-}
-
-suspend fun monthInSentenceText(month: YearMonth, showYear: Boolean = false): String {
-    val name = getStringArray(Res.array.month_in_sentence)[month.month.ordinal]
-    return if (showYear) getString(Res.string.month_with_year, name, month.year) else name
 }
 
 /** A month name that is not inside a sentence ([fullMonthName]) with the year. */
