@@ -48,10 +48,19 @@ class LedgerSupportLineSplitTest {
     }
 
     @Test
-    fun `GIVEN almost no width WHEN splitting THEN the category keeps its minimum`() {
-        val split = splitSupportLine(10, 8, repetition, listOf(account), category)
+    fun `GIVEN almost no width and no repetition WHEN splitting THEN the names keep their minimums`() {
+        val split = splitSupportLine(10, 8, null, listOf(account), category)
 
         assertEquals(listOf(40), split.accounts)
+        assertEquals(56, split.category)
+    }
+
+    @Test
+    fun `GIVEN the minimums do not fit WHEN there is a repetition THEN the names give up more so it stays whole`() {
+        val split = splitSupportLine(120, 8, repetition, listOf(account), category)
+
+        assertTrue(split.compactRepetition)
+        assertEquals(listOf(16), split.accounts)
         assertEquals(56, split.category)
     }
 

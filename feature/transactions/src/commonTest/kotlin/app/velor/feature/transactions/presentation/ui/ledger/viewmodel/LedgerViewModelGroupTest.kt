@@ -83,7 +83,7 @@ class LedgerViewModelGroupTest : BaseTest() {
         .filterIsInstance<LedgerListItem.GroupEntry>().map { it.entry.id }
 
     @Test
-    fun `GIVEN marked installments WHEN opening the month they count in THEN the group comes first with its total`() =
+    fun `GIVEN marked installments WHEN opening the month they count in THEN the group is listed with its total`() =
         runTest {
             val viewModel = viewModel()
 
@@ -126,16 +126,17 @@ class LedgerViewModelGroupTest : BaseTest() {
     }
 
     @Test
-    fun `GIVEN the current month with a group WHEN opening THEN the group precedes the days and today stays one`() =
+    fun `GIVEN the current month with a group WHEN opening THEN the group follows the first day and today stays one`() =
         runTest {
             val viewModel = viewModel()
 
             val items = viewModel.uiState.value.items
             assertEquals(listOf("may"), viewModel.groupIds())
-            assertTrue(items.first() is LedgerListItem.GroupHeader)
             assertEquals(1, items.count { it is LedgerListItem.DayHeader && it.today })
-            val firstDay = items.indexOfFirst { it is LedgerListItem.DayHeader }
-            assertTrue(firstDay > items.indexOfLast { it is LedgerListItem.GroupEntry })
+            val header = items.indexOfFirst { it is LedgerListItem.GroupHeader }
+            assertTrue(header > items.indexOfLast { it is LedgerListItem.DayHeader })
+            assertTrue(header > items.indexOfLast { it is LedgerListItem.Entry })
+            assertTrue(items.last() is LedgerListItem.GroupEntry)
         }
 
     @Test

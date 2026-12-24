@@ -6,7 +6,8 @@ internal class SupportLineSplit(val compactRepetition: Boolean, val accounts: Li
 
 /**
  * Shares [available] width on the support line when it does not fit: the repetition drops its bar first, then the
- * [accounts] shrink down to their minimum, and only then the category, which never goes below its minimum.
+ * [accounts] shrink down to their minimum, and only then the category, down to its own. With a [repetition] that
+ * still does not fit, the names give up their minimums too, so that it stays whole.
  * [fixed] is the width of everything that does not shrink, gaps included.
  */
 internal fun splitSupportLine(
@@ -33,6 +34,12 @@ internal fun splitSupportLine(
         category == null -> 0
         overflow > 0 -> maxOf(minOf(category.min, category.natural), category.natural - overflow)
         else -> category.natural
+    }
+    overflow -= categoryNatural - categoryWidth
+    if (repetition != null && overflow > 0) {
+        val names = shrink(accountWidths.map { SupportLineSlot(it, 0) }, overflow)
+        overflow -= accountWidths.sum() - names.sum()
+        return SupportLineSplit(compact, names, maxOf(0, categoryWidth - maxOf(0, overflow)))
     }
     return SupportLineSplit(compact, accountWidths, categoryWidth)
 }

@@ -400,7 +400,7 @@ class AccountDetailViewModelTest : BaseTest() {
         }
 
     @Test
-    fun `GIVEN a marked installment of last month WHEN opening THEN it leads its own group and leaves the list`() =
+    fun `GIVEN a marked installment of last month WHEN opening THEN it is in its own group and leaves the list`() =
         runTest {
             givenAccount()
             transactions.upsert(

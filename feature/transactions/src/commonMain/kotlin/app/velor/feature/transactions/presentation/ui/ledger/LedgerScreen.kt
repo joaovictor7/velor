@@ -277,7 +277,9 @@ private fun LedgerList(
     }
     val nextHeaderIndex = remember(uiState.items) {
         val today = uiState.items.indexOfFirst { it is LedgerListItem.DayHeader && it.today }
-        val next = if (today < 0) -1 else uiState.items.drop(today + 1).indexOfFirst { it is LedgerListItem.DayHeader }
+        val next = if (today < 0) -1 else uiState.items.drop(today + 1).indexOfFirst {
+            it is LedgerListItem.DayHeader || it is LedgerListItem.GroupHeader
+        }
         next.takeIf { it >= 0 }?.plus(today + 1 + LEADING_ITEMS)
     }
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
@@ -327,13 +329,16 @@ private fun LedgerList(
 internal fun scrollIndexOf(items: List<LedgerListItem>, target: ScrollTarget): Int = when (target) {
     ScrollTarget.Top -> -1
     ScrollTarget.Today -> items.indexOfFirst { it is LedgerListItem.DayHeader && it.today }
-    is ScrollTarget.Day -> if (target.date.day == 1 && items.any { it is LedgerListItem.GroupHeader }) {
-        -1
-    } else {
-        val headers = items.withIndex().filter { it.value is LedgerListItem.DayHeader }
-        val hit = headers.firstOrNull { (it.value as LedgerListItem.DayHeader).date <= target.date }
-            ?: headers.lastOrNull()
-        hit?.index ?: -1
+    is ScrollTarget.Day -> {
+        val group = items.indexOfFirst { it is LedgerListItem.GroupHeader }
+        if (target.date.day == 1 && group >= 0) {
+            group
+        } else {
+            val headers = items.withIndex().filter { it.value is LedgerListItem.DayHeader }
+            val hit = headers.firstOrNull { (it.value as LedgerListItem.DayHeader).date <= target.date }
+                ?: headers.lastOrNull()
+            hit?.index ?: -1
+        }
     }
 }
 

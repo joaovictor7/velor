@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
@@ -335,6 +336,27 @@ private fun LazyListScope.monthEntries(
             variant = TextVariant.Kicker,
         )
     }
+    if (uiState.monthEntries.isEmpty() && uiState.groupEntries.isEmpty()) {
+        item(key = "month-empty") {
+            Text(
+                modifier = Modifier.padding(vertical = VelorTheme.spacing.md),
+                text = stringResource(Res.string.account_month_empty),
+                variant = TextVariant.BodySmall,
+                color = VelorTheme.colors.muted,
+            )
+        }
+    }
+    itemsIndexed(items = uiState.monthEntries, key = { _, it -> it.id }) { index, entry ->
+        val beforeGroup = index == uiState.monthEntries.lastIndex && uiState.groupEntries.isNotEmpty()
+        LedgerEntryRow(
+            modifier = if (beforeGroup) Modifier.padding(bottom = VelorTheme.spacing.lg) else Modifier,
+            entry = entry,
+            divider = !beforeGroup,
+            onPay = { onExecuteIntent(AccountDetailIntent.PayEntry(entry.id)) },
+            onMarkPending = { onExecuteIntent(AccountDetailIntent.MarkEntryPending(entry.id)) },
+            onClick = { onExecuteIntent(AccountDetailIntent.OpenEntry(entry.id)) },
+        )
+    }
     if (uiState.groupEntries.isNotEmpty()) {
         item(key = "group-header") {
             DayHeader(
@@ -355,24 +377,6 @@ private fun LazyListScope.monthEntries(
                 onClick = { onExecuteIntent(AccountDetailIntent.OpenEntry(entry.id)) },
             )
         }
-    }
-    if (uiState.monthEntries.isEmpty() && uiState.groupEntries.isEmpty()) {
-        item(key = "month-empty") {
-            Text(
-                modifier = Modifier.padding(vertical = VelorTheme.spacing.md),
-                text = stringResource(Res.string.account_month_empty),
-                variant = TextVariant.BodySmall,
-                color = VelorTheme.colors.muted,
-            )
-        }
-    }
-    items(items = uiState.monthEntries, key = { it.id }) { entry ->
-        LedgerEntryRow(
-            entry = entry,
-            onPay = { onExecuteIntent(AccountDetailIntent.PayEntry(entry.id)) },
-            onMarkPending = { onExecuteIntent(AccountDetailIntent.MarkEntryPending(entry.id)) },
-            onClick = { onExecuteIntent(AccountDetailIntent.OpenEntry(entry.id)) },
-        )
     }
 }
 

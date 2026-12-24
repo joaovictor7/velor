@@ -20,14 +20,14 @@ class LedgerSectionEndsTest {
     @Test
     fun theLastInstallmentOfTheGroupEndsIt() {
         val items = listOf(
+            day(20),
+            entry("a"),
             LedgerListItem.GroupHeader(YearMonth(2026, 12), totalCents = -200L),
             groupEntry("g1"),
             groupEntry("g2"),
-            day(20),
-            entry("a"),
         )
 
-        assertEquals(listOf("g2", "a"), endsOf(items))
+        assertEquals(listOf("a", "g2"), endsOf(items))
     }
 
     @Test
