@@ -116,6 +116,7 @@ class InstallmentStartEquivalenceTest {
             today = TODAY,
             afterClosing = true,
             settled = false,
+            autoSettle = true,
         )
 
         assertTrue(!start.onNextStatement)
