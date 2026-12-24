@@ -80,6 +80,12 @@ interface AccountDao {
     @Query("UPDATE accounts SET version = MAX(version, :version) WHERE id = :id")
     suspend fun raiseVersion(id: String, version: Long)
 
+    @Query(
+        "UPDATE accounts SET deleted_at = COALESCE(deleted_at, :deletedAt), version = MAX(version, :version), " +
+            "pending_seq = 0 WHERE id = :id AND pending_seq = :seen",
+    )
+    suspend fun confirmDeleted(id: String, seen: Long, version: Long, deletedAt: Long): Int
+
     /**
      * Records the `version` the server gave and clears the pending mark only if the row is still at the change [seen]
      * when it was read. Returns whether the mark was cleared.

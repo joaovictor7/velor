@@ -1,5 +1,6 @@
 package app.velor.core.data.repository
 
+import androidx.room3.useWriterConnection
 import app.velor.core.common.provider.DispatcherProvider
 import app.velor.core.data.database.UserDatabaseFailure
 import app.velor.core.data.database.UserDatabaseFailureReporter
@@ -13,6 +14,7 @@ import app.velor.core.database.DatabaseOpenResult
 import app.velor.core.database.VelorDatabase
 import app.velor.core.database.entity.AccountEntity
 import app.velor.core.database.entity.CategoryEntity
+import app.velor.core.domain.finance.sync.CursorAdvance
 import app.velor.core.domain.finance.model.AccountKind
 import app.velor.core.domain.finance.model.FinancialAccount
 import app.velor.core.domain.finance.repository.SyncLocalStore
@@ -219,6 +221,85 @@ abstract class RealSyncLocalStoreContract {
             assertEquals(0, device.store.readPending(limit = 10).size)
             assertEquals("cursor-1", device.store.readState().cursor)
             assertEquals("cursor-1", device.store.observeState().first().cursor)
+        } finally {
+            finish()
+        }
+    }
+
+    @Test
+    fun theCursorOfAPushIsSavedOnlyOverTheOneThatWasSent() = realTime {
+        try {
+            val device = device()
+            val owner = device.store.owner()
+            device.store.applyFromServer(owner, SyncIds(), serverBatch("a-server", "cursor-1"))
+
+            device.store.confirmSent(owner, SentRows(), CursorAdvance("cursor-0", "cursor-9"))
+            assertEquals("cursor-1", device.store.readState().cursor)
+
+            device.store.confirmSent(owner, SentRows(), CursorAdvance("cursor-1", "cursor-2"))
+            assertEquals("cursor-2", device.store.readState().cursor)
+        } finally {
+            finish()
+        }
+    }
+
+    @Test
+    fun anIgnoredDeletionIsAppliedOnlyToARowThatDidNotChange() = realTime {
+        try {
+            val device = device()
+            device.provider.use { db ->
+                db.accountDao().upsert(accountEntity("a1"))
+                db.accountDao().upsert(accountEntity("a2"))
+            }
+            val read = device.store.readPending(limit = 10).accounts
+            device.provider.use { db -> db.accountDao().upsert(accountEntity("a2").copy(name = "Edited")) }
+            val at = Instant.fromEpochMilliseconds(9_000)
+
+            val cleared = device.store.confirmSent(
+                device.store.owner(),
+                SentRows(accounts = read.map { SentRow(it.value.id, it.pendingChange, 40, deletedAt = at) }),
+            )
+
+            assertEquals(1, cleared)
+            val applied = device.provider.use { db -> db.accountDao().find("a1") }
+            assertEquals(9_000L, applied?.deletedAt)
+            assertEquals(40L, applied?.version)
+            assertEquals(0L, applied?.pendingSeq)
+            val changed = device.provider.use { db -> db.accountDao().find("a2") }
+            assertNull(changed?.deletedAt)
+            assertEquals(0L, changed?.version)
+            assertEquals(2L, changed?.pendingSeq)
+        } finally {
+            finish()
+        }
+    }
+
+    @Test
+    fun aFailedConfirmationKeepsTheCursorAndTheRows() = realTime {
+        try {
+            val device = device()
+            val owner = device.store.owner()
+            device.store.applyFromServer(owner, SyncIds(), serverBatch("a-server", "cursor-1"))
+            device.provider.use { db ->
+                db.accountDao().upsert(accountEntity("a1"))
+                db.accountDao().upsert(accountEntity("boom"))
+                db.useWriterConnection { connection ->
+                    connection.usePrepared(
+                        "CREATE TRIGGER reject_confirm_boom BEFORE UPDATE ON accounts WHEN NEW.id = 'boom' " +
+                            "BEGIN SELECT RAISE(ABORT, 'boom'); END",
+                    ) { it.step() }
+                }
+            }
+            val sent = device.store.readPending(limit = 10).accounts
+                .map { SentRow(it.value.id, it.pendingChange, 41) }
+
+            val failed = runCatching {
+                device.store.confirmSent(owner, SentRows(accounts = sent), CursorAdvance("cursor-1", "cursor-2"))
+            }.isFailure
+
+            assertTrue(failed)
+            assertEquals("cursor-1", device.store.readState().cursor)
+            assertEquals(2, device.store.readPending(limit = 10).size)
         } finally {
             finish()
         }

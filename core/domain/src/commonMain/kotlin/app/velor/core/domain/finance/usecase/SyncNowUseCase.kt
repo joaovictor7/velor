@@ -5,6 +5,7 @@ import app.velor.core.domain.finance.provider.FinanceClock
 import app.velor.core.domain.finance.provider.IdGenerator
 import app.velor.core.domain.finance.repository.FinanceStorageUnavailableException
 import app.velor.core.domain.finance.repository.SyncLocalStore
+import app.velor.core.domain.finance.sync.CursorAdvance
 import app.velor.core.domain.finance.sync.FieldProblem
 import app.velor.core.domain.finance.sync.MAX_BATCH_ITEMS
 import app.velor.core.domain.finance.sync.PendingByType
@@ -12,10 +13,12 @@ import app.velor.core.domain.finance.sync.PlannedItem
 import app.velor.core.domain.finance.sync.PrincipalCurrencySync
 import app.velor.core.domain.finance.sync.SentRow
 import app.velor.core.domain.finance.sync.SentRows
+import app.velor.core.domain.finance.sync.SyncIgnoreReason
 import app.velor.core.domain.finance.sync.SyncItemResult
 import app.velor.core.domain.finance.sync.SyncItemStatus
 import app.velor.core.domain.finance.sync.SyncPage
 import app.velor.core.domain.finance.sync.SyncPlan
+import app.velor.core.domain.finance.sync.SyncPushResult
 import app.velor.core.domain.finance.sync.SyncRemote
 import app.velor.core.domain.finance.sync.SyncRemoteException
 import app.velor.core.domain.finance.sync.SyncTable
@@ -82,7 +85,9 @@ sealed interface SyncOutcome {
 
 /**
  * "Sync now": sends every pending change, then pulls until the server has no more, then completes the monthly
- * occurrences. Only one run happens at a time and a call made meanwhile joins the running one and returns its outcome.
+ * occurrences. Without a stored cursor, a pull also runs before the first send, so the server can answer each send
+ * with a cursor that skips what was just sent. Only one run happens at a time and a call made meanwhile joins the
+ * running one and returns its outcome.
  * Without internet ([isOnline] false) a call that would start a run returns [SyncOutcome.Offline] at once: nothing is
  * sent, [isRunning] never turns on and the sync state is not written.
  * The database is never held during a network call: the owner is read first and every write is refused when the
@@ -207,8 +212,9 @@ class SyncNowUseCase(
 
     private suspend fun run(owner: StorageOwner): SyncOutcome {
         val rejected = mutableListOf<RejectedItem>()
+        var received = if (store.readState().cursor == null && hasPending()) pullAll(owner) else 0
         val sent = pushAll(owner, rejected)
-        val received = pullAll(owner)
+        received += pullAll(owner)
         try {
             completeOccurrences()
         } catch (error: CancellationException) {
@@ -224,6 +230,8 @@ class SyncNowUseCase(
         return if (recorded) SyncOutcome.Completed(sent, received, rejected) else SyncOutcome.OwnerChanged
     }
 
+    private suspend fun hasPending() = principalCurrency.readPending() != null || store.readPending(1).size > 0
+
     private suspend fun pushAll(owner: StorageOwner, rejected: MutableList<RejectedItem>): Int {
         val skip = mutableSetOf<String>()
         var preferenceDone = false
@@ -236,13 +244,16 @@ class SyncNowUseCase(
                 _refusedIds.value = skip.toSet()
                 return sent
             }
+            val cursor = store.readState().cursor
             ensureOwner(owner)
-            val plan = planBatch(batch, preference)
-            val results = send(plan)
+            val plan = planBatch(batch, preference, cursor)
+            val answer = send(plan)
+            val results = answer.results
             val confirmation = settle(plan, results, rejected, skip)
             unsendable.value = batch.unreadRecords + skip.size
             _refusedIds.value = skip.toSet()
-            store.confirmSent(owner, confirmation.rows) ?: throw OwnerChangedSignal()
+            val advance = cursor?.let { from -> answer.nextCursor?.let { CursorAdvance(from, it) } }
+            store.confirmSent(owner, confirmation.rows, advance) ?: throw OwnerChangedSignal()
             if (preference != null) {
                 preferenceDone = true
                 if (!confirmation.preferenceInvalid) {
@@ -259,12 +270,13 @@ class SyncNowUseCase(
         if (store.owner() != owner) throw OwnerChangedSignal()
     }
 
-    private suspend fun send(plan: SyncPlan): List<SyncItemResult> {
-        val fingerprint = plan.items.map { "${it.table}:${it.id}:${it.pendingChange}" }
+    private suspend fun send(plan: SyncPlan): SyncPushResult {
+        val fingerprint = listOf("cursor:${plan.push.pullCursor}") +
+            plan.items.map { "${it.table}:${it.id}:${it.pendingChange}" }
         val reused = lastKey?.takeIf { it.fingerprint == fingerprint }?.key
         val key = reused ?: ids.newId()
         lastKey = LotKey(fingerprint, key)
-        val results = try {
+        val answer = try {
             remote.push(plan.push, key)
         } catch (error: SyncRemoteException.KeyReused) {
             val fresh = ids.newId()
@@ -272,10 +284,11 @@ class SyncNowUseCase(
             remote.push(plan.push, fresh)
         }
         lastKey = null
+        val results = answer.results
         if (results.size != plan.items.size || results.indices.any { !results[it].matches(plan.items[it]) }) {
             throw SyncRemoteException.ServerFailure("Push answer does not match the batch")
         }
-        return results
+        return answer
     }
 
     private fun SyncItemResult.matches(item: PlannedItem) = table == item.table && id == item.id
@@ -294,11 +307,12 @@ class SyncNowUseCase(
         skip: MutableSet<String>,
     ): Confirmation {
         val rows = mapOf(
-            SyncTable.CATEGORY to mutableListOf<SentRow>(),
-            SyncTable.ACCOUNT to mutableListOf(),
-            SyncTable.SERIES to mutableListOf(),
-            SyncTable.TRANSACTION to mutableListOf(),
+            SyncTable.CATEGORY to linkedMapOf<String, SentRow>(),
+            SyncTable.ACCOUNT to linkedMapOf(),
+            SyncTable.SERIES to linkedMapOf(),
+            SyncTable.TRANSACTION to linkedMapOf(),
         )
+        val now = clock.now()
         var preferenceVersion: Long? = null
         var preferenceInvalid = false
         var refused = 0
@@ -314,23 +328,30 @@ class SyncNowUseCase(
                     if (item.id == null) {
                         preferenceVersion = result.version
                     } else {
-                        rows.getValue(item.table) += SentRow(item.id, item.pendingChange, result.version ?: 0)
+                        rows.getValue(item.table)[item.id] = SentRow(item.id, item.pendingChange, result.version ?: 0)
                     }
                 }
                 SyncItemStatus.IGNORED -> {
                     refused++
-                    if (item.id != null) rows.getValue(item.table) += SentRow(item.id, item.pendingChange, 0)
+                    if (item.id != null) rows.getValue(item.table)[item.id] = ignoredRow(item, item.id, result, now)
                 }
             }
         }
         val sentRows = SentRows(
-            categories = rows.getValue(SyncTable.CATEGORY),
-            accounts = rows.getValue(SyncTable.ACCOUNT),
-            series = rows.getValue(SyncTable.SERIES),
-            transactions = rows.getValue(SyncTable.TRANSACTION),
+            categories = rows.getValue(SyncTable.CATEGORY).values.toList(),
+            accounts = rows.getValue(SyncTable.ACCOUNT).values.toList(),
+            series = rows.getValue(SyncTable.SERIES).values.toList(),
+            transactions = rows.getValue(SyncTable.TRANSACTION).values.toList(),
         )
         return Confirmation(sentRows, preferenceVersion, preferenceInvalid, refused)
     }
+
+    private fun ignoredRow(item: PlannedItem, id: String, result: SyncItemResult, now: Instant) =
+        if (result.reason == SyncIgnoreReason.DELETED) {
+            SentRow(id, item.pendingChange, result.version ?: 0, deletedAt = now)
+        } else {
+            SentRow(id, item.pendingChange, 0)
+        }
 
     private suspend fun pullAll(owner: StorageOwner): Int {
         var cursor = store.readState().cursor

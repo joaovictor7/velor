@@ -87,6 +87,7 @@ class SyncNowUseCaseTest {
         other.store.categories.save(category("food", name = "From other", systemKey = "food", updated = 9))
         other.sync()
         store.categories.save(category("food", name = "Mine", systemKey = "food"))
+        store.saveCursor("0")
 
         device.sync()
 
@@ -246,6 +247,7 @@ class SyncNowUseCaseTest {
     @Test
     fun aLotEditedAfterAFailureGetsANewKey() = runTest {
         store.accounts.save(account("a"))
+        store.saveCursor("0")
         remote.failures += SyncRemoteException.Network()
         device.sync()
         store.accounts.save(account("a", name = "Changed"))
@@ -258,6 +260,7 @@ class SyncNowUseCaseTest {
     @Test
     fun aReusedKeyIsRetriedOnceWithANewOne() = runTest {
         store.accounts.save(account("a"))
+        store.saveCursor("0")
         remote.failures += SyncRemoteException.KeyReused()
 
         assertIs<SyncOutcome.Completed>(device.sync())
@@ -289,7 +292,7 @@ class SyncNowUseCaseTest {
 
         device.sync()
 
-        assertEquals(listOf("push", "pull", "complete"), device.log)
+        assertEquals(listOf("pull", "push", "pull", "complete"), device.log)
     }
 
     @Test

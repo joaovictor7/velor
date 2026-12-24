@@ -213,10 +213,37 @@ class BffSyncRemoteTest {
     }
 
     @Test
+    fun `push sends the pull cursor and reads the next one`() = runTest {
+        val setup = Setup { json("""{"results":[],"nextCursor":"c2"}""") }
+
+        val answer = setup.remote.push(SyncPush(pullCursor = "c1"), "key-1")
+
+        assertEquals("c1", body(setup.requests.single()).getValue("pullCursor").jsonPrimitive.content)
+        assertEquals("c2", answer.nextCursor)
+    }
+
+    @Test
+    fun `push trims the texts and sends empty optional ones as null`() = runTest {
+        val setup = Setup { json(pushAnswer) }
+        val untrimmed = category.copy(name = " Mercado ", sigla = " ME ", systemKey = " ", icon = " ")
+
+        setup.remote.push(
+            SyncPush(categories = listOf(SyncChange(untrimmed, null, baseVersion = null, generated = false))),
+            "key-1",
+        )
+
+        val sent = body(setup.requests.single()).getValue("categories").jsonArray.single().jsonObject
+        assertEquals("Mercado", sent.getValue("name").jsonPrimitive.content)
+        assertEquals("ME", sent.getValue("sigla").jsonPrimitive.content)
+        assertNull(sent["systemKey"]?.takeIf { it !is kotlinx.serialization.json.JsonNull })
+        assertNull(sent["icon"]?.takeIf { it !is kotlinx.serialization.json.JsonNull })
+    }
+
+    @Test
     fun `push maps every result with its table status version reason and refused fields`() = runTest {
         val setup = Setup { json(pushAnswer) }
 
-        val results = setup.remote.push(SyncPush(), "key-1")
+        val results = setup.remote.push(SyncPush(), "key-1").results
 
         assertEquals(
             listOf(SyncTable.CATEGORY, SyncTable.ACCOUNT, SyncTable.TRANSACTION, SyncTable.PREFERENCES),

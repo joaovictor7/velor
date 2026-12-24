@@ -120,7 +120,7 @@ internal class PlannedItem(val table: SyncTable, val id: String?, val pendingCha
  * Cuts [batch] (already in dependency order) so the estimated body stays under [MAX_BATCH_BYTES], keeping at least one
  * row; what is cut stays pending for the next lot. [preference] goes in the lot, last.
  */
-internal fun planBatch(batch: PendingBatch, preference: PreferenceState?): SyncPlan {
+internal fun planBatch(batch: PendingBatch, preference: PreferenceState?, pullCursor: String?): SyncPlan {
     val sizes = batch.categories.map { it.categoryBytes() } + batch.accounts.map { it.accountBytes() } +
         batch.series.map { it.seriesBytes() } + batch.transactions.map { it.transactionBytes() }
     var total = 0
@@ -145,6 +145,7 @@ internal fun planBatch(batch: PendingBatch, preference: PreferenceState?): SyncP
         series = series.map { SyncChange(it.value, it.deletedAt, it.baseVersion(), false) },
         transactions = transactions.map { SyncChange(it.value, it.deletedAt, it.baseVersion(), it.isOccurrenceNeverEdited()) },
         preferences = preference?.let { PreferenceChange(it.currency, it.updatedAt, it.version.takeIf { v -> v > 0 }) },
+        pullCursor = pullCursor,
     )
     return SyncPlan(push, items)
 }
