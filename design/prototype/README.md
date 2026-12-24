@@ -47,12 +47,16 @@ de layout são feitas aqui e depois levadas ao canvas.
 - **Editar lançamento:** tudo do próprio lançamento muda, pago ou não. Em série, uma folha pergunta "Só esta" ou "Esta e
   as próximas" e mostra quais mudam; as já pagas só mudam em "Só esta". O formulário mostra a posição da parcela e o total
   da compra, que vira a nova soma. Quantidade de parcelas e tipo são da compra e não mudam.
-- **Mais opções no lançamento:** abaixo da descrição ficam só o pagamento, com o mesmo check do Extrato, e "Mais". A folha
-  reúne repetição, parcelas e "Fora dos cálculos". O que foi escolhido vira etiqueta na linha ("Anual", "10× de
-  R$ 900,00") e reabre a folha; o que não foi escolhido não aparece.
+- **Pagamento e repetição no lançamento:** abaixo da descrição há uma linha de campos, iguais aos de conta e data: o
+  pagamento, com o mesmo check do Extrato, e a repetição, que mostra a escolha atual ("Não repete", "Mensal", "10× de
+  R$ 900,00") e abre a folha "Mais opções", com parcelas e "Fora dos cálculos". Ligado, "Fora dos cálculos" aparece
+  numa etiqueta logo abaixo, que reabre a folha. O pagamento ocupa só a largura do texto e a repetição, o resto da linha.
+- Com repetição, o pagamento fala só da primeira: "Paguei a 1ª", "Paguei o 1º" ou "Recebi o 1º". Na edição de uma
+  parcela ou repetição, no lugar do campo de repetição vem o check "Fora dos cálculos", direto na linha, sem folha. Na
+  transferência vem "Inverter".
 - **Períodos de repetição:** só mensal e anual, no mesmo seletor de "Uma vez" e "Parcelado". Vale o dia do lançamento ou o
   último dia de um mês mais curto. A mensal mostra o dia e o total por ano; a anual, a próxima data. Igual na web.
-- Lançamento avulso tem "Mais opções" no mesmo lugar do lançamento novo e, ao virar parcelado, passa a ser a 1ª parcela. No
+- Lançamento avulso tem o campo de repetição no mesmo lugar do lançamento novo e, ao virar parcelado, passa a ser a 1ª parcela. No
   ajuste de saldo mudam valor, data e descrição; a conta fica apagada.
 - **Datas no extrato:** o número do dia é o elemento forte do cabeçalho, alinhado com os ícones; o dia da semana fica ao
   lado, alinhado com os nomes. Hoje tem o número preenchido, e "Hoje", "Ontem" e "Amanhã" aparecem por extenso. O
