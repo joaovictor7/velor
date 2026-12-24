@@ -5,6 +5,10 @@ plugins {
 }
 
 kotlin {
+    wasmJs {
+        // Compose plugin check for wasmJs tests of Compose modules requires an executable (CMP-4906).
+        binaries.executable()
+    }
     sourceSets {
         commonMain.dependencies {
             implementation(projects.core.common)
@@ -14,6 +18,13 @@ kotlin {
             implementation(projects.core.analytic)
             implementation(projects.core.domain)
             implementation(libs.koin.compose.viewmodel)
+        }
+        wasmJsTest {
+            kotlin.srcDir(rootProject.file("core/testing/src/uiTest/kotlin"))
+            dependencies {
+                implementation(libs.cmp.ui.test)
+                implementation(libs.jb.navigationevent.compose)
+            }
         }
     }
 }

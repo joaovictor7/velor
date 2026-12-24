@@ -76,7 +76,7 @@ internal class CategoriesViewModel(
             asyncTaskUtils.runFlowTask(
                 flow = combine(categories.observeAll(), unsentIds) { list, unsent -> list to unsent },
                 onError = { _uiState.update { it.setError() } },
-            ) { (list, unsent) -> _uiState.update { it.setCategories(list, unsent) } }
+            ) { [list, unsent] -> _uiState.update { it.setCategories(list, unsent) } }
         }
     }
 }

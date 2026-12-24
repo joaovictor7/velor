@@ -491,6 +491,14 @@ A fase "Compile Kotlin Framework" executa `:shared:embedAndSignAppleFrameworkFor
   ./gradlew :androidApp:testDevelopDebugUnitTest    # inclui AppModulesVerifyTest
   ```
   O alvo `wasmJs` usa `kotlin-js-store/` (lockfile do Yarn) versionado.
+- **Testes de tela**: `runSkikoComposeUiTest` (`org.jetbrains.compose.ui:ui-test`) no navegador, sem emulador nem Robolectric. Ficam em `src/wasmJsTest` (arquivos `*UiTest.kt`) de `core:designsystem` e `feature:transactions`, rodam no job `Web` da CI e não entram na cobertura.
+  ```bash
+  ./gradlew :core:designsystem:wasmJsBrowserTest :feature:transactions:wasmJsBrowserTest
+  ```
+  - Precisam do Chrome; se ele não for encontrado, aponte `CHROME_BIN` para o executável. A tarefa roda também os testes comuns do módulo.
+  - `core/testing/src/uiTest` tem o que é comum: `phoneUiTest` (janela de 360x800 dp, com a escala de fonte), `setThemedContent` e `awaitNode`. Os textos vêm dos recursos (`getString`) no idioma do navegador, e carregam de forma assíncrona: espere o nó com `awaitNode` antes de usá-lo.
+  - Para levar a outro módulo: `wasmJs { binaries.executable() }`, o `srcDir` e a dependência `cmp.ui.test` no `wasmJsTest` (copie de `feature/transactions/build.gradle.kts`) e o arquivo `karma.config.d/composeResources.js`, que serve os recursos ao Karma.
+  - O "voltar" é simulado por `DirectNavigationEventInput`; gestos próprios do Android e do iOS continuam manuais.
 - Testes de ida e volta do `SavedStateConfiguration` rodam em `iosTest` (o host test Android sem Robolectric falha em `Bundle`).
 - **Cobertura**: `velor.kover` gera HTML por módulo em `kover/<módulo>` (`koverHtmlReport`; o `androidApp` usa a variante fixa `developDebug`, `koverHtmlReportAll`). A raiz também aplica o plugin e agrega, na variante `all`, todos os módulos que o aplicam (testes no host Android; `core:testing` e `webApp` ficam fora):
   ```bash
