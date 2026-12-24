@@ -449,7 +449,7 @@ class Component extends DCLogic {
     this.state = Object.assign(base, presets[st] || { screen: st });
     if (this.state.mc) this.state.tx = [{ id: 't16', n: 23, t: 'Assinatura nos EUA', extra: 'fixa', cat: 'as', acc: 'wi', v: -45, ok: false }].concat(this.state.tx);
     this.scRef = (el) => { this.sc = el; };
-    this.didHoje = false; this.noTopo = st === 'faturaAnterior';
+    this.didHoje = false; this.noFim = st === 'faturaAnterior';
   }
   componentDidMount() { if (this.state.screen === 'extrato') this.goHoje(); this.tickWait(); this.tickPf(); }
   tickWait() { clearTimeout(this.wt); if (this.state.lg === 'verificar' && this.state.lgWait > 0) this.wt = setTimeout(() => this.setState({ lgWait: this.state.lgWait - 1 }), 1000); }
@@ -476,7 +476,7 @@ class Component extends DCLogic {
   }
   openL(id = 'saida') { this.setState({ menu: false, valS2: '', lancar: true, editId: null, tipo: id, valS: '', desc: '', data: 'hoje', cat: id === 'entrada' ? 'sl' : 'su', acc: 'in', to: 'xp', rep: 'nao', freq: 1, parc: 2, pago: true, fora: false, fat1: null }); }
   scrollTo(el) { const sc = this.sc; if (!sc || !el) return; const r = sc.getBoundingClientRect(), k = r.height / (sc.clientHeight || 1) || 1; sc.scrollTop = Math.max(0, sc.scrollTop + (el.getBoundingClientRect().top - r.top) / k - 52); }
-  goHoje() { if (this.noTopo) { this.noTopo = false; this.didHoje = true; return; } if (!this.sc) return; this.scrollTo(this.sc.querySelector('[data-hoje]')); this.didHoje = true; }
+  goHoje() { if (!this.sc) return; if (this.noFim) { this.noFim = false; this.didHoje = true; this.sc.scrollTop = this.sc.scrollHeight; return; } this.scrollTo(this.sc.querySelector('[data-hoje]')); this.didHoje = true; }
   goDia(n) { if (!this.sc) return; this.scrollTo(this.sc.querySelector('[data-dia="' + n + '"]')); this.didHoje = true; this.setState({ dia: null }); }
   num(sv) { const v = parseFloat(String(sv || '').replace(/\./g, '').replace(',', '.')); return isNaN(v) ? 0 : v; }
   saveL() {
@@ -796,7 +796,8 @@ class Component extends DCLogic {
     const pay = (x) => (e) => { if (e && e.stopPropagation) e.stopPropagation(); if (this.stat(x, c).k === 'venc' && !ehParc(x)) set({ pg: x.id, det: null }); else pagar(x, futuro(x) && !ehParc(x)); };
     const podeDesf = (x) => (x.ok || !!x.fat) && x.t !== 'Ajuste de saldo';
     const podePagar = (x) => isPend(x) || (!!x.prox && !x.ok), okCor = { okBg: c.tin, okFg: c.onType };
-    const desf = (x) => (e) => { if (e && e.stopPropagation) e.stopPropagation(); updTx(x.id, { ok: false, fat: false }); set({ toast: { msg: x.t + ' marcado como pendente', kind: 'unpay', id: x.id, ok: !!x.ok, fat: !!x.fat } }); };
+    const naConta = (x) => ehParc(x) && !!accOf(x.acc).liq, foraFat = (x) => !!x.sf || (naConta(x) && !x.prox);
+    const desf = (x) => (e) => { if (e && e.stopPropagation) e.stopPropagation(); updTx(x.id, { ok: false, fat: false, sf: foraFat(x) }); set({ toast: { msg: x.t + ' marcado como pendente', kind: 'unpay', id: x.id, ok: !!x.ok, fat: !!x.fat, sf: !!x.sf } }); };
     const status = (x) => { const q = this.stat(x, c); return [q.t, q.bg, q.col]; };
     const detOpen = !!s.det && s.screen === 'extrato', lvl = !medium && !detOpen ? 0 : medium && detOpen ? 2 : 1;
     const cols = ['36px minmax(0,1fr) 150px 120px 150px 140px 40px', medium ? '36px minmax(0,1fr) 0px 96px 128px 120px 40px' : '36px minmax(0,1fr) 0px 0px 128px 130px 40px', '36px minmax(0,1fr) 0px 0px 0px 136px 40px'][lvl];
@@ -828,7 +829,7 @@ class Component extends DCLogic {
       show: () => set({ mpOn: true, mpY: my }), close: () => set({ mpOn: false, mpY: null }), prev: () => irMes(my * 12 + mi - 1), next: () => irMes(my * 12 + mi + 1),
       y: pY, prevY: () => set({ mpY: pY - 1 }), nextY: () => set({ mpY: pY + 1 }), away: !emDez, now: () => irMes(2026 * 12 + 11), vazio: !emDez, vazioT: 'Nenhum lançamento em ' + MES[mi].toLowerCase() + (my === 2026 ? '' : ' de ' + my) + '.', left: medium ? '160px' : '376px',
       ms: MES.map((m, k) => { const on = k === mi && pY === my, hj = k === 11 && pY === 2026; return { t: m.slice(0, 3), aria: m + ' de ' + pY + (hj ? ', mês atual' : ''), on: on ? 'true' : 'false', bg: on ? c.pri : 'transparent', fg: on ? c.onPri : hj ? c.acc : c.ink, bd: on ? c.pri : hj ? c.acc : c.line, pick: () => irMes(pY * 12 + k) }; }) };
-    const days = !emDez ? [] : (tx.some((x) => x.ant) ? ['ant'] : []).concat([...new Set(tx.filter((x) => !x.ant).map((x) => x.n).concat(18))].sort((a, b) => b - a));
+    const days = !emDez ? [] : [...new Set(tx.filter((x) => !x.ant).map((x) => x.n).concat(18))].sort((a, b) => b - a).concat(tx.some((x) => x.ant) ? ['ant'] : []);
     const groups = days.map((n) => { const xs = tx.filter((x) => (n === 'ant' ? x.ant : x.n === n && !x.ant) && keep(x) && match(x)), today = n === 18; const inSum = xs.filter((x) => !x.fora && !x.prox), sumOf = (k) => inSum.filter((x) => curOf(x) === k).reduce((t, x) => t + x.v, 0);
       const sums = (inSum.some((x) => curOf(x) === main) ? [sgn(sumOf(main)) + f(sumOf(main))] : []).concat([...new Set(inSum.map(curOf))].filter((k) => k !== main).map((k) => sgn(sumOf(k)) + sy(k) + f(sumOf(k)))).join(' · ');
       return { ...this.dayHead(n, c), n: String(n), hoje: today, label: (n === 'ant' ? 'Compras de novembro' : this.wd(n) + ' ' + pad(n) + ' DEZ').toUpperCase(), fg: today ? c.ink : c.mut, bg: today ? c.sf2 : c.sf, rows: xs.map(row), tot: xs.length ? (h ? '••••' : sums) : 'sem lançamentos' };
@@ -902,12 +903,14 @@ class Component extends DCLogic {
       .map((x, i) => ({ d: pad(x.n), s: accOf(x.acc).s, lb: accOf(x.acc).lb, lf: accOf(x.acc).lf, n: x.t, v: sgn(x.v) + f(x.v), c: x.v > 0 ? '#5FD6AA' : '#FFFFFF', dl: (0.15 + i * 0.12).toFixed(2) + 's' }));
     const lgTicks = ticks.map((t, i) => ({ h: Math.round(t.raw * 1.6) + 'px', c: i === 17 ? '#5FD6AA' : i < 17 ? 'rgba(255,255,255,.6)' : 'rgba(255,255,255,.2)', dl: (0.6 + i * 0.02).toFixed(2) + 's' }));
 
-    const mvFat = (x, p) => { updTx(x.id, { fat: !p, prox: p, ok: false }); set({ toast: { msg: 'Parcela na fatura de ' + (p ? 'janeiro' : 'dezembro'), kind: 'fat', id: x.id, p } }); };
+    const fmMsg = (x, m) => (x.sf && x.ok ? 'Parcela fora da fatura' : 'Parcela na fatura de ' + m);
+    const mvFat = (x, p) => { updTx(x.id, { fat: !p && !x.ok, prox: p, mv: p, sf: !!x.sf && !!x.ok }); set({ toast: { msg: fmMsg(x, p ? 'janeiro' : 'dezembro'), kind: 'fat', id: x.id, de: { fat: !!x.fat, prox: !!x.prox, mv: !!x.mv, sf: !!x.sf } } }); };
+    const fmVolta = (x) => (!!x.prox || !!x.ant) && (!!x.mv || /^parcela 1\//.test(x.extra)), fmVai = (x) => !x.prox && !x.ant;
     const det = tx.find((x) => x.id === s.det);
     const detV = det && (() => { const k = catOf(det.cat), st = status(det); return { ic: this.icoOf(k), t: det.t, meta: k.n, amt: h ? '••••' : sgn(det.v) + sy(curOf(det)) + f(det.v), col: det.fora ? c.mut : det.v > 0 ? c.inc : c.ink,
       info: this.detInfo(det, accOf(det.acc)), st: st[0], sBg: st[1], sFg: st[2], sIc: this.stat(det, c).i, primIc: (isPend(det) || (det.prox && !det.ok)) ? this.stIcons().ok : 'M6 6l12 12M18 6L6 18',
       primL: (isPend(det) || (det.prox && !det.ok)) ? (det.v > 0 ? 'Marcar como recebido' : 'Marcar como pago') : 'Fechar',
-      hasFm: !!det.fat || !!det.prox || !!det.ant, fmT: det.prox ? 'Fatura de janeiro' : 'Fatura de dezembro', fmSub: 'As próximas vão junto.', fmNoPrev: det.prox || det.ant ? 'false' : 'true', fmPrevOp: det.prox || det.ant ? '1' : '.35', fmNoNext: det.prox || det.ant ? 'true' : 'false', fmNextOp: det.prox || det.ant ? '.35' : '1', fmPrev: () => { if (det.ant) { set({ tx: s.tx.filter((x) => x.id !== det.id), det: null, toast: { msg: 'Parcela na fatura de novembro', kind: 'del', x: det } }); return; } if (det.prox) mvFat(det, false); }, fmNext: () => { if (!det.prox && !det.ant) mvFat(det, true); },
+      hasFm: naConta(det), fmT: det.sf ? 'Fora da fatura' : det.prox ? 'Fatura de janeiro' : 'Fatura de dezembro', fmSub: 'As próximas vão junto.', fmNoPrev: fmVolta(det) ? 'false' : 'true', fmPrevOp: fmVolta(det) ? '1' : '.35', fmNoNext: fmVai(det) ? 'false' : 'true', fmNextOp: fmVai(det) ? '1' : '.35', fmPrev: () => { if (!fmVolta(det)) return; if (det.ant) set({ tx: s.tx.filter((x) => x.id !== det.id), det: null, toast: { msg: fmMsg(det, 'novembro'), kind: 'del', x: det } }); else mvFat(det, false); }, fmNext: () => { if (fmVai(det)) mvFat(det, true); },
       prim: (isPend(det) || (det.prox && !det.ok)) ? pay(det) : () => set({ det: null }),
       edit: () => set({ lancar: true, editId: det.id, tipo: det.v > 0 ? 'entrada' : 'saida', valS: f(det.v), desc: det.t, cat: det.cat, acc: det.acc, pago: !!det.ok, fora: !!det.fora, rep: 'nao', data: 'hoje' }),
       dup: () => set({ lancar: true, editId: null, tipo: det.v > 0 ? 'entrada' : 'saida', valS: f(det.v), desc: det.t, cat: det.cat, acc: det.acc, pago: true, fora: !!det.fora, rep: 'nao', data: 'hoje' }),
@@ -915,7 +918,7 @@ class Component extends DCLogic {
       del: () => set({ det: null, tx: tx.filter((x) => x.id !== det.id), toast: { msg: det.t + ' excluído', kind: 'del', x: det } }) }; })();
 
     const t = s.toast;
-    const undo = () => { if (!t) return; if (t.kind === 'add') set({ tx: tx.filter((x) => x.id !== t.id), toast: null }); else if (t.kind === 'del') set({ tx: [t.x].concat(tx), toast: null }); else if (t.kind === 'unpay') { updTx(t.id, { ok: t.ok, fat: t.fat }); set({ toast: null }); } else if (t.kind === 'pay') { updTx(t.id, { ok: false, n: t.n }); set({ toast: null }); } else if (t.kind === 'fat') { updTx(t.id, { fat: t.p, prox: !t.p }); set({ toast: null }); } };
+    const undo = () => { if (!t) return; if (t.kind === 'add') set({ tx: tx.filter((x) => x.id !== t.id), toast: null }); else if (t.kind === 'del') set({ tx: [t.x].concat(tx), toast: null }); else if (t.kind === 'unpay') { updTx(t.id, { ok: t.ok, fat: t.fat, sf: t.sf }); set({ toast: null }); } else if (t.kind === 'pay') { updTx(t.id, { ok: false, n: t.n }); set({ toast: null }); } else if (t.kind === 'fat') { updTx(t.id, t.de); set({ toast: null }); } };
     const sideW = medium ? '84px' : '256px';
     const W = '100%', H = medium ? '768px' : '900px';
     const titles = { inicio: 'Início', extrato: 'Extrato', analises: 'Análises', contas: 'Contas', ajustes: 'Ajustes', perfil: 'Perfil' };

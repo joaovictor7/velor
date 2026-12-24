@@ -893,7 +893,7 @@ class Component extends DCLogic {
     this.state = Object.assign(base, presets[st] || { screen: st });
     if (this.state.mc) this.state.tx = [{ id: 't16', n: 23, t: 'Assinatura nos EUA', extra: 'fixa', cat: 'as', acc: 'wi', v: -45, ok: false }].concat(this.state.tx);
     this.scRef = (el) => { if (el && el !== this.sc) this.ligaGesto(el); this.sc = el; };
-    this.didHoje = false; this.exScroll = 0; this.noTopo = st === 'faturaAnterior';
+    this.didHoje = false; this.exScroll = 0; this.noFim = st === 'faturaAnterior';
   }
   seedAnt() { return [
     { id: 'a1', ant: true, n: 28, t: 'Fone de ouvido', extra: 'parcela 1/3', cat: 'ou', acc: 'in', v: -129.90, ok: false, fat: true, was: true },
@@ -970,7 +970,7 @@ class Component extends DCLogic {
     return [];
   }
   grupoHoje() { const h = this.sc && this.sc.querySelector('[data-hoje]'); return h ? h.closest('[data-dia]') : null; }
-  goHoje() { if (this.noTopo) { this.noTopo = false; this.didHoje = true; return; } const sc = this.sc; if (!sc) return; const el = this.grupoHoje(); if (el) sc.scrollTop = Math.max(0, this.topo(el) - 108); this.didHoje = true; this.exScroll = sc.scrollTop; this.checkPill(); }
+  goHoje() { const sc = this.sc; if (!sc) return; if (this.noFim) { this.noFim = false; this.didHoje = true; sc.scrollTop = sc.scrollHeight; this.exScroll = sc.scrollTop; this.checkPill(); return; } const el = this.grupoHoje(); if (el) sc.scrollTop = Math.max(0, this.topo(el) - 108); this.didHoje = true; this.exScroll = sc.scrollTop; this.checkPill(); }
   goDia(n) { const sc = this.sc; if (!sc) return; const el = sc.querySelector('[data-dia="' + n + '"]'); if (el) sc.scrollTop = Math.max(0, this.topo(el) - 108); this.didHoje = true; this.exScroll = sc.scrollTop; this.setState({ dia: null }); this.checkPill(); }
   checkPill() {
     const sc = this.sc, el = this.grupoHoje(); let p = null;
@@ -1297,7 +1297,8 @@ class Component extends DCLogic {
     const pay = (x) => () => { if (this.stat(x, c).k === 'venc' && !ehParc(x)) set({ pg: x.id, det: null }); else pagar(x, futuro(x) && !ehParc(x)); };
     const podeDesf = (x) => (x.ok || !!x.fat) && x.t !== 'Ajuste de saldo';
     const podePagar = (x) => isPend(x) || (!!x.prox && !x.ok), okCor = { okBg: c.tin, okFg: c.onType };
-    const desf = (x) => () => { updTx(x.id, { ok: false, fat: false }); set({ toast: { msg: x.t + ' marcado como pendente', kind: 'unpay', id: x.id, ok: !!x.ok, fat: !!x.fat } }); };
+    const naConta = (x) => ehParc(x) && !!accOf(x.acc).liq, foraFat = (x) => !!x.sf || (naConta(x) && !x.prox);
+    const desf = (x) => () => { updTx(x.id, { ok: false, fat: false, sf: foraFat(x) }); set({ toast: { msg: x.t + ' marcado como pendente', kind: 'unpay', id: x.id, ok: !!x.ok, fat: !!x.fat, sf: !!x.sf } }); };
     const isPend = (x) => !x.ok && !x.fat && !x.prox;
 
     const row = (x) => { const k = catOf(x.cat), a = accOf(x.acc), st = this.stat(x, c), pend = isPend(x); return Object.assign({ ic: this.icoOf(k), t: x.t, cat: x.ant ? x.n + ' nov' + (a.lg ? '' : ' · ' + a.sn) : a.lg ? k.n : k.n + ' · ' + a.sn, acc: a.sn, lg: a.lg, lb: a.lb,
@@ -1330,7 +1331,7 @@ class Component extends DCLogic {
       show: () => set({ mpOn: true, mpY: my }), close: () => set({ mpOn: false, mpY: null }), prev: () => irMes(my * 12 + mi - 1), next: () => irMes(my * 12 + mi + 1),
       y: pY, prevY: () => set({ mpY: pY - 1 }), nextY: () => set({ mpY: pY + 1 }), away: !emDez, now: () => irMes(2026 * 12 + 11), vazio: !emDez && !viz.length, vazioT: 'Nenhum lançamento em ' + MES[mi].toLowerCase() + (my === 2026 ? '' : ' de ' + my) + '.', left: '0px',
       ms: MES.map((m, k) => { const on = k === mi && pY === my, hj = k === 11 && pY === 2026; return { t: m.slice(0, 3), aria: m + ' de ' + pY + (hj ? ', mês atual' : ''), on: on ? 'true' : 'false', bg: on ? c.pri : 'transparent', fg: on ? c.onPri : hj ? c.acc : c.ink, bd: on ? c.pri : hj ? c.acc : c.line, pick: () => irMes(pY * 12 + k) }; }) };
-    const days = !emDez ? [] : (tx.some((x) => x.ant) ? ['ant'] : []).concat([...new Set(tx.filter((x) => !x.ant).map((x) => x.n).concat(18))].sort((a, b) => b - a));
+    const days = !emDez ? [] : [...new Set(tx.filter((x) => !x.ant).map((x) => x.n).concat(18))].sort((a, b) => b - a).concat(tx.some((x) => x.ant) ? ['ant'] : []);
     const groups = days.map((n) => {
       const xs = tx.filter((x) => (n === 'ant' ? x.ant : x.n === n && !x.ant) && keep(x) && match(x)), today = n === 18;
       const inSum = xs.filter((x) => !x.fora && !x.prox), sumOf = (k) => inSum.filter((x) => curOf(x) === k).reduce((t, x) => t + x.v, 0), hasMain = inSum.some((x) => curOf(x) === main);
@@ -1387,7 +1388,7 @@ class Component extends DCLogic {
     const accounts = accMain.map(accItem).concat(...curs.map((k) => [curHead(k)].concat(accs.filter((a) => a.cur === k).map(accItem))));
     const others = curs.map((k) => ({ t: money(accs.filter((a) => a.cur === k).reduce((t, a) => t + a.v, 0), k) }));
     const moedas = this.coins().map(([id, y, n]) => { const on = id === (s.sheetCur === 'main' ? main : s.ceCur); return { id, sy: y, n, on: on ? 'true' : 'false', bd: on ? c.pri : c.line, bg: on ? c.pri : 'transparent', dot: on ? c.onPri : 'transparent', pick: () => set(s.sheetCur === 'main' ? { main: id, sheetCur: null } : { ceCur: id, sheetCur: null }) }; });
-    const ca = accOf(s.conta), ctx = tx.filter((x) => x.acc === ca.id), res = ctx.filter((x) => !x.fora).reduce((t, x) => t + x.v, 0);
+    const ca = accOf(s.conta), ctx = tx.filter((x) => x.acc === ca.id).sort((a, b) => !!a.ant - !!b.ant), res = ctx.filter((x) => !x.fora).reduce((t, x) => t + x.v, 0);
     const ct = { noUp: s.offAcc.includes(ca.id), ti: this.accIcons()[ca.t], tr: this.trend(ca.v, ca.p, c, h), liq: !!ca.liq, fdT: ca.fd ? 'fatura fecha dia ' + ca.fd : 'parcelas liquidadas no dia 1', s: ca.s, lb: ca.lb, lf: ca.lf, n: ca.n, t: ca.t, v: money(ca.v, ca.cur), p: money(ca.p, ca.cur), res: h ? '••••' : sgn(res) + sy(ca.cur) + f(res), resCol: res > 0 ? c.inc : c.ink,
       rows: ctx.map((x) => { const r = row(x); return Object.assign(r, { lg: false, cat: catOf(x.cat).n, aPagar: !r.canPay && (r.st === 'a pagar' || r.st === 'a receber') }); }), empty: ctx.length === 0,
       edit: () => set({ screen: 'contaEdit', ceCur: ca.cur, ce: { id: ca.id, n: ca.n, s: ca.s, t: ca.t, ini: f(ca.v), soma: true, liq: !!ca.liq, fd: ca.fd || null } }),
@@ -1551,7 +1552,7 @@ class Component extends DCLogic {
       if (duo && !val2) { set({ toast: { msg: 'Digite quanto entrou em ' + accOf(s.to).sn, kind: 'info' }, kp: true, kpTo: true }); return; }
       if (s.tipo === 'transf') { set({ screen: back, toast: { msg: 'Transferência salva', kind: 'info' }, cents: '', cents2: '', kpTo: false }); return; }
       const sign = s.tipo === 'entrada' ? 1 : -1;
-      if (ser || aj) { set({ tx: s.tx.map((x) => (x.id === s.editId ? Object.assign({}, x, { n: dataN, t: s.desc.trim() || x.t, cat: s.cat, acc: s.acc, v: (x.v < 0 ? -1 : 1) * val, fora: s.fora }, aj ? {} : { fat: ser.a === 'so' && ser.fat ? s.pago : !!x.fat, ok: ser.a === 'so' ? !ser.fat && s.pago : !!x.ok }) : x)), screen: back, dia: dataN, editId: null, toast: { msg: ser && ser.a === 'prox' ? 'Esta e as próximas foram alteradas' : 'Alterações salvas', kind: 'info' } }); return; }
+      if (ser || aj) { set({ tx: s.tx.map((x) => (x.id === s.editId ? Object.assign({}, x, { n: dataN, t: s.desc.trim() || x.t, cat: s.cat, acc: s.acc, v: (x.v < 0 ? -1 : 1) * val, fora: s.fora }, aj ? {} : { fat: ser.a === 'so' && ser.fat ? s.pago : !!x.fat, sf: !!x.sf || (ser.a === 'so' && ser.fat && !s.pago), ok: ser.a === 'so' ? !ser.fat && s.pago : !!x.ok }) : x)), screen: back, dia: dataN, editId: null, toast: { msg: ser && ser.a === 'prox' ? 'Esta e as próximas foram alteradas' : 'Alterações salvas', kind: 'info' } }); return; }
       const nt = { n: dataN, t: s.desc.trim() || catOf(s.cat).n, cat: s.cat, acc: s.acc, v: Math.round(sign * (perParc + (sobra ? .01 : 0)) * 100) / 100,
         ok: liqP ? false : (dataN <= 18 ? s.pago : false), fat: fatura, prox: parcJan, fora: s.fora,
         extra: isParc ? 'parcela 1/' + s.parc : s.rep === 'mes' ? 'fixa' + (s.freq > 1 ? ':' + s.freq : '') : '' };
@@ -1573,11 +1574,13 @@ class Component extends DCLogic {
       const editLike = (keepId, alc) => set({ det: null, screen: 'lancar', prev: 'extrato', tipo: dx.v > 0 ? 'entrada' : 'saida', cents: String(Math.round(Math.abs(dx.v) * 100)),
         desc: dx.t, cat: dx.cat, acc: dx.acc, data: keepId ? (dx.n === 18 ? 'hoje' : dx.n === 17 ? 'ontem' : dx.n) : 'hoje', pago: keepId ? !!dx.ok || !!dx.fat : true, esc: false,
         rep: 'nao', freq: 1, opc: false, fora: !!dx.fora, kp: false, editId: keepId ? dx.id : null, ser: keepId && dx.extra ? Object.assign(serDe(dx), { a: alc || 'so' }) : null });
-      const mvFat = (p) => { updTx(dx.id, { fat: !p, prox: p, ok: false }); set({ toast: { msg: 'Parcela na fatura de ' + (p ? 'janeiro' : 'dezembro'), kind: 'fat', id: dx.id, p } }); };
-      det = { noUp, goSync: () => set({ det: null, screen: 'sync' }), hasFm: !!dx.fat || !!dx.prox || !!dx.ant, fmT: dx.prox ? 'Fatura de janeiro' : 'Fatura de dezembro', fmSub: 'As próximas vão junto.', fmNoPrev: dx.prox || dx.ant ? 'false' : 'true', fmPrevOp: dx.prox || dx.ant ? '1' : '.35', fmNoNext: dx.prox || dx.ant ? 'true' : 'false', fmNextOp: dx.prox || dx.ant ? '.35' : '1', fmPrev: () => { if (dx.ant) { set({ tx: s.tx.filter((x) => x.id !== dx.id), det: null, toast: { msg: 'Parcela na fatura de novembro', kind: 'del', tx: dx } }); return; } if (dx.prox) mvFat(false); }, fmNext: () => { if (!dx.prox && !dx.ant) mvFat(true); },
+      const fmMsg = (x, m) => (x.sf && x.ok ? 'Parcela fora da fatura' : 'Parcela na fatura de ' + m);
+      const mvFat = (x, p) => { updTx(x.id, { fat: !p && !x.ok, prox: p, mv: p, sf: !!x.sf && !!x.ok }); set({ toast: { msg: fmMsg(x, p ? 'janeiro' : 'dezembro'), kind: 'fat', id: x.id, de: { fat: !!x.fat, prox: !!x.prox, mv: !!x.mv, sf: !!x.sf } } }); };
+      const fmVolta = (x) => (!!x.prox || !!x.ant) && (!!x.mv || /^parcela 1\//.test(x.extra)), fmVai = (x) => !x.prox && !x.ant;
+      det = { noUp, goSync: () => set({ det: null, screen: 'sync' }), hasFm: naConta(dx), fmT: dx.sf ? 'Fora da fatura' : dx.prox ? 'Fatura de janeiro' : 'Fatura de dezembro', fmSub: 'As próximas vão junto.', fmNoPrev: fmVolta(dx) ? 'false' : 'true', fmPrevOp: fmVolta(dx) ? '1' : '.35', fmNoNext: fmVai(dx) ? 'false' : 'true', fmNextOp: fmVai(dx) ? '1' : '.35', fmPrev: () => { if (!fmVolta(dx)) return; if (dx.ant) set({ tx: s.tx.filter((x) => x.id !== dx.id), det: null, toast: { msg: fmMsg(dx, 'novembro'), kind: 'del', tx: dx } }); else mvFat(dx, false); }, fmNext: () => { if (fmVai(dx)) mvFat(dx, true); },
         st: st.t, sIc: st.i, sBg: st.bg, sFg: st.col, primIc: this.stIcons()[dx.fat ? 'fatura' : dx.ok ? 'hora' : 'ok'], ic: r.ic, t: dx.t, cat: catOf(dx.cat).n, amt: r.amt, col: r.col, info,
         primLabel: dx.fat ? 'Tirar da fatura' : dx.ok ? 'Marcar como pendente' : dx.v > 0 ? 'Marcar como recebido' : 'Marcar como pago',
-        prim: () => { if (!dx.ok && !dx.fat) return pay(dx)(); updTx(dx.id, dx.fat ? { fat: false, ok: false } : Object.assign({ ok: !dx.ok }, !dx.ok && futuro(dx) && !ehParc(dx) ? { n: 18 } : {})); set({ det: null, toast: { msg: dx.fat ? 'Parcela fora da fatura' : dx.ok ? 'Marcado como pendente' : 'Marcado como pago', kind: 'info' } }); },
+        prim: () => { if (!dx.ok && !dx.fat) return pay(dx)(); updTx(dx.id, { fat: false, ok: false, sf: foraFat(dx) }); set({ det: null, toast: { msg: dx.fat ? 'Parcela fora da fatura' : 'Marcado como pendente', kind: 'info' } }); },
         edit: () => (dx.extra ? set({ esc: true }) : editLike(true)), so: () => editLike(true, 'so'), prox: () => editLike(true, 'prox'), dup: () => editLike(false),
         rec: !!dx.extra && !ehParc(dx), stop: () => set({ det: null, toast: { msg: 'Perguntaria se para esta ou esta e as próximas', kind: 'info' } }),
         del: () => set({ tx: s.tx.filter((x) => x.id !== dx.id), det: null, toast: { msg: 'Lançamento excluído', kind: 'del', tx: dx } }) };
@@ -1589,9 +1592,9 @@ class Component extends DCLogic {
     const undo = () => { const t = s.toast; if (!t) return;
       if (t.kind === 'add') set({ tx: s.tx.filter((x) => x.id !== t.id), toast: null });
       else if (t.kind === 'del') set({ tx: [t.tx].concat(s.tx), toast: null });
-      else if (t.kind === 'unpay') { updTx(t.id, { ok: t.ok, fat: t.fat }); set({ toast: null }); }
+      else if (t.kind === 'unpay') { updTx(t.id, { ok: t.ok, fat: t.fat, sf: t.sf }); set({ toast: null }); }
       else if (t.kind === 'pay') { updTx(t.id, { ok: false, n: t.n }); set({ toast: null }); }
-      else if (t.kind === 'fat') { updTx(t.id, { fat: t.p, prox: !t.p }); set({ toast: null }); }
+      else if (t.kind === 'fat') { updTx(t.id, t.de); set({ toast: null }); }
       else if (t.kind === 'adj') set({ tx: s.tx.filter((x) => x.id !== t.id), accAdj: t.prevAdj, toast: null }); };
     const confirmAdj = () => {
       if (!adjAcc || !adjDiff) { set({ adj: null }); return; }

@@ -153,11 +153,15 @@ de layout são feitas aqui e depois levadas ao canvas.
   "A resolver" até o mês da fatura. Antes disso fica pendente e pode ser paga adiantado; no dia 1 do mês da fatura se
   paga sozinha. Depois de paga, conta no mês da fatura; no mês da compra continua apagada, com o mesmo selo e o visto
   verde.
-- No mês da fatura, essas parcelas vêm num grupo no topo do Extrato, "Compras de novembro", com o total à direita, a data
-  da compra ("28 nov") na linha de apoio (no celular, no lugar da categoria, que o ícone já mostra), o valor normal e
-  "na fatura" com o check cheio. Desmarcar tira da fatura e a parcela volta a pendente, com o círculo de pagar.
-- No detalhe da parcela, as setas trocam só a fatura desta e das próximas, com Desfazer; a data não muda. A seta sem
-  destino fica apagada.
+- No mês da fatura, essas parcelas vêm num grupo no fim da lista do Extrato, "Compras de novembro", depois do primeiro dia
+  do mês: o foco fica nos lançamentos do mês aberto. O grupo tem o total à direita, a data da compra ("28 nov") na linha
+  de apoio (no celular, no lugar da categoria, que o ícone já mostra), o valor normal e "na fatura" com o check cheio.
+  Desmarcar tira da fatura e a parcela volta a pendente, com o círculo de pagar. No detalhe da conta também ficam no fim.
+- No detalhe da parcela, as setas trocam só a fatura desta e das próximas, com Desfazer; a data não muda. A de voltar só
+  acende na parcela que está na próxima fatura, quando a conta já tinha fatura no mês da data e a parcela anterior conta
+  antes desse mês. Fora disso fica apagada, para não juntar duas parcelas da mesma compra na mesma fatura.
+- O título da linha é o mês em que a parcela conta ("Fatura de janeiro"). Depois de "Tirar da fatura" vira "Fora da
+  fatura", e trocar a fatura pelas setas a devolve, menos se ela foi paga à mão. O aviso usa as mesmas palavras.
 - **Várias moedas, sem conversão:** o app nunca soma moedas diferentes. Os totais usam só a moeda principal
   (em Ajustes). Em Contas, cada outra moeda tem o seu grupo, com o total quando há mais de uma conta; no Início
   aparece uma etiqueta por moeda com "fora do total"; nas Análises, "Só contas em R$". Quem só tem contas na
