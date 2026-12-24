@@ -11,6 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalAccessibilityManager
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import app.velor.core.designsystem.theme.VelorTheme
 import kotlinx.coroutines.delay
@@ -21,9 +22,18 @@ fun ToastHost(
     state: ToastState,
 ) {
     val data = state.current
+    val accessibility = LocalAccessibilityManager.current
     LaunchedEffect(data?.id) {
         if (data != null) {
-            delay(data.duration)
+            val duration = data.duration.inWholeMilliseconds
+            delay(
+                accessibility?.calculateRecommendedTimeoutMillis(
+                    originalTimeoutMillis = duration,
+                    containsIcons = true,
+                    containsText = true,
+                    containsControls = data.onAction != null,
+                ) ?: duration,
+            )
             state.dismiss(data.id)
         }
     }
@@ -40,6 +50,7 @@ fun ToastHost(
             Toast(
                 message = toast.message,
                 kind = toast.kind,
+                onDismiss = { state.dismiss(toast.id) },
                 actionLabel = toast.actionLabel,
                 onAction = toast.onAction,
             )
