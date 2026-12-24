@@ -121,8 +121,12 @@ de layout são feitas aqui e depois levadas ao canvas.
 - Ao lançar, a data muda no próprio campo: cada seta anda um dia ("Ontem", "Hoje", "Amanhã" ou "Seg, 28/12") e tocar na
   data abre direto o calendário. Não há folha só para escolher entre hoje, ontem e outra data.
 - **Folha "Mais opções":** fecha no "×", como as outras folhas, porque cada escolha vale na hora. O parcelamento mostra
-  "3× de R$ 2,55" e o total na mesma linha, uma barra por parcela e o primeiro e o último mês. As linhas só separam
+  "3× de R$ 2,55" e o total na mesma linha, uma barra por parcela e o primeiro e o último mês. Quando sobram centavos, o destaque
+  fica com o menor valor e uma linha logo abaixo diz só a diferença: "A 1ª é de R$ 33,34" ou "As 4 primeiras são de
+  R$ 8,34". Com a divisão exata, em "Por parcela" ou com valores ocultos, a linha não aparece. As linhas só separam
   grupos: não há linha depois do último item. O fundo atrás de qualquer folha escurece nos dois temas.
+- **Tipo da conta:** grade de quatro colunas com ícone e nome, o mesmo desenho das categorias no lançamento, alinhada
+  com os bancos logo abaixo. Os nomes são curtos porque o título "Tipo" já diz o resto: "Corrente" e "Internacional".
 - **Editar parcela:** título e "Só esta" ficam centralizados, como nos outros formulários. A descrição não tem rótulo
   visível, só para o leitor de tela. O resumo da compra fecha a tela, sem linha embaixo. Quando há o check de pagamento,
   não há texto dizendo que a data futura fica pendente: o check vazio já diz.
