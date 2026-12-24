@@ -200,7 +200,7 @@ private fun InstallmentOptions(
             val count = first + index
             val plan = (form.copy(installmentCount = count.toString()).installmentPlan() as? FinanceResult.Success)
                 ?.value
-            val cents = plan?.let { if (perInstallment) it.totalCents else it.parts.first() }
+            val cents = plan?.let { if (perInstallment) it.totalCents else it.parts.last() }
             var detail: String? = null
             var spoken = stringResource(Res.string.tx_installment_option_spoken_plain, count)
             if (cents != null) {

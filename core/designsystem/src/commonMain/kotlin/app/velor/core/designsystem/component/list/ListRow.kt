@@ -88,6 +88,7 @@ fun SwitchRow(
     checked: Boolean,
     enabled: Boolean = true,
     icon: DrawableResource? = null,
+    divider: Boolean = true,
     onCheckedChange: (Boolean) -> Unit,
 ) {
     Column(modifier = modifier.fillMaxWidth()) {
@@ -109,7 +110,7 @@ fun SwitchRow(
                 onCheckedChange = onCheckedChange,
             )
         }
-        Divider()
+        if (divider) Divider()
     }
 }
 
@@ -167,6 +168,7 @@ private fun Preview() {
                 title = "Modo privacidade",
                 subtitle = "Esconde os valores em todas as telas.",
                 checked = true,
+                divider = false,
                 onCheckedChange = { },
             )
         }

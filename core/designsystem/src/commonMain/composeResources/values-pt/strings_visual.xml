@@ -20,12 +20,15 @@
     <string name="count_today">%1$d para hoje</string>
     <string name="count_later">%1$d para depois</string>
     <string name="account_kind_checking">Conta corrente</string>
+    <string name="account_kind_checking_short">Corrente</string>
     <string name="account_kind_savings">Poupança</string>
+    <string name="account_kind_savings_short">Poupança</string>
     <string name="account_kind_cash">Dinheiro</string>
     <string name="account_kind_benefit">Benefício</string>
     <string name="account_kind_investment">Investimentos</string>
     <string name="account_kind_crypto">Cripto</string>
     <string name="account_kind_international">Conta internacional</string>
+    <string name="account_kind_international_short">Internacional</string>
     <string name="account_kind_other">Outra</string>
     <string name="status_not_counted">não conta</string>
     <string name="status_received">recebido</string>
@@ -79,6 +82,7 @@
     <string name="status_next_invoice">próxima fatura</string>
     <string name="section_expanded">expandida</string>
     <string name="section_collapsed">recolhida</string>
+    <string name="nav_action_transfer">Transferir</string>
     <string name="weekday_full_mon">segunda</string>
     <string name="weekday_full_tue">terça</string>
     <string name="weekday_full_wed">quarta</string>

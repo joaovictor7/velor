@@ -16,6 +16,14 @@ fun resolveCategory(transaction: FinancialTransaction, categories: List<Category
         ?: categories.firstOrNull { it.systemKey == DefaultCategory.otherFor(flow).key }
 }
 
+/** How many entries use each category; a series counts once in each category it uses. */
+fun categoryUseCounts(transactions: List<FinancialTransaction>): Map<String, Int> =
+    transactions
+        .mapNotNull { entry -> entry.categoryId?.let { it to (entry.seriesId ?: entry.id) } }
+        .toSet()
+        .groupingBy { (categoryId, _) -> categoryId }
+        .eachCount()
+
 /** Default categories ready for `insertMissing`; [nameOf] supplies the display name from the app resources. */
 fun defaultCategories(ids: IdGenerator, now: Instant, nameOf: (DefaultCategory) -> String): List<Category> =
     DefaultCategory.entries.map {

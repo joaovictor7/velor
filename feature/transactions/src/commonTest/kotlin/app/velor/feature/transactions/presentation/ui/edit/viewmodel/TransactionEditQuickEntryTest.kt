@@ -16,6 +16,7 @@ import app.velor.core.domain.finance.usecase.UndoCreateSeriesUseCase
 import app.velor.core.domain.finance.usecase.UndoSaveTransactionUseCase
 import app.velor.core.domain.finance.usecase.UndoSeriesChangeUseCase
 import app.velor.core.router.navkey.transactions.TransactionEditNavKey
+import app.velor.core.router.navkey.transactions.TransactionEntryKind
 import app.velor.core.testing.BaseTest
 import app.velor.core.testing.finance.FakeCategoryRepository
 import app.velor.core.testing.finance.FakeFinanceClock
@@ -365,6 +366,41 @@ class TransactionEditQuickEntryTest : BaseTest() {
         assertEquals(16_000L, vm.form.amount.magnitudeCents)
         assertNull(vm.form.expenseCategoryId)
         assertNull(vm.form.incomeCategoryId)
+    }
+
+    @Test
+    fun `GIVEN the expense chosen in the menu WHEN the text says it was received THEN it becomes an income`() {
+        val vm = viewModel(TransactionEditNavKey(kind = TransactionEntryKind.EXPENSE))
+
+        vm.write("recebi 30")
+
+        assertEquals(TransactionType.INCOME, vm.form.type)
+    }
+
+    @Test
+    fun `GIVEN the expense chosen in the menu WHEN only the subject suggests an income THEN it stays an expense`() {
+        val vm = viewModel(TransactionEditNavKey(kind = TransactionEntryKind.EXPENSE))
+
+        vm.write("cashback 30")
+
+        assertEquals(TransactionType.EXPENSE, vm.form.type)
+        assertEquals(3_000L, vm.form.amount.magnitudeCents)
+        val free = viewModel(TransactionEditNavKey())
+        free.write("cashback 30")
+        assertEquals(TransactionType.INCOME, free.form.type)
+    }
+
+    @Test
+    fun `GIVEN the expense chosen in the menu WHEN only the history suggests an income THEN it stays an expense`() {
+        val history = qeTransaction("h1", "aurora", DefaultCategory.SALARY.key, type = TransactionType.INCOME)
+        val vm = withHistory(history, TransactionEditNavKey(kind = TransactionEntryKind.EXPENSE))
+
+        vm.write("aurora 30")
+
+        assertEquals(TransactionType.EXPENSE, vm.form.type)
+        val free = withHistory(history, TransactionEditNavKey())
+        free.write("aurora 30")
+        assertEquals(TransactionType.INCOME, free.form.type)
     }
 
     @Test

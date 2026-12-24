@@ -80,9 +80,13 @@ import app.velor.core.ui.resources.cancel
 import app.velor.core.ui.resources.settings
 import app.velor.core.ui.resources.settings_attention
 import app.velor.core.ui.resources.try_again
+import app.velor.core.designsystem.component.flow.enums.FlowType
+import app.velor.core.designsystem.component.navigation.NavActionOption
+import app.velor.core.router.navkey.transactions.TransactionEntryKind
 
 private val tabShortcutKeys = listOf(Key.One, Key.Two, Key.Three, Key.Four)
 
+private const val LAUNCH_SHORTCUT = "N"
 private const val TAB_EXIT_MILLIS = 90
 private const val TAB_ENTER_MILLIS = 200
 
@@ -139,6 +143,12 @@ internal fun RootScreen(
     }
 }
 
+private fun TransactionEntryKind.flowType() = when (this) {
+    TransactionEntryKind.EXPENSE -> FlowType.Expense
+    TransactionEntryKind.INCOME -> FlowType.Income
+    TransactionEntryKind.TRANSFER -> FlowType.Transfer
+}
+
 @Composable
 private fun RootShell(
     uiState: RootUiState,
@@ -178,16 +188,30 @@ private fun RootShell(
     val launchLabel = stringResource(Res.string.root_launch)
     val settingsLabel = stringResource(UiRes.string.settings)
     val attentionLabel = stringResource(UiRes.string.settings_attention)
+    val launch: (TransactionEntryKind) -> Unit = launch@{ kind ->
+        if (mainBackStack.currentNavKey != RootNavKey) return@launch
+        val key = graphs.filterIsInstance<RootFeatureNavGraph>()
+            .firstNotNullOfOrNull { it.launchNavKey(kind) }
+            ?: return@launch
+        mainBackStack.navigateTo(NavigationModel(key))
+    }
+    val launchKinds = uiState.launchKinds
+    val launchShortcut = if (TransactionEntryKind.EXPENSE in launchKinds) {
+        mapOf(Key.N to { launch(TransactionEntryKind.EXPENSE) })
+    } else {
+        emptyMap()
+    }
     AppScaffold(
-        modifier = Modifier.keyboardShortcuts(tabShortcuts),
+        modifier = Modifier.keyboardShortcuts(tabShortcuts + launchShortcut),
         destinations = destinations,
-        primaryAction = uiState.launchNavKey?.let { key ->
-            NavAction(label = launchLabel) {
-                if (mainBackStack.currentNavKey != RootNavKey) return@NavAction
-                val fresh = graphs.filterIsInstance<RootFeatureNavGraph>()
-                    .firstNotNullOfOrNull { it.launchNavKey } ?: key
-                mainBackStack.navigateTo(NavigationModel(fresh))
-            }
+        primaryAction = if (launchKinds.isEmpty()) {
+            null
+        } else {
+            NavAction(
+                label = launchLabel,
+                shortcut = LAUNCH_SHORTCUT,
+                options = launchKinds.map { kind -> NavActionOption(flow = kind.flowType()) { launch(kind) } },
+            )
         },
         navFooter = { compact ->
             NavItem(

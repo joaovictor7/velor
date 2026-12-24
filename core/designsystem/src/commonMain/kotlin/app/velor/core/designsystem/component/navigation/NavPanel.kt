@@ -17,6 +17,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text as MaterialText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -101,6 +105,7 @@ internal fun NavBrand(text: String, compact: Boolean) {
 internal fun NavActionButton(action: NavAction, compact: Boolean) {
     val colors = VelorTheme.colors
     val shape = RoundedCornerShape(VelorTheme.radius.large)
+    var menuOpen by remember { mutableStateOf(false) }
     val sizeModifier = if (compact) {
         Modifier.size(width = compactActionWidth, height = actionHeight)
     } else {
@@ -115,7 +120,7 @@ internal fun NavActionButton(action: NavAction, compact: Boolean) {
                 .clip(shape)
                 .background(colors.primary)
                 .pointerInteraction(shape = shape, hoverColor = colors.onPrimary.copy(alpha = ACTION_HOVER_ALPHA))
-                .clickable(role = Role.Button, onClick = action.onClick)
+                .clickable(role = Role.Button) { menuOpen = !menuOpen }
                 .padding(horizontal = actionHorizontalPadding),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = if (compact) Arrangement.Center else Arrangement.spacedBy(actionGap),
@@ -123,7 +128,7 @@ internal fun NavActionButton(action: NavAction, compact: Boolean) {
             Icon(
                 modifier = Modifier.size(actionIconSize),
                 painter = painterResource(Res.drawable.ic_add),
-                contentDescription = if (compact) action.label else null,
+                contentDescription = action.label.takeIf { compact },
                 tint = colors.onPrimary,
             )
             if (!compact) {
@@ -142,6 +147,14 @@ internal fun NavActionButton(action: NavAction, compact: Boolean) {
                     )
                 }
             }
+        }
+        if (menuOpen) {
+            NavActionMenu(
+                label = action.label,
+                options = action.options,
+                placement = NavActionMenuPlacement.Beside,
+                onDismiss = { menuOpen = false },
+            )
         }
     }
 }

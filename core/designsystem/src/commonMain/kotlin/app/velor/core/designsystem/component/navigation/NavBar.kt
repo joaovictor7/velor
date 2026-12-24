@@ -30,7 +30,9 @@ import androidx.compose.material3.Text as MaterialText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -39,6 +41,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.sp
 import app.velor.core.designsystem.component.divider.Divider
+import app.velor.core.designsystem.component.flow.enums.FlowType
 import app.velor.core.designsystem.composition.LocalReduceMotion
 import app.velor.core.designsystem.resources.Res
 import app.velor.core.designsystem.resources.ic_add
@@ -63,6 +66,8 @@ private val centerIconSize = VelorTheme.sizing.iconLg
 private const val PILL_ALPHA = 0.16f
 private const val PILL_MILLIS = 200
 private const val PRESSED_ICON_SCALE = 0.92f
+private const val OPEN_ICON_ROTATION = 45f
+private const val MENU_ICON_MILLIS = 160
 
 @Immutable
 class NavBarItem(
@@ -106,28 +111,42 @@ fun NavBar(
     }
 }
 
+/** A tap opens the menu of [options]. */
 @Composable
 fun NavBarCenterButton(
     modifier: Modifier = Modifier,
     contentDescription: String,
-    onClick: () -> Unit,
+    options: List<NavActionOption>,
 ) {
     val colors = VelorTheme.colors
+    var menuOpen by remember { mutableStateOf(false) }
+    val iconRotation by animateFloatAsState(
+        targetValue = if (menuOpen) OPEN_ICON_ROTATION else 0f,
+        animationSpec = if (LocalReduceMotion.current) snap() else tween(MENU_ICON_MILLIS),
+    )
     val shape = RoundedCornerShape(VelorTheme.radius.large)
     Box(
         modifier = modifier
             .size(width = centerWidth, height = centerHeight)
             .background(colors.primary, shape)
             .clip(shape)
-            .clickable(role = Role.Button, onClick = onClick),
+            .clickable(role = Role.Button) { menuOpen = !menuOpen },
         contentAlignment = Alignment.Center,
     ) {
         Icon(
-            modifier = Modifier.size(centerIconSize),
+            modifier = Modifier.size(centerIconSize).graphicsLayer { rotationZ = iconRotation },
             painter = painterResource(Res.drawable.ic_add),
             contentDescription = contentDescription,
             tint = colors.onPrimary,
         )
+        if (menuOpen) {
+            NavActionMenu(
+                label = contentDescription,
+                options = options,
+                placement = NavActionMenuPlacement.Above,
+                onDismiss = { menuOpen = false },
+            )
+        }
     }
 }
 
@@ -209,7 +228,12 @@ private fun Preview() {
                 NavBarItem(Res.drawable.ic_nav_analytics, "Análises", selected = false) { },
                 NavBarItem(Res.drawable.ic_nav_accounts, "Contas", selected = false) { },
             ),
-            center = { NavBarCenterButton(contentDescription = "Lançar") { } },
+            center = {
+                NavBarCenterButton(
+                    contentDescription = "Lançar",
+                    options = listOf(NavActionOption(flow = FlowType.Expense) { }),
+                )
+            },
         )
     }
 }

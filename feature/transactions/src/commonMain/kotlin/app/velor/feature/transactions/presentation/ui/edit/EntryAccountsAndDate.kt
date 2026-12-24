@@ -62,8 +62,9 @@ import kotlinx.datetime.minus
 import kotlinx.datetime.plus
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
-import app.velor.core.designsystem.util.dayShortMonthLabel
 import app.velor.core.designsystem.resources.Res as DesignSystemRes
+import app.velor.core.designsystem.util.dayMonthText
+import app.velor.core.designsystem.util.shortWeekdayName
 
 private val pairFieldText = VelorTheme.sizing.controlLg
 private val pairFieldChrome = VelorTheme.spacing.xs * 3 + VelorTheme.spacing.sm +
@@ -247,8 +248,8 @@ internal fun dateLabel(date: LocalDate?, today: LocalDate?): String = when {
     date == today?.minus(1, DateTimeUnit.DAY) -> stringResource(Res.string.tx_date_yesterday)
     date == today?.plus(1, DateTimeUnit.DAY) -> stringResource(Res.string.tx_date_tomorrow)
     else -> {
-        val dayAndMonth = dayShortMonthLabel(date)
-        if (today == null || date.year != today.year) "$dayAndMonth ${date.year}" else dayAndMonth
+        val dayAndMonth = if (date.year == today?.year) dayMonthText(date) else dayMonthYearText(date)
+        "${shortWeekdayName(date.dayOfWeek)}, $dayAndMonth"
     }
 }
 

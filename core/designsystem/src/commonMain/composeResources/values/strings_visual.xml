@@ -20,12 +20,15 @@
     <string name="count_today">%1$d due today</string>
     <string name="count_later">%1$d due later</string>
     <string name="account_kind_checking">Checking account</string>
+    <string name="account_kind_checking_short">Checking</string>
     <string name="account_kind_savings">Savings account</string>
+    <string name="account_kind_savings_short">Savings</string>
     <string name="account_kind_cash">Cash</string>
     <string name="account_kind_benefit">Benefit</string>
     <string name="account_kind_investment">Investments</string>
     <string name="account_kind_crypto">Crypto</string>
     <string name="account_kind_international">International account</string>
+    <string name="account_kind_international_short">International</string>
     <string name="account_kind_other">Other</string>
     <string name="status_not_counted">not counted</string>
     <string name="status_received">received</string>
@@ -79,6 +82,7 @@
     <string name="status_next_invoice">next statement</string>
     <string name="section_expanded">expanded</string>
     <string name="section_collapsed">collapsed</string>
+    <string name="nav_action_transfer">Transfer</string>
     <string name="weekday_full_mon">Monday</string>
     <string name="weekday_full_tue">Tuesday</string>
     <string name="weekday_full_wed">Wednesday</string>

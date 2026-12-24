@@ -90,7 +90,6 @@ import app.velor.feature.transactions.resources.tx_description_transfer
 import app.velor.feature.transactions.resources.tx_error_generic
 import app.velor.feature.transactions.resources.tx_error_load_text
 import app.velor.feature.transactions.resources.tx_error_load_title
-import app.velor.feature.transactions.resources.tx_future_pending
 import app.velor.feature.transactions.resources.tx_no_accounts_action
 import app.velor.feature.transactions.resources.tx_no_accounts_text
 import app.velor.feature.transactions.resources.tx_no_accounts_title
@@ -124,6 +123,7 @@ import org.jetbrains.compose.resources.pluralStringResource
 import app.velor.core.ui.resources.try_again
 import app.velor.core.designsystem.resources.Res as DesignSystemRes
 import app.velor.core.ui.resources.Res as UiRes
+import app.velor.core.designsystem.component.header.FormHeader
 
 private val iconsMinWidth = VelorTheme.sizing.maxWidthForm / 4 * 3
 internal const val ICON_FONT_SCALE_LIMIT = 1.3f
@@ -348,20 +348,18 @@ private fun EntryHeader(
             )
         }
     }
-    val showTypes = uiState.series == null && !uiState.isAdjustment
-    val title: @Composable () -> Unit = {
-        Column {
-            Text(text = uiState.headerTitle(), variant = TextVariant.Title)
-            uiState.series?.let { info ->
-                Text(
-                    text = stringResource(
-                        if (info.thisOnly) Res.string.series_edit_only_this else Res.string.series_edit_this_and_next,
-                    ),
-                    variant = TextVariant.Caption,
-                    color = VelorTheme.colors.muted,
+    val series = uiState.series
+    if (series != null || uiState.isAdjustment) {
+        FormHeader(
+            title = uiState.headerTitle(),
+            subtitle = series?.let {
+                stringResource(
+                    if (it.thisOnly) Res.string.series_edit_only_this else Res.string.series_edit_this_and_next,
                 )
-            }
-        }
+            },
+            onClose = { onExecuteIntent(TransactionEditIntent.RequestClose) },
+        )
+        return
     }
     Column(
         modifier = Modifier.fillMaxWidth(),
@@ -372,9 +370,13 @@ private fun EntryHeader(
             horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.sm),
         ) {
             close()
-            if (compact && ready && showTypes) types(Modifier.weight(1f)) else title()
+            if (compact && ready) {
+                types(Modifier.weight(1f))
+            } else {
+                Text(text = uiState.headerTitle(), variant = TextVariant.Title)
+            }
         }
-        if (!compact && ready && showTypes) types(Modifier.fillMaxWidth())
+        if (!compact && ready) types(Modifier.fillMaxWidth())
     }
 }
 
@@ -424,7 +426,7 @@ private fun EntryBody(
         val descriptionState = rememberSyncedTextFieldState(form.description) {
             onExecuteIntent(TransactionEditIntent.SetDescription(it))
         }
-        Field(label = stringResource(Res.string.tx_description)) { fieldModifier ->
+        Field(label = stringResource(Res.string.tx_description), showLabel = false) { fieldModifier ->
             TextField(
                 modifier = fieldModifier.fillMaxWidth().onFocusChanged {
                     if (it.isFocused) onExecuteIntent(TransactionEditIntent.SetKeypadVisible(false))
@@ -483,13 +485,6 @@ private fun EntryBody(
         if (transfer && uiState.transferBlocked) {
             Text(
                 text = stringResource(Res.string.tx_transfer_needs_two),
-                variant = TextVariant.BodySmall,
-                color = colors.muted,
-            )
-        }
-        if (uiState.futureStaysPending) {
-            Text(
-                text = stringResource(Res.string.tx_future_pending),
                 variant = TextVariant.BodySmall,
                 color = colors.muted,
             )

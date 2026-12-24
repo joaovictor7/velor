@@ -54,7 +54,8 @@ class CategoryTileItem(val icon: CategoryIcon, val name: String)
 /**
  * Category choice with a large icon block and the name below. Selected, the block takes the primary colour and the
  * name turns to ink. The name takes up to two lines and the tile grows with its longest word. It is a radio option: put
- * tiles inside a `selectableGroup`, as [CategoryTileRow] does.
+ * tiles inside a `selectableGroup`, as [CategoryTileRow] does. With [singleLineName] the name stays on one line and
+ * shrinks to fit instead.
  */
 @Composable
 fun CategoryTile(
@@ -63,6 +64,7 @@ fun CategoryTile(
     name: String,
     selected: Boolean,
     onClick: () -> Unit,
+    singleLineName: Boolean = false,
 ) {
     val colors = VelorTheme.colors
     val interactionSource = remember { MutableInteractionSource() }
@@ -82,6 +84,7 @@ fun CategoryTile(
         block = if (selected) colors.primary else colors.surface2,
         iconTint = if (selected) colors.onPrimary else colors.ink,
         nameColor = if (selected) colors.ink else colors.muted,
+        singleLineName = singleLineName,
     )
 }
 
@@ -144,6 +147,7 @@ private fun TileLayout(
     block: Color,
     iconTint: Color,
     nameColor: Color,
+    singleLineName: Boolean = false,
 ) {
     val shape = RoundedCornerShape(VelorTheme.radius.large)
     Column(
@@ -175,8 +179,9 @@ private fun TileLayout(
             variant = TextVariant.Caption,
             color = nameColor,
             textAlign = TextAlign.Center,
-            maxLines = NAME_MAX_LINES,
-            overflow = TextOverflow.Ellipsis,
+            maxLines = if (singleLineName) 1 else NAME_MAX_LINES,
+            overflow = if (singleLineName) TextOverflow.Clip else TextOverflow.Ellipsis,
+            shrinkToFit = singleLineName,
         )
     }
 }
