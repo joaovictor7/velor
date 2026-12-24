@@ -63,6 +63,13 @@ internal fun LedgerSupportLine(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(markGap),
     ) {
+        if (installmentCurrent != null && installmentTotal != null) {
+            InstallmentBadge(
+                modifier = Modifier.padding(end = markGap),
+                current = installmentCurrent,
+                total = installmentTotal,
+            )
+        }
         if (category != null) {
             val described = if (categoryDescription == null) {
                 Modifier
@@ -90,7 +97,7 @@ internal fun LedgerSupportLine(
                 mark = transferTo,
             )
         }
-        Repetition(current = installmentCurrent, total = installmentTotal, monthly = monthly, yearly = yearly)
+        if (monthly) RecurrenceMark(yearly = yearly)
     }
 }
 
@@ -107,15 +114,20 @@ internal fun Repetition(
     if (current != null && total != null) {
         InstallmentBadge(modifier = modifier, current = current, total = total)
     } else if (monthly) {
-        Icon(
-            modifier = modifier.size(markSize),
-            painter = painterResource(Res.drawable.ic_recurrence),
-            contentDescription = stringResource(
-                if (yearly) Res.string.ledger_entry_yearly else Res.string.ledger_entry_monthly,
-            ),
-            tint = VelorTheme.colors.muted,
-        )
+        RecurrenceMark(modifier = modifier, yearly = yearly)
     }
+}
+
+@Composable
+private fun RecurrenceMark(modifier: Modifier = Modifier, yearly: Boolean) {
+    Icon(
+        modifier = modifier.size(markSize),
+        painter = painterResource(Res.drawable.ic_recurrence),
+        contentDescription = stringResource(
+            if (yearly) Res.string.ledger_entry_yearly else Res.string.ledger_entry_monthly,
+        ),
+        tint = VelorTheme.colors.muted,
+    )
 }
 
 @Composable
