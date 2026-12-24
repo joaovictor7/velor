@@ -269,7 +269,7 @@ class TransactionDetailViewModelTest : BaseTest() {
         }
 
     @Test
-    fun `GIVEN the detail WHEN editing, duplicating or opening the sync THEN each one replaces the detail`() = runTest {
+    fun `GIVEN the detail WHEN editing or duplicating or opening the sync THEN each one replaces the detail`() = runTest {
         val viewModel = viewModel("simple")
         val events = mutableListOf<TransactionDetailUiEvent>()
         val job = launch(dispatcher) { viewModel.uiEvent.collect { events += it } }
