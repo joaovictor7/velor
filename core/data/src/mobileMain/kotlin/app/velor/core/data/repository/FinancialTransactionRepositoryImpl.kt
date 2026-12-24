@@ -3,10 +3,7 @@ package app.velor.core.data.repository
 import app.velor.core.data.database.UserDatabaseProvider
 import app.velor.core.data.database.observe
 import app.velor.core.data.database.use
-import app.velor.core.data.mapper.readable
 import app.velor.core.data.mapper.toDomain
-import app.velor.core.data.mapper.readableOrNull
-import app.velor.core.data.mapper.readableOrSkipped
 import app.velor.core.data.mapper.toEntity
 import app.velor.core.database.VelorDatabase
 import app.velor.core.database.entity.TransactionEntity
@@ -24,27 +21,19 @@ internal class FinancialTransactionRepositoryImpl(
         databases.observe { db -> db.transactionDao().observeAll().toDomain() }
 
     override suspend fun getByAccount(accountId: String): List<FinancialTransaction> =
-        databases.use { db -> db.transactionDao().getByAccount(accountId).readableOrSkipped { it.toDomain() } }
+        databases.use { db -> db.transactionDao().getByAccount(accountId).map { it.toDomain() } }
 
     override suspend fun get(id: String): FinancialTransaction? =
-        databases.use { db -> db.transactionDao().get(id).readableOrNull { it.toDomain() } }
+        databases.use { db -> db.transactionDao().get(id)?.toDomain() }
 
     override suspend fun lastUsedAccountId(among: Set<String>): String? =
         if (among.isEmpty()) null else databases.use { it.transactionDao().lastUsedAccountId(among.toList()) }
 
     override suspend fun getBySeries(seriesId: String): List<FinancialTransaction> =
-        databases.use { db -> db.transactionDao().getBySeries(seriesId).readableOrSkipped { it.toDomain() } }
+        databases.use { db -> db.transactionDao().getBySeries(seriesId).map { it.toDomain() } }
 
     override suspend fun hasTransactions(accountId: String): Boolean =
         databases.use { it.transactionDao().hasTransactions(accountId) }
-
-    override suspend fun hasUnreadable(accountId: String): Boolean = databases.use { db ->
-        db.transactionDao().getByAccount(accountId).readable("transactions") { it.toDomain() }.errorTypes.isNotEmpty()
-    }
-
-    override suspend fun hasUnreadableInSeries(seriesId: String): Boolean = databases.use { db ->
-        db.transactionDao().getBySeries(seriesId).readable("transactions") { it.toDomain() }.errorTypes.isNotEmpty()
-    }
 
     override suspend fun countByCategory(categoryId: String): Int =
         databases.use { it.transactionDao().countByCategory(categoryId) }
@@ -60,4 +49,4 @@ internal class FinancialTransactionRepositoryImpl(
 }
 
 private fun Flow<List<TransactionEntity>>.toDomain(): Flow<List<FinancialTransaction>> =
-    map { list -> list.readableOrSkipped { it.toDomain() } }
+    map { list -> list.map { it.toDomain() } }

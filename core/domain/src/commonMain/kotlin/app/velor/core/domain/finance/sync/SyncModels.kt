@@ -19,15 +19,13 @@ class SyncRecord<out T>(val value: T, val deletedAt: Instant?, val version: Long
 
 /**
  * The rows with a change not yet sent, in dependency order: when a table has rows here, every table before it
- * (categories, accounts, series, transactions) has no pending row left outside this batch. [unreadRecords] counts the
- * pending rows that could not be read and are left out. Never prints its content.
+ * (categories, accounts, series, transactions) has no pending row left outside this batch. Never prints its content.
  */
 class PendingBatch(
     val categories: List<SyncRecord<Category>>,
     val accounts: List<SyncRecord<FinancialAccount>>,
     val series: List<SyncRecord<TransactionSeries>>,
     val transactions: List<SyncRecord<FinancialTransaction>>,
-    val unreadRecords: Int = 0,
 ) {
     val size get() = categories.size + accounts.size + series.size + transactions.size
 
@@ -36,7 +34,7 @@ class PendingBatch(
             "transactions=${transactions.size})"
 }
 
-/** The ids of the rows with a change not yet sent, deleted and unreadable ones included. */
+/** The ids of the rows with a change not yet sent, deleted ones included. */
 class PendingIds(
     val categories: Set<String> = emptySet(),
     val accounts: Set<String> = emptySet(),
@@ -76,29 +74,21 @@ class SyncIds(
     val transactions: Set<String> = emptySet(),
 )
 
-/**
- * The local rows with the requested ids, deleted ones included, read in the transaction that applies a server batch.
- * [unreadIds] are requested ids whose row exists but could not be read: they must not be overwritten.
- */
+/** The local rows with the requested ids, deleted ones included, read in the transaction that applies a server
+ * batch. */
 class SyncSnapshot(
     val categories: List<SyncRecord<Category>>,
     val accounts: List<SyncRecord<FinancialAccount>>,
     val series: List<SyncRecord<TransactionSeries>>,
     val transactions: List<SyncRecord<FinancialTransaction>>,
-    val unreadRecords: Int = 0,
-    val unreadIds: Set<String> = emptySet(),
 ) {
     override fun toString() =
         "SyncSnapshot(categories=${categories.size}, accounts=${accounts.size}, series=${series.size}, " +
             "transactions=${transactions.size})"
 }
 
-/**
- * A row exactly as the server sent it. [rawKind] is the stored value of the row's type column (flow, kind or type)
- * when this app does not know it: [value] then carries a placeholder there and the row is written with [rawKind], which
- * makes it an unreadable row. Never prints its content.
- */
-class ServerRecord<out T>(val value: T, val deletedAt: Instant?, val version: Long, val rawKind: String? = null) {
+/** A row exactly as the server sent it. Never prints its content. */
+class ServerRecord<out T>(val value: T, val deletedAt: Instant?, val version: Long) {
     override fun toString() = "ServerRecord(version=$version, deleted=${deletedAt != null})"
 }
 

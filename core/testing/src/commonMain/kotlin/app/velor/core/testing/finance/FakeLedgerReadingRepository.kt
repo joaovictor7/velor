@@ -11,9 +11,7 @@ import kotlinx.coroutines.flow.combine
 class FakeLedgerReadingRepository(
     private val accounts: FinancialAccountRepository,
     private val transactions: FinancialTransactionRepository,
-    unreadRecords: Int = 0,
 ) : LedgerReadingRepository {
-    private val unreadRecords = MutableStateFlow(unreadRecords)
     val unsentTransactionIds = MutableStateFlow<Set<String>>(emptySet())
     val unsentAccountIds = MutableStateFlow<Set<String>>(emptySet())
 
@@ -21,10 +19,9 @@ class FakeLedgerReadingRepository(
         combine(
             accounts.observeAll(),
             transactions.observeAll(),
-            this.unreadRecords,
             unsentTransactionIds,
             unsentAccountIds,
-        ) { list, entries, unread, unsent, unsentAccounts ->
-            LedgerReading(list, entries, unread, unsent, unsentAccounts)
+        ) { list, entries, unsent, unsentAccounts ->
+            LedgerReading(list, entries, unsent, unsentAccounts)
         }
 }

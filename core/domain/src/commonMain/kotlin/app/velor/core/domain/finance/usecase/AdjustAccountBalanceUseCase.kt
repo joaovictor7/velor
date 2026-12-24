@@ -13,8 +13,7 @@ import kotlinx.coroutines.flow.first
 
 /**
  * Writes the settled adjustment that makes the balance of the account equal the real one, over the current ledger.
- * Fails with [FinanceError.NoBalanceDifference] when nothing changes and with [FinanceError.UnreadableRecords] while a
- * transaction of the account cannot be read, because the balance would be wrong.
+ * Fails with [FinanceError.NoBalanceDifference] when nothing changes.
  */
 class AdjustAccountBalanceUseCase(
     private val accounts: FinancialAccountRepository,
@@ -26,7 +25,6 @@ class AdjustAccountBalanceUseCase(
         val accountList = accounts.observeAll().first()
         val account = accountList.firstOrNull { it.id == accountId }
             ?: return FinanceResult.Failure(FinanceError.AccountNotFound)
-        if (transactions.hasUnreadable(accountId)) return FinanceResult.Failure(FinanceError.UnreadableRecords)
         val ledger = Ledger(accountList, transactions.observeAll().first(), clock.today())
         val result = adjustBalance(ledger, account, realBalanceCents, ids, clock.now())
         val adjustment = (result as? FinanceResult.Success)?.value ?: return result

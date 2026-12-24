@@ -36,7 +36,6 @@ import app.velor.core.designsystem.component.button.Button
 import app.velor.core.designsystem.component.button.IconButton
 import app.velor.core.designsystem.component.currency.CurrencyGroupHeader
 import app.velor.core.designsystem.component.card.AmountPair
-import app.velor.core.designsystem.component.card.Card
 import app.velor.core.designsystem.component.delta.DeltaLabel
 import app.velor.core.designsystem.component.empty.EmptyState
 import app.velor.core.designsystem.component.header.ScreenHeader
@@ -44,8 +43,6 @@ import app.velor.core.designsystem.component.list.CollapsibleSection
 import app.velor.core.designsystem.component.scaffold.ContentContainer
 import app.velor.core.designsystem.component.skeleton.LedgerRowSkeleton
 import app.velor.core.designsystem.component.skeleton.Skeleton
-import app.velor.core.designsystem.component.text.Text
-import app.velor.core.designsystem.component.text.enums.TextVariant
 import app.velor.core.designsystem.composition.LocalReduceMotion
 import app.velor.core.designsystem.composition.LocalWindowWidthClass
 import app.velor.core.designsystem.resources.ic_add
@@ -87,7 +84,6 @@ import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import app.velor.core.ui.resources.try_again
-import app.velor.core.ui.resources.unread_records_notice
 import app.velor.core.designsystem.util.dayMonthText
 import app.velor.core.designsystem.resources.Res as DesignSystemRes
 import app.velor.core.ui.resources.Res as UiRes
@@ -144,7 +140,6 @@ internal fun AccountsScreen(
             modifier = Modifier.padding(bottom = VelorTheme.spacing.md),
             verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.md),
         ) {
-            if (uiState.status == AccountsStatus.Ready && uiState.hasUnreadRecords) UnreadRecordsNotice()
             when {
                 uiState.status == AccountsStatus.Error -> EmptyState(
                     title = stringResource(Res.string.accounts_error_title),
@@ -199,13 +194,6 @@ private suspend fun ScrollState.followGrowthTo(target: Float) {
         animate(initialValue = 0f, targetValue = 1f, animationSpec = tween(REVEAL_MILLIS)) { fraction, _ ->
             scrollBy(start + (target - start) * fraction - value)
         }
-    }
-}
-
-@Composable
-private fun UnreadRecordsNotice() {
-    Card {
-        Text(text = stringResource(UiRes.string.unread_records_notice), variant = TextVariant.Caption)
     }
 }
 

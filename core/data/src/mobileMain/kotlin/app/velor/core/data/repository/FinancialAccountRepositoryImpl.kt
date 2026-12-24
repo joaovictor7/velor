@@ -4,8 +4,6 @@ import app.velor.core.data.database.UserDatabaseProvider
 import app.velor.core.data.database.observe
 import app.velor.core.data.database.use
 import app.velor.core.data.mapper.toDomain
-import app.velor.core.data.mapper.readableOrNull
-import app.velor.core.data.mapper.readableOrSkipped
 import app.velor.core.data.mapper.toEntity
 import app.velor.core.database.VelorDatabase
 import app.velor.core.database.applyInstallmentSettlement
@@ -22,11 +20,11 @@ internal class FinancialAccountRepositoryImpl(
 
     override fun observeAll(): Flow<List<FinancialAccount>> =
         databases.observe { db ->
-            db.accountDao().observeAll().map { list -> list.readableOrSkipped { it.toDomain() } }
+            db.accountDao().observeAll().map { list -> list.map { it.toDomain() } }
         }
 
     override suspend fun get(id: String): FinancialAccount? =
-        databases.use { db -> db.accountDao().get(id).readableOrNull { it.toDomain() } }
+        databases.use { db -> db.accountDao().get(id)?.toDomain() }
 
     override suspend fun upsert(account: FinancialAccount) =
         databases.use { it.accountDao().upsert(account.toEntity()) }

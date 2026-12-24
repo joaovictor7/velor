@@ -99,7 +99,6 @@ private fun <T> List<Entry<T>>.rows() = filter { it.written }.map { ImportRow(it
  * `updated_at`) loses to one that was edited, even a later one; equal content is left alone.
  */
 internal fun planImport(parsed: ParsedImport, snapshot: FinanceSnapshot, now: Instant, log: IssueLog): PlanOutcome {
-    if (snapshot.unreadRecords > 0) log.add(ImportIssue(null, null, null, ImportIssueReason.UnreadRecords))
     val alias = HashMap<String, String>()
     var mapped = 0
     val byKey = snapshot.categories.filter { it.value.systemKey != null }.groupBy { it.value.systemKey!! }

@@ -43,7 +43,6 @@ import app.velor.core.designsystem.component.empty.EmptyState
 import app.velor.core.designsystem.component.header.ScreenHeader
 import app.velor.core.designsystem.component.hero.BalanceHero
 import app.velor.core.designsystem.component.hero.FreePerDayBreakdown
-import app.velor.core.designsystem.component.card.Card
 import app.velor.core.designsystem.component.hero.HeroCard
 import app.velor.core.designsystem.component.ledger.LedgerEntryRow
 import app.velor.core.designsystem.component.ledger.OverduePaymentDialog
@@ -131,7 +130,6 @@ import app.velor.core.designsystem.resources.ic_visibility_off
 import app.velor.core.ui.resources.settings
 import app.velor.core.ui.resources.settings_attention
 import app.velor.core.ui.resources.try_again
-import app.velor.core.ui.resources.unread_records_notice
 import app.velor.core.designsystem.util.dayMonthText
 import app.velor.core.designsystem.util.monthInSentence
 import app.velor.core.designsystem.resources.Res as DesignSystemRes
@@ -168,7 +166,6 @@ internal fun HomeScreen(
             modifier = Modifier.padding(bottom = VelorTheme.spacing.md),
             verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.lg),
         ) {
-            if (uiState.status == HomeStatus.Ready && uiState.hasUnreadRecords) UnreadRecordsNotice()
             when {
                 uiState.status == HomeStatus.Error -> EmptyState(
                     title = stringResource(Res.string.home_error_title),
@@ -421,13 +418,6 @@ private fun NoPrincipalHero(uiState: HomeUiState, onOtherCurrenciesClick: () -> 
             color = colors.heroMuted,
         )
         OtherCurrencies(amounts = uiState.otherCurrencies, onClick = onOtherCurrenciesClick)
-    }
-}
-
-@Composable
-private fun UnreadRecordsNotice() {
-    Card {
-        Text(text = stringResource(UiRes.string.unread_records_notice), variant = TextVariant.Caption)
     }
 }
 

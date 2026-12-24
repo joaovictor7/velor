@@ -219,9 +219,6 @@ internal class AccountDetailViewModel(
                             _uiState.update { it.copy(adjust = null) }
                         } else {
                             setAdjustSaving(false)
-                            if (result.error == FinanceError.UnreadableRecords) {
-                                messenger.show(AccountMessage.UnreadableRecords)
-                            }
                         }
                     }
                 }

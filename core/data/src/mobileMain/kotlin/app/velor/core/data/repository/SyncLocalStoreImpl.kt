@@ -52,31 +52,14 @@ internal class SyncLocalStoreImpl(
 
     override suspend fun owner(): StorageOwner = databases.useOwned { userId, _ -> StorageOwner(userId) }
 
-    override suspend fun readPending(limit: Int, skip: Set<String>): PendingBatch =
-        databases.use { db -> readReadable(db, limit, skip) }
-
-    private suspend fun readReadable(db: VelorDatabase, limit: Int, skip: Set<String>): PendingBatch {
-        val excluded = skip.toMutableSet()
-        var unread = 0
-        while (true) {
-            val pending = db.readPending(limit, excluded)
-            val categories = pending.categories.syncRows({ it.id }) { it.toSync() }
-            val accounts = pending.accounts.syncRows({ it.id }) { it.toSync() }
-            val series = pending.series.syncRows({ it.id }) { it.toSync() }
-            val transactions = pending.transactions.syncRows({ it.id }) { it.toSync() }
-            val unreadNow = categories.unreadIds + accounts.unreadIds + series.unreadIds + transactions.unreadIds
-            if (unreadNow.isEmpty()) {
-                return PendingBatch(
-                    categories = categories.rows,
-                    accounts = accounts.rows,
-                    series = series.rows,
-                    transactions = transactions.rows,
-                    unreadRecords = unread,
-                )
-            }
-            unread += unreadNow.size
-            excluded += unreadNow
-        }
+    override suspend fun readPending(limit: Int, skip: Set<String>): PendingBatch = databases.use { db ->
+        val pending = db.readPending(limit, skip)
+        PendingBatch(
+            categories = pending.categories.map { it.toSync() },
+            accounts = pending.accounts.map { it.toSync() },
+            series = pending.series.map { it.toSync() },
+            transactions = pending.transactions.map { it.toSync() },
+        )
     }
 
     override fun observePendingCount(): Flow<Int> = databases.observe { db ->
@@ -180,53 +163,24 @@ private fun TransactionSeriesEntity.toSync() = SyncRecord(toDomain(), deletedAt.
 
 private fun TransactionEntity.toSync() = SyncRecord(toDomain(), deletedAt.toInstant(), version, pendingSeq)
 
-private class SyncRows<T>(val rows: List<SyncRecord<T>>, val unreadIds: List<String>)
-
-private inline fun <E, T> List<E>.syncRows(id: (E) -> String, convert: (E) -> SyncRecord<T>): SyncRows<T> {
-    val rows = ArrayList<SyncRecord<T>>(size)
-    val unread = ArrayList<String>()
-    forEach { entity ->
-        try {
-            rows += convert(entity)
-        } catch (error: IllegalArgumentException) {
-            unread += id(entity)
-        }
-    }
-    return SyncRows(rows, unread)
-}
-
-private fun DatabaseSnapshot.toSync(): SyncSnapshot {
-    val readableCategories = categories.syncRows({ it.id }) { it.toSync() }
-    val readableAccounts = accounts.syncRows({ it.id }) { it.toSync() }
-    val readableSeries = series.syncRows({ it.id }) { it.toSync() }
-    val readableTransactions = transactions.syncRows({ it.id }) { it.toSync() }
-    val unread = readableCategories.unreadIds + readableAccounts.unreadIds + readableSeries.unreadIds +
-        readableTransactions.unreadIds
-    return SyncSnapshot(
-        categories = readableCategories.rows,
-        accounts = readableAccounts.rows,
-        series = readableSeries.rows,
-        transactions = readableTransactions.rows,
-        unreadRecords = unread.size,
-        unreadIds = unread.toSet(),
-    )
-}
+private fun DatabaseSnapshot.toSync() = SyncSnapshot(
+    categories = categories.map { it.toSync() },
+    accounts = accounts.map { it.toSync() },
+    series = series.map { it.toSync() },
+    transactions = transactions.map { it.toSync() },
+)
 
 private fun ServerRecord<FinancialAccount>.toAccountEntity() = value.toEntity()
     .copy(deletedAt = deletedAt?.toEpochMilliseconds(), version = version)
-    .let { entity -> rawKind?.let { entity.copy(kind = it) } ?: entity }
 
 private fun ServerRecord<Category>.toCategoryEntity() = value.toEntity()
     .copy(deletedAt = deletedAt?.toEpochMilliseconds(), version = version)
-    .let { entity -> rawKind?.let { entity.copy(flow = it) } ?: entity }
 
 private fun ServerRecord<TransactionSeries>.toSeriesEntity() = value.toEntity()
     .copy(deletedAt = deletedAt?.toEpochMilliseconds(), version = version)
-    .let { entity -> rawKind?.let { entity.copy(kind = it) } ?: entity }
 
 private fun ServerRecord<FinancialTransaction>.toTransactionEntity() = value.toEntity()
     .copy(deletedAt = deletedAt?.toEpochMilliseconds(), version = version)
-    .let { entity -> rawKind?.let { entity.copy(type = it) } ?: entity }
 
 private fun SentRow.toEntityRow() = SentEntityRow(id, pendingChange, version, deletedAt?.toEpochMilliseconds())
 

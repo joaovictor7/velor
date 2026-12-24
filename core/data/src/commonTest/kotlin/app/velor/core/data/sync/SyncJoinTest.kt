@@ -16,8 +16,7 @@ class SyncJoinTest {
     private fun snapshot(
         accounts: List<SyncRecord<FinancialAccount>> = emptyList(),
         categories: List<SyncRecord<Category>> = emptyList(),
-        unread: Set<String> = emptySet(),
-    ) = SyncSnapshot(categories, accounts, emptyList(), emptyList(), unreadRecords = unread.size, unreadIds = unread)
+    ) = SyncSnapshot(categories, accounts, emptyList(), emptyList())
 
     private fun page(
         accounts: List<ServerRecord<FinancialAccount>> = emptyList(),
@@ -106,12 +105,5 @@ class SyncJoinTest {
         val incoming = ServerRecord(category("c", "Server", systemKey = "food"), null, 6)
         val decision = joinServerPage(snapshot(categories = listOf(edited)), page(categories = listOf(incoming)))
         assertTrue(decision.writes.categories.isEmpty())
-    }
-
-    @Test
-    fun anUnreadableLocalRowIsNeverOverwritten() {
-        val decision = joinServerPage(snapshot(unread = setOf("a")), page(listOf(server("a", "Server", 4))))
-        assertTrue(decision.writes.accounts.isEmpty())
-        assertEquals(1, decision.result.skippedUnreadable)
     }
 }

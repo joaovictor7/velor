@@ -47,7 +47,7 @@ class RejectedItem(val table: SyncTable, val id: String?, val problems: List<Fie
 
 /**
  * How many local changes wait to be sent. [unsendable] are the ones a run could not send and will not retry on its own:
- * rows that cannot be read and rows the server refused as invalid. [sendable] is what a new run can still send.
+ * the rows the server refused as invalid. [sendable] is what a new run can still send.
  * [byType] splits the entries, accounts and categories a run can still send.
  */
 data class SyncPending(val total: Int, val unsendable: Int, val byType: PendingByType = PendingByType()) {
@@ -238,7 +238,7 @@ class SyncNowUseCase(
             val preference = if (preferenceDone) null else principalCurrency.readPending()
             val batch = store.readPending(MAX_BATCH_ITEMS - (if (preference == null) 0 else 1), skip)
             if (batch.size == 0 && preference == null) {
-                unsendable.value = batch.unreadRecords + skip.size
+                unsendable.value = skip.size
                 _refusedIds.value = skip.toSet()
                 return sent
             }
@@ -248,7 +248,7 @@ class SyncNowUseCase(
             val answer = send(plan)
             val results = answer.results
             val confirmation = settle(plan, results, rejected, skip)
-            unsendable.value = batch.unreadRecords + skip.size
+            unsendable.value = skip.size
             _refusedIds.value = skip.toSet()
             val advance = cursor?.let { from -> answer.nextCursor?.let { CursorAdvance(from, it) } }
             store.confirmSent(owner, confirmation.rows, advance) ?: throw OwnerChangedSignal()

@@ -179,7 +179,6 @@ abstract class RealSyncLocalStoreContract {
             assertEquals(listOf("a1", "a2"), batch.accounts.map { it.value.id })
             assertEquals(Instant.fromEpochMilliseconds(9_000), batch.accounts.last().deletedAt)
             assertTrue(batch.accounts.all { it.isPending && it.version == 0L })
-            assertEquals(0, batch.unreadRecords)
             assertEquals(listOf("c1", "a1"), device.store.readPending(limit = 2).let { pending ->
                 pending.categories.map { it.value.id } + pending.accounts.map { it.value.id }
             })
@@ -417,27 +416,6 @@ abstract class RealSyncLocalStoreContract {
     }
 
     @Test
-    fun pendingRowsThatCannotBeReadAreSkippedAndDoNotUseTheLimit() = realTime {
-        try {
-            val device = device()
-            device.provider.use { db ->
-                db.accountDao().upsert(accountEntity("a1").copy(openingDate = "not-a-date"))
-                db.accountDao().upsert(accountEntity("a2").copy(openingDate = "not-a-date"))
-                db.accountDao().upsert(accountEntity("a3"))
-                db.categoryDao().upsert(categoryEntity("c1"))
-            }
-
-            val batch = device.store.readPending(limit = 2)
-
-            assertEquals(listOf("c1"), batch.categories.map { it.value.id })
-            assertEquals(listOf("a3"), batch.accounts.map { it.value.id })
-            assertEquals(2, batch.unreadRecords)
-        } finally {
-            finish()
-        }
-    }
-
-    @Test
     fun pendingRowsWithAnIdToSkipAreLeftOutWithoutHoldingBackTheNextTable() = realTime {
         try {
             val device = device()
@@ -456,13 +434,13 @@ abstract class RealSyncLocalStoreContract {
     }
 
     @Test
-    fun theServerBatchReadsOnlyTheRowsOfTheRequestedIdsAndReportsTheUnreadableOnes() = realTime {
+    fun theServerBatchReadsOnlyTheRowsOfTheRequestedIds() = realTime {
         try {
             val device = device()
             device.provider.use { db ->
                 db.accountDao().upsert(accountEntity("a1"))
                 db.accountDao().upsert(accountEntity("a2"))
-                db.accountDao().upsert(accountEntity("a3").copy(openingDate = "not-a-date"))
+                db.accountDao().upsert(accountEntity("a3"))
             }
             var seen: SyncSnapshot? = null
 
@@ -471,9 +449,7 @@ abstract class RealSyncLocalStoreContract {
                 ServerDecision(ServerWrites(), result = Unit)
             }
 
-            assertEquals(listOf("a1"), seen?.accounts?.map { it.value.id })
-            assertEquals(setOf("a3"), seen?.unreadIds)
-            assertEquals(1, seen?.unreadRecords)
+            assertEquals(listOf("a1", "a3"), seen?.accounts?.map { it.value.id }?.sorted())
         } finally {
             finish()
         }
@@ -494,34 +470,6 @@ abstract class RealSyncLocalStoreContract {
             assertEquals(8L, stored?.deletedAt)
             assertEquals(40L, stored?.version)
             assertEquals(0L, stored?.pendingSeq)
-        } finally {
-            finish()
-        }
-    }
-
-    @Test
-    fun aRowWithATypeThisAppDoesNotKnowIsStoredAsItCameAndStaysUnreadable() = realTime {
-        try {
-            val device = device()
-            val owner = device.store.owner()
-            val unknown = ServerRecord(account("a1"), deletedAt = null, version = 7, rawKind = "PREPAID")
-
-            device.store.applyFromServer(owner, SyncIds(accounts = setOf("a1"))) {
-                ServerDecision(ServerWrites(accounts = listOf(unknown), cursor = "c1"), result = Unit)
-            }
-
-            val stored = device.provider.use { db -> db.accountDao().find("a1") }
-            assertEquals("PREPAID", stored?.kind)
-            assertEquals(7L, stored?.version)
-            assertEquals(0L, stored?.pendingSeq)
-            assertEquals("c1", device.store.readState().cursor)
-            assertEquals(0, device.store.readPending(limit = 10).size)
-            var seen: SyncSnapshot? = null
-            device.store.applyFromServer(owner, SyncIds(accounts = setOf("a1"))) {
-                seen = it
-                ServerDecision(ServerWrites(), result = Unit)
-            }
-            assertEquals(setOf("a1"), seen?.unreadIds)
         } finally {
             finish()
         }

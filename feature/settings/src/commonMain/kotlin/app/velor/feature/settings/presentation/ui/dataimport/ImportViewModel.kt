@@ -100,7 +100,7 @@ internal class ImportViewModel(
 
     private fun stepOf(fileName: String, preview: ImportPreview): ImportStep = when {
         preview.hasIssues -> {
-            val archive = preview.issues.firstOrNull { it.file == null && it.reason != ImportIssueReason.UnreadRecords }
+            val archive = preview.issues.firstOrNull { it.file == null }
             if (archive != null) {
                 ImportStep.InvalidFile(fileName, archive.reason)
             } else {

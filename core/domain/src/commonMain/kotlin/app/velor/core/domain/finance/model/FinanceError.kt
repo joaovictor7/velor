@@ -48,5 +48,4 @@ sealed interface FinanceError {
     data object PaymentDateRequired : FinanceError
     data object AmountTooLarge : FinanceError
     data object NoChange : FinanceError
-    data object UnreadableRecords : FinanceError
 }

@@ -32,9 +32,6 @@ internal fun emptySnapshot(owner: String = "a") = FinanceSnapshot(
 
 internal fun usedSnapshot(owner: String = "a") = snapshotOf(ExchangeScenario.usedDevice(), owner)
 
-internal fun FinanceSnapshot.withUnreadRecords(count: Int = 1) =
-    FinanceSnapshot(accounts, categories, series, transactions, owner, count)
-
 internal class FakeFinanceData(var snapshot: FinanceSnapshot = emptySnapshot()) : FinanceDataRepository {
     var readFailure: Throwable? = null
     var writeFailure: Throwable? = null
@@ -53,4 +50,3 @@ internal class FakeFinanceData(var snapshot: FinanceSnapshot = emptySnapshot()) 
         return decide(snapshot).result
     }
 }
-

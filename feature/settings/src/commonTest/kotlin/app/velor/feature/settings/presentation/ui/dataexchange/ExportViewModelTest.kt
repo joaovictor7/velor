@@ -1,7 +1,6 @@
 package app.velor.feature.settings.presentation.ui.dataexchange
 
 import app.velor.core.analytic.sender.AnalyticSender
-import app.velor.core.domain.finance.exchange.ImportIssueReason
 import app.velor.core.domain.finance.repository.FinanceStorageState
 import app.velor.core.domain.finance.repository.FinanceStorageUnavailableException
 import app.velor.core.domain.finance.usecase.ExportFinanceDataUseCase
@@ -16,8 +15,6 @@ import app.velor.feature.settings.presentation.component.message
 import app.velor.feature.settings.presentation.ui.dataexport.DeliveryKind
 import app.velor.feature.settings.presentation.ui.dataexport.ExportStep
 import app.velor.feature.settings.presentation.ui.dataexport.ExportViewModel
-import app.velor.feature.settings.resources.Res
-import app.velor.feature.settings.resources.issue_unread_records
 import dev.mokkery.MockMode
 import dev.mokkery.mock
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -58,21 +55,6 @@ class ExportViewModelTest : BaseTest() {
         assertTrue(state.file.name.endsWith(".zip"))
         assertTrue(state.counts!!.transactions > 0)
     }
-
-    @Test
-    fun `GIVEN rows that could not be read WHEN generating THEN the export is refused with the unread records message`() =
-        runTest {
-            data.snapshot = usedSnapshot().withUnreadRecords()
-            val viewModel = viewModel()
-
-            viewModel.generate()
-
-            val state = viewModel.uiState.value
-            assertEquals(ExportStep.Failed, state.step)
-            assertNull(state.file)
-            assertEquals(ImportIssueReason.UnreadRecords, state.issues.single().reason)
-            assertEquals(Res.string.issue_unread_records, state.issues.single().reason.message())
-        }
 
     @Test
     fun `GIVEN a database not ready WHEN generating THEN shows unavailable and hands out no file`() = runTest {

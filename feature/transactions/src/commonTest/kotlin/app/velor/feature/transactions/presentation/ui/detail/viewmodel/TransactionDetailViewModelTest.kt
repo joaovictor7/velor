@@ -448,37 +448,6 @@ class TransactionDetailViewModelTest : BaseTest() {
     }
 
     @Test
-    fun `GIVEN an unreadable entry in the series WHEN deleting only this THEN it warns and nothing is deleted`() =
-        runTest {
-            transactions.unreadableSeriesIds += "s"
-            val viewModel = viewModel("m1")
-            viewModel.delete()
-
-            viewModel.selectScope(SeriesScope.THIS_ONLY)
-
-            assertEquals(TransactionMessage.UnreadableRecords, messenger.shown.single().message)
-            assertNotNull(transactions.get("m1"))
-            assertNotNull(transactions.get("m2"))
-            assertFalse(viewModel.uiState.value.closed)
-            assertFalse(viewModel.uiState.value.busy)
-        }
-
-    @Test
-    fun `GIVEN an unreadable entry in the series WHEN stopping THEN it warns and the series keeps going`() = runTest {
-        transactions.unreadableSeriesIds += "s"
-        val viewModel = viewModel("m1")
-        viewModel.stopRepeating()
-
-        viewModel.selectScope(SeriesScope.THIS_AND_NEXT)
-
-        assertEquals(TransactionMessage.UnreadableRecords, messenger.shown.single().message)
-        assertNotNull(transactions.get("m2"))
-        assertNull(seriesRepository.stored.single().endDate)
-        assertFalse(viewModel.uiState.value.closed)
-        assertFalse(viewModel.uiState.value.busy)
-    }
-
-    @Test
     fun `GIVEN a simple entry WHEN stopping THEN nothing opens`() = runTest {
         val viewModel = viewModel("simple")
 

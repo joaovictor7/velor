@@ -12,7 +12,6 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.YearMonth
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
 import kotlin.time.Instant
 
 class FinanceMappersTest {
@@ -73,15 +72,5 @@ class FinanceMappersTest {
         val byHand = installments.copy(id = "s3", autoSettle = false)
 
         listOf(installments, monthly, byHand).forEach { assertEquals(it, it.toEntity().toDomain()) }
-    }
-
-    @Test
-    fun `GIVEN an account stored with an unknown kind WHEN mapping to domain THEN it stays unreadable`() {
-        val account = FinancialAccount(
-            id = "a1", name = "Card", sigla = "CA", kind = AccountKind.OTHER, currency = "BRL", openingBalanceCents = 0,
-            openingDate = LocalDate(2026, 1, 1), createdAt = created, updatedAt = updated,
-        )
-
-        assertFailsWith<IllegalArgumentException> { account.toEntity().copy(kind = "SOMETHING_NEW").toDomain() }
     }
 }
