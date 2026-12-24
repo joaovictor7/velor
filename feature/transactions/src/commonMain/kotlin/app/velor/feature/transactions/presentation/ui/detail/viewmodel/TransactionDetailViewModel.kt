@@ -45,6 +45,7 @@ import app.velor.core.domain.finance.repository.TransactionSeriesRepository
 import app.velor.core.domain.finance.usecase.ObserveLedgerUseCase
 import app.velor.core.domain.finance.usecase.SetTransactionSettledUseCase
 import app.velor.core.domain.finance.usecase.UndoSaveTransactionUseCase
+import app.velor.core.router.enums.NavigationMode
 import app.velor.core.router.model.NavigationModel
 import app.velor.core.router.navkey.settings.SyncNavKey
 import app.velor.core.router.navkey.transactions.TransactionEditNavKey
@@ -359,7 +360,8 @@ internal class TransactionDetailViewModel(
     }
 
     private fun navigate(navKey: NavKey) {
-        _uiEvent.emitEvent(TransactionDetailUiEvent.NavigateTo(NavigationModel(navKey)))
+        val navigation = NavigationModel(navKey, NavigationMode.REMOVE_CURRENT_SCREEN)
+        _uiEvent.emitEvent(TransactionDetailUiEvent.NavigateTo(navigation))
     }
 
     private fun observe() {

@@ -42,6 +42,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.launch
 import app.velor.core.domain.finance.model.TransactionType
 import app.velor.core.domain.finance.rule.SeriesWrite
+import app.velor.core.router.enums.NavigationMode
 import app.velor.core.router.navkey.settings.SyncNavKey
 import app.velor.core.router.navkey.transactions.SeriesEditScope
 import app.velor.core.router.navkey.transactions.TransactionEditNavKey
@@ -266,6 +267,23 @@ class TransactionDetailViewModelTest : BaseTest() {
             assertEquals(true, viewModel.uiState.value.editScopes?.monthly)
             assertEquals(true, viewModel.uiState.value.editScopes?.nextAvailable)
         }
+
+    @Test
+    fun `GIVEN the detail WHEN editing, duplicating or opening the sync THEN each one replaces the detail`() = runTest {
+        val viewModel = viewModel("simple")
+        val events = mutableListOf<TransactionDetailUiEvent>()
+        val job = launch(dispatcher) { viewModel.uiEvent.collect { events += it } }
+
+        viewModel.edit()
+        viewModel.duplicate()
+        viewModel.openSync()
+
+        job.cancel()
+        assertEquals(
+            List(3) { NavigationMode.REMOVE_CURRENT_SCREEN },
+            events.map { (it as TransactionDetailUiEvent.NavigateTo).navigationModel.navigationMode },
+        )
+    }
 
     @Test
     fun `GIVEN a balance adjustment WHEN editing THEN the form opens for it`() = runTest {

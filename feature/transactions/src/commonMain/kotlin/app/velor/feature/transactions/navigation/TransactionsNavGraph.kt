@@ -4,6 +4,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.EntryProviderScope
+import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
 import app.velor.core.domain.finance.provider.IdGenerator
 import app.velor.core.router.extension.navigateBack
@@ -37,6 +38,10 @@ internal class TransactionsLaunchNavGraph(
     override fun EntryProviderScope<NavKey>.registerEntries() = Unit
 
     override fun PolymorphicModuleBuilder<NavKey>.registerNavKeys() = Unit
+}
+
+internal fun NavBackStack<NavKey>.closeDetail(key: TransactionDetailNavKey) {
+    if (currentNavKey == key) navigateBack()
 }
 
 internal class TransactionsNavGraph : NavGraph {
@@ -79,7 +84,7 @@ internal class TransactionsNavGraph : NavGraph {
                 uiEvent = viewModel.uiEvent,
                 onExecuteIntent = viewModel::executeIntent,
                 onNavigate = { if (navBackStack.currentNavKey == key) navBackStack.navigateTo(it) },
-                onBack = { if (navBackStack.currentNavKey == key) navBackStack.navigateBack() },
+                onBack = { navBackStack.closeDetail(key) },
             )
         }
     }

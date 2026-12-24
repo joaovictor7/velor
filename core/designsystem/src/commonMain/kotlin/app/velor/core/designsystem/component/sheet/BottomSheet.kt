@@ -21,7 +21,6 @@ import androidx.compose.material3.ModalBottomSheetProperties
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
@@ -33,6 +32,8 @@ import app.velor.core.designsystem.component.button.enums.ButtonSize
 import app.velor.core.designsystem.component.button.enums.ButtonVariant
 import app.velor.core.designsystem.component.text.Text
 import app.velor.core.designsystem.component.text.enums.TextVariant
+import app.velor.core.designsystem.component.toast.ToastHost
+import app.velor.core.designsystem.component.toast.ToastState
 import app.velor.core.designsystem.extension.dismissKeyboardOnOutsideTouch
 import app.velor.core.designsystem.extension.rememberKeyboardOpen
 import app.velor.core.designsystem.resources.Res
@@ -61,24 +62,20 @@ fun BottomSheet(
     leading: (@Composable () -> Unit)? = null,
     actions: (@Composable RowScope.() -> Unit)? = null,
     dismissEnabled: Boolean = true,
-    exit: SheetExit? = null,
+    toastState: ToastState? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val colors = VelorTheme.colors
     val dismissAllowed by rememberUpdatedState(dismissEnabled)
     val keyboardOpen = rememberKeyboardOpen()
-    val sheetState = rememberBottomSheetState(
-        initialValue = SheetValue.Hidden,
-        enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
-        confirmValueChange = { it != SheetValue.Hidden || dismissAllowed || exit?.closing == true },
-    )
-    if (exit != null) {
-        SideEffect { exit.animation = { sheetState.hide() } }
-    }
     ModalBottomSheet(
         modifier = modifier,
         onDismissRequest = onDismiss,
-        sheetState = sheetState,
+        sheetState = rememberBottomSheetState(
+            initialValue = SheetValue.Hidden,
+            enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+            confirmValueChange = { it != SheetValue.Hidden || dismissAllowed },
+        ),
         properties = ModalBottomSheetProperties(
             shouldDismissOnBackPress = dismissEnabled,
             shouldDismissOnClickOutside = dismissEnabled,
@@ -96,6 +93,7 @@ fun BottomSheet(
             onClose = onDismiss,
             keyboardOpen = keyboardOpen,
             actions = actions,
+            toastState = toastState,
             content = content,
         )
     }
@@ -109,6 +107,7 @@ internal fun BottomSheetContent(
     onClose: () -> Unit,
     keyboardOpen: () -> Boolean,
     actions: (@Composable RowScope.() -> Unit)?,
+    toastState: ToastState? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Column(
@@ -133,11 +132,18 @@ internal fun BottomSheetContent(
                 }
             }
         }
-        Column(
-            modifier = Modifier.weight(1f, fill = false).fillMaxWidth().verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(sheetGap),
-            content = content,
-        )
+        Box(modifier = Modifier.weight(1f, fill = false).fillMaxWidth()) {
+            Column(
+                modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(sheetGap),
+                content = content,
+            )
+            if (toastState != null) {
+                Box(modifier = Modifier.matchParentSize(), contentAlignment = Alignment.BottomCenter) {
+                    ToastHost(state = toastState)
+                }
+            }
+        }
         if (actions != null) {
             Row(
                 modifier = Modifier.fillMaxWidth(),

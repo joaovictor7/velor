@@ -5,9 +5,7 @@ import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
@@ -30,9 +28,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -56,6 +52,8 @@ import app.velor.core.designsystem.component.divider.Divider
 import app.velor.core.designsystem.component.kbd.Kbd
 import app.velor.core.designsystem.component.text.Text
 import app.velor.core.designsystem.component.text.enums.TextVariant
+import app.velor.core.designsystem.component.toast.ToastHost
+import app.velor.core.designsystem.component.toast.ToastState
 import app.velor.core.designsystem.composition.LocalWindowWidthClass
 import app.velor.core.designsystem.extension.dismissKeyboardOnOutsideTouch
 import app.velor.core.designsystem.extension.rememberKeyboardOpen
@@ -65,7 +63,6 @@ import app.velor.core.designsystem.resources.ic_close
 import app.velor.core.designsystem.theme.VelorTheme
 import app.velor.core.designsystem.window.WindowSizeProvider
 import app.velor.core.designsystem.window.WindowWidthClass
-import kotlinx.coroutines.flow.first
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -100,7 +97,7 @@ fun SideSheet(
     onDismiss: () -> Unit,
     actions: (@Composable RowScope.() -> Unit)? = null,
     dismissEnabled: Boolean = true,
-    exit: SheetExit? = null,
+    toastState: ToastState? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val dismiss = { if (dismissEnabled) onDismiss() }
@@ -109,14 +106,6 @@ fun SideSheet(
     val visibleState = remember { MutableTransitionState(false).apply { targetState = true } }
     val focusRequester = remember { FocusRequester() }
     val keyboardOpen = rememberKeyboardOpen()
-    if (exit != null) {
-        SideEffect {
-            exit.animation = {
-                visibleState.targetState = false
-                snapshotFlow { visibleState.isIdle && !visibleState.currentState }.first { it }
-            }
-        }
-    }
     Popup(
         onDismissRequest = dismiss,
         properties = PopupProperties(focusable = true, dismissOnClickOutside = false),
@@ -137,7 +126,6 @@ fun SideSheet(
             AnimatedVisibility(
                 visibleState = visibleState,
                 enter = fadeIn(tween(SCRIM_DURATION_MS)),
-                exit = fadeOut(tween(SHEET_DURATION_MS)),
             ) {
                 Box(
                     modifier = Modifier
@@ -155,8 +143,6 @@ fun SideSheet(
                 visibleState = visibleState,
                 enter = fadeIn(tween(SHEET_DURATION_MS)) +
                     slideInHorizontally(tween(SHEET_DURATION_MS, easing = slideEasing)) { slideOffset },
-                exit = fadeOut(tween(SHEET_DURATION_MS)) +
-                    slideOutHorizontally(tween(SHEET_DURATION_MS, easing = slideEasing)) { slideOffset },
             ) {
                 SideSheetContent(
                     modifier = modifier.width(width).fillMaxHeight(),
@@ -166,6 +152,7 @@ fun SideSheet(
                     onClose = dismiss,
                     keyboardOpen = keyboardOpen,
                     actions = actions,
+                    toastState = toastState,
                     content = content,
                 )
             }
@@ -182,6 +169,7 @@ internal fun SideSheetContent(
     onClose: () -> Unit,
     keyboardOpen: () -> Boolean,
     actions: (@Composable RowScope.() -> Unit)?,
+    toastState: ToastState? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val colors = VelorTheme.colors
@@ -207,15 +195,24 @@ internal fun SideSheetContent(
                 }
             }
             Divider()
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = horizontalPadding, vertical = contentVerticalPadding),
-                verticalArrangement = Arrangement.spacedBy(contentGap),
-                content = content,
-            )
+            Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = horizontalPadding, vertical = contentVerticalPadding),
+                    verticalArrangement = Arrangement.spacedBy(contentGap),
+                    content = content,
+                )
+                if (toastState != null) {
+                    ToastHost(
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .padding(horizontal = horizontalPadding, vertical = contentVerticalPadding),
+                        state = toastState,
+                    )
+                }
+            }
             if (actions != null) {
                 Divider()
                 Row(

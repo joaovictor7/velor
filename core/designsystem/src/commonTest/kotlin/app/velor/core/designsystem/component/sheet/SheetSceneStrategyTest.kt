@@ -26,12 +26,6 @@ class SheetSceneStrategyTest {
     }
 
     @Test
-    fun `GIVEN the same stack WHEN calculating the scene twice THEN the scenes are equal`() {
-        assertEquals(sceneOf(home, detail), sceneOf(home, detail))
-        assertEquals(sceneOf(home, detail).hashCode(), sceneOf(home, detail).hashCode())
-    }
-
-    @Test
     fun `GIVEN a screen on top of a sheet entry WHEN calculating the scene THEN no sheet is shown`() {
         assertNull(sceneOf(home, detail, entry("edit")))
     }

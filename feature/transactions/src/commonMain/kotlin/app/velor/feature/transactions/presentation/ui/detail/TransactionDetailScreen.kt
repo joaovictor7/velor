@@ -23,20 +23,17 @@ import app.velor.core.designsystem.component.ledger.LedgerEntryStatus
 import app.velor.core.designsystem.component.ledger.OverduePaymentDialog
 import app.velor.core.designsystem.component.ledger.amountType
 import app.velor.core.designsystem.component.ledger.displayTitle
-import app.velor.core.designsystem.component.ledger.repetitionText
 import app.velor.core.designsystem.component.money.MoneyText
 import app.velor.core.designsystem.component.money.enums.MoneyType
 import app.velor.core.designsystem.component.progress.InstallmentMarks
 import app.velor.core.designsystem.component.category.CategoryBadge
 import app.velor.core.designsystem.component.sheet.AdaptiveSheet
-import app.velor.core.designsystem.component.sheet.LocalSheetExit
 import app.velor.core.designsystem.component.sigla.Sigla
 import app.velor.core.designsystem.component.sigla.enums.SiglaSize
 import app.velor.core.designsystem.component.skeleton.LedgerRowSkeleton
 import app.velor.core.designsystem.component.skeleton.Skeleton
 import app.velor.core.designsystem.component.text.Text
 import app.velor.core.designsystem.component.text.enums.TextVariant
-import app.velor.core.designsystem.composition.BackInterceptor
 import app.velor.core.designsystem.composition.LocalPrivacy
 import app.velor.core.designsystem.theme.VelorTheme
 import app.velor.core.designsystem.util.shortWeekdayName
@@ -83,6 +80,8 @@ import app.velor.feature.transactions.resources.tx_invoice_next_together
 import app.velor.feature.transactions.resources.tx_invoice_outside
 import app.velor.feature.transactions.resources.tx_invoice_title
 import app.velor.feature.transactions.resources.tx_series_title_installment
+import app.velor.feature.transactions.resources.tx_series_title_monthly
+import app.velor.feature.transactions.resources.tx_series_title_yearly
 import app.velor.feature.transactions.resources.detail_stop_repeating
 import app.velor.feature.transactions.resources.detail_transfer_received
 import app.velor.feature.transactions.resources.detail_transfer_sent
@@ -137,7 +136,6 @@ internal fun TransactionDetailScreen(
             onExecuteIntent(TransactionDetailIntent.CloseHandled)
         }
     }
-    BackInterceptor(enabled = uiState.busy, onBack = {})
     val entry = uiState.entry?.takeIf { uiState.status == DetailStatus.Ready }
     AdaptiveSheet(
         title = entry?.displayTitle() ?: stringResource(Res.string.detail_title),
@@ -145,7 +143,6 @@ internal fun TransactionDetailScreen(
         leading = entry?.let { { EntryMark(it) } },
         onDismiss = { if (!uiState.busy) onBack() },
         dismissEnabled = !uiState.busy,
-        exit = LocalSheetExit.current,
     ) {
         when (uiState.status) {
             DetailStatus.Loading -> Skeleton(
@@ -326,17 +323,20 @@ private fun DetailContent(
                     logoUrl = entry.accountLogoUrl,
                 )
             }
-            entry.repetitionText()?.let { text ->
-                val current = entry.installmentNumber
-                val total = entry.installmentCount
+            val current = entry.installmentNumber
+            val total = entry.installmentCount
+            val repetition = when {
+                current != null && total != null ->
+                    stringResource(Res.string.tx_series_title_installment, current, total)
+                entry.yearly -> stringResource(Res.string.tx_series_title_yearly)
+                entry.monthly -> stringResource(Res.string.tx_series_title_monthly)
+                else -> null
+            }
+            repetition?.let {
                 InfoRow(
                     label = stringResource(Res.string.detail_repetition),
                     showLabel = false,
-                    value = if (current != null && total != null) {
-                        stringResource(Res.string.tx_series_title_installment, current, total)
-                    } else {
-                        text
-                    },
+                    value = it,
                     icon = DesignSystemRes.drawable.ic_recurrence,
                     extra = if (current != null && total != null) {
                         { InstallmentMarks(current = current, total = total) }
