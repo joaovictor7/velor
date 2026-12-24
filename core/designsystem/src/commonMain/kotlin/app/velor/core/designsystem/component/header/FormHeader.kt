@@ -20,12 +20,14 @@ import org.jetbrains.compose.resources.stringResource
 fun FormHeader(
     modifier: Modifier = Modifier,
     title: String,
+    subtitle: String? = null,
     onClose: () -> Unit,
     actions: (@Composable RowScope.() -> Unit)? = null,
 ) {
     CenteredHeader(
         modifier = modifier,
         title = title,
+        subtitle = subtitle,
         titleVariant = TextVariant.Title,
         exitIcon = Res.drawable.ic_close,
         exitDescription = stringResource(Res.string.bottom_sheet_close),
@@ -45,6 +47,7 @@ private fun Preview() {
                 actions = { Button(text = "Salvar", variant = ButtonVariant.Ghost, onClick = { }) },
             )
             FormHeader(title = "Nova conta", onClose = { })
+            FormHeader(title = "Parcela 5 de 5", subtitle = "Só esta", onClose = { })
         }
     }
 }

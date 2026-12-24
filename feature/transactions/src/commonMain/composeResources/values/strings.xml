@@ -30,7 +30,6 @@
     <string name="tx_settled_expense">Already paid</string>
     <string name="tx_settled_income">Already received</string>
     <string name="tx_settled_transfer">Already transferred</string>
-    <string name="tx_future_pending">Future date: the transaction stays pending.</string>
     <string name="tx_save_expense">Save expense</string>
     <string name="tx_save_income">Save income</string>
     <string name="tx_save_transfer">Transfer</string>
@@ -110,18 +109,21 @@
     <string name="tx_installment_option_spoken_plain">%1$d installments</string>
     <string name="tx_installment_option_total">total %1$s</string>
     <string name="tx_installment_option_total_hidden">total, value hidden</string>
-    <string name="tx_installment_mode_total">Total amount</string>
-    <string name="tx_installment_mode_each">Each installment</string>
+    <string name="tx_installment_mode_total">Total</string>
+    <string name="tx_installment_mode_each">Each</string>
     <string name="tx_installment_error_count">Use from 2 to 99 installments.</string>
     <string name="tx_installment_error_small">The amount is too small for this number of installments.</string>
-    <string name="tx_installment_preview_each">%1$d installments of %2$s</string>
-    <string name="tx_installment_preview_split">%1$d of %2$s and %3$d of %4$s</string>
-    <string name="tx_installment_preview_total">Total %1$s · last installment on %2$s</string>
+    <string name="tx_installment_total">Total %1$s</string>
+    <string name="tx_installment_months_spoken">from %1$s to %2$s</string>
     <string name="tx_monthly_info">On day %1$d every month</string>
     <string name="tx_yearly_info">Next on %1$s</string>
     <string name="tx_yearly_leap_day">Common years use February 28.</string>
     <string name="tx_monthly_per_year">%1$s a year</string>
     <string name="tx_monthly_start_old">The start can be at most %1$d months back.</string>
+    <plurals name="tx_installment_preview_remainder">
+        <item quantity="one">The first is %2$s</item>
+        <item quantity="other">The first %1$d are %2$s</item>
+    </plurals>
     <plurals name="tx_monthly_overdue">
         <item quantity="one">The start is in the past: %1$d overdue transaction will be created in To resolve.</item>
         <item quantity="other">The start is in the past: %1$d overdue transactions will be created in To resolve.</item>
@@ -144,7 +146,7 @@
     <string name="tx_more_options">More options</string>
     <string name="tx_option_change">Change</string>
     <string name="tx_out_of_calc">Outside the calculations</string>
-    <string name="tx_out_of_calc_text">Counts in the balance, not in the month income and expenses.</string>
+    <string name="tx_out_of_calc_text">Only counts in the balance</string>
     <string name="tx_message_installments_saved">Installments saved</string>
     <string name="tx_message_monthly_saved">Monthly entry saved</string>
     <string name="tx_message_yearly_saved">Yearly entry saved</string>

@@ -32,6 +32,7 @@ import app.velor.core.domain.finance.repository.FinancialTransactionRepository
 import app.velor.core.domain.finance.repository.TransactionSeriesRepository
 import app.velor.core.domain.finance.rule.canSettleEntry
 import app.velor.core.domain.finance.rule.defaultCounterAccountId
+import app.velor.core.domain.finance.rule.categoryUseCounts
 import app.velor.core.domain.finance.rule.entryCategoryFlow
 import app.velor.core.domain.finance.rule.selectableForEntry
 import app.velor.core.domain.finance.usecase.CreateSeriesUseCase
@@ -114,6 +115,7 @@ internal class TransactionEditViewModel(
     private val formId = key.transactionId ?: key.entryId ?: ids.newId()
     private val convertedSeriesId by lazy { key.entryId ?: ids.newId() }
     private var allAccounts: List<FinancialAccount> = emptyList()
+    private var categoryUses: Map<String, Int> = emptyMap()
     private var pendingCategoryId: String? = null
     private var pendingAccountId: String? = null
     private var preferredAccountId: String? = key.accountId
@@ -511,6 +513,9 @@ internal class TransactionEditViewModel(
             ) {
                 val accountList = accounts.observeAll().first()
                 val categoryList = categories.observeAll().first()
+                asyncTaskUtils.runAsyncTask {
+                    categoryUses = categoryUseCounts(observeLedger().first().transactions)
+                }
                 applyLists(accountList, categoryList)
                 val today = clock.today()
                 val sourceId = key.transactionId ?: key.duplicateOfId
@@ -655,7 +660,11 @@ internal class TransactionEditViewModel(
 
     private fun applyLists(accountList: List<FinancialAccount>, categoryList: List<Category>) {
         allAccounts = accountList
-        val categoryOrder = compareBy<Category>({ it.isProtected }, { it.name.lowercase() })
+        val categoryOrder = compareBy<Category>(
+            { it.isProtected },
+            { -(categoryUses[it.id] ?: 0) },
+            { it.name.lowercase() },
+        )
         _uiState.update {
             it.copy(
                 accounts = accountList.sortedBy { account -> account.name.lowercase() }

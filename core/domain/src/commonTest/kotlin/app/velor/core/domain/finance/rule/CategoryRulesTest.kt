@@ -95,4 +95,19 @@ class CategoryRulesTest : BaseTest() {
         assertEquals("PC", suggestedSigla("\uD83D\uDC36 Pet Care"))
         assertEquals("", suggestedSigla("\uD83D\uDC36"))
     }
+
+    @Test
+    fun `GIVEN a series and simple entries WHEN counting category uses THEN the series counts once per category`() {
+        val entries = listOf(
+            transaction("1", categoryId = "food"),
+            transaction("2", categoryId = "food"),
+            transaction("s1", categoryId = "phone", seriesId = "s"),
+            transaction("s2", categoryId = "phone", seriesId = "s"),
+            transaction("s3", categoryId = "food", seriesId = "s"),
+            transaction("t", TransactionType.TRANSFER, counterAccountId = "b"),
+        )
+
+        assertEquals(mapOf("food" to 3, "phone" to 1), categoryUseCounts(entries))
+        assertEquals(emptyMap(), categoryUseCounts(emptyList()))
+    }
 }

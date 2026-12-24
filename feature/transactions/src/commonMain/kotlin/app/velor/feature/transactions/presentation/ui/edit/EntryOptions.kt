@@ -149,6 +149,7 @@ internal fun EntryOptionsSheet(
             subtitle = stringResource(Res.string.tx_out_of_calc_text),
             checked = uiState.form.excludedFromTotals,
             enabled = !uiState.saving,
+            divider = false,
             onCheckedChange = { onExecuteIntent(TransactionEditIntent.SetExcludedFromTotals(it)) },
         )
         LaunchedEffect(uiState.errorFocus) {

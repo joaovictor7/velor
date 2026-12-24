@@ -1,11 +1,12 @@
 package app.velor.core.designsystem.component.header
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
@@ -29,6 +30,7 @@ private val titleGap = VelorTheme.spacing.sm
 internal fun CenteredHeader(
     modifier: Modifier = Modifier,
     title: String,
+    subtitle: String? = null,
     titleVariant: TextVariant,
     exitIcon: DrawableResource,
     exitDescription: String,
@@ -36,21 +38,33 @@ internal fun CenteredHeader(
     actions: (@Composable RowScope.() -> Unit)? = null,
 ) {
     Row(
-        modifier = modifier.fillMaxWidth().height(headerHeight),
+        modifier = modifier.fillMaxWidth().heightIn(min = headerHeight),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(titleGap),
     ) {
         IconButton(onClick = onExit) {
             Icon(painter = painterResource(exitIcon), contentDescription = exitDescription)
         }
-        Text(
-            modifier = Modifier.weight(1f).semantics { heading() },
-            text = title,
-            variant = titleVariant,
-            textAlign = TextAlign.Center,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
+        Column(modifier = Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(
+                modifier = Modifier.semantics { heading() },
+                text = title,
+                variant = titleVariant,
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (subtitle != null) {
+                Text(
+                    text = subtitle,
+                    variant = TextVariant.Caption,
+                    color = VelorTheme.colors.muted,
+                    textAlign = TextAlign.Center,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
         if (actions == null) Spacer(modifier = Modifier.width(headerHeight)) else actions()
     }
 }

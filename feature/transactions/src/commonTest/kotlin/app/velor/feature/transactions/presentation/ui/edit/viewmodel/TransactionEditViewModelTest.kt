@@ -1873,6 +1873,64 @@ class TransactionEditViewModelTest : BaseTest() {
     }
 
     @Test
+    fun `GIVEN no entries WHEN opened THEN the categories are alphabetical with the protected one last`() {
+        val vm = viewModel(categories = categoriesToRank())
+
+        assertEquals(listOf("a", "b", "c", "other"), vm.expenseCategoryIds())
+    }
+
+    @Test
+    fun `GIVEN used categories WHEN opened THEN the most used comes first and ties are alphabetical`() = runTest {
+        transactions.upsert(testTransaction("1", categoryId = "c"))
+        transactions.upsert(testTransaction("2", categoryId = "c"))
+        transactions.upsert(testTransaction("3", categoryId = "b"))
+        transactions.upsert(testTransaction("4", categoryId = "a"))
+        transactions.upsert(testTransaction("5", categoryId = "other"))
+        transactions.upsert(testTransaction("6", categoryId = "other"))
+        transactions.upsert(testTransaction("7", categoryId = "other"))
+
+        val vm = viewModel(categories = categoriesToRank())
+
+        assertEquals(listOf("c", "a", "b", "other"), vm.expenseCategoryIds())
+        assertEquals("c", vm.uiState.value.categoryTiles.first().id)
+    }
+
+    @Test
+    fun `GIVEN a series and a deleted entry WHEN opened THEN the series counts once and the deleted does not`() =
+        runTest {
+            repeat(3) { transactions.upsert(testTransaction("s$it", categoryId = "a", seriesId = "phone")) }
+            transactions.upsert(testTransaction("1", categoryId = "b"))
+            transactions.upsert(testTransaction("2", categoryId = "b"))
+            transactions.upsert(testTransaction("3", categoryId = "c"))
+            transactions.upsert(testTransaction("4", categoryId = "c"))
+            transactions.delete("4", TEST_NOW)
+
+            val vm = viewModel(categories = categoriesToRank())
+
+            assertEquals(listOf("b", "a", "c", "other"), vm.expenseCategoryIds())
+        }
+
+    @Test
+    fun `GIVEN an open entry WHEN another entry is saved THEN the category order stays`() = runTest {
+        val vm = viewModel(categories = categoriesToRank())
+
+        transactions.upsert(testTransaction("1", categoryId = "c"))
+
+        assertEquals(listOf("a", "b", "c", "other"), vm.expenseCategoryIds())
+    }
+
+    private fun categoriesToRank() = FakeCategoryRepository(
+        listOf(
+            testCategory("c"),
+            testCategory("other", systemKey = "other_expense"),
+            testCategory("b"),
+            testCategory("a"),
+        ),
+    )
+
+    private fun TransactionEditViewModel.expenseCategoryIds() = uiState.value.categoriesOfFlow.map { it.id }
+
+    @Test
     fun `GIVEN a category error WHEN a category is chosen THEN the error clears`() {
         val vm = viewModel()
         vm.type("500")

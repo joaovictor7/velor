@@ -22,6 +22,7 @@ import app.velor.core.domain.repository.AuthRepository
 import app.velor.core.router.enums.RootTabSlot
 import app.velor.core.router.interfaces.RootFeatureNavGraph
 import app.velor.core.router.model.RootTab
+import app.velor.core.router.navkey.transactions.TransactionEntryKind
 import app.velor.core.testing.BaseTest
 import app.velor.core.ui.util.AsyncTaskUtils
 import app.velor.feature.root.analytic.screen.RootScreenAnalytic
@@ -40,7 +41,6 @@ import kotlinx.serialization.modules.PolymorphicModuleBuilder
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
-import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Instant
 
@@ -86,8 +86,10 @@ class RootViewModelTest : BaseTest() {
 
     private class FakeGraph(
         override val tabs: List<RootTab> = emptyList(),
-        override val launchNavKey: NavKey? = null,
+        private val launchKeys: Map<TransactionEntryKind, NavKey> = emptyMap(),
     ) : RootFeatureNavGraph {
+        override fun launchNavKey(kind: TransactionEntryKind) = launchKeys[kind]
+
         override fun EntryProviderScope<NavKey>.registerEntries() = Unit
 
         override fun PolymorphicModuleBuilder<NavKey>.registerNavKeys() = Unit
@@ -260,20 +262,20 @@ class RootViewModelTest : BaseTest() {
     fun `GIVEN registered graphs WHEN created THEN exposes their tabs and the launch screen`() {
         val graphs = listOf(
             FakeGraph(tabs = listOf(RootTab(RootTabSlot.HOME, HomeKey))),
-            FakeGraph(launchNavKey = LaunchKey),
+            FakeGraph(launchKeys = mapOf(TransactionEntryKind.EXPENSE to LaunchKey)),
         )
 
         val state = viewModel(storage = null, graphs = graphs).uiState.value
 
         assertEquals(listOf(RootTab(RootTabSlot.HOME, HomeKey)), state.tabs)
-        assertEquals(LaunchKey, state.launchNavKey)
+        assertEquals(listOf(TransactionEntryKind.EXPENSE), state.launchKinds)
     }
 
     @Test
     fun `GIVEN no graph declares a launch screen WHEN created THEN the primary action is absent`() {
         val state = viewModel(storage = null, graphs = listOf(FakeGraph())).uiState.value
 
-        assertNull(state.launchNavKey)
+        assertTrue(state.launchKinds.isEmpty())
     }
 
     @Test
