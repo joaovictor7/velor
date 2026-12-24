@@ -58,12 +58,6 @@ class ExchangeCurrencyTest {
 
     private fun List<List<String>>.rowOf(id: String) = indexOfFirst { it[1] == id }
 
-    private fun withoutCounterColumn(zip: ByteArray) =
-        editFile(zip, ExchangeFile.TRANSACTIONS) { rows ->
-            val index = rows.first().indexOf("counter_amount_cents")
-            rows.map { row -> row.filterIndexed { position, _ -> position != index } }
-        }
-
     private fun ImportPreview.reasons() = issues.map { it.reason }
 
     private suspend fun MemoryStore.importZip(zip: ByteArray) = apply().invoke(prepare().invoke(zip))
@@ -105,68 +99,10 @@ class ExchangeCurrencyTest {
     }
 
     @Test
-    fun anOldFileWithoutTheColumnOpensWhenItHasNoTransferBetweenCurrencies() = runTest {
-        val source = twoCurrencyDevice().also { it.delete("cross") }
-        val old = withoutCounterColumn(source.exportData().bytes)
-
-        val preview = freshDevice().prepare().invoke(old)
-
-        assertEquals(0, preview.issueTotal, preview.issues.toString())
-        assertTrue(preview.summary.transactions.created > 0)
-    }
-
-    @Test
-    fun anOldFileNeverErasesTheStoredCounterAmount() = runTest {
-        val device = twoCurrencyDevice()
-        val old = withoutCounterColumn(device.exportData().bytes)
-
-        val preview = device.prepare().invoke(old)
-        assertEquals(0, preview.issueTotal, preview.issues.toString())
-        assertEquals(0, preview.summary.changed)
-        assertEquals(0, preview.summary.transactions.updated)
-        device.importZip(old)
-
-        assertEquals(700L, device.transactions.getValue("cross").value.counterAmountCents)
-    }
-
-    @Test
-    fun anEmptyCounterAmountOnATransferBetweenCurrenciesMeansNoInformation() = runTest {
-        val device = twoCurrencyDevice()
-        val blank = editTransaction(device.exportData().bytes, "cross", "counter_amount_cents", "")
-
-        val preview = device.prepare().invoke(blank)
-
-        assertEquals(0, preview.issueTotal, preview.issues.toString())
-        assertEquals(0, preview.summary.changed)
-    }
-
-    @Test
-    fun aNewerOldFileUpdatesTheTransferAndKeepsTheStoredCounterAmount() = runTest {
-        val device = twoCurrencyDevice()
-        val zip = device.exportData().bytes
-        val edited = editFile(zip, ExchangeFile.TRANSACTIONS) { rows ->
-            val row = rows.rowOf("cross")
-            rows.setCell(row, "description", "Câmbio").setCell(row, "updated_at", newer).setCell(
-                row, "counter_amount_cents", "",
-            )
-        }
-
-        device.importZip(edited)
-
-        val stored = device.transactions.getValue("cross").value
-        assertEquals("Câmbio", stored.description)
-        assertEquals(700L, stored.counterAmountCents)
-    }
-
-    @Test
     fun aNewTransferBetweenCurrenciesWithoutTheAmountIsRefused() = runTest {
         val zip = twoCurrencyDevice().exportData().bytes
-        val old = withoutCounterColumn(zip)
         val emptyCell = editTransaction(zip, "cross", "counter_amount_cents", "")
 
-        assertEquals(
-            listOf(ImportIssueReason.MissingCounterAmount), freshDevice().prepare().invoke(old).reasons(),
-        )
         assertEquals(
             listOf(ImportIssueReason.MissingCounterAmount), freshDevice().prepare().invoke(emptyCell).reasons(),
         )

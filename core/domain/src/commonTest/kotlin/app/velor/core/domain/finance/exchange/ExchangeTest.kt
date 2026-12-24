@@ -170,17 +170,50 @@ class ExchangeTest {
     }
 
     @Test
+    fun anyMissingColumnIsAnErrorThatNamesIt() = runTest {
+        val zip = exported()
+
+        ExchangeFile.entries.forEach { target ->
+            target.columns.forEach { column ->
+                val edited = editFile(zip, target) { rows ->
+                    val index = rows.first().indexOf(column)
+                    rows.map { row -> row.filterIndexed { position, _ -> position != index } }
+                }
+
+                val preview = MemoryStore().prepare().invoke(edited)
+
+                val issue = preview.issues.single()
+                assertEquals(ImportIssueReason.MissingColumn, issue.reason, "$target $column")
+                assertEquals(column, issue.column)
+                assertFalse(preview.canImport)
+            }
+        }
+    }
+
+    @Test
+    fun anyOtherFormatNumberIsRefused() = runTest {
+        val old = rebuild(exported()) { _, rows ->
+            renderCsv(rows.mapIndexed { i, r -> if (i == 0) r else listOf("2") + r.drop(1) })
+        }
+
+        val preview = MemoryStore().prepare().invoke(old)
+
+        assertFalse(preview.canImport)
+        assertTrue(preview.issues.all { it.reason == ImportIssueReason.UnsupportedFormatVersion })
+    }
+
+    @Test
     fun ambiguousOrBrokenFilesGiveClearErrors() = runTest {
         val zip = exported()
         val target = MemoryStore()
         val future = rebuild(zip) { file, rows ->
-            val edited = rows.mapIndexed { i, r -> if (i == 0) r else r.toMutableList().also { c -> c[0] = "3" } }
+            val edited = rows.mapIndexed { i, r -> if (i == 0) r else r.toMutableList().also { c -> c[0] = "2" } }
             renderCsv(if (file == ExchangeFile.ACCOUNTS) edited else rows)
         }
         val futurePreview = target.prepare().invoke(future)
         val futureIssue = futurePreview.issues.single()
         assertEquals(ImportIssueReason.UnsupportedFormatVersion, futureIssue.reason)
-        assertEquals(3L, futureIssue.number)
+        assertEquals(2L, futureIssue.number)
         val withoutSeries = readFiles(zip).filterKeys { it != ExchangeFile.SERIES }
         val missingFile = writeZip(withoutSeries.map { (file, rows) -> file.entryName to renderCsv(rows) })
         assertEquals(ImportIssueReason.MissingFile, target.prepare().invoke(missingFile).issues.single().reason)

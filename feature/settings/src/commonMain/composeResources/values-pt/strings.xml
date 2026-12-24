@@ -92,7 +92,7 @@
     <string name="issue_malformed">O arquivo foi alterado ou está danificado. Use o arquivo original gerado pelo Velor.</string>
     <string name="issue_columns">O arquivo foi alterado ou está danificado. Use o arquivo original gerado pelo Velor.</string>
     <string name="issue_format">O arquivo foi alterado ou está danificado. Use o arquivo original gerado pelo Velor.</string>
-    <string name="issue_newer_version">Arquivo de uma versão mais nova do Velor.</string>
+    <string name="issue_newer_version">Arquivo em um formato que esta versão do Velor não lê.</string>
     <string name="issue_missing_value">Valor vazio.</string>
     <string name="issue_invalid_id">Identificador inválido ou repetido.</string>
     <string name="issue_invalid_number">Número inválido.</string>

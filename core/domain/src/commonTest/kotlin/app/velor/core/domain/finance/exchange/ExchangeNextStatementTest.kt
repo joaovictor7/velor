@@ -46,30 +46,15 @@ class ExchangeNextStatementTest {
     }
 
     @Test
-    fun anOlderBackupWithoutTheColumnKeepsTheStoredMark() = runTest {
-        val zip = editedTransactions(usedDevice().exportData().bytes) { rows -> rows.map { it.dropLast(1) } }
-        val device = usedDevice(marked = true)
-
-        val preview = device.prepare().invoke(zip)
-        assertEquals(0, preview.issueTotal, preview.issues.toString())
-        assertEquals(0, preview.summary.transactions.updated)
-        device.importZip(zip)
-
-        assertTrue(device.isMarked("inst-1"))
-    }
-
-    @Test
-    fun anEmptyCellKeepsTheStoredMark() = runTest {
+    fun anEmptyCellOnAnInstallmentIsRefused() = runTest {
         val exported = usedDevice().exportData().bytes
         val zip = editedTransactions(exported) { rows -> rows.setCell(rows.rowOf("inst-1"), "on_next_statement", "") }
-        val device = usedDevice(marked = true)
 
-        val preview = device.prepare().invoke(zip)
-        assertEquals(0, preview.issueTotal, preview.issues.toString())
-        assertEquals(0, preview.summary.transactions.updated)
-        device.importZip(zip)
+        val preview = usedDevice(marked = true).prepare().invoke(zip)
 
-        assertTrue(device.isMarked("inst-1"))
+        val issue = preview.issues.single()
+        assertEquals("on_next_statement", issue.column)
+        assertEquals(ImportIssueReason.MissingValue, issue.reason)
     }
 
     @Test

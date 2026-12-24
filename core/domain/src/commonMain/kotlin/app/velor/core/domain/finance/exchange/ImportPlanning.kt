@@ -104,7 +104,6 @@ internal fun planImport(parsed: ParsedImport, snapshot: FinanceSnapshot, now: In
     var mapped = 0
     val byKey = snapshot.categories.filter { it.value.systemKey != null }.groupBy { it.value.systemKey!! }
     val categoryIds = HashSet<String>()
-    val storedCategories = snapshot.categories.associateBy { it.value.id }
     val fileCategories = parsed.categories.mapNotNull { row ->
         val category = row.value
         val candidates = category.systemKey?.let { byKey[it] }.orEmpty()
@@ -123,9 +122,6 @@ internal fun planImport(parsed: ParsedImport, snapshot: FinanceSnapshot, now: In
             log.add(ImportIssue(ExchangeFile.CATEGORIES, row.row, "id", ImportIssueReason.DuplicateId))
             null
         }
-    }.map { row ->
-        val keptIcon = storedCategories[row.value.id]?.value?.icon
-        if (row.value.icon == null && keptIcon != null) Parsed(row.row, row.value.copy(icon = keptIcon)) else row
     }
     val fileSeries = parsed.series.map { row ->
         row.value.categoryId.let { alias[it] }?.let { Parsed(row.row, row.value.copy(categoryId = it)) } ?: row
@@ -187,7 +183,6 @@ internal fun planImport(parsed: ParsedImport, snapshot: FinanceSnapshot, now: In
     series.filter { it.written }.forEach { finalSeries[it.value.id] = it.value }
     val keptSeries = finalSeries - series.filter { it.written }.map { it.value.id }.toSet()
     val withoutCategory = HashSet<Int>()
-    val storedTransactions = snapshot.transactions.associateBy { it.value.id }
     val fileTransactions = remappedTransactions.map { row ->
         val flow = row.value.categoryId?.let { finalFlows[it] }
         if (flow != null && flow != row.value.type.entryCategoryFlow()) {
@@ -196,19 +191,6 @@ internal fun planImport(parsed: ParsedImport, snapshot: FinanceSnapshot, now: In
         } else {
             row
         }
-    }.map { row ->
-        val kept = storedTransactions[row.value.id]?.value
-        val keptAmount = kept?.counterAmountCents
-        val sameAccounts = kept != null && kept.accountId == row.value.accountId &&
-            kept.counterAccountId == row.value.counterAccountId
-        val withAmount = if (row.value.counterAmountCents == null && keptAmount != null && sameAccounts) {
-            Parsed(row.row, row.value.copy(counterAmountCents = keptAmount))
-        } else {
-            row
-        }
-        val keepsMark = row.row in parsed.undeclaredNextStatement && kept != null && kept.onNextStatement &&
-            kept.accountId == row.value.accountId
-        if (keepsMark) Parsed(withAmount.row, withAmount.value.copy(onNextStatement = true)) else withAmount
     }
     val transactions = classify(
         ExchangeFile.TRANSACTIONS, fileTransactions, snapshot.transactions.associateBy { it.value.id }, now,

@@ -92,7 +92,7 @@
     <string name="issue_malformed">The file was altered or is damaged. Use the original file made by Velor.</string>
     <string name="issue_columns">The file was altered or is damaged. Use the original file made by Velor.</string>
     <string name="issue_format">The file was altered or is damaged. Use the original file made by Velor.</string>
-    <string name="issue_newer_version">File from a newer version of Velor.</string>
+    <string name="issue_newer_version">File in a format this version of Velor does not read.</string>
     <string name="issue_missing_value">Empty value.</string>
     <string name="issue_invalid_id">Invalid or repeated identifier.</string>
     <string name="issue_invalid_number">Invalid number.</string>
