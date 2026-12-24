@@ -1533,7 +1533,7 @@ class Component extends DCLogic {
     const liqP = isParc && !!accOf(s.acc).liq, fdA = accOf(s.acc).fd, man = liqP && !!s.man, fatura = liqP && (s.fat1 == null ? !fdA || dataN < fdA : s.fat1), parcJan = liqP && !fatura;
     const acCur = accOf(s.acc).cur, toCur = accOf(s.to).cur, duo = s.tipo === 'transf' && acCur !== toCur, val2 = parseInt(s.cents2 || '0', 10) / 100, toIn = duo && s.kpTo;
     const side = (a, sign) => { const mv = duo && sign > 0 ? val2 : val, nv = a.v + sign * mv; return { s: a.s, lb: a.lb, lf: a.lf, sn: a.sn, before: mv ? 'hoje ' + money(a.v, a.cur) : 'saldo hoje', after: (nv < 0 && !h ? '− ' : '') + money(nv, a.cur), afterCol: nv < 0 && !h ? c.exp : c.ink }; };
-    const adiant = isParc && (man || parcJan || dataN > 18), pgOn = adiant ? !!s.adi : s.pago, parcLast = s.parc - 1 + (parcJan ? 1 : 0);
+    const adiant = isParc && ((parcJan && !man) || dataN > 18), pgOn = adiant ? !!s.adi : s.pago, parcLast = s.parc - 1 + (parcJan ? 1 : 0);
     const parcEnd = ['dez', 'jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov'][parcLast % 12] + '/' + (26 + Math.floor((parcLast + 11) / 12));
     const mesN = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'], fDia = (q) => Math.min(dataN, new Date(2026, 12 + q, 0).getDate()) + ' ' + mesN[(11 + q) % 12];
     const freqProx = s.freq === 1 ? 'Todo dia ' + dataN : 'Próxima em ' + fDia(12) + ' 2027';
@@ -1553,7 +1553,7 @@ class Component extends DCLogic {
       const sign = s.tipo === 'entrada' ? 1 : -1;
       if (ser || aj) { set({ tx: s.tx.map((x) => (x.id === s.editId ? Object.assign({}, x, { n: dataN, t: s.desc.trim() || x.t, cat: s.cat, acc: s.acc, v: (x.v < 0 ? -1 : 1) * val, fora: s.fora }, aj ? {} : { fat: ser.a === 'so' && ser.fat ? s.pago : !!x.fat, sf: !!x.sf || (ser.a === 'so' && ser.fat && !s.pago), ok: ser.a === 'so' ? !ser.fat && s.pago : !!x.ok }) : x)), screen: back, dia: dataN, editId: null, toast: { msg: ser && ser.a === 'prox' ? 'Esta e as próximas foram alteradas' : 'Alterações salvas', kind: 'info' } }); return; }
       const nt = { n: dataN, t: s.desc.trim() || catOf(s.cat).n, cat: s.cat, acc: s.acc, v: Math.round(sign * (perParc + (sobra ? .01 : 0)) * 100) / 100,
-        ok: adiant ? pgOn : !fatura && dataN <= 18 && s.pago, fat: fatura && !man, prox: parcJan, man, fora: s.fora,
+        ok: adiant ? pgOn : (!fatura || man) && dataN <= 18 && s.pago, fat: fatura && !man, prox: parcJan, man, fora: s.fora,
         extra: isParc ? 'parcela 1/' + s.parc : s.rep === 'mes' ? 'fixa' + (s.freq > 1 ? ':' + s.freq : '') : '' };
       if (s.editId) {
         set({ tx: s.tx.map((x) => (x.id === s.editId ? Object.assign({}, x, nt, s.sync !== 'ok' || s.syncN > 0 ? { off: true } : {}) : x)), syncN: s.syncN + (s.sync !== 'ok' || s.syncN > 0 ? 1 : 0), screen: back, dia: dataN, editId: null, toast: { msg: 'Alterações salvas', kind: 'info' } });
@@ -1692,7 +1692,7 @@ class Component extends DCLogic {
       parcModes: [['total', 'Total'], ['parc', 'Por parcela']].map(([id, label]) => Object.assign({ label, pick: () => set({ parcMode: id }) }, seg(s.parcMode === id))),
       parcInfo: s.parc + '× de ' + sy(acCur) + f(perParc) + (sobraT ? '. ' + sobraT : '') + ' · total ' + sy(acCur) + f(totParc), sobraT, temSobra: !!sobraT,
       fatSub: fatura ? 'Dezembro' + (fdA ? ' · fecha dia ' + fdA : '') : 'Conta em janeiro. A data não muda.',
-      swBg: fatura ? c.pri : c.line, swJust: fatura ? 'flex-end' : 'flex-start', toggleFat: () => set({ fat1: !fatura, adi: false }), autoSub: man ? 'Você marca cada parcela como paga' : 'Cada parcela se paga sozinha', autoBg: man ? c.line : c.pri, autoJust: man ? 'flex-start' : 'flex-end', toggleMan: () => set({ man: !man, adi: false }), togglePago: () => set(adiant ? { adi: !s.adi } : { pago: !s.pago }),
+      swBg: fatura ? c.pri : c.line, swJust: fatura ? 'flex-end' : 'flex-start', toggleFat: () => set({ fat1: !fatura, adi: false }), autoSub: man ? 'Você marca cada parcela como paga' : 'Cada parcela se paga sozinha', autoBg: man ? c.line : c.pri, autoJust: man ? 'flex-start' : 'flex-end', toggleMan: () => set({ man: !man, pago: dataN <= 18, adi: false }), togglePago: () => set(adiant ? { adi: !s.adi } : { pago: !s.pago }),
       
       foraBg: s.fora ? c.pri : c.line, foraJust: s.fora ? 'flex-end' : 'flex-start', toggleFora: () => set({ fora: !s.fora }),
       saveLabel: s.editId ? 'Salvar alterações' : s.tipo === 'entrada' ? 'Salvar entrada' : s.tipo === 'saida' ? 'Salvar saída' : 'Transferir',

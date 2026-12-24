@@ -499,7 +499,7 @@ class Component extends DCLogic {
     const prox = liqP && s.fat1 === false, man = liqP && !!s.man;
     const id = 'n' + s.seq;
     const x = s.tipo === 'transf' ? { id, n, t: 'Transferência', cat: 'pg', acc: s.acc, v: -v, ok: true, fora: true, extra: 'para ' + (this.accs().find((a) => a.id === s.to) || {}).sn }
-      : { id, n, t: s.desc || k.n, cat: s.cat, acc: s.acc, v: sign * each, ok: parcN > 0 && s.tipo === 'saida' && (man || prox || n > 18) ? !!s.adi : !(liqP && !prox) && s.pago, fat: liqP && !prox && !man, prox, man, fora: s.fora, extra };
+      : { id, n, t: s.desc || k.n, cat: s.cat, acc: s.acc, v: sign * each, ok: parcN > 0 && s.tipo === 'saida' && ((prox && !man) || n > 18) ? !!s.adi : (!(liqP && !prox) || man) && s.pago, fat: liqP && !prox && !man, prox, man, fora: s.fora, extra };
     this.setState({ lancar: false, seq: s.seq + 1, tx: [x].concat(s.tx), toast: { msg: (s.tipo === 'entrada' ? 'Entrada salva' : s.tipo === 'transf' ? 'Transferência feita' : 'Saída salva') + ' · ' + (prox ? 'conta em janeiro' : x.t), kind: 'add', id } });
   }
   seedAnt() { return [
@@ -895,7 +895,7 @@ class Component extends DCLogic {
     const acCur = accOf(s.acc).cur, toCur = accOf(s.to).cur, duo = s.tipo === 'transf' && acCur !== toCur, v2 = this.num(s.valS2);
     const side = (a, sign) => { const mv = duo && sign > 0 ? v2 : vNum, nv = a.v + sign * mv; return { s: a.s, lb: a.lb, lf: a.lf, sn: a.sn, before: mv ? 'hoje ' + money(a.v, a.cur) : 'saldo hoje', after: (nv < 0 && !h ? '− ' : '') + money(nv, a.cur), afterCol: nv < 0 && !h ? c.exp : c.ink }; };
     const liqP = s.rep === 'parc' && s.tipo === 'saida' && !!accOf(s.acc).liq, fat1 = s.fat1 !== false, man = liqP && !!s.man;
-    const parcS = s.rep === 'parc' && s.tipo === 'saida', adiant = parcS && (man || (liqP && !fat1) || this.dN(s) > 18), pago1 = adiant ? !!s.adi : s.pago, pg = sw(pago1), ft = sw(fat1), au = sw(!man), fo = sw(s.fora), hd = sw(h);
+    const parcS = s.rep === 'parc' && s.tipo === 'saida', adiant = parcS && ((liqP && !fat1 && !man) || this.dN(s) > 18), pago1 = adiant ? !!s.adi : s.pago, pg = sw(pago1), ft = sw(fat1), au = sw(!man), fo = sw(s.fora), hd = sw(h);
 
     // login
     const enterApp = (msg) => { this.didHoje = false; set({ screen: 'inicio', loading: true, lg: 'email', lgPass: '', lgWait: 0, toast: { msg, kind: 'info' } }); };
@@ -973,7 +973,7 @@ class Component extends DCLogic {
       catTiles, accChips, toChips, accLabel: s.tipo === 'transf' ? 'De' : 'Conta', reps, repOn: s.rep === 'mes' && s.tipo !== 'transf', repT: s.freq > 1 ? 'Próxima em ' + this.dN(s) + ' dez 2027' : 'Todo dia ' + this.dN(s), repAno: vNum && s.freq === 1 ? sy(acCur) + f(vNum * 12) + ' por ano' : '', isParc: s.rep === 'parc' && s.tipo === 'saida', parcN: String(s.parc), parcMarks: Array.from({ length: s.parc }, (_, i) => ({ bg: i === 0 ? valCol : c.line })), parcGap: s.parc > 24 ? '2px' : '4px',
       setParc: (e) => set({ parc: parseInt(e.target.value, 10) }), parcOpts: Array.from({ length: 98 }, (_, i) => ({ n: String(i + 2), l: (i + 2) + '×' })),
       parcInfo: vNum ? s.parc + ' parcelas de ' + sy(acCur) + f(vNum / s.parc) + (liqP ? (fat1 ? ' · começa em dezembro' : ' · conta em janeiro') : '') : 'Digite o valor total',
-      showFat: liqP, toggleFat: () => set({ fat1: !fat1, adi: false }), fatSub: fat1 ? 'Dezembro' : 'Conta em janeiro. A data não muda.', fatBg: ft.bg, fatJust: ft.just, autoSub: man ? 'Você marca cada parcela como paga.' : 'Cada parcela se paga sozinha.', autoBg: au.bg, autoJust: au.just, toggleMan: () => set({ man: !man, adi: false }),
+      showFat: liqP, toggleFat: () => set({ fat1: !fat1, adi: false }), fatSub: fat1 ? 'Dezembro' : 'Conta em janeiro. A data não muda.', fatBg: ft.bg, fatJust: ft.just, autoSub: man ? 'Você marca cada parcela como paga.' : 'Cada parcela se paga sozinha.', autoBg: au.bg, autoJust: au.just, toggleMan: () => set({ man: !man, pago: true, adi: false }),
       showPg: (this.dN(s) <= 18 || parcS) && !(liqP && fat1 && !man), togglePago: () => set(adiant ? { adi: !s.adi } : { pago: !s.pago }), pagoLabel: parcS ? 'Paguei a 1ª' : s.rep === 'mes' ? (s.tipo === 'entrada' ? 'Recebi o 1º' : 'Paguei o 1º') : s.tipo === 'entrada' ? 'Já recebi' : 'Já paguei', pagoSub: pago1 ? 'Entra no saldo agora.' : man ? 'Fica pendente até você marcar.' : liqP ? 'Paga sozinha em janeiro.' : 'Fica em “A resolver” até você marcar.', pagoBg: pg.bg, pagoJust: pg.just,
       toggleFora: () => set({ fora: !s.fora }), foraBg: fo.bg, foraJust: fo.just, save: () => this.saveL(),
       saveLabel: s.editId ? 'Salvar alterações' : s.tipo === 'entrada' ? 'Salvar entrada' : s.tipo === 'saida' ? 'Salvar saída' : 'Transferir',
