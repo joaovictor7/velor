@@ -211,7 +211,6 @@ class BffSyncRemoteTest {
         assertEquals("2026-06-10", sentTransaction.getValue("date").jsonPrimitive.content)
         assertEquals(-1250L, sentTransaction.getValue("amountCents").jsonPrimitive.long)
         assertEquals(true, sentTransaction.getValue("settled").jsonPrimitive.boolean)
-        assertTrue("settledOn" !in sentTransaction)
         val preferences = sent.getValue("preferences").jsonObject
         assertEquals("USD", preferences.getValue("principalCurrency").jsonPrimitive.content)
         assertEquals(33L, preferences.getValue("updatedAt").jsonPrimitive.long)

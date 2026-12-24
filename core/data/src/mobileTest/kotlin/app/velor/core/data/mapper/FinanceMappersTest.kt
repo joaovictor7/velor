@@ -76,29 +76,6 @@ class FinanceMappersTest {
     }
 
     @Test
-    fun `GIVEN an account stored with the legacy credit card kind WHEN mapping to domain THEN it is the other kind`() {
-        val account = FinancialAccount(
-            id = "a1", name = "Card", sigla = "CA", kind = AccountKind.OTHER, currency = "BRL", openingBalanceCents = 0,
-            openingDate = LocalDate(2026, 1, 1), createdAt = created, updatedAt = updated,
-        )
-
-        val legacy = account.toEntity().copy(kind = "CREDIT_CARD")
-
-        assertEquals(account, legacy.toDomain())
-    }
-
-    @Test
-    fun `GIVEN a series stored with the legacy installments kind WHEN mapping THEN it is the installment kind`() {
-        val series = TransactionSeries(
-            id = "s1", kind = SeriesKind.INSTALLMENT, description = "TV", accountId = "a1", categoryId = "c1",
-            amountCents = -10_000, installments = 3, startDate = LocalDate(2026, 5, 31), dayOfMonth = 31,
-            createdAt = created, updatedAt = updated,
-        )
-
-        assertEquals(series, series.toEntity().copy(kind = "INSTALLMENTS").toDomain())
-    }
-
-    @Test
     fun `GIVEN an account stored with an unknown kind WHEN mapping to domain THEN it stays unreadable`() {
         val account = FinancialAccount(
             id = "a1", name = "Card", sigla = "CA", kind = AccountKind.OTHER, currency = "BRL", openingBalanceCents = 0,

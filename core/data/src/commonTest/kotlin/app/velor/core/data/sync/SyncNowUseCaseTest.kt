@@ -326,7 +326,7 @@ class SyncNowUseCaseTest {
     }
 
     @Test
-    fun theFullPullAfterTheMigrationFixesAWrongRowAndKeepsThePendingOne() = runTest {
+    fun aPullWithoutACursorFixesAWrongRowAndKeepsThePendingOne() = runTest {
         val other = SyncDevice(server, "other")
         other.store.transactions.save(occurrence("wrong").copy(settled = true))
         other.store.transactions.save(occurrence("mine"))

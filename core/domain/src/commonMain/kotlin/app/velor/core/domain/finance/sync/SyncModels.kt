@@ -117,14 +117,9 @@ class ServerWrites(
 
 class ServerDecision<out R>(val writes: ServerWrites, val result: R)
 
-/**
- * [lastErrorCode] is a short code with no personal data, null after a success. [schemaVersion] is the local database
- * version that last wrote the state.
- */
 data class SyncState(
     val cursor: String? = null,
     val lastSuccessAt: Instant? = null,
     val lastAttemptAt: Instant? = null,
     val lastErrorCode: String? = null,
-    val schemaVersion: Int = 0,
 )

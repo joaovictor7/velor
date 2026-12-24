@@ -113,7 +113,7 @@ internal class PrincipalCurrencyRepositoryImpl(
 
     private fun stateOf(currency: String?, meta: String?): PreferenceState? {
         if (currency == null) return null
-        val parsed = meta?.let(::parseMeta) ?: Meta(updatedAtMillis = 0, version = 0, pending = 1)
+        val parsed = meta?.let(::parseMeta) ?: return null
         return PreferenceState(
             currency = currency,
             updatedAt = Instant.fromEpochMilliseconds(parsed.updatedAtMillis),

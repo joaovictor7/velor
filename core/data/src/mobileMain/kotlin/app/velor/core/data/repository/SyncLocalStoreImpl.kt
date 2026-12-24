@@ -7,7 +7,6 @@ import app.velor.core.data.database.useOwned
 import app.velor.core.data.mapper.toDomain
 import app.velor.core.data.mapper.toEntity
 import app.velor.core.database.CursorMove
-import app.velor.core.database.DATABASE_VERSION
 import app.velor.core.database.DatabaseSnapshot
 import app.velor.core.database.SentRow as SentEntityRow
 import app.velor.core.database.SentRows as SentEntityRows
@@ -232,13 +231,12 @@ private fun ServerRecord<FinancialTransaction>.toTransactionEntity() = value.toE
 private fun SentRow.toEntityRow() = SentEntityRow(id, pendingChange, version, deletedAt?.toEpochMilliseconds())
 
 private fun SyncStateEntity?.toDomain() = if (this == null) {
-    SyncState(schemaVersion = DATABASE_VERSION)
+    SyncState()
 } else {
     SyncState(
         cursor = cursor,
         lastSuccessAt = lastSuccessAt.toInstant(),
         lastAttemptAt = lastAttemptAt.toInstant(),
         lastErrorCode = lastError,
-        schemaVersion = schemaVersion,
     )
 }
