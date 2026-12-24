@@ -32,7 +32,7 @@ internal sealed interface LedgerListItem {
         override val key = "day-${date.toEpochDays()}"
     }
 
-    data class Entry(val entry: LedgerEntry) : LedgerListItem {
+    data class Entry(val entry: LedgerEntry, val endsSection: Boolean = false) : LedgerListItem {
         override val key = "tx-${entry.id}"
     }
 
@@ -44,7 +44,7 @@ internal sealed interface LedgerListItem {
         override val key = "group-${purchaseMonth.year}-${purchaseMonth.month.ordinal}"
     }
 
-    data class GroupEntry(val entry: LedgerEntry) : LedgerListItem {
+    data class GroupEntry(val entry: LedgerEntry, val endsSection: Boolean = false) : LedgerListItem {
         override val key = "group-tx-${entry.id}"
     }
 
@@ -54,6 +54,16 @@ internal sealed interface LedgerListItem {
 
     data class Empty(val reason: EmptyReason) : LedgerListItem {
         override val key = "empty"
+    }
+}
+
+internal fun List<LedgerListItem>.markingSectionEnds(): List<LedgerListItem> = mapIndexed { index, item ->
+    val next = getOrNull(index + 1)
+    val ends = next == null || next is LedgerListItem.DayHeader || next is LedgerListItem.GroupHeader
+    when (item) {
+        is LedgerListItem.Entry -> item.copy(endsSection = ends)
+        is LedgerListItem.GroupEntry -> item.copy(endsSection = ends)
+        else -> item
     }
 }
 

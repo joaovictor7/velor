@@ -39,10 +39,11 @@ import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.getString
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import app.velor.core.designsystem.resources.Res as DesignSystemRes
 
-private const val TOAST = "toast-on-the-sheet"
+private const val TOAST = "A message long enough for the toast to reach across the sheet and over delete"
 
 @OptIn(ExperimentalTestApi::class)
 class TransactionDetailScreenUiTest {
@@ -128,6 +129,7 @@ class TransactionDetailScreenUiTest {
         onNodeWithText(TOAST).performTouchInput { click(shared.center - toast.topLeft) }
         waitForIdle()
         assertTrue(TransactionDetailIntent.Delete !in intents, "$intents")
+        assertNull(toasts.current)
     }
 
     @Test

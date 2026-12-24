@@ -25,9 +25,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import app.velor.core.designsystem.component.toast.enums.ToastKind
-import app.velor.core.designsystem.theme.VelorTheme
 import app.velor.core.designsystem.resources.Res
 import app.velor.core.designsystem.resources.bottom_sheet_close
+import app.velor.core.designsystem.theme.VelorTheme
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 

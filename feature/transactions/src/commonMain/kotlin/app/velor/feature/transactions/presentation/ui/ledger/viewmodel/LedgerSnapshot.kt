@@ -106,7 +106,7 @@ internal fun snapshotOf(
         hasOtherCurrencies = ledger.hasOtherCurrencies(viewEntries),
         today = today,
         month = current.month,
-        items = items,
+        items = items.markingSectionEnds(),
         monthWide = monthWide,
         scroll = current.scroll,
     )
