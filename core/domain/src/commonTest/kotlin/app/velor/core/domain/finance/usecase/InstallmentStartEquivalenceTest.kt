@@ -62,7 +62,6 @@ class InstallmentStartEquivalenceTest {
                     val date = dateInMonth(LocalDate(2026, month, 1).yearMonth, day)
                     val start = planInstallmentStart(
                         purchase = date,
-                        count = 3,
                         settleFrom = account.settleInstallmentsFrom,
                         closingDay = account.statementClosingDay,
                         today = TODAY,
@@ -96,8 +95,7 @@ class InstallmentStartEquivalenceTest {
                         first.settled,
                         label,
                     )
-                    val paid = written.count { it.onNextStatement && it.settled }
-                    assertEquals(start.paidOnCreation, paid, label)
+                    assertTrue(written.drop(1).none { it.settled }, label)
                 }
             }
             assertTrue(cases > 1_000)
@@ -107,7 +105,6 @@ class InstallmentStartEquivalenceTest {
     fun `GIVEN a choice the statement does not allow WHEN planning THEN it does not take effect`() {
         val start = planInstallmentStart(
             purchase = LocalDate(2026, 5, 10),
-            count = 3,
             settleFrom = LocalDate(2026, 8, 1),
             closingDay = 20,
             today = TODAY,

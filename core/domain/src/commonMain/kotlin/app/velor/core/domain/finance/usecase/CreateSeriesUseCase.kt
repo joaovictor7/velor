@@ -23,9 +23,8 @@ data class SavedSeries(val write: SeriesWrite, val undo: SeriesWrite)
  * the next statement: it keeps its date and mark. A purchase
  * made [SeriesDraft.afterStatementClosing] keeps every date (31/01 gives 28/02,
  * 31/03 and so on) but marks every installment as counting on the next statement (`onNextStatement`: each one counts
- * in the month after its date and is never settled by the statement). Only the installments whose statement month already ended
- * are created paid ([nextStatementMonthEnded]); the first one is also kept paid when it comes from
- * a saved entry that was paid. This only applies when the first installment would count in a month the statement is
+ * in the month after its date, and the statement settles it from that month on, like any other installment).
+ * This only applies when the first installment would count in a month the statement is
  * valid for ([firstInstallmentLandsOnStatement], so a purchase in the month before the statement starts can already
  * go to it), otherwise the flag is ignored. Returns
  * [FinanceError.AccountNotFound] for a missing or archived account,

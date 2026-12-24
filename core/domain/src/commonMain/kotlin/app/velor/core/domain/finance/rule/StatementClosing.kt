@@ -47,23 +47,6 @@ fun firstInstallmentLandsOnStatement(settleFrom: LocalDate?, purchase: LocalDate
     settleFrom != null &&
         purchase.yearMonth.plus(if (afterClosing) 1 else 0, DateTimeUnit.MONTH) >= settleFrom.yearMonth
 
-/** Whether the statement month of an installment dated [date] that goes on the next statement ended before [today]. */
-fun nextStatementMonthEnded(date: LocalDate, today: LocalDate): Boolean =
-    countingMonth(date, onNextStatement = true) < today.yearMonth
-
-/**
- * How many installments of a purchase dated [purchase] in [count] parts, all on the next statement, are created paid:
- * the ones whose statement month already ended ([nextStatementMonthEnded]) and, when [keepFirst], the first one.
- */
-fun nextStatementInstallmentsPaidOnCreation(
-    purchase: LocalDate,
-    count: Int,
-    today: LocalDate,
-    keepFirst: Boolean,
-): Int = (1..count).count { number ->
-    (keepFirst && number == 1) || nextStatementMonthEnded(installmentDate(purchase, number), today)
-}
-
 /**
  * Whether [transaction] follows the statement of [account]: a marked installment, or one that follows the account
  * option, counting from the first statement month. Unlike the ledger rule behind [Ledger.isSettled], it does not stop
@@ -90,12 +73,11 @@ fun statementPositionOf(
     members: List<FinancialTransaction>,
     transaction: FinancialTransaction,
     account: FinancialAccount?,
-    today: LocalDate,
     now: Instant,
 ): StatementPosition? {
     if (series.kind != SeriesKind.INSTALLMENT) return null
     if (account?.settleInstallmentsFrom == null && !transaction.onNextStatement) return null
-    val moves = statementMoveAvailability(series, members, transaction.id, account, today, now)
+    val moves = statementMoveAvailability(series, members, transaction.id, account, now)
     return StatementPosition(
         month = transaction.countingMonth,
         followsStatement = followsStatement(account, transaction),
@@ -112,11 +94,10 @@ fun statementMoveAvailability(
     transactions: List<FinancialTransaction>,
     targetId: String,
     account: FinancialAccount?,
-    today: LocalDate,
     now: Instant,
 ): StatementMoveAvailability {
     fun accepted(direction: StatementDirection) =
-        planStatementMove(series, transactions, targetId, direction, account, today, now) is FinanceResult.Success
+        planStatementMove(series, transactions, targetId, direction, account, now) is FinanceResult.Success
     return StatementMoveAvailability(
         canGoBack = accepted(StatementDirection.PREVIOUS),
         canGoForward = accepted(StatementDirection.NEXT),
@@ -126,9 +107,8 @@ fun statementMoveAvailability(
 /**
  * Turns the "next statement" mark on ([StatementDirection.NEXT]) or off ([StatementDirection.PREVIOUS]) for the
  * installment [targetId] and the following ones, without touching any date: the installment counts in the month of its
- * date or in the next one. Ids and amounts stay, and an installment paid by hand stays paid. Turning the mark on
- * keeps as paid an installment the statement was settling whose new statement month already started, so a past payment
- * is never undone. Fails with
+ * date or in the next one. Ids, amounts and the payment made by hand stay; the statement settles each installment by
+ * the month it then counts in. Fails with
  * [FinanceError.InvalidSeriesLink] for series that are not installments, [FinanceError.OccurrenceNotInSeries] for an
  * unknown target, [FinanceError.StatementNotEnabled] when turning the mark on for an account without a statement and
  * [FinanceError.StatementMoveBlocked] when the target already has the wanted state, when turning it on would count the
@@ -143,7 +123,6 @@ fun planStatementMove(
     targetId: String,
     direction: StatementDirection,
     account: FinancialAccount?,
-    today: LocalDate,
     now: Instant,
 ): FinanceResult<SeriesWrite> {
     if (series.kind != SeriesKind.INSTALLMENT) return FinanceError.InvalidSeriesLink.failure()
@@ -159,15 +138,11 @@ fun planStatementMove(
         (turnOn && settleFrom != null && newMonth < settleFrom.yearMonth) ||
         (previousMonth != null && newMonth <= previousMonth)
     if (blocked) return FinanceError.StatementMoveBlocked.failure()
-    val currentMonth = today.yearMonth
     val moved = transactions.filter { (it.installmentNumber ?: 0) >= number && it.onNextStatement != turnOn }.map {
         val rejoins = !turnOn && it.id == targetId && !it.settled
-        val keepsPayment = turnOn && !it.settled && isOnStatement(it, account, currentMonth) &&
-            countingMonth(it.date, onNextStatement = true) <= currentMonth
         it.copy(
             onNextStatement = turnOn,
             autoSettle = it.autoSettle || rejoins,
-            settled = it.settled || keepsPayment,
             updatedAt = now,
         )
     }

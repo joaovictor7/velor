@@ -37,7 +37,6 @@ class MoveInstallmentStatementUseCase(
             targetId = targetId,
             direction = direction,
             account = context.accounts.firstOrNull { it.id == context.target.accountId },
-            today = context.today,
             now = context.now,
         )
     }

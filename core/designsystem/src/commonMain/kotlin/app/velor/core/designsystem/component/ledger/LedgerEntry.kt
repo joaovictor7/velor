@@ -75,8 +75,9 @@ data class LedgerEntry(
  *
  * [shownMonth] is the month the list counts its entries in (today's month by default; the statement passes the open
  * month). An entry on the next statement that does not count yet in [shownMonth] is [LedgerEntryStatus.NextInvoice]
- * or [LedgerEntryStatus.NextInvoicePaid], even when its statement month is already over; from its statement month on it
- * is pending or settled like any other, and overdue by [isOverdue]. A marked installment is never due today. Anything
+ * or [LedgerEntryStatus.NextInvoicePaid] (also once the statement settles it), even when its statement month is
+ * already over; from its statement month on it is like any other, and overdue by [isOverdue]. A marked installment is
+ * never due today. Anything
  * pending but a balance adjustment can be paid ([EntryOutcome.canPay]). The rules are in [outcomeOf]; this only
  * translates.
  */
@@ -107,7 +108,8 @@ class LedgerEntryFactory(
         val outcome = ledger.outcomeOf(transaction, shownMonth)
         val status = when (outcome.state) {
             EntryState.PAID -> if (outcome.countsLater) LedgerEntryStatus.NextInvoicePaid else LedgerEntryStatus.Settled
-            EntryState.ON_STATEMENT -> LedgerEntryStatus.OnInvoice
+            EntryState.ON_STATEMENT ->
+                if (outcome.countsLater) LedgerEntryStatus.NextInvoicePaid else LedgerEntryStatus.OnInvoice
             EntryState.PENDING -> if (outcome.countsLater) LedgerEntryStatus.NextInvoice else LedgerEntryStatus.Pending
             EntryState.OVERDUE -> LedgerEntryStatus.Overdue
         }

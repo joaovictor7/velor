@@ -19,7 +19,6 @@ import app.velor.core.domain.finance.rule.InstallmentStart
 import app.velor.core.domain.finance.rule.SeriesWrite
 import app.velor.core.domain.finance.rule.canSettleEntry
 import app.velor.core.domain.finance.rule.entryCategoryFlow
-import app.velor.core.domain.finance.rule.nextStatementMonthEnded
 import app.velor.core.domain.finance.rule.planInstallmentStart
 import app.velor.core.domain.finance.rule.planNewSeries
 import app.velor.core.domain.finance.rule.signedEntryAmount
@@ -51,7 +50,6 @@ internal class SeriesCreator(
         val start = if (installments) {
             planInstallmentStart(
                 purchase = draft.date,
-                count = draft.installments,
                 settleFrom = account.settleInstallmentsFrom,
                 closingDay = account.statementClosingDay,
                 today = today,
@@ -79,11 +77,7 @@ internal class SeriesCreator(
         )
         return planNewSeries(template, today, ids, now).flatMap { planned ->
             val marked = if (nextStatement) {
-                planned.copy(
-                    upserts = planned.upserts.map {
-                        it.copy(onNextStatement = true, settled = nextStatementMonthEnded(it.date, today))
-                    },
-                )
+                planned.copy(upserts = planned.upserts.map { it.copy(onNextStatement = true) })
             } else {
                 planned
             }

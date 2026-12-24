@@ -95,6 +95,6 @@ class RulesFromScreensTest {
         val monthly = series("a")
         val entry = transaction("t", seriesId = "s")
 
-        assertNull(statementPositionOf(monthly, listOf(entry), entry, account(), TODAY, NOW))
+        assertNull(statementPositionOf(monthly, listOf(entry), entry, account(), NOW))
     }
 }

@@ -94,6 +94,10 @@ class TransactionDetailStatementTest : BaseTest() {
     private fun installmentId(number: Int, seriesId: String = "s1") =
         transactions.stored.first { it.seriesId == seriesId && it.installmentNumber == number }.id
 
+    private suspend fun takeOffStatement(id: String) {
+        transactions.upsert(transactions.get(id)!!.copy(autoSettle = false))
+    }
+
     private fun dates(seriesId: String = "s1") =
         transactions.stored.filter { it.seriesId == seriesId }.sortedBy { it.installmentNumber }.map { it.date }
 
@@ -185,14 +189,14 @@ class TransactionDetailStatementTest : BaseTest() {
         }
 
     @Test
-    fun `GIVEN a pending installment on the next statement WHEN its month is the current one THEN it is not overdue`() =
+    fun `GIVEN an installment on the next statement WHEN its month is the current one THEN it is on the statement`() =
         runTest {
             purchase(date = LocalDate(2026, 5, 20), nextStatement = true)
             purchase(id = "plain", accountId = "plain", date = LocalDate(2026, 5, 20))
             val marked = installmentId(1)
             val unmarked = installmentId(1, "plain")
 
-            assertEquals(LedgerEntryStatus.Pending, viewModel(marked).uiState.value.entry!!.status)
+            assertEquals(LedgerEntryStatus.OnInvoice, viewModel(marked).uiState.value.entry!!.status)
             assertEquals(LedgerEntryStatus.Overdue, viewModel(unmarked).uiState.value.entry!!.status)
         }
 
@@ -427,10 +431,11 @@ class TransactionDetailStatementTest : BaseTest() {
         }
 
     @Test
-    fun `GIVEN a marked installment whose statement month is over WHEN opening THEN the detail shows it overdue`() =
+    fun `GIVEN a marked installment off the statement past its month WHEN opening THEN the detail shows it overdue`() =
         runTest {
             purchase(date = LocalDate(2026, 6, 10), nextStatement = true)
             clock.today = LocalDate(2026, 8, 5)
+            takeOffStatement(installmentId(1))
 
             val entry = viewModel(installmentId(1)).uiState.value.entry!!
 
@@ -528,14 +533,21 @@ class TransactionDetailStatementTest : BaseTest() {
         }
 
     @Test
-    fun `GIVEN a pending marked installment in its statement month WHEN opened THEN it can be paid from the detail`() =
+    fun `GIVEN a marked installment in its statement month WHEN taken off THEN it can be paid from the detail`() =
         runTest {
             purchase(date = LocalDate(2026, 5, 20), nextStatement = true)
+            val id = installmentId(1)
+            val first = viewModel(id)
+            assertEquals(LedgerEntryStatus.OnInvoice, first.uiState.value.entry!!.status)
+            assertFalse(first.uiState.value.entry!!.canPay)
 
-            val state = viewModel(installmentId(1)).uiState.value
+            first.togglePaid()
 
-            assertEquals(LedgerEntryStatus.Pending, state.entry!!.status)
-            assertTrue(state.entry.canPay)
+            assertEquals(TransactionMessage.TakenOffStatement, messenger.shown.single().message)
+            assertFalse(transactions.get(id)!!.autoSettle)
+            val entry = viewModel(id).uiState.value.entry!!
+            assertEquals(LedgerEntryStatus.Pending, entry.status)
+            assertTrue(entry.canPay)
         }
 
     @Test
@@ -623,14 +635,13 @@ class TransactionDetailStatementTest : BaseTest() {
         }
 
     @Test
-    fun `GIVEN a marked installment in its statement month WHEN opened THEN it is pending with a normal payment`() =
+    fun `GIVEN a marked installment in its statement month WHEN opened THEN it has no statement month of its own`() =
         runTest {
             purchase(date = LocalDate(2026, 5, 20), nextStatement = true)
 
             val entry = viewModel(installmentId(1)).uiState.value.entry!!
 
-            assertEquals(LedgerEntryStatus.Pending, entry.status)
-            assertTrue(entry.canPay)
+            assertEquals(LedgerEntryStatus.OnInvoice, entry.status)
             assertNull(entry.statementMonth)
         }
 }

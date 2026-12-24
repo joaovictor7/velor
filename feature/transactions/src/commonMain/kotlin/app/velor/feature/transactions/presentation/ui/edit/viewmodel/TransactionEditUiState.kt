@@ -366,7 +366,6 @@ internal data class TransactionEditUiState(
             val account = account(form.accountId)
             return planInstallmentStart(
                 purchase = date,
-                count = form.installmentCountValue,
                 settleFrom = account?.settleInstallmentsFrom,
                 closingDay = account?.statementClosingDay,
                 today = today,
@@ -380,8 +379,6 @@ internal data class TransactionEditUiState(
     val firstOnStatement get() = installmentStart?.firstOnStatement ?: true
 
     val firstMonthHasNoStatement get() = installmentStart?.firstMonthHasNoStatement == true
-
-    val installmentsPaidOnCreation get() = installmentStart?.paidOnCreation ?: 0
 
     val firstInstallmentCountsAsPaid get() = installmentStart?.outcome == FirstInstallmentOutcome.ON_STATEMENT
 

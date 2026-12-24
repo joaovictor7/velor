@@ -52,8 +52,9 @@ class LedgerEntryFactoryStatementTest {
         transaction: FinancialTransaction,
         today: LocalDate,
         shownMonth: YearMonth? = null,
+        card: FinancialAccount = account,
     ): LedgerEntry {
-        val ledger = Ledger(listOf(account), listOf(transaction), today)
+        val ledger = Ledger(listOf(card), listOf(transaction), today)
         val factory = if (shownMonth == null) {
             LedgerEntryFactory(ledger, emptyList(), emptyList())
         } else {
@@ -254,5 +255,32 @@ class LedgerEntryFactoryStatementTest {
         val entry = entry(installment(), today = LocalDate(2027, 1, 1), shownMonth = YearMonth(2027, 1))
 
         assertTrue(entry.canPay)
+    }
+
+    @Test
+    fun `GIVEN a marked installment the statement settles WHEN in its month THEN it is on the invoice`() {
+        val card = account.copy(settleInstallmentsFrom = LocalDate(2026, 12, 1))
+
+        val entry = entry(installment(), today = LocalDate(2027, 1, 1), card = card)
+
+        assertEquals(LedgerEntryStatus.OnInvoice, entry.status)
+        assertNull(entry.statementMonth)
+        assertFalse(entry.canPay)
+    }
+
+    @Test
+    fun `GIVEN a marked installment the statement settles WHEN seen in the purchase month THEN it is paid next`() {
+        val card = account.copy(settleInstallmentsFrom = LocalDate(2026, 12, 1))
+
+        val entry = entry(
+            installment(),
+            today = LocalDate(2027, 1, 1),
+            shownMonth = YearMonth(2026, 12),
+            card = card,
+        )
+
+        assertEquals(LedgerEntryStatus.NextInvoicePaid, entry.status)
+        assertEquals(1, entry.statementMonth)
+        assertFalse(entry.canPay)
     }
 }

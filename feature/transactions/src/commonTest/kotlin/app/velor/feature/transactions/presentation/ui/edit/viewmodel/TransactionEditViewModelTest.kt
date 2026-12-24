@@ -2258,13 +2258,13 @@ class TransactionEditViewModelTest : BaseTest() {
     }
 
     @Test
-    fun `GIVEN a purchase in the month before the statement starts WHEN opened THEN the default is off and the paid row is offered off`() {
+    fun `GIVEN a purchase in the month before the statement starts WHEN opened THEN the default is off and there is no paid row`() {
         val vm = cardViewModel(LocalDate(2026, 5, 28))
 
         assertTrue(vm.uiState.value.offersStatementChoice)
         assertFalse(vm.uiState.value.firstOnStatement)
         assertFalse(vm.uiState.value.firstMonthHasNoStatement)
-        assertTrue(vm.uiState.value.offersSettledChoice)
+        assertFalse(vm.uiState.value.offersSettledChoice)
         assertFalse(vm.uiState.value.form.settled)
     }
 
@@ -2278,7 +2278,7 @@ class TransactionEditViewModelTest : BaseTest() {
         assertTrue(vm.uiState.value.offersSettledChoice)
         vm.setFirstOnStatement(false)
         assertFalse(vm.uiState.value.firstMonthHasNoStatement)
-        assertTrue(vm.uiState.value.offersSettledChoice)
+        assertFalse(vm.uiState.value.offersSettledChoice)
     }
 
     @Test
@@ -2319,58 +2319,33 @@ class TransactionEditViewModelTest : BaseTest() {
     }
 
     @Test
-    fun `GIVEN a past purchase on the next statement WHEN opened THEN the installments of ended statements are paid`() {
+    fun `GIVEN a past purchase on the next statement WHEN its statement month started THEN there is no paid choice`() {
         val vm = closingViewModel(15, LocalDate(2026, 4, 20))
         vm.setInstallmentCount("3")
 
         assertFalse(vm.uiState.value.firstOnStatement)
-        assertEquals(1, vm.uiState.value.installmentsPaidOnCreation)
-
-        vm.setDate(LocalDate(2026, 3, 20))
-        assertEquals(2, vm.uiState.value.installmentsPaidOnCreation)
+        assertTrue(vm.uiState.value.firstInstallmentCountsAsPaid)
+        assertFalse(vm.uiState.value.firstInstallmentPaysAhead)
+        assertFalse(vm.uiState.value.offersSettledChoice)
     }
 
     @Test
-    fun `GIVEN a first installment whose statement already ended WHEN opened THEN the switch is not offered and it is saved paid`() =
-        runTest {
-            val vm = closingViewModel(15, LocalDate(2026, 4, 20))
-            vm.setInstallmentCount("3")
+    fun `GIVEN a first installment whose statement started WHEN saved THEN it is on the statement`() = runTest {
+        val vm = closingViewModel(15, LocalDate(2026, 4, 20))
+        vm.setInstallmentCount("3")
 
-            assertFalse(vm.uiState.value.firstInstallmentPaysAhead)
-            assertFalse(vm.uiState.value.offersSettledChoice)
-            vm.save()
+        vm.save()
 
-            val first = transactions.stored.minBy { it.installmentNumber!! }
-            assertEquals(first.date, first.date)
-            assertTrue(first.settled)
-        }
+        assertTrue(transactions.stored.all { it.onNextStatement && !it.settled })
+    }
 
     @Test
-    fun `GIVEN a purchase of today on the next statement WHEN opened THEN no installment is paid on creation`() {
+    fun `GIVEN a purchase of today on the next statement WHEN opened THEN it does not count as paid yet`() {
         val vm = closingViewModel(15, LocalDate(2026, 6, 15))
         vm.setInstallmentCount("3")
 
         assertFalse(vm.uiState.value.firstOnStatement)
-        assertEquals(0, vm.uiState.value.installmentsPaidOnCreation)
-    }
-
-    @Test
-    fun `GIVEN a past purchase before the closing WHEN opened THEN the next statement rule does not pay any`() {
-        val vm = closingViewModel(15, LocalDate(2026, 4, 10))
-        vm.setInstallmentCount("3")
-
-        assertTrue(vm.uiState.value.firstOnStatement)
-        assertEquals(0, vm.uiState.value.installmentsPaidOnCreation)
-    }
-
-    @Test
-    fun `GIVEN a past purchase on the next statement WHEN the choice goes back to this statement THEN none is counted`() {
-        val vm = closingViewModel(15, LocalDate(2026, 4, 20))
-        vm.setInstallmentCount("3")
-
-        vm.setFirstOnStatement(true)
-
-        assertEquals(0, vm.uiState.value.installmentsPaidOnCreation)
+        assertFalse(vm.uiState.value.firstInstallmentCountsAsPaid)
     }
 
     @Test

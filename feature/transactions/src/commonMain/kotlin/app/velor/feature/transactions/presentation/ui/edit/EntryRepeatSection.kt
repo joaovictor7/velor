@@ -241,7 +241,9 @@ internal fun StatementRow(
 internal fun TransactionEditUiState.settledText(): String {
     val date = form.date
     return if (payment == OccurrencePayment.ON_STATEMENT && date != null) {
-        stringResource(Res.string.tx_settled_on_statement_month, statementMonthLabel(date.yearMonth, today, true))
+        val target = series?.let { info -> info.members.firstOrNull { it.id == info.targetId } }
+        val month = countingMonth(date, target?.onNextStatement == true)
+        stringResource(Res.string.tx_settled_on_statement_month, statementMonthLabel(month, today, true))
     } else {
         stringResource(settledLabel())
     }

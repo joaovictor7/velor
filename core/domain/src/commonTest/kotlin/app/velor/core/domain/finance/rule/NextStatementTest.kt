@@ -59,7 +59,7 @@ class NextStatementTest {
         target: FinancialAccount? = card,
     ) = planStatementMove(
         series(kind = SeriesKind.INSTALLMENT, installments = parcels.size, startDate = parcels.first().date),
-        parcels, targetId, direction, target, TODAY, NOW,
+        parcels, targetId, direction, target, NOW,
     )
 
     private fun FinanceResult<SeriesWrite>.upserts() = (this as FinanceResult.Success).value.upserts
@@ -74,13 +74,80 @@ class NextStatementTest {
     }
 
     @Test
-    fun `GIVEN a marked installment WHEN the account settles installments THEN it never settles alone`() {
-        val marked = parcel(1, LocalDate(2026, 11, 20))
-        val plainParcel = parcel(2, LocalDate(2026, 11, 20), marked = false)
-        val ledger = ledger(LocalDate(2026, 12, 26), marked, plainParcel)
+    fun `GIVEN marked installments WHEN each statement month starts THEN only that one is paid`() {
+        val parcels = listOf(
+            parcel(1, LocalDate(2026, 12, 26)),
+            parcel(2, LocalDate(2027, 1, 26)),
+            parcel(3, LocalDate(2027, 2, 26)),
+        )
+        val items = parcels.toTypedArray()
+        val before = ledger(LocalDate(2026, 12, 31), *items)
+        val january = ledger(LocalDate(2027, 1, 1), *items)
+        val february = ledger(LocalDate(2027, 2, 1), *items)
 
-        assertEquals(TransactionStatus.PENDING, ledger.status(marked))
-        assertEquals(TransactionStatus.ON_STATEMENT, ledger.status(plainParcel))
+        assertEquals(List(3) { TransactionStatus.PENDING }, parcels.map { before.status(it) })
+        assertEquals(0L, before.balance("a"))
+        assertEquals(
+            listOf(TransactionStatus.ON_STATEMENT, TransactionStatus.PENDING, TransactionStatus.PENDING),
+            parcels.map { january.status(it) },
+        )
+        assertEquals(-10_000L, january.balance("a"))
+        assertEquals(10_000L, january.monthSummary().expenseCents)
+        assertEquals(0L, january.monthSummary().pendingExpenseCents)
+        assertTrue(january.toResolve().isEmpty())
+        assertEquals(-20_000L, february.balance("a"))
+    }
+
+    @Test
+    fun `GIVEN an account without a statement WHEN the statement month starts THEN a marked installment stays pending`() {
+        val item = parcel(1, LocalDate(2026, 12, 20), accountId = "plain")
+
+        assertEquals(TransactionStatus.PENDING, ledger(LocalDate(2027, 1, 5), item).status(item))
+    }
+
+    @Test
+    fun `GIVEN a marked installment on the statement WHEN marking it pending THEN it leaves the statement`() {
+        val item = parcel(1, LocalDate(2026, 12, 20))
+        val ledger = ledger(LocalDate(2027, 1, 5), item)
+
+        val pending = item.markPending(ledger, NOW)
+
+        assertFalse(pending.autoSettle)
+        assertEquals(TransactionStatus.PENDING, ledger(LocalDate(2027, 1, 5), pending).status(pending))
+    }
+
+    @Test
+    fun `GIVEN a marked installment paid ahead WHEN marking it pending THEN its statement month still pays it`() {
+        val item = parcel(1, LocalDate(2026, 12, 20), settled = true)
+
+        val pending = item.markPending(ledger(LocalDate(2026, 12, 26), item), NOW)
+
+        assertTrue(pending.autoSettle)
+        assertEquals(TransactionStatus.PENDING, ledger(LocalDate(2026, 12, 26), pending).status(pending))
+        assertEquals(TransactionStatus.ON_STATEMENT, ledger(LocalDate(2027, 1, 1), pending).status(pending))
+    }
+
+    @Test
+    fun `GIVEN a marked installment on the statement WHEN the account drops it THEN it is kept paid`() {
+        val started = parcel(1, LocalDate(2026, 12, 20))
+        val future = parcel(2, LocalDate(2027, 1, 20))
+
+        val change = withoutInstallmentSettlement(card, listOf(started, future), LocalDate(2027, 1, 5), NOW)
+
+        assertEquals(listOf("p1"), change.settledInstallments.map { it.id })
+    }
+
+    @Test
+    fun `GIVEN a marked installment on the statement WHEN editing only this to a later month THEN it goes pending`() {
+        val item = parcel(1, LocalDate(2026, 5, 20))
+
+        val written = planOccurrenceEdit(
+            series(kind = SeriesKind.INSTALLMENT, installments = 1), listOf(item), "p1", SeriesScope.THIS_ONLY,
+            OccurrenceEdit(date = LocalDate(2026, 6, 10)), listOf(card), TODAY, NOW,
+        ).upserts().single()
+
+        assertFalse(written.settled)
+        assertEquals(TransactionStatus.PENDING, ledger(TODAY, written).status(written))
     }
 
     @Test
@@ -99,8 +166,8 @@ class NextStatementTest {
     }
 
     @Test
-    fun `GIVEN a pending marked installment WHEN the statement month starts THEN it is to resolve not overdue`() {
-        val item = parcel(1, LocalDate(2026, 12, 20))
+    fun `GIVEN a marked installment off the statement WHEN its month starts THEN it is to resolve not overdue`() {
+        val item = parcel(1, LocalDate(2026, 12, 20)).copy(autoSettle = false)
         val first = ledger(LocalDate(2027, 1, 1), item)
         val last = ledger(LocalDate(2027, 1, 31), item)
         val after = ledger(LocalDate(2027, 2, 1), item)
@@ -172,7 +239,7 @@ class NextStatementTest {
         val ledger = ledger(LocalDate(2027, 1, 5), item)
 
         assertEquals(0L, ledger.monthSummary().pendingExpenseCents)
-        assertEquals(10_000L, ledger.accountMonthSummary("hidden", month(2027, 1)).pendingExpenseCents)
+        assertEquals(10_000L, ledger.accountMonthSummary("hidden", month(2027, 1)).expenseCents)
         assertEquals(0L, ledger.accountMonthSummary("hidden", month(2026, 12)).pendingExpenseCents)
     }
 
@@ -312,8 +379,8 @@ class NextStatementTest {
         val parcels = listOf(parcel(1, LocalDate(2026, 3, 20), marked = false), parcel(2, LocalDate(2026, 4, 20)))
         val series = series(kind = SeriesKind.INSTALLMENT, installments = 2, startDate = parcels.first().date)
 
-        val first = statementMoveAvailability(series, parcels, "p1", card, TODAY, NOW)
-        val second = statementMoveAvailability(series, parcels, "p2", card, TODAY, NOW)
+        val first = statementMoveAvailability(series, parcels, "p1", card, NOW)
+        val second = statementMoveAvailability(series, parcels, "p2", card, NOW)
 
         assertEquals(StatementMoveAvailability(canGoBack = false, canGoForward = true), first)
         assertEquals(StatementMoveAvailability(canGoBack = true, canGoForward = false), second)
@@ -335,8 +402,8 @@ class NextStatementTest {
 
     @Test
     fun `GIVEN a marked installment WHEN moving it to an account without a statement THEN it loses the mark`() {
-        val target = parcel(1, LocalDate(2026, 3, 20))
-        val parcels = listOf(target, parcel(2, LocalDate(2026, 4, 20)))
+        val target = parcel(1, LocalDate(2026, 7, 20))
+        val parcels = listOf(target, parcel(2, LocalDate(2026, 8, 20)))
         val written = planOccurrenceEdit(
             series(kind = SeriesKind.INSTALLMENT, installments = 2), parcels, "p1", SeriesScope.THIS_ONLY,
             OccurrenceEdit(accountId = "plain"), listOf(card, plain), TODAY, NOW,
@@ -354,7 +421,7 @@ class NextStatementTest {
     @Test
     fun `GIVEN marked installments WHEN editing this and next to another account THEN pending ones follow the rule`() {
         val paid = parcel(1, LocalDate(2026, 3, 20), settled = true)
-        val parcels = listOf(paid, parcel(2, LocalDate(2026, 4, 20)), parcel(3, LocalDate(2026, 5, 20)))
+        val parcels = listOf(paid, parcel(2, LocalDate(2026, 6, 20)), parcel(3, LocalDate(2026, 7, 20)))
 
         val written = planOccurrenceEdit(
             series(kind = SeriesKind.INSTALLMENT, installments = 3), parcels, "p1", SeriesScope.THIS_AND_NEXT,
@@ -366,7 +433,7 @@ class NextStatementTest {
     }
 
     @Test
-    fun `GIVEN marked installments WHEN counting those joining another statement THEN they do not`() {
+    fun `GIVEN a marked installment WHEN counting those joining another statement THEN it counts too`() {
         val parcels = listOf(
             parcel(1, LocalDate(2026, 3, 20), marked = false, accountId = "plain"),
             parcel(2, LocalDate(2026, 4, 20), accountId = "plain"),
@@ -377,7 +444,7 @@ class NextStatementTest {
             "a", listOf(card, plain), LocalDate(2026, 7, 15),
         )
 
-        assertEquals(1, count)
+        assertEquals(2, count)
     }
 
     @Test
@@ -400,7 +467,6 @@ class NextStatementTest {
             targetId = "x",
             direction = StatementDirection.NEXT,
             account = card,
-            today = TODAY,
             now = NOW,
         )
 
@@ -462,17 +528,17 @@ class NextStatementTest {
 
         assertEquals(
             StatementMoveAvailability(canGoBack = true, canGoForward = false),
-            statementMoveAvailability(series, listOf(marked), "p1", plain, TODAY, NOW),
+            statementMoveAvailability(series, listOf(marked), "p1", plain, NOW),
         )
         assertEquals(
             StatementMoveAvailability(canGoBack = false, canGoForward = false),
-            statementMoveAvailability(series, listOf(unmarked), "p1", plain, TODAY, NOW),
+            statementMoveAvailability(series, listOf(unmarked), "p1", plain, NOW),
         )
     }
 
     @Test
     fun `GIVEN marked and plain pending items WHEN listing what to resolve THEN the order follows the due date`() {
-        val marked = parcel(1, LocalDate(2026, 12, 20))
+        val marked = parcel(1, LocalDate(2026, 12, 20)).copy(autoSettle = false)
         val plainPending = transaction("t", date = LocalDate(2027, 1, 10), accountId = "a", settled = false)
 
         val items = ledger(LocalDate(2027, 1, 15), marked, plainPending).toResolve()
@@ -481,7 +547,7 @@ class NextStatementTest {
     }
 
     @Test
-    fun `GIVEN installments on the statement WHEN marking from the second THEN the started months stay paid`() {
+    fun `GIVEN installments on the statement WHEN marking from the second THEN the started months stay on it`() {
         val parcels = listOf(
             parcel(1, LocalDate(2026, 3, 20), marked = false),
             parcel(2, LocalDate(2026, 4, 20), marked = false),
@@ -494,23 +560,10 @@ class NextStatementTest {
         val after = ledger(TODAY, parcels[0], *written.toTypedArray())
 
         assertEquals(listOf("p2", "p3", "p4"), written.map { it.id })
-        assertEquals(listOf(LocalDate(2026, 4, 20), null, null), written.map { it.date.takeIf { _ -> it.settled } })
+        assertTrue(written.none { it.settled })
         assertEquals(-30_000L, before.balance("a"))
         assertEquals(-20_000L, after.balance("a"))
         assertTrue(after.isSettled(written[0]))
         assertFalse(after.isSettled(written[1]))
-    }
-
-    @Test
-    fun `GIVEN an old purchase WHEN counting the installments born paid THEN only ended statement months count`() {
-        val old = LocalDate(2026, 3, 20)
-        val current = LocalDate(2026, 5, 20)
-
-        assertEquals(2, nextStatementInstallmentsPaidOnCreation(old, 6, TODAY, keepFirst = false))
-        assertEquals(2, nextStatementInstallmentsPaidOnCreation(old, 6, TODAY, keepFirst = true))
-        assertEquals(0, nextStatementInstallmentsPaidOnCreation(current, 3, TODAY, keepFirst = false))
-        assertEquals(1, nextStatementInstallmentsPaidOnCreation(current, 3, TODAY, keepFirst = true))
-        assertTrue(nextStatementMonthEnded(LocalDate(2026, 4, 30), TODAY))
-        assertFalse(nextStatementMonthEnded(LocalDate(2026, 5, 1), TODAY))
     }
 }

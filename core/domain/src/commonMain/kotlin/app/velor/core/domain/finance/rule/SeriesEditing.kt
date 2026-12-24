@@ -208,7 +208,7 @@ private fun settlementAfterEdit(
         }
         settled == null && !wasPaid -> moved.success()
         settled == true && wasPaid && !before.settled && moved.isInstallment &&
-            !canSettleEntry(moved.date, today) && !isOnStatement(moved, account, month) ->
+            !canSettleEntry(moved.countingDate, today) && !isOnStatement(moved, account, month) ->
             moved.copy(settled = true).success()
         wasPaid -> keepPaid(before, moved, account, today).success()
         isOnStatement(moved, account, month) -> moved.success()
@@ -224,7 +224,7 @@ private fun keepPaid(
     today: LocalDate,
 ): FinancialTransaction = when {
     before.settled || isOnStatement(moved, account, today.yearMonth) -> moved
-    moved.date.yearMonth > today.yearMonth -> moved
+    moved.countingMonth > today.yearMonth -> moved
     else -> moved.copy(settled = true)
 }
 
