@@ -17,6 +17,10 @@ internal fun SemanticsNodeInteraction.assertWhole() {
     node.config.getOrElseNullable(SemanticsActions.GetTextLayoutResult) { null }?.action?.invoke(layouts)
     layouts.forEach { layout ->
         val ellipsized = (0 until layout.lineCount).any(layout::isLineEllipsized)
-        assertFalse(layout.multiParagraph.didExceedMaxLines || ellipsized, "text cut: ${layout.layoutInput.text}")
+        val tooWide = (0 until layout.lineCount).any {
+            layout.getLineRight(it) - layout.getLineLeft(it) > layout.size.width + 1f
+        }
+        val cut = layout.multiParagraph.didExceedMaxLines || ellipsized || tooWide
+        assertFalse(cut, "text cut: ${layout.layoutInput.text}")
     }
 }

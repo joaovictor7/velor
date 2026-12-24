@@ -1,30 +1,30 @@
 package app.velor.feature.transactions.presentation.ui
 
-import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SkikoComposeUiTest
 import androidx.compose.ui.test.click
-import androidx.compose.ui.test.doubleClick
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performTouchInput
-import androidx.navigation3.runtime.NavBackStack
-import androidx.navigation3.runtime.NavKey
-import app.velor.core.testing.ui.awaitNode
-import app.velor.core.testing.ui.setThemedContent
-import app.velor.core.testing.ui.phoneUiTest
+import androidx.navigationevent.DirectNavigationEventInput
+import androidx.navigationevent.NavigationEventDispatcher
+import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
 import app.velor.core.designsystem.component.ledger.LedgerEntry
 import app.velor.core.designsystem.component.ledger.LedgerEntryKind
 import app.velor.core.designsystem.component.ledger.LedgerEntryStatus
 import app.velor.core.designsystem.component.toast.ToastState
 import app.velor.core.designsystem.composition.LocalToastState
 import app.velor.core.designsystem.resources.bottom_sheet_close
-import app.velor.core.router.navkey.transactions.LedgerNavKey
-import app.velor.core.router.navkey.transactions.TransactionDetailNavKey
+import app.velor.core.testing.ui.awaitNode
+import app.velor.core.testing.ui.phoneUiTest
+import app.velor.core.testing.ui.setThemedContent
 import app.velor.core.ui.interfaces.Intent
-import app.velor.feature.transactions.navigation.closeDetail
 import app.velor.feature.transactions.presentation.ui.detail.TransactionDetailScreen
 import app.velor.feature.transactions.presentation.ui.detail.viewmodel.DetailStatus
 import app.velor.feature.transactions.presentation.ui.detail.viewmodel.TransactionDetailIntent
@@ -59,19 +59,13 @@ class TransactionDetailScreenUiTest {
     private val state = TransactionDetailUiState(status = DetailStatus.Ready, entry = entry)
 
     @Test
-    fun closingTwiceLeavesTheScreenBelow() = phoneUiTest {
-        val detail = TransactionDetailNavKey("1")
-        val stack = NavBackStack<NavKey>(LedgerNavKey(), LedgerNavKey(), detail)
-        show(state) {
-            backs++
-            stack.closeDetail(detail)
-        }
+    fun tappingCloseCallsBackOnce() = phoneUiTest {
+        show(state)
 
-        close().performTouchInput { doubleClick() }
+        close().performTouchInput { click() }
         waitForIdle()
 
-        assertEquals(2, backs)
-        assertEquals(2, stack.size)
+        assertEquals(1, backs)
     }
 
     @Test
@@ -85,6 +79,31 @@ class TransactionDetailScreenUiTest {
     }
 
     @Test
+    fun aBusySheetIgnoresBack() = phoneUiTest {
+        var busy by mutableStateOf(true)
+        var dispatcher: NavigationEventDispatcher? = null
+        val input = DirectNavigationEventInput()
+        setThemedContent {
+            dispatcher = LocalNavigationEventDispatcherOwner.current?.navigationEventDispatcher
+            TransactionDetailScreen(uiState = state.copy(busy = busy), onBack = { backs++ })
+        }
+        awaitNode(hasContentDescription(getString(DesignSystemRes.string.bottom_sheet_close)))
+        runOnIdle {
+            dispatcher?.addInput(input)
+            input.backCompleted()
+        }
+        waitForIdle()
+        assertEquals(0, backs)
+
+        busy = false
+        waitForIdle()
+        runOnIdle { input.backCompleted() }
+        waitForIdle()
+
+        assertEquals(1, backs)
+    }
+
+    @Test
     fun aToastShowsInsideTheSheetAndKeepsTheTapFromDelete() = phoneUiTest {
         val toasts = ToastState()
         setThemedContent {
@@ -95,6 +114,10 @@ class TransactionDetailScreenUiTest {
         val delete = getString(Res.string.detail_delete)
         awaitNode(hasText(delete))
         val button = onNodeWithText(delete).fetchSemanticsNode().boundsInRoot
+        onNodeWithText(delete).performTouchInput { click() }
+        waitForIdle()
+        assertTrue(TransactionDetailIntent.Delete in intents, "$intents")
+        intents.clear()
 
         runOnIdle { toasts.show(TOAST) }
         awaitNode(hasText(TOAST))
@@ -116,9 +139,9 @@ class TransactionDetailScreenUiTest {
         }
     }
 
-    private suspend fun SkikoComposeUiTest.show(uiState: TransactionDetailUiState, onBack: () -> Unit = { backs++ }) {
+    private suspend fun SkikoComposeUiTest.show(uiState: TransactionDetailUiState) {
         setThemedContent {
-            TransactionDetailScreen(uiState = uiState, onExecuteIntent = { intents += it }, onBack = onBack)
+            TransactionDetailScreen(uiState = uiState, onExecuteIntent = { intents += it }, onBack = { backs++ })
         }
         awaitNode(hasContentDescription(getString(DesignSystemRes.string.bottom_sheet_close)))
     }

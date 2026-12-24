@@ -1,15 +1,14 @@
 package app.velor.core.designsystem.component.navigation
 
-import androidx.compose.ui.test.hasText
-import app.velor.core.testing.ui.awaitNode
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.ExperimentalTestApi
-import androidx.compose.ui.test.click
 import androidx.compose.ui.test.SkikoComposeUiTest
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -21,11 +20,12 @@ import androidx.navigationevent.NavigationEventDispatcher
 import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
 import app.velor.core.designsystem.assertWhole
 import app.velor.core.designsystem.component.flow.enums.FlowType
-import app.velor.core.testing.ui.phoneUiTest
 import app.velor.core.designsystem.resources.Res
 import app.velor.core.designsystem.resources.flow_expense
 import app.velor.core.designsystem.resources.flow_income
 import app.velor.core.designsystem.resources.nav_action_transfer
+import app.velor.core.testing.ui.awaitNode
+import app.velor.core.testing.ui.phoneUiTest
 import app.velor.core.testing.ui.setThemedContent
 import org.jetbrains.compose.resources.getString
 import kotlin.test.Test

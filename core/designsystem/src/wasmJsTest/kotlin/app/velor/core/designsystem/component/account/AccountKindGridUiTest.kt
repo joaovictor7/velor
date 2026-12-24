@@ -1,7 +1,5 @@
 package app.velor.core.designsystem.component.account
 
-import androidx.compose.ui.test.hasText
-import app.velor.core.testing.ui.awaitNode
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -10,10 +8,10 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SkikoComposeUiTest
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import app.velor.core.designsystem.assertWhole
-import app.velor.core.testing.ui.phoneUiTest
 import app.velor.core.designsystem.resources.Res
 import app.velor.core.designsystem.resources.account_kind_benefit
 import app.velor.core.designsystem.resources.account_kind_cash
@@ -23,8 +21,10 @@ import app.velor.core.designsystem.resources.account_kind_international_short
 import app.velor.core.designsystem.resources.account_kind_investment
 import app.velor.core.designsystem.resources.account_kind_other
 import app.velor.core.designsystem.resources.account_kind_savings_short
-import app.velor.core.testing.ui.setThemedContent
 import app.velor.core.domain.finance.model.AccountKind
+import app.velor.core.testing.ui.awaitNode
+import app.velor.core.testing.ui.phoneUiTest
+import app.velor.core.testing.ui.setThemedContent
 import org.jetbrains.compose.resources.getString
 import kotlin.test.Test
 import kotlin.test.assertEquals

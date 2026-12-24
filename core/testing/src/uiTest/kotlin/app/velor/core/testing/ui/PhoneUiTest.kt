@@ -2,10 +2,13 @@ package app.velor.core.testing.ui
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SkikoComposeUiTest
 import androidx.compose.ui.test.runSkikoComposeUiTest
+import androidx.compose.ui.text.ExperimentalTextApi
+import androidx.compose.ui.text.font.FontListFontFamily
+import androidx.compose.ui.text.platform.SystemFont
 import androidx.compose.ui.unit.Density
 import app.velor.core.designsystem.theme.VelorTheme
 import kotlinx.coroutines.Dispatchers
@@ -26,18 +29,30 @@ fun phoneUiTest(fontScale: Float = 1f, block: suspend SkikoComposeUiTest.() -> U
         block = block,
     )
 
-@OptIn(ExperimentalTestApi::class)
-fun SkikoComposeUiTest.setThemedContent(content: @Composable () -> Unit) = setContent {
-    VelorTheme(content = content)
+@OptIn(ExperimentalTestApi::class, ExperimentalTextApi::class)
+suspend fun SkikoComposeUiTest.setThemedContent(content: @Composable () -> Unit) {
+    var fontsLoaded = false
+    setContent {
+        VelorTheme {
+            val families = listOf(VelorTheme.typography.sans, VelorTheme.typography.mono)
+            fontsLoaded = families.flatMap { (it as FontListFontFamily).fonts }.none { it is SystemFont }
+            content()
+        }
+    }
+    await("app fonts") { fontsLoaded }
 }
 
-/** Strings load in the browser's event loop, which only runs while the test is suspended. */
+/** Strings and fonts load in the browser's event loop, which only runs while the test is suspended. */
 @OptIn(ExperimentalTestApi::class)
-suspend fun SkikoComposeUiTest.awaitNode(matcher: SemanticsMatcher) {
+suspend fun SkikoComposeUiTest.awaitNode(matcher: SemanticsMatcher) =
+    await(matcher.description) { onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty() }
+
+@OptIn(ExperimentalTestApi::class)
+private suspend fun SkikoComposeUiTest.await(description: String, ready: () -> Boolean) {
     repeat(ATTEMPTS) {
         waitForIdle()
-        if (onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty()) return
+        if (ready()) return
         withContext(Dispatchers.Default) { delay(PAUSE_MILLIS) }
     }
-    fail("No node: ${matcher.description}")
+    fail("Timed out waiting for: $description")
 }

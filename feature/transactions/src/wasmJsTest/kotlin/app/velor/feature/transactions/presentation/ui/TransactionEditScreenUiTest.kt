@@ -8,14 +8,14 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import app.velor.core.testing.ui.awaitNode
-import app.velor.core.testing.ui.setThemedContent
-import app.velor.core.testing.ui.phoneUiTest
-import app.velor.core.designsystem.util.formatMoney
 import app.velor.core.designsystem.resources.flow_income
 import app.velor.core.domain.finance.model.AmountInput
 import app.velor.core.domain.finance.model.CategoryFlow
 import app.velor.core.domain.finance.model.TransactionType
+import app.velor.core.testing.ui.awaitNode
+import app.velor.core.testing.ui.phoneUiTest
+import app.velor.core.testing.ui.setThemedContent
+import app.velor.core.ui.interfaces.Intent
 import app.velor.feature.transactions.presentation.ui.edit.TransactionEditScreen
 import app.velor.feature.transactions.presentation.ui.edit.viewmodel.CategoryOption
 import app.velor.feature.transactions.presentation.ui.edit.viewmodel.EntryForm
@@ -24,11 +24,9 @@ import app.velor.feature.transactions.presentation.ui.edit.viewmodel.EntryStatus
 import app.velor.feature.transactions.presentation.ui.edit.viewmodel.TransactionEditIntent
 import app.velor.feature.transactions.presentation.ui.edit.viewmodel.TransactionEditIntentReceiver
 import app.velor.feature.transactions.presentation.ui.edit.viewmodel.TransactionEditUiState
-import app.velor.core.ui.interfaces.Intent
 import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.getString
 import kotlin.test.Test
-import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import app.velor.core.designsystem.resources.Res as DesignSystemRes
@@ -66,21 +64,16 @@ class TransactionEditScreenUiTest {
                 optionsOpen = true,
             ),
         )
-        val smaller = formatMoney(3_333, "BRL")
-        val larger = formatMoney(3_334, "BRL")
 
-        awaitNode(hasContentDescription(larger, substring = true))
-        onNodeWithContentDescription(larger, substring = true)
-            .assertContentDescriptionContains(smaller, substring = true)
-        assertContains(smaller, "33,33")
-        assertContains(larger, "33,34")
+        awaitNode(hasContentDescription("33,34", substring = true))
+        onNodeWithContentDescription("33,34", substring = true)
+            .assertContentDescriptionContains("33,33", substring = true)
     }
 
     @Test
     fun tappingAnotherTypeAsksForIt() = phoneUiTest {
         show(state)
         val income = getString(DesignSystemRes.string.flow_income)
-        waitForIdle()
 
         awaitNode(hasText(income))
         onNodeWithText(income).performClick()
