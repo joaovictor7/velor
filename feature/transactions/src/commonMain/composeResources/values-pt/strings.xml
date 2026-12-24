@@ -89,6 +89,7 @@
     <string name="detail_account_to">Para</string>
     <string name="detail_transfer_sent">Saiu</string>
     <string name="detail_transfer_received">Entrou</string>
+    <string name="detail_installment_manual">Parcela %1$d de %2$d · pagamento manual</string>
     <string name="detail_repetition">Repetição</string>
     <string name="detail_mark_paid">Marcar como pago</string>
     <string name="detail_mark_received">Marcar como recebido</string>
@@ -137,6 +138,9 @@
     <string name="tx_settled_first_installment">Paguei a 1ª</string>
     <string name="tx_settled_first_expense">Paguei o 1º</string>
     <string name="tx_settled_first_income">Recebi o 1º</string>
+    <string name="tx_auto_settle_title">Pagamento automático</string>
+    <string name="tx_auto_settle_on">Cada parcela se paga sozinha</string>
+    <string name="tx_auto_settle_off">Você marca cada parcela como paga</string>
     <string name="tx_on_statement_title">Primeira parcela nesta fatura</string>
     <string name="tx_on_statement_off">Conta em %1$s. A data não muda.</string>
     <string name="tx_on_statement_none">Sem fatura em %1$s</string>

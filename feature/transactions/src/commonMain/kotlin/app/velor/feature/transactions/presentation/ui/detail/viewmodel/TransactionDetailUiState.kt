@@ -32,6 +32,7 @@ internal data class TransactionDetailUiState(
     val impact: SeriesImpact? = null,
     val transfer: TransferAmounts? = null,
     val invoice: StatementInvoice? = null,
+    val paidByHand: Boolean = false,
     val editScopes: EditScopes? = null,
     val outcome: EntryOutcome? = null,
     val today: LocalDate? = null,

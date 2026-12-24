@@ -33,6 +33,10 @@ internal sealed interface TransactionEditIntent : Intent<TransactionEditIntentRe
         override fun execute(intentReceiver: TransactionEditIntentReceiver) = intentReceiver.setSettled(value)
     }
 
+    data class SetAutoSettle(private val value: Boolean) : TransactionEditIntent {
+        override fun execute(intentReceiver: TransactionEditIntentReceiver) = intentReceiver.setAutoSettle(value)
+    }
+
     data class SetFirstOnStatement(private val value: Boolean) : TransactionEditIntent {
         override fun execute(intentReceiver: TransactionEditIntentReceiver) =
             intentReceiver.setFirstOnStatement(value)

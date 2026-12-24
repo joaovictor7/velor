@@ -248,6 +248,13 @@ internal class TransactionEditViewModel(
         }
     }
 
+    override fun setAutoSettle(value: Boolean) {
+        updateState(tapped = true) {
+            if (it.offersAutoSettleChoice && value != it.form.autoSettle) it.withAutoSettle(value) else it
+        }
+        _uiState.update { it.copy(saveIssue = null) }
+    }
+
     override fun setRepeat(repeat: EntryRepeat) {
         val state = _uiState.value
         if (!state.canRepeat || repeat == state.form.repeat) return

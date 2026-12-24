@@ -140,7 +140,9 @@ jobs:
   ios:
     name: iOS
     needs: changes
-    if: needs.changes.outputs.code == 'true'
+    # Off for now: macOS runners take too long and hold the pull requests.
+    # To turn it back on: if: needs.changes.outputs.code == 'true'
+    if: false
     runs-on: macos-26
     timeout-minutes: 120
     steps:

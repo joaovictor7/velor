@@ -13,6 +13,7 @@ internal interface TransactionEditIntentReceiver : IntentReceiver<TransactionEdi
     fun setDate(date: LocalDate)
     fun stepDate(forward: Boolean)
     fun setSettled(value: Boolean)
+    fun setAutoSettle(value: Boolean)
     fun setFirstOnStatement(value: Boolean)
     fun setDayOfMonth(value: String)
     fun setRepeat(repeat: EntryRepeat)

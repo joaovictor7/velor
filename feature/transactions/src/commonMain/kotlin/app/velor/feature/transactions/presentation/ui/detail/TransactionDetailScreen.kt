@@ -67,6 +67,7 @@ import app.velor.feature.transactions.resources.detail_account
 import app.velor.feature.transactions.resources.detail_account_from
 import app.velor.feature.transactions.resources.detail_account_to
 import app.velor.feature.transactions.resources.detail_date
+import app.velor.feature.transactions.resources.detail_installment_manual
 import app.velor.feature.transactions.resources.detail_delete
 import app.velor.feature.transactions.resources.detail_duplicate
 import app.velor.feature.transactions.resources.detail_edit
@@ -171,6 +172,7 @@ internal fun TransactionDetailScreen(
                     canStop = uiState.impact?.canStop == true,
                     outcome = uiState.outcome,
                     invoice = uiState.invoice,
+                    paidByHand = uiState.paidByHand,
                     busy = uiState.busy,
                     onExecuteIntent = onExecuteIntent,
                 )
@@ -247,6 +249,7 @@ private fun DetailContent(
     canStop: Boolean,
     outcome: EntryOutcome?,
     invoice: StatementInvoice?,
+    paidByHand: Boolean,
     busy: Boolean,
     onExecuteIntent: (Intent<TransactionDetailIntentReceiver>) -> Unit,
 ) {
@@ -328,8 +331,15 @@ private fun DetailContent(
             val current = entry.installmentNumber
             val total = entry.installmentCount
             val repetition = when {
-                current != null && total != null ->
-                    stringResource(Res.string.tx_series_title_installment, current, total)
+                current != null && total != null -> stringResource(
+                    if (paidByHand) {
+                        Res.string.detail_installment_manual
+                    } else {
+                        Res.string.tx_series_title_installment
+                    },
+                    current,
+                    total,
+                )
                 entry.yearly -> stringResource(Res.string.tx_series_title_yearly)
                 entry.monthly -> stringResource(Res.string.tx_series_title_monthly)
                 else -> null

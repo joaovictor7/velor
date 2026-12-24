@@ -42,6 +42,9 @@ import app.velor.feature.transactions.resources.Res
 import app.velor.feature.transactions.resources.detail_repetition
 import app.velor.feature.transactions.resources.tx_account_swap
 import app.velor.feature.transactions.resources.tx_account_swap_short
+import app.velor.feature.transactions.resources.tx_auto_settle_off
+import app.velor.feature.transactions.resources.tx_auto_settle_on
+import app.velor.feature.transactions.resources.tx_auto_settle_title
 import app.velor.feature.transactions.resources.tx_installment_chip
 import app.velor.feature.transactions.resources.tx_more_options
 import app.velor.feature.transactions.resources.tx_option_change
@@ -211,6 +214,18 @@ internal fun EntryOptionsSheet(
             onExecuteIntent = onExecuteIntent,
         )
         StatementRow(uiState = uiState, onExecuteIntent = onExecuteIntent)
+        if (uiState.offersAutoSettleChoice) {
+            val automatic = uiState.form.autoSettle
+            SwitchRow(
+                title = stringResource(Res.string.tx_auto_settle_title),
+                subtitle = stringResource(
+                    if (automatic) Res.string.tx_auto_settle_on else Res.string.tx_auto_settle_off,
+                ),
+                checked = automatic,
+                enabled = !uiState.saving,
+                onCheckedChange = { onExecuteIntent(TransactionEditIntent.SetAutoSettle(it)) },
+            )
+        }
         SwitchRow(
             title = stringResource(Res.string.tx_out_of_calc),
             subtitle = stringResource(Res.string.tx_out_of_calc_text),
