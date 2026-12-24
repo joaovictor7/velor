@@ -3,7 +3,6 @@ package app.velor.feature.accounts.presentation.ui.edit
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -22,8 +21,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import app.velor.core.designsystem.component.amount.AmountEntry
-import app.velor.core.designsystem.component.account.icon
-import app.velor.core.designsystem.component.account.label
+import app.velor.core.designsystem.component.account.AccountKindGrid
 import app.velor.core.designsystem.component.bank.BankTileGrid
 import app.velor.core.designsystem.component.bank.BankTileItem
 import app.velor.core.designsystem.component.button.Button
@@ -43,7 +41,6 @@ import app.velor.core.designsystem.resources.ic_invoice
 import app.velor.core.domain.finance.rule.suggestedSigla
 import app.velor.core.designsystem.component.field.NameSiglaFields
 import app.velor.core.designsystem.component.form.FormScaffold
-import app.velor.core.designsystem.component.chip.Chip
 import app.velor.core.designsystem.component.divider.Divider
 import app.velor.core.designsystem.component.empty.EmptyState
 import app.velor.core.designsystem.component.list.ListRow
@@ -59,7 +56,6 @@ import app.velor.core.designsystem.theme.VelorTheme
 import app.velor.core.designsystem.component.field.Field
 import app.velor.core.designsystem.component.field.FieldError
 import app.velor.core.domain.finance.model.AmountInput
-import app.velor.core.domain.finance.model.AccountKind
 import app.velor.core.domain.finance.model.Institution
 import app.velor.core.ui.interfaces.Intent
 import app.velor.feature.accounts.presentation.ui.edit.viewmodel.AccountEditIntent
@@ -258,20 +254,11 @@ private fun EditForm(
             )
         }
         Field(label = stringResource(Res.string.edit_kind)) { fieldModifier ->
-            FlowRow(
+            AccountKindGrid(
                 modifier = fieldModifier,
-                horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs),
-                verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs),
-            ) {
-                AccountKind.entries.forEach { kind ->
-                    Chip(
-                        text = kind.label(),
-                        leadingIcon = kind.icon,
-                        selected = form.kind == kind,
-                        onClick = { onExecuteIntent(AccountEditIntent.SetKind(kind)) },
-                    )
-                }
-            }
+                selected = form.kind,
+                onSelect = { onExecuteIntent(AccountEditIntent.SetKind(it)) },
+            )
         }
         if (uiState.institutionAvailable) {
             InstitutionGrid(uiState = uiState, onExecuteIntent = onExecuteIntent)
