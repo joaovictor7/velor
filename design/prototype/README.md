@@ -151,6 +151,10 @@ de layout são feitas aqui e depois levadas ao canvas.
 - Conta, De e Para continuam na folha, porque podem ser muitas.
 - Ao parcelar, o interruptor "Primeira parcela nesta fatura" já vem ligado ou desligado conforme o dia da compra e o
   fechamento; mudar conta ou data recalcula. Desligado, a data não muda, mas cada parcela só conta no mês seguinte.
+- Logo abaixo, "Pagamento automático" vem ligado: vale a regra da fatura, sem mudança. Desligado, a compra inteira passa a
+  pagamento manual: cada parcela fica pendente até a pessoa marcar e nunca se paga sozinha, nem ao trocar a fatura pelas
+  setas. O mês em que ela conta não muda. O campo "Paguei a 1ª" aparece desmarcado e o detalhe diz "Pagamento manual".
+  O interruptor só existe em conta com fatura; nas outras, as parcelas já são manuais.
 - Parcela da próxima fatura fica no Extrato na data dela, apagada e com o selo "fatura de jan". Não entra nas somas nem em
   "A resolver" até o mês da fatura. Antes disso fica pendente e pode ser paga adiantado; no dia 1 do mês da fatura se
   paga sozinha. Depois de paga, conta no mês da fatura; no mês da compra continua apagada, com o mesmo selo e o visto
