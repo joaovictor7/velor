@@ -14,7 +14,8 @@ import kotlinx.datetime.LocalDate
 /**
  * The row of a [LedgerEntry] in the ledger table, the counterpart of [LedgerEntryRow]; [onPay] is shown only while the
  * entry can still be paid, and the check of a paid one is the button of [onMarkPending]. [showDate] adds the date of
- * the entry under the title, for groups whose header is not a day.
+ * the entry under the title, for groups whose header is not a day. [divider] false drops the line under the row, for
+ * the last one of a day.
  */
 @Composable
 fun LedgerEntryTableRow(
@@ -25,6 +26,7 @@ fun LedgerEntryTableRow(
     onPay: (() -> Unit)? = null,
     onMarkPending: (() -> Unit)? = null,
     showDate: Boolean = false,
+    divider: Boolean = true,
     onClick: () -> Unit,
 ) {
     val title = entry.displayTitle()
@@ -66,6 +68,7 @@ fun LedgerEntryTableRow(
         onPay = if (entry.canPay) onPay else null,
         onMarkPending = onMarkPending.takeIf { markable },
         unsent = entry.unsent,
+        divider = divider,
         onClick = onClick,
     )
 }
