@@ -75,7 +75,7 @@ import app.velor.feature.transactions.resources.tx_installment_preview_remainder
 import app.velor.feature.transactions.resources.tx_monthly_info
 import app.velor.feature.transactions.resources.tx_monthly_per_year
 import app.velor.feature.transactions.resources.tx_repeat_installments_spoken
-import app.velor.feature.transactions.resources.tx_settled_on_statement_month
+import app.velor.feature.transactions.resources.tx_settled_on_statement
 import app.velor.feature.transactions.resources.tx_monthly_overdue
 import app.velor.feature.transactions.resources.tx_monthly_start_old
 import app.velor.feature.transactions.resources.tx_on_statement_off
@@ -238,16 +238,12 @@ internal fun StatementRow(
 }
 
 @Composable
-internal fun TransactionEditUiState.settledText(): String {
-    val date = form.date
-    return if (payment == OccurrencePayment.ON_STATEMENT && date != null) {
-        val target = series?.let { info -> info.members.firstOrNull { it.id == info.targetId } }
-        val month = countingMonth(date, target?.onNextStatement == true)
-        stringResource(Res.string.tx_settled_on_statement_month, statementMonthLabel(month, today, true))
+internal fun TransactionEditUiState.settledText(): String =
+    if (payment == OccurrencePayment.ON_STATEMENT) {
+        stringResource(Res.string.tx_settled_on_statement)
     } else {
         stringResource(settledLabel())
     }
-}
 
 private fun TransactionEditUiState.settledLabel(): StringResource {
     val repeating = canRepeat && form.repeat != EntryRepeat.None

@@ -433,8 +433,6 @@ internal data class TransactionEditUiState(
 
     val dateInFuture get() = form.date?.let { date -> today?.let { date > it } } ?: false
 
-    val hasMoreOptions get() = form.type != TransactionType.TRANSFER && !isAdjustment
-
     val firstInstallmentPaysAhead get() = installmentStart?.canPayAhead == true
 
     fun withPaidAheadKept(from: TransactionEditUiState, tapped: Boolean): TransactionEditUiState {

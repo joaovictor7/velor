@@ -1,21 +1,34 @@
 package app.velor.feature.transactions.presentation.ui.edit
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import app.velor.core.designsystem.component.chip.CheckChip
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import app.velor.core.designsystem.component.button.Button
+import app.velor.core.designsystem.component.button.enums.ButtonSize
+import app.velor.core.designsystem.component.button.enums.ButtonVariant
 import app.velor.core.designsystem.component.chip.OptionChip
+import app.velor.core.designsystem.component.field.CheckField
+import app.velor.core.designsystem.component.field.SelectField
 import app.velor.core.designsystem.component.list.SwitchRow
 import app.velor.core.designsystem.component.sheet.AdaptiveSheet
 import app.velor.core.designsystem.composition.LocalPrivacy
-import app.velor.core.designsystem.resources.ic_more
+import app.velor.core.designsystem.resources.ic_exchange_medium
 import app.velor.core.designsystem.resources.ic_out_of_calc
 import app.velor.core.designsystem.resources.ic_recurrence
 import app.velor.core.designsystem.resources.money_hidden
@@ -31,13 +44,17 @@ import app.velor.feature.transactions.presentation.ui.edit.viewmodel.Transaction
 import app.velor.feature.transactions.presentation.ui.edit.viewmodel.TransactionEditIntentReceiver
 import app.velor.feature.transactions.presentation.ui.edit.viewmodel.TransactionEditUiState
 import app.velor.feature.transactions.resources.Res
+import app.velor.feature.transactions.resources.detail_repetition
+import app.velor.feature.transactions.resources.tx_account_swap
+import app.velor.feature.transactions.resources.tx_account_swap_short
 import app.velor.feature.transactions.resources.tx_installment_chip
-import app.velor.feature.transactions.resources.tx_more
 import app.velor.feature.transactions.resources.tx_more_options
 import app.velor.feature.transactions.resources.tx_option_change
 import app.velor.feature.transactions.resources.tx_out_of_calc
 import app.velor.feature.transactions.resources.tx_out_of_calc_text
 import app.velor.feature.transactions.resources.tx_repeat_installments
+import app.velor.feature.transactions.resources.tx_repeat_never
+import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import app.velor.core.designsystem.resources.Res as DesignSystemRes
 
@@ -48,60 +65,94 @@ internal fun EntryOptionsRow(
 ) {
     val form = uiState.form
     val showSettled = uiState.offersSettledChoice
-    val showMore = uiState.hasMoreOptions
-    val showSwap = form.type == TransactionType.TRANSFER && form.accountId != null &&
-        form.counterAccountId != null
-    if (!showSettled && !showMore && !showSwap) return
+    val hasSecond = when {
+        uiState.canRepeat -> true
+        form.type == TransactionType.TRANSFER -> form.accountId != null && form.counterAccountId != null
+        else -> uiState.series != null
+    }
+    if (!showSettled && !hasSecond) return
     val focusManager = LocalFocusManager.current
     val open = {
         focusManager.clearFocus()
         onExecuteIntent(TransactionEditIntent.SetOptionsVisible(true))
     }
-    val change = stringResource(Res.string.tx_option_change)
-    FlowRow(
-        horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs),
-        verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs),
-    ) {
+    val settled: @Composable (Modifier) -> Unit = { modifier ->
         if (showSettled) {
-            CheckChip(
+            CheckField(
+                modifier = modifier,
                 text = uiState.settledText(),
                 checked = form.settled,
                 enabled = !uiState.saving,
                 onCheckedChange = { onExecuteIntent(TransactionEditIntent.SetSettled(it)) },
             )
         }
-        if (uiState.canRepeat && form.repeat != EntryRepeat.None) {
-            RepeatChip(uiState = uiState, onClickLabel = change, onClick = open)
+    }
+    val second: @Composable (Modifier) -> Unit = { modifier ->
+        if (hasSecond) {
+            SecondOptionField(
+                modifier = modifier,
+                uiState = uiState,
+                onOpenOptions = open,
+                onExecuteIntent = onExecuteIntent,
+            )
         }
-        if (showMore && form.excludedFromTotals) {
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs)) {
+        if (LocalDensity.current.fontScale >= STACK_FONT_SCALE) {
+            settled(Modifier.fillMaxWidth())
+            second(Modifier.fillMaxWidth())
+        } else {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                settled(Modifier)
+                second(Modifier.weight(1f))
+            }
+        }
+        if (uiState.canRepeat && form.excludedFromTotals) {
             OptionChip(
                 text = stringResource(Res.string.tx_out_of_calc),
                 icon = DesignSystemRes.drawable.ic_out_of_calc,
-                chosen = true,
                 enabled = !uiState.saving,
-                onClickLabel = change,
+                onClickLabel = stringResource(Res.string.tx_option_change),
                 onClick = open,
             )
         }
-        if (showMore) {
-            OptionChip(
-                text = stringResource(Res.string.tx_more),
-                icon = DesignSystemRes.drawable.ic_more,
-                enabled = !uiState.saving,
-                onClick = open,
-            )
-        }
-        SwapChip(uiState = uiState, onExecuteIntent = onExecuteIntent)
     }
 }
 
 @Composable
-private fun RepeatChip(uiState: TransactionEditUiState, onClickLabel: String, onClick: () -> Unit) {
+private fun SecondOptionField(
+    modifier: Modifier,
+    uiState: TransactionEditUiState,
+    onOpenOptions: () -> Unit,
+    onExecuteIntent: (Intent<TransactionEditIntentReceiver>) -> Unit,
+) {
+    when {
+        uiState.canRepeat -> RepeatField(modifier = modifier, uiState = uiState, onClick = onOpenOptions)
+        uiState.form.type == TransactionType.TRANSFER -> SwapButton(
+            modifier = modifier,
+            onSwap = { onExecuteIntent(TransactionEditIntent.SwapAccounts) },
+        )
+        else -> CheckField(
+            modifier = modifier,
+            text = stringResource(Res.string.tx_out_of_calc),
+            checked = uiState.form.excludedFromTotals,
+            enabled = !uiState.saving,
+            onCheckedChange = { onExecuteIntent(TransactionEditIntent.SetExcludedFromTotals(it)) },
+        )
+    }
+}
+
+@Composable
+private fun RepeatField(modifier: Modifier, uiState: TransactionEditUiState, onClick: () -> Unit) {
     val form = uiState.form
     val plan = (uiState.installmentPlan as? FinanceResult.Success)?.value
     val masked = plan != null && LocalPrivacy.current && form.amount.prefilled
     val times = form.installmentCount + TIMES_SIGN
-    val text = when {
+    val value = when {
+        form.repeat == EntryRepeat.None -> stringResource(Res.string.tx_repeat_never)
         form.repeat != EntryRepeat.Installments -> stringResource(form.repeat.label())
         plan != null -> stringResource(
             Res.string.tx_installment_chip,
@@ -113,14 +164,42 @@ private fun RepeatChip(uiState: TransactionEditUiState, onClickLabel: String, on
     }
     val hiddenLabel = stringResource(DesignSystemRes.string.money_hidden)
     val spoken = stringResource(Res.string.tx_installment_chip, times, hiddenLabel)
-    OptionChip(
-        modifier = if (masked) Modifier.semantics { contentDescription = spoken } else Modifier,
-        text = text,
-        icon = DesignSystemRes.drawable.ic_recurrence,
-        chosen = true,
+    SelectField(
+        modifier = modifier,
+        label = stringResource(Res.string.detail_repetition),
+        value = value,
+        spokenValue = if (masked) spoken else value,
+        leading = {
+            Icon(
+                modifier = Modifier.size(VelorTheme.sizing.iconMd),
+                painter = painterResource(DesignSystemRes.drawable.ic_recurrence),
+                contentDescription = null,
+                tint = VelorTheme.colors.ink,
+            )
+        },
+        shrinkToFit = true,
         enabled = !uiState.saving,
-        onClickLabel = onClickLabel,
         onClick = onClick,
+    )
+}
+
+@Composable
+private fun SwapButton(modifier: Modifier, onSwap: () -> Unit) {
+    val swapLabel = stringResource(Res.string.tx_account_swap)
+    Button(
+        modifier = modifier.clearAndSetSemantics {
+            contentDescription = swapLabel
+            role = Role.Button
+            onClick {
+                onSwap()
+                true
+            }
+        },
+        text = stringResource(Res.string.tx_account_swap_short),
+        variant = ButtonVariant.Secondary,
+        size = ButtonSize.Medium,
+        icon = DesignSystemRes.drawable.ic_exchange_medium,
+        onClick = onSwap,
     )
 }
 
@@ -135,14 +214,12 @@ internal fun EntryOptionsSheet(
         title = stringResource(Res.string.tx_more_options),
         onDismiss = { onExecuteIntent(TransactionEditIntent.SetOptionsVisible(false)) },
     ) {
-        if (uiState.canRepeat) {
-            RepeatSection(
-                uiState = uiState,
-                installmentsRequester = installmentsRequester,
-                repeatRequester = repeatRequester,
-                onExecuteIntent = onExecuteIntent,
-            )
-        }
+        RepeatSection(
+            uiState = uiState,
+            installmentsRequester = installmentsRequester,
+            repeatRequester = repeatRequester,
+            onExecuteIntent = onExecuteIntent,
+        )
         StatementRow(uiState = uiState, onExecuteIntent = onExecuteIntent)
         SwitchRow(
             title = stringResource(Res.string.tx_out_of_calc),

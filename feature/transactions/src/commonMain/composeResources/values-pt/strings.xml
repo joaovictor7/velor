@@ -23,6 +23,7 @@
     <string name="tx_category_new">Nova categoria</string>
     <string name="tx_account">Conta</string>
     <string name="tx_account_swap">Inverter contas</string>
+    <string name="tx_account_swap_short">Inverter</string>
     <string name="tx_account_picker_title">Conta</string>
     <string name="tx_account_picker_from">Conta de origem</string>
     <string name="tx_account_picker_to">Conta de destino</string>
@@ -97,6 +98,7 @@
     <string name="detail_delete">Excluir</string>
     <string name="tx_message_deleted">Lançamento excluído</string>
     <string name="tx_repeat_none">Uma vez</string>
+    <string name="tx_repeat_never">Não repete</string>
     <string name="tx_repeat_installments">Parcelado</string>
     <string name="tx_repeat_installments_spoken">Parcelado</string>
     <string name="tx_installment_chip">%1$s de %2$s</string>
@@ -132,13 +134,12 @@
         <item quantity="one">%1$d parcela pendente entra na fatura de %2$s: sai de A resolver e conta como paga.</item>
         <item quantity="other">%1$d parcelas pendentes entram na fatura de %2$s: saem de A resolver e contam como pagas.</item>
     </plurals>
-    <string name="tx_settled_first_installment">Já paguei a primeira parcela</string>
-    <string name="tx_settled_first_expense">Já paguei o primeiro</string>
-    <string name="tx_settled_first_income">Já recebi o primeiro</string>
+    <string name="tx_settled_first_installment">Paguei a 1ª</string>
+    <string name="tx_settled_first_expense">Paguei o 1º</string>
+    <string name="tx_settled_first_income">Recebi o 1º</string>
     <string name="tx_on_statement_title">Primeira parcela nesta fatura</string>
     <string name="tx_on_statement_off">Conta em %1$s. A data não muda.</string>
     <string name="tx_on_statement_none">Sem fatura em %1$s</string>
-    <string name="tx_more">Mais</string>
     <string name="tx_more_options">Mais opções</string>
     <string name="tx_option_change">Alterar</string>
     <string name="tx_out_of_calc">Fora dos cálculos</string>
@@ -198,7 +199,7 @@
     <string name="tx_series_monthly_marks_spoken">Mensal. %1$s</string>
     <string name="tx_series_yearly_marks_spoken">Anual. %1$s</string>
     <string name="tx_adjustment_title">Ajuste de saldo</string>
-    <string name="tx_settled_on_statement_month">Na fatura de %1$s</string>
+    <string name="tx_settled_on_statement">Na fatura</string>
     <string name="tx_installment_becomes_first">Este lançamento vira a 1ª parcela.</string>
     <string name="tx_monthly_info_from_this">Todo dia %1$d, a partir deste</string>
     <string name="tx_error_future_settlement">Data futura não pode ficar como paga. Mude a data ou deixe pendente.</string>

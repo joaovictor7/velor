@@ -1594,7 +1594,7 @@ class TransactionEditViewModelTest : BaseTest() {
 
             vm.setOptionsVisible(true)
 
-            assertFalse(vm.uiState.value.hasMoreOptions)
+            assertFalse(vm.uiState.value.canRepeat)
             assertFalse(vm.uiState.value.optionsOpen)
         }
     }

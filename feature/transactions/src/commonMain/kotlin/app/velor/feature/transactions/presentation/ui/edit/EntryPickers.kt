@@ -174,7 +174,7 @@ internal fun Overlays(
         ) {
             InstallmentOptions(uiState = uiState, onExecuteIntent = onExecuteIntent)
         }
-        null -> if (uiState.optionsOpen && !uiState.datePickerVisible && uiState.hasMoreOptions) {
+        null -> if (uiState.optionsOpen && !uiState.datePickerVisible && uiState.canRepeat) {
             EntryOptionsSheet(uiState = uiState, onExecuteIntent = onExecuteIntent)
         }
     }

@@ -11,21 +11,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.onClick
-import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
-import app.velor.core.designsystem.component.chip.Chip
 import app.velor.core.designsystem.component.field.SelectField
 import app.velor.core.designsystem.component.field.StepperField
 import app.velor.core.designsystem.component.sigla.enums.SiglaSize
 import app.velor.core.designsystem.component.sigla.Sigla
 import app.velor.core.designsystem.component.transfer.TransferCard
 import app.velor.core.designsystem.component.transfer.TransferSide
-import app.velor.core.designsystem.resources.ic_exchange_medium
 import app.velor.core.designsystem.theme.VelorTheme
 import app.velor.core.domain.finance.model.FinanceLimits
 import app.velor.core.domain.finance.model.TransactionType
@@ -42,7 +35,6 @@ import app.velor.feature.transactions.resources.tx_account
 import app.velor.feature.transactions.resources.tx_account_error
 import app.velor.feature.transactions.resources.tx_account_from_error
 import app.velor.feature.transactions.resources.tx_account_missing_error
-import app.velor.feature.transactions.resources.tx_account_swap
 import app.velor.feature.transactions.resources.tx_category_choose
 import app.velor.feature.transactions.resources.tx_counter_error
 import app.velor.core.designsystem.component.text.Text
@@ -70,31 +62,6 @@ private val pairFieldText = VelorTheme.sizing.controlLg
 private val pairFieldChrome = VelorTheme.spacing.xs * 3 + VelorTheme.spacing.sm +
     VelorTheme.sizing.controlXs + VelorTheme.sizing.iconSm
 private const val DATE_FIELD_WEIGHT = 1.3f
-
-@Composable
-internal fun SwapChip(
-    uiState: TransactionEditUiState,
-    onExecuteIntent: (Intent<TransactionEditIntentReceiver>) -> Unit,
-) {
-    val form = uiState.form
-    if (form.type != TransactionType.TRANSFER || form.accountId == null || form.counterAccountId == null) return
-    val swapLabel = stringResource(Res.string.tx_account_swap)
-    val swap = { onExecuteIntent(TransactionEditIntent.SwapAccounts) }
-    Chip(
-        modifier = Modifier.clearAndSetSemantics {
-            contentDescription = swapLabel
-            role = Role.Button
-            onClick {
-                swap()
-                true
-            }
-        },
-        text = swapLabel,
-        selected = false,
-        leadingIcon = DesignSystemRes.drawable.ic_exchange_medium,
-        onClick = swap,
-    )
-}
 
 @Composable
 internal fun AccountsAndDate(
