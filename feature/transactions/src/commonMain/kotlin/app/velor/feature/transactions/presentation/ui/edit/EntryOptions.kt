@@ -28,10 +28,10 @@ import app.velor.core.designsystem.component.field.SelectField
 import app.velor.core.designsystem.component.list.SwitchRow
 import app.velor.core.designsystem.component.sheet.AdaptiveSheet
 import app.velor.core.designsystem.composition.LocalPrivacy
-import app.velor.core.designsystem.resources.ic_exchange_medium
 import app.velor.core.designsystem.resources.ic_out_of_calc
 import app.velor.core.designsystem.resources.ic_recurrence
 import app.velor.core.designsystem.resources.money_hidden
+import app.velor.core.designsystem.resources.ic_transfer
 import app.velor.core.designsystem.theme.VelorTheme
 import app.velor.core.designsystem.util.HIDDEN_AMOUNT
 import app.velor.core.designsystem.util.formatMoney
@@ -198,7 +198,7 @@ private fun SwapButton(modifier: Modifier, onSwap: () -> Unit) {
         text = stringResource(Res.string.tx_account_swap_short),
         variant = ButtonVariant.Secondary,
         size = ButtonSize.Medium,
-        icon = DesignSystemRes.drawable.ic_exchange_medium,
+        icon = DesignSystemRes.drawable.ic_transfer,
         onClick = onSwap,
     )
 }
