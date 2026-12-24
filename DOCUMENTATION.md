@@ -549,9 +549,9 @@ GitHub Actions + fastlane. Nada de segredo é versionado: tudo chega por GitHub 
 |---|---|---|
 | Pull request para `main` | `ci.yml` | **Android tests** (`testAndroidHostTest` de todos os módulos, `testDevelopDebugUnitTest` e cobertura Kover), **Android build** (`assembleDevelopDebug`, `assembleProductionRelease` com R8, sem segredos nem envio de mapping, e `lintDevelopDebug`), **iOS** (`iosSimulatorArm64Test` de `shared`, `core:router`, `core:domain`, `core:database`, `core:data` e `core:security`, onde rodam as migrações do banco, os metadados comuns de `core:database`, `core:data` e `shared`, e o `xcodebuild` do "Velor Dev" para o simulador, sem assinatura) e **Web** (`wasmJsBrowserDistribution` + `wasmJsBrowserTest` dos módulos com teste próprio da web, com o Chrome do runner). Cada job roda o Gradle com `--continue`, para mostrar todas as falhas de uma vez. Os metadados comuns rodam no job do iOS porque no Linux os alvos iOS ficam desligados e a tarefa poderia ser pulada sem aviso. O banco com SQLCipher no Android não roda na CI: exige aparelho ou emulador. |
 | Push/merge na `main` | `ci.yml` | Os mesmos jobs. Não publica nada. |
-| Manual (Actions > Beta > Run workflow) | `beta.yml` | Única forma de publicar um beta. Publica a branch escolhida **sem esperar a CI** (dá para testar antes de mesclar): Android production (AAB assinado) no teste interno do Google Play e iOS "Velor" (Release-Production) no TestFlight. Entradas: `platform` (`android`, padrão, `ios` ou `both`) e `notes` (novidades do Android; vazio usa o título do último commit). |
+| Manual (Actions > Beta > Run workflow) | `beta.yml` | Única forma de publicar um beta. Publica a branch escolhida **sem esperar a CI** (dá para testar antes de mesclar): Android production (AAB assinado) no teste interno do Google Play e iOS "Velor" (Release-Production) no TestFlight. Entradas: `platform` (`android`, padrão, `ios` ou `both`) e `notes` (novidades do Android; vazio monta as notas pelos PRs, ver "Notas da versão"). |
 | Fim de uma execução de `CI` ou `Beta` que falhou | `retry-missing-runner.yml` | Repete os jobs que o GitHub não conseguiu entregar a um runner (abaixo). |
-| Tag `v*` (ex.: `v1.2.3`) | `release.yml` | Valida a tag (`vX.Y.Z` e commit na `main`), pede aprovação do environment `production` e publica o Android production (AAB) na trilha do Google Play definida em `PLAY_TRACK` (padrão `internal`) e o iOS production no App Store Connect, sem enviar para revisão. |
+| Tag `v*` (ex.: `v1.2.3`) | `release.yml` | Valida a tag (`vX.Y.Z` e commit na `main`), pede aprovação do environment `production` e publica o Android production (AAB), com as notas da versão, na trilha do Google Play definida em `PLAY_TRACK` (padrão `internal`) e o iOS production no App Store Connect, sem enviar para revisão. |
 
 Detalhes:
 - **Merge só com CI verde**: o `ci.yml` sempre roda; um job `Changes` (dorny/paths-filter) pula os jobs pesados quando o PR só altera `*.md`, e o job agregador `CI OK` passa nesse caso. A proteção da `main` exige o check `CI OK`, PR e branch atualizada (veja "Configurar o repositório").
@@ -579,6 +579,16 @@ gh secret set PACKAGES_READ_TOKEN --app dependabot --repo joaovictor7/velor
 - `VELOR_VERSION_CODE` (Android `versionCode`, iOS `CURRENT_PROJECT_VERSION`): minutos desde a época Unix. É um número único e crescente entre beta e release, que compartilham o mesmo app nas lojas (um contador por workflow colidiria). Reexecutar um job gera um código novo.
 - O Web usa o mesmo `versionName`/`versionCode` no `WebBuildConfig`.
 - O beta vai pelo teste interno do Google Play, e não por APK avulso, porque o App Check com Play Integrity só atesta apps instalados pela Play.
+
+### Notas da versão
+
+Cada PR traz a seção "Notas da versão" (Novidades, Melhorias, Correções), escrita em português para quem usa o app. `.github/scripts/release-notes.py`, no job **Release notes**, junta os itens num texto de até 500 caracteres (limite do Google Play), sem repetidos; o que não couber vira "E outros ajustes.".
+
+- **Beta:** PRs mesclados desde a última execução de `Beta` que entregou o Android, mais o PR aberto da branch publicada. Sem entrega anterior, só o PR mais recente. O campo `notes` preenchido substitui tudo.
+- **Release:** PRs entre a tag `v*` anterior e a atual. Na primeira tag, "Primeira versão do Velor.".
+- Sem itens, ou se a API do GitHub falhar (com aviso), vale "Melhorias de estabilidade e pequenos ajustes no app.".
+
+O texto usado aparece no resumo da execução e, no beta, no comentário do PR. O iOS ainda não recebe notas.
 
 ### Criar uma release
 
