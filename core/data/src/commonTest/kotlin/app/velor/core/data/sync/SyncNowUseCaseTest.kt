@@ -113,19 +113,6 @@ class SyncNowUseCaseTest {
     }
 
     @Test
-    fun anUnreadablePendingRowDoesNotBlockTheSending() = runTest {
-        store.categories.save(category("broken"))
-        store.accounts.save(account("a"))
-        store.unreadable += "broken"
-
-        val outcome = device.sync()
-
-        assertIs<SyncOutcome.Completed>(outcome)
-        assertEquals(0L, store.accounts["a"]?.pending)
-        assertEquals(1L, store.categories["broken"]?.pending)
-    }
-
-    @Test
     fun anInvalidRowIsUnsendableAfterARunAndTheRestIsSendable() = runTest {
         store.accounts.save(account("bad"))
         store.accounts.save(account("good"))
@@ -326,7 +313,7 @@ class SyncNowUseCaseTest {
     }
 
     @Test
-    fun theFullPullAfterTheMigrationFixesAWrongRowAndKeepsThePendingOne() = runTest {
+    fun aPullWithoutACursorFixesAWrongRowAndKeepsThePendingOne() = runTest {
         val other = SyncDevice(server, "other")
         other.store.transactions.save(occurrence("wrong").copy(settled = true))
         other.store.transactions.save(occurrence("mine"))
@@ -354,6 +341,21 @@ class SyncNowUseCaseTest {
 
         assertEquals(device.clock.now, store.readState().lastSuccessAt)
         assertNull(store.readState().lastErrorCode)
+    }
+
+    @Test
+    fun `a pull that asks for an update writes nothing and keeps the cursor`() = runTest {
+        val other = SyncDevice(server, "other")
+        other.store.accounts.save(account("a"))
+        other.sync()
+        store.saveCursor("0")
+        remote.onPull = { throw SyncRemoteException.UpdateRequired() }
+
+        val outcome = device.sync()
+
+        assertEquals(SyncOutcome.UpdateRequired, outcome)
+        assertNull(store.accounts["a"])
+        assertEquals("0", store.readState().cursor)
     }
 
     @Test

@@ -126,7 +126,6 @@ class ObserveLedgerUseCase(
                 transactions = reading.transactions,
                 today = today,
                 principalCurrency = currency,
-                unreadRecords = reading.unreadRecords,
                 unsentTransactionIds = reading.unsentTransactionIds - refused,
                 unsentAccountIds = reading.unsentAccountIds - refused,
             )

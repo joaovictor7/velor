@@ -9,7 +9,6 @@ import app.velor.core.designsystem.resources.toast_marked_pending
 import app.velor.core.designsystem.resources.toast_marked_received
 import app.velor.core.designsystem.resources.toast_marked_received_today
 import app.velor.core.designsystem.resources.toast_read_failed
-import app.velor.core.designsystem.resources.toast_unreadable_records
 import app.velor.feature.accounts.resources.Res
 import app.velor.feature.accounts.resources.account_message_adjusted
 import app.velor.feature.accounts.resources.account_message_archived
@@ -31,6 +30,5 @@ internal enum class AccountMessage(override val text: StringResource, override v
     EntryPending(DsRes.string.toast_marked_pending, ToastKind.Success),
     DeleteBlocked(Res.string.account_message_delete_blocked, ToastKind.Error),
     Failed(DsRes.string.toast_action_failed, ToastKind.Error),
-    UnreadableRecords(DsRes.string.toast_unreadable_records, ToastKind.Error),
     ReadFailed(DsRes.string.toast_read_failed, ToastKind.Error),
 }

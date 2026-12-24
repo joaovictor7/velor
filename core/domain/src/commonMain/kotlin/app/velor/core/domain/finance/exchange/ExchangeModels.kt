@@ -24,18 +24,13 @@ class StoredRecord<out T>(val value: T, val deletedAt: Instant? = null) {
     override fun toString() = "StoredRecord(deleted=${deletedAt != null})"
 }
 
-/**
- * Every row of the user's database, deleted ones included, read in one transaction. [unreadRecords] counts the rows
- * left out because they could not be read; while there are any, nothing is exported or imported. Never prints its
- * content.
- */
+/** Every row of the user's database, deleted ones included, read in one transaction. Never prints its content. */
 class FinanceSnapshot(
     val accounts: List<StoredRecord<FinancialAccount>>,
     val categories: List<StoredRecord<Category>>,
     val series: List<StoredRecord<TransactionSeries>>,
     val transactions: List<StoredRecord<FinancialTransaction>>,
     val owner: StorageOwner = StorageOwner(""),
-    val unreadRecords: Int = 0,
 ) {
     fun live() = FinanceSnapshot(
         accounts.filter { it.deletedAt == null },
@@ -43,7 +38,6 @@ class FinanceSnapshot(
         series.filter { it.deletedAt == null },
         transactions.filter { it.deletedAt == null },
         owner,
-        unreadRecords,
     )
 
     override fun toString() =
@@ -131,7 +125,6 @@ enum class ImportIssueReason {
     UnexpectedNextStatement,
     StorageChanged,
     NotReadBack,
-    UnreadRecords,
 }
 
 /**

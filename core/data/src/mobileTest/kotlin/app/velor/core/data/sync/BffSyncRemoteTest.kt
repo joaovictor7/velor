@@ -211,7 +211,6 @@ class BffSyncRemoteTest {
         assertEquals("2026-06-10", sentTransaction.getValue("date").jsonPrimitive.content)
         assertEquals(-1250L, sentTransaction.getValue("amountCents").jsonPrimitive.long)
         assertEquals(true, sentTransaction.getValue("settled").jsonPrimitive.boolean)
-        assertTrue("settledOn" !in sentTransaction)
         val preferences = sent.getValue("preferences").jsonObject
         assertEquals("USD", preferences.getValue("principalCurrency").jsonPrimitive.content)
         assertEquals(33L, preferences.getValue("updatedAt").jsonPrimitive.long)
@@ -282,7 +281,6 @@ class BffSyncRemoteTest {
         assertEquals("c-2", page.nextCursor)
         assertTrue(page.hasMore)
         val category = page.categories.single()
-        assertNull(category.rawKind)
         assertEquals(41L, category.version)
         assertEquals(CategoryFlow.EXPENSE, category.value.flow)
         assertEquals(at(20), category.value.updatedAt)
@@ -321,27 +319,26 @@ class BffSyncRemoteTest {
     }
 
     @Test
-    fun `a value of a row that this app does not know is kept as it came and the page goes on`() = runTest {
-        val setup = Setup {
-            json(
-                """{"categories":[{"id":"c1","name":"x","sigla":"X","flow":"SAVING","createdAt":1,"updatedAt":1,
-                "version":1}],
-                "accounts":[{"id":"a1","name":"x","sigla":"X","kind":"PREPAID","currency":"BRL",
-                "openingBalanceCents":0,"openingDate":"2026-01-01","includeInTotal":true,"createdAt":1,"updatedAt":1,
-                "version":2}],
-                "transactions":[{"id":"t1","type":"REFUND","amountCents":-1250,"date":"2026-06-10","settled":false,"accountId":"a1",
-                "currency":"BRL","description":"x","excludedFromTotals":false,"autoSettle":true,
-                "onNextStatement":false,"createdAt":5,"updatedAt":6,"version":3}],
-                "nextCursor":"c","hasMore":false}""",
-            )
+    fun `a type of a row that this app does not know asks for an update`() = runTest {
+        val rows = listOf(
+            """"categories":[{"id":"c1","name":"x","sigla":"X","flow":"SAVING","createdAt":1,"updatedAt":1,
+            "version":1}]""",
+            """"accounts":[{"id":"a1","name":"x","sigla":"X","kind":"PREPAID","currency":"BRL",
+            "openingBalanceCents":0,"openingDate":"2026-01-01","includeInTotal":true,"createdAt":1,"updatedAt":1,
+            "version":2}]""",
+            """"series":[{"id":"s1","kind":"WEEKLY","description":"x","accountId":"a1","categoryId":"c1",
+            "excludedFromTotals":false,"amountCents":-1250,"currency":"BRL","startDate":"2026-06-10","dayOfMonth":10,
+            "autoSettle":true,"createdAt":1,"updatedAt":2,"version":3}]""",
+            """"transactions":[{"id":"t1","type":"REFUND","amountCents":-1250,"date":"2026-06-10","settled":false,
+            "accountId":"a1","currency":"BRL","description":"x","excludedFromTotals":false,"autoSettle":true,
+            "onNextStatement":false,"createdAt":5,"updatedAt":6,"version":3}]""",
+        )
+
+        rows.forEach { row ->
+            val setup = Setup { json("""{$row,"nextCursor":"c","hasMore":false}""") }
+
+            assertFailsWith<SyncRemoteException.UpdateRequired> { setup.remote.pull(null, 10) }
         }
-
-        val page = setup.remote.pull(null, 10)
-
-        assertEquals("SAVING", page.categories.single().rawKind)
-        assertEquals("PREPAID", page.accounts.single().rawKind)
-        assertEquals("REFUND", page.transactions.single().rawKind)
-        assertEquals("c", page.nextCursor)
     }
 
     @Test
@@ -512,22 +509,20 @@ class BffSyncRemoteTest {
     }
 
     @Test
-    fun `pull reads a yearly series and keeps an unknown series kind as it came`() = runTest {
+    fun `pull reads a yearly series`() = runTest {
         fun row(id: String, kind: String) = """{"id":"$id","kind":"$kind","description":"x","accountId":"a1",
             "categoryId":"c1","excludedFromTotals":false,"amountCents":-1250,"currency":"BRL",
-            "startDate":"2026-06-10","dayOfMonth":10,"createdAt":1,"updatedAt":2,"version":3}"""
+            "startDate":"2026-06-10","dayOfMonth":10,"autoSettle":true,"createdAt":1,"updatedAt":2,"version":3}"""
         val setup = Setup {
             json(
                 """{"categories":[],"accounts":[],"transactions":[],
-                "series":[${row("s1", "YEARLY")},${row("s2", "WEEKLY")}],"nextCursor":"c","hasMore":false}""",
+                "series":[${row("s1", "YEARLY")}],"nextCursor":"c","hasMore":false}""",
             )
         }
 
         val series = setup.remote.pull(null, 10).series
 
         assertEquals(SeriesKind.YEARLY, series[0].value.kind)
-        assertNull(series[0].rawKind)
-        assertEquals("WEEKLY", series[1].rawKind)
     }
 
     @Test
@@ -549,24 +544,5 @@ class BffSyncRemoteTest {
 
         val sent = body(setup.requests.single()).getValue("series").jsonArray.map { it.jsonObject }
         assertEquals(listOf("true", "false"), sent.map { it.getValue("autoSettle").jsonPrimitive.content })
-    }
-
-    @Test
-    fun `pull reads how a purchase is paid and takes a missing value as automatic`() = runTest {
-        fun row(id: String, extra: String) = """{"id":"$id","kind":"INSTALLMENT","description":"x",
-            "accountId":"a1","categoryId":"c1","excludedFromTotals":false,"amountCents":-1250,"currency":"BRL",
-            "installments":2,"startDate":"2026-06-10","dayOfMonth":10,"createdAt":1,"updatedAt":2,
-            "version":3$extra}"""
-        val setup = Setup {
-            json(
-                """{"categories":[],"accounts":[],"transactions":[],
-                "series":[${row("s1", ""","autoSettle":false""")},${row("s2", "")}],
-                "nextCursor":"c","hasMore":false}""",
-            )
-        }
-
-        val series = setup.remote.pull(null, 10).series
-
-        assertEquals(listOf(false, true), series.map { it.value.autoSettle })
     }
 }

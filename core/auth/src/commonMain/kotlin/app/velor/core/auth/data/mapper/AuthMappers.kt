@@ -27,7 +27,7 @@ internal fun MeResponse.toDomain() = Account(
     emailVerified = emailVerified,
     providers = providers.map(AuthProvider::fromId),
     createdAt = createdAt,
-    consent = consent?.toDomain(),
+    consent = consent.toDomain(),
 )
 
 internal fun ConsentStatusDto.toDomain() = ConsentStatus(pending = pending.mapNotNull { it.toDomain() })

@@ -82,7 +82,7 @@ fun overdueOnMonthlyCreation(
     startDate: LocalDate,
     today: LocalDate,
     firstSettled: Boolean,
-    kind: SeriesKind = SeriesKind.MONTHLY,
+    kind: SeriesKind,
 ): Int {
     val interval = kind.intervalMonths ?: return 0
     if (startDate >= today) return 0

@@ -124,7 +124,7 @@ class ConsentStateTest {
 
     @Test
     fun `GIVEN an unknown consent WHEN the account answers with a pending one THEN the state requires it`() = runTest {
-        val body = ME_BODY.dropLast(1) +
+        val body = ME_BODY_WITHOUT_CONSENT.dropLast(1) +
             ""","consent":{"required":true,"pending":[{"document":"PRIVACY","version":"2026-01"}]}}"""
         val h = consentHarness(me = { ok(body) })
         h.session.establish(withConsent(null))
@@ -136,13 +136,12 @@ class ConsentStateTest {
     }
 
     @Test
-    fun `GIVEN a pending consent WHEN the account answers without consent THEN the state is kept`() = runTest {
-        val h = consentHarness()
+    fun `GIVEN a pending consent WHEN the account answers without consent THEN it fails and the state is kept`() = runTest {
+        val h = consentHarness(me = { ok(ME_BODY_WITHOUT_CONSENT) })
         h.session.establish(withConsent(pendingTerms))
 
-        val account = h.accounts.syncAccount()
+        assertFailsWith<AuthError.Unknown> { h.accounts.syncAccount() }
 
-        assertNull(account.consent)
         assertEquals(StartDestination.CONSENT, h.user().startDestination)
     }
 

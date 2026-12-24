@@ -46,7 +46,7 @@ private fun QuickPiece.carriesNews(form: EntryForm, draft: QuickEntryDraft) = wh
 }
 
 internal enum class SaveIssue {
-    Mismatch, UnexpectedCounterAmount, FutureSettlement, NothingPending, AmountTooLarge, UnreadableRecords
+    Mismatch, UnexpectedCounterAmount, FutureSettlement, NothingPending, AmountTooLarge
 }
 
 internal enum class EntryField(val hiddenWithKeypad: Boolean = false, val inOptions: Boolean = false) {

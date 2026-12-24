@@ -259,7 +259,7 @@ class LedgerEntryFactoryStatementTest {
 
     @Test
     fun `GIVEN a marked installment the statement settles WHEN in its month THEN it is on the invoice`() {
-        val card = account.copy(settleInstallmentsFrom = LocalDate(2026, 12, 1))
+        val card = account.copy(settleInstallmentsFrom = LocalDate(2026, 12, 1), statementClosingDay = 31)
 
         val entry = entry(installment(), today = LocalDate(2027, 1, 1), card = card)
 
@@ -270,7 +270,7 @@ class LedgerEntryFactoryStatementTest {
 
     @Test
     fun `GIVEN a marked installment the statement settles WHEN seen in the purchase month THEN it is paid next`() {
-        val card = account.copy(settleInstallmentsFrom = LocalDate(2026, 12, 1))
+        val card = account.copy(settleInstallmentsFrom = LocalDate(2026, 12, 1), statementClosingDay = 31)
 
         val entry = entry(
             installment(),

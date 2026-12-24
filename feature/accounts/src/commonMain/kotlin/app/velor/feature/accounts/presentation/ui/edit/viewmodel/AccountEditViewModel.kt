@@ -166,12 +166,12 @@ internal class AccountEditViewModel(
 
     override fun selectClosingDay(day: Int) {
         if (day !in 1..FinanceLimits.MAX_DAY_OF_MONTH) return
-        updateForm { it.copy(settleInstallments = true, statementClosingDay = day) }
+        updateForm { it.copy(statementClosingDay = day) }
         _uiState.update { it.copy(closingSheetVisible = false, saveFailed = false) }
     }
 
     override fun clearStatement() {
-        updateForm { it.copy(settleInstallments = false, statementClosingDay = null) }
+        updateForm { it.copy(statementClosingDay = null) }
         _uiState.update { it.copy(closingSheetVisible = false, saveFailed = false) }
     }
 
@@ -260,10 +260,7 @@ internal class AccountEditViewModel(
                     openingBalanceCents = signedAmount(form.balanceMagnitudeCents, form.balanceNegative),
                     openingDate = storedOpeningDate ?: clock.today(),
                     includeInTotal = form.includeInTotal,
-                    settleInstallments = form.settleInstallments && form.kind.allowsInstallmentSettlement,
-                    statementClosingDay = form.statementClosingDay.takeIf {
-                        form.settleInstallments && form.kind.allowsInstallmentSettlement
-                    },
+                    statementClosingDay = form.statementClosingDay.takeIf { form.kind.allowsInstallmentSettlement },
                     institutionIspb = form.institutionIspb,
                     creating = accountId == null,
                 )
@@ -490,7 +487,6 @@ internal class AccountEditViewModel(
         balanceMagnitudeCents = abs(openingBalanceCents),
         balanceNegative = openingBalanceCents < 0,
         includeInTotal = includeInTotal,
-        settleInstallments = settleInstallmentsFrom != null,
         statementClosingDay = statementClosingDay,
         institutionIspb = institutionIspb,
     )

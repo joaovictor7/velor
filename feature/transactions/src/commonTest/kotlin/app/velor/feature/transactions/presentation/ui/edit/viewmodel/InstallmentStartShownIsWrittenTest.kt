@@ -27,7 +27,7 @@ import kotlin.test.assertTrue
 
 class InstallmentStartShownIsWrittenTest {
 
-    private val closingDays = listOf(null, 10, 20, 31)
+    private val closingDays = listOf(10, 20, 31)
     private val settleFromDates = listOf(
         null,
         LocalDate(2026, 5, 1),
@@ -35,10 +35,10 @@ class InstallmentStartShownIsWrittenTest {
         LocalDate(2026, 7, 1),
     )
     private val accounts = closingDays.flatMap { closing ->
-        settleFromDates.map { from ->
+        settleFromDates.filterNotNull().map { from ->
             testAccount("$closing-$from").copy(settleInstallmentsFrom = from, statementClosingDay = closing)
         }
-    }
+    } + testAccount("none")
     private val create = CreateSeriesUseCase(
         FakeTransactionSeriesRepository(transactions = FakeFinancialTransactionRepository()),
         FakeFinancialAccountRepository(accounts),

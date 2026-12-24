@@ -30,7 +30,7 @@ import kotlin.test.assertTrue
 
 class InstallmentStartEquivalenceTest {
 
-    private val closingDays = listOf(null, 10, 20, 31)
+    private val closingDays = listOf(10, 20, 31)
     private val settleFromDates = listOf(
         null,
         LocalDate(2026, 5, 1),
@@ -38,10 +38,10 @@ class InstallmentStartEquivalenceTest {
         LocalDate(2026, 7, 1),
     )
     private val accounts = closingDays.flatMap { closing ->
-        settleFromDates.map { from ->
+        settleFromDates.filterNotNull().map { from ->
             account(id = "$closing-$from", settleInstallmentsFrom = from, statementClosingDay = closing)
         }
-    }
+    } + account(id = "none")
     private val transactions = FakeFinancialTransactionRepository()
     private val create = CreateSeriesUseCase(
         FakeTransactionSeriesRepository(transactions = transactions),
@@ -116,6 +116,7 @@ class InstallmentStartEquivalenceTest {
             today = TODAY,
             afterClosing = true,
             settled = false,
+            autoSettle = true,
         )
 
         assertTrue(!start.onNextStatement)

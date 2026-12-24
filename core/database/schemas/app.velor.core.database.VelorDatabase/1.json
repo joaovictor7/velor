@@ -2,11 +2,11 @@
   "formatVersion": 1,
   "database": {
     "version": 1,
-    "identityHash": "adc0265bfadddfa41f7b596c73a20c28",
+    "identityHash": "e2c5e0d8eff188ee91d8de550fe76880",
     "entities": [
       {
         "tableName": "accounts",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `name` TEXT NOT NULL, `sigla` TEXT NOT NULL, `kind` TEXT NOT NULL, `currency` TEXT NOT NULL, `opening_balance_cents` INTEGER NOT NULL, `opening_date` TEXT NOT NULL, `include_in_total` INTEGER NOT NULL, `settle_installments_from` TEXT, `institution_ispb` TEXT, `archived_at` INTEGER, `created_at` INTEGER NOT NULL, `updated_at` INTEGER NOT NULL, `deleted_at` INTEGER, `version` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `name` TEXT NOT NULL, `sigla` TEXT NOT NULL, `kind` TEXT NOT NULL, `currency` TEXT NOT NULL, `opening_balance_cents` INTEGER NOT NULL, `opening_date` TEXT NOT NULL, `include_in_total` INTEGER NOT NULL, `settle_installments_from` TEXT, `institution_ispb` TEXT, `statement_closing_day` INTEGER, `archived_at` INTEGER, `created_at` INTEGER NOT NULL, `updated_at` INTEGER NOT NULL, `deleted_at` INTEGER, `version` INTEGER NOT NULL, `pending_seq` INTEGER NOT NULL, PRIMARY KEY(`id`))",
         "fields": [
           {
             "fieldPath": "id",
@@ -67,6 +67,11 @@
             "affinity": "TEXT"
           },
           {
+            "fieldPath": "statementClosingDay",
+            "columnName": "statement_closing_day",
+            "affinity": "INTEGER"
+          },
+          {
             "fieldPath": "archivedAt",
             "columnName": "archived_at",
             "affinity": "INTEGER"
@@ -93,6 +98,12 @@
             "columnName": "version",
             "affinity": "INTEGER",
             "notNull": true
+          },
+          {
+            "fieldPath": "pendingSeq",
+            "columnName": "pending_seq",
+            "affinity": "INTEGER",
+            "notNull": true
           }
         ],
         "primaryKey": {
@@ -104,7 +115,7 @@
       },
       {
         "tableName": "categories",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `name` TEXT NOT NULL, `sigla` TEXT NOT NULL, `flow` TEXT NOT NULL, `system_key` TEXT, `created_at` INTEGER NOT NULL, `updated_at` INTEGER NOT NULL, `deleted_at` INTEGER, `version` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `name` TEXT NOT NULL, `sigla` TEXT NOT NULL, `flow` TEXT NOT NULL, `system_key` TEXT, `created_at` INTEGER NOT NULL, `updated_at` INTEGER NOT NULL, `deleted_at` INTEGER, `version` INTEGER NOT NULL, `icon` TEXT, `pending_seq` INTEGER NOT NULL, PRIMARY KEY(`id`))",
         "fields": [
           {
             "fieldPath": "id",
@@ -157,6 +168,17 @@
             "columnName": "version",
             "affinity": "INTEGER",
             "notNull": true
+          },
+          {
+            "fieldPath": "icon",
+            "columnName": "icon",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "pendingSeq",
+            "columnName": "pending_seq",
+            "affinity": "INTEGER",
+            "notNull": true
           }
         ],
         "primaryKey": {
@@ -168,7 +190,7 @@
       },
       {
         "tableName": "transactions",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `type` TEXT NOT NULL, `amount_cents` INTEGER NOT NULL, `date` TEXT NOT NULL, `settled_on` TEXT, `account_id` TEXT NOT NULL, `counter_account_id` TEXT, `category_id` TEXT, `currency` TEXT NOT NULL, `description` TEXT NOT NULL, `excluded_from_totals` INTEGER NOT NULL, `series_id` TEXT, `installment_number` INTEGER, `occurrence_month` TEXT, `auto_settle` INTEGER NOT NULL, `created_at` INTEGER NOT NULL, `updated_at` INTEGER NOT NULL, `deleted_at` INTEGER, `version` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `type` TEXT NOT NULL, `amount_cents` INTEGER NOT NULL, `date` TEXT NOT NULL, `settled` INTEGER NOT NULL, `account_id` TEXT NOT NULL, `counter_account_id` TEXT, `counter_amount_cents` INTEGER, `category_id` TEXT, `currency` TEXT NOT NULL, `description` TEXT NOT NULL, `excluded_from_totals` INTEGER NOT NULL, `series_id` TEXT, `installment_number` INTEGER, `occurrence_month` TEXT, `auto_settle` INTEGER NOT NULL, `on_next_statement` INTEGER NOT NULL, `created_at` INTEGER NOT NULL, `updated_at` INTEGER NOT NULL, `deleted_at` INTEGER, `version` INTEGER NOT NULL, `pending_seq` INTEGER NOT NULL, PRIMARY KEY(`id`))",
         "fields": [
           {
             "fieldPath": "id",
@@ -195,9 +217,10 @@
             "notNull": true
           },
           {
-            "fieldPath": "settledOn",
-            "columnName": "settled_on",
-            "affinity": "TEXT"
+            "fieldPath": "settled",
+            "columnName": "settled",
+            "affinity": "INTEGER",
+            "notNull": true
           },
           {
             "fieldPath": "accountId",
@@ -209,6 +232,11 @@
             "fieldPath": "counterAccountId",
             "columnName": "counter_account_id",
             "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "counterAmountCents",
+            "columnName": "counter_amount_cents",
+            "affinity": "INTEGER"
           },
           {
             "fieldPath": "categoryId",
@@ -255,6 +283,12 @@
             "notNull": true
           },
           {
+            "fieldPath": "onNextStatement",
+            "columnName": "on_next_statement",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
             "fieldPath": "createdAt",
             "columnName": "created_at",
             "affinity": "INTEGER",
@@ -276,6 +310,12 @@
             "columnName": "version",
             "affinity": "INTEGER",
             "notNull": true
+          },
+          {
+            "fieldPath": "pendingSeq",
+            "columnName": "pending_seq",
+            "affinity": "INTEGER",
+            "notNull": true
           }
         ],
         "primaryKey": {
@@ -285,15 +325,6 @@
           ]
         },
         "indices": [
-          {
-            "name": "index_transactions_date",
-            "unique": false,
-            "columnNames": [
-              "date"
-            ],
-            "orders": [],
-            "createSql": "CREATE INDEX IF NOT EXISTS `index_transactions_date` ON `${TABLE_NAME}` (`date`)"
-          },
           {
             "name": "index_transactions_account_id_date",
             "unique": false,
@@ -327,7 +358,7 @@
       },
       {
         "tableName": "transaction_series",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `kind` TEXT NOT NULL, `description` TEXT NOT NULL, `account_id` TEXT NOT NULL, `category_id` TEXT NOT NULL, `excluded_from_totals` INTEGER NOT NULL, `amount_cents` INTEGER NOT NULL, `currency` TEXT NOT NULL, `installments` INTEGER, `start_date` TEXT NOT NULL, `end_date` TEXT, `day_of_month` INTEGER NOT NULL, `created_at` INTEGER NOT NULL, `updated_at` INTEGER NOT NULL, `deleted_at` INTEGER, `version` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `kind` TEXT NOT NULL, `description` TEXT NOT NULL, `account_id` TEXT NOT NULL, `category_id` TEXT NOT NULL, `excluded_from_totals` INTEGER NOT NULL, `amount_cents` INTEGER NOT NULL, `currency` TEXT NOT NULL, `installments` INTEGER, `start_date` TEXT NOT NULL, `end_date` TEXT, `day_of_month` INTEGER NOT NULL, `auto_settle` INTEGER NOT NULL, `created_at` INTEGER NOT NULL, `updated_at` INTEGER NOT NULL, `deleted_at` INTEGER, `version` INTEGER NOT NULL, `pending_seq` INTEGER NOT NULL, PRIMARY KEY(`id`))",
         "fields": [
           {
             "fieldPath": "id",
@@ -400,6 +431,12 @@
             "notNull": true
           },
           {
+            "fieldPath": "autoSettle",
+            "columnName": "auto_settle",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
             "fieldPath": "createdAt",
             "columnName": "created_at",
             "affinity": "INTEGER",
@@ -421,6 +458,50 @@
             "columnName": "version",
             "affinity": "INTEGER",
             "notNull": true
+          },
+          {
+            "fieldPath": "pendingSeq",
+            "columnName": "pending_seq",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        }
+      },
+      {
+        "tableName": "sync_state",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER NOT NULL, `cursor` TEXT, `last_success_at` INTEGER, `last_attempt_at` INTEGER, `last_error` TEXT, PRIMARY KEY(`id`))",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "cursor",
+            "columnName": "cursor",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "lastSuccessAt",
+            "columnName": "last_success_at",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "lastAttemptAt",
+            "columnName": "last_attempt_at",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "lastError",
+            "columnName": "last_error",
+            "affinity": "TEXT"
           }
         ],
         "primaryKey": {
@@ -433,7 +514,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'adc0265bfadddfa41f7b596c73a20c28')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'e2c5e0d8eff188ee91d8de550fe76880')"
     ]
   }
 }

@@ -33,15 +33,11 @@ internal fun FinancialAccount.toEntity() = AccountEntity(
     updatedAt = updatedAt.toEpochMilliseconds(),
 )
 
-private val LEGACY_ACCOUNT_KINDS = mapOf("CREDIT_CARD" to AccountKind.OTHER.name)
-
-private val LEGACY_SERIES_KINDS = mapOf("INSTALLMENTS" to SeriesKind.INSTALLMENT.name)
-
 internal fun AccountEntity.toDomain() = FinancialAccount(
     id = id,
     name = name,
     sigla = sigla,
-    kind = AccountKind.valueOf(LEGACY_ACCOUNT_KINDS[kind] ?: kind),
+    kind = AccountKind.valueOf(kind),
     currency = currency,
     openingBalanceCents = openingBalanceCents,
     openingDate = LocalDate.parse(openingDate),
@@ -140,7 +136,7 @@ internal fun TransactionSeries.toEntity() = TransactionSeriesEntity(
 
 internal fun TransactionSeriesEntity.toDomain() = TransactionSeries(
     id = id,
-    kind = SeriesKind.valueOf(LEGACY_SERIES_KINDS[kind] ?: kind),
+    kind = SeriesKind.valueOf(kind),
     description = description,
     accountId = accountId,
     categoryId = categoryId,
@@ -155,23 +151,3 @@ internal fun TransactionSeriesEntity.toDomain() = TransactionSeries(
     createdAt = Instant.fromEpochMilliseconds(createdAt),
     updatedAt = Instant.fromEpochMilliseconds(updatedAt),
 )
-
-internal class ReadableRows<out T>(val rows: List<T>, val errorTypes: List<String>)
-
-internal fun <E, T> List<E>.readable(table: String, convert: (E) -> T): ReadableRows<T> {
-    val errors = ArrayList<String>()
-    val rows = mapNotNull { entity ->
-        try {
-            convert(entity)
-        } catch (error: IllegalArgumentException) {
-            errors += "$table:${error::class.simpleName ?: "IllegalArgumentException"}"
-            null
-        }
-    }
-    return ReadableRows(rows, errors)
-}
-
-internal fun <E, T> List<E>.readableOrSkipped(convert: (E) -> T): List<T> = readable("", convert).rows
-
-internal fun <E, T> E?.readableOrNull(convert: (E) -> T): T? =
-    this?.let { listOf(it).readableOrSkipped(convert).firstOrNull() }

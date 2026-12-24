@@ -61,12 +61,11 @@ class AccountsViewModelTest : BaseTest() {
     private fun viewModel(
         repository: InstitutionRepository = institutions,
         accountRepository: FinancialAccountRepository = accounts,
-        unreadRecords: Int = 0,
         unsentAccountIds: Set<String> = emptySet(),
     ) = AccountsViewModel(
         analyticSender = analyticSender,
         observeLedger = ObserveLedgerUseCase(
-            readings = FakeLedgerReadingRepository(accountRepository, transactions, unreadRecords)
+            readings = FakeLedgerReadingRepository(accountRepository, transactions)
                 .also { it.unsentAccountIds.value = unsentAccountIds },
             clock = clock,
             dispatcher = dispatcher,
@@ -87,24 +86,6 @@ class AccountsViewModelTest : BaseTest() {
     }
 
     @Test
-    fun `GIVEN rows that could not be read and no accounts WHEN created THEN the list is empty and the notice shows`() {
-        val state = viewModel(unreadRecords = 2).uiState.value
-
-        assertTrue(state.isEmpty)
-        assertTrue(state.hasUnreadRecords)
-    }
-
-    @Test
-    fun `GIVEN rows that could not be read and accounts WHEN created THEN the accounts and the notice show`() = runTest {
-        accounts.upsert(testAccount("a", name = "Nubank", openingBalanceCents = 100_000L))
-
-        val state = viewModel(unreadRecords = 1).uiState.value
-
-        assertEquals(listOf("Nubank"), state.active.map { it.name })
-        assertTrue(state.hasUnreadRecords)
-    }
-
-    @Test
     fun `GIVEN an account not sent yet WHEN created THEN only that item is flagged`() = runTest {
         accounts.upsert(testAccount("a", name = "Nubank"))
         accounts.upsert(testAccount("b", name = "Inter"))
@@ -112,11 +93,6 @@ class AccountsViewModelTest : BaseTest() {
         val state = viewModel(unsentAccountIds = setOf("b")).uiState.value
 
         assertEquals(listOf("Inter"), state.active.filter { it.unsent }.map { it.name })
-    }
-
-    @Test
-    fun `GIVEN every row readable WHEN created THEN there is no notice`() {
-        assertFalse(viewModel().uiState.value.hasUnreadRecords)
     }
 
     @Test

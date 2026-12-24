@@ -51,7 +51,7 @@ internal class LastAccessSnapshotRepositoryImpl(private val store: SecureStringS
             userId = userId,
             month = YearMonth(year, month),
             today = today,
-            entries = entries.map { LastAccessEntry(it.day, it.sigla, it.name, it.toType()) },
+            entries = entries.map { LastAccessEntry(it.day, it.sigla, it.name, TransactionType.valueOf(it.type)) },
             spendingShares = spendingShares,
         )
     }
@@ -61,19 +61,15 @@ internal class LastAccessSnapshotRepositoryImpl(private val store: SecureStringS
         val day: Int,
         val sigla: String,
         val name: String,
-        val income: Boolean = false,
-        val type: String? = null,
-    ) {
-        fun toType(): TransactionType = type?.let { stored -> TransactionType.entries.firstOrNull { it.name == stored } }
-            ?: if (income) TransactionType.INCOME else TransactionType.EXPENSE
-    }
+        val type: String,
+    )
 
     private fun LastAccessSnapshot.toStored() = StoredSnapshot(
         userId = userId,
         year = month.year,
         month = month.month.ordinal + 1,
         today = today,
-        entries = entries.map { StoredEntry(it.day, it.sigla, it.name, it.type == TransactionType.INCOME, it.type.name) },
+        entries = entries.map { StoredEntry(it.day, it.sigla, it.name, it.type.name) },
         spendingShares = spendingShares,
     )
 

@@ -36,7 +36,6 @@ import app.velor.core.designsystem.component.button.Button
 import app.velor.core.designsystem.component.button.IconButton
 import app.velor.core.designsystem.component.currency.CurrencyGroupHeader
 import app.velor.core.designsystem.component.card.AmountPair
-import app.velor.core.designsystem.component.card.Card
 import app.velor.core.designsystem.component.delta.DeltaLabel
 import app.velor.core.designsystem.component.empty.EmptyState
 import app.velor.core.designsystem.component.header.ScreenHeader
@@ -44,8 +43,6 @@ import app.velor.core.designsystem.component.list.CollapsibleSection
 import app.velor.core.designsystem.component.scaffold.ContentContainer
 import app.velor.core.designsystem.component.skeleton.LedgerRowSkeleton
 import app.velor.core.designsystem.component.skeleton.Skeleton
-import app.velor.core.designsystem.component.text.Text
-import app.velor.core.designsystem.component.text.enums.TextVariant
 import app.velor.core.designsystem.composition.LocalReduceMotion
 import app.velor.core.designsystem.composition.LocalWindowWidthClass
 import app.velor.core.designsystem.resources.ic_add
@@ -67,9 +64,7 @@ import app.velor.feature.accounts.presentation.ui.component.trendOf
 import app.velor.feature.accounts.presentation.ui.component.weight
 import app.velor.feature.accounts.resources.Res
 import app.velor.feature.accounts.resources.account_badge_closing
-import app.velor.feature.accounts.resources.account_badge_day1
 import app.velor.feature.accounts.resources.account_closing_day
-import app.velor.feature.accounts.resources.account_installments_day1
 import app.velor.feature.accounts.resources.account_outside_total
 import app.velor.feature.accounts.resources.accounts_archived
 import app.velor.feature.accounts.resources.accounts_empty_action
@@ -89,7 +84,6 @@ import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import app.velor.core.ui.resources.try_again
-import app.velor.core.ui.resources.unread_records_notice
 import app.velor.core.designsystem.util.dayMonthText
 import app.velor.core.designsystem.resources.Res as DesignSystemRes
 import app.velor.core.ui.resources.Res as UiRes
@@ -146,7 +140,6 @@ internal fun AccountsScreen(
             modifier = Modifier.padding(bottom = VelorTheme.spacing.md),
             verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.md),
         ) {
-            if (uiState.status == AccountsStatus.Ready && uiState.hasUnreadRecords) UnreadRecordsNotice()
             when {
                 uiState.status == AccountsStatus.Error -> EmptyState(
                     title = stringResource(Res.string.accounts_error_title),
@@ -201,13 +194,6 @@ private suspend fun ScrollState.followGrowthTo(target: Float) {
         animate(initialValue = 0f, targetValue = 1f, animationSpec = tween(REVEAL_MILLIS)) { fraction, _ ->
             scrollBy(start + (target - start) * fraction - value)
         }
-    }
-}
-
-@Composable
-private fun UnreadRecordsNotice() {
-    Card {
-        Text(text = stringResource(UiRes.string.unread_records_notice), variant = TextVariant.Caption)
     }
 }
 
@@ -402,8 +388,6 @@ private fun CardGrid(
         forecastDate?.let { dayMonthText(it) }.orEmpty(),
     )
     val outsideTotal = stringResource(Res.string.account_outside_total)
-    val day1 = stringResource(Res.string.account_badge_day1)
-    val day1Description = stringResource(Res.string.account_installments_day1)
     AccountGrid(items = items, columns = columns, rowSpacing = VelorTheme.spacing.md) { item, modifier ->
         AccountCard(
             modifier = modifier,
@@ -414,11 +398,9 @@ private fun CardGrid(
                 item.kind.label(),
                 outsideTotal.takeIf { !item.includeInTotal },
             ).joinToString(" · "),
-            badge = item.statementClosingDay?.let { stringResource(Res.string.account_badge_closing, it) }
-                ?: day1.takeIf { item.settlesInstallments },
+            badge = item.statementClosingDay?.let { stringResource(Res.string.account_badge_closing, it) },
             badgeDescription = item.statementClosingDay
-                ?.let { stringResource(Res.string.account_closing_day, it) }
-                ?: day1Description.takeIf { item.settlesInstallments },
+                ?.let { stringResource(Res.string.account_closing_day, it) },
             balanceCents = item.balanceCents,
             currencyCode = item.currency,
             forecastLabel = forecastLabel,
@@ -459,14 +441,14 @@ private fun Preview() {
                     AccountItem(
                         id = "1", sigla = "NU", name = "Nubank", kind = AccountKind.CHECKING, logoUrl = null,
                         institutionName = null, balanceCents = 1245030, forecastCents = 1102000,
-                        includeInTotal = true, settlesInstallments = true, archived = false,
+                        includeInTotal = true, statementClosingDay = 25, archived = false,
                     ),
                 ),
                 archived = listOf(
                     AccountItem(
                         id = "2", sigla = "C6", name = "C6 Bank", kind = AccountKind.CHECKING, logoUrl = null,
                         institutionName = null, balanceCents = 1240, forecastCents = 1240,
-                        includeInTotal = true, settlesInstallments = false, archived = true,
+                        includeInTotal = true, archived = true,
                     ),
                 ),
                 archivedExpandedChoice = true,

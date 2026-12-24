@@ -162,8 +162,11 @@ internal fun sessionResponseFor(
         user = AuthUserDto(userId, email, "Ana", true, listOf("password")),
     )
 
-internal const val ME_BODY = """{"userId":"user-1","email":"ana@email.com","displayName":"Ana Lima",""" +
-    """"emailVerified":true,"providers":["password"],"createdAt":"2026-01-01T00:00:00Z"}"""
+internal const val ME_BODY_WITHOUT_CONSENT =
+    """{"userId":"user-1","email":"ana@email.com","displayName":"Ana Lima",""" +
+        """"emailVerified":true,"providers":["password"],"createdAt":"2026-01-01T00:00:00Z"}"""
+
+internal val ME_BODY = ME_BODY_WITHOUT_CONSENT.dropLast(1) + ""","consent":{"required":false,"pending":[]}}"""
 
 internal fun HttpRequestData.bearer() = headers[HttpHeaders.Authorization]?.removePrefix("Bearer ")
 

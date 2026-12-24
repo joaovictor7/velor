@@ -36,7 +36,6 @@ class StatementClosingUseCasesTest {
             account("a", settleInstallmentsFrom = LocalDate(2026, 1, 1), statementClosingDay = 20),
             account("usd", settleInstallmentsFrom = LocalDate(2026, 1, 1), statementClosingDay = 10, currency = "USD"),
             account("plain"),
-            account("old", settleInstallmentsFrom = LocalDate(2026, 3, 1)),
             account("late", settleInstallmentsFrom = LocalDate(2026, 12, 1), statementClosingDay = 25),
         ),
     )
@@ -74,7 +73,7 @@ class StatementClosingUseCasesTest {
 
     private fun dates() = transactions.stored.sortedBy { it.installmentNumber }.map { it.date }
 
-    private fun draft(day: Int? = null, settle: Boolean = false, kind: AccountKind = AccountKind.CHECKING) =
+    private fun draft(day: Int? = null, kind: AccountKind = AccountKind.CHECKING) =
         AccountDraft(
             id = "target",
             name = "Target",
@@ -83,7 +82,6 @@ class StatementClosingUseCasesTest {
             openingBalanceCents = 0L,
             openingDate = LocalDate(2026, 1, 1),
             includeInTotal = true,
-            settleInstallments = settle,
             statementClosingDay = day,
             institutionIspb = null,
         )
@@ -131,35 +129,13 @@ class StatementClosingUseCasesTest {
             accounts.upsert(account("target", settleInstallmentsFrom = LocalDate(2026, 5, 1), statementClosingDay = 10))
             transactions.upsert(installment("p1"))
 
-            save(draft(day = null, settle = true))
+            save(draft(day = null))
 
             val stored = accounts.get("target")!!
             assertNull(stored.statementClosingDay)
             assertNull(stored.settleInstallmentsFrom)
             assertEquals(listOf("p1"), accounts.settledInstallments.map { it.id })
         }
-
-    @Test
-    fun `GIVEN the old mode without a day WHEN saving with the option on THEN nothing changes`() = runTest {
-        accounts.upsert(account("target", settleInstallmentsFrom = LocalDate(2026, 3, 1)))
-
-        save(draft(day = null, settle = true))
-
-        val stored = accounts.get("target")!!
-        assertNull(stored.statementClosingDay)
-        assertEquals(LocalDate(2026, 3, 1), stored.settleInstallmentsFrom)
-    }
-
-    @Test
-    fun `GIVEN the old mode WHEN informing the day THEN the start month stays and the day is stored`() = runTest {
-        accounts.upsert(account("target", settleInstallmentsFrom = LocalDate(2026, 3, 1)))
-
-        save(draft(day = 15))
-
-        val stored = accounts.get("target")!!
-        assertEquals(15, stored.statementClosingDay)
-        assertEquals(LocalDate(2026, 3, 1), stored.settleInstallmentsFrom)
-    }
 
     @Test
     fun `GIVEN a day outside 1 to 31 WHEN saving THEN it fails and nothing is written`() = runTest {

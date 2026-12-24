@@ -193,7 +193,6 @@ internal class TransactionDetailViewModel(
                         when (result.error) {
                             FinanceError.StatementMoveBlocked -> TransactionMessage.StatementMoveBlocked
                             FinanceError.StatementNotEnabled -> TransactionMessage.StatementOff
-                            FinanceError.UnreadableRecords -> TransactionMessage.UnreadableRecords
                             else -> TransactionMessage.Failed
                         },
                     )
@@ -354,7 +353,6 @@ internal class TransactionDetailViewModel(
                     }
                     is FinanceResult.Failure -> when (result.error) {
                         FinanceError.NoChange -> Unit
-                        FinanceError.UnreadableRecords -> messenger.show(TransactionMessage.UnreadableRecords)
                         else -> messenger.show(TransactionMessage.Failed)
                     }
                 }

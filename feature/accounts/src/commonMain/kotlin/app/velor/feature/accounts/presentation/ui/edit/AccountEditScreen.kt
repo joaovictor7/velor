@@ -87,7 +87,6 @@ import app.velor.feature.accounts.resources.edit_kind
 import app.velor.feature.accounts.resources.edit_name_placeholder
 import app.velor.feature.accounts.resources.edit_opening_balance
 import app.velor.feature.accounts.resources.edit_statement_hint_day
-import app.velor.feature.accounts.resources.edit_statement_hint_legacy
 import app.velor.feature.accounts.resources.edit_statement_hint_none
 import app.velor.feature.accounts.resources.edit_statement_title
 import app.velor.feature.accounts.resources.edit_statement_turns_off
@@ -201,7 +200,7 @@ private fun EditOverlays(
             ClosingDayPicker(
                 selectedDay = form.statementClosingDay,
                 onSelect = { onExecuteIntent(AccountEditIntent.SelectClosingDay(it)) },
-                onClear = if (form.settleInstallments) {
+                onClear = if (form.statementClosingDay != null) {
                     { onExecuteIntent(AccountEditIntent.ClearStatement) }
                 } else {
                     null
@@ -341,19 +340,15 @@ private fun ManageActions(
 @Composable
 private fun StatementRow(form: AccountForm, onClick: () -> Unit) {
     val day = form.statementClosingDay
-    val value = when {
-        day != null -> stringResource(Res.string.edit_statement_value_day, day)
-        form.settleInstallments -> null
-        else -> stringResource(Res.string.edit_statement_value_none)
+    val value = if (day != null) {
+        stringResource(Res.string.edit_statement_value_day, day)
+    } else {
+        stringResource(Res.string.edit_statement_value_none)
     }
     ListRow(
         title = stringResource(Res.string.edit_statement_title),
         subtitle = stringResource(
-            when {
-                day != null -> Res.string.edit_statement_hint_day
-                form.settleInstallments -> Res.string.edit_statement_hint_legacy
-                else -> Res.string.edit_statement_hint_none
-            },
+            if (day != null) Res.string.edit_statement_hint_day else Res.string.edit_statement_hint_none,
         ),
         icon = DesignSystemRes.drawable.ic_invoice,
         onClick = onClick,
@@ -362,13 +357,11 @@ private fun StatementRow(form: AccountForm, onClick: () -> Unit) {
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs),
             ) {
-                if (value != null) {
-                    Text(
-                        text = value,
-                        variant = TextVariant.AmountSmall,
-                        color = if (day != null) VelorTheme.colors.ink else VelorTheme.colors.muted,
-                    )
-                }
+                Text(
+                    text = value,
+                    variant = TextVariant.AmountSmall,
+                    color = if (day != null) VelorTheme.colors.ink else VelorTheme.colors.muted,
+                )
                 Icon(
                     modifier = Modifier.size(VelorTheme.sizing.iconMd),
                     painter = painterResource(DesignSystemRes.drawable.ic_chevron_right),

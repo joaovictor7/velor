@@ -28,7 +28,7 @@ enum class OverduePayment { ON_ITS_DATE, TODAY }
  * fall back on the statement of its account leaves the statement (`autoSettle` off), so it really is pending; asking
  * for pending on one that is on the statement does exactly that. A paid occurrence of a recurring series dated before
  * its scheduled day (paid in advance) goes back to that day when marked as pending; it keeps its date when the series
- * cannot be read. Fails with [FinanceError.TransactionNotFound],
+ * is not found. Fails with [FinanceError.TransactionNotFound],
  * [FinanceError.NotEditableTransaction] for balance adjustments and [FinanceError.NoChange], writing nothing, when it
  * already has the asked state.
  * The result feeds [UndoSaveTransactionUseCase].

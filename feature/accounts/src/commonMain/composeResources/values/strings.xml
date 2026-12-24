@@ -16,7 +16,6 @@
     <string name="account_not_found">This account no longer exists.</string>
     <string name="account_balance_today">Balance today</string>
     <string name="account_forecast">Forecast %1$s</string>
-    <string name="account_installments_day1">installments settled on day 1</string>
     <string name="account_archived_badge">archived</string>
     <string name="account_outside_total">outside the total</string>
     <string name="account_launch">Add transaction</string>
@@ -59,7 +58,6 @@
     <string name="account_trend_down">Will fall %1$s until %2$s</string>
     <string name="account_weight_description">%1$s of the positive balance</string>
     <string name="account_weight_description_small">Under 1 percent of the positive balance</string>
-    <string name="account_badge_day1">installments day 1</string>
     <string name="edit_institution_other">Other bank</string>
     <string name="edit_institution_search_tile">Search</string>
     <string name="edit_institution_use_typed">Use "%1$s"</string>
@@ -67,7 +65,6 @@
     <string name="edit_statement_value_day">Day %1$d</string>
     <string name="edit_statement_value_none">No statement</string>
     <string name="edit_statement_hint_none">Optional, only for installments.</string>
-    <string name="edit_statement_hint_legacy">Optional. Today installments count on day 1.</string>
     <string name="edit_statement_hint_day">Only for installment purchases.</string>
     <string name="edit_statement_turns_on">When you save, this month's pending installments start to count as paid, on the statement. Recurring ones stay normal.</string>
     <string name="edit_statement_turns_off">When you save, the installments that were on the statement stay as paid and the next ones go back to being marked by hand.</string>

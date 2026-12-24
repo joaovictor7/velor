@@ -47,7 +47,7 @@ internal class AccountRepositoryImpl(
         val startedAt = Clock.System.now().toEpochMilliseconds()
         val me = request { client.http.get(ApiRoutes.ME).body<MeResponse>() }
         notices.confirmAlive(me.userId, startedAt)
-        me.consent?.let { sessionManager.updateConsent(me.userId, it) }
+        sessionManager.updateConsent(me.userId, me.consent)
         me.toDomain()
     }
 

@@ -27,7 +27,6 @@ internal class ParsedImport(
     val transactions: List<Parsed<FinancialTransaction>>,
     val tombstones: List<Parsed<Tombstone>>,
     val invalidIds: Map<ExchangeFile, Set<String>>,
-    val undeclaredNextStatement: Set<Int> = emptySet(),
 ) {
     override fun toString() =
         "ParsedImport(accounts=${accounts.size}, categories=${categories.size}, series=${series.size}, " +
@@ -35,10 +34,7 @@ internal class ParsedImport(
 }
 
 private sealed interface TransactionRow {
-    class Live(
-        val value: FinancialTransaction,
-        val nextStatementDeclared: Boolean = true,
-    ) : TransactionRow
+    class Live(val value: FinancialTransaction) : TransactionRow
 
     class Dead(val value: Tombstone) : TransactionRow
 }
@@ -122,8 +118,6 @@ internal fun parseImport(bytes: ByteArray, now: Instant, log: IssueLog): ParseRe
     val rows = read(ExchangeFile.TRANSACTIONS, ::transactionOf)
     val transactions = rows.mapNotNull { row -> (row.value as? TransactionRow.Live)?.let { Parsed(row.row, it.value) } }
     val tombstones = rows.mapNotNull { row -> (row.value as? TransactionRow.Dead)?.let { Parsed(row.row, it.value) } }
-    val undeclared = rows.filter { (it.value as? TransactionRow.Live)?.nextStatementDeclared == false }
-        .map { it.row }.toSet()
     if (fileFailed) return ParseResult(null, zip.ignoredEntries, ignoredColumns)
     val systemKeys = HashSet<String>()
     val clean = categories.filter { parsed ->
@@ -139,7 +133,7 @@ internal fun parseImport(bytes: ByteArray, now: Instant, log: IssueLog): ParseRe
         }
     }
     return ParseResult(
-        ParsedImport(accounts, clean, series, transactions, tombstones, invalid, undeclared),
+        ParsedImport(accounts, clean, series, transactions, tombstones, invalid),
         zip.ignoredEntries,
         ignoredColumns,
     )
@@ -199,7 +193,7 @@ private fun readTable(file: ExchangeFile, bytes: ByteArray, log: IssueLog): Tabl
     val index = HashMap<String, Int>()
     var duplicated = false
     names.forEachIndexed { position, name ->
-        if (name in file.readableColumns) {
+        if (name in file.columns) {
             if (name in index) {
                 duplicated = true
                 log.add(ImportIssue(file, 1, name, ImportIssueReason.DuplicateColumn))
@@ -208,7 +202,7 @@ private fun readTable(file: ExchangeFile, bytes: ByteArray, log: IssueLog): Tabl
         }
     }
     if (duplicated) return null
-    val ignored = names.count { it.isNotEmpty() && it !in file.readableColumns }
+    val ignored = names.count { it.isNotEmpty() && it !in file.columns }
     return Table(index, names.size, records.drop(1), ignored)
 }
 
@@ -266,7 +260,6 @@ private class Cells(
     }
 
     fun closingDay(column: String): Int? {
-        if (column !in index) return null
         val value = raw(column).trim()
         if (value.isEmpty()) return null
         val day = value.toIntOrNull()
@@ -275,7 +268,6 @@ private class Cells(
     }
 
     fun iconKey(column: String): String? {
-        if (column !in index) return null
         val value = unprotectFormula(raw(column)).trim()
         if (value.isEmpty()) return null
         if (!value.isValidIconKey()) fail(column, ImportIssueReason.InvalidText)
@@ -315,7 +307,6 @@ private class Cells(
     }
 
     fun counterAmount(column: String): Long? {
-        if (column !in index) return null
         val value = long(column, required = false) ?: return null
         when {
             value <= 0L -> fail(column, ImportIssueReason.InvalidCounterAmount)
@@ -323,19 +314,6 @@ private class Cells(
             else -> return value
         }
         return null
-    }
-
-    fun optionalBool(column: String): Boolean? {
-        if (column !in index) return null
-        return when (raw(column).trim().lowercase()) {
-            "" -> null
-            "true", "1", "sim", "verdadeiro", "yes" -> true
-            "false", "0", "nao", "não", "falso", "no" -> false
-            else -> {
-                fail(column, ImportIssueReason.InvalidBoolean)
-                null
-            }
-        }
     }
 
     fun int(column: String, required: Boolean = true): Int? {
@@ -431,9 +409,6 @@ private class Cells(
         return found
     }
 
-    fun settled(): Boolean? =
-        if ("settled" in index) bool("settled") else date("settled_on", required = false) != null
-
     fun has(column: String) = raw(column).isNotBlank()
 
     fun rule(error: FinanceError) = fail(null, ImportIssueReason.BrokenRule, rule = error)
@@ -481,7 +456,7 @@ private fun accountOf(c: Cells): FinancialAccount? {
         c.fail("settle_installments_from", ImportIssueReason.SettlementNotAllowed)
         return null
     }
-    if (closingDay != null && settle == null) {
+    if ((closingDay == null) != (settle == null)) {
         c.fail("statement_closing_day", ImportIssueReason.InvalidClosingDay)
         return null
     }
@@ -528,13 +503,13 @@ private fun seriesOf(c: Cells): TransactionSeries? {
     val day = c.int("day_of_month")
     val created = c.instant("created_at")
     val updated = c.instant("updated_at")
-    val autoSettle = c.optionalBool("auto_settle")
+    val autoSettle = c.bool("auto_settle")
     if (!c.ok) return null
     val series = TransactionSeries(
         id = id!!, kind = kind!!, description = description, accountId = account!!, categoryId = category!!,
         excludedFromTotals = excluded!!, amountCents = amount!!, currency = currency!!, installments = installments,
         startDate = start!!, endDate = end, dayOfMonth = day!!, createdAt = created!!, updatedAt = updated!!,
-        autoSettle = autoSettle ?: true,
+        autoSettle = autoSettle!!,
     )
     return series.validated().orFail(c)
 }
@@ -554,7 +529,7 @@ private fun transactionOf(c: Cells): TransactionRow? {
     val type = c.choice("type", TransactionType.entries)
     val amount = c.amount("amount_cents")
     val date = c.date("date")
-    val settled = c.settled()
+    val settled = c.bool("settled")
     val account = c.id("account_id")
     val counter = c.id("counter_account_id", required = false)
     val category = c.id("category_id", required = false)
@@ -568,7 +543,7 @@ private fun transactionOf(c: Cells): TransactionRow? {
     val created = c.instant("created_at")
     val updated = c.instant("updated_at")
     val counterAmount = c.counterAmount("counter_amount_cents")
-    val nextStatement = c.optionalBool("on_next_statement")
+    val nextStatement = if (installment != null || c.has("on_next_statement")) c.bool("on_next_statement") else null
     if (!c.ok) return null
     if (nextStatement == true && installment == null) {
         c.fail("on_next_statement", ImportIssueReason.UnexpectedNextStatement)
@@ -586,8 +561,7 @@ private fun transactionOf(c: Cells): TransactionRow? {
         occurrenceMonth = month, autoSettle = autoSettle!!, onNextStatement = nextStatement == true,
         createdAt = created!!, updatedAt = updated!!,
     )
-    val declared = nextStatement != null || installment == null
-    return transaction.validated().orFail(c)?.let { TransactionRow.Live(it, declared) }
+    return transaction.validated().orFail(c)?.let { TransactionRow.Live(it) }
 }
 
 private fun <T> FinanceResult<T>.orFail(c: Cells): T? = when (this) {

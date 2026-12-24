@@ -35,35 +35,17 @@ class ExchangeIconTest {
     }
 
     @Test
-    fun anOlderBackupWithoutTheColumnOpensAndKeepsTheStoredIcon() = runTest {
-        val source = usedDevice()
-        val withoutColumn = editFile(source.exportData().bytes, ExchangeFile.CATEGORIES) { rows ->
-            rows.map { it.dropLast(1) }
-        }
-        val device = usedDevice().also { it.setIcon("cat-hobby", "pet") }
-
-        val preview = device.prepare().invoke(withoutColumn)
-        assertEquals(0, preview.issueTotal, preview.issues.toString())
-        assertEquals(0, preview.summary.categories.updated)
-        device.importZip(withoutColumn)
-
-        assertEquals("pet", device.categories.getValue("cat-hobby").value.icon)
-    }
-
-    @Test
-    fun aNewerFileWithoutTheIconStillKeepsTheStoredIcon() = runTest {
+    fun aNewerFileWithAnEmptyIconRemovesTheStoredOne() = runTest {
         val source = usedDevice()
         val newer = editFile(source.exportData().bytes, ExchangeFile.CATEGORIES) { rows ->
-            val renamed = rows.setCell(rows.indexOfFirst { it[1] == "cat-hobby" }, "name", "Hobby novo")
-            renamed.setCell(rows.indexOfFirst { it[1] == "cat-hobby" }, "updated_at", "2026-12-18T10:00:00.000Z")
+            val row = rows.indexOfFirst { it[1] == "cat-hobby" }
+            rows.setCell(row, "updated_at", "2026-12-18T10:00:00.000Z")
         }
         val device = usedDevice().also { it.setIcon("cat-hobby", "pet") }
 
         device.importZip(newer)
 
-        val stored = device.categories.getValue("cat-hobby").value
-        assertEquals("Hobby novo", stored.name)
-        assertEquals("pet", stored.icon)
+        assertNull(device.categories.getValue("cat-hobby").value.icon)
     }
 
     @Test

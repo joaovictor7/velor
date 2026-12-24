@@ -8,8 +8,6 @@ import app.velor.core.data.background.BackgroundWorker
 import app.velor.core.data.background.KmpBackgroundScheduler
 import app.velor.core.data.database.AnalyticUserDatabaseFailureReporter
 import app.velor.core.data.database.FinanceStorageImpl
-import app.velor.core.data.database.AnalyticUnreadRecordsReporter
-import app.velor.core.data.database.UnreadRecordsReporter
 import app.velor.core.data.database.UserDatabaseFailureReporter
 import app.velor.core.data.database.UserDatabaseGateway
 import app.velor.core.data.database.UserDataEraserImpl
@@ -90,7 +88,6 @@ internal val coreDataMobileModule = module {
         KmpBackgroundScheduler(::platformTaskScheduler)
     }
     single<UserDatabaseFailureReporter> { AnalyticUserDatabaseFailureReporter(get()) }
-    single<UnreadRecordsReporter> { AnalyticUnreadRecordsReporter(get()) }
     single { UserDatabaseProvider(get(), get(), get<UserDatabaseGateway<VelorDatabase>>(), get()) }
 
     single { FinanceStorageAvailability { true } }

@@ -4,8 +4,6 @@ import app.velor.core.data.database.UserDatabaseProvider
 import app.velor.core.data.database.observe
 import app.velor.core.data.database.use
 import app.velor.core.data.mapper.toDomain
-import app.velor.core.data.mapper.readableOrNull
-import app.velor.core.data.mapper.readableOrSkipped
 import app.velor.core.data.mapper.toEntity
 import app.velor.core.database.SeriesChange
 import app.velor.core.database.VelorDatabase
@@ -28,11 +26,11 @@ internal class TransactionSeriesRepositoryImpl(
 
     override fun observeAll(): Flow<List<TransactionSeries>> =
         databases.observe { db ->
-            db.transactionSeriesDao().observeAll().map { list -> list.readableOrSkipped { it.toDomain() } }
+            db.transactionSeriesDao().observeAll().map { list -> list.map { it.toDomain() } }
         }
 
     override suspend fun get(id: String): TransactionSeries? =
-        databases.use { db -> db.transactionSeriesDao().get(id).readableOrNull { it.toDomain() } }
+        databases.use { db -> db.transactionSeriesDao().get(id)?.toDomain() }
 
     override suspend fun completeMonthly(
         missingFor: (series: TransactionSeries, existingMonths: Set<YearMonth>) -> List<FinancialTransaction>,
@@ -40,10 +38,8 @@ internal class TransactionSeriesRepositoryImpl(
         lock.withLock {
             databases.use { db ->
                 db.completeMonthlyOccurrences { series, months ->
-                    val readable = months.mapNotNullTo(HashSet()) { runCatching { YearMonth.parse(it) }.getOrNull() }
-                    listOf(series).readableOrSkipped { it.toDomain() }
-                        .flatMap { domain -> missingFor(domain, readable) }
-                        .map { it.toEntity() }
+                    val existing = months.mapTo(HashSet()) { YearMonth.parse(it) }
+                    missingFor(series.toDomain(), existing).map { it.toEntity() }
                 }
             }
         }

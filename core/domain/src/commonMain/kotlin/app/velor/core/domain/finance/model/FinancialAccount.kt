@@ -38,6 +38,7 @@ data class FinancialAccount(
                 settleInstallmentsFrom != null && settleInstallmentsFrom.day != 1 -> FinanceError.InvalidSettleFrom
                 statementClosingDay != null && statementClosingDay !in 1..FinanceLimits.MAX_DAY_OF_MONTH ->
                     FinanceError.InvalidStatementClosingDay
+                (settleInstallmentsFrom == null) != (statementClosingDay == null) -> FinanceError.InvalidSettleFrom
                 normalized.institutionIspb?.isIspb() == false -> FinanceError.InvalidInstitution
                 else -> null
             }

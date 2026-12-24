@@ -26,7 +26,7 @@ interface SyncLocalStore {
 
     /**
      * At most [limit] rows with a change not yet sent, deleted ones included, in dependency order. Rows with an id in
-     * [skip] and rows that cannot be read are left out and never count against the limit or hold back a later table.
+     * [skip] are left out and never count against the limit or hold back a later table.
      */
     suspend fun readPending(limit: Int, skip: Set<String> = emptySet()): PendingBatch
 

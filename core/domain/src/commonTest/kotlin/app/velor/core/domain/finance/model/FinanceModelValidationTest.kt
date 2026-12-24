@@ -140,7 +140,7 @@ class FinanceModelValidationTest : BaseTest() {
             FinanceError.InvalidSettleFrom,
             account().copy(settleInstallmentsFrom = LocalDate(2026, 6, 2)).validated().errorOrNull(),
         )
-        assertNotNull(account().copy(settleInstallmentsFrom = LocalDate(2026, 6, 1)).validated().getOrNull())
+        assertNotNull(account(settleInstallmentsFrom = LocalDate(2026, 6, 1)).validated().getOrNull())
     }
 
     @Test

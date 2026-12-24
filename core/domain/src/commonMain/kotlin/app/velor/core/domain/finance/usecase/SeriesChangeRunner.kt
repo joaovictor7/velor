@@ -44,7 +44,6 @@ internal class SeriesChangeRunner(
         val target = transactions.get(targetId) ?: return FinanceError.TransactionNotFound.failure()
         val seriesId = target.seriesId ?: return FinanceError.NotEditableTransaction.failure()
         val stored = series.get(seriesId) ?: return FinanceError.TransactionNotFound.failure()
-        if (transactions.hasUnreadableInSeries(seriesId)) return FinanceError.UnreadableRecords.failure()
         val members = transactions.getBySeries(seriesId)
         val context = SeriesChangeContext(
             target = target,

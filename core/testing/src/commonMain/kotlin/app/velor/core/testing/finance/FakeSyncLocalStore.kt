@@ -63,10 +63,10 @@ class FakeSyncLocalStore(var userId: String = "user-1") : SyncLocalStore {
         }
 
         internal fun pending(skip: Set<String>) = rows.entries
-            .filter { (id, row) -> row.pending > 0 && id !in skip && id !in unreadable }
+            .filter { (id, row) -> row.pending > 0 && id !in skip }
             .map { it.value.toRecord() }
 
-        internal fun records(ids: Set<String>) = rows.filterKeys { it in ids && it !in unreadable }
+        internal fun records(ids: Set<String>) = rows.filterKeys { it in ids }
             .values.map { it.toRecord() }
 
         internal fun confirm(sent: List<SentRow>) = sent.count { row ->
@@ -92,7 +92,6 @@ class FakeSyncLocalStore(var userId: String = "user-1") : SyncLocalStore {
     val series = Table<TransactionSeries> { it.id }
     val transactions = Table<FinancialTransaction> { it.id }
 
-    val unreadable = mutableSetOf<String>()
     var unavailable = false
     var failApplyFromServer = false
     private var cursor: String? = null
@@ -114,7 +113,7 @@ class FakeSyncLocalStore(var userId: String = "user-1") : SyncLocalStore {
         val accs = accounts.pending(skip).take(left).also { left -= it.size }
         val ser = series.pending(skip).take(left).also { left -= it.size }
         val trs = transactions.pending(skip).take(left)
-        return PendingBatch(cats, accs, ser, trs, unreadRecords = unreadable.size)
+        return PendingBatch(cats, accs, ser, trs)
     }
 
     override fun observePendingCount(): Flow<Int> = flow { emit(pendingCount) }
@@ -159,8 +158,6 @@ class FakeSyncLocalStore(var userId: String = "user-1") : SyncLocalStore {
             accounts = accounts.records(ids.accounts),
             series = series.records(ids.series),
             transactions = transactions.records(ids.transactions),
-            unreadRecords = unreadable.count { it in requested },
-            unreadIds = unreadable.filterTo(HashSet()) { it in requested },
         )
         val decision = decide(snapshot)
         val writes = decision.writes

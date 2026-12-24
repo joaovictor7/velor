@@ -29,9 +29,6 @@ class ExchangeAutoSettleTest {
 
     private fun MemoryStore.automatic() = series.getValue("ser-tv").value.autoSettle
 
-    private suspend fun withoutColumn(store: MemoryStore) =
-        editFile(store.exportData().bytes, ExchangeFile.SERIES) { rows -> rows.map { it.dropLast(1) } }
-
     @Test
     fun theChoiceIsWrittenLastAndRoundTrips() = runTest {
         val zip = usedDevice(automatic = false, parcelsOff = listOf(0, 1, 2)).exportData().bytes
@@ -45,13 +42,6 @@ class ExchangeAutoSettleTest {
     @Test
     fun aDeclaredAutomaticPurchaseStaysSoWithEveryInstallmentOffTheStatement() = runTest {
         val zip = usedDevice(parcelsOff = listOf(0, 1, 2)).exportData().bytes
-
-        assertTrue(importIntoNewDevice(zip).automatic())
-    }
-
-    @Test
-    fun aFileWithoutTheColumnIsAutomatic() = runTest {
-        val zip = withoutColumn(usedDevice(automatic = false, parcelsOff = listOf(0, 1, 2)))
 
         assertTrue(importIntoNewDevice(zip).automatic())
     }

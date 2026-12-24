@@ -13,7 +13,6 @@ internal data class AccountForm(
     val balanceMagnitudeCents: Long = 0L,
     val balanceNegative: Boolean = false,
     val includeInTotal: Boolean = true,
-    val settleInstallments: Boolean = false,
     val statementClosingDay: Int? = null,
     val institutionIspb: String? = null,
 )
@@ -73,13 +72,14 @@ internal data class AccountEditUiState(
 
     val offersTypedName get() = institutionResults.isEmpty() && typedInstitutionName.isNotEmpty()
 
-    val showSettleInstallments get() = form.kind.allowsInstallmentSettlement || form.settleInstallments
+    val showSettleInstallments get() = form.kind.allowsInstallmentSettlement || form.statementClosingDay != null
 
-    val settleWillTurnOff get() = form.settleInstallments && !form.kind.allowsInstallmentSettlement
+    val settleWillTurnOff get() = form.statementClosingDay != null && !form.kind.allowsInstallmentSettlement
 
     val statementTurnsOn
-        get() = !isNew && form.settleInstallments && !initialForm.settleInstallments &&
+        get() = !isNew && form.statementClosingDay != null && initialForm.statementClosingDay == null &&
             form.kind.allowsInstallmentSettlement
 
-    val statementTurnsOff get() = !isNew && initialForm.settleInstallments && !form.settleInstallments
+    val statementTurnsOff
+        get() = !isNew && initialForm.statementClosingDay != null && form.statementClosingDay == null
 }

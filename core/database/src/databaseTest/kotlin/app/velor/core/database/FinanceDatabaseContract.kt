@@ -5,6 +5,7 @@ import app.velor.core.database.entity.CategoryEntity
 import app.velor.core.database.entity.SyncStateEntity
 import app.velor.core.database.entity.TransactionEntity
 import app.velor.core.database.entity.TransactionSeriesEntity
+import androidx.room3.useReaderConnection
 import androidx.room3.useWriterConnection
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -55,6 +56,27 @@ abstract class FinanceDatabaseContract {
         opened.forEach { it.close() }
         opened.clear()
         deleteFiles(userIds.toList())
+    }
+
+    @Test
+    fun aNewFileHasOnlyTheIndexesOfThePortQueries() = runTest {
+        val user = "user-indexes"
+        val names = database(user).useReaderConnection { connection ->
+            val sql = "SELECT name FROM sqlite_master WHERE type = 'index' AND name LIKE 'index_%'"
+            connection.usePrepared(sql) { statement ->
+                buildSet { while (statement.step()) add(statement.getText(0)) }
+            }
+        }
+
+        assertEquals(
+            setOf(
+                "index_transactions_account_id_date",
+                "index_transactions_counter_account_id_date",
+                "index_transactions_series_id",
+            ),
+            names,
+        )
+        finish(user)
     }
 
     @Test
@@ -798,7 +820,7 @@ abstract class FinanceDatabaseContract {
 
         db.syncStateDao().recordFailure(at = 1_000, code = "NETWORK")
         assertEquals(
-            SyncStateEntity(lastAttemptAt = 1_000, lastError = "NETWORK", schemaVersion = DATABASE_VERSION),
+            SyncStateEntity(lastAttemptAt = 1_000, lastError = "NETWORK"),
             db.syncStateDao().find(),
         )
         db.syncStateDao().recordSuccess(at = 2_000)

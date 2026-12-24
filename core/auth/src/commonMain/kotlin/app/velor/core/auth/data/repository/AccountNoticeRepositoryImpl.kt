@@ -94,7 +94,7 @@ internal class AccountNoticeRepositoryImpl(
     }
 
     private suspend fun read(): Stored = runSafely("read", Stored()) {
-        store.get()?.let { json.decodeFromString(Stored.serializer(), it).withLegacyDeletion() } ?: Stored()
+        store.get()?.let { json.decodeFromString(Stored.serializer(), it) } ?: Stored()
     }
 
     private suspend fun <T> runSafely(operation: String, fallback: T, block: suspend () -> T): T = try {
@@ -115,9 +115,6 @@ internal class AccountNoticeRepositoryImpl(
         val passwordMaybeChanged: Boolean = false,
         val accountGone: Boolean = false,
         val deletions: Map<String, StoredDeletion> = emptyMap(),
-        val deletionUserId: String? = null,
-        val deletionStage: String? = null,
-        val deletionEndedAtMillis: Long? = null,
     ) {
         fun withoutPending() = copy(pendingUserId = null, pendingEmail = null, pendingAtMillis = null)
 
@@ -127,17 +124,6 @@ internal class AccountNoticeRepositoryImpl(
             val confirmed = deletions[userId]?.stage == DeletionStage.Confirmed.name
             if (confirmed && stage != DeletionStage.Confirmed) return this
             return copy(deletions = deletions + (userId to StoredDeletion(stage.name, endedAtMillis)))
-        }
-
-        fun withLegacyDeletion(): Stored {
-            if (deletionUserId == null) return this
-            val legacy = StoredDeletion(deletionStage.orEmpty(), deletionEndedAtMillis)
-            return copy(
-                deletions = if (deletionStage == null) deletions else mapOf(deletionUserId to legacy) + deletions,
-                deletionUserId = null,
-                deletionStage = null,
-                deletionEndedAtMillis = null,
-            )
         }
 
         fun toDomain(nowMillis: Long): AccountNotices {

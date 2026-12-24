@@ -38,9 +38,9 @@ fun planInstallmentStart(
     today: LocalDate,
     afterClosing: Boolean?,
     settled: Boolean,
-    autoSettle: Boolean = true,
+    autoSettle: Boolean,
 ): InstallmentStart {
-    val defaultOnStatement = firstInstallmentOnStatementByDefault(closingDay, purchase)
+    val defaultOnStatement = closingDay == null || purchaseEntersStatementOfItsMonth(closingDay, purchase)
     val landsInOwnMonth = firstInstallmentLandsOnStatement(settleFrom, purchase, afterClosing = false)
     val landsNextMonth = firstInstallmentLandsOnStatement(settleFrom, purchase, afterClosing = true)
     val offersStatementChoice = landsInOwnMonth || (!defaultOnStatement && landsNextMonth)

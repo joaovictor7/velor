@@ -237,7 +237,6 @@ internal class HomeViewModel(
             status = HomeStatus.Ready,
             today = ledger.today,
             hasAccounts = activeAccounts.isNotEmpty(),
-            hasUnreadRecords = ledger.unreadRecords > 0,
             currencyCode = principal,
             noPrincipalAccounts = activeAccounts.isNotEmpty() &&
                 activeAccounts.none { it.currency == principal } &&

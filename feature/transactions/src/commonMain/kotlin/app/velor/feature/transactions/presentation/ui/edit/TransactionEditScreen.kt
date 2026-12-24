@@ -57,7 +57,6 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import app.velor.core.designsystem.component.textfield.capitalizeFirstLetter
 import app.velor.core.designsystem.component.textfield.textLimit
 import app.velor.core.designsystem.resources.ic_close
-import app.velor.core.designsystem.resources.toast_unreadable_records
 import app.velor.core.designsystem.theme.VelorTheme
 import app.velor.core.domain.finance.model.AmountInput
 import app.velor.core.domain.finance.model.CategoryFlow
@@ -488,7 +487,6 @@ private fun EntryBody(
                         SaveIssue.FutureSettlement -> Res.string.tx_error_future_settlement
                         SaveIssue.NothingPending -> Res.string.tx_error_nothing_pending
                         SaveIssue.AmountTooLarge -> Res.string.tx_error_amount_too_large
-                        SaveIssue.UnreadableRecords -> DesignSystemRes.string.toast_unreadable_records
                         null -> Res.string.tx_error_generic
                     },
                 ),

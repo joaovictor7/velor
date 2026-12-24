@@ -26,7 +26,6 @@ internal suspend fun openUserDatabaseIn(directory: String, userId: String): Data
     openChecked {
         ensureProtectedDirectory(directory)
         Room.databaseBuilder<VelorDatabase>(name = "$directory/${databaseFileName(userId)}")
-            .addMigrations(*ALL_MIGRATIONS)
             .setDriver(BundledSQLiteDriver())
             .setQueryCoroutineContext(Dispatchers.IO)
             .build()
