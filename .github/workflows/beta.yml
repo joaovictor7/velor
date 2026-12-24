@@ -9,7 +9,7 @@ on:
         options: [android, ios, both]
         default: android
       notes:
-        description: Release notes (Android); defaults to the title of the last commit
+        description: Release notes (Android); empty builds them from the pull requests since the last delivery
         type: string
         required: false
 
@@ -48,10 +48,34 @@ jobs:
           echo "android=$android" >> "$GITHUB_OUTPUT"
           echo "ios=$ios" >> "$GITHUB_OUTPUT"
 
-  android:
-    name: Android to Google Play internal testing
+  notes:
+    name: Release notes
     needs: plan
     if: needs.plan.outputs.android == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: read
+    outputs:
+      text: ${{ steps.notes.outputs.text }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Build release notes
+        id: notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NOTES_OVERRIDE: ${{ inputs.notes }}
+        run: python3 .github/scripts/release-notes.py beta
+
+  android:
+    # release-notes.py finds the last delivery by this job name.
+    name: Android to Google Play internal testing
+    needs: [plan, notes]
+    if: ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.android == 'true' }}
     runs-on: ubuntu-latest
     environment: beta
     timeout-minutes: 45
@@ -89,11 +113,9 @@ jobs:
           VELOR_LEGAL_TERMS_VERSION_PROD: ${{ vars.VELOR_LEGAL_TERMS_VERSION_PROD }}
           VELOR_LEGAL_PRIVACY_URL_PROD: ${{ vars.VELOR_LEGAL_PRIVACY_URL_PROD }}
           VELOR_LEGAL_PRIVACY_VERSION_PROD: ${{ vars.VELOR_LEGAL_PRIVACY_VERSION_PROD }}
-          RELEASE_NOTES: ${{ inputs.notes }}
+          RELEASE_NOTES: ${{ needs.notes.outputs.text }}
           PACKAGES_READ_TOKEN: ${{ secrets.PACKAGES_READ_TOKEN }}
-        run: |
-          export RELEASE_NOTES="${RELEASE_NOTES:-$(git log -1 --format=%s)}"
-          bundle exec fastlane android beta
+        run: bundle exec fastlane android beta
 
   ios:
     name: iOS to TestFlight
@@ -142,7 +164,7 @@ jobs:
 
   report:
     name: Delivery report
-    needs: [plan, android, ios]
+    needs: [plan, notes, android, ios]
     if: always() && needs.plan.result == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -162,6 +184,7 @@ jobs:
           IOS_RESULT: ${{ needs.ios.result }}
           IOS_VERSION: ${{ needs.ios.outputs.version-name }}
           IOS_CODE: ${{ needs.ios.outputs.version-code }}
+          NOTES: ${{ needs.notes.outputs.text }}
         run: |
           marker="<!-- velor-delivery:$GITHUB_RUN_ID -->"
           row() {
@@ -181,6 +204,9 @@ jobs:
             fi
             if [[ "$IOS_REQUESTED" == "true" ]]; then
               row iOS "$IOS_RESULT" "$IOS_VERSION" "$IOS_CODE"
+            fi
+            if [[ -n "$NOTES" ]]; then
+              printf '\nRelease notes (Android):\n\n~~~~text\n%s\n~~~~\n' "$NOTES"
             fi
             echo
             echo "[Workflow run]($RUN_URL)"

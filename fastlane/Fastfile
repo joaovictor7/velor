@@ -39,6 +39,13 @@ def env_or_nil(name)
   value.empty? ? nil : value
 end
 
+def delivery_notes
+  file = env_or_nil("RELEASE_NOTES_FILE")
+  notes = file ? File.read(file, encoding: "UTF-8") : ENV["RELEASE_NOTES"].to_s.dup.force_encoding("UTF-8")
+  notes = notes.strip
+  notes.empty? ? nil : notes
+end
+
 def gradle_version_properties
   properties = {}
   properties["velor.versionName"] = env_or_nil("VELOR_VERSION_NAME")
@@ -117,14 +124,19 @@ platform :android do
 
   desc "Production AAB to the Google Play internal testing track"
   lane :beta do
-    publish_to_play(track: "internal", release_notes: env_or_nil("RELEASE_NOTES"))
+    publish_to_play(track: "internal", release_notes: delivery_notes)
   end
 
   desc "Production AAB to Google Play (options: track, rollout)"
   lane :release do |options|
     track = options[:track] || env_or_nil("PLAY_TRACK") || "internal"
     rollout = options[:rollout] || env_or_nil("PLAY_ROLLOUT")
-    publish_to_play(track: track, rollout: rollout&.to_s, require_legal_urls: true)
+    publish_to_play(
+      track: track,
+      rollout: rollout&.to_s,
+      release_notes: delivery_notes,
+      require_legal_urls: true
+    )
   end
 end
 
