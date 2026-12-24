@@ -22,6 +22,9 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import app.velor.core.designsystem.component.button.enums.ButtonSize
 import app.velor.core.designsystem.component.button.enums.ButtonVariant
@@ -43,6 +46,7 @@ private val iconSize = VelorTheme.sizing.iconMd
 private val loadingIndicatorSize = VelorTheme.sizing.iconMd
 private val loadingIndicatorStroke = VelorTheme.stroke.regular
 
+/** [spokenText] replaces [text] for a screen reader, so that the button has a single name. */
 @Composable
 fun Button(
     modifier: Modifier = Modifier,
@@ -53,6 +57,7 @@ fun Button(
     loading: Boolean = false,
     icon: DrawableResource? = null,
     flow: FlowType? = null,
+    spokenText: String? = null,
     onClick: () -> Unit,
 ) {
     val colors = VelorTheme.colors
@@ -116,11 +121,13 @@ fun Button(
             .clip(shape)
             .pointerInteraction(shape = shape, hoverColor = hover, enabled = enabled && !loading)
             .clickable(enabled = enabled && !loading, role = Role.Button, onClick = onClick)
+            .then(if (spokenText != null) Modifier.semantics { contentDescription = spokenText } else Modifier)
             .padding(horizontal = size.horizontalPadding),
         contentAlignment = Alignment.Center,
     ) {
+        val contentModifier = Modifier.alpha(if (loading) 0f else 1f)
         Row(
-            modifier = Modifier.alpha(if (loading) 0f else 1f),
+            modifier = if (spokenText != null) contentModifier.clearAndSetSemantics { } else contentModifier,
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs),
         ) {

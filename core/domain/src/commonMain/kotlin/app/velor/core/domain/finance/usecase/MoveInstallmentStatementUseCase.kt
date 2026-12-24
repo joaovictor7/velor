@@ -17,7 +17,8 @@ import app.velor.core.domain.finance.rule.planStatementMove
  * [FinanceError.NotEditableTransaction] for one that is not part of a series, [FinanceError.InvalidSeriesLink] for a
  * series that is not installments, [FinanceError.StatementNotEnabled] for an account that does not settle installments
  * on a statement (turning the mark on) and [FinanceError.StatementMoveBlocked] when the target already has the wanted
- * state or the move would leave it in the statement of the previous installment.
+ * state, the move would count it before the statement of the account is valid or would leave it in the statement of the
+ * previous installment.
  */
 class MoveInstallmentStatementUseCase(
     series: TransactionSeriesRepository,

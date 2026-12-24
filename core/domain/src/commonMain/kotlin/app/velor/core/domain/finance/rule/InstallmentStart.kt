@@ -41,8 +41,8 @@ fun planInstallmentStart(
     val landsNextMonth = firstInstallmentLandsOnStatement(settleFrom, purchase, afterClosing = true)
     val offersStatementChoice = landsInOwnMonth || (!defaultOnStatement && landsNextMonth)
     val onNextStatement = (afterClosing ?: !defaultOnStatement) && landsNextMonth
-    val countingDate = if (onNextStatement) countingMonth(purchase, onNextStatement = true).firstDay else purchase
-    val onStatement = settlesInstallmentOn(settleFrom, countingDate, today.yearMonth)
+    val month = countingMonth(purchase, onNextStatement)
+    val onStatement = settlesInstallmentOn(settleFrom, month, today.yearMonth)
     val firstMonthHasNoStatement = offersStatementChoice && !onNextStatement && !landsInOwnMonth
     val canPayAhead = !onStatement && (purchase > today || (offersStatementChoice && onNextStatement))
     val outcome = when {

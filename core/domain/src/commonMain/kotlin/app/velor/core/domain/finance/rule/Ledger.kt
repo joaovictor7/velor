@@ -33,14 +33,11 @@ fun List<CurrencyAmount>.splitByPrincipal(principal: String) =
 data class CurrencyTotal(val currency: String, val balanceCents: Long, val forecastCents: Long)
 
 /**
- * An installment counting on [date] is settled by an account with the option on since [settleFrom], up to
+ * An installment counting in [month] is settled by an account with the option on since [settleFrom], up to
  * [currentMonth].
  */
-fun settlesInstallmentOn(settleFrom: LocalDate?, date: LocalDate, currentMonth: YearMonth): Boolean {
-    if (settleFrom == null) return false
-    val month = date.yearMonth
-    return month >= settleFrom.yearMonth && month <= currentMonth
-}
+fun settlesInstallmentOn(settleFrom: LocalDate?, month: YearMonth, currentMonth: YearMonth): Boolean =
+    settleFrom != null && month >= settleFrom.yearMonth && month <= currentMonth
 
 /** The one rule for "on the statement": an installment that follows the option of [account] up to [currentMonth]. */
 internal fun isOnStatement(
@@ -48,7 +45,7 @@ internal fun isOnStatement(
     account: FinancialAccount?,
     currentMonth: YearMonth,
 ): Boolean = transaction.isInstallment && transaction.autoSettle &&
-    settlesInstallmentOn(account?.settleInstallmentsFrom, transaction.countingDate, currentMonth)
+    settlesInstallmentOn(account?.settleInstallmentsFrom, transaction.countingMonth, currentMonth)
 
 /**
  * Pure view over [accounts] and [transactions] as of [today]. For balances, [transactions] must hold every

@@ -14,11 +14,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.onClick
-import androidx.compose.ui.semantics.role
 import app.velor.core.designsystem.component.button.Button
 import app.velor.core.designsystem.component.button.enums.ButtonSize
 import app.velor.core.designsystem.component.button.enums.ButtonVariant
@@ -133,6 +128,7 @@ private fun SecondOptionField(
         uiState.canRepeat -> RepeatField(modifier = modifier, uiState = uiState, onClick = onOpenOptions)
         uiState.form.type == TransactionType.TRANSFER -> SwapButton(
             modifier = modifier,
+            enabled = !uiState.saving,
             onSwap = { onExecuteIntent(TransactionEditIntent.SwapAccounts) },
         )
         else -> CheckField(
@@ -184,21 +180,15 @@ private fun RepeatField(modifier: Modifier, uiState: TransactionEditUiState, onC
 }
 
 @Composable
-private fun SwapButton(modifier: Modifier, onSwap: () -> Unit) {
-    val swapLabel = stringResource(Res.string.tx_account_swap)
+private fun SwapButton(modifier: Modifier, enabled: Boolean, onSwap: () -> Unit) {
     Button(
-        modifier = modifier.clearAndSetSemantics {
-            contentDescription = swapLabel
-            role = Role.Button
-            onClick {
-                onSwap()
-                true
-            }
-        },
+        modifier = modifier,
         text = stringResource(Res.string.tx_account_swap_short),
         variant = ButtonVariant.Secondary,
         size = ButtonSize.Medium,
+        enabled = enabled,
         icon = DesignSystemRes.drawable.ic_transfer,
+        spokenText = stringResource(Res.string.tx_account_swap),
         onClick = onSwap,
     )
 }

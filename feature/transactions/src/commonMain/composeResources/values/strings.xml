@@ -142,7 +142,7 @@
     <string name="tx_on_statement_none">No statement in %1$s</string>
     <string name="tx_more_options">More options</string>
     <string name="tx_option_change">Change</string>
-    <string name="tx_out_of_calc">Outside the calculations</string>
+    <string name="tx_out_of_calc">Not in totals</string>
     <string name="tx_out_of_calc_text">Only counts in the balance</string>
     <string name="tx_message_installments_saved">Installments saved</string>
     <string name="tx_message_monthly_saved">Monthly entry saved</string>

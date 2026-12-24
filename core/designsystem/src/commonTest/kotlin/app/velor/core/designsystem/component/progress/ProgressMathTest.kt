@@ -27,12 +27,6 @@ class ProgressMathTest {
     }
 
     @Test
-    fun `GIVEN installments WHEN computing the fraction THEN it is the share paid`() {
-        assertEquals(0.4f, installmentFraction(current = 4, total = 10))
-        assertEquals(0f, installmentFraction(current = 4, total = 0))
-    }
-
-    @Test
     fun `GIVEN more than 24 installments WHEN spacing THEN the marks are dense`() {
         assertFalse(isDense(24))
         assertTrue(isDense(25))

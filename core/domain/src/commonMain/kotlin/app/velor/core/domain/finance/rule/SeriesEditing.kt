@@ -207,8 +207,7 @@ private fun settlementAfterEdit(
             (if (isOnStatement(pending, account, month)) pending.copy(autoSettle = false) else pending).success()
         }
         settled == null && !wasPaid -> moved.success()
-        settled == true && wasPaid && !before.settled && moved.isInstallment &&
-            !canSettleEntry(moved.countingDate, today) && !isOnStatement(moved, account, month) ->
+        settled == true && moved.isInstallment && !isOnStatement(moved, account, month) ->
             moved.copy(settled = true).success()
         wasPaid -> keepPaid(before, moved, account, today).success()
         isOnStatement(moved, account, month) -> moved.success()

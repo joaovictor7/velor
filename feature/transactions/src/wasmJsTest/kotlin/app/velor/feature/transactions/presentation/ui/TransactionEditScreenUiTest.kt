@@ -90,14 +90,14 @@ class TransactionEditScreenUiTest {
     }
 
     @Test
-    fun todayOffersThePaidChip() = phoneUiTest {
+    fun todayOffersThePaidCheck() = phoneUiTest {
         show(state)
 
         awaitNode(hasText(getString(Res.string.tx_settled_expense)))
     }
 
     @Test
-    fun aFutureDateHasNoPaidChip() = phoneUiTest {
+    fun aFutureDateHasNoPaidCheck() = phoneUiTest {
         val paid = getString(Res.string.tx_settled_expense)
         show(state.copy(form = state.form.copy(date = LocalDate(2026, 12, 27))))
         awaitNode(hasContentDescription(getString(Res.string.tx_repeat_never), substring = true))
@@ -140,6 +140,7 @@ class TransactionEditScreenUiTest {
         assertTrue(repeat.fetchSemanticsNode().boundsInRoot.top >= check.fetchSemanticsNode().boundsInRoot.bottom)
         check.assertWhole()
         onNodeWithText(paid, useUnmergedTree = true).assertWhole()
+        onNodeWithText(never, useUnmergedTree = true).assertWhole()
         repeat.assertWhole()
     }
 
@@ -166,6 +167,7 @@ class TransactionEditScreenUiTest {
         assertTrue(checkBounds.center.y in repeatBounds.top..repeatBounds.bottom, "$checkBounds $repeatBounds")
         check.assertWhole()
         onNodeWithText(payment, useUnmergedTree = true).assertWhole()
+        onNodeWithText(repetition, substring = true, useUnmergedTree = true).assertWhole()
         repeat.assertWhole()
     }
 

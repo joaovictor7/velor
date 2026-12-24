@@ -27,14 +27,10 @@ fun purchaseEntersStatementOfItsMonth(closingDay: Int, purchase: LocalDate): Boo
     purchase.day < dateInMonth(purchase.yearMonth, closingDay).day
 
 /**
- * The default of "first installment on this statement" for a purchase on [purchase]: follows the closing day when
- * the account has one and is on otherwise (an account in the old mode, without a day, settles in the month of the
+ * The default of "first installment on this statement" for a purchase on [purchase]: follows [closingDay] when
+ * there is one and is on otherwise (an account in the old mode, without a day, settles in the month of the
  * purchase). Only meaningful for an account that settles installments in the month of the purchase.
  */
-fun FinancialAccount.firstInstallmentOnStatementByDefault(purchase: LocalDate): Boolean =
-    firstInstallmentOnStatementByDefault(statementClosingDay, purchase)
-
-/** Same default for an account whose closing day is [closingDay] (null: the old mode, always on). */
 fun firstInstallmentOnStatementByDefault(closingDay: Int?, purchase: LocalDate): Boolean =
     closingDay?.let { purchaseEntersStatementOfItsMonth(it, purchase) } ?: true
 

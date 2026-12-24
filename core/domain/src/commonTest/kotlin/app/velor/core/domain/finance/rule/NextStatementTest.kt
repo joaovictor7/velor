@@ -151,6 +151,35 @@ class NextStatementTest {
     }
 
     @Test
+    fun `GIVEN a marked installment on the statement WHEN moving it later as paid THEN it is paid`() {
+        val today = LocalDate(2026, 6, 15)
+        val item = parcel(1, LocalDate(2026, 5, 20))
+
+        val written = planOccurrenceEdit(
+            series(kind = SeriesKind.INSTALLMENT, installments = 2), listOf(item), "p1", SeriesScope.THIS_ONLY,
+            OccurrenceEdit(date = LocalDate(2026, 6, 10), settled = true), listOf(card), today, NOW,
+        ).upserts().single()
+
+        assertTrue(written.settled)
+        assertEquals(TransactionStatus.SETTLED, ledger(today, written).status(written))
+    }
+
+    @Test
+    fun `GIVEN the statement turned off and on again WHEN asking the status THEN only the new one holds March`() {
+        val parcels = (1..3).map { parcel(it, LocalDate(2027, it, 10), marked = false) }
+        val off = withoutInstallmentSettlement(card, parcels, LocalDate(2027, 1, 5), NOW)
+        val today = LocalDate(2027, 3, 3)
+        val on = off.account.withInstallmentSettlement(today, NOW)
+        val written = parcels.map { parcel -> off.settledInstallments.firstOrNull { it.id == parcel.id } ?: parcel }
+        val ledger = Ledger(listOf(on), written, today)
+
+        assertEquals(
+            listOf(TransactionStatus.SETTLED, TransactionStatus.PENDING, TransactionStatus.ON_STATEMENT),
+            written.map { ledger.status(it) },
+        )
+    }
+
+    @Test
     fun `GIVEN a pending marked installment WHEN in the purchase month THEN nothing counts and nothing is due`() {
         val ledger = ledger(LocalDate(2026, 12, 26), parcel(1, LocalDate(2026, 12, 20)))
 
@@ -253,7 +282,7 @@ class NextStatementTest {
 
     @Test
     fun `GIVEN a marked installment paid early WHEN reading Insights THEN it counts in the statement month`() {
-        val item = parcel(1, LocalDate(2026, 12, 20), settled = true)
+        val item = parcel(1, LocalDate(2026, 12, 20))
         val filter = InsightsFilter()
         val inDecember = ledger(LocalDate(2026, 12, 26), item).spendingReport(filter, listOf(food))
         val inJanuary = ledger(LocalDate(2027, 1, 5), item).spendingReport(filter, listOf(food))
@@ -282,7 +311,7 @@ class NextStatementTest {
 
     @Test
     fun `GIVEN a marked installment of the 31st in a short month WHEN drawing the ruler THEN it lands on day 1`() {
-        val item = parcel(1, LocalDate(2026, 1, 31), settled = true)
+        val item = parcel(1, LocalDate(2026, 1, 31))
         val shares = ledger(LocalDate(2026, 2, 15), item).dailySpendingShares()
 
         assertEquals(28, shares.size)
