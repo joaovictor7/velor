@@ -59,6 +59,11 @@ de layout são feitas aqui e depois levadas ao canvas.
   cabeçalho do dia visível fica preso no topo ao rolar, no celular e na web.
 - **Avisos do rodapé (toast):** têm a largura do texto, não a da tela, e um toque neles os fecha. Confirmação sem ação
   dura 2 s; com Desfazer, informação ou erro, 4 s. Rolar ou tocar fora não fecha, para não perder o Desfazer.
+- **"Já paguei" e "Já recebi" no lançamento:** só aparecem quando podem ser marcados. Com data futura somem, e o
+  lançamento fica pendente; voltam quando a data é hoje ou passada. A 1ª parcela pode ser paga adiantada, então mantém.
+- **Botões do detalhe:** a ação principal ocupa a linha toda; Editar, Duplicar e Excluir dividem a linha de baixo em três
+  partes iguais, os dois primeiros preenchidos e Excluir só com contorno. "Parar de repetir" vem embaixo, preenchido e na
+  largura toda, só no que se repete todo mês ou todo ano. Texto que não cabe diminui, sem quebrar nem cortar.
 - **Separação entre os dias:** 24 de espaço antes de cada dia, menos do primeiro, e nenhuma linha embaixo do último
   lançamento do dia; as linhas só separam lançamentos do mesmo dia. O espaço rola com a lista e não faz parte do
   cabeçalho preso no topo. Igual na web e no grupo "Compras de" outro mês.
