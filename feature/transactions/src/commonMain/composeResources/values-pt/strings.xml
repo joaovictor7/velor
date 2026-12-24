@@ -243,11 +243,4 @@
     <string name="tx_quick_repeat_action">Preencher com este lançamento</string>
     <string name="tx_quick_not_understood">Não entendi</string>
     <string name="tx_series_differs">Este lançamento tem valores próprios. O formulário mostra os da série, e o que você não mudar continua como está neste.</string>
-    <string name="tx_invoice_title">Fatura de %1$s</string>
-    <string name="tx_invoice_next_together">As próximas vão junto.</string>
-    <string name="tx_invoice_outside">Fora da fatura</string>
-    <string name="tx_invoice_last">Última parcela.</string>
-    <string name="tx_message_statement_moved">Parcela na fatura de %1$s</string>
-    <string name="tx_message_statement_blocked">Esta parcela não pode ir para essa fatura.</string>
-    <string name="tx_message_statement_off">Esta conta não tem mais fatura.</string>
 </resources>

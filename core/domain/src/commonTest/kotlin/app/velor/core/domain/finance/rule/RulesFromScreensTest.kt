@@ -12,7 +12,6 @@ import kotlinx.datetime.yearMonth
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
-import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class RulesFromScreensTest {
@@ -68,33 +67,5 @@ class RulesFromScreensTest {
         assertEquals(setOf("a"), scoped.accountIds)
         assertEquals(listOf("a"), ledger.insightsAccounts.map { it.id })
         assertTrue(ledger.hasOtherFlowCurrencies(DateRange(TODAY, TODAY)))
-    }
-
-    @Test
-    fun `GIVEN a future installment WHEN asking if it follows the statement THEN it does unlike the ledger rule`() {
-        val account = account(settleInstallmentsFrom = LocalDate(2026, 1, 1))
-        val future = transaction("t", date = LocalDate(2026, 9, 10), seriesId = "s", installmentNumber = 4)
-        val ledger = Ledger(listOf(account), listOf(future), TODAY)
-
-        assertTrue(followsStatement(account, future, paidByHand = false))
-        assertEquals(EntryState.PENDING, ledger.outcomeOf(future).state)
-    }
-
-    @Test
-    fun `GIVEN an account without the option WHEN asking if it follows the statement THEN only the mark counts`() {
-        val plain = account()
-        val unmarked = transaction("t", seriesId = "s", installmentNumber = 1)
-        val marked = unmarked.copy(onNextStatement = true)
-
-        assertFalse(followsStatement(plain, unmarked, paidByHand = false))
-        assertTrue(followsStatement(plain, marked, paidByHand = false))
-    }
-
-    @Test
-    fun `GIVEN a monthly series WHEN asking for the statement position THEN there is none`() {
-        val monthly = series("a")
-        val entry = transaction("t", seriesId = "s")
-
-        assertNull(statementPositionOf(monthly, listOf(entry), entry, account(), NOW))
     }
 }

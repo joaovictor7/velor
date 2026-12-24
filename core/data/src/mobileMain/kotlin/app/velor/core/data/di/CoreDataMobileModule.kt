@@ -51,7 +51,6 @@ import app.velor.core.domain.finance.usecase.CreateSeriesUseCase
 import app.velor.core.domain.finance.usecase.EditBalanceAdjustmentUseCase
 import app.velor.core.domain.finance.usecase.DeleteSeriesOccurrenceUseCase
 import app.velor.core.domain.finance.usecase.EditSeriesOccurrenceUseCase
-import app.velor.core.domain.finance.usecase.MoveInstallmentStatementUseCase
 import app.velor.core.domain.finance.usecase.StopSeriesRepeatingUseCase
 import app.velor.core.domain.finance.usecase.UndoSeriesChangeUseCase
 import app.velor.core.domain.finance.usecase.ApplyFinanceImportUseCase
@@ -131,7 +130,6 @@ internal val coreDataMobileModule = module {
     factoryOf(::EditSeriesOccurrenceUseCase)
     factoryOf(::DeleteSeriesOccurrenceUseCase)
     factoryOf(::StopSeriesRepeatingUseCase)
-    factoryOf(::MoveInstallmentStatementUseCase)
     factoryOf(::UndoSeriesChangeUseCase)
     singleOf(::CompleteMonthlyOccurrencesUseCase)
     factory { ExportFinanceDataUseCase(get(), get(), get(), get<DispatcherProvider>().default) }

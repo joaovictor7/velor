@@ -1,18 +1,12 @@
 package app.velor.feature.transactions.presentation.ui.detail.viewmodel
 
 import app.velor.core.domain.finance.rule.SeriesScope
-import app.velor.core.domain.finance.rule.StatementDirection
 import app.velor.core.domain.finance.usecase.OverduePayment
 import app.velor.core.ui.interfaces.Intent
 
 internal sealed interface TransactionDetailIntent : Intent<TransactionDetailIntentReceiver> {
     data object TogglePaid : TransactionDetailIntent {
         override fun execute(intentReceiver: TransactionDetailIntentReceiver) = intentReceiver.togglePaid()
-    }
-
-    data class MoveStatement(private val direction: StatementDirection) : TransactionDetailIntent {
-        override fun execute(intentReceiver: TransactionDetailIntentReceiver) =
-            intentReceiver.moveStatement(direction)
     }
 
     data object OpenSync : TransactionDetailIntent {

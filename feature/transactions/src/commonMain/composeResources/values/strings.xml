@@ -243,11 +243,4 @@
     <string name="tx_quick_repeat_action">Fill in with this entry</string>
     <string name="tx_quick_not_understood">I did not understand</string>
     <string name="tx_series_differs">This one has its own values. The form shows the series values, and what you do not change stays as it is on this one.</string>
-    <string name="tx_invoice_title">%1$s statement</string>
-    <string name="tx_invoice_next_together">The next ones go along.</string>
-    <string name="tx_invoice_outside">Off the statement</string>
-    <string name="tx_invoice_last">Last installment.</string>
-    <string name="tx_message_statement_moved">Installment moved to the %1$s statement</string>
-    <string name="tx_message_statement_blocked">This installment cannot go to that statement.</string>
-    <string name="tx_message_statement_off">This account no longer has a statement.</string>
 </resources>

@@ -151,7 +151,7 @@
       "page": "celular"
     },
     "CarregandoExtrato.dc.html": {
-      "x": 3290,
+      "x": 2820,
       "y": 3492,
       "w": 390,
       "h": 844,
@@ -696,15 +696,6 @@
       "is_interactive": true,
       "page": "web"
     },
-    "ParcelaFatura.dc.html": {
-      "x": 1880,
-      "y": 3492,
-      "w": 390,
-      "h": 844,
-      "title": "Parcela · trocar de fatura",
-      "is_interactive": true,
-      "page": "celular"
-    },
     "ContaFechamento.dc.html": {
       "x": 2820,
       "y": 6984,
@@ -760,7 +751,7 @@
       "page": "celular"
     },
     "ParcelaProxima.dc.html": {
-      "x": 2350,
+      "x": 1880,
       "y": 3492,
       "w": 390,
       "h": 844,
@@ -769,7 +760,7 @@
       "page": "celular"
     },
     "ExtratoFaturaAnterior.dc.html": {
-      "x": 2820,
+      "x": 2350,
       "y": 3492,
       "w": 390,
       "h": 844,
@@ -940,7 +931,7 @@
       "page": "web"
     },
     "PagarVencido.dc.html": {
-      "x": 3760,
+      "x": 3290,
       "y": 3492,
       "w": 390,
       "h": 844,
@@ -949,7 +940,7 @@
       "page": "celular"
     },
     "ExtratoDeslizar.dc.html": {
-      "x": 4230,
+      "x": 3760,
       "y": 3492,
       "w": 390,
       "h": 844,
@@ -958,7 +949,7 @@
       "page": "celular"
     },
     "ExtratoNovembro.dc.html": {
-      "x": 4700,
+      "x": 4230,
       "y": 3492,
       "w": 390,
       "h": 844,
@@ -1031,7 +1022,6 @@
     "ExtratoMes.dc.html",
     "LancamentoDetalhe.dc.html",
     "EditarSerie.dc.html",
-    "ParcelaFatura.dc.html",
     "ParcelaProxima.dc.html",
     "ExtratoFaturaAnterior.dc.html",
     "CarregandoExtrato.dc.html",

@@ -52,8 +52,6 @@
     <string name="statement_closing_note">It is an estimate, only for installment purchases. In a short month, the last day applies.</string>
     <string name="statement_closing_clear">No statement</string>
     <string name="statement_closing_day_description">Day %1$d</string>
-    <string name="statement_invoice_previous">Back to the previous statement</string>
-    <string name="statement_invoice_next">Go to the next statement</string>
     <string name="free_breakdown_pending_income">Still to receive</string>
     <string name="free_breakdown_pending_expense">Still to pay</string>
     <string name="free_breakdown_today">today</string>

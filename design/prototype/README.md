@@ -56,7 +56,7 @@ de layout são feitas aqui e depois levadas ao canvas.
   numa etiqueta logo abaixo, que reabre a folha. O pagamento ocupa só a largura do texto e a repetição, o resto da linha.
 - Com repetição, o pagamento fala só da primeira: "Paguei a 1ª", "Paguei o 1º" ou "Recebi o 1º". O check serve só para
   pagamento: some quando a 1ª parcela já está na fatura, que conta como paga sozinha, e vem desmarcado quando seria pagar
-  adiantado. Trocar a fatura fica só na folha, em "Primeira parcela nesta fatura". Na edição de uma parcela ou
+  adiantado. A fatura se escolhe só ao lançar, na folha, em "Primeira parcela nesta fatura". Na edição de uma parcela ou
   repetição, no lugar do campo de repetição vem o check "Fora dos cálculos", direto na linha, sem folha. Na transferência
   vem "Inverter".
 - **Períodos de repetição:** só mensal e anual, no mesmo seletor de "Uma vez" e "Parcelado". Vale o dia do lançamento ou o
@@ -155,9 +155,9 @@ de layout são feitas aqui e depois levadas ao canvas.
 - Ao parcelar, o interruptor "Primeira parcela nesta fatura" já vem ligado ou desligado conforme o dia da compra e o
   fechamento; mudar conta ou data recalcula. Desligado, a data não muda, mas cada parcela só conta no mês seguinte.
 - Logo abaixo, "Pagamento automático" vem ligado: vale a regra da fatura, sem mudança. Desligado, a compra inteira passa a
-  pagamento manual: cada parcela fica pendente até a pessoa marcar e nunca se paga sozinha, nem ao trocar a fatura pelas
-  setas. O mês em que ela conta não muda. O campo "Paguei a 1ª" aparece já marcado, porque quem
-  lança costuma ter pago a primeira; com data futura vem desmarcado. O detalhe diz "pagamento manual" ao lado da parcela.
+  pagamento manual: cada parcela fica pendente até a pessoa marcar e nunca se paga sozinha. O mês em que ela conta não
+  muda. O campo "Paguei a 1ª" aparece já marcado, porque quem lança costuma ter pago a primeira; com data futura vem
+  desmarcado. O detalhe diz "pagamento manual" ao lado da parcela.
   O interruptor só existe em conta com fatura; nas outras, as parcelas já são manuais.
 - Parcela da próxima fatura fica no Extrato na data dela, apagada e com o selo "fatura de jan". Não entra nas somas nem em
   "A resolver" até o mês da fatura. Antes disso fica pendente e pode ser paga adiantado; no dia 1 do mês da fatura se
@@ -167,11 +167,6 @@ de layout são feitas aqui e depois levadas ao canvas.
   do mês: o foco fica nos lançamentos do mês aberto. O grupo tem o total à direita, a data da compra ("28 nov") na linha
   de apoio (no celular, no lugar da categoria, que o ícone já mostra), o valor normal e "na fatura" com o check cheio.
   Desmarcar tira da fatura e a parcela volta a pendente, com o círculo de pagar. No detalhe da conta também ficam no fim.
-- No detalhe da parcela, as setas trocam só a fatura desta e das próximas, com Desfazer; a data não muda. A de voltar só
-  acende na parcela que está na próxima fatura, quando a conta já tinha fatura no mês da data e a parcela anterior conta
-  antes desse mês. Fora disso fica apagada, para não juntar duas parcelas da mesma compra na mesma fatura.
-- O título da linha é o mês em que a parcela conta ("Fatura de janeiro"). Depois de "Tirar da fatura" vira "Fora da
-  fatura", e trocar a fatura pelas setas a devolve, menos se ela foi paga à mão. O aviso usa as mesmas palavras.
 - **Várias moedas, sem conversão:** o app nunca soma moedas diferentes. Os totais usam só a moeda principal
   (em Ajustes). Em Contas, cada outra moeda tem o seu grupo, com o total quando há mais de uma conta; no Início
   aparece uma etiqueta por moeda com "fora do total"; nas Análises, "Só contas em R$". Quem só tem contas na
