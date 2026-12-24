@@ -68,12 +68,14 @@ import app.velor.core.designsystem.resources.Res
 import app.velor.core.designsystem.resources.bottom_sheet_close
 import app.velor.core.designsystem.resources.nav_action_collapsed
 import app.velor.core.designsystem.resources.nav_action_expanded
+import app.velor.core.designsystem.resources.nav_action_transfer
 import org.jetbrains.compose.resources.stringResource
 
 private const val ENTER_MILLIS = 160
 private const val HOLD_MILLIS = 300L
 private val slideToOpen = VelorTheme.spacing.sm
 private val menuGap = VelorTheme.spacing.lg
+private val screenMargin = VelorTheme.spacing.sm
 private val menuPadding = VelorTheme.spacing.xxs
 private val listMinWidth = VelorTheme.sizing.tileWidth * 2
 private val optionMinHeight = VelorTheme.sizing.controlSm
@@ -221,7 +223,13 @@ private fun NavActionMenuContent(
     when (placement) {
         NavActionMenuPlacement.Above -> {
             val shape = RoundedCornerShape(VelorTheme.radius.full)
-            Row(modifier = modifier.menuSurface(shape).horizontalScroll(rememberScrollState()).padding(menuPadding)) {
+            Row(
+                modifier = modifier
+                    .padding(horizontal = screenMargin)
+                    .menuSurface(shape)
+                    .horizontalScroll(rememberScrollState())
+                    .padding(menuPadding),
+            ) {
                 options.forEachIndexed { index, option ->
                     NavActionMenuOption(
                         modifier = optionModifier(index),
@@ -275,9 +283,14 @@ private fun NavActionMenuOption(
             contentDescription = null,
             tint = option.flow.color(),
         )
-        Text(text = option.flow.label(), variant = TextVariant.BodyMedium, maxLines = 1)
+        Text(text = option.label(), variant = TextVariant.BodyMedium, maxLines = 1)
     }
 }
+
+/** The menu names the action, so a transfer reads "Transferir" and not the name of the type. */
+@Composable
+private fun NavActionOption.label(): String =
+    if (flow == FlowType.Transfer) stringResource(Res.string.nav_action_transfer) else flow.label()
 
 @Composable
 private fun Modifier.menuSurface(shape: Shape): Modifier = this
