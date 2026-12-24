@@ -127,6 +127,7 @@ de layout são feitas aqui e depois levadas ao canvas.
   grupos: não há linha depois do último item. O fundo atrás de qualquer folha escurece nos dois temas.
 - **Tipo da conta:** grade de quatro colunas com ícone e nome, o mesmo desenho das categorias no lançamento, alinhada
   com os bancos logo abaixo. Os nomes são curtos porque o título "Tipo" já diz o resto: "Corrente" e "Internacional".
+  São sempre quatro colunas: com letra grande, o nome encolhe para caber.
 - **Editar parcela:** título e "Só esta" ficam centralizados, como nos outros formulários. A descrição não tem rótulo
   visível, só para o leitor de tela. O resumo da compra fecha a tela, sem linha embaixo. Quando há o check de pagamento,
   não há texto dizendo que a data futura fica pendente: o check vazio já diz.
@@ -154,10 +155,11 @@ de layout são feitas aqui e depois levadas ao canvas.
   uma linha com relógio diz quando os saldos mudam e o valor de depois fica em tom neutro. Conta
   ainda não escolhida aparece como "Escolher conta".
 - Navegação em régua central: Início · Extrato · [+] · Análises · Contas.
-- **Escolher o tipo no "+":** tocar no "+" abre uma faixa fina com Saída, Entrada e Transferir logo acima da
-  barra, só com a seta colorida e o nome, sem escurecer a tela, e o "+" vira "×". Também dá para segurar o "+", deslizar até o tipo e soltar; soltar fora deixa o menu aberto. O
-  lançamento abre já no tipo, e o seletor do topo continua para trocar. Na web o menu abre ao lado de "Novo lançamento", e
-  a tecla N abre direto em Saída. "Lançar" e "Transferir" no detalhe da conta não passam por esse menu.
+- **Escolher o tipo no "+":** tocar no "+" abre uma faixa fina com Saída, Entrada e Transferir logo acima da barra, só
+  com a seta colorida e o nome, sem escurecer a tela, e o "+" vira "×". Só abre com toque. Com letra grande as opções
+  quebram linha. O lançamento abre já no tipo, e o seletor do topo continua para trocar. Na web o menu abre ao lado de
+  "Novo lançamento", e a tecla N abre direto em Saída. "Lançar" e "Transferir" no detalhe da conta não passam por esse
+  menu.
 - **Análises por categoria:** a barra é a parte de cada categoria no total do período e bate com a porcentagem ao lado
   do nome; o traço é o gasto do período anterior na mesma escala. Abaixo do total, uma linha diz o que a variação
   compara ("Variação de 1 a 18 de dez contra 1 a 18 de nov."). Sem gastos no período anterior, essa linha vira

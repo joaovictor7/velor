@@ -56,7 +56,6 @@ body{margin:0}
 .tab:active .pill svg{transform:scale(.92)}
 @keyframes mnIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
 .mn{animation:mnIn .16s ease-out}
-.mais{touch-action:none;-webkit-user-select:none;user-select:none}
 .mais svg{transition:transform .16s}
 .mais[aria-expanded="true"] svg{transform:rotate(45deg)}
 @media (prefers-reduced-motion:reduce){.mn{animation:none}.mais svg{transition:none}}
@@ -424,13 +423,13 @@ body{margin:0}
 
 <sc-if value="{{mn.open}}" hint-placeholder-val="{{ false }}">
 <div onClick="{{mn.fecha}}" aria-hidden="true" style="position:absolute;inset:0"></div>
-<div style="position:absolute;left:0;right:0;bottom:96px;display:flex;justify-content:center;pointer-events:none"><div class="mn" role="menu" aria-label="Novo lançamento" style="pointer-events:auto;background:var(--sf);border:1px solid var(--line);border-radius:26px;padding:3px;display:flex;box-shadow:0 8px 24px rgba(3,8,18,.16)"><sc-for list="{{mn.itens}}" as="t" hint-placeholder-count="3"><button class="b" role="menuitem" data-tipo="{{t.id}}" onClick="{{t.pick}}" style="height:44px;border-radius:22px;padding:0 14px 0 12px;background:{{t.bg}};display:flex;align-items:center;gap:6px;font-size:14px;font-weight:600;white-space:nowrap;transition:background .12s"><span style="display:flex;color:{{t.col}}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{t.ic}}"/></svg></span>{{t.label}}</button></sc-for></div></div>
+<div style="position:absolute;left:0;right:0;bottom:96px;display:flex;justify-content:center;pointer-events:none"><div class="mn" role="menu" aria-label="Novo lançamento" style="pointer-events:auto;background:var(--sf);border:1px solid var(--line);border-radius:16px;padding:3px;display:flex;flex-wrap:wrap;justify-content:center;margin:0 12px;box-shadow:0 8px 24px rgba(3,8,18,.16)"><sc-for list="{{mn.itens}}" as="t" hint-placeholder-count="3"><button class="b" role="menuitem" onClick="{{t.pick}}" style="height:44px;border-radius:22px;padding:0 14px 0 12px;display:flex;align-items:center;gap:6px;font-size:14px;font-weight:600;white-space:nowrap"><span style="display:flex;color:{{t.col}}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{t.ic}}"/></svg></span>{{t.label}}</button></sc-for></div></div>
 </sc-if>
 
 <sc-if value="{{showNav}}" hint-placeholder-val="{{ true }}">
 <nav style="position:absolute;left:0;right:0;bottom:0;height:84px;background:var(--sf);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:start;padding-top:8px;box-sizing:border-box">
   <sc-for list="{{nav}}" as="n" hint-placeholder-count="5">
-    <sc-if value="{{n.center}}" hint-placeholder-val="{{ false }}"><button class="b mais" ref="{{n.liga}}" aria-label="{{n.aria}}" aria-haspopup="menu" aria-expanded="{{n.ab}}" onClick="{{n.pick}}" style="justify-self:center;width:60px;height:46px;border-radius:16px;background:var(--pri);color:var(--onPri);display:flex;align-items:center;justify-content:center"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></sc-if>
+    <sc-if value="{{n.center}}" hint-placeholder-val="{{ false }}"><button class="b mais" aria-label="{{n.aria}}" aria-haspopup="menu" aria-expanded="{{n.ab}}" onClick="{{n.pick}}" style="justify-self:center;width:60px;height:46px;border-radius:16px;background:var(--pri);color:var(--onPri);display:flex;align-items:center;justify-content:center"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></sc-if>
     <sc-if value="{{n.plain}}" hint-placeholder-val="{{ true }}"><button class="b tab" onClick="{{n.pick}}" aria-current="{{n.cur}}" style="color:{{n.fg}}"><span class="pill" data-on="{{n.on}}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{n.icon}}"/></svg></span><span style="font-size:11px;font-weight:600">{{n.label}}</span></button></sc-if>
   </sc-for>
 </nav>
@@ -959,21 +958,8 @@ class Component extends DCLogic {
     el.addEventListener('click', (e) => { if (travaClique) { e.stopPropagation(); e.preventDefault(); travaClique = false; } }, true);
   }
   // Abre o lançamento já no tipo escolhido no menu do "+".
-  novo(id) { const s = this.state; this.setState(Object.assign({ menu: false, menuAlvo: null, screen: 'lancar', prev: s.screen, tipo: id, cents: '', desc: '', rep: 'nao', freq: 1, opc: false, fora: false, kp: true, data: 'hoje', pago: true, editId: null },
+  novo(id) { const s = this.state; this.setState(Object.assign({ menu: false, screen: 'lancar', prev: s.screen, tipo: id, cents: '', desc: '', rep: 'nao', freq: 1, opc: false, fora: false, kp: true, data: 'hoje', pago: true, editId: null },
     id === 'transf' ? { to: s.acc === 'xp' ? 'in' : 'xp' } : { cat: id === 'entrada' ? 'sl' : 'su' })); }
-  // Segurar o "+", deslizar até um tipo e soltar. Soltar fora dos tipos deixa o menu aberto.
-  ligaMais = (el) => {
-    if (!el || el.ligado) return; el.ligado = true; let g = null, trava = false;
-    const alvo = (e) => { const b = document.elementFromPoint(e.clientX, e.clientY), t = b && b.closest('[data-tipo]'); return t ? t.dataset.tipo : null; };
-    const abre = () => { if (!g || g.h) return; g.h = true; this.setState({ menu: true, menuAlvo: null }); };
-    const fim = () => { if (g) clearTimeout(g.t); g = null; };
-    el.addEventListener('pointerdown', (e) => { trava = false; if (!e.isPrimary || e.button || this.state.menu) return; g = { y: e.clientY, h: false, t: setTimeout(abre, 300) }; if (el.setPointerCapture) el.setPointerCapture(e.pointerId); });
-    el.addEventListener('pointermove', (e) => { if (!g || !e.isPrimary) return; if (!g.h && g.y - e.clientY > 12) abre(); if (g.h) { const a = alvo(e); if (a !== this.state.menuAlvo) this.setState({ menuAlvo: a }); } });
-    el.addEventListener('pointerup', (e) => { if (!g) return; const h = g.h, a = h ? alvo(e) : null; fim(); if (!h) return; trava = true; if (a) this.novo(a); else this.setState({ menuAlvo: null }); });
-    el.addEventListener('pointercancel', () => { const h = g && g.h; fim(); if (h) this.setState({ menu: false, menuAlvo: null }); });
-    el.addEventListener('contextmenu', (e) => e.preventDefault());
-    el.addEventListener('click', (e) => { if (trava) { trava = false; e.stopPropagation(); e.preventDefault(); } }, true);
-  };
   mudaMes(dir) { const s = this.state, k = (s.mesA ?? 2026) * 12 + (s.mes ?? 11) + dir; this.setState({ mes: k % 12, mesA: Math.floor(k / 12), dia: null }); }
   // Exemplo dos meses vizinhos: novembro já pago, janeiro só com parcelas por vir.
   vizinhos(mi, my) {
@@ -1512,12 +1498,12 @@ class Component extends DCLogic {
     const navOn = { catDet: 'analises', conta: 'contas' }[s.screen] || s.screen;
     const nav = [['inicio', 'Início'], ['extrato', 'Extrato'], ['lancar', ''], ['analises', 'Análises'], ['contas', 'Contas']].map(([id, label]) => {
       const on = navOn === id;
-      return { label, liga: this.ligaMais, aria: s.menu ? 'Fechar' : 'Novo lançamento', ab: s.menu ? 'true' : 'false', center: id === 'lancar', plain: id !== 'lancar', icon: icons[id] || '', fg: on ? c.ink : c.mut, cur: on ? 'page' : 'false', on: on ? 'true' : 'false',
-        pick: () => set(id === 'lancar' ? { menu: !s.menu, menuAlvo: null }
+      return { label, aria: s.menu ? 'Fechar' : 'Novo lançamento', ab: s.menu ? 'true' : 'false', center: id === 'lancar', plain: id !== 'lancar', icon: icons[id] || '', fg: on ? c.ink : c.mut, cur: on ? 'page' : 'false', on: on ? 'true' : 'false',
+        pick: () => set(id === 'lancar' ? { menu: !s.menu }
           : id === 'extrato' && s.screen === 'extrato' ? { jump: s.jump + 1, menu: false } : { screen: id, menu: false }) };
     });
     const mn = { open: !!s.menu && ['inicio', 'extrato', 'analises', 'contas'].includes(s.screen), fecha: () => set({ menu: false }),
-      itens: [['saida', 'Saída'], ['entrada', 'Entrada'], ['transf', 'Transferir']].map(([id, label]) => { const on = s.menuAlvo === id; return { id, label, ic: this.typeIcons()[id], col: this.typeCol(c, id), bg: on ? c.sf2 : 'transparent', pick: () => this.novo(id) }; }) };
+      itens: [['saida', 'Saída'], ['entrada', 'Entrada'], ['transf', 'Transferir']].map(([id, label]) => ({ id, label, ic: this.typeIcons()[id], col: this.typeCol(c, id), pick: () => this.novo(id) })) };
     const showNav = ['inicio', 'extrato', 'analises', 'contas'].includes(s.screen);
 
     const tipoCol = this.typeCol(c, s.tipo), tIcons = this.typeIcons();
