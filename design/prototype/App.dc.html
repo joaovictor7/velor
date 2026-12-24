@@ -122,7 +122,7 @@ body{margin:0}
   <sc-if value="{{xs}}" hint-placeholder-val="{{ false }}"><input class="in" aria-label="Buscar no extrato" value="{{xq}}" onChange="{{setXq}}" placeholder="Descrição ou valor, ex.: 160" autoFocus></sc-if>
   <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border:1px solid var(--line);border-radius:16px">
     <div style="padding:12px 14px;display:flex;flex-direction:column;gap:4px;border-right:1px solid var(--line)"><span class="k">Saldo atual</span><span class="m" style="font-size:16px;font-weight:600">{{saldo}}</span></div>
-    <div style="padding:12px 14px;display:flex;flex-direction:column;gap:4px"><span class="k">Resultado do mês</span><span class="m" style="font-size:16px;font-weight:600;color:var(--inc)">{{resultado}}</span></div>
+    <div style="padding:12px 14px;display:flex;flex-direction:column;gap:4px"><span class="k">Resultado</span><span class="m" style="font-size:16px;font-weight:600;color:var(--inc)">{{resultado}}</span></div>
   </div>
   <div style="display:flex;gap:4px;overflow-x:auto;scrollbar-width:none">
     <sc-for list="{{filters}}" as="f" hint-placeholder-count="4"><button class="b" onClick="{{f.pick}}" style="height:36px;padding:0 10px;border-radius:18px;font-size:13px;font-weight:500;background:{{f.bg}};color:{{f.fg}};border:1px solid {{f.bd}};display:flex;align-items:center;gap:4px;white-space:nowrap"><sc-if value="{{f.has}}" hint-placeholder-val="{{ false }}"><span style="display:flex;color:{{f.ifg}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{f.ic}}"/></svg></span></sc-if>{{f.label}}</button></sc-for>
