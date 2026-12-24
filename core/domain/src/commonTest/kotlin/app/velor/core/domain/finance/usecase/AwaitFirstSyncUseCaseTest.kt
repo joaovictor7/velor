@@ -76,7 +76,7 @@ class AwaitFirstSyncUseCaseTest {
     private fun TestScope.collect(useCase: ObserveLedgerUseCase, into: MutableList<Ledger>): Job =
         backgroundScope.launch { useCase().collect { into += it } }
 
-    private fun TestScope.deliveredAtOnce(useCase: ObserveLedgerUseCase = useCase()): List<Ledger> {
+    private fun TestScope.deliveredAtOnce(useCase: ObserveLedgerUseCase = this.useCase()): List<Ledger> {
         val ledgers = mutableListOf<Ledger>()
         collect(useCase, ledgers)
         runCurrent()
