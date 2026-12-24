@@ -352,6 +352,7 @@ body{margin:0}
       <sc-if value="{{notTransf}}" hint-placeholder-val="{{ true }}">
         <div class="fl"><span class="k">Repetir</span><div style="display:flex;background:var(--sf2);border-radius:14px;padding:4px"><sc-for list="{{reps}}" as="t" hint-placeholder-count="4"><button class="b" aria-pressed="{{t.on}}" onClick="{{t.pick}}" style="flex:1;height:36px;border-radius:11px;text-align:center;font-size:14px;font-weight:600;background:{{t.bg}};color:{{t.fg}}">{{t.label}}</button></sc-for></div><sc-if value="{{repOn}}" hint-placeholder-val="{{ false }}"><span style="display:flex;justify-content:space-between;gap:12px;padding-top:4px;font-size:13px;line-height:20px;color:var(--mut)"><span>{{repT}}</span><span class="m" style="color:var(--ink);font-weight:600">{{repAno}}</span></span></sc-if></div>
         <sc-if value="{{isParc}}" hint-placeholder-val="{{ false }}"><div style="display:flex;align-items:center;gap:12px"><span role="img" aria-label="{{parcInfo}}" style="flex:1;min-width:0;display:flex;flex-direction:column;gap:8px"><span style="display:flex;gap:{{parcGap}};height:16px"><sc-for list="{{parcMarks}}" as="q" hint-placeholder-count="10"><span style="flex:1;border-radius:4px;background:{{q.bg}}"></span></sc-for></span><span style="font-size:13px;color:var(--mut)">{{parcInfo}}</span></span><select class="m" aria-label="Parcelas" value="{{parcN}}" onChange="{{setParc}}" style="height:44px;padding:0 12px;border:1px solid var(--line);border-radius:12px;background:var(--sf);color:var(--ink);font-size:15px;font-weight:600"><sc-for list="{{parcOpts}}" as="o" hint-placeholder-count="4"><option value="{{o.n}}">{{o.l}}</option></sc-for></select></div></sc-if>
+        <sc-if value="{{showFat}}" hint-placeholder-val="{{ false }}"><button class="b set" onClick="{{toggleFat}}"><span style="flex:1;display:flex;flex-direction:column;gap:2px"><span style="font-size:15px;font-weight:600">Primeira parcela nesta fatura</span><span style="font-size:13px;color:var(--mut)">{{fatSub}}</span></span><span class="sw" style="background:{{fatBg}};justify-content:{{fatJust}}"><span></span></span></button></sc-if>
         <sc-if value="{{showPg}}" hint-placeholder-val="{{ true }}"><button class="b set" onClick="{{togglePago}}"><span style="flex:1;display:flex;flex-direction:column;gap:2px"><span style="font-size:15px;font-weight:600">{{pagoLabel}}</span><span style="font-size:13px;color:var(--mut)">{{pagoSub}}</span></span><span class="sw" style="background:{{pagoBg}};justify-content:{{pagoJust}}"><span></span></span></button></sc-if>
         <button class="b set" onClick="{{toggleFora}}" style="border:0"><span style="flex:1;display:flex;flex-direction:column;gap:2px"><span style="font-size:15px;font-weight:600">Fora dos cálculos</span><span style="font-size:13px;color:var(--mut)">Mexe no saldo da conta, mas não em entradas, saídas e análises.</span></span><span class="sw" style="background:{{foraBg}};justify-content:{{foraJust}}"><span></span></span></button>
       </sc-if>
@@ -474,7 +475,7 @@ class Component extends DCLogic {
     else if (k === 't' && s.screen === 'extrato') this.goHoje();
     else if (['1', '2', '3', '4'].includes(k)) this.setState({ screen: ['inicio', 'extrato', 'analises', 'contas'][+k - 1], det: null });
   }
-  openL(id = 'saida') { this.setState({ menu: false, valS2: '', lancar: true, editId: null, tipo: id, valS: '', desc: '', data: 'hoje', cat: id === 'entrada' ? 'sl' : 'su', acc: 'in', to: 'xp', rep: 'nao', freq: 1, parc: 2, pago: true, fora: false, fat1: null }); }
+  openL(id = 'saida') { this.setState({ menu: false, valS2: '', lancar: true, editId: null, tipo: id, valS: '', desc: '', data: 'hoje', cat: id === 'entrada' ? 'sl' : 'su', acc: 'in', to: 'xp', rep: 'nao', freq: 1, parc: 2, pago: true, adi: false, fora: false, fat1: null }); }
   scrollTo(el) { const sc = this.sc; if (!sc || !el) return; const r = sc.getBoundingClientRect(), k = r.height / (sc.clientHeight || 1) || 1; sc.scrollTop = Math.max(0, sc.scrollTop + (el.getBoundingClientRect().top - r.top) / k - 52); }
   goHoje() { if (!this.sc) return; if (this.noFim) { this.noFim = false; this.didHoje = true; this.sc.scrollTop = this.sc.scrollHeight; return; } this.scrollTo(this.sc.querySelector('[data-hoje]')); this.didHoje = true; }
   goDia(n) { if (!this.sc) return; this.scrollTo(this.sc.querySelector('[data-dia="' + n + '"]')); this.didHoje = true; this.setState({ dia: null }); }
@@ -499,7 +500,7 @@ class Component extends DCLogic {
     const prox = liqP && s.fat1 === false;
     const id = 'n' + s.seq;
     const x = s.tipo === 'transf' ? { id, n, t: 'Transferência', cat: 'pg', acc: s.acc, v: -v, ok: true, fora: true, extra: 'para ' + (this.accs().find((a) => a.id === s.to) || {}).sn }
-      : { id, n, t: s.desc || k.n, cat: s.cat, acc: s.acc, v: sign * each, ok: liqP ? false : s.pago, fat: liqP && !prox, prox, fora: s.fora, extra };
+      : { id, n, t: s.desc || k.n, cat: s.cat, acc: s.acc, v: sign * each, ok: parcN > 0 && s.tipo === 'saida' && (prox || n > 18) ? !!s.adi : !(liqP && !prox) && s.pago, fat: liqP && !prox, prox, fora: s.fora, extra };
     this.setState({ lancar: false, seq: s.seq + 1, tx: [x].concat(s.tx), toast: { msg: (s.tipo === 'entrada' ? 'Entrada salva' : s.tipo === 'transf' ? 'Transferência feita' : 'Saída salva') + ' · ' + (prox ? 'conta em janeiro' : x.t), kind: 'add', id } });
   }
   seedAnt() { return [
@@ -882,12 +883,12 @@ class Component extends DCLogic {
       itens: [['saida', 'Saída'], ['entrada', 'Entrada'], ['transf', 'Transferir']].map(([id, label]) => ({ label, ic: this.typeIcons()[id], col: this.typeCol(c, id), pick: () => this.openL(id) })) };
     const tipos = [['saida', 'Saída'], ['entrada', 'Entrada'], ['transf', 'Transferir']].map(([id, label]) => { const on = s.tipo === id, col = this.typeCol(c, id); return Object.assign({ label, ic: tIcons[id], bg: on ? col : 'transparent', fg: on ? c.onType : c.ink, ifg: on ? c.onType : col,
       pick: () => set(Object.assign({ tipo: id }, id === s.tipo || id === 'transf' ? {} : { cat: id === 'entrada' ? 'sl' : 'su', rep: id === 'entrada' && s.rep === 'parc' ? 'nao' : s.rep })) }, press(on)); });
-    const datas = [['hoje', 'Hoje'], ['ontem', 'Ontem'], ['dia25', '25/12']].map(([id, label]) => Object.assign({ label, pick: () => set({ data: id, pago: id !== 'dia25' }) }, chip(s.data === id), press(s.data === id)));
+    const datas = [['hoje', 'Hoje'], ['ontem', 'Ontem'], ['dia25', '25/12']].map(([id, label]) => Object.assign({ label, pick: () => set({ data: id, pago: id !== 'dia25', adi: false }) }, chip(s.data === id), press(s.data === id)));
     const catPool = cats.filter((k) => k.tipo === (s.tipo === 'entrada' ? 'entrada' : 'saida')).sort(byUse), catTop = catPool.slice(0, 8);
     if (!catTop.some((k) => k.id === s.cat)) { const cur = catPool.find((k) => k.id === s.cat); if (cur) catTop[catTop.length - 1] = cur; }
     const catTiles = catTop.map((k) => { const on = s.cat === k.id; return Object.assign({ n: k.n, ic: this.icoOf(k), bg: on ? c.pri : c.sf2, fg: on ? c.onPri : c.ink, tfg: on ? c.ink : c.mut, fw: on ? 600 : 500, pick: () => set({ cat: k.id }) }, press(on)); });
     const accChip = (a, on, pick) => Object.assign({ label: a.sn, s: a.s, lb: a.lb, lf: a.lf, pick }, chip(on), press(on));
-    const accChips = accs.map((a) => accChip(a, s.acc === a.id, () => set(a.id === s.to ? { acc: a.id, to: s.acc, fat1: null } : { acc: a.id, fat1: null })));
+    const accChips = accs.map((a) => accChip(a, s.acc === a.id, () => set(a.id === s.to ? { acc: a.id, to: s.acc, fat1: null, adi: false } : { acc: a.id, fat1: null, adi: false })));
     const toChips = accs.filter((a) => a.id !== s.acc).map((a) => accChip(a, s.to === a.id, () => set({ to: a.id })));
     const repSel = s.rep === 'mes' ? (s.freq > 1 ? 'ano' : 'mes') : s.rep;
     const reps = [['nao', 'Uma vez'], ['parc', 'Parcelado'], ['mes', 'Mensal'], ['ano', 'Anual']].filter(([id]) => id !== 'parc' || s.tipo === 'saida').map(([id, label]) => Object.assign({ label, pick: () => set(id === 'ano' ? { rep: 'mes', freq: 12 } : { rep: id, freq: 1 }) }, press(repSel === id), seg(repSel === id)));
@@ -895,7 +896,7 @@ class Component extends DCLogic {
     const acCur = accOf(s.acc).cur, toCur = accOf(s.to).cur, duo = s.tipo === 'transf' && acCur !== toCur, v2 = this.num(s.valS2);
     const side = (a, sign) => { const mv = duo && sign > 0 ? v2 : vNum, nv = a.v + sign * mv; return { s: a.s, lb: a.lb, lf: a.lf, sn: a.sn, before: mv ? 'hoje ' + money(a.v, a.cur) : 'saldo hoje', after: (nv < 0 && !h ? '− ' : '') + money(nv, a.cur), afterCol: nv < 0 && !h ? c.exp : c.ink }; };
     const liqP = s.rep === 'parc' && s.tipo === 'saida' && !!accOf(s.acc).liq, fat1 = s.fat1 !== false;
-    const pg = sw(liqP ? fat1 : s.pago), fo = sw(s.fora), hd = sw(h);
+    const parcS = s.rep === 'parc' && s.tipo === 'saida', adiant = parcS && ((liqP && !fat1) || this.dN(s) > 18), pago1 = adiant ? !!s.adi : s.pago, pg = sw(pago1), ft = sw(fat1), fo = sw(s.fora), hd = sw(h);
 
     // login
     const enterApp = (msg) => { this.didHoje = false; set({ screen: 'inicio', loading: true, lg: 'email', lgPass: '', lgWait: 0, toast: { msg, kind: 'info' } }); };
@@ -973,7 +974,8 @@ class Component extends DCLogic {
       catTiles, accChips, toChips, accLabel: s.tipo === 'transf' ? 'De' : 'Conta', reps, repOn: s.rep === 'mes' && s.tipo !== 'transf', repT: s.freq > 1 ? 'Próxima em ' + this.dN(s) + ' dez 2027' : 'Todo dia ' + this.dN(s), repAno: vNum && s.freq === 1 ? sy(acCur) + f(vNum * 12) + ' por ano' : '', isParc: s.rep === 'parc' && s.tipo === 'saida', parcN: String(s.parc), parcMarks: Array.from({ length: s.parc }, (_, i) => ({ bg: i === 0 ? valCol : c.line })), parcGap: s.parc > 24 ? '2px' : '4px',
       setParc: (e) => set({ parc: parseInt(e.target.value, 10) }), parcOpts: Array.from({ length: 98 }, (_, i) => ({ n: String(i + 2), l: (i + 2) + '×' })),
       parcInfo: vNum ? s.parc + ' parcelas de ' + sy(acCur) + f(vNum / s.parc) + (liqP ? (fat1 ? ' · começa em dezembro' : ' · conta em janeiro') : '') : 'Digite o valor total',
-      showPg: this.dN(s) <= 18 || (s.rep === 'parc' && s.tipo === 'saida'), togglePago: () => set(liqP ? { fat1: !fat1 } : { pago: !s.pago }), pagoLabel: liqP ? 'Primeira parcela nesta fatura' : s.tipo === 'entrada' ? 'Já recebi' : 'Já paguei', pagoSub: liqP ? (fat1 ? 'Dezembro' : 'Conta em janeiro. A data não muda.') : s.pago ? 'Entra no saldo agora.' : 'Fica em “A resolver” até você marcar.', pagoBg: pg.bg, pagoJust: pg.just,
+      showFat: liqP, toggleFat: () => set({ fat1: !fat1, adi: false }), fatSub: fat1 ? 'Dezembro' : 'Conta em janeiro. A data não muda.', fatBg: ft.bg, fatJust: ft.just,
+      showPg: (this.dN(s) <= 18 || parcS) && !(liqP && fat1), togglePago: () => set(adiant ? { adi: !s.adi } : { pago: !s.pago }), pagoLabel: parcS ? 'Paguei a 1ª' : s.rep === 'mes' ? (s.tipo === 'entrada' ? 'Recebi o 1º' : 'Paguei o 1º') : s.tipo === 'entrada' ? 'Já recebi' : 'Já paguei', pagoSub: pago1 ? 'Entra no saldo agora.' : liqP ? 'Paga sozinha em janeiro.' : 'Fica em “A resolver” até você marcar.', pagoBg: pg.bg, pagoJust: pg.just,
       toggleFora: () => set({ fora: !s.fora }), foraBg: fo.bg, foraJust: fo.just, save: () => this.saveL(),
       saveLabel: s.editId ? 'Salvar alterações' : s.tipo === 'entrada' ? 'Salvar entrada' : s.tipo === 'saida' ? 'Salvar saída' : 'Transferir',
 

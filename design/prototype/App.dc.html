@@ -495,7 +495,7 @@ body{margin:0}
         </div>
         <div role="img" aria-label="{{parcInfo}}" style="display:flex;flex-direction:column;gap:8px;padding:4px 0"><span style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:2px 12px;font-size:14px"><span class="m" style="font-weight:600">{{parcShort}}</span><span class="m" style="color:var(--mut)">Total {{parcTot}}</span></span><sc-if value="{{temSobra}}" hint-placeholder-val="{{ false }}"><span style="font-size:13px;color:var(--mut);margin-top:-4px">{{sobraT}}</span></sc-if><span style="display:flex;gap:{{parcGap}};height:12px"><sc-for list="{{parcMarks}}" as="q" hint-placeholder-count="10"><span style="flex:1;border-radius:4px;background:{{q.bg}}"></span></sc-for></span><span class="m" style="display:flex;justify-content:space-between;font-size:12px;color:var(--mut)"><span>{{parcIni}}</span><span>{{parcEnd}}</span></span><sc-if value="{{vira1}}" hint-placeholder-val="{{ false }}"><span style="font-size:13px;color:var(--mut)">Este lançamento vira a 1ª parcela.</span></sc-if></div>
       </sc-if>
-        <sc-if value="{{pgFatura}}" hint-placeholder-val="{{ false }}"><button class="b" onClick="{{togglePago}}" style="display:flex;align-items:center;height:52px;width:100%;border-top:1px solid var(--line)"><span style="flex:1;display:flex;flex-direction:column;gap:1px"><span style="font-size:15px;font-weight:500">{{pagoLabel}}</span><sc-if value="{{hasPagoSub}}" hint-placeholder-val="{{ false }}"><span style="font-size:12px;color:var(--mut)">{{pagoSub}}</span></sc-if></span><span style="width:46px;height:28px;border-radius:14px;background:{{swBg}};display:flex;align-items:center;justify-content:{{swJust}};padding:3px;box-sizing:border-box"><span style="width:22px;height:22px;border-radius:11px;background:#FFFFFF"></span></span></button></sc-if>
+        <sc-if value="{{pgFatura}}" hint-placeholder-val="{{ false }}"><button class="b" onClick="{{toggleFat}}" style="display:flex;align-items:center;height:52px;width:100%;border-top:1px solid var(--line)"><span style="flex:1;display:flex;flex-direction:column;gap:1px"><span style="font-size:15px;font-weight:500">Primeira parcela nesta fatura</span><span style="font-size:12px;color:var(--mut)">{{fatSub}}</span></span><span style="width:46px;height:28px;border-radius:14px;background:{{swBg}};display:flex;align-items:center;justify-content:{{swJust}};padding:3px;box-sizing:border-box"><span style="width:22px;height:22px;border-radius:11px;background:#FFFFFF"></span></span></button></sc-if>
         <button class="b" onClick="{{toggleFora}}" style="display:flex;align-items:center;gap:10px;height:52px;width:100%;border-top:1px solid var(--line)"><span style="flex:1;display:flex;flex-direction:column;gap:1px"><span style="font-size:15px;font-weight:500">Fora dos cálculos</span><span style="font-size:12px;color:var(--mut)">Conta só no saldo</span></span><span style="width:46px;height:28px;flex:none;border-radius:14px;background:{{foraBg}};display:flex;align-items:center;justify-content:{{foraJust}};padding:3px;box-sizing:border-box"><span style="width:22px;height:22px;border-radius:11px;background:#FFFFFF"></span></span></button>
       </div>
     </div>
@@ -959,7 +959,7 @@ class Component extends DCLogic {
     el.addEventListener('click', (e) => { if (travaClique) { e.stopPropagation(); e.preventDefault(); travaClique = false; } }, true);
   }
   // Abre o lançamento já no tipo escolhido no menu do "+".
-  novo(id) { const s = this.state; this.setState(Object.assign({ menu: false, screen: 'lancar', prev: s.screen, tipo: id, cents: '', desc: '', rep: 'nao', freq: 1, opc: false, fora: false, kp: true, data: 'hoje', pago: true, editId: null },
+  novo(id) { const s = this.state; this.setState(Object.assign({ menu: false, screen: 'lancar', prev: s.screen, tipo: id, cents: '', desc: '', rep: 'nao', freq: 1, opc: false, fora: false, kp: true, data: 'hoje', pago: true, adi: false, editId: null },
     id === 'transf' ? { to: s.acc === 'xp' ? 'in' : 'xp' } : { cat: id === 'entrada' ? 'sl' : 'su' })); }
   mudaMes(dir) { const s = this.state, k = (s.mesA ?? 2026) * 12 + (s.mes ?? 11) + dir; this.setState({ mes: k % 12, mesA: Math.floor(k / 12), dia: null }); }
   // Exemplo dos meses vizinhos: novembro já pago, janeiro só com parcelas por vir.
@@ -1450,7 +1450,7 @@ class Component extends DCLogic {
       pickList = accs.map((a) => { const on = a.id === cur; return { item: true, head: false, s: a.s, lb: a.lb, lf: a.lf, icOn: false, ic: '', n: a.n, bd: on ? c.pri : c.line, bg: on ? c.pri : 'transparent', dot: on ? c.onPri : 'transparent',
         pick: () => { if (s.picker === 'para') set(a.id === s.acc ? { to: a.id, acc: s.to, picker: null } : { to: a.id, picker: null });
           else if (s.picker === 'de') set(a.id === s.to ? { acc: a.id, to: s.acc, picker: null } : { acc: a.id, picker: null });
-          else set(Object.assign({ acc: a.id, fat1: null, picker: null }, a.cur !== accOf(s.acc).cur && s.cents ? { toast: { msg: 'Mesmo valor, agora em ' + this.coin(a.cur).n.toLowerCase(), kind: 'info' } } : {})); } }; });
+          else set(Object.assign({ acc: a.id, fat1: null, adi: false, picker: null }, a.cur !== accOf(s.acc).cur && s.cents ? { toast: { msg: 'Mesmo valor, agora em ' + this.coin(a.cur).n.toLowerCase(), kind: 'info' } } : {})); } }; });
     }
 
     const parcCents = parseInt(s.cents, 10) || 0;
@@ -1515,7 +1515,7 @@ class Component extends DCLogic {
     const dataN = typeof s.data === 'number' ? s.data : { hoje: 18, ontem: 17, outro: 25 }[s.data];
     const dd = (n) => String(n).padStart(2, '0') + '/12';
     const dataLabel = dataN === 18 ? 'Hoje' : dataN === 17 ? 'Ontem' : dataN === 19 ? 'Amanhã' : this.wd(dataN) + ', ' + dd(dataN);
-    const pickDia = (n) => set({ data: n === 18 ? 'hoje' : n === 17 ? 'ontem' : n, pago: n <= 18, fat1: null, picker: null });
+    const pickDia = (n) => set({ data: n === 18 ? 'hoje' : n === 17 ? 'ontem' : n, pago: n <= 18, adi: false, fat1: null, picker: null });
     const datas = [[18, 'Hoje'], [17, 'Ontem']].map(([n, label]) => Object.assign({ label, pick: () => pickDia(n) }, fill(dataN === n)));
     const calHead = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'].map((t) => ({ t }));
     const calDays = [0, 0].concat(Array.from({ length: 31 }, (_, i) => i + 1)).map((n) => { const on = n === dataN; return { n: n || '', vis: n ? 'visible' : 'hidden', aria: n ? n + ' de dezembro' : '', bg: on ? c.pri : 'transparent', fg: on ? c.onPri : n === 18 ? c.acc : c.ink, fw: on || n === 18 ? 700 : 500, pick: () => pickDia(n) }; });
@@ -1534,7 +1534,7 @@ class Component extends DCLogic {
     const liqP = isParc && !!accOf(s.acc).liq, fdA = accOf(s.acc).fd, fatura = liqP && (s.fat1 == null ? !fdA || dataN < fdA : s.fat1), parcJan = liqP && !fatura;
     const acCur = accOf(s.acc).cur, toCur = accOf(s.to).cur, duo = s.tipo === 'transf' && acCur !== toCur, val2 = parseInt(s.cents2 || '0', 10) / 100, toIn = duo && s.kpTo;
     const side = (a, sign) => { const mv = duo && sign > 0 ? val2 : val, nv = a.v + sign * mv; return { s: a.s, lb: a.lb, lf: a.lf, sn: a.sn, before: mv ? 'hoje ' + money(a.v, a.cur) : 'saldo hoje', after: (nv < 0 && !h ? '− ' : '') + money(nv, a.cur), afterCol: nv < 0 && !h ? c.exp : c.ink }; };
-    const pgOn = liqP ? fatura : s.pago, parcLast = s.parc - 1 + (parcJan ? 1 : 0);
+    const adiant = isParc && (parcJan || dataN > 18), pgOn = adiant ? !!s.adi : s.pago, parcLast = s.parc - 1 + (parcJan ? 1 : 0);
     const parcEnd = ['dez', 'jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov'][parcLast % 12] + '/' + (26 + Math.floor((parcLast + 11) / 12));
     const mesN = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'], fDia = (q) => Math.min(dataN, new Date(2026, 12 + q, 0).getDate()) + ' ' + mesN[(11 + q) % 12];
     const freqProx = s.freq === 1 ? 'Todo dia ' + dataN : 'Próxima em ' + fDia(12) + ' 2027';
@@ -1554,7 +1554,7 @@ class Component extends DCLogic {
       const sign = s.tipo === 'entrada' ? 1 : -1;
       if (ser || aj) { set({ tx: s.tx.map((x) => (x.id === s.editId ? Object.assign({}, x, { n: dataN, t: s.desc.trim() || x.t, cat: s.cat, acc: s.acc, v: (x.v < 0 ? -1 : 1) * val, fora: s.fora }, aj ? {} : { fat: ser.a === 'so' && ser.fat ? s.pago : !!x.fat, sf: !!x.sf || (ser.a === 'so' && ser.fat && !s.pago), ok: ser.a === 'so' ? !ser.fat && s.pago : !!x.ok }) : x)), screen: back, dia: dataN, editId: null, toast: { msg: ser && ser.a === 'prox' ? 'Esta e as próximas foram alteradas' : 'Alterações salvas', kind: 'info' } }); return; }
       const nt = { n: dataN, t: s.desc.trim() || catOf(s.cat).n, cat: s.cat, acc: s.acc, v: Math.round(sign * (perParc + (sobra ? .01 : 0)) * 100) / 100,
-        ok: liqP ? false : (dataN <= 18 ? s.pago : false), fat: fatura, prox: parcJan, fora: s.fora,
+        ok: adiant ? pgOn : !fatura && dataN <= 18 && s.pago, fat: fatura, prox: parcJan, fora: s.fora,
         extra: isParc ? 'parcela 1/' + s.parc : s.rep === 'mes' ? 'fixa' + (s.freq > 1 ? ':' + s.freq : '') : '' };
       if (s.editId) {
         set({ tx: s.tx.map((x) => (x.id === s.editId ? Object.assign({}, x, nt, s.sync !== 'ok' || s.syncN > 0 ? { off: true } : {}) : x)), syncN: s.syncN + (s.sync !== 'ok' || s.syncN > 0 ? 1 : 0), screen: back, dia: dataN, editId: null, toast: { msg: 'Alterações salvas', kind: 'info' } });
@@ -1562,7 +1562,7 @@ class Component extends DCLogic {
         const id = 'n' + s.seq;
         const local = s.sync !== 'ok' || s.syncN > 0;
         set({ tx: [Object.assign({ id }, nt, local ? { off: true } : {})].concat(s.tx), seq: s.seq + 1, syncN: s.syncN + (local ? 1 : 0), screen: back, filter: 'tudo', dia: back === 'extrato' ? dataN : null, picker: null,
-          toast: { msg: parcJan ? 'Lançamento salvo · conta em janeiro' : 'Lançamento salvo', kind: 'add', id }, cents: '', desc: '', rep: 'nao', freq: 1, opc: false, fora: false, kp: true, fat1: null });
+          toast: { msg: parcJan ? 'Lançamento salvo · conta em janeiro' : 'Lançamento salvo', kind: 'add', id }, cents: '', desc: '', rep: 'nao', freq: 1, opc: false, fora: false, kp: true, fat1: null, adi: false });
       }
     };
 
@@ -1671,7 +1671,7 @@ class Component extends DCLogic {
       de: side(accOf(s.acc), -1), para: side(accOf(s.to), 1), tipoIc: tIcons[s.tipo],
       showOpts: !aj,
       pagoOn: pgOn ? 'true' : 'false', 
-      optLabel: ser && ser.fat ? (pgOn ? 'Na fatura' : 'Fora da fatura') : liqP ? (fatura ? 'Na fatura' : 'Em janeiro') : isParc ? 'Paguei a 1ª' : showRepL && s.rep === 'mes' ? (s.tipo === 'entrada' ? 'Recebi o 1º' : 'Paguei o 1º') : s.tipo === 'entrada' ? 'Já recebi' : s.tipo === 'saida' ? 'Já paguei' : 'Já transferi',
+      optLabel: ser && ser.fat ? (pgOn ? 'Na fatura' : 'Fora da fatura') : isParc ? 'Paguei a 1ª' : showRepL && s.rep === 'mes' ? (s.tipo === 'entrada' ? 'Recebi o 1º' : 'Paguei o 1º') : s.tipo === 'entrada' ? 'Já recebi' : s.tipo === 'saida' ? 'Já paguei' : 'Já transferi',
       repLabel: isParc ? s.parc + '×' + (val ? ' de ' + sy(acCur) + f(perParc) : '') : s.rep === 'mes' ? this.freqN(s.freq) : 'Não repete',
       temFora: s.fora && showRepL, foraSer: !!ser && !aj, foraOn: s.fora ? 'true' : 'false', foOn: !!s.fora, foBg: s.fora ? c.inc : 'transparent', foBd: s.fora ? 'none' : '1.5px solid ' + c.mut, opcOn: s.screen === 'lancar' && s.opc, openOpc: () => set({ opc: true }), closeOpc: () => set({ opc: false }),
       temAno: val > 0 && s.freq < 12, porAno: sy(acCur) + f(val * 12 / s.freq) + ' por ano', pgFatura: liqP,
@@ -1687,13 +1687,13 @@ class Component extends DCLogic {
       pickerNew: () => { const n = s.q.trim(); set({ picker: null, q: '', screen: 'catEdit', edBack: 'lancar', ed: { id: null, n, s: n ? auto(n) : '', tipo: curTipo, touched: false } }); },
       swapAcc: () => set({ acc: s.to, to: s.acc }),
       esc, ser: serV, serOn: !!ser, ajOn: aj ? 'true' : 'false', edTipo: !ser && !aj, edFixo: !!ser || aj, edT: aj ? 'Ajuste de saldo' : ser ? (ser.fx ? (ser.fn || 'Mensal') : 'Parcela ' + ser.k + ' de ' + ser.n) : '', edHasSub: !!ser, edSub: ser && ser.a === 'prox' ? 'Esta e as próximas' : 'Só esta',
-      showCat: !aj, accAria: 'Conta: ' + accOf(s.acc).n + (aj ? ', não muda no ajuste' : ''), accOp: aj ? '.5' : '1', showPg: !aj && !(ser && ser.a === 'prox') && (dataN <= 18 || isParc || !!(ser && !ser.fx)), vira1: !!s.editId && isParc, fixaT: freqProx,
+      showCat: !aj, accAria: 'Conta: ' + accOf(s.acc).n + (aj ? ', não muda no ajuste' : ''), accOp: aj ? '.5' : '1', showPg: !aj && !fatura && !(ser && ser.a === 'prox') && (dataN <= 18 || isParc || !!(ser && !ser.fx)), vira1: !!s.editId && isParc, fixaT: freqProx,
       reps, isParc, isFixa: s.rep === 'mes' && s.tipo !== 'transf', diaN: String(dataN),
       parcN: s.parc + '×', parcMenos: () => { if (s.parc > 2) set({ parc: s.parc - 1 }); }, parcMais: () => { if (s.parc < 99) set({ parc: s.parc + 1 }); }, parcNoMenos: s.parc > 2 ? 'false' : 'true', parcNoMais: s.parc < 99 ? 'false' : 'true', parcMenosOp: s.parc > 2 ? '1' : '.35', parcMaisOp: s.parc < 99 ? '1' : '.35', openParcPicker: () => set({ picker: 'parc' }), pickIsParc: s.picker === 'parc', parcList,
       parcModes: [['total', 'Total'], ['parc', 'Por parcela']].map(([id, label]) => Object.assign({ label, pick: () => set({ parcMode: id }) }, seg(s.parcMode === id))),
       parcInfo: s.parc + '× de ' + sy(acCur) + f(perParc) + (sobraT ? '. ' + sobraT : '') + ' · total ' + sy(acCur) + f(totParc), sobraT, temSobra: !!sobraT,
-      pagoSub: fatura ? 'Dezembro' + (fdA ? ' · fecha dia ' + fdA : '') : 'Conta em janeiro. A data não muda.', hasPagoSub: liqP, pagoLabel: ser && ser.fat ? 'Na fatura de dezembro' : liqP ? 'Primeira parcela nesta fatura' : s.tipo === 'entrada' ? 'Já recebi' : s.tipo === 'saida' ? 'Já paguei' : 'Já transferi',
-      swBg: pgOn ? c.pri : c.line, swJust: pgOn ? 'flex-end' : 'flex-start', togglePago: () => set(liqP ? { fat1: !fatura } : { pago: !s.pago }),
+      fatSub: fatura ? 'Dezembro' + (fdA ? ' · fecha dia ' + fdA : '') : 'Conta em janeiro. A data não muda.',
+      swBg: fatura ? c.pri : c.line, swJust: fatura ? 'flex-end' : 'flex-start', toggleFat: () => set({ fat1: !fatura, adi: false }), togglePago: () => set(adiant ? { adi: !s.adi } : { pago: !s.pago }),
       
       foraBg: s.fora ? c.pri : c.line, foraJust: s.fora ? 'flex-end' : 'flex-start', toggleFora: () => set({ fora: !s.fora }),
       saveLabel: s.editId ? 'Salvar alterações' : s.tipo === 'entrada' ? 'Salvar entrada' : s.tipo === 'saida' ? 'Salvar saída' : 'Transferir',
