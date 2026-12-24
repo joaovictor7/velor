@@ -32,6 +32,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -101,6 +102,7 @@ class SyncNowUseCase(
     private val clock: FinanceClock,
     private val ids: IdGenerator,
     private val isOnline: () -> Boolean,
+    private val generation: StateFlow<Long> = MutableStateFlow(0L),
     private val completeOccurrences: suspend () -> Unit,
 ) {
     private val lock = Mutex()
@@ -110,6 +112,7 @@ class SyncNowUseCase(
     private val unsendable = MutableStateFlow(0)
     private val _refusedIds = MutableStateFlow<Set<String>>(emptySet())
     private val _isRunning = MutableStateFlow(false)
+    private val _finishedGeneration = MutableStateFlow<Long?>(null)
     private var unsendableOwner: StorageOwner? = null
 
     private class LotKey(val fingerprint: List<String>, val key: String)
@@ -146,7 +149,16 @@ class SyncNowUseCase(
     /** True while a run is in progress, whoever started it. */
     val isRunning: StateFlow<Boolean> = _isRunning.asStateFlow()
 
-    suspend operator fun invoke(): SyncOutcome {
+    /** The [generation] of the database when a call of [invoke] last ended, however it ended; null before that. */
+    val finishedGeneration: StateFlow<Long?> = _finishedGeneration.asStateFlow()
+
+    suspend operator fun invoke(): SyncOutcome = try {
+        joinOrRun()
+    } finally {
+        _finishedGeneration.update { generation.value }
+    }
+
+    private suspend fun joinOrRun(): SyncOutcome {
         val mine = CompletableDeferred<SyncOutcome>()
         var offline = false
         val joined = lock.withLock {

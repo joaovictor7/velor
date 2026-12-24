@@ -13,6 +13,7 @@ import app.velor.core.testing.finance.FakePrincipalCurrencySync
 import app.velor.core.testing.finance.FakeSyncLocalStore
 import app.velor.core.testing.finance.FakeSyncRemote
 import app.velor.core.testing.finance.FakeSyncServer
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.YearMonth
 import kotlin.time.Instant
@@ -57,8 +58,9 @@ internal class SyncDevice(server: FakeSyncServer, name: String = "device", userI
     val log = mutableListOf<String>()
     var occurrencesCompleted = 0
     var online = true
+    val generation = MutableStateFlow(1L)
 
-    val engine = SyncNowUseCase(store, remote, preference, clock, PrefixedIds(name), { online }) {
+    val engine = SyncNowUseCase(store, remote, preference, clock, PrefixedIds(name), { online }, generation) {
         log += "complete"
         occurrencesCompleted++
     }

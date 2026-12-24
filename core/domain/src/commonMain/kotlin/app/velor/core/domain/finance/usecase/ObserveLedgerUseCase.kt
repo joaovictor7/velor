@@ -44,6 +44,9 @@ import kotlin.time.Duration.Companion.seconds
  *
  * Accounts and transactions come from one read of both ([readings]), so the ledger never mixes the two moments of a
  * write that changes both.
+ *
+ * Nothing is delivered for a database until [awaitFirstSync] returns for its generation; a read already delivering is
+ * never held again.
  */
 class ObserveLedgerUseCase(
     private val readings: LedgerReadingRepository,
@@ -53,6 +56,7 @@ class ObserveLedgerUseCase(
     private val idleTimeout: Duration = 5.seconds,
     private val principalCurrency: Flow<String> = flowOf(FinanceLimits.DEFAULT_CURRENCY),
     private val refusedIds: Flow<Set<String>> = flowOf(emptySet()),
+    private val awaitFirstSync: suspend (generation: Long) -> Unit = {},
 ) {
     private sealed class Reading(val generation: Long) {
         class Success(generation: Long, val ledger: Ledger) : Reading(generation)
@@ -115,7 +119,7 @@ class ObserveLedgerUseCase(
 
     @OptIn(ExperimentalCoroutinesApi::class)
     private fun read(): Flow<Reading> = generation.flatMapLatest { current ->
-        combine(
+        val ledgers = combine(
             readings.observe(),
             clock.observeToday(),
             principalCurrency,
@@ -129,6 +133,10 @@ class ObserveLedgerUseCase(
                 unsentTransactionIds = reading.unsentTransactionIds - refused,
                 unsentAccountIds = reading.unsentAccountIds - refused,
             )
+        }
+        flow {
+            awaitFirstSync(current)
+            emitAll(ledgers)
         }
             .map<Ledger, Reading> { Reading.Success(current, it) }
             .catch { emit(Reading.Failure(current, it)) }

@@ -20,6 +20,7 @@ import app.velor.core.ui.util.AsyncTaskUtils
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.StateFlow
 import org.koin.core.annotation.KoinExperimentalAPI
 import org.koin.core.annotation.KoinInternalApi
 import org.koin.core.qualifier.StringQualifier
@@ -97,6 +98,7 @@ internal class AppModulesVerifyTest {
             Function1::class,
             Function3::class,
             Messenger::class,
+            StateFlow::class,
         )
 
         val passedAsParameter: List<KClass<*>> = listOf(
