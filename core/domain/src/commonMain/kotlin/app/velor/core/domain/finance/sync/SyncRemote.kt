@@ -11,7 +11,8 @@ enum class SyncTable { CATEGORY, ACCOUNT, SERIES, TRANSACTION, PREFERENCES }
 
 /**
  * A row to send. [baseVersion] is the last version of the row this device saw (null when it never was synced) and
- * [generated] tells that the app created the row and nobody edited it since. Never prints its content.
+ * [generated] tells that the app created the row, nobody edited it since and it was never synced. Never prints its
+ * content.
  */
 class SyncChange<out T>(val value: T, val deletedAt: Instant?, val baseVersion: Long?, val generated: Boolean) {
     override fun toString() = "SyncChange(baseVersion=$baseVersion, deleted=${deletedAt != null}, generated=$generated)"
@@ -28,6 +29,7 @@ class SyncPush(
     val series: List<SyncChange<TransactionSeries>> = emptyList(),
     val transactions: List<SyncChange<FinancialTransaction>> = emptyList(),
     val preferences: PreferenceChange? = null,
+    val pullCursor: String? = null,
 ) {
     val size get() =
         categories.size + accounts.size + series.size + transactions.size + (if (preferences == null) 0 else 1)
@@ -53,6 +55,12 @@ class SyncItemResult(
     val reason: SyncIgnoreReason? = null,
     val problems: List<FieldProblem> = emptyList(),
 )
+
+/**
+ * One result per sent item. [nextCursor] points past the versions this push wrote, so they are not pulled back; null
+ * keeps the stored cursor.
+ */
+class SyncPushResult(val results: List<SyncItemResult>, val nextCursor: String? = null)
 
 class ServerPreference(val principalCurrency: String, val updatedAt: Instant, val version: Long) {
     override fun toString() = "ServerPreference(version=$version)"
@@ -83,7 +91,7 @@ interface SyncRemote {
      * Sends [batch] under [idempotencyKey]: repeating the same key with the same batch returns the answer of the first
      * time without applying it again. Returns one result per item, in the order of [SyncPush].
      */
-    suspend fun push(batch: SyncPush, idempotencyKey: String): List<SyncItemResult>
+    suspend fun push(batch: SyncPush, idempotencyKey: String): SyncPushResult
 
     /** Changes after [cursor] (null for the start), at most [limit] of them. */
     suspend fun pull(cursor: String?, limit: Int): SyncPage

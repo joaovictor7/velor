@@ -248,7 +248,7 @@ private class Cells(
     }
 
     fun idOrNull(): String? {
-        val value = unprotectFormula(raw("id")).trim()
+        val value = unprotectFormula(raw("id")).trim().lowercase()
         return value.takeIf { isValidId(it) }
     }
 
@@ -283,7 +283,7 @@ private class Cells(
     }
 
     fun id(column: String, required: Boolean = true): String? {
-        val value = unprotectFormula(raw(column)).trim()
+        val value = unprotectFormula(raw(column)).trim().lowercase()
         if (value.isEmpty()) {
             if (required) fail(column, ImportIssueReason.MissingValue)
             return null

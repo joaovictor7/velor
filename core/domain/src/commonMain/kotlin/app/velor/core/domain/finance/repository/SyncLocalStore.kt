@@ -1,8 +1,10 @@
 package app.velor.core.domain.finance.repository
 
 import app.velor.core.domain.finance.exchange.StorageOwner
+import app.velor.core.domain.finance.sync.CursorAdvance
 import app.velor.core.domain.finance.sync.PendingBatch
 import app.velor.core.domain.finance.sync.PendingIds
+import app.velor.core.domain.finance.sync.SentRow
 import app.velor.core.domain.finance.sync.SentRows
 import app.velor.core.domain.finance.sync.ServerDecision
 import app.velor.core.domain.finance.sync.SyncIds
@@ -42,10 +44,12 @@ interface SyncLocalStore {
     fun observePendingStamp(): Flow<Long>
 
     /**
-     * Records the version the server gave each row and clears the pending mark only of the rows that did not change
-     * since they were read. Returns how many marks were cleared, or null for a different [owner].
+     * In one write transaction, under the series exclusion: records the version the server gave each row, clears the
+     * pending mark only of the rows that did not change since they were read, applies the deletions of
+     * [SentRow.deletedAt] and saves [cursor] if the stored one is still [CursorAdvance.from]. Nothing is written when
+     * any write fails. Returns how many marks were cleared, or null for a different [owner].
      */
-    suspend fun confirmSent(owner: StorageOwner, rows: SentRows): Int?
+    suspend fun confirmSent(owner: StorageOwner, rows: SentRows, cursor: CursorAdvance? = null): Int?
 
     /**
      * In one write transaction, under the series exclusion: reads the rows with the given [ids], calls [decide] (pure)

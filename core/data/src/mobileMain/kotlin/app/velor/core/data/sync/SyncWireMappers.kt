@@ -42,6 +42,7 @@ internal const val SYNC_SCHEMA_VERSION = 2
 
 internal fun SyncPush.toRequest() = SyncPushRequest(
     schemaVersion = SYNC_SCHEMA_VERSION,
+    pullCursor = pullCursor,
     categories = categories.map { change ->
         val item = change.value
         SyncCategoryChange(

@@ -49,8 +49,12 @@ class PendingIds(
 /** How many entries, accounts and categories wait to be sent; preferences and series are not counted here. */
 data class PendingByType(val entries: Int = 0, val accounts: Int = 0, val categories: Int = 0)
 
-/** A row the server accepted: [pendingChange] is the one the row had when it was read for sending. */
-class SentRow(val id: String, val pendingChange: Long, val version: Long) {
+/**
+ * A sent row the server answered: [pendingChange] is the one the row had when it was read for sending. [deletedAt] is
+ * set only when the server ignored the row because it is deleted there: the deletion is applied to the row, together
+ * with [version], if it did not change meanwhile, and otherwise nothing of it changes.
+ */
+class SentRow(val id: String, val pendingChange: Long, val version: Long, val deletedAt: Instant? = null) {
     override fun toString() = "SentRow(version=$version)"
 }
 
@@ -60,6 +64,9 @@ class SentRows(
     val series: List<SentRow> = emptyList(),
     val transactions: List<SentRow> = emptyList(),
 )
+
+/** The cursor [to] that a push answered with, valid only while the stored one is still the [from] it sent. */
+class CursorAdvance(val from: String, val to: String)
 
 /** The ids of the rows a server page touches. */
 class SyncIds(

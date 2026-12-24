@@ -6,6 +6,7 @@ import app.velor.core.data.database.use
 import app.velor.core.data.database.useOwned
 import app.velor.core.data.mapper.toDomain
 import app.velor.core.data.mapper.toEntity
+import app.velor.core.database.CursorMove
 import app.velor.core.database.DATABASE_VERSION
 import app.velor.core.database.DatabaseSnapshot
 import app.velor.core.database.SentRow as SentEntityRow
@@ -28,6 +29,7 @@ import app.velor.core.domain.finance.model.FinancialTransaction
 import app.velor.core.domain.finance.model.TransactionSeries
 import app.velor.core.domain.finance.repository.SyncLocalStore
 import app.velor.core.domain.finance.repository.TransactionSeriesRepository
+import app.velor.core.domain.finance.sync.CursorAdvance
 import app.velor.core.domain.finance.sync.PendingBatch
 import app.velor.core.domain.finance.sync.PendingIds
 import app.velor.core.domain.finance.sync.SentRow
@@ -108,17 +110,20 @@ internal class SyncLocalStoreImpl(
             .distinctUntilChanged()
     }
 
-    override suspend fun confirmSent(owner: StorageOwner, rows: SentRows): Int? =
-        databases.useOwned { userId, db ->
-            if (StorageOwner(userId) != owner) return@useOwned null
-            db.confirmSent(
-                SentEntityRows(
-                    accounts = rows.accounts.map { it.toEntityRow() },
-                    categories = rows.categories.map { it.toEntityRow() },
-                    series = rows.series.map { it.toEntityRow() },
-                    transactions = rows.transactions.map { it.toEntityRow() },
-                ),
-            )
+    override suspend fun confirmSent(owner: StorageOwner, rows: SentRows, cursor: CursorAdvance?): Int? =
+        seriesRepository.exclusively {
+            databases.useOwned { userId, db ->
+                if (StorageOwner(userId) != owner) return@useOwned null
+                db.confirmSent(
+                    SentEntityRows(
+                        accounts = rows.accounts.map { it.toEntityRow() },
+                        categories = rows.categories.map { it.toEntityRow() },
+                        series = rows.series.map { it.toEntityRow() },
+                        transactions = rows.transactions.map { it.toEntityRow() },
+                    ),
+                    cursor?.let { CursorMove(it.from, it.to) },
+                )
+            }
         }
 
     override suspend fun <R> applyFromServer(
@@ -224,7 +229,7 @@ private fun ServerRecord<FinancialTransaction>.toTransactionEntity() = value.toE
     .copy(deletedAt = deletedAt?.toEpochMilliseconds(), version = version)
     .let { entity -> rawKind?.let { entity.copy(type = it) } ?: entity }
 
-private fun SentRow.toEntityRow() = SentEntityRow(id, pendingChange, version)
+private fun SentRow.toEntityRow() = SentEntityRow(id, pendingChange, version, deletedAt?.toEpochMilliseconds())
 
 private fun SyncStateEntity?.toDomain() = if (this == null) {
     SyncState(schemaVersion = DATABASE_VERSION)

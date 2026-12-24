@@ -5,9 +5,9 @@ import app.velor.contract.ApiRoutes
 import app.velor.contract.error.ApiErrorCode
 import app.velor.contract.sync.SyncPullResponse
 import app.velor.contract.sync.SyncPushResponse
-import app.velor.core.domain.finance.sync.SyncItemResult
 import app.velor.core.domain.finance.sync.SyncPage
 import app.velor.core.domain.finance.sync.SyncPush
+import app.velor.core.domain.finance.sync.SyncPushResult
 import app.velor.core.domain.finance.sync.SyncRemote
 import app.velor.core.domain.finance.sync.SyncRemoteException
 import app.velor.core.network.BffClient
@@ -36,7 +36,7 @@ internal class BffSyncRemote(
     private val apiHandlerUtils: ApiHandlerUtils,
 ) : SyncRemote {
 
-    override suspend fun push(batch: SyncPush, idempotencyKey: String): List<SyncItemResult> {
+    override suspend fun push(batch: SyncPush, idempotencyKey: String): SyncPushResult {
         val request = batch.toRequest()
         val response = call {
             client.http.post(ApiRoutes.SYNC_PUSH) {
@@ -44,7 +44,7 @@ internal class BffSyncRemote(
                 setBody(request)
             }.body<SyncPushResponse>()
         }
-        return response.results.map { it.toDomain() }
+        return SyncPushResult(response.results.map { it.toDomain() }, response.nextCursor)
     }
 
     override suspend fun pull(cursor: String?, limit: Int): SyncPage {
