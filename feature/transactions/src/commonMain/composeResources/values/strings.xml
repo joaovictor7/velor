@@ -89,6 +89,7 @@
     <string name="detail_account_to">To</string>
     <string name="detail_transfer_sent">Sent</string>
     <string name="detail_transfer_received">Arrived</string>
+    <string name="detail_installment_manual">Installment %1$d of %2$d · manual payment</string>
     <string name="detail_repetition">Repeats</string>
     <string name="detail_mark_paid">Mark as paid</string>
     <string name="detail_mark_received">Mark as received</string>
@@ -137,6 +138,9 @@
     <string name="tx_settled_first_installment">Paid the 1st</string>
     <string name="tx_settled_first_expense">Paid the 1st</string>
     <string name="tx_settled_first_income">Received the 1st</string>
+    <string name="tx_auto_settle_title">Automatic payment</string>
+    <string name="tx_auto_settle_on">Each installment pays itself</string>
+    <string name="tx_auto_settle_off">You mark each installment as paid</string>
     <string name="tx_on_statement_title">First installment on this statement</string>
     <string name="tx_on_statement_off">Counts in %1$s. The date does not change.</string>
     <string name="tx_on_statement_none">No statement in %1$s</string>

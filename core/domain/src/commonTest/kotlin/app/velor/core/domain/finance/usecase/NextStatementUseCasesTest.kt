@@ -308,14 +308,14 @@ class NextStatementUseCasesTest {
     fun `GIVEN installments taken off the statement WHEN turning the mark off and undoing THEN it joins and then returns`() =
         runTest {
             create(purchase(LocalDate(2026, 8, 10)))
-            parcels().forEach { transactions.upsert(it.copy(autoSettle = false)) }
+            parcels().take(2).forEach { transactions.upsert(it.copy(autoSettle = false)) }
 
             val saved = (move(parcels().first().id, StatementDirection.PREVIOUS) as FinanceResult.Success).value
-            assertEquals(listOf(true, false, false), parcels().map { it.autoSettle })
+            assertEquals(listOf(true, false, true), parcels().map { it.autoSettle })
 
             undo(saved)
 
-            assertEquals(listOf(false, false, false), parcels().map { it.autoSettle })
+            assertEquals(listOf(false, false, true), parcels().map { it.autoSettle })
             assertTrue(parcels().all { it.onNextStatement })
         }
 

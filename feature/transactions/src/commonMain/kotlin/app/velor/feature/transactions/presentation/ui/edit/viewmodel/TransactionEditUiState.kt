@@ -371,8 +371,12 @@ internal data class TransactionEditUiState(
                 today = today,
                 afterClosing = statementChoice?.not(),
                 settled = form.settled,
+                autoSettle = form.autoSettle,
             )
         }
+
+    val offersAutoSettleChoice
+        get() = installmentStart != null && account(form.accountId)?.settleInstallmentsFrom != null
 
     val offersStatementChoice get() = installmentStart?.offersStatementChoice == true
 
@@ -381,6 +385,12 @@ internal data class TransactionEditUiState(
     val firstMonthHasNoStatement get() = installmentStart?.firstMonthHasNoStatement == true
 
     val firstInstallmentCountsAsPaid get() = installmentStart?.outcome == FirstInstallmentOutcome.ON_STATEMENT
+
+    fun withAutoSettle(value: Boolean): TransactionEditUiState {
+        val chosen = copy(form = form.copy(autoSettle = value, settledChoice = true), saveFailed = false)
+        val settled = !chosen.dateInFuture && !chosen.firstInstallmentPaysAhead
+        return chosen.copy(form = chosen.form.copy(settled = settled))
+    }
 
     fun withStatementChoiceKept(from: TransactionEditUiState) =
         if (statementChoice != null && (form.accountId != from.form.accountId || form.date != from.form.date)) {

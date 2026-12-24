@@ -55,6 +55,7 @@ internal class SeriesCreator(
                 today = today,
                 afterClosing = draft.afterStatementClosing,
                 settled = draft.firstSettled,
+                autoSettle = draft.autoSettle,
             )
         } else {
             null
@@ -76,11 +77,12 @@ internal class SeriesCreator(
             updatedAt = now,
         )
         return planNewSeries(template, today, ids, now).flatMap { planned ->
-            val marked = if (nextStatement) {
-                planned.copy(upserts = planned.upserts.map { it.copy(onNextStatement = true) })
-            } else {
-                planned
-            }
+            val paidByHand = start?.paidByHand == true
+            val marked = planned.copy(
+                upserts = planned.upserts.map {
+                    it.copy(onNextStatement = nextStatement, autoSettle = !paidByHand)
+                },
+            )
             marked.withFirstSettled(draft.firstSettled, start, stored).success()
         }
     }
