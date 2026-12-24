@@ -16,6 +16,10 @@ sealed class ApiError : Throwable() {
         override val message = "Network request failed"
     }
 
+    class ServerUnreachable : ApiError(), ReportableMessage {
+        override val message = "Server did not answer"
+    }
+
     class EndpointNotConfigured : ApiError(), ReportableMessage {
         override val message = "BFF base URL is not configured"
     }

@@ -13,9 +13,9 @@ class SignUpUseCase(
 
     /**
      * Throws [AuthError.WeakPassword] without calling the server when [password] breaks the contract
-     * [PasswordPolicy] or exceeds the maximum length. When the server answers `SERVICE_UNAVAILABLE` the account may
-     * already exist, so it signs in with the same credentials before giving up and rethrows the original error if
-     * that also fails.
+     * [PasswordPolicy] or exceeds the maximum length. On [AuthError.ServiceUnavailable] the account may already
+     * exist, so it signs in with the same credentials before giving up and rethrows the original error if that also
+     * fails.
      */
     suspend operator fun invoke(displayName: String, email: String, password: String) {
         if (!isPasswordAllowed(password)) throw AuthError.WeakPassword()
