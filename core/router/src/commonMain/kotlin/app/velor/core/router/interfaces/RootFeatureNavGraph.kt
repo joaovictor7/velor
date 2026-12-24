@@ -16,9 +16,9 @@ interface RootFeatureNavGraph : NavGraph {
     val tabs: List<RootTab> get() = emptyList()
 
     /**
-     * Screens opened by the primary action of the root navigation, one per type of entry. They must be registered by a
-     * [NavGraph] of the main display; the action is hidden while no graph declares them.
-     * They are read again at every tap, so a graph can hand out new keys each time.
+     * Screen opened by the primary action of the root navigation for a type of entry. It must be registered by a
+     * [NavGraph] of the main display; the type is left out of the action while no graph returns one.
+     * It is read again at every choice, so a graph can hand out a new key each time.
      */
-    val launchNavKeys: Map<TransactionEntryKind, NavKey> get() = emptyMap()
+    fun launchNavKey(kind: TransactionEntryKind): NavKey? = null
 }

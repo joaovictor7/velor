@@ -11,6 +11,7 @@ import app.velor.core.domain.finance.usecase.RecordLastAccessUseCase
 import app.velor.core.domain.finance.usecase.SeedDefaultCategoriesUseCase
 import app.velor.core.router.enums.RootTabSlot
 import app.velor.core.router.interfaces.RootFeatureNavGraph
+import app.velor.core.router.navkey.transactions.TransactionEntryKind
 import app.velor.core.ui.base.BaseViewModel
 import app.velor.core.ui.interfaces.UiEvent
 import app.velor.core.ui.interfaces.UiState
@@ -53,7 +54,9 @@ internal class RootViewModel(
             database = if (financeStorage == null) RootDatabaseState.Ready else RootDatabaseState.Opening,
             navGraphs = navGraphs,
             tabs = navGraphs.flatMap { it.tabs },
-            launchNavKeys = navGraphs.map { it.launchNavKeys }.firstOrNull { it.isNotEmpty() }.orEmpty(),
+            launchKinds = TransactionEntryKind.entries.filter { kind ->
+                navGraphs.any { it.launchNavKey(kind) != null }
+            },
         )
     )
     override val uiState = _uiState.asStateFlow()

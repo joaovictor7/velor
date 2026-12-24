@@ -61,8 +61,7 @@ internal class AppModulesVerifyTest {
             val slots = rootGraphs.flatMap { it.tabs }.map { it.slot }
             assertTrue(slots.containsAll(listOf(RootTabSlot.HOME, RootTabSlot.LEDGER, RootTabSlot.ACCOUNTS)), "tabs: $slots")
             assertTrue(rootGraphs.any { graph ->
-                val keys = graph.launchNavKeys
-                keys.keys == TransactionEntryKind.entries.toSet() && keys.values.all { it is TransactionEditNavKey }
+                TransactionEntryKind.entries.all { graph.launchNavKey(it) is TransactionEditNavKey }
             }, "launch screens")
             val settingsKeys = koin.getAll<SettingsEntryProvider>().flatMap { it.entries }.map { it.navKey }
             assertTrue(CategoriesNavKey in settingsKeys, "settings rows: $settingsKeys")

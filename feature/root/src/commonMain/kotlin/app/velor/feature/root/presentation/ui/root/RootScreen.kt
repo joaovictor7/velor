@@ -190,14 +190,12 @@ private fun RootShell(
     val attentionLabel = stringResource(UiRes.string.settings_attention)
     val launch: (TransactionEntryKind) -> Unit = launch@{ kind ->
         if (mainBackStack.currentNavKey != RootNavKey) return@launch
-        val fresh = graphs.filterIsInstance<RootFeatureNavGraph>()
-            .map { it.launchNavKeys }
-            .firstOrNull { it.isNotEmpty() }
-            ?.get(kind)
-        val key = fresh ?: uiState.launchNavKeys[kind] ?: return@launch
+        val key = graphs.filterIsInstance<RootFeatureNavGraph>()
+            .firstNotNullOfOrNull { it.launchNavKey(kind) }
+            ?: return@launch
         mainBackStack.navigateTo(NavigationModel(key))
     }
-    val launchKinds = TransactionEntryKind.entries.filter { it in uiState.launchNavKeys }
+    val launchKinds = uiState.launchKinds
     val launchShortcut = if (TransactionEntryKind.EXPENSE in launchKinds) {
         mapOf(Key.N to { launch(TransactionEntryKind.EXPENSE) })
     } else {
@@ -213,7 +211,6 @@ private fun RootShell(
                 label = launchLabel,
                 shortcut = LAUNCH_SHORTCUT,
                 options = launchKinds.map { kind -> NavActionOption(flow = kind.flowType()) { launch(kind) } },
-                onClick = { launch(TransactionEntryKind.EXPENSE) },
             )
         },
         navFooter = { compact ->

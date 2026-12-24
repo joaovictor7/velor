@@ -86,8 +86,10 @@ class RootViewModelTest : BaseTest() {
 
     private class FakeGraph(
         override val tabs: List<RootTab> = emptyList(),
-        override val launchNavKeys: Map<TransactionEntryKind, NavKey> = emptyMap(),
+        private val launchKeys: Map<TransactionEntryKind, NavKey> = emptyMap(),
     ) : RootFeatureNavGraph {
+        override fun launchNavKey(kind: TransactionEntryKind) = launchKeys[kind]
+
         override fun EntryProviderScope<NavKey>.registerEntries() = Unit
 
         override fun PolymorphicModuleBuilder<NavKey>.registerNavKeys() = Unit
@@ -260,20 +262,20 @@ class RootViewModelTest : BaseTest() {
     fun `GIVEN registered graphs WHEN created THEN exposes their tabs and the launch screen`() {
         val graphs = listOf(
             FakeGraph(tabs = listOf(RootTab(RootTabSlot.HOME, HomeKey))),
-            FakeGraph(launchNavKeys = mapOf(TransactionEntryKind.EXPENSE to LaunchKey)),
+            FakeGraph(launchKeys = mapOf(TransactionEntryKind.EXPENSE to LaunchKey)),
         )
 
         val state = viewModel(storage = null, graphs = graphs).uiState.value
 
         assertEquals(listOf(RootTab(RootTabSlot.HOME, HomeKey)), state.tabs)
-        assertEquals(mapOf<TransactionEntryKind, NavKey>(TransactionEntryKind.EXPENSE to LaunchKey), state.launchNavKeys)
+        assertEquals(listOf(TransactionEntryKind.EXPENSE), state.launchKinds)
     }
 
     @Test
     fun `GIVEN no graph declares a launch screen WHEN created THEN the primary action is absent`() {
         val state = viewModel(storage = null, graphs = listOf(FakeGraph())).uiState.value
 
-        assertTrue(state.launchNavKeys.isEmpty())
+        assertTrue(state.launchKinds.isEmpty())
     }
 
     @Test

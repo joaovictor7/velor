@@ -82,8 +82,6 @@
     <string name="status_next_invoice">next statement</string>
     <string name="section_expanded">expanded</string>
     <string name="section_collapsed">collapsed</string>
-    <string name="nav_action_expanded">expanded</string>
-    <string name="nav_action_collapsed">collapsed</string>
     <string name="nav_action_transfer">Transfer</string>
     <string name="weekday_full_mon">Monday</string>
     <string name="weekday_full_tue">Tuesday</string>

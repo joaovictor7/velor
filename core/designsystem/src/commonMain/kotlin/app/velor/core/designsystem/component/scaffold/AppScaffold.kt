@@ -77,7 +77,6 @@ fun AppScaffold(
                             NavBarCenterButton(
                                 contentDescription = action.label,
                                 options = action.options,
-                                onClick = { action.onClick() },
                             )
                         }
                     },
@@ -152,7 +151,12 @@ private fun Preview() {
                         NavBarItem(Res.drawable.ic_nav_analytics, "Análises", selected = false) { },
                         NavBarItem(Res.drawable.ic_nav_accounts, "Contas", selected = false) { },
                     ),
-                    center = { NavBarCenterButton(contentDescription = "Lançar") { toast.show("Lançar") } },
+                    center = {
+                        NavBarCenterButton(
+                            contentDescription = "Lançar",
+                            options = listOf(NavActionOption(flow = FlowType.Expense) { toast.show("Lançar") }),
+                        )
+                    },
                 )
             },
             toastState = toast,
@@ -185,7 +189,7 @@ private fun AdaptivePreview() {
                     options = listOf(FlowType.Expense, FlowType.Income, FlowType.Transfer).map { flow ->
                         NavActionOption(flow = flow) { toast.show("Lançar") }
                     },
-                ) { toast.show("Lançar") },
+                ),
                 toastState = toast,
             ) {
                 ContentContainer {

@@ -348,13 +348,15 @@ private fun EntryHeader(
             )
         }
     }
-    val showTypes = !uiState.isAdjustment
-    uiState.series?.let { info ->
+    val series = uiState.series
+    if (series != null || uiState.isAdjustment) {
         FormHeader(
             title = uiState.headerTitle(),
-            subtitle = stringResource(
-                if (info.thisOnly) Res.string.series_edit_only_this else Res.string.series_edit_this_and_next,
-            ),
+            subtitle = series?.let {
+                stringResource(
+                    if (it.thisOnly) Res.string.series_edit_only_this else Res.string.series_edit_this_and_next,
+                )
+            },
             onClose = { onExecuteIntent(TransactionEditIntent.RequestClose) },
         )
         return
@@ -368,13 +370,13 @@ private fun EntryHeader(
             horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.sm),
         ) {
             close()
-            if (compact && ready && showTypes) {
+            if (compact && ready) {
                 types(Modifier.weight(1f))
             } else {
                 Text(text = uiState.headerTitle(), variant = TextVariant.Title)
             }
         }
-        if (!compact && ready && showTypes) types(Modifier.fillMaxWidth())
+        if (!compact && ready) types(Modifier.fillMaxWidth())
     }
 }
 

@@ -113,8 +113,6 @@ import app.velor.core.designsystem.resources.Res as DesignSystemRes
 import app.velor.feature.transactions.resources.tx_installment_total
 import app.velor.feature.transactions.resources.tx_installment_months_spoken
 import app.velor.core.designsystem.util.monthAndYearInText
-import kotlinx.datetime.DateTimeUnit
-import kotlinx.datetime.plus
 
 private val installmentStepperWidth = VelorTheme.sizing.controlSm * 2 + VelorTheme.sizing.controlMd
 private const val MONTHLY_MARK_FROM = 4
@@ -439,7 +437,10 @@ private fun InstallmentPlanPreview(uiState: TransactionEditUiState, plan: Instal
     val firstMonth = countingMonth(date, onNextStatement = !uiState.firstOnStatement)
     val currentYear = uiState.today?.year ?: firstMonth.year
     val first = monthAndYearInText(firstMonth.firstDay, currentYear)
-    val last = monthAndYearInText(firstMonth.plus(count - 1, DateTimeUnit.MONTH).firstDay, currentYear)
+    val last = monthAndYearInText(
+        countingMonth(plan.lastDate, onNextStatement = !uiState.firstOnStatement).firstDay,
+        currentYear,
+    )
     val larger = plan.largerPartsCount()
     val remainder = if (larger > 0 && !masked) {
         pluralStringResource(

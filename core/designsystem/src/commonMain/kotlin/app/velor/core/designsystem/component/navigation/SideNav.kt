@@ -7,6 +7,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewLightDark
+import app.velor.core.designsystem.component.flow.enums.FlowType
 import app.velor.core.designsystem.resources.Res
 import app.velor.core.designsystem.resources.ic_config_filled
 import app.velor.core.designsystem.resources.ic_nav_accounts
@@ -56,7 +57,11 @@ private fun Preview() {
                 NavBarItem(Res.drawable.ic_nav_analytics, "Análises", selected = false, shortcut = "3") { },
                 NavBarItem(Res.drawable.ic_nav_accounts, "Contas", selected = false, shortcut = "4") { },
             ),
-            action = NavAction(label = "Novo lançamento", shortcut = "N") { },
+            action = NavAction(
+                label = "Novo lançamento",
+                shortcut = "N",
+                options = listOf(NavActionOption(flow = FlowType.Expense) { }),
+            ),
             footer = {
                 NavItem(icon = Res.drawable.ic_config_filled, label = "Ajustes", role = Role.Button) { }
                 NavUser(initials = "NM", label = "nome@email.com")

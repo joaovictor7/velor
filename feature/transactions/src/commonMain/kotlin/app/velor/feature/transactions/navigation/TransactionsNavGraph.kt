@@ -32,12 +32,8 @@ internal class TransactionsLaunchNavGraph(
     private val ids: IdGenerator,
 ) : RootFeatureNavGraph {
 
-    override val launchNavKeys: Map<TransactionEntryKind, NavKey>
-        get() = if (enabled) {
-            TransactionEntryKind.entries.associateWith { TransactionEditNavKey(kind = it, entryId = ids.newId()) }
-        } else {
-            emptyMap()
-        }
+    override fun launchNavKey(kind: TransactionEntryKind): NavKey? =
+        if (enabled) TransactionEditNavKey(kind = kind, entryId = ids.newId()) else null
 
     override fun EntryProviderScope<NavKey>.registerEntries() = Unit
 

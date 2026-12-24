@@ -1,7 +1,8 @@
 package app.velor.core.designsystem.component.account
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.selectableGroup
@@ -15,26 +16,30 @@ import app.velor.core.domain.finance.model.AccountKind
 
 private const val COLUMNS = 4
 
-/** Single choice among every [AccountKind], up to four per row; fewer when the names need more room. */
+/** Single choice among every [AccountKind], four per row. */
 @Composable
 fun AccountKindGrid(
     modifier: Modifier = Modifier,
     selected: AccountKind?,
     onSelect: (AccountKind) -> Unit,
 ) {
-    FlowRow(
+    Column(
         modifier = modifier.fillMaxWidth().selectableGroup(),
-        horizontalArrangement = Arrangement.SpaceAround,
         verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.sm),
-        maxItemsInEachRow = COLUMNS,
     ) {
-        AccountKind.entries.forEach { kind ->
-            CategoryTile(
-                icon = kind.icon,
-                name = kind.shortLabel(),
-                selected = kind == selected,
-                onClick = { onSelect(kind) },
-            )
+        AccountKind.entries.chunked(COLUMNS).forEach { rowKinds ->
+            Row {
+                rowKinds.forEach { kind ->
+                    CategoryTile(
+                        modifier = Modifier.weight(1f),
+                        icon = kind.icon,
+                        name = kind.shortLabel(),
+                        selected = kind == selected,
+                        onClick = { onSelect(kind) },
+                        singleLineName = true,
+                    )
+                }
+            }
         }
     }
 }
