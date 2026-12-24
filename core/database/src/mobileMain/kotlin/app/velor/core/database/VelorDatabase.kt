@@ -15,7 +15,7 @@ import app.velor.core.database.entity.SyncStateEntity
 import app.velor.core.database.entity.TransactionEntity
 import app.velor.core.database.entity.TransactionSeriesEntity
 
-const val DATABASE_VERSION = 8
+const val DATABASE_VERSION = 9
 
 @Database(
     entities = [

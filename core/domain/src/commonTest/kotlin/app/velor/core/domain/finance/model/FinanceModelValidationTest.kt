@@ -2,6 +2,7 @@ package app.velor.core.domain.finance.model
 
 import app.velor.core.domain.finance.NOW
 import app.velor.core.domain.finance.account
+import app.velor.core.domain.finance.series
 import app.velor.core.domain.finance.transaction
 import app.velor.core.testing.BaseTest
 import kotlinx.datetime.LocalDate
@@ -71,6 +72,15 @@ class FinanceModelValidationTest : BaseTest() {
             error(transaction("t", TransactionType.TRANSFER, -100L, counterAccountId = "a")),
         )
         assertEquals(FinanceError.UnexpectedCounterAccount, error(transaction("t", counterAccountId = "b")))
+    }
+
+    @Test
+    fun `GIVEN a series paid by hand WHEN validating THEN only an installment purchase accepts it`() {
+        val installments = series(kind = SeriesKind.INSTALLMENT, installments = 3).copy(autoSettle = false)
+        val monthly = series().copy(autoSettle = false)
+
+        assertEquals(FinanceResult.Success(installments), installments.validated())
+        assertEquals(FinanceResult.Failure(FinanceError.InvalidSeriesLink), monthly.validated())
     }
 
     @Test

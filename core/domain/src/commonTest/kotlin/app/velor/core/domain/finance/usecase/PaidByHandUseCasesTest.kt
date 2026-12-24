@@ -4,6 +4,7 @@ import app.velor.core.domain.finance.FakeIdGenerator
 import app.velor.core.domain.finance.NOW
 import app.velor.core.domain.finance.TODAY
 import app.velor.core.domain.finance.account
+import app.velor.core.domain.finance.transaction
 import app.velor.core.domain.finance.model.Category
 import app.velor.core.domain.finance.model.CategoryFlow
 import app.velor.core.domain.finance.model.SeriesDraft
@@ -14,7 +15,6 @@ import app.velor.core.domain.finance.rule.Ledger
 import app.velor.core.domain.finance.rule.OccurrenceEdit
 import app.velor.core.domain.finance.rule.SeriesScope
 import app.velor.core.domain.finance.rule.StatementDirection
-import app.velor.core.domain.finance.rule.isPaidByHand
 import app.velor.core.domain.finance.rule.markPending
 import app.velor.core.domain.finance.rule.statementPositionOf
 import app.velor.core.testing.finance.FakeCategoryRepository
@@ -46,6 +46,10 @@ class PaidByHandUseCasesTest {
     private val create = CreateSeriesUseCase(seriesRepository, accounts, categories, clock, FakeIdGenerator())
     private val move = MoveInstallmentStatementUseCase(seriesRepository, transactions, accounts, clock)
     private val edit = EditSeriesOccurrenceUseCase(seriesRepository, transactions, accounts, categories, clock)
+    private val convert =
+        ConvertToSeriesUseCase(seriesRepository, transactions, accounts, categories, clock, FakeIdGenerator())
+
+    private fun automatic() = seriesRepository.stored.single().autoSettle
 
     private fun purchase(firstSettled: Boolean = false, accountId: String = "a") = SeriesDraft(
         id = "s1",
@@ -69,7 +73,8 @@ class PaidByHandUseCasesTest {
     fun `GIVEN a purchase paid by hand WHEN creating with the first paid THEN only it is paid`() = runTest {
         create(purchase(firstSettled = true))
 
-        assertTrue(isPaidByHand(parcels()))
+        assertFalse(automatic())
+        assertTrue(parcels().none { it.autoSettle })
         assertEquals(listOf(true, false, false), parcels().map { it.settled })
         assertEquals(
             listOf(TransactionStatus.SETTLED, TransactionStatus.PENDING, TransactionStatus.PENDING),
@@ -88,7 +93,7 @@ class PaidByHandUseCasesTest {
     fun `GIVEN an account without a statement WHEN creating by hand THEN the choice has no effect`() = runTest {
         create(purchase(accountId = "plain"))
 
-        assertFalse(isPaidByHand(parcels()))
+        assertTrue(automatic())
         assertTrue(parcels().all { it.autoSettle })
     }
 
@@ -113,7 +118,33 @@ class PaidByHandUseCasesTest {
         edit(parcels()[0].id, SeriesScope.THIS_ONLY, OccurrenceEdit(amountCents = -5_000L))
         edit(parcels()[1].id, SeriesScope.THIS_AND_NEXT, OccurrenceEdit(accountId = "plain"))
 
-        assertTrue(isPaidByHand(parcels()))
+        assertFalse(automatic())
+        assertTrue(parcels().none { it.autoSettle })
+    }
+
+    @Test
+    fun `GIVEN a saved entry WHEN converting it into a purchase paid by hand THEN the series keeps the choice`() =
+        runTest {
+            transactions.upsert(transaction("loose", date = LocalDate(2026, 6, 10), categoryId = "food"))
+
+            convert("loose", purchase())
+
+            assertFalse(automatic())
+            assertTrue(parcels().none { it.autoSettle })
+        }
+
+    @Test
+    fun `GIVEN every installment unmarked one by one WHEN moving with the arrows THEN the target rejoins`() = runTest {
+        create(purchase().copy(autoSettle = true))
+        parcels().forEach { transactions.upsert(it.copy(autoSettle = false)) }
+
+        val position = statementPositionOf(
+            seriesRepository.stored.single(), parcels(), parcels()[1], accounts.stored.first(), NOW,
+        )
+        move(parcels()[1].id, StatementDirection.NEXT)
+
+        assertFalse(position!!.followsStatement)
+        assertEquals(listOf(false, true, false), parcels().map { it.autoSettle })
     }
 
     @Test

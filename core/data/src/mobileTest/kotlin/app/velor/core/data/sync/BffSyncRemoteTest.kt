@@ -529,4 +529,44 @@ class BffSyncRemoteTest {
         assertNull(series[0].rawKind)
         assertEquals("WEEKLY", series[1].rawKind)
     }
+
+    @Test
+    fun `push always sends how a purchase is paid`() = runTest {
+        val setup = Setup { json(pushAnswer) }
+        val purchase = TransactionSeries(
+            id = "s1", kind = SeriesKind.INSTALLMENT, description = "TV", accountId = "a1", categoryId = "c1",
+            amountCents = -1250, installments = 2, startDate = LocalDate(2026, 6, 10), createdAt = at(1),
+            updatedAt = at(2),
+        )
+
+        setup.remote.push(
+            SyncPush(
+                series = listOf(purchase, purchase.copy(id = "s2", autoSettle = false))
+                    .map { SyncChange(it, null, baseVersion = null, generated = false) },
+            ),
+            "key-1",
+        )
+
+        val sent = body(setup.requests.single()).getValue("series").jsonArray.map { it.jsonObject }
+        assertEquals(listOf("true", "false"), sent.map { it.getValue("autoSettle").jsonPrimitive.content })
+    }
+
+    @Test
+    fun `pull reads how a purchase is paid and takes a missing value as automatic`() = runTest {
+        fun row(id: String, extra: String) = """{"id":"$id","kind":"INSTALLMENT","description":"x",
+            "accountId":"a1","categoryId":"c1","excludedFromTotals":false,"amountCents":-1250,"currency":"BRL",
+            "installments":2,"startDate":"2026-06-10","dayOfMonth":10,"createdAt":1,"updatedAt":2,
+            "version":3$extra}"""
+        val setup = Setup {
+            json(
+                """{"categories":[],"accounts":[],"transactions":[],
+                "series":[${row("s1", ""","autoSettle":false""")},${row("s2", "")}],
+                "nextCursor":"c","hasMore":false}""",
+            )
+        }
+
+        val series = setup.remote.pull(null, 10).series
+
+        assertEquals(listOf(false, true), series.map { it.value.autoSettle })
+    }
 }

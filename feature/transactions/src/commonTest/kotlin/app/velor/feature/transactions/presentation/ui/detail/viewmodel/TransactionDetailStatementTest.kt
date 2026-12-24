@@ -74,6 +74,7 @@ class TransactionDetailStatementTest : BaseTest() {
         kind: SeriesKind = SeriesKind.INSTALLMENT,
         date: LocalDate = LocalDate(2026, 8, 10),
         nextStatement: Boolean = false,
+        automatic: Boolean = true,
     ) {
         create(
             SeriesDraft(
@@ -84,6 +85,7 @@ class TransactionDetailStatementTest : BaseTest() {
                 installments = if (kind == SeriesKind.INSTALLMENT) 3 else null,
                 date = date,
                 firstSettled = false,
+                autoSettle = automatic,
                 afterStatementClosing = nextStatement,
                 accountId = accountId,
                 categoryId = "food",
@@ -644,8 +646,7 @@ class TransactionDetailStatementTest : BaseTest() {
     @Test
     fun `GIVEN a purchase paid by hand WHEN opened THEN it says so and keeps the statement row and the arrows`() =
         runTest {
-            purchase(date = LocalDate(2026, 5, 10))
-            listOf(1, 2, 3).forEach { takeOffStatement(installmentId(it)) }
+            purchase(date = LocalDate(2026, 5, 10), automatic = false)
 
             val state = viewModel(installmentId(2)).uiState.value
 
@@ -656,11 +657,13 @@ class TransactionDetailStatementTest : BaseTest() {
         }
 
     @Test
-    fun `GIVEN only one installment off the statement WHEN opened THEN the purchase is not paid by hand`() = runTest {
+    fun `GIVEN every installment taken off one by one WHEN opened THEN the purchase is not paid by hand`() = runTest {
         purchase()
-        takeOffStatement(installmentId(2))
+        listOf(1, 2, 3).forEach { takeOffStatement(installmentId(it)) }
 
-        assertFalse(viewModel(installmentId(2)).uiState.value.paidByHand)
+        val state = viewModel(installmentId(2)).uiState.value
+
+        assertFalse(state.paidByHand)
+        assertFalse(state.invoice!!.followsStatement)
     }
-
 }
