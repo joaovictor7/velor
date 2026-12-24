@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import app.velor.core.designsystem.composition.LocalToastState
 import app.velor.core.designsystem.composition.LocalWindowWidthClass
 import app.velor.core.designsystem.window.WindowWidthClass
 
@@ -33,7 +32,6 @@ fun AdaptiveSheet(
             leading = leading,
             actions = actions,
             dismissEnabled = dismissEnabled,
-            toastState = LocalToastState.current,
             content = content,
         )
     } else {
@@ -45,7 +43,6 @@ fun AdaptiveSheet(
             onDismiss = onDismiss,
             actions = actions,
             dismissEnabled = dismissEnabled,
-            toastState = LocalToastState.current,
             content = content,
         )
     }

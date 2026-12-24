@@ -19,6 +19,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
@@ -52,6 +53,7 @@ fun Toast(
             .fillMaxWidth()
             .shadow(toastElevation, shape)
             .background(colors.ink, shape)
+            .pointerInput(Unit) {}
             .defaultMinSize(minHeight = toastMinHeight)
             .padding(start = toastStartPadding, end = toastEndPadding)
             .semantics { liveRegion = LiveRegionMode.Polite },

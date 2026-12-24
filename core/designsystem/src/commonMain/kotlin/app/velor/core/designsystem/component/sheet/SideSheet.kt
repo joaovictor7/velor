@@ -53,8 +53,8 @@ import app.velor.core.designsystem.component.kbd.Kbd
 import app.velor.core.designsystem.component.text.Text
 import app.velor.core.designsystem.component.text.enums.TextVariant
 import app.velor.core.designsystem.component.toast.ToastHost
-import app.velor.core.designsystem.component.toast.ToastState
 import app.velor.core.designsystem.composition.LocalWindowWidthClass
+import app.velor.core.designsystem.composition.LocalToastState
 import app.velor.core.designsystem.extension.dismissKeyboardOnOutsideTouch
 import app.velor.core.designsystem.extension.rememberKeyboardOpen
 import app.velor.core.designsystem.resources.Res
@@ -97,7 +97,6 @@ fun SideSheet(
     onDismiss: () -> Unit,
     actions: (@Composable RowScope.() -> Unit)? = null,
     dismissEnabled: Boolean = true,
-    toastState: ToastState? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val dismiss = { if (dismissEnabled) onDismiss() }
@@ -152,7 +151,6 @@ fun SideSheet(
                     onClose = dismiss,
                     keyboardOpen = keyboardOpen,
                     actions = actions,
-                    toastState = toastState,
                     content = content,
                 )
             }
@@ -169,7 +167,6 @@ internal fun SideSheetContent(
     onClose: () -> Unit,
     keyboardOpen: () -> Boolean,
     actions: (@Composable RowScope.() -> Unit)?,
-    toastState: ToastState? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val colors = VelorTheme.colors
@@ -204,12 +201,12 @@ internal fun SideSheetContent(
                     verticalArrangement = Arrangement.spacedBy(contentGap),
                     content = content,
                 )
-                if (toastState != null) {
+                LocalToastState.current?.let {
                     ToastHost(
                         modifier = Modifier
                             .align(Alignment.BottomCenter)
                             .padding(horizontal = horizontalPadding, vertical = contentVerticalPadding),
-                        state = toastState,
+                        state = it,
                     )
                 }
             }
