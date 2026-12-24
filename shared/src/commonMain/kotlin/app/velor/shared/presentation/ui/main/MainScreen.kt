@@ -12,6 +12,7 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import app.velor.core.designsystem.component.scaffold.rememberOpaqueNavEntryDecorator
+import app.velor.core.designsystem.component.sheet.SheetSceneStrategy
 import app.velor.core.designsystem.component.toast.ToastCenter
 import app.velor.core.designsystem.component.toast.ToastProvider
 import app.velor.core.designsystem.composition.LocalReduceMotion
@@ -55,6 +56,7 @@ private fun Navigation(
     val toastCenter = koinInject<ToastCenter>()
     val reduceMotion = LocalReduceMotion.current
     val transitions = remember(reduceMotion) { if (reduceMotion) noNavTransitions() else platformNavTransitions() }
+    val sceneStrategies = remember { listOf(SheetSceneStrategy<NavKey>()) }
     CompositionLocalProvider(LocalMainNavBackStack provides navBackStack) {
         WindowSizeProvider {
             PrivacyProvider(hidden = uiState.hideValues) {
@@ -67,6 +69,7 @@ private fun Navigation(
                             rememberViewModelStoreNavEntryDecorator(),
                             rememberOpaqueNavEntryDecorator(),
                         ),
+                        sceneStrategies = sceneStrategies,
                         transitionSpec = transitions.forward,
                         popTransitionSpec = transitions.pop,
                         predictivePopTransitionSpec = transitions.predictivePop,

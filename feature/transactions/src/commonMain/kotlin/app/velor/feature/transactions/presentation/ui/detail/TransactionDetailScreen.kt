@@ -3,12 +3,7 @@ package app.velor.feature.transactions.presentation.ui.detail
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
@@ -21,7 +16,6 @@ import app.velor.core.designsystem.component.button.enums.ButtonVariant
 import app.velor.core.designsystem.component.dialog.ConfirmDialog
 import app.velor.core.designsystem.component.divider.Divider
 import app.velor.core.designsystem.component.empty.EmptyState
-import app.velor.core.designsystem.component.header.DetailHeader
 import app.velor.core.designsystem.component.info.InfoRow
 import app.velor.core.designsystem.component.ledger.LedgerEntry
 import app.velor.core.designsystem.component.ledger.LedgerEntryKind
@@ -33,9 +27,9 @@ import app.velor.core.designsystem.component.ledger.repetitionText
 import app.velor.core.designsystem.component.money.MoneyText
 import app.velor.core.designsystem.component.money.enums.MoneyType
 import app.velor.core.designsystem.component.progress.InstallmentMarks
-import app.velor.core.designsystem.component.scaffold.AppScaffold
-import app.velor.core.designsystem.component.scaffold.ContentContainer
 import app.velor.core.designsystem.component.category.CategoryBadge
+import app.velor.core.designsystem.component.sheet.AdaptiveSheet
+import app.velor.core.designsystem.component.sheet.LocalSheetExit
 import app.velor.core.designsystem.component.sigla.Sigla
 import app.velor.core.designsystem.component.sigla.enums.SiglaSize
 import app.velor.core.designsystem.component.skeleton.LedgerRowSkeleton
@@ -45,7 +39,7 @@ import app.velor.core.designsystem.component.text.enums.TextVariant
 import app.velor.core.designsystem.composition.BackInterceptor
 import app.velor.core.designsystem.composition.LocalPrivacy
 import app.velor.core.designsystem.theme.VelorTheme
-import app.velor.core.designsystem.util.dayLabel
+import app.velor.core.designsystem.util.shortWeekdayName
 import app.velor.core.designsystem.util.DEFAULT_CURRENCY_CODE
 import app.velor.core.designsystem.util.formatMoney
 import app.velor.core.designsystem.component.statement.InstallmentInvoiceRow
@@ -73,7 +67,6 @@ import app.velor.feature.transactions.resources.Res
 import app.velor.feature.transactions.resources.detail_account
 import app.velor.feature.transactions.resources.detail_account_from
 import app.velor.feature.transactions.resources.detail_account_to
-import app.velor.feature.transactions.resources.detail_category
 import app.velor.feature.transactions.resources.detail_date
 import app.velor.feature.transactions.resources.detail_delete
 import app.velor.feature.transactions.resources.detail_duplicate
@@ -89,6 +82,7 @@ import app.velor.feature.transactions.resources.tx_invoice_last
 import app.velor.feature.transactions.resources.tx_invoice_next_together
 import app.velor.feature.transactions.resources.tx_invoice_outside
 import app.velor.feature.transactions.resources.tx_invoice_title
+import app.velor.feature.transactions.resources.tx_series_title_installment
 import app.velor.feature.transactions.resources.detail_stop_repeating
 import app.velor.feature.transactions.resources.detail_transfer_received
 import app.velor.feature.transactions.resources.detail_transfer_sent
@@ -115,7 +109,6 @@ import app.velor.core.designsystem.resources.ic_duplicate
 import app.velor.core.designsystem.resources.ic_edit
 import app.velor.core.designsystem.resources.ic_invoice
 import app.velor.core.designsystem.resources.ic_recurrence
-import app.velor.core.designsystem.resources.ic_tag
 import app.velor.core.designsystem.resources.ic_trash
 import app.velor.core.designsystem.resources.money_hidden
 import app.velor.core.ui.resources.cancel
@@ -145,52 +138,43 @@ internal fun TransactionDetailScreen(
         }
     }
     BackInterceptor(enabled = uiState.busy, onBack = {})
-    AppScaffold(
-        topBar = {
-            ContentContainer(
-                maxWidth = VelorTheme.sizing.maxWidthContent,
-                header = {
-                    DetailHeader(
-                        title = stringResource(Res.string.detail_title),
-                        onBack = { if (!uiState.busy) onBack() },
+    val entry = uiState.entry?.takeIf { uiState.status == DetailStatus.Ready }
+    AdaptiveSheet(
+        title = entry?.displayTitle() ?: stringResource(Res.string.detail_title),
+        subtitle = entry?.categoryName,
+        leading = entry?.let { { EntryMark(it) } },
+        onDismiss = { if (!uiState.busy) onBack() },
+        dismissEnabled = !uiState.busy,
+        exit = LocalSheetExit.current,
+    ) {
+        when (uiState.status) {
+            DetailStatus.Loading -> Skeleton(
+                loading = true,
+                placeholder = { Column { repeat(2) { LedgerRowSkeleton(index = it) } } },
+                content = {},
+            )
+            DetailStatus.NotFound -> EmptyState(title = stringResource(Res.string.detail_not_found))
+            DetailStatus.Error -> EmptyState(
+                title = stringResource(Res.string.ledger_error_title),
+                text = stringResource(Res.string.ledger_error_text),
+                action = {
+                    Button(
+                        text = stringResource(UiRes.string.try_again),
+                        onClick = { onExecuteIntent(TransactionDetailIntent.Retry) },
                     )
                 },
             )
-        },
-    ) {
-        ContentContainer(
-            modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
-            maxWidth = VelorTheme.sizing.maxWidthContent,
-        ) {
-            when (uiState.status) {
-                DetailStatus.Loading -> Skeleton(
-                    loading = true,
-                    placeholder = { Column { repeat(2) { LedgerRowSkeleton(index = it) } } },
-                    content = {},
+            DetailStatus.Ready -> entry?.let {
+                DetailContent(
+                    entry = it,
+                    transfer = uiState.transfer,
+                    canChangeSeries = uiState.canChangeSeries,
+                    canStop = uiState.impact?.canStop == true,
+                    outcome = uiState.outcome,
+                    invoice = uiState.invoice,
+                    busy = uiState.busy,
+                    onExecuteIntent = onExecuteIntent,
                 )
-                DetailStatus.NotFound -> EmptyState(title = stringResource(Res.string.detail_not_found))
-                DetailStatus.Error -> EmptyState(
-                    title = stringResource(Res.string.ledger_error_title),
-                    text = stringResource(Res.string.ledger_error_text),
-                    action = {
-                        Button(
-                            text = stringResource(UiRes.string.try_again),
-                            onClick = { onExecuteIntent(TransactionDetailIntent.Retry) },
-                        )
-                    },
-                )
-                DetailStatus.Ready -> uiState.entry?.let { entry ->
-                    DetailContent(
-                        entry = entry,
-                        transfer = uiState.transfer,
-                        canChangeSeries = uiState.canChangeSeries,
-                        canStop = uiState.impact?.canStop == true,
-                        outcome = uiState.outcome,
-                        invoice = uiState.invoice,
-                        busy = uiState.busy,
-                        onExecuteIntent = onExecuteIntent,
-                    )
-                }
             }
         }
     }
@@ -268,25 +252,7 @@ private fun DetailContent(
     onExecuteIntent: (Intent<TransactionDetailIntentReceiver>) -> Unit,
 ) {
     val colors = VelorTheme.colors
-    Column(
-        modifier = Modifier.padding(bottom = VelorTheme.spacing.md),
-        verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.md),
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.md),
-        ) {
-            val icon = entry.icon
-            if (icon != null) {
-                CategoryBadge(icon = icon, size = SiglaSize.Large)
-            } else {
-                Sigla(text = entry.sigla, size = SiglaSize.Large)
-            }
-            Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xxs)) {
-                Text(text = entry.displayTitle(), variant = TextVariant.Title)
-                entry.categoryName?.let { Text(text = it, variant = TextVariant.BodySmall, color = colors.muted) }
-            }
-        }
+    Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.md)) {
         if (entry.unsent) {
             UnsentNote(
                 actionLabel = stringResource(Res.string.detail_see_sync),
@@ -294,23 +260,30 @@ private fun DetailContent(
             )
         }
         Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs)) {
-            if (transfer != null) {
-                TransferAmountsLines(entry = entry, transfer = transfer)
-            } else {
-                MoneyText(
-                    cents = entry.amountCents,
-                    currencyCode = entry.currencyCode,
-                    type = entry.amountType(),
-                    variant = TextVariant.AmountLarge,
-                    showSign = entry.signed,
-                )
-            }
             FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs),
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
                 verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs),
+                itemVerticalAlignment = Alignment.CenterVertically,
             ) {
-                entry.detailStatuses().forEach {
-                    StatusBadge(status = it, pill = true, statementMonth = entry.statementMonth)
+                if (transfer != null) {
+                    TransferAmountsLines(entry = entry, transfer = transfer)
+                } else {
+                    MoneyText(
+                        cents = entry.amountCents,
+                        currencyCode = entry.currencyCode,
+                        type = entry.amountType(),
+                        variant = TextVariant.AmountLarge,
+                        showSign = entry.signed,
+                    )
+                }
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs),
+                    verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs),
+                ) {
+                    entry.detailStatuses().forEach {
+                        StatusBadge(status = it, pill = true, statementMonth = entry.statementMonth)
+                    }
                 }
             }
             if (entry.status == LedgerEntryStatus.OnInvoice) {
@@ -325,6 +298,7 @@ private fun DetailContent(
             Divider()
             InfoRow(
                 label = stringResource(Res.string.detail_date),
+                showLabel = false,
                 value = entry.date.fullLabel(),
                 icon = DesignSystemRes.drawable.ic_calendar,
             )
@@ -346,16 +320,10 @@ private fun DetailContent(
             } else {
                 AccountInfoRow(
                     label = stringResource(Res.string.detail_account),
+                    showLabel = false,
                     name = entry.accountName,
                     sigla = entry.accountSigla,
                     logoUrl = entry.accountLogoUrl,
-                )
-            }
-            entry.categoryName?.let {
-                InfoRow(
-                    label = stringResource(Res.string.detail_category),
-                    value = it,
-                    icon = DesignSystemRes.drawable.ic_tag,
                 )
             }
             entry.repetitionText()?.let { text ->
@@ -363,7 +331,12 @@ private fun DetailContent(
                 val total = entry.installmentCount
                 InfoRow(
                     label = stringResource(Res.string.detail_repetition),
-                    value = text,
+                    showLabel = false,
+                    value = if (current != null && total != null) {
+                        stringResource(Res.string.tx_series_title_installment, current, total)
+                    } else {
+                        text
+                    },
                     icon = DesignSystemRes.drawable.ic_recurrence,
                     extra = if (current != null && total != null) {
                         { InstallmentMarks(current = current, total = total) }
@@ -440,9 +413,16 @@ private fun TransferAmountLine(label: String, cents: Long, currencyCode: String,
 }
 
 @Composable
-private fun AccountInfoRow(label: String, name: String, sigla: String, logoUrl: String?) {
+private fun AccountInfoRow(
+    label: String,
+    name: String,
+    sigla: String,
+    logoUrl: String?,
+    showLabel: Boolean = true,
+) {
     InfoRow(
         label = label,
+        showLabel = showLabel,
         value = name,
         leading = { Sigla(text = sigla, size = SiglaSize.Regular, imageUrl = logoUrl) },
     )
@@ -483,11 +463,14 @@ private fun Actions(
             )
         }
         val inSeries = entry.seriesId != null
+        val canEdit = entry.simple || adjustment || canChangeSeries
         if (entry.simple || inSeries || adjustment) {
-            Row(horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs)) {
-                if (entry.simple || adjustment || canChangeSeries) {
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs),
+                verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs),
+            ) {
+                if (canEdit) {
                     Button(
-                        modifier = Modifier.weight(1f),
                         text = stringResource(Res.string.detail_edit),
                         variant = ButtonVariant.Secondary,
                         icon = DesignSystemRes.drawable.ic_edit,
@@ -497,12 +480,20 @@ private fun Actions(
                 }
                 if (!adjustment) {
                     Button(
-                        modifier = Modifier.weight(1f),
                         text = stringResource(Res.string.detail_duplicate),
                         variant = ButtonVariant.Secondary,
                         icon = DesignSystemRes.drawable.ic_duplicate,
                         enabled = !busy,
                         onClick = { onExecuteIntent(TransactionDetailIntent.Duplicate) },
+                    )
+                }
+                if (canEdit) {
+                    Button(
+                        text = stringResource(Res.string.detail_delete),
+                        variant = ButtonVariant.GhostDestructive,
+                        icon = DesignSystemRes.drawable.ic_trash,
+                        enabled = !busy,
+                        onClick = { onExecuteIntent(TransactionDetailIntent.Delete) },
                     )
                 }
             }
@@ -517,21 +508,21 @@ private fun Actions(
                 onClick = { onExecuteIntent(TransactionDetailIntent.StopRepeating) },
             )
         }
-        if (entry.simple || adjustment || canChangeSeries) {
-            Button(
-                modifier = Modifier.fillMaxWidth(),
-                text = stringResource(Res.string.detail_delete),
-                variant = ButtonVariant.Destructive,
-                icon = DesignSystemRes.drawable.ic_trash,
-                enabled = !busy,
-                onClick = { onExecuteIntent(TransactionDetailIntent.Delete) },
-            )
-        }
     }
 }
 
 @Composable
-private fun LocalDate.fullLabel(): String = "${dayLabel(this)}, ${dayMonthYearText(this)}"
+private fun EntryMark(entry: LedgerEntry) {
+    val icon = entry.icon
+    if (icon != null) {
+        CategoryBadge(icon = icon, size = SiglaSize.Regular)
+    } else {
+        Sigla(text = entry.sigla, size = SiglaSize.Regular)
+    }
+}
+
+@Composable
+private fun LocalDate.fullLabel(): String = "${shortWeekdayName(dayOfWeek)}, ${dayMonthYearText(this)}"
 
 @Composable
 @PreviewLightDark

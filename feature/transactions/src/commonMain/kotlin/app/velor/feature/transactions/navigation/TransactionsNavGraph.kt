@@ -14,6 +14,7 @@ import app.velor.core.router.navkey.transactions.LedgerNavKey
 import app.velor.core.router.navkey.transactions.TransactionDetailNavKey
 import app.velor.core.router.navkey.transactions.TransactionEditNavKey
 import app.velor.core.designsystem.component.scaffold.AppScaffold
+import app.velor.core.designsystem.component.sheet.SheetSceneStrategy
 import app.velor.feature.transactions.presentation.ui.detail.TransactionDetailScreen
 import app.velor.feature.transactions.presentation.ui.detail.viewmodel.TransactionDetailViewModel
 import app.velor.feature.transactions.presentation.ui.ledger.LedgerScreen
@@ -68,7 +69,7 @@ internal class TransactionsNavGraph : NavGraph {
                 )
             }
         }
-        entry<TransactionDetailNavKey> { key ->
+        entry<TransactionDetailNavKey>(metadata = SheetSceneStrategy.sheet()) { key ->
             val navBackStack = LocalMainNavBackStack.current
             val viewModel = koinViewModel<TransactionDetailViewModel>(parameters = { parametersOf(key.transactionId) })
             val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -78,7 +79,7 @@ internal class TransactionsNavGraph : NavGraph {
                 uiEvent = viewModel.uiEvent,
                 onExecuteIntent = viewModel::executeIntent,
                 onNavigate = { if (navBackStack.currentNavKey == key) navBackStack.navigateTo(it) },
-                onBack = navBackStack::navigateBack,
+                onBack = { if (navBackStack.currentNavKey == key) navBackStack.navigateBack() },
             )
         }
     }

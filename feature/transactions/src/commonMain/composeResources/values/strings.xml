@@ -89,7 +89,6 @@
     <string name="detail_account_to">To</string>
     <string name="detail_transfer_sent">Sent</string>
     <string name="detail_transfer_received">Arrived</string>
-    <string name="detail_category">Category</string>
     <string name="detail_repetition">Repeats</string>
     <string name="detail_mark_paid">Mark as paid</string>
     <string name="detail_mark_received">Mark as received</string>

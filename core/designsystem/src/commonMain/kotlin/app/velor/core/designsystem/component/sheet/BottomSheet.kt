@@ -21,6 +21,7 @@ import androidx.compose.material3.ModalBottomSheetProperties
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
@@ -60,19 +61,24 @@ fun BottomSheet(
     leading: (@Composable () -> Unit)? = null,
     actions: (@Composable RowScope.() -> Unit)? = null,
     dismissEnabled: Boolean = true,
+    exit: SheetExit? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val colors = VelorTheme.colors
     val dismissAllowed by rememberUpdatedState(dismissEnabled)
     val keyboardOpen = rememberKeyboardOpen()
+    val sheetState = rememberBottomSheetState(
+        initialValue = SheetValue.Hidden,
+        enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+        confirmValueChange = { it != SheetValue.Hidden || dismissAllowed || exit?.closing == true },
+    )
+    if (exit != null) {
+        SideEffect { exit.animation = { sheetState.hide() } }
+    }
     ModalBottomSheet(
         modifier = modifier,
         onDismissRequest = onDismiss,
-        sheetState = rememberBottomSheetState(
-            initialValue = SheetValue.Hidden,
-            enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
-            confirmValueChange = { it != SheetValue.Hidden || dismissAllowed },
-        ),
+        sheetState = sheetState,
         properties = ModalBottomSheetProperties(
             shouldDismissOnBackPress = dismissEnabled,
             shouldDismissOnClickOutside = dismissEnabled,
