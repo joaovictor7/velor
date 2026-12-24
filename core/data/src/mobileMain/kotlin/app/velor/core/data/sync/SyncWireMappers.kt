@@ -47,11 +47,11 @@ internal fun SyncPush.toRequest() = SyncPushRequest(
         val item = change.value
         SyncCategoryChange(
             id = item.id,
-            name = item.name.trim(),
-            sigla = item.sigla.trim(),
+            name = item.name,
+            sigla = item.sigla,
             flow = item.flow.name,
-            systemKey = item.systemKey.trimmedOrNull(),
-            icon = item.icon.trimmedOrNull(),
+            systemKey = item.systemKey,
+            icon = item.icon,
             createdAt = item.createdAt.toEpochMilliseconds(),
             updatedAt = item.updatedAt.toEpochMilliseconds(),
             deletedAt = change.deletedAt?.toEpochMilliseconds(),
@@ -63,15 +63,15 @@ internal fun SyncPush.toRequest() = SyncPushRequest(
         val item = change.value
         SyncAccountChange(
             id = item.id,
-            name = item.name.trim(),
-            sigla = item.sigla.trim(),
+            name = item.name,
+            sigla = item.sigla,
             kind = item.kind.name,
             currency = item.currency,
             openingBalanceCents = item.openingBalanceCents,
             openingDate = item.openingDate.toString(),
             includeInTotal = item.includeInTotal,
             settleInstallmentsFrom = item.settleInstallmentsFrom?.toString(),
-            institutionIspb = item.institutionIspb.trimmedOrNull(),
+            institutionIspb = item.institutionIspb,
             statementClosingDay = item.statementClosingDay,
             archivedAt = item.archivedAt?.toEpochMilliseconds(),
             createdAt = item.createdAt.toEpochMilliseconds(),
@@ -86,7 +86,7 @@ internal fun SyncPush.toRequest() = SyncPushRequest(
         SyncSeriesChange(
             id = item.id,
             kind = item.kind.name,
-            description = item.description.trim(),
+            description = item.description,
             accountId = item.accountId,
             categoryId = item.categoryId,
             excludedFromTotals = item.excludedFromTotals,
@@ -116,7 +116,7 @@ internal fun SyncPush.toRequest() = SyncPushRequest(
             counterAmountCents = item.counterAmountCents,
             categoryId = item.categoryId,
             currency = item.currency,
-            description = item.description.trim(),
+            description = item.description,
             excludedFromTotals = item.excludedFromTotals,
             seriesId = item.seriesId,
             installmentNumber = item.installmentNumber,
@@ -134,8 +134,6 @@ internal fun SyncPush.toRequest() = SyncPushRequest(
         SyncPreferencesChange(it.principalCurrency, it.updatedAt.toEpochMilliseconds(), it.baseVersion)
     },
 )
-
-private fun String?.trimmedOrNull() = this?.trim()?.ifEmpty { null }
 
 internal fun WireResult.toDomain() = SyncItemResult(
     table = when (entity) {

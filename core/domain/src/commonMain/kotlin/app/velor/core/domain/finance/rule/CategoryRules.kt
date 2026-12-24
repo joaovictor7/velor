@@ -29,7 +29,7 @@ fun defaultCategories(ids: IdGenerator, now: Instant, nameOf: (DefaultCategory) 
     DefaultCategory.entries.map {
         Category(
             id = ids.categoryId(it.key),
-            name = nameOf(it).trim(),
+            name = nameOf(it),
             sigla = it.sigla,
             flow = it.flow,
             systemKey = it.key,

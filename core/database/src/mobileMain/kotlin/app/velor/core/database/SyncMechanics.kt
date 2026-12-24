@@ -66,21 +66,16 @@ class SentRows(
 suspend fun VelorDatabase.confirmSent(rows: SentRows, cursor: CursorMove? = null): Int = useWriterConnection {
     it.immediateTransaction {
         val accounts = rows.accounts.count { row ->
-            val deletedAt = row.deletedAt ?: return@count accountDao().confirmSent(row.id, row.seen, row.version)
-            accountDao().confirmDeleted(row.id, row.seen, row.version, deletedAt) > 0
+            accountDao().confirmSent(row.id, row.seen, row.version, row.deletedAt)
         }
         val categories = rows.categories.count { row ->
-            val deletedAt = row.deletedAt ?: return@count categoryDao().confirmSent(row.id, row.seen, row.version)
-            categoryDao().confirmDeleted(row.id, row.seen, row.version, deletedAt) > 0
+            categoryDao().confirmSent(row.id, row.seen, row.version, row.deletedAt)
         }
         val series = rows.series.count { row ->
-            val deletedAt = row.deletedAt
-                ?: return@count transactionSeriesDao().confirmSent(row.id, row.seen, row.version)
-            transactionSeriesDao().confirmDeleted(row.id, row.seen, row.version, deletedAt) > 0
+            transactionSeriesDao().confirmSent(row.id, row.seen, row.version, row.deletedAt)
         }
         val transactions = rows.transactions.count { row ->
-            val deletedAt = row.deletedAt ?: return@count transactionDao().confirmSent(row.id, row.seen, row.version)
-            transactionDao().confirmDeleted(row.id, row.seen, row.version, deletedAt) > 0
+            transactionDao().confirmSent(row.id, row.seen, row.version, row.deletedAt)
         }
         if (cursor != null && syncStateDao().find()?.cursor == cursor.from) syncStateDao().saveCursor(cursor.to)
         accounts + categories + series + transactions

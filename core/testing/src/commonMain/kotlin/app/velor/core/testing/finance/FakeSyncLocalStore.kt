@@ -94,6 +94,7 @@ class FakeSyncLocalStore(var userId: String = "user-1") : SyncLocalStore {
 
     val unreadable = mutableSetOf<String>()
     var unavailable = false
+    var failApplyFromServer = false
     private var cursor: String? = null
     private val stateFlow = MutableStateFlow(SyncState())
 
@@ -150,6 +151,7 @@ class FakeSyncLocalStore(var userId: String = "user-1") : SyncLocalStore {
         ids: SyncIds,
         decide: (SyncSnapshot) -> ServerDecision<R>,
     ): R? {
+        if (failApplyFromServer) throw FinanceStorageUnavailableException(FinanceStorageState.Opening)
         if (StorageOwner(userId) != owner) return null
         val requested = ids.categories + ids.accounts + ids.series + ids.transactions
         val snapshot = SyncSnapshot(

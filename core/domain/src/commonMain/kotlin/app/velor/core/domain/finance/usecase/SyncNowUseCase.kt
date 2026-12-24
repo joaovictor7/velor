@@ -212,7 +212,7 @@ class SyncNowUseCase(
 
     private suspend fun run(owner: StorageOwner): SyncOutcome {
         val rejected = mutableListOf<RejectedItem>()
-        var received = if (store.readState().cursor == null && hasPending()) pullAll(owner) else 0
+        var received = if (store.readState().cursor == null) pullAll(owner) else 0
         val sent = pushAll(owner, rejected)
         received += pullAll(owner)
         try {
@@ -229,8 +229,6 @@ class SyncNowUseCase(
         }
         return if (recorded) SyncOutcome.Completed(sent, received, rejected) else SyncOutcome.OwnerChanged
     }
-
-    private suspend fun hasPending() = principalCurrency.readPending() != null || store.readPending(1).size > 0
 
     private suspend fun pushAll(owner: StorageOwner, rejected: MutableList<RejectedItem>): Int {
         val skip = mutableSetOf<String>()
@@ -307,10 +305,10 @@ class SyncNowUseCase(
         skip: MutableSet<String>,
     ): Confirmation {
         val rows = mapOf(
-            SyncTable.CATEGORY to linkedMapOf<String, SentRow>(),
-            SyncTable.ACCOUNT to linkedMapOf(),
-            SyncTable.SERIES to linkedMapOf(),
-            SyncTable.TRANSACTION to linkedMapOf(),
+            SyncTable.CATEGORY to mutableListOf<SentRow>(),
+            SyncTable.ACCOUNT to mutableListOf(),
+            SyncTable.SERIES to mutableListOf(),
+            SyncTable.TRANSACTION to mutableListOf(),
         )
         val now = clock.now()
         var preferenceVersion: Long? = null
@@ -328,20 +326,20 @@ class SyncNowUseCase(
                     if (item.id == null) {
                         preferenceVersion = result.version
                     } else {
-                        rows.getValue(item.table)[item.id] = SentRow(item.id, item.pendingChange, result.version ?: 0)
+                        rows.getValue(item.table) += SentRow(item.id, item.pendingChange, result.version ?: 0)
                     }
                 }
                 SyncItemStatus.IGNORED -> {
                     refused++
-                    if (item.id != null) rows.getValue(item.table)[item.id] = ignoredRow(item, item.id, result, now)
+                    if (item.id != null) rows.getValue(item.table) += ignoredRow(item, item.id, result, now)
                 }
             }
         }
         val sentRows = SentRows(
-            categories = rows.getValue(SyncTable.CATEGORY).values.toList(),
-            accounts = rows.getValue(SyncTable.ACCOUNT).values.toList(),
-            series = rows.getValue(SyncTable.SERIES).values.toList(),
-            transactions = rows.getValue(SyncTable.TRANSACTION).values.toList(),
+            categories = rows.getValue(SyncTable.CATEGORY),
+            accounts = rows.getValue(SyncTable.ACCOUNT),
+            series = rows.getValue(SyncTable.SERIES),
+            transactions = rows.getValue(SyncTable.TRANSACTION),
         )
         return Confirmation(sentRows, preferenceVersion, preferenceInvalid, refused)
     }
@@ -367,9 +365,9 @@ class SyncNowUseCase(
     }
 
     private suspend fun apply(owner: StorageOwner, page: SyncPage) {
+        page.preferences?.let { principalCurrency.applyFromServer(owner, it) ?: throw OwnerChangedSignal() }
         store.applyFromServer(owner, page.ids()) { snapshot -> joinServerPage(snapshot, page) }
             ?: throw OwnerChangedSignal()
-        page.preferences?.let { principalCurrency.applyFromServer(owner, it) ?: throw OwnerChangedSignal() }
     }
 
     private suspend fun fail(owner: StorageOwner, error: SyncRemoteException): SyncOutcome {

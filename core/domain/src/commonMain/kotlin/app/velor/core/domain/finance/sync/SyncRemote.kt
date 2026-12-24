@@ -11,7 +11,8 @@ enum class SyncTable { CATEGORY, ACCOUNT, SERIES, TRANSACTION, PREFERENCES }
 
 /**
  * A row to send. [baseVersion] is the last version of the row this device saw (null when it never was synced) and
- * [generated] tells that the app created the row and nobody edited it since. Never prints its content.
+ * [generated] tells that the app created the row, nobody edited it since and it was never synced. Never prints its
+ * content.
  */
 class SyncChange<out T>(val value: T, val deletedAt: Instant?, val baseVersion: Long?, val generated: Boolean) {
     override fun toString() = "SyncChange(baseVersion=$baseVersion, deleted=${deletedAt != null}, generated=$generated)"

@@ -223,23 +223,6 @@ class BffSyncRemoteTest {
     }
 
     @Test
-    fun `push trims the texts and sends empty optional ones as null`() = runTest {
-        val setup = Setup { json(pushAnswer) }
-        val untrimmed = category.copy(name = " Mercado ", sigla = " ME ", systemKey = " ", icon = " ")
-
-        setup.remote.push(
-            SyncPush(categories = listOf(SyncChange(untrimmed, null, baseVersion = null, generated = false))),
-            "key-1",
-        )
-
-        val sent = body(setup.requests.single()).getValue("categories").jsonArray.single().jsonObject
-        assertEquals("Mercado", sent.getValue("name").jsonPrimitive.content)
-        assertEquals("ME", sent.getValue("sigla").jsonPrimitive.content)
-        assertNull(sent["systemKey"]?.takeIf { it !is kotlinx.serialization.json.JsonNull })
-        assertNull(sent["icon"]?.takeIf { it !is kotlinx.serialization.json.JsonNull })
-    }
-
-    @Test
     fun `push maps every result with its table status version reason and refused fields`() = runTest {
         val setup = Setup { json(pushAnswer) }
 

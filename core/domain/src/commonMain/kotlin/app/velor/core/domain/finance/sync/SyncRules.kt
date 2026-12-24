@@ -140,14 +140,20 @@ internal fun planBatch(batch: PendingBatch, preference: PreferenceState?, pullCu
         transactions.map { PlannedItem(SyncTable.TRANSACTION, it.value.id, it.pendingChange) } +
         listOfNotNull(preference?.let { PlannedItem(SyncTable.PREFERENCES, null, it.pendingChange) })
     val push = SyncPush(
-        categories = categories.map { SyncChange(it.value, it.deletedAt, it.baseVersion(), it.isCategoryNeverEdited()) },
+        categories = categories.map {
+            SyncChange(it.value, it.deletedAt, it.baseVersion(), it.isNeverSynced() && it.isCategoryNeverEdited())
+        },
         accounts = accounts.map { SyncChange(it.value, it.deletedAt, it.baseVersion(), false) },
         series = series.map { SyncChange(it.value, it.deletedAt, it.baseVersion(), false) },
-        transactions = transactions.map { SyncChange(it.value, it.deletedAt, it.baseVersion(), it.isOccurrenceNeverEdited()) },
+        transactions = transactions.map {
+            SyncChange(it.value, it.deletedAt, it.baseVersion(), it.isNeverSynced() && it.isOccurrenceNeverEdited())
+        },
         preferences = preference?.let { PreferenceChange(it.currency, it.updatedAt, it.version.takeIf { v -> v > 0 }) },
         pullCursor = pullCursor,
     )
     return SyncPlan(push, items)
 }
+
+private fun SyncRecord<*>.isNeverSynced() = version == 0L
 
 private fun SyncRecord<*>.baseVersion() = version.takeIf { it > 0 }

@@ -317,7 +317,7 @@ class SyncNowUseCaseTest {
         assertIs<SyncOutcome.Completed>(outcome)
         assertEquals(5, outcome.received)
         assertEquals(5, store.accounts.rows.size)
-        assertEquals(listOf(null, "2", "4"), remote.pulls)
+        assertEquals(listOf(null, "2", "4", "5"), remote.pulls)
         assertEquals("5", store.readState().cursor)
 
         remote.pulls.clear()
@@ -421,9 +421,9 @@ class SyncNowUseCaseTest {
 
         assertIs<SyncOutcome.Completed>(first.await())
         assertIs<SyncOutcome.Completed>(second.await())
-        assertEquals(1, remote.pulls.size)
-        assertIs<SyncOutcome.Completed>(device.sync())
         assertEquals(2, remote.pulls.size)
+        assertIs<SyncOutcome.Completed>(device.sync())
+        assertEquals(3, remote.pulls.size)
     }
 
     @Test

@@ -1,5 +1,6 @@
 package app.velor.core.data.sync
 
+import app.velor.core.domain.finance.model.Category
 import app.velor.core.domain.finance.sync.SyncRemoteException
 import app.velor.core.domain.finance.sync.SyncTable
 import app.velor.core.domain.finance.usecase.SyncOutcome
@@ -7,6 +8,7 @@ import app.velor.core.testing.finance.FakeSyncServer
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
@@ -61,15 +63,9 @@ class SyncPushCursorTest {
     }
 
     @Test
-    fun withoutAStoredCursorAndNothingToSendThereIsASinglePull() = runTest {
-        device.sync()
-
-        assertEquals(1, remote.pulls.size)
-    }
-
-    @Test
     fun aNullNextCursorInTheMiddleKeepsTheCursorAndThePullBringsTheRest() = runTest {
         device.sync()
+        remote.pulls.clear()
         repeat(1_100) { store.accounts.save(account("a$it")) }
         var lots = 0
         remote.onPush = {
@@ -82,7 +78,7 @@ class SyncPushCursorTest {
         val received = received()
 
         assertEquals(listOf("0", "500", "500"), remote.pushes.map { it.first.pullCursor })
-        assertEquals(listOf(null, "500", "1000"), remote.pulls)
+        assertEquals(listOf<String?>("500", "1000"), remote.pulls)
         assertEquals(601, received)
         assertNotNull(store.accounts["theirs"])
         assertEquals(0, store.pendingCount)
@@ -190,5 +186,84 @@ class SyncPushCursorTest {
         assertEquals("From other", store.categories["food"]?.value?.name)
         assertTrue(remote.pushes.isEmpty())
         assertNull(store.categories["food"]?.deletedAt)
+    }
+
+    @Test
+    fun aLostAnswerRepeatedWithTheSameKeyStillSavesTheNextCursor() = runTest {
+        device.sync()
+        store.accounts.save(account("a"))
+        remote.loseNextAnswer = true
+        device.sync()
+        assertEquals("0", store.readState().cursor)
+
+        assertEquals(0, received())
+
+        assertEquals(remote.pushes[0].second, remote.pushes[1].second)
+        assertEquals(1, server.applied)
+        assertEquals("1", store.readState().cursor)
+    }
+
+    @Test
+    fun aLotWithAnInvalidRowStillMovesTheCursor() = runTest {
+        device.sync()
+        store.accounts.save(account("bad"))
+        store.accounts.save(account("good"))
+        server.invalidIds += "bad"
+
+        assertEquals(0, received())
+
+        assertEquals("1", store.readState().cursor)
+        assertEquals(1L, store.accounts["bad"]?.pending)
+        assertEquals(0L, store.accounts["good"]?.pending)
+    }
+
+    @Test
+    fun aFirstPullThatFailsOnTheSecondPageGoesOnInTheNextRun() = runTest {
+        repeat(5) { other.store.accounts.save(account("a$it")) }
+        other.sync()
+        store.accounts.save(account("mine"))
+        remote.pageSize = 2
+        remote.onPull = { if (remote.pulls.size == 2) throw SyncRemoteException.Network() }
+
+        assertEquals(SyncOutcome.Offline, device.sync())
+        assertEquals("2", store.readState().cursor)
+        assertTrue(remote.pushes.isEmpty())
+        remote.pulls.clear()
+        remote.onPull = {}
+
+        assertEquals(4, received())
+
+        assertEquals("2", remote.pushes.single().first.pullCursor)
+        assertEquals(listOf<String?>("2", "4"), remote.pulls)
+        assertEquals(6, store.accounts.rows.size)
+        assertEquals(0, store.pendingCount)
+    }
+
+    @Test
+    fun aSyncedDefaultCategoryImportedWithAnotherNameReachesTheServer() = runTest {
+        store.categories.save(category("food", name = "Food", systemKey = "food"))
+        device.sync()
+        store.categories.save(category("food", name = "Groceries", systemKey = "food"))
+
+        device.sync()
+
+        assertFalse(remote.pushes.last().first.categories.single().generated)
+        assertEquals("Groceries", (server.row(SyncTable.CATEGORY, "food")?.value as? Category)?.name)
+        assertEquals("Groceries", store.categories["food"]?.value?.name)
+        assertEquals(0L, store.categories["food"]?.pending)
+    }
+
+    @Test
+    fun thePrincipalCurrencyIsStoredEvenWhenTheRowsCannotBeWritten() = runTest {
+        other.preference.choose("USD", at(10))
+        other.store.accounts.save(account("theirs"))
+        other.sync()
+        store.failApplyFromServer = true
+
+        assertEquals(SyncOutcome.StorageUnavailable, device.sync())
+
+        assertEquals("USD", device.preference.state?.currency)
+        assertNull(store.readState().cursor)
+        assertNull(store.accounts["theirs"])
     }
 }
