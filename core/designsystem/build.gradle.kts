@@ -5,6 +5,7 @@ plugins {
 }
 
 kotlin {
+    wasmJs { binaries.executable() }
     sourceSets {
         commonMain.dependencies {
             implementation(projects.core.common)
@@ -17,6 +18,13 @@ kotlin {
             implementation(libs.jb.navigationevent.compose)
             implementation(libs.navigation3.runtime)
             implementation(libs.koin.core)
+        }
+        wasmJsTest {
+            kotlin.srcDir(rootProject.file("core/testing/src/uiTest/kotlin"))
+            dependencies {
+                implementation(libs.kotlin.test)
+                implementation(libs.cmp.ui.test)
+            }
         }
     }
 }

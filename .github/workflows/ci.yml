@@ -215,6 +215,8 @@ jobs:
           :core:data:wasmJsBrowserTest
           :core:security:wasmJsBrowserTest
           :shared:wasmJsBrowserTest
+          :core:designsystem:wasmJsBrowserTest
+          :feature:transactions:wasmJsBrowserTest
       - name: Upload test reports
         if: failure()
         uses: actions/upload-artifact@v7
