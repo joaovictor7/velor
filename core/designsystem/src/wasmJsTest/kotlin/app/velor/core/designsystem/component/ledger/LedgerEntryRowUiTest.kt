@@ -28,6 +28,7 @@ import kotlin.test.assertTrue
 
 private const val CATEGORY = "Manutenção e reforma da casa de praia"
 private const val ACCOUNT = "Banco Cooperativo Internacional Empresas"
+private const val LONG_SUPPORT = "$CATEGORY · $ACCOUNT"
 
 @OptIn(ExperimentalTestApi::class)
 class LedgerEntryRowUiTest {
@@ -60,7 +61,26 @@ class LedgerEntryRowUiTest {
         val (inRow, alone) = drawn
         assertEquals(alone.size.width, inRow.size.width)
         assertEquals(inRow.size.width.toFloat(), inRow.boundsInWindow.width)
-        assertSupportStaysOffTheBadge(badge, hasText(CATEGORY), hasText(ACCOUNT), marks)
+        assertSupportStaysOffTheBadge(badge, hasText(LONG_SUPPORT), marks)
+    }
+
+    @Test
+    fun keepsTheCategoryAndTheInstallmentBesideTheStatementBadge() = phoneUiTest {
+        setThemedContent {
+            Column {
+                PaddedRow(installment.copy(categoryName = "Casa", accountName = "Cartão"))
+                InstallmentBadge(current = 1, total = 3)
+            }
+        }
+        val support = hasText("Casa · Cartão")
+        val marks = hasContentDescription(getString(Res.string.installment_marks_description, 1, 3))
+        awaitNode(support)
+        awaitNode(marks)
+
+        val (inRow, alone) = onAllNodes(marks, useUnmergedTree = true).fetchSemanticsNodes()
+        assertEquals(alone.size.width, inRow.size.width)
+        assertEquals(inRow.size.width.toFloat(), inRow.boundsInWindow.width)
+        assertTrue(onNode(support, useUnmergedTree = true).fetchSemanticsNode().size.width > 0)
     }
 
     @Test
@@ -80,9 +100,9 @@ class LedgerEntryRowUiTest {
         }
         val badge = hasText(getString(Res.string.status_receivable))
         awaitNode(badge)
-        awaitNode(hasText(CATEGORY))
+        awaitNode(hasText(LONG_SUPPORT))
 
-        assertSupportStaysOffTheBadge(badge, hasText(CATEGORY), hasText(ACCOUNT))
+        assertSupportStaysOffTheBadge(badge, hasText(LONG_SUPPORT))
     }
 
     @Composable

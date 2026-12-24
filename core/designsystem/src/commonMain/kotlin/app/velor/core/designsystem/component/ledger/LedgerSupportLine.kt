@@ -57,6 +57,7 @@ internal fun LedgerSupportLine(
     } else {
         null
     }
+    val joined = category != null && account != null && account.logoUrl == null
     Row(
         modifier = if (spoken == null) modifier else modifier.clearAndSetSemantics { contentDescription = spoken },
         verticalAlignment = Alignment.CenterVertically,
@@ -66,12 +67,15 @@ internal fun LedgerSupportLine(
             val described = if (categoryDescription == null) {
                 Modifier
             } else {
-                Modifier.clearAndSetSemantics { contentDescription = categoryDescription }
+                val words = if (joined) "$categoryDescription, ${account?.name}" else categoryDescription
+                Modifier.clearAndSetSemantics { contentDescription = words }
             }
-            SupportText(modifier = Modifier.weight(1f, fill = false).then(described), text = category)
+            SupportText(
+                modifier = Modifier.weight(1f, fill = false).then(described),
+                text = if (joined) "$category $SEPARATOR ${account?.name}" else category,
+            )
         }
-        if (account != null) {
-            if (category != null && account.logoUrl == null) SupportText(text = SEPARATOR)
+        if (account != null && !joined) {
             AccountMark(modifier = if (account.hasText) Modifier.weight(1f, fill = false) else Modifier, mark = account)
         }
         if (transferTo != null) {
