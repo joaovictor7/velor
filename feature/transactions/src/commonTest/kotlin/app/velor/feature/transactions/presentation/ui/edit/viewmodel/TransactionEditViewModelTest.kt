@@ -2265,7 +2265,7 @@ class TransactionEditViewModelTest : BaseTest() {
         assertFalse(vm.uiState.value.firstOnStatement)
         assertFalse(vm.uiState.value.firstMonthHasNoStatement)
         assertFalse(vm.uiState.value.offersSettledChoice)
-        assertFalse(vm.uiState.value.form.settled)
+        assertTrue(vm.uiState.value.firstInstallmentCountsAsPaid)
     }
 
     @Test

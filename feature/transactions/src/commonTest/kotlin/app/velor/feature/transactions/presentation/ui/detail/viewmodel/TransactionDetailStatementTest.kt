@@ -357,10 +357,6 @@ class TransactionDetailStatementTest : BaseTest() {
         assertEquals(null, viewModel(installmentId(1)).uiState.value.invoice)
     }
 
-    private suspend fun takeOffStatement(id: String) {
-        transactions.upsert(transactions.stored.first { it.id == id }.copy(autoSettle = false))
-    }
-
     @Test
     fun `GIVEN an installment before the statement starts WHEN opened THEN it is off the statement with the arrows by the move rules`() =
         runTest {

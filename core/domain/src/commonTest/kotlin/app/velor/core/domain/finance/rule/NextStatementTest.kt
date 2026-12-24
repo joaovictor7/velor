@@ -142,7 +142,7 @@ class NextStatementTest {
         val item = parcel(1, LocalDate(2026, 5, 20))
 
         val written = planOccurrenceEdit(
-            series(kind = SeriesKind.INSTALLMENT, installments = 1), listOf(item), "p1", SeriesScope.THIS_ONLY,
+            series(kind = SeriesKind.INSTALLMENT, installments = 2), listOf(item), "p1", SeriesScope.THIS_ONLY,
             OccurrenceEdit(date = LocalDate(2026, 6, 10)), listOf(card), TODAY, NOW,
         ).upserts().single()
 
@@ -592,7 +592,7 @@ class NextStatementTest {
         val item = parcel(1, LocalDate(2026, 5, 20))
 
         val written = planOccurrenceEdit(
-            series(kind = SeriesKind.INSTALLMENT, installments = 1), listOf(item), "p1", SeriesScope.THIS_ONLY,
+            series(kind = SeriesKind.INSTALLMENT, installments = 2), listOf(item), "p1", SeriesScope.THIS_ONLY,
             OccurrenceEdit(accountId = "plain"), listOf(card, plain), TODAY, NOW,
         ).upserts().single()
 
