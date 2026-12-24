@@ -37,11 +37,14 @@ class LedgerEntryRowUiTest {
         awaitNode(badge)
         awaitNode(marks)
 
-        val countEnd = onNode(marks, useUnmergedTree = true).fetchSemanticsNode().positionInWindow.x
+        val drawn = onAllNodes(marks, useUnmergedTree = true).fetchSemanticsNodes()
+            .filter { it.layoutInfo.isPlaced && it.size.width > 0 }
+        assertTrue(drawn.isNotEmpty())
+        val countEnd = drawn.maxOf { it.positionInWindow.x + it.size.width }
         val statement = onNode(badge, useUnmergedTree = true)
         statement.assertWhole()
         val statementStart = statement.fetchSemanticsNode().boundsInWindow.left
 
-        assertTrue(countEnd <= statementStart, "$countEnd $statementStart")
+        assertTrue(countEnd <= statementStart, "$countEnd $statementStart ${drawn.map { it.boundsInWindow }}")
     }
 }
