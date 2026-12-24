@@ -60,7 +60,7 @@
     <string name="ledger_search_close">Fechar busca</string>
     <string name="ledger_search_hint">Descrição, valor, categoria ou conta</string>
     <string name="ledger_balance">Saldo atual</string>
-    <string name="ledger_result">Resultado do mês</string>
+    <string name="ledger_result">Resultado</string>
     <string name="ledger_forecast">previsto</string>
     <string name="ledger_filter_all">Tudo</string>
     <string name="ledger_filter_to_resolve">A resolver</string>
