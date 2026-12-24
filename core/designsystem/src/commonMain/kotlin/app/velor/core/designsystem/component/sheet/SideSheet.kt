@@ -53,8 +53,8 @@ import app.velor.core.designsystem.component.kbd.Kbd
 import app.velor.core.designsystem.component.text.Text
 import app.velor.core.designsystem.component.text.enums.TextVariant
 import app.velor.core.designsystem.component.toast.ToastHost
-import app.velor.core.designsystem.composition.LocalWindowWidthClass
 import app.velor.core.designsystem.composition.LocalToastState
+import app.velor.core.designsystem.composition.LocalWindowWidthClass
 import app.velor.core.designsystem.extension.dismissKeyboardOnOutsideTouch
 import app.velor.core.designsystem.extension.rememberKeyboardOpen
 import app.velor.core.designsystem.resources.Res

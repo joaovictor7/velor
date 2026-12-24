@@ -52,7 +52,6 @@
     <string name="ledger_entry_adjustment">Balance adjustment</string>
     <string name="ledger_entry_others">Others</string>
     <string name="ledger_entry_unsent">Not in your account yet</string>
-    <string name="ledger_entry_installment">installment %1$d/%2$d</string>
     <string name="ledger_entry_monthly">monthly</string>
     <string name="ledger_entry_yearly">yearly</string>
     <string name="ledger_entry_mark_paid">Mark %1$s as paid</string>
