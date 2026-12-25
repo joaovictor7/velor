@@ -9,6 +9,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.velor.core.designsystem.component.sigla.enums.SiglaSize
 import app.velor.core.designsystem.theme.VelorTheme
@@ -18,10 +19,16 @@ private val captionWidth = 104.dp
 private val kickerWidth = 88.dp
 private val amountWidth = 208.dp
 
-/** The top of a detail screen: the large mark with a name and a caption, and the main amount under its label. */
+/**
+ * The top of a detail screen: the large mark with a name and a caption, and the main amount under its label. [spacing]
+ * is the space between the two, the same the screen uses.
+ */
 @Composable
-fun DetailHeaderSkeleton(modifier: Modifier = Modifier) {
-    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.lg)) {
+fun DetailHeaderSkeleton(
+    modifier: Modifier = Modifier,
+    spacing: Dp = VelorTheme.spacing.lg,
+) {
+    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(spacing)) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.md),
