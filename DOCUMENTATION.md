@@ -479,7 +479,7 @@ A fase "Compile Kotlin Framework" executa `:shared:embedAndSignAppleFrameworkFor
   - **Sair e excluir conta.** `WebGoogleSignInSupport.clearCredentialState` chama `google.accounts.id.disableAutoSelect()` só quando o script já foi carregado nesta página, com `try/catch`; nunca falha. Sem o script carregado não há One Tap armado, então nada a limpar.
   - **Console do Google (cliente OAuth web).** Em "Origens JavaScript autorizadas" cadastre a origem exata de cada endereço em que o app roda, `http://localhost` e `http://localhost:<porta>` (os dois) mais a origem HTTPS publicada. O `wasmJsBrowserDevelopmentRun` sobe sempre na porta 8082 (`webApp/webpack.config.d/dev-server.js`, `devServer.port`), então a origem a cadastrar e o CORS do BFF são `http://localhost:8082`; se a porta estiver ocupada o servidor falha em vez de trocar de porta. O client ID vem de `velor.google.webClientId.dev` / `.prod` (o mesmo valor do iOS).
   - **Cabeçalhos.** O `index.html` e o servidor de desenvolvimento não definem CSP nem `Cross-Origin-Opener-Policy`, então nada foi alterado. O login em popup do GIS exige que a hospedagem não envie `Cross-Origin-Opener-Policy: same-origin` (use `same-origin-allow-popups` ou nenhum), e uma CSP precisaria liberar `https://accounts.google.com/gsi/` em `script-src`, `frame-src` e `connect-src`, e `https://accounts.google.com/gsi/style` em `style-src`.
-  - **Testes.** A lógica pura (largura, tema, idioma, leitura da claim `nonce`) está em `commonMain` com testes em `commonTest` de `core:security`; a CI roda testes `wasmJs` de `core:data`, `core:security`, `shared`, `core:designsystem` e `feature:transactions`.
+  - **Testes.** A lógica pura (largura, tema, idioma, leitura da claim `nonce`) está em `commonMain` com testes em `commonTest` de `core:security`; a CI roda testes `wasmJs` de `core:data`, `core:security`, `core:auth`, `core:network`, `core:ui`, `shared`, `core:designsystem` e `feature:transactions`.
 
 ---
 
@@ -683,20 +683,20 @@ Os segredos ficam nos environments (não no repositório) para que workflows de 
 | `VELOR_GOOGLE_WEB_CLIENT_ID_PROD` | repositório | Client ID web do provedor Google do `velor-82437` (usado por iOS e Web). |
 | `IOS_DELIVERY_ENABLED` | repositório | `true` liga os jobs iOS do beta e da release; sem ela (ou diferente de `true`) eles são pulados. |
 
-O `setup-repo.sh` cadastra as variáveis `VELOR_*` que estiverem exportadas no terminal e, ao final, lista as variáveis do repositório e os nomes dos secrets de cada environment.
+O `setup-repo.sh` cadastra as variáveis `VELOR_*` das entregas e da web (e `GCP_PROJECT_NUMBER`) que estiverem exportadas no terminal e, ao final, lista as variáveis do repositório e os nomes dos secrets de cada environment.
 
 O iOS fica desligado até a conta Apple Developer existir; para ativar: `gh variable set IOS_DELIVERY_ENABLED --body true`.
 
 ### Web em produção
 
-O workflow `web.yml` (manual, só na `main`, environment `production`) monta a web com `-Pvelor.env=production` e publica
-no site `velor-app-web` (https://velor-app-web.web.app). O site `velor-82437`, dos Termos, não é tocado. A configuração
+O workflow `web.yml` (manual, só na `main`) monta a web com `-Pvelor.env=production` num job só com leitura e publica,
+em outro job (environment `production`, sem Gradle), no site `velor-app-web` (https://velor-app-web.web.app). O site `velor-82437`, dos Termos, não é tocado. A configuração
 do Hosting está em `webApp/firebase.json`: repasse de `/v1/**` ao Cloud Run `velor-bff`, cache longo só para os `.wasm`
 (nome com hash), sem publicar `*.map`. O HSTS já vem do Hosting. A URL do BFF é a origem do próprio site.
 
-O build de produção falha se faltar uma propriedade `velor.firebase.web.*.prod` ou a chave do reCAPTCHA de produção, ou
-se o projeto não for `velor-82437`, ou se a chave de API ou o app ID forem os de develop. As propriedades sem sufixo
-continuam sendo as de develop.
+O build de produção falha se faltar uma propriedade `velor.firebase.web.*.prod`, a chave do reCAPTCHA de produção ou
+`velor.bff.prodUrl`, ou se o projeto não for `velor-82437`, ou se a chave de API ou o app ID forem os de develop. As
+propriedades sem sufixo continuam sendo as de develop.
 
 **Variables do repositório** (as `VELOR_GOOGLE_WEB_CLIENT_ID_PROD` e `VELOR_LEGAL_*` já descritas acima também são usadas):
 
@@ -724,7 +724,8 @@ O secret `PACKAGES_READ_TOKEN` já existente vale aqui. Não há segredo novo.
 6. Alerta de orçamento no projeto.
 
 **Ordem:** publicar antes o BFF, com `https://velor-app-web.web.app` em `CORS_ALLOWED_ORIGINS` e o app ID web em
-`APP_CHECK_APP_IDS`; só depois rodar o workflow Web.
+`APP_CHECK_APP_IDS` e `REFRESH_COOKIE_NAME=__session` (o `publicar.sh` do BFF já define; o Hosting só repassa esse
+cookie); só depois rodar o workflow Web.
 
 **CSP.** `frame-ancestors`, `object-src` e `base-uri` já são impostos. A política completa vai como
 `Content-Security-Policy-Report-Only`: depois de publicar, percorrer login por e-mail e Google, as telas com logos,
@@ -803,7 +804,7 @@ O login inteiro passa pelo BFF; o app **não** usa o SDK do Firebase Auth. Rotas
 |---|---|---|
 | Android | `SharedPreferences` (`velor_session`) cifrado com o `CipherProvider` do `core:security` (AES no Keystore) | corpo `{ refreshToken }` |
 | iOS | Keychain (`kSecClassGenericPassword`, `AfterFirstUnlockThisDeviceOnly`) | corpo `{ refreshToken }` |
-| Web | só memória (o resumo do último acesso é descartado, e a entrada mostra sempre o exemplo); o refresh token é o cookie `velor_refresh` (HttpOnly, `Path=/v1`, `SameSite=Lax`) do BFF, apagado em `INVALID_REFRESH_TOKEN` | sem corpo; o engine Js manda os cookies (`fetchOptions { credentials = INCLUDE }` em `BffPlatformRequest.wasmJs.kt`) |
+| Web | só memória (o resumo do último acesso é descartado, e a entrada mostra sempre o exemplo); o refresh token é um cookie (HttpOnly, `Path=/v1`, `SameSite=Lax`) do BFF, `__session` em produção, o único nome que o Firebase Hosting repassa (`REFRESH_COOKIE_NAME`; o padrão do BFF é `velor_refresh`), apagado em `INVALID_REFRESH_TOKEN` | sem corpo; o engine Js manda os cookies (`fetchOptions { credentials = INCLUDE }` em `BffPlatformRequest.wasmJs.kt`) |
 
 - **Abertura do app**: `SessionApplicationRunner` (um `ApplicationRunner`, então roda em `initApp()`) chama `SessionManager.restore()`: com refresh token (mobile) ou sempre (Web), tenta o refresh; `INVALID_REFRESH_TOKEN` leva a `SignedOut`; falha de rede com usuário em cache leva a `SignedIn` (offline). O mesmo runner escuta `SessionEvents` e chama `SessionManager.invalidateRejected(rejectedToken)`.
 - **Sessão na Web** (o que depende do navegador só existe no `wasmJsMain` ou quando o refresh token não é guardado):

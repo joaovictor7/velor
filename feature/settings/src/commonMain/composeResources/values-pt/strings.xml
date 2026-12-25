@@ -74,7 +74,7 @@
     <string name="import_sending_update">Versão antiga demais para enviar os dados. Recarregue a página e importe o arquivo de novo.</string>
     <plurals name="import_sending">
         <item quantity="one">Falta enviar %1$d alteração para a sua conta.</item>
-        <item quantity="other">Faltam enviar %1$d alterações para a sua conta.</item>
+        <item quantity="other">Falta enviar %1$d alterações para a sua conta.</item>
     </plurals>
     <plurals name="import_done_refused">
         <item quantity="one">O servidor recusou %1$d alteração. Ela se perde ao fechar a aba.</item>

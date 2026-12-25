@@ -233,7 +233,8 @@ internal abstract class GenerateEnvironmentConfigTask : DefaultTask() {
             "velor.firebase.web.projectId.prod" to firebaseProjectId,
             "velor.firebase.web.measurementId.prod" to firebaseMeasurementId,
             "velor.appcheck.recaptchaSiteKey.prod" to productionRecaptchaSiteKey,
-        ).filterNot { (_, value) -> value.isPresent }.map { (name, _) -> name }
+        ).filterNot { (_, value) -> value.isPresent }.map { (name, _) -> name } +
+            listOfNotNull("velor.bff.prodUrl".takeIf { productionBffUrl.get().isEmpty() })
         if (missing.isNotEmpty()) {
             throw GradleException("Web production build is missing: ${missing.joinToString()}")
         }
