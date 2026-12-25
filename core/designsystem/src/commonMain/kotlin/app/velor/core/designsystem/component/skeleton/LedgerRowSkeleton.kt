@@ -31,12 +31,14 @@ private val amountWidths = listOf(64.dp, 72.dp, 56.dp, 80.dp, 60.dp, 70.dp, 52.d
 
 /**
  * [index] picks one of seven width presets, so a list of skeleton rows does not look uniform. The shape follows
- * `LedgerRow`: mark, title, supporting line with a small logo, amount and the free pay column.
+ * `LedgerRow`: mark, title, supporting line with a small logo, amount and the free pay
+ * column; [divider] false drops the line under the row.
  */
 @Composable
 fun LedgerRowSkeleton(
     modifier: Modifier = Modifier,
     index: Int = 0,
+    divider: Boolean = true,
 ) {
     Column(modifier = modifier.fillMaxWidth()) {
         Row(
@@ -70,7 +72,7 @@ fun LedgerRowSkeleton(
                 SkeletonCircle(size = payCircle)
             }
         }
-        Divider()
+        if (divider) Divider()
     }
 }
 
