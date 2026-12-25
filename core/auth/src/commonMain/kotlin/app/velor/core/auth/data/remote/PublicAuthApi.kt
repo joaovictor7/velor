@@ -42,6 +42,11 @@ internal class PublicAuthApi(
             .body<AuthSessionResponse>()
     }
 
+    suspend fun signOut() = request {
+        client.http.post(ApiRoutes.AUTH_SIGN_OUT)
+        Unit
+    }
+
     suspend fun sendPasswordReset(email: String) = request {
         client.http.post(ApiRoutes.AUTH_PASSWORD_RESET) { setBody(PasswordResetRequest(email)) }
         Unit

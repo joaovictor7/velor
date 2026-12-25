@@ -2,7 +2,6 @@ package app.velor.feature.home.di
 
 import app.velor.core.common.provider.DispatcherProvider
 import app.velor.core.designsystem.component.toast.ToastCenterMessenger
-import app.velor.core.domain.finance.repository.FinanceStorageAvailability
 import app.velor.core.domain.finance.usecase.ObserveSyncStatusUseCase
 import app.velor.core.router.interfaces.RootFeatureNavGraph
 import app.velor.core.ui.util.AsyncTaskUtils
@@ -17,7 +16,7 @@ import org.koin.dsl.module
 
 val featureHomeModule = module {
     factory<RootFeatureNavGraph>(named("feature_home_tab")) {
-        HomeTabNavGraph(enabled = get<FinanceStorageAvailability>().isAvailable())
+        HomeTabNavGraph()
     }
     viewModel {
         HomeViewModel(

@@ -44,6 +44,8 @@ internal class AccountNoticeRepositoryImpl(
 
     override suspend fun clearAccountGone() = update { it.copy(accountGone = false) }
 
+    override suspend fun saveUnsentChanges(count: Int) = update { it.copy(unsentChanges = count) }
+
     override suspend fun clearForUser(userId: String) = update {
         val cleaned = if (it.pendingUserId == userId) it.withoutPending() else it
         cleaned.copy(passwordChanged = false, passwordMaybeChanged = false)
@@ -114,6 +116,7 @@ internal class AccountNoticeRepositoryImpl(
         val passwordChanged: Boolean = false,
         val passwordMaybeChanged: Boolean = false,
         val accountGone: Boolean = false,
+        val unsentChanges: Int = 0,
         val deletions: Map<String, StoredDeletion> = emptyMap(),
     ) {
         fun withoutPending() = copy(pendingUserId = null, pendingEmail = null, pendingAtMillis = null)
@@ -137,6 +140,7 @@ internal class AccountNoticeRepositoryImpl(
                 passwordChanged = passwordChanged,
                 passwordMaybeChanged = passwordMaybeChanged,
                 accountGone = accountGone,
+                unsentChanges = unsentChanges,
                 deletions = deletions.mapNotNull { (userId, deletion) ->
                     DeletionStage.entries.firstOrNull { it.name == deletion.stage }?.let { DeletionRequest(userId, it) }
                 },

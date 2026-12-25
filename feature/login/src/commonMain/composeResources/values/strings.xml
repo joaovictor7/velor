@@ -25,7 +25,7 @@
     <string name="login_toast_google_failed">Could not sign in with Google. Try again.</string>
     <string name="login_toast_unknown_error">Something went wrong. Try again.</string>
     <string name="login_unavailable_title">Velor is unavailable</string>
-    <string name="login_unavailable_text">The Velor server is not configured in this environment yet. Try again in a moment.</string>
+    <string name="login_unavailable_text">Velor could not be opened right now. Try again in a moment.</string>
     <string name="login_unavailable_retry">Try again</string>
     <string name="login_unavailable_still">Still unavailable. Try again later.</string>
     <string name="login_unavailable_dev_server">Configure server</string>
@@ -82,7 +82,12 @@
     <string name="login_notice_password_changed">Your password was changed. Sign in with the new password.</string>
     <string name="login_notice_password_maybe_changed">Your password may have been changed. If the old one does not work, try the new one.</string>
     <string name="login_notice_account_gone">This account was deleted and its data was removed from this device.</string>
+    <string name="login_notice_account_gone_web">This account was deleted.</string>
     <string name="login_notice_email_pending">You asked to change your e-mail. If you opened the link, sign in with the new e-mail.</string>
+    <plurals name="login_notice_unsent_changes">
+        <item quantity="one">Your session ended and %1$d change that had not been sent was lost.</item>
+        <item quantity="other">Your session ended and %1$d changes that had not been sent were lost.</item>
+    </plurals>
     <string name="login_consent_title">Before you start</string>
     <string name="login_consent_accept">Accept and continue</string>
     <string name="login_consent_cancel">Cancel</string>

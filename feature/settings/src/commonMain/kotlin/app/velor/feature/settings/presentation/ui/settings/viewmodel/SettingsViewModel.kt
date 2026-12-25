@@ -7,7 +7,6 @@ import app.velor.core.auth.usecase.SignOutUseCase
 import app.velor.core.common.messaging.Messenger
 import app.velor.core.domain.enums.Theme
 import app.velor.core.domain.finance.model.SupportedCurrencies
-import app.velor.core.domain.finance.repository.FinanceStorageAvailability
 import app.velor.core.domain.finance.repository.PrincipalCurrencyRepository
 import app.velor.core.domain.provider.BuildConfigProvider
 import app.velor.core.domain.repository.AppPreferencesRepository
@@ -46,14 +45,14 @@ internal class SettingsViewModel(
     buildConfigProvider: BuildConfigProvider,
     bffEndpointRepository: BffEndpointRepository,
     private val principalCurrency: PrincipalCurrencyRepository,
-    storageAvailability: FinanceStorageAvailability,
     private val messenger: Messenger<SettingsMessage>,
     private val signOutUseCase: SignOutUseCase,
     entryProviders: List<SettingsEntryProvider>,
     private val asyncTaskUtils: AsyncTaskUtils,
-    syncStatus: Flow<SyncStatusUi>? = null,
-    private val runSync: (suspend () -> SyncOutcome)? = null,
+    syncStatus: Flow<SyncStatusUi>,
+    private val runSync: suspend () -> SyncOutcome,
     private val isOnline: () -> Boolean = { true },
+    dataOnDevice: Boolean = true,
 ) : BaseViewModel(), UiState<SettingsUiState>, UiEvent<SettingsUiEvent>, SettingsIntentReceiver {
 
     override val intentReceiver = this
@@ -63,8 +62,8 @@ internal class SettingsViewModel(
             versionName = buildConfigProvider.buildConfig.versionName,
             versionCode = buildConfigProvider.buildConfig.versionCode,
             showDevServer = bffEndpointRepository.isOverrideAllowed,
-            principalCurrencyAvailable = storageAvailability.isAvailable(),
             entries = entryProviders.flatMap { it.entries }.sortedBy { it.order },
+            dataOnDevice = dataOnDevice,
         )
     )
     override val uiState = _uiState.asStateFlow()
@@ -99,13 +98,12 @@ internal class SettingsViewModel(
     }
 
     override fun setCurrencySheetVisible(visible: Boolean) {
-        if (visible && !_uiState.value.principalCurrencyAvailable) return
         _uiState.update { it.copy(currencySheetVisible = visible) }
     }
 
     override fun selectPrincipalCurrency(currency: String) {
         val state = _uiState.value
-        if (!state.principalCurrencyAvailable || !SupportedCurrencies.isSupported(currency)) return
+        if (!SupportedCurrencies.isSupported(currency)) return
         _uiState.update { it.copy(currencySheetVisible = false) }
         if (currency == state.principalCurrency) return
         viewModelScope.launch {
@@ -132,8 +130,14 @@ internal class SettingsViewModel(
 
     override fun requestSignOut() {
         val sync = _uiState.value.sync
-        val prompt = if (runSync != null && sync != null && sync.sendable > 0) {
-            SignOutPrompt(pending = sync.sendable, block = blockOf(sync.phase))
+        val refused = if (_uiState.value.dataOnDevice) 0 else sync?.unsendable ?: 0
+        val prompt = if (sync != null && sync.sendable + refused > 0) {
+            val refusedOnly = sync.sendable == 0
+            SignOutPrompt(
+                pending = sync.sendable + refused,
+                block = if (refusedOnly) null else blockOf(sync.phase),
+                refusedOnly = refusedOnly,
+            )
         } else {
             null
         }
@@ -159,14 +163,13 @@ internal class SettingsViewModel(
     }
 
     override fun syncAndSignOut() {
-        val sync = runSync ?: return
         val prompt = _uiState.value.signOutPrompt ?: return
-        if (prompt.syncing || prompt.block != null) return
+        if (prompt.syncing || prompt.block != null || prompt.refusedOnly) return
         _uiState.update { it.copy(signOutPrompt = prompt.copy(syncing = true, error = null)) }
         viewModelScope.launch {
             val failed = { updatePrompt { it.copy(syncing = false, error = SignOutError.Server) } }
             asyncTaskUtils.runAsyncTask(onError = { failed() }) {
-                when (val result = sync().toSignOutResult()) {
+                when (val result = runSync().toSignOutResult()) {
                     SignOutSyncResult.Done -> {
                         _uiState.update { it.copy(signOutPrompt = null) }
                         signOut()
@@ -199,7 +202,6 @@ internal class SettingsViewModel(
     }
 
     private fun observePrincipalCurrency() {
-        if (!_uiState.value.principalCurrencyAvailable) return
         viewModelScope.launch {
             asyncTaskUtils.runFlowTask(flow = principalCurrency.observe()) { currency ->
                 _uiState.update { it.copy(principalCurrency = currency) }
@@ -207,8 +209,7 @@ internal class SettingsViewModel(
         }
     }
 
-    private fun observeSync(status: Flow<SyncStatusUi>?) {
-        if (status == null) return
+    private fun observeSync(status: Flow<SyncStatusUi>) {
         viewModelScope.launch {
             asyncTaskUtils.runFlowTask(flow = status) { current -> _uiState.update { it.copy(sync = current) } }
         }

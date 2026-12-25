@@ -151,8 +151,6 @@ internal class SyncLocalStoreImpl(
         }
 }
 
-private const val MAX_ERROR_CODE_LENGTH = 64
-
 private fun Long?.toInstant() = this?.let(Instant::fromEpochMilliseconds)
 
 private fun AccountEntity.toSync() = SyncRecord(toDomain(), deletedAt.toInstant(), version, pendingSeq)

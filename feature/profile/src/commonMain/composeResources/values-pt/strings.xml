@@ -27,6 +27,7 @@
     <string name="profile_send_link">Enviar link</string>
     <string name="profile_reset_text">Enviaremos um link para criar uma nova senha para:</string>
     <string name="profile_delete_text">Apaga para sempre a sua conta e todos os seus dados neste aparelho. Não dá para desfazer.</string>
+    <string name="profile_delete_text_web">Apaga para sempre a sua conta e todos os seus dados. Não dá para desfazer.</string>
     <string name="profile_delete_export">Exportar dados antes</string>
     <string name="profile_delete_dialog_title">Excluir sua conta?</string>
     <string name="profile_delete_dialog_confirm">Excluir</string>
@@ -45,6 +46,7 @@
     <string name="profile_error_unavailable">O serviço está indisponível. Tente de novo em instantes.</string>
     <string name="profile_error_password_unconfirmed">Não conseguimos confirmar a troca de senha. Confira a conexão e tente de novo. Se continuar falhando, use Redefinir senha por e-mail.</string>
     <string name="profile_error_delete_unconfirmed">Não conseguimos confirmar a exclusão. Nada foi apagado neste aparelho. Tente de novo.</string>
+    <string name="profile_error_delete_unconfirmed_web">Não conseguimos confirmar a exclusão. Tente de novo.</string>
     <string name="profile_error_unknown">Algo deu errado. Tente de novo.</string>
     <string name="profile_message_name_changed">Nome alterado</string>
     <string name="profile_message_email_requested">Se o endereço estiver disponível, enviamos um link para confirmar</string>

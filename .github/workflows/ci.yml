@@ -216,6 +216,9 @@ jobs:
           :webApp:wasmJsBrowserDistribution
           :core:data:wasmJsBrowserTest
           :core:security:wasmJsBrowserTest
+          :core:auth:wasmJsBrowserTest
+          :core:network:wasmJsBrowserTest
+          :core:ui:wasmJsBrowserTest
           :shared:wasmJsBrowserTest
           :core:designsystem:wasmJsBrowserTest
           :feature:transactions:wasmJsBrowserTest

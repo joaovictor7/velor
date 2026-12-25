@@ -60,7 +60,7 @@ internal class AppModulesVerifyTest {
             val koin = koinApp.koin
             val rootGraphs = koin.getAll<RootFeatureNavGraph>()
             val slots = rootGraphs.flatMap { it.tabs }.map { it.slot }
-            assertTrue(slots.containsAll(listOf(RootTabSlot.HOME, RootTabSlot.LEDGER, RootTabSlot.ACCOUNTS)), "tabs: $slots")
+            assertTrue(slots.containsAll(RootTabSlot.entries), "tabs: $slots")
             assertTrue(rootGraphs.any { graph ->
                 TransactionEntryKind.entries.all { graph.launchNavKey(it) is TransactionEditNavKey }
             }, "launch screens")

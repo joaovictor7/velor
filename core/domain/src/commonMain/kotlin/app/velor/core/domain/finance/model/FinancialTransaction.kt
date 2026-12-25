@@ -30,6 +30,9 @@ data class FinancialTransaction(
 
     val counterEffectCents get() = counterAmountCents ?: -amountCents
 
+    // The generator stamps a new occurrence with the current time, which must not beat a real edit made elsewhere.
+    val isNeverEditedOccurrence get() = occurrenceMonth != null && createdAt == updatedAt
+
     /** Trims the description and checks the transaction invariants. */
     fun validated(): FinanceResult<FinancialTransaction> {
         val normalized = copy(description = description.trim())

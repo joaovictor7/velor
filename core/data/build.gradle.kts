@@ -16,6 +16,7 @@ kotlin {
             implementation(projects.core.domain)
             implementation(projects.core.common)
             implementation(projects.core.network)
+            implementation(projects.core.analytic)
             implementation(libs.koin.core)
             implementation(libs.firebase.app)
             implementation(libs.kotlin.json.serializable)
@@ -29,7 +30,6 @@ kotlin {
             dependencies {
                 implementation(libs.kmpworkmanager)
                 implementation(projects.core.database)
-                implementation(projects.core.analytic)
             }
         }
         androidMain.dependencies {

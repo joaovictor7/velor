@@ -35,6 +35,7 @@ internal fun unverifiedUser(id: String = "user-1") =
 internal class FakeStorage(initial: FinanceStorageState = FinanceStorageState.Ready) : FinanceStorage {
     override val state = MutableStateFlow(initial)
     override val generation = MutableStateFlow(0L)
+    override val keepsDataOnDevice = true
 
     fun move(to: FinanceStorageState) {
         state.value = to

@@ -25,7 +25,7 @@
     <string name="login_toast_google_failed">Não foi possível entrar com o Google. Tente de novo.</string>
     <string name="login_toast_unknown_error">Algo deu errado. Tente de novo.</string>
     <string name="login_unavailable_title">Velor indisponível</string>
-    <string name="login_unavailable_text">O servidor do Velor ainda não está configurado neste ambiente. Tente de novo em instantes.</string>
+    <string name="login_unavailable_text">Não foi possível abrir o Velor agora. Tente de novo em instantes.</string>
     <string name="login_unavailable_retry">Tentar de novo</string>
     <string name="login_unavailable_still">Continua indisponível. Tente de novo mais tarde.</string>
     <string name="login_unavailable_dev_server">Configurar servidor</string>
@@ -82,7 +82,12 @@
     <string name="login_notice_password_changed">Sua senha foi alterada. Entre com a nova senha.</string>
     <string name="login_notice_password_maybe_changed">Sua senha pode ter sido alterada. Se a antiga não funcionar, tente a nova.</string>
     <string name="login_notice_account_gone">Esta conta foi excluída e os dados saíram deste aparelho.</string>
+    <string name="login_notice_account_gone_web">Esta conta foi excluída.</string>
     <string name="login_notice_email_pending">Você pediu para trocar o e-mail. Se já tocou no link, entre com o novo e-mail.</string>
+    <plurals name="login_notice_unsent_changes">
+        <item quantity="one">Sua sessão terminou e %1$d alteração não enviada foi perdida.</item>
+        <item quantity="other">Sua sessão terminou e %1$d alterações não enviadas foram perdidas.</item>
+    </plurals>
     <string name="login_consent_title">Antes de começar</string>
     <string name="login_consent_accept">Aceitar e continuar</string>
     <string name="login_consent_cancel">Cancelar</string>

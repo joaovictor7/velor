@@ -8,6 +8,7 @@ internal interface ImportIntentReceiver : IntentReceiver<ImportIntentReceiver> {
     fun choose()
     fun picked(result: PickResult)
     fun confirm()
+    fun retrySending()
 }
 
 internal sealed interface ImportIntent : Intent<ImportIntentReceiver> {
@@ -21,5 +22,9 @@ internal sealed interface ImportIntent : Intent<ImportIntentReceiver> {
 
     data object Confirm : ImportIntent {
         override fun execute(intentReceiver: ImportIntentReceiver) = intentReceiver.confirm()
+    }
+
+    data object RetrySending : ImportIntent {
+        override fun execute(intentReceiver: ImportIntentReceiver) = intentReceiver.retrySending()
     }
 }

@@ -46,8 +46,6 @@ import app.velor.core.router.navstack.TabReselections
 import app.velor.core.router.navstack.rememberNavGraphBackStack
 import app.velor.core.ui.interfaces.Intent
 import app.velor.core.ui.util.UiEventsObserver
-import app.velor.feature.root.navigation.PlaceholderNavGraph
-import app.velor.feature.root.navigation.RootPlaceholderNavKey
 import app.velor.feature.root.presentation.state.RootDatabaseState
 import app.velor.feature.root.presentation.state.RootTabNavigator
 import app.velor.feature.root.presentation.state.RootTabSceneStrategy
@@ -155,10 +153,10 @@ private fun RootShell(
     onExecuteIntent: (Intent<RootIntentReceiver>) -> Unit,
 ) {
     val mainBackStack = LocalMainNavBackStack.current
-    val graphs = remember(uiState.navGraphs) { uiState.navGraphs + PlaceholderNavGraph() }
+    val graphs = uiState.navGraphs
     val tabKeys = remember(uiState.tabs) {
         RootTabSlot.entries.map { slot ->
-            uiState.tabs.firstOrNull { it.slot == slot }?.navKey ?: RootPlaceholderNavKey(slot)
+            checkNotNull(uiState.tabs.firstOrNull { it.slot == slot }) { "No feature claims the $slot tab" }.navKey
         }
     }
     val startKey = tabKeys.first()

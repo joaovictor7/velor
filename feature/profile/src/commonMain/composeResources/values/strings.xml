@@ -27,6 +27,7 @@
     <string name="profile_send_link">Send link</string>
     <string name="profile_reset_text">We will send a link to create a new password to:</string>
     <string name="profile_delete_text">This permanently deletes your account and all your data on this device. It cannot be undone.</string>
+    <string name="profile_delete_text_web">This permanently deletes your account and all your data. It cannot be undone.</string>
     <string name="profile_delete_export">Export data first</string>
     <string name="profile_delete_dialog_title">Delete your account?</string>
     <string name="profile_delete_dialog_confirm">Delete</string>
@@ -45,6 +46,7 @@
     <string name="profile_error_unavailable">The service is unavailable. Try again in a moment.</string>
     <string name="profile_error_password_unconfirmed">We could not confirm the password change. Check your connection and try again. If it keeps failing, use Reset password by e-mail.</string>
     <string name="profile_error_delete_unconfirmed">We could not confirm the deletion. Nothing was erased on this device. Try again.</string>
+    <string name="profile_error_delete_unconfirmed_web">We could not confirm the deletion. Try again.</string>
     <string name="profile_error_unknown">Something went wrong. Try again.</string>
     <string name="profile_message_name_changed">Name changed</string>
     <string name="profile_message_email_requested">If the address is available, we sent a link to confirm it</string>

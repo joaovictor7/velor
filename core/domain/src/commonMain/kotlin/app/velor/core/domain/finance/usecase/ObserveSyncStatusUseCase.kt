@@ -47,6 +47,7 @@ class ObserveSyncStatusUseCase(
             failure = if (phase == SyncPhase.Failed) failure(state.lastErrorCode) else null,
             needsAttention = needsSyncAttention(phase, pending.sendable, state.lastSuccessAt, clock.now()),
             byType = pending.byType,
+            unsendable = pending.unsendable,
         )
     }.distinctUntilChanged()
 

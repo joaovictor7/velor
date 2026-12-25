@@ -13,11 +13,20 @@
     <string name="settings_version_value">%1$s (%2$d)</string>
     <string name="settings_sign_out_title">Sair da conta?</string>
     <string name="settings_sign_out_text">Seus dados continuam guardados neste aparelho.</string>
+    <string name="settings_sign_out_text_web">Você sai em todos os aparelhos. Seus dados estão na sua conta e voltam quando você entrar de novo.</string>
     <string name="settings_sign_out_confirm">Sair</string>
     <string name="logout_pending_title">Sair sem enviar as alterações?</string>
     <plurals name="logout_pending_text">
         <item quantity="one">%1$d alteração feita neste aparelho ainda não foi para a sua conta. Se sair agora, ela se perde.</item>
         <item quantity="other">%1$d alterações feitas neste aparelho ainda não foram para a sua conta. Se sair agora, elas se perdem.</item>
+    </plurals>
+    <plurals name="logout_pending_text_web">
+        <item quantity="one">%1$d alteração ainda não foi para a sua conta. Se sair agora, ela se perde.</item>
+        <item quantity="other">%1$d alterações ainda não foram para a sua conta. Se sair agora, elas se perdem.</item>
+    </plurals>
+    <plurals name="logout_refused_text_web">
+        <item quantity="one">O servidor recusou %1$d alteração. Se sair agora, ela se perde.</item>
+        <item quantity="other">O servidor recusou %1$d alterações. Se sair agora, elas se perdem.</item>
     </plurals>
     <string name="logout_pending_offline">Você está sem internet.</string>
     <string name="logout_pending_email">Confirme o e-mail para poder enviá-las.</string>
@@ -30,8 +39,10 @@
     <string name="export_generate">Gerar arquivo</string>
     <string name="export_preparing">Gerando o arquivo…</string>
     <string name="export_save">Salvar em…</string>
+    <string name="export_save_web">Baixar arquivo</string>
     <string name="export_share">Compartilhar</string>
     <string name="export_saved">Arquivo salvo.</string>
+    <string name="export_saved_web">Download iniciado.</string>
     <string name="export_delivery_failed">Não foi possível salvar ou compartilhar o arquivo.</string>
     <string name="export_delivery_incomplete">O arquivo salvo ficou incompleto. Apague-o e tente de novo.</string>
     <string name="export_failed_title">Não foi possível gerar o arquivo</string>
@@ -54,6 +65,21 @@
     <string name="import_confirm">Importar</string>
     <string name="import_reading">Conferindo o arquivo…</string>
     <string name="import_applying">Importando… isso pode levar alguns segundos. Mantenha o app aberto.</string>
+    <string name="import_applying_web">Importando… pode levar alguns segundos. Mantenha a aba aberta.</string>
+    <string name="import_sending_keep_open">Mantenha a aba aberta até terminar.</string>
+    <string name="import_sending_offline">Sem conexão. Não feche a aba: o que falta só existe aqui. O envio continua quando a conexão voltar.</string>
+    <string name="import_sending_failed">Não foi possível enviar agora. Não feche a aba: o que falta só existe aqui.</string>
+    <string name="import_sending_rate_limited">O servidor pediu para esperar um pouco. O envio continua sozinho. Não feche a aba.</string>
+    <string name="import_sending_email">Confirme seu e-mail para os dados irem para a sua conta. Até lá, eles se perdem ao fechar a aba.</string>
+    <string name="import_sending_update">Versão antiga demais para enviar os dados. Recarregue a página e importe o arquivo de novo.</string>
+    <plurals name="import_sending">
+        <item quantity="one">Falta enviar %1$d alteração para a sua conta.</item>
+        <item quantity="other">Falta enviar %1$d alterações para a sua conta.</item>
+    </plurals>
+    <plurals name="import_done_refused">
+        <item quantity="one">O servidor recusou %1$d alteração. Ela se perde ao fechar a aba.</item>
+        <item quantity="other">O servidor recusou %1$d alterações. Elas se perdem ao fechar a aba.</item>
+    </plurals>
     <string name="import_new">Novos</string>
     <string name="import_updated">Atualizados</string>
     <string name="import_restored">Excluídos que voltam</string>
@@ -81,6 +107,7 @@
     <string name="import_done_button">Concluir</string>
     <string name="import_storage_changed_title">A conta mudou</string>
     <string name="import_storage_changed_text">Os dados deste aparelho não são mais os que você conferiu. Nada foi importado. Escolha o arquivo de novo.</string>
+    <string name="import_storage_changed_text_web">Os dados desta aba não são mais os que você conferiu. Nada foi importado. Escolha o arquivo de novo.</string>
     <string name="issue_location">%1$s, linha %2$d</string>
     <string name="issue_file">Arquivo</string>
     <string name="issue_not_a_zip">Não é um backup do Velor (.zip).</string>
@@ -163,19 +190,27 @@
         <item quantity="one">%1$d alteração feita neste aparelho ainda não foi para a sua conta.</item>
         <item quantity="other">%1$d alterações feitas neste aparelho ainda não foram para a sua conta.</item>
     </plurals>
+    <plurals name="sync_pending_text_web">
+        <item quantity="one">%1$d alteração ainda não foi para a sua conta.</item>
+        <item quantity="other">%1$d alterações ainda não foram para a sua conta.</item>
+    </plurals>
     <string name="sync_running_title">Sincronizando…</string>
     <string name="sync_running_text">Pode continuar usando o app.</string>
     <string name="sync_offline_title">Sem internet</string>
     <string name="sync_offline_text">As alterações ficam neste aparelho e vão para a sua conta quando a conexão voltar.</string>
+    <string name="sync_offline_text_web">Mantenha a aba aberta. As alterações vão para a sua conta quando a conexão voltar.</string>
     <string name="sync_error_title">Não foi possível sincronizar</string>
     <string name="sync_error_server">O servidor não respondeu. Tente de novo em alguns minutos.</string>
     <string name="sync_error_rate_limited">Muitas tentativas seguidas. Tente de novo em alguns minutos.</string>
     <string name="sync_error_session">Sua sessão não é mais válida. Entre de novo para sincronizar.</string>
     <string name="sync_error_invalid_items">O servidor recusou algumas alterações. Elas ficam só neste aparelho.</string>
+    <string name="sync_error_invalid_items_web">O servidor recusou algumas alterações. Elas se perdem ao fechar a aba.</string>
     <string name="sync_email_title">Confirme o e-mail para sincronizar</string>
     <string name="sync_email_text">Enquanto o e-mail não for confirmado, seus dados ficam só neste aparelho.</string>
+    <string name="sync_email_text_web">Sem o e-mail confirmado, as alterações não vão para a sua conta e se perdem ao fechar a aba.</string>
     <string name="sync_update_title">Atualize o app para sincronizar</string>
     <string name="sync_update_text">Esta versão do app é antiga demais para sincronizar. Seus dados continuam seguros neste aparelho.</string>
+    <string name="sync_update_text_web">Versão antiga demais para sincronizar. Recarregue a página. O que não foi enviado se perde.</string>
     <string name="sync_last">Última sincronização</string>
     <string name="sync_to_send">A enviar</string>
     <string name="sync_never_value">Ainda não</string>
@@ -201,6 +236,7 @@
     <string name="sync_now">Sincronizar agora</string>
     <string name="sync_confirm_email">Confirmar e-mail</string>
     <string name="sync_footer">Seus dados ficam neste aparelho e uma cópia vai para a sua conta. Se trocar de aparelho, eles voltam.</string>
+    <string name="sync_footer_web">Seus dados ficam na sua conta e são baixados toda vez que você abre o app.</string>
     <string name="sync_done">Sincronizado</string>
     <string name="sync_offline_toast">Sem internet. Tente quando a conexão voltar.</string>
 </resources>

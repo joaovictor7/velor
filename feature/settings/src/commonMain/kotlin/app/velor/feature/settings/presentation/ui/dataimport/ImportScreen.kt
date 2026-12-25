@@ -23,7 +23,11 @@ import app.velor.core.designsystem.theme.VelorTheme
 import app.velor.core.domain.finance.exchange.FinanceExchange
 import app.velor.core.domain.finance.exchange.ImportCounts
 import app.velor.core.domain.finance.exchange.ImportSummary
+import app.velor.core.domain.finance.sync.SyncFailure
+import app.velor.core.domain.finance.sync.SyncPhase
 import app.velor.core.ui.file.rememberFileExchange
+import app.velor.core.ui.resources.try_again
+import app.velor.core.ui.resources.Res as UiRes
 import app.velor.core.ui.interfaces.Intent
 import app.velor.feature.settings.presentation.component.Alert
 import app.velor.feature.settings.presentation.component.CountRow
@@ -82,11 +86,22 @@ import app.velor.feature.settings.resources.import_warning_system_mapped
 import app.velor.feature.settings.resources.import_warning_uncategorized
 import app.velor.feature.settings.resources.import_warnings
 import app.velor.feature.settings.resources.settings_import_title
+import app.velor.feature.settings.resources.import_applying_web
+import app.velor.feature.settings.resources.import_done_refused
+import app.velor.feature.settings.resources.import_sending
+import app.velor.feature.settings.resources.import_sending_email
+import app.velor.feature.settings.resources.import_sending_failed
+import app.velor.feature.settings.resources.import_sending_keep_open
+import app.velor.feature.settings.resources.import_sending_offline
+import app.velor.feature.settings.resources.import_sending_rate_limited
+import app.velor.feature.settings.resources.import_sending_update
+import app.velor.feature.settings.resources.import_storage_changed_text_web
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 private val archiveTypes = listOf("application/zip", "application/x-zip-compressed", "application/octet-stream")
 private const val BYTES_PER_MEGABYTE = 1024 * 1024
+private val retryablePhases = setOf(SyncPhase.Offline, SyncPhase.Failed, SyncPhase.Pending)
 
 @Composable
 internal fun ImportScreen(
@@ -124,9 +139,9 @@ internal fun ImportScreen(
                         .padding(bottom = VelorTheme.spacing.md),
                     verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.md),
                 ) {
-                    StepContent(uiState.step)
+                    StepContent(uiState.step, uiState.dataOnDevice)
                 }
-                if (!uiState.busy) {
+                if (!uiState.busy || uiState.step is ImportStep.Sending) {
                     Column(
                         modifier = Modifier.fillMaxWidth().padding(vertical = VelorTheme.spacing.md),
                         verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.sm),
@@ -140,7 +155,7 @@ internal fun ImportScreen(
 }
 
 @Composable
-private fun StepContent(step: ImportStep) {
+private fun StepContent(step: ImportStep, dataOnDevice: Boolean) {
     when (step) {
         ImportStep.Choose -> {
             Muted(stringResource(Res.string.import_intro))
@@ -157,7 +172,8 @@ private fun StepContent(step: ImportStep) {
         }
         is ImportStep.Applying -> {
             FileCard(step.fileName)
-            Working(stringResource(Res.string.import_applying))
+            val applying = if (dataOnDevice) Res.string.import_applying else Res.string.import_applying_web
+            Working(stringResource(applying))
         }
         is ImportStep.NothingNew -> {
             FileCard(step.fileName)
@@ -200,16 +216,26 @@ private fun StepContent(step: ImportStep) {
             title = stringResource(Res.string.import_unreadable_title),
             text = stringResource(Res.string.import_unreadable_text),
         )
+        is ImportStep.Sending -> Sending(step)
         is ImportStep.Done -> {
             Text(text = stringResource(Res.string.import_done_title), variant = TextVariant.Subtitle)
             val changed = step.summary.changed
             Muted(pluralStringResource(Res.plurals.import_done_text, changed, changed))
             if (step.changedSincePreview) Muted(stringResource(Res.string.import_done_changed))
+            if (step.refused > 0) {
+                Alert(pluralStringResource(Res.plurals.import_done_refused, step.refused, step.refused))
+            }
             Summary(step.summary)
         }
         ImportStep.StorageChanged -> EmptyState(
             title = stringResource(Res.string.import_storage_changed_title),
-            text = stringResource(Res.string.import_storage_changed_text),
+            text = stringResource(
+                if (dataOnDevice) {
+                    Res.string.import_storage_changed_text
+                } else {
+                    Res.string.import_storage_changed_text_web
+                },
+            ),
         )
         ImportStep.Unavailable -> EmptyState(
             title = stringResource(Res.string.exchange_unavailable_title),
@@ -236,11 +262,32 @@ private fun StepActions(
             OtherFile(choose)
         }
         is ImportStep.NothingNew, is ImportStep.Problems, is ImportStep.InvalidFile -> OtherFile(choose)
+        is ImportStep.Sending -> if (step.phase in retryablePhases) {
+            PrimaryButton(stringResource(UiRes.string.try_again)) { onExecuteIntent(ImportIntent.RetrySending) }
+        }
         is ImportStep.Done -> PrimaryButton(stringResource(Res.string.import_done_button), onBack)
         ImportStep.TooLarge, ImportStep.Unreadable, ImportStep.StorageChanged, ImportStep.Unavailable,
         ImportStep.Failed -> PrimaryButton(stringResource(Res.string.import_choose_another), choose)
         ImportStep.Reading, is ImportStep.Applying -> Unit
     }
+}
+
+@Composable
+private fun Sending(step: ImportStep.Sending) {
+    FileCard(step.fileName)
+    Working(pluralStringResource(Res.plurals.import_sending, step.remaining, step.remaining))
+    val problem = when (step.phase) {
+        SyncPhase.Offline -> Res.string.import_sending_offline
+        SyncPhase.Failed -> if (step.failure == SyncFailure.RateLimited) {
+            Res.string.import_sending_rate_limited
+        } else {
+            Res.string.import_sending_failed
+        }
+        SyncPhase.EmailNotVerified -> Res.string.import_sending_email
+        SyncPhase.UpdateRequired -> Res.string.import_sending_update
+        SyncPhase.Synced, SyncPhase.Pending, SyncPhase.Running -> null
+    }
+    if (problem == null) Muted(stringResource(Res.string.import_sending_keep_open)) else Alert(stringResource(problem))
 }
 
 @Composable

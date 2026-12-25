@@ -35,15 +35,15 @@ import kotlinx.datetime.yearMonth
 internal class RootViewModel(
     private val analyticSender: AnalyticSender,
     navGraphs: List<RootFeatureNavGraph>,
-    private val financeStorage: FinanceStorage?,
-    private val seedDefaultCategoriesUseCase: SeedDefaultCategoriesUseCase?,
-    private val completeMonthlyOccurrences: CompleteMonthlyOccurrencesUseCase?,
-    private val clock: FinanceClock?,
+    private val financeStorage: FinanceStorage,
+    private val seedDefaultCategoriesUseCase: SeedDefaultCategoriesUseCase,
+    private val completeMonthlyOccurrences: CompleteMonthlyOccurrencesUseCase,
+    private val clock: FinanceClock,
     private val signOutUseCase: SignOutUseCase,
     private val defaultCategoryNames: DefaultCategoryNameProvider,
     private val asyncTaskUtils: AsyncTaskUtils,
-    private val recordLastAccess: RecordLastAccessUseCase? = null,
-    syncAttention: Flow<Boolean>? = null,
+    private val recordLastAccess: RecordLastAccessUseCase,
+    syncAttention: Flow<Boolean>,
     private val isOnline: () -> Boolean = { true },
 ) : BaseViewModel(), UiState<RootUiState>, UiEvent<RootUiEvent>, RootIntentReceiver {
 
@@ -51,7 +51,7 @@ internal class RootViewModel(
 
     private val _uiState = MutableStateFlow(
         RootUiState(
-            database = if (financeStorage == null) RootDatabaseState.Ready else RootDatabaseState.Opening,
+            database = RootDatabaseState.Opening,
             navGraphs = navGraphs,
             tabs = navGraphs.flatMap { it.tabs },
             launchKinds = TransactionEntryKind.entries.filter { kind ->
@@ -75,8 +75,7 @@ internal class RootViewModel(
         observeSyncAttention(syncAttention)
     }
 
-    private fun observeSyncAttention(attention: Flow<Boolean>?) {
-        if (attention == null) return
+    private fun observeSyncAttention(attention: Flow<Boolean>) {
         viewModelScope.launch {
             asyncTaskUtils.runFlowTask(flow = attention) { current ->
                 _uiState.update { it.copy(syncAttention = current) }
@@ -93,9 +92,8 @@ internal class RootViewModel(
     }
 
     override fun retryDatabase() {
-        val storage = financeStorage ?: return
         viewModelScope.launch {
-            asyncTaskUtils.runAsyncTask { storage.retry() }
+            asyncTaskUtils.runAsyncTask { financeStorage.retry() }
         }
     }
 
@@ -109,7 +107,6 @@ internal class RootViewModel(
     }
 
     override fun confirmRecoverDatabase() {
-        val storage = financeStorage ?: return
         if (!_uiState.value.recoverConfirmVisible) return
         _uiState.update { it.setRecoverConfirmVisible(false) }
         if (!isOnline()) {
@@ -120,7 +117,7 @@ internal class RootViewModel(
             asyncTaskUtils.runAsyncTask(
                 onError = { _uiEvent.emit(RootUiEvent.RecoverDatabaseFailed) },
             ) {
-                if (!storage.recoverUnreadable()) _uiEvent.emit(RootUiEvent.RecoverDatabaseFailed)
+                if (!financeStorage.recoverUnreadable()) _uiEvent.emit(RootUiEvent.RecoverDatabaseFailed)
             }
         }
     }
@@ -141,10 +138,9 @@ internal class RootViewModel(
     }
 
     private fun observeDatabase() {
-        val storage = financeStorage ?: return
         viewModelScope.launch {
             asyncTaskUtils.runAsyncTask {
-                storage.state.collect { state ->
+                financeStorage.state.collect { state ->
                     _uiState.update { it.setDatabase(state.toDatabaseState()) }
                     if (state == FinanceStorageState.Ready) {
                         seedDefaultCategories()
@@ -163,34 +159,29 @@ internal class RootViewModel(
     }
 
     private suspend fun seedDefaultCategories() {
-        val seed = seedDefaultCategoriesUseCase ?: return
         if (seeded || seeding) return
         seeding = true
         asyncTaskUtils.runAsyncTask(onCompletion = { seeding = false }) {
             val names = defaultCategoryNames.load()
-            seed { category -> names.getValue(category) }
+            seedDefaultCategoriesUseCase { category -> names.getValue(category) }
             seeded = true
         }
     }
 
     private fun discardLastAccessOfOtherUsers() {
-        val record = recordLastAccess ?: return
-        viewModelScope.launch { asyncTaskUtils.runAsyncTask { record.discardOfOtherUsers() } }
+        viewModelScope.launch { asyncTaskUtils.runAsyncTask { recordLastAccess.discardOfOtherUsers() } }
     }
 
     private fun keepLastAccessRecorded() {
-        val record = recordLastAccess ?: return
         if (lastAccessJob?.isActive == true) return
-        lastAccessJob = viewModelScope.launch { asyncTaskUtils.runAsyncTask { record() } }
+        lastAccessJob = viewModelScope.launch { asyncTaskUtils.runAsyncTask { recordLastAccess() } }
     }
 
     private fun keepOccurrencesComplete() {
-        val complete = completeMonthlyOccurrences ?: return
-        val today = clock?.observeToday() ?: return
         if (occurrencesJob?.isActive == true) return
         occurrencesJob = viewModelScope.launch {
-            today.map { it.yearMonth }.distinctUntilChanged().collect {
-                asyncTaskUtils.runAsyncTask { complete() }
+            clock.observeToday().map { it.yearMonth }.distinctUntilChanged().collect {
+                asyncTaskUtils.runAsyncTask { completeMonthlyOccurrences() }
             }
         }
     }

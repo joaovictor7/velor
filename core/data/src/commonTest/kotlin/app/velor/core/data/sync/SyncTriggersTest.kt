@@ -24,7 +24,11 @@ class SyncTriggersTest {
         override fun observePendingStamp(): Flow<Long> = stamp
     }
 
-    private class Setup(scope: CoroutineScope, auth: AuthState = verifiedUser()) {
+    private class Setup(
+        scope: CoroutineScope,
+        auth: AuthState = verifiedUser(),
+        debounce: Duration = SyncTriggers.DEBOUNCE,
+    ) {
         val auth = FakeAuth(auth)
         val storage = FakeStorage()
         val stamp = MutableStateFlow(0L)
@@ -41,6 +45,7 @@ class SyncTriggersTest {
             sync = { runs++; failure?.let { throw it }; outcome },
             reporter = reporter,
             scope = scope,
+            debounce = debounce,
         )
     }
 
@@ -155,15 +160,57 @@ class SyncTriggersTest {
     }
 
     @Test
-    fun `a rate limited answer does not start another run by itself`() = runTest {
-        val setup = Setup(backgroundScope)
-        setup.outcome = SyncOutcome.RateLimited(60.seconds)
+    fun `a rate limited answer runs again after the wait the server asked for`() = runTest {
+        val setup = failing(SyncOutcome.RateLimited(60.seconds))
+
+        pass(59.seconds)
+        assertEquals(1, setup.runs)
+        pass(1.seconds)
+        assertEquals(2, setup.runs)
+
+        setup.outcome = SyncOutcome.Completed(0, 0, emptyList())
+        pass(60.seconds)
+        pass(10.minutes)
+
+        assertEquals(3, setup.runs)
+    }
+
+    @Test
+    fun `a rate limited wait does not use up the retries of a later failure`() = runTest {
+        val setup = failing(SyncOutcome.RateLimited(60.seconds))
+        setup.outcome = SyncOutcome.ServerError
+        pass(60.seconds)
+        assertEquals(2, setup.runs)
+
+        listOf(5, 15, 45).forEach { pass(it.seconds) }
+        pass(10.minutes)
+
+        assertEquals(5, setup.runs)
+    }
+
+    @Test
+    fun `a rate limit with no wait left does not run in a tight loop`() = runTest {
+        val setup = failing(SyncOutcome.RateLimited(Duration.ZERO))
+
+        pass(4.seconds)
+        assertEquals(1, setup.runs)
+        pass(1.seconds)
+
+        assertEquals(2, setup.runs)
+    }
+
+    @Test
+    fun `the debounce can be shorter than the default`() = runTest {
+        val setup = Setup(backgroundScope, debounce = 2.seconds)
         setup.triggers.onCreate()
         runCurrent()
-        advanceTimeBy(120.seconds)
-        runCurrent()
 
+        setup.stamp.value = 1
+        pass(1.seconds)
         assertEquals(1, setup.runs)
+        pass(1.seconds)
+
+        assertEquals(2, setup.runs)
     }
 
     @Test
@@ -207,8 +254,13 @@ class SyncTriggersTest {
     }
 
     @Test
-    fun `a server error or no connection is retried after each wait and then stops`() = runTest {
-        listOf(SyncOutcome.ServerError, SyncOutcome.Offline).forEach { outcome ->
+    fun `a failure that may pass is retried after each wait and then stops`() = runTest {
+        listOf(
+            SyncOutcome.ServerError,
+            SyncOutcome.Offline,
+            SyncOutcome.OwnerChanged,
+            SyncOutcome.Interrupted,
+        ).forEach { outcome ->
             val setup = failing(outcome)
             listOf(5, 15, 45).forEachIndexed { index, wait ->
                 pass(wait.seconds - 1.seconds)
@@ -231,9 +283,7 @@ class SyncTriggersTest {
             SyncOutcome.SessionInvalid,
             SyncOutcome.EmailNotVerified,
             SyncOutcome.UpdateRequired,
-            SyncOutcome.OwnerChanged,
             SyncOutcome.StorageUnavailable,
-            SyncOutcome.Interrupted,
             SyncOutcome.Completed(0, 0, emptyList()),
         ).forEach { outcome ->
             val setup = failing(outcome)

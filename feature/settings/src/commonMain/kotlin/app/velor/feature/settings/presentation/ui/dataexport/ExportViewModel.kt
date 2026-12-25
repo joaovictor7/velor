@@ -6,13 +6,16 @@ import app.velor.core.analytic.sender.AnalyticSender
 import app.velor.core.domain.finance.exchange.ExportResult
 import app.velor.core.domain.finance.repository.FinanceStorage
 import app.velor.core.domain.finance.repository.FinanceStorageUnavailableException
+import app.velor.core.domain.finance.sync.SyncStatus
 import app.velor.core.domain.finance.usecase.ExportFinanceDataUseCase
 import app.velor.core.ui.base.BaseViewModel
 import app.velor.core.ui.file.HandOffResult
 import app.velor.core.ui.interfaces.UiState
 import app.velor.core.ui.util.AsyncTaskUtils
 import app.velor.feature.settings.analytic.screen.ExportDataScreenAnalytic
+import app.velor.feature.settings.presentation.model.hasWholeData
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
@@ -22,12 +25,14 @@ internal class ExportViewModel(
     private val analyticSender: AnalyticSender,
     private val exportData: ExportFinanceDataUseCase,
     private val storage: FinanceStorage,
+    private val syncStatus: Flow<SyncStatus>,
+    private val runSync: suspend () -> Unit,
     private val asyncTaskUtils: AsyncTaskUtils,
 ) : BaseViewModel(), UiState<ExportUiState>, ExportIntentReceiver {
 
     override val intentReceiver = this
 
-    private val _uiState = MutableStateFlow(ExportUiState())
+    private val _uiState = MutableStateFlow(initialState())
     override val uiState = _uiState.asStateFlow()
 
     private var generating: Job? = null
@@ -47,10 +52,14 @@ internal class ExportViewModel(
     override fun generate() {
         val current = _uiState.value
         if (current.step == ExportStep.Preparing) return
-        if (!_uiState.compareAndSet(current, ExportUiState(step = ExportStep.Preparing))) return
+        if (!_uiState.compareAndSet(current, initialState().copy(step = ExportStep.Preparing))) return
         generating = viewModelScope.launch {
             asyncTaskUtils.runAsyncTask(onError = { _uiState.update { it.copy(step = ExportStep.Error) } }) {
                 try {
+                    if (!storage.keepsDataOnDevice && !syncStatus.hasWholeData(runSync)) {
+                        _uiState.update { it.copy(step = ExportStep.Unavailable) }
+                        return@runAsyncTask
+                    }
                     when (val result = exportData()) {
                         is ExportResult.Ready -> _uiState.update { it.ready(result.data) }
                         is ExportResult.Failed -> _uiState.update {
@@ -76,6 +85,8 @@ internal class ExportViewModel(
         }
     }
 
+    private fun initialState() = ExportUiState(dataOnDevice = storage.keepsDataOnDevice)
+
     private fun request(request: DeliveryRequest) {
         _uiState.update {
             if (it.step == ExportStep.Ready && !it.delivering) it.copy(request = request, lastDelivery = null) else it
@@ -88,7 +99,7 @@ internal class ExportViewModel(
             storage.generation.collect { generation ->
                 if (generation != baseline) {
                     generating?.cancel()
-                    _uiState.value = ExportUiState()
+                    _uiState.value = initialState()
                 }
             }
         }

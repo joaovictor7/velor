@@ -34,8 +34,9 @@ import kotlin.time.Duration.Companion.seconds
  * with a ready database. Also keeps the periodic background run scheduled while such a user is signed in and cancels
  * it otherwise. The engine keeps the wait of a 429, and triggers arriving during a run add a single one after it.
  *
- * A run that could not reach the server, or got a server error, is repeated after each of [retryDelays] and then left
- * for the next trigger. A trigger during a wait synchronizes at once and starts the sequence over.
+ * A run that could not reach the server, got a server error, lost its user or was interrupted is repeated after each of
+ * [retryDelays] and then left for the next trigger. A rate limited run is repeated after the wait the server asked for.
+ * A trigger during a wait synchronizes at once and starts the sequence over.
  */
 internal class SyncTriggers(
     private val auth: AuthRepository,
@@ -99,18 +100,28 @@ internal class SyncTriggers(
         launch { localWrites().debounce(debounce).collect { triggers.send(Unit) } }
         var retries = 0
         while (true) {
-            val wait = if (run().isTransient()) retryDelays.getOrNull(retries) else null
+            val outcome = run()
+            val wait = when {
+                outcome is SyncOutcome.RateLimited -> outcome.retryAfter.coerceAtLeast(MIN_RATE_LIMIT_WAIT)
+                outcome.isRetried() -> retryDelays.getOrNull(retries)
+                else -> null
+            }
             val triggered = if (wait == null) {
                 triggers.receive()
                 true
             } else {
                 withTimeoutOrNull(wait) { triggers.receive() } != null
             }
-            retries = if (triggered) 0 else retries + 1
+            retries = when {
+                triggered -> 0
+                outcome is SyncOutcome.RateLimited -> retries
+                else -> retries + 1
+            }
         }
     }
 
-    private fun SyncOutcome?.isTransient() = this == SyncOutcome.ServerError || this == SyncOutcome.Offline
+    private fun SyncOutcome?.isRetried() = this == SyncOutcome.ServerError || this == SyncOutcome.Offline ||
+        this == SyncOutcome.OwnerChanged || this == SyncOutcome.Interrupted
 
     private fun localWrites(): Flow<Unit> = flow {
         var previous: Long? = null
@@ -143,5 +154,6 @@ internal class SyncTriggers(
     companion object {
         val DEBOUNCE = 10.seconds
         val RETRY_DELAYS = listOf(5.seconds, 15.seconds, 45.seconds)
+        private val MIN_RATE_LIMIT_WAIT = 5.seconds
     }
 }

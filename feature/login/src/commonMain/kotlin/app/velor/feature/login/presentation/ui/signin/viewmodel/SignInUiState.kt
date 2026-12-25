@@ -5,6 +5,8 @@ internal data class SignInUiState(
     val isSendingReset: Boolean = false,
     val error: SignInError? = null,
     val notice: SignInNotice? = null,
+    val unsentChanges: Int = 0,
+    val dataOnDevice: Boolean = true,
 ) {
     fun setLoading(loading: Boolean) = copy(isLoading = loading)
 
@@ -15,4 +17,6 @@ internal data class SignInUiState(
     fun setError(error: SignInError?) = copy(error = error)
 
     fun setNotice(notice: SignInNotice?) = copy(notice = notice)
+
+    fun setUnsentChanges(count: Int) = copy(unsentChanges = count)
 }

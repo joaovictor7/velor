@@ -98,6 +98,7 @@ class ProfileViewModelTest : BaseTest() {
         override suspend fun markDeletionUncertain(userId: String) = Unit
         override suspend fun markDeletionConfirmed(userId: String) = Unit
         override suspend fun clearDeletion(userId: String) = Unit
+        override suspend fun saveUnsentChanges(count: Int) = Unit
         override suspend fun completeDeletion(userId: String) = Unit
         override suspend fun confirmAlive(userId: String, startedAtMillis: Long) = Unit
         override suspend fun settleInFlightDeletion() = Unit
@@ -109,7 +110,10 @@ class ProfileViewModelTest : BaseTest() {
         }
     }
 
-    private fun viewModel(user: AuthUser = passwordUser, exportAvailable: Boolean = true): ProfileViewModel {
+    private fun viewModel(
+        user: AuthUser = passwordUser,
+        dataOnDevice: Boolean = true,
+    ): ProfileViewModel {
         auth.authState.value = AuthState.SignedIn(user)
         val analytic = mock<AnalyticSender>(MockMode.autoUnit)
         return ProfileViewModel(
@@ -120,8 +124,8 @@ class ProfileViewModelTest : BaseTest() {
             sendPasswordReset = SendPasswordResetUseCase(auth),
             deleteUserAccount = DeleteUserAccountUseCase(accounts, auth, eraser, notices),
             messenger = messenger,
-            exportAvailable = exportAvailable,
             asyncTaskUtils = AsyncTaskUtils(analytic, ProfileScreenAnalytic),
+            dataOnDevice = dataOnDevice,
         )
     }
 
@@ -135,6 +139,11 @@ class ProfileViewModelTest : BaseTest() {
         assertEquals("ana@email.com", state.email)
         assertTrue(state.hasPassword)
         assertEquals("novo@email.com", state.pendingEmail)
+    }
+
+    @Test
+    fun `GIVEN data kept only in memory WHEN created THEN the state says it is not on the device`() {
+        assertFalse(viewModel(dataOnDevice = false).uiState.value.dataOnDevice)
     }
 
     @Test
@@ -394,16 +403,6 @@ class ProfileViewModelTest : BaseTest() {
             assertEquals(ExportDataNavKey, event.navigationModel.navKey)
         }
         assertNull(viewModel.uiState.value.sheet)
-    }
-
-    @Test
-    fun `GIVEN no local database WHEN choosing to export THEN nothing happens`() {
-        val viewModel = viewModel(exportAvailable = false)
-        viewModel.openSheet(ProfileSheet.Delete)
-
-        viewModel.openExport()
-
-        assertEquals(ProfileSheet.Delete, viewModel.uiState.value.sheet)
     }
 
     @Test

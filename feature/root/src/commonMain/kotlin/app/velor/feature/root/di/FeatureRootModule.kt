@@ -1,7 +1,6 @@
 package app.velor.feature.root.di
 
 import app.velor.core.common.provider.NetworkProvider
-import app.velor.core.domain.finance.repository.FinanceStorageAvailability
 import app.velor.core.domain.finance.usecase.ObserveSyncStatusUseCase
 import app.velor.core.router.interfaces.NavGraph
 import app.velor.core.ui.util.AsyncTaskUtils
@@ -19,19 +18,18 @@ val featureRootModule = module {
     factory<NavGraph>(named("feature_root")) { NavGraphImpl() }
     factory<DefaultCategoryNameProvider> { ResourceDefaultCategoryNameProvider() }
     viewModel {
-        val hasFinanceStorage = get<FinanceStorageAvailability>().isAvailable()
         RootViewModel(
             analyticSender = get(),
             navGraphs = getAll(),
-            financeStorage = if (hasFinanceStorage) get() else null,
-            seedDefaultCategoriesUseCase = if (hasFinanceStorage) get() else null,
-            completeMonthlyOccurrences = if (hasFinanceStorage) get() else null,
-            clock = if (hasFinanceStorage) get() else null,
+            financeStorage = get(),
+            seedDefaultCategoriesUseCase = get(),
+            completeMonthlyOccurrences = get(),
+            clock = get(),
             signOutUseCase = get(),
             defaultCategoryNames = get(),
             asyncTaskUtils = AsyncTaskUtils(get(), RootScreenAnalytic),
-            recordLastAccess = if (hasFinanceStorage) get() else null,
-            syncAttention = getOrNull<ObserveSyncStatusUseCase>()?.observe()?.map { it.needsAttention },
+            recordLastAccess = get(),
+            syncAttention = get<ObserveSyncStatusUseCase>().observe().map { it.needsAttention },
             isOnline = { get<NetworkProvider>().internetIsConnected },
         )
     }

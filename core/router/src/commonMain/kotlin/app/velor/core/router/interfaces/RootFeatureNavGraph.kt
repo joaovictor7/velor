@@ -10,8 +10,8 @@ import app.velor.core.router.navkey.transactions.TransactionEntryKind
  */
 interface RootFeatureNavGraph : NavGraph {
     /**
-     * Tabs whose root screens this graph registers. A slot that no graph claims shows a placeholder; claiming it
-     * replaces the placeholder without any change to the root.
+     * Tabs whose root screens this graph registers. Every slot must be claimed by one graph: the root fails
+     * otherwise.
      */
     val tabs: List<RootTab> get() = emptyList()
 

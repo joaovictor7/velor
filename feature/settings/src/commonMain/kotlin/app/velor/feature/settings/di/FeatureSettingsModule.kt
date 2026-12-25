@@ -3,7 +3,7 @@ package app.velor.feature.settings.di
 import app.velor.core.designsystem.component.toast.ToastCenterMessenger
 import app.velor.core.router.interfaces.NavGraph
 import app.velor.core.ui.util.AsyncTaskUtils
-import app.velor.core.domain.finance.repository.FinanceStorageAvailability
+import app.velor.core.domain.finance.repository.FinanceStorage
 import app.velor.core.domain.finance.usecase.ObserveSyncStatusUseCase
 import app.velor.core.domain.finance.usecase.SyncNowUseCase
 import app.velor.core.router.interfaces.SettingsEntryProvider
@@ -26,22 +26,28 @@ import org.koin.dsl.module
 val featureSettingsModule = module {
     factory<NavGraph>(named("feature_settings")) { NavGraphImpl() }
     factory<SettingsEntryProvider>(named("settings_entries_data_exchange")) {
-        DataExchangeSettingsEntries(enabled = get<FinanceStorageAvailability>().isAvailable())
+        DataExchangeSettingsEntries()
     }
     viewModel {
+        val syncNow = get<SyncNowUseCase>()
         ExportViewModel(
             analyticSender = get(),
             exportData = get(),
             storage = get(),
+            syncStatus = get<ObserveSyncStatusUseCase>().observe(),
+            runSync = { syncNow() },
             asyncTaskUtils = AsyncTaskUtils(get(), ExportDataScreenAnalytic),
         )
     }
     viewModel {
+        val syncNow = get<SyncNowUseCase>()
         ImportViewModel(
             analyticSender = get(),
             prepareImport = get(),
             applyImport = get(),
             storage = get(),
+            syncStatus = get<ObserveSyncStatusUseCase>().observe(),
+            runSync = { syncNow() },
             asyncTaskUtils = AsyncTaskUtils(get(), ImportDataScreenAnalytic),
         )
     }
@@ -53,27 +59,25 @@ val featureSettingsModule = module {
             status = get<ObserveSyncStatusUseCase>().observeUi(get()),
             messenger = ToastCenterMessenger(get()),
             asyncTaskUtils = AsyncTaskUtils(get(), SyncScreenAnalytic),
+            dataOnDevice = get<FinanceStorage>().keepsDataOnDevice,
         )
     }
     viewModel {
+        val syncNow = get<SyncNowUseCase>()
         SettingsViewModel(
             analyticSender = get(),
             appPreferencesRepository = get(),
             buildConfigProvider = get(),
             bffEndpointRepository = get(),
             principalCurrency = get(),
-            storageAvailability = get(),
             messenger = ToastCenterMessenger(get()),
             signOutUseCase = get(),
             entryProviders = getAll(),
             asyncTaskUtils = AsyncTaskUtils(get(), SettingsScreenAnalytic),
-            syncStatus = if (get<FinanceStorageAvailability>().isAvailable()) {
-                getOrNull<ObserveSyncStatusUseCase>()?.observeUi(get())
-            } else {
-                null
-            },
-            runSync = getOrNull<SyncNowUseCase>()?.let { syncNow -> { syncNow() } },
+            syncStatus = get<ObserveSyncStatusUseCase>().observeUi(get()),
+            runSync = { syncNow() },
             isOnline = { get<NetworkProvider>().internetIsConnected },
+            dataOnDevice = get<FinanceStorage>().keepsDataOnDevice,
         )
     }
 }

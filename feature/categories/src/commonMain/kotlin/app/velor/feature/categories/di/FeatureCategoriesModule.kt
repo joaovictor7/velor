@@ -1,7 +1,6 @@
 package app.velor.feature.categories.di
 
 import app.velor.core.designsystem.component.toast.ToastCenterMessenger
-import app.velor.core.domain.finance.repository.FinanceStorageAvailability
 import app.velor.core.domain.finance.usecase.ObserveUnsentCategoriesUseCase
 import app.velor.core.router.interfaces.NavGraph
 import app.velor.core.router.interfaces.SettingsEntryProvider
@@ -20,7 +19,7 @@ import org.koin.dsl.module
 val featureCategoriesModule = module {
     factory<NavGraph>(named("feature_categories")) { CategoriesNavGraph() }
     factory<SettingsEntryProvider>(named("settings_entries_categories")) {
-        CategoriesSettingsEntries(enabled = get<FinanceStorageAvailability>().isAvailable())
+        CategoriesSettingsEntries()
     }
     viewModel {
         CategoriesViewModel(

@@ -13,11 +13,20 @@
     <string name="settings_version_value">%1$s (%2$d)</string>
     <string name="settings_sign_out_title">Sign out?</string>
     <string name="settings_sign_out_text">Your data stays saved on this device.</string>
+    <string name="settings_sign_out_text_web">You sign out on all your devices. Your data is in your account and comes back when you sign in again.</string>
     <string name="settings_sign_out_confirm">Sign out</string>
     <string name="logout_pending_title">Sign out without sending your changes?</string>
     <plurals name="logout_pending_text">
         <item quantity="one">%1$d change made on this device has not reached your account yet. If you sign out now, it will be lost.</item>
         <item quantity="other">%1$d changes made on this device have not reached your account yet. If you sign out now, they will be lost.</item>
+    </plurals>
+    <plurals name="logout_pending_text_web">
+        <item quantity="one">%1$d change has not reached your account yet. If you sign out now, it will be lost.</item>
+        <item quantity="other">%1$d changes have not reached your account yet. If you sign out now, they will be lost.</item>
+    </plurals>
+    <plurals name="logout_refused_text_web">
+        <item quantity="one">The server refused %1$d change. If you sign out now, it will be lost.</item>
+        <item quantity="other">The server refused %1$d changes. If you sign out now, they will be lost.</item>
     </plurals>
     <string name="logout_pending_offline">You are offline.</string>
     <string name="logout_pending_email">Confirm your email to send them.</string>
@@ -30,8 +39,10 @@
     <string name="export_generate">Create file</string>
     <string name="export_preparing">Creating the file…</string>
     <string name="export_save">Save to…</string>
+    <string name="export_save_web">Download file</string>
     <string name="export_share">Share</string>
     <string name="export_saved">File saved.</string>
+    <string name="export_saved_web">Download started.</string>
     <string name="export_delivery_failed">Could not save or share the file.</string>
     <string name="export_delivery_incomplete">The saved file is incomplete. Delete it and try again.</string>
     <string name="export_failed_title">The file could not be created</string>
@@ -54,6 +65,21 @@
     <string name="import_confirm">Import</string>
     <string name="import_reading">Checking the file…</string>
     <string name="import_applying">Importing… this can take a few seconds. Keep the app open.</string>
+    <string name="import_applying_web">Importing… this can take a few seconds. Keep this tab open.</string>
+    <string name="import_sending_keep_open">Keep this tab open until it finishes.</string>
+    <string name="import_sending_offline">No connection. Do not close this tab: what is left only exists here. Sending continues when you are back online.</string>
+    <string name="import_sending_failed">Could not send for now. Do not close this tab: what is left only exists here.</string>
+    <string name="import_sending_rate_limited">The server asked to wait a little. Sending continues by itself. Do not close this tab.</string>
+    <string name="import_sending_email">Confirm your email so the data reaches your account. Until then it is lost when you close the tab.</string>
+    <string name="import_sending_update">This version is too old to send the data. Reload the page and import the file again.</string>
+    <plurals name="import_sending">
+        <item quantity="one">%1$d change left to send to your account.</item>
+        <item quantity="other">%1$d changes left to send to your account.</item>
+    </plurals>
+    <plurals name="import_done_refused">
+        <item quantity="one">The server refused %1$d change. It is lost when you close the tab.</item>
+        <item quantity="other">The server refused %1$d changes. They are lost when you close the tab.</item>
+    </plurals>
     <string name="import_new">New</string>
     <string name="import_updated">Updated</string>
     <string name="import_restored">Deleted ones coming back</string>
@@ -81,6 +107,7 @@
     <string name="import_done_button">Done</string>
     <string name="import_storage_changed_title">The account changed</string>
     <string name="import_storage_changed_text">The data on this device is no longer the one you checked. Nothing was imported. Choose the file again.</string>
+    <string name="import_storage_changed_text_web">The data in this tab is no longer the one you checked. Nothing was imported. Choose the file again.</string>
     <string name="issue_location">%1$s, row %2$d</string>
     <string name="issue_file">File</string>
     <string name="issue_not_a_zip">Not a Velor backup (.zip).</string>
@@ -163,19 +190,27 @@
         <item quantity="one">%1$d change made on this device has not reached your account yet.</item>
         <item quantity="other">%1$d changes made on this device have not reached your account yet.</item>
     </plurals>
+    <plurals name="sync_pending_text_web">
+        <item quantity="one">%1$d change has not reached your account yet.</item>
+        <item quantity="other">%1$d changes have not reached your account yet.</item>
+    </plurals>
     <string name="sync_running_title">Syncing…</string>
     <string name="sync_running_text">You can keep using the app.</string>
     <string name="sync_offline_title">No internet</string>
     <string name="sync_offline_text">Your changes stay on this device and reach your account when you are back online.</string>
+    <string name="sync_offline_text_web">Keep this tab open. Your changes reach your account when you are back online.</string>
     <string name="sync_error_title">Could not sync</string>
     <string name="sync_error_server">The server did not respond. Try again in a few minutes.</string>
     <string name="sync_error_rate_limited">Too many attempts. Try again in a few minutes.</string>
     <string name="sync_error_session">Your session is no longer valid. Sign in again to sync.</string>
     <string name="sync_error_invalid_items">The server refused some changes. They stay only on this device.</string>
+    <string name="sync_error_invalid_items_web">The server refused some changes. They are lost when you close the tab.</string>
     <string name="sync_email_title">Confirm your email to sync</string>
     <string name="sync_email_text">Until your email is confirmed, your data stays only on this device.</string>
+    <string name="sync_email_text_web">Until your email is confirmed, changes do not reach your account and are lost when you close the tab.</string>
     <string name="sync_update_title">Update the app to sync</string>
     <string name="sync_update_text">This version of the app is too old to sync. Your data stays safe on this device.</string>
+    <string name="sync_update_text_web">This version is too old to sync. Reload the page. Anything not sent is lost.</string>
     <string name="sync_last">Last sync</string>
     <string name="sync_to_send">To send</string>
     <string name="sync_never_value">Not yet</string>
@@ -201,6 +236,7 @@
     <string name="sync_now">Sync now</string>
     <string name="sync_confirm_email">Confirm email</string>
     <string name="sync_footer">Your data lives on this device and a copy goes to your account. If you change devices, it comes back.</string>
+    <string name="sync_footer_web">Your data lives in your account and is downloaded every time you open the app.</string>
     <string name="sync_done">Synced</string>
     <string name="sync_offline_toast">No internet. Try again when you are back online.</string>
 </resources>

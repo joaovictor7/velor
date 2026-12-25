@@ -37,11 +37,13 @@ import app.velor.core.designsystem.window.WindowWidthClass
 import app.velor.core.domain.util.isValidEmail
 import app.velor.core.ui.interfaces.Intent
 import app.velor.feature.login.presentation.ui.component.LoginLayout
+import app.velor.feature.login.presentation.ui.component.UnsentChangesNotice
 import app.velor.feature.login.presentation.ui.lastaccess.LastAccessState
 import app.velor.feature.login.presentation.ui.signin.viewmodel.SignInError
 import app.velor.feature.login.presentation.ui.signin.viewmodel.SignInIntent
 import app.velor.feature.login.presentation.ui.signin.viewmodel.SignInNotice
 import app.velor.feature.login.resources.login_notice_account_gone
+import app.velor.feature.login.resources.login_notice_account_gone_web
 import app.velor.feature.login.resources.login_notice_email_pending
 import app.velor.feature.login.resources.login_notice_password_changed
 import app.velor.feature.login.resources.login_notice_password_maybe_changed
@@ -94,13 +96,18 @@ internal fun SignInScreen(
                         SignInNotice.PasswordChanged -> Res.string.login_notice_password_changed
                         SignInNotice.PasswordMaybeChanged -> Res.string.login_notice_password_maybe_changed
                         SignInNotice.EmailChangePending -> Res.string.login_notice_email_pending
-                        SignInNotice.AccountGone -> Res.string.login_notice_account_gone
+                        SignInNotice.AccountGone -> if (uiState.dataOnDevice) {
+                            Res.string.login_notice_account_gone
+                        } else {
+                            Res.string.login_notice_account_gone_web
+                        }
                     },
                 ),
                 variant = TextVariant.BodySmall,
                 color = VelorTheme.colors.muted,
             )
         }
+        UnsentChangesNotice(uiState.unsentChanges)
         val errorText = uiState.error?.message()
         val hasError = errorText != null
         Field(

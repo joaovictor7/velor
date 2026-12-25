@@ -42,6 +42,7 @@ import app.velor.core.ui.interfaces.Intent
 import app.velor.core.ui.util.UiEventsObserver
 import app.velor.feature.login.presentation.ui.component.LegalText
 import app.velor.feature.login.presentation.ui.component.LoginLayout
+import app.velor.feature.login.presentation.ui.component.UnsentChangesNotice
 import app.velor.feature.login.presentation.ui.lastaccess.LastAccessState
 import app.velor.feature.login.presentation.ui.welcome.viewmodel.WelcomeIntent
 import app.velor.feature.login.presentation.ui.welcome.viewmodel.WelcomeIntentReceiver
@@ -94,6 +95,7 @@ internal fun WelcomeScreen(
         },
     ) {
         Spacer(modifier = Modifier.weight(1f))
+        UnsentChangesNotice(count = uiState.unsentChanges, modifier = Modifier.fillMaxWidth())
         Button(
             modifier = Modifier.fillMaxWidth(),
             text = stringResource(Res.string.login_sign_in_button),

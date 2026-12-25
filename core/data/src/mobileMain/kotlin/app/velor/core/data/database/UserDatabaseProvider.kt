@@ -1,9 +1,10 @@
 package app.velor.core.data.database
 
 import app.velor.core.common.provider.DispatcherProvider
+import app.velor.core.data.auth.AuthTarget
+import app.velor.core.data.auth.toTarget
 import app.velor.core.domain.finance.repository.FinanceStorageState
 import app.velor.core.domain.finance.repository.FinanceStorageUnavailableException
-import app.velor.core.domain.model.auth.AuthState
 import app.velor.core.domain.repository.AuthRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -81,20 +82,6 @@ internal sealed interface UserDatabaseState<out D> {
     class Failed(val userId: String) : UserDatabaseState<Nothing>
 }
 
-private sealed interface Target {
-    data object Loading : Target
-
-    data object SignedOut : Target
-
-    data class User(val userId: String) : Target
-}
-
-private fun AuthState.toTarget(): Target = when (this) {
-    AuthState.Loading -> Target.Loading
-    AuthState.SignedOut -> Target.SignedOut
-    is AuthState.SignedIn -> Target.User(user.userId)
-}
-
 /**
  * Keeps the database of the signed-in user open: opens it on sign-in, swaps it when the user changes and closes it on
  * sign-out, never deleting a file. Every open, close and recovery runs under one lock, so they never overlap, and a
@@ -157,11 +144,11 @@ internal class UserDatabaseProvider<D : Any>(
         lock.withLock { release(UserDatabaseState.NoUser) }
     }
 
-    private suspend fun handle(target: Target) = lock.withLock {
+    private suspend fun handle(target: AuthTarget) = lock.withLock {
         when (target) {
-            Target.Loading -> release(UserDatabaseState.Opening)
-            Target.SignedOut -> release(UserDatabaseState.NoUser)
-            is Target.User -> if (mutableState.value.settledUserIdOrNull() != target.userId) {
+            AuthTarget.Loading -> release(UserDatabaseState.Opening)
+            AuthTarget.SignedOut -> release(UserDatabaseState.NoUser)
+            is AuthTarget.User -> if (mutableState.value.settledUserIdOrNull() != target.userId) {
                 release(UserDatabaseState.Opening)
                 openFor(target.userId)
             }

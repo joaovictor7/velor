@@ -2,7 +2,6 @@ package app.velor.feature.transactions.di
 
 import app.velor.core.common.provider.DispatcherProvider
 import app.velor.core.designsystem.component.toast.ToastCenterMessenger
-import app.velor.core.domain.finance.repository.FinanceStorageAvailability
 import app.velor.core.domain.finance.rule.GenericEntryTitles
 import app.velor.core.router.interfaces.NavGraph
 import app.velor.core.router.interfaces.RootFeatureNavGraph
@@ -31,10 +30,10 @@ import app.velor.core.designsystem.resources.Res as DesignSystemRes
 
 val featureTransactionsModule = module {
     factory<RootFeatureNavGraph>(named("feature_transactions_launch")) {
-        TransactionsLaunchNavGraph(enabled = get<FinanceStorageAvailability>().isAvailable(), ids = get())
+        TransactionsLaunchNavGraph(ids = get())
     }
     factory<RootFeatureNavGraph>(named("feature_transactions_tab")) {
-        TransactionsTabNavGraph(enabled = get<FinanceStorageAvailability>().isAvailable())
+        TransactionsTabNavGraph()
     }
     factory<NavGraph>(named("feature_transactions")) { TransactionsNavGraph() }
     factory { EntryFormFactory(defaultAccount = get()) }

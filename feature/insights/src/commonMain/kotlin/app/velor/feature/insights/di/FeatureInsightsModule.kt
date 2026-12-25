@@ -1,7 +1,6 @@
 package app.velor.feature.insights.di
 
 import app.velor.core.common.provider.DispatcherProvider
-import app.velor.core.domain.finance.repository.FinanceStorageAvailability
 import app.velor.core.router.interfaces.NavGraph
 import app.velor.core.router.interfaces.RootFeatureNavGraph
 import app.velor.core.router.navkey.insights.CategoryInsightNavKey
@@ -18,7 +17,7 @@ import org.koin.dsl.module
 
 val featureInsightsModule = module {
     factory<RootFeatureNavGraph>(named("feature_insights_tab")) {
-        InsightsTabNavGraph(enabled = get<FinanceStorageAvailability>().isAvailable())
+        InsightsTabNavGraph()
     }
     factory<NavGraph>(named("feature_insights")) { InsightsNavGraph() }
     viewModel {

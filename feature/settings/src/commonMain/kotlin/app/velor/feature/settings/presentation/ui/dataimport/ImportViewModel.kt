@@ -8,6 +8,7 @@ import app.velor.core.domain.finance.exchange.ImportPreview
 import app.velor.core.domain.finance.exchange.ImportResult
 import app.velor.core.domain.finance.repository.FinanceStorage
 import app.velor.core.domain.finance.repository.FinanceStorageUnavailableException
+import app.velor.core.domain.finance.sync.SyncStatus
 import app.velor.core.domain.finance.usecase.ApplyFinanceImportUseCase
 import app.velor.core.domain.finance.usecase.PrepareFinanceImportUseCase
 import app.velor.core.ui.base.BaseViewModel
@@ -15,10 +16,13 @@ import app.velor.core.ui.file.PickResult
 import app.velor.core.ui.interfaces.UiState
 import app.velor.core.ui.util.AsyncTaskUtils
 import app.velor.feature.settings.analytic.screen.ImportDataScreenAnalytic
+import app.velor.feature.settings.presentation.model.hasWholeData
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -28,12 +32,14 @@ internal class ImportViewModel(
     private val prepareImport: PrepareFinanceImportUseCase,
     private val applyImport: ApplyFinanceImportUseCase,
     private val storage: FinanceStorage,
+    private val syncStatus: Flow<SyncStatus>,
+    private val runSync: suspend () -> Unit,
     private val asyncTaskUtils: AsyncTaskUtils,
 ) : BaseViewModel(), UiState<ImportUiState>, ImportIntentReceiver {
 
     override val intentReceiver = this
 
-    private val _uiState = MutableStateFlow(ImportUiState())
+    private val _uiState = MutableStateFlow(initialState())
     override val uiState = _uiState.asStateFlow()
 
     private var working: Job? = null
@@ -76,11 +82,36 @@ internal class ImportViewModel(
             ) {
                 try {
                     val result = withContext(NonCancellable) { applyImport(ready.preview) }
-                    _uiState.update { it.copy(step = apply(ready, result)) }
+                    if (result is ImportResult.Imported && !storage.keepsDataOnDevice && result.summary.changed > 0) {
+                        send(ready.fileName, result)
+                    } else {
+                        _uiState.update { it.copy(step = apply(ready, result)) }
+                    }
                 } catch (_: FinanceStorageUnavailableException) {
                     _uiState.update { it.copy(step = ImportStep.Unavailable) }
                 }
             }
+        }
+    }
+
+    override fun retrySending() {
+        viewModelScope.launch {
+            asyncTaskUtils.runAsyncTask { runSync() }
+        }
+    }
+
+    private fun initialState() = ImportUiState(dataOnDevice = storage.keepsDataOnDevice)
+
+    private suspend fun send(fileName: String, result: ImportResult.Imported) {
+        val last = syncStatus.first { status ->
+            if (status.sendable > 0) {
+                val sending = ImportStep.Sending(fileName, status.sendable, status.phase, status.failure)
+                _uiState.update { it.copy(step = sending) }
+            }
+            status.sendable == 0
+        }
+        _uiState.update {
+            it.copy(step = ImportStep.Done(result.summary, result.changedSincePreview, last.unsendable))
         }
     }
 
@@ -89,6 +120,10 @@ internal class ImportViewModel(
         working = viewModelScope.launch {
             asyncTaskUtils.runAsyncTask(onError = { _uiState.update { it.copy(step = ImportStep.Failed) } }) {
                 try {
+                    if (!storage.keepsDataOnDevice && !syncStatus.hasWholeData(runSync)) {
+                        _uiState.update { it.copy(step = ImportStep.Unavailable) }
+                        return@runAsyncTask
+                    }
                     val preview = prepareImport(file.bytes)
                     _uiState.update { it.copy(step = stepOf(file.name, preview)) }
                 } catch (_: FinanceStorageUnavailableException) {
@@ -126,7 +161,7 @@ internal class ImportViewModel(
             storage.generation.collect { generation ->
                 if (generation != baseline && _uiState.value.step !is ImportStep.Applying) {
                     working?.cancel()
-                    _uiState.value = ImportUiState()
+                    _uiState.value = initialState()
                 }
             }
         }

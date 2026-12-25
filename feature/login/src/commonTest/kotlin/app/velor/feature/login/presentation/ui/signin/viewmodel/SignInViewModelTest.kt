@@ -218,4 +218,11 @@ class SignInViewModelTest : BaseTest() {
         assertNull(viewModel.uiState.value.error)
         gate.complete(Unit)
     }
+
+    @Test
+    fun `GIVEN changes lost with the session WHEN opening THEN their number is shown`() {
+        val viewModel = viewModel(AccountNotices(unsentChanges = 3))
+
+        assertEquals(3, viewModel.uiState.value.unsentChanges)
+    }
 }

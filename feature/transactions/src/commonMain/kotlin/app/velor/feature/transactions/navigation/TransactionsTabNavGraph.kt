@@ -16,9 +16,9 @@ import app.velor.feature.transactions.presentation.ui.ledger.viewmodel.LedgerVie
 import kotlinx.serialization.modules.PolymorphicModuleBuilder
 import org.koin.compose.viewmodel.koinViewModel
 
-internal class TransactionsTabNavGraph(enabled: Boolean) : RootFeatureNavGraph {
+internal class TransactionsTabNavGraph : RootFeatureNavGraph {
 
-    override val tabs = if (enabled) listOf(RootTab(RootTabSlot.LEDGER, LedgerTabNavKey)) else emptyList()
+    override val tabs = listOf(RootTab(RootTabSlot.LEDGER, LedgerTabNavKey))
 
     override fun EntryProviderScope<NavKey>.registerEntries() {
         entry<LedgerTabNavKey> { _ ->

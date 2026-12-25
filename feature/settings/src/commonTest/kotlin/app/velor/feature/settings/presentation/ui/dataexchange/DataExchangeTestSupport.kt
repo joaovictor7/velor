@@ -1,5 +1,7 @@
 package app.velor.feature.settings.presentation.ui.dataexchange
 
+import app.velor.core.domain.finance.sync.SyncPhase
+import app.velor.core.domain.finance.sync.SyncStatus
 import app.velor.core.domain.finance.exchange.FinanceSnapshot
 import app.velor.core.domain.finance.exchange.ImportDecision
 import app.velor.core.domain.finance.exchange.StorageOwner
@@ -8,8 +10,9 @@ import app.velor.core.domain.finance.repository.FinanceStorage
 import app.velor.core.domain.finance.repository.FinanceStorageState
 import app.velor.core.testing.finance.ExchangeScenario
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlin.time.Instant
 
-internal class FakeFinanceStorage : FinanceStorage {
+internal class FakeFinanceStorage(override var keepsDataOnDevice: Boolean = true) : FinanceStorage {
     override val state = MutableStateFlow<FinanceStorageState>(FinanceStorageState.Ready)
     override val generation: MutableStateFlow<Long> = MutableStateFlow(1L)
 
@@ -21,6 +24,9 @@ internal class FakeFinanceStorage : FinanceStorage {
         generation.value += 1
     }
 }
+
+internal fun syncStatus(sendable: Int = 0, phase: SyncPhase = SyncPhase.Synced, synced: Boolean = true) =
+    SyncStatus(phase, sendable, lastSuccessAt = Instant.fromEpochMilliseconds(1).takeIf { synced })
 
 internal fun snapshotOf(source: FinanceSnapshot, owner: String) = FinanceSnapshot(
     source.accounts, source.categories, source.series, source.transactions, StorageOwner(owner),

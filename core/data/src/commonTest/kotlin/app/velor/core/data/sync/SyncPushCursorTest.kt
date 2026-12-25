@@ -78,7 +78,7 @@ class SyncPushCursorTest {
         val received = received()
 
         assertEquals(listOf("0", "500", "500"), remote.pushes.map { it.first.pullCursor })
-        assertEquals(listOf<String?>("500", "1000"), remote.pulls)
+        assertEquals(listOf<String?>("500"), remote.pulls)
         assertEquals(601, received)
         assertNotNull(store.accounts["theirs"])
         assertEquals(0, store.pendingCount)

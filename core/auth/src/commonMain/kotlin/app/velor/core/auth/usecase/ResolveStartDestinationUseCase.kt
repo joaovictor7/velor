@@ -13,12 +13,15 @@ class ResolveStartDestinationUseCase(
 
     /**
      * Decides where the app starts from the restored session, without waiting for the network: a cached user
-     * opens the app right away and a rejected session is handled later by the auth state.
+     * opens the app right away and a rejected session is handled later by the auth state. After
+     * [AuthState.Unavailable] the restore is tried again.
      */
     suspend operator fun invoke(): StartDestination {
         if (endpointRepository.getBaseUrl().isBlank()) return StartDestination.UNAVAILABLE
+        if (authRepository.authState.value is AuthState.Unavailable) authRepository.retryRestore()
         return when (val state = authRepository.authState.first { it !is AuthState.Loading }) {
             is AuthState.Loading, is AuthState.SignedOut -> StartDestination.LOGIN
+            is AuthState.Unavailable -> StartDestination.UNAVAILABLE
             is AuthState.SignedIn -> state.user.startDestination
         }
     }

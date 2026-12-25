@@ -16,9 +16,9 @@ import app.velor.feature.insights.presentation.ui.insights.viewmodel.InsightsVie
 import kotlinx.serialization.modules.PolymorphicModuleBuilder
 import org.koin.compose.viewmodel.koinViewModel
 
-internal class InsightsTabNavGraph(enabled: Boolean) : RootFeatureNavGraph {
+internal class InsightsTabNavGraph : RootFeatureNavGraph {
 
-    override val tabs = if (enabled) listOf(RootTab(RootTabSlot.ANALYTICS, InsightsTabNavKey)) else emptyList()
+    override val tabs = listOf(RootTab(RootTabSlot.ANALYTICS, InsightsTabNavKey))
 
     override fun EntryProviderScope<NavKey>.registerEntries() {
         entry<InsightsTabNavKey> { _ ->

@@ -52,9 +52,9 @@ private val coreAuthCommonModule = module {
     singleOf(::PublicAuthApi)
     singleOf(::SecuredAuthApi)
     singleOf(::SessionStorage)
-    singleOf(::SessionManager) bind AuthTokenProvider::class
+    single { SessionManager(get(), get(), get(), getOrNull()) } bind AuthTokenProvider::class
     single<ApplicationRunner>(named("core_auth_session")) {
-        SessionApplicationRunner(get(), get(), get(), get(), get())
+        SessionApplicationRunner(get(), get(), get(), get(), get(), getOrNull())
     }
 
     singleOf(::AuthRepositoryImpl) bind AuthRepository::class

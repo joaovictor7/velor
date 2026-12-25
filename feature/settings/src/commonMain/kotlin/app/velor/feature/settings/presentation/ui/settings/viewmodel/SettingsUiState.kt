@@ -10,7 +10,6 @@ internal data class SettingsUiState(
     val preferencesLoaded: Boolean = false,
     val theme: Theme = Theme.AUTO,
     val hideValues: Boolean = false,
-    val principalCurrencyAvailable: Boolean = false,
     val principalCurrency: String? = null,
     val currencySheetVisible: Boolean = false,
     val versionName: String = "",
@@ -21,6 +20,7 @@ internal data class SettingsUiState(
     val entries: List<SettingsEntry> = emptyList(),
     val sync: SyncStatusUi? = null,
     val signOutPrompt: SignOutPrompt? = null,
+    val dataOnDevice: Boolean = true,
 ) {
     val entriesBeforePreferences get() = entries.filter { it.order < DATA_EXCHANGE_FIRST_ORDER }
     val entriesAfterPreferences get() = entries.filter { it.order >= DATA_EXCHANGE_FIRST_ORDER }

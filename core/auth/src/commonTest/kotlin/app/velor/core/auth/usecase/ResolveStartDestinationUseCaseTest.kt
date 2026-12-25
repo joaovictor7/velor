@@ -10,6 +10,9 @@ import app.velor.core.domain.model.consent.ConsentVersion
 import app.velor.core.domain.repository.AuthRepository
 import app.velor.core.domain.repository.BffEndpointRepository
 import dev.mokkery.MockMode
+import dev.mokkery.answering.calls
+import dev.mokkery.verify.VerifyMode.Companion.exactly
+import dev.mokkery.verifySuspend
 import dev.mokkery.answering.returns
 import dev.mokkery.every
 import dev.mokkery.everySuspend
@@ -72,5 +75,29 @@ class ResolveStartDestinationUseCaseTest {
     @Test
     fun `GIVEN an accepted consent WHEN resolving THEN it opens the app`() = runTest {
         assertEquals(StartDestination.HOME, resolve(signedIn(consent = ConsentStatus(emptyList()))))
+    }
+
+    @Test
+    fun `GIVEN an unavailable session WHEN resolving THEN it tries again and stays unavailable`() = runTest {
+        assertEquals(StartDestination.UNAVAILABLE, resolve(AuthState.Unavailable))
+
+        verifySuspend(exactly(1)) { auth.retryRestore() }
+    }
+
+    @Test
+    fun `GIVEN an unavailable session WHEN the retry restores it THEN it opens the app`() = runTest {
+        val state = MutableStateFlow<AuthState>(AuthState.Unavailable)
+        every { auth.authState } returns state
+        everySuspend { endpoint.getBaseUrl() } returns "http://bff.test"
+        everySuspend { auth.retryRestore() } calls { state.value = signedIn() }
+
+        assertEquals(StartDestination.HOME, ResolveStartDestinationUseCase(auth, endpoint)())
+    }
+
+    @Test
+    fun `GIVEN a known session WHEN resolving THEN nothing is restored again`() = runTest {
+        resolve(AuthState.SignedOut)
+
+        verifySuspend(exactly(0)) { auth.retryRestore() }
     }
 }

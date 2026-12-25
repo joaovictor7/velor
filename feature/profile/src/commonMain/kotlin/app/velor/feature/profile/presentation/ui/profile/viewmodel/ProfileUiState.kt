@@ -33,7 +33,7 @@ internal data class ProfileUiState(
     val submitting: Boolean = false,
     val error: ProfileError? = null,
     val deleteConfirmVisible: Boolean = false,
-    val exportAvailable: Boolean = false,
+    val dataOnDevice: Boolean = true,
 ) {
     val hasPassword get() = AuthProvider.PASSWORD in providers
 

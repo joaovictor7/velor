@@ -17,10 +17,12 @@ import app.velor.feature.settings.presentation.ui.dataexport.ExportStep
 import app.velor.feature.settings.presentation.ui.dataexport.ExportViewModel
 import dev.mokkery.MockMode
 import dev.mokkery.mock
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -29,6 +31,7 @@ class ExportViewModelTest : BaseTest() {
 
     private val analyticSender = mock<AnalyticSender>(MockMode.autoUnit)
     private val storage = FakeFinanceStorage()
+    private val status = MutableStateFlow(syncStatus())
     private val data = FakeFinanceData(usedSnapshot())
 
     private fun viewModel() = ExportViewModel(
@@ -40,6 +43,8 @@ class ExportViewModelTest : BaseTest() {
             UnconfinedTestDispatcher(),
         ),
         storage = storage,
+        syncStatus = status,
+        runSync = {},
         asyncTaskUtils = AsyncTaskUtils(analyticSender, ExportDataScreenAnalytic),
     )
 
@@ -54,6 +59,29 @@ class ExportViewModelTest : BaseTest() {
         assertTrue(state.file!!.bytes.isNotEmpty())
         assertTrue(state.file.name.endsWith(".zip"))
         assertTrue(state.counts!!.transactions > 0)
+    }
+
+    @Test
+    fun `GIVEN data only in memory WHEN generating THEN the state tells it is not on the device`() = runTest {
+        storage.keepsDataOnDevice = false
+        val viewModel = viewModel()
+
+        viewModel.generate()
+
+        assertEquals(ExportStep.Ready, viewModel.uiState.value.step)
+        assertFalse(viewModel.uiState.value.dataOnDevice)
+    }
+
+    @Test
+    fun `GIVEN data only in memory never received WHEN generating THEN hands out no partial file`() = runTest {
+        storage.keepsDataOnDevice = false
+        status.value = syncStatus(synced = false)
+        val viewModel = viewModel()
+
+        viewModel.generate()
+
+        assertEquals(ExportStep.Unavailable, viewModel.uiState.value.step)
+        assertNull(viewModel.uiState.value.file)
     }
 
     @Test
