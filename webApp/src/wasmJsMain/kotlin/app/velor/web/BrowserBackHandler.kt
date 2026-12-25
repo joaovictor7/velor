@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalWasmJsInterop::class)
+
 package app.velor.web
 
 import androidx.compose.runtime.Composable
@@ -21,7 +23,7 @@ internal fun BrowserBackHandler() {
 private class BrowserBackInput : NavigationEventInput() {
 
     private var canGoBack = false
-    private var armed = false
+    private var ownMove = false
     private val onPopState: (Event) -> Unit = { popped() }
 
     override fun onAdded(dispatcher: NavigationEventDispatcher) {
@@ -34,23 +36,29 @@ private class BrowserBackInput : NavigationEventInput() {
 
     override fun onHasEnabledHandlersChanged(hasEnabledHandlers: Boolean) {
         canGoBack = hasEnabledHandlers
-        if (canGoBack) arm()
+        if (canGoBack && !ownMove && !onAppEntry()) pushAppEntry()
     }
 
     private fun popped() {
-        armed = false
-        if (canGoBack) {
-            dispatchOnBackCompleted()
-            if (canGoBack) arm()
-        } else {
+        when {
+            ownMove -> ownMove = false
+            // Landing on the app entry means the browser went forward: undo it without touching the screens.
+            onAppEntry() -> {
+                ownMove = true
+                window.history.back()
+            }
+            canGoBack -> {
+                ownMove = true
+                dispatchOnBackCompleted()
+                // Chrome skips entries pushed from popstate, so go forward to the existing one instead.
+                if (canGoBack) window.history.forward() else ownMove = false
+            }
             // The entry pushed for a screen already closed inside the app is still there: keep going back.
-            window.history.back()
+            else -> window.history.back()
         }
     }
-
-    private fun arm() {
-        if (armed) return
-        window.history.pushState(null, "")
-        armed = true
-    }
 }
+
+private fun onAppEntry(): Boolean = js("window.history.state !== null && window.history.state.velorDepth === 1")
+
+private fun pushAppEntry(): Unit = js("window.history.pushState({ velorDepth: 1 }, '')")

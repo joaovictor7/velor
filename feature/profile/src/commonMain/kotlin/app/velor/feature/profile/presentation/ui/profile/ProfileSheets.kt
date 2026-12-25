@@ -49,6 +49,7 @@ import app.velor.feature.profile.resources.profile_delete_text_web
 import app.velor.feature.profile.resources.profile_email_note
 import app.velor.feature.profile.resources.profile_error_current_password
 import app.velor.feature.profile.resources.profile_error_delete_unconfirmed
+import app.velor.feature.profile.resources.profile_error_delete_unconfirmed_web
 import app.velor.feature.profile.resources.profile_error_email
 import app.velor.feature.profile.resources.profile_error_endpoint
 import app.velor.feature.profile.resources.profile_error_name
@@ -225,7 +226,7 @@ private fun DeleteSheet(uiState: ProfileUiState, onExecuteIntent: Dispatch, onDi
             )
         }
         if (uiState.hasPassword) CurrentPasswordField(password, uiState, ImeAction.Done, submit)
-        ErrorText(uiState.error)
+        ErrorText(uiState.error, uiState.dataOnDevice)
         Button(
             modifier = Modifier.fillMaxWidth(),
             text = stringResource(Res.string.profile_delete_account),
@@ -327,7 +328,7 @@ private fun ClearErrorOnChange(onExecuteIntent: Dispatch, vararg fields: TextFie
 private fun ProfileError?.isEmailError() = this is ProfileError.InvalidEmail || this is ProfileError.SameEmail
 
 @Composable
-private fun ProfileError.message(): String = when (this) {
+private fun ProfileError.message(dataOnDevice: Boolean = true): String = when (this) {
     ProfileError.InvalidName -> stringResource(Res.string.profile_error_name)
     ProfileError.InvalidEmail -> stringResource(Res.string.profile_error_email)
     ProfileError.SameEmail -> stringResource(Res.string.profile_error_same_email)
@@ -347,6 +348,12 @@ private fun ProfileError.message(): String = when (this) {
     ProfileError.EndpointNotConfigured -> stringResource(Res.string.profile_error_endpoint)
     ProfileError.Unavailable -> stringResource(Res.string.profile_error_unavailable)
     ProfileError.PasswordChangeUnconfirmed -> stringResource(Res.string.profile_error_password_unconfirmed)
-    ProfileError.DeleteUnconfirmed -> stringResource(Res.string.profile_error_delete_unconfirmed)
+    ProfileError.DeleteUnconfirmed -> stringResource(
+        if (dataOnDevice) {
+            Res.string.profile_error_delete_unconfirmed
+        } else {
+            Res.string.profile_error_delete_unconfirmed_web
+        },
+    )
     ProfileError.Unknown -> stringResource(Res.string.profile_error_unknown)
 }

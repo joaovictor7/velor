@@ -11,6 +11,7 @@ internal data class SignOutPrompt(
     val block: SignOutBlock? = null,
     val syncing: Boolean = false,
     val error: SignOutError? = null,
+    val refusedOnly: Boolean = false,
 )
 
 internal sealed interface SignOutSyncResult {

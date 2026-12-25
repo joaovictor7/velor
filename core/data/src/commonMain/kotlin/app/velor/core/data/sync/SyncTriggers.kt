@@ -154,6 +154,6 @@ internal class SyncTriggers(
     companion object {
         val DEBOUNCE = 10.seconds
         val RETRY_DELAYS = listOf(5.seconds, 15.seconds, 45.seconds)
-        private val MIN_RATE_LIMIT_WAIT = 1.seconds
+        private val MIN_RATE_LIMIT_WAIT = 5.seconds
     }
 }

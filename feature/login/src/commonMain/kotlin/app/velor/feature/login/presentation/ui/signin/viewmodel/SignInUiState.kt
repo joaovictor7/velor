@@ -6,6 +6,7 @@ internal data class SignInUiState(
     val error: SignInError? = null,
     val notice: SignInNotice? = null,
     val unsentChanges: Int = 0,
+    val dataOnDevice: Boolean = true,
 ) {
     fun setLoading(loading: Boolean) = copy(isLoading = loading)
 

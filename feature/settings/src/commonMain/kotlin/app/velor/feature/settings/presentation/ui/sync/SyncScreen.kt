@@ -156,8 +156,8 @@ internal fun SyncScreen(
                 Text(
                     modifier = Modifier.fillMaxWidth(),
                     text = stringResource(
-                            if (uiState.dataOnDevice) Res.string.sync_footer else Res.string.sync_footer_web,
-                        ),
+                        if (uiState.dataOnDevice) Res.string.sync_footer else Res.string.sync_footer_web,
+                    ),
                     variant = TextVariant.Caption,
                     color = VelorTheme.colors.muted,
                     textAlign = TextAlign.Center,

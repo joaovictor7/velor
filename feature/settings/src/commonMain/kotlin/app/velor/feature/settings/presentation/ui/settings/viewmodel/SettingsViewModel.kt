@@ -134,8 +134,14 @@ internal class SettingsViewModel(
 
     override fun requestSignOut() {
         val sync = _uiState.value.sync
-        val prompt = if (runSync != null && sync != null && sync.sendable > 0) {
-            SignOutPrompt(pending = sync.sendable, block = blockOf(sync.phase))
+        val refused = if (_uiState.value.dataOnDevice) 0 else sync?.unsendable ?: 0
+        val prompt = if (runSync != null && sync != null && sync.sendable + refused > 0) {
+            val refusedOnly = sync.sendable == 0
+            SignOutPrompt(
+                pending = sync.sendable + refused,
+                block = if (refusedOnly) null else blockOf(sync.phase),
+                refusedOnly = refusedOnly,
+            )
         } else {
             null
         }
@@ -163,7 +169,7 @@ internal class SettingsViewModel(
     override fun syncAndSignOut() {
         val sync = runSync ?: return
         val prompt = _uiState.value.signOutPrompt ?: return
-        if (prompt.syncing || prompt.block != null) return
+        if (prompt.syncing || prompt.block != null || prompt.refusedOnly) return
         _uiState.update { it.copy(signOutPrompt = prompt.copy(syncing = true, error = null)) }
         viewModelScope.launch {
             val failed = { updatePrompt { it.copy(syncing = false, error = SignOutError.Server) } }

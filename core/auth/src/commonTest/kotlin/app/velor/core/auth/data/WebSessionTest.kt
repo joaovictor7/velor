@@ -584,6 +584,7 @@ class OtherTabTest {
         h.session.followOtherTabs()
 
         assertIs<AuthState.SignedOut>(h.session.state.value)
+        assertEquals("user-1", h.session.refusedUsers.tryReceive().getOrNull())
     }
 
     @Test

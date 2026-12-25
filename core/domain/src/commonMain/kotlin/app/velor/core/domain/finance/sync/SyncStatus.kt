@@ -15,6 +15,7 @@ data class SyncStatus(
     val failure: SyncFailure? = null,
     val needsAttention: Boolean = false,
     val byType: PendingByType = PendingByType(),
+    val unsendable: Int = 0,
 )
 
 val SYNC_STALE_AFTER: Duration = 24.hours

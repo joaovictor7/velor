@@ -26,6 +26,7 @@ internal data class SyncStatusUi(
     val lastSync: LastSync?,
     val attention: Boolean,
     val byType: PendingByType = PendingByType(),
+    val unsendable: Int = 0,
 ) {
     val pendingItems: List<PendingItem>
         get() = listOf(
@@ -44,6 +45,7 @@ internal fun SyncStatus.toUi(today: LocalDate, zone: TimeZone) = SyncStatusUi(
     },
     attention = needsAttention,
     byType = byType,
+    unsendable = unsendable,
 )
 
 internal fun ObserveSyncStatusUseCase.observeUi(

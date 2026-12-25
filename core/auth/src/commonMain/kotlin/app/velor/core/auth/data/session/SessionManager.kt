@@ -164,7 +164,7 @@ internal class SessionManager(
         } catch (error: CancellationException) {
             throw error
         } catch (ignored: Throwable) {
-            clearLocked()
+            clearLocked(refused = true)
         }
     }
 

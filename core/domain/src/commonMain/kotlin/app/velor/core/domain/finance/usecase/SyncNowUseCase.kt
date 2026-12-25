@@ -149,19 +149,28 @@ class SyncNowUseCase(
     /** True while a run is in progress, whoever started it. */
     val isRunning: StateFlow<Boolean> = _isRunning.asStateFlow()
 
-    /** The [generation] of the database when the last ended call of [invoke] started; null before any call ends. */
+    /** The newest [generation] of the database a call of [invoke] ended for; null before any call ends. */
     val finishedGeneration: StateFlow<Long?> = _finishedGeneration.asStateFlow()
 
     suspend operator fun invoke(): SyncOutcome {
-        val started = generation.value
+        var started = generation.value
         return try {
-            joinOrRun()
+            val answer = joinOrRun()
+            val outcome = answer.outcome
+            if (answer.joined && (outcome == SyncOutcome.OwnerChanged || outcome == SyncOutcome.Interrupted)) {
+                started = generation.value
+                joinOrRun().outcome
+            } else {
+                outcome
+            }
         } finally {
-            _finishedGeneration.update { started }
+            _finishedGeneration.update { maxOf(it ?: started, started) }
         }
     }
 
-    private suspend fun joinOrRun(): SyncOutcome {
+    private class Answer(val outcome: SyncOutcome, val joined: Boolean)
+
+    private suspend fun joinOrRun(): Answer {
         val mine = CompletableDeferred<SyncOutcome>()
         var offline = false
         val joined = lock.withLock {
@@ -175,8 +184,8 @@ class SyncNowUseCase(
                 null
             }
         }
-        if (joined != null) return joined.await()
-        if (offline) return SyncOutcome.Offline
+        if (joined != null) return Answer(joined.await(), joined = true)
+        if (offline) return Answer(SyncOutcome.Offline, joined = false)
         val outcome = try {
             execute()
         } catch (error: CancellationException) {
@@ -187,7 +196,7 @@ class SyncNowUseCase(
             throw error
         }
         release(mine, outcome)
-        return outcome
+        return Answer(outcome, joined = false)
     }
 
     private suspend fun release(mine: CompletableDeferred<SyncOutcome>, outcome: SyncOutcome) =

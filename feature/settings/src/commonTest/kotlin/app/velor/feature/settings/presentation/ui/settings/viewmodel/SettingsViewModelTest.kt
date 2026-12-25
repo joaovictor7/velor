@@ -121,6 +121,23 @@ class SettingsViewModelTest : BaseTest() {
     }
 
     @Test
+    fun `GIVEN only refused rows on the web WHEN asking to sign out THEN it says they are lost and cannot sync`() {
+        var runs = 0
+        val status = pending(count = 0).apply { value = value.copy(unsendable = 2) }
+        val viewModel = viewModel(
+            syncStatus = status,
+            runSync = { runs++; SyncOutcome.Completed(0, 0, emptyList()) },
+            dataOnDevice = false,
+        )
+
+        viewModel.requestSignOut()
+        viewModel.syncAndSignOut()
+
+        assertEquals(SignOutPrompt(pending = 2, refusedOnly = true), viewModel.uiState.value.signOutPrompt)
+        assertEquals(0, runs)
+    }
+
+    @Test
     fun `GIVEN stored preferences WHEN created THEN the state shows them and the version`() {
         preferences.theme.value = Theme.DARK
         preferences.hideValues.value = true

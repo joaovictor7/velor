@@ -82,6 +82,7 @@
     <string name="login_notice_password_changed">Your password was changed. Sign in with the new password.</string>
     <string name="login_notice_password_maybe_changed">Your password may have been changed. If the old one does not work, try the new one.</string>
     <string name="login_notice_account_gone">This account was deleted and its data was removed from this device.</string>
+    <string name="login_notice_account_gone_web">This account was deleted.</string>
     <string name="login_notice_email_pending">You asked to change your e-mail. If you opened the link, sign in with the new e-mail.</string>
     <plurals name="login_notice_unsent_changes">
         <item quantity="one">Your session ended and %1$d change that had not been sent was lost.</item>

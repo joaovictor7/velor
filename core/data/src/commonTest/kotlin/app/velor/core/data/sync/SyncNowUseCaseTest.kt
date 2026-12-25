@@ -222,6 +222,25 @@ class SyncNowUseCaseTest {
         }
 
     @Test
+    fun `GIVEN a run of the previous user WHEN a call joins it THEN it runs its own right after`() = runTest {
+        val release = CompletableDeferred<Unit>()
+        remote.onPull = { release.await() }
+        val previous = async { device.sync() }
+        runCurrent()
+
+        store.userId = "user-2"
+        device.generation.value = 2L
+        val joined = async { device.sync() }
+        runCurrent()
+        remote.onPull = {}
+        release.complete(Unit)
+
+        assertEquals(SyncOutcome.OwnerChanged, previous.await())
+        assertIs<SyncOutcome.Completed>(joined.await())
+        assertEquals(2L, device.engine.finishedGeneration.value)
+    }
+
+    @Test
     fun `GIVEN a run that is cancelled WHEN it ends THEN its generation counts as finished`() = runTest {
         val never = CompletableDeferred<Unit>()
         remote.onPull = { never.await() }

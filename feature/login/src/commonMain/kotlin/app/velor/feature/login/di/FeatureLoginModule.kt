@@ -1,5 +1,6 @@
 package app.velor.feature.login.di
 
+import app.velor.core.domain.finance.repository.FinanceStorage
 import app.velor.core.designsystem.component.toast.ToastCenterMessenger
 import app.velor.core.router.interfaces.NavGraph
 import app.velor.core.ui.util.AsyncTaskUtils
@@ -50,6 +51,7 @@ val featureLoginModule = module {
             messenger = ToastCenterMessenger(get()),
             warmUpServer = get(),
             asyncTaskUtils = AsyncTaskUtils(get(), SignInScreenAnalytic),
+            dataOnDevice = get<FinanceStorage>().keepsDataOnDevice,
         )
     }
     viewModel {

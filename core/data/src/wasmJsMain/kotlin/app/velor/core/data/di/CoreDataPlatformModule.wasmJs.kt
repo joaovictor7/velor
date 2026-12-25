@@ -2,9 +2,9 @@ package app.velor.core.data.di
 
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
+import app.velor.core.common.application.ApplicationRunner
 import app.velor.core.common.provider.FirebaseAvailability
 import app.velor.core.common.provider.NetworkProvider
-import app.velor.core.common.application.ApplicationRunner
 import app.velor.core.data.background.BackgroundScheduler
 import app.velor.core.data.background.UnsupportedBackgroundScheduler
 import app.velor.core.data.datastore.APP_PREFERENCES_QUALIFIER

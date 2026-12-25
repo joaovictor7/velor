@@ -82,6 +82,7 @@
     <string name="login_notice_password_changed">Sua senha foi alterada. Entre com a nova senha.</string>
     <string name="login_notice_password_maybe_changed">Sua senha pode ter sido alterada. Se a antiga não funcionar, tente a nova.</string>
     <string name="login_notice_account_gone">Esta conta foi excluída e os dados saíram deste aparelho.</string>
+    <string name="login_notice_account_gone_web">Esta conta foi excluída.</string>
     <string name="login_notice_email_pending">Você pediu para trocar o e-mail. Se já tocou no link, entre com o novo e-mail.</string>
     <plurals name="login_notice_unsent_changes">
         <item quantity="one">Sua sessão terminou e %1$d alteração não enviada foi perdida.</item>

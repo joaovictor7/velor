@@ -192,6 +192,7 @@ class SyncTriggersTest {
     fun `a rate limit with no wait left does not run in a tight loop`() = runTest {
         val setup = failing(SyncOutcome.RateLimited(Duration.ZERO))
 
+        pass(4.seconds)
         assertEquals(1, setup.runs)
         pass(1.seconds)
 

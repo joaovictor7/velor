@@ -79,6 +79,7 @@ import app.velor.feature.settings.resources.logout_pending_offline
 import app.velor.feature.settings.resources.logout_pending_text
 import app.velor.feature.settings.resources.logout_pending_text_web
 import app.velor.feature.settings.resources.logout_pending_title
+import app.velor.feature.settings.resources.logout_refused_text_web
 import app.velor.feature.settings.resources.logout_sync_and_exit
 import app.velor.feature.settings.resources.settings_sign_out_title
 import app.velor.feature.settings.resources.sync_error_invalid_items
@@ -267,13 +268,18 @@ internal fun SettingsScreen(
             title = stringResource(Res.string.logout_pending_title),
             text = listOfNotNull(
                 pluralStringResource(
-                    if (uiState.dataOnDevice) Res.plurals.logout_pending_text else Res.plurals.logout_pending_text_web,
+                    when {
+                        prompt.refusedOnly -> Res.plurals.logout_refused_text_web
+                        uiState.dataOnDevice -> Res.plurals.logout_pending_text
+                        else -> Res.plurals.logout_pending_text_web
+                    },
                     prompt.pending,
                     prompt.pending,
                 ),
                 reason,
             ).joinToString(" "),
-            primaryLabel = stringResource(Res.string.logout_sync_and_exit).takeIf { prompt.block == null },
+            primaryLabel = stringResource(Res.string.logout_sync_and_exit)
+                .takeIf { prompt.block == null && !prompt.refusedOnly },
             dangerLabel = stringResource(Res.string.logout_anyway),
             dismissLabel = stringResource(UiRes.string.cancel),
             error = prompt.error?.let { signOutErrorText(it, uiState.dataOnDevice) },

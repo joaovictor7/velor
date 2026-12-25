@@ -28,12 +28,13 @@ internal class SignInViewModel(
     private val messenger: Messenger<LoginMessage>,
     warmUpServer: WarmUpServerUseCase,
     asyncTaskUtils: AsyncTaskUtils,
+    dataOnDevice: Boolean = true,
 ) : LoginBaseViewModel(analyticSender, SignInScreenAnalytic, asyncTaskUtils),
     UiState<SignInUiState>, SignInIntentReceiver {
 
     override val intentReceiver = this
 
-    private val _uiState = MutableStateFlow(SignInUiState())
+    private val _uiState = MutableStateFlow(SignInUiState(dataOnDevice = dataOnDevice))
     override val uiState = _uiState.asStateFlow()
 
     init {

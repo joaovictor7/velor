@@ -13,7 +13,7 @@
     <string name="settings_version_value">%1$s (%2$d)</string>
     <string name="settings_sign_out_title">Sair da conta?</string>
     <string name="settings_sign_out_text">Seus dados continuam guardados neste aparelho.</string>
-    <string name="settings_sign_out_text_web">Seus dados estão na sua conta e voltam quando você entrar de novo.</string>
+    <string name="settings_sign_out_text_web">Você sai em todos os aparelhos. Seus dados estão na sua conta e voltam quando você entrar de novo.</string>
     <string name="settings_sign_out_confirm">Sair</string>
     <string name="logout_pending_title">Sair sem enviar as alterações?</string>
     <plurals name="logout_pending_text">
@@ -23,6 +23,10 @@
     <plurals name="logout_pending_text_web">
         <item quantity="one">%1$d alteração ainda não foi para a sua conta. Se sair agora, ela se perde.</item>
         <item quantity="other">%1$d alterações ainda não foram para a sua conta. Se sair agora, elas se perdem.</item>
+    </plurals>
+    <plurals name="logout_refused_text_web">
+        <item quantity="one">O servidor recusou %1$d alteração. Se sair agora, ela se perde.</item>
+        <item quantity="other">O servidor recusou %1$d alterações. Se sair agora, elas se perdem.</item>
     </plurals>
     <string name="logout_pending_offline">Você está sem internet.</string>
     <string name="logout_pending_email">Confirme o e-mail para poder enviá-las.</string>
