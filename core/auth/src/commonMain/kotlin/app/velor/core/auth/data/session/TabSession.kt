@@ -37,9 +37,8 @@ internal class TabSession(private val store: TabSharedStore) {
     fun changedElsewhere() = store.get(LOGIN_KEY) != loginId
 
     private fun renewLogin() {
-        val id = Uuid.random().toString()
-        loginId = id
-        store.put(LOGIN_KEY, id)
+        store.put(LOGIN_KEY, Uuid.random().toString())
+        follow()
     }
 
     private companion object {

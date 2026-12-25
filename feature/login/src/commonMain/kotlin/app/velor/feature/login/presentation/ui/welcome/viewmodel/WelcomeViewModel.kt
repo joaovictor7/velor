@@ -11,6 +11,7 @@ import app.velor.core.domain.model.auth.GoogleCredentialResult
 import app.velor.core.domain.provider.GoogleCredentialRequester
 import app.velor.core.domain.provider.GoogleSignInSupport
 import app.velor.core.domain.provider.LegalDocumentsProvider
+import app.velor.core.domain.repository.AccountNoticeRepository
 import app.velor.core.domain.repository.BffEndpointRepository
 import app.velor.core.router.model.NavigationModel
 import app.velor.core.router.navkey.login.DevServerNavKey
@@ -35,6 +36,7 @@ internal class WelcomeViewModel(
     bffEndpointRepository: BffEndpointRepository,
     googleSignInSupport: GoogleSignInSupport,
     legalDocumentsProvider: LegalDocumentsProvider,
+    accountNotices: AccountNoticeRepository,
     private val signInWithGoogleUseCase: SignInWithGoogleUseCase,
     private val messenger: Messenger<LoginMessage>,
     warmUpServer: WarmUpServerUseCase,
@@ -58,6 +60,12 @@ internal class WelcomeViewModel(
 
     init {
         warmUpServer()
+        viewModelScope.launch {
+            asyncTaskUtils.runAsyncTask {
+                val unsent = accountNotices.get().unsentChanges
+                _uiState.update { it.setUnsentChanges(unsent) }
+            }
+        }
     }
 
     override fun openSignIn() {

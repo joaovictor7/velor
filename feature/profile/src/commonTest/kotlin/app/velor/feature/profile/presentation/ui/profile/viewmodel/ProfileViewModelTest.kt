@@ -98,6 +98,7 @@ class ProfileViewModelTest : BaseTest() {
         override suspend fun markDeletionUncertain(userId: String) = Unit
         override suspend fun markDeletionConfirmed(userId: String) = Unit
         override suspend fun clearDeletion(userId: String) = Unit
+        override suspend fun saveUnsentChanges(count: Int) = Unit
         override suspend fun completeDeletion(userId: String) = Unit
         override suspend fun confirmAlive(userId: String, startedAtMillis: Long) = Unit
         override suspend fun settleInFlightDeletion() = Unit

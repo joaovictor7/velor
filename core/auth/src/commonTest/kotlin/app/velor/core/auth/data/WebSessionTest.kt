@@ -10,11 +10,14 @@ import io.ktor.client.engine.mock.MockRequestHandleScope
 import io.ktor.client.request.HttpRequestData
 import io.ktor.client.request.HttpResponseData
 import io.ktor.http.HttpStatusCode
+import kotlin.time.TestTimeSource
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runTest
@@ -134,6 +137,7 @@ class AnotherUserOnRenewalTest {
             assertNull(h.session.currentIdToken())
             assertNull(h.session.currentUserId())
             assertNull(h.store.value)
+            assertEquals("user-1", h.session.refusedUsers.tryReceive().getOrNull())
         }
     }
 
@@ -225,14 +229,42 @@ class SessionRestoreRetryTest {
     }
 
     @Test
-    fun `GIVEN a wait above a minute WHEN restoring on the web THEN it gives up at once`() = runTest {
-        val h = web(FakeBff().apply { refresh = WebAnswer.limited(61) })
+    fun `GIVEN a wait past the restore limit WHEN restoring on the web THEN it gives up at once`() = runTest {
+        val h = web(FakeBff().apply { refresh = WebAnswer.limited(31) })
 
         restored(h).await()
 
         assertIs<AuthState.Unavailable>(h.session.state.value)
         assertEquals(1, h.requestsTo(REFRESH).size)
         assertEquals(0, currentTime)
+    }
+
+    @Test
+    fun `GIVEN slow answers WHEN restoring on the web THEN the total limit stops the retries`() = runTest {
+        val time = TestTimeSource()
+        val h = AuthHarness(persistentSession = false, timeSource = time) {
+            time += 20.seconds
+            jsonResponse(this, HttpStatusCode.ServiceUnavailable, errorBody("SERVICE_UNAVAILABLE"))
+        }
+
+        restored(h).await()
+
+        assertIs<AuthState.Unavailable>(h.session.state.value)
+        assertEquals(2, h.requestsTo(REFRESH).size)
+    }
+
+    @Test
+    fun `GIVEN a retry that is cancelled THEN the session is unavailable again`() = runTest {
+        val server = FakeBff().apply { refresh = WebAnswer.limited(31) }
+        val h = web(server)
+        h.session.restore()
+        server.refresh = WebAnswer(HttpStatusCode.OK, otherUser(), gate = CompletableDeferred())
+
+        val retry = launch { h.auth.retryRestore() }
+        server.refresh.reached.await()
+        retry.cancelAndJoin()
+
+        assertIs<AuthState.Unavailable>(h.session.state.value)
     }
 
     @Test
@@ -409,6 +441,49 @@ class OfflineSignOutTest {
     }
 
     @Test
+    fun `GIVEN a fetch that fails with an Error WHEN signing out THEN the session is cleared and marked`() = runTest {
+        val tabs = FakeTabSharedStore()
+        val h = AuthHarness(persistentSession = false, tabStore = tabs) { throw Error("Fail to fetch") }
+        h.session.establish(sessionResponse("id-a", "refresh-a"))
+
+        h.auth.signOut()
+
+        assertIs<AuthState.SignedOut>(h.session.state.value)
+        assertContains(tabs.values.keys, PENDING_MARK)
+        assertEquals(1, h.googleSupport.cleared)
+    }
+
+    @Test
+    fun `GIVEN a sign out THEN the mark is written before the first attempt`() = runTest {
+        val tabs = FakeTabSharedStore()
+        var markedOnCall: String? = null
+        val h = AuthHarness(persistentSession = false, tabStore = tabs) {
+            markedOnCall = tabs.values[PENDING_MARK]
+            jsonResponse(this, HttpStatusCode.NoContent, "")
+        }
+        h.session.establish(sessionResponse("id-a", "refresh-a"))
+
+        h.auth.signOut()
+
+        assertEquals("true", markedOnCall)
+        assertNull(tabs.values[PENDING_MARK])
+    }
+
+    @Test
+    fun `GIVEN the session ends during the first attempt THEN there is no second call`() = runTest {
+        val server = FakeBff().apply { signOut = WebAnswer(null, gate = CompletableDeferred()) }
+        val h = signedIn(server)
+
+        val signingOut = async { h.auth.signOut() }
+        server.signOut.reached.await()
+        h.session.invalidate()
+        server.signOut.gate?.complete(Unit)
+        signingOut.await()
+
+        assertEquals(1, h.requestsTo(SIGN_OUT).size)
+    }
+
+    @Test
     fun `GIVEN mobile WHEN the sign out fails THEN nothing is repeated`() = runTest {
         val h = mobile(FakeBff().apply { signOut = WebAnswer(HttpStatusCode.BadRequest, errorBody("MALFORMED_REQUEST")) })
         h.session.establish(sessionResponse("id-a", "refresh-a"))
@@ -451,6 +526,64 @@ class OtherTabTest {
         first.session.followOtherTabs()
 
         assertEquals("user-1", first.userId())
+    }
+
+    private suspend fun signedInTab() =
+        openTab().also { it.session.establish(sessionResponse("id-a", "refresh-a")) }
+
+    private fun otherTabSignedIn() = tabs.put(LOGIN_ID, "another-login")
+
+    @Test
+    fun `GIVEN another sign in of the same account THEN the tab renews and stays`() = runTest {
+        val h = signedInTab()
+        val renewals = h.requestsTo(REFRESH).size
+        otherTabSignedIn()
+
+        h.session.followOtherTabs()
+        h.session.followOtherTabs()
+
+        assertEquals("user-1", h.userId())
+        assertEquals(renewals + 1, h.requestsTo(REFRESH).size)
+    }
+
+    @Test
+    fun `GIVEN another account or a refusal THEN the tab ends and reports it`() = runTest {
+        listOf(WebAnswer.ok(otherUser()), WebAnswer.refused()).forEach { answer ->
+            server.refresh = WebAnswer.ok(sessionBody("id-a", "refresh-a"))
+            val h = signedInTab()
+            server.refresh = answer
+            otherTabSignedIn()
+
+            h.session.followOtherTabs()
+
+            assertIs<AuthState.SignedOut>(h.session.state.value)
+            assertEquals("user-1", h.session.refusedUsers.tryReceive().getOrNull())
+        }
+    }
+
+    @Test
+    fun `GIVEN a sign out pending in another tab THEN the tab ends without renewing`() = runTest {
+        val h = signedInTab()
+        val renewals = h.requestsTo(REFRESH).size
+        tabs.put(PENDING_MARK, "true")
+        otherTabSignedIn()
+
+        h.session.followOtherTabs()
+
+        assertIs<AuthState.SignedOut>(h.session.state.value)
+        assertEquals(renewals, h.requestsTo(REFRESH).size)
+        assertEquals("user-1", h.session.refusedUsers.tryReceive().getOrNull())
+    }
+
+    @Test
+    fun `GIVEN the renewal fails after another tab changed THEN the tab is cleared`() = runTest {
+        val h = signedInTab()
+        server.refresh = WebAnswer.unavailable()
+        otherTabSignedIn()
+
+        h.session.followOtherTabs()
+
+        assertIs<AuthState.SignedOut>(h.session.state.value)
     }
 
     @Test

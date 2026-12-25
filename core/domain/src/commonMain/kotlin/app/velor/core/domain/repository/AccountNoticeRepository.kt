@@ -58,5 +58,5 @@ interface AccountNoticeRepository {
     suspend fun settleInFlightDeletion()
 
     /** Keeps how many unsent changes were lost with a refused session; zero removes the notice. */
-    suspend fun saveUnsentChanges(count: Int) = Unit
+    suspend fun saveUnsentChanges(count: Int)
 }

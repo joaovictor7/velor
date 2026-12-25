@@ -15,6 +15,7 @@ import app.velor.core.domain.repository.AccountNoticeRepository
 import app.velor.core.network.model.ApiError
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TimeSource
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
@@ -36,6 +37,7 @@ internal class SessionManager(
     private val storage: SessionStorage,
     private val notices: AccountNoticeRepository,
     private val tabs: TabSession? = null,
+    private val timeSource: TimeSource = TimeSource.Monotonic,
 ) : AuthTokenProvider {
 
     private val mutableState = MutableStateFlow<AuthState>(AuthState.Loading)
@@ -80,16 +82,17 @@ internal class SessionManager(
     val otherTabChanges: Flow<Unit> get() = tabs?.changes ?: emptyFlow()
 
     suspend fun restore() {
+        val started = timeSource.markNow()
         var attempt = 0
         while (true) {
             val failure = mutex.withLock {
                 if (attempt > 0 && mutableState.value !is AuthState.Loading) null else restoreLocked()
             } ?: return
-            delay(failure.retryDelay(attempt++) ?: break)
+            val wait = failure.retryDelay(attempt++) ?: break
+            if (started.elapsedNow() + wait > MAX_RESTORE_TIME) break
+            delay(wait)
         }
-        mutex.withLock {
-            if (mutableState.value is AuthState.Loading) mutableState.value = AuthState.Unavailable
-        }
+        giveUpRestoring()
     }
 
     suspend fun retryRestore() {
@@ -97,7 +100,15 @@ internal class SessionManager(
             if (mutableState.value !is AuthState.Unavailable) return
             mutableState.value = AuthState.Loading
         }
-        restore()
+        try {
+            restore()
+        } finally {
+            withContext(NonCancellable) { giveUpRestoring() }
+        }
+    }
+
+    private suspend fun giveUpRestoring() = mutex.withLock {
+        if (mutableState.value is AuthState.Loading) mutableState.value = AuthState.Unavailable
     }
 
     suspend fun establish(response: AuthSessionResponse) {
@@ -109,19 +120,52 @@ internal class SessionManager(
 
     suspend fun invalidate() = mutex.withLock { clearLocked() }
 
-    suspend fun signOut(needsServerSignOut: Boolean) {
-        if (needsServerSignOut && tabs != null) {
-            tabs.signOutPending = true
-            if (signOutWithoutToken()) tabs.signOutPending = false
+    suspend fun signOut(revoke: suspend () -> Unit) {
+        tabs?.signOutPending = true
+        var revoked = false
+        try {
+            revoke()
+            revoked = true
+        } catch (error: CancellationException) {
+            throw error
+        } catch (ignored: Throwable) {
+        } finally {
+            withContext(NonCancellable) { finishSignOut(revoked) }
         }
+    }
+
+    suspend fun end() {
         mutex.withLock {
             clearLocked()
             tabs?.signedOut()
         }
     }
 
-    suspend fun followOtherTabs() = mutex.withLock {
-        if (mutableState.value is AuthState.SignedIn && tabs?.changedElsewhere() == true) clearLocked()
+    private suspend fun finishSignOut(revoked: Boolean) {
+        if (revoked) tabs?.signOutPending = false
+        if (tabs != null && mutableState.value is AuthState.SignedOut) return
+        try {
+            if (!revoked && tabs != null && signOutWithoutToken()) tabs.signOutPending = false
+        } finally {
+            end()
+        }
+    }
+
+    suspend fun followOtherTabs(): Unit = mutex.withLock {
+        val other = tabs ?: return@withLock
+        if (mutableState.value !is AuthState.SignedIn || !other.changedElsewhere()) return@withLock
+        other.follow()
+        if (other.signOutPending) {
+            clearLocked(refused = true)
+            return@withLock
+        }
+        try {
+            refreshLocked()
+        } catch (error: CancellationException) {
+            throw error
+        } catch (ignored: Throwable) {
+            clearLocked()
+        }
     }
 
     suspend fun invalidateRejected(rejectedToken: String?) = mutex.withLock {
@@ -145,7 +189,9 @@ internal class SessionManager(
         credentialChanges.update { it + 1 }
         try {
             val response = call()
-            withContext(NonCancellable) { mutex.withLock { applyLocked(response) } }
+            withContext(NonCancellable) {
+                mutex.withLock { if (userDto?.userId == response.user.userId) applyLocked(response) }
+            }
             return response
         } finally {
             credentialChanges.update { it - 1 }
@@ -201,7 +247,9 @@ internal class SessionManager(
     private suspend fun signOutWithoutToken(): Boolean = try {
         publicApi.signOut()
         true
-    } catch (error: ApiError) {
+    } catch (error: CancellationException) {
+        throw error
+    } catch (error: Throwable) {
         error is ApiError.Server && error.httpStatus == UNAUTHORIZED
     }
 
@@ -211,8 +259,7 @@ internal class SessionManager(
             server != null && (server.httpStatus == TOO_MANY_REQUESTS || server.httpStatus >= SERVER_ERROR)
         val backoff = RETRY_DELAYS.getOrNull(attempt)
         if (!transient || backoff == null) return null
-        val requested = server?.retryAfterSeconds?.seconds ?: Duration.ZERO
-        return maxOf(backoff, requested).takeIf { it <= MAX_RETRY_WAIT }
+        return maxOf(backoff, server?.retryAfterSeconds?.seconds ?: Duration.ZERO)
     }
 
     private suspend fun refreshLocked(): String? {
@@ -233,7 +280,7 @@ internal class SessionManager(
             throw error
         }
         if (userId != null && response.user.userId != userId) {
-            clearLocked()
+            clearLocked(refused = true)
             return null
         }
         applyLocked(response)
@@ -287,6 +334,6 @@ internal class SessionManager(
         const val TOO_MANY_REQUESTS = 429
         const val SERVER_ERROR = 500
         val RETRY_DELAYS = listOf(1.seconds, 2.seconds, 4.seconds, 8.seconds)
-        val MAX_RETRY_WAIT = 60.seconds
+        val MAX_RESTORE_TIME = 30.seconds
     }
 }

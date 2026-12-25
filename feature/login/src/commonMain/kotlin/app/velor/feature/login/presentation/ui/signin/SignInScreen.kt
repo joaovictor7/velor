@@ -37,6 +37,7 @@ import app.velor.core.designsystem.window.WindowWidthClass
 import app.velor.core.domain.util.isValidEmail
 import app.velor.core.ui.interfaces.Intent
 import app.velor.feature.login.presentation.ui.component.LoginLayout
+import app.velor.feature.login.presentation.ui.component.UnsentChangesNotice
 import app.velor.feature.login.presentation.ui.lastaccess.LastAccessState
 import app.velor.feature.login.presentation.ui.signin.viewmodel.SignInError
 import app.velor.feature.login.presentation.ui.signin.viewmodel.SignInIntent
@@ -45,8 +46,6 @@ import app.velor.feature.login.resources.login_notice_account_gone
 import app.velor.feature.login.resources.login_notice_email_pending
 import app.velor.feature.login.resources.login_notice_password_changed
 import app.velor.feature.login.resources.login_notice_password_maybe_changed
-import org.jetbrains.compose.resources.pluralStringResource
-import app.velor.feature.login.resources.login_notice_unsent_changes
 import app.velor.feature.login.presentation.ui.signin.viewmodel.SignInIntentReceiver
 import app.velor.feature.login.presentation.ui.signin.viewmodel.SignInUiState
 import app.velor.feature.login.resources.Res
@@ -103,17 +102,7 @@ internal fun SignInScreen(
                 color = VelorTheme.colors.muted,
             )
         }
-        if (uiState.unsentChanges > 0) {
-            Text(
-                text = pluralStringResource(
-                    Res.plurals.login_notice_unsent_changes,
-                    uiState.unsentChanges,
-                    uiState.unsentChanges,
-                ),
-                variant = TextVariant.BodySmall,
-                color = VelorTheme.colors.muted,
-            )
-        }
+        UnsentChangesNotice(uiState.unsentChanges)
         val errorText = uiState.error?.message()
         val hasError = errorText != null
         Field(

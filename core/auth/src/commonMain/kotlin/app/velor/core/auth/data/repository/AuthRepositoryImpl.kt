@@ -81,24 +81,16 @@ internal class AuthRepositoryImpl(
     override suspend fun retryRestore() = sessionManager.retryRestore()
 
     override suspend fun signOut() {
-        var signedOutOnServer = false
         try {
-            securedApi.signOut()
-            signedOutOnServer = true
-        } catch (error: CancellationException) {
-            throw error
-        } catch (ignored: Throwable) {
+            sessionManager.signOut { securedApi.signOut() }
         } finally {
-            withContext(NonCancellable) {
-                sessionManager.signOut(needsServerSignOut = !signedOutOnServer)
-                clearGoogleCredentialState()
-            }
+            withContext(NonCancellable) { clearGoogleCredentialState() }
         }
     }
 
     override suspend fun invalidateSession() {
         withContext(NonCancellable) {
-            sessionManager.signOut(needsServerSignOut = false)
+            sessionManager.end()
             clearGoogleCredentialState()
         }
     }

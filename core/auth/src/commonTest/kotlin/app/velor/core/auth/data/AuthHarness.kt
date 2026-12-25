@@ -10,6 +10,7 @@ import app.velor.core.auth.usecase.DeleteUserAccountUseCase
 import app.velor.core.domain.provider.GoogleSignInSupport
 import app.velor.core.domain.provider.NoAppCheckTokenProvider
 import app.velor.core.domain.repository.UserDataEraser
+import kotlin.time.TimeSource
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.launchIn
@@ -192,6 +193,7 @@ internal class AuthHarness(
     val noticeStore: FakeSecureStringStore = FakeSecureStringStore(),
     persistentSession: Boolean = true,
     val tabStore: FakeTabSharedStore? = null,
+    timeSource: TimeSource = TimeSource.Monotonic,
     handler: suspend MockRequestHandleScope.(HttpRequestData) -> HttpResponseData,
 ) {
     val requests = mutableListOf<HttpRequestData>()
@@ -217,7 +219,7 @@ internal class AuthHarness(
     val store = FakeSecureStringStore(persistentSession)
     private val publicClient = BffPublicClient(builder, FakeEndpoint, FakeBuildConfig, NoAppCheckTokenProvider)
     private val publicApi = PublicAuthApi(publicClient, callUtils, handlerUtils)
-    val session = SessionManager(publicApi, SessionStorage(store), notices, tabStore?.let(::TabSession))
+    val session = SessionManager(publicApi, SessionStorage(store), notices, tabStore?.let(::TabSession), timeSource)
     private val client =
         BffClient(builder, FakeEndpoint, session, events, FakeBuildConfig, NoAppCheckTokenProvider)
     val accounts = AccountRepositoryImpl(client, callUtils, handlerUtils, session, notices)

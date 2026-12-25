@@ -34,6 +34,7 @@ val featureLoginModule = module {
             bffEndpointRepository = get(),
             googleSignInSupport = get(),
             legalDocumentsProvider = get(),
+            accountNotices = get(),
             signInWithGoogleUseCase = get(),
             messenger = ToastCenterMessenger(get()),
             warmUpServer = get(),

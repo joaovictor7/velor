@@ -8,6 +8,7 @@ import app.velor.core.auth.usecase.SyncAccountUseCase
 import app.velor.core.auth.usecase.WarmUpServerUseCase
 import app.velor.core.auth.util.GoogleNonceGenerator
 import app.velor.core.domain.model.auth.Account
+import app.velor.core.domain.model.auth.AccountNotices
 import app.velor.core.domain.model.auth.AuthError
 import app.velor.core.domain.model.auth.AuthProvider
 import app.velor.core.domain.model.auth.GoogleCredentialResult
@@ -16,6 +17,7 @@ import app.velor.core.domain.model.bff.BffHealthResult
 import app.velor.core.domain.model.consent.LegalDocuments
 import app.velor.core.domain.provider.GoogleCredentialRequester
 import app.velor.core.domain.provider.GoogleSignInSupport
+import app.velor.core.domain.repository.AccountNoticeRepository
 import app.velor.core.domain.repository.AccountRepository
 import app.velor.core.domain.repository.AuthRepository
 import app.velor.core.domain.repository.BffEndpointRepository
@@ -85,6 +87,7 @@ class WelcomeViewModelTest : BaseTest() {
             bffEndpointRepository = endpoint,
             googleSignInSupport = FakeGoogleSupport(googleAvailable),
             legalDocumentsProvider = FakeLegalDocumentsProvider(legal),
+            accountNotices = mock<AccountNoticeRepository> { everySuspend { get() } returns AccountNotices() },
             signInWithGoogleUseCase = SignInWithGoogleUseCase(
                 auth,
                 SyncAccountBestEffortUseCase(SyncAccountUseCase(accounts)),
