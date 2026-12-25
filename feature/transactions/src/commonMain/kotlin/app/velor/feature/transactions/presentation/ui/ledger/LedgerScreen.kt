@@ -15,6 +15,7 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -131,6 +132,7 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 private val sectionSpacing = VelorTheme.spacing.lg
+private val skeletonMonthWidth = 124.dp
 private val skeletonDayRows = listOf(1, 2, 1, 2)
 private val skeletonChipWidths = listOf(52.dp, 100.dp, 94.dp, 82.dp)
 private val tableMinHeight = VelorTheme.sizing.maxHeightList
@@ -175,6 +177,14 @@ internal fun LedgerScreen(
                             onPickMonth = { pickingMonth = true },
                             compact = compact,
                             currentYear = uiState.today?.year,
+                        )
+                    }
+                } else if (uiState.status == LedgerStatus.Loading) {
+                    {
+                        SkeletonBox(
+                            width = skeletonMonthWidth,
+                            height = VelorTheme.sizing.controlSm,
+                            shape = RoundedCornerShape(VelorTheme.radius.medium),
                         )
                     }
                 } else {

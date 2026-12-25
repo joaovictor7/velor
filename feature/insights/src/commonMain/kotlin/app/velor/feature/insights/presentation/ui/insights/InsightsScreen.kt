@@ -178,6 +178,7 @@ import org.jetbrains.compose.resources.stringResource
 private const val SKELETON_ROWS = 5
 private const val SKELETON_MONTHS = 3
 private val flowChartHeight = VelorTheme.sizing.barHeight * 2
+private val skeletonPeriodWidth = 112.dp
 private val skeletonSpentWidth = 128.dp
 private val skeletonTotalWidth = 196.dp
 private val skeletonDeltaWidth = 44.dp
@@ -266,6 +267,7 @@ private fun InsightsHeader(
 ) {
     val data = uiState.data
     val enabled = uiState.status == InsightsStatus.Ready && data != null
+    val loading = !enabled && uiState.status != InsightsStatus.Error
     val filtersLabel = if (uiState.activeFilterCount == 0) {
         stringResource(Res.string.insights_filters)
     } else {
@@ -283,10 +285,21 @@ private fun InsightsHeader(
                     onClick = { onExecuteIntent(InsightsIntent.OpenFilters) },
                 )
             }
+        } else if (loading && uiState.tab == InsightsTab.Categories) {
+            {
+                SkeletonBox(
+                    width = skeletonPeriodWidth,
+                    height = VelorTheme.sizing.controlSm,
+                    shape = RoundedCornerShape(VelorTheme.radius.medium),
+                )
+            }
         } else {
             null
         },
         actions = {
+            if (loading) {
+                SkeletonSquare(size = VelorTheme.sizing.controlMd, cornerRadius = VelorTheme.radius.large)
+            }
             if (enabled) {
                 Box {
                     IconButton(

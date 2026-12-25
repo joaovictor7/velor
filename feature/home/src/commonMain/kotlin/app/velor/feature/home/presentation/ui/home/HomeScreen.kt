@@ -3,11 +3,13 @@ package app.velor.feature.home.presentation.ui.home
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -28,6 +30,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.unit.dp
 import app.velor.core.designsystem.component.account.AccountRow
 import app.velor.core.designsystem.component.badge.AttentionDotBox
 import app.velor.core.designsystem.component.badge.CountBadge
@@ -53,6 +56,8 @@ import app.velor.core.designsystem.component.skeleton.BalanceHeroSkeleton
 import app.velor.core.designsystem.component.skeleton.LedgerRowSkeleton
 import app.velor.core.designsystem.component.skeleton.SectionHeaderSkeleton
 import app.velor.core.designsystem.component.skeleton.Skeleton
+import app.velor.core.designsystem.component.skeleton.SkeletonBox
+import app.velor.core.designsystem.component.skeleton.SkeletonSquare
 import app.velor.core.designsystem.component.text.Text
 import app.velor.core.designsystem.component.text.enums.TextVariant
 import app.velor.core.designsystem.composition.LocalPrivacy
@@ -137,6 +142,10 @@ import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 private const val SKELETON_ROWS = 3
+private val skeletonTopTitleLine = 14.dp
+private val skeletonTopValueLine = 20.dp
+private val skeletonTopTitleWidth = 124.dp
+private val skeletonTopValueWidth = 168.dp
 
 @Composable
 internal fun HomeScreen(
@@ -568,10 +577,33 @@ private fun HomeSkeleton() {
                     SectionHeaderSkeleton(withAction = true)
                     repeat(SKELETON_ROWS) { LedgerRowSkeleton(index = it) }
                 }
+                TopCategorySkeleton()
             }
         },
         content = {},
     )
+}
+
+@Composable
+private fun TopCategorySkeleton() {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .border(VelorTheme.stroke.hairline, VelorTheme.colors.line, RoundedCornerShape(VelorTheme.radius.large))
+            .padding(horizontal = VelorTheme.spacing.md, vertical = VelorTheme.spacing.sm),
+        horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.sm),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        SkeletonSquare(size = VelorTheme.sizing.controlSm, cornerRadius = VelorTheme.radius.medium)
+        Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xxs)) {
+            Box(modifier = Modifier.height(skeletonTopTitleLine), contentAlignment = Alignment.CenterStart) {
+                SkeletonBox(width = skeletonTopTitleWidth, height = VelorTheme.spacing.sm)
+            }
+            Box(modifier = Modifier.height(skeletonTopValueLine), contentAlignment = Alignment.CenterStart) {
+                SkeletonBox(width = skeletonTopValueWidth, height = VelorTheme.spacing.md)
+            }
+        }
+    }
 }
 
 @Composable
