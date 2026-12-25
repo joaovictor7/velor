@@ -304,7 +304,7 @@ private fun CategorySkeleton() {
         loading = true,
         placeholder = {
             Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.md)) {
-                DetailHeaderSkeleton()
+                DetailHeaderSkeleton(spacing = VelorTheme.spacing.md)
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
