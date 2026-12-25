@@ -94,16 +94,9 @@ internal class InsightsViewModel(
         )
     }
 
-    override fun setCustomStart(date: LocalDate) = updateFilter { filter, today ->
-        val start = minOf(date, today)
-        val end = maxOf((filter.customRange ?: defaultRange(today)).end, start)
-        filter.copy(customRange = DateRange(start, end))
-    }
-
-    override fun setCustomEnd(date: LocalDate) = updateFilter { filter, today ->
-        val end = minOf(date, today)
-        val start = minOf((filter.customRange ?: defaultRange(today)).start, end)
-        filter.copy(customRange = DateRange(start, end))
+    override fun setCustomRange(start: LocalDate, end: LocalDate) = updateFilter { filter, today ->
+        val last = minOf(end, today)
+        filter.copy(customRange = DateRange(minOf(start, last), last))
     }
 
     override fun toggleAccount(id: String) = updateFilter { filter, _ ->

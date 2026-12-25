@@ -9,12 +9,15 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
@@ -25,9 +28,9 @@ import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -38,26 +41,25 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import app.velor.core.designsystem.component.button.Button
 import app.velor.core.designsystem.component.button.IconButton
 import app.velor.core.designsystem.component.button.enums.ButtonVariant
+import app.velor.core.designsystem.component.category.CategoryBadge
+import app.velor.core.designsystem.component.category.drawable
+import app.velor.core.designsystem.component.change.ChangeRow
 import app.velor.core.designsystem.component.chart.Bar
 import app.velor.core.designsystem.component.chart.BarChart
-import app.velor.core.designsystem.component.currency.CurrencyScopeNote
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.width
-import app.velor.core.domain.finance.model.CategoryIcon
-import app.velor.core.designsystem.component.delta.DeltaLabel
-import app.velor.core.designsystem.component.delta.ValueWithDelta
-import app.velor.core.designsystem.component.change.ChangeRow
-import app.velor.core.designsystem.component.category.drawable
-import app.velor.core.designsystem.component.category.CategoryBadge
 import app.velor.core.designsystem.component.chart.BarGroup
 import app.velor.core.designsystem.component.chart.RankingBar
 import app.velor.core.designsystem.component.chart.enums.DeltaTrend
 import app.velor.core.designsystem.component.chip.Chip
 import app.velor.core.designsystem.component.chip.RemovableChip
-import app.velor.core.designsystem.component.dialog.DateDialog
+import app.velor.core.designsystem.component.currency.CurrencyScopeNote
+import app.velor.core.designsystem.component.delta.DeltaLabel
+import app.velor.core.designsystem.component.delta.ValueWithDelta
+import app.velor.core.designsystem.component.dialog.DateRangeDialog
 import app.velor.core.designsystem.component.divider.Divider
 import app.velor.core.designsystem.component.empty.EmptyState
 import app.velor.core.designsystem.component.header.CalendarButton
@@ -69,22 +71,31 @@ import app.velor.core.designsystem.component.segmented.SegmentedControl
 import app.velor.core.designsystem.component.sheet.AdaptiveSheet
 import app.velor.core.designsystem.component.sigla.Sigla
 import app.velor.core.designsystem.component.sigla.enums.SiglaSize
+import app.velor.core.designsystem.component.skeleton.BarChartSkeleton
 import app.velor.core.designsystem.component.skeleton.RankingBarSkeleton
 import app.velor.core.designsystem.component.skeleton.Skeleton
 import app.velor.core.designsystem.component.skeleton.SkeletonBox
+import app.velor.core.designsystem.component.skeleton.SkeletonSquare
 import app.velor.core.designsystem.component.text.Text
 import app.velor.core.designsystem.component.text.enums.TextVariant
 import app.velor.core.designsystem.composition.LocalPrivacy
+import app.velor.core.designsystem.resources.Res as DesignSystemRes
+import app.velor.core.designsystem.resources.ic_filter
 import app.velor.core.designsystem.theme.VelorTheme
 import app.velor.core.designsystem.util.currencySymbol
+import app.velor.core.designsystem.util.dayMonthText
+import app.velor.core.designsystem.util.dayMonthYearText
 import app.velor.core.designsystem.util.formatMoney
 import app.velor.core.designsystem.util.fullMonthName
 import app.velor.core.designsystem.util.shortMonthName
+import app.velor.core.domain.finance.model.CategoryIcon
 import app.velor.core.domain.finance.rule.InsightsPeriod
 import app.velor.core.router.enums.RootTabSlot
 import app.velor.core.router.model.NavigationModel
 import app.velor.core.router.navstack.LocalTabReselections
 import app.velor.core.ui.interfaces.Intent
+import app.velor.core.ui.resources.Res as UiRes
+import app.velor.core.ui.resources.try_again
 import app.velor.core.ui.util.UiEventsObserver
 import app.velor.feature.insights.presentation.ui.insights.viewmodel.FlowBar
 import app.velor.feature.insights.presentation.ui.insights.viewmodel.Highlight
@@ -99,30 +110,28 @@ import app.velor.feature.insights.presentation.ui.insights.viewmodel.InsightsUiE
 import app.velor.feature.insights.presentation.ui.insights.viewmodel.InsightsUiState
 import app.velor.feature.insights.resources.Res
 import app.velor.feature.insights.resources.insights_accounts_all
-import app.velor.feature.insights.resources.insights_drop_reason
-import app.velor.feature.insights.resources.insights_previous_marker
-import app.velor.feature.insights.resources.insights_rise_reason
 import app.velor.feature.insights.resources.insights_accounts_title
-import app.velor.feature.insights.resources.insights_apply
-import app.velor.feature.insights.resources.insights_clear
 import app.velor.feature.insights.resources.insights_after_today
 import app.velor.feature.insights.resources.insights_after_today_hidden
-import app.velor.feature.insights.resources.insights_consider_pending
+import app.velor.feature.insights.resources.insights_apply
+import app.velor.feature.insights.resources.insights_clear
 import app.velor.feature.insights.resources.insights_consider_confirmed
+import app.velor.feature.insights.resources.insights_consider_pending
 import app.velor.feature.insights.resources.insights_consider_title
 import app.velor.feature.insights.resources.insights_custom_from
 import app.velor.feature.insights.resources.insights_custom_to
 import app.velor.feature.insights.resources.insights_drop
 import app.velor.feature.insights.resources.insights_drop_hidden
 import app.velor.feature.insights.resources.insights_drop_note
+import app.velor.feature.insights.resources.insights_drop_reason
 import app.velor.feature.insights.resources.insights_empty_income_text
-import app.velor.feature.insights.resources.insights_empty_other_text
-import app.velor.feature.insights.resources.insights_empty_other_title
 import app.velor.feature.insights.resources.insights_empty_income_title
 import app.velor.feature.insights.resources.insights_empty_nodata_text
 import app.velor.feature.insights.resources.insights_empty_nodata_title
 import app.velor.feature.insights.resources.insights_empty_nospending_text
 import app.velor.feature.insights.resources.insights_empty_nospending_title
+import app.velor.feature.insights.resources.insights_empty_other_text
+import app.velor.feature.insights.resources.insights_empty_other_title
 import app.velor.feature.insights.resources.insights_error_text
 import app.velor.feature.insights.resources.insights_error_title
 import app.velor.feature.insights.resources.insights_filters
@@ -142,14 +151,16 @@ import app.velor.feature.insights.resources.insights_other
 import app.velor.feature.insights.resources.insights_period_custom
 import app.velor.feature.insights.resources.insights_period_description
 import app.velor.feature.insights.resources.insights_period_last_month
+import app.velor.feature.insights.resources.insights_period_this_month
 import app.velor.feature.insights.resources.insights_period_three_months
 import app.velor.feature.insights.resources.insights_period_title
-import app.velor.feature.insights.resources.insights_period_this_month
 import app.velor.feature.insights.resources.insights_period_year
+import app.velor.feature.insights.resources.insights_previous_marker
 import app.velor.feature.insights.resources.insights_remove_filter
 import app.velor.feature.insights.resources.insights_rise
 import app.velor.feature.insights.resources.insights_rise_hidden
 import app.velor.feature.insights.resources.insights_rise_note
+import app.velor.feature.insights.resources.insights_rise_reason
 import app.velor.feature.insights.resources.insights_sheet_title
 import app.velor.feature.insights.resources.insights_spent
 import app.velor.feature.insights.resources.insights_tab_categories
@@ -163,14 +174,23 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.yearMonth
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
-import app.velor.core.designsystem.resources.ic_filter
-import app.velor.core.ui.resources.try_again
-import app.velor.core.designsystem.util.dayMonthText
-import app.velor.core.designsystem.util.dayMonthYearText
-import app.velor.core.designsystem.resources.Res as DesignSystemRes
-import app.velor.core.ui.resources.Res as UiRes
 
 private const val SKELETON_ROWS = 5
+private const val SKELETON_MONTHS = 3
+private val flowChartHeight = VelorTheme.sizing.barHeight * 2
+private val skeletonPeriodWidth = 112.dp
+private val skeletonSpentWidth = 128.dp
+private val skeletonTotalWidth = 196.dp
+private val skeletonDeltaWidth = 44.dp
+private val skeletonCompareWidth = 236.dp
+private val skeletonChangedWidth = 92.dp
+private val skeletonChangeNameWidths = listOf(112.dp, 76.dp)
+private val skeletonReasonWidth = 144.dp
+private val skeletonAmountWidth = 72.dp
+private val skeletonLegendWidth = 108.dp
+private val skeletonFlowLegendWidths = listOf(68.dp, 56.dp)
+private val skeletonMonthWidth = 72.dp
+private val skeletonLeftoverWidth = 28.dp
 
 @Composable
 internal fun InsightsScreen(
@@ -227,7 +247,7 @@ internal fun InsightsScreen(
                         )
                     },
                 )
-                uiState.status == InsightsStatus.Loading || data == null -> InsightsSkeleton()
+                uiState.status == InsightsStatus.Loading || data == null -> InsightsSkeleton(uiState.tab)
                 uiState.tab == InsightsTab.Categories -> CategoriesContent(uiState, data, onExecuteIntent)
                 else -> FlowContent(data = data, includePending = uiState.filter.includePending)
             }
@@ -247,6 +267,7 @@ private fun InsightsHeader(
 ) {
     val data = uiState.data
     val enabled = uiState.status == InsightsStatus.Ready && data != null
+    val loading = !enabled && uiState.status != InsightsStatus.Error
     val filtersLabel = if (uiState.activeFilterCount == 0) {
         stringResource(Res.string.insights_filters)
     } else {
@@ -264,10 +285,21 @@ private fun InsightsHeader(
                     onClick = { onExecuteIntent(InsightsIntent.OpenFilters) },
                 )
             }
+        } else if (loading && uiState.tab == InsightsTab.Categories) {
+            {
+                SkeletonBox(
+                    width = skeletonPeriodWidth,
+                    height = VelorTheme.sizing.controlSm,
+                    shape = RoundedCornerShape(VelorTheme.radius.medium),
+                )
+            }
         } else {
             null
         },
         actions = {
+            if (loading) {
+                SkeletonSquare(size = VelorTheme.sizing.controlMd, cornerRadius = VelorTheme.radius.large)
+            }
             if (enabled) {
                 Box {
                     IconButton(
@@ -588,7 +620,7 @@ private fun FlowContent(data: InsightsData, includePending: Boolean) {
                     ),
                 )
             },
-            height = VelorTheme.sizing.barHeight * 2,
+            height = flowChartHeight,
             contentDescription = chartDescription,
         )
         Column {
@@ -654,20 +686,95 @@ private fun FlowMonthRow(bar: FlowBar, currencyCode: String, leftLabel: String, 
 }
 
 @Composable
-private fun InsightsSkeleton() {
+private fun InsightsSkeleton(tab: InsightsTab) {
     Skeleton(
         loading = true,
         placeholder = {
-            Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.md)) {
-                SkeletonBox(height = VelorTheme.sizing.controlLg)
-                Column { repeat(SKELETON_ROWS) { RankingBarSkeleton(index = it, withIcon = true) } }
+            when (tab) {
+                InsightsTab.Categories -> CategoriesSkeleton()
+                InsightsTab.Flow -> FlowSkeleton()
             }
         },
         content = {},
     )
 }
 
-private enum class DatePick { Start, End }
+@Composable
+private fun CategoriesSkeleton() {
+    Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.md)) {
+        Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs)) {
+            SkeletonBox(width = skeletonSpentWidth, height = VelorTheme.spacing.sm)
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs),
+                verticalAlignment = Alignment.Bottom,
+            ) {
+                SkeletonBox(width = skeletonTotalWidth, height = VelorTheme.spacing.xl)
+                SkeletonBox(width = skeletonDeltaWidth, height = VelorTheme.spacing.sm)
+            }
+            SkeletonBox(width = skeletonCompareWidth, height = VelorTheme.spacing.sm)
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs)) {
+            SkeletonBox(width = skeletonChangedWidth, height = VelorTheme.spacing.sm)
+            skeletonChangeNameWidths.forEach { ChangeSkeleton(nameWidth = it) }
+        }
+        Column {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(bottom = VelorTheme.spacing.xxs),
+                horizontalArrangement = Arrangement.End,
+            ) {
+                SkeletonBox(width = skeletonLegendWidth, height = VelorTheme.spacing.sm)
+            }
+            repeat(SKELETON_ROWS) { RankingBarSkeleton(index = it, withIcon = true, withDelta = true) }
+        }
+    }
+}
+
+@Composable
+private fun ChangeSkeleton(nameWidth: Dp) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .border(VelorTheme.stroke.hairline, VelorTheme.colors.line, RoundedCornerShape(VelorTheme.radius.large))
+            .padding(VelorTheme.spacing.sm),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.sm),
+    ) {
+        SkeletonSquare(size = VelorTheme.sizing.controlXs, cornerRadius = VelorTheme.radius.small)
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs)) {
+            SkeletonBox(width = nameWidth, height = VelorTheme.spacing.sm)
+            SkeletonBox(width = skeletonReasonWidth, height = VelorTheme.spacing.sm)
+        }
+        SkeletonBox(width = skeletonAmountWidth, height = VelorTheme.spacing.sm)
+    }
+}
+
+@Composable
+private fun FlowSkeleton() {
+    Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.md)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.md)) {
+            skeletonFlowLegendWidths.forEach { SkeletonBox(width = it, height = VelorTheme.spacing.sm) }
+        }
+        BarChartSkeleton(groups = SKELETON_MONTHS, barsPerGroup = 2, height = flowChartHeight)
+        Column {
+            repeat(SKELETON_MONTHS) {
+                Column {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(vertical = VelorTheme.spacing.sm),
+                        horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        SkeletonBox(width = skeletonMonthWidth, height = VelorTheme.spacing.sm)
+                        Spacer(modifier = Modifier.weight(1f))
+                        SkeletonBox(width = skeletonLeftoverWidth, height = VelorTheme.spacing.sm)
+                        SkeletonBox(width = skeletonAmountWidth, height = VelorTheme.spacing.md)
+                    }
+                    Divider()
+                }
+            }
+        }
+        SkeletonBox(width = skeletonCompareWidth, height = VelorTheme.spacing.sm)
+    }
+}
 
 @Composable
 private fun FiltersSheet(
@@ -676,7 +783,7 @@ private fun FiltersSheet(
     onExecuteIntent: (Intent<InsightsIntentReceiver>) -> Unit,
 ) {
     val filter = uiState.filter
-    var picking by remember { mutableStateOf<DatePick?>(null) }
+    var pickingRange by remember { mutableStateOf(false) }
     AdaptiveSheet(
         title = stringResource(Res.string.insights_sheet_title),
         onDismiss = { onExecuteIntent(InsightsIntent.CloseFilters) },
@@ -716,13 +823,13 @@ private fun FiltersSheet(
                             modifier = Modifier.weight(1f),
                             label = stringResource(Res.string.insights_custom_from),
                             date = data.range.start,
-                            onClick = { picking = DatePick.Start },
+                            onClick = { pickingRange = true },
                         )
                         DateField(
                             modifier = Modifier.weight(1f),
                             label = stringResource(Res.string.insights_custom_to),
                             date = data.range.end,
-                            onClick = { picking = DatePick.End },
+                            onClick = { pickingRange = true },
                         )
                     }
                 }
@@ -763,27 +870,17 @@ private fun FiltersSheet(
             ) { onExecuteIntent(InsightsIntent.SetIncludePending(it == 1)) }
         }
     }
-    when (picking) {
-        DatePick.Start -> DateDialog(
-            date = data.range.start,
+    if (pickingRange) {
+        DateRangeDialog(
+            start = data.range.start,
+            end = data.range.end,
             maxDate = data.today,
-            onConfirm = {
-                onExecuteIntent(InsightsIntent.SetCustomStart(it))
-                picking = null
+            onConfirm = { start, end ->
+                onExecuteIntent(InsightsIntent.SetCustomRange(start, end))
+                pickingRange = false
             },
-            onDismiss = { picking = null },
+            onDismiss = { pickingRange = false },
         )
-        DatePick.End -> DateDialog(
-            date = data.range.end,
-            minDate = data.range.start,
-            maxDate = data.today,
-            onConfirm = {
-                onExecuteIntent(InsightsIntent.SetCustomEnd(it))
-                picking = null
-            },
-            onDismiss = { picking = null },
-        )
-        null -> Unit
     }
 }
 
@@ -844,5 +941,13 @@ private fun AccountOption(account: InsightsAccount, selected: Boolean, onToggle:
 private fun Preview() {
     VelorTheme {
         InsightsScreen(uiState = InsightsUiState())
+    }
+}
+
+@Composable
+@PreviewLightDark
+private fun FlowLoadingPreview() {
+    VelorTheme {
+        InsightsScreen(uiState = InsightsUiState(tab = InsightsTab.Flow))
     }
 }

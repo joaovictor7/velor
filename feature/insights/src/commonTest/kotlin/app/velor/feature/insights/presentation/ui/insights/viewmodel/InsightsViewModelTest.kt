@@ -241,12 +241,26 @@ class InsightsViewModelTest : BaseTest() {
         val viewModel = viewModel()
 
         viewModel.selectPeriod(InsightsPeriod.CUSTOM)
-        viewModel.setCustomEnd(LocalDate(2026, 6, 30))
-        viewModel.setCustomStart(LocalDate(2026, 6, 20))
+        viewModel.setCustomRange(LocalDate(2026, 6, 20), LocalDate(2026, 6, 30))
 
         val range = viewModel.uiState.value.filter.customRange
         assertEquals(TEST_TODAY, range?.start)
         assertEquals(TEST_TODAY, range?.end)
+    }
+
+    @Test
+    fun `GIVEN a custom period WHEN the new start is after the old end THEN both ends apply at once`() = runTest {
+        givenData()
+        val viewModel = viewModel()
+        viewModel.selectPeriod(InsightsPeriod.CUSTOM)
+        viewModel.setCustomRange(LocalDate(2026, 3, 1), LocalDate(2026, 3, 10))
+
+        viewModel.setCustomRange(LocalDate(2026, 5, 5), LocalDate(2026, 5, 20))
+
+        assertEquals(
+            DateRange(LocalDate(2026, 5, 5), LocalDate(2026, 5, 20)),
+            viewModel.uiState.value.filter.customRange,
+        )
     }
 
     @Test

@@ -60,6 +60,9 @@ import app.velor.feature.transactions.resources.tx_category
 import app.velor.feature.transactions.resources.tx_category_error
 import app.velor.feature.transactions.resources.tx_category_new
 import app.velor.feature.transactions.resources.tx_installment_count
+import app.velor.core.designsystem.component.statement.DayOfMonthPicker
+import app.velor.feature.transactions.resources.tx_series_day
+import app.velor.feature.transactions.resources.tx_series_day_question
 import app.velor.feature.transactions.resources.tx_installment_option_spoken
 import app.velor.feature.transactions.resources.tx_installment_option_spoken_plain
 import app.velor.feature.transactions.resources.tx_installment_option_total
@@ -173,6 +176,16 @@ internal fun Overlays(
             onDismiss = dismiss,
         ) {
             InstallmentOptions(uiState = uiState, onExecuteIntent = onExecuteIntent)
+        }
+        EntryPicker.Day -> AdaptiveSheet(
+            title = stringResource(Res.string.tx_series_day),
+            onDismiss = dismiss,
+        ) {
+            DayOfMonthPicker(
+                question = stringResource(Res.string.tx_series_day_question),
+                selectedDay = form.dayOfMonth,
+                onSelect = { onExecuteIntent(TransactionEditIntent.SelectDayOfMonth(it)) },
+            )
         }
         null -> if (uiState.optionsOpen && !uiState.datePickerVisible && uiState.canRepeat) {
             EntryOptionsSheet(uiState = uiState, onExecuteIntent = onExecuteIntent)

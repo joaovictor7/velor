@@ -20,15 +20,13 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.text.input.KeyboardType
 import app.velor.core.designsystem.component.divider.Divider
-import app.velor.core.designsystem.component.field.Field
 import app.velor.core.designsystem.component.field.FieldError
+import app.velor.core.designsystem.component.field.SelectField
 import app.velor.core.designsystem.component.list.SwitchRow
 import app.velor.core.designsystem.component.segmented.SegmentedControl
 import app.velor.core.designsystem.component.segmented.SegmentedOption
@@ -39,9 +37,6 @@ import app.velor.core.designsystem.component.installment.InstallmentRangeMarks
 import app.velor.core.designsystem.component.flow.color
 import app.velor.core.designsystem.component.text.Text
 import app.velor.core.designsystem.component.text.enums.TextVariant
-import app.velor.core.designsystem.component.textfield.TextField
-import app.velor.core.designsystem.component.textfield.rememberSyncedTextFieldState
-import app.velor.core.designsystem.component.textfield.digitsLimit
 import app.velor.core.designsystem.theme.VelorTheme
 import app.velor.core.designsystem.util.formatMoney
 import app.velor.core.designsystem.resources.money_hidden
@@ -90,9 +85,9 @@ import app.velor.feature.transactions.resources.tx_installment_becomes_first
 import app.velor.feature.transactions.resources.tx_monthly_info_from_this
 import app.velor.feature.transactions.resources.tx_series_monthly_marks_spoken
 import app.velor.feature.transactions.resources.tx_series_day
-import app.velor.feature.transactions.resources.tx_series_day_error
-import app.velor.feature.transactions.resources.tx_series_day_hint
 import app.velor.feature.transactions.resources.tx_series_day_short
+import app.velor.feature.transactions.resources.tx_series_day_value
+import app.velor.core.designsystem.resources.ic_calendar
 import app.velor.feature.transactions.resources.tx_settled_expense
 import app.velor.feature.transactions.resources.tx_settled_first_expense
 import app.velor.feature.transactions.resources.tx_settled_first_income
@@ -117,7 +112,6 @@ import app.velor.core.designsystem.util.monthAndYearInText
 private val installmentStepperWidth = VelorTheme.sizing.controlSm * 2 + VelorTheme.sizing.controlMd
 private const val MONTHLY_MARK_FROM = 4
 private const val MONTHLY_MARKS = 12
-private const val DAY_MAX_DIGITS = 2
 private const val STACKED_REPEAT_COLUMNS = 2
 private const val MONTHS_PER_YEAR = 12
 private const val MONTH_SHORTEST_DAYS = 28
@@ -130,34 +124,24 @@ internal fun InstallmentPlan.largerPartsCount(): Int = parts.count { it != parts
 
 @Composable
 internal fun DayField(
+    modifier: Modifier,
     uiState: TransactionEditUiState,
-    requester: BringIntoViewRequester,
     onExecuteIntent: (Intent<TransactionEditIntentReceiver>) -> Unit,
 ) {
-    val form = uiState.form
-    val dayState = rememberSyncedTextFieldState(form.dayOfMonth) {
-        onExecuteIntent(TransactionEditIntent.SetDayOfMonth(it))
-    }
-    Field(
+    val day = uiState.form.dayOfMonth
+    val focusManager = LocalFocusManager.current
+    SelectField(
+        modifier = modifier,
         label = stringResource(Res.string.tx_series_day),
-        error = if (uiState.dayError) stringResource(Res.string.tx_series_day_error) else null,
-    ) { fieldModifier ->
-        TextField(
-            modifier = fieldModifier.fillMaxWidth().bringIntoViewRequester(requester),
-            state = dayState,
-            placeholderText = stringResource(Res.string.tx_series_day_hint),
-            isError = uiState.dayError,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-            inputTransformation = digitsLimit(DAY_MAX_DIGITS),
-        )
-    }
-    if ((form.dayOfMonthValue ?: 0) > MONTH_SHORTEST_DAYS) {
-        Text(
-            text = stringResource(Res.string.tx_series_day_short),
-            variant = TextVariant.BodySmall,
-            color = VelorTheme.colors.muted,
-        )
-    }
+        value = stringResource(Res.string.tx_series_day_value, day),
+        spokenValue = day.toString(),
+        icon = DesignSystemRes.drawable.ic_calendar,
+        enabled = !uiState.saving,
+        onClick = {
+            focusManager.clearFocus()
+            onExecuteIntent(TransactionEditIntent.SetPicker(EntryPicker.Day))
+        },
+    )
 }
 
 @Composable

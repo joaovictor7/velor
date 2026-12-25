@@ -1,5 +1,6 @@
 package app.velor.feature.transactions.presentation.ui.edit
 
+import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.layout.Arrangement
@@ -85,10 +86,8 @@ internal fun AccountsAndDate(
     }
     val counterError = if (uiState.counterError) stringResource(Res.string.tx_counter_error) else null
     BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-        val fontScale = LocalDensity.current.fontScale
-        val pairMinWidth = (pairFieldChrome + pairFieldText * fontScale.coerceAtLeast(1f)) * (1 + DATE_FIELD_WEIGHT) +
-            VelorTheme.spacing.xs
-        val stacked = fontScale >= STACK_FONT_SCALE || maxWidth < pairMinWidth
+        val largeFont = LocalDensity.current.fontScale >= STACK_FONT_SCALE
+        val stacked = dateFieldStacked()
         val date: @Composable (Modifier) -> Unit = { modifier ->
             StepperField(
                 modifier = modifier,
@@ -145,8 +144,13 @@ internal fun AccountsAndDate(
                         onClick = { onExecuteIntent(TransactionEditIntent.SetPicker(EntryPicker.Account)) },
                     )
                 }
-                if (uiState.series?.thisOnly == false) {
-                    account(Modifier.fillMaxWidth())
+                if (uiState.offersDayOfMonth) {
+                    FieldPair(
+                        stacked = largeFont,
+                        first = account,
+                        second = { DayField(modifier = it, uiState = uiState, onExecuteIntent = onExecuteIntent) },
+                        secondWeight = 1f,
+                    )
                 } else {
                     FieldPair(stacked = stacked, first = account, second = date)
                 }
@@ -164,10 +168,19 @@ internal fun AccountsAndDate(
 }
 
 @Composable
-private fun FieldPair(
+internal fun BoxWithConstraintsScope.dateFieldStacked(): Boolean {
+    val fontScale = LocalDensity.current.fontScale
+    val pairMinWidth = (pairFieldChrome + pairFieldText * fontScale.coerceAtLeast(1f)) * (1 + DATE_FIELD_WEIGHT) +
+        VelorTheme.spacing.xs
+    return fontScale >= STACK_FONT_SCALE || maxWidth < pairMinWidth
+}
+
+@Composable
+internal fun FieldPair(
     stacked: Boolean,
     first: @Composable (Modifier) -> Unit,
     second: @Composable (Modifier) -> Unit,
+    secondWeight: Float = DATE_FIELD_WEIGHT,
 ) {
     if (stacked) {
         Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs)) {
@@ -177,7 +190,7 @@ private fun FieldPair(
     } else {
         Row(horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs)) {
             first(Modifier.weight(1f))
-            second(Modifier.weight(DATE_FIELD_WEIGHT))
+            second(Modifier.weight(secondWeight))
         }
     }
 }

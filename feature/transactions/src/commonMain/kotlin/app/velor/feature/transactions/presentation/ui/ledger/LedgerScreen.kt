@@ -14,16 +14,18 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -31,6 +33,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import app.velor.core.designsystem.component.button.Button
 import app.velor.core.designsystem.component.button.IconButton
 import app.velor.core.designsystem.component.button.enums.IconButtonStyle
@@ -47,32 +50,42 @@ import app.velor.core.designsystem.component.ledger.LedgerEntryTableRow
 import app.velor.core.designsystem.component.ledger.LedgerTable
 import app.velor.core.designsystem.component.ledger.LedgerTableDayHeader
 import app.velor.core.designsystem.component.ledger.OverduePaymentDialog
-import app.velor.core.designsystem.component.ledger.enums.LedgerTableLevel
 import app.velor.core.designsystem.component.ledger.TodayPill
+import app.velor.core.designsystem.component.ledger.enums.LedgerTableLevel
 import app.velor.core.designsystem.component.money.MoneyText
 import app.velor.core.designsystem.component.money.enums.MoneyType
 import app.velor.core.designsystem.component.scaffold.ContentContainer
 import app.velor.core.designsystem.component.sheet.AdaptiveSheet
+import app.velor.core.designsystem.component.skeleton.AmountPairSkeleton
+import app.velor.core.designsystem.component.skeleton.DayHeaderSkeleton
 import app.velor.core.designsystem.component.skeleton.LedgerRowSkeleton
 import app.velor.core.designsystem.component.skeleton.Skeleton
+import app.velor.core.designsystem.component.skeleton.SkeletonBox
 import app.velor.core.designsystem.component.swipe.SwipeBetween
 import app.velor.core.designsystem.component.text.Text
 import app.velor.core.designsystem.component.text.enums.TextVariant
 import app.velor.core.designsystem.component.textfield.SearchField
 import app.velor.core.designsystem.component.textfield.rememberSyncedTextFieldState
-import app.velor.core.designsystem.resources.ic_search
 import app.velor.core.designsystem.composition.LocalWindowWidthClass
+import app.velor.core.designsystem.resources.Res as DesignSystemRes
+import app.velor.core.designsystem.resources.ic_clock
+import app.velor.core.designsystem.resources.ic_flow_expense
+import app.velor.core.designsystem.resources.ic_flow_income
+import app.velor.core.designsystem.resources.ic_search
 import app.velor.core.designsystem.theme.VelorTheme
-import app.velor.core.designsystem.window.WindowWidthClass
 import app.velor.core.designsystem.util.fullMonthName
+import app.velor.core.designsystem.util.monthInSentence
 import app.velor.core.designsystem.util.monthYearLabel
 import app.velor.core.designsystem.util.shortMonthLabel
+import app.velor.core.designsystem.window.WindowWidthClass
 import app.velor.core.domain.finance.rule.StatementFilter
 import app.velor.core.domain.finance.usecase.OverduePayment
 import app.velor.core.router.enums.RootTabSlot
 import app.velor.core.router.model.NavigationModel
 import app.velor.core.router.navstack.LocalTabReselections
 import app.velor.core.ui.interfaces.Intent
+import app.velor.core.ui.resources.Res as UiRes
+import app.velor.core.ui.resources.try_again
 import app.velor.core.ui.util.UiEventsObserver
 import app.velor.feature.transactions.presentation.ui.ledger.viewmodel.EmptyReason
 import app.velor.feature.transactions.presentation.ui.ledger.viewmodel.LedgerIntent
@@ -84,8 +97,6 @@ import app.velor.feature.transactions.presentation.ui.ledger.viewmodel.LedgerUiS
 import app.velor.feature.transactions.presentation.ui.ledger.viewmodel.ScrollTarget
 import app.velor.feature.transactions.resources.Res
 import app.velor.feature.transactions.resources.ledger_all_months
-import app.velor.feature.transactions.resources.ledger_month_description
-import app.velor.feature.transactions.resources.ledger_pick_month
 import app.velor.feature.transactions.resources.ledger_balance
 import app.velor.feature.transactions.resources.ledger_empty_expense
 import app.velor.feature.transactions.resources.ledger_empty_income
@@ -101,6 +112,8 @@ import app.velor.feature.transactions.resources.ledger_filter_income
 import app.velor.feature.transactions.resources.ledger_filter_to_resolve
 import app.velor.feature.transactions.resources.ledger_forecast
 import app.velor.feature.transactions.resources.ledger_group_title
+import app.velor.feature.transactions.resources.ledger_month_description
+import app.velor.feature.transactions.resources.ledger_pick_month
 import app.velor.feature.transactions.resources.ledger_result
 import app.velor.feature.transactions.resources.ledger_search
 import app.velor.feature.transactions.resources.ledger_search_close
@@ -117,16 +130,11 @@ import kotlinx.datetime.plus
 import kotlinx.datetime.yearMonth
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
-import app.velor.core.designsystem.resources.ic_clock
-import app.velor.core.designsystem.resources.ic_flow_expense
-import app.velor.core.designsystem.resources.ic_flow_income
-import app.velor.core.ui.resources.try_again
-import app.velor.core.designsystem.util.monthInSentence
-import app.velor.core.designsystem.resources.Res as DesignSystemRes
-import app.velor.core.ui.resources.Res as UiRes
 
 private val sectionSpacing = VelorTheme.spacing.lg
-private const val SKELETON_ROWS = 6
+private val skeletonMonthWidth = 124.dp
+private val skeletonDayRows = listOf(1, 2, 1, 2)
+private val skeletonChipWidths = listOf(52.dp, 100.dp, 94.dp, 82.dp)
 private val tableMinHeight = VelorTheme.sizing.maxHeightList
 private const val LEADING_ITEMS = 1
 
@@ -171,6 +179,14 @@ internal fun LedgerScreen(
                             currentYear = uiState.today?.year,
                         )
                     }
+                } else if (uiState.status == LedgerStatus.Loading) {
+                    {
+                        SkeletonBox(
+                            width = skeletonMonthWidth,
+                            height = VelorTheme.sizing.controlSm,
+                            shape = RoundedCornerShape(VelorTheme.radius.medium),
+                        )
+                    }
                 } else {
                     null
                 },
@@ -205,11 +221,7 @@ internal fun LedgerScreen(
             )
         }
         when (uiState.status) {
-            LedgerStatus.Loading -> Skeleton(
-                loading = true,
-                placeholder = { Column { repeat(SKELETON_ROWS) { LedgerRowSkeleton(index = it) } } },
-                content = {},
-            )
+            LedgerStatus.Loading -> LedgerSkeleton()
             LedgerStatus.Error -> EmptyState(
                 title = stringResource(Res.string.ledger_error_title),
                 text = stringResource(Res.string.ledger_error_text),
@@ -252,6 +264,34 @@ internal fun LedgerScreen(
             onDismiss = { onExecuteIntent(LedgerIntent.DismissOverduePayment) },
         )
     }
+}
+
+@Composable
+private fun LedgerSkeleton() {
+    Skeleton(
+        loading = true,
+        placeholder = {
+            Column {
+                Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.sm)) {
+                    AmountPairSkeleton()
+                    Row(horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs)) {
+                        skeletonChipWidths.forEach { width ->
+                            SkeletonBox(width = width, height = VelorTheme.sizing.controlSm, shape = CircleShape)
+                        }
+                    }
+                }
+                Column(verticalArrangement = Arrangement.spacedBy(sectionSpacing)) {
+                    skeletonDayRows.forEachIndexed { day, rows ->
+                        Column {
+                            DayHeaderSkeleton(index = day)
+                            repeat(rows) { LedgerRowSkeleton(index = day * 2 + it, divider = it < rows - 1) }
+                        }
+                    }
+                }
+            }
+        },
+        content = {},
+    )
 }
 
 @Composable
@@ -644,5 +684,13 @@ private fun Preview() {
                 ),
             ),
         )
+    }
+}
+
+@Composable
+@PreviewLightDark
+private fun LoadingPreview() {
+    VelorTheme {
+        LedgerScreen(uiState = LedgerUiState(month = YearMonth(2026, 12)))
     }
 }

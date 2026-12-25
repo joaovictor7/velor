@@ -3,22 +3,24 @@ package app.velor.feature.home.presentation.ui.home
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -28,12 +30,13 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.unit.dp
 import app.velor.core.designsystem.component.account.AccountRow
+import app.velor.core.designsystem.component.badge.AttentionDotBox
 import app.velor.core.designsystem.component.badge.CountBadge
 import app.velor.core.designsystem.component.badge.DueDayBadge
 import app.velor.core.designsystem.component.badge.enums.DueUrgency
 import app.velor.core.designsystem.component.button.Button
-import app.velor.core.designsystem.component.badge.AttentionDotBox
 import app.velor.core.designsystem.component.button.IconButton
 import app.velor.core.designsystem.component.button.enums.ButtonVariant
 import app.velor.core.designsystem.component.button.enums.IconButtonStyle
@@ -51,15 +54,26 @@ import app.velor.core.designsystem.component.scaffold.ContentContainer
 import app.velor.core.designsystem.component.sheet.AdaptiveSheet
 import app.velor.core.designsystem.component.skeleton.BalanceHeroSkeleton
 import app.velor.core.designsystem.component.skeleton.LedgerRowSkeleton
+import app.velor.core.designsystem.component.skeleton.SectionHeaderSkeleton
 import app.velor.core.designsystem.component.skeleton.Skeleton
+import app.velor.core.designsystem.component.skeleton.SkeletonBox
+import app.velor.core.designsystem.component.skeleton.SkeletonSquare
 import app.velor.core.designsystem.component.text.Text
 import app.velor.core.designsystem.component.text.enums.TextVariant
 import app.velor.core.designsystem.composition.LocalPrivacy
 import app.velor.core.designsystem.composition.LocalWindowWidthClass
+import app.velor.core.designsystem.resources.Res as DesignSystemRes
+import app.velor.core.designsystem.resources.hero_free_per_day
+import app.velor.core.designsystem.resources.ic_chevron_right
+import app.velor.core.designsystem.resources.ic_config_filled
+import app.velor.core.designsystem.resources.ic_visibility
+import app.velor.core.designsystem.resources.ic_visibility_off
 import app.velor.core.designsystem.theme.VelorTheme
 import app.velor.core.designsystem.util.currencySymbol
+import app.velor.core.designsystem.util.dayMonthText
 import app.velor.core.designsystem.util.formatMoney
 import app.velor.core.designsystem.util.fullMonthName
+import app.velor.core.designsystem.util.monthInSentence
 import app.velor.core.designsystem.util.shortMonthName
 import app.velor.core.designsystem.window.WindowWidthClass
 import app.velor.core.domain.finance.usecase.OverduePayment
@@ -68,6 +82,10 @@ import app.velor.core.router.model.NavigationModel
 import app.velor.core.router.navstack.LocalTabReselections
 import app.velor.core.router.navstack.LocalTabSelector
 import app.velor.core.ui.interfaces.Intent
+import app.velor.core.ui.resources.Res as UiRes
+import app.velor.core.ui.resources.settings
+import app.velor.core.ui.resources.settings_attention
+import app.velor.core.ui.resources.try_again
 import app.velor.core.ui.util.UiEventsObserver
 import app.velor.feature.home.presentation.ui.home.viewmodel.DueKind
 import app.velor.feature.home.presentation.ui.home.viewmodel.HomeIntent
@@ -87,9 +105,9 @@ import app.velor.feature.home.resources.home_due_today
 import app.velor.feature.home.resources.home_error_text
 import app.velor.feature.home.resources.home_error_title
 import app.velor.feature.home.resources.home_free_hint
+import app.velor.feature.home.resources.home_hide_values
 import app.velor.feature.home.resources.home_leftover_negative
 import app.velor.feature.home.resources.home_leftover_positive
-import app.velor.feature.home.resources.home_hide_values
 import app.velor.feature.home.resources.home_no_accounts_action
 import app.velor.feature.home.resources.home_no_accounts_text
 import app.velor.feature.home.resources.home_no_accounts_title
@@ -122,20 +140,12 @@ import kotlinx.datetime.yearMonth
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
-import app.velor.core.designsystem.resources.hero_free_per_day
-import app.velor.core.designsystem.resources.ic_chevron_right
-import app.velor.core.designsystem.resources.ic_config_filled
-import app.velor.core.designsystem.resources.ic_visibility
-import app.velor.core.designsystem.resources.ic_visibility_off
-import app.velor.core.ui.resources.settings
-import app.velor.core.ui.resources.settings_attention
-import app.velor.core.ui.resources.try_again
-import app.velor.core.designsystem.util.dayMonthText
-import app.velor.core.designsystem.util.monthInSentence
-import app.velor.core.designsystem.resources.Res as DesignSystemRes
-import app.velor.core.ui.resources.Res as UiRes
 
 private const val SKELETON_ROWS = 3
+private val skeletonTopTitleLine = 14.dp
+private val skeletonTopValueLine = 20.dp
+private val skeletonTopTitleWidth = 124.dp
+private val skeletonTopValueWidth = 168.dp
 
 @Composable
 internal fun HomeScreen(
@@ -564,12 +574,36 @@ private fun HomeSkeleton() {
             Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.lg)) {
                 BalanceHeroSkeleton()
                 Column {
+                    SectionHeaderSkeleton(withAction = true)
                     repeat(SKELETON_ROWS) { LedgerRowSkeleton(index = it) }
                 }
+                TopCategorySkeleton()
             }
         },
         content = {},
     )
+}
+
+@Composable
+private fun TopCategorySkeleton() {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .border(VelorTheme.stroke.hairline, VelorTheme.colors.line, RoundedCornerShape(VelorTheme.radius.large))
+            .padding(horizontal = VelorTheme.spacing.md, vertical = VelorTheme.spacing.sm),
+        horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.sm),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        SkeletonSquare(size = VelorTheme.sizing.controlSm, cornerRadius = VelorTheme.radius.medium)
+        Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xxs)) {
+            Box(modifier = Modifier.height(skeletonTopTitleLine), contentAlignment = Alignment.CenterStart) {
+                SkeletonBox(width = skeletonTopTitleWidth, height = VelorTheme.spacing.sm)
+            }
+            Box(modifier = Modifier.height(skeletonTopValueLine), contentAlignment = Alignment.CenterStart) {
+                SkeletonBox(width = skeletonTopValueWidth, height = VelorTheme.spacing.md)
+            }
+        }
+    }
 }
 
 @Composable

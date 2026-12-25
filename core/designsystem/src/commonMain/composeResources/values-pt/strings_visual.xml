@@ -51,7 +51,9 @@
     <string name="statement_closing_next_statement">Do dia em diante, na próxima</string>
     <string name="statement_closing_note">É uma previsão, só para compras parceladas. Em mês curto, vale o último dia.</string>
     <string name="statement_closing_clear">Sem fatura</string>
-    <string name="statement_closing_day_description">Dia %1$d</string>
+    <string name="day_of_month_description">Dia %1$d</string>
+    <string name="day_of_month_note">Em mês curto, vale o último dia.</string>
+    <string name="date_range">%1$s – %2$s</string>
     <string name="free_breakdown_pending_income">Falta receber</string>
     <string name="free_breakdown_pending_expense">Falta pagar</string>
     <string name="free_breakdown_today">hoje</string>

@@ -211,9 +211,9 @@
     <string name="tx_error_nothing_pending">Não restam lançamentos pendentes para alterar.</string>
     <string name="detail_stop_repeating">Parar de repetir</string>
     <string name="tx_series_day">Dia do mês</string>
-    <string name="tx_series_day_hint">1 a 31</string>
+    <string name="tx_series_day_value">Dia %1$d</string>
+    <string name="tx_series_day_question">Em que dia caem esta e as próximas?</string>
     <string name="tx_series_day_short">Meses mais curtos usam o último dia.</string>
-    <string name="tx_series_day_error">Informe um dia de 1 a 31.</string>
     <string name="tx_message_series_saved">Lançamentos salvos</string>
     <string name="tx_message_series_deleted">Lançamentos excluídos</string>
     <string name="tx_message_series_stopped">Repetição encerrada</string>

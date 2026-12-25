@@ -98,6 +98,8 @@ internal class TransactionEditViewModel(
         TransactionEditUiState(
             isNew = !editing,
             editingId = key.transactionId,
+            typeKnownOnOpen = !editing && key.duplicateOfId == null,
+            form = EntryForm(type = key.kind.toTransactionType()),
             quick = QuickEntryState(
                 enabled = quickEnabled,
                 seeded = setOfNotNull(
@@ -225,11 +227,11 @@ internal class TransactionEditViewModel(
         }
     }
 
-    override fun setDayOfMonth(value: String) {
-        val digits = value.filter { it.isDigit() }.take(DAY_OF_MONTH_MAX_DIGITS)
-        if (digits == _uiState.value.form.dayOfMonth) return
-        updateForm { it.copy(dayOfMonth = digits) }
-        _uiState.update { it.copy(dayError = false, saveFailed = false) }
+    override fun selectDayOfMonth(day: Int) {
+        val state = _uiState.value
+        if (!state.offersDayOfMonth || state.saving) return
+        updateForm { it.copy(dayOfMonth = day) }
+        _uiState.update { it.copy(picker = null, saveFailed = false) }
     }
 
     override fun setSettled(value: Boolean) {
@@ -462,11 +464,6 @@ internal class TransactionEditViewModel(
         if (draft == null) return
         val seriesEdit = state.series
         val adjustment = form.toAdjustmentEdit(formId).takeIf { state.isAdjustment }
-        val day = form.dayOfMonthValue
-        if (seriesEdit?.thisOnly == false && day !in 1..FinanceLimits.MAX_DAY_OF_MONTH) {
-            _uiState.update { it.copy(dayError = true).focusing(EntryField.Day) }
-            return
-        }
         if (series && state.installmentError != null) {
             _uiState.update { it.focusing(EntryField.Installments) }
             return
@@ -755,7 +752,6 @@ internal class TransactionEditViewModel(
 
     private fun TransactionEditUiState.focusing(field: EntryField) = copy(
         errorFocus = nextFocus(field),
-        keypadVisible = keypadVisible && !field.hiddenWithKeypad,
         optionsOpen = optionsOpen || field.inOptions,
     )
 
@@ -766,7 +762,6 @@ internal class TransactionEditViewModel(
         counterError = false,
         counterAmountError = false,
         saveIssue = null,
-        dayError = false,
         saveFailed = false,
         errorFocus = null,
     )
@@ -776,7 +771,6 @@ internal class TransactionEditViewModel(
         FinanceError.MissingCategory, FinanceError.CategoryNotFound ->
             copy(categoryError = true, errorFocus = nextFocus(EntryField.Category))
         FinanceError.AccountNotFound -> copy(accountError = true, errorFocus = nextFocus(EntryField.Account))
-        FinanceError.InvalidDayOfMonth -> copy(dayError = true).focusing(EntryField.Day)
         FinanceError.MonthlyStartTooOld -> focusing(EntryField.Repeat)
         FinanceError.MissingCounterAccount, FinanceError.SameAccount ->
             copy(counterError = true, errorFocus = nextFocus(EntryField.Counter))
@@ -808,4 +802,3 @@ internal class TransactionEditViewModel(
     }
 }
 
-private const val DAY_OF_MONTH_MAX_DIGITS = 2

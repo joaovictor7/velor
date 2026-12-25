@@ -5,11 +5,13 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.unit.dp
 import app.velor.core.designsystem.component.badge.StatusBadge
 import app.velor.core.designsystem.component.badge.UnsentNote
 import app.velor.core.designsystem.component.button.Button
@@ -32,8 +34,10 @@ import app.velor.core.designsystem.component.category.CategoryBadge
 import app.velor.core.designsystem.component.sheet.AdaptiveSheet
 import app.velor.core.designsystem.component.sigla.Sigla
 import app.velor.core.designsystem.component.sigla.enums.SiglaSize
-import app.velor.core.designsystem.component.skeleton.LedgerRowSkeleton
+import app.velor.core.designsystem.component.skeleton.InfoRowSkeleton
 import app.velor.core.designsystem.component.skeleton.Skeleton
+import app.velor.core.designsystem.component.skeleton.SkeletonBox
+import app.velor.core.designsystem.component.skeleton.SkeletonSquare
 import app.velor.core.designsystem.component.text.Text
 import app.velor.core.designsystem.component.text.enums.TextVariant
 import app.velor.core.designsystem.composition.LocalPrivacy
@@ -112,6 +116,11 @@ import app.velor.core.designsystem.util.dayMonthYearText
 import app.velor.core.designsystem.resources.Res as DesignSystemRes
 import app.velor.core.ui.resources.Res as UiRes
 
+private const val SKELETON_ROWS = 3
+private const val SKELETON_ACTIONS = 3
+private val amountWidth = 200.dp
+private val statusWidth = 84.dp
+
 @Composable
 internal fun TransactionDetailScreen(
     uiState: TransactionDetailUiState,
@@ -135,14 +144,22 @@ internal fun TransactionDetailScreen(
     AdaptiveSheet(
         title = entry?.displayTitle() ?: stringResource(Res.string.detail_title),
         subtitle = entry?.categoryName,
-        leading = entry?.let { { EntryMark(it) } },
+        leading = when {
+            entry != null -> {
+                { EntryMark(entry) }
+            }
+            uiState.status == DetailStatus.Loading -> {
+                { SkeletonSquare(size = VelorTheme.sizing.controlSm, cornerRadius = VelorTheme.radius.medium) }
+            }
+            else -> null
+        },
         onDismiss = { if (!uiState.busy) onBack() },
         dismissEnabled = !uiState.busy,
     ) {
         when (uiState.status) {
             DetailStatus.Loading -> Skeleton(
                 loading = true,
-                placeholder = { Column { repeat(2) { LedgerRowSkeleton(index = it) } } },
+                placeholder = { DetailSkeleton() },
                 content = {},
             )
             DetailStatus.NotFound -> EmptyState(title = stringResource(Res.string.detail_not_found))
@@ -208,6 +225,37 @@ internal fun TransactionDetailScreen(
             onToday = { onExecuteIntent(TransactionDetailIntent.ConfirmOverduePayment(OverduePayment.TODAY)) },
             onDismiss = { onExecuteIntent(TransactionDetailIntent.DismissOverduePayment) },
         )
+    }
+}
+
+@Composable
+private fun DetailSkeleton() {
+    val buttonShape = RoundedCornerShape(VelorTheme.radius.large)
+    Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.md)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            SkeletonBox(width = amountWidth, height = VelorTheme.spacing.xl)
+            SkeletonBox(width = statusWidth, height = VelorTheme.spacing.lg)
+        }
+        Column {
+            Divider()
+            repeat(SKELETON_ROWS) { InfoRowSkeleton(index = it) }
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs)) {
+            SkeletonBox(height = VelorTheme.sizing.controlMd, shape = buttonShape)
+            Row(horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs)) {
+                repeat(SKELETON_ACTIONS) {
+                    SkeletonBox(
+                        modifier = Modifier.weight(1f),
+                        height = VelorTheme.sizing.controlMd,
+                        shape = buttonShape,
+                    )
+                }
+            }
+        }
     }
 }
 
@@ -523,5 +571,13 @@ private fun Preview() {
                 ),
             ),
         )
+    }
+}
+
+@Composable
+@PreviewLightDark
+private fun LoadingPreview() {
+    VelorTheme {
+        TransactionDetailScreen(uiState = TransactionDetailUiState())
     }
 }

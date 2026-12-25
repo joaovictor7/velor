@@ -32,7 +32,7 @@ import kotlinx.datetime.LocalDate
 
 internal enum class EntryStatus { Loading, Ready, NoAccounts, NotFound, NotEditable, Failed }
 
-internal enum class EntryPicker { Category, Account, From, To, Installments }
+internal enum class EntryPicker { Category, Account, From, To, Installments, Day }
 
 private const val CATEGORY_TILE_LIMIT = 8
 private const val CATEGORY_LEAD_FROM = 4
@@ -49,7 +49,7 @@ internal enum class SaveIssue {
     Mismatch, UnexpectedCounterAmount, FutureSettlement, NothingPending, AmountTooLarge
 }
 
-internal enum class EntryField(val hiddenWithKeypad: Boolean = false, val inOptions: Boolean = false) {
+internal enum class EntryField(val inOptions: Boolean = false) {
     Amount,
     Category,
     Account,
@@ -57,7 +57,6 @@ internal enum class EntryField(val hiddenWithKeypad: Boolean = false, val inOpti
     CounterAmount,
     Installments(inOptions = true),
     Repeat(inOptions = true),
-    Day(hiddenWithKeypad = true),
     Generic,
 }
 
@@ -113,6 +112,7 @@ internal data class CategoryOption(
 internal data class TransactionEditUiState(
     val status: EntryStatus = EntryStatus.Loading,
     val isNew: Boolean = true,
+    val typeKnownOnOpen: Boolean = false,
     val form: EntryForm = EntryForm(),
     val initialForm: EntryForm = EntryForm(),
     val today: LocalDate? = null,
@@ -131,7 +131,6 @@ internal data class TransactionEditUiState(
     val currencyNotice: String? = null,
     val currencyNoticeFrom: String? = null,
     val saveIssue: SaveIssue? = null,
-    val dayError: Boolean = false,
     val series: SeriesEditInfo? = null,
     val statementMoves: Int = 0,
     val statementChoice: Boolean? = null,
@@ -420,6 +419,8 @@ internal data class TransactionEditUiState(
                 series.thisOnly && payment != null && (payable || payment != OccurrencePayment.PENDING)
             else -> installmentStart?.offersSettledChoice ?: canSettle
         }
+
+    val offersDayOfMonth get() = series?.thisOnly == false
 
     val canStepToPreviousDay: Boolean
         get() {

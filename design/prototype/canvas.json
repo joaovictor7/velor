@@ -1001,6 +1001,87 @@
       "title": "Lançar · escolher o tipo",
       "is_interactive": true,
       "page": "web"
+    },
+    "EditarProximas.dc.html": {
+      "x": 5640,
+      "y": 4656,
+      "w": 390,
+      "h": 844,
+      "title": "Editar · esta e as próximas",
+      "is_interactive": true,
+      "page": "celular"
+    },
+    "EditarDia.dc.html": {
+      "x": 6110,
+      "y": 4656,
+      "w": 390,
+      "h": 844,
+      "title": "Editar · escolher o dia do mês",
+      "is_interactive": true,
+      "page": "celular"
+    },
+    "CarregandoLancar.dc.html": {
+      "x": 6580,
+      "y": 4656,
+      "w": 390,
+      "h": 844,
+      "title": "Lançar · carregando",
+      "is_interactive": true,
+      "page": "celular"
+    },
+    "CarregandoDetalhe.dc.html": {
+      "x": 4700,
+      "y": 3492,
+      "w": 390,
+      "h": 844,
+      "title": "Detalhe do lançamento · carregando",
+      "is_interactive": true,
+      "page": "celular"
+    },
+    "CarregandoFluxo.dc.html": {
+      "x": 1880,
+      "y": 5820,
+      "w": 390,
+      "h": 844,
+      "title": "Fluxo · carregando",
+      "is_interactive": true,
+      "page": "celular"
+    },
+    "CarregandoCategoria.dc.html": {
+      "x": 2350,
+      "y": 5820,
+      "w": 390,
+      "h": 844,
+      "title": "Detalhe da categoria · carregando",
+      "is_interactive": true,
+      "page": "celular"
+    },
+    "CarregandoContas.dc.html": {
+      "x": 4230,
+      "y": 6984,
+      "w": 390,
+      "h": 844,
+      "title": "Contas · carregando",
+      "is_interactive": true,
+      "page": "celular"
+    },
+    "CarregandoConta.dc.html": {
+      "x": 4700,
+      "y": 6984,
+      "w": 390,
+      "h": 844,
+      "title": "Detalhe da conta · carregando",
+      "is_interactive": true,
+      "page": "celular"
+    },
+    "CarregandoCategorias.dc.html": {
+      "x": 3290,
+      "y": 8148,
+      "w": 390,
+      "h": 844,
+      "title": "Categorias · carregando",
+      "is_interactive": true,
+      "page": "celular"
     }
   },
   "order": [
@@ -1028,6 +1109,7 @@
     "PagarVencido.dc.html",
     "ExtratoDeslizar.dc.html",
     "ExtratoNovembro.dc.html",
+    "CarregandoDetalhe.dc.html",
     "LancamentoRapido.dc.html",
     "LancamentoTexto.dc.html",
     "CategoriaSeletor.dc.html",
@@ -1040,9 +1122,13 @@
     "AnalisesFiltros.dc.html",
     "CategoriaDetalhe.dc.html",
     "CarregandoAnalises.dc.html",
+    "CarregandoFluxo.dc.html",
+    "CarregandoCategoria.dc.html",
     "Contas.dc.html",
     "ContasMoedas.dc.html",
     "ContasArquivadas.dc.html",
+    "CarregandoContas.dc.html",
+    "CarregandoConta.dc.html",
     "ContaDetalhe.dc.html",
     "ContaEditar.dc.html",
     "ContaEditarFim.dc.html",
@@ -1052,6 +1138,7 @@
     "Ajustes.dc.html",
     "MoedaPrincipal.dc.html",
     "Categorias.dc.html",
+    "CarregandoCategorias.dc.html",
     "CategoriaNova.dc.html",
     "Exportar.dc.html",
     "Importar.dc.html",
@@ -1112,7 +1199,10 @@
     "LancamentoOpcoes.dc.html",
     "LancamentoRepete.dc.html",
     "LancamentoRepetido.dc.html",
-    "LancamentoTipo.dc.html"
+    "LancamentoTipo.dc.html",
+    "EditarProximas.dc.html",
+    "EditarDia.dc.html",
+    "CarregandoLancar.dc.html"
   ],
   "notes": {
     "celular-1": {

@@ -51,7 +51,9 @@
     <string name="statement_closing_next_statement">From that day on, the next one</string>
     <string name="statement_closing_note">It is an estimate, only for installment purchases. In a short month, the last day applies.</string>
     <string name="statement_closing_clear">No statement</string>
-    <string name="statement_closing_day_description">Day %1$d</string>
+    <string name="day_of_month_description">Day %1$d</string>
+    <string name="day_of_month_note">In a short month, the last day applies.</string>
+    <string name="date_range">%1$s – %2$s</string>
     <string name="free_breakdown_pending_income">Still to receive</string>
     <string name="free_breakdown_pending_expense">Still to pay</string>
     <string name="free_breakdown_today">today</string>

@@ -46,13 +46,11 @@ internal data class EntryForm(
     val repeat: EntryRepeat = EntryRepeat.None,
     val installmentCount: String = DEFAULT_INSTALLMENT_COUNT,
     val installmentMode: InstallmentAmountMode = InstallmentAmountMode.Total,
-    val dayOfMonth: String = "",
+    val dayOfMonth: Int = 1,
     val emptiedOriginCurrency: String? = null,
     val emptiedCounterCurrency: String? = null,
 ) {
     val installmentCountValue get() = installmentCount.toIntOrNull()
-
-    val dayOfMonthValue get() = dayOfMonth.toIntOrNull()
 
     val categoryId
         get() = when (type) {
@@ -147,7 +145,7 @@ internal fun EntryForm.toOccurrenceEdit(initial: EntryForm, scope: SeriesEditSco
             amount.magnitudeCents != initial.amount.magnitudeCents ||
                 (!onlyThis && initial.amount.prefilled && !amount.prefilled)
         },
-        dayOfMonth = dayOfMonthValue.takeIf { !onlyThis && dayOfMonth != initial.dayOfMonth },
+        dayOfMonth = dayOfMonth.takeIf { !onlyThis && it != initial.dayOfMonth },
         date = date.takeIf { onlyThis && it != initial.date },
         settled = settled.takeIf { onlyThis && settledTouched },
     )

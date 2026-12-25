@@ -12,12 +12,14 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.unit.dp
 import app.velor.core.designsystem.component.account.BalanceAdjustCard
 import app.velor.core.designsystem.component.account.label
 import app.velor.core.designsystem.component.amount.AmountDisplay
@@ -26,6 +28,9 @@ import app.velor.core.designsystem.component.badge.UnsentNote
 import app.velor.core.designsystem.component.delta.DeltaLabel
 import app.velor.core.designsystem.component.keypad.Keypad
 import app.velor.core.designsystem.component.ledger.OverduePaymentDialog
+import app.velor.core.designsystem.component.skeleton.AmountPairSkeleton
+import app.velor.core.designsystem.component.skeleton.DetailHeaderSkeleton
+import app.velor.core.designsystem.component.skeleton.SkeletonBox
 import app.velor.core.domain.finance.model.AmountKey
 import app.velor.core.designsystem.component.button.ActionTileItem
 import app.velor.core.designsystem.component.button.ActionTileRow
@@ -101,6 +106,11 @@ import app.velor.core.designsystem.util.monthInSentence
 import app.velor.core.designsystem.resources.Res as DesignSystemRes
 import app.velor.core.ui.resources.Res as UiRes
 
+private const val ACTION_COUNT = 3
+private const val SKELETON_ROWS = 3
+private val actionHeight = 64.dp
+private val monthTitleWidth = 148.dp
+
 @Composable
 internal fun AccountDetailScreen(
     uiState: AccountDetailUiState,
@@ -153,7 +163,7 @@ internal fun AccountDetailScreen(
             when (uiState.status) {
                 DetailStatus.Loading -> Skeleton(
                     loading = true,
-                    placeholder = { Column { repeat(2) { LedgerRowSkeleton(index = it) } } },
+                    placeholder = { AccountDetailSkeleton() },
                     content = {},
                 )
                 DetailStatus.NotFound -> EmptyState(title = stringResource(Res.string.account_not_found))
@@ -319,6 +329,31 @@ private fun DetailContent(
     }
 }
 
+@Composable
+private fun AccountDetailSkeleton() {
+    Column {
+        Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.lg)) {
+            DetailHeaderSkeleton()
+            AmountPairSkeleton(startNote = true)
+            Row(horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs)) {
+                repeat(ACTION_COUNT) {
+                    SkeletonBox(
+                        modifier = Modifier.weight(1f),
+                        height = actionHeight,
+                        shape = RoundedCornerShape(VelorTheme.radius.large),
+                    )
+                }
+            }
+        }
+        SkeletonBox(
+            modifier = Modifier.padding(top = VelorTheme.spacing.lg, bottom = VelorTheme.spacing.xs),
+            width = monthTitleWidth,
+            height = VelorTheme.spacing.sm,
+        )
+        repeat(SKELETON_ROWS) { LedgerRowSkeleton(index = it) }
+    }
+}
+
 private fun LazyListScope.monthEntries(
     uiState: AccountDetailUiState,
     onExecuteIntent: (Intent<AccountDetailIntentReceiver>) -> Unit,
@@ -447,5 +482,13 @@ private fun Preview() {
                 ),
             ),
         )
+    }
+}
+
+@Composable
+@PreviewLightDark
+private fun LoadingPreview() {
+    VelorTheme {
+        AccountDetailScreen(uiState = AccountDetailUiState())
     }
 }

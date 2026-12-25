@@ -1,5 +1,10 @@
 package app.velor.feature.transactions.presentation.ui.edit
 
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.unit.dp
+import app.velor.core.designsystem.component.skeleton.CategoryTileRowSkeleton
+import app.velor.core.designsystem.component.skeleton.SkeletonBox
 import app.velor.feature.transactions.resources.tx_series_title_yearly
 import app.velor.core.domain.finance.model.SeriesKind
 import androidx.compose.foundation.relocation.BringIntoViewRequester
@@ -47,7 +52,6 @@ import app.velor.core.designsystem.component.segmented.SegmentedControl
 import app.velor.core.designsystem.component.flow.color
 import app.velor.core.designsystem.component.flow.icon
 import app.velor.core.designsystem.component.segmented.SegmentedOption
-import app.velor.core.designsystem.component.skeleton.LedgerRowSkeleton
 import app.velor.core.designsystem.component.skeleton.Skeleton
 import app.velor.core.designsystem.component.text.Text
 import app.velor.core.designsystem.component.text.enums.TextVariant
@@ -128,6 +132,9 @@ import app.velor.core.designsystem.component.header.FormHeader
 private val iconsMinWidth = VelorTheme.sizing.maxWidthForm / 4 * 3
 internal const val ICON_FONT_SCALE_LIMIT = 1.3f
 internal const val TIMES_SIGN = "\u00D7"
+private const val KEYPAD_ROWS = 4
+private const val KEYPAD_COLUMNS = 3
+private val amountSkeletonWidth = 208.dp
 private val entryTypes = listOf(TransactionType.EXPENSE, TransactionType.INCOME, TransactionType.TRANSFER)
 
 @Composable
@@ -245,7 +252,12 @@ internal fun TransactionEditScreen(
                         when (uiState.status) {
                             EntryStatus.Loading -> Skeleton(
                                 loading = true,
-                                placeholder = { Column { repeat(3) { LedgerRowSkeleton(index = it) } } },
+                                placeholder = {
+                                    EntrySkeleton(
+                                        transfer = uiState.typeKnownOnOpen &&
+                                            uiState.form.type == TransactionType.TRANSFER,
+                                    )
+                                },
                                 content = {},
                             )
                             EntryStatus.Ready -> EntryBody(
@@ -282,6 +294,9 @@ internal fun TransactionEditScreen(
                         }
                         if (ready && compactHeight) saveButton()
                     }
+                }
+                if (uiState.status == EntryStatus.Loading && !compactHeight) {
+                    EntryBottomSkeleton(keypad = uiState.typeKnownOnOpen)
                 }
                 if (ready && !compactHeight && !typingQuick) {
                     Column(modifier = Modifier.keepOpenOnTouch(showKeypad)) {
@@ -347,9 +362,21 @@ private fun EntryHeader(
                 modifier = Modifier.fillMaxWidth(),
                 options = options,
                 selectedIndex = entryTypes.indexOf(uiState.form.type),
-                enabled = !uiState.saving,
+                enabled = ready && !uiState.saving,
                 onSelect = { onExecuteIntent(TransactionEditIntent.SetType(entryTypes[it])) },
             )
+        }
+    }
+    val loading = uiState.status == EntryStatus.Loading
+    val typeRow: @Composable (Modifier) -> Unit = { modifier ->
+        if (loading && !uiState.typeKnownOnOpen) {
+            SkeletonBox(
+                modifier = modifier,
+                height = VelorTheme.sizing.controlMd,
+                shape = RoundedCornerShape(VelorTheme.radius.large),
+            )
+        } else {
+            types(modifier)
         }
     }
     val series = uiState.series
@@ -374,13 +401,66 @@ private fun EntryHeader(
             horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.sm),
         ) {
             close()
-            if (compact && ready) {
-                types(Modifier.weight(1f))
+            if (compact && (ready || loading)) {
+                typeRow(Modifier.weight(1f))
             } else {
                 Text(text = uiState.headerTitle(), variant = TextVariant.Title)
             }
         }
-        if (!compact && ready) types(Modifier.fillMaxWidth())
+        if (!compact && (ready || loading)) typeRow(Modifier.fillMaxWidth())
+    }
+}
+
+@Composable
+private fun EntrySkeleton(transfer: Boolean) {
+    val fieldShape = RoundedCornerShape(VelorTheme.radius.large)
+    val field: @Composable (Modifier) -> Unit = { modifier ->
+        SkeletonBox(modifier = modifier, height = VelorTheme.sizing.controlMd, shape = fieldShape)
+    }
+    val amountHeight = with(LocalDensity.current) { VelorTheme.typography.amountLarge.lineHeight.toDp() }
+    Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.md)) {
+        Box(modifier = Modifier.fillMaxWidth().height(amountHeight), contentAlignment = Alignment.Center) {
+            SkeletonBox(width = amountSkeletonWidth, height = VelorTheme.spacing.xl)
+        }
+        if (!transfer) CategoryTileRowSkeleton()
+        BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+            FieldPair(stacked = dateFieldStacked(), first = field, second = field)
+        }
+        field(Modifier)
+        Row(horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs)) {
+            field(Modifier.weight(1f))
+            field(Modifier.weight(1f))
+        }
+    }
+}
+
+@Composable
+private fun EntryBottomSkeleton(keypad: Boolean) {
+    val shape = RoundedCornerShape(VelorTheme.radius.large)
+    Column {
+        if (keypad) {
+            Column(
+                modifier = Modifier.padding(top = VelorTheme.spacing.sm),
+                verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs),
+            ) {
+                repeat(KEYPAD_ROWS) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs)) {
+                        repeat(KEYPAD_COLUMNS) {
+                            SkeletonBox(
+                                modifier = Modifier.weight(1f),
+                                height = VelorTheme.sizing.controlMd,
+                                shape = shape,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        SkeletonBox(
+            modifier = Modifier.padding(vertical = VelorTheme.spacing.sm),
+            height = VelorTheme.sizing.controlMd,
+            shape = shape,
+        )
     }
 }
 
@@ -456,13 +536,6 @@ private fun EntryBody(
         }
         EntryOptionsRow(uiState = uiState, onExecuteIntent = onExecuteIntent)
         if (!keypad) {
-            if (uiState.series?.thisOnly == false) {
-                DayField(
-                    uiState = uiState,
-                    requester = errorScroll.getValue(EntryField.Day),
-                    onExecuteIntent = onExecuteIntent,
-                )
-            }
             SeriesSummary(uiState = uiState)
         }
         if (uiState.installmentsCountingAsPaid > 0) {
@@ -566,5 +639,13 @@ private fun Preview() {
                 keypadVisible = false,
             ),
         )
+    }
+}
+
+@Composable
+@PreviewLightDark
+private fun LoadingPreview() {
+    VelorTheme {
+        TransactionEditScreen(uiState = TransactionEditUiState(typeKnownOnOpen = true))
     }
 }
