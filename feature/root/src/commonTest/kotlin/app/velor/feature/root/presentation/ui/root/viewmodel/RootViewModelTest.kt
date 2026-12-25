@@ -52,6 +52,7 @@ class RootViewModelTest : BaseTest() {
     private class FakeStorage(initial: FinanceStorageState) : FinanceStorage {
         override val state = MutableStateFlow(initial)
         override val generation = MutableStateFlow(0L)
+        override val keepsDataOnDevice = true
         var retries = 0
         var recoveries = 0
         var recoverResult = true

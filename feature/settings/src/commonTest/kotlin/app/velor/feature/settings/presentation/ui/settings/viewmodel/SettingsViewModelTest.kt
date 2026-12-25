@@ -84,6 +84,7 @@ class SettingsViewModelTest : BaseTest() {
         syncStatus: Flow<SyncStatusUi>? = null,
         runSync: (suspend () -> SyncOutcome)? = null,
         online: Boolean = true,
+        dataOnDevice: Boolean = true,
     ) = SettingsViewModel(
         analyticSender = analyticSender,
         appPreferencesRepository = preferences,
@@ -108,10 +109,16 @@ class SettingsViewModelTest : BaseTest() {
         syncStatus = syncStatus,
         runSync = runSync,
         isOnline = { online },
+        dataOnDevice = dataOnDevice,
     )
 
     private fun pending(count: Int = 2, phase: SyncPhase = SyncPhase.Pending) =
         MutableStateFlow(SyncStatusUi(phase, failure = null, sendable = count, lastSync = null, attention = false))
+
+    @Test
+    fun `GIVEN data kept only in memory WHEN created THEN the state says it is not on the device`() {
+        assertFalse(viewModel(dataOnDevice = false).uiState.value.dataOnDevice)
+    }
 
     @Test
     fun `GIVEN stored preferences WHEN created THEN the state shows them and the version`() {

@@ -40,11 +40,14 @@ internal class ProfileViewModel(
     private val messenger: Messenger<ProfileMessage>,
     exportAvailable: Boolean,
     private val asyncTaskUtils: AsyncTaskUtils,
+    dataOnDevice: Boolean = true,
 ) : BaseViewModel(), UiState<ProfileUiState>, UiEvent<ProfileUiEvent>, ProfileIntentReceiver {
 
     override val intentReceiver = this
 
-    private val _uiState = MutableStateFlow(ProfileUiState(exportAvailable = exportAvailable))
+    private val _uiState = MutableStateFlow(
+        ProfileUiState(exportAvailable = exportAvailable, dataOnDevice = dataOnDevice),
+    )
     override val uiState = _uiState.asStateFlow()
 
     private val _uiEvent = MutableSharedFlow<ProfileUiEvent>()

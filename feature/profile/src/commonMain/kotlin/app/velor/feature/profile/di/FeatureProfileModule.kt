@@ -1,6 +1,7 @@
 package app.velor.feature.profile.di
 
 import app.velor.core.designsystem.component.toast.ToastCenterMessenger
+import app.velor.core.domain.finance.repository.FinanceStorage
 import app.velor.core.domain.finance.repository.FinanceStorageAvailability
 import app.velor.core.router.interfaces.NavGraph
 import app.velor.core.router.interfaces.SettingsEntryProvider
@@ -27,6 +28,7 @@ val featureProfileModule = module {
             messenger = ToastCenterMessenger(get()),
             exportAvailable = get<FinanceStorageAvailability>().isAvailable(),
             asyncTaskUtils = AsyncTaskUtils(get(), ProfileScreenAnalytic),
+            dataOnDevice = get<FinanceStorage>().keepsDataOnDevice,
         )
     }
 }

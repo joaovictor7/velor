@@ -45,6 +45,7 @@ import app.velor.feature.profile.resources.profile_delete_dialog_confirm
 import app.velor.feature.profile.resources.profile_delete_dialog_title
 import app.velor.feature.profile.resources.profile_delete_export
 import app.velor.feature.profile.resources.profile_delete_text
+import app.velor.feature.profile.resources.profile_delete_text_web
 import app.velor.feature.profile.resources.profile_email_note
 import app.velor.feature.profile.resources.profile_error_current_password
 import app.velor.feature.profile.resources.profile_error_delete_unconfirmed
@@ -210,7 +211,7 @@ private fun DeleteSheet(uiState: ProfileUiState, onExecuteIntent: Dispatch, onDi
     val submit = { if (canSubmit) onExecuteIntent(ProfileIntent.SubmitDelete(password.text.toString())) }
     SubmitAwareSheet(uiState, stringResource(Res.string.profile_delete_account), onDismiss) {
         Text(
-            text = stringResource(Res.string.profile_delete_text),
+            text = deleteText(uiState.dataOnDevice),
             variant = TextVariant.Body,
             color = VelorTheme.colors.muted,
         )
@@ -238,7 +239,7 @@ private fun DeleteSheet(uiState: ProfileUiState, onExecuteIntent: Dispatch, onDi
     if (uiState.deleteConfirmVisible) {
         ConfirmDialog(
             title = stringResource(Res.string.profile_delete_dialog_title),
-            text = stringResource(Res.string.profile_delete_text),
+            text = deleteText(uiState.dataOnDevice),
             confirmLabel = stringResource(Res.string.profile_delete_dialog_confirm),
             dismissLabel = stringResource(UiRes.string.cancel),
             destructive = true,
@@ -247,6 +248,11 @@ private fun DeleteSheet(uiState: ProfileUiState, onExecuteIntent: Dispatch, onDi
         )
     }
 }
+
+@Composable
+private fun deleteText(dataOnDevice: Boolean) = stringResource(
+    if (dataOnDevice) Res.string.profile_delete_text else Res.string.profile_delete_text_web,
+)
 
 @Composable
 private fun SubmitAwareSheet(

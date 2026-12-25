@@ -50,6 +50,9 @@ import org.koin.core.module.dsl.factoryOf
 import org.koin.core.module.dsl.singleOf
 import org.koin.core.qualifier.named
 import org.koin.dsl.module
+import kotlin.time.Duration
+
+internal expect val platformSyncDebounce: Duration
 
 internal val coreDataFinanceModule = module {
     factoryOf(::SeedDefaultCategoriesUseCase)
@@ -136,6 +139,7 @@ internal val coreDataFinanceModule = module {
             sync = { syncNow() },
             reporter = get(),
             scope = CoroutineScope(SupervisorJob() + get<DispatcherProvider>().default),
+            debounce = platformSyncDebounce,
         )
     }
     single<SyncTrigger> { get<SyncTriggers>() }

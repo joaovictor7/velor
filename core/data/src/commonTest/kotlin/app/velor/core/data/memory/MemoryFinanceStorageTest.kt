@@ -60,6 +60,16 @@ class MemoryFinanceStorageLifecycleTest {
     )
 
     @Test
+    fun theDataIsNotKeptOnTheDevice() = runTest {
+        val storage = MemoryFinanceStorage(
+            FakeStorageAuthRepository("user"),
+            dispatchers(UnconfinedTestDispatcher(testScheduler)),
+        )
+
+        assertFalse(storage.keepsDataOnDevice)
+    }
+
+    @Test
     fun erasingTheCurrentUserDropsEverythingAndRefusesCalls() = runTest {
         val storage = MemoryFinanceStorage(
             FakeStorageAuthRepository("user"),

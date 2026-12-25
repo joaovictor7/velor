@@ -18,6 +18,7 @@ import app.velor.core.data.repository.SyncLocalStoreImpl
 import app.velor.core.data.repository.TransactionSeriesRepositoryImpl
 import app.velor.core.data.sync.SYNC_WORKER_KEY
 import app.velor.core.data.sync.SyncBackgroundWorker
+import app.velor.core.data.sync.SyncTriggers
 import app.velor.core.database.VelorDatabase
 import app.velor.core.domain.finance.repository.CategoryRepository
 import app.velor.core.domain.finance.repository.FinanceDataRepository
@@ -35,8 +36,11 @@ import org.koin.core.module.dsl.singleOf
 import org.koin.core.qualifier.named
 import org.koin.dsl.bind
 import org.koin.dsl.module
+import kotlin.time.Duration
 
 internal expect fun platformTaskScheduler(): BackgroundTaskScheduler
+
+internal actual val platformSyncDebounce: Duration = SyncTriggers.DEBOUNCE
 
 internal val coreDataMobileModule = module {
     includes(coreDataFinanceModule)

@@ -21,6 +21,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 
 class SyncViewModelTest : BaseTest() {
 
@@ -33,13 +34,19 @@ class SyncViewModelTest : BaseTest() {
     private fun ui(phase: SyncPhase, sendable: Int = 0) =
         SyncStatusUi(phase, failure = null, sendable = sendable, lastSync = null, attention = false)
 
-    private fun viewModel() = SyncViewModel(
+    private fun viewModel(dataOnDevice: Boolean = true) = SyncViewModel(
         analyticSender = analyticSender,
         runSync = { runs++; outcome },
         status = status,
         messenger = messenger,
         asyncTaskUtils = AsyncTaskUtils(analyticSender, SyncScreenAnalytic),
+        dataOnDevice = dataOnDevice,
     )
+
+    @Test
+    fun `the state says when the data is not kept on the device`() {
+        assertFalse(viewModel(dataOnDevice = false).uiState.value.dataOnDevice)
+    }
 
     @Test
     fun `the state follows the status`() {

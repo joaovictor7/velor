@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 internal class FakeFinanceStorage : FinanceStorage {
     override val state = MutableStateFlow<FinanceStorageState>(FinanceStorageState.Ready)
     override val generation: MutableStateFlow<Long> = MutableStateFlow(1L)
+    override val keepsDataOnDevice = true
 
     override suspend fun retry() = Unit
 

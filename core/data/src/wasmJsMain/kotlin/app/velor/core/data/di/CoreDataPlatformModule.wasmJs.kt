@@ -4,6 +4,7 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import app.velor.core.common.provider.FirebaseAvailability
 import app.velor.core.common.provider.NetworkProvider
+import app.velor.core.common.application.ApplicationRunner
 import app.velor.core.data.background.BackgroundScheduler
 import app.velor.core.data.background.UnsupportedBackgroundScheduler
 import app.velor.core.data.datastore.APP_PREFERENCES_QUALIFIER
@@ -19,6 +20,7 @@ import app.velor.core.data.memory.MemorySyncLocalStore
 import app.velor.core.data.memory.MemoryTransactionSeriesRepository
 import app.velor.core.data.provider.NetworkProviderImpl
 import app.velor.core.data.repository.WebUserDataEraser
+import app.velor.core.data.sync.BrowserSyncApplicationRunner
 import app.velor.core.domain.finance.repository.CategoryRepository
 import app.velor.core.domain.finance.repository.FinanceDataRepository
 import app.velor.core.domain.finance.repository.FinanceStorage
@@ -34,6 +36,10 @@ import org.koin.core.module.dsl.singleOf
 import org.koin.core.qualifier.named
 import org.koin.dsl.bind
 import org.koin.dsl.module
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
+
+internal actual val platformSyncDebounce: Duration = 2.seconds
 
 internal actual val coreDataPlatformModule: Module = module {
     includes(coreDataFinanceModule)
@@ -56,4 +62,7 @@ internal actual val coreDataPlatformModule: Module = module {
     }
 
     singleOf(::UnsupportedBackgroundScheduler) bind BackgroundScheduler::class
+    single<ApplicationRunner>(named("core_data_browser_sync")) {
+        BrowserSyncApplicationRunner(get(), get(), get(), get())
+    }
 }

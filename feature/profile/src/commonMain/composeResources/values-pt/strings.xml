@@ -27,6 +27,7 @@
     <string name="profile_send_link">Enviar link</string>
     <string name="profile_reset_text">Enviaremos um link para criar uma nova senha para:</string>
     <string name="profile_delete_text">Apaga para sempre a sua conta e todos os seus dados neste aparelho. Não dá para desfazer.</string>
+    <string name="profile_delete_text_web">Apaga para sempre a sua conta e todos os seus dados. Não dá para desfazer.</string>
     <string name="profile_delete_export">Exportar dados antes</string>
     <string name="profile_delete_dialog_title">Excluir sua conta?</string>
     <string name="profile_delete_dialog_confirm">Excluir</string>

@@ -110,7 +110,11 @@ class ProfileViewModelTest : BaseTest() {
         }
     }
 
-    private fun viewModel(user: AuthUser = passwordUser, exportAvailable: Boolean = true): ProfileViewModel {
+    private fun viewModel(
+        user: AuthUser = passwordUser,
+        exportAvailable: Boolean = true,
+        dataOnDevice: Boolean = true,
+    ): ProfileViewModel {
         auth.authState.value = AuthState.SignedIn(user)
         val analytic = mock<AnalyticSender>(MockMode.autoUnit)
         return ProfileViewModel(
@@ -123,6 +127,7 @@ class ProfileViewModelTest : BaseTest() {
             messenger = messenger,
             exportAvailable = exportAvailable,
             asyncTaskUtils = AsyncTaskUtils(analytic, ProfileScreenAnalytic),
+            dataOnDevice = dataOnDevice,
         )
     }
 
@@ -136,6 +141,11 @@ class ProfileViewModelTest : BaseTest() {
         assertEquals("ana@email.com", state.email)
         assertTrue(state.hasPassword)
         assertEquals("novo@email.com", state.pendingEmail)
+    }
+
+    @Test
+    fun `GIVEN data kept only in memory WHEN created THEN the state says it is not on the device`() {
+        assertFalse(viewModel(dataOnDevice = false).uiState.value.dataOnDevice)
     }
 
     @Test

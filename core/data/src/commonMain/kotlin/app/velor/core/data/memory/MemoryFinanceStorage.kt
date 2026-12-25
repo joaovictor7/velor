@@ -37,6 +37,8 @@ internal class MemoryFinanceStorage(
 
     override val state: StateFlow<FinanceStorageState> = mutableState.asStateFlow()
 
+    override val keepsDataOnDevice = false
+
     override val generation: StateFlow<Long> = mutableGeneration.asStateFlow()
 
     init {

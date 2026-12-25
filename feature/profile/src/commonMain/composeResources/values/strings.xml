@@ -27,6 +27,7 @@
     <string name="profile_send_link">Send link</string>
     <string name="profile_reset_text">We will send a link to create a new password to:</string>
     <string name="profile_delete_text">This permanently deletes your account and all your data on this device. It cannot be undone.</string>
+    <string name="profile_delete_text_web">This permanently deletes your account and all your data. It cannot be undone.</string>
     <string name="profile_delete_export">Export data first</string>
     <string name="profile_delete_dialog_title">Delete your account?</string>
     <string name="profile_delete_dialog_confirm">Delete</string>

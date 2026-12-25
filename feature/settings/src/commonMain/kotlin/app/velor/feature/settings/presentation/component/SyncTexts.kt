@@ -8,8 +8,10 @@ import app.velor.feature.settings.presentation.model.LastSync
 import app.velor.feature.settings.presentation.model.SyncStatusUi
 import app.velor.feature.settings.resources.Res
 import app.velor.feature.settings.resources.sync_email_text
+import app.velor.feature.settings.resources.sync_email_text_web
 import app.velor.feature.settings.resources.sync_email_title
 import app.velor.feature.settings.resources.sync_error_invalid_items
+import app.velor.feature.settings.resources.sync_error_invalid_items_web
 import app.velor.feature.settings.resources.sync_error_rate_limited
 import app.velor.feature.settings.resources.sync_error_server
 import app.velor.feature.settings.resources.sync_error_session
@@ -17,10 +19,12 @@ import app.velor.feature.settings.resources.sync_error_title
 import app.velor.feature.settings.resources.sync_last_other
 import app.velor.feature.settings.resources.sync_last_today
 import app.velor.feature.settings.resources.sync_offline_text
+import app.velor.feature.settings.resources.sync_offline_text_web
 import app.velor.feature.settings.resources.sync_offline_title
 import app.velor.feature.settings.resources.sync_ok_text
 import app.velor.feature.settings.resources.sync_ok_title
 import app.velor.feature.settings.resources.sync_pending_text
+import app.velor.feature.settings.resources.sync_pending_text_web
 import app.velor.feature.settings.resources.sync_pending_title
 import app.velor.feature.settings.resources.sync_row_error
 import app.velor.feature.settings.resources.sync_row_email
@@ -34,6 +38,7 @@ import app.velor.feature.settings.resources.sync_row_update
 import app.velor.feature.settings.resources.sync_running_text
 import app.velor.feature.settings.resources.sync_running_title
 import app.velor.feature.settings.resources.sync_update_text
+import app.velor.feature.settings.resources.sync_update_text_web
 import app.velor.feature.settings.resources.sync_update_title
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
@@ -80,19 +85,30 @@ internal fun syncTitle(status: SyncStatusUi): String = stringResource(
 )
 
 @Composable
-internal fun syncText(status: SyncStatusUi): String = when (status.phase) {
+internal fun syncText(status: SyncStatusUi, dataOnDevice: Boolean): String = when (status.phase) {
     SyncPhase.Synced -> stringResource(Res.string.sync_ok_text)
-    SyncPhase.Pending -> pluralStringResource(Res.plurals.sync_pending_text, status.sendable, status.sendable)
+    SyncPhase.Pending -> pluralStringResource(
+        if (dataOnDevice) Res.plurals.sync_pending_text else Res.plurals.sync_pending_text_web,
+        status.sendable,
+        status.sendable,
+    )
     SyncPhase.Running -> stringResource(Res.string.sync_running_text)
-    SyncPhase.Offline -> stringResource(Res.string.sync_offline_text)
+    SyncPhase.Offline -> stringResource(
+        if (dataOnDevice) Res.string.sync_offline_text else Res.string.sync_offline_text_web,
+    )
     SyncPhase.Failed -> stringResource(
         when (status.failure) {
             SyncFailure.RateLimited -> Res.string.sync_error_rate_limited
             SyncFailure.Session -> Res.string.sync_error_session
-            SyncFailure.InvalidItems -> Res.string.sync_error_invalid_items
+            SyncFailure.InvalidItems ->
+                if (dataOnDevice) Res.string.sync_error_invalid_items else Res.string.sync_error_invalid_items_web
             SyncFailure.Server, null -> Res.string.sync_error_server
         },
     )
-    SyncPhase.EmailNotVerified -> stringResource(Res.string.sync_email_text)
-    SyncPhase.UpdateRequired -> stringResource(Res.string.sync_update_text)
+    SyncPhase.EmailNotVerified -> stringResource(
+        if (dataOnDevice) Res.string.sync_email_text else Res.string.sync_email_text_web,
+    )
+    SyncPhase.UpdateRequired -> stringResource(
+        if (dataOnDevice) Res.string.sync_update_text else Res.string.sync_update_text_web,
+    )
 }

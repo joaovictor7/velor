@@ -29,6 +29,9 @@ class FinanceStorageUnavailableException(val state: FinanceStorageState) :
 interface FinanceStorage {
     val state: StateFlow<FinanceStorageState>
 
+    /** False when the data only lives while the app is open, so it must not be described as saved on the device. */
+    val keepsDataOnDevice: Boolean
+
     /**
      * Grows every time [state] changes, never repeating, so a cache of data read from the database can tell that the
      * database in use is no longer the one it read from (even a switch from one user to another that

@@ -63,6 +63,7 @@ import app.velor.feature.settings.presentation.ui.sync.viewmodel.SyncUiState
 import app.velor.feature.settings.resources.Res
 import app.velor.feature.settings.resources.sync_confirm_email
 import app.velor.feature.settings.resources.sync_footer
+import app.velor.feature.settings.resources.sync_footer_web
 import app.velor.feature.settings.resources.sync_last
 import app.velor.feature.settings.resources.sync_never_value
 import app.velor.feature.settings.resources.sync_nothing
@@ -120,7 +121,7 @@ internal fun SyncScreen(
                 modifier = Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.lg),
             ) {
-                StatusBlock(status)
+                StatusBlock(status, uiState.dataOnDevice)
                 Column {
                     InfoRow(
                         label = stringResource(Res.string.sync_last),
@@ -154,7 +155,9 @@ internal fun SyncScreen(
                 )
                 Text(
                     modifier = Modifier.fillMaxWidth(),
-                    text = stringResource(Res.string.sync_footer),
+                    text = stringResource(
+                            if (uiState.dataOnDevice) Res.string.sync_footer else Res.string.sync_footer_web,
+                        ),
                     variant = TextVariant.Caption,
                     color = VelorTheme.colors.muted,
                     textAlign = TextAlign.Center,
@@ -172,7 +175,7 @@ private fun pendingText(item: PendingItem): String = when (item.kind) {
 }
 
 @Composable
-private fun StatusBlock(status: SyncStatusUi) {
+private fun StatusBlock(status: SyncStatusUi, dataOnDevice: Boolean) {
     val colors = VelorTheme.colors
     val (icon, tint, background) = when (status.phase) {
         SyncPhase.Synced -> Triple(DesignSystemRes.drawable.ic_sync_cloud_done, colors.income, colors.successSoft)
@@ -193,7 +196,7 @@ private fun StatusBlock(status: SyncStatusUi) {
         StatusIcon(icon = icon, tint = tint, background = background, spinning = status.phase == SyncPhase.Running)
         Text(text = syncTitle(status), variant = TextVariant.Title, textAlign = TextAlign.Center)
         Text(
-            text = syncText(status),
+            text = syncText(status, dataOnDevice),
             variant = TextVariant.BodySmall,
             color = colors.muted,
             textAlign = TextAlign.Center,

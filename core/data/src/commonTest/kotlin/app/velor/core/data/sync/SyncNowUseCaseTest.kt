@@ -201,7 +201,7 @@ class SyncNowUseCaseTest {
     }
 
     @Test
-    fun `GIVEN no call yet WHEN calls end THEN the finished generation is the one at the moment of each exit`() =
+    fun `GIVEN no call yet WHEN calls end THEN the finished generation is the one each call started with`() =
         runTest {
             assertNull(device.engine.finishedGeneration.value)
 
@@ -212,6 +212,10 @@ class SyncNowUseCaseTest {
 
             device.online = true
             remote.onPull = { device.generation.value = 2L }
+            device.sync()
+
+            assertEquals(1L, device.engine.finishedGeneration.value)
+
             device.sync()
 
             assertEquals(2L, device.engine.finishedGeneration.value)

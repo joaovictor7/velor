@@ -29,11 +29,12 @@ internal class SyncViewModel(
     status: Flow<SyncStatusUi>,
     private val messenger: Messenger<SyncMessage>,
     private val asyncTaskUtils: AsyncTaskUtils,
+    dataOnDevice: Boolean = true,
 ) : BaseViewModel(), UiState<SyncUiState>, UiEvent<SyncUiEvent>, SyncIntentReceiver {
 
     override val intentReceiver = this
 
-    private val _uiState = MutableStateFlow(SyncUiState())
+    private val _uiState = MutableStateFlow(SyncUiState(dataOnDevice = dataOnDevice))
     override val uiState = _uiState.asStateFlow()
 
     private val _uiEvent = MutableSharedFlow<SyncUiEvent>()

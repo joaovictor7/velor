@@ -149,13 +149,16 @@ class SyncNowUseCase(
     /** True while a run is in progress, whoever started it. */
     val isRunning: StateFlow<Boolean> = _isRunning.asStateFlow()
 
-    /** The [generation] of the database when a call of [invoke] last ended, however it ended; null before that. */
+    /** The [generation] of the database when the last ended call of [invoke] started; null before any call ends. */
     val finishedGeneration: StateFlow<Long?> = _finishedGeneration.asStateFlow()
 
-    suspend operator fun invoke(): SyncOutcome = try {
-        joinOrRun()
-    } finally {
-        _finishedGeneration.update { generation.value }
+    suspend operator fun invoke(): SyncOutcome {
+        val started = generation.value
+        return try {
+            joinOrRun()
+        } finally {
+            _finishedGeneration.update { started }
+        }
     }
 
     private suspend fun joinOrRun(): SyncOutcome {

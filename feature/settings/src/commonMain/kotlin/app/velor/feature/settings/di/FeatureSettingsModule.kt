@@ -3,6 +3,7 @@ package app.velor.feature.settings.di
 import app.velor.core.designsystem.component.toast.ToastCenterMessenger
 import app.velor.core.router.interfaces.NavGraph
 import app.velor.core.ui.util.AsyncTaskUtils
+import app.velor.core.domain.finance.repository.FinanceStorage
 import app.velor.core.domain.finance.repository.FinanceStorageAvailability
 import app.velor.core.domain.finance.usecase.ObserveSyncStatusUseCase
 import app.velor.core.domain.finance.usecase.SyncNowUseCase
@@ -53,6 +54,7 @@ val featureSettingsModule = module {
             status = get<ObserveSyncStatusUseCase>().observeUi(get()),
             messenger = ToastCenterMessenger(get()),
             asyncTaskUtils = AsyncTaskUtils(get(), SyncScreenAnalytic),
+            dataOnDevice = get<FinanceStorage>().keepsDataOnDevice,
         )
     }
     viewModel {
@@ -74,6 +76,7 @@ val featureSettingsModule = module {
             },
             runSync = getOrNull<SyncNowUseCase>()?.let { syncNow -> { syncNow() } },
             isOnline = { get<NetworkProvider>().internetIsConnected },
+            dataOnDevice = get<FinanceStorage>().keepsDataOnDevice,
         )
     }
 }

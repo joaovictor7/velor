@@ -54,6 +54,7 @@ internal class SettingsViewModel(
     syncStatus: Flow<SyncStatusUi>? = null,
     private val runSync: (suspend () -> SyncOutcome)? = null,
     private val isOnline: () -> Boolean = { true },
+    dataOnDevice: Boolean = true,
 ) : BaseViewModel(), UiState<SettingsUiState>, UiEvent<SettingsUiEvent>, SettingsIntentReceiver {
 
     override val intentReceiver = this
@@ -65,6 +66,7 @@ internal class SettingsViewModel(
             showDevServer = bffEndpointRepository.isOverrideAllowed,
             principalCurrencyAvailable = storageAvailability.isAvailable(),
             entries = entryProviders.flatMap { it.entries }.sortedBy { it.order },
+            dataOnDevice = dataOnDevice,
         )
     )
     override val uiState = _uiState.asStateFlow()

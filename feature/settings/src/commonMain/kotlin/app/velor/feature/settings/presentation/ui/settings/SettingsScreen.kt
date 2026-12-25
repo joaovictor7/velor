@@ -72,18 +72,22 @@ import app.velor.feature.settings.resources.settings_principal_currency_sheet_ti
 import app.velor.feature.settings.resources.settings_privacy_title
 import app.velor.feature.settings.resources.settings_sign_out_confirm
 import app.velor.feature.settings.resources.settings_sign_out_text
+import app.velor.feature.settings.resources.settings_sign_out_text_web
 import app.velor.feature.settings.resources.logout_anyway
 import app.velor.feature.settings.resources.logout_pending_email
 import app.velor.feature.settings.resources.logout_pending_offline
 import app.velor.feature.settings.resources.logout_pending_text
+import app.velor.feature.settings.resources.logout_pending_text_web
 import app.velor.feature.settings.resources.logout_pending_title
 import app.velor.feature.settings.resources.logout_sync_and_exit
 import app.velor.feature.settings.resources.settings_sign_out_title
 import app.velor.feature.settings.resources.sync_error_invalid_items
+import app.velor.feature.settings.resources.sync_error_invalid_items_web
 import app.velor.feature.settings.resources.sync_error_rate_limited
 import app.velor.feature.settings.resources.sync_error_server
 import app.velor.feature.settings.resources.sync_error_session
 import app.velor.feature.settings.resources.sync_update_text
+import app.velor.feature.settings.resources.sync_update_text_web
 import app.velor.feature.settings.resources.settings_version
 import app.velor.feature.settings.resources.sync_title
 import app.velor.feature.settings.resources.settings_version_value
@@ -262,13 +266,17 @@ internal fun SettingsScreen(
         ActionsDialog(
             title = stringResource(Res.string.logout_pending_title),
             text = listOfNotNull(
-                pluralStringResource(Res.plurals.logout_pending_text, prompt.pending, prompt.pending),
+                pluralStringResource(
+                    if (uiState.dataOnDevice) Res.plurals.logout_pending_text else Res.plurals.logout_pending_text_web,
+                    prompt.pending,
+                    prompt.pending,
+                ),
                 reason,
             ).joinToString(" "),
             primaryLabel = stringResource(Res.string.logout_sync_and_exit).takeIf { prompt.block == null },
             dangerLabel = stringResource(Res.string.logout_anyway),
             dismissLabel = stringResource(UiRes.string.cancel),
-            error = prompt.error?.let { signOutErrorText(it) },
+            error = prompt.error?.let { signOutErrorText(it, uiState.dataOnDevice) },
             busy = prompt.syncing,
             onPrimary = { onExecuteIntent(SettingsIntent.SyncAndSignOut) },
             onDanger = { onExecuteIntent(SettingsIntent.SignOutAnyway) },
@@ -278,7 +286,13 @@ internal fun SettingsScreen(
     if (uiState.signOutConfirmVisible) {
         ConfirmDialog(
             title = stringResource(Res.string.settings_sign_out_title),
-            text = stringResource(Res.string.settings_sign_out_text),
+            text = stringResource(
+                if (uiState.dataOnDevice) {
+                    Res.string.settings_sign_out_text
+                } else {
+                    Res.string.settings_sign_out_text_web
+                },
+            ),
             confirmLabel = stringResource(Res.string.settings_sign_out_confirm),
             dismissLabel = stringResource(UiRes.string.cancel),
             destructive = true,
@@ -363,12 +377,14 @@ private fun Preview() {
 }
 
 @Composable
-private fun signOutErrorText(error: SignOutError): String = stringResource(
+private fun signOutErrorText(error: SignOutError, dataOnDevice: Boolean): String = stringResource(
     when (error) {
-        SignOutError.UpdateRequired -> Res.string.sync_update_text
+        SignOutError.UpdateRequired ->
+            if (dataOnDevice) Res.string.sync_update_text else Res.string.sync_update_text_web
         SignOutError.RateLimited -> Res.string.sync_error_rate_limited
         SignOutError.Session -> Res.string.sync_error_session
-        SignOutError.InvalidItems -> Res.string.sync_error_invalid_items
+        SignOutError.InvalidItems ->
+            if (dataOnDevice) Res.string.sync_error_invalid_items else Res.string.sync_error_invalid_items_web
         SignOutError.Server -> Res.string.sync_error_server
     },
 )

@@ -9,7 +9,8 @@ import kotlinx.browser.document
 fun main() {
     initKoin { }
     initApp()
-    ComposeViewport(document.body!!) {
+    ComposeViewport(document.body!!, configure = { fontFallbackUrl = null }) {
+        BrowserBackHandler()
         App()
     }
 }
