@@ -34,24 +34,29 @@ import app.velor.core.designsystem.component.account.AccountTypeIcon
 import app.velor.core.designsystem.component.account.label
 import app.velor.core.designsystem.component.button.Button
 import app.velor.core.designsystem.component.button.IconButton
-import app.velor.core.designsystem.component.currency.CurrencyGroupHeader
 import app.velor.core.designsystem.component.card.AmountPair
+import app.velor.core.designsystem.component.currency.CurrencyGroupHeader
 import app.velor.core.designsystem.component.delta.DeltaLabel
 import app.velor.core.designsystem.component.empty.EmptyState
 import app.velor.core.designsystem.component.header.ScreenHeader
 import app.velor.core.designsystem.component.list.CollapsibleSection
 import app.velor.core.designsystem.component.scaffold.ContentContainer
-import app.velor.core.designsystem.component.skeleton.LedgerRowSkeleton
+import app.velor.core.designsystem.component.skeleton.AccountRowSkeleton
+import app.velor.core.designsystem.component.skeleton.AmountPairSkeleton
 import app.velor.core.designsystem.component.skeleton.Skeleton
 import app.velor.core.designsystem.composition.LocalReduceMotion
 import app.velor.core.designsystem.composition.LocalWindowWidthClass
+import app.velor.core.designsystem.resources.Res as DesignSystemRes
 import app.velor.core.designsystem.resources.ic_add
 import app.velor.core.designsystem.resources.ic_archive
 import app.velor.core.designsystem.theme.VelorTheme
+import app.velor.core.designsystem.util.dayMonthText
 import app.velor.core.designsystem.window.WindowWidthClass
 import app.velor.core.domain.finance.model.AccountKind
 import app.velor.core.router.model.NavigationModel
 import app.velor.core.ui.interfaces.Intent
+import app.velor.core.ui.resources.Res as UiRes
+import app.velor.core.ui.resources.try_again
 import app.velor.core.ui.util.UiEventsObserver
 import app.velor.feature.accounts.presentation.mapper.AccountItem
 import app.velor.feature.accounts.presentation.ui.accounts.viewmodel.AccountsIntent
@@ -83,12 +88,8 @@ import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
-import app.velor.core.ui.resources.try_again
-import app.velor.core.designsystem.util.dayMonthText
-import app.velor.core.designsystem.resources.Res as DesignSystemRes
-import app.velor.core.ui.resources.Res as UiRes
 
-private const val SKELETON_ROWS = 4
+private const val SKELETON_ROWS = 6
 private const val MIN_GRID_COLUMNS = 2
 private const val MAX_GRID_COLUMNS = 3
 private const val CARD_MIN_WIDTH_TILES = 3
@@ -151,7 +152,7 @@ internal fun AccountsScreen(
                         )
                     },
                 )
-                uiState.status == AccountsStatus.Loading -> AccountsSkeleton()
+                uiState.status == AccountsStatus.Loading -> AccountsSkeleton(widthClass = widthClass)
                 uiState.isEmpty -> EmptyState(
                     title = stringResource(Res.string.accounts_empty_title),
                     text = stringResource(Res.string.accounts_empty_text),
@@ -327,12 +328,12 @@ private fun AdaptiveAccounts(
 }
 
 @Composable
-private fun AccountGrid(
+private fun <T> AccountGrid(
     modifier: Modifier = Modifier,
-    items: List<AccountItem>,
+    items: List<T>,
     columns: Int,
     rowSpacing: Dp,
-    cell: @Composable (item: AccountItem, modifier: Modifier) -> Unit,
+    cell: @Composable (item: T, modifier: Modifier) -> Unit,
 ) {
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(rowSpacing)) {
         items.chunked(columns).forEach { rowItems ->
@@ -415,12 +416,25 @@ private fun CardGrid(
 }
 
 @Composable
-private fun AccountsSkeleton() {
+private fun AccountsSkeleton(widthClass: WindowWidthClass) {
     Skeleton(
         loading = true,
         placeholder = {
-            Column {
-                repeat(SKELETON_ROWS) { LedgerRowSkeleton(index = it) }
+            Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.md)) {
+                AmountPairSkeleton(endNote = true)
+                AdaptiveAccounts(
+                    widthClass = widthClass,
+                    list = { Column { repeat(SKELETON_ROWS) { AccountRowSkeleton(index = it) } } },
+                    grid = { columns ->
+                        AccountGrid(
+                            items = List(SKELETON_ROWS) { it },
+                            columns = columns,
+                            rowSpacing = VelorTheme.spacing.md,
+                        ) { index, modifier ->
+                            AccountRowSkeleton(modifier = modifier, index = index)
+                        }
+                    },
+                )
             }
         },
         content = {},
@@ -454,5 +468,13 @@ private fun Preview() {
                 archivedExpandedChoice = true,
             ),
         )
+    }
+}
+
+@Composable
+@PreviewLightDark
+private fun LoadingPreview() {
+    VelorTheme {
+        AccountsScreen(uiState = AccountsUiState())
     }
 }
