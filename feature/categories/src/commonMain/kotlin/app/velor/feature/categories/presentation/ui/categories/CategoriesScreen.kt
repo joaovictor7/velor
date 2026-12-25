@@ -25,7 +25,7 @@ import app.velor.core.designsystem.component.scaffold.AppScaffold
 import app.velor.core.designsystem.component.scaffold.ContentContainer
 import app.velor.core.designsystem.component.segmented.SegmentedControl
 import app.velor.core.designsystem.component.category.CategoryBadge
-import app.velor.core.designsystem.component.skeleton.InfoRowSkeleton
+import app.velor.core.designsystem.component.skeleton.CategoryRowSkeleton
 import app.velor.core.designsystem.component.skeleton.Skeleton
 import app.velor.core.designsystem.component.text.Text
 import app.velor.core.designsystem.component.text.enums.TextVariant
@@ -207,7 +207,7 @@ private fun CategoriesSkeleton() {
         loading = true,
         placeholder = {
             Column {
-                repeat(SKELETON_ROWS) { InfoRowSkeleton(index = it, withChevron = true) }
+                repeat(SKELETON_ROWS) { CategoryRowSkeleton(index = it) }
             }
         },
         content = {},

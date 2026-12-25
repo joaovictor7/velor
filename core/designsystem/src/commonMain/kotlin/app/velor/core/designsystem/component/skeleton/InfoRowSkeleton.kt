@@ -15,15 +15,11 @@ import app.velor.core.designsystem.theme.VelorTheme
 
 private val textFractions = listOf(0.46f, 0.32f, 0.54f, 0.4f)
 
-/**
- * The shape of `InfoRow` without its label, and of a one-line `ListRow` with an icon; [withChevron] reserves the
- * arrow at the end. [index] picks one of four text widths.
- */
+/** The shape of `InfoRow` without its label; [index] picks one of four text widths. */
 @Composable
 fun InfoRowSkeleton(
     modifier: Modifier = Modifier,
     index: Int = 0,
-    withChevron: Boolean = false,
 ) {
     Column(modifier = modifier.fillMaxWidth()) {
         Row(
@@ -38,7 +34,6 @@ fun InfoRowSkeleton(
                     widthFraction = textFractions[index.mod(textFractions.size)],
                 )
             }
-            if (withChevron) SkeletonSquare(size = VelorTheme.sizing.iconSm, cornerRadius = VelorTheme.radius.tiny)
         }
         Divider()
     }
@@ -50,8 +45,7 @@ private fun Preview() {
     VelorTheme {
         ShimmerProvider {
             Column(modifier = Modifier.padding(VelorTheme.spacing.md)) {
-                repeat(2) { InfoRowSkeleton(index = it) }
-                InfoRowSkeleton(index = 2, withChevron = true)
+                repeat(3) { InfoRowSkeleton(index = it) }
             }
         }
     }
