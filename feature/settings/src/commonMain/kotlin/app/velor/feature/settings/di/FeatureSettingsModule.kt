@@ -30,19 +30,25 @@ val featureSettingsModule = module {
         DataExchangeSettingsEntries(enabled = get<FinanceStorageAvailability>().isAvailable())
     }
     viewModel {
+        val syncNow = get<SyncNowUseCase>()
         ExportViewModel(
             analyticSender = get(),
             exportData = get(),
             storage = get(),
+            syncStatus = get<ObserveSyncStatusUseCase>().observe(),
+            runSync = { syncNow() },
             asyncTaskUtils = AsyncTaskUtils(get(), ExportDataScreenAnalytic),
         )
     }
     viewModel {
+        val syncNow = get<SyncNowUseCase>()
         ImportViewModel(
             analyticSender = get(),
             prepareImport = get(),
             applyImport = get(),
             storage = get(),
+            syncStatus = get<ObserveSyncStatusUseCase>().observe(),
+            runSync = { syncNow() },
             asyncTaskUtils = AsyncTaskUtils(get(), ImportDataScreenAnalytic),
         )
     }

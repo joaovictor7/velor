@@ -23,6 +23,9 @@ enum class HandOffResult { Done, Cancelled, Failed, Incomplete }
  * Call it from the main thread; every temporary copy it makes is removed by [clearTemporaryFiles] and after use.
  */
 interface FileExchange {
+    /** False where the system has no share sheet for files, so the action is not offered. */
+    val canShare: Boolean get() = true
+
     /** Reads the chosen file, refusing anything above [maxBytes] without reading the rest. */
     suspend fun pick(mimeTypes: List<String>, maxBytes: Int): PickResult
 

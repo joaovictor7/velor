@@ -16,7 +16,7 @@ internal class MemoryFinanceDataRepository(
 
     override suspend fun <R> importData(owner: StorageOwner, decide: (FinanceSnapshot) -> ImportDecision<R>): R? =
         storage.update { data ->
-            if (data.owner() != owner) {
+            if (data.owner() !== owner) {
                 data to null
             } else {
                 val decision = decide(data.toSnapshot())

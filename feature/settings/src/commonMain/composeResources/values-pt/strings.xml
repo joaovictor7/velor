@@ -63,6 +63,21 @@
     <string name="import_confirm">Importar</string>
     <string name="import_reading">Conferindo o arquivo…</string>
     <string name="import_applying">Importando… isso pode levar alguns segundos. Mantenha o app aberto.</string>
+    <string name="import_applying_web">Importando… pode levar alguns segundos. Mantenha a aba aberta.</string>
+    <string name="import_sending_keep_open">Mantenha a aba aberta até terminar.</string>
+    <string name="import_sending_offline">Sem conexão. Não feche a aba: o que falta só existe aqui. O envio continua quando a conexão voltar.</string>
+    <string name="import_sending_failed">Não foi possível enviar agora. Não feche a aba: o que falta só existe aqui.</string>
+    <string name="import_sending_rate_limited">O servidor pediu para esperar um pouco. O envio continua sozinho. Não feche a aba.</string>
+    <string name="import_sending_email">Confirme seu e-mail para os dados irem para a sua conta. Até lá, eles se perdem ao fechar a aba.</string>
+    <string name="import_sending_update">Versão antiga demais para enviar os dados. Recarregue a página e importe o arquivo de novo.</string>
+    <plurals name="import_sending">
+        <item quantity="one">Falta enviar %1$d alteração para a sua conta.</item>
+        <item quantity="other">Faltam enviar %1$d alterações para a sua conta.</item>
+    </plurals>
+    <plurals name="import_done_refused">
+        <item quantity="one">O servidor recusou %1$d alteração. Ela se perde ao fechar a aba.</item>
+        <item quantity="other">O servidor recusou %1$d alterações. Elas se perdem ao fechar a aba.</item>
+    </plurals>
     <string name="import_new">Novos</string>
     <string name="import_updated">Atualizados</string>
     <string name="import_restored">Excluídos que voltam</string>
@@ -90,6 +105,7 @@
     <string name="import_done_button">Concluir</string>
     <string name="import_storage_changed_title">A conta mudou</string>
     <string name="import_storage_changed_text">Os dados deste aparelho não são mais os que você conferiu. Nada foi importado. Escolha o arquivo de novo.</string>
+    <string name="import_storage_changed_text_web">Os dados desta aba não são mais os que você conferiu. Nada foi importado. Escolha o arquivo de novo.</string>
     <string name="issue_location">%1$s, linha %2$d</string>
     <string name="issue_file">Arquivo</string>
     <string name="issue_not_a_zip">Não é um backup do Velor (.zip).</string>

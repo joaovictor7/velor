@@ -4,6 +4,8 @@ import app.velor.core.domain.finance.exchange.ImportIssue
 import app.velor.core.domain.finance.exchange.ImportIssueReason
 import app.velor.core.domain.finance.exchange.ImportPreview
 import app.velor.core.domain.finance.exchange.ImportSummary
+import app.velor.core.domain.finance.sync.SyncFailure
+import app.velor.core.domain.finance.sync.SyncPhase
 
 internal sealed interface ImportStep {
     data object Choose : ImportStep
@@ -24,7 +26,14 @@ internal sealed interface ImportStep {
 
     data class Applying(val fileName: String) : ImportStep
 
-    data class Done(val summary: ImportSummary, val changedSincePreview: Boolean) : ImportStep
+    data class Sending(
+        val fileName: String,
+        val remaining: Int,
+        val phase: SyncPhase,
+        val failure: SyncFailure?,
+    ) : ImportStep
+
+    data class Done(val summary: ImportSummary, val changedSincePreview: Boolean, val refused: Int = 0) : ImportStep
 
     data object StorageChanged : ImportStep
 
@@ -36,6 +45,7 @@ internal sealed interface ImportStep {
 internal data class ImportUiState(
     val step: ImportStep = ImportStep.Choose,
     val pickRequested: Boolean = false,
+    val dataOnDevice: Boolean = true,
 ) {
-    val busy get() = step is ImportStep.Reading || step is ImportStep.Applying
+    val busy get() = step is ImportStep.Reading || step is ImportStep.Applying || step is ImportStep.Sending
 }

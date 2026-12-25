@@ -1,5 +1,7 @@
 package app.velor.core.data.memory
 
+import app.velor.core.domain.finance.exchange.ImportWrites
+import app.velor.core.domain.finance.exchange.ImportDecision
 import app.velor.core.common.provider.DispatcherProvider
 import app.velor.core.domain.finance.model.Category
 import app.velor.core.domain.finance.model.CategoryFlow
@@ -110,6 +112,23 @@ class MemoryFinanceStorageLifecycleTest {
         assertFalse(store.recordFailure(old, Instant.fromEpochMilliseconds(1), "NETWORK"))
         assertNull(store.readState().cursor)
         assertNull(store.readState().lastAttemptAt)
+    }
+
+    @Test
+    fun anImportSurvivesAReloadOfTheSameUserButNotASignOut() = runTest {
+        val auth = FakeStorageAuthRepository("user")
+        val storage = MemoryFinanceStorage(auth, dispatchers(UnconfinedTestDispatcher(testScheduler)))
+        val data = MemoryFinanceDataRepository(storage)
+        val owner = data.readSnapshot().owner
+        val nothing = ImportWrites(at = Instant.fromEpochMilliseconds(1))
+
+        auth.load()
+        auth.use("user")
+        assertEquals(Unit, data.importData(owner) { ImportDecision(nothing, Unit) })
+
+        auth.signOut()
+        auth.use("user")
+        assertNull(data.importData(owner) { ImportDecision(nothing, Unit) })
     }
 
     @Test

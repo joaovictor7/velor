@@ -1,5 +1,6 @@
 package app.velor.feature.settings.presentation.ui.dataexchange
 
+import app.velor.core.domain.finance.sync.SyncPhase
 import app.velor.core.analytic.sender.AnalyticSender
 import app.velor.core.domain.finance.exchange.ExportResult
 import app.velor.core.domain.finance.exchange.ImportIssueReason
@@ -21,6 +22,7 @@ import app.velor.feature.settings.presentation.ui.dataimport.ImportStep
 import app.velor.feature.settings.presentation.ui.dataimport.ImportViewModel
 import dev.mokkery.MockMode
 import dev.mokkery.mock
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -33,6 +35,7 @@ class ImportViewModelTest : BaseTest() {
 
     private val analyticSender = mock<AnalyticSender>(MockMode.autoUnit)
     private val storage = FakeFinanceStorage()
+    private val status = MutableStateFlow(syncStatus())
     private val data = FakeFinanceData(emptySnapshot())
     private val clock = FakeFinanceClock(ExchangeScenario.today, ExchangeScenario.now)
     private val series = FakeTransactionSeriesRepository()
@@ -51,6 +54,8 @@ class ImportViewModelTest : BaseTest() {
             UnconfinedTestDispatcher(),
         ),
         storage = storage,
+        syncStatus = status,
+        runSync = {},
         asyncTaskUtils = AsyncTaskUtils(analyticSender, ImportDataScreenAnalytic),
     )
 
@@ -185,5 +190,30 @@ class ImportViewModelTest : BaseTest() {
         storage.switchUser()
 
         assertEquals(ImportStep.Choose, viewModel.uiState.value.step)
+    }
+
+    @Test
+    fun `GIVEN data only in memory WHEN applying THEN shows what is left until everything is sent`() = runTest {
+        storage.keepsDataOnDevice = false
+        val viewModel = viewModel()
+        viewModel.pick(backup())
+        status.value = syncStatus(sendable = 3, phase = SyncPhase.Offline)
+
+        viewModel.confirm()
+        assertEquals(3, (viewModel.uiState.value.step as ImportStep.Sending).remaining)
+        status.value = syncStatus()
+
+        assertTrue(viewModel.uiState.value.step is ImportStep.Done)
+    }
+
+    @Test
+    fun `GIVEN data only in memory never received WHEN picked THEN nothing is planned`() = runTest {
+        storage.keepsDataOnDevice = false
+        status.value = syncStatus(synced = false)
+        val viewModel = viewModel()
+
+        viewModel.pick(backup())
+
+        assertEquals(ImportStep.Unavailable, viewModel.uiState.value.step)
     }
 }

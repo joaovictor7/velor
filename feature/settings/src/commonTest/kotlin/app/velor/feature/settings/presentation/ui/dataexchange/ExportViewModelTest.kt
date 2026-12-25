@@ -17,6 +17,7 @@ import app.velor.feature.settings.presentation.ui.dataexport.ExportStep
 import app.velor.feature.settings.presentation.ui.dataexport.ExportViewModel
 import dev.mokkery.MockMode
 import dev.mokkery.mock
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -29,6 +30,7 @@ class ExportViewModelTest : BaseTest() {
 
     private val analyticSender = mock<AnalyticSender>(MockMode.autoUnit)
     private val storage = FakeFinanceStorage()
+    private val status = MutableStateFlow(syncStatus())
     private val data = FakeFinanceData(usedSnapshot())
 
     private fun viewModel() = ExportViewModel(
@@ -40,6 +42,8 @@ class ExportViewModelTest : BaseTest() {
             UnconfinedTestDispatcher(),
         ),
         storage = storage,
+        syncStatus = status,
+        runSync = {},
         asyncTaskUtils = AsyncTaskUtils(analyticSender, ExportDataScreenAnalytic),
     )
 

@@ -149,14 +149,16 @@ internal fun ExportScreen(
                                     enabled = !uiState.delivering,
                                     onClick = { onExecuteIntent(ExportIntent.Save) },
                                 )
-                                Button(
-                                    modifier = Modifier.fillMaxWidth()
-                                        .onGloballyPositioned { shareAnchor = it.boundsInWindow() },
-                                    text = stringResource(Res.string.export_share),
-                                    variant = ButtonVariant.Secondary,
-                                    enabled = !uiState.delivering,
-                                    onClick = { onExecuteIntent(ExportIntent.Share) },
-                                )
+                                if (exchange.canShare) {
+                                    Button(
+                                        modifier = Modifier.fillMaxWidth()
+                                            .onGloballyPositioned { shareAnchor = it.boundsInWindow() },
+                                        text = stringResource(Res.string.export_share),
+                                        variant = ButtonVariant.Secondary,
+                                        enabled = !uiState.delivering,
+                                        onClick = { onExecuteIntent(ExportIntent.Share) },
+                                    )
+                                }
                             }
                             else -> Retry(onExecuteIntent)
                         }
