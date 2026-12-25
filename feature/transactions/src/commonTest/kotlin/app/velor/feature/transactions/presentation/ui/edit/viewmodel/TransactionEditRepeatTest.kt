@@ -236,7 +236,7 @@ class TransactionEditRepeatTest : BaseTest() {
 
         assertEquals(EntryRepeat.None, vm.form.repeat)
         assertEquals(DEFAULT_INSTALLMENT_COUNT, vm.form.installmentCount)
-        assertEquals("", vm.form.dayOfMonth)
+        assertEquals(EntryForm().dayOfMonth, vm.form.dayOfMonth)
         assertNull(vm.uiState.value.series)
         assertEquals(9_000L, vm.form.amount.magnitudeCents)
     }

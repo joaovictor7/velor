@@ -211,9 +211,9 @@
     <string name="tx_error_nothing_pending">There are no pending transactions left to change.</string>
     <string name="detail_stop_repeating">Stop repeating</string>
     <string name="tx_series_day">Day of the month</string>
-    <string name="tx_series_day_hint">1 to 31</string>
+    <string name="tx_series_day_value">Day %1$d</string>
+    <string name="tx_series_day_question">On which day do this one and the next fall?</string>
     <string name="tx_series_day_short">Shorter months use their last day.</string>
-    <string name="tx_series_day_error">Enter a day from 1 to 31.</string>
     <string name="tx_message_series_saved">Transactions saved</string>
     <string name="tx_message_series_deleted">Transactions deleted</string>
     <string name="tx_message_series_stopped">Repetition stopped</string>

@@ -46,8 +46,8 @@ internal sealed interface TransactionEditIntent : Intent<TransactionEditIntentRe
         override fun execute(intentReceiver: TransactionEditIntentReceiver) = intentReceiver.setRepeat(repeat)
     }
 
-    data class SetDayOfMonth(private val value: String) : TransactionEditIntent {
-        override fun execute(intentReceiver: TransactionEditIntentReceiver) = intentReceiver.setDayOfMonth(value)
+    data class SelectDayOfMonth(private val day: Int) : TransactionEditIntent {
+        override fun execute(intentReceiver: TransactionEditIntentReceiver) = intentReceiver.selectDayOfMonth(day)
     }
 
     data class SetInstallmentCount(private val value: String) : TransactionEditIntent {

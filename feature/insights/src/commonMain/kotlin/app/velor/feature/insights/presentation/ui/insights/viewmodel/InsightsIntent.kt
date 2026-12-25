@@ -25,12 +25,8 @@ internal sealed interface InsightsIntent : Intent<InsightsIntentReceiver> {
         override fun execute(intentReceiver: InsightsIntentReceiver) = intentReceiver.selectPeriod(period)
     }
 
-    data class SetCustomStart(private val date: LocalDate) : InsightsIntent {
-        override fun execute(intentReceiver: InsightsIntentReceiver) = intentReceiver.setCustomStart(date)
-    }
-
-    data class SetCustomEnd(private val date: LocalDate) : InsightsIntent {
-        override fun execute(intentReceiver: InsightsIntentReceiver) = intentReceiver.setCustomEnd(date)
+    data class SetCustomRange(private val start: LocalDate, private val end: LocalDate) : InsightsIntent {
+        override fun execute(intentReceiver: InsightsIntentReceiver) = intentReceiver.setCustomRange(start, end)
     }
 
     data class ToggleAccount(private val id: String) : InsightsIntent {

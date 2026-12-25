@@ -145,8 +145,13 @@ internal fun AccountsAndDate(
                         onClick = { onExecuteIntent(TransactionEditIntent.SetPicker(EntryPicker.Account)) },
                     )
                 }
-                if (uiState.series?.thisOnly == false) {
-                    account(Modifier.fillMaxWidth())
+                if (uiState.offersDayOfMonth) {
+                    FieldPair(
+                        stacked = stacked,
+                        first = account,
+                        second = { DayField(modifier = it, uiState = uiState, onExecuteIntent = onExecuteIntent) },
+                        secondWeight = 1f,
+                    )
                 } else {
                     FieldPair(stacked = stacked, first = account, second = date)
                 }
@@ -168,6 +173,7 @@ private fun FieldPair(
     stacked: Boolean,
     first: @Composable (Modifier) -> Unit,
     second: @Composable (Modifier) -> Unit,
+    secondWeight: Float = DATE_FIELD_WEIGHT,
 ) {
     if (stacked) {
         Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs)) {
@@ -177,7 +183,7 @@ private fun FieldPair(
     } else {
         Row(horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs)) {
             first(Modifier.weight(1f))
-            second(Modifier.weight(DATE_FIELD_WEIGHT))
+            second(Modifier.weight(secondWeight))
         }
     }
 }

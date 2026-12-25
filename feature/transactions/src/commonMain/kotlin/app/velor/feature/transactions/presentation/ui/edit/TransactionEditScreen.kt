@@ -456,13 +456,6 @@ private fun EntryBody(
         }
         EntryOptionsRow(uiState = uiState, onExecuteIntent = onExecuteIntent)
         if (!keypad) {
-            if (uiState.series?.thisOnly == false) {
-                DayField(
-                    uiState = uiState,
-                    requester = errorScroll.getValue(EntryField.Day),
-                    onExecuteIntent = onExecuteIntent,
-                )
-            }
             SeriesSummary(uiState = uiState)
         }
         if (uiState.installmentsCountingAsPaid > 0) {

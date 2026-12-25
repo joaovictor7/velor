@@ -358,23 +358,6 @@ class TransactionEditViewModelTest : BaseTest() {
     }
 
     @Test
-    fun `GIVEN the amount keypad WHEN the day of a series edit is empty THEN the keypad closes and focuses it`() =
-        runTest {
-            seedMonthly()
-            val vm = viewModel(TransactionEditNavKey(transactionId = "m1", seriesScope = SeriesEditScope.THIS_AND_NEXT))
-            vm.setKeypadVisible(true)
-            vm.setDayOfMonth("")
-
-            vm.save()
-
-            assertTrue(vm.uiState.value.dayError)
-            assertEquals(EntryField.Day, vm.uiState.value.errorFocus?.field)
-            assertFalse(vm.uiState.value.keypadVisible)
-            assertFalse(vm.uiState.value.optionsOpen)
-            assertTrue(messenger.shown.isEmpty())
-        }
-
-    @Test
     fun `GIVEN three active accounts WHEN a transfer is opened THEN the destination is empty and required`() = runTest {
         accounts.upsert(testAccount("c", "Gama"))
         val vm = viewModel(TransactionEditNavKey(kind = TransactionEntryKind.TRANSFER))
@@ -927,7 +910,7 @@ class TransactionEditViewModelTest : BaseTest() {
             assertEquals(false, viewModel.uiState.value.series?.installment)
 
             viewModel.setDescription("academia")
-            viewModel.setDayOfMonth("20")
+            viewModel.selectDayOfMonth(20)
             viewModel.save()
 
             val edited = transactions.getBySeries("s")
@@ -1007,9 +990,9 @@ class TransactionEditViewModelTest : BaseTest() {
                 viewModel(TransactionEditNavKey(transactionId = "m1", seriesScope = SeriesEditScope.THIS_AND_NEXT))
             val one = viewModel(TransactionEditNavKey(transactionId = "m1", seriesScope = SeriesEditScope.THIS_ONLY))
 
-            assertEquals("31", all.uiState.value.form.dayOfMonth)
+            assertEquals(31, all.uiState.value.form.dayOfMonth)
             assertEquals(10_000L, all.uiState.value.form.amount.magnitudeCents)
-            assertEquals("28", one.uiState.value.form.dayOfMonth)
+            assertEquals(28, one.uiState.value.form.dayOfMonth)
             assertEquals(12_000L, one.uiState.value.form.amount.magnitudeCents)
         }
 
@@ -1029,7 +1012,7 @@ class TransactionEditViewModelTest : BaseTest() {
             TransactionEditNavKey(transactionId = "m1", seriesScope = SeriesEditScope.THIS_AND_NEXT),
         )
 
-        viewModel.setDayOfMonth("28")
+        viewModel.selectDayOfMonth(28)
         viewModel.save()
 
         assertEquals(28, seriesRepository.stored.single().dayOfMonth)
@@ -1301,10 +1284,39 @@ class TransactionEditViewModelTest : BaseTest() {
         assertFalse(state.offersSettledChoice)
         assertFalse(state.series?.thisOnly == true)
         assertFalse(state.dirty)
-        viewModel.setDayOfMonth("20")
+        viewModel.selectDayOfMonth(20)
         viewModel.setDate(LocalDate(2026, 6, 1))
         viewModel.save()
         assertEquals(20, seriesRepository.stored.single().dayOfMonth)
+    }
+
+    @Test
+    fun `GIVEN the day sheet WHEN a day is chosen THEN it closes and applies to the next ones`() = runTest {
+        seedMonthly()
+        val viewModel =
+            viewModel(TransactionEditNavKey(transactionId = "m1", seriesScope = SeriesEditScope.THIS_AND_NEXT))
+        assertTrue(viewModel.uiState.value.offersDayOfMonth)
+        viewModel.setPicker(EntryPicker.Day)
+
+        viewModel.selectDayOfMonth(25)
+
+        assertNull(viewModel.uiState.value.picker)
+        assertEquals(25, viewModel.uiState.value.form.dayOfMonth)
+        viewModel.save()
+        assertEquals(25, seriesRepository.stored.single().dayOfMonth)
+        assertEquals(25, transactions.get("m2")?.date?.day)
+    }
+
+    @Test
+    fun `GIVEN only this one WHEN opened THEN there is no day choice`() = runTest {
+        seedMonthly()
+        val viewModel = viewModel(TransactionEditNavKey(transactionId = "m1", seriesScope = SeriesEditScope.THIS_ONLY))
+        val day = viewModel.uiState.value.form.dayOfMonth
+
+        viewModel.selectDayOfMonth(25)
+
+        assertFalse(viewModel.uiState.value.offersDayOfMonth)
+        assertEquals(day, viewModel.uiState.value.form.dayOfMonth)
     }
 
     @Test
@@ -1790,18 +1802,6 @@ class TransactionEditViewModelTest : BaseTest() {
 
         assertEquals(before, transactions.get("p1"))
         assertEquals(5L, kotlin.math.abs(transactions.get("p2")!!.amountCents))
-    }
-
-    @Test
-    fun `GIVEN an empty day WHEN saving a series edit THEN the day is flagged and nothing is written`() = runTest {
-        seedMonthly()
-        val viewModel = viewModel(TransactionEditNavKey(transactionId = "m1", seriesScope = SeriesEditScope.THIS_AND_NEXT))
-
-        viewModel.setDayOfMonth("")
-        viewModel.save()
-
-        assertTrue(viewModel.uiState.value.dayError)
-        assertTrue(messenger.shown.isEmpty())
     }
 
     @Test

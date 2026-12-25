@@ -57,7 +57,7 @@ import app.velor.core.designsystem.component.chart.RankingBar
 import app.velor.core.designsystem.component.chart.enums.DeltaTrend
 import app.velor.core.designsystem.component.chip.Chip
 import app.velor.core.designsystem.component.chip.RemovableChip
-import app.velor.core.designsystem.component.dialog.DateDialog
+import app.velor.core.designsystem.component.dialog.DateRangeDialog
 import app.velor.core.designsystem.component.divider.Divider
 import app.velor.core.designsystem.component.empty.EmptyState
 import app.velor.core.designsystem.component.header.CalendarButton
@@ -667,8 +667,6 @@ private fun InsightsSkeleton() {
     )
 }
 
-private enum class DatePick { Start, End }
-
 @Composable
 private fun FiltersSheet(
     uiState: InsightsUiState,
@@ -676,7 +674,7 @@ private fun FiltersSheet(
     onExecuteIntent: (Intent<InsightsIntentReceiver>) -> Unit,
 ) {
     val filter = uiState.filter
-    var picking by remember { mutableStateOf<DatePick?>(null) }
+    var pickingRange by remember { mutableStateOf(false) }
     AdaptiveSheet(
         title = stringResource(Res.string.insights_sheet_title),
         onDismiss = { onExecuteIntent(InsightsIntent.CloseFilters) },
@@ -716,13 +714,13 @@ private fun FiltersSheet(
                             modifier = Modifier.weight(1f),
                             label = stringResource(Res.string.insights_custom_from),
                             date = data.range.start,
-                            onClick = { picking = DatePick.Start },
+                            onClick = { pickingRange = true },
                         )
                         DateField(
                             modifier = Modifier.weight(1f),
                             label = stringResource(Res.string.insights_custom_to),
                             date = data.range.end,
-                            onClick = { picking = DatePick.End },
+                            onClick = { pickingRange = true },
                         )
                     }
                 }
@@ -763,27 +761,17 @@ private fun FiltersSheet(
             ) { onExecuteIntent(InsightsIntent.SetIncludePending(it == 1)) }
         }
     }
-    when (picking) {
-        DatePick.Start -> DateDialog(
-            date = data.range.start,
+    if (pickingRange) {
+        DateRangeDialog(
+            start = data.range.start,
+            end = data.range.end,
             maxDate = data.today,
-            onConfirm = {
-                onExecuteIntent(InsightsIntent.SetCustomStart(it))
-                picking = null
+            onConfirm = { start, end ->
+                onExecuteIntent(InsightsIntent.SetCustomRange(start, end))
+                pickingRange = false
             },
-            onDismiss = { picking = null },
+            onDismiss = { pickingRange = false },
         )
-        DatePick.End -> DateDialog(
-            date = data.range.end,
-            minDate = data.range.start,
-            maxDate = data.today,
-            onConfirm = {
-                onExecuteIntent(InsightsIntent.SetCustomEnd(it))
-                picking = null
-            },
-            onDismiss = { picking = null },
-        )
-        null -> Unit
     }
 }
 

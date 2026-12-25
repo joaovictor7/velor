@@ -109,7 +109,7 @@ internal class EntryFormFactory(private val defaultAccount: GetDefaultEntryAccou
             expenseCategoryId = categoryId.takeIf { source.type == TransactionType.EXPENSE },
             incomeCategoryId = categoryId.takeIf { source.type == TransactionType.INCOME },
             excludedFromTotals = source.excludedFromTotals,
-            dayOfMonth = (series?.dayOfMonth ?: source.date.day).toString(),
+            dayOfMonth = series?.dayOfMonth ?: source.date.day,
             emptiedOriginCurrency = currencyOf(source.accountId).takeIf { originEmptied },
             emptiedCounterCurrency = currencyOf(source.counterAccountId).takeIf { counterEmptied },
         )
