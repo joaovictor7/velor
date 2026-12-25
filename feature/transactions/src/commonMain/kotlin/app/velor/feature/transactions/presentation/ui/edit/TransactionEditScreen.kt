@@ -132,6 +132,8 @@ import app.velor.core.designsystem.component.header.FormHeader
 private val iconsMinWidth = VelorTheme.sizing.maxWidthForm / 4 * 3
 internal const val ICON_FONT_SCALE_LIMIT = 1.3f
 internal const val TIMES_SIGN = "\u00D7"
+private const val KEYPAD_ROWS = 4
+private const val KEYPAD_COLUMNS = 3
 private val amountSkeletonWidth = 208.dp
 private val entryTypes = listOf(TransactionType.EXPENSE, TransactionType.INCOME, TransactionType.TRANSFER)
 
@@ -293,6 +295,9 @@ internal fun TransactionEditScreen(
                         if (ready && compactHeight) saveButton()
                     }
                 }
+                if (uiState.status == EntryStatus.Loading && !compactHeight) {
+                    EntryBottomSkeleton(keypad = uiState.typeKnownOnOpen)
+                }
                 if (ready && !compactHeight && !typingQuick) {
                     Column(modifier = Modifier.keepOpenOnTouch(showKeypad)) {
                         if (showKeypad) keypad(Modifier.padding(top = VelorTheme.spacing.sm))
@@ -412,23 +417,50 @@ private fun EntrySkeleton(transfer: Boolean) {
     val field: @Composable (Modifier) -> Unit = { modifier ->
         SkeletonBox(modifier = modifier, height = VelorTheme.sizing.controlMd, shape = fieldShape)
     }
+    val amountHeight = with(LocalDensity.current) { VelorTheme.typography.amountLarge.lineHeight.toDp() }
     Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.md)) {
-        Box(
-            modifier = Modifier.fillMaxWidth().height(VelorTheme.sizing.controlLg),
-            contentAlignment = Alignment.Center,
-        ) {
+        Box(modifier = Modifier.fillMaxWidth().height(amountHeight), contentAlignment = Alignment.Center) {
             SkeletonBox(width = amountSkeletonWidth, height = VelorTheme.spacing.xl)
         }
         if (!transfer) CategoryTileRowSkeleton()
-        Row(horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs)) {
-            field(Modifier.weight(1f))
-            field(Modifier.weight(DATE_FIELD_WEIGHT))
+        BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+            FieldPair(stacked = dateFieldStacked(), first = field, second = field)
         }
         field(Modifier)
         Row(horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs)) {
             field(Modifier.weight(1f))
             field(Modifier.weight(1f))
         }
+    }
+}
+
+@Composable
+private fun EntryBottomSkeleton(keypad: Boolean) {
+    val shape = RoundedCornerShape(VelorTheme.radius.large)
+    Column {
+        if (keypad) {
+            Column(
+                modifier = Modifier.padding(top = VelorTheme.spacing.sm),
+                verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs),
+            ) {
+                repeat(KEYPAD_ROWS) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs)) {
+                        repeat(KEYPAD_COLUMNS) {
+                            SkeletonBox(
+                                modifier = Modifier.weight(1f),
+                                height = VelorTheme.sizing.controlMd,
+                                shape = shape,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        SkeletonBox(
+            modifier = Modifier.padding(vertical = VelorTheme.spacing.sm),
+            height = VelorTheme.sizing.controlMd,
+            shape = shape,
+        )
     }
 }
 

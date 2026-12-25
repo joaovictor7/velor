@@ -1,5 +1,6 @@
 package app.velor.feature.transactions.presentation.ui.edit
 
+import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.layout.Arrangement
@@ -60,7 +61,7 @@ import app.velor.core.designsystem.util.shortWeekdayName
 private val pairFieldText = VelorTheme.sizing.controlLg
 private val pairFieldChrome = VelorTheme.spacing.xs * 3 + VelorTheme.spacing.sm +
     VelorTheme.sizing.controlXs + VelorTheme.sizing.iconSm
-internal const val DATE_FIELD_WEIGHT = 1.3f
+private const val DATE_FIELD_WEIGHT = 1.3f
 
 @Composable
 internal fun AccountsAndDate(
@@ -85,10 +86,8 @@ internal fun AccountsAndDate(
     }
     val counterError = if (uiState.counterError) stringResource(Res.string.tx_counter_error) else null
     BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-        val fontScale = LocalDensity.current.fontScale
-        val pairMinWidth = (pairFieldChrome + pairFieldText * fontScale.coerceAtLeast(1f)) * (1 + DATE_FIELD_WEIGHT) +
-            VelorTheme.spacing.xs
-        val stacked = fontScale >= STACK_FONT_SCALE || maxWidth < pairMinWidth
+        val largeFont = LocalDensity.current.fontScale >= STACK_FONT_SCALE
+        val stacked = dateFieldStacked()
         val date: @Composable (Modifier) -> Unit = { modifier ->
             StepperField(
                 modifier = modifier,
@@ -147,7 +146,7 @@ internal fun AccountsAndDate(
                 }
                 if (uiState.offersDayOfMonth) {
                     FieldPair(
-                        stacked = stacked,
+                        stacked = largeFont,
                         first = account,
                         second = { DayField(modifier = it, uiState = uiState, onExecuteIntent = onExecuteIntent) },
                         secondWeight = 1f,
@@ -169,7 +168,15 @@ internal fun AccountsAndDate(
 }
 
 @Composable
-private fun FieldPair(
+internal fun BoxWithConstraintsScope.dateFieldStacked(): Boolean {
+    val fontScale = LocalDensity.current.fontScale
+    val pairMinWidth = (pairFieldChrome + pairFieldText * fontScale.coerceAtLeast(1f)) * (1 + DATE_FIELD_WEIGHT) +
+        VelorTheme.spacing.xs
+    return fontScale >= STACK_FONT_SCALE || maxWidth < pairMinWidth
+}
+
+@Composable
+internal fun FieldPair(
     stacked: Boolean,
     first: @Composable (Modifier) -> Unit,
     second: @Composable (Modifier) -> Unit,
