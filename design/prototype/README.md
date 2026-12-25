@@ -139,6 +139,10 @@ de layout são feitas aqui e depois levadas ao canvas.
 - No Extrato, tocar no check de um item pago o devolve para pendente, com Desfazer. Ajuste de saldo não mostra check.
 - Ao lançar, a data muda no próprio campo: cada seta anda um dia ("Ontem", "Hoje", "Amanhã" ou "Seg, 28/12") e tocar na
   data abre direto o calendário. Não há folha só para escolher entre hoje, ontem e outra data.
+- **Dia do mês:** ao editar "Esta e as próximas", o campo ao lado da conta mostra "Dia 21" e abre o calendário de 1 a 31,
+  o mesmo do fechamento da fatura, sem os dias pintados. Dia nunca se digita. Em mês curto, vale o último dia.
+- **Carregando:** cada tela tem o esqueleto do próprio layout: os mesmos blocos, tamanhos e espaços do conteúdo, para
+  nada mudar de lugar quando os dados chegam. O que já se sabe aparece de verdade: título, abas, voltar e fechar.
 - **Folha "Mais opções":** fecha no "×", como as outras folhas, porque cada escolha vale na hora. O parcelamento mostra
   "3× de R$ 2,55" e o total na mesma linha, uma barra por parcela e o primeiro e o último mês. Quando sobram centavos, o destaque
   fica com o menor valor e uma linha logo abaixo diz só a diferença: "A 1ª é de R$ 33,34" ou "As 4 primeiras são de
