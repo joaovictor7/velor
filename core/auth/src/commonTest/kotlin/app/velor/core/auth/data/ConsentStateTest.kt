@@ -99,13 +99,11 @@ class ConsentStateTest {
     }
 
     @Test
-    fun `GIVEN a known consent WHEN the refresh answers for another user THEN the consent is dropped`() = runTest {
-        val h = consentHarness(
-            refresh = { ok(sessionBodyFor("user-2", "bia@email.com", "id-2", "refresh-2")) },
-        )
+    fun `GIVEN a known consent WHEN another user signs in THEN the consent is dropped`() = runTest {
+        val h = consentHarness()
         h.session.establish(withConsent(pendingTerms))
 
-        h.session.getIdToken(forceRefresh = true)
+        h.session.establish(sessionResponseFor("user-2", "bia@email.com", "id-2", "refresh-2"))
 
         assertNull(h.user().consent)
     }

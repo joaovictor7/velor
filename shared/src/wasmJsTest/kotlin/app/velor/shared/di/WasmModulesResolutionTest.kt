@@ -1,5 +1,8 @@
 package app.velor.shared.di
 
+import kotlin.test.assertSame
+import org.koin.core.qualifier.named
+import app.velor.core.common.application.ApplicationRunner
 import app.velor.core.analytic.sender.AnalyticSender
 import app.velor.core.data.background.BackgroundScheduler
 import app.velor.core.domain.finance.provider.FinanceClock
@@ -183,4 +186,16 @@ class WasmModulesResolutionTest {
         "TransactionDetailViewModel",
         "TransactionEditViewModel",
     )
+
+    @Test
+    fun `GIVEN the web modules WHEN resolving the synchronization THEN the trigger and its runner are one instance`() {
+        val koinApp = koinApplication { modules(sharedModules + platformModules) }
+        try {
+            val koin = koinApp.koin
+
+            assertSame<Any>(koin.get<SyncTrigger>(), koin.get<ApplicationRunner>(named("core_data_sync")))
+        } finally {
+            koinApp.close()
+        }
+    }
 }

@@ -231,20 +231,22 @@ class AccountGoneTest {
     }
 
     @Test
-    fun `the answer is attributed to the user of the token that was sent`() = runTest {
+    fun `a renewal that brings another user sends nothing with its token and erases nothing`() = runTest {
         val h = AuthHarness { request ->
-            when (request.url.encodedPath) {
-                "/v1/auth/refresh" -> ok(sessionBodyFor("user-2", "bia@email.com", "id-2", "refresh-2"))
-                "/v1/me" -> if (request.bearer() == "id-2") refuse(HttpStatusCode.Unauthorized, GONE) else ok(ME_BODY)
-                else -> refuse(HttpStatusCode.NotFound, "NOT_FOUND")
+            when {
+                request.url.encodedPath == "/v1/auth/refresh" ->
+                    ok(sessionBodyFor("user-2", "bia@email.com", "id-2", "refresh-2"))
+                request.bearer() == "id-2" -> refuse(HttpStatusCode.Unauthorized, GONE)
+                else -> refuse(HttpStatusCode.Unauthorized, "UNAUTHENTICATED")
             }
         }
         h.session.establish(sessionResponseFor("user-1", "ana@email.com", "id-1", "refresh-1", expired = true))
 
-        assertFailsWith<AuthError.AccountNotFound> { h.accounts.syncAccount() }
+        assertFailsWith<AuthError.InvalidSession> { h.accounts.syncAccount() }
         h.settleGone()
 
-        assertEquals(listOf("user-2"), h.eraser.erased)
+        assertTrue(h.requests.none { it.bearer() == "id-2" })
+        assertTrue(h.eraser.erased.isEmpty())
         assertEquals(AuthState.SignedOut, h.session.state.value)
     }
 

@@ -19,6 +19,10 @@ import app.velor.core.auth.data.repository.AccountRepositoryImpl
 import app.velor.core.auth.data.session.SecureStringStore
 import app.velor.core.auth.data.session.SessionManager
 import app.velor.core.auth.data.session.SessionStorage
+import app.velor.core.auth.data.session.TabSession
+import app.velor.core.auth.data.session.TabSharedStore
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import app.velor.core.common.provider.DispatcherProvider
 import app.velor.core.common.provider.NetworkProvider
 import app.velor.core.domain.enums.BuildType
@@ -53,11 +57,10 @@ import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.serialization.json.Json
 
-internal class FakeSecureStringStore : SecureStringStore {
+internal class FakeSecureStringStore(override val isPersistent: Boolean = true) : SecureStringStore {
     var value: String? = null
     var gate: CompletableDeferred<Unit>? = null
     val gateReached = CompletableDeferred<Unit>()
-    override val isPersistent = true
     override suspend fun get() = value
     override suspend fun put(value: String) {
         passGate()
@@ -73,6 +76,21 @@ internal class FakeSecureStringStore : SecureStringStore {
         val current = gate ?: return
         gateReached.complete(Unit)
         current.await()
+    }
+}
+
+/** The storage shared by the tabs of one browser; [notifyTabs] stands for the storage event. */
+internal class FakeTabSharedStore : TabSharedStore {
+    val values = mutableMapOf<String, String>()
+    private val mutableChanges = MutableSharedFlow<Unit>(extraBufferCapacity = 16)
+    override val changes = mutableChanges.asSharedFlow()
+    override fun get(key: String) = values[key]
+    override fun put(key: String, value: String?) {
+        if (value == null) values.remove(key) else values[key] = value
+    }
+
+    fun notifyTabs() {
+        mutableChanges.tryEmit(Unit)
     }
 }
 
@@ -172,6 +190,8 @@ internal fun HttpRequestData.bearer() = headers[HttpHeaders.Authorization]?.remo
 
 internal class AuthHarness(
     val noticeStore: FakeSecureStringStore = FakeSecureStringStore(),
+    persistentSession: Boolean = true,
+    val tabStore: FakeTabSharedStore? = null,
     handler: suspend MockRequestHandleScope.(HttpRequestData) -> HttpResponseData,
 ) {
     val requests = mutableListOf<HttpRequestData>()
@@ -194,10 +214,10 @@ internal class AuthHarness(
     private val handlerUtils = ApiHandlerUtils(object : NetworkProvider {
         override val internetIsConnected = true
     })
-    val store = FakeSecureStringStore()
+    val store = FakeSecureStringStore(persistentSession)
     private val publicClient = BffPublicClient(builder, FakeEndpoint, FakeBuildConfig, NoAppCheckTokenProvider)
     private val publicApi = PublicAuthApi(publicClient, callUtils, handlerUtils)
-    val session = SessionManager(publicApi, SessionStorage(store), notices)
+    val session = SessionManager(publicApi, SessionStorage(store), notices, tabStore?.let(::TabSession))
     private val client =
         BffClient(builder, FakeEndpoint, session, events, FakeBuildConfig, NoAppCheckTokenProvider)
     val accounts = AccountRepositoryImpl(client, callUtils, handlerUtils, session, notices)

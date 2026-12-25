@@ -1,5 +1,6 @@
 package app.velor.shared.presentation.ui.main.viewmodel
 
+import app.velor.core.router.navkey.login.UnavailableNavKey
 import androidx.navigation3.runtime.NavKey
 import app.cash.turbine.test
 import app.velor.core.analytic.sender.AnalyticSender
@@ -189,6 +190,30 @@ class MainViewModelTest : BaseTest() {
 
             assertEquals(navigateTo(WelcomeNavKey), awaitItem())
             assertNull(toastCenter.state.current)
+        }
+    }
+
+    @Test
+    fun `GIVEN an unavailable session WHEN opening THEN the first screen is the unavailable one`() = runTest {
+        authState.value = AuthState.Unavailable
+        val viewModel = viewModel()
+
+        viewModel.uiEvent.test {
+            assertEquals(navigateTo(UnavailableNavKey), awaitItem())
+        }
+        assertEquals(UnavailableNavKey, viewModel.uiState.value.firstNavKey)
+    }
+
+    @Test
+    fun `GIVEN the unavailable screen WHEN the session is restored THEN the app goes to the root`() = runTest {
+        authState.value = AuthState.Unavailable
+        val viewModel = viewModel()
+
+        viewModel.uiEvent.test {
+            assertEquals(navigateTo(UnavailableNavKey), awaitItem())
+            authState.value = AuthState.Loading
+            authState.value = user()
+            assertEquals(navigateTo(RootNavKey), awaitItem())
         }
     }
 }
