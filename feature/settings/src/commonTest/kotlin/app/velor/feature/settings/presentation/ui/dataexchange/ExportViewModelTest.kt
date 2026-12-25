@@ -61,6 +61,18 @@ class ExportViewModelTest : BaseTest() {
     }
 
     @Test
+    fun `GIVEN data only in memory never received WHEN generating THEN hands out no partial file`() = runTest {
+        storage.keepsDataOnDevice = false
+        status.value = syncStatus(synced = false)
+        val viewModel = viewModel()
+
+        viewModel.generate()
+
+        assertEquals(ExportStep.Unavailable, viewModel.uiState.value.step)
+        assertNull(viewModel.uiState.value.file)
+    }
+
+    @Test
     fun `GIVEN a database not ready WHEN generating THEN shows unavailable and hands out no file`() = runTest {
         data.readFailure = FinanceStorageUnavailableException(FinanceStorageState.Opening)
         val viewModel = viewModel()

@@ -312,8 +312,8 @@ private fun Requirement(text: String, met: Boolean) {
 }
 
 @Composable
-private fun ErrorText(error: ProfileError?) {
-    error?.message()?.let { FieldError(text = it) }
+private fun ErrorText(error: ProfileError?, dataOnDevice: Boolean = true) {
+    error?.message(dataOnDevice)?.let { FieldError(text = it) }
 }
 
 @Composable
