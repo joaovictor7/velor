@@ -112,7 +112,7 @@ internal val coreDataFinanceModule = module {
             principalCurrency = get(),
             clock = get(),
             ids = get(),
-            isOnline = { network.internetIsConnected },
+            isOnline = { network.canTryInternet },
             generation = get<FinanceStorage>().generation,
             completeOccurrences = { completeOccurrences() },
         )

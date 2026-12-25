@@ -30,7 +30,7 @@ val featureRootModule = module {
             asyncTaskUtils = AsyncTaskUtils(get(), RootScreenAnalytic),
             recordLastAccess = get(),
             syncAttention = get<ObserveSyncStatusUseCase>().observe().map { it.needsAttention },
-            isOnline = { get<NetworkProvider>().internetIsConnected },
+            isOnline = { get<NetworkProvider>().canTryInternet },
         )
     }
 }
