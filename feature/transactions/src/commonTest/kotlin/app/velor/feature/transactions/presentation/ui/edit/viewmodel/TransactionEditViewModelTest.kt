@@ -166,6 +166,75 @@ class TransactionEditViewModelTest : BaseTest() {
     }
 
     @Test
+    fun `GIVEN a new expense WHEN not loaded yet THEN its type is already known`() {
+        val firstSync = CompletableDeferred<Unit>()
+        val state = viewModel(
+            TransactionEditNavKey(kind = TransactionEntryKind.EXPENSE),
+            awaitFirstSync = { firstSync.await() },
+        ).uiState.value
+
+        assertEquals(EntryStatus.Loading, state.status)
+        assertEquals(TransactionType.EXPENSE, state.form.type)
+        assertTrue(state.typeKnownOnOpen)
+    }
+
+    @Test
+    fun `GIVEN a new income WHEN not loaded yet THEN its type is already known`() {
+        val firstSync = CompletableDeferred<Unit>()
+        val state = viewModel(
+            TransactionEditNavKey(kind = TransactionEntryKind.INCOME),
+            awaitFirstSync = { firstSync.await() },
+        ).uiState.value
+
+        assertEquals(EntryStatus.Loading, state.status)
+        assertEquals(TransactionType.INCOME, state.form.type)
+        assertTrue(state.typeKnownOnOpen)
+    }
+
+    @Test
+    fun `GIVEN a new transfer WHEN not loaded yet THEN its type is already known`() {
+        val firstSync = CompletableDeferred<Unit>()
+        val state = viewModel(
+            TransactionEditNavKey(kind = TransactionEntryKind.TRANSFER),
+            awaitFirstSync = { firstSync.await() },
+        ).uiState.value
+
+        assertEquals(EntryStatus.Loading, state.status)
+        assertEquals(TransactionType.TRANSFER, state.form.type)
+        assertTrue(state.typeKnownOnOpen)
+    }
+
+    @Test
+    fun `GIVEN a stored entry being edited WHEN not loaded yet THEN its type is not known`() = runTest {
+        transactions.upsert(testTransaction("t1", accountId = "a", type = TransactionType.INCOME))
+        val firstSync = CompletableDeferred<Unit>()
+        val vm = viewModel(TransactionEditNavKey(transactionId = "t1"), awaitFirstSync = { firstSync.await() })
+
+        assertEquals(EntryStatus.Loading, vm.uiState.value.status)
+        assertFalse(vm.uiState.value.typeKnownOnOpen)
+
+        firstSync.complete(Unit)
+
+        assertEquals(TransactionType.INCOME, vm.uiState.value.form.type)
+        assertFalse(vm.uiState.value.typeKnownOnOpen)
+    }
+
+    @Test
+    fun `GIVEN a duplicate WHEN not loaded yet THEN its type is not known`() = runTest {
+        transactions.upsert(testTransaction("t1", accountId = "a", type = TransactionType.INCOME))
+        val firstSync = CompletableDeferred<Unit>()
+        val vm = viewModel(TransactionEditNavKey(duplicateOfId = "t1"), awaitFirstSync = { firstSync.await() })
+
+        assertEquals(EntryStatus.Loading, vm.uiState.value.status)
+        assertFalse(vm.uiState.value.typeKnownOnOpen)
+
+        firstSync.complete(Unit)
+
+        assertEquals(TransactionType.INCOME, vm.uiState.value.form.type)
+        assertFalse(vm.uiState.value.typeKnownOnOpen)
+    }
+
+    @Test
     fun `GIVEN shortcut arguments WHEN opened THEN the account and the type are preselected`() {
         val state =
             viewModel(TransactionEditNavKey(accountId = "b", kind = TransactionEntryKind.TRANSFER)).uiState.value

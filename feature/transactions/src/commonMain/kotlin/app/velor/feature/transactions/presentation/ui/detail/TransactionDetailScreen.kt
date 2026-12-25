@@ -149,7 +149,7 @@ internal fun TransactionDetailScreen(
                 { EntryMark(entry) }
             }
             uiState.status == DetailStatus.Loading -> {
-                { SkeletonSquare(size = SiglaSize.Regular.size, cornerRadius = SiglaSize.Regular.radius) }
+                { SkeletonSquare(size = VelorTheme.sizing.controlSm, cornerRadius = VelorTheme.radius.medium) }
             }
             else -> null
         },
