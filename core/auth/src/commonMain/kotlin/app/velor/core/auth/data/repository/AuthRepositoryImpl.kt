@@ -46,6 +46,7 @@ internal class AuthRepositoryImpl(
             sessionManager.establish(response)
             notices.clearPasswordChanged()
             notices.clearAccountGone()
+            notices.saveUnsentChanges(0)
             notices.confirmAlive(response.user.userId, startedAt)
             val pending = notices.get().pendingEmailChange
             val anotherUser = pending?.userId != response.user.userId
@@ -60,6 +61,7 @@ internal class AuthRepositoryImpl(
             sessionManager.establish(response)
             notices.clearPasswordChanged()
             notices.clearAccountGone()
+            notices.saveUnsentChanges(0)
         }
     }
 
@@ -76,15 +78,19 @@ internal class AuthRepositoryImpl(
         publicApi.sendPasswordReset(email)
     }
 
+    override suspend fun retryRestore() = sessionManager.retryRestore()
+
     override suspend fun signOut() {
+        var signedOutOnServer = false
         try {
             securedApi.signOut()
+            signedOutOnServer = true
         } catch (error: CancellationException) {
             throw error
         } catch (ignored: Throwable) {
         } finally {
             withContext(NonCancellable) {
-                sessionManager.invalidate()
+                sessionManager.signOut(needsServerSignOut = !signedOutOnServer)
                 clearGoogleCredentialState()
             }
         }
@@ -92,7 +98,7 @@ internal class AuthRepositoryImpl(
 
     override suspend fun invalidateSession() {
         withContext(NonCancellable) {
-            sessionManager.invalidate()
+            sessionManager.signOut(needsServerSignOut = false)
             clearGoogleCredentialState()
         }
     }

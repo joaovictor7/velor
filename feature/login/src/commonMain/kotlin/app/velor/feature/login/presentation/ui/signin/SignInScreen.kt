@@ -45,6 +45,8 @@ import app.velor.feature.login.resources.login_notice_account_gone
 import app.velor.feature.login.resources.login_notice_email_pending
 import app.velor.feature.login.resources.login_notice_password_changed
 import app.velor.feature.login.resources.login_notice_password_maybe_changed
+import org.jetbrains.compose.resources.pluralStringResource
+import app.velor.feature.login.resources.login_notice_unsent_changes
 import app.velor.feature.login.presentation.ui.signin.viewmodel.SignInIntentReceiver
 import app.velor.feature.login.presentation.ui.signin.viewmodel.SignInUiState
 import app.velor.feature.login.resources.Res
@@ -96,6 +98,17 @@ internal fun SignInScreen(
                         SignInNotice.EmailChangePending -> Res.string.login_notice_email_pending
                         SignInNotice.AccountGone -> Res.string.login_notice_account_gone
                     },
+                ),
+                variant = TextVariant.BodySmall,
+                color = VelorTheme.colors.muted,
+            )
+        }
+        if (uiState.unsentChanges > 0) {
+            Text(
+                text = pluralStringResource(
+                    Res.plurals.login_notice_unsent_changes,
+                    uiState.unsentChanges,
+                    uiState.unsentChanges,
                 ),
                 variant = TextVariant.BodySmall,
                 color = VelorTheme.colors.muted,

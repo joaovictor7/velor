@@ -48,7 +48,7 @@ internal class SignInViewModel(
                     notices.pendingEmailChange != null -> SignInNotice.EmailChangePending
                     else -> null
                 }
-                _uiState.update { it.setNotice(notice) }
+                _uiState.update { it.setNotice(notice).setUnsentChanges(notices.unsentChanges) }
             }
         }
     }

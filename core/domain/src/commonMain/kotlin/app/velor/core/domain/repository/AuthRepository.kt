@@ -29,4 +29,7 @@ interface AuthRepository {
 
     /** Clears the local session without calling the server. */
     suspend fun invalidateSession()
+
+    /** Restores the session again after [AuthState.Unavailable]; does nothing in any other state. */
+    suspend fun retryRestore() = Unit
 }

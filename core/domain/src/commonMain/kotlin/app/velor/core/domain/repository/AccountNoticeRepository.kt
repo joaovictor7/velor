@@ -56,4 +56,7 @@ interface AccountNoticeRepository {
 
     /** Turns a marker left in flight by a process that died into an uncertain one. */
     suspend fun settleInFlightDeletion()
+
+    /** Keeps how many unsent changes were lost with a refused session; zero removes the notice. */
+    suspend fun saveUnsentChanges(count: Int) = Unit
 }

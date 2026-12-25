@@ -12,6 +12,6 @@ internal sealed interface AuthTarget {
 
 internal fun AuthState.toTarget(): AuthTarget = when (this) {
     AuthState.Loading -> AuthTarget.Loading
-    AuthState.SignedOut -> AuthTarget.SignedOut
+    AuthState.SignedOut, AuthState.Unavailable -> AuthTarget.SignedOut
     is AuthState.SignedIn -> AuthTarget.User(user.userId)
 }

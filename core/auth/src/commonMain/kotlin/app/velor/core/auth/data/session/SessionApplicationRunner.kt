@@ -9,6 +9,7 @@ import app.velor.core.domain.session.SessionEvents
 import co.touchlab.kermit.Logger
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
@@ -20,18 +21,22 @@ internal class SessionApplicationRunner(
     private val syncAccountBestEffort: SyncAccountBestEffortUseCase,
     private val cleanup: AccountDataCleanup,
     dispatchers: DispatcherProvider,
+    private val unsentChanges: UnsentChanges? = null,
 ) : ApplicationRunner {
 
     private val scope = CoroutineScope(SupervisorJob() + dispatchers.default)
 
     override fun onCreate() {
         sessionEvents.events.onEach { sessionManager.invalidateRejected(it.rejectedToken) }.launchIn(scope)
-        scope.launch { for (userId in sessionManager.refusedUsers) cleanup.onSessionRefused(userId) }
+        sessionManager.otherTabChanges.onEach { sessionManager.followOtherTabs() }.launchIn(scope)
+        var unsent = 0
+        unsentChanges?.count?.onEach { unsent = it }?.launchIn(scope)
+        scope.launch { for (userId in sessionManager.refusedUsers) cleanup.onSessionRefused(userId, unsent) }
         scope.launch { for (userId in sessionManager.goneUsers) cleanup.eraseAll(userId) }
         scope.launch {
             cleanup.resumePending().forEach { sessionManager.discardStored(it) }
             restoreSession()
-            val state = sessionManager.state.value
+            val state = sessionManager.state.first { it !is AuthState.Loading && it !is AuthState.Unavailable }
             if (state is AuthState.SignedIn && !state.user.requiresEmailVerification) syncAccountBestEffort()
         }
     }

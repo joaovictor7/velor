@@ -8,6 +8,7 @@ import app.velor.core.designsystem.component.toast.ToastCenter
 import app.velor.core.domain.finance.provider.FinanceClock
 import app.velor.core.domain.finance.sync.SyncTrigger
 import app.velor.core.domain.model.auth.AuthState
+import app.velor.core.domain.model.auth.StartDestination
 import app.velor.core.domain.repository.AppPreferencesRepository
 import app.velor.core.router.enums.NavigationMode
 import app.velor.core.router.interfaces.NavGraph
@@ -88,7 +89,11 @@ class MainViewModel internal constructor(
     private fun observeAuthState() = observeAuthStateUseCase()
         .filter { it !is AuthState.Loading }
         .map { state ->
-            if (state is AuthState.SignedIn) state.user.startDestination.toNavKey() else WelcomeNavKey
+            when (state) {
+                is AuthState.SignedIn -> state.user.startDestination.toNavKey()
+                AuthState.Unavailable -> StartDestination.UNAVAILABLE.toNavKey()
+                else -> WelcomeNavKey
+            }
         }
         .distinctUntilChanged()
 

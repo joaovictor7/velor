@@ -31,8 +31,12 @@ class AccountDataCleanup(
         complete
     }
 
-    /** Called when the server refused the session of [userId]; erases only when a deletion was left pending. */
-    suspend fun onSessionRefused(userId: String) {
+    /**
+     * Called when the server refused the session of [userId]; erases only when a deletion was left pending.
+     * [unsentChanges] is how many changes are lost with the session, kept to be told at the next sign-in.
+     */
+    suspend fun onSessionRefused(userId: String, unsentChanges: Int = 0) {
+        if (unsentChanges > 0) notices.saveUnsentChanges(unsentChanges)
         val request = notices.get().deletionOf(userId) ?: return
         if (request.userId == userId && request.stage != DeletionStage.InFlight) eraseAll(userId)
     }
