@@ -543,10 +543,10 @@ Se algo faltar, o build avisa quais itens estão ausentes e gera o release sem a
 
 ## 16. Checklist externo ao repositório
 
-- **Firebase** (plano Spark, feito): projeto de produção `velor-82437` (app Android `app.velor.finance`, app iOS `app.velor` e Web "Velor Web") e projeto de develop `velor-dev-app` (apps Android e iOS `app.velor.develop` e Web "Velor Dev Web"), ambos com Google Analytics ligado. Configs locais (não versionadas) já baixadas: `androidApp/src/develop/google-services.json`, `iosApp/Firebase/develop/GoogleService-Info.plist` e `iosApp/Firebase/production/GoogleService-Info.plist`; o `google-services.json` de produção chega pela CI em `androidApp/src/production/` (secret `GOOGLE_SERVICES_JSON_BASE64`) e o plist de produção, pelo secret `GOOGLE_SERVICE_INFO_PLIST_BASE64` já cadastrado. Web: `~/.gradle/gradle.properties` com as propriedades `velor.firebase.web.*` do app Web de develop; para build Web de produção, passe as do app Web de produção com `-P` (seção 10).
+- **Firebase** (plano Spark, feito): projeto de produção `velor-82437` (app Android `app.velor.finance`, app iOS `app.velor` e Web "Velor Web") e projeto de develop `velor-dev-app` (apps Android e iOS `app.velor.develop` e Web "Velor Dev Web"), ambos com Google Analytics ligado. Configs locais (não versionadas) já baixadas: `androidApp/src/develop/google-services.json`, `iosApp/Firebase/develop/GoogleService-Info.plist` e `iosApp/Firebase/production/GoogleService-Info.plist`; o `google-services.json` de produção chega pela CI em `androidApp/src/production/` (secret `GOOGLE_SERVICES_JSON_BASE64`) e o plist de produção, pelo secret `GOOGLE_SERVICE_INFO_PLIST_BASE64` já cadastrado. Web: `~/.gradle/gradle.properties` com as propriedades `velor.firebase.web.*` do app Web de develop; o build Web de produção lê outras, com sufixo `.prod` (seção 17, "Web em produção").
 - **iOS**: Team ID em `Local.xcconfig` (pendente, depende da conta Apple Developer); App IDs na Apple Developer com Background Modes; ícones reais em `Assets.xcassets` (`AppIcon` e `AppIcon-Develop`); o `GoogleService-Info.plist` por configuração já está em `iosApp/Firebase/<develop|production>/` (o build phase copia o do `VELOR_ENVIRONMENT`); falta o script de upload de dSYM do Crashlytics.
 - **Android**: ícones do launcher e do Play Store; Play Console (seção 17); keystore de release e senhas (seção 14); cadastro de produção no `velor-82437` (seção 10, "App Check (Android)").
-- **Web**: hospedagem e CORS do backend para a origem publicada.
+- **Web**: publicação, cadastros e CORS do backend (seção 17, "Web em produção").
 - **Backend**: ambientes `develop` e `production` correspondentes aos do app.
 - **CI/CD**: itens da seção 17.
 
@@ -686,6 +686,52 @@ Os segredos ficam nos environments (não no repositório) para que workflows de 
 O `setup-repo.sh` cadastra as variáveis `VELOR_*` que estiverem exportadas no terminal e, ao final, lista as variáveis do repositório e os nomes dos secrets de cada environment.
 
 O iOS fica desligado até a conta Apple Developer existir; para ativar: `gh variable set IOS_DELIVERY_ENABLED --body true`.
+
+### Web em produção
+
+O workflow `web.yml` (manual, só na `main`, environment `production`) monta a web com `-Pvelor.env=production` e publica
+no site `velor-app-web` (https://velor-app-web.web.app). O site `velor-82437`, dos Termos, não é tocado. A configuração
+do Hosting está em `webApp/firebase.json`: repasse de `/v1/**` ao Cloud Run `velor-bff`, cache longo só para os `.wasm`
+(nome com hash), sem publicar `*.map`. O HSTS já vem do Hosting. A URL do BFF é a origem do próprio site.
+
+O build de produção falha se faltar uma propriedade `velor.firebase.web.*.prod` ou a chave do reCAPTCHA de produção, ou
+se o projeto não for `velor-82437`, ou se a chave de API ou o app ID forem os de develop. As propriedades sem sufixo
+continuam sendo as de develop.
+
+**Variables do repositório** (as `VELOR_GOOGLE_WEB_CLIENT_ID_PROD` e `VELOR_LEGAL_*` já descritas acima também são usadas):
+
+| Nome | Valor |
+|---|---|
+| `VELOR_FIREBASE_WEB_API_KEY_PROD` | `apiKey` do app "Velor Web" do `velor-82437` |
+| `VELOR_FIREBASE_WEB_APPLICATION_ID_PROD` | `appId` do mesmo app |
+| `VELOR_FIREBASE_WEB_PROJECT_ID_PROD` | `velor-82437` |
+| `VELOR_FIREBASE_WEB_MEASUREMENT_ID_PROD` | `measurementId` do mesmo app |
+| `VELOR_APPCHECK_RECAPTCHA_SITE_KEY_PROD` | chave de site do reCAPTCHA Enterprise |
+| `GCP_PROJECT_NUMBER` | número do projeto `velor-82437` |
+
+O secret `PACKAGES_READ_TOKEN` já existente vale aqui. Não há segredo novo.
+
+**Cadastros, uma vez:**
+
+1. reCAPTCHA Enterprise: criar a chave do tipo site para `velor-app-web.web.app`.
+2. App Check: registrar o app "Velor Web" com essa chave.
+3. Cliente OAuth web do Google: origem JavaScript `https://velor-app-web.web.app`.
+4. Se a chave de API web tiver restrição de referenciador, incluir o mesmo endereço.
+5. No projeto `velor-82437`: service account `velor-web-deploy` com os papéis Firebase Hosting Admin e Cloud Run Viewer;
+   provedor OIDC `velor-app` no pool `velor-github`, com a condição
+   `assertion.repository_id=='<id deste repositório>' && assertion.ref=='refs/heads/main'`; e
+   `roles/iam.workloadIdentityUser` na service account para o `principalSet` desse `repository_id`.
+6. Alerta de orçamento no projeto.
+
+**Ordem:** publicar antes o BFF, com `https://velor-app-web.web.app` em `CORS_ALLOWED_ORIGINS` e o app ID web em
+`APP_CHECK_APP_IDS`; só depois rodar o workflow Web.
+
+**CSP.** `frame-ancestors`, `object-src` e `base-uri` já são impostos. A política completa vai como
+`Content-Security-Policy-Report-Only`: depois de publicar, percorrer login por e-mail e Google, as telas com logos,
+importar e exportar com o console do navegador aberto; sem violações, mover a política para `Content-Security-Policy`.
+
+**Voltar à versão anterior:** console do Firebase > Hosting > site `velor-app-web` > histórico de versões > escolher a
+versão anterior > **Reverter**. Não precisa de build.
 
 ### Assinatura iOS
 

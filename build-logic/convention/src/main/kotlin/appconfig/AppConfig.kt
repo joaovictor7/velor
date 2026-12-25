@@ -10,5 +10,6 @@ internal object AppConfig {
     const val APP_NAME = "Velor"
     const val APPLICATION_ID = "app.velor"
     const val ANDROID_PRODUCTION_APPLICATION_ID = "app.velor.finance"
+    const val FIREBASE_PRODUCTION_PROJECT_ID = "velor-82437"
     const val JDK_TARGET = 25
 }

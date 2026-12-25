@@ -1,6 +1,9 @@
 package modularization
 
+import appconfig.AppConfig
+import enums.Flavor
 import org.gradle.api.DefaultTask
+import org.gradle.api.GradleException
 import org.gradle.api.file.DirectoryProperty
 import org.gradle.api.provider.Property
 import org.gradle.api.tasks.Input
@@ -73,6 +76,14 @@ internal abstract class GenerateEnvironmentConfigTask : DefaultTask() {
 
     @get:Input
     @get:Optional
+    abstract val developFirebaseApiKey: Property<String>
+
+    @get:Input
+    @get:Optional
+    abstract val developFirebaseApplicationId: Property<String>
+
+    @get:Input
+    @get:Optional
     abstract val firebaseApiKey: Property<String>
 
     @get:Input
@@ -103,6 +114,7 @@ internal abstract class GenerateEnvironmentConfigTask : DefaultTask() {
 
     @TaskAction
     fun generate() {
+        if (webEnvironment.get() == Flavor.PRODUCTION.toString()) checkProductionWebConfig()
         val developGoogle = developGoogleWebClientId.orNull.asNullableKotlinLiteral()
         val productionGoogle = productionGoogleWebClientId.orNull.asNullableKotlinLiteral()
         val developTermsUrl = developTermsUrl.orNull.asNullableKotlinLiteral()
@@ -212,6 +224,28 @@ internal abstract class GenerateEnvironmentConfigTask : DefaultTask() {
             """.trimMargin(),
             clean = false,
         )
+    }
+
+    private fun checkProductionWebConfig() {
+        val missing = listOf(
+            "velor.firebase.web.apiKey.prod" to firebaseApiKey,
+            "velor.firebase.web.applicationId.prod" to firebaseApplicationId,
+            "velor.firebase.web.projectId.prod" to firebaseProjectId,
+            "velor.firebase.web.measurementId.prod" to firebaseMeasurementId,
+            "velor.appcheck.recaptchaSiteKey.prod" to productionRecaptchaSiteKey,
+        ).filterNot { (_, value) -> value.isPresent }.map { (name, _) -> name }
+        if (missing.isNotEmpty()) {
+            throw GradleException("Web production build is missing: ${missing.joinToString()}")
+        }
+        val mixed = firebaseProjectId.get() != AppConfig.FIREBASE_PRODUCTION_PROJECT_ID ||
+            firebaseApiKey.get() == developFirebaseApiKey.orNull ||
+            firebaseApplicationId.get() == developFirebaseApplicationId.orNull
+        if (mixed) {
+            throw GradleException(
+                "Web production build mixes environments: velor.firebase.web.*.prod must come from the web app " +
+                    "of ${AppConfig.FIREBASE_PRODUCTION_PROJECT_ID} and differ from the develop values.",
+            )
+        }
     }
 
     private fun write(directory: File, name: String, body: String, clean: Boolean = true) {

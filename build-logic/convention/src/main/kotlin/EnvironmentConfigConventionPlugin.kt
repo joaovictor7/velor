@@ -5,7 +5,6 @@ import modularization.GenerateEnvironmentConfigTask
 import modularization.appCheckRecaptchaSiteKey
 import modularization.bffBaseUrl
 import modularization.googleWebClientId
-import modularization.optionalProperty
 import modularization.privacyUrl
 import modularization.privacyVersion
 import modularization.termsUrl
@@ -13,6 +12,10 @@ import modularization.termsVersion
 import modularization.velorVersionCode
 import modularization.velorVersionName
 import modularization.webEnvironment
+import modularization.webFirebaseApiKey
+import modularization.webFirebaseApplicationId
+import modularization.webFirebaseMeasurementId
+import modularization.webFirebaseProjectId
 import org.gradle.api.Plugin
 import org.gradle.api.Project
 import org.gradle.kotlin.dsl.configure
@@ -45,14 +48,12 @@ internal class EnvironmentConfigConventionPlugin : Plugin<Project> {
                 webApplicationId.set(flavor.map { it.suffixed(AppConfig.APPLICATION_ID, ".") })
                 webVersionName.set(flavor.flatMap { env -> velorVersionName().map { env.suffixed(it, "-") } })
                 webVersionCode.set(velorVersionCode())
-                firebaseApiKey.set(optionalProperty("velor.firebase.web.apiKey", "VELOR_FIREBASE_WEB_API_KEY"))
-                firebaseApplicationId.set(
-                    optionalProperty("velor.firebase.web.applicationId", "VELOR_FIREBASE_WEB_APPLICATION_ID"),
-                )
-                firebaseProjectId.set(optionalProperty("velor.firebase.web.projectId", "VELOR_FIREBASE_WEB_PROJECT_ID"))
-                firebaseMeasurementId.set(
-                    optionalProperty("velor.firebase.web.measurementId", "VELOR_FIREBASE_WEB_MEASUREMENT_ID"),
-                )
+                developFirebaseApiKey.set(webFirebaseApiKey(Flavor.DEVELOP))
+                developFirebaseApplicationId.set(webFirebaseApplicationId(Flavor.DEVELOP))
+                firebaseApiKey.set(flavor.flatMap { webFirebaseApiKey(it) })
+                firebaseApplicationId.set(flavor.flatMap { webFirebaseApplicationId(it) })
+                firebaseProjectId.set(flavor.flatMap { webFirebaseProjectId(it) })
+                firebaseMeasurementId.set(flavor.flatMap { webFirebaseMeasurementId(it) })
                 developRecaptchaSiteKey.set(appCheckRecaptchaSiteKey(Flavor.DEVELOP))
                 productionRecaptchaSiteKey.set(appCheckRecaptchaSiteKey(Flavor.PRODUCTION))
                 commonOutputDirectory.set(layout.buildDirectory.dir("generated/velor/environmentConfig/common"))
