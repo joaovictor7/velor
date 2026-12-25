@@ -112,6 +112,7 @@ internal data class CategoryOption(
 internal data class TransactionEditUiState(
     val status: EntryStatus = EntryStatus.Loading,
     val isNew: Boolean = true,
+    val typeKnownOnOpen: Boolean = false,
     val form: EntryForm = EntryForm(),
     val initialForm: EntryForm = EntryForm(),
     val today: LocalDate? = null,

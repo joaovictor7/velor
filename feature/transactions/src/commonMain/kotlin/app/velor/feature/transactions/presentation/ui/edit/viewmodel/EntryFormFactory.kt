@@ -41,11 +41,7 @@ internal class EntryFormFactory(private val defaultAccount: GetDefaultEntryAccou
         val selectable = accounts.selectableForEntry()
         val accountId = preferredAccountId?.takeIf { id -> selectable.any { it.id == id } } ?: defaultAccount()
         return EntryForm(
-            type = when (key.kind) {
-                TransactionEntryKind.INCOME -> TransactionType.INCOME
-                TransactionEntryKind.TRANSFER -> TransactionType.TRANSFER
-                else -> TransactionType.EXPENSE
-            },
+            type = key.kind.toTransactionType(),
             date = today,
             accountId = accountId,
             counterAccountId = defaultCounterAccountId(accounts, accountId),
@@ -123,3 +119,9 @@ internal fun FinancialTransaction.withSeriesValues(series: TransactionSeries) = 
     excludedFromTotals = series.excludedFromTotals,
     amountCents = if (series.kind.isRecurring) series.amountCents else amountCents,
 )
+
+internal fun TransactionEntryKind?.toTransactionType(): TransactionType = when (this) {
+    TransactionEntryKind.INCOME -> TransactionType.INCOME
+    TransactionEntryKind.TRANSFER -> TransactionType.TRANSFER
+    else -> TransactionType.EXPENSE
+}

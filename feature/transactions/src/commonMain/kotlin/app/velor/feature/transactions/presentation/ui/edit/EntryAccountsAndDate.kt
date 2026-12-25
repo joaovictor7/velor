@@ -60,7 +60,7 @@ import app.velor.core.designsystem.util.shortWeekdayName
 private val pairFieldText = VelorTheme.sizing.controlLg
 private val pairFieldChrome = VelorTheme.spacing.xs * 3 + VelorTheme.spacing.sm +
     VelorTheme.sizing.controlXs + VelorTheme.sizing.iconSm
-private const val DATE_FIELD_WEIGHT = 1.3f
+internal const val DATE_FIELD_WEIGHT = 1.3f
 
 @Composable
 internal fun AccountsAndDate(

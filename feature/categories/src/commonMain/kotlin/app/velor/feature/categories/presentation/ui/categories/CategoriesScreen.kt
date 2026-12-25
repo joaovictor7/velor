@@ -25,7 +25,7 @@ import app.velor.core.designsystem.component.scaffold.AppScaffold
 import app.velor.core.designsystem.component.scaffold.ContentContainer
 import app.velor.core.designsystem.component.segmented.SegmentedControl
 import app.velor.core.designsystem.component.category.CategoryBadge
-import app.velor.core.designsystem.component.skeleton.LedgerRowSkeleton
+import app.velor.core.designsystem.component.skeleton.InfoRowSkeleton
 import app.velor.core.designsystem.component.skeleton.Skeleton
 import app.velor.core.designsystem.component.text.Text
 import app.velor.core.designsystem.component.text.enums.TextVariant
@@ -121,7 +121,10 @@ internal fun CategoriesScreen(
                             )
                         },
                     )
-                    CategoriesStatus.Loading -> CategoriesSkeleton()
+                    CategoriesStatus.Loading -> {
+                        FlowSelector(flow = uiState.flow, onExecuteIntent = onExecuteIntent)
+                        CategoriesSkeleton()
+                    }
                     CategoriesStatus.Ready -> CategoriesContent(uiState = uiState, onExecuteIntent = onExecuteIntent)
                 }
             }
@@ -134,15 +137,7 @@ private fun CategoriesContent(
     uiState: CategoriesUiState,
     onExecuteIntent: (Intent<CategoriesIntentReceiver>) -> Unit,
 ) {
-    SegmentedControl(
-        modifier = Modifier.fillMaxWidth(),
-        options = listOf(
-            stringResource(Res.string.categories_tab_expense),
-            stringResource(Res.string.categories_tab_income),
-        ),
-        selectedIndex = flowOrder.indexOf(uiState.flow),
-        onSelect = { onExecuteIntent(CategoriesIntent.SelectFlow(flowOrder[it])) },
-    )
+    FlowSelector(flow = uiState.flow, onExecuteIntent = onExecuteIntent)
     val visible = uiState.visible
     if (visible.isEmpty()) {
         EmptyState(
@@ -167,6 +162,19 @@ private fun CategoriesContent(
             color = VelorTheme.colors.muted,
         )
     }
+}
+
+@Composable
+private fun FlowSelector(flow: CategoryFlow, onExecuteIntent: (Intent<CategoriesIntentReceiver>) -> Unit) {
+    SegmentedControl(
+        modifier = Modifier.fillMaxWidth(),
+        options = listOf(
+            stringResource(Res.string.categories_tab_expense),
+            stringResource(Res.string.categories_tab_income),
+        ),
+        selectedIndex = flowOrder.indexOf(flow),
+        onSelect = { onExecuteIntent(CategoriesIntent.SelectFlow(flowOrder[it])) },
+    )
 }
 
 @Composable
@@ -199,7 +207,7 @@ private fun CategoriesSkeleton() {
         loading = true,
         placeholder = {
             Column {
-                repeat(SKELETON_ROWS) { LedgerRowSkeleton(index = it) }
+                repeat(SKELETON_ROWS) { InfoRowSkeleton(index = it, withChevron = true) }
             }
         },
         content = {},
@@ -226,5 +234,13 @@ private fun Preview() {
                 ),
             ),
         )
+    }
+}
+
+@Composable
+@PreviewLightDark
+private fun LoadingPreview() {
+    VelorTheme {
+        CategoriesScreen(uiState = CategoriesUiState())
     }
 }

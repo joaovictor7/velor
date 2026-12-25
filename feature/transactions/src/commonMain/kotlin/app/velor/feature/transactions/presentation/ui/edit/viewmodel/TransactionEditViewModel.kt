@@ -98,6 +98,8 @@ internal class TransactionEditViewModel(
         TransactionEditUiState(
             isNew = !editing,
             editingId = key.transactionId,
+            typeKnownOnOpen = !editing && key.duplicateOfId == null,
+            form = EntryForm(type = key.kind.toTransactionType()),
             quick = QuickEntryState(
                 enabled = quickEnabled,
                 seeded = setOfNotNull(

@@ -2,8 +2,10 @@ package app.velor.feature.insights.presentation.ui.category
 
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -15,6 +17,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.unit.dp
 import app.velor.core.designsystem.component.button.Button
 import app.velor.core.designsystem.component.button.IconButton
 import app.velor.core.designsystem.component.chart.Bar
@@ -22,6 +25,7 @@ import app.velor.core.designsystem.component.chart.BarChart
 import app.velor.core.designsystem.component.chart.ReferenceLegend
 import app.velor.core.designsystem.component.currency.CurrencyScopeNote
 import app.velor.core.designsystem.component.chart.BarGroup
+import app.velor.core.designsystem.component.divider.Divider
 import app.velor.core.designsystem.component.empty.EmptyState
 import app.velor.core.designsystem.component.header.DetailHeader
 import app.velor.core.designsystem.component.ledger.CategoryEntryRow
@@ -29,8 +33,11 @@ import app.velor.core.designsystem.component.money.MoneyText
 import app.velor.core.designsystem.component.scaffold.ContentContainer
 import app.velor.core.designsystem.component.category.CategoryBadge
 import app.velor.core.designsystem.component.sigla.enums.SiglaSize
+import app.velor.core.designsystem.component.skeleton.BarChartSkeleton
+import app.velor.core.designsystem.component.skeleton.DetailHeaderSkeleton
 import app.velor.core.designsystem.component.skeleton.Skeleton
 import app.velor.core.designsystem.component.skeleton.SkeletonBox
+import app.velor.core.designsystem.component.skeleton.SkeletonLine
 import app.velor.core.designsystem.component.text.Text
 import app.velor.core.designsystem.component.text.enums.TextVariant
 import app.velor.core.designsystem.composition.LocalPrivacy
@@ -78,6 +85,13 @@ import app.velor.core.ui.resources.try_again
 import app.velor.core.designsystem.util.dayMonthYearText
 import app.velor.core.designsystem.resources.Res as DesignSystemRes
 import app.velor.core.ui.resources.Res as UiRes
+
+private const val SKELETON_MONTHS = 6
+private val chartTitleWidth = 112.dp
+private val legendWidth = 88.dp
+private val entriesTitleWidth = 96.dp
+private val entryAmountWidth = 72.dp
+private val entryFractions = listOf(0.58f, 0.44f, 0.66f, 0.5f)
 
 @Composable
 internal fun CategoryInsightScreen(
@@ -290,13 +304,57 @@ private fun CategorySkeleton() {
         loading = true,
         placeholder = {
             Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.md)) {
-                SkeletonBox(height = VelorTheme.sizing.controlLg)
-                SkeletonBox(height = VelorTheme.sizing.controlMd)
-                SkeletonBox(height = VelorTheme.sizing.barHeight)
+                DetailHeaderSkeleton()
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .border(
+                            VelorTheme.stroke.hairline,
+                            VelorTheme.colors.line,
+                            RoundedCornerShape(VelorTheme.radius.card),
+                        )
+                        .padding(VelorTheme.spacing.md),
+                    verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.sm),
+                ) {
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        SkeletonBox(width = chartTitleWidth, height = VelorTheme.spacing.sm)
+                        SkeletonBox(width = legendWidth, height = VelorTheme.spacing.sm)
+                    }
+                    BarChartSkeleton(groups = SKELETON_MONTHS, height = VelorTheme.sizing.barHeight, wideBars = true)
+                }
+                Column {
+                    SkeletonBox(
+                        modifier = Modifier.padding(bottom = VelorTheme.spacing.xxs),
+                        width = entriesTitleWidth,
+                        height = VelorTheme.spacing.sm,
+                    )
+                    repeat(entryFractions.size) { EntryRowSkeleton(index = it) }
+                }
             }
         },
         content = {},
     )
+}
+
+@Composable
+private fun EntryRowSkeleton(index: Int) {
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .defaultMinSize(minHeight = VelorTheme.sizing.controlMd)
+                .padding(horizontal = VelorTheme.spacing.xxs, vertical = VelorTheme.spacing.xs),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.sm),
+        ) {
+            SkeletonBox(width = VelorTheme.sizing.iconSm, height = VelorTheme.spacing.sm)
+            Box(modifier = Modifier.weight(1f)) {
+                SkeletonLine(height = VelorTheme.spacing.md, widthFraction = entryFractions[index])
+            }
+            SkeletonBox(width = entryAmountWidth, height = VelorTheme.spacing.md)
+        }
+        Divider()
+    }
 }
 
 @Composable
