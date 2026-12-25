@@ -13,25 +13,21 @@ import app.velor.core.designsystem.resources.ic_import
 
 internal const val DATA_EXCHANGE_FIRST_ORDER = 20
 
-internal class DataExchangeSettingsEntries(enabled: Boolean) : SettingsEntryProvider {
-    override val entries = if (enabled) {
-        listOf(
-            SettingsEntry(
-                title = Res.string.settings_export_title,
-                navKey = ExportDataNavKey,
-                order = EXPORT_ORDER,
-                icon = DesignSystemRes.drawable.ic_export,
-            ),
-            SettingsEntry(
-                title = Res.string.settings_import_title,
-                navKey = ImportDataNavKey,
-                order = IMPORT_ORDER,
-                icon = DesignSystemRes.drawable.ic_import,
-            ),
-        )
-    } else {
-        emptyList()
-    }
+internal class DataExchangeSettingsEntries : SettingsEntryProvider {
+    override val entries = listOf(
+        SettingsEntry(
+            title = Res.string.settings_export_title,
+            navKey = ExportDataNavKey,
+            order = EXPORT_ORDER,
+            icon = DesignSystemRes.drawable.ic_export,
+        ),
+        SettingsEntry(
+            title = Res.string.settings_import_title,
+            navKey = ImportDataNavKey,
+            order = IMPORT_ORDER,
+            icon = DesignSystemRes.drawable.ic_import,
+        ),
+    )
 
     private companion object {
         const val EXPORT_ORDER = DATA_EXCHANGE_FIRST_ORDER

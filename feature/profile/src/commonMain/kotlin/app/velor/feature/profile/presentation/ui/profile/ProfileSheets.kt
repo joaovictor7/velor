@@ -216,15 +216,13 @@ private fun DeleteSheet(uiState: ProfileUiState, onExecuteIntent: Dispatch, onDi
             variant = TextVariant.Body,
             color = VelorTheme.colors.muted,
         )
-        if (uiState.exportAvailable) {
-            Button(
-                modifier = Modifier.fillMaxWidth(),
-                text = stringResource(Res.string.profile_delete_export),
-                variant = ButtonVariant.Ghost,
-                enabled = !uiState.submitting,
-                onClick = { onExecuteIntent(ProfileIntent.OpenExport) },
-            )
-        }
+        Button(
+            modifier = Modifier.fillMaxWidth(),
+            text = stringResource(Res.string.profile_delete_export),
+            variant = ButtonVariant.Ghost,
+            enabled = !uiState.submitting,
+            onClick = { onExecuteIntent(ProfileIntent.OpenExport) },
+        )
         if (uiState.hasPassword) CurrentPasswordField(password, uiState, ImeAction.Done, submit)
         ErrorText(uiState.error, uiState.dataOnDevice)
         Button(

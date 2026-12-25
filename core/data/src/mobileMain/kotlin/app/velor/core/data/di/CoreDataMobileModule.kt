@@ -23,7 +23,6 @@ import app.velor.core.database.VelorDatabase
 import app.velor.core.domain.finance.repository.CategoryRepository
 import app.velor.core.domain.finance.repository.FinanceDataRepository
 import app.velor.core.domain.finance.repository.FinanceStorage
-import app.velor.core.domain.finance.repository.FinanceStorageAvailability
 import app.velor.core.domain.finance.repository.FinancialAccountRepository
 import app.velor.core.domain.finance.repository.FinancialTransactionRepository
 import app.velor.core.domain.finance.repository.LedgerReadingRepository
@@ -51,7 +50,6 @@ internal val coreDataMobileModule = module {
     single<UserDatabaseFailureReporter> { AnalyticUserDatabaseFailureReporter(get()) }
     single { UserDatabaseProvider(get(), get(), get<UserDatabaseGateway<VelorDatabase>>(), get()) }
 
-    single { FinanceStorageAvailability { true } }
     singleOf(::FinanceStorageImpl) bind FinanceStorage::class
     singleOf(::FinancialAccountRepositoryImpl) bind FinancialAccountRepository::class
     singleOf(::CategoryRepositoryImpl) bind CategoryRepository::class

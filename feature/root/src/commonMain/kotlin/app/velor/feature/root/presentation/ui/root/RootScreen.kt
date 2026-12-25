@@ -34,7 +34,6 @@ import app.velor.core.designsystem.theme.VelorTheme
 import app.velor.core.router.enums.RootTabSlot
 import app.velor.core.router.extension.currentNavKey
 import app.velor.core.router.extension.navigateTo
-import app.velor.core.router.interfaces.RootFeatureNavGraph
 import app.velor.core.router.model.NavigationModel
 import app.velor.core.router.navkey.root.RootNavKey
 import app.velor.core.router.navkey.settings.SettingsNavKey
@@ -46,8 +45,6 @@ import app.velor.core.router.navstack.TabReselections
 import app.velor.core.router.navstack.rememberNavGraphBackStack
 import app.velor.core.ui.interfaces.Intent
 import app.velor.core.ui.util.UiEventsObserver
-import app.velor.feature.root.navigation.PlaceholderNavGraph
-import app.velor.feature.root.navigation.RootPlaceholderNavKey
 import app.velor.feature.root.presentation.state.RootDatabaseState
 import app.velor.feature.root.presentation.state.RootTabNavigator
 import app.velor.feature.root.presentation.state.RootTabSceneStrategy
@@ -155,10 +152,10 @@ private fun RootShell(
     onExecuteIntent: (Intent<RootIntentReceiver>) -> Unit,
 ) {
     val mainBackStack = LocalMainNavBackStack.current
-    val graphs = remember(uiState.navGraphs) { uiState.navGraphs + PlaceholderNavGraph() }
+    val graphs = uiState.navGraphs
     val tabKeys = remember(uiState.tabs) {
         RootTabSlot.entries.map { slot ->
-            uiState.tabs.firstOrNull { it.slot == slot }?.navKey ?: RootPlaceholderNavKey(slot)
+            checkNotNull(uiState.tabs.firstOrNull { it.slot == slot }) { "No feature claims the $slot tab" }.navKey
         }
     }
     val startKey = tabKeys.first()
@@ -190,8 +187,7 @@ private fun RootShell(
     val attentionLabel = stringResource(UiRes.string.settings_attention)
     val launch: (TransactionEntryKind) -> Unit = launch@{ kind ->
         if (mainBackStack.currentNavKey != RootNavKey) return@launch
-        val key = graphs.filterIsInstance<RootFeatureNavGraph>()
-            .firstNotNullOfOrNull { it.launchNavKey(kind) }
+        val key = graphs.firstNotNullOfOrNull { it.launchNavKey(kind) }
             ?: return@launch
         mainBackStack.navigateTo(NavigationModel(key))
     }

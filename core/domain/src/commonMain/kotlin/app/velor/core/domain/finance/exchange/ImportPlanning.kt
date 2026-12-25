@@ -96,8 +96,9 @@ private fun <T> List<Entry<T>>.rows() = filter { it.written }.map { ImportRow(it
  * month generated here and never edited: rows missing from the file stay. A system category whose id differs from the
  * one stored for the same key is the stored one; a row deleted in the database that the file has comes back; of two
  * versions the later `updated_at` wins, except that a monthly occurrence never edited (`created_at` equal to
- * `updated_at`) loses to one that was edited, even a later one; equal content is left alone. An edited entry of the
- * file that is new here also takes the month of a never edited occurrence generated here under another id.
+ * `updated_at`) loses to one that was edited, even a later one; equal content is left alone. An edited and
+ * written entry of the file also takes the month of a never edited occurrence generated here under another id; if
+ * the month belongs here to a paid or edited entry that the file does not replace, only that file row is ignored.
  */
 internal fun planImport(parsed: ParsedImport, snapshot: FinanceSnapshot, now: Instant, log: IssueLog): PlanOutcome {
     val alias = HashMap<String, String>()
@@ -192,14 +193,14 @@ internal fun planImport(parsed: ParsedImport, snapshot: FinanceSnapshot, now: In
             row
         }
     }
-    val transactions = classify(
+    val classified = classify(
         ExchangeFile.TRANSACTIONS, fileTransactions, snapshot.transactions.associateBy { it.value.id }, now,
         Versioning({ it.id }, { it.createdAt }, { it.updatedAt }, { it.cleaned() }) { v, created, updated ->
             v.copy(createdAt = created, updatedAt = updated)
         },
         log,
-        neverEdited = { kept, file -> kept.isGeneratedOccurrence() && file.wasEdited() },
-        keepsEdited = { kept, file -> file.isGeneratedOccurrence() && kept.wasEdited() },
+        neverEdited = { kept, file -> kept.isNeverEditedOccurrence && file.wasEdited() },
+        keepsEdited = { kept, file -> file.isNeverEditedOccurrence && kept.wasEdited() },
         blocksRestore = { endedBefore(it, finalSeries) },
         blocksNew = { endedBefore(it, keptSeries) },
         refines = { kept, file ->
@@ -208,6 +209,7 @@ internal fun planImport(parsed: ParsedImport, snapshot: FinanceSnapshot, now: In
                 kept.cleaned()
         },
     )
+    val transactions = yieldTakenMonths(snapshot, classified, fileTransactions.map { it.value })
     val replaced = replacedOccurrences(snapshot, transactions)
     val replacedIds = replaced.mapTo(HashSet()) { it.id }
     val deletedOccurrences =
@@ -230,10 +232,6 @@ internal fun planImport(parsed: ParsedImport, snapshot: FinanceSnapshot, now: In
 
 private fun FinancialTransaction.wasEdited() = updatedAt > createdAt
 
-// The generator stamps a new occurrence with the current time, which must not beat a real edit made elsewhere.
-private fun FinancialTransaction.isGeneratedOccurrence() =
-    seriesId != null && occurrenceMonth != null && createdAt == updatedAt
-
 // Ending the series is a later decision than the backup: its later occurrences stay deleted (the only place).
 private fun endedBefore(transaction: FinancialTransaction, series: Map<String, TransactionSeries>): Boolean {
     val owner = transaction.seriesId?.let { series[it] } ?: return false
@@ -247,16 +245,37 @@ private fun slotOf(transaction: FinancialTransaction): String? {
     return transaction.occurrenceMonth?.let { "$owner|$it" }
 }
 
+private fun yieldTakenMonths(
+    snapshot: FinanceSnapshot,
+    transactions: List<Entry<FinancialTransaction>>,
+    fileRows: List<FinancialTransaction>,
+): List<Entry<FinancialTransaction>> {
+    val writtenIds = transactions.filter { it.written }.mapTo(HashSet()) { it.value.id }
+    val holders = snapshot.transactions
+        .filter { it.deletedAt == null && it.value.id !in writtenIds }
+        .map { it.value }
+        .filter { it.settled || it.wasEdited() }
+        .groupBy { slotOf(it) }
+    val rowsPerSlot = fileRows.groupingBy { slotOf(it) }.eachCount()
+    return transactions.map { entry ->
+        val slot = slotOf(entry.value)
+        val taken = entry.written && slot != null && rowsPerSlot[slot] == 1 && holders[slot].orEmpty().any {
+            it.id != entry.value.id && !(it.isNeverEditedOccurrence && entry.value.wasEdited())
+        }
+        if (taken) Entry(entry.row, entry.stored?.value ?: entry.value, Change.OLDER, entry.stored) else entry
+    }
+}
+
 // Converting an entry into a repeat keeps its id, so a database that got the series without it generates that month.
 private fun replacedOccurrences(
     snapshot: FinanceSnapshot,
     transactions: List<Entry<FinancialTransaction>>,
 ): List<FinancialTransaction> {
-    val incoming = transactions.filter { it.change == Change.NEW && it.value.wasEdited() }
+    val incoming = transactions.filter { it.written && it.value.wasEdited() }
         .mapNotNullTo(HashSet()) { slotOf(it.value) }
     val inFile = transactions.mapTo(HashSet()) { it.value.id }
     return snapshot.transactions
-        .filter { it.deletedAt == null && it.value.isGeneratedOccurrence() && it.value.id !in inFile }
+        .filter { it.deletedAt == null && it.value.isNeverEditedOccurrence && it.value.id !in inFile }
         .map { it.value }
         .filter { slotOf(it) in incoming }
 }
@@ -281,7 +300,7 @@ private fun planDeletedOccurrences(
     snapshot.transactions.forEach { stored ->
         val row = stored.value
         val slot = slotOf(row)
-        if (slot != null && stored.deletedAt == null && row.isGeneratedOccurrence() && row.id !in writtenIds &&
+        if (slot != null && stored.deletedAt == null && row.isNeverEditedOccurrence && row.id !in writtenIds &&
             row.id !in replacedIds
         ) {
             untouched[slot] = row
@@ -419,10 +438,7 @@ private fun checkCoherence(
         }
     }
 
-    val finalTransactions = LinkedHashMap<String, FinancialTransaction>()
-    snapshot.transactions.forEach { finalTransactions[it.value.id] = it.value }
     val written = transactions.filter { it.written }
-    written.forEach { finalTransactions[it.value.id] = it.value }
     val writtenIds = written.map { it.value.id }.toSet()
     val claimed = HashMap<String, String>()
     fun slots(t: FinancialTransaction): List<Pair<String, String>> = buildList {
@@ -430,9 +446,9 @@ private fun checkCoherence(
         t.installmentNumber?.let { add("$owner|I|$it" to "installment_number") }
         t.occurrenceMonth?.let { add("$owner|M|$it" to "occurrence_month") }
     }
-    finalTransactions.values.filter { it.id !in writtenIds && it.id !in replacedIds }.forEach { t ->
-        slots(t).forEach { claimed[it.first] = t.id }
-    }
+    snapshot.transactions
+        .filter { it.deletedAt == null && it.value.id !in writtenIds && it.value.id !in replacedIds }
+        .forEach { stored -> slots(stored.value).forEach { claimed[it.first] = stored.value.id } }
     for (entry in written) {
         for ((key, column) in slots(entry.value)) {
             val holder = claimed[key]

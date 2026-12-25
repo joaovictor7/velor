@@ -10,7 +10,6 @@ internal data class SettingsUiState(
     val preferencesLoaded: Boolean = false,
     val theme: Theme = Theme.AUTO,
     val hideValues: Boolean = false,
-    val principalCurrencyAvailable: Boolean = false,
     val principalCurrency: String? = null,
     val currencySheetVisible: Boolean = false,
     val versionName: String = "",

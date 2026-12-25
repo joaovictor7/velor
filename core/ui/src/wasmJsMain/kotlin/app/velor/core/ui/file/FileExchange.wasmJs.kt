@@ -42,10 +42,17 @@ private object BrowserFileExchange : FileExchange {
     override fun clearTemporaryFiles() = Unit
 }
 
-private suspend fun chooseFile(accept: String): JsAny? = suspendCancellableCoroutine { waiting ->
-    val input = openFileDialog(accept) { waiting.resume(it) }
-    waiting.invokeOnCancellation { removeElement(input) }
+internal suspend fun chooseFile(accept: String): JsAny? {
+    // Without a recent gesture the browser drops the click and never answers the input.
+    if (lacksUserGesture()) return null
+    return suspendCancellableCoroutine { waiting ->
+        val input = openFileDialog(accept) { waiting.resume(it) }
+        waiting.invokeOnCancellation { removeElement(input) }
+    }
 }
+
+private fun lacksUserGesture(): Boolean =
+    js("Boolean(navigator.userActivation && !navigator.userActivation.isActive)")
 
 internal suspend fun readChosenFile(file: JsAny?, maxBytes: Int): PickResult {
     if (file == null) return PickResult.Cancelled

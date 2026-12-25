@@ -16,9 +16,9 @@ import app.velor.feature.home.presentation.ui.home.viewmodel.HomeViewModel
 import kotlinx.serialization.modules.PolymorphicModuleBuilder
 import org.koin.compose.viewmodel.koinViewModel
 
-internal class HomeTabNavGraph(enabled: Boolean) : RootFeatureNavGraph {
+internal class HomeTabNavGraph : RootFeatureNavGraph {
 
-    override val tabs = if (enabled) listOf(RootTab(RootTabSlot.HOME, HomeNavKey)) else emptyList()
+    override val tabs = listOf(RootTab(RootTabSlot.HOME, HomeNavKey))
 
     override fun EntryProviderScope<NavKey>.registerEntries() {
         entry<HomeNavKey> { _ ->

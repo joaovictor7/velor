@@ -1,7 +1,6 @@
 package app.velor.feature.accounts.di
 
 import app.velor.core.common.provider.DispatcherProvider
-import app.velor.core.domain.finance.repository.FinanceStorageAvailability
 import app.velor.core.router.interfaces.NavGraph
 import app.velor.core.router.interfaces.RootFeatureNavGraph
 import app.velor.core.ui.util.AsyncTaskUtils
@@ -21,7 +20,7 @@ import org.koin.dsl.module
 
 val featureAccountsModule = module {
     factory<RootFeatureNavGraph>(named("feature_accounts_tab")) {
-        AccountsTabNavGraph(enabled = get<FinanceStorageAvailability>().isAvailable())
+        AccountsTabNavGraph()
     }
     factory<NavGraph>(named("feature_accounts")) { AccountsNavGraph() }
     viewModel {

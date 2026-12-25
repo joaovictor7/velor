@@ -32,7 +32,7 @@ internal class ExportViewModel(
 
     override val intentReceiver = this
 
-    private val _uiState = MutableStateFlow(ExportUiState())
+    private val _uiState = MutableStateFlow(initialState())
     override val uiState = _uiState.asStateFlow()
 
     private var generating: Job? = null
@@ -52,7 +52,7 @@ internal class ExportViewModel(
     override fun generate() {
         val current = _uiState.value
         if (current.step == ExportStep.Preparing) return
-        if (!_uiState.compareAndSet(current, ExportUiState(step = ExportStep.Preparing))) return
+        if (!_uiState.compareAndSet(current, initialState().copy(step = ExportStep.Preparing))) return
         generating = viewModelScope.launch {
             asyncTaskUtils.runAsyncTask(onError = { _uiState.update { it.copy(step = ExportStep.Error) } }) {
                 try {
@@ -85,6 +85,8 @@ internal class ExportViewModel(
         }
     }
 
+    private fun initialState() = ExportUiState(dataOnDevice = storage.keepsDataOnDevice)
+
     private fun request(request: DeliveryRequest) {
         _uiState.update {
             if (it.step == ExportStep.Ready && !it.delivering) it.copy(request = request, lastDelivery = null) else it
@@ -97,7 +99,7 @@ internal class ExportViewModel(
             storage.generation.collect { generation ->
                 if (generation != baseline) {
                     generating?.cancel()
-                    _uiState.value = ExportUiState()
+                    _uiState.value = initialState()
                 }
             }
         }

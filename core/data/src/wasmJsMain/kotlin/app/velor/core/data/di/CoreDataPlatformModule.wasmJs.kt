@@ -24,7 +24,6 @@ import app.velor.core.data.sync.BrowserSyncApplicationRunner
 import app.velor.core.domain.finance.repository.CategoryRepository
 import app.velor.core.domain.finance.repository.FinanceDataRepository
 import app.velor.core.domain.finance.repository.FinanceStorage
-import app.velor.core.domain.finance.repository.FinanceStorageAvailability
 import app.velor.core.domain.finance.repository.FinancialAccountRepository
 import app.velor.core.domain.finance.repository.FinancialTransactionRepository
 import app.velor.core.domain.finance.repository.LedgerReadingRepository
@@ -44,7 +43,6 @@ internal actual val platformSyncDebounce: Duration = 2.seconds
 internal actual val coreDataPlatformModule: Module = module {
     includes(coreDataFinanceModule)
 
-    single { FinanceStorageAvailability { true } }
     singleOf(::MemoryFinanceStorage) bind FinanceStorage::class
     singleOf(::MemoryFinancialAccountRepository) bind FinancialAccountRepository::class
     singleOf(::MemoryCategoryRepository) bind CategoryRepository::class

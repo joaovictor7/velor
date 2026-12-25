@@ -5,8 +5,6 @@
     <string name="root_tab_ledger">Statement</string>
     <string name="root_tab_analytics">Analytics</string>
     <string name="root_tab_accounts">Accounts</string>
-    <string name="root_placeholder_title">Coming soon</string>
-    <string name="root_placeholder_text">This area is not available yet.</string>
     <string name="root_database_opening">Opening your data</string>
     <string name="root_database_failed_title">Could not open your data</string>
     <string name="root_database_failed_text">This may pass on its own. Try again, or sign out and come back later.</string>

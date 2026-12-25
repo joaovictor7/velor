@@ -39,8 +39,10 @@
     <string name="export_generate">Create file</string>
     <string name="export_preparing">Creating the file…</string>
     <string name="export_save">Save to…</string>
+    <string name="export_save_web">Download file</string>
     <string name="export_share">Share</string>
     <string name="export_saved">File saved.</string>
+    <string name="export_saved_web">Download started.</string>
     <string name="export_delivery_failed">Could not save or share the file.</string>
     <string name="export_delivery_incomplete">The saved file is incomplete. Delete it and try again.</string>
     <string name="export_failed_title">The file could not be created</string>

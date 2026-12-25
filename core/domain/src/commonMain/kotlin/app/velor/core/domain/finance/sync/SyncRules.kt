@@ -11,7 +11,7 @@ fun SyncRecord<Category>.isCategoryNeverEdited() =
 
 /** Monthly occurrence created by the app and never edited since. */
 fun SyncRecord<FinancialTransaction>.isOccurrenceNeverEdited() =
-    deletedAt == null && value.occurrenceMonth != null && value.createdAt == value.updatedAt
+    deletedAt == null && value.isNeverEditedOccurrence
 
 /** What one server page changed in the local rows; counts only, never content. */
 class JoinSummary(val written: Int, val keptLocal: Int, val droppedPending: Int)

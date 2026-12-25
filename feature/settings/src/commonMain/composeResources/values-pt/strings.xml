@@ -39,8 +39,10 @@
     <string name="export_generate">Gerar arquivo</string>
     <string name="export_preparing">Gerando o arquivo…</string>
     <string name="export_save">Salvar em…</string>
+    <string name="export_save_web">Baixar arquivo</string>
     <string name="export_share">Compartilhar</string>
     <string name="export_saved">Arquivo salvo.</string>
+    <string name="export_saved_web">Download iniciado.</string>
     <string name="export_delivery_failed">Não foi possível salvar ou compartilhar o arquivo.</string>
     <string name="export_delivery_incomplete">O arquivo salvo ficou incompleto. Apague-o e tente de novo.</string>
     <string name="export_failed_title">Não foi possível gerar o arquivo</string>

@@ -22,6 +22,7 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -58,6 +59,17 @@ class ExportViewModelTest : BaseTest() {
         assertTrue(state.file!!.bytes.isNotEmpty())
         assertTrue(state.file.name.endsWith(".zip"))
         assertTrue(state.counts!!.transactions > 0)
+    }
+
+    @Test
+    fun `GIVEN data only in memory WHEN generating THEN the state tells it is not on the device`() = runTest {
+        storage.keepsDataOnDevice = false
+        val viewModel = viewModel()
+
+        viewModel.generate()
+
+        assertEquals(ExportStep.Ready, viewModel.uiState.value.step)
+        assertFalse(viewModel.uiState.value.dataOnDevice)
     }
 
     @Test

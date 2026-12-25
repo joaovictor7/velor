@@ -6,7 +6,6 @@ import app.velor.core.auth.usecase.SignOutUseCase
 import app.velor.core.domain.enums.BuildType
 import app.velor.core.domain.enums.Flavor
 import app.velor.core.domain.enums.Theme
-import app.velor.core.domain.finance.repository.FinanceStorageAvailability
 import app.velor.core.domain.finance.repository.PrincipalCurrencyRepository
 import app.velor.core.domain.model.buildconfig.BuildConfigModel
 import app.velor.core.domain.provider.BuildConfigProvider
@@ -36,6 +35,7 @@ import dev.mokkery.verifySuspend
 import dev.mokkery.verify.VerifyMode
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.test.runTest
 import app.velor.core.domain.finance.usecase.SyncOutcome
 import app.velor.feature.settings.presentation.model.SignOutBlock
@@ -80,9 +80,8 @@ class SettingsViewModelTest : BaseTest() {
         devServerAllowed: Boolean = false,
         entryProviders: List<SettingsEntryProvider> = emptyList(),
         principalCurrency: PrincipalCurrencyRepository = principal,
-        financeAvailable: Boolean = true,
-        syncStatus: Flow<SyncStatusUi>? = null,
-        runSync: (suspend () -> SyncOutcome)? = null,
+        syncStatus: Flow<SyncStatusUi> = emptyFlow(),
+        runSync: suspend () -> SyncOutcome = { SyncOutcome.Completed(0, 0, emptyList()) },
         online: Boolean = true,
         dataOnDevice: Boolean = true,
     ) = SettingsViewModel(
@@ -101,7 +100,6 @@ class SettingsViewModelTest : BaseTest() {
         },
         bffEndpointRepository = mock { every { isOverrideAllowed } returns devServerAllowed },
         principalCurrency = principalCurrency,
-        storageAvailability = FinanceStorageAvailability { financeAvailable },
         messenger = messenger,
         signOutUseCase = SignOutUseCase(authRepository),
         entryProviders = entryProviders,
@@ -242,7 +240,6 @@ class SettingsViewModelTest : BaseTest() {
 
         val state = viewModel().uiState.value
 
-        assertTrue(state.principalCurrencyAvailable)
         assertEquals("EUR", state.principalCurrency)
     }
 
@@ -280,21 +277,6 @@ class SettingsViewModelTest : BaseTest() {
         assertEquals("BRL", principal.current.value)
         assertTrue(messenger.shown.isEmpty())
     }
-
-    @Test
-    fun `GIVEN a platform without the financial database WHEN created THEN the currency row is not available`() =
-        runTest {
-            val viewModel = viewModel(financeAvailable = false)
-
-            viewModel.setCurrencySheetVisible(true)
-            viewModel.selectPrincipalCurrency("USD")
-
-            val state = viewModel.uiState.value
-            assertFalse(state.principalCurrencyAvailable)
-            assertEquals(null, state.principalCurrency)
-            assertFalse(state.currencySheetVisible)
-            assertEquals("BRL", principal.current.value)
-        }
 
     @Test
     fun `GIVEN a sync status WHEN created THEN the state carries it and opening sync navigates`() = runTest {

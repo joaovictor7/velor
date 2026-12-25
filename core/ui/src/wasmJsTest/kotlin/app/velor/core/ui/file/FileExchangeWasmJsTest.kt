@@ -7,10 +7,16 @@ import kotlin.js.ExperimentalWasmJsInterop
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 
 private fun jsFile(name: String, content: String): JsAny = js("new File([content], name)")
 
 class FileExchangeWasmJsTest {
+
+    @Test
+    fun choosingWithoutAUserGestureIsACancellationInsteadOfAnEndlessWait() = runTest {
+        assertNull(chooseFile(".zip"))
+    }
 
     @Test
     fun noChosenFileIsACancellation() = runTest {

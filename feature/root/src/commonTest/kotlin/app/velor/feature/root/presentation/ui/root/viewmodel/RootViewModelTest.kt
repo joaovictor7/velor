@@ -12,7 +12,14 @@ import app.velor.core.domain.finance.provider.IdGenerator
 import app.velor.core.domain.finance.repository.CategoryRepository
 import app.velor.core.domain.finance.repository.FinanceStorage
 import app.velor.core.domain.finance.repository.FinanceStorageState
+import app.velor.core.domain.finance.usecase.ObserveLedgerUseCase
+import app.velor.core.domain.finance.usecase.RecordLastAccessUseCase
 import app.velor.core.domain.finance.usecase.SeedDefaultCategoriesUseCase
+import app.velor.core.domain.model.lastaccess.LastAccessSnapshot
+import app.velor.core.domain.repository.LastAccessSnapshotRepository
+import app.velor.core.testing.finance.FakeFinancialAccountRepository
+import app.velor.core.testing.finance.FakeLedgerReadingRepository
+import app.velor.core.testing.finance.FakeStorageAuthRepository
 import app.velor.core.testing.finance.FakeTransactionSeriesRepository
 import app.velor.core.testing.finance.FakeFinancialTransactionRepository
 import app.velor.core.domain.finance.usecase.CompleteMonthlyOccurrencesUseCase
@@ -33,7 +40,9 @@ import dev.mokkery.mock
 import dev.mokkery.verifySuspend
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.YearMonth
@@ -85,6 +94,14 @@ class RootViewModelTest : BaseTest() {
         override suspend fun restore(id: String, restoredAt: Instant) = Unit
     }
 
+    private object NoSnapshots : LastAccessSnapshotRepository {
+        override suspend fun getSnapshot(): LastAccessSnapshot? = null
+
+        override suspend fun save(snapshot: LastAccessSnapshot) = Unit
+
+        override suspend fun clear() = Unit
+    }
+
     private class FakeGraph(
         override val tabs: List<RootTab> = emptyList(),
         private val launchKeys: Map<TransactionEntryKind, NavKey> = emptyMap(),
@@ -129,29 +146,32 @@ class RootViewModelTest : BaseTest() {
     private val complete = CompleteMonthlyOccurrencesUseCase(monthlySeries, clock, ids)
 
     private fun viewModel(
-        storage: FakeStorage?,
+        storage: FakeStorage,
         graphs: List<RootFeatureNavGraph> = emptyList(),
         online: Boolean = true,
     ) = RootViewModel(
         analyticSender = analyticSender,
         navGraphs = graphs,
         financeStorage = storage,
-        seedDefaultCategoriesUseCase = if (storage == null) null else seed,
-        completeMonthlyOccurrences = if (storage == null) null else complete,
-        clock = if (storage == null) null else clock,
+        seedDefaultCategoriesUseCase = seed,
+        completeMonthlyOccurrences = complete,
+        clock = clock,
         signOutUseCase = SignOutUseCase(authRepository),
         defaultCategoryNames = DefaultCategoryNameProvider { DefaultCategory.entries.associateWith { it.key } },
         asyncTaskUtils = AsyncTaskUtils(analyticSender, RootScreenAnalytic),
+        recordLastAccess = RecordLastAccessUseCase(
+            observeLedger = ObserveLedgerUseCase(
+                FakeLedgerReadingRepository(FakeFinancialAccountRepository(), occurrences),
+                clock,
+                UnconfinedTestDispatcher(),
+            ),
+            snapshots = NoSnapshots,
+            authRepository = FakeStorageAuthRepository("user-1"),
+            dispatcher = UnconfinedTestDispatcher(),
+        ),
+        syncAttention = emptyFlow(),
         isOnline = { online },
     )
-
-    @Test
-    fun `GIVEN a platform without a database WHEN created THEN the shell is ready and nothing is seeded`() {
-        val viewModel = viewModel(storage = null)
-
-        assertEquals(RootDatabaseState.Ready, viewModel.uiState.value.database)
-        assertTrue(categories.inserts.isEmpty())
-    }
 
     @Test
     fun `GIVEN the storage changes WHEN observing THEN each state maps to the screen state`() {
@@ -266,7 +286,7 @@ class RootViewModelTest : BaseTest() {
             FakeGraph(launchKeys = mapOf(TransactionEntryKind.EXPENSE to LaunchKey)),
         )
 
-        val state = viewModel(storage = null, graphs = graphs).uiState.value
+        val state = viewModel(FakeStorage(FinanceStorageState.NoUser), graphs = graphs).uiState.value
 
         assertEquals(listOf(RootTab(RootTabSlot.HOME, HomeKey)), state.tabs)
         assertEquals(listOf(TransactionEntryKind.EXPENSE), state.launchKinds)
@@ -274,7 +294,7 @@ class RootViewModelTest : BaseTest() {
 
     @Test
     fun `GIVEN no graph declares a launch screen WHEN created THEN the primary action is absent`() {
-        val state = viewModel(storage = null, graphs = listOf(FakeGraph())).uiState.value
+        val state = viewModel(FakeStorage(FinanceStorageState.NoUser), graphs = listOf(FakeGraph())).uiState.value
 
         assertTrue(state.launchKinds.isEmpty())
     }

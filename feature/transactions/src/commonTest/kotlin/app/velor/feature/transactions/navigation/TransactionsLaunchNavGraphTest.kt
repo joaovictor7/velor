@@ -6,7 +6,6 @@ import app.velor.core.testing.finance.SequentialIdGenerator
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
-import kotlin.test.assertNull
 
 class TransactionsLaunchNavGraphTest {
 
@@ -14,8 +13,8 @@ class TransactionsLaunchNavGraphTest {
         launchNavKey(kind) as TransactionEditNavKey
 
     @Test
-    fun `GIVEN storage available WHEN reading the launch key of each type THEN it opens a new entry of that type`() {
-        val graph = TransactionsLaunchNavGraph(enabled = true, ids = SequentialIdGenerator())
+    fun `GIVEN each type WHEN reading its launch key THEN it opens a new entry of that type`() {
+        val graph = TransactionsLaunchNavGraph(ids = SequentialIdGenerator())
 
         val keys = TransactionEntryKind.entries.map { it to graph.editKey(it) }
 
@@ -25,18 +24,11 @@ class TransactionsLaunchNavGraphTest {
 
     @Test
     fun `GIVEN a key already read WHEN reading the same type again THEN the entry id is new`() {
-        val graph = TransactionsLaunchNavGraph(enabled = true, ids = SequentialIdGenerator())
+        val graph = TransactionsLaunchNavGraph(ids = SequentialIdGenerator())
 
         val first = graph.editKey(TransactionEntryKind.EXPENSE).entryId
         val second = graph.editKey(TransactionEntryKind.EXPENSE).entryId
 
         assertNotEquals(first, second)
-    }
-
-    @Test
-    fun `GIVEN no storage WHEN reading the launch keys THEN the action has nothing to open`() {
-        val graph = TransactionsLaunchNavGraph(enabled = false, ids = SequentialIdGenerator())
-
-        TransactionEntryKind.entries.forEach { assertNull(graph.launchNavKey(it)) }
     }
 }

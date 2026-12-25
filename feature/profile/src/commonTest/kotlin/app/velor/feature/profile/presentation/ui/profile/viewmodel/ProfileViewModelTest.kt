@@ -112,7 +112,6 @@ class ProfileViewModelTest : BaseTest() {
 
     private fun viewModel(
         user: AuthUser = passwordUser,
-        exportAvailable: Boolean = true,
         dataOnDevice: Boolean = true,
     ): ProfileViewModel {
         auth.authState.value = AuthState.SignedIn(user)
@@ -125,7 +124,6 @@ class ProfileViewModelTest : BaseTest() {
             sendPasswordReset = SendPasswordResetUseCase(auth),
             deleteUserAccount = DeleteUserAccountUseCase(accounts, auth, eraser, notices),
             messenger = messenger,
-            exportAvailable = exportAvailable,
             asyncTaskUtils = AsyncTaskUtils(analytic, ProfileScreenAnalytic),
             dataOnDevice = dataOnDevice,
         )
@@ -405,16 +403,6 @@ class ProfileViewModelTest : BaseTest() {
             assertEquals(ExportDataNavKey, event.navigationModel.navKey)
         }
         assertNull(viewModel.uiState.value.sheet)
-    }
-
-    @Test
-    fun `GIVEN no local database WHEN choosing to export THEN nothing happens`() {
-        val viewModel = viewModel(exportAvailable = false)
-        viewModel.openSheet(ProfileSheet.Delete)
-
-        viewModel.openExport()
-
-        assertEquals(ProfileSheet.Delete, viewModel.uiState.value.sheet)
     }
 
     @Test

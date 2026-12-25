@@ -157,7 +157,7 @@ internal fun SettingsScreen(
                     onSelect = { onExecuteIntent(SettingsIntent.SetTheme(it)) },
                 )
             }
-            if (uiState.principalCurrencyAvailable && uiState.principalCurrency != null) {
+            if (uiState.principalCurrency != null) {
                 ListRow(
                     title = stringResource(Res.string.settings_principal_currency),
                     icon = DesignSystemRes.drawable.ic_money,

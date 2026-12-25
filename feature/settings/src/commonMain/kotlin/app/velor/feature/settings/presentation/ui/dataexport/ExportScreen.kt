@@ -57,7 +57,9 @@ import app.velor.feature.settings.resources.export_generate
 import app.velor.feature.settings.resources.export_intro
 import app.velor.feature.settings.resources.export_preparing
 import app.velor.feature.settings.resources.export_save
+import app.velor.feature.settings.resources.export_save_web
 import app.velor.feature.settings.resources.export_saved
+import app.velor.feature.settings.resources.export_saved_web
 import app.velor.feature.settings.resources.export_share
 import app.velor.feature.settings.resources.settings_export_title
 import org.jetbrains.compose.resources.stringResource
@@ -143,9 +145,14 @@ internal fun ExportScreen(
                                 onClick = { onExecuteIntent(ExportIntent.Generate) },
                             )
                             ExportStep.Ready -> {
+                                val save = if (uiState.dataOnDevice) {
+                                    Res.string.export_save
+                                } else {
+                                    Res.string.export_save_web
+                                }
                                 Button(
                                     modifier = Modifier.fillMaxWidth(),
-                                    text = stringResource(Res.string.export_save),
+                                    text = stringResource(save),
                                     enabled = !uiState.delivering,
                                     onClick = { onExecuteIntent(ExportIntent.Save) },
                                 )
@@ -197,7 +204,10 @@ private fun Ready(uiState: ExportUiState) {
     }
     Muted(stringResource(Res.string.exchange_warning))
     when (uiState.lastDelivery) {
-        HandOffResult.Done -> Muted(stringResource(Res.string.export_saved))
+        HandOffResult.Done -> {
+            val saved = if (uiState.dataOnDevice) Res.string.export_saved else Res.string.export_saved_web
+            Muted(stringResource(saved))
+        }
         HandOffResult.Failed -> Alert(stringResource(Res.string.export_delivery_failed))
         HandOffResult.Incomplete -> Alert(stringResource(Res.string.export_delivery_incomplete))
         else -> Unit

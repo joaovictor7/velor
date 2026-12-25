@@ -30,6 +30,7 @@ internal data class ExportUiState(
     val issueTotal: Int = 0,
     val request: DeliveryRequest? = null,
     val lastDelivery: HandOffResult? = null,
+    val dataOnDevice: Boolean = true,
 ) {
     val delivering get() = request != null
 
