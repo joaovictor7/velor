@@ -413,7 +413,7 @@ class SyncNowUseCase(
         const val CODE_SERVER = "SERVER"
         const val CODE_INVALID_ITEMS = "INVALID_ITEMS"
 
-        private const val PULL_LIMIT = 500
+        private const val PULL_LIMIT = 1000
         private const val MAX_LOTS = 200
         private val DEFAULT_RATE_LIMIT_WAIT = 60.seconds
     }
