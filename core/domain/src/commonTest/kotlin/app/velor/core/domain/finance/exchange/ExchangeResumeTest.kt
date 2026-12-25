@@ -125,6 +125,23 @@ class ExchangeResumeTest {
     }
 
     @Test
+    fun anOccurrenceSettledOnGenerationBeatsAnUneditedRowOfTheFile() = runTest {
+        val (source, row) = converted()
+        val unedited = source.transactions.getValue(convertedId).value.copy(updatedAt = STAMP)
+        source.transactions[convertedId] = StoredRecord(unedited)
+        val target = halfReceived(source, missing = setOf(convertedId))
+        val paid = target.transactions.getValue(row.id).value.copy(settled = true, createdAt = STAMP, updatedAt = STAMP)
+        target.transactions[row.id] = StoredRecord(paid)
+
+        val preview = target.importFrom(source)
+
+        assertEquals(0, preview.issueTotal)
+        assertEquals(1, preview.summary.transactions.olderIgnored)
+        assertEquals(paid, target.transactions.getValue(row.id).value)
+        assertEquals(source.liveIds() - convertedId + row.id, target.liveIds())
+    }
+
+    @Test
     fun aConvertedEntryTakesBackItsMonthFromTheGeneratedOccurrence() = runTest {
         val source = source()
         val row = source.transactions.values.first { it.deletedAt == null && it.value.occurrenceMonth != null }.value

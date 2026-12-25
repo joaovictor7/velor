@@ -34,6 +34,7 @@ import app.velor.core.designsystem.theme.VelorTheme
 import app.velor.core.router.enums.RootTabSlot
 import app.velor.core.router.extension.currentNavKey
 import app.velor.core.router.extension.navigateTo
+import app.velor.core.router.interfaces.RootFeatureNavGraph
 import app.velor.core.router.model.NavigationModel
 import app.velor.core.router.navkey.root.RootNavKey
 import app.velor.core.router.navkey.settings.SettingsNavKey
@@ -187,7 +188,8 @@ private fun RootShell(
     val attentionLabel = stringResource(UiRes.string.settings_attention)
     val launch: (TransactionEntryKind) -> Unit = launch@{ kind ->
         if (mainBackStack.currentNavKey != RootNavKey) return@launch
-        val key = graphs.firstNotNullOfOrNull { it.launchNavKey(kind) }
+        val key = graphs.filterIsInstance<RootFeatureNavGraph>()
+            .firstNotNullOfOrNull { it.launchNavKey(kind) }
             ?: return@launch
         mainBackStack.navigateTo(NavigationModel(key))
     }
