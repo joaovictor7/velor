@@ -19,6 +19,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlin.time.Instant
 
+// Writes compare the owner by identity: the same user signing in again is another session, with other data.
 internal class MemorySyncLocalStore(
     private val storage: MemoryFinanceStorage,
     private val seriesRepository: TransactionSeriesRepository,
@@ -56,7 +57,7 @@ internal class MemorySyncLocalStore(
     override suspend fun confirmSent(owner: StorageOwner, rows: SentRows, cursor: CursorAdvance?): Int? =
         seriesRepository.exclusively {
             storage.update { data ->
-                if (data.owner() != owner) {
+                if (data.owner() !== owner) {
                     data to null
                 } else {
                     var cleared = 0
@@ -84,7 +85,7 @@ internal class MemorySyncLocalStore(
         decide: (SyncSnapshot) -> ServerDecision<R>,
     ): R? = seriesRepository.exclusively {
         storage.update { data ->
-            if (data.owner() != owner) {
+            if (data.owner() !== owner) {
                 data to null
             } else {
                 val decision = decide(data.snapshotOf(ids))
@@ -108,7 +109,7 @@ internal class MemorySyncLocalStore(
 
     private suspend fun record(owner: StorageOwner, change: (SyncState) -> SyncState): Boolean =
         storage.update { data ->
-            if (data.owner() != owner) data to false else data.copy(sync = change(data.sync)) to true
+            if (data.owner() !== owner) data to false else data.copy(sync = change(data.sync)) to true
         }
 
     private fun MemoryData.snapshotOf(ids: SyncIds) = SyncSnapshot(

@@ -12,6 +12,10 @@ class FakeStorageAuthRepository(userId: String) : AuthRepository {
         authState.value = signedIn(userId)
     }
 
+    fun load() {
+        authState.value = AuthState.Loading
+    }
+
     override suspend fun signIn(email: String, password: String) = Unit
 
     override suspend fun signInWithGoogle(idToken: String, nonce: String) = Unit

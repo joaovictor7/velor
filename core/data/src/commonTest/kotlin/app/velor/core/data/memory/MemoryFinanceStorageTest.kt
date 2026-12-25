@@ -5,6 +5,10 @@ import app.velor.core.domain.finance.model.Category
 import app.velor.core.domain.finance.model.CategoryFlow
 import app.velor.core.domain.finance.repository.FinanceStorageState
 import app.velor.core.domain.finance.repository.FinanceStorageUnavailableException
+import app.velor.core.domain.finance.sync.SentRows
+import app.velor.core.domain.finance.sync.ServerDecision
+import app.velor.core.domain.finance.sync.ServerWrites
+import app.velor.core.domain.finance.sync.SyncIds
 import app.velor.core.domain.repository.AuthRepository
 import app.velor.core.testing.finance.FakeStorageAuthRepository
 import app.velor.core.testing.finance.FinanceDevice
@@ -12,11 +16,15 @@ import app.velor.core.testing.finance.FinanceStorageContract
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Instant
 
@@ -75,5 +83,48 @@ class MemoryFinanceStorageLifecycleTest {
         auth.signOut()
         auth.use("user")
         assertTrue(categories.observeAll().first().isEmpty())
+    }
+
+    @Test
+    fun anOwnerFromBeforeSigningOutIsRefusedAfterTheSameUserSignsInAgain() = runTest {
+        val auth = FakeStorageAuthRepository("user")
+        val storage = MemoryFinanceStorage(auth, dispatchers(UnconfinedTestDispatcher(testScheduler)))
+        val store = MemorySyncLocalStore(storage, MemoryTransactionSeriesRepository(storage))
+        val old = store.owner()
+        auth.signOut()
+        auth.use("user")
+        assertEquals(old, store.owner())
+        assertNull(store.applyFromServer(old, SyncIds()) { ServerDecision(ServerWrites(cursor = "late"), Unit) })
+        assertNull(store.confirmSent(old, SentRows()))
+        assertFalse(store.recordSuccess(old, Instant.fromEpochMilliseconds(1)))
+        assertFalse(store.recordFailure(old, Instant.fromEpochMilliseconds(1), "NETWORK"))
+        assertNull(store.readState().cursor)
+        assertNull(store.readState().lastAttemptAt)
+    }
+
+    @Test
+    fun aCallMadeWhileOpeningWaitsForTheUser() = runTest {
+        val auth = FakeStorageAuthRepository("user")
+        auth.load()
+        val storage = MemoryFinanceStorage(auth, dispatchers(UnconfinedTestDispatcher(testScheduler)))
+        val categories = MemoryCategoryRepository(storage)
+        val write = launch { categories.upsert(category) }
+        runCurrent()
+        assertFalse(write.isCompleted)
+        auth.use("user")
+        write.join()
+        assertEquals(listOf("c1"), categories.observeAll().first().map { it.id })
+    }
+
+    @Test
+    fun loadingFollowedByTheSameUserKeepsTheData() = runTest {
+        val auth = FakeStorageAuthRepository("user")
+        val storage = MemoryFinanceStorage(auth, dispatchers(UnconfinedTestDispatcher(testScheduler)))
+        val categories = MemoryCategoryRepository(storage)
+        categories.upsert(category)
+        auth.load()
+        assertEquals(FinanceStorageState.Opening, storage.state.value)
+        auth.use("user")
+        assertEquals(listOf("c1"), categories.observeAll().first().map { it.id })
     }
 }

@@ -58,6 +58,7 @@ internal data class MemoryData(
     val series: MemoryTable<TransactionSeries> = MemoryTable(seriesRows),
     val transactions: MemoryTable<FinancialTransaction> = MemoryTable(transactionRows),
     val sync: SyncState = SyncState(),
+    private val sessionOwner: StorageOwner? = userId?.let(::StorageOwner),
 ) {
-    fun owner() = StorageOwner(checkNotNull(userId))
+    fun owner() = checkNotNull(sessionOwner)
 }

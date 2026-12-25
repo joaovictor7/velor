@@ -33,6 +33,7 @@ import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
@@ -656,6 +657,85 @@ abstract class FinanceStorageContract {
         assertNull(device.store.readState().lastErrorCode)
     }
 
+    @Test
+    fun writesInParallelAreAllKept() = contract { signed ->
+        val device = signed.device
+        (1..PARALLEL).flatMap { index ->
+            listOf(
+                launch { device.accounts.upsert(account("a$index")) },
+                launch { device.categories.upsert(category("c$index")) },
+                launch { device.transactions.upsert(expense("same", description = "$index")) },
+            )
+        }.joinAll()
+        assertEquals(PARALLEL, device.accounts.observeAll().first().size)
+        assertEquals(PARALLEL, device.categories.observeAll().first().size)
+        assertEquals(PARALLEL.toLong(), device.pending().transactions.single().pendingChange)
+    }
+
+    @Test
+    fun aRepeatedIdInOneWriteCountsEveryUpsertAndKeepsTheFirstInsert() = contract { signed ->
+        val device = signed.device
+        device.categories.insertMissing(listOf(category("c1"), category("c1").copy(name = "Second")))
+        assertEquals("Category c1", device.categories.get("c1")?.name)
+        assertEquals(1L, device.pending().categories.single().pendingChange)
+        val upserts = listOf(expense("t1", description = "first"), expense("t1", description = "last"))
+        device.series.apply(SeriesWrite(series("s1"), upserts = upserts, at = at(1)))
+        assertEquals("last", device.transactions.get("t1")?.description)
+        assertEquals(2L, device.pending().transactions.single().pendingChange)
+        val row = SentRow("t1", 2, 7)
+        assertEquals(1, device.store.confirmSent(device.store.owner(), SentRows(transactions = listOf(row, row))))
+        assertTrue(device.pending().transactions.isEmpty())
+        assertEquals(7L, device.stored(SyncIds(transactions = setOf("t1"))).transactions.single().version)
+    }
+
+    @Test
+    fun aCollectorOfTheFirstUserNeverSeesItsRowsAfterTheSwitch() = contract { signed ->
+        val device = signed.device
+        val emitted = Channel<List<String>>(Channel.UNLIMITED)
+        val collecting = launch {
+            device.accounts.observeAll().collect { accounts -> emitted.send(accounts.map { it.id }) }
+        }
+        try {
+            withTimeout(WAIT_MS) {
+                device.accounts.upsert(account("a1"))
+                while (emitted.receive() != listOf("a1")) Unit
+                signed.switchUser()
+                device.accounts.upsert(account("b1"))
+                do {
+                    val ids = emitted.receive()
+                    assertFalse("a1" in ids, "row of the first user seen: $ids")
+                } while (ids != listOf("b1"))
+            }
+        } finally {
+            collecting.cancelAndJoin()
+        }
+    }
+
+    @Test
+    fun anImportThatBreaksHalfwayWritesNothing() = contract { signed ->
+        val device = signed.device
+        val rows = object : AbstractList<ImportRow<FinancialTransaction>>() {
+            override val size = 2
+
+            override fun get(index: Int) =
+                if (index == 0) ImportRow(expense("t1"), restore = false) else error("broken")
+        }
+        val writes = ImportWrites(
+            accounts = listOf(ImportRow(account("a1"), restore = false)),
+            categories = listOf(ImportRow(category("c1"), restore = false)),
+            transactions = rows,
+            at = at(1),
+        )
+        val failed = runCatching {
+            device.data.importData(device.store.owner()) { ImportDecision(writes, Unit) }
+        }.isFailure
+        assertTrue(failed)
+        assertTrue(device.accounts.observeAll().first().isEmpty())
+        assertTrue(device.categories.observeAll().first().isEmpty())
+        assertTrue(device.transactions.observeAll().first().isEmpty())
+        assertTrue(device.pending().ids().isEmpty())
+    }
+
     private suspend fun FinanceDevice.pending() = store.readPending(limit = 1_000)
 
     private fun PendingBatch.ids() = categories.map { it.value.id } + accounts.map { it.value.id } +
@@ -768,6 +848,7 @@ abstract class FinanceStorageContract {
         const val HOLD_MS = 300L
         const val MAX_CODE = 64
         const val PAGE = 1_000
+        const val PARALLEL = 50
         const val BEFORE = "Before"
         const val AFTER = "After"
     }
