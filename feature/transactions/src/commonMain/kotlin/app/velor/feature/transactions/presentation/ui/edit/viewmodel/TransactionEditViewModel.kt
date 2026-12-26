@@ -316,7 +316,11 @@ internal class TransactionEditViewModel(
     }
 
     override fun setPicker(picker: EntryPicker?) {
-        _uiState.update { it.copy(picker = picker) }
+        _uiState.update { it.copy(picker = picker, categoryQuery = "") }
+    }
+
+    override fun setCategoryQuery(query: String) {
+        _uiState.update { it.copy(categoryQuery = query) }
     }
 
     override fun selectCategory(id: String, fromTile: Boolean) {
@@ -595,7 +599,29 @@ internal class TransactionEditViewModel(
                 if (draft != null && _uiState.value.form.description.isNotBlank()) {
                     quickText.onTextChanged(_uiState.value.form.description)
                 }
+                if (editing && draft != null && draft.isOutdatedBy(_uiState.value.initialForm)) {
+                    messenger.show(TransactionMessage.DraftDiscarded)
+                }
             }
+        }
+    }
+
+    private fun EntryDraft.isOutdatedBy(stored: EntryForm) =
+        !startedFrom(stored) && form != initialForm && form != stored
+
+    private fun EntryDraft.startedFrom(stored: EntryForm) = initialForm == if (form.settledTouched) {
+        stored
+    } else {
+        stored.copy(settled = initialForm.settled, settledChoice = initialForm.settledChoice)
+    }
+
+    private fun EntryDraft.formOver(stored: EntryForm): EntryForm {
+        val paymentLeftAlone = !form.settledTouched && form.settled == initialForm.settled &&
+            form.settledChoice == initialForm.settledChoice
+        return if (paymentLeftAlone) {
+            form.copy(settled = stored.settled, settledChoice = stored.settledChoice)
+        } else {
+            form
         }
     }
 
@@ -603,9 +629,9 @@ internal class TransactionEditViewModel(
         draft: EntryDraft?,
         accountList: List<FinancialAccount>,
     ): TransactionEditUiState {
-        if (draft == null || (editing && draft.initialForm != initialForm)) return this
+        if (draft == null || (editing && !draft.startedFrom(initialForm))) return this
         return copy(
-            form = draft.form,
+            form = if (editing) draft.formOver(initialForm) else draft.form,
             initialForm = if (editing) initialForm else draft.initialForm,
             statementChoice = draft.statementChoice,
             keypadVisible = draft.form.amount.magnitudeCents == 0L,

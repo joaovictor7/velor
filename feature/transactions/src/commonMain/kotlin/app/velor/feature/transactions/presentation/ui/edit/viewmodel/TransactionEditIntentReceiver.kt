@@ -23,6 +23,7 @@ internal interface TransactionEditIntentReceiver : IntentReceiver<TransactionEdi
     fun setExcludedFromTotals(value: Boolean)
     fun setOptionsVisible(visible: Boolean)
     fun setPicker(picker: EntryPicker?)
+    fun setCategoryQuery(query: String)
     fun selectCategory(id: String, fromTile: Boolean = false)
     fun selectAccount(id: String)
     fun swapAccounts()

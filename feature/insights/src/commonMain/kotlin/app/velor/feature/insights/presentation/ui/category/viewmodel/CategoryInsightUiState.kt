@@ -30,6 +30,7 @@ internal data class CategoryInsightUiState(
     val averageFraction: Float? = null,
     val months: List<MonthBar> = emptyList(),
     val entries: List<LedgerEntry> = emptyList(),
+    val animateEntry: Boolean = true,
 ) {
     val monthIsOpen get() = today != null && range?.end?.yearMonth == today.yearMonth
 

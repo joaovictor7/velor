@@ -77,6 +77,11 @@ internal sealed interface TransactionEditIntent : Intent<TransactionEditIntentRe
         override fun execute(intentReceiver: TransactionEditIntentReceiver) = intentReceiver.setPicker(picker)
     }
 
+    data class SetCategoryQuery(private val query: String) : TransactionEditIntent {
+        override fun execute(intentReceiver: TransactionEditIntentReceiver) = intentReceiver.setCategoryQuery(query)
+        override fun toString() = "SetCategoryQuery"
+    }
+
     data class SelectCategory(private val id: String, private val fromTile: Boolean = false) : TransactionEditIntent {
         override fun execute(intentReceiver: TransactionEditIntentReceiver) =
             intentReceiver.selectCategory(id, fromTile)

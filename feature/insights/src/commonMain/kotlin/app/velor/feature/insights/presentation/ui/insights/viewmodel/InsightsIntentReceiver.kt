@@ -7,6 +7,7 @@ import kotlinx.datetime.LocalDate
 internal interface InsightsIntentReceiver : IntentReceiver<InsightsIntentReceiver> {
     fun retry()
     fun selectTab(tab: InsightsTab)
+    fun entryAnimationShown(entry: InsightsEntry)
     fun openFilters()
     fun closeFilters()
     fun selectPeriod(period: InsightsPeriod)

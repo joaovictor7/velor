@@ -18,6 +18,8 @@ internal sealed interface ScrollTarget {
 
 internal data class ScrollRequest(val id: Int, val target: ScrollTarget)
 
+internal data class SearchSummary(val count: Int, val totalCents: Long)
+
 internal enum class EmptyReason { Month, NoResults, AllResolved, NoIncome, NoExpense }
 
 internal sealed interface LedgerListItem {
@@ -48,6 +50,10 @@ internal sealed interface LedgerListItem {
         override val key = "group-tx-${entry.id}"
     }
 
+    data class FutureHeader(val count: Int, val totalCents: Long, val expanded: Boolean) : LedgerListItem {
+        override val key = "future"
+    }
+
     data object EmptyToday : LedgerListItem {
         override val key = "empty-today"
     }
@@ -59,7 +65,8 @@ internal sealed interface LedgerListItem {
 
 internal fun List<LedgerListItem>.markingSectionEnds(): List<LedgerListItem> = mapIndexed { index, item ->
     val next = getOrNull(index + 1)
-    val ends = next == null || next is LedgerListItem.DayHeader || next is LedgerListItem.GroupHeader
+    val ends = next == null || next is LedgerListItem.DayHeader || next is LedgerListItem.GroupHeader ||
+        next is LedgerListItem.FutureHeader
     when (item) {
         is LedgerListItem.Entry -> item.copy(endsSection = ends)
         is LedgerListItem.GroupEntry -> item.copy(endsSection = ends)
@@ -85,6 +92,8 @@ internal data class LedgerUiState(
     val scroll: ScrollRequest = ScrollRequest(1, ScrollTarget.Today),
     val scrollHandled: Int = 0,
     val overduePayment: LedgerEntry? = null,
+    val showsResults: Boolean = false,
+    val searchSummary: SearchSummary? = null,
 ) {
     val entries
         get() = items.mapNotNull {

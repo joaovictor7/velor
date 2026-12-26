@@ -1,5 +1,24 @@
 package app.velor.feature.accounts.presentation.ui.detail
 
+import app.velor.feature.accounts.resources.account_installments_count
+import app.velor.feature.accounts.resources.account_installments_month
+import app.velor.feature.accounts.resources.account_installments_statement
+import app.velor.feature.accounts.resources.account_month_description
+import app.velor.feature.accounts.resources.account_pick_month
+import app.velor.feature.accounts.resources.account_entries
+import org.jetbrains.compose.resources.pluralStringResource
+import kotlinx.datetime.yearMonth
+import kotlinx.datetime.YearMonth
+import app.velor.feature.accounts.presentation.ui.detail.viewmodel.MonthInstallments
+import app.velor.core.designsystem.resources.ic_invoice
+import app.velor.core.designsystem.util.shortMonthLabel
+import app.velor.core.designsystem.component.list.ListRow
+import app.velor.core.designsystem.component.header.MonthSwitcher
+import app.velor.core.designsystem.component.header.MonthPicker
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -18,6 +37,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import app.velor.core.designsystem.component.account.BalanceAdjustCard
@@ -84,7 +104,6 @@ import app.velor.feature.accounts.resources.account_forecast
 import app.velor.feature.accounts.resources.account_group_title
 import app.velor.feature.accounts.resources.account_launch
 import app.velor.feature.accounts.resources.account_month_empty
-import app.velor.feature.accounts.resources.account_month_entries
 import app.velor.feature.accounts.resources.account_month_result
 import app.velor.feature.accounts.resources.account_transfer
 import app.velor.feature.accounts.resources.account_closing_day
@@ -109,7 +128,8 @@ import app.velor.core.ui.resources.Res as UiRes
 private const val ACTION_COUNT = 3
 private const val SKELETON_ROWS = 3
 private val actionHeight = 64.dp
-private val monthTitleWidth = 148.dp
+private val entriesTitleWidth = 96.dp
+private val monthSwitcherWidth = 148.dp
 
 @Composable
 internal fun AccountDetailScreen(
@@ -126,6 +146,7 @@ internal fun AccountDetailScreen(
     }
     BackInterceptor(enabled = uiState.busy, onBack = {})
     val editLabel = stringResource(Res.string.account_edit)
+    var pickingMonth by rememberSaveable { mutableStateOf(false) }
     AppScaffold(
         topBar = {
             ContentContainer(
@@ -189,7 +210,11 @@ internal fun AccountDetailScreen(
                                 onExecuteIntent = onExecuteIntent,
                             )
                         }
-                        monthEntries(uiState = uiState, onExecuteIntent = onExecuteIntent)
+                        monthEntries(
+                            uiState = uiState,
+                            onExecuteIntent = onExecuteIntent,
+                            onPickMonth = { pickingMonth = true },
+                        )
                     }
                 }
             }
@@ -197,6 +222,20 @@ internal fun AccountDetailScreen(
     }
     uiState.adjust?.let { adjust ->
         AdjustSheet(account = uiState.account, adjust = adjust, onExecuteIntent = onExecuteIntent)
+    }
+    val shownMonth = uiState.month
+    val today = uiState.today
+    if (pickingMonth && uiState.status == DetailStatus.Ready && shownMonth != null && today != null) {
+        AdaptiveSheet(title = stringResource(Res.string.account_pick_month), onDismiss = { pickingMonth = false }) {
+            MonthPicker(
+                selected = shownMonth,
+                current = today.yearMonth,
+                onSelect = {
+                    pickingMonth = false
+                    onExecuteIntent(AccountDetailIntent.SelectMonth(it))
+                },
+            )
+        }
     }
     val overdue = uiState.overduePayment
     val paymentToday = uiState.today
@@ -345,11 +384,18 @@ private fun AccountDetailSkeleton() {
                 }
             }
         }
-        SkeletonBox(
-            modifier = Modifier.padding(top = VelorTheme.spacing.lg, bottom = VelorTheme.spacing.xs),
-            width = monthTitleWidth,
-            height = VelorTheme.spacing.sm,
-        )
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(top = VelorTheme.spacing.lg, bottom = VelorTheme.spacing.xs),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            SkeletonBox(width = entriesTitleWidth, height = VelorTheme.spacing.sm)
+            SkeletonBox(
+                width = monthSwitcherWidth,
+                height = VelorTheme.sizing.controlMd,
+                shape = RoundedCornerShape(VelorTheme.radius.medium),
+            )
+        }
         repeat(SKELETON_ROWS) { LedgerRowSkeleton(index = it) }
     }
 }
@@ -357,16 +403,23 @@ private fun AccountDetailSkeleton() {
 private fun LazyListScope.monthEntries(
     uiState: AccountDetailUiState,
     onExecuteIntent: (Intent<AccountDetailIntentReceiver>) -> Unit,
+    onPickMonth: () -> Unit,
 ) {
     item(key = "month-title") {
-        Text(
-            modifier = Modifier.padding(top = VelorTheme.spacing.lg, bottom = VelorTheme.spacing.xs),
-            text = stringResource(
-                Res.string.account_month_entries,
-                uiState.month?.let { fullMonthName(it.month.ordinal + 1) }.orEmpty(),
-            ),
-            variant = TextVariant.Kicker,
+        MonthTitle(
+            month = uiState.month,
+            currentYear = uiState.today?.year,
+            onExecuteIntent = onExecuteIntent,
+            onPickMonth = onPickMonth,
         )
+    }
+    uiState.installments?.let { installments ->
+        item(key = "month-installments") {
+            InstallmentsRow(
+                installments = installments,
+                currencyCode = uiState.account?.currency ?: DEFAULT_CURRENCY_CODE,
+            )
+        }
     }
     if (uiState.monthEntries.isEmpty() && uiState.groupEntries.isEmpty()) {
         item(key = "month-empty") {
@@ -410,6 +463,62 @@ private fun LazyListScope.monthEntries(
             )
         }
     }
+}
+
+@Composable
+private fun MonthTitle(
+    month: YearMonth?,
+    currentYear: Int?,
+    onExecuteIntent: (Intent<AccountDetailIntentReceiver>) -> Unit,
+    onPickMonth: () -> Unit,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(top = VelorTheme.spacing.lg, bottom = VelorTheme.spacing.xs),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            modifier = Modifier.weight(1f),
+            text = stringResource(Res.string.account_entries),
+            variant = TextVariant.Kicker,
+        )
+        if (month != null) {
+            MonthSwitcher(
+                compact = true,
+                label = shortMonthLabel(month, currentYear),
+                onPrevious = { onExecuteIntent(AccountDetailIntent.PreviousMonth) },
+                onNext = { onExecuteIntent(AccountDetailIntent.NextMonth) },
+                onLabelClick = onPickMonth,
+                labelDescription = stringResource(
+                    Res.string.account_month_description,
+                    fullMonthName(month.month.ordinal + 1),
+                    month.year,
+                ),
+            )
+        }
+    }
+}
+
+@Composable
+private fun InstallmentsRow(installments: MonthInstallments, currencyCode: String) {
+    ListRow(
+        modifier = Modifier.semantics(mergeDescendants = true) {},
+        title = stringResource(
+            if (installments.onStatement) {
+                Res.string.account_installments_statement
+            } else {
+                Res.string.account_installments_month
+            },
+        ),
+        subtitle = pluralStringResource(
+            Res.plurals.account_installments_count,
+            installments.count,
+            installments.count,
+        ),
+        icon = DesignSystemRes.drawable.ic_invoice,
+        trailing = {
+            MoneyText(cents = installments.totalCents, currencyCode = currencyCode, variant = TextVariant.AmountSmall)
+        },
+    )
 }
 
 @Composable

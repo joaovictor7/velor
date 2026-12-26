@@ -38,6 +38,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.YearMonth
@@ -547,5 +548,47 @@ class LedgerViewModelTest : BaseTest() {
         assertEquals("late", viewModel.uiState.value.overduePayment?.id)
         transactions.delete("late", TEST_NOW)
         assertNull(viewModel.uiState.value.overduePayment)
+    }
+
+    private fun LedgerViewModel.future() = uiState.value.items
+        .filterIsInstance<LedgerListItem.FutureHeader>().single()
+
+    @Test
+    fun `GIVEN past and future results WHEN searching THEN the past is counted and the future stays closed`() = runTest {
+        transactions.upsert(testTransaction("ahead", date = LocalDate(2026, 8, 2), settled = false))
+        transactions.upsert(testTransaction("left-out", excludedFromTotals = true))
+        transactions.upsert(testTransaction("move", type = TransactionType.TRANSFER, categoryId = "food"))
+        val viewModel = viewModel()
+
+        viewModel.toggleSearch()
+        viewModel.setQuery("food")
+        advanceUntilIdle()
+
+        assertEquals(SearchSummary(count = 4, totalCents = -2_000L), viewModel.uiState.value.searchSummary)
+        assertEquals(LedgerListItem.FutureHeader(count = 1, totalCents = -1_000L, expanded = false), viewModel.future())
+        assertFalse("ahead" in viewModel.entryIds())
+
+        val scroll = viewModel.uiState.value.scroll
+        viewModel.setFutureExpanded(true)
+
+        assertTrue(viewModel.future().expanded)
+        assertEquals("ahead", viewModel.entryIds().last())
+        assertEquals(scroll, viewModel.uiState.value.scroll)
+    }
+
+    @Test
+    fun `GIVEN only future results WHEN searching THEN they open by themselves and there is no count line`() = runTest {
+        transactions.delete("paid", TEST_NOW)
+        transactions.delete("pending", TEST_NOW)
+        transactions.upsert(testTransaction("ahead", date = LocalDate(2026, 8, 2), settled = false))
+        val viewModel = viewModel()
+
+        viewModel.toggleSearch()
+        viewModel.setQuery("food")
+        advanceUntilIdle()
+
+        assertNull(viewModel.uiState.value.searchSummary)
+        assertTrue(viewModel.future().expanded)
+        assertEquals(listOf("ahead"), viewModel.entryIds())
     }
 }

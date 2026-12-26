@@ -31,6 +31,10 @@ internal sealed interface LedgerIntent : Intent<LedgerIntentReceiver> {
         override fun toString() = "SetQuery"
     }
 
+    data class SetFutureExpanded(private val expanded: Boolean) : LedgerIntent {
+        override fun execute(intentReceiver: LedgerIntentReceiver) = intentReceiver.setFutureExpanded(expanded)
+    }
+
     data object ReturnToToday : LedgerIntent {
         override fun execute(intentReceiver: LedgerIntentReceiver) = intentReceiver.returnToToday()
     }

@@ -4,6 +4,10 @@ import app.velor.core.domain.finance.usecase.OverduePayment
 import app.velor.core.ui.interfaces.Intent
 
 internal sealed interface HomeIntent : Intent<HomeIntentReceiver> {
+    data object EntryAnimationShown : HomeIntent {
+        override fun execute(intentReceiver: HomeIntentReceiver) = intentReceiver.entryAnimationShown()
+    }
+
     data object Retry : HomeIntent {
         override fun execute(intentReceiver: HomeIntentReceiver) = intentReceiver.retry()
     }

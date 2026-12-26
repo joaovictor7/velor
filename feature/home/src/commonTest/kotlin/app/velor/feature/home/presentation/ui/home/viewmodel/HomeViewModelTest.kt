@@ -127,6 +127,19 @@ class HomeViewModelTest : BaseTest() {
     }
 
     @Test
+    fun `GIVEN the entry animation was shown WHEN data changes THEN it does not animate again`() = runTest {
+        givenAccount()
+        val viewModel = viewModel()
+        assertTrue(viewModel.uiState.value.animateEntry)
+
+        viewModel.entryAnimationShown()
+        givenAccount(balanceCents = 200_000L)
+
+        assertEquals(200_000L, viewModel.uiState.value.balanceCents)
+        assertFalse(viewModel.uiState.value.animateEntry)
+    }
+
+    @Test
     fun `GIVEN no accounts WHEN created THEN it is ready without accounts`() {
         val state = viewModel().uiState.value
 

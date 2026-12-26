@@ -124,7 +124,8 @@ private fun amountTexts(cents: Long): List<String> {
 
 /**
  * The statement of [month] by day, newest first. "To resolve" is [Ledger.toResolve], oldest first, and a [search]
- * looks at every month: today and the past newest first, then the future nearest first. Neither is limited to [month].
+ * looks at every month: today and the past newest first, then the future nearest first, also within "to resolve".
+ * Neither is limited to [month].
  * Income and expense filters keep only those types.
  */
 fun Ledger.statementDays(
@@ -152,11 +153,11 @@ fun Ledger.statementDays(
         }
         .sortedByDescending { it.date }
     return when {
-        filter == StatementFilter.TO_RESOLVE -> days.asReversed()
         search != null -> {
             val (future, reached) = days.partition { it.date > today }
             reached + future.asReversed()
         }
+        filter == StatementFilter.TO_RESOLVE -> days.asReversed()
         else -> days
     }
 }
@@ -187,6 +188,13 @@ fun Ledger.statementGroup(
 
 private val newestDateFirst = compareByDescending<FinancialTransaction> { it.date }
     .thenByDescending { it.createdAt }.thenBy { it.id }
+
+/**
+ * The installments of [accountId] that count in [month] ([countingMonth]), paid or not, those left out of the totals
+ * included.
+ */
+fun Ledger.accountMonthInstallments(accountId: String, month: YearMonth): List<FinancialTransaction> =
+    transactions.filter { it.accountId == accountId && it.isInstallment && it.countingMonth == month }
 
 /**
  * What the list of [accountId] shows for [month] outside its statement group: the transactions of the account, as

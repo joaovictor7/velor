@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -107,7 +106,6 @@ import app.velor.core.ui.resources.cancel
 import app.velor.core.ui.resources.ok
 import app.velor.core.ui.resources.try_again
 
-private val pickerMaxHeight = VelorTheme.sizing.maxHeightList
 private const val BALANCE_WEIGHT = 1.5f
 private const val STACK_FONT_SCALE = 1.3f
 
@@ -485,13 +483,14 @@ private fun InstitutionPicker(
     AdaptiveSheet(
         title = stringResource(Res.string.edit_institution_picker_title),
         onDismiss = { onExecuteIntent(AccountEditIntent.SetInstitutionPickerVisible(false)) },
+        scrollable = false,
     ) {
         SearchField(
             modifier = Modifier.fillMaxWidth(),
             state = queryState,
             placeholderText = stringResource(Res.string.edit_institution_search),
         )
-        Column(modifier = Modifier.heightIn(max = pickerMaxHeight).verticalScroll(rememberScrollState())) {
+        Column(modifier = Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
             ListRow(
                 title = stringResource(Res.string.edit_institution_other),
                 onClick = { onExecuteIntent(AccountEditIntent.SelectInstitution(null)) },
@@ -527,21 +526,12 @@ private fun InstitutionPicker(
 
 @Composable
 private fun InstitutionRow(institution: Institution, onClick: () -> Unit) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = VelorTheme.spacing.xs),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.sm),
-    ) {
-        Sigla(text = institution.name, imageUrl = institution.logoUrl)
-        ListRow(
-            modifier = Modifier.weight(1f),
-            title = institution.name,
-            subtitle = institution.code?.toString()?.padStart(CODE_DIGITS, '0'),
-            onClick = onClick,
-        )
-    }
+    ListRow(
+        title = institution.name,
+        subtitle = institution.code?.toString()?.padStart(CODE_DIGITS, '0'),
+        leading = { Sigla(text = institution.name, imageUrl = institution.logoUrl) },
+        onClick = onClick,
+    )
 }
 
 private const val CODE_DIGITS = 3

@@ -142,7 +142,7 @@
       "page": "celular"
     },
     "LancamentoDetalhe.dc.html": {
-      "x": 940,
+      "x": 1880,
       "y": 3492,
       "w": 390,
       "h": 844,
@@ -151,7 +151,7 @@
       "page": "celular"
     },
     "CarregandoExtrato.dc.html": {
-      "x": 2820,
+      "x": 3760,
       "y": 3492,
       "w": 390,
       "h": 844,
@@ -259,7 +259,7 @@
       "page": "celular"
     },
     "ContaEditar.dc.html": {
-      "x": 1410,
+      "x": 1880,
       "y": 6984,
       "w": 390,
       "h": 844,
@@ -268,7 +268,7 @@
       "page": "celular"
     },
     "ContaEditarFim.dc.html": {
-      "x": 1880,
+      "x": 2350,
       "y": 6984,
       "w": 390,
       "h": 844,
@@ -277,7 +277,7 @@
       "page": "celular"
     },
     "AjusteSaldo.dc.html": {
-      "x": 3290,
+      "x": 3760,
       "y": 6984,
       "w": 390,
       "h": 844,
@@ -661,7 +661,7 @@
       "page": "celular"
     },
     "ContaMoeda.dc.html": {
-      "x": 2350,
+      "x": 2820,
       "y": 6984,
       "w": 390,
       "h": 844,
@@ -697,7 +697,7 @@
       "page": "web"
     },
     "ContaFechamento.dc.html": {
-      "x": 2820,
+      "x": 3290,
       "y": 6984,
       "w": 390,
       "h": 844,
@@ -724,7 +724,7 @@
       "page": "celular"
     },
     "EditarSerie.dc.html": {
-      "x": 1410,
+      "x": 2350,
       "y": 3492,
       "w": 390,
       "h": 844,
@@ -751,7 +751,7 @@
       "page": "celular"
     },
     "ParcelaProxima.dc.html": {
-      "x": 1880,
+      "x": 2820,
       "y": 3492,
       "w": 390,
       "h": 844,
@@ -760,7 +760,7 @@
       "page": "celular"
     },
     "ExtratoFaturaAnterior.dc.html": {
-      "x": 2350,
+      "x": 3290,
       "y": 3492,
       "w": 390,
       "h": 844,
@@ -916,7 +916,7 @@
       "w": 390,
       "h": 844,
       "is_interactive": true,
-      "x": 3760,
+      "x": 4230,
       "y": 6984,
       "title": "Contas · arquivadas abertas",
       "page": "celular"
@@ -931,7 +931,7 @@
       "page": "web"
     },
     "PagarVencido.dc.html": {
-      "x": 3290,
+      "x": 4230,
       "y": 3492,
       "w": 390,
       "h": 844,
@@ -940,7 +940,7 @@
       "page": "celular"
     },
     "ExtratoDeslizar.dc.html": {
-      "x": 3760,
+      "x": 4700,
       "y": 3492,
       "w": 390,
       "h": 844,
@@ -949,7 +949,7 @@
       "page": "celular"
     },
     "ExtratoNovembro.dc.html": {
-      "x": 4230,
+      "x": 5170,
       "y": 3492,
       "w": 390,
       "h": 844,
@@ -1007,7 +1007,7 @@
       "y": 4656,
       "w": 390,
       "h": 844,
-      "title": "Editar · esta e as próximas",
+      "title": "Editar · só as próximas",
       "is_interactive": true,
       "page": "celular"
     },
@@ -1030,7 +1030,7 @@
       "page": "celular"
     },
     "CarregandoDetalhe.dc.html": {
-      "x": 4700,
+      "x": 5640,
       "y": 3492,
       "w": 390,
       "h": 844,
@@ -1057,7 +1057,7 @@
       "page": "celular"
     },
     "CarregandoContas.dc.html": {
-      "x": 4230,
+      "x": 4700,
       "y": 6984,
       "w": 390,
       "h": 844,
@@ -1066,7 +1066,7 @@
       "page": "celular"
     },
     "CarregandoConta.dc.html": {
-      "x": 4700,
+      "x": 5170,
       "y": 6984,
       "w": 390,
       "h": 844,
@@ -1080,6 +1080,33 @@
       "w": 390,
       "h": 844,
       "title": "Categorias · carregando",
+      "is_interactive": true,
+      "page": "celular"
+    },
+    "ExtratoBusca.dc.html": {
+      "x": 940,
+      "y": 3492,
+      "w": 390,
+      "h": 844,
+      "title": "Extrato · busca",
+      "is_interactive": true,
+      "page": "celular"
+    },
+    "ExtratoResolver.dc.html": {
+      "x": 1410,
+      "y": 3492,
+      "w": 390,
+      "h": 844,
+      "title": "Extrato · a resolver",
+      "is_interactive": true,
+      "page": "celular"
+    },
+    "ContaJaneiro.dc.html": {
+      "x": 1410,
+      "y": 6984,
+      "w": 390,
+      "h": 844,
+      "title": "Detalhe da conta · próximo mês",
       "is_interactive": true,
       "page": "celular"
     }
@@ -1101,6 +1128,8 @@
     "InicioLivre.dc.html",
     "ExtratoHoje.dc.html",
     "ExtratoMes.dc.html",
+    "ExtratoBusca.dc.html",
+    "ExtratoResolver.dc.html",
     "LancamentoDetalhe.dc.html",
     "EditarSerie.dc.html",
     "ParcelaProxima.dc.html",
@@ -1130,6 +1159,7 @@
     "CarregandoContas.dc.html",
     "CarregandoConta.dc.html",
     "ContaDetalhe.dc.html",
+    "ContaJaneiro.dc.html",
     "ContaEditar.dc.html",
     "ContaEditarFim.dc.html",
     "ContaMoeda.dc.html",
@@ -1236,7 +1266,7 @@
       "kind": "section",
       "x": -80,
       "y": 3412,
-      "w": 5250,
+      "w": 6190,
       "h": 1004,
       "name": "4 · Extrato",
       "page": "celular"
@@ -1245,7 +1275,7 @@
       "kind": "section",
       "x": -80,
       "y": 4576,
-      "w": 5720,
+      "w": 7130,
       "h": 1004,
       "name": "5 · Lançar",
       "page": "celular"
@@ -1254,7 +1284,7 @@
       "kind": "section",
       "x": -80,
       "y": 5740,
-      "w": 1960,
+      "w": 2900,
       "h": 1004,
       "name": "6 · Análises",
       "page": "celular"
@@ -1263,7 +1293,7 @@
       "kind": "section",
       "x": -80,
       "y": 6904,
-      "w": 4310,
+      "w": 5720,
       "h": 1004,
       "name": "7 · Contas",
       "page": "celular"
@@ -1272,7 +1302,7 @@
       "kind": "section",
       "x": -80,
       "y": 8068,
-      "w": 3370,
+      "w": 3840,
       "h": 1004,
       "name": "8 · Ajustes",
       "page": "celular"

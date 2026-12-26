@@ -11,6 +11,7 @@ import app.velor.core.designsystem.resources.toast_marked_received_today
 import app.velor.core.designsystem.resources.toast_read_failed
 import app.velor.feature.transactions.resources.Res
 import app.velor.feature.transactions.resources.tx_message_deleted
+import app.velor.feature.transactions.resources.tx_message_draft_discarded
 import app.velor.feature.transactions.resources.tx_message_installments_saved
 import app.velor.feature.transactions.resources.tx_message_monthly_saved
 import app.velor.feature.transactions.resources.tx_message_yearly_saved
@@ -40,6 +41,7 @@ internal sealed class TransactionMessage(
     data object SeriesSaved : TransactionMessage(Res.string.tx_message_series_saved, ToastKind.Success)
     data object SeriesDeleted : TransactionMessage(Res.string.tx_message_series_deleted, ToastKind.Success)
     data object SeriesStopped : TransactionMessage(Res.string.tx_message_series_stopped, ToastKind.Success)
+    data object DraftDiscarded : TransactionMessage(Res.string.tx_message_draft_discarded, ToastKind.Info)
     data object Failed : TransactionMessage(DsRes.string.toast_action_failed, ToastKind.Error)
     data object ReadFailed : TransactionMessage(DsRes.string.toast_read_failed, ToastKind.Error)
 }

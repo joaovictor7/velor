@@ -86,7 +86,7 @@ private val slideEasing = CubicBezierEasing(0.2f, 0.7f, 0.2f, 1f)
 /**
  * Modal sheet anchored to the end of the window, for forms and detail flows on Medium and Expanded windows.
  * It closes on Esc, on the scrim and on the close button by calling [onDismiss] unless [dismissEnabled] is false;
- * [actions] fill the footer.
+ * [actions] fill the footer. [scrollable] works as in [AdaptiveSheet].
  */
 @Composable
 fun SideSheet(
@@ -97,6 +97,7 @@ fun SideSheet(
     onDismiss: () -> Unit,
     actions: (@Composable RowScope.() -> Unit)? = null,
     dismissEnabled: Boolean = true,
+    scrollable: Boolean = true,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val dismiss = { if (dismissEnabled) onDismiss() }
@@ -151,6 +152,7 @@ fun SideSheet(
                     onClose = dismiss,
                     keyboardOpen = keyboardOpen,
                     actions = actions,
+                    scrollable = scrollable,
                     content = content,
                 )
             }
@@ -167,6 +169,7 @@ internal fun SideSheetContent(
     onClose: () -> Unit,
     keyboardOpen: () -> Boolean,
     actions: (@Composable RowScope.() -> Unit)?,
+    scrollable: Boolean = true,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val colors = VelorTheme.colors
@@ -196,7 +199,7 @@ internal fun SideSheetContent(
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
-                        .verticalScroll(rememberScrollState())
+                        .then(if (scrollable) Modifier.verticalScroll(rememberScrollState()) else Modifier)
                         .padding(horizontal = horizontalPadding, vertical = contentVerticalPadding),
                     verticalArrangement = Arrangement.spacedBy(contentGap),
                     content = content,

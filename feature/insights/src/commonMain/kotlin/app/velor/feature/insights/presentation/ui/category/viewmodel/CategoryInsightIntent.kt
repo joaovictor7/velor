@@ -7,6 +7,10 @@ internal sealed interface CategoryInsightIntent : Intent<CategoryInsightIntentRe
         override fun execute(intentReceiver: CategoryInsightIntentReceiver) = intentReceiver.retry()
     }
 
+    data object EntryAnimationShown : CategoryInsightIntent {
+        override fun execute(intentReceiver: CategoryInsightIntentReceiver) = intentReceiver.entryAnimationShown()
+    }
+
     data object Edit : CategoryInsightIntent {
         override fun execute(intentReceiver: CategoryInsightIntentReceiver) = intentReceiver.edit()
     }

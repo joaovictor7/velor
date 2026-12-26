@@ -63,6 +63,7 @@ internal data class HomeUiState(
     val recent: List<LedgerEntry> = emptyList(),
     val topCategory: TopCategory? = null,
     val overduePayment: LedgerEntry? = null,
+    val animateEntry: Boolean = true,
 ) {
     val entries get() = toResolve.map { it.entry } + recent
 

@@ -189,6 +189,13 @@ class Ledger(
         totalsByCurrency(entries.filter { it.countsInFlow() })
 
     /**
+     * Net of the [entries] that count in the totals in the principal currency, by the rule of the month summary:
+     * no transfers, adjustments, entries left out of the totals or other currencies. Pending ones are included.
+     */
+    fun principalTotalCents(entries: List<FinancialTransaction>): Long =
+        entries.filter { it.countsInTotals() }.sumOf { it.amountCents }
+
+    /**
      * Net of the pending income and expense that count in the month totals ([toResolve] without transfers), by
      * currency, the principal first and then by code.
      */

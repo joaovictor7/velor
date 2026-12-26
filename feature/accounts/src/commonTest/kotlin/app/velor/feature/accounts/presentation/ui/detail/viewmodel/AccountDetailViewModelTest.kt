@@ -573,4 +573,105 @@ class AccountDetailViewModelTest : BaseTest() {
         transactions.delete("late", TEST_NOW)
         assertNull(viewModel.uiState.value.overduePayment)
     }
+
+    private suspend fun givenInstallment(
+        id: String,
+        amountCents: Long,
+        date: LocalDate = TEST_TODAY,
+        excludedFromTotals: Boolean = false,
+        onNextStatement: Boolean = false,
+        settled: Boolean = true,
+    ) = transactions.upsert(
+        testTransaction(id, "a", amountCents = amountCents, date = date, settled = settled).copy(
+            seriesId = "s-$id",
+            installmentNumber = 1,
+            excludedFromTotals = excludedFromTotals,
+            onNextStatement = onNextStatement,
+        ),
+    )
+
+    private suspend fun givenStatementAccount(closingDay: Int?) = accounts.upsert(
+        testAccount("a", settleInstallmentsFrom = LocalDate(2026, 1, 1), statementClosingDay = closingDay),
+    )
+
+    @Test
+    fun `GIVEN installments and a plain expense WHEN created THEN only the installments are counted and summed`() =
+        runTest {
+            givenStatementAccount(closingDay = 25)
+            givenInstallment("one", -1_000L)
+            givenInstallment("left-out", -500L, excludedFromTotals = true)
+            transactions.upsert(testTransaction("plain", "a", amountCents = -9_000L))
+
+            val installments = viewModel().uiState.value.installments
+
+            assertEquals(MonthInstallments(count = 2, totalCents = 1_500L, onStatement = true), installments)
+        }
+
+    @Test
+    fun `GIVEN an account without a closing day WHEN it has installments THEN they are of the month`() = runTest {
+        givenStatementAccount(closingDay = null)
+        givenInstallment("one", -1_000L)
+
+        assertEquals(false, viewModel().uiState.value.installments?.onStatement)
+    }
+
+    @Test
+    fun `GIVEN an account without statement WHEN it has installments THEN the block is hidden`() = runTest {
+        givenAccount()
+        givenInstallment("one", -1_000L)
+
+        assertNull(viewModel().uiState.value.installments)
+    }
+
+    @Test
+    fun `GIVEN an installment on the next statement WHEN moving month THEN list and block follow the chosen one`() =
+        runTest {
+            givenStatementAccount(closingDay = 25)
+            givenInstallment("next", -700L, onNextStatement = true)
+            val viewModel = viewModel()
+            val current = assertNotNull(viewModel.uiState.value.month)
+
+            assertNull(viewModel.uiState.value.installments)
+
+            viewModel.nextMonth()
+            assertEquals(1, viewModel.uiState.value.installments?.count)
+            assertEquals(listOf("next"), viewModel.uiState.value.entries.map { it.id })
+
+            viewModel.previousMonth()
+            assertEquals(current, viewModel.uiState.value.month)
+
+            viewModel.selectMonth(YearMonth(2026, 1))
+            assertEquals(YearMonth(2026, 1), viewModel.uiState.value.month)
+            assertTrue(viewModel.uiState.value.entries.isEmpty())
+        }
+
+    @Test
+    fun `GIVEN a December purchase on the next statement WHEN moving to January THEN only December badges it`() =
+        runTest {
+            givenStatementAccount(closingDay = 25)
+            givenInstallment("next", -700L, date = LocalDate(2026, 12, 28), onNextStatement = true, settled = false)
+            val viewModel = viewModel()
+
+            viewModel.selectMonth(YearMonth(2026, 12))
+            assertEquals(LedgerEntryStatus.NextInvoice, viewModel.statusOf("next"))
+
+            viewModel.selectMonth(YearMonth(2027, 1))
+            assertEquals(LedgerEntryStatus.Pending, viewModel.statusOf("next"))
+        }
+
+    @Test
+    fun `GIVEN a November installment counting in December WHEN seen in November THEN it keeps the badge`() =
+        runTest {
+            clock.today = LocalDate(2026, 12, 15)
+            givenStatementAccount(closingDay = 25)
+            givenInstallment("next", -700L, date = LocalDate(2026, 11, 28), onNextStatement = true, settled = false)
+            val viewModel = viewModel()
+
+            viewModel.selectMonth(YearMonth(2026, 11))
+
+            assertEquals(LedgerEntryStatus.NextInvoicePaid, viewModel.statusOf("next"))
+        }
+
+    private fun AccountDetailViewModel.statusOf(id: String) =
+        with(uiState.value) { monthEntries + groupEntries }.single { it.id == id }.status
 }

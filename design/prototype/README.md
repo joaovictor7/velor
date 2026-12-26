@@ -47,9 +47,27 @@ de layout são feitas aqui e depois levadas ao canvas.
   preenchido quando já dá para soltar. O gesto não começa nas bordas da tela, que são do voltar do sistema, e fica
   desligado na busca e em "A resolver". Ao chegar ao mês atual, a lista abre em hoje; nos outros, no topo. As setas e o
   calendário continuam. Com movimento reduzido, a troca é sem deslize.
+- **Busca no Extrato:** procura em todos os meses. Primeiro vem o que já aconteceu, do mais novo para o mais antigo, com a
+  quantidade e o total na linha de cima. O que está por vir fica recolhido em "Por vir", com quantidade e total, e só
+  abre sozinho quando não há nada antes. O resumo do mês e o seletor somem, e o botão da busca vira X.
+- **"A resolver":** do mais antigo para o mais novo, com o vencido em cima, até o fim do mês atual.
+- **Filtros do Extrato:** ficam logo abaixo do título e fixos com ele ao rolar. O resumo do mês vem depois e rola com a
+  lista. Na tabela da web, o resumo fica parado acima dela.
+- **Voltar do sistema:** com a busca aberta, fecha a busca; no Extrato, em Análises e em Contas, leva ao Início; no Início,
+  sai do app. No iPhone nada muda, porque não há esse botão. Formulário aberto quando o sistema encerra o app volta com
+  o que foi digitado (menos no iPhone); se o lançamento mudou em outro aparelho, um toast avisa que o rascunho foi
+  descartado.
+- **Animação dos gráficos:** as barras crescem quando os dados aparecem, como no login. Régua do Início, Fluxo e
+  detalhe da categoria: de baixo para cima, uma logo depois da outra. Entrou, Saiu, "Quanto sobrou" e o ranking de
+  categorias: da esquerda, todas juntas. Os números aparecem na hora. No Início roda uma vez por abertura do app; em
+  Análises, ao abrir e ao trocar de período ou de aba. Sem animação com valores ocultos ou movimento reduzido. O peso
+  das contas e as parcelas do detalhe não animam.
 - **Editar lançamento:** tudo do próprio lançamento muda, pago ou não. Em série, uma folha pergunta "Só esta" ou "Esta e
-  as próximas" e mostra quais mudam; as já pagas só mudam em "Só esta". O formulário mostra a posição da parcela e o total
-  da compra, que vira a nova soma. Quantidade de parcelas e tipo são da compra e não mudam.
+  as próximas" e mostra quais mudam; as já pagas só mudam em "Só esta". Se a aberta já está paga ou na fatura, a
+  segunda opção é "Só as próximas (5)", também no título do formulário, e some quando não há próximas.
+  Na mensal e na anual sem próximas criadas, aparece sem o número, porque ainda vale para as futuras.
+  O formulário mostra a posição da parcela e o total da compra, que vira a nova soma. Quantidade de parcelas e tipo são
+  da compra e não mudam.
 - **Pagamento e repetição no lançamento:** abaixo da descrição há uma linha de campos, iguais aos de conta e data: o
   pagamento, com o mesmo check do Extrato, e a repetição, que mostra a escolha atual ("Não repete", "Mensal", "10× de
   R$ 900,00") e abre a folha "Mais opções", com parcelas e "Fora dos cálculos". Ligado, "Fora dos cálculos" aparece
@@ -121,14 +139,23 @@ de layout são feitas aqui e depois levadas ao canvas.
   azul. A cor do tipo aparece no Lançar e nos totais. Nas listas, gastos ficam neutros e só as
   entradas são coloridas. Variação de gasto usa triângulo, nunca a seta do tipo. Vermelho fica para
   vencido e excluir.
-- Lançar numa tela só: tipo, valor, categorias mais usadas, conta, data, descrição, opções e
-  teclado. A categoria sugerida ou escolhida em "Todas" vem para a frente; tocar num ícone não muda
-  a ordem. Com o teclado numérico aberto, o valor fica sempre visível e o resto rola entre ele e o
-  teclado. Quando a altura que sobra é pouca (tela baixa ou celular deitado), o teclado vem logo abaixo
-  do valor, antes das categorias, e o conteúdo todo rola. Quem decide é a altura que sobra, não o
-  tamanho da tela. Com data futura, a tela diz que o lançamento fica pendente também com o teclado
-  aberto. Com o teclado do sistema aberto (descrição), em qualquer tamanho de tela ficam só o valor, a
-  descrição e Salvar. O protótipo não desenha o teclado do sistema nem a versão de tela baixa.
+- Lançar numa tela só: tipo, valor, categorias mais usadas, conta, data, descrição, opções e Salvar. A
+  categoria sugerida ou escolhida em "Todas" vem para a frente; tocar num ícone não muda a ordem. Com data
+  futura, a tela diz que o lançamento fica pendente também com o teclado aberto.
+- **Valor com o teclado do sistema:** todo valor em dinheiro é um campo de texto comum, sem teclado próprio.
+  - O teclado é o de números, sem vírgula: os algarismos entram pelos centavos (`2550` vira R$ 25,50). Vírgula,
+    ponto e cifrão são só formatação, então colar "1.234,56" também funciona.
+  - Lançamento novo abre com o cursor no valor. Ao editar, tocar no valor seleciona tudo, e o primeiro número
+    substitui o antigo. O cursor fica sempre no fim.
+  - Com qualquer teclado aberto, tipo e valor ficam no topo, Salvar fica logo acima do teclado e o resto rola entre
+    eles. Por isso não há barra de "OK" no iPhone, cujo teclado de números não tem essa tecla. Tocar fora fecha o
+    teclado, e abrir uma folha também.
+  - Onde a tecla de ação existe, ela leva do valor para a descrição.
+  - O "±" fica dentro do campo só onde o valor pode ser negativo: saldo inicial e ajuste de saldo. No teclado
+    físico, o "-" faz o mesmo.
+  - Na web, os números digitados entram direto no campo, com a mesma regra.
+  - O protótipo desenha o teclado do iPhone só para mostrar o espaço que ele ocupa; o do Android muda conforme o
+    aparelho. O teclado de letras não é desenhado.
 - Parcelas se escolhem numa lista de 2× a 99×, sem digitar. Cada linha mostra o valor da parcela, ou o
   total quando o valor digitado é o da parcela.
 - **Fechamento da fatura:** um dia do mês na conta, opcional e só para compras parceladas. O calendário pinta os dias
@@ -139,6 +166,12 @@ de layout são feitas aqui e depois levadas ao canvas.
 - No Extrato, tocar no check de um item pago o devolve para pendente, com Desfazer. Ajuste de saldo não mostra check.
 - Ao lançar, a data muda no próprio campo: cada seta anda um dia ("Ontem", "Hoje", "Amanhã" ou "Seg, 28/12") e tocar na
   data abre direto o calendário. Não há folha só para escolher entre hoje, ontem e outra data.
+- **Parcelas na conta:** o detalhe da conta tem o seletor de mês do Extrato ao lado de "Lançamentos". Em conta com fatura,
+  um bloco acima da lista mostra "Parcelas na fatura", com a quantidade e o total do mês escolhido, e inclui as que estão
+  fora dos cálculos. São só as parcelas, não a fatura inteira: uma compra à vista é gasto da conta, e o app não sabe se
+  foi no crédito. Sem dia de fechamento, o título é "Parcelas do mês"; sem parcelas, o bloco some.
+- **Categorias ao lançar:** "Todas" fica fixo à direita da faixa e abre a grade de quatro colunas, em ordem alfabética, com
+  busca no topo.
 - **Dia do mês:** ao editar "Esta e as próximas", o campo ao lado da conta mostra "Dia 21" e abre o calendário de 1 a 31,
   o mesmo do fechamento da fatura, sem os dias pintados. Dia nunca se digita. Em mês curto, vale o último dia.
 - **Carregando:** cada tela tem o esqueleto do próprio layout: os mesmos blocos, tamanhos e espaços do conteúdo, para

@@ -4,6 +4,7 @@ import app.velor.core.ui.interfaces.IntentReceiver
 
 internal interface CategoryInsightIntentReceiver : IntentReceiver<CategoryInsightIntentReceiver> {
     fun retry()
+    fun entryAnimationShown()
     fun edit()
     fun openEntry(id: String)
 }

@@ -83,6 +83,8 @@ internal class CategoryInsightViewModel(
         observe()
     }
 
+    override fun entryAnimationShown() = _uiState.update { it.copy(animateEntry = false) }
+
     override fun edit() = navigate(CategoryEditNavKey(categoryId = key.categoryId))
 
     override fun openEntry(id: String) = navigate(TransactionDetailNavKey(id))
@@ -104,7 +106,7 @@ internal class CategoryInsightViewModel(
                     stateOf(ledger, list, seriesList, logoByIspb)
                 }.flowOn(computation),
                 onError = { _uiState.update { it.setError() } },
-            ) { state -> _uiState.value = state }
+            ) { state -> _uiState.update { state.copy(animateEntry = it.animateEntry) } }
         }
     }
 

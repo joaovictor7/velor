@@ -22,6 +22,7 @@ internal data class Selection(
     val filter: StatementFilter,
     val query: String,
     val scroll: ScrollRequest,
+    val futureExpanded: Boolean? = null,
 )
 
 internal class Snapshot(
@@ -35,6 +36,8 @@ internal class Snapshot(
     val items: List<LedgerListItem>,
     val monthWide: Boolean,
     val scroll: ScrollRequest,
+    val showsResults: Boolean,
+    val searchSummary: SearchSummary?,
 )
 
 internal fun snapshotOf(
@@ -59,13 +62,13 @@ internal fun snapshotOf(
     val principal = ledger.principalCurrency
     val showToday = monthWide && current.filter == StatementFilter.ALL && current.month == today.yearMonth
     val group = ledger.statementGroup(current.month, current.filter, search)
+    val (upcoming, reached) = if (search == null) {
+        emptyList<StatementDay>() to days
+    } else {
+        days.partition { it.date > today }
+    }
     val items = buildList {
-        val shown = if (showToday && days.none { it.date == today }) {
-            (days + StatementDay(today, emptyList())).sortedByDescending { it.date }
-        } else {
-            days
-        }
-        shown.forEach { day ->
+        fun addDay(day: StatementDay) {
             val isToday = day.date == today && search == null
             val totals = ledger.dayTotals(day).splitByPrincipal(principal)
             add(
@@ -78,6 +81,19 @@ internal fun snapshotOf(
             )
             day.transactions.forEach { add(LedgerListItem.Entry(factory.create(it))) }
             if (day.date == today && day.transactions.isEmpty() && showToday) add(LedgerListItem.EmptyToday)
+        }
+
+        val shown = if (showToday && reached.none { it.date == today }) {
+            (reached + StatementDay(today, emptyList())).sortedByDescending { it.date }
+        } else {
+            reached
+        }
+        shown.forEach(::addDay)
+        if (upcoming.isNotEmpty()) {
+            val entries = upcoming.flatMap { it.transactions }
+            val expanded = current.futureExpanded ?: reached.isEmpty()
+            add(LedgerListItem.FutureHeader(entries.size, ledger.principalTotalCents(entries), expanded))
+            if (expanded) upcoming.forEach(::addDay)
         }
         if (group != null) {
             val totals = ledger.groupTotals(group).splitByPrincipal(principal)
@@ -94,6 +110,7 @@ internal fun snapshotOf(
             add(LedgerListItem.Empty(emptyReason(current, search != null)))
         }
     }
+    val past = reached.flatMap { it.transactions }
     val summary = ledger.monthSummary(current.month)
     val view = if (current.filter == StatementFilter.TO_RESOLVE) current.filter else StatementFilter.ALL
     val viewEntries = ledger.statementDays(current.month, view, search).flatMap { it.transactions } +
@@ -109,6 +126,12 @@ internal fun snapshotOf(
         items = items.markingSectionEnds(),
         monthWide = monthWide,
         scroll = current.scroll,
+        showsResults = search != null,
+        searchSummary = if (search != null && past.isNotEmpty()) {
+            SearchSummary(past.size, ledger.principalTotalCents(past))
+        } else {
+            null
+        },
     )
 }
 

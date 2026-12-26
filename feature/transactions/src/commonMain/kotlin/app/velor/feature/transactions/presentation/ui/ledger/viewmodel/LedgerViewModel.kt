@@ -111,20 +111,26 @@ internal class LedgerViewModel(
 
     override fun selectFilter(filter: StatementFilter) {
         _uiState.update { it.copy(filter = filter) }
-        changeSelection { it.copy(filter = filter) }
+        changeSelection { it.copy(filter = filter, futureExpanded = null) }
     }
 
     override fun toggleSearch() {
         val searching = !_uiState.value.searching
         _uiState.update { it.copy(searching = searching, query = "") }
         queryInput.value = ""
-        if (!searching && selection.value.query.isNotEmpty()) changeSelection { it.copy(query = "") }
+        if (!searching && selection.value.query.isNotEmpty()) {
+            changeSelection { it.copy(query = "", futureExpanded = null) }
+        }
     }
 
     override fun setQuery(query: String) {
         if (!_uiState.value.searching) return
         _uiState.update { it.copy(query = query) }
         queryInput.value = query
+    }
+
+    override fun setFutureExpanded(expanded: Boolean) {
+        selection.update { it.copy(futureExpanded = expanded) }
     }
 
     override fun returnToToday() {
@@ -227,7 +233,10 @@ internal class LedgerViewModel(
             queryInput
                 .debounce { if (it.isEmpty()) 0L else SEARCH_DEBOUNCE_MILLIS }
                 .distinctUntilChanged()
-                .collect { query -> if (selection.value.query != query) changeSelection { it.copy(query = query) } }
+                .collect { query ->
+                    if (selection.value.query == query) return@collect
+                    changeSelection { it.copy(query = query, futureExpanded = null) }
+                }
         }
     }
 
@@ -264,6 +273,8 @@ internal class LedgerViewModel(
                         itemsMonth = snapshot.month,
                         monthWide = snapshot.monthWide,
                         scroll = snapshot.scroll,
+                        showsResults = snapshot.showsResults,
+                        searchSummary = snapshot.searchSummary,
                     ).refreshOverduePayment()
                 }
             }

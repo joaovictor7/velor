@@ -3013,7 +3013,92 @@ class TransactionEditViewModelTest : BaseTest() {
         assertEquals(5_000L, restored.uiState.value.form.amount.magnitudeCents)
         assertFalse(restored.uiState.value.dirty)
         assertNull(savedState.get<String>("entry_draft"))
+        assertEquals(listOf(TransactionMessage.DraftDiscarded), messenger.shown.map { it.message })
     }
+
+    @Test
+    fun `GIVEN a draft equal to the stored entry WHEN it comes back THEN nothing is said`() = runTest {
+        transactions.upsert(testTransaction("t1", amountCents = -900L))
+        val savedState = SavedStateHandle()
+        val key = TransactionEditNavKey(transactionId = "t1")
+        viewModel(key, savedState = savedState).setDescription("Mercado")
+        transactions.upsert(testTransaction("t1", amountCents = -900L).copy(description = "Mercado"))
+
+        viewModel(key, savedState = savedState)
+
+        assertTrue(messenger.shown.isEmpty())
+    }
+
+    @Test
+    fun `GIVEN an untouched draft WHEN the month turns THEN it comes back clean with the new payment`() = runTest {
+        givenInstallmentOfNextMonth()
+        val savedState = SavedStateHandle()
+        val key = key("t1", SeriesEditScope.THIS_ONLY)
+        val opened = viewModel(key, accounts = cardAccounts(), savedState = savedState)
+        assertFalse(opened.uiState.value.form.settled)
+        opened.setPicker(EntryPicker.Category)
+        opened.createCategory()
+        assertNotNull(savedState.get<String>("entry_draft"))
+        val afterDeath = savedState.copyOfDraft()
+        clock.today = TEST_TODAY.plus(1, DateTimeUnit.MONTH)
+
+        val restored = viewModel(key, accounts = cardAccounts(), savedState = afterDeath)
+
+        assertTrue(restored.uiState.value.form.settled)
+        assertFalse(restored.uiState.value.dirty)
+        assertTrue(messenger.shown.isEmpty())
+    }
+
+    @Test
+    fun `GIVEN a draft with a typed description WHEN the month turns THEN it is kept`() = runTest {
+        givenInstallmentOfNextMonth()
+        val savedState = SavedStateHandle()
+        val key = key("t1", SeriesEditScope.THIS_ONLY)
+        viewModel(key, accounts = cardAccounts(), savedState = savedState).setDescription("Mercado")
+        val afterDeath = savedState.copyOfDraft()
+        clock.today = TEST_TODAY.plus(1, DateTimeUnit.MONTH)
+
+        val restored = viewModel(key, accounts = cardAccounts(), savedState = afterDeath)
+
+        assertEquals("Mercado", restored.uiState.value.form.description)
+        assertTrue(restored.uiState.value.form.settled)
+        assertTrue(restored.uiState.value.dirty)
+        assertTrue(messenger.shown.isEmpty())
+    }
+
+    @Test
+    fun `GIVEN the payment switched on a single entry WHEN the screen is recreated THEN the choice stays`() =
+        runTest {
+            transactions.upsert(testTransaction("t1", amountCents = -900L))
+            val savedState = SavedStateHandle()
+            val key = TransactionEditNavKey(transactionId = "t1")
+            val opened = viewModel(key, savedState = savedState)
+            val stored = opened.uiState.value.form.settled
+            opened.setSettled(!stored)
+            val afterDeath = savedState.copyOfDraft()
+        clock.today = TEST_TODAY.plus(1, DateTimeUnit.MONTH)
+
+            val restored = viewModel(key, savedState = afterDeath)
+
+            assertEquals(!stored, restored.uiState.value.form.settled)
+            assertTrue(restored.uiState.value.dirty)
+            assertTrue(messenger.shown.isEmpty())
+        }
+
+    /** The draft as another process reads it: the screen that wrote it sees no later change. */
+    private fun SavedStateHandle.copyOfDraft() =
+        SavedStateHandle(mapOf("entry_draft" to assertNotNull(get<String>("entry_draft"))))
+
+    private suspend fun givenInstallmentOfNextMonth() = seriesRepository.apply(
+        SeriesWrite(
+            series = seriesOf(day = 15, account = "card"),
+            upserts = listOf(
+                occurrence("t1", YearMonth(2026, 7), TEST_TODAY.plus(1, DateTimeUnit.MONTH), account = "card")
+                    .copy(installmentNumber = 2),
+            ),
+            at = TEST_NOW,
+        ),
+    )
 
     @Test
     fun `GIVEN a draft of an entry WHEN the entry was deleted THEN it is not found and the draft goes`() = runTest {
@@ -3049,5 +3134,38 @@ class TransactionEditViewModelTest : BaseTest() {
         viewModel(savedState = savedState)
 
         assertNull(savedState.get<String>("entry_draft"))
+    }
+
+    private val namedCategories = FakeCategoryRepository(
+        listOf(
+            testCategory("z").copy(name = "Zoológico"),
+            testCategory("w").copy(name = "Água"),
+            testCategory("m").copy(name = "Mercado"),
+            testCategory("s").copy(name = "Saúde"),
+            testCategory("p", CategoryFlow.INCOME).copy(name = "Salário"),
+        ),
+    )
+
+    @Test
+    fun `GIVEN accented names WHEN listing the picker THEN the expense ones come in alphabetical order`() {
+        val vm = viewModel(categories = namedCategories)
+
+        assertEquals(listOf("Água", "Mercado", "Saúde", "Zoológico"), vm.uiState.value.pickerCategories.map { it.name })
+    }
+
+    @Test
+    fun `GIVEN a query without accents WHEN searching the picker THEN accented names match and reopening clears it`() {
+        val vm = viewModel(categories = namedCategories)
+        vm.setPicker(EntryPicker.Category)
+
+        vm.setCategoryQuery(" sau ")
+        assertEquals(listOf("Saúde"), vm.uiState.value.pickerCategories.map { it.name })
+
+        vm.setCategoryQuery("xyz")
+        assertTrue(vm.uiState.value.pickerCategories.isEmpty())
+
+        vm.setPicker(null)
+        vm.setPicker(EntryPicker.Category)
+        assertEquals("", vm.uiState.value.categoryQuery)
     }
 }

@@ -1,5 +1,6 @@
 package app.velor.feature.transactions.presentation.ui.ledger
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -31,13 +32,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.velor.core.designsystem.composition.BackInterceptor
 import app.velor.core.designsystem.component.button.Button
 import app.velor.core.designsystem.component.button.IconButton
-import app.velor.core.designsystem.component.button.enums.IconButtonStyle
 import app.velor.core.designsystem.component.card.AmountPair
 import app.velor.core.designsystem.component.chip.Chip
 import app.velor.core.designsystem.component.currency.CurrencyScopeNote
@@ -45,6 +46,7 @@ import app.velor.core.designsystem.component.empty.EmptyState
 import app.velor.core.designsystem.component.header.MonthPicker
 import app.velor.core.designsystem.component.header.MonthSwitcher
 import app.velor.core.designsystem.component.header.ScreenHeader
+import app.velor.core.designsystem.component.list.CollapsibleSection
 import app.velor.core.designsystem.component.ledger.DayHeader
 import app.velor.core.designsystem.component.ledger.LedgerEntryRow
 import app.velor.core.designsystem.component.ledger.LedgerEntryTableRow
@@ -70,6 +72,7 @@ import app.velor.core.designsystem.component.textfield.rememberSyncedTextFieldSt
 import app.velor.core.designsystem.composition.LocalWindowWidthClass
 import app.velor.core.designsystem.resources.Res as DesignSystemRes
 import app.velor.core.designsystem.resources.ic_clock
+import app.velor.core.designsystem.resources.ic_close
 import app.velor.core.designsystem.resources.ic_flow_expense
 import app.velor.core.designsystem.resources.ic_flow_income
 import app.velor.core.designsystem.resources.ic_search
@@ -96,8 +99,9 @@ import app.velor.feature.transactions.presentation.ui.ledger.viewmodel.LedgerSta
 import app.velor.feature.transactions.presentation.ui.ledger.viewmodel.LedgerUiEvent
 import app.velor.feature.transactions.presentation.ui.ledger.viewmodel.LedgerUiState
 import app.velor.feature.transactions.presentation.ui.ledger.viewmodel.ScrollTarget
+import app.velor.feature.transactions.presentation.ui.ledger.viewmodel.SearchSummary
 import app.velor.feature.transactions.resources.Res
-import app.velor.feature.transactions.resources.ledger_all_months
+import app.velor.feature.transactions.resources.ledger_upcoming
 import app.velor.feature.transactions.resources.ledger_until_end_of
 import app.velor.feature.transactions.resources.ledger_balance
 import app.velor.feature.transactions.resources.ledger_empty_expense
@@ -119,6 +123,7 @@ import app.velor.feature.transactions.resources.ledger_pick_month
 import app.velor.feature.transactions.resources.ledger_result
 import app.velor.feature.transactions.resources.ledger_search
 import app.velor.feature.transactions.resources.ledger_search_close
+import app.velor.feature.transactions.resources.ledger_search_count
 import app.velor.feature.transactions.resources.ledger_search_hint
 import app.velor.feature.transactions.resources.ledger_title
 import kotlinx.coroutines.flow.Flow
@@ -131,6 +136,7 @@ import kotlinx.datetime.minus
 import kotlinx.datetime.plus
 import kotlinx.datetime.yearMonth
 import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 private val sectionSpacing = VelorTheme.spacing.lg
@@ -173,7 +179,7 @@ internal fun LedgerScreen(
             ScreenHeader(
                 title = stringResource(Res.string.ledger_title),
                 onBack = onBack,
-                besideTitle = if (uiState.status == LedgerStatus.Ready && uiState.monthWide) {
+                besideTitle = if (uiState.status == LedgerStatus.Ready && uiState.monthWide && !uiState.searching) {
                     {
                         Month(
                             month = uiState.month,
@@ -196,12 +202,17 @@ internal fun LedgerScreen(
                 },
                 actions = {
                     IconButton(
-                        style = if (uiState.searching) IconButtonStyle.Filled else IconButtonStyle.Outlined,
                         onClick = { onExecuteIntent(LedgerIntent.ToggleSearch) },
                     ) {
                         Icon(
                             modifier = Modifier.size(VelorTheme.sizing.iconMd),
-                            painter = painterResource(DesignSystemRes.drawable.ic_search),
+                            painter = painterResource(
+                                if (uiState.searching) {
+                                    DesignSystemRes.drawable.ic_close
+                                } else {
+                                    DesignSystemRes.drawable.ic_search
+                                },
+                            ),
                             contentDescription = searchLabel,
                         )
                     }
@@ -236,12 +247,19 @@ internal fun LedgerScreen(
                     )
                 },
             )
-            LedgerStatus.Ready -> LedgerList(
-                uiState = uiState,
-                listState = listState,
-                onExecuteIntent = onExecuteIntent,
-                fullScreen = onBack != null,
-            )
+            LedgerStatus.Ready -> {
+                Filters(
+                    modifier = Modifier.padding(bottom = VelorTheme.spacing.sm),
+                    selected = uiState.filter,
+                    onSelect = { onExecuteIntent(LedgerIntent.SelectFilter(it)) },
+                )
+                LedgerList(
+                    uiState = uiState,
+                    listState = listState,
+                    onExecuteIntent = onExecuteIntent,
+                    fullScreen = onBack != null,
+                )
+            }
         }
     }
     val today = uiState.today
@@ -277,12 +295,12 @@ private fun LedgerSkeleton() {
         placeholder = {
             Column {
                 Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.sm)) {
-                    AmountPairSkeleton()
                     Row(horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs)) {
                         skeletonChipWidths.forEach { width ->
                             SkeletonBox(width = width, height = VelorTheme.sizing.controlSm, shape = CircleShape)
                         }
                     }
+                    AmountPairSkeleton()
                 }
                 Column(verticalArrangement = Arrangement.spacedBy(sectionSpacing)) {
                     skeletonDayRows.forEachIndexed { day, rows ->
@@ -446,51 +464,104 @@ private fun Summary(
     onExecuteIntent: (Intent<LedgerIntentReceiver>) -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.sm)) {
-        AmountPair(
-            startLabel = stringResource(Res.string.ledger_balance),
-            startCents = uiState.balanceCents,
-            endLabel = stringResource(Res.string.ledger_result),
-            endCents = uiState.resultCents,
-            currencyCode = uiState.currencyCode,
-            endNote = if (uiState.hasForecast) {
-                {
-                    Row(horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs)) {
-                        Text(
-                            text = stringResource(Res.string.ledger_forecast),
-                            variant = TextVariant.Caption,
-                            maxLines = 1,
-                        )
-                        MoneyText(
-                            cents = uiState.forecastResultCents,
-                            currencyCode = uiState.currencyCode,
-                            type = MoneyType.Muted,
-                            variant = TextVariant.MonoCaption,
-                        )
-                    }
-                }
-            } else {
-                null
-            },
-        )
+        if (!uiState.searching) MonthSummary(uiState)
         if (uiState.hasOtherCurrencies) CurrencyScopeNote(currencyCode = uiState.currencyCode)
-        Filters(selected = uiState.filter, onSelect = { onExecuteIntent(LedgerIntent.SelectFilter(it)) })
-        if (!uiState.monthWide) {
-            Text(
-                text = listScopeText(uiState),
-                variant = TextVariant.Caption,
-                color = VelorTheme.colors.muted,
-            )
+        val results = uiState.searchSummary
+        if (results != null) {
+            SearchCount(summary = results, currencyCode = uiState.currencyCode)
+        } else if (!uiState.monthWide && !uiState.showsResults) {
+            listScopeText(uiState)?.let {
+                Text(text = it, variant = TextVariant.Caption, color = VelorTheme.colors.muted)
+            }
         }
     }
 }
 
 @Composable
-private fun listScopeText(uiState: LedgerUiState): String {
+private fun MonthSummary(uiState: LedgerUiState) {
+    AmountPair(
+        startLabel = stringResource(Res.string.ledger_balance),
+        startCents = uiState.balanceCents,
+        endLabel = stringResource(Res.string.ledger_result),
+        endCents = uiState.resultCents,
+        currencyCode = uiState.currencyCode,
+        endNote = if (uiState.hasForecast) {
+            {
+                Row(horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs)) {
+                    Text(
+                        text = stringResource(Res.string.ledger_forecast),
+                        variant = TextVariant.Caption,
+                        maxLines = 1,
+                    )
+                    MoneyText(
+                        cents = uiState.forecastResultCents,
+                        currencyCode = uiState.currencyCode,
+                        type = MoneyType.Muted,
+                        variant = TextVariant.MonoCaption,
+                    )
+                }
+            }
+        } else {
+            null
+        },
+    )
+}
+
+@Composable
+private fun SearchCount(summary: SearchSummary, currencyCode: String) {
+    Row(
+        modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) {},
+        horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.sm),
+    ) {
+        Text(
+            modifier = Modifier.weight(1f),
+            text = pluralStringResource(Res.plurals.ledger_search_count, summary.count, summary.count),
+            variant = TextVariant.BodySmall,
+            color = VelorTheme.colors.muted,
+        )
+        MoneyText(
+            cents = summary.totalCents,
+            currencyCode = currencyCode,
+            variant = TextVariant.AmountSmall,
+            showSign = true,
+        )
+    }
+}
+
+@Composable
+private fun FutureSection(
+    modifier: Modifier = Modifier,
+    item: LedgerListItem.FutureHeader,
+    currencyCode: String,
+    onExecuteIntent: (Intent<LedgerIntentReceiver>) -> Unit,
+) {
+    CollapsibleSection(
+        modifier = modifier,
+        title = stringResource(Res.string.ledger_upcoming),
+        count = item.count,
+        icon = DesignSystemRes.drawable.ic_clock,
+        expanded = item.expanded,
+        onExpandedChange = { onExecuteIntent(LedgerIntent.SetFutureExpanded(it)) },
+        trailing = {
+            MoneyText(
+                cents = item.totalCents,
+                currencyCode = currencyCode,
+                type = MoneyType.Muted,
+                variant = TextVariant.AmountSmall,
+                showSign = true,
+            )
+        },
+        content = {},
+    )
+}
+
+@Composable
+private fun listScopeText(uiState: LedgerUiState): String? {
     val today = uiState.today
     return if (uiState.filter == StatementFilter.TO_RESOLVE && today != null) {
         stringResource(Res.string.ledger_until_end_of, monthInSentence(today.yearMonth))
     } else {
-        stringResource(Res.string.ledger_all_months)
+        null
     }
 }
 
@@ -542,6 +613,14 @@ private fun LazyListScope.tableItem(
                 onClick = { onExecuteIntent(LedgerIntent.OpenEntry(item.entry.id)) },
             )
         }
+        is LedgerListItem.FutureHeader -> stickyHeader(key = item.key, contentType = "future") {
+            FutureSection(
+                modifier = Modifier.background(VelorTheme.colors.surface).padding(horizontal = VelorTheme.spacing.md),
+                item = item,
+                currencyCode = uiState.currencyCode,
+                onExecuteIntent = onExecuteIntent,
+            )
+        }
         LedgerListItem.EmptyToday -> item(key = item.key, contentType = "empty") {
             EmptyLine(
                 text = stringResource(Res.string.ledger_empty_today),
@@ -567,9 +646,13 @@ private fun emptyText(reason: EmptyReason): String = stringResource(
 )
 
 @Composable
-private fun Filters(selected: StatementFilter, onSelect: (StatementFilter) -> Unit) {
+private fun Filters(
+    modifier: Modifier = Modifier,
+    selected: StatementFilter,
+    onSelect: (StatementFilter) -> Unit,
+) {
     Row(
-        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+        modifier = modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
         horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs),
     ) {
         StatementFilter.entries.forEach { filter ->
@@ -647,6 +730,14 @@ private fun LazyListScope.listItem(
                 onPay = { onExecuteIntent(LedgerIntent.PayEntry(item.entry.id)) },
                 onMarkPending = { onExecuteIntent(LedgerIntent.MarkEntryPending(item.entry.id)) },
                 onClick = { onExecuteIntent(LedgerIntent.OpenEntry(item.entry.id)) },
+            )
+        }
+        is LedgerListItem.FutureHeader -> stickyHeader(key = item.key, contentType = contentType) {
+            FutureSection(
+                modifier = modifier.background(VelorTheme.colors.bg),
+                item = item,
+                currencyCode = uiState.currencyCode,
+                onExecuteIntent = onExecuteIntent,
             )
         }
         LedgerListItem.EmptyToday -> item(key = item.key, contentType = contentType) {

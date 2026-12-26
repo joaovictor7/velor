@@ -67,6 +67,19 @@ class CategoryInsightViewModelTest : BaseTest() {
     }
 
     @Test
+    fun `GIVEN the entry animation was shown WHEN data changes THEN it does not animate again`() = runTest {
+        givenData()
+        val viewModel = viewModel(CategoryInsightNavKey("food"))
+        assertTrue(viewModel.uiState.value.animateEntry)
+
+        viewModel.entryAnimationShown()
+        transactions.upsert(testExpense("jun-3", 1_000L, "food", LocalDate(2026, 6, 13)))
+
+        assertEquals(10_000L, viewModel.uiState.value.cents)
+        assertFalse(viewModel.uiState.value.animateEntry)
+    }
+
+    @Test
     fun `GIVEN a category WHEN created THEN it has the month total share bars average and entries`() = runTest {
         givenData()
 
