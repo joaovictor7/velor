@@ -51,7 +51,8 @@ de layout são feitas aqui e depois levadas ao canvas.
   quantidade e o total na linha de cima. O que está por vir fica recolhido em "Por vir", com quantidade e total, e só
   abre sozinho quando não há nada antes. O resumo do mês e o seletor somem, e o botão da busca vira X.
 - **"A resolver":** do mais antigo para o mais novo, com o vencido em cima, até o fim do mês atual.
-- **Filtros do Extrato:** ficam fixos com o título ao rolar. O resumo do mês rola com a lista.
+- **Filtros do Extrato:** ficam logo abaixo do título e fixos com ele ao rolar. O resumo do mês vem depois e rola com a
+  lista. Na tabela da web, o resumo fica parado acima dela.
 - **Voltar do sistema:** com a busca aberta, fecha a busca; no Extrato, em Análises e em Contas, leva ao Início; no Início,
   sai do app. No iPhone nada muda, porque não há esse botão. Formulário aberto quando o sistema encerra o app volta com
   o que foi digitado (menos no iPhone); se o lançamento mudou em outro aparelho, um toast avisa que o rascunho foi
