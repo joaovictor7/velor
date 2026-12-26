@@ -37,6 +37,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import app.velor.core.designsystem.component.account.BalanceAdjustCard
@@ -127,7 +128,8 @@ import app.velor.core.ui.resources.Res as UiRes
 private const val ACTION_COUNT = 3
 private const val SKELETON_ROWS = 3
 private val actionHeight = 64.dp
-private val monthTitleWidth = 148.dp
+private val entriesTitleWidth = 96.dp
+private val monthSwitcherWidth = 148.dp
 
 @Composable
 internal fun AccountDetailScreen(
@@ -382,11 +384,18 @@ private fun AccountDetailSkeleton() {
                 }
             }
         }
-        SkeletonBox(
-            modifier = Modifier.padding(top = VelorTheme.spacing.lg, bottom = VelorTheme.spacing.xs),
-            width = monthTitleWidth,
-            height = VelorTheme.spacing.sm,
-        )
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(top = VelorTheme.spacing.lg, bottom = VelorTheme.spacing.xs),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            SkeletonBox(width = entriesTitleWidth, height = VelorTheme.spacing.sm)
+            SkeletonBox(
+                width = monthSwitcherWidth,
+                height = VelorTheme.sizing.controlMd,
+                shape = RoundedCornerShape(VelorTheme.radius.medium),
+            )
+        }
         repeat(SKELETON_ROWS) { LedgerRowSkeleton(index = it) }
     }
 }
@@ -492,6 +501,7 @@ private fun MonthTitle(
 @Composable
 private fun InstallmentsRow(installments: MonthInstallments, currencyCode: String) {
     ListRow(
+        modifier = Modifier.semantics(mergeDescendants = true) {},
         title = stringResource(
             if (installments.onStatement) {
                 Res.string.account_installments_statement

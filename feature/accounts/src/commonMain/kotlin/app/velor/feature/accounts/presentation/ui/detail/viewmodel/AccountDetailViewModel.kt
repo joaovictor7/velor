@@ -296,6 +296,7 @@ internal class AccountDetailViewModel(
             categoryList,
             seriesList,
             logoOf = { it.institutionIspb?.let(institutions::get)?.logoUrl },
+            shownMonth = month,
         )
         val group = ledger.statementGroup(month, StatementFilter.ALL, accountId = accountId)
         val monthEntries = ledger.accountMonthEntries(accountId, month)

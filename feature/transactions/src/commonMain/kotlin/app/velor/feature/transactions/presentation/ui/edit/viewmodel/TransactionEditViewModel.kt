@@ -607,15 +607,31 @@ internal class TransactionEditViewModel(
     }
 
     private fun EntryDraft.isOutdatedBy(stored: EntryForm) =
-        initialForm != stored && form != initialForm && form != stored
+        !startedFrom(stored) && form != initialForm && form != stored
+
+    private fun EntryDraft.startedFrom(stored: EntryForm) = initialForm == if (form.settledTouched) {
+        stored
+    } else {
+        stored.copy(settled = initialForm.settled, settledChoice = initialForm.settledChoice)
+    }
+
+    private fun EntryDraft.formOver(stored: EntryForm): EntryForm {
+        val paymentLeftAlone = !form.settledTouched && form.settled == initialForm.settled &&
+            form.settledChoice == initialForm.settledChoice
+        return if (paymentLeftAlone) {
+            form.copy(settled = stored.settled, settledChoice = stored.settledChoice)
+        } else {
+            form
+        }
+    }
 
     private fun TransactionEditUiState.restoring(
         draft: EntryDraft?,
         accountList: List<FinancialAccount>,
     ): TransactionEditUiState {
-        if (draft == null || (editing && draft.initialForm != initialForm)) return this
+        if (draft == null || (editing && !draft.startedFrom(initialForm))) return this
         return copy(
-            form = draft.form,
+            form = if (editing) draft.formOver(initialForm) else draft.form,
             initialForm = if (editing) initialForm else draft.initialForm,
             statementChoice = draft.statementChoice,
             keypadVisible = draft.form.amount.magnitudeCents == 0L,

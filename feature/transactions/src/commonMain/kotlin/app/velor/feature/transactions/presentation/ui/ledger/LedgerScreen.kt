@@ -1,5 +1,6 @@
 package app.velor.feature.transactions.presentation.ui.ledger
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -612,9 +613,9 @@ private fun LazyListScope.tableItem(
                 onClick = { onExecuteIntent(LedgerIntent.OpenEntry(item.entry.id)) },
             )
         }
-        is LedgerListItem.FutureHeader -> item(key = item.key, contentType = "future") {
+        is LedgerListItem.FutureHeader -> stickyHeader(key = item.key, contentType = "future") {
             FutureSection(
-                modifier = Modifier.padding(horizontal = VelorTheme.spacing.md),
+                modifier = Modifier.background(VelorTheme.colors.surface).padding(horizontal = VelorTheme.spacing.md),
                 item = item,
                 currencyCode = uiState.currencyCode,
                 onExecuteIntent = onExecuteIntent,
@@ -731,9 +732,9 @@ private fun LazyListScope.listItem(
                 onClick = { onExecuteIntent(LedgerIntent.OpenEntry(item.entry.id)) },
             )
         }
-        is LedgerListItem.FutureHeader -> item(key = item.key, contentType = contentType) {
+        is LedgerListItem.FutureHeader -> stickyHeader(key = item.key, contentType = contentType) {
             FutureSection(
-                modifier = modifier,
+                modifier = modifier.background(VelorTheme.colors.bg),
                 item = item,
                 currencyCode = uiState.currencyCode,
                 onExecuteIntent = onExecuteIntent,
