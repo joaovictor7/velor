@@ -32,6 +32,10 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
+import app.velor.core.designsystem.window.WindowWidthClass
+import app.velor.core.designsystem.composition.LocalWindowWidthClass
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import app.velor.core.designsystem.component.button.Button
 import app.velor.core.designsystem.component.button.IconButton
@@ -179,6 +183,8 @@ internal fun TransactionEditScreen(
         uiState.errorFocus?.let { errorScroll.getValue(it.field).bringIntoView() }
     }
     val shortWithKeyboard = rememberHeaderInScroll()
+    val typeInHeader = shortWithKeyboard || LocalWindowWidthClass.current == WindowWidthClass.Compact
+    val screenTitle = uiState.headerTitle()
     val hasTypeRow = uiState.series == null && !uiState.isAdjustment &&
         (ready || uiState.status == EntryStatus.Loading)
     val typeRow: @Composable (Modifier) -> Unit = { modifier ->
@@ -187,13 +193,14 @@ internal fun TransactionEditScreen(
     val header: @Composable () -> Unit = {
         EntryHeader(
             uiState = uiState,
-            typeRow = typeRow.takeIf { shortWithKeyboard && hasTypeRow },
+            typeRow = typeRow.takeIf { typeInHeader && hasTypeRow },
             onExecuteIntent = onExecuteIntent,
         )
     }
     val screenScroll = rememberScrollState()
     val bodyScroll = rememberScrollState()
     AppScaffold(
+        modifier = Modifier.semantics { paneTitle = screenTitle },
         topBar = {
             if (!shortWithKeyboard) ContentContainer(maxWidth = VelorTheme.sizing.maxWidthContent, header = header)
         },
@@ -213,7 +220,7 @@ internal fun TransactionEditScreen(
                     },
                     verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.md),
                 ) {
-                    if (!shortWithKeyboard && hasTypeRow) typeRow(Modifier.fillMaxWidth())
+                    if (!typeInHeader && hasTypeRow) typeRow(Modifier.fillMaxWidth())
                     if (ready) {
                         AmountSection(
                             uiState = uiState,
