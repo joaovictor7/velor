@@ -692,7 +692,7 @@ O iOS fica desligado até a conta Apple Developer existir; para ativar: `gh vari
 ### Web em produção
 
 O workflow `web.yml` (manual, só na `main`) monta a web com `-Pvelor.env=production` num job só com leitura e publica,
-em outro job (environment `production`, sem Gradle), no site `velor-app-web` (https://velor-app-web.web.app). O site `velor-82437`, dos Termos, não é tocado. A configuração
+em outro job (environment `production`, sem Gradle), no site `velorapp` (https://velorapp.web.app). O site antigo, `velor-app-web`, só redireciona para o novo. O site `velor-82437`, dos Termos, não é tocado. A configuração
 do Hosting está em `webApp/firebase.json`: repasse de `/v1/**` e `/health` (o aquecimento do servidor) ao Cloud Run `velor-bff`, cache longo só para os `.wasm`
 (nome com hash), sem publicar `*.map`. O HSTS já vem do Hosting. A URL do BFF é a origem do próprio site.
 
@@ -715,9 +715,9 @@ O secret `PACKAGES_READ_TOKEN` já existente vale aqui. Não há segredo novo.
 
 **Cadastros, uma vez:**
 
-1. reCAPTCHA Enterprise: criar a chave do tipo site para `velor-app-web.web.app`.
+1. reCAPTCHA Enterprise: criar a chave do tipo site para `velorapp.web.app`.
 2. App Check: registrar o app "Velor Web" com essa chave.
-3. Cliente OAuth web do Google: origem JavaScript `https://velor-app-web.web.app`.
+3. Cliente OAuth web do Google: origem JavaScript `https://velorapp.web.app`.
 4. Se a chave de API web tiver restrição de referenciador, incluir o mesmo endereço.
 5. No projeto `velor-82437`: service account `velor-web-deploy` com os papéis Firebase Hosting Admin e Cloud Run Viewer;
    provedor OIDC `velor-app` no pool `velor-github`, com a condição
@@ -725,7 +725,7 @@ O secret `PACKAGES_READ_TOKEN` já existente vale aqui. Não há segredo novo.
    `roles/iam.workloadIdentityUser` na service account para o `principalSet` desse `repository_id`.
 6. Alerta de orçamento no projeto.
 
-**Ordem:** publicar antes o BFF, com `https://velor-app-web.web.app` em `CORS_ALLOWED_ORIGINS` e o app ID web em
+**Ordem:** publicar antes o BFF, com `https://velorapp.web.app` em `CORS_ALLOWED_ORIGINS` e o app ID web em
 `APP_CHECK_APP_IDS` e `REFRESH_COOKIE_NAME=__session` (o `publicar.sh` do BFF já define; o Hosting só repassa esse
 cookie); só depois rodar o workflow Web.
 
@@ -733,7 +733,7 @@ cookie); só depois rodar o workflow Web.
 `Content-Security-Policy-Report-Only`: depois de publicar, percorrer login por e-mail e Google, as telas com logos,
 importar e exportar com o console do navegador aberto; sem violações, mover a política para `Content-Security-Policy`.
 
-**Voltar à versão anterior:** console do Firebase > Hosting > site `velor-app-web` > histórico de versões > escolher a
+**Voltar à versão anterior:** console do Firebase > Hosting > site `velorapp` > histórico de versões > escolher a
 versão anterior > **Reverter**. Não precisa de build.
 
 ### Assinatura iOS

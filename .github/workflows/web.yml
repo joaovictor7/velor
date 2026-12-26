@@ -17,8 +17,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
-      SITE: velor-app-web
-      VELOR_BFF_PROD_URL: https://velor-app-web.web.app
+      SITE: velorapp
+      VELOR_BFF_PROD_URL: https://velorapp.web.app
       VELOR_FIREBASE_WEB_API_KEY_PROD: ${{ vars.VELOR_FIREBASE_WEB_API_KEY_PROD }}
       VELOR_FIREBASE_WEB_APPLICATION_ID_PROD: ${{ vars.VELOR_FIREBASE_WEB_APPLICATION_ID_PROD }}
       VELOR_FIREBASE_WEB_PROJECT_ID_PROD: ${{ vars.VELOR_FIREBASE_WEB_PROJECT_ID_PROD }}
@@ -77,8 +77,8 @@ jobs:
           path: webApp
       - name: Check the destination
         run: |
-          if ! jq -e '.hosting.site == "velor-app-web"' webApp/firebase.json > /dev/null; then
-            echo "::error::webApp/firebase.json must publish to velor-app-web only."
+          if ! jq -e '.hosting.site == "velorapp"' webApp/firebase.json > /dev/null; then
+            echo "::error::webApp/firebase.json must publish to velorapp only."
             exit 1
           fi
       - uses: actions/setup-node@v6
