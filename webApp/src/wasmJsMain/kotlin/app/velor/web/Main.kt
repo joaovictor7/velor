@@ -1,5 +1,6 @@
 package app.velor.web
 
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.window.ComposeViewport
 import app.velor.shared.App
 import app.velor.shared.initApp
@@ -9,7 +10,19 @@ fun main() {
     initKoin { }
     initApp()
     ComposeViewport(viewportContainerId = "app", configure = { fontFallbackUrl = null }) {
+        LaunchedEffect(Unit) { focusCanvas() }
         BrowserBackHandler()
         App()
     }
 }
+
+// Without the DOM focus on the canvas the browser sends no key to Compose until the first click.
+private fun focusCanvas(): Unit =
+    js(
+        """{
+            if (document.activeElement === document.body) {
+                document.getElementById('app')?.firstElementChild?.firstElementChild?.shadowRoot
+                    ?.querySelector('canvas')?.focus();
+            }
+        }""",
+    )

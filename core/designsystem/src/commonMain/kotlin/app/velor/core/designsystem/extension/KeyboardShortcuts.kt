@@ -2,6 +2,7 @@ package app.velor.core.designsystem.extension
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -9,7 +10,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.focusTarget
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -75,4 +80,19 @@ fun Modifier.keyboardShortcuts(
         action?.invoke()
         action != null
     }
+}
+
+/**
+ * Takes the focus whenever nothing inside this node has it and no design system text field is being edited, so
+ * [keyboardShortcuts] keeps receiving keys. Attach it after [keyboardShortcuts]; with [enabled] false it takes nothing.
+ */
+@Composable
+fun Modifier.holdShortcutsFocus(enabled: Boolean = true): Modifier {
+    val tracker = LocalTextEditingTracker.current
+    val requester = remember { FocusRequester() }
+    var focused by remember { mutableStateOf(false) }
+    LaunchedEffect(tracker, enabled) {
+        if (enabled) snapshotFlow { focused || tracker.isEditing }.collect { if (!it) requester.requestFocus() }
+    }
+    return focusRequester(requester).onFocusChanged { focused = it.hasFocus }.focusTarget()
 }

@@ -11,6 +11,7 @@ internal interface TransactionEditIntentReceiver : IntentReceiver<TransactionEdi
     fun setAmount(amount: AmountInput)
     fun setCounterAmount(amount: AmountInput)
     fun setDescription(value: String)
+    fun submitDescription(value: String)
     fun setDate(date: LocalDate)
     fun stepDate(forward: Boolean)
     fun setSettled(value: Boolean)

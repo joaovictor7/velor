@@ -143,6 +143,33 @@ class TransactionEditQuickEntryTest : BaseTest() {
     }
 
     @Test
+    fun `GIVEN a pending suggestion WHEN submitted twice THEN the first applies and the second saves`() {
+        val vm = viewModel()
+
+        vm.submitDescription("mercado 160 inter")
+
+        assertEquals(16_000L, vm.form.amount.magnitudeCents)
+        assertEquals("Mercado", vm.form.description)
+        assertTrue(transactions.stored.isEmpty())
+
+        vm.submitDescription(vm.form.description)
+
+        assertEquals(1, transactions.stored.size)
+        assertEquals("Mercado", transactions.stored.single().description)
+    }
+
+    @Test
+    fun `GIVEN no suggestion WHEN submitted THEN the entry is saved at once`() {
+        val vm = viewModel()
+        vm.selectCategory(DefaultCategory.GROCERIES.key)
+        vm.type("500")
+
+        vm.submitDescription("Padaria")
+
+        assertEquals("Padaria", transactions.stored.single().description)
+    }
+
+    @Test
     fun `GIVEN a pizza line WHEN applied THEN the cleaned description is not read as a new amount`() {
         val vm = viewModel()
 
