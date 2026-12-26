@@ -36,7 +36,7 @@ class AmountInputTest {
     }
 
     @Test
-    fun `GIVEN a minus WHEN typed THEN the value is negative, also before the first digit`() {
+    fun `GIVEN a minus WHEN typed THEN the value is negative also before the first digit`() {
         assertEquals(-250L, AmountInput().typed("-250").cents)
         assertEquals(AmountInput(negative = true), AmountInput().typed("-"))
         assertEquals("-", AmountInput(negative = true).typedText)
@@ -52,7 +52,7 @@ class AmountInputTest {
     }
 
     @Test
-    fun `GIVEN a prefilled balance WHEN typing only the minus THEN the sign flips, stays prefilled and flips back`() {
+    fun `GIVEN a prefilled balance WHEN typing only the minus THEN the sign flips stays prefilled and flips back`() {
         listOf(5_000L, -5_000L).forEach { cents ->
             val flipped = AmountInput.prefilled(cents).typed("-")
             val restored = flipped.typed("")
