@@ -208,8 +208,8 @@ de layout são feitas aqui e depois levadas ao canvas.
   Desmarcar tira da fatura e a parcela volta a pendente, com o círculo de pagar. No detalhe da conta também ficam no fim.
 - **Várias moedas, sem conversão:** o app nunca soma moedas diferentes. Os totais usam só a moeda principal
   (em Ajustes). Em Contas, cada outra moeda tem o seu grupo, com o total quando há mais de uma conta; no Início
-  aparece uma etiqueta por moeda com "fora do total"; nas Análises, "Só contas em R$". Quem só tem contas na
-  moeda principal não vê nada disso. Símbolos: R$, US$, €, £, C$, A$, CHF e AR$.
+  aparece uma etiqueta por moeda com "fora do total", só quando ela tem saldo; nas Análises, "Só contas em R$". Quem só
+  tem contas na moeda principal não vê nada disso. Símbolos: R$, US$, €, £, C$, A$, CHF e AR$.
 - A moeda é escolhida ao criar a conta e ganha um cadeado, com o motivo escrito embaixo, depois do primeiro lançamento,
   mesmo que ele seja excluído. No Extrato, o total
   do dia mostra cada moeda em separado.
