@@ -20,6 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import app.velor.core.designsystem.component.flow.color
@@ -60,6 +61,7 @@ fun AmountField(
         currencyCode = currencyCode,
         textStyle = VelorTheme.typography.amountMedium.copy(
             color = if (amount.magnitudeCents == 0L && !masked) colors.muted else colors.ink,
+            textAlign = TextAlign.End,
         ),
         enabled = enabled,
         imeAction = imeAction,
