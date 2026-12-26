@@ -1,5 +1,9 @@
 package app.velor.feature.accounts.presentation.ui.detail.viewmodel
 
+import kotlinx.datetime.plus
+import kotlinx.datetime.minus
+import kotlinx.datetime.DateTimeUnit
+import app.velor.core.domain.finance.rule.accountMonthInstallments
 import androidx.lifecycle.viewModelScope
 import app.velor.core.analytic.event.CommonAnalyticEvent
 import app.velor.core.analytic.sender.AnalyticSender
@@ -86,6 +90,8 @@ internal class AccountDetailViewModel(
 
     private var observeJob: Job? = null
 
+    private val selectedMonth = MutableStateFlow<YearMonth?>(null)
+
     private class Snapshot(
         val item: AccountItem?,
         val canTransfer: Boolean,
@@ -94,6 +100,7 @@ internal class AccountDetailViewModel(
         val month: YearMonth,
         val monthResultCents: Long,
         val monthEntries: List<LedgerEntry>,
+        val installments: MonthInstallments?,
         val groupEntries: List<LedgerEntry>,
         val groupPurchaseMonth: YearMonth?,
         val groupTotalCents: Long?,
@@ -137,6 +144,16 @@ internal class AccountDetailViewModel(
     override fun openEntry(id: String) {
         _uiEvent.emitEvent(AccountDetailUiEvent.NavigateTo(NavigationModel(TransactionDetailNavKey(id))))
     }
+
+    override fun previousMonth() = selectMonth(shownMonth().minus(1, DateTimeUnit.MONTH))
+
+    override fun nextMonth() = selectMonth(shownMonth().plus(1, DateTimeUnit.MONTH))
+
+    override fun selectMonth(month: YearMonth) {
+        selectedMonth.value = month
+    }
+
+    private fun shownMonth() = selectedMonth.value ?: clock.today().yearMonth
 
     private val settleMessages = SettleMessages(
         paid = AccountMessage.EntryPaid,
@@ -254,8 +271,9 @@ internal class AccountDetailViewModel(
                     institutionRepository.observeByIspb(),
                     categories.observeAll(),
                     series.observeAll(),
-                ) { ledger, byIspb, categoryList, seriesList ->
-                    snapshotOf(ledger, byIspb, categoryList, seriesList)
+                    selectedMonth,
+                ) { ledger, byIspb, categoryList, seriesList, chosenMonth ->
+                    snapshotOf(ledger, byIspb, categoryList, seriesList, chosenMonth)
                 }.flowOn(computation),
                 onError = { _uiState.update { it.setError() } },
             ) { snapshot -> _uiState.update { it.withSnapshot(snapshot) } }
@@ -267,9 +285,12 @@ internal class AccountDetailViewModel(
         institutions: Map<String, Institution>,
         categoryList: List<Category>,
         seriesList: List<TransactionSeries>,
+        chosenMonth: YearMonth?,
     ): Snapshot {
         val account = ledger.accounts.firstOrNull { it.id == accountId }
-        val month = ledger.today.yearMonth
+        val currentMonth = ledger.today.yearMonth
+        val month = chosenMonth ?: currentMonth
+        val installments = ledger.accountMonthInstallments(accountId, month)
         val factory = LedgerEntryFactory(
             ledger,
             categoryList,
@@ -281,8 +302,15 @@ internal class AccountDetailViewModel(
             .map { factory.create(it, perspectiveAccountId = accountId) }
         return Snapshot(
             month = month,
-            monthResultCents = ledger.accountMonthSummary(accountId, month).resultCents,
+            monthResultCents = ledger.accountMonthSummary(accountId, currentMonth).resultCents,
             monthEntries = monthEntries,
+            installments = installments.takeIf { account?.settleInstallmentsFrom != null && it.isNotEmpty() }?.let {
+                MonthInstallments(
+                    count = it.size,
+                    totalCents = -it.sumOf { entry -> entry.amountCents },
+                    onStatement = account?.statementClosingDay != null,
+                )
+            },
             groupEntries = group?.transactions.orEmpty()
                 .map { factory.create(it, perspectiveAccountId = accountId) },
             groupPurchaseMonth = group?.purchaseMonth,
@@ -308,6 +336,7 @@ internal class AccountDetailViewModel(
             month = snapshot.month,
             monthResultCents = snapshot.monthResultCents,
             monthEntries = snapshot.monthEntries,
+            installments = snapshot.installments,
             groupEntries = snapshot.groupEntries,
             groupPurchaseMonth = snapshot.groupPurchaseMonth,
             groupTotalCents = snapshot.groupTotalCents,

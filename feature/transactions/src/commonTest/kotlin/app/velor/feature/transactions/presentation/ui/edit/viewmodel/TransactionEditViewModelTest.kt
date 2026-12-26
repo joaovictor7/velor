@@ -3064,4 +3064,37 @@ class TransactionEditViewModelTest : BaseTest() {
 
         assertNull(savedState.get<String>("entry_draft"))
     }
+
+    private val namedCategories = FakeCategoryRepository(
+        listOf(
+            testCategory("z").copy(name = "Zoológico"),
+            testCategory("w").copy(name = "Água"),
+            testCategory("m").copy(name = "Mercado"),
+            testCategory("s").copy(name = "Saúde"),
+            testCategory("p", CategoryFlow.INCOME).copy(name = "Salário"),
+        ),
+    )
+
+    @Test
+    fun `GIVEN accented names WHEN listing the picker THEN the expense ones come in alphabetical order`() {
+        val vm = viewModel(categories = namedCategories)
+
+        assertEquals(listOf("Água", "Mercado", "Saúde", "Zoológico"), vm.uiState.value.pickerCategories.map { it.name })
+    }
+
+    @Test
+    fun `GIVEN a query without accents WHEN searching the picker THEN accented names match and reopening clears it`() {
+        val vm = viewModel(categories = namedCategories)
+        vm.setPicker(EntryPicker.Category)
+
+        vm.setCategoryQuery(" sau ")
+        assertEquals(listOf("Saúde"), vm.uiState.value.pickerCategories.map { it.name })
+
+        vm.setCategoryQuery("xyz")
+        assertTrue(vm.uiState.value.pickerCategories.isEmpty())
+
+        vm.setPicker(null)
+        vm.setPicker(EntryPicker.Category)
+        assertEquals("", vm.uiState.value.categoryQuery)
+    }
 }

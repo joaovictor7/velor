@@ -1,5 +1,16 @@
 package app.velor.feature.transactions.presentation.ui.edit
 
+import app.velor.feature.transactions.resources.tx_category_search
+import app.velor.feature.transactions.resources.tx_category_no_results
+import app.velor.core.designsystem.component.textfield.rememberSyncedTextFieldState
+import app.velor.core.designsystem.component.textfield.SearchField
+import app.velor.core.designsystem.component.category.drawable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.selection.selectable
@@ -9,7 +20,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -32,7 +42,7 @@ import app.velor.core.designsystem.component.dialog.DateDialog
 import app.velor.core.designsystem.component.divider.Divider
 import app.velor.core.designsystem.component.field.FieldError
 import app.velor.core.designsystem.component.sheet.AdaptiveSheet
-import app.velor.core.designsystem.component.category.CategoryBadge
+import app.velor.core.designsystem.component.category.CategoryTile
 import app.velor.core.designsystem.component.category.CategoryTileItem
 import app.velor.core.designsystem.component.category.CategoryTileRow
 import app.velor.core.designsystem.component.sigla.Sigla
@@ -71,7 +81,7 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import app.velor.core.designsystem.resources.Res as DesignSystemRes
 
-private val pickerMaxHeight = VelorTheme.sizing.maxHeightList
+private const val CATEGORY_COLUMNS = 4
 
 @Composable
 internal fun CategoryChoice(
@@ -82,12 +92,20 @@ internal fun CategoryChoice(
     val tiles = uiState.categoryTiles
     val label = stringResource(Res.string.tx_category)
     Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs)) {
-        key(uiState.categoryStripVersion) {
+        Row {
+            key(uiState.categoryStripVersion) {
+                CategoryTileRow(
+                    modifier = Modifier.weight(1f).semantics { contentDescription = label },
+                    items = tiles.map { CategoryTileItem(icon = it.icon, name = it.name) },
+                    selectedIndex = tiles.indexOfFirst { it.id == uiState.form.categoryId }.takeIf { it >= 0 },
+                    onSelect = { onExecuteIntent(TransactionEditIntent.SelectCategory(tiles[it].id, fromTile = true)) },
+                )
+            }
             CategoryTileRow(
-                modifier = Modifier.semantics { contentDescription = label },
-                items = tiles.map { CategoryTileItem(icon = it.icon, name = it.name) },
-                selectedIndex = tiles.indexOfFirst { it.id == uiState.form.categoryId }.takeIf { it >= 0 },
-                onSelect = { onExecuteIntent(TransactionEditIntent.SelectCategory(tiles[it].id, fromTile = true)) },
+                modifier = Modifier.width(IntrinsicSize.Min),
+                items = emptyList(),
+                selectedIndex = null,
+                onSelect = {},
                 onSeeAll = { onExecuteIntent(TransactionEditIntent.SetPicker(EntryPicker.Category)) },
             )
         }
@@ -127,29 +145,7 @@ internal fun Overlays(
     }
     val dismiss = { onExecuteIntent(TransactionEditIntent.SetPicker(null)) }
     when (uiState.picker) {
-        EntryPicker.Category -> AdaptiveSheet(
-            title = stringResource(Res.string.tx_category),
-            onDismiss = dismiss,
-            actions = {
-                Button(
-                    modifier = Modifier.weight(1f),
-                    text = stringResource(Res.string.tx_category_new),
-                    variant = ButtonVariant.Secondary,
-                    onClick = { onExecuteIntent(TransactionEditIntent.CreateCategory) },
-                )
-            },
-        ) {
-            Column(modifier = Modifier.heightIn(max = pickerMaxHeight).verticalScroll(rememberScrollState())) {
-                uiState.categoriesOfFlow.forEach { category ->
-                    PickerRow(
-                        mark = { CategoryBadge(icon = category.icon) },
-                        name = category.name,
-                        selected = category.id == form.categoryId,
-                        onClick = { onExecuteIntent(TransactionEditIntent.SelectCategory(category.id)) },
-                    )
-                }
-            }
-        }
+        EntryPicker.Category -> CategorySheet(uiState = uiState, onExecuteIntent = onExecuteIntent)
         EntryPicker.Account, EntryPicker.From, EntryPicker.To -> {
             val selectedId = if (uiState.picker == EntryPicker.To) form.counterAccountId else form.accountId
             val title = when (uiState.picker) {
@@ -157,8 +153,8 @@ internal fun Overlays(
                 EntryPicker.To -> Res.string.tx_account_picker_to
                 else -> Res.string.tx_account_picker_title
             }
-            AdaptiveSheet(title = stringResource(title), onDismiss = dismiss) {
-                Column(modifier = Modifier.heightIn(max = pickerMaxHeight).verticalScroll(rememberScrollState())) {
+            AdaptiveSheet(title = stringResource(title), onDismiss = dismiss, scrollable = false) {
+                Column(modifier = Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
                     uiState.pickableAccounts.forEach { account ->
                         PickerRow(
                             mark = { Sigla(text = account.sigla, imageUrl = uiState.logoUrl(account)) },
@@ -174,8 +170,13 @@ internal fun Overlays(
         EntryPicker.Installments -> AdaptiveSheet(
             title = stringResource(Res.string.tx_installment_count),
             onDismiss = dismiss,
+            scrollable = false,
         ) {
-            InstallmentOptions(uiState = uiState, onExecuteIntent = onExecuteIntent)
+            InstallmentOptions(
+                modifier = Modifier.weight(1f, fill = false),
+                uiState = uiState,
+                onExecuteIntent = onExecuteIntent,
+            )
         }
         EntryPicker.Day -> AdaptiveSheet(
             title = stringResource(Res.string.tx_series_day),
@@ -194,7 +195,61 @@ internal fun Overlays(
 }
 
 @Composable
+private fun CategorySheet(
+    uiState: TransactionEditUiState,
+    onExecuteIntent: (Intent<TransactionEditIntentReceiver>) -> Unit,
+) {
+    val queryState = rememberSyncedTextFieldState(uiState.categoryQuery) {
+        onExecuteIntent(TransactionEditIntent.SetCategoryQuery(it))
+    }
+    AdaptiveSheet(
+        title = stringResource(Res.string.tx_category),
+        onDismiss = { onExecuteIntent(TransactionEditIntent.SetPicker(null)) },
+        scrollable = false,
+        actions = {
+            Button(
+                modifier = Modifier.weight(1f),
+                text = stringResource(Res.string.tx_category_new),
+                variant = ButtonVariant.Secondary,
+                onClick = { onExecuteIntent(TransactionEditIntent.CreateCategory) },
+            )
+        },
+    ) {
+        SearchField(
+            modifier = Modifier.fillMaxWidth(),
+            state = queryState,
+            placeholderText = stringResource(Res.string.tx_category_search),
+        )
+        val categories = uiState.pickerCategories
+        if (categories.isEmpty()) {
+            Text(
+                modifier = Modifier.padding(vertical = VelorTheme.spacing.md),
+                text = stringResource(Res.string.tx_category_no_results),
+                variant = TextVariant.BodySmall,
+                color = VelorTheme.colors.muted,
+            )
+        }
+        LazyVerticalGrid(
+            modifier = Modifier.weight(1f, fill = false).selectableGroup(),
+            columns = GridCells.Fixed(CATEGORY_COLUMNS),
+            verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs),
+            horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs),
+        ) {
+            items(items = categories, key = { it.id }) { category ->
+                CategoryTile(
+                    icon = category.icon.drawable(),
+                    name = category.name,
+                    selected = category.id == uiState.form.categoryId,
+                    onClick = { onExecuteIntent(TransactionEditIntent.SelectCategory(category.id)) },
+                )
+            }
+        }
+    }
+}
+
+@Composable
 private fun InstallmentOptions(
+    modifier: Modifier = Modifier,
     uiState: TransactionEditUiState,
     onExecuteIntent: (Intent<TransactionEditIntentReceiver>) -> Unit,
 ) {
@@ -208,7 +263,7 @@ private fun InstallmentOptions(
     val perInstallment = form.installmentMode == InstallmentAmountMode.PerInstallment
     val masked = LocalPrivacy.current && form.amount.prefilled
     val hiddenLabel = stringResource(DesignSystemRes.string.money_hidden)
-    LazyColumn(modifier = Modifier.heightIn(max = pickerMaxHeight), state = listState) {
+    LazyColumn(modifier = modifier, state = listState) {
         items(total) { index ->
             val count = first + index
             val plan = (form.copy(installmentCount = count.toString()).installmentPlan() as? FinanceResult.Success)

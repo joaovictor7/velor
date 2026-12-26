@@ -21,6 +21,8 @@
     <string name="tx_category_choose">Choose</string>
     <string name="tx_category_error">Choose a category</string>
     <string name="tx_category_new">New category</string>
+    <string name="tx_category_search">Search category</string>
+    <string name="tx_category_no_results">No category found.</string>
     <string name="tx_account">Account</string>
     <string name="tx_account_swap">Swap accounts</string>
     <string name="tx_account_swap_short">Swap</string>

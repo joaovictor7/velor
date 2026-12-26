@@ -1,5 +1,6 @@
 package app.velor.feature.accounts.presentation.ui.detail.viewmodel
 
+import kotlinx.datetime.YearMonth
 import app.velor.core.domain.finance.model.AmountKey
 import app.velor.core.domain.finance.usecase.OverduePayment
 import app.velor.core.ui.interfaces.Intent
@@ -33,6 +34,19 @@ internal sealed interface AccountDetailIntent : Intent<AccountDetailIntentReceiv
     data class OpenEntry(private val id: String) : AccountDetailIntent {
         override fun execute(intentReceiver: AccountDetailIntentReceiver) = intentReceiver.openEntry(id)
         override fun toString() = "OpenEntry"
+    }
+
+    data object PreviousMonth : AccountDetailIntent {
+        override fun execute(intentReceiver: AccountDetailIntentReceiver) = intentReceiver.previousMonth()
+    }
+
+    data object NextMonth : AccountDetailIntent {
+        override fun execute(intentReceiver: AccountDetailIntentReceiver) = intentReceiver.nextMonth()
+    }
+
+    data class SelectMonth(private val month: YearMonth) : AccountDetailIntent {
+        override fun execute(intentReceiver: AccountDetailIntentReceiver) = intentReceiver.selectMonth(month)
+        override fun toString() = "SelectMonth"
     }
 
     data class PayEntry(private val id: String) : AccountDetailIntent {

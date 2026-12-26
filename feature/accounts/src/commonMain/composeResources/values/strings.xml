@@ -51,7 +51,15 @@
     <string name="edit_institution_no_results">No institution found.</string>
     <string name="edit_warning_settle_turns_off">This option does not apply to this kind of account and will be turned off when you save.</string>
     <string name="account_month_result">This month</string>
-    <string name="account_month_entries">%1$s in this account</string>
+    <string name="account_entries">Entries</string>
+    <string name="account_pick_month">Choose month</string>
+    <string name="account_month_description">%1$s %2$d</string>
+    <string name="account_installments_statement">Installments on the statement</string>
+    <string name="account_installments_month">Installments this month</string>
+    <plurals name="account_installments_count">
+        <item quantity="one">%1$d installment</item>
+        <item quantity="other">%1$d installments</item>
+    </plurals>
     <string name="account_month_empty">Nothing posted this month.</string>
     <string name="account_group_title">%1$s purchases</string>
     <string name="account_trend_up">Will rise %1$s until %2$s</string>

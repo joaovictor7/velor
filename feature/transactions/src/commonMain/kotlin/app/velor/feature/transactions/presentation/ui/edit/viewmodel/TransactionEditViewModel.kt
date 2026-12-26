@@ -316,7 +316,11 @@ internal class TransactionEditViewModel(
     }
 
     override fun setPicker(picker: EntryPicker?) {
-        _uiState.update { it.copy(picker = picker) }
+        _uiState.update { it.copy(picker = picker, categoryQuery = "") }
+    }
+
+    override fun setCategoryQuery(query: String) {
+        _uiState.update { it.copy(categoryQuery = query) }
     }
 
     override fun selectCategory(id: String, fromTile: Boolean) {

@@ -1,5 +1,6 @@
 package app.velor.feature.transactions.presentation.ui.edit.viewmodel
 
+import app.velor.core.domain.finance.rule.foldForSearch
 import app.velor.core.domain.finance.model.CategoryFlow
 import app.velor.core.domain.finance.model.AmountInput
 import app.velor.core.domain.finance.model.CategoryIcon
@@ -142,6 +143,7 @@ internal data class TransactionEditUiState(
     val quick: QuickEntryState = QuickEntryState(),
     val categoryLeadId: String? = null,
     val categoryStripVersion: Int = 0,
+    val categoryQuery: String = "",
     val ledger: Ledger? = null,
     val payment: OccurrencePayment? = null,
     val payable: Boolean = false,
@@ -268,6 +270,13 @@ internal data class TransactionEditUiState(
     val categoriesOfFlow
         get() = categories.filter {
             it.flow == if (form.type == TransactionType.INCOME) CategoryFlow.INCOME else CategoryFlow.EXPENSE
+        }
+
+    val pickerCategories: List<CategoryOption>
+        get() {
+            val query = categoryQuery.trim().foldForSearch()
+            return categoriesOfFlow.filter { query in it.name.foldForSearch() }
+                .sortedBy { it.name.foldForSearch() }
         }
 
     val categoryTiles: List<CategoryOption>

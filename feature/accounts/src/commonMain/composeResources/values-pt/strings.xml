@@ -51,7 +51,15 @@
     <string name="edit_institution_no_results">Nenhuma instituição encontrada.</string>
     <string name="edit_warning_settle_turns_off">Esta opção não vale para este tipo de conta e será desligada ao salvar.</string>
     <string name="account_month_result">No mês</string>
-    <string name="account_month_entries">%1$s nesta conta</string>
+    <string name="account_entries">Lançamentos</string>
+    <string name="account_pick_month">Escolher mês</string>
+    <string name="account_month_description">%1$s de %2$d</string>
+    <string name="account_installments_statement">Parcelas na fatura</string>
+    <string name="account_installments_month">Parcelas do mês</string>
+    <plurals name="account_installments_count">
+        <item quantity="one">%1$d parcela</item>
+        <item quantity="other">%1$d parcelas</item>
+    </plurals>
     <string name="account_month_empty">Nada lançado neste mês.</string>
     <string name="account_group_title">Compras de %1$s</string>
     <string name="account_trend_up">Vai subir %1$s até %2$s</string>

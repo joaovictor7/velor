@@ -190,6 +190,13 @@ private val newestDateFirst = compareByDescending<FinancialTransaction> { it.dat
     .thenByDescending { it.createdAt }.thenBy { it.id }
 
 /**
+ * The installments of [accountId] that count in [month] ([countingMonth]), paid or not, those left out of the totals
+ * included.
+ */
+fun Ledger.accountMonthInstallments(accountId: String, month: YearMonth): List<FinancialTransaction> =
+    transactions.filter { it.accountId == accountId && it.isInstallment && it.countingMonth == month }
+
+/**
  * What the list of [accountId] shows for [month] outside its statement group: the transactions of the account, as
  * origin or destination, that [listedInMonth], newest first.
  */

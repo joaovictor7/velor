@@ -21,6 +21,8 @@
     <string name="tx_category_choose">Escolher</string>
     <string name="tx_category_error">Escolha uma categoria</string>
     <string name="tx_category_new">Nova categoria</string>
+    <string name="tx_category_search">Buscar categoria</string>
+    <string name="tx_category_no_results">Nenhuma categoria encontrada.</string>
     <string name="tx_account">Conta</string>
     <string name="tx_account_swap">Inverter contas</string>
     <string name="tx_account_swap_short">Inverter</string>
