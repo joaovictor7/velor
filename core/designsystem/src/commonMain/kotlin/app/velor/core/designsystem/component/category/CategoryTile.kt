@@ -32,6 +32,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.unit.Dp
 import app.velor.core.designsystem.component.text.Text
 import app.velor.core.designsystem.component.text.enums.TextVariant
 import app.velor.core.designsystem.extension.pointerInteraction
@@ -89,8 +90,8 @@ fun CategoryTile(
 }
 
 /**
- * Horizontal strip of [CategoryTile]s that scrolls sideways. [onSeeAll], when set, adds a last tile that opens the
- * full list; it is a button, not an option.
+ * Horizontal strip of [CategoryTile]s that scrolls sideways. [onSeeAll], when set, adds a tile that opens the full
+ * list; it is a button, not an option, and stays at the end while the strip scrolls.
  */
 @Composable
 fun CategoryTileRow(
@@ -102,19 +103,21 @@ fun CategoryTileRow(
     seeAllLabel: String = stringResource(Res.string.category_tile_all),
 ) {
     val colors = VelorTheme.colors
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .horizontalScroll(rememberScrollState())
-            .selectableGroup(),
-    ) {
-        items.forEachIndexed { index, item ->
-            CategoryTile(
-                icon = item.icon.drawable(),
-                name = item.name,
-                selected = index == selectedIndex,
-                onClick = { onSelect(index) },
-            )
+    Row(modifier = modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier
+                .weight(1f)
+                .horizontalScroll(rememberScrollState())
+                .selectableGroup(),
+        ) {
+            items.forEachIndexed { index, item ->
+                CategoryTile(
+                    icon = item.icon.drawable(),
+                    name = item.name,
+                    selected = index == selectedIndex,
+                    onClick = { onSelect(index) },
+                )
+            }
         }
         if (onSeeAll != null) {
             val interactionSource = remember { MutableInteractionSource() }
@@ -133,6 +136,7 @@ fun CategoryTileRow(
                 block = Color.Transparent,
                 iconTint = colors.ink,
                 nameColor = colors.muted,
+                minWidth = blockSize,
             )
         }
     }
@@ -147,12 +151,13 @@ private fun TileLayout(
     block: Color,
     iconTint: Color,
     nameColor: Color,
+    minWidth: Dp = tileWidth,
     singleLineName: Boolean = false,
 ) {
     val shape = RoundedCornerShape(VelorTheme.radius.large)
     Column(
         modifier = modifier
-            .widthIn(min = tileWidth, max = tileMaxWidth)
+            .widthIn(min = minWidth, max = tileMaxWidth)
             .width(IntrinsicSize.Min)
             .heightIn(min = blockSize),
         horizontalAlignment = Alignment.CenterHorizontally,
