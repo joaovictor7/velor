@@ -14,12 +14,13 @@ private const val GROUP_SIZE = 3
 
 /**
  * Keeps the digits of what is typed or pasted, without leading zeros; separators and the currency symbol are dropped.
+ * A lone "0" stays, so typing it over a prefilled amount makes it zero.
  * With [signed] a minus anywhere flips the sign, kept as a leading "-". A digit past the largest amount is refused.
  */
 internal data class AmountInputTransformation(private val signed: Boolean) : InputTransformation {
     override fun TextFieldBuffer.transformInput() {
         val typed = toString()
-        val digits = typed.filter { it in '0'..'9' }.trimStart('0')
+        val digits = typed.filter { it in '0'..'9' }.let { it.trimStart('0').ifEmpty { it.take(1) } }
         if (digits.length > MAX_DIGITS) {
             revertAllChanges()
             return

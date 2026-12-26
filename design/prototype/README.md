@@ -147,7 +147,7 @@ de layout são feitas aqui e depois levadas ao canvas.
     pelos centavos (`2550` vira R$ 25,50). Vírgula, ponto e cifrão digitados são ignorados, então colar "1.234,56"
     também funciona.
   - Lançamento novo abre com o cursor no valor. Ao editar, o primeiro número digitado
-    substitui o valor antigo.
+    substitui o valor antigo; "0" zera.
   - Com qualquer teclado aberto, tipo e valor ficam no topo, Salvar fica logo acima do teclado e o resto rola entre
     eles. Por isso não há barra de "OK" no iPhone, cujo teclado de números não tem essa tecla. Tocar fora fecha o
     teclado, e abrir uma folha também.

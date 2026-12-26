@@ -28,7 +28,14 @@ class AmountTransformationsTest {
     fun `GIVEN separators and symbol WHEN pasted THEN only the digits stay`() {
         assertEquals("123456", typed("R$ 1.234,56"))
         assertEquals("5", typed("005"))
-        assertEquals("", typed("0"))
+    }
+
+    @Test
+    fun `GIVEN only zeros WHEN typed THEN one stays until another digit comes`() {
+        assertEquals("0", typed("0"))
+        assertEquals("0", typed("0,00"))
+        assertEquals("5", typed("5", before = "0"))
+        assertEquals("R$\u00A00,00", shown("0"))
     }
 
     @Test

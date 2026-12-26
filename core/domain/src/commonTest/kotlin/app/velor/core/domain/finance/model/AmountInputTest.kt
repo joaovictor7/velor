@@ -33,6 +33,11 @@ class AmountInputTest {
     }
 
     @Test
+    fun `GIVEN a prefilled value WHEN typing zero THEN it becomes a typed zero`() {
+        assertEquals(AmountInput(), AmountInput.prefilled(5_000L).typed("0"))
+    }
+
+    @Test
     fun `GIVEN a typed value WHEN the text is erased THEN it goes back to zero`() {
         assertEquals(AmountInput(), AmountInput(magnitudeCents = 123L, negative = true).typed(""))
     }
