@@ -9,8 +9,6 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.selection.selectable
@@ -92,20 +90,12 @@ internal fun CategoryChoice(
     val tiles = uiState.categoryTiles
     val label = stringResource(Res.string.tx_category)
     Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs)) {
-        Row {
-            key(uiState.categoryStripVersion) {
-                CategoryTileRow(
-                    modifier = Modifier.weight(1f).semantics { contentDescription = label },
-                    items = tiles.map { CategoryTileItem(icon = it.icon, name = it.name) },
-                    selectedIndex = tiles.indexOfFirst { it.id == uiState.form.categoryId }.takeIf { it >= 0 },
-                    onSelect = { onExecuteIntent(TransactionEditIntent.SelectCategory(tiles[it].id, fromTile = true)) },
-                )
-            }
+        key(uiState.categoryStripVersion) {
             CategoryTileRow(
-                modifier = Modifier.width(IntrinsicSize.Min),
-                items = emptyList(),
-                selectedIndex = null,
-                onSelect = {},
+                modifier = Modifier.semantics { contentDescription = label },
+                items = tiles.map { CategoryTileItem(icon = it.icon, name = it.name) },
+                selectedIndex = tiles.indexOfFirst { it.id == uiState.form.categoryId }.takeIf { it >= 0 },
+                onSelect = { onExecuteIntent(TransactionEditIntent.SelectCategory(tiles[it].id, fromTile = true)) },
                 onSeeAll = { onExecuteIntent(TransactionEditIntent.SetPicker(EntryPicker.Category)) },
             )
         }
