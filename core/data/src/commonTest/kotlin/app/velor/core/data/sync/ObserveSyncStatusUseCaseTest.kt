@@ -22,10 +22,12 @@ import kotlin.time.Duration.Companion.seconds
 
 class ObserveSyncStatusUseCaseTest {
 
-    private class Setup(auth: AuthState = verifiedUser()) {
+    private class Setup(auth: AuthState = verifiedUser(), keepsDataOnDevice: Boolean = true) {
         val device = SyncDevice(FakeSyncServer())
         val online = MutableStateFlow(true)
-        val status = ObserveSyncStatusUseCase(FakeAuth(auth), device.store, device.engine, device.clock, online)
+        val status = ObserveSyncStatusUseCase(
+            FakeAuth(auth), device.store, device.engine, device.clock, online, keepsDataOnDevice,
+        )
 
         suspend fun current() = status.observe().first()
 
@@ -115,6 +117,41 @@ class ObserveSyncStatusUseCaseTest {
             assertEquals(failure, status.failure)
             assertTrue(status.needsAttention)
         }
+    }
+
+    @Test
+    fun `without data on the device a network failure with nothing pending is failed until a success`() = runTest {
+        val setup = Setup(keepsDataOnDevice = false)
+        setup.fail(SyncNowUseCase.CODE_NETWORK)
+
+        val failed = setup.current()
+
+        assertEquals(SyncPhase.Failed, failed.phase)
+        assertEquals(SyncFailure.Network, failed.failure)
+        assertTrue(failed.needsAttention)
+        setup.succeed(ago = 0.seconds)
+        assertEquals(SyncPhase.Synced, setup.current().phase)
+    }
+
+    @Test
+    fun `without data on the device a network failure with changes pending is failed`() = runTest {
+        val setup = Setup(keepsDataOnDevice = false)
+        setup.device.store.categories.save(category("c1"))
+        setup.fail(SyncNowUseCase.CODE_NETWORK)
+
+        val status = setup.current()
+
+        assertEquals(SyncPhase.Failed, status.phase)
+        assertEquals(SyncFailure.Network, status.failure)
+        assertEquals(1, status.sendable)
+    }
+
+    @Test
+    fun `with data on the device a network failure with nothing pending is not an error`() = runTest {
+        val setup = Setup()
+        setup.fail(SyncNowUseCase.CODE_NETWORK)
+
+        assertEquals(SyncPhase.Synced, setup.current().phase)
     }
 
     @Test

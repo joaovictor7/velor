@@ -10,7 +10,7 @@ import kotlin.time.Duration.Companion.seconds
 
 internal fun NetworkProvider.observeConnection(every: Duration = CONNECTION_CHECK_INTERVAL): Flow<Boolean> = flow {
     while (true) {
-        emit(internetIsConnected)
+        emit(canTryInternet)
         delay(every)
     }
 }.distinctUntilChanged()

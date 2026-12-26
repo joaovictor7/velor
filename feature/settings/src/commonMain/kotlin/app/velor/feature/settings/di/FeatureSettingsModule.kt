@@ -76,7 +76,7 @@ val featureSettingsModule = module {
             asyncTaskUtils = AsyncTaskUtils(get(), SettingsScreenAnalytic),
             syncStatus = get<ObserveSyncStatusUseCase>().observeUi(get()),
             runSync = { syncNow() },
-            isOnline = { get<NetworkProvider>().internetIsConnected },
+            isOnline = { get<NetworkProvider>().canTryInternet },
             dataOnDevice = get<FinanceStorage>().keepsDataOnDevice,
         )
     }

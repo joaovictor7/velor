@@ -18,6 +18,11 @@
             font-family: system-ui, sans-serif;
         }
 
+        #app {
+            width: 100%;
+            height: 100%;
+        }
+
         #loading {
             display: flex;
             flex-direction: column;
@@ -71,8 +76,10 @@
     <script defer src="webApp.js"></script>
 </head>
 <body>
-<div id="loading" role="status" aria-label="Carregando">
-    <div class="spinner"></div>
+<div id="app">
+    <div id="loading" role="status" aria-label="Carregando">
+        <div class="spinner"></div>
+    </div>
 </div>
 <script src="loading.js"></script>
 </body>

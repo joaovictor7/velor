@@ -112,7 +112,7 @@ internal val coreDataFinanceModule = module {
             principalCurrency = get(),
             clock = get(),
             ids = get(),
-            isOnline = { network.internetIsConnected },
+            isOnline = { network.canTryInternet },
             generation = get<FinanceStorage>().generation,
             completeOccurrences = { completeOccurrences() },
         )
@@ -124,6 +124,7 @@ internal val coreDataFinanceModule = module {
             sync = get(),
             clock = get(),
             connectivity = get<NetworkProvider>().observeConnection(),
+            keepsDataOnDevice = get<FinanceStorage>().keepsDataOnDevice,
         )
     }
     single { ObserveUnsentCategoriesUseCase(store = get(), refusedIds = get<SyncNowUseCase>().refusedIds) }

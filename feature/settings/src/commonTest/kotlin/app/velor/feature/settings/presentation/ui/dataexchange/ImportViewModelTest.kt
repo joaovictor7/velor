@@ -1,5 +1,6 @@
 package app.velor.feature.settings.presentation.ui.dataexchange
 
+import app.velor.core.domain.finance.sync.SyncFailure
 import app.velor.core.domain.finance.sync.SyncPhase
 import app.velor.core.analytic.sender.AnalyticSender
 import app.velor.core.domain.finance.exchange.ExportResult
@@ -204,6 +205,20 @@ class ImportViewModelTest : BaseTest() {
         status.value = syncStatus()
 
         assertTrue(viewModel.uiState.value.step is ImportStep.Done)
+    }
+
+    @Test
+    fun `GIVEN data only in memory WHEN sending fails for lack of network THEN keeps the reason`() = runTest {
+        storage.keepsDataOnDevice = false
+        val viewModel = viewModel()
+        viewModel.pick(backup())
+        status.value = syncStatus(sendable = 3, phase = SyncPhase.Failed).copy(failure = SyncFailure.Network)
+
+        viewModel.confirm()
+
+        val step = viewModel.uiState.value.step as ImportStep.Sending
+        assertEquals(SyncPhase.Failed, step.phase)
+        assertEquals(SyncFailure.Network, step.failure)
     }
 
     @Test

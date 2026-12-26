@@ -8,6 +8,13 @@
     ],
     "rewrites": [
       {
+        "source": "/health",
+        "run": {
+          "serviceId": "velor-bff",
+          "region": "southamerica-east1"
+        }
+      },
+      {
         "source": "/v1/**",
         "run": {
           "serviceId": "velor-bff",
