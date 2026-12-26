@@ -40,10 +40,9 @@ object ExchangeScenario {
     fun occurrenceId(seriesId: String, month: YearMonth) = "occ-$seriesId-$month"
 
     fun usedDevice(): FinanceSnapshot {
-        val settlingKind = AccountKind.entries.first { it.allowsInstallmentSettlement }
         val accounts = listOf(
             account(
-                "acc-main", "Conta\tCorrente Açaí", "CC", settlingKind, openingDate = LocalDate(1995, 3, 10),
+                "acc-main", "Conta\tCorrente Açaí", "CC", AccountKind.CHECKING, openingDate = LocalDate(1995, 3, 10),
                 settleFrom = LocalDate(2026, 11, 1), opening = -123_456,
             ),
             account("acc-nu", "Nubank", "NU", AccountKind.SAVINGS, includeInTotal = false, ispb = "18236120"),

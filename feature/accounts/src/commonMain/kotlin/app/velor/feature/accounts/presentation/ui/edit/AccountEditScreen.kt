@@ -94,7 +94,6 @@ import app.velor.feature.accounts.resources.edit_statement_value_day
 import app.velor.feature.accounts.resources.edit_statement_value_none
 import app.velor.feature.accounts.resources.edit_title_edit
 import app.velor.feature.accounts.resources.edit_title_new
-import app.velor.feature.accounts.resources.edit_warning_settle_turns_off
 import app.velor.feature.accounts.resources.edit_warning_sigla_taken
 import app.velor.feature.accounts.resources.accounts_error_text
 import app.velor.feature.accounts.resources.accounts_error_title
@@ -249,26 +248,17 @@ private fun EditForm(
                 onCheckedChange = { onExecuteIntent(AccountEditIntent.SetIncludeInTotal(it)) },
             )
         }
-        if (uiState.showSettleInstallments) {
-            StatementRow(form = form, onClick = { onExecuteIntent(AccountEditIntent.SetClosingSheetVisible(true)) })
-            if (uiState.statementTurnsOn) {
-                Text(
-                    text = stringResource(Res.string.edit_statement_turns_on),
-                    variant = TextVariant.BodySmall,
-                    color = colors.muted,
-                )
-            }
-        }
-        if (uiState.statementTurnsOff) {
+        StatementRow(form = form, onClick = { onExecuteIntent(AccountEditIntent.SetClosingSheetVisible(true)) })
+        if (uiState.statementTurnsOn) {
             Text(
-                text = stringResource(Res.string.edit_statement_turns_off),
+                text = stringResource(Res.string.edit_statement_turns_on),
                 variant = TextVariant.BodySmall,
                 color = colors.muted,
             )
         }
-        if (uiState.settleWillTurnOff) {
+        if (uiState.statementTurnsOff) {
             Text(
-                text = stringResource(Res.string.edit_warning_settle_turns_off),
+                text = stringResource(Res.string.edit_statement_turns_off),
                 variant = TextVariant.BodySmall,
                 color = colors.muted,
             )

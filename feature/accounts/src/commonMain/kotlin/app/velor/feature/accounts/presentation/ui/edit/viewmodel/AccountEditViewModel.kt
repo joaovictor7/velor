@@ -155,7 +155,6 @@ internal class AccountEditViewModel(
     }
 
     override fun setClosingSheetVisible(visible: Boolean) {
-        if (visible && !_uiState.value.showSettleInstallments) return
         _uiState.update { it.copy(closingSheetVisible = visible) }
     }
 
@@ -251,7 +250,7 @@ internal class AccountEditViewModel(
                     openingBalanceCents = signedAmount(form.balanceMagnitudeCents, form.balanceNegative),
                     openingDate = storedOpeningDate ?: clock.today(),
                     includeInTotal = form.includeInTotal,
-                    statementClosingDay = form.statementClosingDay.takeIf { form.kind.allowsInstallmentSettlement },
+                    statementClosingDay = form.statementClosingDay,
                     institutionIspb = form.institutionIspb,
                     creating = accountId == null,
                 )
