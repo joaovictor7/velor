@@ -68,7 +68,7 @@ class ExchangeStatementClosingTest {
 
         val result = assertIs<ExportResult.Failed>(device.export().invoke())
 
-        assertEquals(record.value.name, result.issues.first { it.file == ExchangeFile.ACCOUNTS }.subject)
+        assertEquals("Conta Corrente Açaí", result.issues.first { it.file == ExchangeFile.ACCOUNTS }.subject)
     }
 
     @Test

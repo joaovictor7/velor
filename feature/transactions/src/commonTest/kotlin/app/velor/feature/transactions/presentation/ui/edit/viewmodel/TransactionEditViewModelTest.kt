@@ -956,10 +956,10 @@ class TransactionEditViewModelTest : BaseTest() {
             assertFalse(marked.uiState.value.optionsOpen)
         }
 
-    private suspend fun seedMonthly() {
+    private suspend fun seedMonthly(firstSettled: Boolean = false) {
         val month = YearMonth(2026, 6)
         val rows = listOf(
-            testTransaction("m1", settled = false, seriesId = "s").copy(occurrenceMonth = month),
+            testTransaction("m1", settled = firstSettled, seriesId = "s").copy(occurrenceMonth = month),
             testTransaction("m2", settled = false, seriesId = "s")
                 .copy(occurrenceMonth = YearMonth(2026, 7), date = LocalDate(2026, 7, 15)),
         )
@@ -991,6 +991,20 @@ class TransactionEditViewModelTest : BaseTest() {
             messenger.shown.single().undo?.invoke()
             assertEquals(before, transactions.getBySeries("s").sortedBy { it.id })
             assertEquals("mercado", seriesRepository.stored.single().description)
+        }
+
+    @Test
+    fun `GIVEN a paid occurrence WHEN editing this and the next THEN the header counts only the ones that change`() =
+        runTest {
+            seedMonthly(firstSettled = true)
+
+            val viewModel = viewModel(
+                TransactionEditNavKey(transactionId = "m1", seriesScope = SeriesEditScope.THIS_AND_NEXT),
+            )
+
+            val series = viewModel.uiState.value.series
+            assertEquals(true, series?.keepsTarget)
+            assertEquals(1, series?.nextCount)
         }
 
     private fun seriesOf(day: Int = 31, account: String = "a", description: String = "mercado") = TransactionSeries(
