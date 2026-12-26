@@ -15,6 +15,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -153,6 +154,9 @@ private fun EditOverlays(
     onExecuteIntent: (Intent<AccountEditIntentReceiver>) -> Unit,
 ) {
     val form = uiState.form
+    val focusManager = LocalFocusManager.current
+    val sheetOpen = uiState.currencySheetVisible || uiState.closingSheetVisible || uiState.institutionPickerVisible
+    LaunchedEffect(sheetOpen) { if (sheetOpen) focusManager.clearFocus() }
     if (uiState.currencySheetVisible) {
         AdaptiveSheet(
             title = stringResource(Res.string.edit_currency_sheet_title),

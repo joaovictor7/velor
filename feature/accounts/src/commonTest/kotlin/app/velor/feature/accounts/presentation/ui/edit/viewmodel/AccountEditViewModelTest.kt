@@ -280,7 +280,7 @@ class AccountEditViewModelTest : BaseTest() {
         viewModel.setName(" Nubank ")
         viewModel.setSigla("nu")
         viewModel.typeBalance("12345")
-        viewModel.setBalance(viewModel.balance().toggleSign())
+        viewModel.setBalance(viewModel.balance().flipped())
 
         viewModel.save()
 
@@ -675,7 +675,7 @@ class AccountEditViewModelTest : BaseTest() {
         val viewModel = create()
 
         viewModel.typeBalance("12003")
-        viewModel.setBalance(viewModel.balance().toggleSign())
+        viewModel.setBalance(viewModel.balance().flipped())
 
         assertEquals(12_003L, state.form.balanceMagnitudeCents)
         assertTrue(state.form.balanceNegative)
@@ -1837,4 +1837,7 @@ class AccountEditViewModelTest : BaseTest() {
 
     private fun AccountEditViewModel.typeBalance(digits: String) =
         digits.forEach { digit -> setBalance(balance().let { it.typed(it.typedText + digit) }) }
+
+    private fun AmountInput.flipped() =
+        typed(if (typedText.startsWith("-")) typedText.drop(1) else "-$typedText")
 }

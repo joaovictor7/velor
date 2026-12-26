@@ -6,6 +6,7 @@ import kotlinx.coroutines.flow.Flow
 import app.velor.feature.accounts.presentation.message.AccountMessage
 import app.velor.core.designsystem.component.ledger.LedgerEntryStatus
 import app.velor.core.domain.finance.repository.FinancialAccountRepository
+import app.velor.core.domain.finance.model.AmountInput
 import app.velor.core.domain.finance.model.FinancialAccount
 import app.cash.turbine.test
 import app.velor.core.analytic.sender.AnalyticSender
@@ -146,7 +147,7 @@ class AccountDetailViewModelTest : BaseTest() {
         val viewModel = viewModel()
         viewModel.openAdjust()
 
-        viewModel.setAdjustAmount(viewModel.adjustInput().toggleSign())
+        viewModel.setAdjustAmount(viewModel.adjustInput().flipped())
 
         assertTrue(assertNotNull(viewModel.uiState.value.adjust).input.prefilled)
     }
@@ -158,7 +159,7 @@ class AccountDetailViewModelTest : BaseTest() {
         viewModel.openAdjust()
         assertNull(assertNotNull(viewModel.uiState.value.adjust).shownDifferenceCents)
 
-        viewModel.setAdjustAmount(viewModel.adjustInput().toggleSign())
+        viewModel.setAdjustAmount(viewModel.adjustInput().flipped())
 
         assertEquals(-20_000L, assertNotNull(viewModel.uiState.value.adjust).shownDifferenceCents)
     }
@@ -170,7 +171,7 @@ class AccountDetailViewModelTest : BaseTest() {
         viewModel.openAdjust()
 
         viewModel.type("2", "0", "0", "0")
-        viewModel.setAdjustAmount(viewModel.adjustInput().toggleSign())
+        viewModel.setAdjustAmount(viewModel.adjustInput().flipped())
         assertEquals(-12_000L, viewModel.uiState.value.adjust?.differenceCents)
 
         viewModel.setAdjustAmount(viewModel.adjustInput().typed(""))
@@ -677,4 +678,7 @@ class AccountDetailViewModelTest : BaseTest() {
         with(uiState.value) { monthEntries + groupEntries }.single { it.id == id }.status
 
     private fun AccountDetailViewModel.adjustInput() = requireNotNull(uiState.value.adjust).input
+
+    private fun AmountInput.flipped() =
+        typed(if (typedText.startsWith("-")) typedText.drop(1) else "-$typedText")
 }

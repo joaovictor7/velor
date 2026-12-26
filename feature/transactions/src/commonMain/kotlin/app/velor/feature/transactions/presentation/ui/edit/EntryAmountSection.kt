@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -38,10 +39,10 @@ import org.jetbrains.compose.resources.stringResource
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import app.velor.core.designsystem.component.amount.AmountTextField
 import app.velor.feature.transactions.presentation.ui.edit.viewmodel.EntryField
+import app.velor.feature.transactions.presentation.ui.edit.viewmodel.ErrorFocus
 import app.velor.feature.transactions.resources.tx_amount
 
 @Composable
@@ -59,18 +60,20 @@ internal fun AmountSection(
             if (uiState.isNew && uiState.form.amount.magnitudeCents == 0L) focusRequester.requestFocus()
         }
     }
-    LaunchedEffect(uiState.errorFocus) {
-        if (uiState.errorFocus?.field == EntryField.Amount && uiState.amountError) focusRequester.requestFocus()
-    }
+    FocusOnNewError(
+        errorFocus = uiState.errorFocus,
+        applies = uiState.errorFocus?.field == EntryField.Amount && uiState.amountError,
+        focusRequester = focusRequester,
+    )
     Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs)) {
         AmountTextField(
-            modifier = Modifier
-                .focusRequester(focusRequester)
-                .focusProperties { next = descriptionFocus },
+            modifier = Modifier.focusRequester(focusRequester),
             label = stringResource(Res.string.tx_amount),
             amount = uiState.form.amount,
             flow = uiState.amountFlow(),
             currencyCode = uiState.currency,
+            enabled = !uiState.saving,
+            onKeyboardAction = { descriptionFocus.requestFocus() },
             onAmountChange = { onExecuteIntent(TransactionEditIntent.SetAmount(it)) },
         )
         uiState.currencyNotice?.let { code ->
@@ -98,17 +101,18 @@ internal fun CounterAmountField(
 ) {
     val name = uiState.account(uiState.form.counterAccountId)?.name.orEmpty()
     val focusRequester = remember { FocusRequester() }
-    LaunchedEffect(uiState.errorFocus) {
-        if (uiState.errorFocus?.field == EntryField.CounterAmount && uiState.counterAmountError) {
-            focusRequester.requestFocus()
-        }
-    }
+    FocusOnNewError(
+        errorFocus = uiState.errorFocus,
+        applies = uiState.errorFocus?.field == EntryField.CounterAmount && uiState.counterAmountError,
+        focusRequester = focusRequester,
+    )
     Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs)) {
         AmountField(
             modifier = Modifier.focusRequester(focusRequester),
             label = stringResource(Res.string.tx_counter_amount_label, name),
             amount = uiState.form.counterAmount,
             currencyCode = uiState.counterCurrency,
+            enabled = !uiState.saving,
             onAmountChange = { onExecuteIntent(TransactionEditIntent.SetCounterAmount(it)) },
         )
         if (uiState.counterAmountError) {
@@ -116,6 +120,19 @@ internal fun CounterAmountField(
                 modifier = Modifier.bringIntoViewRequester(requester),
                 text = stringResource(Res.string.tx_counter_amount_error, name),
             )
+        }
+    }
+}
+
+@Composable
+private fun FocusOnNewError(errorFocus: ErrorFocus?, applies: Boolean, focusRequester: FocusRequester) {
+    var focusedAttempt by rememberSaveable { mutableIntStateOf(0) }
+    LaunchedEffect(errorFocus) {
+        if (errorFocus == null) {
+            focusedAttempt = 0
+        } else if (applies && errorFocus.attempt != focusedAttempt) {
+            focusedAttempt = errorFocus.attempt
+            focusRequester.requestFocus()
         }
     }
 }

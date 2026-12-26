@@ -41,6 +41,7 @@ import app.velor.core.designsystem.component.field.FieldError
 import app.velor.core.designsystem.component.form.FormCloseGuard
 import app.velor.core.designsystem.component.scaffold.AppScaffold
 import app.velor.core.designsystem.component.scaffold.ContentContainer
+import app.velor.core.designsystem.component.scaffold.HeaderSlot
 import app.velor.core.designsystem.component.scaffold.rememberHeaderInScroll
 import app.velor.core.designsystem.component.segmented.SegmentedControl
 import app.velor.core.designsystem.component.flow.color
@@ -181,9 +182,20 @@ internal fun TransactionEditScreen(
     val header: @Composable () -> Unit = {
         EntryHeader(uiState = uiState, ready = ready, compact = shortWithKeyboard, onExecuteIntent = onExecuteIntent)
     }
-    AppScaffold(topBar = { ContentContainer(maxWidth = VelorTheme.sizing.maxWidthContent, header = header) }) {
+    val screenScroll = rememberScrollState()
+    val bodyScroll = rememberScrollState()
+    AppScaffold(
+        topBar = {
+            if (!shortWithKeyboard) ContentContainer(maxWidth = VelorTheme.sizing.maxWidthContent, header = header)
+        },
+    ) {
         ContentContainer(modifier = Modifier.fillMaxSize().imePadding(), maxWidth = VelorTheme.sizing.maxWidthContent) {
-            Column(modifier = Modifier.fillMaxSize()) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .then(if (shortWithKeyboard) Modifier.verticalScroll(screenScroll) else Modifier),
+            ) {
+                if (shortWithKeyboard) HeaderSlot(header)
                 if (ready) {
                     Box(modifier = Modifier.fillMaxWidth().padding(bottom = VelorTheme.spacing.md)) {
                         AmountSection(
@@ -196,7 +208,11 @@ internal fun TransactionEditScreen(
                     }
                 }
                 Column(
-                    modifier = Modifier.weight(1f, fill = true).verticalScroll(rememberScrollState()),
+                    modifier = if (shortWithKeyboard) {
+                        Modifier
+                    } else {
+                        Modifier.weight(1f, fill = true).verticalScroll(bodyScroll)
+                    },
                     verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.md),
                 ) {
                     when (uiState.status) {
