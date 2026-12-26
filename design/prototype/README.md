@@ -139,14 +139,23 @@ de layout são feitas aqui e depois levadas ao canvas.
   azul. A cor do tipo aparece no Lançar e nos totais. Nas listas, gastos ficam neutros e só as
   entradas são coloridas. Variação de gasto usa triângulo, nunca a seta do tipo. Vermelho fica para
   vencido e excluir.
-- Lançar numa tela só: tipo, valor, categorias mais usadas, conta, data, descrição, opções e
-  teclado. A categoria sugerida ou escolhida em "Todas" vem para a frente; tocar num ícone não muda
-  a ordem. Com o teclado numérico aberto, o valor fica sempre visível e o resto rola entre ele e o
-  teclado. Quando a altura que sobra é pouca (tela baixa ou celular deitado), o teclado vem logo abaixo
-  do valor, antes das categorias, e o conteúdo todo rola. Quem decide é a altura que sobra, não o
-  tamanho da tela. Com data futura, a tela diz que o lançamento fica pendente também com o teclado
-  aberto. Com o teclado do sistema aberto (descrição), em qualquer tamanho de tela ficam só o valor, a
-  descrição e Salvar. O protótipo não desenha o teclado do sistema nem a versão de tela baixa.
+- Lançar numa tela só: tipo, valor, categorias mais usadas, conta, data, descrição, opções e Salvar. A
+  categoria sugerida ou escolhida em "Todas" vem para a frente; tocar num ícone não muda a ordem. Com data
+  futura, a tela diz que o lançamento fica pendente também com o teclado aberto.
+- **Valor com o teclado do sistema:** todo valor em dinheiro é um campo de texto comum, sem teclado próprio.
+  - O teclado é o de números, sem vírgula: os algarismos entram pelos centavos (`2550` vira R$ 25,50). Vírgula,
+    ponto e cifrão são só formatação, então colar "1.234,56" também funciona.
+  - Lançamento novo abre com o cursor no valor. Ao editar, tocar no valor seleciona tudo, e o primeiro número
+    substitui o antigo. O cursor fica sempre no fim.
+  - Com qualquer teclado aberto, tipo e valor ficam no topo, Salvar fica logo acima do teclado e o resto rola entre
+    eles. Por isso não há barra de "OK" no iPhone, cujo teclado de números não tem essa tecla. Tocar fora fecha o
+    teclado, e abrir uma folha também.
+  - Onde a tecla de ação existe, ela leva do valor para a descrição.
+  - O "±" fica dentro do campo só onde o valor pode ser negativo: saldo inicial e ajuste de saldo. No teclado
+    físico, o "-" faz o mesmo.
+  - Na web, os números digitados entram direto no campo, com a mesma regra.
+  - O protótipo desenha o teclado do iPhone só para mostrar o espaço que ele ocupa; o do Android muda conforme o
+    aparelho. O teclado de letras não é desenhado.
 - Parcelas se escolhem numa lista de 2× a 99×, sem digitar. Cada linha mostra o valor da parcela, ou o
   total quando o valor digitado é o da parcela.
 - **Fechamento da fatura:** um dia do mês na conta, opcional e só para compras parceladas. O calendário pinta os dias
