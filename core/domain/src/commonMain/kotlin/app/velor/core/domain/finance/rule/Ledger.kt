@@ -107,17 +107,10 @@ class Ledger(
         .filter { it.countsInBalance && it.currency != principalCurrency }
         .map { it.currency }.distinct().sorted()
 
-    /**
-     * Whether a screen has to say that it counts the principal currency only: one of [accounts] is in another one and
-     * is not archived, or one of [entries] is of such an account, as origin or destination, archived or not.
-     */
-    fun hasOtherCurrencies(
-        entries: List<FinancialTransaction>,
-        accounts: List<FinancialAccount> = this.accounts,
-    ): Boolean {
-        val others = accounts.filter { it.currency != principalCurrency }
-        val ids = others.mapTo(mutableSetOf()) { it.id }
-        return others.any { !it.isArchived } || entries.any { it.accountId in ids || it.counterAccountId in ids }
+    /** Whether any of [entries] is of an account in another currency, as origin or destination, archived or not. */
+    fun hasOtherCurrencies(entries: List<FinancialTransaction>): Boolean {
+        val ids = accounts.filter { it.currency != principalCurrency }.mapTo(mutableSetOf()) { it.id }
+        return entries.any { it.accountId in ids || it.counterAccountId in ids }
     }
 
     /** Balance and forecast of each currency other than the principal, in code order. */
@@ -191,9 +184,10 @@ class Ledger(
     /**
      * Net of the [entries] that count in the totals in the principal currency, by the rule of the month summary:
      * no transfers, adjustments, entries left out of the totals or other currencies. Pending ones are included.
+     * Null when none of them counts.
      */
-    fun principalTotalCents(entries: List<FinancialTransaction>): Long =
-        entries.filter { it.countsInTotals() }.sumOf { it.amountCents }
+    fun principalTotalCents(entries: List<FinancialTransaction>): Long? =
+        entries.filter { it.countsInTotals() }.takeIf { it.isNotEmpty() }?.sumOf { it.amountCents }
 
     /**
      * Net of the pending income and expense that count in the month totals ([toResolve] without transfers), by

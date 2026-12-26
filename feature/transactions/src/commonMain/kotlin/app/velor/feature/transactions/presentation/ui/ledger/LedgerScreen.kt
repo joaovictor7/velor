@@ -519,12 +519,14 @@ private fun SearchCount(summary: SearchSummary, currencyCode: String) {
             variant = TextVariant.BodySmall,
             color = VelorTheme.colors.muted,
         )
-        MoneyText(
-            cents = summary.totalCents,
-            currencyCode = currencyCode,
-            variant = TextVariant.AmountSmall,
-            showSign = true,
-        )
+        summary.totalCents?.let {
+            MoneyText(
+                cents = it,
+                currencyCode = currencyCode,
+                variant = TextVariant.AmountSmall,
+                showSign = true,
+            )
+        }
     }
 }
 
@@ -542,14 +544,16 @@ private fun FutureSection(
         icon = DesignSystemRes.drawable.ic_clock,
         expanded = item.expanded,
         onExpandedChange = { onExecuteIntent(LedgerIntent.SetFutureExpanded(it)) },
-        trailing = {
-            MoneyText(
-                cents = item.totalCents,
-                currencyCode = currencyCode,
-                type = MoneyType.Muted,
-                variant = TextVariant.AmountSmall,
-                showSign = true,
-            )
+        trailing = item.totalCents?.let { cents ->
+            {
+                MoneyText(
+                    cents = cents,
+                    currencyCode = currencyCode,
+                    type = MoneyType.Muted,
+                    variant = TextVariant.AmountSmall,
+                    showSign = true,
+                )
+            }
         },
         content = {},
     )

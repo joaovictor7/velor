@@ -452,6 +452,15 @@ class InsightsViewModelTest : BaseTest() {
     }
 
     @Test
+    fun `GIVEN a foreign account without spending in the period WHEN created THEN there is no note`() = runTest {
+        givenData()
+        accounts.upsert(testAccount("usd", currency = "USD"))
+        transactions.upsert(testExpense("dollars", 5_000L, "food", LocalDate(2026, 5, 10), accountId = "usd"))
+
+        assertEquals(false, viewModel().uiState.value.data?.hasOtherCurrencies)
+    }
+
+    @Test
     fun `GIVEN a foreign account out of the total WHEN created THEN there is no note`() = runTest {
         givenData()
         accounts.upsert(testAccount("usd", includeInTotal = false, currency = "USD"))
