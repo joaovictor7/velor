@@ -49,4 +49,22 @@ class NavBackStackExtensionsTest {
 
         assertEquals(listOf(First, Second), stack.toList())
     }
+
+    @Test
+    fun `GIVEN a restored stack on the root WHEN resuming THEN the screens above it stay`() {
+        val stack = NavBackStack(First, Second)
+
+        stack.resumeAt(First)
+
+        assertEquals(listOf(First, Second), stack.toList())
+    }
+
+    @Test
+    fun `GIVEN a stack on another root WHEN resuming THEN only the root stays`() {
+        val stack = NavBackStack<NavKey>(Second)
+
+        stack.resumeAt(First)
+
+        assertEquals(listOf<NavKey>(First), stack.toList())
+    }
 }

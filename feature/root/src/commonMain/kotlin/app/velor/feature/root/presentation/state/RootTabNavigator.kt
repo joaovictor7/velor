@@ -9,4 +9,7 @@ internal class RootTabNavigator {
         stack.remove(key)
         stack.add(key)
     }
+
+    fun returnsToStartOnBack(stack: List<NavKey>, start: NavKey, covered: Boolean, stepsWithinScreens: Boolean) =
+        stepsWithinScreens && !covered && stack.lastOrNull() != start
 }

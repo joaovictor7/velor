@@ -1,5 +1,6 @@
 package app.velor.feature.transactions.presentation.ui.edit.viewmodel
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import app.velor.core.analytic.event.CommonAnalyticEvent
 import app.velor.core.analytic.sender.AnalyticSender
@@ -88,6 +89,7 @@ internal class TransactionEditViewModel(
     interpretQuickEntry: InterpretQuickEntryUseCase,
     quickEntryContext: GetQuickEntryContextUseCase,
     private val asyncTaskUtils: AsyncTaskUtils,
+    savedState: SavedStateHandle,
 ) : BaseViewModel(), UiState<TransactionEditUiState>, UiEvent<TransactionEditUiEvent>, TransactionEditIntentReceiver {
 
     override val intentReceiver = this
@@ -114,7 +116,8 @@ internal class TransactionEditViewModel(
     private val _uiEvent = MutableSharedFlow<TransactionEditUiEvent>()
     override val uiEvent = _uiEvent.asSharedFlow()
 
-    private val formId = key.transactionId ?: key.entryId ?: ids.newId()
+    private val drafts = EntryDraftStore(savedState)
+    private val formId = key.transactionId ?: key.entryId ?: drafts.read()?.formId ?: ids.newId()
     private val convertedSeriesId by lazy { key.entryId ?: ids.newId() }
     private var allAccounts: List<FinancialAccount> = emptyList()
     private var categoryUses: Map<String, Int> = emptyMap()
@@ -141,6 +144,7 @@ internal class TransactionEditViewModel(
 
     init {
         load()
+        keepDraft()
         observeLists()
         observeInstitutions()
         observeLedgerBalances()
@@ -571,6 +575,8 @@ internal class TransactionEditViewModel(
                         nextCount = reach?.changed?.size ?: 0,
                     )
                 }
+                val draft = drafts.read()
+                pendingCategoryId = draft?.pendingCategoryId ?: pendingCategoryId
                 _uiState.update {
                     val loaded = it.copy(
                         status = EntryStatus.Ready,
@@ -580,13 +586,64 @@ internal class TransactionEditViewModel(
                         keypadVisible = source == null || form.amount.magnitudeCents == 0L,
                     ).withCounterNormalized()
                     val reconciled = loaded.withOccurrencePayment(accountList)
-                    reconciled.copy(initialForm = reconciled.form).withCategoryLead(reveal = true)
+                    reconciled.copy(initialForm = reconciled.form)
+                        .restoring(draft, accountList)
+                        .withCategoryLead(reveal = true)
                 }
                 applyPendingCategory(categoryList)
                 refreshStatementMoves()
+                if (draft != null && _uiState.value.form.description.isNotBlank()) {
+                    quickText.onTextChanged(_uiState.value.form.description)
+                }
             }
         }
     }
+
+    private fun TransactionEditUiState.restoring(
+        draft: EntryDraft?,
+        accountList: List<FinancialAccount>,
+    ): TransactionEditUiState {
+        if (draft == null || (editing && draft.initialForm != initialForm)) return this
+        return copy(
+            form = draft.form,
+            initialForm = if (editing) initialForm else draft.initialForm,
+            statementChoice = draft.statementChoice,
+            keypadVisible = draft.form.amount.magnitudeCents == 0L,
+            quick = quick.copy(
+                touched = draft.touched,
+                written = draft.written,
+                before = draft.beforeQuickEntry,
+                appliedDescription = draft.appliedDescription,
+            ),
+        ).withCounterNormalized().withOccurrencePayment(accountList)
+    }
+
+    private fun keepDraft() {
+        viewModelScope.launch {
+            asyncTaskUtils.runFlowTask(flow = uiState) { state ->
+                val over = state.formStatus.closed ||
+                    state.status == EntryStatus.NotFound || state.status == EntryStatus.NotEditable
+                when {
+                    over -> drafts.clear()
+                    state.status != EntryStatus.Ready -> Unit
+                    state.dirty || pendingCategoryId != null -> drafts.keep(state.toDraft())
+                    else -> drafts.clear()
+                }
+            }
+        }
+    }
+
+    private fun TransactionEditUiState.toDraft() = EntryDraft(
+        formId = formId,
+        form = form,
+        initialForm = initialForm,
+        statementChoice = statementChoice,
+        pendingCategoryId = pendingCategoryId,
+        touched = quick.touched,
+        written = quick.written,
+        beforeQuickEntry = quick.before,
+        appliedDescription = quick.appliedDescription,
+    )
 
     private fun refreshStatementMoves() {
         _uiState.update { state ->

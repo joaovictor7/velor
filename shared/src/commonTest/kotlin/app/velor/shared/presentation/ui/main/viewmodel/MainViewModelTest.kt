@@ -1,5 +1,6 @@
 package app.velor.shared.presentation.ui.main.viewmodel
 
+import androidx.lifecycle.SavedStateHandle
 import app.velor.core.router.navkey.login.UnavailableNavKey
 import androidx.navigation3.runtime.NavKey
 import app.cash.turbine.test
@@ -62,7 +63,7 @@ class MainViewModelTest : BaseTest() {
         )
     )
 
-    private fun viewModel(): MainViewModel {
+    private fun viewModel(savedState: SavedStateHandle = SavedStateHandle()): MainViewModel {
         every { auth.authState } returns authState
         everySuspend { endpoint.getBaseUrl() } returns "https://bff.velor.app"
         every { preferences.theme } returns flowOf(Theme.AUTO)
@@ -78,6 +79,7 @@ class MainViewModelTest : BaseTest() {
             syncTrigger = mock<SyncTrigger>(MockMode.autoUnit),
             navGraphs = emptyList(),
             asyncTaskUtils = AsyncTaskUtils(analyticSender, MainScreenAnalytic),
+            savedState = savedState,
         )
     }
 
@@ -216,4 +218,32 @@ class MainViewModelTest : BaseTest() {
             assertEquals(navigateTo(RootNavKey), awaitItem())
         }
     }
+
+    @Test
+    fun `GIVEN the state of the same user WHEN the app is recreated THEN the restored screens are resumed`() = runTest {
+        authState.value = user()
+
+        viewModel(SavedStateHandle(mapOf("session_user_id" to "user-1"))).uiEvent.test {
+            assertEquals(MainUiEvent.Resume(RootNavKey), awaitItem())
+        }
+    }
+
+    @Test
+    fun `GIVEN the state of another user WHEN the app is recreated THEN the restored screens are dropped`() = runTest {
+        authState.value = user("user-2")
+
+        viewModel(SavedStateHandle(mapOf("session_user_id" to "user-1"))).uiEvent.test {
+            assertEquals(navigateTo(RootNavKey), awaitItem())
+        }
+    }
+
+    @Test
+    fun `GIVEN a session that ended WHEN the app is recreated THEN the welcome replaces the restored screens`() =
+        runTest {
+            authState.value = AuthState.SignedOut
+
+            viewModel(SavedStateHandle(mapOf("session_user_id" to "user-1"))).uiEvent.test {
+                assertEquals(navigateTo(WelcomeNavKey), awaitItem())
+            }
+        }
 }

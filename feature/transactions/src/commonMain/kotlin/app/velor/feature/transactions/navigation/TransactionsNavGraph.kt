@@ -7,6 +7,7 @@ import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
 import app.velor.core.domain.finance.provider.IdGenerator
+import app.velor.core.router.navstack.systemBackStepsWithinScreens
 import app.velor.core.router.extension.navigateBack
 import app.velor.core.router.extension.navigateTo
 import app.velor.core.router.interfaces.NavGraph
@@ -70,6 +71,7 @@ internal class TransactionsNavGraph : NavGraph {
                     onExecuteIntent = viewModel::executeIntent,
                     onNavigate = navBackStack::navigateTo,
                     onBack = navBackStack::navigateBack,
+                    closesSearchOnBack = systemBackStepsWithinScreens && navBackStack.currentNavKey == key,
                 )
             }
         }

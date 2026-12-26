@@ -21,6 +21,7 @@ import app.velor.core.designsystem.extension.dismissKeyboardOnOutsideTouch
 import app.velor.core.designsystem.theme.VelorTheme
 import app.velor.core.designsystem.window.WindowSizeProvider
 import app.velor.core.router.extension.navigateTo
+import app.velor.core.router.extension.resumeAt
 import app.velor.core.router.navstack.LocalMainNavBackStack
 import app.velor.core.router.navstack.rememberNavGraphBackStack
 import app.velor.core.ui.util.UiEventsObserver
@@ -94,6 +95,7 @@ private fun UiEventsHandler(
     UiEventsObserver(uiEvent) {
         when (it) {
             is MainUiEvent.NavigateTo -> navBackStack.navigateTo(it.navigationModel)
+            is MainUiEvent.Resume -> navBackStack.resumeAt(it.navKey)
         }
     }
 }

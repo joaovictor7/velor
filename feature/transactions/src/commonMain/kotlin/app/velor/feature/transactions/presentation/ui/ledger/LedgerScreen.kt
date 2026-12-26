@@ -34,6 +34,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import app.velor.core.designsystem.composition.BackInterceptor
 import app.velor.core.designsystem.component.button.Button
 import app.velor.core.designsystem.component.button.IconButton
 import app.velor.core.designsystem.component.button.enums.IconButtonStyle
@@ -146,7 +147,9 @@ internal fun LedgerScreen(
     onExecuteIntent: (Intent<LedgerIntentReceiver>) -> Unit = {},
     onNavigate: (NavigationModel) -> Unit = {},
     onBack: (() -> Unit)? = null,
+    closesSearchOnBack: Boolean = false,
 ) {
+    BackInterceptor(enabled = closesSearchOnBack && uiState.searching) { onExecuteIntent(LedgerIntent.ToggleSearch) }
     UiEventsObserver(uiEvent) { event ->
         when (event) {
             is LedgerUiEvent.NavigateTo -> onNavigate(event.navigationModel)
