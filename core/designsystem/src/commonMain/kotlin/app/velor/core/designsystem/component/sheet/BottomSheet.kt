@@ -63,6 +63,7 @@ fun BottomSheet(
     leading: (@Composable () -> Unit)? = null,
     actions: (@Composable RowScope.() -> Unit)? = null,
     dismissEnabled: Boolean = true,
+    scrollable: Boolean = true,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val colors = VelorTheme.colors
@@ -93,6 +94,7 @@ fun BottomSheet(
             onClose = onDismiss,
             keyboardOpen = keyboardOpen,
             actions = actions,
+            scrollable = scrollable,
             content = content,
         )
     }
@@ -106,6 +108,7 @@ internal fun BottomSheetContent(
     onClose: () -> Unit,
     keyboardOpen: () -> Boolean,
     actions: (@Composable RowScope.() -> Unit)?,
+    scrollable: Boolean = true,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Column(
@@ -132,7 +135,9 @@ internal fun BottomSheetContent(
         }
         Box(modifier = Modifier.weight(1f, fill = false).fillMaxWidth()) {
             Column(
-                modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .then(if (scrollable) Modifier.verticalScroll(rememberScrollState()) else Modifier),
                 verticalArrangement = Arrangement.spacedBy(sheetGap),
                 content = content,
             )
