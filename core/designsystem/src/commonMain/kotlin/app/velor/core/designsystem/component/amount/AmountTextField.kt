@@ -10,6 +10,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import app.velor.core.designsystem.component.flow.color
 import app.velor.core.designsystem.component.flow.enums.FlowType
@@ -44,7 +45,10 @@ fun AmountTextField(
         label = flow?.label() ?: label,
         amount = amount,
         currencyCode = currencyCode,
-        textStyle = VelorTheme.typography.amountLarge.copy(color = flow?.color() ?: VelorTheme.colors.ink),
+        textStyle = VelorTheme.typography.amountLarge.copy(
+            color = flow?.color() ?: VelorTheme.colors.ink,
+            textAlign = TextAlign.Center,
+        ),
         leadingSign = flow?.sign().orEmpty(),
         signed = flow == null,
         enabled = enabled,

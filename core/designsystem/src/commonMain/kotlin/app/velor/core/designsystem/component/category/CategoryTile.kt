@@ -2,6 +2,7 @@ package app.velor.core.designsystem.component.category
 
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.indication
@@ -32,7 +33,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
-import androidx.compose.ui.unit.Dp
 import app.velor.core.designsystem.component.text.Text
 import app.velor.core.designsystem.component.text.enums.TextVariant
 import app.velor.core.designsystem.extension.pointerInteraction
@@ -91,7 +91,7 @@ fun CategoryTile(
 
 /**
  * Horizontal strip of [CategoryTile]s that scrolls sideways. [onSeeAll], when set, adds a tile that opens the full
- * list; it is a button, not an option, and stays at the end while the strip scrolls.
+ * list; it is a button, not an option, so its block is outlined, and it stays at the end while the strip scrolls.
  */
 @Composable
 fun CategoryTileRow(
@@ -133,10 +133,10 @@ fun CategoryTileRow(
                 interactionSource = interactionSource,
                 icon = Res.drawable.ic_more,
                 name = seeAllLabel,
-                block = Color.Transparent,
+                block = colors.surface,
+                blockBorder = colors.line,
                 iconTint = colors.ink,
                 nameColor = colors.muted,
-                minWidth = blockSize,
             )
         }
     }
@@ -151,13 +151,13 @@ private fun TileLayout(
     block: Color,
     iconTint: Color,
     nameColor: Color,
-    minWidth: Dp = tileWidth,
+    blockBorder: Color = Color.Transparent,
     singleLineName: Boolean = false,
 ) {
     val shape = RoundedCornerShape(VelorTheme.radius.large)
     Column(
         modifier = modifier
-            .widthIn(min = minWidth, max = tileMaxWidth)
+            .widthIn(min = tileWidth, max = tileMaxWidth)
             .width(IntrinsicSize.Min)
             .heightIn(min = blockSize),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -168,6 +168,7 @@ private fun TileLayout(
                 .size(blockSize)
                 .clip(shape)
                 .background(block)
+                .border(VelorTheme.stroke.hairline, blockBorder, shape)
                 .indication(interactionSource, LocalIndication.current),
             contentAlignment = Alignment.Center,
         ) {

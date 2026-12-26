@@ -172,8 +172,8 @@ de layout são feitas aqui e depois levadas ao canvas.
   um bloco acima da lista mostra "Parcelas na fatura", com a quantidade e o total do mês escolhido, e inclui as que estão
   fora dos cálculos. São só as parcelas, não a fatura inteira: uma compra à vista é gasto da conta, e o app não sabe se
   foi no crédito. Sem dia de fechamento, o título é "Parcelas do mês"; sem parcelas, o bloco some.
-- **Categorias ao lançar:** "Todas" fica fixo à direita da faixa e abre a grade de quatro colunas, em ordem alfabética, com
-  busca no topo.
+- **Categorias ao lançar:** "Todas" fica fixo à direita da faixa, do tamanho das categorias e só com contorno, porque é um
+  botão e não uma opção. Abre a grade de quatro colunas, em ordem alfabética, com busca no topo.
 - **Dia do mês:** ao editar "Esta e as próximas", o campo ao lado da conta mostra "Dia 21" e abre o calendário de 1 a 31,
   o mesmo do fechamento da fatura, sem os dias pintados. Dia nunca se digita. Em mês curto, vale o último dia.
 - **Carregando:** cada tela tem o esqueleto do próprio layout: os mesmos blocos, tamanhos e espaços do conteúdo, para
