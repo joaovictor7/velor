@@ -43,6 +43,8 @@
     <string name="insights_legend_expense">Saiu</string>
     <string name="insights_flow_left">sobrou</string>
     <string name="insights_flow_short">faltou</string>
+    <string name="insights_flow_left_title">Quanto sobrou</string>
+    <string name="insights_flow_left_description">Sobrou %1$s do que entrou</string>
     <string name="insights_flow_note">O mês atual vai até %1$s.</string>
     <string name="insights_flow_note_pending">O mês atual vai até %1$s, com os pendentes.</string>
     <string name="insights_flow_month">%1$s: entrou %2$s, saiu %3$s, %4$s %5$s.</string>

@@ -42,6 +42,8 @@ import kotlinx.datetime.yearMonth
 private val OPEN_PERIODS =
     setOf(InsightsPeriod.THIS_MONTH, InsightsPeriod.LAST_THREE_MONTHS, InsightsPeriod.THIS_YEAR)
 
+private const val FULL_PERCENT = 100L
+
 internal class InsightsViewModel(
     private val analyticSender: AnalyticSender,
     private val observeLedger: ObserveLedgerUseCase,
@@ -199,6 +201,7 @@ internal class InsightsViewModel(
                 Highlight(names[it.categoryId], -it.deltaCents, it.categoryId, icons[it.categoryId] ?: CategoryIcon.TAG)
             },
             flow = flow.map {
+                val saved = it.leftoverCents.takeIf { cents -> it.incomeCents > 0L && cents >= 0L }
                 FlowBar(
                     month = it.month,
                     incomeCents = it.incomeCents,
@@ -206,6 +209,10 @@ internal class InsightsViewModel(
                     leftoverCents = it.leftoverCents,
                     incomeFraction = it.incomeCents.toFloat() / flowPeak,
                     expenseFraction = it.expenseCents.toFloat() / flowPeak,
+                    leftoverFraction = saved?.let { cents -> cents.toFloat() / it.incomeCents } ?: 0f,
+                    leftoverPercent = saved?.let { cents ->
+                        ((cents * FULL_PERCENT + it.incomeCents / 2) / it.incomeCents).toInt()
+                    },
                 )
             },
             flowEmpty = flow.all { it.incomeCents == 0L && it.expenseCents == 0L },

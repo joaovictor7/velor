@@ -62,7 +62,7 @@
     <string name="ledger_title">Statement</string>
     <string name="ledger_search">Search</string>
     <string name="ledger_search_close">Close search</string>
-    <string name="ledger_search_hint">Description, amount, category or account</string>
+    <string name="ledger_search_hint">Description, amount or account</string>
     <plurals name="ledger_search_count">
         <item quantity="one">%1$d entry up to today</item>
         <item quantity="other">%1$d entries up to today</item>

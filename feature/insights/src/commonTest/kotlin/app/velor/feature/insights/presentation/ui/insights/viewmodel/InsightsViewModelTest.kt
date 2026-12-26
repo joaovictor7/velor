@@ -37,6 +37,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class InsightsViewModelTest : BaseTest() {
@@ -292,6 +293,36 @@ class InsightsViewModelTest : BaseTest() {
         assertEquals(3, flow.size)
         assertEquals(60_000L, flow.last().leftoverCents)
         assertEquals(-10_000L, flow[1].leftoverCents)
+    }
+
+    @Test
+    fun `GIVEN the flow tab WHEN a month saves part or all or falls short THEN it has the share of the income`() =
+        runTest {
+            givenData()
+            transactions.upsert(testIncome("pay-april", 50_000L, LocalDate(2026, 4, 5)))
+            transactions.upsert(testIncome("pay-may", 5_000L, LocalDate(2026, 5, 6)))
+            transactions.upsert(testIncome("pay", 130_000L))
+            val viewModel = viewModel()
+
+            viewModel.selectTab(InsightsTab.Flow)
+
+            val flow = viewModel.uiState.value.data?.flow.orEmpty()
+            assertEquals(listOf(100, null, 69), flow.map { it.leftoverPercent })
+            assertEquals(1f, flow[0].leftoverFraction)
+            assertEquals(0f, flow[1].leftoverFraction)
+            assertEquals(90_000f / 130_000f, flow[2].leftoverFraction)
+        }
+
+    @Test
+    fun `GIVEN the flow tab WHEN a month has no income and no expense THEN it has no share`() = runTest {
+        givenData()
+        val viewModel = viewModel()
+
+        viewModel.selectTab(InsightsTab.Flow)
+
+        val april = viewModel.uiState.value.data?.flow.orEmpty().first()
+        assertNull(april.leftoverPercent)
+        assertEquals(0f, april.leftoverFraction)
     }
 
     @Test

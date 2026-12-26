@@ -62,7 +62,7 @@
     <string name="ledger_title">Extrato</string>
     <string name="ledger_search">Buscar</string>
     <string name="ledger_search_close">Fechar busca</string>
-    <string name="ledger_search_hint">Descrição, valor, categoria ou conta</string>
+    <string name="ledger_search_hint">Descrição, valor ou conta</string>
     <plurals name="ledger_search_count">
         <item quantity="one">%1$d lançamento até hoje</item>
         <item quantity="other">%1$d lançamentos até hoje</item>

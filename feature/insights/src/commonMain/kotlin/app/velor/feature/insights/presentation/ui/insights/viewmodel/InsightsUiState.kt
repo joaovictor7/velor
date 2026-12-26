@@ -39,6 +39,8 @@ internal data class FlowBar(
     val leftoverCents: Long,
     val incomeFraction: Float,
     val expenseFraction: Float,
+    val leftoverFraction: Float,
+    val leftoverPercent: Int?,
 )
 
 internal data class InsightsAccount(val id: String, val sigla: String, val name: String)

@@ -43,6 +43,8 @@
     <string name="insights_legend_expense">Expense</string>
     <string name="insights_flow_left">left</string>
     <string name="insights_flow_short">short</string>
+    <string name="insights_flow_left_title">What was left</string>
+    <string name="insights_flow_left_description">%1$s of income was left</string>
     <string name="insights_flow_note">The current month runs up to %1$s.</string>
     <string name="insights_flow_note_pending">The current month runs up to %1$s, with pending entries.</string>
     <string name="insights_flow_month">%1$s: income %2$s, expense %3$s, %4$s %5$s.</string>
