@@ -147,7 +147,7 @@ de layout são feitas aqui e depois levadas ao canvas.
     pelos centavos (`2550` vira R$ 25,50). Vírgula, ponto e cifrão digitados são ignorados, então colar "1.234,56"
     também funciona.
   - Lançamento novo abre com o cursor no valor. Ao editar, o primeiro número digitado
-    substitui o valor antigo; "0" zera. O cursor só aparece depois do primeiro número.
+    substitui o valor antigo; "0" zera.
   - No celular, "×" e tipo dividem a linha do topo, sem título, e ficam fixos, como Salvar, logo acima do teclado. O valor
     e o resto rolam juntos entre eles, e o campo em foco vem para a vista. Por isso não há barra de "OK" no iPhone, cujo
     teclado de números não tem essa tecla. Rolar, tocar fora ou abrir uma folha fecha o teclado. Com o celular deitado,
@@ -172,8 +172,9 @@ de layout são feitas aqui e depois levadas ao canvas.
   um bloco acima da lista mostra "Parcelas na fatura", com a quantidade e o total do mês escolhido, e inclui as que estão
   fora dos cálculos. São só as parcelas, não a fatura inteira: uma compra à vista é gasto da conta, e o app não sabe se
   foi no crédito. Sem dia de fechamento, o título é "Parcelas do mês"; sem parcelas, o bloco some.
-- **Categorias ao lançar:** "Todas" é o último item da faixa e rola com ela, para não tomar espaço das categorias. Tem só
-  contorno, porque é um botão e não uma opção. Abre a grade de quatro colunas, em ordem alfabética, com busca no topo.
+- **Categorias ao lançar:** no celular, "Todas" é o último item da faixa e rola com ela, para não tomar espaço das
+  categorias; em janela larga fica fixo no fim, porque o mouse não rola a faixa. Tem só contorno, porque é um botão e não
+  uma opção. Abre a grade de quatro colunas, em ordem alfabética, com busca no topo.
 - **Dia do mês:** ao editar "Esta e as próximas", o campo ao lado da conta mostra "Dia 21" e abre o calendário de 1 a 31,
   o mesmo do fechamento da fatura, sem os dias pintados. Dia nunca se digita. Em mês curto, vale o último dia.
 - **Carregando:** cada tela tem o esqueleto do próprio layout: os mesmos blocos, tamanhos e espaços do conteúdo, para
