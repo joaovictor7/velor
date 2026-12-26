@@ -1,6 +1,6 @@
 {
   "hosting": {
-    "site": "velor-app-web",
+    "site": "velorapp",
     "public": "build/dist/wasmJs/productionExecutable",
     "ignore": [
       "**/.*",
