@@ -148,9 +148,10 @@ de layout são feitas aqui e depois levadas ao canvas.
     também funciona.
   - Lançamento novo abre com o cursor no valor. Ao editar, o primeiro número digitado
     substitui o valor antigo; "0" zera.
-  - Só Salvar fica fixo, logo acima do teclado; tipo, valor e o resto rolam juntos, e o campo em foco vem para a vista.
-    Por isso não há barra de "OK" no iPhone, cujo teclado de números não tem essa tecla. Rolar, tocar fora ou abrir uma
-    folha fecha o teclado. Com o celular deitado, Salvar também rola.
+  - No celular, "×" e tipo dividem a linha do topo, sem título, e ficam fixos, como Salvar, logo acima do teclado. O valor
+    e o resto rolam juntos entre eles, e o campo em foco vem para a vista. Por isso não há barra de "OK" no iPhone, cujo
+    teclado de números não tem essa tecla. Rolar, tocar fora ou abrir uma folha fecha o teclado. Com o celular deitado,
+    tudo rola.
   - Onde a tecla de ação existe, ela leva do valor para a descrição.
   - O "±" fica dentro do campo só onde o valor pode ser negativo: saldo inicial e ajuste de saldo. No teclado
     físico, o "-" faz o mesmo.
