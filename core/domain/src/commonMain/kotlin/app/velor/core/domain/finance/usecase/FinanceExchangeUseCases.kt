@@ -15,6 +15,7 @@ import app.velor.core.domain.finance.exchange.exportContent
 import app.velor.core.domain.finance.exchange.parseImport
 import app.velor.core.domain.finance.exchange.planImport
 import app.velor.core.domain.finance.exchange.readsBackAs
+import app.velor.core.domain.finance.exchange.subjectOf
 import app.velor.core.domain.finance.provider.FinanceClock
 import app.velor.core.domain.finance.repository.FinanceDataRepository
 import app.velor.core.domain.finance.repository.TransactionSeriesRepository
@@ -47,7 +48,7 @@ class ExportFinanceDataUseCase(
                 ExportResult.Ready(exported)
             } else {
                 if (log.total == 0) log.add(ImportIssue(null, null, null, ImportIssueReason.NotReadBack))
-                ExportResult.Failed(log.items, log.total)
+                ExportResult.Failed(log.items.map { it.copy(subject = content.subjectOf(it)) }, log.total)
             }
         }
     }

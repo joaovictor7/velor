@@ -130,7 +130,7 @@ enum class ImportIssueReason {
 /**
  * One reason the file cannot be imported. [file] is null for the archive itself; [row] counts records of the CSV with
  * the header as row 1, the number a spreadsheet shows; [number] is the format version found or the limit exceeded.
- * Never carries text from the file.
+ * Never carries text from the file; [subject] is the name of the stored record an export failed on.
  */
 data class ImportIssue(
     val file: ExchangeFile?,
@@ -139,6 +139,7 @@ data class ImportIssue(
     val reason: ImportIssueReason,
     val rule: FinanceError? = null,
     val number: Long? = null,
+    val subject: String? = null,
 )
 
 data class ImportCounts(

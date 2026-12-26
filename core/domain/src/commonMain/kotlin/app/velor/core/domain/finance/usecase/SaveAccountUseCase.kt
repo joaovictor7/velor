@@ -18,13 +18,14 @@ import app.velor.core.domain.finance.rule.withoutInstallmentSettlement
 /**
  * Creates the account, or updates the stored one when the draft has an id, in a single atomic write. The account has a
  * statement when the draft has a [AccountDraft.statementClosingDay]. Turning it on starts it at the current month, and
- * changing the day of an account already on only stores the day, never touching saved transactions; turning it off,
- * which removing the day does, also settles the installments it had settled; a kind that does not allow it always ends
- * without one. The currency of a new account is the one of the draft (the default one when absent) and must be
- * supported; an existing one keeps its own unless the draft names another, which is refused with
- * [FinanceError.CurrencyLocked] once any transaction or series, deleted ones included, uses the account. Returns the
- * validation error without writing anything when the account is invalid, and [FinanceError.AccountNotFound] when
- * editing one that is gone. A closing day outside 1 to 31 is refused with [FinanceError.InvalidStatementClosingDay].
+ * changing the day of an account already on only stores the day, never touching saved transactions. An account can be
+ * on without a day, and stays so while the draft has none; turning it off, which removing the day does, also settles
+ * the installments it had settled; a kind that does not allow it always ends without one. The currency of a new
+ * account is the one of the draft (the default one when absent) and must be supported; an existing one keeps its own
+ * unless the draft names another, which is refused with [FinanceError.CurrencyLocked] once any transaction or series,
+ * deleted ones included, uses the account. Returns the validation error without writing anything when the account is
+ * invalid, and [FinanceError.AccountNotFound] when editing one that is gone. A closing day outside 1 to 31 is refused
+ * with [FinanceError.InvalidStatementClosingDay].
  */
 class SaveAccountUseCase(
     private val accounts: FinancialAccountRepository,
@@ -59,7 +60,7 @@ class SaveAccountUseCase(
         )
         val previousStart = stored?.settleInstallmentsFrom
         val requested = if (draft.statementClosingDay == null) {
-            base
+            base.copy(settleInstallmentsFrom = previousStart.takeIf { stored?.statementClosingDay == null })
         } else {
             base.copy(settleInstallmentsFrom = previousStart).withInstallmentSettlement(today, now)
         }

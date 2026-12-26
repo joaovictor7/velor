@@ -266,6 +266,18 @@ class TransactionDetailViewModelTest : BaseTest() {
         }
 
     @Test
+    fun `GIVEN a paid installment WHEN editing THEN the second option keeps it and counts the next ones`() = runTest {
+        seedLastInstallment()
+        val viewModel = viewModel("i1")
+
+        viewModel.edit()
+
+        val scopes = viewModel.uiState.value.editScopes
+        assertEquals(true, scopes?.keepsTarget)
+        assertEquals(1, scopes?.nextCount)
+    }
+
+    @Test
     fun `GIVEN the detail WHEN editing or duplicating or opening the sync THEN each one replaces the detail`() = runTest {
         val viewModel = viewModel("simple")
         val events = mutableListOf<TransactionDetailUiEvent>()

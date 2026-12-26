@@ -456,7 +456,7 @@ private fun accountOf(c: Cells): FinancialAccount? {
         c.fail("settle_installments_from", ImportIssueReason.SettlementNotAllowed)
         return null
     }
-    if ((closingDay == null) != (settle == null)) {
+    if (closingDay != null && settle == null) {
         c.fail("statement_closing_day", ImportIssueReason.InvalidClosingDay)
         return null
     }

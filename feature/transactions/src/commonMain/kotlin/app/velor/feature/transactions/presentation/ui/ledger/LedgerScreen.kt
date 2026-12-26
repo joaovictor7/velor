@@ -97,6 +97,7 @@ import app.velor.feature.transactions.presentation.ui.ledger.viewmodel.LedgerUiS
 import app.velor.feature.transactions.presentation.ui.ledger.viewmodel.ScrollTarget
 import app.velor.feature.transactions.resources.Res
 import app.velor.feature.transactions.resources.ledger_all_months
+import app.velor.feature.transactions.resources.ledger_until_end_of
 import app.velor.feature.transactions.resources.ledger_balance
 import app.velor.feature.transactions.resources.ledger_empty_expense
 import app.velor.feature.transactions.resources.ledger_empty_income
@@ -472,11 +473,21 @@ private fun Summary(
         Filters(selected = uiState.filter, onSelect = { onExecuteIntent(LedgerIntent.SelectFilter(it)) })
         if (!uiState.monthWide) {
             Text(
-                text = stringResource(Res.string.ledger_all_months),
+                text = listScopeText(uiState),
                 variant = TextVariant.Caption,
                 color = VelorTheme.colors.muted,
             )
         }
+    }
+}
+
+@Composable
+private fun listScopeText(uiState: LedgerUiState): String {
+    val today = uiState.today
+    return if (uiState.filter == StatementFilter.TO_RESOLVE && today != null) {
+        stringResource(Res.string.ledger_until_end_of, monthInSentence(today.yearMonth))
+    } else {
+        stringResource(Res.string.ledger_all_months)
     }
 }
 

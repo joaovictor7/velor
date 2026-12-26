@@ -399,6 +399,8 @@ internal class TransactionDetailViewModel(
             onlyThis = only.changed.mapNotNull { it.installmentNumber }.toSet(),
             nextOnes = next.changed.mapNotNull { it.installmentNumber }.toSet(),
             nextAvailable = next.changed.any { it.id != target.id } || next.followsFuture,
+            keepsTarget = next.changed.none { it.id == target.id },
+            nextCount = next.changed.size,
         )
     }
 

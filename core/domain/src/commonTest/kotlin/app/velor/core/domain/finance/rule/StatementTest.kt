@@ -52,6 +52,29 @@ class StatementTest : BaseTest() {
     }
 
     @Test
+    fun `GIVEN pending ones of different dates WHEN listing to resolve THEN the oldest comes first`() {
+        val days = ledger.statementDays(june, StatementFilter.TO_RESOLVE)
+
+        assertEquals(listOf(LocalDate(2026, 4, 3), LocalDate(2026, 5, 20)), days.map { it.date })
+    }
+
+    @Test
+    fun `GIVEN past and future results WHEN searching THEN today and the past come first and the future last`() {
+        val future = listOf(LocalDate(2026, 8, 2), LocalDate(2026, 7, 2))
+        val found = Ledger(
+            accounts = listOf(account("a")),
+            transactions = (future + listOf(TODAY, LocalDate(2026, 4, 3), LocalDate(2026, 6, 10)))
+                .map { transaction(it.toString(), amountCents = -100L, date = it) },
+            today = TODAY,
+        )
+
+        val days = found.statementDays(june, StatementFilter.ALL, TransactionSearch("1,00", found.accounts, categories))
+
+        val expected = listOf(TODAY, LocalDate(2026, 6, 10), LocalDate(2026, 4, 3)) + future.reversed()
+        assertEquals(expected, days.map { it.date })
+    }
+
+    @Test
     fun `GIVEN income and expense filters WHEN listing THEN only that type stays`() {
         assertEquals(listOf("income"), ledger.statementDays(june, StatementFilter.INCOME).flatMap { it.transactions }.map { it.id })
         assertEquals(listOf("today"), ledger.statementDays(june, StatementFilter.EXPENSE).flatMap { it.transactions }.map { it.id })

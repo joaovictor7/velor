@@ -4,6 +4,8 @@ import app.velor.core.testing.finance.ExchangeScenario
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -43,6 +45,30 @@ class ExchangeStatementClosingTest {
         target.importZip(zip)
 
         assertEquals(25, target.closingDay())
+    }
+
+    @Test
+    fun aStatementWithoutAClosingDayRoundTrips() = runTest {
+        val device = usedDevice().also { it.setClosingDay(null) }
+        val start = device.accounts.getValue(account).value.settleInstallmentsFrom
+        assertNotNull(start)
+
+        val target = MemoryStore().also { it.seedDefaults() }
+        target.importZip(device.exportData().bytes)
+
+        assertNull(target.closingDay())
+        assertEquals(start, target.accounts.getValue(account).value.settleInstallmentsFrom)
+    }
+
+    @Test
+    fun anExportFailureNamesTheAccountInsteadOfOnlyItsRow() = runTest {
+        val device = usedDevice(closingDay = 25)
+        val record = device.accounts.getValue(account)
+        device.accounts[account] = StoredRecord(record.value.copy(settleInstallmentsFrom = null), record.deletedAt)
+
+        val result = assertIs<ExportResult.Failed>(device.export().invoke())
+
+        assertEquals(record.value.name, result.issues.first { it.file == ExchangeFile.ACCOUNTS }.subject)
     }
 
     @Test

@@ -567,6 +567,8 @@ internal class TransactionEditViewModel(
                         count = series.installments,
                         differsFromSeries = differs,
                         highlighted = reach?.changed?.mapNotNull { it.installmentNumber }?.toSet().orEmpty(),
+                        keepsTarget = reach != null && reach.changed.none { it.id == source.id },
+                        nextCount = reach?.changed?.size ?: 0,
                     )
                 }
                 _uiState.update {
