@@ -109,6 +109,7 @@
     <string name="import_storage_changed_text">The data on this device is no longer the one you checked. Nothing was imported. Choose the file again.</string>
     <string name="import_storage_changed_text_web">The data in this tab is no longer the one you checked. Nothing was imported. Choose the file again.</string>
     <string name="issue_location">%1$s, row %2$d</string>
+    <string name="issue_subject">%1$s, “%2$s”</string>
     <string name="issue_file">File</string>
     <string name="issue_not_a_zip">Not a Velor backup (.zip).</string>
     <string name="issue_damaged">Damaged or in a format Velor cannot read.</string>

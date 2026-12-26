@@ -128,6 +128,18 @@ class AccountUseCasesTest {
     }
 
     @Test
+    fun `GIVEN the option on without a day WHEN saving with no day THEN it stays on`() = runTest {
+        accounts.upsert(account("a", settleInstallmentsFrom = LocalDate(2026, 3, 1), statementClosingDay = null))
+
+        save(draft(id = "a", name = "Renamed"))
+
+        val stored = accounts.get("a")!!
+        assertEquals("Renamed", stored.name)
+        assertEquals(LocalDate(2026, 3, 1), stored.settleInstallmentsFrom)
+        assertNull(stored.statementClosingDay)
+    }
+
+    @Test
     fun `GIVEN the option on with installments on the statement WHEN turning it off THEN they get a payment date`() =
         runTest {
             accounts.upsert(account("a", settleInstallmentsFrom = LocalDate(2026, 5, 1)))

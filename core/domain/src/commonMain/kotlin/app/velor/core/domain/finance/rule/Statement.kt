@@ -123,8 +123,9 @@ private fun amountTexts(cents: Long): List<String> {
 }
 
 /**
- * The statement of [month] by day, newest first. "To resolve" is [Ledger.toResolve] and a [search] looks at every
- * month, so neither is limited to [month]. Income and expense filters keep only those types.
+ * The statement of [month] by day, newest first. "To resolve" is [Ledger.toResolve], oldest first, and a [search]
+ * looks at every month: today and the past newest first, then the future nearest first. Neither is limited to [month].
+ * Income and expense filters keep only those types.
  */
 fun Ledger.statementDays(
     month: YearMonth,
@@ -144,12 +145,20 @@ fun Ledger.statementDays(
         }
         typeMatches && (search?.matches(transaction) ?: true)
     }
-    return kept.groupBy { it.date }
+    val days = kept.groupBy { it.date }
         .map { (date, list) ->
             val newestFirst = compareByDescending<FinancialTransaction> { it.createdAt }.thenBy { it.id }
             StatementDay(date, list.sortedWith(newestFirst))
         }
         .sortedByDescending { it.date }
+    return when {
+        filter == StatementFilter.TO_RESOLVE -> days.asReversed()
+        search != null -> {
+            val (future, reached) = days.partition { it.date > today }
+            reached + future.asReversed()
+        }
+        else -> days
+    }
 }
 
 /**

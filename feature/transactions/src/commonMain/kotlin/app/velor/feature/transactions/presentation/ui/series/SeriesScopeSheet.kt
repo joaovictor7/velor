@@ -60,12 +60,17 @@ internal fun SeriesScopeSheet(
                 onClick = { onSelect(SeriesScope.THIS_ONLY) },
                 enabled = impact.thisOnly,
             )
-            ListRow(
-                title = stringResource(Res.string.series_scope_this_and_next),
-                subtitle = thisAndNextText(impact),
-                onClick = { onSelect(SeriesScope.THIS_AND_NEXT) },
-                enabled = impact.changeable > 0,
-            )
+            if (impact.changeable > 0) {
+                ListRow(
+                    title = if (impact.thisOnly) {
+                        stringResource(Res.string.series_scope_this_and_next)
+                    } else {
+                        onlyNextTitle(impact.changeable)
+                    },
+                    subtitle = thisAndNextText(impact),
+                    onClick = { onSelect(SeriesScope.THIS_AND_NEXT) },
+                )
+            }
             ListRow(
                 title = stringResource(Res.string.series_scope_whole),
                 subtitle = stringResource(Res.string.series_scope_whole_text),
@@ -78,9 +83,7 @@ internal fun SeriesScopeSheet(
 @Composable
 private fun thisAndNextText(impact: SeriesImpact): String {
     val parts = mutableListOf<String>()
-    if (impact.changeable > 0) {
-        parts += pluralStringResource(Res.plurals.series_scope_delete_count, impact.changeable, impact.changeable)
-    }
+    parts += pluralStringResource(Res.plurals.series_scope_delete_count, impact.changeable, impact.changeable)
     if (impact.settledInRange > 0) {
         parts += pluralStringResource(Res.plurals.series_scope_paid_stay, impact.settledInRange, impact.settledInRange)
     }

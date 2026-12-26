@@ -16,6 +16,7 @@ import app.velor.core.domain.finance.rule.splitInstallments
 import app.velor.core.domain.finance.usecase.AdjustmentEdit
 import app.velor.core.router.navkey.transactions.SeriesEditScope
 import kotlinx.datetime.LocalDate
+import kotlinx.serialization.Serializable
 
 internal enum class EntryRepeat(val seriesKind: SeriesKind?) {
     None(null),
@@ -28,8 +29,10 @@ internal enum class InstallmentAmountMode { Total, PerInstallment }
 
 internal data class InstallmentPlan(val parts: List<Long>, val totalCents: Long, val lastDate: LocalDate)
 
+@Serializable
 internal data class EntryForm(
     val type: TransactionType = TransactionType.EXPENSE,
+    @Serializable(with = AmountInputSerializer::class)
     val amount: AmountInput = AmountInput(),
     val description: String = "",
     val date: LocalDate? = null,
@@ -39,6 +42,7 @@ internal data class EntryForm(
     val autoSettle: Boolean = true,
     val accountId: String? = null,
     val counterAccountId: String? = null,
+    @Serializable(with = AmountInputSerializer::class)
     val counterAmount: AmountInput = AmountInput(),
     val expenseCategoryId: String? = null,
     val incomeCategoryId: String? = null,

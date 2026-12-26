@@ -34,6 +34,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import app.velor.core.designsystem.composition.BackInterceptor
 import app.velor.core.designsystem.component.button.Button
 import app.velor.core.designsystem.component.button.IconButton
 import app.velor.core.designsystem.component.button.enums.IconButtonStyle
@@ -97,6 +98,7 @@ import app.velor.feature.transactions.presentation.ui.ledger.viewmodel.LedgerUiS
 import app.velor.feature.transactions.presentation.ui.ledger.viewmodel.ScrollTarget
 import app.velor.feature.transactions.resources.Res
 import app.velor.feature.transactions.resources.ledger_all_months
+import app.velor.feature.transactions.resources.ledger_until_end_of
 import app.velor.feature.transactions.resources.ledger_balance
 import app.velor.feature.transactions.resources.ledger_empty_expense
 import app.velor.feature.transactions.resources.ledger_empty_income
@@ -145,7 +147,9 @@ internal fun LedgerScreen(
     onExecuteIntent: (Intent<LedgerIntentReceiver>) -> Unit = {},
     onNavigate: (NavigationModel) -> Unit = {},
     onBack: (() -> Unit)? = null,
+    closesSearchOnBack: Boolean = false,
 ) {
+    BackInterceptor(enabled = closesSearchOnBack && uiState.searching) { onExecuteIntent(LedgerIntent.ToggleSearch) }
     UiEventsObserver(uiEvent) { event ->
         when (event) {
             is LedgerUiEvent.NavigateTo -> onNavigate(event.navigationModel)
@@ -472,11 +476,21 @@ private fun Summary(
         Filters(selected = uiState.filter, onSelect = { onExecuteIntent(LedgerIntent.SelectFilter(it)) })
         if (!uiState.monthWide) {
             Text(
-                text = stringResource(Res.string.ledger_all_months),
+                text = listScopeText(uiState),
                 variant = TextVariant.Caption,
                 color = VelorTheme.colors.muted,
             )
         }
+    }
+}
+
+@Composable
+private fun listScopeText(uiState: LedgerUiState): String {
+    val today = uiState.today
+    return if (uiState.filter == StatementFilter.TO_RESOLVE && today != null) {
+        stringResource(Res.string.ledger_until_end_of, monthInSentence(today.yearMonth))
+    } else {
+        stringResource(Res.string.ledger_all_months)
     }
 }
 

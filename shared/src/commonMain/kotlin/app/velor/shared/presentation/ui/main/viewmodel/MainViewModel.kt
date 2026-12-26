@@ -1,5 +1,6 @@
 package app.velor.shared.presentation.ui.main.viewmodel
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import androidx.navigation3.runtime.NavKey
 import app.velor.core.auth.usecase.ObserveAuthStateUseCase
@@ -32,6 +33,8 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+private const val USER_ID_KEY = "session_user_id"
+
 class MainViewModel internal constructor(
     private val getAppThemeUseCase: GetAppThemeUseCase,
     private val appPreferencesRepository: AppPreferencesRepository,
@@ -42,9 +45,12 @@ class MainViewModel internal constructor(
     private val syncTrigger: SyncTrigger,
     navGraphs: List<NavGraph>,
     private val asyncTaskUtils: AsyncTaskUtils,
+    private val savedState: SavedStateHandle,
 ) : BaseViewModel(), UiState<MainUiState>, UiEvent<MainUiEvent>, MainIntentReceiver {
 
     override val intentReceiver = this
+
+    private val restoredUserId: String? = savedState[USER_ID_KEY]
 
     private val _uiState = MutableStateFlow(MainUiState(navGraphs = navGraphs))
     override val uiState = _uiState.asStateFlow()
@@ -73,14 +79,14 @@ class MainViewModel internal constructor(
                 currentNavKey = resolveStartDestinationUseCase().toNavKey()
             }
             _uiState.update { it.setFirstNavKey(currentNavKey) }
-            navigateWhenCollected(currentNavKey)
+            emitWhenCollected(startEvent(currentNavKey))
             asyncTaskUtils.runFlowTask(
                 flow = observeAuthState()
             ) { navKey ->
                 if (navKey != currentNavKey) {
                     currentNavKey = navKey
                     if (navKey == RootNavKey) toastCenter.state.clear()
-                    navigateWhenCollected(navKey)
+                    emitWhenCollected(replaceStack(navKey))
                 }
             }
         }
@@ -97,12 +103,23 @@ class MainViewModel internal constructor(
         }
         .distinctUntilChanged()
 
-    private fun navigateWhenCollected(navKey: NavKey) {
+    private suspend fun startEvent(navKey: NavKey): MainUiEvent {
+        val sameSession = navKey == RootNavKey && restoredUserId != null && restoredUserId == signedInUserId()
+        return if (sameSession) MainUiEvent.Resume(navKey) else replaceStack(navKey)
+    }
+
+    private suspend fun signedInUserId(): String? {
+        val state = observeAuthStateUseCase().first { it !is AuthState.Loading }
+        return (state as? AuthState.SignedIn)?.user?.userId
+    }
+
+    private fun replaceStack(navKey: NavKey) =
+        MainUiEvent.NavigateTo(NavigationModel(navKey, NavigationMode.REMOVE_ALL_SCREENS_STACK))
+
+    private fun emitWhenCollected(event: MainUiEvent) {
         viewModelScope.launch {
             _uiEvent.subscriptionCount.first { it > 0 }
-            _uiEvent.emit(
-                MainUiEvent.NavigateTo(NavigationModel(navKey, NavigationMode.REMOVE_ALL_SCREENS_STACK))
-            )
+            _uiEvent.emit(event)
         }
     }
 
@@ -114,6 +131,7 @@ class MainViewModel internal constructor(
                     .map { state -> (state as? AuthState.SignedIn)?.user?.userId }
                     .distinctUntilChanged()
             ) { userId ->
+                savedState[USER_ID_KEY] = userId
                 toastCenter.bindSession(userId)
             }
         }

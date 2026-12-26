@@ -21,6 +21,7 @@ internal val sharedModule = module {
             syncTrigger = get(),
             navGraphs = getAll(),
             asyncTaskUtils = AsyncTaskUtils(get(), MainScreenAnalytic),
+            savedState = get(),
         )
     }
 }

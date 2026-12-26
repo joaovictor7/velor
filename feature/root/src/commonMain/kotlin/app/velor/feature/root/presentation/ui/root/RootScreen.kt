@@ -26,6 +26,7 @@ import app.velor.core.designsystem.component.navigation.NavItem
 import app.velor.core.designsystem.component.scaffold.AppScaffold
 import app.velor.core.designsystem.component.scaffold.rememberOpaqueNavEntryDecorator
 import app.velor.core.designsystem.component.toast.enums.ToastKind
+import app.velor.core.designsystem.composition.BackInterceptor
 import app.velor.core.designsystem.composition.LocalReduceMotion
 import app.velor.core.designsystem.composition.LocalToastState
 import app.velor.core.designsystem.extension.keyboardShortcuts
@@ -44,6 +45,7 @@ import app.velor.core.router.navstack.LocalTabSelector
 import app.velor.core.router.navstack.TabSelector
 import app.velor.core.router.navstack.TabReselections
 import app.velor.core.router.navstack.rememberNavGraphBackStack
+import app.velor.core.router.navstack.systemBackStepsWithinScreens
 import app.velor.core.ui.interfaces.Intent
 import app.velor.core.ui.util.UiEventsObserver
 import app.velor.feature.root.presentation.state.RootDatabaseState
@@ -199,6 +201,15 @@ private fun RootShell(
     } else {
         emptyMap()
     }
+    BackInterceptor(
+        enabled = navigator.returnsToStartOnBack(
+            stack = backStack,
+            start = startKey,
+            covered = mainBackStack.currentNavKey != RootNavKey,
+            stepsWithinScreens = systemBackStepsWithinScreens,
+        ),
+        onBack = { currentDestinations.value.first().onClick() },
+    )
     AppScaffold(
         modifier = Modifier.keyboardShortcuts(tabShortcuts + launchShortcut),
         destinations = destinations,

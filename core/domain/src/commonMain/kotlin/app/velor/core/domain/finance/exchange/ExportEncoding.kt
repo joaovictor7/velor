@@ -135,6 +135,19 @@ internal fun encodeExport(content: ExportContent, today: LocalDate): Pair<Export
 private const val TOMBSTONE_BLANKS_BEFORE_SERIES = 10
 private const val TOMBSTONE_BLANKS_BEFORE_DELETED = 3
 
+internal fun ExportContent.subjectOf(issue: ImportIssue): String? {
+    val index = (issue.row ?: return null) - FIRST_RECORD_ROW
+    return when (issue.file) {
+        ExchangeFile.ACCOUNTS -> accounts.getOrNull(index)?.name
+        ExchangeFile.CATEGORIES -> categories.getOrNull(index)?.name
+        ExchangeFile.SERIES -> series.getOrNull(index)?.description
+        ExchangeFile.TRANSACTIONS -> transactions.getOrNull(index)?.description
+        null -> null
+    }?.takeIf { it.isNotBlank() }
+}
+
+private const val FIRST_RECORD_ROW = 2
+
 internal fun readsBackAs(content: ExportContent, bytes: ByteArray, now: Instant, log: IssueLog): Boolean {
     val parsed = parseImport(bytes, now, log).parsed
     if (parsed == null || log.total > 0) return false

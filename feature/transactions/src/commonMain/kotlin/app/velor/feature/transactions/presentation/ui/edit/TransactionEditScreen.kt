@@ -5,6 +5,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.unit.dp
 import app.velor.core.designsystem.component.skeleton.CategoryTileRowSkeleton
 import app.velor.core.designsystem.component.skeleton.SkeletonBox
+import app.velor.feature.transactions.presentation.ui.series.onlyNextTitle
 import app.velor.feature.transactions.resources.tx_series_title_yearly
 import app.velor.core.domain.finance.model.SeriesKind
 import androidx.compose.foundation.relocation.BringIntoViewRequester
@@ -384,9 +385,11 @@ private fun EntryHeader(
         FormHeader(
             title = uiState.headerTitle(),
             subtitle = series?.let {
-                stringResource(
-                    if (it.thisOnly) Res.string.series_edit_only_this else Res.string.series_edit_this_and_next,
-                )
+                when {
+                    it.thisOnly -> stringResource(Res.string.series_edit_only_this)
+                    it.keepsTarget -> onlyNextTitle(it.nextCount)
+                    else -> stringResource(Res.string.series_edit_this_and_next)
+                }
             },
             onClose = { onExecuteIntent(TransactionEditIntent.RequestClose) },
         )

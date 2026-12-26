@@ -114,6 +114,7 @@ val featureTransactionsModule = module {
             interpretQuickEntry = get(),
             quickEntryContext = get(),
             asyncTaskUtils = AsyncTaskUtils(get(), TransactionEditScreenAnalytic),
+            savedState = get(),
         )
     }
 }

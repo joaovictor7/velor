@@ -1,5 +1,6 @@
 package app.velor.feature.transactions.presentation.ui.edit.viewmodel
 
+import androidx.lifecycle.SavedStateHandle
 import app.velor.core.analytic.sender.AnalyticSender
 import app.velor.core.domain.finance.model.AmountKey
 import app.velor.core.domain.finance.model.Category
@@ -98,6 +99,7 @@ class TransactionEditViewModelTest : BaseTest() {
         categories: FakeCategoryRepository = this.categories,
         institutions: FakeInstitutionRepository = this.institutions,
         awaitFirstSync: suspend (Long) -> Unit = {},
+        savedState: SavedStateHandle = SavedStateHandle(),
     ) = TransactionEditViewModel(
         key = key,
         analyticSender = analyticSender,
@@ -129,6 +131,7 @@ class TransactionEditViewModelTest : BaseTest() {
             accounts, categories, transactions, clock, Dispatchers.Unconfined,
         ),
         asyncTaskUtils = AsyncTaskUtils(analyticSender, TransactionEditScreenAnalytic),
+        savedState = savedState,
     )
 
     private fun TransactionEditViewModel.type(digits: String) =
@@ -953,10 +956,10 @@ class TransactionEditViewModelTest : BaseTest() {
             assertFalse(marked.uiState.value.optionsOpen)
         }
 
-    private suspend fun seedMonthly() {
+    private suspend fun seedMonthly(firstSettled: Boolean = false) {
         val month = YearMonth(2026, 6)
         val rows = listOf(
-            testTransaction("m1", settled = false, seriesId = "s").copy(occurrenceMonth = month),
+            testTransaction("m1", settled = firstSettled, seriesId = "s").copy(occurrenceMonth = month),
             testTransaction("m2", settled = false, seriesId = "s")
                 .copy(occurrenceMonth = YearMonth(2026, 7), date = LocalDate(2026, 7, 15)),
         )
@@ -988,6 +991,20 @@ class TransactionEditViewModelTest : BaseTest() {
             messenger.shown.single().undo?.invoke()
             assertEquals(before, transactions.getBySeries("s").sortedBy { it.id })
             assertEquals("mercado", seriesRepository.stored.single().description)
+        }
+
+    @Test
+    fun `GIVEN a paid occurrence WHEN editing this and the next THEN the header counts only the ones that change`() =
+        runTest {
+            seedMonthly(firstSettled = true)
+
+            val viewModel = viewModel(
+                TransactionEditNavKey(transactionId = "m1", seriesScope = SeriesEditScope.THIS_AND_NEXT),
+            )
+
+            val series = viewModel.uiState.value.series
+            assertEquals(true, series?.keepsTarget)
+            assertEquals(1, series?.nextCount)
         }
 
     private fun seriesOf(day: Int = 31, account: String = "a", description: String = "mercado") = TransactionSeries(
@@ -2948,4 +2965,89 @@ class TransactionEditViewModelTest : BaseTest() {
         assertTrue(vm.uiState.value.form.autoSettle)
     }
 
+    @Test
+    fun `GIVEN a new entry typed WHEN the screen is recreated THEN it comes back and saves a single entry`() = runTest {
+        val savedState = SavedStateHandle()
+        val key = TransactionEditNavKey(entryId = "fresh")
+        val typed = viewModel(key, savedState = savedState)
+        typed.type("1234")
+        typed.setDescription("Padaria")
+
+        val restored = viewModel(key, savedState = savedState)
+
+        assertEquals(1_234L, restored.uiState.value.form.amount.magnitudeCents)
+        assertEquals("Padaria", restored.uiState.value.form.description)
+        assertTrue(restored.uiState.value.dirty)
+        assertTrue(QuickField.Amount in restored.uiState.value.quick.touched)
+
+        restored.selectCategory("food", fromTile = true)
+        restored.save()
+
+        assertEquals(1, transactions.stored.size)
+        assertNull(savedState.get<String>("entry_draft"))
+    }
+
+    @Test
+    fun `GIVEN an entry being edited WHEN the screen is recreated THEN the typed change comes back`() = runTest {
+        transactions.upsert(testTransaction("t1", amountCents = -900L))
+        val savedState = SavedStateHandle()
+        val key = TransactionEditNavKey(transactionId = "t1")
+        viewModel(key, savedState = savedState).setDescription("Mercado")
+
+        val restored = viewModel(key, savedState = savedState)
+
+        assertEquals("Mercado", restored.uiState.value.form.description)
+        assertTrue(restored.uiState.value.dirty)
+    }
+
+    @Test
+    fun `GIVEN a draft of an entry WHEN the stored entry changed meanwhile THEN the stored one is shown`() = runTest {
+        transactions.upsert(testTransaction("t1", amountCents = -900L))
+        val savedState = SavedStateHandle()
+        val key = TransactionEditNavKey(transactionId = "t1")
+        viewModel(key, savedState = savedState).setDescription("Mercado")
+        transactions.upsert(testTransaction("t1", amountCents = -5_000L))
+
+        val restored = viewModel(key, savedState = savedState)
+
+        assertEquals(5_000L, restored.uiState.value.form.amount.magnitudeCents)
+        assertFalse(restored.uiState.value.dirty)
+        assertNull(savedState.get<String>("entry_draft"))
+    }
+
+    @Test
+    fun `GIVEN a draft of an entry WHEN the entry was deleted THEN it is not found and the draft goes`() = runTest {
+        transactions.upsert(testTransaction("t1"))
+        val savedState = SavedStateHandle()
+        val key = TransactionEditNavKey(transactionId = "t1")
+        viewModel(key, savedState = savedState).setDescription("Mercado")
+        transactions.delete("t1", TEST_NOW)
+
+        val restored = viewModel(key, savedState = savedState)
+
+        assertEquals(EntryStatus.NotFound, restored.uiState.value.status)
+        assertNull(savedState.get<String>("entry_draft"))
+    }
+
+    @Test
+    fun `GIVEN a typed entry WHEN discarded THEN the draft goes`() = runTest {
+        val savedState = SavedStateHandle()
+        val vm = viewModel(savedState = savedState)
+        vm.type("100")
+        assertNotNull(savedState.get<String>("entry_draft"))
+
+        vm.requestClose()
+        vm.discard()
+
+        assertNull(savedState.get<String>("entry_draft"))
+    }
+
+    @Test
+    fun `GIVEN an untouched form WHEN opened THEN no draft is kept`() = runTest {
+        val savedState = SavedStateHandle()
+
+        viewModel(savedState = savedState)
+
+        assertNull(savedState.get<String>("entry_draft"))
+    }
 }

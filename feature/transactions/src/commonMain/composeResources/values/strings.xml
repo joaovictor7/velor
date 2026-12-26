@@ -68,6 +68,7 @@
     <string name="ledger_filter_income">Income</string>
     <string name="ledger_filter_expense">Expenses</string>
     <string name="ledger_all_months">Across all months</string>
+    <string name="ledger_until_end_of">Until the end of %1$s</string>
     <string name="ledger_pick_month">Choose month</string>
     <string name="ledger_month_description">%1$s %2$d</string>
     <string name="ledger_group_title">%1$s purchases</string>
@@ -181,6 +182,11 @@
     <plurals name="series_scope_paid_stay">
         <item quantity="one">%1$d paid one stays as it is.</item>
         <item quantity="other">%1$d paid ones stay as they are.</item>
+    </plurals>
+    <string name="series_only_next">Only the next ones</string>
+    <plurals name="series_only_next_count">
+        <item quantity="one">Only the next one (%1$d)</item>
+        <item quantity="other">Only the next ones (%1$d)</item>
     </plurals>
     <plurals name="series_stop_count">
         <item quantity="one">This one and the earlier ones stay. %1$d upcoming pending transaction will be deleted.</item>

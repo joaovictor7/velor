@@ -1,9 +1,8 @@
 package app.velor.shared.di
 
-import kotlin.test.assertSame
-import org.koin.core.qualifier.named
-import app.velor.core.common.application.ApplicationRunner
+import androidx.lifecycle.SavedStateHandle
 import app.velor.core.analytic.sender.AnalyticSender
+import app.velor.core.common.application.ApplicationRunner
 import app.velor.core.data.background.BackgroundScheduler
 import app.velor.core.domain.finance.provider.FinanceClock
 import app.velor.core.domain.finance.provider.IdGenerator
@@ -58,12 +57,14 @@ import app.velor.core.router.navkey.insights.CategoryInsightNavKey
 import app.velor.core.router.navkey.transactions.TransactionEditNavKey
 import app.velor.core.security.biometric.BiometricAvailabilityProvider
 import app.velor.shared.presentation.ui.main.viewmodel.MainViewModel
-import org.koin.core.annotation.KoinInternalApi
-import org.koin.core.parameter.parametersOf
-import org.koin.dsl.koinApplication
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
+import kotlin.test.assertSame
+import org.koin.core.annotation.KoinInternalApi
+import org.koin.core.parameter.parametersOf
+import org.koin.core.qualifier.named
+import org.koin.dsl.koinApplication
 
 class WasmModulesResolutionTest {
 
@@ -80,7 +81,7 @@ class WasmModulesResolutionTest {
             assertNotNull(koin.get<AppCheckTokenProvider>())
             assertNotNull(koin.get<BackgroundScheduler>())
             assertNotNull(koin.get<BiometricAvailabilityProvider>())
-            assertNotNull(koin.get<MainViewModel>())
+            assertNotNull(koin.get<MainViewModel> { parametersOf(SavedStateHandle()) })
             assertNotNull(koin.get<IdGenerator>())
             assertNotNull(koin.get<FinanceClock>())
         } finally {
@@ -162,6 +163,7 @@ class WasmModulesResolutionTest {
                             AccountEditNavKey(),
                             CategoryEditNavKey(),
                             CategoryInsightNavKey("id"),
+                            SavedStateHandle(),
                         )
                     },
                 )

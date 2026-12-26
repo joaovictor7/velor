@@ -1,5 +1,6 @@
 package app.velor.feature.transactions.presentation.ui.edit.viewmodel
 
+import androidx.lifecycle.SavedStateHandle
 import app.velor.core.analytic.sender.AnalyticSender
 import app.velor.core.domain.finance.model.AmountKey
 import app.velor.core.domain.finance.model.CategoryFlow
@@ -102,6 +103,7 @@ class TransactionEditCurrencyTest : BaseTest() {
             accounts, categories, transactions, clock, Dispatchers.Unconfined,
         ),
         asyncTaskUtils = AsyncTaskUtils(analyticSender, TransactionEditScreenAnalytic),
+        savedState = SavedStateHandle(),
     )
 
     private fun TransactionEditViewModel.type(digits: String) =

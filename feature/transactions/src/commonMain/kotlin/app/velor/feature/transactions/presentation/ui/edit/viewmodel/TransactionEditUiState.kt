@@ -70,6 +70,8 @@ internal data class SeriesEditInfo(
     val count: Int? = null,
     val differsFromSeries: Boolean = false,
     val highlighted: Set<Int> = emptySet(),
+    val keepsTarget: Boolean = false,
+    val nextCount: Int = 0,
 ) {
     val thisOnly get() = scope == SeriesEditScope.THIS_ONLY
 

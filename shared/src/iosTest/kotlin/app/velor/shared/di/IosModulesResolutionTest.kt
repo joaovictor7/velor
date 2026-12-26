@@ -1,5 +1,6 @@
 package app.velor.shared.di
 
+import androidx.lifecycle.SavedStateHandle
 import app.velor.core.analytic.sender.AnalyticSender
 import app.velor.core.data.background.BackgroundScheduler
 import app.velor.core.domain.finance.provider.FinanceClock
@@ -16,6 +17,7 @@ import app.velor.core.domain.provider.BuildConfigProvider
 import app.velor.core.domain.repository.AuthRepository
 import app.velor.core.security.biometric.BiometricAvailabilityProvider
 import app.velor.shared.presentation.ui.main.viewmodel.MainViewModel
+import org.koin.core.parameter.parametersOf
 import org.koin.dsl.koinApplication
 import kotlin.test.Test
 import kotlin.test.assertNotNull
@@ -35,7 +37,7 @@ class IosModulesResolutionTest {
             assertNotNull(koin.get<AppCheckTokenProvider>())
             assertNotNull(koin.get<BackgroundScheduler>())
             assertNotNull(koin.get<BiometricAvailabilityProvider>())
-            assertNotNull(koin.get<MainViewModel>())
+            assertNotNull(koin.get<MainViewModel> { parametersOf(SavedStateHandle()) })
             assertNotNull(koin.get<IdGenerator>())
             assertNotNull(koin.get<FinanceClock>())
             assertNotNull(koin.get<FinanceStorage>())

@@ -141,6 +141,10 @@ class FinanceModelValidationTest : BaseTest() {
             account().copy(settleInstallmentsFrom = LocalDate(2026, 6, 2)).validated().errorOrNull(),
         )
         assertNotNull(account(settleInstallmentsFrom = LocalDate(2026, 6, 1)).validated().getOrNull())
+        assertNotNull(
+            account(settleInstallmentsFrom = LocalDate(2026, 6, 1), statementClosingDay = null).validated().getOrNull(),
+        )
+        assertEquals(FinanceError.InvalidSettleFrom, account(statementClosingDay = 10).validated().errorOrNull())
     }
 
     @Test

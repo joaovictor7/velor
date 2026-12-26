@@ -6,11 +6,14 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 import app.velor.core.router.enums.RootTabSlot
+import app.velor.core.router.extension.currentNavKey
 import app.velor.core.router.extension.navigateTo
 import app.velor.core.router.interfaces.RootFeatureNavGraph
 import app.velor.core.router.model.RootTab
+import app.velor.core.router.navkey.root.RootNavKey
 import app.velor.core.router.navkey.transactions.LedgerTabNavKey
 import app.velor.core.router.navstack.LocalMainNavBackStack
+import app.velor.core.router.navstack.systemBackStepsWithinScreens
 import app.velor.feature.transactions.presentation.ui.ledger.LedgerScreen
 import app.velor.feature.transactions.presentation.ui.ledger.viewmodel.LedgerViewModel
 import kotlinx.serialization.modules.PolymorphicModuleBuilder
@@ -31,6 +34,7 @@ internal class TransactionsTabNavGraph : RootFeatureNavGraph {
                 uiEvent = viewModel.uiEvent,
                 onExecuteIntent = viewModel::executeIntent,
                 onNavigate = mainBackStack::navigateTo,
+                closesSearchOnBack = systemBackStepsWithinScreens && mainBackStack.currentNavKey == RootNavKey,
             )
         }
     }

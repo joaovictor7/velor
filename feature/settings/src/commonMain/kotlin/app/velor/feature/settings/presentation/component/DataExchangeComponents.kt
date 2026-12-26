@@ -62,6 +62,7 @@ import app.velor.feature.settings.resources.issue_out_of_range
 import app.velor.feature.settings.resources.issue_series_link
 import app.velor.feature.settings.resources.issue_settlement
 import app.velor.feature.settings.resources.issue_storage_changed
+import app.velor.feature.settings.resources.issue_subject
 import app.velor.feature.settings.resources.issue_system_category
 import app.velor.feature.settings.resources.issue_too_large
 import app.velor.feature.settings.resources.issue_unexpected_counter_amount
@@ -137,7 +138,13 @@ internal fun IssueList(issues: List<ImportIssue>, total: Int) {
     Column {
         issues.forEach { issue ->
             val where = issue.file?.let { stringResource(it.label()) } ?: stringResource(Res.string.issue_file)
-            val location = issue.row?.let { stringResource(Res.string.issue_location, where, it) } ?: where
+            val subject = issue.subject
+            val row = issue.row
+            val location = when {
+                subject != null -> stringResource(Res.string.issue_subject, where, subject)
+                row != null -> stringResource(Res.string.issue_location, where, row)
+                else -> where
+            }
             Divider()
             Column(
                 modifier = Modifier.fillMaxWidth().padding(vertical = VelorTheme.spacing.sm),

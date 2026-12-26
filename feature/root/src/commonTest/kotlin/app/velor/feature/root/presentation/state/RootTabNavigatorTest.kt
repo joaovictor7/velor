@@ -3,6 +3,8 @@ package app.velor.feature.root.presentation.state
 import androidx.navigation3.runtime.NavKey
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 class RootTabNavigatorTest {
 
@@ -48,5 +50,27 @@ class RootTabNavigatorTest {
         navigator.select(stack, Ledger)
 
         assertEquals(listOf(Start, Ledger), stack)
+    }
+
+    @Test
+    fun `GIVEN another tab WHEN back is pressed THEN it returns to the start tab`() {
+        val stack = listOf(Start, Ledger)
+
+        assertTrue(navigator.returnsToStartOnBack(stack, Start, covered = false, stepsWithinScreens = true))
+    }
+
+    @Test
+    fun `GIVEN the start tab WHEN back is pressed THEN the system handles it`() {
+        val stack = listOf(Ledger, Start)
+
+        assertFalse(navigator.returnsToStartOnBack(stack, Start, covered = false, stepsWithinScreens = true))
+    }
+
+    @Test
+    fun `GIVEN a screen over the tabs or a platform without tab back THEN the tabs do not take it`() {
+        val stack = listOf(Start, Ledger)
+
+        assertFalse(navigator.returnsToStartOnBack(stack, Start, covered = true, stepsWithinScreens = true))
+        assertFalse(navigator.returnsToStartOnBack(stack, Start, covered = false, stepsWithinScreens = false))
     }
 }
