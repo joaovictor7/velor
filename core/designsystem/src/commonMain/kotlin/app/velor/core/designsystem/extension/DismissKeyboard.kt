@@ -58,27 +58,10 @@ fun rememberKeyboardOpen(): () -> Boolean {
 @Composable
 fun Modifier.dismissKeyboardOnOutsideTouch(keyboardOpen: () -> Boolean = rememberKeyboardOpen()): Modifier {
     val focusManager = rememberUpdatedState(LocalFocusManager.current)
-    return dismissOnOutsideTouch(isOpen = keyboardOpen, onDismiss = { focusManager.value.clearFocus() })
-}
-
-/**
- * The rule of [dismissKeyboardOnOutsideTouch] for anything else that closes: calls [onDismiss] while [isOpen], on a
- * touch that no child consumed or dragged, and on a vertical scroll by the user while [scrollDismisses].
- */
-@Composable
-fun Modifier.dismissOnOutsideTouch(
-    isOpen: () -> Boolean,
-    onDismiss: () -> Unit,
-    scrollDismisses: () -> Boolean = { true },
-): Modifier {
-    val currentIsOpen = rememberUpdatedState(isOpen)
-    val currentOnDismiss = rememberUpdatedState(onDismiss)
-    val currentScrollDismisses = rememberUpdatedState(scrollDismisses)
+    val currentKeyboardOpen = rememberUpdatedState(keyboardOpen)
     val touchSlop = LocalViewConfiguration.current.touchSlop
     val tracker = remember(touchSlop) { TouchDismissTracker(touchSlop) }
-    val connection = remember(tracker) {
-        VerticalUserScrollConnection(tracker) { currentIsOpen.value() && currentScrollDismisses.value() }
-    }
+    val connection = remember(tracker) { VerticalUserScrollConnection(tracker) { currentKeyboardOpen.value() } }
     return this
         .nestedScroll(connection)
         .pointerInput(tracker) {
@@ -94,19 +77,9 @@ fun Modifier.dismissOnOutsideTouch(
                         pressedPointers = event.changes.count { it.pressed },
                     )
                 } while (event.changes.any { it.pressed })
-                if (tracker.shouldDismiss() && currentIsOpen.value()) currentOnDismiss.value()
+                if (tracker.shouldDismiss() && currentKeyboardOpen.value()) focusManager.value.clearFocus()
             }
         }
-}
-
-/**
- * While [enabled], a touch on this content, gaps included, does not count as outside for [dismissOnOutsideTouch] and
- * [dismissKeyboardOnOutsideTouch]. Children and scrolling still get the touch, and no semantics are added.
- */
-fun Modifier.keepOpenOnTouch(enabled: Boolean = true): Modifier = if (!enabled) {
-    this
-} else {
-    pointerInput(Unit) { awaitEachGesture { awaitFirstDown(requireUnconsumed = false).consume() } }
 }
 
 private class VerticalUserScrollConnection(

@@ -1,8 +1,8 @@
 package app.velor.feature.transactions.presentation.ui.edit.viewmodel
 
 import androidx.lifecycle.SavedStateHandle
+import app.velor.core.domain.finance.model.AmountInput
 import app.velor.core.analytic.sender.AnalyticSender
-import app.velor.core.domain.finance.model.AmountKey
 import app.velor.core.domain.finance.model.Category
 import app.velor.core.domain.finance.model.CategoryFlow
 import app.velor.core.domain.finance.model.FinancialAccount
@@ -135,7 +135,7 @@ class TransactionEditViewModelTest : BaseTest() {
     )
 
     private fun TransactionEditViewModel.type(digits: String) =
-        digits.forEach { pressAmountKey(AmountKey.Digits("$it")) }
+        digits.forEach { typeKey("$it") }
 
     @Test
     fun `GIVEN the first sync running WHEN a new entry opens THEN it waits and opens with the accounts that came`() =
@@ -362,14 +362,22 @@ class TransactionEditViewModelTest : BaseTest() {
     }
 
     @Test
-    fun `GIVEN the amount keypad WHEN saving with a zero amount THEN it shows the error and keeps the keypad`() {
+    fun `GIVEN a new entry WHEN a negative amount arrives THEN it stays positive`() {
+        val vm = viewModel()
+
+        vm.setAmount(AmountInput.of(-500L))
+
+        assertEquals(500L, vm.uiState.value.form.amount.cents)
+    }
+
+    @Test
+    fun `GIVEN no amount WHEN saving THEN the amount error is shown until one is typed`() {
         val vm = viewModel()
         vm.selectCategory("food")
 
         vm.save()
 
         assertTrue(vm.uiState.value.amountError)
-        assertTrue(vm.uiState.value.keypadVisible)
         assertEquals(EntryField.Amount, vm.uiState.value.errorFocus?.field)
         assertTrue(transactions.stored.isEmpty())
         vm.type("500")
@@ -377,19 +385,18 @@ class TransactionEditViewModelTest : BaseTest() {
     }
 
     @Test
-    fun `GIVEN the amount keypad WHEN saving with a value THEN the entry is saved`() {
+    fun `GIVEN a typed amount WHEN saving THEN the entry is saved`() {
         val vm = viewModel()
         vm.type("500")
         vm.selectCategory("food")
 
-        assertTrue(vm.uiState.value.keypadVisible)
         vm.save()
 
         assertEquals(listOf(-500L), transactions.stored.map { it.amountCents })
     }
 
     @Test
-    fun `GIVEN the amount keypad WHEN a visible field is missing THEN the error is flagged and the keypad stays`() {
+    fun `GIVEN a typed amount WHEN a visible field is missing THEN the error is flagged`() {
         val vm = viewModel()
         vm.type("500")
 
@@ -397,16 +404,14 @@ class TransactionEditViewModelTest : BaseTest() {
 
         assertTrue(vm.uiState.value.categoryError)
         assertEquals(EntryField.Category, vm.uiState.value.errorFocus?.field)
-        assertTrue(vm.uiState.value.keypadVisible)
         assertTrue(transactions.stored.isEmpty())
     }
 
     @Test
-    fun `GIVEN the amount keypad WHEN the installment count is invalid THEN the keypad closes and focuses it`() {
+    fun `GIVEN an invalid installment count WHEN saving THEN the options open on it`() {
         val vm = viewModel()
         vm.fill("10000", EntryRepeat.Installments)
         vm.setInstallmentCount("1")
-        vm.setKeypadVisible(true)
 
         vm.save()
 
@@ -416,11 +421,10 @@ class TransactionEditViewModelTest : BaseTest() {
     }
 
     @Test
-    fun `GIVEN the amount keypad WHEN a monthly start is too old THEN the keypad closes and focuses the repeat`() {
+    fun `GIVEN a monthly start too old WHEN saving THEN the options open on the repeat`() {
         val vm = viewModel()
         vm.fill("500", EntryRepeat.Monthly)
         vm.setDate(LocalDate(2020, 1, 10))
-        vm.setKeypadVisible(true)
 
         vm.save()
 
@@ -1220,7 +1224,7 @@ class TransactionEditViewModelTest : BaseTest() {
         val viewModel = viewModel(key("p1", SeriesEditScope.THIS_ONLY))
         assertFalse(viewModel.uiState.value.dirty)
 
-        viewModel.pressAmountKey(AmountKey.Digits("9"))
+        viewModel.typeKey("9")
         viewModel.setExcludedFromTotals(true)
         viewModel.setDate(LocalDate(2026, 5, 10))
         viewModel.setDescription("fixed")
@@ -1438,7 +1442,7 @@ class TransactionEditViewModelTest : BaseTest() {
             assertEquals(3, info?.count)
             assertEquals(setOf(2), info?.highlighted)
 
-            "4000".forEach { viewModel.pressAmountKey(AmountKey.Digits("$it")) }
+            "4000".forEach { viewModel.typeKey("$it") }
 
             assertEquals(-9_000L, viewModel.uiState.value.purchaseTotals?.currentCents)
             assertEquals(-10_000L, viewModel.uiState.value.purchaseTotals?.newCents)
@@ -1459,7 +1463,7 @@ class TransactionEditViewModelTest : BaseTest() {
             val viewModel = viewModel(key("i2", SeriesEditScope.THIS_AND_NEXT))
             assertEquals(setOf(2, 3), viewModel.uiState.value.series?.highlighted)
 
-            "4000".forEach { viewModel.pressAmountKey(AmountKey.Digits("$it")) }
+            "4000".forEach { viewModel.typeKey("$it") }
 
             assertEquals(-11_000L, viewModel.uiState.value.purchaseTotals?.newCents)
             viewModel.save()
@@ -1659,7 +1663,7 @@ class TransactionEditViewModelTest : BaseTest() {
             assertTrue(viewModel.uiState.value.showsSignedAmount)
             assertFalse(viewModel.uiState.value.dirty)
 
-            viewModel.pressAmountKey(AmountKey.ToggleSign)
+            viewModel.flipSign()
 
             assertEquals(-5_000L, viewModel.uiState.value.form.amount.cents)
             assertTrue(viewModel.uiState.value.dirty)
@@ -1806,10 +1810,10 @@ class TransactionEditViewModelTest : BaseTest() {
             assertFalse(state.dirty)
             assertEquals(5_000L, state.form.amount.cents)
 
-            viewModel.pressAmountKey(AmountKey.Digits("7"))
-            viewModel.pressAmountKey(AmountKey.Digits("0"))
-            viewModel.pressAmountKey(AmountKey.Digits("0"))
-            viewModel.pressAmountKey(AmountKey.ToggleSign)
+            viewModel.typeKey("7")
+            viewModel.typeKey("0")
+            viewModel.typeKey("0")
+            viewModel.flipSign()
             viewModel.setDate(TEST_TODAY.minus(2, DateTimeUnit.DAY))
             viewModel.setDescription("ajuste")
             viewModel.save()
@@ -1860,7 +1864,7 @@ class TransactionEditViewModelTest : BaseTest() {
             )
 
             viewModel.setDescription("fixed")
-            viewModel.pressAmountKey(AmountKey.Digits("5"))
+            viewModel.typeKey("5")
             viewModel.save()
 
             val paid = transactions.get("p1")!!
@@ -1883,7 +1887,7 @@ class TransactionEditViewModelTest : BaseTest() {
             TransactionEditNavKey(transactionId = "p1", seriesScope = SeriesEditScope.THIS_AND_NEXT),
         )
 
-        viewModel.pressAmountKey(AmountKey.Digits("5"))
+        viewModel.typeKey("5")
         viewModel.save()
 
         assertEquals(before, transactions.get("p1"))
@@ -1901,12 +1905,10 @@ class TransactionEditViewModelTest : BaseTest() {
         seriesRepository.apply(SeriesWrite(series = series, upserts = listOf(installment), at = TEST_NOW))
         val viewModel = viewModel(TransactionEditNavKey(transactionId = "i1", seriesScope = SeriesEditScope.THIS_ONLY))
 
-        viewModel.pressAmountKey(AmountKey.Digits("5"))
-        viewModel.setKeypadVisible(true)
+        viewModel.typeKey("5")
 
         assertEquals(true, viewModel.uiState.value.series?.installment)
         assertEquals(5L, viewModel.uiState.value.form.amount.magnitudeCents)
-        assertTrue(viewModel.uiState.value.keypadVisible)
     }
 
     @Test

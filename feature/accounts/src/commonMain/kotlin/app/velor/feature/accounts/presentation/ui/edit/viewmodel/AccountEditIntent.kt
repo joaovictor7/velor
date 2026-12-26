@@ -1,7 +1,7 @@
 package app.velor.feature.accounts.presentation.ui.edit.viewmodel
 
 import app.velor.core.domain.finance.model.AccountKind
-import app.velor.core.domain.finance.model.AmountKey
+import app.velor.core.domain.finance.model.AmountInput
 import app.velor.core.ui.interfaces.Intent
 
 internal sealed interface AccountEditIntent : Intent<AccountEditIntentReceiver> {
@@ -28,9 +28,9 @@ internal sealed interface AccountEditIntent : Intent<AccountEditIntentReceiver> 
         override fun execute(intentReceiver: AccountEditIntentReceiver) = intentReceiver.selectCurrency(currency)
     }
 
-    data class PressBalanceKey(private val key: AmountKey) : AccountEditIntent {
-        override fun execute(intentReceiver: AccountEditIntentReceiver) = intentReceiver.pressBalanceKey(key)
-        override fun toString() = "PressBalanceKey"
+    data class SetBalance(private val amount: AmountInput) : AccountEditIntent {
+        override fun execute(intentReceiver: AccountEditIntentReceiver) = intentReceiver.setBalance(amount)
+        override fun toString() = "SetBalance"
     }
 
     data class SetIncludeInTotal(private val value: Boolean) : AccountEditIntent {
@@ -48,11 +48,6 @@ internal sealed interface AccountEditIntent : Intent<AccountEditIntentReceiver> 
 
     data object ClearStatement : AccountEditIntent {
         override fun execute(intentReceiver: AccountEditIntentReceiver) = intentReceiver.clearStatement()
-    }
-
-    data class SetBalanceSheetVisible(private val visible: Boolean) : AccountEditIntent {
-        override fun execute(intentReceiver: AccountEditIntentReceiver) =
-            intentReceiver.setBalanceSheetVisible(visible)
     }
 
     data class SetInstitutionPickerVisible(private val visible: Boolean) : AccountEditIntent {

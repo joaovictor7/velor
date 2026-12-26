@@ -48,7 +48,6 @@ class TransactionEditScreenUiTest {
         today = LocalDate(2026, 12, 24),
         form = EntryForm(date = LocalDate(2026, 12, 24)),
         categories = listOf("Zoo", "Alfa", "Mu").map { CategoryOption(it, it, CategoryFlow.EXPENSE) },
-        keypadVisible = false,
     )
 
     @Test

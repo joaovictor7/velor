@@ -49,7 +49,7 @@
     <string name="tx_no_accounts_action">Nova conta</string>
     <string name="tx_message_saved">Lançamento salvo</string>
     <string name="tx_message_draft_discarded">Rascunho descartado: o lançamento mudou em outro aparelho</string>
-    <string name="tx_amount_edit">Editar valor</string>
+    <string name="tx_amount">Valor</string>
     <string name="tx_account_error">Escolha outra conta</string>
     <string name="tx_account_from_error">Escolha a conta de origem</string>
     <string name="tx_account_missing_error">Escolha a conta</string>

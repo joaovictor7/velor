@@ -87,8 +87,6 @@ internal class QuickEntryText(
             current.copy(
                 form = merge.form,
                 picker = null,
-                keypadVisible = false,
-                counterTargeted = false,
                 amountError = false,
                 categoryError = false,
                 accountError = false,

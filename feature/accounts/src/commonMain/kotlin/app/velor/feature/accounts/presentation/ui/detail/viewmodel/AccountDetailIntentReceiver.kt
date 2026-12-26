@@ -1,7 +1,7 @@
 package app.velor.feature.accounts.presentation.ui.detail.viewmodel
 
 import kotlinx.datetime.YearMonth
-import app.velor.core.domain.finance.model.AmountKey
+import app.velor.core.domain.finance.model.AmountInput
 import app.velor.core.domain.finance.usecase.OverduePayment
 import app.velor.core.ui.interfaces.IntentReceiver
 
@@ -11,7 +11,7 @@ internal interface AccountDetailIntentReceiver : IntentReceiver<AccountDetailInt
     fun transfer()
     fun openAdjust()
     fun dismissAdjust()
-    fun pressAdjustKey(key: AmountKey)
+    fun setAdjustAmount(amount: AmountInput)
     fun openEntry(id: String)
     fun previousMonth()
     fun nextMonth()

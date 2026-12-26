@@ -124,13 +124,11 @@ internal data class TransactionEditUiState(
     val picker: EntryPicker? = null,
     val optionsOpen: Boolean = false,
     val datePickerVisible: Boolean = false,
-    val keypadVisible: Boolean = true,
     val amountError: Boolean = false,
     val categoryError: Boolean = false,
     val accountError: Boolean = false,
     val counterError: Boolean = false,
     val counterAmountError: Boolean = false,
-    val counterTargeted: Boolean = false,
     val currencyNotice: String? = null,
     val currencyNoticeFrom: String? = null,
     val saveIssue: SaveIssue? = null,
@@ -182,8 +180,6 @@ internal data class TransactionEditUiState(
         get() = form.type == TransactionType.TRANSFER && account(form.accountId) != null &&
             account(form.counterAccountId) != null && currency != counterCurrency
 
-    val counterAmountActive get() = counterTargeted && crossCurrency
-
     val showsCurrencyInPicker get() = selectableAccounts.map { it.currency }.distinct().size > 1
 
     private val transferWithEmptySide
@@ -195,7 +191,6 @@ internal data class TransactionEditUiState(
     } else {
         copy(
             form = if (form.counterAmount == AmountInput()) form else form.copy(counterAmount = AmountInput()),
-            counterTargeted = false,
             counterAmountError = false,
         )
     }
@@ -208,7 +203,6 @@ internal data class TransactionEditUiState(
                 form = swapped.copy(amount = form.counterAmount, counterAmount = form.amount),
                 currencyNotice = null,
                 currencyNoticeFrom = null,
-                counterTargeted = false,
                 amountError = false,
                 counterAmountError = false,
             )

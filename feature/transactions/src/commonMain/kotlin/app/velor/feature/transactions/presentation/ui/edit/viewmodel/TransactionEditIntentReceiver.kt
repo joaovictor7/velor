@@ -1,6 +1,6 @@
 package app.velor.feature.transactions.presentation.ui.edit.viewmodel
 
-import app.velor.core.domain.finance.model.AmountKey
+import app.velor.core.domain.finance.model.AmountInput
 import app.velor.core.domain.finance.model.TransactionType
 import app.velor.core.ui.interfaces.IntentReceiver
 import app.velor.feature.transactions.domain.quickentry.RepeatableEntry
@@ -8,7 +8,8 @@ import kotlinx.datetime.LocalDate
 
 internal interface TransactionEditIntentReceiver : IntentReceiver<TransactionEditIntentReceiver> {
     fun setType(type: TransactionType)
-    fun pressAmountKey(key: AmountKey)
+    fun setAmount(amount: AmountInput)
+    fun setCounterAmount(amount: AmountInput)
     fun setDescription(value: String)
     fun setDate(date: LocalDate)
     fun stepDate(forward: Boolean)
@@ -27,9 +28,7 @@ internal interface TransactionEditIntentReceiver : IntentReceiver<TransactionEdi
     fun selectCategory(id: String, fromTile: Boolean = false)
     fun selectAccount(id: String)
     fun swapAccounts()
-    fun setCounterAmountTargeted(targeted: Boolean)
     fun setDatePickerVisible(visible: Boolean)
-    fun setKeypadVisible(visible: Boolean)
     fun createCategory()
     fun createAccount()
     fun applyQuickEntry()

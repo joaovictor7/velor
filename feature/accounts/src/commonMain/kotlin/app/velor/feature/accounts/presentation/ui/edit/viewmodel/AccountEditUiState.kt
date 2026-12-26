@@ -32,7 +32,6 @@ internal data class AccountEditUiState(
     val institutionResults: List<Institution> = emptyList(),
     val institutionResultsTruncated: Boolean = false,
     val institutionPickerVisible: Boolean = false,
-    val balanceSheetVisible: Boolean = false,
     val currencySheetVisible: Boolean = false,
     val closingSheetVisible: Boolean = false,
     val currencyLocked: Boolean = false,
