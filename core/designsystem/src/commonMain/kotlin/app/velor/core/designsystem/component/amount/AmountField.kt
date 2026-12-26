@@ -45,6 +45,7 @@ fun AmountField(
     label: String,
     amount: AmountInput,
     currencyCode: String = DEFAULT_CURRENCY_CODE,
+    enabled: Boolean = true,
     imeAction: ImeAction = ImeAction.Done,
     onAmountChange: (AmountInput) -> Unit,
 ) {
@@ -60,9 +61,10 @@ fun AmountField(
         textStyle = VelorTheme.typography.amountMedium.copy(
             color = if (amount.magnitudeCents == 0L && !masked) colors.muted else colors.ink,
         ),
+        enabled = enabled,
         imeAction = imeAction,
         onAmountChange = onAmountChange,
-    ) { innerTextField ->
+    ) { innerTextField, _ ->
         Row(
             modifier = Modifier
                 .fillMaxWidth()

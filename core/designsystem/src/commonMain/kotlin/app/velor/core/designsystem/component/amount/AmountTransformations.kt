@@ -5,7 +5,7 @@ import androidx.compose.foundation.text.input.OutputTransformation
 import androidx.compose.foundation.text.input.TextFieldBuffer
 import androidx.compose.foundation.text.input.insert
 
-private const val TYPED_MINUS = '-'
+internal const val TYPED_MINUS = '-'
 internal const val SHOWN_MINUS = '\u2212'
 private const val MAX_DIGITS = 11
 private const val MIN_DIGITS = 3
@@ -33,17 +33,18 @@ internal data class AmountInputTransformation(private val signed: Boolean) : Inp
 
 /**
  * Draws the digits as money: "2550" with the [prefix] "R$ " is "R$ 25,50". Only inserts around the digits, so the
- * cursor stays where the person left it. While there is no digit it draws [emptyText].
+ * cursor stays where the person left it. While there is no digit it draws [emptyText]. Both are read when drawing, so
+ * one instance serves the whole life of the field; a new one would restart the keyboard session.
  */
-internal data class AmountOutputTransformation(
-    private val prefix: String,
-    private val emptyText: String,
+internal class AmountOutputTransformation(
+    private val prefix: () -> String,
+    private val emptyText: () -> String,
 ) : OutputTransformation {
     override fun TextFieldBuffer.transformOutput() {
         val negative = length > 0 && charAt(0) == TYPED_MINUS
         val start = if (negative) 1 else 0
         if (length == start) {
-            replace(0, length, emptyText)
+            replace(0, length, emptyText())
             return
         }
         insert(start, "0".repeat((MIN_DIGITS - (length - start)).coerceAtLeast(0)))
@@ -53,7 +54,7 @@ internal data class AmountOutputTransformation(
             insert(separator, ".")
             separator -= GROUP_SIZE
         }
-        insert(start, prefix)
+        insert(start, prefix())
         if (negative) replace(0, 1, SHOWN_MINUS.toString())
     }
 }

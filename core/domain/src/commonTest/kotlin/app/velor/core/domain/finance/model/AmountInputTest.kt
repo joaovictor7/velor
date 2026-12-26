@@ -26,13 +26,6 @@ class AmountInputTest {
     }
 
     @Test
-    fun `GIVEN a prefilled value WHEN the field stays empty THEN the value stays`() {
-        val prefilled = AmountInput.prefilled(5_000L)
-
-        assertEquals(prefilled, prefilled.typed(""))
-    }
-
-    @Test
     fun `GIVEN a prefilled value WHEN typing zero THEN it becomes a typed zero`() {
         assertEquals(AmountInput(), AmountInput.prefilled(5_000L).typed("0"))
     }
@@ -59,22 +52,29 @@ class AmountInputTest {
     }
 
     @Test
-    fun `GIVEN a prefilled balance WHEN toggling the sign THEN it flips and stays prefilled`() {
-        val flipped = AmountInput.prefilled(5_000L).toggleSign()
+    fun `GIVEN a prefilled balance WHEN typing only the minus THEN the sign flips, stays prefilled and flips back`() {
+        listOf(5_000L, -5_000L).forEach { cents ->
+            val flipped = AmountInput.prefilled(cents).typed("-")
+            val restored = flipped.typed("")
 
-        assertTrue(flipped.prefilled)
-        assertEquals(-5_000L, flipped.cents)
+            assertTrue(flipped.prefilled)
+            assertEquals(-cents, flipped.cents)
+            assertTrue(restored.prefilled)
+            assertEquals(cents, restored.cents)
+        }
     }
 
     @Test
     fun `GIVEN a prefilled balance WHEN choosing the sign and typing THEN the chosen sign stays`() {
-        val negative = AmountInput.prefilled(10_000L).toggleSign().typed("5").typed("-50")
-        val positive = AmountInput.prefilled(-10_000L).toggleSign().typed("5")
-        val restored = AmountInput.prefilled(10_000L).toggleSign().toggleSign().typed("1")
+        val negative = AmountInput.prefilled(10_000L).typed("-")
+        val positive = AmountInput.prefilled(-10_000L).typed("-")
+        val restored = AmountInput.prefilled(10_000L).typed("-").typed("")
 
-        assertEquals(-50L, negative.cents)
-        assertEquals(5L, positive.cents)
-        assertEquals(1L, restored.cents)
+        assertEquals("-", negative.typedText)
+        assertEquals(-50L, negative.typed("-5").typed("-50").cents)
+        assertEquals("", positive.typedText)
+        assertEquals(5L, positive.typed("-5").cents)
+        assertEquals(1L, restored.typed("1").cents)
     }
 
     @Test

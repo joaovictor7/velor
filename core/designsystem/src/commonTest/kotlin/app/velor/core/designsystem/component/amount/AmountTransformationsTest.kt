@@ -20,7 +20,7 @@ class AmountTransformationsTest {
 
     private fun shown(text: String, prefix: String = PREFIX): String {
         val state = TextFieldState(text)
-        state.edit { with(AmountOutputTransformation(prefix, EMPTY)) { transformOutput() } }
+        state.edit { with(AmountOutputTransformation({ prefix }, { EMPTY })) { transformOutput() } }
         return state.text.toString()
     }
 

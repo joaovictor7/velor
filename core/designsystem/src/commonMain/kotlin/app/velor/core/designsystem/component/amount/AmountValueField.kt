@@ -84,7 +84,7 @@ fun AmountValueField(
             enabled = enabled,
             imeAction = imeAction,
             onAmountChange = onAmountChange,
-        ) { innerTextField ->
+        ) { innerTextField, toggleSign ->
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -95,7 +95,7 @@ fun AmountValueField(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Box(modifier = Modifier.weight(1f)) { innerTextField() }
-                if (signed) SignButton(enabled = enabled, onClick = { onAmountChange(amount.toggleSign()) })
+                if (signed) SignButton(enabled = enabled, onClick = toggleSign)
             }
         }
         if (error != null && showError) FieldError(text = error)

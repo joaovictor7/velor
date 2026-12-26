@@ -18,26 +18,27 @@ data class AmountInput(
 ) {
     val cents get() = signedAmount(magnitudeCents, negative)
 
-    /** The text the field holds: an optional "-" and the digits, and nothing while the value is [prefilled]. */
+    /** The text the field holds: an optional "-" and the digits. A [prefilled] value has no digits in it. */
     val typedText: String
-        get() = if (prefilled) {
-            ""
-        } else {
-            (if (negative) MINUS.toString() else "") + (if (magnitudeCents == 0L) "" else magnitudeCents.toString())
+        get() {
+            val minus = if (negative && (!prefilled || signChosen)) MINUS.toString() else ""
+            return minus + if (prefilled || magnitudeCents == 0L) "" else magnitudeCents.toString()
         }
 
     override fun toString() = "AmountInput"
 
-    /** This state after the field text became [text]; a value above the limit is ignored. */
+    /**
+     * This state after the field text changed to [text]; a value above the limit is ignored. On a [prefilled] value a
+     * change without digits can only be the "-" coming or going, so it flips the sign.
+     */
     fun typed(text: String): AmountInput {
-        if (prefilled && text.isEmpty()) return this
-        val typedCents = text.filter { it in '0'..'9' }.ifEmpty { "0" }.toLongOrNull()
+        val digits = text.filter { it in '0'..'9' }
+        if (prefilled && digits.isEmpty()) return copy(negative = !negative, signChosen = true)
+        val typedCents = digits.ifEmpty { "0" }.toLongOrNull()
         if (typedCents == null || typedCents > FinanceLimits.MAX_AMOUNT_CENTS) return this
-        val keepsSign = prefilled && signChosen && negative
-        return AmountInput(magnitudeCents = typedCents, negative = text.startsWith(MINUS) || keepsSign)
+        val typedNegative = if (prefilled && signChosen) negative else text.startsWith(MINUS)
+        return AmountInput(magnitudeCents = typedCents, negative = typedNegative)
     }
-
-    fun toggleSign(): AmountInput = copy(negative = !negative, signChosen = prefilled)
 
     companion object {
         fun prefilled(cents: Long) = AmountInput(magnitudeCents = abs(cents), negative = cents < 0, prefilled = true)

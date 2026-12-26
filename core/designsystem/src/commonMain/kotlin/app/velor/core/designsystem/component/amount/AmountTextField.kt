@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.text.input.KeyboardActionHandler
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
@@ -33,7 +34,9 @@ fun AmountTextField(
     amount: AmountInput,
     flow: FlowType? = null,
     currencyCode: String = DEFAULT_CURRENCY_CODE,
+    enabled: Boolean = true,
     imeAction: ImeAction = ImeAction.Next,
+    onKeyboardAction: KeyboardActionHandler? = null,
     onAmountChange: (AmountInput) -> Unit,
 ) {
     BasicAmountField(
@@ -44,9 +47,11 @@ fun AmountTextField(
         textStyle = VelorTheme.typography.amountLarge.copy(color = flow?.color() ?: VelorTheme.colors.ink),
         leadingSign = flow?.sign().orEmpty(),
         signed = flow == null,
+        enabled = enabled,
         imeAction = imeAction,
+        onKeyboardAction = onKeyboardAction,
         onAmountChange = onAmountChange,
-    ) { innerTextField ->
+    ) { innerTextField, _ ->
         Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { innerTextField() }
     }
 }
