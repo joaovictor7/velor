@@ -278,10 +278,10 @@ private fun Sending(step: ImportStep.Sending) {
     Working(pluralStringResource(Res.plurals.import_sending, step.remaining, step.remaining))
     val problem = when (step.phase) {
         SyncPhase.Offline -> Res.string.import_sending_offline
-        SyncPhase.Failed -> if (step.failure == SyncFailure.RateLimited) {
-            Res.string.import_sending_rate_limited
-        } else {
-            Res.string.import_sending_failed
+        SyncPhase.Failed -> when (step.failure) {
+            SyncFailure.RateLimited -> Res.string.import_sending_rate_limited
+            SyncFailure.Network -> Res.string.import_sending_offline
+            else -> Res.string.import_sending_failed
         }
         SyncPhase.EmailNotVerified -> Res.string.import_sending_email
         SyncPhase.UpdateRequired -> Res.string.import_sending_update

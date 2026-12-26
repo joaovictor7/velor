@@ -6,7 +6,7 @@ import kotlin.time.Instant
 
 enum class SyncPhase { Synced, Pending, Running, Offline, Failed, EmailNotVerified, UpdateRequired }
 
-enum class SyncFailure { Server, RateLimited, Session, InvalidItems }
+enum class SyncFailure { Server, RateLimited, Session, InvalidItems, Network }
 
 data class SyncStatus(
     val phase: SyncPhase,

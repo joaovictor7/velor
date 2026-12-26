@@ -66,7 +66,9 @@ internal fun syncRowSubtitle(status: SyncStatusUi): String = when (status.phase)
     } else {
         stringResource(Res.string.sync_row_offline)
     }
-    SyncPhase.Failed -> stringResource(Res.string.sync_row_error)
+    SyncPhase.Failed -> stringResource(
+        if (status.failure == SyncFailure.Network) Res.string.sync_row_offline else Res.string.sync_row_error,
+    )
     SyncPhase.EmailNotVerified -> stringResource(Res.string.sync_row_email)
     SyncPhase.UpdateRequired -> stringResource(Res.string.sync_row_update)
 }
@@ -78,7 +80,11 @@ internal fun syncTitle(status: SyncStatusUi): String = stringResource(
         SyncPhase.Pending -> Res.string.sync_pending_title
         SyncPhase.Running -> Res.string.sync_running_title
         SyncPhase.Offline -> Res.string.sync_offline_title
-        SyncPhase.Failed -> Res.string.sync_error_title
+        SyncPhase.Failed -> if (status.failure == SyncFailure.Network) {
+            Res.string.sync_offline_title
+        } else {
+            Res.string.sync_error_title
+        }
         SyncPhase.EmailNotVerified -> Res.string.sync_email_title
         SyncPhase.UpdateRequired -> Res.string.sync_update_title
     },
@@ -102,6 +108,7 @@ internal fun syncText(status: SyncStatusUi, dataOnDevice: Boolean): String = whe
             SyncFailure.Session -> Res.string.sync_error_session
             SyncFailure.InvalidItems ->
                 if (dataOnDevice) Res.string.sync_error_invalid_items else Res.string.sync_error_invalid_items_web
+            SyncFailure.Network -> Res.string.sync_offline_text_web
             SyncFailure.Server, null -> Res.string.sync_error_server
         },
     )

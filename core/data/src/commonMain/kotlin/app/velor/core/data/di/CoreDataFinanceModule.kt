@@ -124,6 +124,7 @@ internal val coreDataFinanceModule = module {
             sync = get(),
             clock = get(),
             connectivity = get<NetworkProvider>().observeConnection(),
+            keepsDataOnDevice = get<FinanceStorage>().keepsDataOnDevice,
         )
     }
     single { ObserveUnsentCategoriesUseCase(store = get(), refusedIds = get<SyncNowUseCase>().refusedIds) }

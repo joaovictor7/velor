@@ -21,7 +21,8 @@ import kotlin.time.Duration.Companion.minutes
  * The synchronization as the screens read it. Emits only while the storage of the signed-in user is ready, and again
  * every [recheck] so a pending change that grows old turns the attention dot on without any other event.
  * [connectivity] is the live internet state: without it the phase is [SyncPhase.Offline], and with it back the phase
- * leaves Offline by itself, even if the last run failed for lack of network.
+ * leaves Offline by itself, even if the last run failed for lack of network. Without [keepsDataOnDevice], that
+ * failure stays as [SyncFailure.Network] until a run succeeds, since the data may never have been received.
  */
 class ObserveSyncStatusUseCase(
     private val auth: AuthRepository,
@@ -29,6 +30,7 @@ class ObserveSyncStatusUseCase(
     private val sync: SyncNowUseCase,
     private val clock: FinanceClock,
     private val connectivity: Flow<Boolean>,
+    private val keepsDataOnDevice: Boolean = true,
     private val recheck: Duration = 15.minutes,
 ) {
     fun observe(): Flow<SyncStatus> = combine(
@@ -63,12 +65,15 @@ class ObserveSyncStatusUseCase(
         running -> SyncPhase.Running
         !online -> SyncPhase.Offline
         state.lastErrorCode == SyncNowUseCase.CODE_UPDATE_REQUIRED -> SyncPhase.UpdateRequired
-        state.lastErrorCode != null && state.lastErrorCode != SyncNowUseCase.CODE_NETWORK -> SyncPhase.Failed
+        state.lastErrorCode != null && !isWaitingForNetwork(state.lastErrorCode) -> SyncPhase.Failed
         sendable > 0 -> SyncPhase.Pending
         else -> SyncPhase.Synced
     }
 
+    private fun isWaitingForNetwork(code: String?) = keepsDataOnDevice && code == SyncNowUseCase.CODE_NETWORK
+
     private fun failure(code: String?) = when (code) {
+        SyncNowUseCase.CODE_NETWORK -> SyncFailure.Network
         SyncNowUseCase.CODE_RATE_LIMITED -> SyncFailure.RateLimited
         SyncNowUseCase.CODE_SESSION -> SyncFailure.Session
         SyncNowUseCase.CODE_INVALID_ITEMS -> SyncFailure.InvalidItems
