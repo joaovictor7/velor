@@ -10,7 +10,9 @@ import app.velor.core.designsystem.window.WindowWidthClass
 /**
  * Shows a [BottomSheet] on Compact windows and a [SideSheet] on Medium and Expanded ones. With [dismissEnabled] false
  * the gesture, the scrim, Esc and Back do not close it. [leading] and [subtitle] make the title of an item, such as an
- * entry with its category. The app's toast shows over the bottom of the content.
+ * entry with its category. The app's toast shows over the bottom of the content. The body scrolls as a whole; for a
+ * long list, set [scrollable] to false and give the list `Modifier.weight(1f, fill = false)`: it takes the height that
+ * is left and scrolls by itself, with what comes before it, such as a search field, always in sight.
  */
 @Composable
 fun AdaptiveSheet(
@@ -21,6 +23,7 @@ fun AdaptiveSheet(
     onDismiss: () -> Unit,
     actions: (@Composable RowScope.() -> Unit)? = null,
     dismissEnabled: Boolean = true,
+    scrollable: Boolean = true,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     if (LocalWindowWidthClass.current == WindowWidthClass.Compact) {
@@ -32,6 +35,7 @@ fun AdaptiveSheet(
             leading = leading,
             actions = actions,
             dismissEnabled = dismissEnabled,
+            scrollable = scrollable,
             content = content,
         )
     } else {
@@ -43,6 +47,7 @@ fun AdaptiveSheet(
             onDismiss = onDismiss,
             actions = actions,
             dismissEnabled = dismissEnabled,
+            scrollable = scrollable,
             content = content,
         )
     }

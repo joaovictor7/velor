@@ -2,6 +2,7 @@ package app.velor.core.designsystem.component.list
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
@@ -21,6 +22,7 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import app.velor.core.designsystem.component.badge.AttentionDotBox
 import app.velor.core.designsystem.component.divider.Divider
 import app.velor.core.designsystem.component.icontile.IconTile
+import app.velor.core.designsystem.component.sigla.Sigla
 import app.velor.core.designsystem.component.switches.Switch
 import app.velor.core.designsystem.component.text.Text
 import app.velor.core.designsystem.component.text.enums.TextVariant
@@ -36,6 +38,10 @@ private val rowMinHeight = VelorTheme.sizing.controlLg
 private val rowVerticalPadding = VelorTheme.spacing.sm
 private const val DISABLED_ALPHA = 0.4f
 
+/**
+ * Row of a list; with [onClick] all of it is the button. [leading] takes the place of [icon] for a mark of its own
+ * size, such as a bank logo; it is decorative, so screen readers only hear the texts.
+ */
 @Composable
 fun ListRow(
     modifier: Modifier = Modifier,
@@ -46,6 +52,7 @@ fun ListRow(
     icon: DrawableResource? = null,
     subtitleColor: Color = Color.Unspecified,
     attention: Boolean = false,
+    leading: (@Composable () -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
 ) {
     Column(modifier = modifier.fillMaxWidth()) {
@@ -65,7 +72,9 @@ fun ListRow(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.sm),
         ) {
-            if (icon != null) {
+            if (leading != null) {
+                Box(modifier = Modifier.clearAndSetSemantics { }) { leading() }
+            } else if (icon != null) {
                 AttentionDotBox(visible = attention) { IconTile(icon = icon) }
             }
             RowText(
@@ -164,6 +173,7 @@ private fun Preview() {
                     }
                 },
             )
+            ListRow(title = "Inter", subtitle = "077", leading = { Sigla(text = "IN") }, onClick = { })
             SwitchRow(
                 title = "Modo privacidade",
                 subtitle = "Esconde os valores em todas as telas.",
