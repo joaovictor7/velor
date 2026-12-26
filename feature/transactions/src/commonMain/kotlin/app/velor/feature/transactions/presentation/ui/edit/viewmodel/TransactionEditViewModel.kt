@@ -117,7 +117,7 @@ internal class TransactionEditViewModel(
     override val uiEvent = _uiEvent.asSharedFlow()
 
     private val drafts = EntryDraftStore(savedState)
-    private val formId = key.transactionId ?: key.entryId ?: drafts.read()?.formId ?: ids.newId()
+    private val formId = key.transactionId ?: key.entryId ?: ids.newId()
     private val convertedSeriesId by lazy { key.entryId ?: ids.newId() }
     private var allAccounts: List<FinancialAccount> = emptyList()
     private var categoryUses: Map<String, Int> = emptyMap()
@@ -634,7 +634,6 @@ internal class TransactionEditViewModel(
     }
 
     private fun TransactionEditUiState.toDraft() = EntryDraft(
-        formId = formId,
         form = form,
         initialForm = initialForm,
         statementChoice = statementChoice,

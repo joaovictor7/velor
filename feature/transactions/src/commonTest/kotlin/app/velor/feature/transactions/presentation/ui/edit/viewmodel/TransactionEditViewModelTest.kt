@@ -2965,15 +2965,15 @@ class TransactionEditViewModelTest : BaseTest() {
         assertTrue(vm.uiState.value.form.autoSettle)
     }
 
-
     @Test
     fun `GIVEN a new entry typed WHEN the screen is recreated THEN it comes back and saves a single entry`() = runTest {
         val savedState = SavedStateHandle()
-        val typed = viewModel(savedState = savedState)
+        val key = TransactionEditNavKey(entryId = "fresh")
+        val typed = viewModel(key, savedState = savedState)
         typed.type("1234")
         typed.setDescription("Padaria")
 
-        val restored = viewModel(savedState = savedState)
+        val restored = viewModel(key, savedState = savedState)
 
         assertEquals(1_234L, restored.uiState.value.form.amount.magnitudeCents)
         assertEquals("Padaria", restored.uiState.value.form.description)

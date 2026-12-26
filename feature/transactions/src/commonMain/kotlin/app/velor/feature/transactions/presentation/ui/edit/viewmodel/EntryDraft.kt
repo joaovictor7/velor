@@ -12,7 +12,6 @@ private const val DRAFT_KEY = "entry_draft"
 
 @Serializable
 internal data class EntryDraft(
-    val formId: String,
     val form: EntryForm,
     val initialForm: EntryForm,
     val statementChoice: Boolean? = null,
