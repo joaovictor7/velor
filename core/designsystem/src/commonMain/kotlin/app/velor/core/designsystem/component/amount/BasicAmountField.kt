@@ -12,6 +12,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -38,7 +39,7 @@ import org.jetbrains.compose.resources.stringResource
  * [AmountInput.prefilled] value is shown but is not text, so the first digit replaces it, and it is masked while
  * values are hidden, showing only a sign the person chose. [leadingSign] is drawn before the symbol; [showCurrency]
  * false drops the symbol. The sign of [amount] only counts when [signed]; the sign button edits the text like the "-"
- * of a keyboard does.
+ * of a keyboard does. The cursor shows from the first digit on: before it, it would stand on the left of the amount.
  */
 @Composable
 internal fun BasicAmountField(
@@ -70,6 +71,7 @@ internal fun BasicAmountField(
         },
     )
     val outputTransformation = remember { AmountOutputTransformation({ prefix }, { emptyText }) }
+    val typedDigits = value.typedText.any { it in '0'..'9' }
     val hidden = stringResource(Res.string.money_hidden)
     val spoken = if (masked) stringResource(Res.string.field_value_description, label, hidden) else label
     BasicTextField(
@@ -84,7 +86,7 @@ internal fun BasicAmountField(
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = imeAction),
         onKeyboardAction = rememberKeyboardAction(onKeyboardAction, imeAction),
         lineLimits = TextFieldLineLimits.SingleLine,
-        cursorBrush = SolidColor(VelorTheme.colors.accent),
+        cursorBrush = SolidColor(if (typedDigits) VelorTheme.colors.accent else Color.Unspecified),
         outputTransformation = outputTransformation,
         decorator = { innerTextField -> decoration(innerTextField) { state.toggleSign() } },
     )

@@ -91,7 +91,7 @@ fun CategoryTile(
 
 /**
  * Horizontal strip of [CategoryTile]s that scrolls sideways. [onSeeAll], when set, adds a tile that opens the full
- * list; it is a button, not an option, so its block is outlined, and it stays at the end while the strip scrolls.
+ * list; it is a button, not an option, so its block is outlined, and it scrolls with the strip as its last item.
  */
 @Composable
 fun CategoryTileRow(
@@ -103,13 +103,8 @@ fun CategoryTileRow(
     seeAllLabel: String = stringResource(Res.string.category_tile_all),
 ) {
     val colors = VelorTheme.colors
-    Row(modifier = modifier.fillMaxWidth()) {
-        Row(
-            modifier = Modifier
-                .weight(1f)
-                .horizontalScroll(rememberScrollState())
-                .selectableGroup(),
-        ) {
+    Row(modifier = modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
+        Row(modifier = Modifier.selectableGroup()) {
             items.forEachIndexed { index, item ->
                 CategoryTile(
                     icon = item.icon.drawable(),
