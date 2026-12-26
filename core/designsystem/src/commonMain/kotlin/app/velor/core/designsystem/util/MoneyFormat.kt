@@ -1,6 +1,5 @@
 package app.velor.core.designsystem.util
 
-import app.velor.core.domain.finance.model.AmountInput
 import app.velor.core.domain.finance.model.SupportedCurrencies
 
 private const val NO_BREAK_SPACE = "\u00A0"
@@ -28,16 +27,17 @@ fun formatMoney(cents: Long, currencyCode: String = DEFAULT_CURRENCY_CODE, showP
         cents > 0 && showPlus -> "+"
         else -> ""
     }
-    val absolute = if (cents < 0) -cents else cents
-    val units = (absolute / CENTS_PER_UNIT).toString().reversed().chunked(GROUP_SIZE).joinToString(".").reversed()
-    val fraction = (absolute % CENTS_PER_UNIT).toString().padStart(2, '0')
-    return "$sign${currencySymbol(currencyCode)}$NO_BREAK_SPACE$units,$fraction"
+    return "$sign${currencyPrefix(currencyCode)}${formatMagnitude(if (cents < 0) -cents else cents)}"
+}
+
+internal fun currencyPrefix(currencyCode: String): String = "${currencySymbol(currencyCode)}$NO_BREAK_SPACE"
+
+internal fun formatMagnitude(magnitudeCents: Long): String {
+    val units = (magnitudeCents / CENTS_PER_UNIT).toString()
+        .reversed().chunked(GROUP_SIZE).joinToString(".").reversed()
+    val fraction = (magnitudeCents % CENTS_PER_UNIT).toString().padStart(2, '0')
+    return "$units,$fraction"
 }
 
 /** [formatMoney] in Brazilian reais. */
 fun formatBrl(cents: Long, showPlus: Boolean = false): String = formatMoney(cents, DEFAULT_CURRENCY_CODE, showPlus)
-
-fun formatAmountInput(amount: AmountInput, currencyCode: String = DEFAULT_CURRENCY_CODE): String {
-    if (amount.negative && amount.magnitudeCents == 0L) return "$MINUS_SIGN${formatMoney(0L, currencyCode)}"
-    return formatMoney(amount.cents, currencyCode)
-}

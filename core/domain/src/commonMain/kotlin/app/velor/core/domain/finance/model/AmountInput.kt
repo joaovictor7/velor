@@ -2,23 +2,13 @@ package app.velor.core.domain.finance.model
 
 import kotlin.math.abs
 
-sealed interface AmountKey {
-    data class Digits(val digits: String) : AmountKey {
-        override fun toString() = "Digits"
-    }
-
-    data object Backspace : AmountKey
-
-    data object Clear : AmountKey
-
-    data object ToggleSign : AmountKey
-}
+private const val MINUS = '-'
 
 /**
- * Money typed key by key: digits fill the cents from the right. [prefilled] marks a value that was not typed by the
- * person (the current balance, for instance): the first digit replaces it instead of extending it, and screens hide
- * it while the values are hidden. Choosing the sign on a [prefilled] value ([signChosen]) keeps it for the first digit;
- * otherwise the first digit starts a positive value.
+ * Money typed in a text field: digits fill the cents from the right. [prefilled] marks a value that was not typed by
+ * the person (the current balance, for instance): the first digit replaces it instead of extending it, and screens
+ * hide it while the values are hidden. Choosing the sign on a [prefilled] value ([signChosen]) keeps it for the first
+ * digit; otherwise the first digit starts a positive value.
  */
 data class AmountInput(
     val magnitudeCents: Long = 0L,
@@ -28,30 +18,28 @@ data class AmountInput(
 ) {
     val cents get() = signedAmount(magnitudeCents, negative)
 
+    /** The text the field holds: an optional "-" and the digits, and nothing while the value is [prefilled]. */
+    val typedText: String
+        get() = if (prefilled) {
+            ""
+        } else {
+            (if (negative) MINUS.toString() else "") + (if (magnitudeCents == 0L) "" else magnitudeCents.toString())
+        }
+
     override fun toString() = "AmountInput"
 
-    /** Applies one key on top of this state; an overflowing digit and the sign key without [signAllowed] do nothing. */
-    fun press(key: AmountKey, signAllowed: Boolean = true): AmountInput = when (key) {
-        is AmountKey.Digits -> appendDigits(key.digits)
-        AmountKey.Backspace -> if (prefilled) AmountInput() else copy(magnitudeCents = magnitudeCents / DECIMAL_BASE)
-        AmountKey.Clear -> AmountInput()
-        AmountKey.ToggleSign -> if (signAllowed) copy(negative = !negative, signChosen = prefilled) else this
+    /** This state after the field text became [text]; a value above the limit is ignored. */
+    fun typed(text: String): AmountInput {
+        if (prefilled && text.isEmpty()) return this
+        val typedCents = text.filter { it in '0'..'9' }.ifEmpty { "0" }.toLongOrNull()
+        if (typedCents == null || typedCents > FinanceLimits.MAX_AMOUNT_CENTS) return this
+        val keepsSign = prefilled && signChosen && negative
+        return AmountInput(magnitudeCents = typedCents, negative = text.startsWith(MINUS) || keepsSign)
     }
 
-    private fun appendDigits(digits: String): AmountInput {
-        var result = if (prefilled) 0L else magnitudeCents
-        digits.forEach { digit ->
-            if (!digit.isDigit()) return this
-            val value = digit.digitToInt()
-            if (result > (FinanceLimits.MAX_AMOUNT_CENTS - value) / DECIMAL_BASE) return this
-            result = result * DECIMAL_BASE + value
-        }
-        return AmountInput(magnitudeCents = result, negative = negative && (!prefilled || signChosen))
-    }
+    fun toggleSign(): AmountInput = copy(negative = !negative, signChosen = prefilled)
 
     companion object {
-        private const val DECIMAL_BASE = 10L
-
         fun prefilled(cents: Long) = AmountInput(magnitudeCents = abs(cents), negative = cents < 0, prefilled = true)
 
         fun of(cents: Long) = AmountInput(magnitudeCents = abs(cents), negative = cents < 0)

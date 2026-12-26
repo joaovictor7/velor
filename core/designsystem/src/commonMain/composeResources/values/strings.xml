@@ -15,7 +15,6 @@
     <string name="hero_expense">Out</string>
     <string name="parse_understood">Understood</string>
     <string name="parse_apply">Apply</string>
-    <string name="keypad_backspace">Delete</string>
     <string name="bottom_sheet_close">Close</string>
     <string name="step_progress">Step %1$d of %2$d</string>
     <string name="skeleton_loading">Loading</string>
@@ -28,7 +27,6 @@
     <string name="ledger_table_amount">Amount</string>
     <string name="money_hidden">Hidden value</string>
     <string name="toast_action_failed">Could not complete the action. Try again.</string>
-    <string name="keypad_clear">Clear value</string>
     <string name="amount_entry_sign">Toggle sign</string>
     <string name="discard_changes_title">Discard changes?</string>
     <string name="discard_changes_text">What you changed has not been saved.</string>
