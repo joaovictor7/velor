@@ -150,15 +150,20 @@ class StatementClosingUseCasesTest {
     }
 
     @Test
-    fun `GIVEN a kind that does not allow the statement WHEN informing the day THEN it is stored off`() = runTest {
-        accounts.upsert(account("target"))
+    fun `GIVEN an account with a statement WHEN changing its kind THEN it and the installments are kept`() =
+        runTest {
+            accounts.upsert(account("target", settleInstallmentsFrom = LocalDate(2026, 5, 1), statementClosingDay = 10))
+            transactions.upsert(installment("p1"))
 
-        save(draft(day = 10, kind = AccountKind.CASH))
+            save(draft(day = 10, kind = AccountKind.INVESTMENT))
 
-        val stored = accounts.get("target")!!
-        assertNull(stored.statementClosingDay)
-        assertNull(stored.settleInstallmentsFrom)
-    }
+            val stored = accounts.get("target")!!
+            assertEquals(AccountKind.INVESTMENT, stored.kind)
+            assertEquals(10, stored.statementClosingDay)
+            assertEquals(LocalDate(2026, 5, 1), stored.settleInstallmentsFrom)
+            assertEquals(emptyList(), accounts.settledInstallments)
+            assertFalse(transactions.get("p1")!!.settled)
+        }
 
     @Test
     fun `GIVEN a purchase the month before the statement WHEN keeping its own month THEN it stays`() =

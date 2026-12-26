@@ -452,10 +452,6 @@ private fun accountOf(c: Cells): FinancialAccount? {
     val created = c.instant("created_at")
     val updated = c.instant("updated_at")
     if (!c.ok) return null
-    if ((settle != null || closingDay != null) && !kind!!.allowsInstallmentSettlement) {
-        c.fail("settle_installments_from", ImportIssueReason.SettlementNotAllowed)
-        return null
-    }
     if (closingDay != null && settle == null) {
         c.fail("statement_closing_day", ImportIssueReason.InvalidClosingDay)
         return null

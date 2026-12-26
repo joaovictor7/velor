@@ -465,7 +465,6 @@ class AccountEditViewModelTest : BaseTest() {
             viewModel.setName("Corrente")
             viewModel.setSigla("co")
 
-            assertTrue(state.showSettleInstallments)
             assertNull(state.form.statementClosingDay)
             assertFalse(state.statementTurnsOn)
             assertFalse(state.statementTurnsOff)
@@ -546,32 +545,6 @@ class AccountEditViewModelTest : BaseTest() {
     }
 
     @Test
-    fun `GIVEN an account with a statement WHEN the kind refuses one and it is cleared THEN the warning stays`() =
-        runTest {
-            accounts.upsert(
-                testAccount(
-                    "a",
-                    kind = AccountKind.CHECKING,
-                    settleInstallmentsFrom = LocalDate(2026, 3, 1),
-                    statementClosingDay = 25,
-                ),
-            )
-            val viewModel = create("a")
-
-            viewModel.setKind(AccountKind.CASH)
-            assertTrue(state.showSettleInstallments)
-            assertTrue(state.settleWillTurnOff)
-            viewModel.clearStatement()
-
-            assertFalse(state.showSettleInstallments)
-            assertFalse(state.settleWillTurnOff)
-            assertTrue(state.statementTurnsOff)
-            viewModel.save()
-            assertNull(accounts.get("a")!!.settleInstallmentsFrom)
-            assertNull(accounts.get("a")!!.statementClosingDay)
-        }
-
-    @Test
     fun `GIVEN a picked day WHEN the sheet opens and closes THEN the draft is kept and an invalid day is ignored`() =
         runTest {
             val viewModel = create()
@@ -588,46 +561,43 @@ class AccountEditViewModelTest : BaseTest() {
         }
 
     @Test
-    fun `GIVEN a kind that does not allow the statement WHEN opening the sheet THEN it stays closed`() = runTest {
+    fun `GIVEN an investment account WHEN picking a day and saving THEN the statement is stored`() = runTest {
         val viewModel = create()
-        viewModel.setKind(AccountKind.CASH)
+        viewModel.setName("Corretora")
+        viewModel.setSigla("co")
+        viewModel.setKind(AccountKind.INVESTMENT)
 
-        assertFalse(state.showSettleInstallments)
         viewModel.setClosingSheetVisible(true)
+        assertTrue(state.closingSheetVisible)
+        viewModel.selectClosingDay(10)
+        viewModel.save()
 
-        assertFalse(state.closingSheetVisible)
+        val stored = accounts.stored.single()
+        assertEquals(AccountKind.INVESTMENT, stored.kind)
+        assertEquals(10, stored.statementClosingDay)
     }
 
     @Test
-    fun `GIVEN the option on WHEN changing to a kind that does not allow it THEN it stays on with a warning`() =
-        runTest {
-            val viewModel = create()
-            viewModel.selectClosingDay(10)
+    fun `GIVEN an account with a statement WHEN changing the kind and saving THEN it is kept`() = runTest {
+        accounts.upsert(
+            testAccount(
+                "a",
+                kind = AccountKind.CHECKING,
+                settleInstallmentsFrom = LocalDate(2026, 3, 1),
+                statementClosingDay = 25,
+            ),
+        )
+        val viewModel = create("a")
 
-            viewModel.setKind(AccountKind.CASH)
+        viewModel.setKind(AccountKind.CASH)
+        assertFalse(state.statementTurnsOff)
+        viewModel.save()
 
-            assertEquals(10, state.form.statementClosingDay)
-            assertTrue(state.showSettleInstallments)
-            assertTrue(state.settleWillTurnOff)
-
-            viewModel.setKind(AccountKind.CHECKING)
-            assertFalse(state.settleWillTurnOff)
-        }
-
-    @Test
-    fun `GIVEN the option on and a kind that does not allow it WHEN saving THEN the account is saved with it off`() =
-        runTest {
-            accounts.upsert(
-                testAccount("a", kind = AccountKind.CHECKING, settleInstallmentsFrom = LocalDate(2026, 3, 1)),
-            )
-            val viewModel = create("a")
-            viewModel.setKind(AccountKind.CASH)
-
-            viewModel.save()
-
-            assertNull(accounts.get("a")!!.settleInstallmentsFrom)
-            assertEquals(AccountKind.CASH, accounts.get("a")!!.kind)
-        }
+        val stored = accounts.get("a")!!
+        assertEquals(AccountKind.CASH, stored.kind)
+        assertEquals(LocalDate(2026, 3, 1), stored.settleInstallmentsFrom)
+        assertEquals(25, stored.statementClosingDay)
+    }
 
     @Test
     fun `GIVEN a save that succeeded WHEN saving again THEN no second account is created`() = runTest {
@@ -785,16 +755,6 @@ class AccountEditViewModelTest : BaseTest() {
 
             assertFalse(viewModel.uiState.value.loadFailed)
             assertEquals("Conta a", viewModel.uiState.value.form.name)
-        }
-
-    @Test
-    fun `GIVEN a stored account with the option on WHEN its kind forbids it THEN the switch still shows`() =
-        runTest {
-            accounts.upsert(testAccount("a", kind = AccountKind.CASH, settleInstallmentsFrom = LocalDate(2026, 3, 1)))
-
-            create("a")
-
-            assertTrue(state.showSettleInstallments)
         }
 
     @Test

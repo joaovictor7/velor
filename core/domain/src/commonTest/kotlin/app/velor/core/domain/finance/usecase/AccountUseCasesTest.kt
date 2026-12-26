@@ -299,11 +299,13 @@ class AccountUseCasesTest {
     }
 
     @Test
-    fun `GIVEN a kind that does not allow the option WHEN saving it on THEN the account is saved with it off`() =
+    fun `GIVEN an investment account WHEN saving it with a closing day THEN the statement is stored`() =
         runTest {
-            val result = save(draft(statementClosingDay = 31).copy(kind = AccountKind.CASH))
+            val result = save(draft(statementClosingDay = 31).copy(kind = AccountKind.INVESTMENT))
 
-            assertNull(assertIs<FinanceResult.Success<FinancialAccount>>(result).value.settleInstallmentsFrom)
+            val saved = assertIs<FinanceResult.Success<FinancialAccount>>(result).value
+            assertEquals(31, saved.statementClosingDay)
+            assertEquals(LocalDate(2026, 6, 1), saved.settleInstallmentsFrom)
         }
 
     @Test

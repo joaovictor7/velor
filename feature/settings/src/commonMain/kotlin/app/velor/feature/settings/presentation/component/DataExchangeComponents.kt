@@ -60,7 +60,6 @@ import app.velor.feature.settings.resources.issue_not_read_back
 import app.velor.feature.settings.resources.issue_not_utf8
 import app.velor.feature.settings.resources.issue_out_of_range
 import app.velor.feature.settings.resources.issue_series_link
-import app.velor.feature.settings.resources.issue_settlement
 import app.velor.feature.settings.resources.issue_storage_changed
 import app.velor.feature.settings.resources.issue_subject
 import app.velor.feature.settings.resources.issue_system_category
@@ -200,7 +199,6 @@ internal fun ImportIssueReason.message(): StringResource = when (this) {
     ImportIssueReason.DuplicateInstallment, ImportIssueReason.DuplicateOccurrenceMonth ->
         Res.string.issue_duplicate_slot
     ImportIssueReason.SameTimestampDifferentContent -> Res.string.issue_conflict
-    ImportIssueReason.SettlementNotAllowed -> Res.string.issue_settlement
     ImportIssueReason.InvalidClosingDay -> Res.string.issue_closing_day
     ImportIssueReason.UnsupportedCurrency -> Res.string.issue_unsupported_currency
     ImportIssueReason.CurrencyLocked -> Res.string.issue_currency_locked

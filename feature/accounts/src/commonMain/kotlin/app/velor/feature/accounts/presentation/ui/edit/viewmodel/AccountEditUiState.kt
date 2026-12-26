@@ -71,13 +71,8 @@ internal data class AccountEditUiState(
 
     val offersTypedName get() = institutionResults.isEmpty() && typedInstitutionName.isNotEmpty()
 
-    val showSettleInstallments get() = form.kind.allowsInstallmentSettlement || form.statementClosingDay != null
-
-    val settleWillTurnOff get() = form.statementClosingDay != null && !form.kind.allowsInstallmentSettlement
-
     val statementTurnsOn
-        get() = !isNew && form.statementClosingDay != null && initialForm.statementClosingDay == null &&
-            form.kind.allowsInstallmentSettlement
+        get() = !isNew && form.statementClosingDay != null && initialForm.statementClosingDay == null
 
     val statementTurnsOff
         get() = !isNew && initialForm.statementClosingDay != null && form.statementClosingDay == null

@@ -1,5 +1,6 @@
 package app.velor.core.domain.finance.exchange
 
+import app.velor.core.domain.finance.model.AccountKind
 import app.velor.core.testing.finance.ExchangeScenario
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -45,6 +46,28 @@ class ExchangeStatementClosingTest {
         target.importZip(zip)
 
         assertEquals(25, target.closingDay())
+    }
+
+    @Test
+    fun anInvestmentAccountWithAStatementIsImportedAndRoundTripsWithoutLoss() = runTest {
+        val exported = usedDevice(closingDay = 25).exportData().bytes
+        val zip = editedAccounts(exported) { rows ->
+            rows.setCell(rows.accountRow(), "kind", AccountKind.INVESTMENT.name)
+        }
+        val device = MemoryStore().also { it.seedDefaults() }
+
+        val preview = device.prepare().invoke(zip)
+        assertEquals(0, preview.issueTotal, preview.issues.toString())
+        device.importZip(zip)
+        val imported = device.accounts.getValue(account).value
+        assertEquals(AccountKind.INVESTMENT, imported.kind)
+        assertEquals(25, imported.statementClosingDay)
+        assertNotNull(imported.settleInstallmentsFrom)
+
+        val target = MemoryStore().also { it.seedDefaults() }
+        target.importZip(device.exportData().bytes)
+
+        assertEquals(imported, target.accounts.getValue(account).value)
     }
 
     @Test
