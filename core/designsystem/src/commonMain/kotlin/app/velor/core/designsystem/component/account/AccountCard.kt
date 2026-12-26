@@ -61,7 +61,8 @@ private const val FORECAST = "forecast"
 
 /**
  * Account summary card. [badge] is the short text in the corner; [badgeDescription], when set, is what a screen reader
- * says in its place, and [badgeIcon] is drawn before the text.
+ * says in its place, and [badgeIcon] is drawn before the text. The forecast shows only when it differs from the
+ * balance.
  */
 @Composable
 fun AccountCard(
@@ -156,26 +157,30 @@ fun AccountCard(
                     }
                 },
                 weight = weight?.let { value -> { slot -> AccountWeightBar(modifier = slot, weight = value) } },
-                forecast = { slot ->
-                    Column(modifier = slot) {
-                        Divider()
-                        Row(
-                            modifier = Modifier.fillMaxWidth().padding(top = forecastTopPadding),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Text(
-                                text = forecastLabel,
-                                variant = TextVariant.BodySmall,
-                                color = colors.muted,
-                                maxLines = 1,
-                            )
-                            MoneyText(
-                                cents = forecastCents,
-                                currencyCode = currencyCode,
-                                type = MoneyType.Muted,
-                                variant = TextVariant.MonoCaption,
-                            )
+                forecast = if (forecastCents == balanceCents) {
+                    null
+                } else {
+                    { slot ->
+                        Column(modifier = slot) {
+                            Divider()
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(top = forecastTopPadding),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    text = forecastLabel,
+                                    variant = TextVariant.BodySmall,
+                                    color = colors.muted,
+                                    maxLines = 1,
+                                )
+                                MoneyText(
+                                    cents = forecastCents,
+                                    currencyCode = currencyCode,
+                                    type = MoneyType.Muted,
+                                    variant = TextVariant.MonoCaption,
+                                )
+                            }
                         }
                     }
                 },
@@ -241,7 +246,7 @@ private fun CardBody(
     money: @Composable (Modifier) -> Unit,
     trend: (@Composable (Modifier) -> Unit)?,
     weight: (@Composable (Modifier) -> Unit)?,
-    forecast: @Composable (Modifier) -> Unit,
+    forecast: (@Composable (Modifier) -> Unit)?,
 ) {
     Layout(
         modifier = Modifier.fillMaxWidth(),
@@ -249,7 +254,7 @@ private fun CardBody(
             money(Modifier.layoutId(MONEY))
             trend?.invoke(Modifier.layoutId(TREND))
             weight?.invoke(Modifier.fillMaxWidth().layoutId(WEIGHT))
-            forecast(Modifier.fillMaxWidth().layoutId(FORECAST))
+            forecast?.invoke(Modifier.fillMaxWidth().layoutId(FORECAST))
         },
     ) { measurables, constraints ->
         val byId = measurables.associateBy { it.layoutId }
@@ -263,10 +268,10 @@ private fun CardBody(
         val besideTrend = if (inline && trendP != null) trendP.width + gap else 0
         val moneyP = moneyM.measure(loose.copy(maxWidth = (width - besideTrend).coerceAtLeast(0)))
         val weightP = byId[WEIGHT]?.measure(loose)
-        val forecastP = byId.getValue(FORECAST).measure(loose.copy(minWidth = width, maxWidth = width))
+        val forecastP = byId[FORECAST]?.measure(loose.copy(minWidth = width, maxWidth = width))
         val moneyRow = if (inline && trendP != null) maxOf(moneyP.height, trendP.height) else moneyP.height
         val belowTrend = if (inline) null else trendP
-        val heights = listOf(moneyRow, weightP?.height ?: 0, forecastP.height)
+        val heights = listOf(moneyRow, weightP?.height ?: 0, forecastP?.height ?: 0)
         val height = heights.filter { it > 0 }.sum() + block * (heights.count { it > 0 } - 1) +
             if (belowTrend != null) gap + belowTrend.height else 0
         layout(width, height) {
@@ -278,9 +283,11 @@ private fun CardBody(
                 weightP.placeRelative(0, y)
                 y += weightP.height
             }
-            y += block
-            forecastP.placeRelative(0, y)
-            y += forecastP.height
+            if (forecastP != null) {
+                y += block
+                forecastP.placeRelative(0, y)
+                y += forecastP.height
+            }
             if (belowTrend != null) belowTrend.placeRelative(0, y + gap)
         }
     }
