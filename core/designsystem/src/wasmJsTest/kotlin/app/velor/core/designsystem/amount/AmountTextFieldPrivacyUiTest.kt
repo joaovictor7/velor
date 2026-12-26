@@ -39,6 +39,26 @@ class AmountTextFieldPrivacyUiTest {
     }
 
     @Test
+    fun hidden_values_keep_the_mask_without_a_sign_until_it_is_inverted() {
+        listOf(123_450L, -123_450L).forEach { cents ->
+            shown(privacy = true, amount = AmountInput.prefilled(cents)) {
+                assertTrue(it.startsWith(HIDDEN_AMOUNT), it)
+                assertFalse(it.any(Char::isDigit), it)
+            }
+        }
+    }
+
+    @Test
+    fun hidden_values_show_only_the_sign_the_person_chose() {
+        listOf(123_450L to "\u2212", -123_450L to "+").forEach { (cents, sign) ->
+            shown(privacy = true, amount = AmountInput.prefilled(cents).typed("-")) {
+                assertTrue(it.startsWith(sign + HIDDEN_AMOUNT), it)
+                assertFalse(it.any(Char::isDigit), it)
+            }
+        }
+    }
+
+    @Test
     fun visible_values_show_a_prefilled_amount() = shown(privacy = false, amount = AmountInput.prefilled(123_450L)) {
         assertTrue("1.234,50" in it, it)
     }

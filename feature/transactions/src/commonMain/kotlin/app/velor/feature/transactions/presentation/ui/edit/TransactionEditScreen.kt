@@ -179,8 +179,17 @@ internal fun TransactionEditScreen(
         uiState.errorFocus?.let { errorScroll.getValue(it.field).bringIntoView() }
     }
     val shortWithKeyboard = rememberHeaderInScroll()
+    val hasTypeRow = uiState.series == null && !uiState.isAdjustment &&
+        (ready || uiState.status == EntryStatus.Loading)
+    val typeRow: @Composable (Modifier) -> Unit = { modifier ->
+        EntryTypeRow(modifier = modifier, uiState = uiState, ready = ready, onExecuteIntent = onExecuteIntent)
+    }
     val header: @Composable () -> Unit = {
-        EntryHeader(uiState = uiState, ready = ready, compact = shortWithKeyboard, onExecuteIntent = onExecuteIntent)
+        EntryHeader(
+            uiState = uiState,
+            typeRow = typeRow.takeIf { shortWithKeyboard && hasTypeRow },
+            onExecuteIntent = onExecuteIntent,
+        )
     }
     val screenScroll = rememberScrollState()
     val bodyScroll = rememberScrollState()
@@ -196,17 +205,6 @@ internal fun TransactionEditScreen(
                     .then(if (shortWithKeyboard) Modifier.verticalScroll(screenScroll) else Modifier),
             ) {
                 if (shortWithKeyboard) HeaderSlot(header)
-                if (ready) {
-                    Box(modifier = Modifier.fillMaxWidth().padding(bottom = VelorTheme.spacing.md)) {
-                        AmountSection(
-                            uiState = uiState,
-                            requester = errorScroll.getValue(EntryField.Amount),
-                            focusRequester = amountFocus,
-                            descriptionFocus = descriptionFocus,
-                            onExecuteIntent = onExecuteIntent,
-                        )
-                    }
-                }
                 Column(
                     modifier = if (shortWithKeyboard) {
                         Modifier
@@ -215,6 +213,16 @@ internal fun TransactionEditScreen(
                     },
                     verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.md),
                 ) {
+                    if (!shortWithKeyboard && hasTypeRow) typeRow(Modifier.fillMaxWidth())
+                    if (ready) {
+                        AmountSection(
+                            uiState = uiState,
+                            requester = errorScroll.getValue(EntryField.Amount),
+                            focusRequester = amountFocus,
+                            descriptionFocus = descriptionFocus,
+                            onExecuteIntent = onExecuteIntent,
+                        )
+                    }
                     when (uiState.status) {
                         EntryStatus.Loading -> Skeleton(
                             loading = true,
@@ -289,52 +297,9 @@ private fun TransactionEditUiState.headerTitle(): String {
 @Composable
 private fun EntryHeader(
     uiState: TransactionEditUiState,
-    ready: Boolean,
-    compact: Boolean,
+    typeRow: (@Composable (Modifier) -> Unit)?,
     onExecuteIntent: (Intent<TransactionEditIntentReceiver>) -> Unit,
 ) {
-    val closeLabel = stringResource(Res.string.tx_close)
-    val close: @Composable () -> Unit = {
-        IconButton(onClick = { onExecuteIntent(TransactionEditIntent.RequestClose) }) {
-            Icon(
-                modifier = Modifier.size(VelorTheme.sizing.iconMd),
-                painter = painterResource(DesignSystemRes.drawable.ic_close),
-                contentDescription = closeLabel,
-            )
-        }
-    }
-    val types: @Composable (Modifier) -> Unit = { modifier ->
-        BoxWithConstraints(modifier = modifier) {
-            val withIcons = LocalDensity.current.fontScale < ICON_FONT_SCALE_LIMIT && maxWidth >= iconsMinWidth
-            val options = entryTypes.map { type ->
-                val flow = type.flowType()
-                SegmentedOption(
-                    text = stringResource(type.label()),
-                    icon = if (withIcons) flow.icon else null,
-                    selectedColor = flow.color(),
-                )
-            }
-            SegmentedControl(
-                modifier = Modifier.fillMaxWidth(),
-                options = options,
-                selectedIndex = entryTypes.indexOf(uiState.form.type),
-                enabled = ready && !uiState.saving,
-                onSelect = { onExecuteIntent(TransactionEditIntent.SetType(entryTypes[it])) },
-            )
-        }
-    }
-    val loading = uiState.status == EntryStatus.Loading
-    val typeRow: @Composable (Modifier) -> Unit = { modifier ->
-        if (loading && !uiState.typeKnownOnOpen) {
-            SkeletonBox(
-                modifier = modifier,
-                height = VelorTheme.sizing.controlMd,
-                shape = RoundedCornerShape(VelorTheme.radius.large),
-            )
-        } else {
-            types(modifier)
-        }
-    }
     val series = uiState.series
     if (series != null || uiState.isAdjustment) {
         FormHeader(
@@ -350,22 +315,59 @@ private fun EntryHeader(
         )
         return
     }
-    Column(
+    val closeLabel = stringResource(Res.string.tx_close)
+    Row(
         modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.sm),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.sm),
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.sm),
-        ) {
-            close()
-            if (compact && (ready || loading)) {
-                typeRow(Modifier.weight(1f))
-            } else {
-                Text(text = uiState.headerTitle(), variant = TextVariant.Title)
-            }
+        IconButton(onClick = { onExecuteIntent(TransactionEditIntent.RequestClose) }) {
+            Icon(
+                modifier = Modifier.size(VelorTheme.sizing.iconMd),
+                painter = painterResource(DesignSystemRes.drawable.ic_close),
+                contentDescription = closeLabel,
+            )
         }
-        if (!compact && (ready || loading)) typeRow(Modifier.fillMaxWidth())
+        if (typeRow != null) {
+            typeRow(Modifier.weight(1f))
+        } else {
+            Text(text = uiState.headerTitle(), variant = TextVariant.Title)
+        }
+    }
+}
+
+@Composable
+private fun EntryTypeRow(
+    modifier: Modifier,
+    uiState: TransactionEditUiState,
+    ready: Boolean,
+    onExecuteIntent: (Intent<TransactionEditIntentReceiver>) -> Unit,
+) {
+    if (uiState.status == EntryStatus.Loading && !uiState.typeKnownOnOpen) {
+        SkeletonBox(
+            modifier = modifier,
+            height = VelorTheme.sizing.controlMd,
+            shape = RoundedCornerShape(VelorTheme.radius.large),
+        )
+        return
+    }
+    BoxWithConstraints(modifier = modifier) {
+        val withIcons = LocalDensity.current.fontScale < ICON_FONT_SCALE_LIMIT && maxWidth >= iconsMinWidth
+        val options = entryTypes.map { type ->
+            val flow = type.flowType()
+            SegmentedOption(
+                text = stringResource(type.label()),
+                icon = if (withIcons) flow.icon else null,
+                selectedColor = flow.color(),
+            )
+        }
+        SegmentedControl(
+            modifier = Modifier.fillMaxWidth(),
+            options = options,
+            selectedIndex = entryTypes.indexOf(uiState.form.type),
+            enabled = ready && !uiState.saving,
+            onSelect = { onExecuteIntent(TransactionEditIntent.SetType(entryTypes[it])) },
+        )
     }
 }
 
