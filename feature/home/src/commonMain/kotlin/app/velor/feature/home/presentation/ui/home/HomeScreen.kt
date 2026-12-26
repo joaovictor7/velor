@@ -22,6 +22,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -279,6 +280,12 @@ private fun HomeContent(
     if (uiState.noPrincipalAccounts) {
         NoPrincipalHero(uiState = uiState, onOtherCurrenciesClick = openAccounts)
     } else {
+        LaunchedEffect(Unit) {
+            if (uiState.animateEntry) {
+                withFrameNanos { }
+                onExecuteIntent(HomeIntent.EntryAnimationShown)
+            }
+        }
         BalanceHero(
             balanceCents = uiState.balanceCents,
             freePerDayCents = uiState.freePerDayCents,
@@ -290,6 +297,7 @@ private fun HomeContent(
             otherCurrencies = uiState.otherCurrencies,
             onOtherCurrenciesClick = openAccounts,
             onFreePerDayClick = onOpenBreakdown,
+            animateEntry = uiState.animateEntry,
             ruler = {
                 MonthRuler(
                     days = today.yearMonth.numberOfDays,
@@ -299,6 +307,7 @@ private fun HomeContent(
                     centerLabel = stringResource(Res.string.home_ruler_today, today.day),
                     contentDescription = rulerDescription(uiState.dueDays.size),
                     onDayClick = { onExecuteIntent(HomeIntent.OpenDay(it)) },
+                    animateEntry = uiState.animateEntry,
                 )
             },
         )

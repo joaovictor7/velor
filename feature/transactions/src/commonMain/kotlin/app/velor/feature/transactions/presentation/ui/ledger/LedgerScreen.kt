@@ -521,7 +521,7 @@ private fun SearchCount(summary: SearchSummary, currencyCode: String) {
         MoneyText(
             cents = summary.totalCents,
             currencyCode = currencyCode,
-            variant = TextVariant.MonoCaption,
+            variant = TextVariant.AmountSmall,
             showSign = true,
         )
     }
@@ -531,6 +531,7 @@ private fun SearchCount(summary: SearchSummary, currencyCode: String) {
 private fun FutureSection(
     modifier: Modifier = Modifier,
     item: LedgerListItem.FutureHeader,
+    currencyCode: String,
     onExecuteIntent: (Intent<LedgerIntentReceiver>) -> Unit,
 ) {
     CollapsibleSection(
@@ -540,6 +541,15 @@ private fun FutureSection(
         icon = DesignSystemRes.drawable.ic_clock,
         expanded = item.expanded,
         onExpandedChange = { onExecuteIntent(LedgerIntent.SetFutureExpanded(it)) },
+        trailing = {
+            MoneyText(
+                cents = item.totalCents,
+                currencyCode = currencyCode,
+                type = MoneyType.Muted,
+                variant = TextVariant.AmountSmall,
+                showSign = true,
+            )
+        },
         content = {},
     )
 }
@@ -606,6 +616,7 @@ private fun LazyListScope.tableItem(
             FutureSection(
                 modifier = Modifier.padding(horizontal = VelorTheme.spacing.md),
                 item = item,
+                currencyCode = uiState.currencyCode,
                 onExecuteIntent = onExecuteIntent,
             )
         }
@@ -721,7 +732,12 @@ private fun LazyListScope.listItem(
             )
         }
         is LedgerListItem.FutureHeader -> item(key = item.key, contentType = contentType) {
-            FutureSection(modifier = modifier, item = item, onExecuteIntent = onExecuteIntent)
+            FutureSection(
+                modifier = modifier,
+                item = item,
+                currencyCode = uiState.currencyCode,
+                onExecuteIntent = onExecuteIntent,
+            )
         }
         LedgerListItem.EmptyToday -> item(key = item.key, contentType = contentType) {
             EmptyLine(stringResource(Res.string.ledger_empty_today), modifier = modifier.sectionGap(true))

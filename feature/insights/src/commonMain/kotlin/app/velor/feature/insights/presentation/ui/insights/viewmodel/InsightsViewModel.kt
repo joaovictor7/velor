@@ -79,6 +79,8 @@ internal class InsightsViewModel(
 
     override fun selectTab(tab: InsightsTab) = _uiState.update { it.copy(tab = tab) }
 
+    override fun entryAnimationShown(entry: InsightsEntry) = _uiState.update { it.copy(shownEntry = entry) }
+
     override fun openFilters() = _uiState.update { it.copy(filterOpen = true) }
 
     override fun closeFilters() = _uiState.update { it.copy(filterOpen = false) }
@@ -210,6 +212,7 @@ internal class InsightsViewModel(
             accounts = principalAccounts
                 .sortedBy { it.name.lowercase() }
                 .map { InsightsAccount(it.id, it.sigla, it.name) },
+            filter = scoped,
         )
     }
 }

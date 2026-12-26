@@ -14,24 +14,26 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import app.velor.core.designsystem.component.button.Button
 import app.velor.core.designsystem.component.button.IconButton
+import app.velor.core.designsystem.component.category.CategoryBadge
 import app.velor.core.designsystem.component.chart.Bar
 import app.velor.core.designsystem.component.chart.BarChart
+import app.velor.core.designsystem.component.chart.BarGroup
 import app.velor.core.designsystem.component.chart.ReferenceLegend
 import app.velor.core.designsystem.component.currency.CurrencyScopeNote
-import app.velor.core.designsystem.component.chart.BarGroup
 import app.velor.core.designsystem.component.divider.Divider
 import app.velor.core.designsystem.component.empty.EmptyState
 import app.velor.core.designsystem.component.header.DetailHeader
 import app.velor.core.designsystem.component.ledger.CategoryEntryRow
 import app.velor.core.designsystem.component.money.MoneyText
 import app.velor.core.designsystem.component.scaffold.ContentContainer
-import app.velor.core.designsystem.component.category.CategoryBadge
 import app.velor.core.designsystem.component.sigla.enums.SiglaSize
 import app.velor.core.designsystem.component.skeleton.BarChartSkeleton
 import app.velor.core.designsystem.component.skeleton.DetailHeaderSkeleton
@@ -41,12 +43,17 @@ import app.velor.core.designsystem.component.skeleton.SkeletonLine
 import app.velor.core.designsystem.component.text.Text
 import app.velor.core.designsystem.component.text.enums.TextVariant
 import app.velor.core.designsystem.composition.LocalPrivacy
+import app.velor.core.designsystem.resources.Res as DesignSystemRes
+import app.velor.core.designsystem.resources.ic_edit
 import app.velor.core.designsystem.theme.VelorTheme
+import app.velor.core.designsystem.util.dayMonthYearText
 import app.velor.core.designsystem.util.formatMoney
 import app.velor.core.designsystem.util.fullMonthName
 import app.velor.core.designsystem.util.shortMonthName
 import app.velor.core.router.model.NavigationModel
 import app.velor.core.ui.interfaces.Intent
+import app.velor.core.ui.resources.Res as UiRes
+import app.velor.core.ui.resources.try_again
 import app.velor.core.ui.util.UiEventsObserver
 import app.velor.feature.insights.presentation.ui.category.viewmodel.CategoryInsightIntent
 import app.velor.feature.insights.presentation.ui.category.viewmodel.CategoryInsightIntentReceiver
@@ -62,6 +69,8 @@ import app.velor.feature.insights.resources.insights_category_chart_month
 import app.velor.feature.insights.resources.insights_category_edit
 import app.velor.feature.insights.resources.insights_category_entries
 import app.velor.feature.insights.resources.insights_category_entries_empty
+import app.velor.feature.insights.resources.insights_category_filter_pending
+import app.velor.feature.insights.resources.insights_category_filters
 import app.velor.feature.insights.resources.insights_category_last_six
 import app.velor.feature.insights.resources.insights_category_not_found_text
 import app.velor.feature.insights.resources.insights_category_not_found_title
@@ -69,8 +78,6 @@ import app.velor.feature.insights.resources.insights_category_open_month
 import app.velor.feature.insights.resources.insights_category_open_month_pending
 import app.velor.feature.insights.resources.insights_category_share
 import app.velor.feature.insights.resources.insights_category_share_small
-import app.velor.feature.insights.resources.insights_category_filter_pending
-import app.velor.feature.insights.resources.insights_category_filters
 import app.velor.feature.insights.resources.insights_category_spent
 import app.velor.feature.insights.resources.insights_category_spent_range
 import app.velor.feature.insights.resources.insights_category_title
@@ -80,11 +87,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
-import app.velor.core.designsystem.resources.ic_edit
-import app.velor.core.ui.resources.try_again
-import app.velor.core.designsystem.util.dayMonthYearText
-import app.velor.core.designsystem.resources.Res as DesignSystemRes
-import app.velor.core.ui.resources.Res as UiRes
 
 private const val SKELETON_MONTHS = 6
 private val chartTitleWidth = 112.dp
@@ -256,6 +258,12 @@ private fun CategoryContent(
             )
         }
         val soft = VelorTheme.colors.primary.copy(alpha = SOFT_BAR_ALPHA)
+        LaunchedEffect(Unit) {
+            if (uiState.animateEntry) {
+                withFrameNanos { }
+                onExecuteIntent(CategoryInsightIntent.EntryAnimationShown)
+            }
+        }
         BarChart(
             groups = uiState.months.mapIndexed { index, bar ->
                 BarGroup(
@@ -272,6 +280,7 @@ private fun CategoryContent(
             contentDescription = description,
             referenceFraction = uiState.averageFraction,
             wideBars = true,
+            animateEntry = uiState.animateEntry,
         )
     }
     Column {

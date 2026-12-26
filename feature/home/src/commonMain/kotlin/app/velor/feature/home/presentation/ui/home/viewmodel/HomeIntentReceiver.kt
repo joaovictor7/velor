@@ -5,6 +5,7 @@ import app.velor.core.ui.interfaces.IntentReceiver
 
 internal interface HomeIntentReceiver : IntentReceiver<HomeIntentReceiver> {
     fun retry()
+    fun entryAnimationShown()
     fun openSettings()
     fun setHideValues(hidden: Boolean)
     fun openDay(day: Int)

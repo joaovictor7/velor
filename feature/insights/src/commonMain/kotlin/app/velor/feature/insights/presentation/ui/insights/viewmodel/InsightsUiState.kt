@@ -43,6 +43,8 @@ internal data class FlowBar(
 
 internal data class InsightsAccount(val id: String, val sigla: String, val name: String)
 
+internal data class InsightsEntry(val tab: InsightsTab, val filter: InsightsFilter)
+
 internal data class InsightsData(
     val today: LocalDate,
     val currencyCode: String = FinanceLimits.DEFAULT_CURRENCY,
@@ -60,6 +62,7 @@ internal data class InsightsData(
     val flow: List<FlowBar>,
     val flowEmpty: Boolean,
     val accounts: List<InsightsAccount>,
+    val filter: InsightsFilter = InsightsFilter(),
 ) {
     val hasPrevious get() = previousTotalCents > 0L
 }
@@ -70,7 +73,12 @@ internal data class InsightsUiState(
     val filter: InsightsFilter = InsightsFilter(),
     val filterOpen: Boolean = false,
     val data: InsightsData? = null,
+    val shownEntry: InsightsEntry? = null,
 ) {
+    val entry get() = data?.let { InsightsEntry(tab, it.filter) }
+
+    val animateEntry get() = entry != shownEntry
+
     val activeFilterCount
         get() = filter.accountIds.size + (if (filter.includePending) 1 else 0)
 

@@ -450,4 +450,22 @@ class InsightsViewModelTest : BaseTest() {
             }
         }
     }
+
+    @Test
+    fun `GIVEN a shown entry WHEN data, filter or tab change THEN only filter and tab animate again`() = runTest {
+        givenData()
+        val viewModel = viewModel()
+        assertTrue(viewModel.uiState.value.animateEntry)
+
+        viewModel.entryAnimationShown(viewModel.uiState.value.entry!!)
+        transactions.upsert(testExpense("food-later", 1_000L, "food"))
+        assertFalse(viewModel.uiState.value.animateEntry)
+
+        viewModel.setIncludePending(true)
+        assertTrue(viewModel.uiState.value.animateEntry)
+
+        viewModel.entryAnimationShown(viewModel.uiState.value.entry!!)
+        viewModel.selectTab(InsightsTab.Flow)
+        assertTrue(viewModel.uiState.value.animateEntry)
+    }
 }

@@ -115,6 +115,10 @@ internal class HomeViewModel(
         observe()
     }
 
+    override fun entryAnimationShown() {
+        _uiState.update { it.copy(animateEntry = false) }
+    }
+
     override fun openSettings() = navigate(SettingsNavKey)
 
     override fun setHideValues(hidden: Boolean) {
@@ -197,8 +201,11 @@ internal class HomeViewModel(
                 onError = { _uiState.update { it.setError() } },
             ) { state ->
                 _uiState.update {
-                    state.copy(syncAttention = syncAttention, overduePayment = it.overduePayment)
-                        .refreshOverduePayment()
+                    state.copy(
+                        syncAttention = syncAttention,
+                        overduePayment = it.overduePayment,
+                        animateEntry = it.animateEntry,
+                    ).refreshOverduePayment()
                 }
             }
         }

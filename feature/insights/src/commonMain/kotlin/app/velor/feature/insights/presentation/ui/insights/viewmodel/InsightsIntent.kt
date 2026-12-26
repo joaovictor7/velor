@@ -13,6 +13,10 @@ internal sealed interface InsightsIntent : Intent<InsightsIntentReceiver> {
         override fun execute(intentReceiver: InsightsIntentReceiver) = intentReceiver.selectTab(tab)
     }
 
+    data class EntryAnimationShown(private val entry: InsightsEntry) : InsightsIntent {
+        override fun execute(intentReceiver: InsightsIntentReceiver) = intentReceiver.entryAnimationShown(entry)
+    }
+
     data object OpenFilters : InsightsIntent {
         override fun execute(intentReceiver: InsightsIntentReceiver) = intentReceiver.openFilters()
     }

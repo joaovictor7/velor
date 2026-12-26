@@ -29,9 +29,11 @@ import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -102,6 +104,7 @@ import app.velor.feature.insights.presentation.ui.insights.viewmodel.Highlight
 import app.velor.feature.insights.presentation.ui.insights.viewmodel.InsightsAccount
 import app.velor.feature.insights.presentation.ui.insights.viewmodel.InsightsData
 import app.velor.feature.insights.presentation.ui.insights.viewmodel.InsightsEmpty
+import app.velor.feature.insights.presentation.ui.insights.viewmodel.InsightsEntry
 import app.velor.feature.insights.presentation.ui.insights.viewmodel.InsightsIntent
 import app.velor.feature.insights.presentation.ui.insights.viewmodel.InsightsIntentReceiver
 import app.velor.feature.insights.presentation.ui.insights.viewmodel.InsightsStatus
@@ -248,8 +251,27 @@ internal fun InsightsScreen(
                     },
                 )
                 uiState.status == InsightsStatus.Loading || data == null -> InsightsSkeleton(uiState.tab)
-                uiState.tab == InsightsTab.Categories -> CategoriesContent(uiState, data, onExecuteIntent)
-                else -> FlowContent(data = data, includePending = uiState.filter.includePending)
+                else -> {
+                    val entry = InsightsEntry(uiState.tab, data.filter)
+                    val animateEntry = uiState.animateEntry
+                    LaunchedEffect(entry) {
+                        if (animateEntry) {
+                            withFrameNanos { }
+                            onExecuteIntent(InsightsIntent.EntryAnimationShown(entry))
+                        }
+                    }
+                    key(entry) {
+                        if (uiState.tab == InsightsTab.Categories) {
+                            CategoriesContent(uiState, data, onExecuteIntent)
+                        } else {
+                            FlowContent(
+                                data = data,
+                                includePending = uiState.filter.includePending,
+                                animateEntry = animateEntry,
+                            )
+                        }
+                    }
+                }
             }
         }
     }
@@ -453,6 +475,7 @@ private fun CategoriesContent(
                             deltaTrend = item.variation.trend(),
                             deltaDescription = item.variation.description(data.previousRange),
                             icon = { CategoryBadge(icon = item.icon) },
+                            animateEntry = uiState.animateEntry,
                             onClick = { onExecuteIntent(InsightsIntent.OpenCategory(item.id)) },
                         )
                     }
@@ -560,7 +583,7 @@ private fun PreviousMarkerLegend() {
 }
 
 @Composable
-private fun FlowContent(data: InsightsData, includePending: Boolean) {
+private fun FlowContent(data: InsightsData, includePending: Boolean, animateEntry: Boolean) {
     if (data.empty == InsightsEmpty.OnlyOtherCurrencies) {
         OnlyOtherCurrenciesState(data.currencyCode)
         return
@@ -622,6 +645,7 @@ private fun FlowContent(data: InsightsData, includePending: Boolean) {
             },
             height = flowChartHeight,
             contentDescription = chartDescription,
+            animateEntry = animateEntry,
         )
         Column {
             data.flow.forEach { bar ->
