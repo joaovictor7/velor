@@ -452,7 +452,7 @@ class InsightsViewModelTest : BaseTest() {
     }
 
     @Test
-    fun `GIVEN a shown entry WHEN data, filter or tab change THEN only filter and tab animate again`() = runTest {
+    fun `GIVEN a shown entry WHEN data filter or tab change THEN only filter and tab animate again`() = runTest {
         givenData()
         val viewModel = viewModel()
         assertTrue(viewModel.uiState.value.animateEntry)
