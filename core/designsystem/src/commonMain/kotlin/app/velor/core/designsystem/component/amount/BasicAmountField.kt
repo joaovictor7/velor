@@ -18,6 +18,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import app.velor.core.designsystem.component.textfield.bringIntoViewWithKeyboard
 import app.velor.core.designsystem.component.textfield.rememberKeyboardAction
 import app.velor.core.designsystem.component.textfield.rememberSyncedTextFieldState
 import app.velor.core.designsystem.composition.LocalPrivacy
@@ -35,8 +36,9 @@ import org.jetbrains.compose.resources.stringResource
 /**
  * The money input shared by the amount components: the system keyboard, digits filling the cents from the right. A
  * [AmountInput.prefilled] value is shown but is not text, so the first digit replaces it, and it is masked while
- * values are hidden. [leadingSign] is drawn before the symbol; [showCurrency] false drops the symbol. The sign of
- * [amount] only counts when [signed]; the sign button edits the text like the "-" of a keyboard does.
+ * values are hidden, showing only a sign the person chose. [leadingSign] is drawn before the symbol; [showCurrency]
+ * false drops the symbol. The sign of [amount] only counts when [signed]; the sign button edits the text like the "-"
+ * of a keyboard does.
  */
 @Composable
 internal fun BasicAmountField(
@@ -61,14 +63,21 @@ internal fun BasicAmountField(
     val prefix by rememberUpdatedState(leadingSign + if (showCurrency) currencyPrefix(currencyCode) else "")
     val minus = if (value.negative) SHOWN_MINUS.toString() else ""
     val emptyText by rememberUpdatedState(
-        if (masked) HIDDEN_AMOUNT else minus + prefix + formatMagnitude(value.magnitudeCents),
+        when {
+            !masked -> minus + prefix + formatMagnitude(value.magnitudeCents)
+            value.signChosen -> minus.ifEmpty { PLUS_SIGN } + HIDDEN_AMOUNT
+            else -> HIDDEN_AMOUNT
+        },
     )
     val outputTransformation = remember { AmountOutputTransformation({ prefix }, { emptyText }) }
     val hidden = stringResource(Res.string.money_hidden)
     val spoken = if (masked) stringResource(Res.string.field_value_description, label, hidden) else label
     BasicTextField(
         state = state,
-        modifier = modifier.trackTextEditing().semantics { contentDescription = spoken },
+        modifier = modifier
+            .trackTextEditing()
+            .semantics { contentDescription = spoken }
+            .bringIntoViewWithKeyboard(),
         enabled = enabled,
         inputTransformation = AmountInputTransformation(signed),
         textStyle = textStyle,

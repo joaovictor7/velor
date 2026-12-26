@@ -19,7 +19,7 @@ import app.velor.core.designsystem.theme.VelorTheme
 import app.velor.core.designsystem.util.DEFAULT_CURRENCY_CODE
 import app.velor.core.domain.finance.model.AmountInput
 
-private const val PLUS_SIGN = "+"
+internal const val PLUS_SIGN = "+"
 
 /**
  * The main amount of an entry, large and centred, typed with the system keyboard. The sign and the colour follow
