@@ -32,6 +32,8 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import app.velor.core.designsystem.component.account.AccountCompactRow
+import app.velor.core.designsystem.component.money.MoneyText
+import app.velor.core.designsystem.component.money.enums.MoneyType
 import app.velor.core.designsystem.component.text.Text
 import app.velor.core.designsystem.component.text.enums.TextVariant
 import app.velor.core.designsystem.composition.LocalReduceMotion
@@ -54,7 +56,7 @@ private val headerIconSize = VelorTheme.sizing.iconMd
 /**
  * A quiet header that shows or hides [content], for items that matter less than the rest of the screen. The caller
  * holds [expanded], so it decides the initial state and how long it lasts. [content] leaves the composition while
- * collapsed.
+ * collapsed. [trailing] sits before the arrow and is read with the header, such as the total of the hidden items.
  */
 @Composable
 fun CollapsibleSection(
@@ -64,6 +66,7 @@ fun CollapsibleSection(
     icon: DrawableResource? = null,
     expanded: Boolean,
     onExpandedChange: (Boolean) -> Unit,
+    trailing: (@Composable () -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
     val reduceMotion = LocalReduceMotion.current
@@ -74,6 +77,7 @@ fun CollapsibleSection(
             icon = icon,
             expanded = expanded,
             reduceMotion = reduceMotion,
+            trailing = trailing,
             onClick = { onExpandedChange(!expanded) },
         )
         AnimatedVisibility(
@@ -101,6 +105,7 @@ private fun SectionHeader(
     icon: DrawableResource?,
     expanded: Boolean,
     reduceMotion: Boolean,
+    trailing: (@Composable () -> Unit)?,
     onClick: () -> Unit,
 ) {
     val colors = VelorTheme.colors
@@ -147,6 +152,7 @@ private fun SectionHeader(
                 Text(text = count.toString(), variant = TextVariant.MonoCaption, color = colors.muted)
             }
         }
+        trailing?.invoke()
         Icon(
             modifier = Modifier.size(headerIconSize).rotate(rotation),
             painter = painterResource(Res.drawable.ic_chevron_down),
@@ -168,6 +174,9 @@ private fun Preview() {
                     icon = Res.drawable.ic_archive,
                     expanded = expanded,
                     onExpandedChange = {},
+                    trailing = {
+                        MoneyText(cents = 1240, type = MoneyType.Muted, variant = TextVariant.AmountSmall)
+                    },
                 ) {
                     Column {
                         AccountCompactRow(sigla = "nu", name = "Nubank", balanceCents = 0) {}
