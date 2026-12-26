@@ -25,6 +25,9 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.tooling.preview.PreviewLightDark
+import app.velor.core.designsystem.component.chart.COLUMN_START_SCALE
+import app.velor.core.designsystem.component.chart.growUp
+import app.velor.core.designsystem.component.chart.rememberEntryScale
 import app.velor.core.designsystem.component.hero.HeroCard
 import app.velor.core.designsystem.component.text.Text
 import app.velor.core.designsystem.component.text.enums.TextVariant
@@ -41,7 +44,10 @@ private val dotSize = VelorTheme.spacing.xxs
 private val minBarHeight = VelorTheme.spacing.xxs
 private val barHeightRange = VelorTheme.spacing.lg
 private val barRadius = VelorTheme.radius.tiny
+private const val ENTRY_DURATION_MILLIS = 400
+private const val ENTRY_STAGGER_MILLIS = 10
 
+/** [animateEntry] makes the days grow one after the other when the ruler appears, unless values are hidden. */
 @Composable
 fun MonthRuler(
     modifier: Modifier = Modifier,
@@ -57,6 +63,7 @@ fun MonthRuler(
     labelColor: Color = VelorTheme.colors.heroMuted,
     centerLabelColor: Color = VelorTheme.colors.onHero,
     contentDescription: String? = null,
+    animateEntry: Boolean = false,
     onDayClick: ((Int) -> Unit)? = null,
 ) {
     val hidden = LocalPrivacy.current
@@ -100,6 +107,12 @@ fun MonthRuler(
                     else -> futureColor
                 }
                 val level = if (hidden) 0f else levels.getOrNull(day - 1)?.coerceIn(0f, 1f) ?: 0f
+                val scale = rememberEntryScale(
+                    animate = animateEntry && !hidden,
+                    startScale = COLUMN_START_SCALE,
+                    durationMillis = ENTRY_DURATION_MILLIS,
+                    delayMillis = (day - 1) * ENTRY_STAGGER_MILLIS,
+                )
                 Column(
                     modifier = Modifier.weight(1f).fillMaxHeight(),
                     horizontalAlignment = Alignment.CenterHorizontally,
@@ -114,6 +127,7 @@ fun MonthRuler(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(minBarHeight + barHeightRange * level)
+                            .growUp(scale)
                             .background(barColor, RoundedCornerShape(barRadius))
                     )
                 }

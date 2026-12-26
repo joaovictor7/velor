@@ -61,7 +61,8 @@ private val chevronSize = VelorTheme.sizing.iconSm
  * When either is set, [delta] is drawn with a triangle, so it must not carry its own arrow glyph; otherwise it keeps
  * the plain coloured text. While values are hidden the track is empty, without the previous tick, and [percentLabel]
  * keeps its space but is neither drawn nor read; [delta] and [deltaDescription] are the caller's to keep free of
- * values.
+ * values. [animateEntry] makes the bar grow from the start when it appears; to replay it for another period, wrap the
+ * ranking in `key`.
  */
 @Composable
 fun RankingBar(
@@ -76,10 +77,12 @@ fun RankingBar(
     deltaDescription: String? = null,
     icon: (@Composable () -> Unit)? = null,
     previousFraction: Float? = null,
+    animateEntry: Boolean = false,
     onClick: (() -> Unit)? = null,
 ) {
     val colors = VelorTheme.colors
     val hidden = LocalPrivacy.current
+    val scale = rememberEntryScale(animate = animateEntry && !hidden)
     val trackShape = RoundedCornerShape(trackRadius)
     val deltaColor = when (deltaTrend) {
         DeltaTrend.Up -> colors.expense
@@ -156,6 +159,7 @@ fun RankingBar(
                                 modifier = Modifier
                                     .fillMaxWidth(fraction.coerceIn(0f, 1f))
                                     .height(trackHeight)
+                                    .growRight(scale)
                                     .background(colors.primary, trackShape)
                             )
                         }

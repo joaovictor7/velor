@@ -89,7 +89,8 @@ private const val VALUE_CELL = 3
  * fills the track) and stay empty while values are hidden. [pace] sits beside the free-per-day hint and is also hidden
  * with the values. With [onFreePerDayClick] the hint becomes a button (arrow, 48 touch target, read as "Livre por
  * dia, <hint>. Ver a conta") that opens `FreePerDayBreakdown`. [wide] puts the balance beside the bars only when the
- * card itself has room for both; otherwise they stay stacked.
+ * card itself has room for both; otherwise they stay stacked. [animateEntry] makes the two bars grow when the hero
+ * appears, unless values are hidden; the ruler has its own flag.
  */
 @Composable
 fun BalanceHero(
@@ -105,6 +106,7 @@ fun BalanceHero(
     otherCurrencies: List<CurrencyAmount> = emptyList(),
     onOtherCurrenciesClick: (() -> Unit)? = null,
     onFreePerDayClick: (() -> Unit)? = null,
+    animateEntry: Boolean = false,
     ruler: (@Composable () -> Unit)? = null,
 ) {
     BoxWithConstraints(modifier = modifier) {
@@ -130,6 +132,7 @@ fun BalanceHero(
                         incomeCents = incomeCents,
                         expenseCents = expenseCents,
                         currencyCode = currencyCode,
+                        animateEntry = animateEntry,
                     )
                 }
                 ruler?.invoke()
@@ -150,7 +153,12 @@ fun BalanceHero(
                     onOtherCurrenciesClick = onOtherCurrenciesClick,
                 )
                 ruler?.invoke()
-                HeroFlows(incomeCents = incomeCents, expenseCents = expenseCents, currencyCode = currencyCode)
+                HeroFlows(
+                    incomeCents = incomeCents,
+                    expenseCents = expenseCents,
+                    currencyCode = currencyCode,
+                    animateEntry = animateEntry,
+                )
                 HeroFreePerDay(
                     freePerDayCents = freePerDayCents,
                     currencyCode = currencyCode,
@@ -272,7 +280,13 @@ private fun FreePerDayHint(text: String, textAlign: TextAlign, onClick: (() -> U
 }
 
 @Composable
-private fun HeroFlows(modifier: Modifier = Modifier, incomeCents: Long, expenseCents: Long, currencyCode: String) {
+private fun HeroFlows(
+    modifier: Modifier = Modifier,
+    incomeCents: Long,
+    expenseCents: Long,
+    currencyCode: String,
+    animateEntry: Boolean,
+) {
     val colors = VelorTheme.colors
     val peak = maxOf(incomeCents, expenseCents, 0L)
     val hidden = LocalPrivacy.current
@@ -285,6 +299,7 @@ private fun HeroFlows(modifier: Modifier = Modifier, incomeCents: Long, expenseC
             currencyCode = currencyCode,
             fraction = share(incomeCents),
             color = colors.heroIncome,
+            animateEntry = animateEntry && !hidden,
         )
         HeroFlow(
             flow = FlowType.Expense,
@@ -293,6 +308,7 @@ private fun HeroFlows(modifier: Modifier = Modifier, incomeCents: Long, expenseC
             currencyCode = currencyCode,
             fraction = share(expenseCents),
             color = colors.heroExpense,
+            animateEntry = animateEntry && !hidden,
         )
     }
 }
@@ -305,6 +321,7 @@ private fun HeroFlow(
     currencyCode: String,
     fraction: Float,
     color: Color,
+    animateEntry: Boolean,
 ) {
     val colors = VelorTheme.colors
     FlowIcon(flow = flow, contentDescription = null, tint = color)
@@ -315,6 +332,7 @@ private fun HeroFlow(
             thickness = ProgressThickness.Regular,
             color = color,
             trackColor = colors.onHero.copy(alpha = TRACK_ALPHA),
+            animateEntry = animateEntry,
         )
     }
     MoneyText(

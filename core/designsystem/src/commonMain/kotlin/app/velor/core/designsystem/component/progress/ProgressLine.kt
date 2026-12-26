@@ -21,6 +21,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewLightDark
+import app.velor.core.designsystem.component.chart.growRight
+import app.velor.core.designsystem.component.chart.rememberEntryScale
 import app.velor.core.designsystem.component.progress.enums.ProgressThickness
 import app.velor.core.designsystem.theme.VelorTheme
 
@@ -28,7 +30,8 @@ private val markerOverflow = VelorTheme.spacing.xs
 
 /**
  * Horizontal bar filled up to [fraction] (clamped to 0..1). [marker] draws a tick at another fraction, for a
- * reference such as the previous month. [description] is read by screen readers along with the progress.
+ * reference such as the previous month. [description] is read by screen readers along with the progress. [animateEntry]
+ * makes the bar grow from the start when it appears.
  */
 @Composable
 fun ProgressLine(
@@ -39,9 +42,11 @@ fun ProgressLine(
     trackColor: Color = Color.Unspecified,
     marker: Float? = null,
     description: String? = null,
+    animateEntry: Boolean = false,
 ) {
     val colors = VelorTheme.colors
     val value = clampFraction(fraction)
+    val scale = rememberEntryScale(animate = animateEntry)
     val barHeight = if (thickness == ProgressThickness.Thin) VelorTheme.spacing.xxs else VelorTheme.spacing.xs
     Box(
         modifier = modifier
@@ -64,6 +69,7 @@ fun ProgressLine(
                 modifier = Modifier
                     .fillMaxWidth(value)
                     .fillMaxHeight()
+                    .growRight(scale)
                     .background(if (color == Color.Unspecified) colors.muted else color),
             )
         }

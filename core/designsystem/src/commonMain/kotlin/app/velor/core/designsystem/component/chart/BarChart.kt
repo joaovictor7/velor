@@ -40,6 +40,7 @@ private val barGap = VelorTheme.spacing.xxs
 private val groupGap = VelorTheme.spacing.sm
 private val legendWidth = VelorTheme.sizing.iconMd
 private val minBarHeight = VelorTheme.spacing.xxs
+private const val ENTRY_STAGGER_MILLIS = 50
 
 @Immutable
 class Bar(val fraction: Float, val color: Color)
@@ -52,7 +53,8 @@ class BarGroup(val label: String, val bars: List<Bar>)
  * never draws a number: [contentDescription] is what a screen reader says, and the caller decides whether it may carry
  * values. [referenceFraction] (0 to 1, on the same scale as the bars) draws a dashed line across the plot, for an
  * average; [ReferenceLegend] explains it. [wideBars] makes the bars fill the width of their group. While values are
- * hidden every bar sits at the minimum height and the line is not drawn, with the same layout.
+ * hidden every bar sits at the minimum height and the line is not drawn, with the same layout. [animateEntry] makes the
+ * bars grow one after the other when the chart appears; to replay it for another period, wrap the chart in `key`.
  */
 @Composable
 fun BarChart(
@@ -62,6 +64,7 @@ fun BarChart(
     contentDescription: String,
     referenceFraction: Float? = null,
     wideBars: Boolean = false,
+    animateEntry: Boolean = false,
 ) {
     val colors = VelorTheme.colors
     val hidden = LocalPrivacy.current
@@ -91,18 +94,24 @@ fun BarChart(
                 horizontalArrangement = Arrangement.spacedBy(groupGap),
                 verticalAlignment = Alignment.Bottom,
             ) {
-                groups.forEach { group ->
+                groups.forEachIndexed { groupIndex, group ->
                     Row(
                         modifier = Modifier.weight(1f),
                         horizontalArrangement = Arrangement.spacedBy(barGap, Alignment.CenterHorizontally),
                         verticalAlignment = Alignment.Bottom,
                     ) {
-                        group.bars.forEach { bar ->
+                        group.bars.forEachIndexed { barIndex, bar ->
+                            val scale = rememberEntryScale(
+                                animate = animateEntry && !hidden,
+                                startScale = COLUMN_START_SCALE,
+                                delayMillis = (groupIndex * group.bars.size + barIndex) * ENTRY_STAGGER_MILLIS,
+                            )
                             val barFraction = if (hidden) 0f else bar.fraction.coerceIn(0f, 1f)
                             Box(
                                 modifier = Modifier
                                     .then(if (wideBars) Modifier.weight(1f) else Modifier.width(barWidth))
                                     .height(minBarHeight + (height - minBarHeight) * barFraction)
+                                    .growUp(scale)
                                     .background(bar.color, shape),
                             )
                         }
