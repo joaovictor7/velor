@@ -577,6 +577,42 @@ class LedgerViewModelTest : BaseTest() {
     }
 
     @Test
+    fun `GIVEN only transfers WHEN searching THEN they are counted without a total`() = runTest {
+        transactions.delete("paid", TEST_NOW)
+        transactions.delete("pending", TEST_NOW)
+        transactions.upsert(testTransaction("move", type = TransactionType.TRANSFER, categoryId = "food"))
+        transactions.upsert(
+            testTransaction(
+                "ahead", type = TransactionType.TRANSFER, categoryId = "food", date = LocalDate(2026, 8, 2),
+                settled = false,
+            ),
+        )
+        val viewModel = viewModel()
+
+        viewModel.toggleSearch()
+        viewModel.setQuery("food")
+        advanceUntilIdle()
+
+        assertEquals(SearchSummary(count = 1, totalCents = null), viewModel.uiState.value.searchSummary)
+        assertEquals(LedgerListItem.FutureHeader(count = 1, totalCents = null, expanded = false), viewModel.future())
+    }
+
+    @Test
+    fun `GIVEN results that cancel out WHEN searching THEN the total is zero`() = runTest {
+        transactions.delete("paid", TEST_NOW)
+        transactions.delete("pending", TEST_NOW)
+        transactions.upsert(testTransaction("out", amountCents = -500L))
+        transactions.upsert(testTransaction("in", type = TransactionType.INCOME, amountCents = 500L))
+        val viewModel = viewModel()
+
+        viewModel.toggleSearch()
+        viewModel.setQuery("food")
+        advanceUntilIdle()
+
+        assertEquals(SearchSummary(count = 2, totalCents = 0L), viewModel.uiState.value.searchSummary)
+    }
+
+    @Test
     fun `GIVEN only future results WHEN searching THEN they open by themselves and there is no count line`() = runTest {
         transactions.delete("paid", TEST_NOW)
         transactions.delete("pending", TEST_NOW)

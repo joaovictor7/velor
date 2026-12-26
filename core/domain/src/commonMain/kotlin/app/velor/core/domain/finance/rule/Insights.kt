@@ -44,14 +44,9 @@ data class InsightsFilter(
 val Ledger.insightsAccounts: List<FinancialAccount>
     get() = accounts.filter { it.countsInMonthFlow && !it.isArchived && it.currency == principalCurrency }
 
-/** [Ledger.hasOtherCurrencies] for an analysis of [range]: only the accounts and entries of the month flow. */
-fun Ledger.hasOtherFlowCurrencies(range: DateRange): Boolean {
-    val inFlow = accounts.filter { it.countsInMonthFlow }
-    val entries = inFlow.map { it.currency }.distinct()
-        .filter { it != principalCurrency }
-        .flatMap { countedEntries(range, currency = it) }
-    return hasOtherCurrencies(entries, inFlow)
-}
+/** Whether an analysis of [range] leaves out entries of the month flow for being in another currency. */
+fun Ledger.hasOtherFlowCurrencies(range: DateRange): Boolean = accounts.map { it.currency }.distinct()
+    .any { it != principalCurrency && countedEntries(range, currency = it).isNotEmpty() }
 
 /** [filter] without the accounts that [insightsAccounts] does not have. */
 fun Ledger.scopedInsightsFilter(filter: InsightsFilter): InsightsFilter {

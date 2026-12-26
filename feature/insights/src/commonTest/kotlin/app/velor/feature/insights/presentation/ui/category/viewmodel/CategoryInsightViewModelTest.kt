@@ -162,6 +162,14 @@ class CategoryInsightViewModelTest : BaseTest() {
         }
 
     @Test
+    fun `GIVEN a foreign account without entries in the period WHEN created THEN there is no note`() = runTest {
+        givenData()
+        accounts.upsert(testAccount("usd", currency = "USD"))
+
+        assertFalse(viewModel(CategoryInsightNavKey("food")).uiState.value.hasOtherCurrencies)
+    }
+
+    @Test
     fun `GIVEN a filter with an account of another currency WHEN created THEN that account is ignored`() = runTest {
         givenData()
         accounts.upsert(testAccount("usd", currency = "USD"))

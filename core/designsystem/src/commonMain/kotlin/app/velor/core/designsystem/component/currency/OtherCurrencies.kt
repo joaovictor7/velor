@@ -38,10 +38,10 @@ private const val NO_BREAK_SPACE = "\u00A0"
 private const val TAG_ALPHA = 0.1f
 
 /**
- * The balances in other currencies on the hero, with a globe and "outside the total": one tag per [amounts] item,
- * wrapping to more lines when needed; nothing is drawn for an empty list. While values are hidden each tag shows only
- * the symbol and "••••", and the description read by screen readers carries no value. The whole row is one element,
- * and a button when [onClick] is set, with at least 48 of height to touch.
+ * The balances in other currencies on the hero, with a globe and "outside the total": one tag per [amounts] item that
+ * is not zero, wrapping to more lines when needed; nothing is drawn when none is left. While values are hidden each
+ * tag shows only the symbol and "••••", and the description read by screen readers carries no value. The whole row is
+ * one element, and a button when [onClick] is set, with at least 48 of height to touch.
  */
 @Composable
 fun OtherCurrencies(
@@ -49,19 +49,20 @@ fun OtherCurrencies(
     amounts: List<CurrencyAmount>,
     onClick: (() -> Unit)? = null,
 ) {
-    if (amounts.isEmpty()) return
+    val shown = amounts.filter { it.cents != 0L }
+    if (shown.isEmpty()) return
     val colors = VelorTheme.colors
     val hidden = LocalPrivacy.current
     val hiddenLabel = stringResource(Res.string.money_hidden)
     val shape = RoundedCornerShape(VelorTheme.radius.small)
-    val tags = amounts.map { amount ->
+    val tags = shown.map { amount ->
         if (hidden) {
             currencySymbol(amount.currency) + NO_BREAK_SPACE + HIDDEN_AMOUNT
         } else {
             formatMoney(amount.cents, amount.currency)
         }
     }
-    val spoken = amounts.map { amount ->
+    val spoken = shown.map { amount ->
         if (hidden) {
             currencySymbol(amount.currency) + NO_BREAK_SPACE + hiddenLabel
         } else {

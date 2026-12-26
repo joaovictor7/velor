@@ -230,11 +230,51 @@ class LedgerViewModelCurrencyTest : BaseTest() {
     }
 
     @Test
-    fun `GIVEN an account in another currency out of the total WHEN opening THEN the scope note still applies`() =
+    fun `GIVEN an account in another currency out of the total without entries WHEN opening THEN there is no note`() =
         runTest {
-            accounts.upsert(testAccount("usd", currency = "USD").copy(includeInTotal = false))
+            accounts.upsert(
+                testAccount("usd", currency = "USD").copy(includeInTotal = false, openingBalanceCents = 5_000L),
+            )
 
-            assertTrue(viewModel().uiState.value.hasOtherCurrencies)
+            assertFalse(viewModel().uiState.value.hasOtherCurrencies)
+        }
+
+    @Test
+    fun `GIVEN a foreign account without balance or entries WHEN opening THEN there is no note`() = runTest {
+        accounts.upsert(testAccount("usd", currency = "USD"))
+
+        assertFalse(viewModel().uiState.value.hasOtherCurrencies)
+    }
+
+    @Test
+    fun `GIVEN a negative balance in another currency WHEN opening THEN the note shows`() = runTest {
+        accounts.upsert(testAccount("usd", currency = "USD").copy(openingBalanceCents = -100L))
+
+        assertTrue(viewModel().uiState.value.hasOtherCurrencies)
+    }
+
+    @Test
+    fun `GIVEN a foreign balance WHEN searching main currency entries THEN the note returns after it`() = runTest {
+        transactions.upsert(testTransaction("real", accountId = "brl", date = earlier).copy(description = "mercado"))
+        val viewModel = viewModel()
+        viewModel.toggleSearch()
+
+        viewModel.setQuery("mercado")
+        testScheduler.advanceUntilIdle()
+        assertFalse(viewModel.uiState.value.hasOtherCurrencies)
+
+        viewModel.setQuery("")
+        testScheduler.advanceUntilIdle()
+        assertTrue(viewModel.uiState.value.hasOtherCurrencies)
+    }
+
+    @Test
+    fun `GIVEN a zeroed foreign account with an entry only in another month WHEN opening THEN there is no note`() =
+        runTest {
+            accounts.upsert(testAccount("usd", currency = "USD").copy(openingBalanceCents = 1_000L))
+            storeDollar(date = LocalDate(2026, 5, 10))
+
+            assertFalse(viewModel().uiState.value.hasOtherCurrencies)
         }
 
     private suspend fun archiveDollars() =

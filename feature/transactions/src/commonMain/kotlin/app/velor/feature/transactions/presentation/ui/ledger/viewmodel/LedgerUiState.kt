@@ -18,7 +18,7 @@ internal sealed interface ScrollTarget {
 
 internal data class ScrollRequest(val id: Int, val target: ScrollTarget)
 
-internal data class SearchSummary(val count: Int, val totalCents: Long)
+internal data class SearchSummary(val count: Int, val totalCents: Long?)
 
 internal enum class EmptyReason { Month, NoResults, AllResolved, NoIncome, NoExpense }
 
@@ -50,7 +50,7 @@ internal sealed interface LedgerListItem {
         override val key = "group-tx-${entry.id}"
     }
 
-    data class FutureHeader(val count: Int, val totalCents: Long, val expanded: Boolean) : LedgerListItem {
+    data class FutureHeader(val count: Int, val totalCents: Long?, val expanded: Boolean) : LedgerListItem {
         override val key = "future"
     }
 

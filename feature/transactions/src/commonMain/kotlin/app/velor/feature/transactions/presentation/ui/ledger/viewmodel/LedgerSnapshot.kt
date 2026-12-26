@@ -120,7 +120,8 @@ internal fun snapshotOf(
         resultCents = summary.resultCents,
         forecastResultCents = summary.forecastResultCents,
         currencyCode = principal,
-        hasOtherCurrencies = ledger.hasOtherCurrencies(viewEntries),
+        hasOtherCurrencies = ledger.hasOtherCurrencies(viewEntries) ||
+            (search == null && ledger.otherCurrencies().any { ledger.totalBalance(it) != 0L }),
         today = today,
         month = current.month,
         items = items.markingSectionEnds(),

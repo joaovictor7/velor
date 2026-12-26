@@ -36,6 +36,7 @@ private val rowHorizontalPadding = VelorTheme.spacing.xxs
 private val rowVerticalPadding = VelorTheme.spacing.sm
 private val textGap = VelorTheme.spacing.xxs
 
+/** Account in a list. The forecast shows only when it differs from the balance. */
 @Composable
 fun AccountRow(
     modifier: Modifier = Modifier,
@@ -91,18 +92,20 @@ fun AccountRow(
                     }
                     Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(textGap)) {
                         MoneyText(cents = balanceCents, currencyCode = currencyCode, variant = TextVariant.AmountSmall)
-                        Row(horizontalArrangement = Arrangement.spacedBy(textGap)) {
-                            Text(
-                                text = forecastLabel,
-                                variant = TextVariant.MonoCaption,
-                                color = VelorTheme.colors.muted,
-                            )
-                            MoneyText(
-                                cents = forecastCents,
-                                currencyCode = currencyCode,
-                                type = MoneyType.Muted,
-                                variant = TextVariant.MonoCaption,
-                            )
+                        if (forecastCents != balanceCents) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(textGap)) {
+                                Text(
+                                    text = forecastLabel,
+                                    variant = TextVariant.MonoCaption,
+                                    color = VelorTheme.colors.muted,
+                                )
+                                MoneyText(
+                                    cents = forecastCents,
+                                    currencyCode = currencyCode,
+                                    type = MoneyType.Muted,
+                                    variant = TextVariant.MonoCaption,
+                                )
+                            }
                         }
                     }
                 }

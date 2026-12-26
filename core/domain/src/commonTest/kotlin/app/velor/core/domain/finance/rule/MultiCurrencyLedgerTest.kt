@@ -7,6 +7,7 @@ import app.velor.core.domain.finance.series
 import app.velor.core.domain.finance.transaction
 import app.velor.core.testing.BaseTest
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.YearMonth
@@ -241,9 +242,30 @@ class MultiCurrencyLedgerTest : BaseTest() {
     }
 
     @Test
-    fun `GIVEN an active foreign account without entries WHEN checking THEN the note is needed`() {
-        assertTrue(ledger(accounts = listOf(reais, dollars)).hasOtherCurrencies(emptyList()))
-        assertFalse(ledger(accounts = listOf(reais)).hasOtherCurrencies(emptyList()))
+    fun `GIVEN an active foreign account without listed entries WHEN checking THEN no note is needed`() {
+        assertFalse(ledger(accounts = listOf(reais, dollars)).hasOtherCurrencies(emptyList()))
+    }
+
+    @Test
+    fun `GIVEN only entries that do not count WHEN totalling in the principal THEN there is no total`() {
+        val entries = listOf(
+            transfer(counterAmount = 700L),
+            transaction("adjust", type = TransactionType.ADJUSTMENT, accountId = "brl"),
+            transaction("left-out", accountId = "brl", excludedFromTotals = true),
+            transaction("dollar", accountId = "usd"),
+        )
+
+        assertNull(ledger().principalTotalCents(entries))
+    }
+
+    @Test
+    fun `GIVEN income and expense that cancel out WHEN totalling in the principal THEN the total is zero`() {
+        val entries = listOf(
+            transaction("out", amountCents = -500L, accountId = "brl"),
+            transaction("in", type = TransactionType.INCOME, amountCents = 500L, accountId = "brl"),
+        )
+
+        assertEquals(0L, ledger().principalTotalCents(entries))
     }
 
     @Test
@@ -265,6 +287,6 @@ class MultiCurrencyLedgerTest : BaseTest() {
 
         assertFalse(ledger(transfer(700L), accounts = listOf(reais, archivedDollars)).hasOtherFlowCurrencies(june))
         assertFalse(ledger(outEntry, accounts = listOf(reais, out)).hasOtherFlowCurrencies(june))
-        assertTrue(ledger(accounts = listOf(reais, dollars)).hasOtherFlowCurrencies(june))
+        assertFalse(ledger(accounts = listOf(reais, dollars)).hasOtherFlowCurrencies(june))
     }
 }
