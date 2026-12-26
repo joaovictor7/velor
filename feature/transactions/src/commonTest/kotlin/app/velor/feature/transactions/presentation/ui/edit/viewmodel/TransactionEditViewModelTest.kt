@@ -3013,6 +3013,20 @@ class TransactionEditViewModelTest : BaseTest() {
         assertEquals(5_000L, restored.uiState.value.form.amount.magnitudeCents)
         assertFalse(restored.uiState.value.dirty)
         assertNull(savedState.get<String>("entry_draft"))
+        assertEquals(listOf(TransactionMessage.DraftDiscarded), messenger.shown.map { it.message })
+    }
+
+    @Test
+    fun `GIVEN a draft equal to the stored entry WHEN it comes back THEN nothing is said`() = runTest {
+        transactions.upsert(testTransaction("t1", amountCents = -900L))
+        val savedState = SavedStateHandle()
+        val key = TransactionEditNavKey(transactionId = "t1")
+        viewModel(key, savedState = savedState).setDescription("Mercado")
+        transactions.upsert(testTransaction("t1", amountCents = -900L).copy(description = "Mercado"))
+
+        viewModel(key, savedState = savedState)
+
+        assertTrue(messenger.shown.isEmpty())
     }
 
     @Test

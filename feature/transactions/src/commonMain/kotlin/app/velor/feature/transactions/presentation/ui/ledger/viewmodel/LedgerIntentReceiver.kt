@@ -12,6 +12,7 @@ internal interface LedgerIntentReceiver : IntentReceiver<LedgerIntentReceiver> {
     fun selectFilter(filter: StatementFilter)
     fun toggleSearch()
     fun setQuery(query: String)
+    fun setFutureExpanded(expanded: Boolean)
     fun returnToToday()
     fun openEntry(id: String)
     fun payEntry(id: String)

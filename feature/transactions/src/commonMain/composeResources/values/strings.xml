@@ -46,6 +46,7 @@
     <string name="tx_no_accounts_text">Every transaction needs an account.</string>
     <string name="tx_no_accounts_action">New account</string>
     <string name="tx_message_saved">Transaction saved</string>
+    <string name="tx_message_draft_discarded">Draft discarded: the entry changed on another device</string>
     <string name="tx_amount_edit">Edit amount</string>
     <string name="tx_account_error">Choose another account</string>
     <string name="tx_account_from_error">Choose the source account</string>
@@ -60,6 +61,11 @@
     <string name="ledger_search">Search</string>
     <string name="ledger_search_close">Close search</string>
     <string name="ledger_search_hint">Description, amount, category or account</string>
+    <plurals name="ledger_search_count">
+        <item quantity="one">%1$d entry up to today</item>
+        <item quantity="other">%1$d entries up to today</item>
+    </plurals>
+    <string name="ledger_upcoming">Upcoming</string>
     <string name="ledger_balance">Current balance</string>
     <string name="ledger_result">Result</string>
     <string name="ledger_forecast">forecast</string>
@@ -67,7 +73,6 @@
     <string name="ledger_filter_to_resolve">To resolve</string>
     <string name="ledger_filter_income">Income</string>
     <string name="ledger_filter_expense">Expenses</string>
-    <string name="ledger_all_months">Across all months</string>
     <string name="ledger_until_end_of">Until the end of %1$s</string>
     <string name="ledger_pick_month">Choose month</string>
     <string name="ledger_month_description">%1$s %2$d</string>

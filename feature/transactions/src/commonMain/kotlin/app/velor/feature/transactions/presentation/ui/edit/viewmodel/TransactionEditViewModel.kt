@@ -595,9 +595,15 @@ internal class TransactionEditViewModel(
                 if (draft != null && _uiState.value.form.description.isNotBlank()) {
                     quickText.onTextChanged(_uiState.value.form.description)
                 }
+                if (editing && draft != null && draft.isOutdatedBy(_uiState.value.initialForm)) {
+                    messenger.show(TransactionMessage.DraftDiscarded)
+                }
             }
         }
     }
+
+    private fun EntryDraft.isOutdatedBy(stored: EntryForm) =
+        initialForm != stored && form != initialForm && form != stored
 
     private fun TransactionEditUiState.restoring(
         draft: EntryDraft?,
