@@ -39,8 +39,8 @@ private val rowVerticalPadding = VelorTheme.spacing.sm
 private const val DISABLED_ALPHA = 0.4f
 
 /**
- * Row of a list; with [onClick] all of it is the button. [leading] takes the place of [icon] for a mark of its own size,
- * such as a bank logo; it is decorative, so screen readers only hear the texts.
+ * Row of a list; with [onClick] all of it is the button. [leading] takes the place of [icon] for a mark of its own
+ * size, such as a bank logo; it is decorative, so screen readers only hear the texts.
  */
 @Composable
 fun ListRow(
