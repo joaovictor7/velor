@@ -35,11 +35,13 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import app.velor.core.designsystem.component.text.Text
 import app.velor.core.designsystem.component.text.enums.TextVariant
+import app.velor.core.designsystem.composition.LocalWindowWidthClass
 import app.velor.core.designsystem.extension.pointerInteraction
 import app.velor.core.designsystem.resources.Res
 import app.velor.core.designsystem.resources.category_tile_all
 import app.velor.core.designsystem.resources.ic_more
 import app.velor.core.designsystem.theme.VelorTheme
+import app.velor.core.designsystem.window.WindowWidthClass
 import app.velor.core.domain.finance.model.CategoryIcon
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
@@ -91,7 +93,8 @@ fun CategoryTile(
 
 /**
  * Horizontal strip of [CategoryTile]s that scrolls sideways. [onSeeAll], when set, adds a tile that opens the full
- * list; it is a button, not an option, so its block is outlined, and it stays at the end while the strip scrolls.
+ * list; it is a button, not an option, so its block is outlined. On a compact window it scrolls with the strip as its
+ * last item; on wider ones, where a mouse does not scroll sideways, it stays fixed at the end.
  */
 @Composable
 fun CategoryTileRow(
@@ -102,44 +105,46 @@ fun CategoryTileRow(
     onSeeAll: (() -> Unit)? = null,
     seeAllLabel: String = stringResource(Res.string.category_tile_all),
 ) {
-    val colors = VelorTheme.colors
+    val seeAllFixed = LocalWindowWidthClass.current != WindowWidthClass.Compact
     Row(modifier = modifier.fillMaxWidth()) {
-        Row(
-            modifier = Modifier
-                .weight(1f)
-                .horizontalScroll(rememberScrollState())
-                .selectableGroup(),
-        ) {
-            items.forEachIndexed { index, item ->
-                CategoryTile(
-                    icon = item.icon.drawable(),
-                    name = item.name,
-                    selected = index == selectedIndex,
-                    onClick = { onSelect(index) },
-                )
+        Row(modifier = Modifier.weight(1f).horizontalScroll(rememberScrollState())) {
+            Row(modifier = Modifier.selectableGroup()) {
+                items.forEachIndexed { index, item ->
+                    CategoryTile(
+                        icon = item.icon.drawable(),
+                        name = item.name,
+                        selected = index == selectedIndex,
+                        onClick = { onSelect(index) },
+                    )
+                }
             }
+            if (onSeeAll != null && !seeAllFixed) SeeAllTile(label = seeAllLabel, onClick = onSeeAll)
         }
-        if (onSeeAll != null) {
-            val interactionSource = remember { MutableInteractionSource() }
-            TileLayout(
-                modifier = Modifier
-                    .pointerInteraction(shape = RoundedCornerShape(VelorTheme.radius.large))
-                    .clickable(
-                        interactionSource = interactionSource,
-                        indication = null,
-                        role = Role.Button,
-                        onClick = onSeeAll,
-                    ),
-                interactionSource = interactionSource,
-                icon = Res.drawable.ic_more,
-                name = seeAllLabel,
-                block = colors.surface,
-                blockBorder = colors.line,
-                iconTint = colors.ink,
-                nameColor = colors.muted,
-            )
-        }
+        if (onSeeAll != null && seeAllFixed) SeeAllTile(label = seeAllLabel, onClick = onSeeAll)
     }
+}
+
+@Composable
+private fun SeeAllTile(label: String, onClick: () -> Unit) {
+    val colors = VelorTheme.colors
+    val interactionSource = remember { MutableInteractionSource() }
+    TileLayout(
+        modifier = Modifier
+            .pointerInteraction(shape = RoundedCornerShape(VelorTheme.radius.large))
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                role = Role.Button,
+                onClick = onClick,
+            ),
+        interactionSource = interactionSource,
+        icon = Res.drawable.ic_more,
+        name = label,
+        block = colors.surface,
+        blockBorder = colors.line,
+        iconTint = colors.ink,
+        nameColor = colors.muted,
+    )
 }
 
 @Composable
