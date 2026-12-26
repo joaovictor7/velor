@@ -62,13 +62,12 @@ private val pairFieldText = VelorTheme.sizing.controlLg
 private val pairFieldChrome = VelorTheme.spacing.xs * 3 + VelorTheme.spacing.sm +
     VelorTheme.sizing.controlXs + VelorTheme.sizing.iconSm
 private const val DATE_FIELD_WEIGHT = 1.3f
+internal const val STACK_FONT_SCALE = 1.3f
 
 @Composable
 internal fun AccountsAndDate(
     uiState: TransactionEditUiState,
     errorScroll: Map<EntryField, BringIntoViewRequester>,
-    showKeypad: Boolean,
-    counterOnTop: Boolean,
     onExecuteIntent: (Intent<TransactionEditIntentReceiver>) -> Unit,
 ) {
     val form = uiState.form
@@ -123,11 +122,10 @@ internal fun AccountsAndDate(
                     onFromClick = { onExecuteIntent(TransactionEditIntent.SetPicker(EntryPicker.From)) },
                     onToClick = { onExecuteIntent(TransactionEditIntent.SetPicker(EntryPicker.To)) },
                 )
-                if (uiState.crossCurrency && !counterOnTop) {
+                if (uiState.crossCurrency) {
                     CounterAmountField(
                         uiState = uiState,
                         requester = errorScroll.getValue(EntryField.CounterAmount),
-                        showKeypad = showKeypad,
                         onExecuteIntent = onExecuteIntent,
                     )
                 }

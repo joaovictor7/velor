@@ -7,7 +7,6 @@ import app.velor.core.common.messaging.Messenger
 import app.velor.core.domain.finance.model.AccountDraft
 import app.velor.core.domain.finance.model.AccountKind
 import app.velor.core.domain.finance.model.AmountInput
-import app.velor.core.domain.finance.model.AmountKey
 import app.velor.core.domain.finance.model.FinanceError
 import app.velor.core.domain.finance.model.FinanceLimits
 import app.velor.core.domain.finance.model.FinanceResult
@@ -138,19 +137,15 @@ internal class AccountEditViewModel(
         _uiState.update { it.copy(currencySheetVisible = false, saveFailed = false) }
     }
 
-    override fun pressBalanceKey(key: AmountKey) {
+    override fun setBalance(amount: AmountInput) {
         _uiState.update { state ->
-            val form = state.form
-            val input = AmountInput(
-                magnitudeCents = form.balanceMagnitudeCents,
-                negative = form.balanceNegative,
-                prefilled = state.balancePrefilled,
-                signChosen = state.balanceSignChosen,
-            ).press(key)
             state.copy(
-                form = form.copy(balanceMagnitudeCents = input.magnitudeCents, balanceNegative = input.negative),
-                balancePrefilled = input.prefilled,
-                balanceSignChosen = input.signChosen,
+                form = state.form.copy(
+                    balanceMagnitudeCents = amount.magnitudeCents,
+                    balanceNegative = amount.negative,
+                ),
+                balancePrefilled = amount.prefilled,
+                balanceSignChosen = amount.signChosen,
             )
         }
     }
@@ -173,10 +168,6 @@ internal class AccountEditViewModel(
     override fun clearStatement() {
         updateForm { it.copy(statementClosingDay = null) }
         _uiState.update { it.copy(closingSheetVisible = false, saveFailed = false) }
-    }
-
-    override fun setBalanceSheetVisible(visible: Boolean) {
-        _uiState.update { it.copy(balanceSheetVisible = visible) }
     }
 
     override fun setInstitutionPickerVisible(visible: Boolean) {

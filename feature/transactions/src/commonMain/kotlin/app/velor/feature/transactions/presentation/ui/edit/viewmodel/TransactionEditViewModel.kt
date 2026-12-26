@@ -5,7 +5,7 @@ import androidx.lifecycle.viewModelScope
 import app.velor.core.analytic.event.CommonAnalyticEvent
 import app.velor.core.analytic.sender.AnalyticSender
 import app.velor.core.common.messaging.Messenger
-import app.velor.core.domain.finance.model.AmountKey
+import app.velor.core.domain.finance.model.AmountInput
 import app.velor.core.domain.finance.model.Category
 import app.velor.core.domain.finance.model.FinanceError
 import app.velor.core.domain.finance.model.FinanceLimits
@@ -167,29 +167,34 @@ internal class TransactionEditViewModel(
         _uiState.update { it.clearErrors().withCategoryLead(reveal = true) }
     }
 
-    override fun pressAmountKey(key: AmountKey) {
-        if (_uiState.value.saving) return
-        val toCounter = _uiState.value.counterAmountActive
-        updateState { state ->
-            if (state.counterAmountActive) {
-                state.copy(
-                    form = state.form.copy(counterAmount = state.form.counterAmount.press(key, signAllowed = false)),
-                    counterAmountError = false,
-                    saveIssue = null,
-                    saveFailed = false,
-                )
-            } else {
-                state.copy(
-                    form = state.form.copy(amount = state.form.amount.press(key, signAllowed = state.isAdjustment)),
-                    amountError = false,
-                    currencyNotice = null,
-                    currencyNoticeFrom = null,
-                    saveIssue = null,
-                    saveFailed = false,
-                )
-            }
+    override fun setAmount(amount: AmountInput) {
+        val state = _uiState.value
+        val typed = amount.copy(negative = amount.negative && state.isAdjustment)
+        if (state.saving || typed == state.form.amount) return
+        updateState {
+            it.copy(
+                form = it.form.copy(amount = typed),
+                amountError = false,
+                currencyNotice = null,
+                currencyNoticeFrom = null,
+                saveIssue = null,
+                saveFailed = false,
+            )
         }
-        if (!toCounter) quickText.touch(QuickField.Amount)
+        quickText.touch(QuickField.Amount)
+    }
+
+    override fun setCounterAmount(amount: AmountInput) {
+        val state = _uiState.value
+        if (state.saving || !state.crossCurrency || amount == state.form.counterAmount) return
+        updateState {
+            it.copy(
+                form = it.form.copy(counterAmount = amount),
+                counterAmountError = false,
+                saveIssue = null,
+                saveFailed = false,
+            )
+        }
     }
 
     override fun setDescription(value: String) {
@@ -370,25 +375,8 @@ internal class TransactionEditViewModel(
         before.crossCurrency && before.form.counterAmount.magnitudeCents > 0L &&
             after.form.amount == before.form.counterAmount && after.form.accountId == before.form.counterAccountId
 
-    override fun setCounterAmountTargeted(targeted: Boolean) {
-        _uiState.update { state ->
-            when {
-                state.status != EntryStatus.Ready -> state
-                !targeted -> state.copy(counterTargeted = false)
-                state.crossCurrency && !state.saving -> state.copy(counterTargeted = true, keypadVisible = true)
-                else -> state
-            }
-        }
-    }
-
     override fun setDatePickerVisible(visible: Boolean) {
         _uiState.update { it.copy(datePickerVisible = visible, picker = if (visible) null else it.picker) }
-    }
-
-    override fun setKeypadVisible(visible: Boolean) {
-        _uiState.update {
-            if (it.keypadVisible == visible) it else it.copy(keypadVisible = visible, counterTargeted = false)
-        }
     }
 
     override fun createCategory() {
@@ -457,12 +445,6 @@ internal class TransactionEditViewModel(
                     accountError = missingAccount,
                     counterError = missingCounter,
                     counterAmountError = missingCounterAmount,
-                    counterTargeted = when (field) {
-                        EntryField.CounterAmount -> true
-                        EntryField.Amount -> false
-                        else -> it.counterTargeted
-                    },
-                    keypadVisible = it.keypadVisible || field == EntryField.CounterAmount,
                     saveIssue = null,
                     errorFocus = nextFocus(field),
                 )
@@ -587,7 +569,6 @@ internal class TransactionEditViewModel(
                         series = seriesInfo,
                         form = form,
                         today = today,
-                        keypadVisible = source == null || form.amount.magnitudeCents == 0L,
                     ).withCounterNormalized()
                     val reconciled = loaded.withOccurrencePayment(accountList)
                     reconciled.copy(initialForm = reconciled.form)
@@ -634,7 +615,6 @@ internal class TransactionEditViewModel(
             form = if (editing) draft.formOver(initialForm) else draft.form,
             initialForm = if (editing) initialForm else draft.initialForm,
             statementChoice = draft.statementChoice,
-            keypadVisible = draft.form.amount.magnitudeCents == 0L,
             quick = quick.copy(
                 touched = draft.touched,
                 written = draft.written,
@@ -861,8 +841,6 @@ internal class TransactionEditViewModel(
         FinanceError.MissingCounterAmount, FinanceError.InvalidCounterAmount -> if (crossCurrency) {
             copy(
                 counterAmountError = true,
-                counterTargeted = true,
-                keypadVisible = true,
                 errorFocus = nextFocus(EntryField.CounterAmount),
             )
         } else {

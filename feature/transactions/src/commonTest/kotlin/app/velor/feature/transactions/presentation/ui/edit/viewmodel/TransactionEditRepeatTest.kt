@@ -2,7 +2,6 @@ package app.velor.feature.transactions.presentation.ui.edit.viewmodel
 
 import androidx.lifecycle.SavedStateHandle
 import app.velor.core.analytic.sender.AnalyticSender
-import app.velor.core.domain.finance.model.AmountKey
 import app.velor.core.domain.finance.model.CategoryFlow
 import app.velor.core.domain.finance.model.TransactionType
 import app.velor.core.domain.finance.usecase.ConvertToSeriesUseCase
@@ -103,7 +102,7 @@ class TransactionEditRepeatTest : BaseTest() {
     private val TransactionEditViewModel.repeats get() = uiState.value.quick.repeats
 
     private fun TransactionEditViewModel.type(digits: String) =
-        digits.forEach { pressAmountKey(AmountKey.Digits("$it")) }
+        digits.forEach { typeKey("$it") }
 
     private fun TransactionEditViewModel.tapFirstRepeat() = applyRepeat(repeats.first())
 

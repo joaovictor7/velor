@@ -2,7 +2,6 @@ package app.velor.feature.transactions.presentation.ui.edit.viewmodel
 
 import androidx.lifecycle.SavedStateHandle
 import app.velor.core.analytic.sender.AnalyticSender
-import app.velor.core.domain.finance.model.AmountKey
 import app.velor.core.domain.finance.model.CategoryFlow
 import app.velor.core.domain.finance.model.SeriesKind
 import app.velor.core.domain.finance.model.TransactionSeries
@@ -107,7 +106,7 @@ class TransactionEditCurrencyTest : BaseTest() {
     )
 
     private fun TransactionEditViewModel.type(digits: String) =
-        digits.forEach { pressAmountKey(AmountKey.Digits("$it")) }
+        digits.forEach { typeKey("$it") }
 
     private fun TransactionEditViewModel.chooseOrigin(id: String) {
         setPicker(EntryPicker.Account)
@@ -216,22 +215,27 @@ class TransactionEditCurrencyTest : BaseTest() {
         }
 
     @Test
-    fun `GIVEN a transfer between currencies THEN the keypad edits only the targeted amount`() {
+    fun `GIVEN a transfer between currencies WHEN each field is typed THEN only its own amount changes`() {
         val vm = transferToDollars()
         vm.type("54000")
         assertTrue(vm.uiState.value.crossCurrency)
-        assertFalse(vm.uiState.value.counterAmountActive)
 
-        vm.setCounterAmountTargeted(true)
-        vm.type("1000")
-        assertTrue(vm.uiState.value.counterAmountActive)
+        vm.typeCounter("1000")
         assertEquals(1000L, vm.uiState.value.form.counterAmount.magnitudeCents)
         assertEquals(54_000L, vm.uiState.value.form.amount.magnitudeCents)
 
-        vm.setCounterAmountTargeted(false)
         vm.type("0")
         assertEquals(540_000L, vm.uiState.value.form.amount.magnitudeCents)
         assertEquals(1000L, vm.uiState.value.form.counterAmount.magnitudeCents)
+    }
+
+    @Test
+    fun `GIVEN no transfer between currencies WHEN a second amount arrives THEN it is ignored`() {
+        val vm = viewModel()
+
+        vm.typeCounter("1000")
+
+        assertEquals(0L, vm.uiState.value.form.counterAmount.magnitudeCents)
     }
 
     @Test
@@ -244,10 +248,9 @@ class TransactionEditCurrencyTest : BaseTest() {
         val state = vm.uiState.value
         assertTrue(state.counterAmountError)
         assertEquals(EntryField.CounterAmount, state.errorFocus?.field)
-        assertTrue(state.counterAmountActive)
         assertFalse(state.amountError)
         assertTrue(transactions.stored.isEmpty())
-        vm.type("1")
+        vm.typeCounter("1")
         assertFalse(vm.uiState.value.counterAmountError)
     }
 
@@ -256,8 +259,7 @@ class TransactionEditCurrencyTest : BaseTest() {
         runTest {
             val vm = transferToDollars()
             vm.type("54000")
-            vm.setCounterAmountTargeted(true)
-            vm.type("10000")
+            vm.typeCounter("10000")
 
             vm.save()
 
@@ -275,8 +277,7 @@ class TransactionEditCurrencyTest : BaseTest() {
         vm.type("54000")
         assertFalse(requireNotNull(vm.uiState.value.transferView).complete)
 
-        vm.setCounterAmountTargeted(true)
-        vm.type("10000")
+        vm.typeCounter("10000")
 
         val view = requireNotNull(vm.uiState.value.transferView)
         assertTrue(view.complete)
@@ -288,15 +289,13 @@ class TransactionEditCurrencyTest : BaseTest() {
     fun `GIVEN a second amount WHEN the destination returns to the same currency THEN it is cleared`() {
         val vm = transferToDollars()
         vm.type("54000")
-        vm.setCounterAmountTargeted(true)
-        vm.type("10000")
+        vm.typeCounter("10000")
 
         vm.chooseDestination("b")
 
         val state = vm.uiState.value
         assertFalse(state.crossCurrency)
         assertEquals(0L, state.form.counterAmount.magnitudeCents)
-        assertFalse(state.counterTargeted)
         vm.chooseDestination("w")
         assertEquals(0L, vm.uiState.value.form.counterAmount.magnitudeCents)
     }
@@ -305,48 +304,19 @@ class TransactionEditCurrencyTest : BaseTest() {
     fun `GIVEN a second amount WHEN the type changes THEN it is cleared`() {
         val vm = transferToDollars()
         vm.type("54000")
-        vm.setCounterAmountTargeted(true)
-        vm.type("10000")
+        vm.typeCounter("10000")
 
         vm.setType(TransactionType.EXPENSE)
         vm.setType(TransactionType.TRANSFER)
 
         assertEquals(0L, vm.uiState.value.form.counterAmount.magnitudeCents)
-        assertFalse(vm.uiState.value.counterTargeted)
-    }
-
-    @Test
-    fun `GIVEN both amounts WHEN the keypad closes and reopens THEN both stay and typing goes on from them`() {
-        val vm = transferToDollars()
-        vm.type("54000")
-        vm.setCounterAmountTargeted(true)
-        vm.type("1000")
-
-        vm.setKeypadVisible(false)
-
-        assertFalse(vm.uiState.value.keypadVisible)
-        assertFalse(vm.uiState.value.counterTargeted)
-        assertEquals(54_000L, vm.uiState.value.form.amount.magnitudeCents)
-        assertEquals(1000L, vm.uiState.value.form.counterAmount.magnitudeCents)
-
-        vm.setKeypadVisible(true)
-
-        assertTrue(vm.uiState.value.keypadVisible)
-        assertEquals(54_000L, vm.uiState.value.form.amount.magnitudeCents)
-        assertEquals(1000L, vm.uiState.value.form.counterAmount.magnitudeCents)
-        vm.type("0")
-        assertEquals(540_000L, vm.uiState.value.form.amount.magnitudeCents)
-        vm.setCounterAmountTargeted(true)
-        vm.type("0")
-        assertEquals(10_000L, vm.uiState.value.form.counterAmount.magnitudeCents)
     }
 
     @Test
     fun `GIVEN both amounts WHEN the accounts are swapped THEN the amounts go with them`() {
         val vm = transferToDollars()
         vm.type("54000")
-        vm.setCounterAmountTargeted(true)
-        vm.type("10000")
+        vm.typeCounter("10000")
 
         vm.swapAccounts()
 
@@ -390,8 +360,7 @@ class TransactionEditCurrencyTest : BaseTest() {
     fun `GIVEN an edited transfer between currencies WHEN undone THEN the stored second amount returns`() = runTest {
         transactions.upsert(storedCrossTransfer())
         val vm = viewModel(TransactionEditNavKey(transactionId = "t1"))
-        vm.setCounterAmountTargeted(true)
-        vm.type("20000")
+        vm.typeCounter("20000")
 
         vm.save()
         assertEquals(20_000L, transactions.get("t1")!!.counterAmountCents)
@@ -450,8 +419,7 @@ class TransactionEditCurrencyTest : BaseTest() {
     fun `GIVEN both amounts WHEN the origin picker chooses the destination THEN the amounts go along`() {
         val vm = transferToDollars()
         vm.type("54000")
-        vm.setCounterAmountTargeted(true)
-        vm.type("10000")
+        vm.typeCounter("10000")
 
         vm.chooseOrigin("w")
 
@@ -460,7 +428,6 @@ class TransactionEditCurrencyTest : BaseTest() {
         assertEquals("a", state.form.counterAccountId)
         assertEquals(10_000L, state.form.amount.magnitudeCents)
         assertEquals(54_000L, state.form.counterAmount.magnitudeCents)
-        assertFalse(state.counterTargeted)
         assertNull(state.currencyNotice)
     }
 
@@ -468,8 +435,7 @@ class TransactionEditCurrencyTest : BaseTest() {
     fun `GIVEN both amounts WHEN the destination picker chooses the origin THEN the amounts go along`() {
         val vm = transferToDollars()
         vm.type("54000")
-        vm.setCounterAmountTargeted(true)
-        vm.type("10000")
+        vm.typeCounter("10000")
 
         vm.chooseDestination("a")
 
@@ -484,8 +450,7 @@ class TransactionEditCurrencyTest : BaseTest() {
     fun `GIVEN a second amount WHEN the destination changes to another currency THEN the second amount is cleared`() {
         val vm = transferToDollars()
         vm.type("54000")
-        vm.setCounterAmountTargeted(true)
-        vm.type("10000")
+        vm.typeCounter("10000")
 
         vm.chooseDestination("e")
 
@@ -498,8 +463,7 @@ class TransactionEditCurrencyTest : BaseTest() {
     fun `GIVEN a second amount WHEN the destination keeps its currency THEN the second amount stays`() {
         val vm = transferToDollars()
         vm.type("54000")
-        vm.setCounterAmountTargeted(true)
-        vm.type("10000")
+        vm.typeCounter("10000")
 
         vm.chooseDestination("w2")
 

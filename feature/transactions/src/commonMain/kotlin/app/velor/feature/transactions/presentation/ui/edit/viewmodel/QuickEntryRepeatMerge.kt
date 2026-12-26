@@ -55,8 +55,6 @@ internal fun TransactionEditUiState.withRepeat(entry: RepeatableEntry): Transact
     return copy(
         form = next,
         picker = null,
-        keypadVisible = false,
-        counterTargeted = false,
         amountError = false,
         categoryError = false,
         accountError = false,

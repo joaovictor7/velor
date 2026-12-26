@@ -15,11 +15,11 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewLightDark
-import app.velor.core.designsystem.component.amount.AmountEntry
 import app.velor.core.designsystem.component.account.AccountKindGrid
 import app.velor.core.designsystem.component.bank.BankTileGrid
 import app.velor.core.designsystem.component.bank.BankTileItem
@@ -103,7 +103,6 @@ import org.jetbrains.compose.resources.stringResource
 import app.velor.core.designsystem.resources.Res as DesignSystemRes
 import app.velor.core.ui.resources.Res as UiRes
 import app.velor.core.ui.resources.cancel
-import app.velor.core.ui.resources.ok
 import app.velor.core.ui.resources.try_again
 
 private const val BALANCE_WEIGHT = 1.5f
@@ -155,30 +154,9 @@ private fun EditOverlays(
     onExecuteIntent: (Intent<AccountEditIntentReceiver>) -> Unit,
 ) {
     val form = uiState.form
-    if (uiState.balanceSheetVisible) {
-        AdaptiveSheet(
-            title = stringResource(Res.string.edit_opening_balance),
-            onDismiss = { onExecuteIntent(AccountEditIntent.SetBalanceSheetVisible(false)) },
-            actions = {
-                Button(
-                    modifier = Modifier.weight(1f),
-                    text = stringResource(UiRes.string.ok),
-                    onClick = { onExecuteIntent(AccountEditIntent.SetBalanceSheetVisible(false)) },
-                )
-            },
-        ) {
-            AmountEntry(
-                amount = AmountInput(
-                    magnitudeCents = form.balanceMagnitudeCents,
-                    negative = form.balanceNegative,
-                    prefilled = uiState.balancePrefilled,
-                    signChosen = uiState.balanceSignChosen,
-                ),
-                currencyCode = form.currency,
-                onKey = { onExecuteIntent(AccountEditIntent.PressBalanceKey(it)) },
-            )
-        }
-    }
+    val focusManager = LocalFocusManager.current
+    val sheetOpen = uiState.currencySheetVisible || uiState.closingSheetVisible || uiState.institutionPickerVisible
+    LaunchedEffect(sheetOpen) { if (sheetOpen) focusManager.clearFocus() }
     if (uiState.currencySheetVisible) {
         AdaptiveSheet(
             title = stringResource(Res.string.edit_currency_sheet_title),
@@ -433,10 +411,12 @@ private fun BalanceBlock(
                 magnitudeCents = form.balanceMagnitudeCents,
                 negative = form.balanceNegative,
                 prefilled = uiState.balancePrefilled,
+                signChosen = uiState.balanceSignChosen,
             ),
             currencyCode = form.currency,
+            signed = true,
             showError = false,
-            onClick = { onExecuteIntent(AccountEditIntent.SetBalanceSheetVisible(true)) },
+            onAmountChange = { onExecuteIntent(AccountEditIntent.SetBalance(it)) },
         )
     }
 }

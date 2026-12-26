@@ -15,7 +15,6 @@
     <string name="hero_expense">Saiu</string>
     <string name="parse_understood">Entendi</string>
     <string name="parse_apply">Aplicar</string>
-    <string name="keypad_backspace">Apagar</string>
     <string name="bottom_sheet_close">Fechar</string>
     <string name="step_progress">Passo %1$d de %2$d</string>
     <string name="skeleton_loading">Carregando</string>
@@ -28,7 +27,6 @@
     <string name="ledger_table_amount">Valor</string>
     <string name="money_hidden">Valor oculto</string>
     <string name="toast_action_failed">Não foi possível concluir a ação. Tente de novo.</string>
-    <string name="keypad_clear">Limpar valor</string>
     <string name="amount_entry_sign">Alternar sinal</string>
     <string name="discard_changes_title">Descartar alterações?</string>
     <string name="discard_changes_text">O que você alterou ainda não foi salvo.</string>

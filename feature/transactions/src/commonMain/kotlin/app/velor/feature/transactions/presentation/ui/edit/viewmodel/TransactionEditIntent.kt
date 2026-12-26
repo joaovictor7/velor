@@ -1,6 +1,6 @@
 package app.velor.feature.transactions.presentation.ui.edit.viewmodel
 
-import app.velor.core.domain.finance.model.AmountKey
+import app.velor.core.domain.finance.model.AmountInput
 import app.velor.core.domain.finance.model.TransactionType
 import app.velor.core.ui.interfaces.Intent
 import app.velor.feature.transactions.domain.quickentry.RepeatableEntry
@@ -11,9 +11,14 @@ internal sealed interface TransactionEditIntent : Intent<TransactionEditIntentRe
         override fun execute(intentReceiver: TransactionEditIntentReceiver) = intentReceiver.setType(type)
     }
 
-    data class PressAmountKey(private val key: AmountKey) : TransactionEditIntent {
-        override fun execute(intentReceiver: TransactionEditIntentReceiver) = intentReceiver.pressAmountKey(key)
-        override fun toString() = "PressAmountKey"
+    data class SetAmount(private val amount: AmountInput) : TransactionEditIntent {
+        override fun execute(intentReceiver: TransactionEditIntentReceiver) = intentReceiver.setAmount(amount)
+        override fun toString() = "SetAmount"
+    }
+
+    data class SetCounterAmount(private val amount: AmountInput) : TransactionEditIntent {
+        override fun execute(intentReceiver: TransactionEditIntentReceiver) = intentReceiver.setCounterAmount(amount)
+        override fun toString() = "SetCounterAmount"
     }
 
     data class SetDescription(private val value: String) : TransactionEditIntent {
@@ -94,15 +99,6 @@ internal sealed interface TransactionEditIntent : Intent<TransactionEditIntentRe
     data class SetDatePickerVisible(private val visible: Boolean) : TransactionEditIntent {
         override fun execute(intentReceiver: TransactionEditIntentReceiver) =
             intentReceiver.setDatePickerVisible(visible)
-    }
-
-    data class SetKeypadVisible(private val visible: Boolean) : TransactionEditIntent {
-        override fun execute(intentReceiver: TransactionEditIntentReceiver) = intentReceiver.setKeypadVisible(visible)
-    }
-
-    data class SetCounterAmountTargeted(private val targeted: Boolean) : TransactionEditIntent {
-        override fun execute(intentReceiver: TransactionEditIntentReceiver) =
-            intentReceiver.setCounterAmountTargeted(targeted)
     }
 
     data object SwapAccounts : TransactionEditIntent {

@@ -2,7 +2,6 @@ package app.velor.feature.transactions.presentation.ui.edit.viewmodel
 
 import androidx.lifecycle.SavedStateHandle
 import app.velor.core.analytic.sender.AnalyticSender
-import app.velor.core.domain.finance.model.AmountKey
 import app.velor.core.domain.finance.model.DefaultCategory
 import app.velor.core.domain.finance.model.FinancialTransaction
 import app.velor.core.domain.finance.model.TransactionType
@@ -110,7 +109,7 @@ class TransactionEditQuickEntryTest : BaseTest() {
     private val TransactionEditViewModel.form get() = uiState.value.form
 
     private fun TransactionEditViewModel.type(digits: String) =
-        digits.forEach { pressAmountKey(AmountKey.Digits("$it")) }
+        digits.forEach { typeKey("$it") }
 
     private fun TransactionEditViewModel.write(text: String) {
         setDescription(text)
@@ -140,7 +139,6 @@ class TransactionEditQuickEntryTest : BaseTest() {
         assertEquals("Mercado", vm.form.description)
         assertEquals("in", vm.form.accountId)
         assertEquals(DefaultCategory.GROCERIES.key, vm.form.categoryId)
-        assertFalse(vm.uiState.value.keypadVisible)
         assertNull(vm.uiState.value.quickPreview)
     }
 
@@ -170,7 +168,7 @@ class TransactionEditQuickEntryTest : BaseTest() {
     }
 
     @Test
-    fun `GIVEN an amount typed on the keypad WHEN the text has another THEN the typed amount stays`() {
+    fun `GIVEN an amount typed by hand WHEN the text has another THEN the typed amount stays`() {
         val vm = viewModel()
         vm.type("5000")
         vm.setDescription("mercado 160 inter")
@@ -210,7 +208,7 @@ class TransactionEditQuickEntryTest : BaseTest() {
     fun `GIVEN an applied line WHEN the amount is then typed by hand THEN a second apply keeps it`() {
         val vm = viewModel()
         vm.write("mercado 160 inter")
-        vm.pressAmountKey(AmountKey.Backspace)
+        vm.eraseKey()
 
         vm.write("mercado 170 inter")
 
@@ -681,7 +679,7 @@ class TransactionEditQuickEntryTest : BaseTest() {
     }
 
     @Test
-    fun `GIVEN an amount typed on the keypad WHEN a description with a number is typed THEN the number stays and no card shows`() {
+    fun `GIVEN an amount typed by hand WHEN a description with a number is typed THEN the number stays and no card shows`() {
         val vm = viewModel()
         vm.type("5000")
 
@@ -693,10 +691,10 @@ class TransactionEditQuickEntryTest : BaseTest() {
     }
 
     @Test
-    fun `GIVEN a digit typed and erased on the keypad WHEN a line with an amount is typed THEN the card shows`() {
+    fun `GIVEN a digit typed and erased by hand WHEN a line with an amount is typed THEN the card shows`() {
         val vm = viewModel()
         vm.type("5")
-        vm.pressAmountKey(AmountKey.Backspace)
+        vm.eraseKey()
 
         vm.setDescription("mercado 50")
 
@@ -925,7 +923,7 @@ class TransactionEditQuickEntryTest : BaseTest() {
     fun `GIVEN an applied line and a corrected amount WHEN the text loses its hints THEN no card shows`() {
         val vm = viewModel()
         vm.write("mercado 160 ontem inter")
-        vm.pressAmountKey(AmountKey.Backspace)
+        vm.eraseKey()
 
         vm.setDescription("zzz")
 

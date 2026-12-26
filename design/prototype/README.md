@@ -143,13 +143,15 @@ de layout são feitas aqui e depois levadas ao canvas.
   categoria sugerida ou escolhida em "Todas" vem para a frente; tocar num ícone não muda a ordem. Com data
   futura, a tela diz que o lançamento fica pendente também com o teclado aberto.
 - **Valor com o teclado do sistema:** todo valor em dinheiro é um campo de texto comum, sem teclado próprio.
-  - O teclado é o de números, sem vírgula: os algarismos entram pelos centavos (`2550` vira R$ 25,50). Vírgula,
-    ponto e cifrão são só formatação, então colar "1.234,56" também funciona.
-  - Lançamento novo abre com o cursor no valor. Ao editar, tocar no valor seleciona tudo, e o primeiro número
-    substitui o antigo. O cursor fica sempre no fim.
-  - Com qualquer teclado aberto, tipo e valor ficam no topo, Salvar fica logo acima do teclado e o resto rola entre
-    eles. Por isso não há barra de "OK" no iPhone, cujo teclado de números não tem essa tecla. Tocar fora fecha o
-    teclado, e abrir uma folha também.
+  - O teclado é o de números, com vírgula onde o sistema a mostra (o desenho não a mostra): os algarismos entram
+    pelos centavos (`2550` vira R$ 25,50). Vírgula, ponto e cifrão digitados são ignorados, então colar "1.234,56"
+    também funciona.
+  - Lançamento novo abre com o cursor no valor. Ao editar, o primeiro número digitado
+    substitui o valor antigo; "0" zera.
+  - No celular, "×" e tipo dividem a linha do topo, sem título, e ficam fixos, como Salvar, logo acima do teclado. O valor
+    e o resto rolam juntos entre eles, e o campo em foco vem para a vista. Por isso não há barra de "OK" no iPhone, cujo
+    teclado de números não tem essa tecla. Rolar, tocar fora ou abrir uma folha fecha o teclado. Com o celular deitado,
+    tudo rola.
   - Onde a tecla de ação existe, ela leva do valor para a descrição.
   - O "±" fica dentro do campo só onde o valor pode ser negativo: saldo inicial e ajuste de saldo. No teclado
     físico, o "-" faz o mesmo.

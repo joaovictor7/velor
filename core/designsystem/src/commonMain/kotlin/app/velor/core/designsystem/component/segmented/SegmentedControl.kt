@@ -155,7 +155,13 @@ private fun RowScope.Segment(option: SegmentedOption, selected: Boolean, enabled
                 )
             }
             if (option.text != null) {
-                Text(text = option.text, variant = TextVariant.Label, color = content, maxLines = 1)
+                Text(
+                    text = option.text,
+                    variant = TextVariant.Label,
+                    color = content,
+                    maxLines = 1,
+                    shrinkToFit = true,
+                )
             }
         }
     }

@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
-import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -23,6 +22,7 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.tooling.preview.PreviewLightDark
+import app.velor.core.designsystem.component.amount.AmountValueField
 import app.velor.core.designsystem.component.chart.enums.DeltaTrend
 import app.velor.core.designsystem.component.delta.DeltaLabel
 import app.velor.core.designsystem.component.money.MoneyText
@@ -30,7 +30,6 @@ import app.velor.core.designsystem.component.sigla.Sigla
 import app.velor.core.designsystem.component.sigla.enums.SiglaSize
 import app.velor.core.designsystem.component.text.Text
 import app.velor.core.designsystem.component.text.enums.TextVariant
-import app.velor.core.designsystem.component.textfield.TextField
 import app.velor.core.designsystem.resources.Res
 import app.velor.core.designsystem.resources.balance_adjust_bank
 import app.velor.core.designsystem.resources.balance_adjust_less
@@ -44,14 +43,16 @@ import app.velor.core.designsystem.resources.ic_out_of_calc
 import app.velor.core.designsystem.theme.VelorTheme
 import app.velor.core.designsystem.util.DEFAULT_CURRENCY_CODE
 import app.velor.core.designsystem.util.formatMoney
+import app.velor.core.domain.finance.model.AmountInput
+import kotlin.math.abs
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
-import kotlin.math.abs
 
 private const val STACK_FONT_SCALE = 1.3f
 private const val STACK_ROTATION = 90f
 private const val BRAND_MARK = "V"
 private const val RESERVED_DIFFERENCE = 1L
+private const val BANK_SIDE_WEIGHT = 1.4f
 private val sideBySideMinWidth = VelorTheme.sizing.sideBySideMinWidth
 
 /**
@@ -98,7 +99,7 @@ fun BalanceAdjustCard(
                     VelorSide(modifier = Modifier.weight(1f), cents = velorCents, currencyCode = currencyCode)
                     Arrow()
                     BankSide(
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier.weight(BANK_SIDE_WEIGHT),
                         sigla = bankSigla,
                         logoUrl = bankLogoUrl,
                         field = bankField,
@@ -282,7 +283,16 @@ private fun Preview() {
                     bankSigla = "nu",
                     velorCents = 120000,
                     differenceCents = difference,
-                    bankField = { TextField(modifier = it, state = rememberTextFieldState("1.200,00")) },
+                    bankField = {
+                        AmountValueField(
+                            modifier = it,
+                            label = "Saldo no banco",
+                            amount = AmountInput(magnitudeCents = 120000),
+                            showCurrency = false,
+                            signed = true,
+                            onAmountChange = {},
+                        )
+                    },
                 )
             }
         }

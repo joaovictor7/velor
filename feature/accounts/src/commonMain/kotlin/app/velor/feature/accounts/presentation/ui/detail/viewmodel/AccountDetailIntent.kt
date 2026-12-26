@@ -1,7 +1,7 @@
 package app.velor.feature.accounts.presentation.ui.detail.viewmodel
 
 import kotlinx.datetime.YearMonth
-import app.velor.core.domain.finance.model.AmountKey
+import app.velor.core.domain.finance.model.AmountInput
 import app.velor.core.domain.finance.usecase.OverduePayment
 import app.velor.core.ui.interfaces.Intent
 
@@ -26,9 +26,9 @@ internal sealed interface AccountDetailIntent : Intent<AccountDetailIntentReceiv
         override fun execute(intentReceiver: AccountDetailIntentReceiver) = intentReceiver.dismissAdjust()
     }
 
-    data class PressAdjustKey(private val key: AmountKey) : AccountDetailIntent {
-        override fun execute(intentReceiver: AccountDetailIntentReceiver) = intentReceiver.pressAdjustKey(key)
-        override fun toString() = "PressAdjustKey"
+    data class SetAdjustAmount(private val amount: AmountInput) : AccountDetailIntent {
+        override fun execute(intentReceiver: AccountDetailIntentReceiver) = intentReceiver.setAdjustAmount(amount)
+        override fun toString() = "SetAdjustAmount"
     }
 
     data class OpenEntry(private val id: String) : AccountDetailIntent {

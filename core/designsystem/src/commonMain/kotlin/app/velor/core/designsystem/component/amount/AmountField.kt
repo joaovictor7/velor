@@ -2,7 +2,6 @@ package app.velor.core.designsystem.component.amount
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -12,15 +11,15 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import app.velor.core.designsystem.component.flow.color
@@ -28,24 +27,17 @@ import app.velor.core.designsystem.component.flow.enums.FlowType
 import app.velor.core.designsystem.component.text.Text
 import app.velor.core.designsystem.component.text.enums.TextVariant
 import app.velor.core.designsystem.composition.LocalPrivacy
-import app.velor.core.designsystem.extension.pointerInteraction
-import app.velor.core.designsystem.resources.Res
-import app.velor.core.designsystem.resources.field_value_description
-import app.velor.core.designsystem.resources.money_hidden
 import app.velor.core.designsystem.theme.VelorTheme
 import app.velor.core.designsystem.util.DEFAULT_CURRENCY_CODE
-import app.velor.core.designsystem.util.HIDDEN_AMOUNT
-import app.velor.core.designsystem.util.formatMoney
 import app.velor.core.domain.finance.model.AmountInput
-import org.jetbrains.compose.resources.stringResource
 
 private const val LABEL_MAX_LINES = 2
 
 /**
  * A second amount of a form, such as what arrived in the destination account of a transfer between currencies: the
- * ready [label] on the left and the magnitude of [amount] large on the right, in muted colour while it is zero. Tap
- * it to type with an [AmountKeypad] that the screen controls; [active] marks the one being typed with the transfer
- * colour. A [AmountInput.prefilled] value is masked while values are hidden, also for screen readers.
+ * ready [label] on the left and the amount large on the right, in muted colour while it is zero. It is typed with
+ * the system keyboard and takes the transfer colour while focused. A [AmountInput.prefilled] value is masked while
+ * values are hidden, also for screen readers.
  */
 @Composable
 fun AmountField(
@@ -53,48 +45,46 @@ fun AmountField(
     label: String,
     amount: AmountInput,
     currencyCode: String = DEFAULT_CURRENCY_CODE,
-    active: Boolean = false,
-    onClick: () -> Unit,
+    enabled: Boolean = true,
+    imeAction: ImeAction = ImeAction.Done,
+    onAmountChange: (AmountInput) -> Unit,
 ) {
     val colors = VelorTheme.colors
     val shape = RoundedCornerShape(VelorTheme.radius.large)
     val masked = LocalPrivacy.current && amount.prefilled
-    val hiddenLabel = stringResource(Res.string.money_hidden)
-    val text = if (masked) HIDDEN_AMOUNT else formatMoney(amount.magnitudeCents, currencyCode)
-    val spoken = stringResource(Res.string.field_value_description, label, if (masked) hiddenLabel else text)
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .heightIn(min = VelorTheme.sizing.controlLg)
-            .clip(shape)
-            .background(colors.surface, shape)
-            .border(VelorTheme.stroke.regular, if (active) FlowType.Transfer.color() else colors.line, shape)
-            .pointerInteraction(shape = shape)
-            .clickable(role = Role.Button, onClick = onClick)
-            .clearAndSetSemantics {
-                contentDescription = spoken
-                if (active) liveRegion = LiveRegionMode.Polite
-            }
-            .padding(horizontal = VelorTheme.spacing.md, vertical = VelorTheme.spacing.xs),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.sm),
-    ) {
-        Text(
-            modifier = Modifier.weight(1f),
-            text = label,
-            variant = TextVariant.BodySmall,
-            color = colors.muted,
-            maxLines = LABEL_MAX_LINES,
-            overflow = TextOverflow.Ellipsis,
-        )
-        Text(
-            text = text,
-            variant = TextVariant.AmountMedium,
+    var focused by remember { mutableStateOf(false) }
+    BasicAmountField(
+        modifier = modifier.fillMaxWidth().onFocusChanged { focused = it.isFocused },
+        label = label,
+        amount = amount,
+        currencyCode = currencyCode,
+        textStyle = VelorTheme.typography.amountMedium.copy(
             color = if (amount.magnitudeCents == 0L && !masked) colors.muted else colors.ink,
-            textAlign = TextAlign.End,
-            maxLines = 1,
-            shrinkToFit = true,
-        )
+        ),
+        enabled = enabled,
+        imeAction = imeAction,
+        onAmountChange = onAmountChange,
+    ) { innerTextField, _ ->
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = VelorTheme.sizing.controlLg)
+                .background(colors.surface, shape)
+                .border(VelorTheme.stroke.regular, if (focused) FlowType.Transfer.color() else colors.line, shape)
+                .padding(horizontal = VelorTheme.spacing.md, vertical = VelorTheme.spacing.xs),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.sm),
+        ) {
+            Text(
+                modifier = Modifier.weight(1f).clearAndSetSemantics { },
+                text = label,
+                variant = TextVariant.BodySmall,
+                color = colors.muted,
+                maxLines = LABEL_MAX_LINES,
+                overflow = TextOverflow.Ellipsis,
+            )
+            innerTextField()
+        }
     }
 }
 
@@ -110,22 +100,21 @@ private fun Preview() {
                 label = "Entrou em Wise",
                 amount = AmountInput(magnitudeCents = 10000),
                 currencyCode = "USD",
-                active = true,
-                onClick = {},
+                onAmountChange = {},
             )
-            AmountField(label = "Entrou em Inter", amount = AmountInput(), onClick = {})
+            AmountField(label = "Entrou em Inter", amount = AmountInput(), onAmountChange = {})
             AmountField(
                 label = "Entrou em Revolut",
                 amount = AmountInput(magnitudeCents = 123456789),
                 currencyCode = "CHF",
-                onClick = {},
+                onAmountChange = {},
             )
             CompositionLocalProvider(LocalPrivacy provides true) {
                 AmountField(
                     label = "Entrou em Wise",
                     amount = AmountInput(magnitudeCents = 10000, prefilled = true),
                     currencyCode = "USD",
-                    onClick = {},
+                    onAmountChange = {},
                 )
             }
         }

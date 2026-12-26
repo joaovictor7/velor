@@ -7,81 +7,129 @@ import kotlin.test.assertTrue
 
 class AmountInputTest {
 
-    private fun AmountInput.type(vararg keys: String) = keys.fold(this) { input, key ->
-        input.press(AmountKey.Digits(key))
-    }
-
     @Test
-    fun `GIVEN digits WHEN typed THEN they fill the cents from the right`() {
-        assertEquals(12_345L, AmountInput().type("1", "2", "3", "4", "5").cents)
-    }
+    fun `GIVEN digits WHEN typed THEN they are the cents and the field keeps the same text`() {
+        val typed = AmountInput().typed("12345")
 
-    @Test
-    fun `GIVEN the double zero key WHEN typed THEN both zeros are appended`() {
-        assertEquals(1_200L, AmountInput().type("1", "2", "00").cents)
+        assertEquals(12_345L, typed.cents)
+        assertEquals("12345", typed.typedText)
     }
 
     @Test
     fun `GIVEN a prefilled value WHEN typing the first digit THEN it replaces the value and drops the sign`() {
-        val typed = AmountInput.prefilled(-5_000L).type("7")
+        val prefilled = AmountInput.prefilled(-5_000L)
+        val typed = prefilled.typed("7")
 
+        assertEquals("", prefilled.typedText)
         assertEquals(7L, typed.cents)
         assertFalse(typed.prefilled)
-        assertFalse(typed.negative)
     }
 
     @Test
-    fun `GIVEN a prefilled value WHEN pressing sign or backspace THEN the sign flips and backspace clears`() {
-        val flipped = AmountInput.prefilled(5_000L).press(AmountKey.ToggleSign)
-        assertTrue(flipped.prefilled)
-        assertEquals(-5_000L, flipped.cents)
-
-        assertEquals(AmountInput(), AmountInput.prefilled(5_000L).press(AmountKey.Backspace))
+    fun `GIVEN a prefilled value WHEN typing zero THEN it becomes a typed zero`() {
+        assertEquals(AmountInput(), AmountInput.prefilled(5_000L).typed("0"))
     }
 
     @Test
-    fun `GIVEN a typed value WHEN pressing backspace or clear THEN the last digit goes or everything goes`() {
-        val typed = AmountInput().type("1", "2", "3")
-
-        assertEquals(12L, typed.press(AmountKey.Backspace).cents)
-        assertEquals(0L, typed.press(AmountKey.Clear).cents)
+    fun `GIVEN a typed value WHEN the text is erased THEN it goes back to zero`() {
+        assertEquals(AmountInput(), AmountInput(magnitudeCents = 123L, negative = true).typed(""))
     }
 
     @Test
-    fun `GIVEN the limit WHEN another digit would overflow THEN it is ignored`() {
+    fun `GIVEN a minus WHEN typed THEN the value is negative also before the first digit`() {
+        assertEquals(-250L, AmountInput().typed("-250").cents)
+        assertEquals(AmountInput(negative = true), AmountInput().typed("-"))
+        assertEquals("-", AmountInput(negative = true).typedText)
+        assertEquals("-250", AmountInput.of(-250L).typedText)
+    }
+
+    @Test
+    fun `GIVEN the limit WHEN a larger amount is typed THEN it is ignored`() {
         val full = AmountInput(magnitudeCents = FinanceLimits.MAX_AMOUNT_CENTS)
 
-        assertEquals(full, full.type("1"))
-        assertEquals(full, full.type("00"))
+        assertEquals(full, full.typed("${FinanceLimits.MAX_AMOUNT_CENTS}1"))
+        assertEquals(full, full.typed("9".repeat(30)))
     }
 
     @Test
-    fun `GIVEN a signless entry WHEN pressing the sign key THEN nothing changes`() {
-        val input = AmountInput(magnitudeCents = 100L)
+    fun `GIVEN a prefilled balance WHEN typing only the minus THEN the sign flips stays prefilled and flips back`() {
+        listOf(5_000L, -5_000L).forEach { cents ->
+            val flipped = AmountInput.prefilled(cents).typed("-")
+            val restored = flipped.typed("")
 
-        assertEquals(input, input.press(AmountKey.ToggleSign, signAllowed = false))
-        assertTrue(input.press(AmountKey.ToggleSign).negative)
+            assertTrue(flipped.prefilled)
+            assertEquals(-cents, flipped.cents)
+            assertTrue(restored.prefilled)
+            assertEquals(cents, restored.cents)
+        }
     }
 
     @Test
     fun `GIVEN a prefilled balance WHEN choosing the sign and typing THEN the chosen sign stays`() {
-        val negative = AmountInput.prefilled(10_000L).press(AmountKey.ToggleSign).type("5", "0", "0", "0")
-        val positive = AmountInput.prefilled(-10_000L).press(AmountKey.ToggleSign).type("5", "0", "0", "0")
-        val restored = AmountInput.prefilled(10_000L).press(AmountKey.ToggleSign).press(AmountKey.ToggleSign)
+        val negative = AmountInput.prefilled(10_000L).typed("-")
+        val positive = AmountInput.prefilled(-10_000L).typed("-")
+        val restored = AmountInput.prefilled(10_000L).typed("-").typed("")
 
-        assertEquals(-5_000L, negative.cents)
-        assertEquals(5_000L, positive.cents)
-        assertEquals(1L, restored.type("1").cents)
+        assertEquals("-", negative.typedText)
+        assertEquals(-50L, negative.typed("-5").typed("-50").cents)
+        assertEquals("-", positive.typedText)
+        assertEquals(5L, positive.typed("-5").cents)
+        assertEquals(1L, restored.typed("1").cents)
     }
 
     @Test
-    fun `GIVEN a prefilled balance WHEN the sign is never chosen THEN the first digit starts a positive value`() {
-        assertEquals(5L, AmountInput.prefilled(-10_000L).type("5").cents)
+    fun `GIVEN a positive prefilled balance WHEN the minus is typed twice THEN it is the original again`() {
+        assertEquals(AmountInput.prefilled(500L), AmountInput.prefilled(500L).typed("-").typed(""))
+    }
+
+    @Test
+    fun `GIVEN an inverted prefilled balance WHEN a digit follows the minus THEN the inverted sign stays`() {
+        assertEquals(-5L, AmountInput.prefilled(500L).typed("-").typed("-5").cents)
+        assertEquals(5L, AmountInput.prefilled(-500L).typed("-").typed("-5").cents)
+    }
+
+    @Test
+    fun `GIVEN an inverted negative balance WHEN typing zero and a digit THEN the value is positive`() {
+        val zero = AmountInput.prefilled(-500L).typed("-").typed("-0")
+
+        assertEquals("", zero.typedText)
+        assertEquals(5L, zero.typed("5").cents)
+    }
+
+    @Test
+    fun `GIVEN an inverted negative balance WHEN erasing twice THEN the original comes back`() {
+        val erased = AmountInput.prefilled(-500L).typed("-").typed("")
+
+        assertEquals(AmountInput.prefilled(-500L), erased)
+        assertEquals(AmountInput.prefilled(-500L), erased.typed(""))
+    }
+
+    @Test
+    fun `GIVEN a prefilled balance WHEN the same text comes again THEN nothing changes`() {
+        listOf(500L, -500L).forEach { cents ->
+            val prefilled = AmountInput.prefilled(cents)
+            val inverted = prefilled.typed("-")
+
+            assertEquals(prefilled, prefilled.typed(""))
+            assertEquals(inverted, inverted.typed("-"))
+        }
+    }
+
+    @Test
+    fun `GIVEN a zero typed over a prefilled balance WHEN typing the minus and a digit THEN it is negative`() {
+        val negative = AmountInput.prefilled(500L).typed("0").typed("-0")
+
+        assertEquals("-", negative.typedText)
+        assertEquals(-5L, negative.typed("-5").cents)
+    }
+
+    @Test
+    fun `GIVEN a negative prefilled balance WHEN inverted twice and typing THEN the value is positive`() {
+        assertEquals(5L, AmountInput.prefilled(-500L).typed("-").typed("").typed("5").cents)
     }
 
     @Test
     fun `GIVEN a typed amount WHEN printed THEN the value never shows`() {
         assertEquals("AmountInput", AmountInput(magnitudeCents = 123_456L).toString())
-        assertEquals("Digits", AmountKey.Digits("7").toString())
     }
 }

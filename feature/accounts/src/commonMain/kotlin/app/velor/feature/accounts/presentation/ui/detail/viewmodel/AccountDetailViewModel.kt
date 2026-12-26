@@ -19,7 +19,6 @@ import app.velor.core.designsystem.component.toast.SettleMessages
 import app.velor.core.designsystem.component.toast.settleWithMessage
 import app.velor.core.domain.finance.usecase.OverduePayment
 import app.velor.core.domain.finance.usecase.SettleEntryUseCase
-import app.velor.core.domain.finance.model.AmountKey
 import app.velor.core.domain.finance.model.FinanceError
 import app.velor.core.domain.finance.model.FinanceResult
 import app.velor.core.domain.finance.model.Institution
@@ -203,11 +202,11 @@ internal class AccountDetailViewModel(
         _uiState.update { it.copy(adjust = null) }
     }
 
-    override fun pressAdjustKey(key: AmountKey) {
+    override fun setAdjustAmount(amount: AmountInput) {
         _uiState.update { state ->
             val adjust = state.adjust ?: return@update state
-            val input = adjust.input.press(key)
-            state.copy(adjust = adjust.copy(input = input, differenceCents = input.cents - adjust.currentBalanceCents))
+            val difference = amount.cents - adjust.currentBalanceCents
+            state.copy(adjust = adjust.copy(input = amount, differenceCents = difference))
         }
     }
 

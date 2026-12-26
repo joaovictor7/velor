@@ -4,7 +4,7 @@ import kotlin.time.Instant
 import androidx.lifecycle.ViewModelStore
 import app.velor.core.analytic.sender.AnalyticSender
 import app.velor.core.domain.finance.model.AccountKind
-import app.velor.core.domain.finance.model.AmountKey
+import app.velor.core.domain.finance.model.AmountInput
 import app.velor.core.domain.finance.model.FinancialAccount
 import app.velor.core.domain.finance.repository.FinancialAccountRepository
 import app.velor.core.domain.finance.model.InstitutionCatalog
@@ -279,8 +279,8 @@ class AccountEditViewModelTest : BaseTest() {
         val viewModel = create()
         viewModel.setName(" Nubank ")
         viewModel.setSigla("nu")
-        "12345".forEach { viewModel.pressBalanceKey(AmountKey.Digits(it.toString())) }
-        viewModel.pressBalanceKey(AmountKey.ToggleSign)
+        viewModel.typeBalance("12345")
+        viewModel.setBalance(viewModel.balance().flipped())
 
         viewModel.save()
 
@@ -663,7 +663,7 @@ class AccountEditViewModelTest : BaseTest() {
         val viewModel = create("a")
         assertTrue(state.balancePrefilled)
 
-        viewModel.pressBalanceKey(AmountKey.Digits("7"))
+        viewModel.typeBalance("7")
 
         assertFalse(state.balancePrefilled)
         assertEquals(7L, state.form.balanceMagnitudeCents)
@@ -671,17 +671,14 @@ class AccountEditViewModelTest : BaseTest() {
     }
 
     @Test
-    fun `GIVEN quick taps WHEN typing digits THEN every key accumulates on the current value`() = runTest {
+    fun `GIVEN a typed balance WHEN its sign is flipped THEN the digits stay`() = runTest {
         val viewModel = create()
 
-        listOf("1", "2", "00", "3").forEach { viewModel.pressBalanceKey(AmountKey.Digits(it)) }
+        viewModel.typeBalance("12003")
+        viewModel.setBalance(viewModel.balance().flipped())
+
         assertEquals(12_003L, state.form.balanceMagnitudeCents)
-
-        viewModel.pressBalanceKey(AmountKey.Backspace)
-        assertEquals(1_200L, state.form.balanceMagnitudeCents)
-
-        viewModel.pressBalanceKey(AmountKey.Clear)
-        assertEquals(0L, state.form.balanceMagnitudeCents)
+        assertTrue(state.form.balanceNegative)
     }
 
     @Test
@@ -892,8 +889,8 @@ class AccountEditViewModelTest : BaseTest() {
     @Test
     fun `GIVEN a typed balance WHEN choosing another currency THEN the number is kept and the form changes`() {
         val viewModel = create()
-        viewModel.pressBalanceKey(AmountKey.Digits("1"))
-        viewModel.pressBalanceKey(AmountKey.Digits("5"))
+        viewModel.typeBalance("1")
+        viewModel.typeBalance("5")
         viewModel.setCurrencySheetVisible(true)
         assertTrue(state.currencySheetVisible)
 
@@ -1833,4 +1830,14 @@ class AccountEditViewModelTest : BaseTest() {
 
         assertEquals("Conta a", stored().name)
     }
+
+    private fun AccountEditViewModel.balance() = with(uiState.value) {
+        AmountInput(form.balanceMagnitudeCents, form.balanceNegative, balancePrefilled, balanceSignChosen)
+    }
+
+    private fun AccountEditViewModel.typeBalance(digits: String) =
+        digits.forEach { digit -> setBalance(balance().let { it.typed(it.typedText + digit) }) }
+
+    private fun AmountInput.flipped() =
+        typed(if (typedText.startsWith("-")) typedText.drop(1) else "-$typedText")
 }

@@ -6,10 +6,10 @@ import kotlinx.coroutines.flow.Flow
 import app.velor.feature.accounts.presentation.message.AccountMessage
 import app.velor.core.designsystem.component.ledger.LedgerEntryStatus
 import app.velor.core.domain.finance.repository.FinancialAccountRepository
+import app.velor.core.domain.finance.model.AmountInput
 import app.velor.core.domain.finance.model.FinancialAccount
 import app.cash.turbine.test
 import app.velor.core.analytic.sender.AnalyticSender
-import app.velor.core.domain.finance.model.AmountKey
 import app.velor.core.domain.finance.model.FinancialTransaction
 import app.velor.core.domain.finance.model.TransactionType
 import app.velor.core.domain.finance.usecase.AdjustAccountBalanceUseCase
@@ -87,7 +87,9 @@ class AccountDetailViewModelTest : BaseTest() {
     }
 
     private fun AccountDetailViewModel.type(vararg digits: String) =
-        digits.forEach { pressAdjustKey(AmountKey.Digits(it)) }
+        digits.forEach { digit ->
+            setAdjustAmount(adjustInput().let { it.typed(it.typedText + digit) })
+        }
 
     private val messages get() = messenger.shown.map { it.message }
 
@@ -145,7 +147,7 @@ class AccountDetailViewModelTest : BaseTest() {
         val viewModel = viewModel()
         viewModel.openAdjust()
 
-        viewModel.pressAdjustKey(AmountKey.ToggleSign)
+        viewModel.setAdjustAmount(viewModel.adjustInput().flipped())
 
         assertTrue(assertNotNull(viewModel.uiState.value.adjust).input.prefilled)
     }
@@ -157,7 +159,7 @@ class AccountDetailViewModelTest : BaseTest() {
         viewModel.openAdjust()
         assertNull(assertNotNull(viewModel.uiState.value.adjust).shownDifferenceCents)
 
-        viewModel.pressAdjustKey(AmountKey.ToggleSign)
+        viewModel.setAdjustAmount(viewModel.adjustInput().flipped())
 
         assertEquals(-20_000L, assertNotNull(viewModel.uiState.value.adjust).shownDifferenceCents)
     }
@@ -169,10 +171,10 @@ class AccountDetailViewModelTest : BaseTest() {
         viewModel.openAdjust()
 
         viewModel.type("2", "0", "0", "0")
-        viewModel.pressAdjustKey(AmountKey.ToggleSign)
+        viewModel.setAdjustAmount(viewModel.adjustInput().flipped())
         assertEquals(-12_000L, viewModel.uiState.value.adjust?.differenceCents)
 
-        viewModel.pressAdjustKey(AmountKey.Clear)
+        viewModel.setAdjustAmount(viewModel.adjustInput().typed(""))
         assertEquals(-10_000L, viewModel.uiState.value.adjust?.differenceCents)
     }
 
@@ -674,4 +676,9 @@ class AccountDetailViewModelTest : BaseTest() {
 
     private fun AccountDetailViewModel.statusOf(id: String) =
         with(uiState.value) { monthEntries + groupEntries }.single { it.id == id }.status
+
+    private fun AccountDetailViewModel.adjustInput() = requireNotNull(uiState.value.adjust).input
+
+    private fun AmountInput.flipped() =
+        typed(if (typedText.startsWith("-")) typedText.drop(1) else "-$typedText")
 }

@@ -42,16 +42,15 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import app.velor.core.designsystem.component.account.BalanceAdjustCard
 import app.velor.core.designsystem.component.account.label
-import app.velor.core.designsystem.component.amount.AmountDisplay
+import app.velor.core.designsystem.component.amount.AmountValueField
 import app.velor.core.designsystem.component.badge.UnsentBadge
 import app.velor.core.designsystem.component.badge.UnsentNote
 import app.velor.core.designsystem.component.delta.DeltaLabel
-import app.velor.core.designsystem.component.keypad.Keypad
 import app.velor.core.designsystem.component.ledger.OverduePaymentDialog
 import app.velor.core.designsystem.component.skeleton.AmountPairSkeleton
 import app.velor.core.designsystem.component.skeleton.DetailHeaderSkeleton
 import app.velor.core.designsystem.component.skeleton.SkeletonBox
-import app.velor.core.domain.finance.model.AmountKey
+import app.velor.core.designsystem.resources.balance_adjust_bank
 import app.velor.core.designsystem.component.button.ActionTileItem
 import app.velor.core.designsystem.component.button.ActionTileRow
 import app.velor.core.designsystem.component.button.Button
@@ -117,7 +116,6 @@ import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
-import app.velor.core.designsystem.resources.amount_entry_sign
 import app.velor.core.ui.resources.cancel
 import app.velor.core.ui.resources.try_again
 import app.velor.core.designsystem.util.dayMonthText
@@ -547,6 +545,7 @@ private fun AdjustSheet(
             )
         },
     ) {
+        val bankLabel = stringResource(DesignSystemRes.string.balance_adjust_bank)
         BalanceAdjustCard(
             bankSigla = account?.sigla.orEmpty(),
             bankLogoUrl = account?.logoUrl,
@@ -554,27 +553,19 @@ private fun AdjustSheet(
             differenceCents = adjust.shownDifferenceCents,
             currencyCode = currencyCode,
             bankField = { fieldModifier ->
-                AmountDisplay(modifier = fieldModifier, amount = adjust.input, currencyCode = currencyCode)
-            },
-        )
-        val signDescription = stringResource(DesignSystemRes.string.amount_entry_sign)
-        Keypad(
-            extraKey = SIGN_KEY,
-            extraKeyDescription = signDescription,
-            onKey = { key ->
-                onExecuteIntent(
-                    AccountDetailIntent.PressAdjustKey(
-                        if (key == SIGN_KEY) AmountKey.ToggleSign else AmountKey.Digits(key),
-                    ),
+                AmountValueField(
+                    modifier = fieldModifier,
+                    label = bankLabel,
+                    amount = adjust.input,
+                    currencyCode = currencyCode,
+                    showCurrency = false,
+                    signed = true,
+                    onAmountChange = { onExecuteIntent(AccountDetailIntent.SetAdjustAmount(it)) },
                 )
             },
-            onBackspace = { onExecuteIntent(AccountDetailIntent.PressAdjustKey(AmountKey.Backspace)) },
-            onBackspaceLongClick = { onExecuteIntent(AccountDetailIntent.PressAdjustKey(AmountKey.Clear)) },
         )
     }
 }
-
-private const val SIGN_KEY = "\u00B1"
 
 @Composable
 @PreviewLightDark

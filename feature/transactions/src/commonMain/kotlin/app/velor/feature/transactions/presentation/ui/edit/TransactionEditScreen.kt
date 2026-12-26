@@ -17,11 +17,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -31,14 +28,15 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.platform.LocalWindowInfo
+import app.velor.core.designsystem.window.WindowWidthClass
+import app.velor.core.designsystem.composition.LocalWindowWidthClass
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.tooling.preview.PreviewLightDark
-import app.velor.core.designsystem.extension.dismissOnOutsideTouch
-import app.velor.core.designsystem.extension.keepOpenOnTouch
-import app.velor.core.designsystem.component.amount.AmountKeypad
 import app.velor.core.designsystem.component.button.Button
 import app.velor.core.designsystem.component.button.IconButton
 import app.velor.core.designsystem.component.empty.EmptyState
@@ -133,8 +131,6 @@ import app.velor.core.designsystem.component.header.FormHeader
 private val iconsMinWidth = VelorTheme.sizing.maxWidthForm / 4 * 3
 internal const val ICON_FONT_SCALE_LIMIT = 1.3f
 internal const val TIMES_SIGN = "\u00D7"
-private const val KEYPAD_ROWS = 4
-private const val KEYPAD_COLUMNS = 3
 private val amountSkeletonWidth = 208.dp
 private val entryTypes = listOf(TransactionType.EXPENSE, TransactionType.INCOME, TransactionType.TRANSFER)
 
@@ -160,20 +156,14 @@ internal fun TransactionEditScreen(
         onClosed = onBack,
     )
     val ready = uiState.status == EntryStatus.Ready
-    val density = LocalDensity.current
-    val systemBars = WindowInsets.systemBars
-    val compactHeight = with(density) {
-        entryNeedsCompactLayout(
-            windowHeight = LocalWindowInfo.current.containerSize.height.toDp(),
-            systemBarsHeight = (systemBars.getTop(density) + systemBars.getBottom(density)).toDp(),
-            fontScale = fontScale,
-        )
-    }
     val focusManager = LocalFocusManager.current
     val quickPreview = uiState.quickPreview
     val repeatSuggestions = uiState.repeatSuggestions
     val flow = uiState.amountFlow()
-    val imeOpen = WindowInsets.ime.getBottom(LocalDensity.current) > 0
+    val amountFocus = remember { FocusRequester() }
+    val descriptionFocus = remember { FocusRequester() }
+    val sheetOpen = uiState.picker != null || uiState.optionsOpen || uiState.datePickerVisible
+    LaunchedEffect(sheetOpen) { if (sheetOpen) focusManager.clearFocus() }
     val saveButton: @Composable () -> Unit = {
         Button(
             modifier = Modifier.fillMaxWidth().padding(vertical = VelorTheme.spacing.sm),
@@ -188,123 +178,103 @@ internal fun TransactionEditScreen(
             },
         )
     }
-    val typingQuick = imeOpen && (quickPreview != null || repeatSuggestions.isNotEmpty())
-    val keypad: @Composable (Modifier) -> Unit = { keypadModifier ->
-        AmountKeypad(
-            modifier = keypadModifier,
-            signed = uiState.isAdjustment,
-            onKey = { onExecuteIntent(TransactionEditIntent.PressAmountKey(it)) },
-        )
-    }
-    val showKeypad = ready && uiState.keypadVisible && !imeOpen
-    val counterOnTop = ready && compactHeight && showKeypad && uiState.crossCurrency &&
-        uiState.counterAmountActive
     val errorScroll = remember { EntryField.entries.associateWith { BringIntoViewRequester() } }
     LaunchedEffect(uiState.errorFocus) {
         uiState.errorFocus?.let { errorScroll.getValue(it.field).bringIntoView() }
     }
-    val headerInScroll = rememberHeaderInScroll() || typingQuick
+    val shortWithKeyboard = rememberHeaderInScroll()
+    val typeInHeader = shortWithKeyboard || LocalWindowWidthClass.current == WindowWidthClass.Compact
+    val screenTitle = uiState.headerTitle()
+    val hasTypeRow = uiState.series == null && !uiState.isAdjustment &&
+        (ready || uiState.status == EntryStatus.Loading)
+    val typeRow: @Composable (Modifier) -> Unit = { modifier ->
+        EntryTypeRow(modifier = modifier, uiState = uiState, ready = ready, onExecuteIntent = onExecuteIntent)
+    }
     val header: @Composable () -> Unit = {
-        EntryHeader(uiState = uiState, ready = ready, compact = compactHeight, onExecuteIntent = onExecuteIntent)
+        EntryHeader(
+            uiState = uiState,
+            typeRow = typeRow.takeIf { typeInHeader && hasTypeRow },
+            onExecuteIntent = onExecuteIntent,
+        )
     }
-    val topBar: (@Composable () -> Unit)? = if (headerInScroll) {
-        null
-    } else {
-        { ContentContainer(maxWidth = VelorTheme.sizing.maxWidthContent, header = header) }
-    }
-    val dismissKeypad = Modifier.dismissOnOutsideTouch(
-        isOpen = { ready && uiState.keypadVisible },
-        onDismiss = { onExecuteIntent(TransactionEditIntent.SetKeypadVisible(false)) },
-        scrollDismisses = { !(compactHeight && showKeypad) },
-    )
-    AppScaffold(modifier = dismissKeypad, topBar = topBar) {
+    val screenScroll = rememberScrollState()
+    val bodyScroll = rememberScrollState()
+    AppScaffold(
+        modifier = Modifier.semantics { paneTitle = screenTitle },
+        topBar = {
+            if (!shortWithKeyboard) ContentContainer(maxWidth = VelorTheme.sizing.maxWidthContent, header = header)
+        },
+    ) {
         ContentContainer(modifier = Modifier.fillMaxSize().imePadding(), maxWidth = VelorTheme.sizing.maxWidthContent) {
-            Column(modifier = Modifier.fillMaxSize()) {
-                if (ready && uiState.keypadVisible) {
-                    Box(
-                        modifier = Modifier.fillMaxWidth().keepOpenOnTouch(showKeypad)
-                            .padding(bottom = VelorTheme.spacing.md),
-                    ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .then(if (shortWithKeyboard) Modifier.verticalScroll(screenScroll) else Modifier),
+            ) {
+                if (shortWithKeyboard) HeaderSlot(header)
+                Column(
+                    modifier = if (shortWithKeyboard) {
+                        Modifier
+                    } else {
+                        Modifier.weight(1f, fill = true).verticalScroll(bodyScroll)
+                    },
+                    verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.md),
+                ) {
+                    if (!typeInHeader && hasTypeRow) typeRow(Modifier.fillMaxWidth())
+                    if (ready) {
                         AmountSection(
                             uiState = uiState,
                             requester = errorScroll.getValue(EntryField.Amount),
+                            focusRequester = amountFocus,
+                            descriptionFocus = descriptionFocus,
                             onExecuteIntent = onExecuteIntent,
-                            counterField = if (counterOnTop) {
-                                {
-                                    CounterAmountField(
-                                        uiState = uiState,
-                                        requester = errorScroll.getValue(EntryField.CounterAmount),
-                                        scrollIntoView = false,
-                                        onExecuteIntent = onExecuteIntent,
-                                    )
-                                }
-                            } else {
-                                null
+                        )
+                    }
+                    when (uiState.status) {
+                        EntryStatus.Loading -> Skeleton(
+                            loading = true,
+                            placeholder = {
+                                EntrySkeleton(
+                                    transfer = uiState.typeKnownOnOpen &&
+                                        uiState.form.type == TransactionType.TRANSFER,
+                                )
+                            },
+                            content = {},
+                        )
+                        EntryStatus.Ready -> EntryBody(
+                            uiState = uiState,
+                            quickPreview = quickPreview,
+                            repeatSuggestions = repeatSuggestions,
+                            errorScroll = errorScroll,
+                            descriptionFocus = descriptionFocus,
+                            onExecuteIntent = onExecuteIntent,
+                        )
+                        EntryStatus.Failed -> EmptyState(
+                            title = stringResource(Res.string.tx_error_load_title),
+                            text = stringResource(Res.string.tx_error_load_text),
+                            action = {
+                                Button(
+                                    text = stringResource(UiRes.string.try_again),
+                                    onClick = { onExecuteIntent(TransactionEditIntent.Retry) },
+                                )
+                            },
+                        )
+                        EntryStatus.NotFound -> EmptyState(title = stringResource(Res.string.tx_not_found))
+                        EntryStatus.NotEditable -> EmptyState(title = stringResource(Res.string.tx_not_editable))
+                        EntryStatus.NoAccounts -> EmptyState(
+                            title = stringResource(Res.string.tx_no_accounts_title),
+                            text = stringResource(Res.string.tx_no_accounts_text),
+                            action = {
+                                Button(
+                                    text = stringResource(Res.string.tx_no_accounts_action),
+                                    onClick = { onExecuteIntent(TransactionEditIntent.CreateAccount) },
+                                )
                             },
                         )
                     }
                 }
-                Column(
-                    modifier = Modifier.weight(1f, fill = true).verticalScroll(rememberScrollState()),
-                ) {
-                    if (headerInScroll) HeaderSlot(header)
-                    Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.md)) {
-                        if (ready && compactHeight && showKeypad) keypad(Modifier.keepOpenOnTouch())
-                        when (uiState.status) {
-                            EntryStatus.Loading -> Skeleton(
-                                loading = true,
-                                placeholder = {
-                                    EntrySkeleton(
-                                        transfer = uiState.typeKnownOnOpen &&
-                                            uiState.form.type == TransactionType.TRANSFER,
-                                    )
-                                },
-                                content = {},
-                            )
-                            EntryStatus.Ready -> EntryBody(
-                                uiState = uiState,
-                                quickPreview = quickPreview,
-                                repeatSuggestions = repeatSuggestions,
-                                errorScroll = errorScroll,
-                                showKeypad = showKeypad,
-                                counterOnTop = counterOnTop,
-                                onExecuteIntent = onExecuteIntent,
-                            )
-                            EntryStatus.Failed -> EmptyState(
-                                title = stringResource(Res.string.tx_error_load_title),
-                                text = stringResource(Res.string.tx_error_load_text),
-                                action = {
-                                    Button(
-                                        text = stringResource(UiRes.string.try_again),
-                                        onClick = { onExecuteIntent(TransactionEditIntent.Retry) },
-                                    )
-                                },
-                            )
-                            EntryStatus.NotFound -> EmptyState(title = stringResource(Res.string.tx_not_found))
-                            EntryStatus.NotEditable -> EmptyState(title = stringResource(Res.string.tx_not_editable))
-                            EntryStatus.NoAccounts -> EmptyState(
-                                title = stringResource(Res.string.tx_no_accounts_title),
-                                text = stringResource(Res.string.tx_no_accounts_text),
-                                action = {
-                                    Button(
-                                        text = stringResource(Res.string.tx_no_accounts_action),
-                                        onClick = { onExecuteIntent(TransactionEditIntent.CreateAccount) },
-                                    )
-                                },
-                            )
-                        }
-                        if (ready && compactHeight) saveButton()
-                    }
-                }
-                if (uiState.status == EntryStatus.Loading && !compactHeight) {
-                    EntryBottomSkeleton(keypad = uiState.typeKnownOnOpen)
-                }
-                if (ready && !compactHeight && !typingQuick) {
-                    Column(modifier = Modifier.keepOpenOnTouch(showKeypad)) {
-                        if (showKeypad) keypad(Modifier.padding(top = VelorTheme.spacing.sm))
-                        saveButton()
-                    }
-                }
+                if (uiState.status == EntryStatus.Loading) EntryBottomSkeleton()
+                if (ready) saveButton()
             }
         }
     }
@@ -334,52 +304,9 @@ private fun TransactionEditUiState.headerTitle(): String {
 @Composable
 private fun EntryHeader(
     uiState: TransactionEditUiState,
-    ready: Boolean,
-    compact: Boolean,
+    typeRow: (@Composable (Modifier) -> Unit)?,
     onExecuteIntent: (Intent<TransactionEditIntentReceiver>) -> Unit,
 ) {
-    val closeLabel = stringResource(Res.string.tx_close)
-    val close: @Composable () -> Unit = {
-        IconButton(onClick = { onExecuteIntent(TransactionEditIntent.RequestClose) }) {
-            Icon(
-                modifier = Modifier.size(VelorTheme.sizing.iconMd),
-                painter = painterResource(DesignSystemRes.drawable.ic_close),
-                contentDescription = closeLabel,
-            )
-        }
-    }
-    val types: @Composable (Modifier) -> Unit = { modifier ->
-        BoxWithConstraints(modifier = modifier) {
-            val withIcons = LocalDensity.current.fontScale < ICON_FONT_SCALE_LIMIT && maxWidth >= iconsMinWidth
-            val options = entryTypes.map { type ->
-                val flow = type.flowType()
-                SegmentedOption(
-                    text = stringResource(type.label()),
-                    icon = if (withIcons) flow.icon else null,
-                    selectedColor = flow.color(),
-                )
-            }
-            SegmentedControl(
-                modifier = Modifier.fillMaxWidth(),
-                options = options,
-                selectedIndex = entryTypes.indexOf(uiState.form.type),
-                enabled = ready && !uiState.saving,
-                onSelect = { onExecuteIntent(TransactionEditIntent.SetType(entryTypes[it])) },
-            )
-        }
-    }
-    val loading = uiState.status == EntryStatus.Loading
-    val typeRow: @Composable (Modifier) -> Unit = { modifier ->
-        if (loading && !uiState.typeKnownOnOpen) {
-            SkeletonBox(
-                modifier = modifier,
-                height = VelorTheme.sizing.controlMd,
-                shape = RoundedCornerShape(VelorTheme.radius.large),
-            )
-        } else {
-            types(modifier)
-        }
-    }
     val series = uiState.series
     if (series != null || uiState.isAdjustment) {
         FormHeader(
@@ -395,22 +322,59 @@ private fun EntryHeader(
         )
         return
     }
-    Column(
+    val closeLabel = stringResource(Res.string.tx_close)
+    Row(
         modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.sm),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.sm),
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.sm),
-        ) {
-            close()
-            if (compact && (ready || loading)) {
-                typeRow(Modifier.weight(1f))
-            } else {
-                Text(text = uiState.headerTitle(), variant = TextVariant.Title)
-            }
+        IconButton(onClick = { onExecuteIntent(TransactionEditIntent.RequestClose) }) {
+            Icon(
+                modifier = Modifier.size(VelorTheme.sizing.iconMd),
+                painter = painterResource(DesignSystemRes.drawable.ic_close),
+                contentDescription = closeLabel,
+            )
         }
-        if (!compact && (ready || loading)) typeRow(Modifier.fillMaxWidth())
+        if (typeRow != null) {
+            typeRow(Modifier.weight(1f))
+        } else {
+            Text(text = uiState.headerTitle(), variant = TextVariant.Title)
+        }
+    }
+}
+
+@Composable
+private fun EntryTypeRow(
+    modifier: Modifier,
+    uiState: TransactionEditUiState,
+    ready: Boolean,
+    onExecuteIntent: (Intent<TransactionEditIntentReceiver>) -> Unit,
+) {
+    if (uiState.status == EntryStatus.Loading && !uiState.typeKnownOnOpen) {
+        SkeletonBox(
+            modifier = modifier,
+            height = VelorTheme.sizing.controlMd,
+            shape = RoundedCornerShape(VelorTheme.radius.large),
+        )
+        return
+    }
+    BoxWithConstraints(modifier = modifier) {
+        val withIcons = LocalDensity.current.fontScale < ICON_FONT_SCALE_LIMIT && maxWidth >= iconsMinWidth
+        val options = entryTypes.map { type ->
+            val flow = type.flowType()
+            SegmentedOption(
+                text = stringResource(type.label()),
+                icon = if (withIcons) flow.icon else null,
+                selectedColor = flow.color(),
+            )
+        }
+        SegmentedControl(
+            modifier = Modifier.fillMaxWidth(),
+            options = options,
+            selectedIndex = entryTypes.indexOf(uiState.form.type),
+            enabled = ready && !uiState.saving,
+            onSelect = { onExecuteIntent(TransactionEditIntent.SetType(entryTypes[it])) },
+        )
     }
 }
 
@@ -438,33 +402,12 @@ private fun EntrySkeleton(transfer: Boolean) {
 }
 
 @Composable
-private fun EntryBottomSkeleton(keypad: Boolean) {
-    val shape = RoundedCornerShape(VelorTheme.radius.large)
-    Column {
-        if (keypad) {
-            Column(
-                modifier = Modifier.padding(top = VelorTheme.spacing.sm),
-                verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs),
-            ) {
-                repeat(KEYPAD_ROWS) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs)) {
-                        repeat(KEYPAD_COLUMNS) {
-                            SkeletonBox(
-                                modifier = Modifier.weight(1f),
-                                height = VelorTheme.sizing.controlMd,
-                                shape = shape,
-                            )
-                        }
-                    }
-                }
-            }
-        }
-        SkeletonBox(
-            modifier = Modifier.padding(vertical = VelorTheme.spacing.sm),
-            height = VelorTheme.sizing.controlMd,
-            shape = shape,
-        )
-    }
+private fun EntryBottomSkeleton() {
+    SkeletonBox(
+        modifier = Modifier.padding(vertical = VelorTheme.spacing.sm),
+        height = VelorTheme.sizing.controlMd,
+        shape = RoundedCornerShape(VelorTheme.radius.large),
+    )
 }
 
 @Composable
@@ -473,27 +416,18 @@ private fun EntryBody(
     quickPreview: QuickEntryMerge?,
     repeatSuggestions: List<RepeatableEntry>,
     errorScroll: Map<EntryField, BringIntoViewRequester>,
-    showKeypad: Boolean,
-    counterOnTop: Boolean,
+    descriptionFocus: FocusRequester,
     onExecuteIntent: (Intent<TransactionEditIntentReceiver>) -> Unit,
 ) {
     val form = uiState.form
     val colors = VelorTheme.colors
     val transfer = form.type == TransactionType.TRANSFER
-    val keypad = uiState.keypadVisible
     Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.md)) {
         if (uiState.series?.differsFromSeries == true) {
             Text(
                 text = stringResource(Res.string.tx_series_differs),
                 variant = TextVariant.BodySmall,
                 color = colors.muted,
-            )
-        }
-        if (!keypad) {
-            AmountSection(
-                uiState = uiState,
-                requester = errorScroll.getValue(EntryField.Amount),
-                onExecuteIntent = onExecuteIntent,
             )
         }
         if (!transfer && !uiState.isAdjustment) {
@@ -506,8 +440,6 @@ private fun EntryBody(
         AccountsAndDate(
             uiState = uiState,
             errorScroll = errorScroll,
-            showKeypad = showKeypad,
-            counterOnTop = counterOnTop,
             onExecuteIntent = onExecuteIntent,
         )
         val descriptionState = rememberSyncedTextFieldState(form.description) {
@@ -515,9 +447,7 @@ private fun EntryBody(
         }
         Field(label = stringResource(Res.string.tx_description), showLabel = false) { fieldModifier ->
             TextField(
-                modifier = fieldModifier.fillMaxWidth().onFocusChanged {
-                    if (it.isFocused) onExecuteIntent(TransactionEditIntent.SetKeypadVisible(false))
-                },
+                modifier = fieldModifier.fillMaxWidth().focusRequester(descriptionFocus),
                 state = descriptionState,
                 placeholderText = stringResource(
                     when {
@@ -538,9 +468,7 @@ private fun EntryBody(
             QuickEntryCard(uiState = uiState, preview = quickPreview, onExecuteIntent = onExecuteIntent)
         }
         EntryOptionsRow(uiState = uiState, onExecuteIntent = onExecuteIntent)
-        if (!keypad) {
-            SeriesSummary(uiState = uiState)
-        }
+        SeriesSummary(uiState = uiState)
         if (uiState.installmentsCountingAsPaid > 0) {
             Text(
                 text = pluralStringResource(
@@ -591,7 +519,6 @@ private val previewCategories = listOf(
 private fun previewState(form: EntryForm) = TransactionEditUiState(
     status = EntryStatus.Ready,
     today = LocalDate(2026, 12, 19),
-    keypadVisible = true,
     accounts = previewAccounts,
     categories = previewCategories,
     form = form.copy(date = LocalDate(2026, 12, 19)),
@@ -599,7 +526,7 @@ private fun previewState(form: EntryForm) = TransactionEditUiState(
 
 @Composable
 @PreviewLightDark
-private fun ExpenseKeypadPreview() {
+private fun ExpensePreview() {
     VelorTheme {
         TransactionEditScreen(
             uiState = previewState(
@@ -616,7 +543,7 @@ private fun ExpenseKeypadPreview() {
 
 @Composable
 @PreviewLightDark
-private fun TransferKeypadPreview() {
+private fun TransferPreview() {
     VelorTheme {
         TransactionEditScreen(
             uiState = previewState(
@@ -639,7 +566,6 @@ private fun Preview() {
             uiState = TransactionEditUiState(
                 status = EntryStatus.Ready,
                 today = LocalDate(2026, 12, 19),
-                keypadVisible = false,
             ),
         )
     }

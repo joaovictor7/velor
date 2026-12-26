@@ -1,6 +1,5 @@
 package app.velor.core.designsystem.util
 
-import app.velor.core.domain.finance.model.AmountInput
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -27,12 +26,6 @@ class MoneyFormatTest {
     fun `GIVEN the plus option WHEN formatting THEN only positive values get it`() {
         assertEquals("+R$\u00A01,00", formatBrl(100L, showPlus = true))
         assertEquals("R$\u00A00,00", formatBrl(0L, showPlus = true))
-    }
-
-    @Test
-    fun `GIVEN a negative zero entry WHEN formatting the input THEN the minus still shows`() {
-        assertEquals("\u2212R$\u00A00,00", formatAmountInput(AmountInput(negative = true)))
-        assertEquals("R$\u00A00,12", formatAmountInput(AmountInput(magnitudeCents = 12L)))
     }
 
     @Test
@@ -84,13 +77,5 @@ class MoneyFormatTest {
             assertEquals(formatBrl(cents), formatMoney(cents, "BRL"))
         }
         assertEquals("R$\u00A01.634,25", formatBrl(163_425L))
-    }
-
-    @Test
-    fun `GIVEN a negative zero entry in another currency WHEN formatting the input THEN the minus still shows`() {
-        assertEquals("\u2212US$\u00A00,00", formatAmountInput(AmountInput(negative = true), "USD"))
-        assertEquals("US$\u00A00,12", formatAmountInput(AmountInput(magnitudeCents = 12L), "USD"))
-        val minusOneFifty = AmountInput(magnitudeCents = 150L, negative = true)
-        assertEquals("\u2212\u20AC\u00A01,50", formatAmountInput(minusOneFifty, "EUR"))
     }
 }

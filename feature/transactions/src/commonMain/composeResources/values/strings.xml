@@ -49,7 +49,7 @@
     <string name="tx_no_accounts_action">New account</string>
     <string name="tx_message_saved">Transaction saved</string>
     <string name="tx_message_draft_discarded">Draft discarded: the entry changed on another device</string>
-    <string name="tx_amount_edit">Edit amount</string>
+    <string name="tx_amount">Amount</string>
     <string name="tx_account_error">Choose another account</string>
     <string name="tx_account_from_error">Choose the source account</string>
     <string name="tx_account_missing_error">Choose the account</string>
