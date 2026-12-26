@@ -72,9 +72,60 @@ class AmountInputTest {
 
         assertEquals("-", negative.typedText)
         assertEquals(-50L, negative.typed("-5").typed("-50").cents)
-        assertEquals("", positive.typedText)
+        assertEquals("-", positive.typedText)
         assertEquals(5L, positive.typed("-5").cents)
         assertEquals(1L, restored.typed("1").cents)
+    }
+
+    @Test
+    fun `GIVEN a positive prefilled balance WHEN the minus is typed twice THEN it is the original again`() {
+        assertEquals(AmountInput.prefilled(500L), AmountInput.prefilled(500L).typed("-").typed(""))
+    }
+
+    @Test
+    fun `GIVEN an inverted prefilled balance WHEN a digit follows the minus THEN the inverted sign stays`() {
+        assertEquals(-5L, AmountInput.prefilled(500L).typed("-").typed("-5").cents)
+        assertEquals(5L, AmountInput.prefilled(-500L).typed("-").typed("-5").cents)
+    }
+
+    @Test
+    fun `GIVEN an inverted negative balance WHEN typing zero and a digit THEN the value is positive`() {
+        val zero = AmountInput.prefilled(-500L).typed("-").typed("-0")
+
+        assertEquals("", zero.typedText)
+        assertEquals(5L, zero.typed("5").cents)
+    }
+
+    @Test
+    fun `GIVEN an inverted negative balance WHEN erasing twice THEN the original comes back`() {
+        val erased = AmountInput.prefilled(-500L).typed("-").typed("")
+
+        assertEquals(AmountInput.prefilled(-500L), erased)
+        assertEquals(AmountInput.prefilled(-500L), erased.typed(""))
+    }
+
+    @Test
+    fun `GIVEN a prefilled balance WHEN the same text comes again THEN nothing changes`() {
+        listOf(500L, -500L).forEach { cents ->
+            val prefilled = AmountInput.prefilled(cents)
+            val inverted = prefilled.typed("-")
+
+            assertEquals(prefilled, prefilled.typed(""))
+            assertEquals(inverted, inverted.typed("-"))
+        }
+    }
+
+    @Test
+    fun `GIVEN a zero typed over a prefilled balance WHEN typing the minus and a digit THEN it is negative`() {
+        val negative = AmountInput.prefilled(500L).typed("0").typed("-0")
+
+        assertEquals("-", negative.typedText)
+        assertEquals(-5L, negative.typed("-5").cents)
+    }
+
+    @Test
+    fun `GIVEN a negative prefilled balance WHEN inverted twice and typing THEN the value is positive`() {
+        assertEquals(5L, AmountInput.prefilled(-500L).typed("-").typed("").typed("5").cents)
     }
 
     @Test
