@@ -1,11 +1,9 @@
 package app.velor.core.designsystem.component.sheet
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
-import androidx.compose.animation.slideInHorizontally
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
@@ -39,7 +37,6 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.window.Popup
@@ -69,10 +66,8 @@ import org.jetbrains.compose.resources.stringResource
 private const val ESC_LABEL = "ESC"
 private const val SCRIM_ALPHA = 0.38f
 private const val SCRIM_DURATION_MS = 180
-private const val SHEET_DURATION_MS = 240
 private val expandedWidth = VelorTheme.sizing.maxWidthContent
 private val mediumWidth = VelorTheme.sizing.maxWidthContent
-private val slideDistance = VelorTheme.spacing.lg
 private val headerHeight = VelorTheme.sizing.barHeight
 private val horizontalPadding = VelorTheme.spacing.xl
 private val contentVerticalPadding = VelorTheme.spacing.lg
@@ -81,7 +76,6 @@ private val headerGap = VelorTheme.spacing.sm
 private val actionsTopPadding = VelorTheme.spacing.md
 private val actionsBottomPadding = VelorTheme.spacing.lg
 private val actionsGap = VelorTheme.spacing.sm
-private val slideEasing = CubicBezierEasing(0.2f, 0.7f, 0.2f, 1f)
 
 /**
  * Modal sheet anchored to the end of the window, for forms and detail flows on Medium and Expanded windows.
@@ -102,7 +96,6 @@ fun SideSheet(
 ) {
     val dismiss = { if (dismissEnabled) onDismiss() }
     val width = if (LocalWindowWidthClass.current == WindowWidthClass.Expanded) expandedWidth else mediumWidth
-    val slideOffset = with(LocalDensity.current) { slideDistance.roundToPx() }
     val visibleState = remember { MutableTransitionState(false).apply { targetState = true } }
     val focusRequester = remember { FocusRequester() }
     val keyboardOpen = rememberKeyboardOpen()
@@ -141,16 +134,17 @@ fun SideSheet(
             AnimatedVisibility(
                 modifier = Modifier.align(Alignment.CenterEnd),
                 visibleState = visibleState,
-                enter = fadeIn(tween(SHEET_DURATION_MS)) +
-                    slideInHorizontally(tween(SHEET_DURATION_MS, easing = slideEasing)) { slideOffset },
+                enter = sideSheetEnter(),
             ) {
                 SideSheetContent(
-                    modifier = modifier.width(width).fillMaxHeight(),
+                    modifier = modifier
+                        .width(width)
+                        .fillMaxHeight()
+                        .dismissKeyboardOnOutsideTouch(keyboardOpen),
                     title = title,
                     subtitle = subtitle,
                     leading = leading,
                     onClose = dismiss,
-                    keyboardOpen = keyboardOpen,
                     actions = actions,
                     scrollable = scrollable,
                     content = content,
@@ -160,6 +154,7 @@ fun SideSheet(
     }
 }
 
+/** The body shared with [SidePanel]. [docked] leaves out the Esc hint and the toast, which only a window needs. */
 @Composable
 internal fun SideSheetContent(
     modifier: Modifier = Modifier,
@@ -167,17 +162,13 @@ internal fun SideSheetContent(
     subtitle: String? = null,
     leading: (@Composable () -> Unit)? = null,
     onClose: () -> Unit,
-    keyboardOpen: () -> Boolean,
     actions: (@Composable RowScope.() -> Unit)?,
     scrollable: Boolean = true,
+    docked: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val colors = VelorTheme.colors
-    Row(
-        modifier = modifier
-            .background(colors.bg)
-            .dismissKeyboardOnOutsideTouch(keyboardOpen),
-    ) {
+    Row(modifier = modifier.background(if (docked) colors.surface else colors.bg)) {
         Box(modifier = Modifier.width(VelorTheme.stroke.hairline).fillMaxHeight().background(colors.line))
         Column(modifier = Modifier.weight(1f).fillMaxHeight()) {
             Row(
@@ -186,7 +177,7 @@ internal fun SideSheetContent(
                 horizontalArrangement = Arrangement.spacedBy(headerGap),
             ) {
                 SheetTitle(modifier = Modifier.weight(1f), title = title, subtitle = subtitle, leading = leading)
-                Kbd(text = ESC_LABEL)
+                if (!docked) Kbd(text = ESC_LABEL)
                 IconButton(onClick = onClose) {
                     Icon(
                         painter = painterResource(Res.drawable.ic_close),
@@ -204,7 +195,7 @@ internal fun SideSheetContent(
                     verticalArrangement = Arrangement.spacedBy(contentGap),
                     content = content,
                 )
-                LocalToastState.current?.let {
+                LocalToastState.current?.takeIf { !docked }?.let {
                     ToastHost(
                         modifier = Modifier
                             .align(Alignment.BottomCenter)
@@ -243,7 +234,6 @@ private fun Preview() {
                     modifier = Modifier.width(mediumWidth).fillMaxHeight().align(Alignment.CenterEnd),
                     title = "Novo lançamento",
                     onClose = { },
-                    keyboardOpen = { false },
                     actions = {
                         Button(
                             modifier = Modifier.weight(1f),
