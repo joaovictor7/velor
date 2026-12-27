@@ -3,6 +3,9 @@ package app.velor.feature.transactions.presentation.ui.detail.viewmodel
 import app.velor.core.domain.finance.usecase.OverduePayment
 import app.velor.core.analytic.sender.AnalyticSender
 import app.velor.core.domain.finance.model.SeriesKind
+import app.velor.core.domain.finance.repository.FinancialTransactionRepository
+import kotlinx.coroutines.CompletableDeferred
+import kotlin.time.Instant
 import app.velor.core.domain.finance.model.TransactionSeries
 import app.velor.core.domain.finance.rule.SeriesScope
 import app.velor.core.domain.finance.usecase.DeleteSeriesOccurrenceUseCase
@@ -84,14 +87,17 @@ class TransactionDetailViewModelTest : BaseTest() {
 
     private val readings = FakeLedgerReadingRepository(accounts, transactions)
 
-    private fun viewModel(id: String) = TransactionDetailViewModel(
+    private fun viewModel(
+        id: String,
+        repository: FinancialTransactionRepository = transactions,
+    ) = TransactionDetailViewModel(
         transactionId = id,
         analyticSender = analyticSender,
         observeLedger = ObserveLedgerUseCase(readings, clock, dispatcher),
         categories = categories,
         series = seriesRepository,
         institutions = FakeInstitutionRepository(),
-        transactions = transactions,
+        transactions = repository,
         setSettled = SetTransactionSettledUseCase(transactions, accounts, seriesRepository, clock),
         undoSave = UndoSaveTransactionUseCase(transactions, clock),
         deleteSeries = DeleteSeriesOccurrenceUseCase(seriesRepository, transactions, accounts, clock),
@@ -563,5 +569,132 @@ class TransactionDetailViewModelTest : BaseTest() {
         assertEquals(TransactionMessage.SeriesStopped, messenger.shown.single().message)
         messenger.shown.single().undo?.invoke()
         assertNotNull(transactions.get("y2"))
+    }
+
+    @Test
+    fun `GIVEN an open entry WHEN showing another one THEN the screen changes to it`() = runTest {
+        val viewModel = viewModel("simple")
+
+        viewModel.show("series", docked = false)
+
+        assertEquals(DetailStatus.Ready, viewModel.uiState.value.status)
+        assertFalse(viewModel.uiState.value.entry?.simple == true)
+        viewModel.togglePaid()
+        assertFalse(transactions.get("series")!!.settled)
+        assertFalse(transactions.get("simple")!!.settled)
+    }
+
+    @Test
+    fun `GIVEN an open sheet WHEN showing the same entry THEN nothing starts over`() = runTest {
+        val viewModel = viewModel("m1")
+        viewModel.edit()
+        val before = viewModel.uiState.value
+        assertEquals(SeriesAction.Edit, before.sheet)
+
+        viewModel.show("m1", docked = false)
+
+        assertEquals(before, viewModel.uiState.value)
+    }
+
+    @Test
+    fun `GIVEN a finished entry brought back WHEN showing it again THEN it opens from the start`() = runTest {
+        val viewModel = viewModel("simple")
+        viewModel.delete()
+        messenger.shown.single().undo?.invoke()
+
+        viewModel.show("simple", docked = false)
+
+        val state = viewModel.uiState.value
+        assertEquals(DetailStatus.Ready, state.status)
+        assertFalse(state.finished)
+        assertFalse(state.closed)
+    }
+
+    @Test
+    fun `GIVEN a delete still running WHEN another entry is shown THEN its end does not reach the new one`() = runTest {
+        val gate = CompletableDeferred<Unit>()
+        val slow = object : FinancialTransactionRepository by transactions {
+            override suspend fun delete(id: String, deletedAt: Instant) {
+                gate.await()
+                transactions.delete(id, deletedAt)
+            }
+        }
+        val viewModel = viewModel("simple", slow)
+        viewModel.delete()
+        assertTrue(viewModel.uiState.value.busy)
+
+        viewModel.show("series", docked = false)
+        assertFalse(viewModel.uiState.value.busy)
+        gate.complete(Unit)
+
+        assertNull(transactions.get("simple"))
+        assertFalse(viewModel.uiState.value.closed)
+        assertFalse(viewModel.uiState.value.finished)
+        assertEquals(DetailStatus.Ready, viewModel.uiState.value.status)
+    }
+
+    @Test
+    fun `GIVEN a docked detail WHEN toggling paid twice THEN it stays open and follows the entry`() = runTest {
+        val viewModel = viewModel("simple")
+        viewModel.show("simple", docked = true)
+
+        viewModel.togglePaid()
+        assertTrue(transactions.get("simple")!!.settled)
+        viewModel.togglePaid()
+
+        val state = viewModel.uiState.value
+        assertFalse(transactions.get("simple")!!.settled)
+        assertEquals(LedgerEntryStatus.Pending, state.entry?.status)
+        assertFalse(state.closed)
+        assertFalse(state.locked)
+    }
+
+    @Test
+    fun `GIVEN a docked detail WHEN deleting THEN it closes`() = runTest {
+        val viewModel = viewModel("simple")
+        viewModel.show("simple", docked = true)
+
+        viewModel.delete()
+
+        assertTrue(viewModel.uiState.value.closed)
+    }
+
+    @Test
+    fun `GIVEN the same entry WHEN it stops being docked THEN paying closes it`() = runTest {
+        val viewModel = viewModel("simple")
+        viewModel.show("simple", docked = true)
+        viewModel.show("simple", docked = false)
+
+        viewModel.togglePaid()
+
+        assertTrue(viewModel.uiState.value.closed)
+    }
+
+    @Test
+    fun `GIVEN an open sheet or confirmation WHEN the entry goes away THEN both close`() = runTest {
+        val editing = viewModel("m1")
+        editing.edit()
+        val deleting = viewModel("m1")
+        deleting.delete()
+        deleting.selectScope(SeriesScope.WHOLE_SERIES)
+
+        transactions.delete("m1", TEST_NOW)
+
+        assertEquals(DetailStatus.NotFound, editing.uiState.value.status)
+        assertNull(editing.uiState.value.sheet)
+        assertFalse(deleting.uiState.value.confirmDeleteAll)
+    }
+
+    @Test
+    fun `GIVEN a docked detail WHEN stopping the repetition THEN it stays open`() = runTest {
+        val viewModel = viewModel("m1")
+        viewModel.show("m1", docked = true)
+
+        viewModel.stopRepeating()
+        viewModel.selectScope(SeriesScope.THIS_AND_NEXT)
+
+        assertEquals(TransactionMessage.SeriesStopped, messenger.shown.single().message)
+        assertFalse(viewModel.uiState.value.closed)
+        assertFalse(viewModel.uiState.value.locked)
     }
 }

@@ -5,7 +5,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -32,7 +31,6 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewLightDark
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.velor.core.designsystem.component.account.AccountRow
 import app.velor.core.designsystem.component.badge.AttentionDotBox
@@ -41,17 +39,17 @@ import app.velor.core.designsystem.component.badge.DueDayBadge
 import app.velor.core.designsystem.component.badge.enums.DueUrgency
 import app.velor.core.designsystem.component.button.Button
 import app.velor.core.designsystem.component.button.IconButton
-import app.velor.core.designsystem.component.button.enums.ButtonVariant
 import app.velor.core.designsystem.component.button.enums.IconButtonStyle
 import app.velor.core.designsystem.component.currency.OtherCurrencies
-import app.velor.core.designsystem.component.divider.Divider
 import app.velor.core.designsystem.component.empty.EmptyState
 import app.velor.core.designsystem.component.header.ScreenHeader
 import app.velor.core.designsystem.component.hero.BalanceHero
 import app.velor.core.designsystem.component.hero.FreePerDayBreakdown
 import app.velor.core.designsystem.component.hero.HeroCard
 import app.velor.core.designsystem.component.ledger.LedgerEntryRow
+import app.velor.core.designsystem.component.ledger.LedgerEntryKind
 import app.velor.core.designsystem.component.ledger.OverduePaymentDialog
+import app.velor.core.designsystem.component.list.SectionHeader
 import app.velor.core.designsystem.component.ruler.MonthRuler
 import app.velor.core.designsystem.component.scaffold.ContentContainer
 import app.velor.core.designsystem.component.sheet.AdaptiveSheet
@@ -96,12 +94,16 @@ import app.velor.feature.home.presentation.ui.home.viewmodel.HomeIntentReceiver
 import app.velor.feature.home.presentation.ui.home.viewmodel.HomeStatus
 import app.velor.feature.home.presentation.ui.home.viewmodel.HomeUiEvent
 import app.velor.feature.home.presentation.ui.home.viewmodel.HomeUiState
+import app.velor.feature.home.presentation.ui.home.viewmodel.ResolveItem
 import app.velor.feature.home.presentation.ui.home.viewmodel.TopCategory
 import app.velor.feature.home.resources.Res
 import app.velor.feature.home.resources.home_account_outside_total
 import app.velor.feature.home.resources.home_accounts_forecast_short
 import app.velor.feature.home.resources.home_accounts_title
-import app.velor.feature.home.resources.home_due_on
+import app.velor.feature.home.resources.home_due_expected_in
+import app.velor.feature.home.resources.home_due_expected_today
+import app.velor.feature.home.resources.home_due_in
+import app.velor.feature.home.resources.home_due_late
 import app.velor.feature.home.resources.home_due_overdue
 import app.velor.feature.home.resources.home_due_statement
 import app.velor.feature.home.resources.home_due_today
@@ -138,7 +140,7 @@ import app.velor.feature.home.resources.home_top_value
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.datetime.LocalDate
-import kotlinx.datetime.YearMonth
+import kotlinx.datetime.daysUntil
 import kotlinx.datetime.yearMonth
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.pluralStringResource
@@ -174,7 +176,7 @@ internal fun HomeScreen(
     val wide = LocalWindowWidthClass.current == WindowWidthClass.Expanded
     ContentContainer(
         modifier = Modifier.fillMaxSize().verticalScroll(scrollState),
-        maxWidth = if (wide) Dp.Unspecified else VelorTheme.sizing.maxWidthContent,
+        maxWidth = if (wide) VelorTheme.sizing.maxWidthColumns else VelorTheme.sizing.maxWidthContent,
         header = { HomeHeader(uiState = uiState, onExecuteIntent = onExecuteIntent) },
     ) {
         Column(
@@ -406,12 +408,13 @@ private fun ToResolveSection(uiState: HomeUiState, onExecuteIntent: (Intent<Home
         uiState.toResolve.forEach { item ->
             LedgerEntryRow(
                 entry = item.entry,
-                note = dueText(item.due, item.dueDate, item.statementMonth),
+                note = dueText(item, uiState.today),
                 leading = {
                     DueDayBadge(
                         day = item.dueDate.day,
                         month = shortMonthName(item.dueDate.month.ordinal + 1).uppercase(),
                         urgency = item.due.urgency(),
+                        income = item.entry.kind == LedgerEntryKind.Income,
                     )
                 },
                 onPay = { onPay(item.entry.id) },
@@ -551,52 +554,6 @@ private fun TopCategoryRow(top: TopCategory, currencyCode: String, onClick: () -
     }
 }
 
-@Composable
-private fun SectionHeader(
-    title: String,
-    badges: (@Composable () -> Unit)? = null,
-    actionLabel: String? = null,
-    actionDescription: String? = null,
-    onAction: () -> Unit = {},
-) {
-    Column(modifier = Modifier.fillMaxWidth()) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            FlowRow(
-                modifier = Modifier.weight(1f, fill = false),
-                horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xxs),
-                verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xxs),
-                itemVerticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    modifier = Modifier
-                        .padding(end = VelorTheme.spacing.xxs)
-                        .semantics { heading() },
-                    text = title,
-                    variant = TextVariant.Kicker,
-                )
-                badges?.invoke()
-            }
-            if (actionLabel != null) {
-                Button(
-                    modifier = if (actionDescription != null) {
-                        Modifier.semantics { contentDescription = actionDescription }
-                    } else {
-                        Modifier
-                    },
-                    text = actionLabel,
-                    variant = ButtonVariant.Ghost,
-                    onClick = onAction,
-                )
-            }
-        }
-        Divider()
-    }
-}
-
 private fun DueKind.urgency() = when (this) {
     DueKind.Overdue -> DueUrgency.Overdue
     DueKind.Today -> DueUrgency.Today
@@ -634,13 +591,27 @@ private fun FreePerDaySheet(uiState: HomeUiState, today: LocalDate, onDismiss: (
 }
 
 @Composable
-private fun dueText(due: DueKind, date: LocalDate, statementMonth: YearMonth?): String = when (due) {
-    DueKind.Overdue -> stringResource(Res.string.home_due_overdue, dayMonthText(date))
-    DueKind.Today -> stringResource(Res.string.home_due_today)
-    DueKind.Upcoming -> stringResource(Res.string.home_due_on, dayMonthText(date))
-    DueKind.Statement -> statementMonth?.let { month ->
-        stringResource(Res.string.home_due_statement, monthInSentence(month))
-    }.orEmpty()
+private fun dueText(item: ResolveItem, today: LocalDate?): String {
+    val income = item.entry.kind == LedgerEntryKind.Income
+    val days = today?.daysUntil(item.dueDate) ?: 0
+    return when (item.due) {
+        DueKind.Overdue -> pluralStringResource(
+            if (income) Res.plurals.home_due_late else Res.plurals.home_due_overdue,
+            -days,
+            -days,
+        )
+        DueKind.Today -> stringResource(
+            if (income) Res.string.home_due_expected_today else Res.string.home_due_today,
+        )
+        DueKind.Upcoming -> pluralStringResource(
+            if (income) Res.plurals.home_due_expected_in else Res.plurals.home_due_in,
+            days,
+            days,
+        )
+        DueKind.Statement -> item.statementMonth?.let { month ->
+            stringResource(Res.string.home_due_statement, monthInSentence(month))
+        }.orEmpty()
+    }
 }
 
 @Composable

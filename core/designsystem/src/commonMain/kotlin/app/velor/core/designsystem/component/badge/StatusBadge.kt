@@ -25,6 +25,7 @@ import app.velor.core.designsystem.resources.ic_clock
 import app.velor.core.designsystem.resources.ic_invoice
 import app.velor.core.designsystem.resources.ic_invoice_next
 import app.velor.core.designsystem.resources.ic_out_of_calc
+import app.velor.core.designsystem.resources.receivable_today
 import app.velor.core.designsystem.resources.status_invoice_of_month
 import app.velor.core.designsystem.resources.status_next_invoice
 import app.velor.core.designsystem.resources.status_not_counted
@@ -112,7 +113,9 @@ private fun StatusSymbol(status: StatusType, color: Color, pill: Boolean) {
 
 private fun StatusType.icon(): DrawableResource = when (this) {
     StatusType.Paid, StatusType.Received -> Res.drawable.ic_check
-    StatusType.Pending, StatusType.Receivable, StatusType.DueToday -> Res.drawable.ic_clock
+    StatusType.Pending, StatusType.Receivable, StatusType.DueToday,
+    StatusType.ReceivableToday,
+    -> Res.drawable.ic_clock
     StatusType.Overdue -> Res.drawable.ic_alert
     StatusType.OnInvoice -> Res.drawable.ic_invoice
     StatusType.NextInvoice, StatusType.NextInvoicePaid -> Res.drawable.ic_invoice_next
@@ -125,7 +128,7 @@ private fun StatusType.color(): Color {
     return when (this) {
         StatusType.Paid, StatusType.Received, StatusType.NextInvoicePaid -> colors.flowIncome
         StatusType.Overdue -> colors.expense
-        StatusType.DueToday -> colors.warning
+        StatusType.DueToday, StatusType.ReceivableToday -> colors.warning
         StatusType.OnInvoice -> colors.accent
         StatusType.Pending, StatusType.Receivable, StatusType.NextInvoice, StatusType.OutOfCalc -> colors.muted
     }
@@ -137,7 +140,7 @@ private fun StatusType.softBackground(): Color {
     return when (this) {
         StatusType.Paid, StatusType.Received, StatusType.NextInvoicePaid -> colors.successSoft
         StatusType.Overdue -> colors.dangerSoft
-        StatusType.DueToday -> colors.warningSoft
+        StatusType.DueToday, StatusType.ReceivableToday -> colors.warningSoft
         StatusType.Pending, StatusType.Receivable, StatusType.OnInvoice, StatusType.NextInvoice,
         StatusType.OutOfCalc -> colors.surface2
     }
@@ -163,6 +166,7 @@ internal fun StatusType.label(statementMonth: Int? = null): String = when (this)
     StatusType.OnInvoice -> stringResource(Res.string.status_on_invoice)
     StatusType.OutOfCalc -> stringResource(Res.string.status_out_of_calc)
     StatusType.DueToday -> stringResource(Res.string.due_today)
+    StatusType.ReceivableToday -> stringResource(Res.string.receivable_today)
 }
 
 @Composable

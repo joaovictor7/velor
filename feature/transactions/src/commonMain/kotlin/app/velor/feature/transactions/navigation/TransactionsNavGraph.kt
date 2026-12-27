@@ -20,6 +20,7 @@ import app.velor.core.designsystem.component.sheet.SheetSceneStrategy
 import app.velor.feature.transactions.presentation.ui.detail.TransactionDetailScreen
 import app.velor.feature.transactions.presentation.ui.detail.viewmodel.TransactionDetailViewModel
 import app.velor.feature.transactions.presentation.ui.ledger.LedgerScreen
+import app.velor.feature.transactions.presentation.ui.ledger.viewmodel.LedgerIntent
 import app.velor.feature.transactions.presentation.ui.ledger.viewmodel.LedgerViewModel
 import app.velor.core.router.extension.currentNavKey
 import app.velor.core.router.navstack.LocalMainNavBackStack
@@ -64,6 +65,7 @@ internal class TransactionsNavGraph : NavGraph {
             val viewModel = koinViewModel<LedgerViewModel>(parameters = { parametersOf(key) })
             val uiState by viewModel.uiState.collectAsStateWithLifecycle()
             LaunchedEffect(viewModel) { viewModel.sendOpenScreenAnalytic() }
+            val onTop = navBackStack.currentNavKey == key
             AppScaffold {
                 LedgerScreen(
                     uiState = uiState,
@@ -71,7 +73,16 @@ internal class TransactionsNavGraph : NavGraph {
                     onExecuteIntent = viewModel::executeIntent,
                     onNavigate = navBackStack::navigateTo,
                     onBack = navBackStack::navigateBack,
-                    closesSearchOnBack = systemBackStepsWithinScreens && navBackStack.currentNavKey == key,
+                    closesSearchOnBack = systemBackStepsWithinScreens && onTop,
+                    onTop = onTop,
+                    detail = { id, docked ->
+                        TransactionPaneHost(
+                            id = id,
+                            docked = docked,
+                            onNavigate = { if (navBackStack.currentNavKey == key) navBackStack.navigateTo(it) },
+                            onClose = { viewModel.executeIntent(LedgerIntent.CloseEntry(it)) },
+                        )
+                    },
                 )
             }
         }

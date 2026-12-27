@@ -5,6 +5,7 @@ import app.velor.core.domain.finance.usecase.OverduePayment
 import app.velor.core.ui.interfaces.IntentReceiver
 
 internal interface TransactionDetailIntentReceiver : IntentReceiver<TransactionDetailIntentReceiver> {
+    fun show(id: String, docked: Boolean)
     fun togglePaid()
     fun edit()
     fun openSync()

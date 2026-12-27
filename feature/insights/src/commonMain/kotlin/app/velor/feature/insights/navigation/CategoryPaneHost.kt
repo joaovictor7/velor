@@ -17,7 +17,11 @@ import org.koin.core.parameter.parametersOf
 private const val PANE_VIEW_MODEL_KEY = "insights_category_pane"
 
 @Composable
-internal fun CategoryPaneHost(navKey: CategoryInsightNavKey, onNavigate: (NavigationModel) -> Unit) {
+internal fun CategoryPaneHost(
+    navKey: CategoryInsightNavKey,
+    onSeeCategory: () -> Unit,
+    onNavigate: (NavigationModel) -> Unit,
+) {
     val viewModel = koinViewModel<CategoryInsightViewModel>(
         key = PANE_VIEW_MODEL_KEY,
         parameters = { parametersOf(navKey) },
@@ -29,5 +33,5 @@ internal fun CategoryPaneHost(navKey: CategoryInsightNavKey, onNavigate: (Naviga
             is CategoryInsightUiEvent.NavigateTo -> onNavigate(it.navigationModel)
         }
     }
-    CategoryPane(uiState = uiState, onExecuteIntent = viewModel::executeIntent)
+    CategoryPane(uiState = uiState, onExecuteIntent = viewModel::executeIntent, onSeeCategory = onSeeCategory)
 }

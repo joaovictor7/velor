@@ -7,6 +7,7 @@ import app.velor.core.designsystem.resources.Res
 import app.velor.core.designsystem.resources.due_later
 import app.velor.core.designsystem.resources.due_overdue
 import app.velor.core.designsystem.resources.due_today
+import app.velor.core.designsystem.resources.receivable_today
 import app.velor.core.designsystem.theme.VelorTheme
 import org.jetbrains.compose.resources.stringResource
 
@@ -31,10 +32,10 @@ internal fun DueUrgency.foreground(): Color {
 }
 
 @Composable
-internal fun DueUrgency.label(): String = stringResource(
+internal fun DueUrgency.label(income: Boolean): String = stringResource(
     when (this) {
         DueUrgency.Overdue -> Res.string.due_overdue
-        DueUrgency.Today -> Res.string.due_today
+        DueUrgency.Today -> if (income) Res.string.receivable_today else Res.string.due_today
         DueUrgency.Later -> Res.string.due_later
     },
 )

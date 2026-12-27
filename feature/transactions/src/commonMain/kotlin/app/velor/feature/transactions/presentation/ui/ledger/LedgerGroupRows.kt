@@ -14,6 +14,7 @@ internal fun GroupEntryRow(
     onPay: () -> Unit,
     onMarkPending: () -> Unit,
     divider: Boolean = true,
+    selected: Boolean = false,
     onClick: () -> Unit,
 ) {
     LedgerEntryRow(
@@ -23,6 +24,7 @@ internal fun GroupEntryRow(
         onPay = onPay,
         onMarkPending = onMarkPending,
         divider = divider,
+        selected = selected,
         onClick = onClick,
     )
 }
@@ -35,6 +37,7 @@ internal fun GroupEntryTableRow(
     onPay: () -> Unit,
     onMarkPending: () -> Unit,
     divider: Boolean = true,
+    selected: Boolean = false,
     onClick: () -> Unit,
 ) {
     LedgerEntryTableRow(
@@ -45,6 +48,7 @@ internal fun GroupEntryTableRow(
         onPay = onPay,
         onMarkPending = onMarkPending,
         divider = divider,
+        selected = selected,
         onClick = onClick,
     )
 }

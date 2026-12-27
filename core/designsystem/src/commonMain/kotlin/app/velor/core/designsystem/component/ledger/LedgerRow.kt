@@ -68,7 +68,8 @@ private val flowIconSize = VelorTheme.sizing.iconXl
  * [resolved] row shows a filled check in the place of the pay button, which is a button too when [onMarkPending] is
  * given ([payStateDescription] is then its spoken state); with neither, the amount goes up to the edge. An [unsent]
  * row has the unsent seal on its leading mark and says it is not in the account yet. [onClickLabel] is what the
- * row's action is called for a screen reader; [divider] false drops the line under the row.
+ * row's action is called for a screen reader; [divider] false drops the line under the row. [selected] marks the row
+ * whose detail is open beside the list.
  */
 @Composable
 fun LedgerRow(
@@ -97,12 +98,16 @@ fun LedgerRow(
     unsent: Boolean = false,
     onClickLabel: String? = null,
     divider: Boolean = true,
+    selected: Boolean = false,
     onClick: () -> Unit,
 ) {
     val rowShape = RoundedCornerShape(VelorTheme.radius.small)
     Column(modifier = modifier.fillMaxWidth()) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(end = rowHorizontalPadding),
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(if (selected) VelorTheme.colors.surface2 else Color.Transparent, rowShape)
+                .padding(end = rowHorizontalPadding),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(rowGap),
         ) {
@@ -112,6 +117,7 @@ fun LedgerRow(
                     .clip(rowShape)
                     .pointerInteraction(shape = rowShape)
                     .clickable(role = Role.Button, onClickLabel = onClickLabel, onClick = onClick)
+                    .selectedState(selected)
                     .unsentState(unsent)
                     .padding(start = rowHorizontalPadding, top = rowVerticalPadding, bottom = rowVerticalPadding),
                 verticalAlignment = Alignment.CenterVertically,

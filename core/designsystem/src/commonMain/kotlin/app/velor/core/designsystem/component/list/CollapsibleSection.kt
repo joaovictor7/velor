@@ -71,7 +71,7 @@ fun CollapsibleSection(
 ) {
     val reduceMotion = LocalReduceMotion.current
     Column(modifier = modifier.fillMaxWidth()) {
-        SectionHeader(
+        CollapsibleHeader(
             title = title,
             count = count,
             icon = icon,
@@ -99,7 +99,7 @@ fun CollapsibleSection(
 }
 
 @Composable
-private fun SectionHeader(
+private fun CollapsibleHeader(
     title: String,
     count: Int?,
     icon: DrawableResource?,

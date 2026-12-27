@@ -34,11 +34,13 @@ import app.velor.core.designsystem.component.divider.Divider
 import app.velor.core.designsystem.component.empty.EmptyState
 import app.velor.core.designsystem.component.header.DetailHeader
 import app.velor.core.designsystem.component.ledger.CategoryEntryRow
+import app.velor.core.designsystem.component.list.SectionHeader
 import app.velor.core.designsystem.component.money.MoneyText
 import app.velor.core.designsystem.component.scaffold.ContentContainer
 import app.velor.core.designsystem.component.sigla.enums.SiglaSize
 import app.velor.core.designsystem.component.skeleton.BarChartSkeleton
 import app.velor.core.designsystem.component.skeleton.DetailHeaderSkeleton
+import app.velor.core.designsystem.component.skeleton.SectionHeaderSkeleton
 import app.velor.core.designsystem.component.skeleton.Skeleton
 import app.velor.core.designsystem.component.skeleton.SkeletonBox
 import app.velor.core.designsystem.component.skeleton.SkeletonLine
@@ -86,6 +88,7 @@ import app.velor.feature.insights.resources.insights_category_spent_range
 import app.velor.feature.insights.resources.insights_category_title
 import app.velor.feature.insights.resources.insights_error_text
 import app.velor.feature.insights.resources.insights_error_title
+import app.velor.feature.insights.resources.insights_see_category
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import org.jetbrains.compose.resources.painterResource
@@ -175,6 +178,7 @@ private fun CategoryUnavailable(
 internal fun CategoryPane(
     uiState: CategoryInsightUiState,
     onExecuteIntent: (Intent<CategoryInsightIntentReceiver>) -> Unit,
+    onSeeCategory: () -> Unit,
 ) {
     when (uiState.status) {
         CategoryInsightStatus.Error, CategoryInsightStatus.NotFound ->
@@ -194,7 +198,7 @@ internal fun CategoryPane(
                 )
                 MoneyText(cents = uiState.cents, currencyCode = uiState.currencyCode, variant = TextVariant.Amount)
             }
-            CategoryEntries(uiState, onExecuteIntent)
+            CategoryEntries(uiState, onExecuteIntent, onSeeCategory)
         }
     }
 }
@@ -333,13 +337,22 @@ private fun CategoryContent(
 private fun CategoryEntries(
     uiState: CategoryInsightUiState,
     onExecuteIntent: (Intent<CategoryInsightIntentReceiver>) -> Unit,
+    onSeeCategory: (() -> Unit)? = null,
 ) {
     Column {
-        Text(
-            modifier = Modifier.padding(bottom = VelorTheme.spacing.xxs),
-            text = stringResource(Res.string.insights_category_entries),
-            variant = TextVariant.Kicker,
-        )
+        if (onSeeCategory != null) {
+            SectionHeader(
+                title = stringResource(Res.string.insights_category_entries),
+                actionLabel = stringResource(Res.string.insights_see_category),
+                onAction = onSeeCategory,
+            )
+        } else {
+            Text(
+                modifier = Modifier.padding(bottom = VelorTheme.spacing.xxs),
+                text = stringResource(Res.string.insights_category_entries),
+                variant = TextVariant.Kicker,
+            )
+        }
         if (uiState.entries.isEmpty()) {
             Text(
                 modifier = Modifier.padding(vertical = VelorTheme.spacing.md),
@@ -402,18 +415,22 @@ private fun PaneSkeleton() {
             }
             SkeletonBox(width = entryAmountWidth, height = VelorTheme.spacing.md)
         }
-        EntriesSkeleton()
+        EntriesSkeleton(inPane = true)
     }
 }
 
 @Composable
-private fun EntriesSkeleton() {
+private fun EntriesSkeleton(inPane: Boolean = false) {
     Column {
-        SkeletonBox(
-            modifier = Modifier.padding(bottom = VelorTheme.spacing.xxs),
-            width = entriesTitleWidth,
-            height = VelorTheme.spacing.sm,
-        )
+        if (inPane) {
+            SectionHeaderSkeleton(withAction = true)
+        } else {
+            SkeletonBox(
+                modifier = Modifier.padding(bottom = VelorTheme.spacing.xxs),
+                width = entriesTitleWidth,
+                height = VelorTheme.spacing.sm,
+            )
+        }
         repeat(entryFractions.size) { EntryRowSkeleton(index = it) }
     }
 }

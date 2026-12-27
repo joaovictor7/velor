@@ -129,6 +129,7 @@ import app.velor.feature.insights.resources.insights_accounts_title
 import app.velor.feature.insights.resources.insights_after_today
 import app.velor.feature.insights.resources.insights_after_today_hidden
 import app.velor.feature.insights.resources.insights_apply
+import app.velor.feature.insights.resources.insights_by_category
 import app.velor.feature.insights.resources.insights_clear
 import app.velor.feature.insights.resources.insights_consider_confirmed
 import app.velor.feature.insights.resources.insights_consider_pending
@@ -162,6 +163,7 @@ import app.velor.feature.insights.resources.insights_flow_month
 import app.velor.feature.insights.resources.insights_flow_note
 import app.velor.feature.insights.resources.insights_flow_note_pending
 import app.velor.feature.insights.resources.insights_flow_short
+import app.velor.feature.insights.resources.insights_flow_three_months
 import app.velor.feature.insights.resources.insights_legend_expense
 import app.velor.feature.insights.resources.insights_legend_income
 import app.velor.feature.insights.resources.insights_other
@@ -209,6 +211,7 @@ private val skeletonChangedWidth = 92.dp
 private val skeletonChangeNameWidths = listOf(112.dp, 76.dp)
 private val skeletonReasonWidth = 144.dp
 private val skeletonAmountWidth = 72.dp
+private val skeletonTitleWidth = 92.dp
 private val skeletonLegendWidth = 108.dp
 private val skeletonFlowLegendWidths = listOf(68.dp, 56.dp)
 private val skeletonMonthWidth = 72.dp
@@ -220,7 +223,7 @@ internal fun InsightsScreen(
     onExecuteIntent: (Intent<InsightsIntentReceiver>) -> Unit = {},
     onNavigate: (NavigationModel) -> Unit = {},
     onBack: (() -> Unit)? = null,
-    categoryPane: @Composable (CategoryInsightNavKey) -> Unit = {},
+    categoryPane: @Composable (CategoryInsightNavKey, onSeeCategory: () -> Unit) -> Unit = { _, _ -> },
 ) {
     UiEventsObserver(uiEvent) {
         when (it) {
@@ -243,7 +246,7 @@ internal fun InsightsScreen(
     }
     ContentContainer(
         modifier = Modifier.fillMaxSize().then(if (splitColumns) Modifier else Modifier.verticalScroll(scrollState)),
-        maxWidth = if (wide) Dp.Unspecified else VelorTheme.sizing.maxWidthContent,
+        maxWidth = if (wide) VelorTheme.sizing.maxWidthColumns else VelorTheme.sizing.maxWidthContent,
         header = { InsightsHeader(uiState = uiState, onBack = onBack, onExecuteIntent = onExecuteIntent) },
     ) {
         Column(
@@ -450,7 +453,7 @@ private fun WideContent(
     categoriesScrollState: ScrollState,
     sideScrollState: ScrollState,
     onExecuteIntent: (Intent<InsightsIntentReceiver>) -> Unit,
-    categoryPane: @Composable (CategoryInsightNavKey) -> Unit,
+    categoryPane: @Composable (CategoryInsightNavKey, onSeeCategory: () -> Unit) -> Unit,
 ) {
     Row(horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.lg)) {
         Column(
@@ -477,7 +480,7 @@ private fun WideContent(
             Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.sm)) {
                 Text(
                     modifier = Modifier.semantics { heading() },
-                    text = stringResource(Res.string.insights_tab_flow),
+                    text = stringResource(Res.string.insights_flow_three_months),
                     variant = TextVariant.Kicker,
                 )
                 key(entry) {
@@ -488,7 +491,11 @@ private fun WideContent(
                     )
                 }
             }
-            uiState.shownCategoryKey?.let { categoryPane(it) }
+            val shownId = uiState.shownCategoryId
+            val shownKey = uiState.shownCategoryKey
+            if (shownId != null && shownKey != null) {
+                categoryPane(shownKey) { onExecuteIntent(InsightsIntent.OpenCategory(shownId)) }
+            }
         }
     }
 }
@@ -568,9 +575,21 @@ private fun CategoriesContent(
                     )
                 }
                 Column(modifier = if (selectedId == null) Modifier else Modifier.selectableGroup()) {
-                    if (!hidden && data.hasPrevious && data.ranking.any { it.previousFraction != null }) {
+                    FlowRow(
+                        modifier = Modifier.fillMaxWidth().padding(bottom = VelorTheme.spacing.xxs),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs),
+                        itemVerticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            modifier = Modifier.semantics { heading() },
+                            text = stringResource(Res.string.insights_by_category),
+                            variant = TextVariant.Kicker,
+                        )
+                        if (!hidden && data.hasPrevious && data.ranking.any { it.previousFraction != null }) {
                             PreviousMarkerLegend()
                         }
+                    }
                     data.ranking.forEach { item ->
                         RankingBar(
                             name = item.name ?: stringResource(Res.string.insights_other),
@@ -677,8 +696,7 @@ private fun ChangeIcon(icon: CategoryIcon) {
 @Composable
 private fun PreviousMarkerLegend() {
     Row(
-        modifier = Modifier.fillMaxWidth().padding(bottom = VelorTheme.spacing.xxs),
-        horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs, Alignment.End),
+        horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
@@ -888,8 +906,9 @@ private fun CategoriesSkeleton() {
         Column {
             Row(
                 modifier = Modifier.fillMaxWidth().padding(bottom = VelorTheme.spacing.xxs),
-                horizontalArrangement = Arrangement.End,
+                horizontalArrangement = Arrangement.SpaceBetween,
             ) {
+                SkeletonBox(width = skeletonTitleWidth, height = VelorTheme.spacing.sm)
                 SkeletonBox(width = skeletonLegendWidth, height = VelorTheme.spacing.sm)
             }
             repeat(SKELETON_ROWS) { RankingBarSkeleton(index = it, withIcon = true, withDelta = true) }

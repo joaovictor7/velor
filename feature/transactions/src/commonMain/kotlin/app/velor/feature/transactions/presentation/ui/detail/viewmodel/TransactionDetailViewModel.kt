@@ -63,7 +63,7 @@ import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
 
 internal class TransactionDetailViewModel(
-    private val transactionId: String,
+    private var transactionId: String,
     private val analyticSender: AnalyticSender,
     private val observeLedger: ObserveLedgerUseCase,
     private val categories: CategoryRepository,
@@ -102,6 +102,7 @@ internal class TransactionDetailViewModel(
     override val uiEvent = _uiEvent.asSharedFlow()
 
     private var observeJob: Job? = null
+    private var docked = false
 
     init {
         observe()
@@ -113,6 +114,14 @@ internal class TransactionDetailViewModel(
                 analyticSender.sendEvent(CommonAnalyticEvent.OpenScreen(TransactionDetailScreenAnalytic))
             }
         }
+    }
+
+    override fun show(id: String, docked: Boolean) {
+        this.docked = docked
+        if (id == transactionId && !_uiState.value.finished) return
+        transactionId = id
+        _uiState.value = TransactionDetailUiState()
+        observe()
     }
 
     override fun closeHandled() {
@@ -197,8 +206,9 @@ internal class TransactionDetailViewModel(
             )
             SeriesAction.Delete -> changeSeries(
                 if (scope == SeriesScope.THIS_ONLY) TransactionMessage.Deleted else TransactionMessage.SeriesDeleted,
-            ) { deleteSeries(transactionId, scope) }
-            SeriesAction.Stop -> changeSeries(TransactionMessage.SeriesStopped) { stopSeries(transactionId) }
+            ) { deleteSeries(it, scope) }
+            SeriesAction.Stop ->
+                changeSeries(TransactionMessage.SeriesStopped, keepsPane = true) { stopSeries(it) }
         }
     }
 
@@ -206,7 +216,7 @@ internal class TransactionDetailViewModel(
         val state = _uiState.value
         if (!state.confirmDeleteAll || state.locked) return
         _uiState.update { it.copy(confirmDeleteAll = false) }
-        changeSeries(TransactionMessage.SeriesDeleted) { deleteSeries(transactionId, SeriesScope.WHOLE_SERIES) }
+        changeSeries(TransactionMessage.SeriesDeleted) { deleteSeries(it, SeriesScope.WHOLE_SERIES) }
     }
 
     override fun dismissDeleteAll() {
@@ -236,13 +246,14 @@ internal class TransactionDetailViewModel(
         val entry = state.entry ?: return
         if (state.locked) return
         val onInvoice = state.outcome?.state == EntryState.ON_STATEMENT
+        val id = transactionId
         _uiState.update { it.copy(busy = true) }
         viewModelScope.launch {
             asyncTaskUtils.runAsyncTask(
                 onError = { messenger.show(TransactionMessage.Failed) },
-                onCompletion = { _uiState.update { it.copy(busy = false) } },
+                onCompletion = { updateShown(id) { it.copy(busy = false) } },
             ) {
-                when (val result = setSettled(transactionId, settle, payment)) {
+                when (val result = setSettled(id, settle, payment)) {
                     is FinanceResult.Success -> {
                         val movedToToday = result.value.previous?.date != result.value.transaction.date
                         val income = entry.kind == LedgerEntryKind.Income
@@ -255,10 +266,10 @@ internal class TransactionDetailViewModel(
                             else -> TransactionMessage.MarkedPaid
                         }
                         messenger.show(message, undo = { undoSave(result.value) })
-                        _uiState.update { it.copy(closed = true, finished = true) }
+                        if (!docked) updateShown(id) { it.copy(closed = true, finished = true) }
                     }
                     is FinanceResult.Failure -> when (result.error) {
-                        FinanceError.PaymentDateRequired -> _uiState.update { it.copy(overduePayment = it.entry) }
+                        FinanceError.PaymentDateRequired -> updateShown(id) { it.copy(overduePayment = it.entry) }
                         FinanceError.NoChange -> Unit
                         else -> messenger.show(TransactionMessage.Failed)
                     }
@@ -276,30 +287,40 @@ internal class TransactionDetailViewModel(
             return
         }
         if (!(entry.simple || entry.kind == LedgerEntryKind.Adjustment)) return
+        val id = transactionId
         _uiState.update { it.copy(busy = true) }
         viewModelScope.launch {
             asyncTaskUtils.runAsyncTask(
                 onError = { messenger.show(TransactionMessage.Failed) },
-                onCompletion = { _uiState.update { it.copy(busy = false) } },
+                onCompletion = { updateShown(id) { it.copy(busy = false) } },
             ) {
-                transactions.delete(transactionId, clock.now())
-                messenger.show(TransactionMessage.Deleted, undo = { transactions.restore(transactionId, clock.now()) })
-                _uiState.update { it.copy(closed = true, finished = true) }
+                transactions.delete(id, clock.now())
+                messenger.show(TransactionMessage.Deleted, undo = { transactions.restore(id, clock.now()) })
+                updateShown(id) { it.copy(closed = true, finished = true) }
             }
         }
     }
 
-    private fun changeSeries(message: TransactionMessage, change: suspend () -> FinanceResult<SavedSeries>) {
+    private fun updateShown(id: String, change: (TransactionDetailUiState) -> TransactionDetailUiState) {
+        if (id == transactionId) _uiState.update(change)
+    }
+
+    private fun changeSeries(
+        message: TransactionMessage,
+        keepsPane: Boolean = false,
+        change: suspend (String) -> FinanceResult<SavedSeries>,
+    ) {
+        val id = transactionId
         _uiState.update { it.copy(busy = true) }
         viewModelScope.launch {
             asyncTaskUtils.runAsyncTask(
                 onError = { messenger.show(TransactionMessage.Failed) },
-                onCompletion = { _uiState.update { it.copy(busy = false) } },
+                onCompletion = { updateShown(id) { it.copy(busy = false) } },
             ) {
-                when (val result = change()) {
+                when (val result = change(id)) {
                     is FinanceResult.Success -> {
                         messenger.show(message, undo = { undoSeries(result.value) })
-                        _uiState.update { it.copy(closed = true, finished = true) }
+                        if (!(keepsPane && docked)) updateShown(id) { it.copy(closed = true, finished = true) }
                     }
                     is FinanceResult.Failure -> when (result.error) {
                         FinanceError.NoChange -> Unit
@@ -316,6 +337,7 @@ internal class TransactionDetailViewModel(
     }
 
     private fun observe() {
+        val id = transactionId
         observeJob?.cancel()
         observeJob = viewModelScope.launch {
             asyncTaskUtils.runFlowTask(
@@ -325,7 +347,7 @@ internal class TransactionDetailViewModel(
                     series.observeAll(),
                     institutions.observeLogos(),
                 ) { ledger, cats, seriesList, logoByIspb ->
-                    val transaction = ledger.transactions.firstOrNull { it.id == transactionId }
+                    val transaction = ledger.transactions.firstOrNull { it.id == id }
                     transaction?.let { tx ->
                         val transfer = transferAmountsOf(ledger, tx)
                         val owner = seriesList.firstOrNull { it.id == tx.seriesId }
@@ -364,6 +386,8 @@ internal class TransactionDetailViewModel(
                                 editScopes = null,
                                 outcome = null,
                                 overduePayment = null,
+                                sheet = null,
+                                confirmDeleteAll = false,
                             )
                         }
                     } else {

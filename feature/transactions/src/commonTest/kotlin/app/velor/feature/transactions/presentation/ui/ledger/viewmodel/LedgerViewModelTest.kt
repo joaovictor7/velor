@@ -627,4 +627,87 @@ class LedgerViewModelTest : BaseTest() {
         assertTrue(viewModel.future().expanded)
         assertEquals(listOf("ahead"), viewModel.entryIds())
     }
+
+    private fun LedgerViewModel.selected() = uiState.value.selectedId
+
+    @Test
+    fun `GIVEN the list WHEN choosing an entry and then another THEN the second one is chosen`() = runTest {
+        val viewModel = viewModel()
+
+        viewModel.selectEntry("paid")
+        assertEquals("paid", viewModel.selected())
+        viewModel.selectEntry("pending")
+
+        assertEquals("pending", viewModel.selected())
+    }
+
+    @Test
+    fun `GIVEN a chosen entry WHEN closing another one THEN it stays and closing itself clears it`() = runTest {
+        val viewModel = viewModel()
+        viewModel.selectEntry("pending")
+
+        viewModel.closeEntry("paid")
+        assertEquals("pending", viewModel.selected())
+        viewModel.closeEntry("pending")
+
+        assertNull(viewModel.selected())
+    }
+
+    @Test
+    fun `GIVEN a chosen entry WHEN changing the month THEN the choice is cleared`() = runTest {
+        val viewModel = viewModel()
+        viewModel.selectEntry("paid")
+
+        viewModel.nextMonth()
+
+        assertNull(viewModel.selected())
+        viewModel.previousMonth()
+        assertNull(viewModel.selected())
+    }
+
+    @Test
+    fun `GIVEN a chosen entry WHEN the filter or the search keeps it THEN it stays chosen`() = runTest {
+        val viewModel = viewModel()
+        viewModel.selectEntry("pending")
+
+        viewModel.selectFilter(StatementFilter.TO_RESOLVE)
+        viewModel.toggleSearch()
+        viewModel.setQuery("food")
+        advanceUntilIdle()
+
+        assertEquals("pending", viewModel.selected())
+    }
+
+    @Test
+    fun `GIVEN a chosen entry WHEN the filter leaves it out THEN the choice is cleared`() = runTest {
+        val viewModel = viewModel()
+        viewModel.selectEntry("paid")
+
+        viewModel.selectFilter(StatementFilter.TO_RESOLVE)
+
+        assertNull(viewModel.selected())
+    }
+
+    @Test
+    fun `GIVEN a chosen entry WHEN the search leaves it out THEN the choice is cleared`() = runTest {
+        val viewModel = viewModel()
+        viewModel.selectEntry("paid")
+
+        viewModel.toggleSearch()
+        viewModel.setQuery("nothing like this")
+        advanceUntilIdle()
+
+        assertNull(viewModel.selected())
+    }
+
+    @Test
+    fun `GIVEN a chosen entry WHEN it is deleted THEN the choice is cleared`() = runTest {
+        val viewModel = viewModel()
+        viewModel.selectEntry("paid")
+
+        transactions.delete("paid", TEST_NOW)
+        advanceUntilIdle()
+
+        assertNull(viewModel.selected())
+    }
 }
