@@ -87,7 +87,9 @@ de layout são feitas aqui e depois levadas ao canvas.
 - **Pagamento e repetição no lançamento:** abaixo da descrição há uma linha de campos, iguais aos de conta e data: o
   pagamento, com o mesmo check do Extrato, e a repetição, que mostra a escolha atual ("Não repete", "Mensal", "10× de
   R$ 900,00") e abre a folha "Mais opções", com parcelas e "Fora dos cálculos". Ligado, "Fora dos cálculos" aparece
-  numa etiqueta logo abaixo, que reabre a folha. O pagamento ocupa só a largura do texto e a repetição, o resto da linha.
+  numa etiqueta logo abaixo, que reabre a folha. Os dois campos têm as larguras dos de conta e data, em cima.
+- **Campos lado a lado não mudam de lugar:** com letra grande ou valor longo, o texto encolhe na mesma linha. Moeda e
+  saldo inicial ficam um embaixo do outro, porque um valor em digitação não encolhe.
 - Com repetição, o pagamento fala só da primeira: "Paguei a 1ª", "Paguei o 1º" ou "Recebi o 1º". O check serve só para
   pagamento: some quando a 1ª parcela já está na fatura, que conta como paga sozinha, e vem desmarcado quando seria pagar
   adiantado. A fatura se escolhe só ao lançar, na folha, em "Primeira parcela nesta fatura". Na edição de uma parcela ou
