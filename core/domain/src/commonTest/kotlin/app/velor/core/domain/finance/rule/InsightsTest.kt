@@ -11,10 +11,12 @@ import app.velor.core.domain.finance.transaction
 import app.velor.core.testing.BaseTest
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.Month
+import kotlinx.datetime.YearMonth
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.minutes
 
 class InsightsTest : BaseTest() {
 
@@ -70,6 +72,19 @@ class InsightsTest : BaseTest() {
         val periods = InsightsFilter().periods(LocalDate(2026, 2, 28))
 
         assertEquals(DateRange(LocalDate(2026, 1, 1), LocalDate(2026, 1, 31)), periods.previous)
+    }
+
+    @Test
+    fun `GIVEN a closed month WHEN reading the periods THEN it is whole against the whole month before`() {
+        val periods = InsightsFilter(month = YearMonth(2026, 1)).periods(TODAY)
+
+        assertEquals(DateRange(LocalDate(2026, 1, 1), LocalDate(2026, 1, 31)), periods.current)
+        assertEquals(DateRange(LocalDate(2025, 12, 1), LocalDate(2025, 12, 31)), periods.previous)
+    }
+
+    @Test
+    fun `GIVEN a month after the current one WHEN reading the periods THEN it is the current one`() {
+        assertEquals(InsightsFilter().periods(TODAY), InsightsFilter(month = YearMonth(2026, 7)).periods(TODAY))
     }
 
     @Test
@@ -292,7 +307,29 @@ class InsightsTest : BaseTest() {
     }
 
     @Test
-    fun `GIVEN income and expense WHEN reading the flow THEN it has three months and the leftover can be negative`() {
+    fun `GIVEN a closed month WHEN detailing THEN the bars are the last six months only while it is one of them`() {
+        val subject = ledger(spend("jun", 6_000L, "food"))
+        fun lastBar(month: YearMonth) = subject
+            .categoryDetail("food", DateRange(month.firstDay, month.lastDay), InsightsFilter(), categories)
+            .months.last().month
+
+        assertEquals(YearMonth(2026, 6), lastBar(YearMonth(2026, 1)))
+        assertEquals(YearMonth(2025, 12), lastBar(YearMonth(2025, 12)))
+    }
+
+    @Test
+    fun `GIVEN entries of the same day WHEN detailing THEN the last one created comes first`() {
+        val older = spend("a", 1_000L, "food")
+        val newer = spend("b", 2_000L, "food").copy(createdAt = older.createdAt + 1.minutes)
+
+        val detail = ledger(older, newer)
+            .categoryDetail("food", DateRange(LocalDate(2026, 6, 1), TODAY), InsightsFilter(), categories)
+
+        assertEquals(listOf("b", "a"), detail.entries.map { it.id })
+    }
+
+    @Test
+    fun `GIVEN income and expense WHEN reading the flow THEN it has six months and the leftover can be negative`() {
         val flow = ledger(
             transaction("in-jun", TransactionType.INCOME, 50_000L, TODAY, true, categoryId = "salary"),
             spend("out-jun", 20_000L, "food"),
@@ -307,9 +344,12 @@ class InsightsTest : BaseTest() {
             ),
         ).monthlyFlow(InsightsFilter())
 
-        assertEquals(listOf(Month.APRIL, Month.MAY, Month.JUNE), flow.map { it.month.month })
+        assertEquals(
+            listOf(Month.JANUARY, Month.FEBRUARY, Month.MARCH, Month.APRIL, Month.MAY, Month.JUNE),
+            flow.map { it.month.month },
+        )
         assertEquals(30_000L, flow.last().leftoverCents)
-        assertEquals(-80_000L, flow[1].leftoverCents)
+        assertEquals(-80_000L, flow[4].leftoverCents)
         assertEquals(0L, flow.first().incomeCents)
     }
 
@@ -494,7 +534,7 @@ class InsightsTest : BaseTest() {
     fun `GIVEN pending asked for WHEN a period reaches today THEN a bill due later this month counts everywhere`() {
         val subject = billLedger()
 
-        listOf(InsightsPeriod.THIS_MONTH, InsightsPeriod.LAST_THREE_MONTHS, InsightsPeriod.THIS_YEAR).forEach {
+        listOf(InsightsPeriod.MONTH, InsightsPeriod.LAST_THREE_MONTHS, InsightsPeriod.THIS_YEAR).forEach {
             val filter = InsightsFilter(it, includePending = true)
             val report = subject.spendingReport(filter, categories)
             val row = report.categories.first { category -> category.categoryId == "food" }
@@ -516,7 +556,7 @@ class InsightsTest : BaseTest() {
     fun `GIVEN pending not asked for WHEN reporting THEN a bill due later this month stays out`() {
         val subject = billLedger()
 
-        listOf(InsightsPeriod.THIS_MONTH, InsightsPeriod.LAST_THREE_MONTHS, InsightsPeriod.THIS_YEAR).forEach {
+        listOf(InsightsPeriod.MONTH, InsightsPeriod.LAST_THREE_MONTHS, InsightsPeriod.THIS_YEAR).forEach {
             val filter = InsightsFilter(it)
             assertEquals(11_000L, subject.spendingReport(filter, categories).totalCents, "$it")
             assertEquals(
@@ -538,7 +578,7 @@ class InsightsTest : BaseTest() {
             spend("bill", 4_000L, "food", laterThisMonth, paid = false),
         )
 
-        val lastMonth = InsightsFilter(InsightsPeriod.LAST_MONTH, includePending = true)
+        val lastMonth = InsightsFilter(month = YearMonth(2026, 5), includePending = true)
         val closed = InsightsFilter(
             InsightsPeriod.CUSTOM,
             DateRange(LocalDate(2026, 6, 1), LocalDate(2026, 6, 14)),

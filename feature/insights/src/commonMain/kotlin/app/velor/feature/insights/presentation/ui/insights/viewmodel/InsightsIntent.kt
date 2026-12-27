@@ -3,6 +3,7 @@ package app.velor.feature.insights.presentation.ui.insights.viewmodel
 import app.velor.core.domain.finance.rule.InsightsPeriod
 import app.velor.core.ui.interfaces.Intent
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.YearMonth
 
 internal sealed interface InsightsIntent : Intent<InsightsIntentReceiver> {
     data object Retry : InsightsIntent {
@@ -23,6 +24,18 @@ internal sealed interface InsightsIntent : Intent<InsightsIntentReceiver> {
 
     data object CloseFilters : InsightsIntent {
         override fun execute(intentReceiver: InsightsIntentReceiver) = intentReceiver.closeFilters()
+    }
+
+    data object PreviousMonth : InsightsIntent {
+        override fun execute(intentReceiver: InsightsIntentReceiver) = intentReceiver.previousMonth()
+    }
+
+    data object NextMonth : InsightsIntent {
+        override fun execute(intentReceiver: InsightsIntentReceiver) = intentReceiver.nextMonth()
+    }
+
+    data class OpenMonth(private val month: YearMonth) : InsightsIntent {
+        override fun execute(intentReceiver: InsightsIntentReceiver) = intentReceiver.openMonth(month)
     }
 
     data class SelectPeriod(private val period: InsightsPeriod) : InsightsIntent {

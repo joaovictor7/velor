@@ -12,6 +12,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.semantics.Role
@@ -38,7 +39,7 @@ private val switcherGap = VelorTheme.spacing.xxs
 /**
  * Month label between the previous and next buttons. With [onLabelClick] the label becomes a [CalendarButton], read as
  * [labelDescription] (or [label]) followed by "choose month"; without it the label is plain text. [compact] is for
- * sharing a line with a title: narrower arrows, just as tall to touch.
+ * sharing a line with a title: narrower arrows, just as tall to touch. [nextEnabled] is false at the last month.
  */
 @Composable
 fun MonthSwitcher(
@@ -49,6 +50,7 @@ fun MonthSwitcher(
     onLabelClick: (() -> Unit)? = null,
     labelDescription: String? = null,
     compact: Boolean = false,
+    nextEnabled: Boolean = true,
 ) {
     Row(
         modifier = modifier,
@@ -74,6 +76,7 @@ fun MonthSwitcher(
             description = stringResource(Res.string.month_next),
             rotation = 0f,
             compact = compact,
+            enabled = nextEnabled,
             onClick = onNext,
         )
     }
@@ -84,15 +87,17 @@ private fun SwitcherButton(
     description: String,
     rotation: Float,
     compact: Boolean,
+    enabled: Boolean = true,
     onClick: () -> Unit,
 ) {
     val shape = RoundedCornerShape(buttonRadius)
     Box(
         modifier = Modifier
             .size(if (compact) compactButtonSize else DpSize(buttonSize, buttonSize))
+            .alpha(if (enabled) 1f else VelorTheme.opacity.disabled)
             .clip(shape)
-            .pointerInteraction(shape = shape)
-            .clickable(role = Role.Button, onClick = onClick),
+            .pointerInteraction(shape = shape, enabled = enabled)
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Icon(
@@ -121,6 +126,7 @@ private fun Preview() {
                 onLabelClick = { },
             )
             MonthSwitcher(label = "Dez", onPrevious = { }, onNext = { }, onLabelClick = { }, compact = true)
+            MonthSwitcher(label = "DEZ 2026", onPrevious = { }, onNext = { }, onLabelClick = { }, nextEnabled = false)
         }
     }
 }

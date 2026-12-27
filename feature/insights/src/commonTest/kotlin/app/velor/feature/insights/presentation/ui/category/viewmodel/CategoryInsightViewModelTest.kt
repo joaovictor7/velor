@@ -252,7 +252,7 @@ class CategoryInsightViewModelTest : BaseTest() {
     fun `GIVEN an open period WHEN the day and the month turn THEN the range follows with the pending ones`() =
         runTest {
             givenPendingBills()
-            val viewModel = viewModel(openKey("THIS_MONTH"))
+            val viewModel = viewModel(openKey("MONTH"))
 
             clock.today = LocalDate(2026, 6, 16)
             var state = viewModel.uiState.value

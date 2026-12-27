@@ -104,7 +104,7 @@ body{margin:0}
     </sc-for>
     <sc-if value="{{noPend}}" hint-placeholder-val="{{ false }}"><p style="margin:0;padding:16px 2px;font-size:14px;color:var(--mut)">Tudo em dia.</p></sc-if>
   </div>
-  <button class="b" onClick="{{goAna}}" style="display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:16px;border:1px solid var(--line);width:100%;box-sizing:border-box">
+  <button class="b" onClick="{{goAnaHoje}}" style="display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:16px;border:1px solid var(--line);width:100%;box-sizing:border-box">
     <span class="sg"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{topIc}}"/></svg></span><span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:4px"><span class="k">Maior gasto do mês</span><span style="font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{topCat}}</span><span aria-hidden="true" style="height:4px;border-radius:2px;background:var(--line)"><span style="display:block;height:4px;border-radius:2px;width:{{topW}};background:var(--pri)"></span></span></span>
     <span class="m" style="font-size:13px;color:var(--mut)">{{topCatP}}</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
   </button>
@@ -132,7 +132,7 @@ body{margin:0}
   </div>
   <sc-if value="{{semBusca}}" hint-placeholder-val="{{ true }}">
   <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border:1px solid var(--line);border-radius:16px">
-    <div style="padding:12px 14px;display:flex;flex-direction:column;gap:4px;border-right:1px solid var(--line)"><span class="k">Saldo atual</span><span class="m" style="font-size:16px;font-weight:600">{{saldo}}</span></div>
+    <div style="padding:12px 14px;display:flex;flex-direction:column;gap:4px;border-right:1px solid var(--line)"><span class="k">Saiu</span><span class="m" style="font-size:16px;font-weight:600">{{saiuMes}}</span></div>
     <div style="padding:12px 14px;display:flex;flex-direction:column;gap:4px"><span class="k">Resultado</span><span class="m" style="font-size:16px;font-weight:600;color:var(--inc)">{{resultado}}</span></div>
   </div>
   </sc-if>
@@ -183,9 +183,14 @@ body{margin:0}
 <div class="pg" style="gap:18px">
   <div class="hd">
     <h1 class="t1">Análises</h1>
-    <div style="display:flex;gap:6px;align-items:center">
-      <sc-if value="{{anaCat}}" hint-placeholder-val="{{ true }}"><button class="b" aria-label="{{perLabel}}. Escolher período" aria-haspopup="dialog" onClick="{{openFilt}}" style="height:36px;display:flex;align-items:center;gap:6px;padding:0 12px 0 10px;border-radius:12px;background:var(--sf2);font-size:14px;font-weight:600;white-space:nowrap"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"/></svg>{{perLabel}}</button></sc-if>
-      <button class="b ib" aria-label="Filtros" onClick="{{openFilt}}" style="position:relative;background:{{filtBtnBg}};color:{{filtBtnFg}};border-color:{{filtBtnBd}}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>
+    <div style="display:flex;gap:2px;align-items:center">
+      <sc-if value="{{anaMesOn}}" hint-placeholder-val="{{ true }}">
+      <button class="b" aria-label="Mês anterior" onClick="{{mp.prev}}" style="width:32px;height:44px;display:flex;align-items:center;justify-content:center;color:var(--mut)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
+      <button class="b" aria-label="{{mp.aria}}" aria-haspopup="dialog" onClick="{{mp.show}}" style="height:36px;display:flex;align-items:center;gap:6px;padding:0 12px 0 10px;border-radius:12px;background:var(--sf2);font-size:14px;font-weight:600;white-space:nowrap"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"/></svg>{{mp.t}}</button>
+      <button class="b" aria-label="Próximo mês" aria-disabled="{{mp.fim}}" onClick="{{mp.next}}" style="width:32px;height:44px;display:flex;align-items:center;justify-content:center;color:var(--mut);opacity:{{mp.fimOp}}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+      </sc-if>
+      <sc-if value="{{anaPerOn}}" hint-placeholder-val="{{ false }}"><button class="b" aria-label="{{perLabel}}. Escolher período" aria-haspopup="dialog" onClick="{{openFilt}}" style="height:36px;display:flex;align-items:center;gap:6px;padding:0 12px 0 10px;border-radius:12px;background:var(--sf2);font-size:14px;font-weight:600;white-space:nowrap"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"/></svg>{{perLabel}}</button></sc-if>
+      <button class="b ib" aria-label="Filtros" onClick="{{openFilt}}" style="position:relative;margin-left:4px;background:{{filtBtnBg}};color:{{filtBtnFg}};border-color:{{filtBtnBd}}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>
         <sc-if value="{{hasFilt}}" hint-placeholder-val="{{ false }}"><span class="m" style="position:absolute;top:-6px;right:-6px;min-width:20px;height:20px;border-radius:10px;background:var(--exp);color:#FFFFFF;font-size:11px;font-weight:600;display:flex;align-items:center;justify-content:center">{{filtCount}}</span></sc-if></button>
     </div>
   </div>
@@ -200,22 +205,25 @@ body{margin:0}
     <div style="display:flex;flex-direction:column;gap:16px">
       <div style="display:flex;flex-direction:column;gap:4px"><span class="k">Saiu · {{perLabel}}</span><span style="display:flex;align-items:baseline;gap:8px"><span class="m" style="font-size:32px;font-weight:600;letter-spacing:-.03em">{{anaTotal}}</span><sc-if value="{{cmpPrev}}" hint-placeholder-val="{{ true }}"><span class="m" role="img" aria-label="{{tot.da}}" style="display:flex;align-items:center;justify-content:flex-end;gap:4px;font-size:13px;font-weight:600;color:{{tot.dCol}}"><svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="{{tot.tri}}"/></svg>{{tot.d}}</span></sc-if></span><sc-if value="{{cmp}}" hint-placeholder-val="{{ true }}"><span style="font-size:13px;color:var(--mut)">{{cmpLine}}</span></sc-if><sc-if value="{{hasFut}}" hint-placeholder-val="{{ false }}"><span style="font-size:13px;color:var(--mut)">{{futLine}}</span></sc-if></div>
       <sc-if value="{{cmpPrev}}" hint-placeholder-val="{{ true }}"><div style="display:flex;flex-direction:column;gap:8px"><span class="k">O que mudou</span><sc-for list="{{insights}}" as="i" hint-placeholder-count="2"><button class="b" onClick="{{i.pick}}" aria-label="{{i.aria}}" style="display:flex;align-items:center;gap:12px;width:100%;box-sizing:border-box;padding:12px;border-radius:16px;background:var(--sf2)"><span style="width:32px;height:32px;flex:none;border-radius:8px;background:var(--sf);display:flex;align-items:center;justify-content:center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{i.ic}}"/></svg></span><span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px"><span style="font-size:15px;font-weight:600">{{i.n}}</span><sc-if value="{{i.hasWhy}}" hint-placeholder-val="{{ false }}"><span style="font-size:12px;color:var(--mut)">{{i.why}}</span></sc-if></span><span class="m" style="display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;color:{{i.col}}"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="{{i.tri}}"/></svg>{{i.v}}</span></button></sc-for></div></sc-if>
+      <sc-if value="{{anaVazio}}" hint-placeholder-val="{{ false }}"><div style="display:flex;flex-direction:column;gap:4px;padding:20px 2px"><span style="font-size:16px;font-weight:600">Sem gastos neste período</span><span style="font-size:14px;color:var(--mut)">Experimente outro período ou outros filtros.</span></div></sc-if>
+      <sc-if value="{{anaTem}}" hint-placeholder-val="{{ true }}">
       <div style="display:flex;flex-direction:column">
         <div style="display:flex;justify-content:space-between;align-items:center;padding-bottom:8px"><span class="k">Por categoria</span><sc-if value="{{cmpPrev}}" hint-placeholder-val="{{ true }}"><span style="display:flex;align-items:center;gap:8px;font-size:12px;color:var(--mut)"><span aria-hidden="true" style="width:2px;height:12px;border-radius:1px;background:var(--ink)"></span>Período anterior</span></sc-if></div>
         <sc-for list="{{rank}}" as="k" hint-placeholder-count="7">
           <button class="b" onClick="{{k.pick}}" style="display:flex;align-items:center;gap:12px;padding:8px 0;width:100%"><span class="sg"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{k.ic}}"/></svg></span><span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:8px"><span style="display:flex;align-items:baseline;gap:8px"><span style="min-width:0;font-size:15px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{k.n}}</span><span class="m" style="flex:1;font-size:12px;color:var(--mut)">{{k.p}}</span><span class="m" style="font-size:14px;font-weight:600">{{k.v}}</span></span><span style="display:flex;align-items:center;gap:12px"><span style="flex:1"><span style="position:relative;display:block;height:8px;border-radius:4px;background:var(--sf2)"><span style="display:block;height:8px;border-radius:4px;width:{{k.w}};background:var(--pri);transform-origin:left;animation:{{rankAn}}" class="gr"></span><sc-if value="{{k.tick}}" hint-placeholder-val="{{ true }}"><span aria-hidden="true" style="position:absolute;top:-4px;left:{{k.pw}};width:2px;height:16px;margin-left:-1px;border-radius:1px;background:var(--ink);box-shadow:0 0 0 2px var(--bg2,var(--bg))"></span></sc-if></span></span><sc-if value="{{cmpPrev}}" hint-placeholder-val="{{ true }}"><span style="min-width:48px"><span class="m" role="img" aria-label="{{k.da}}" style="display:flex;align-items:center;justify-content:flex-end;gap:4px;font-size:12px;font-weight:600;white-space:nowrap;color:{{k.dCol}}"><svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="{{k.tri}}"/></svg>{{k.d}}</span></span></sc-if></span></span></button>
         </sc-for>
       </div>
+      </sc-if>
     </div>
   </sc-if>
   <sc-if value="{{anaFlux}}" hint-placeholder-val="{{ false }}">
     <div style="display:flex;flex-direction:column;gap:18px">
       <div style="display:flex;gap:16px;font-size:13px"><span style="display:flex;align-items:center;gap:4px"><span style="display:flex;color:{{c.tin}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 8v8M8.500 12.500L12 16l3.500-3.500"/></svg></span>Entrou</span><span style="display:flex;align-items:center;gap:4px"><span style="display:flex;color:{{c.tout}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 16V8M8.500 11.500L12 8l3.500 3.500"/></svg></span>Saiu</span></div>
-      <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;height:200px;align-items:end;border-bottom:1px solid var(--line)">
-        <sc-for list="{{flux}}" as="x" hint-placeholder-count="3"><div style="display:flex;gap:6px;justify-content:center;align-items:flex-end;height:200px"><span class="gr" style="width:28px;height:{{x.hi}};border-radius:6px 6px 0 0;background:{{c.tin}};transform-origin:bottom;animation:{{x.ai}}"></span><span class="gr" style="width:28px;height:{{x.ho}};border-radius:6px 6px 0 0;background:{{c.tout}};transform-origin:bottom;animation:{{x.ao}}"></span></div></sc-for>
+      <div style="display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;height:160px;align-items:end;border-bottom:1px solid var(--line)">
+        <sc-for list="{{flux}}" as="x" hint-placeholder-count="6"><div style="display:flex;gap:4px;justify-content:center;align-items:flex-end;height:160px"><span class="gr" style="width:18px;height:{{x.hi}};border-radius:6px 6px 0 0;background:{{c.tin}};transform-origin:bottom;animation:{{x.ai}}"></span><span class="gr" style="width:18px;height:{{x.ho}};border-radius:6px 6px 0 0;background:{{c.tout}};transform-origin:bottom;animation:{{x.ao}}"></span></div></sc-for>
       </div>
-      <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:-8px;text-align:center;font-size:12px;color:var(--mut)"><sc-for list="{{flux}}" as="x" hint-placeholder-count="3"><span>{{x.n}}</span></sc-for></div>
-      <div style="display:flex;flex-direction:column"><span class="k" style="padding-bottom:4px">Quanto sobrou</span><sc-for list="{{flux}}" as="x" hint-placeholder-count="3"><div class="ln"><span style="width:80px;font-size:15px;font-weight:500">{{x.n}}</span><span role="img" aria-label="{{x.ka}}" style="flex:1;height:8px;border-radius:4px;background:var(--sf2)"><span style="display:block;height:8px;border-radius:4px;width:{{x.kb}};background:{{c.tin}};transform-origin:left;animation:{{x.ak}}" class="gr"></span></span><span class="m" style="font-size:12px;width:32px;text-align:right;color:var(--mut)">{{x.kw}}</span><span class="m" style="width:108px;text-align:right;font-size:14px;font-weight:600">{{x.s}}</span></div></sc-for></div>
+      <div style="display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin-top:-8px;text-align:center;font-size:12px;color:var(--mut)"><sc-for list="{{flux}}" as="x" hint-placeholder-count="6"><span>{{x.n}}</span></sc-for></div>
+      <div style="display:flex;flex-direction:column"><span class="k" style="padding-bottom:4px">Quanto saiu</span><sc-for list="{{fluxL}}" as="x" hint-placeholder-count="6"><button class="b ln" onClick="{{x.pick}}" aria-label="{{x.aria}}" style="width:100%;box-sizing:border-box"><span style="flex:1;font-size:15px;font-weight:500">{{x.nf}}</span><span style="display:flex;flex-direction:column;align-items:flex-end;gap:2px"><span class="m" style="font-size:15px;font-weight:600">{{x.o}}</span><span class="m" style="font-size:12px;color:var(--mut)">{{x.sl}} {{x.s}}</span></span><span style="display:flex;color:var(--mut)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span></button></sc-for></div>
     </div>
   </sc-if>
 </div>
@@ -225,13 +233,13 @@ body{margin:0}
 <div class="pg" style="gap:20px">
   <div class="hd">
     <button class="b ib" aria-label="Voltar" onClick="{{goAna}}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M20 12H5M11 6l-6 6 6 6"/></svg></button>
-    <span class="k" style="flex:1;text-align:center">Categoria · Dezembro</span>
+    <span class="k" style="flex:1;text-align:center">Categoria · {{cd.per}}</span>
     <button class="b ib" aria-label="Editar categoria" onClick="{{cd.edit}}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg></button>
   </div>
   <div style="display:flex;align-items:center;gap:14px"><span class="sg" style="width:56px;height:56px;border-radius:16px;font-size:17px"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{cd.ic}}"/></svg></span><div style="display:flex;flex-direction:column;gap:2px"><span style="font-size:24px;font-weight:700;letter-spacing:-.02em">{{cd.n}}</span><span style="font-size:13px;color:var(--mut)">{{cd.sub}}</span></div></div>
-  <div style="display:flex;flex-direction:column;gap:4px"><span class="k">Saiu em dezembro</span><span class="m" style="font-size:32px;font-weight:600;letter-spacing:-.03em">{{cd.v}}</span></div>
+  <div style="display:flex;flex-direction:column;gap:4px"><span class="k">Saiu em {{cd.em}}</span><span class="m" style="font-size:32px;font-weight:600;letter-spacing:-.03em">{{cd.v}}</span></div>
   <div style="display:flex;flex-direction:column;gap:10px;border:1px solid var(--line);border-radius:18px;padding:16px">
-    <div style="display:flex;justify-content:space-between"><span class="k">Últimos 6 meses</span><span class="m" style="display:flex;align-items:center;gap:8px;font-size:12px;color:var(--mut)"><span aria-hidden="true" style="width:16px;border-top:2px dashed var(--mut)"></span>média {{cd.avg}}</span></div>
+    <div style="display:flex;justify-content:space-between"><span class="k">{{cd.jan}}</span><span class="m" style="display:flex;align-items:center;gap:8px;font-size:12px;color:var(--mut)"><span aria-hidden="true" style="width:16px;border-top:2px dashed var(--mut)"></span>média {{cd.avg}}</span></div>
     <div style="display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;align-items:end;height:112px;position:relative"><span aria-hidden="true" style="position:absolute;left:0;right:0;bottom:{{cd.avgH}};border-top:2px dashed var(--mut)"></span><sc-for list="{{cd.bars}}" as="b" hint-placeholder-count="6"><span class="gr" style="height:{{b.h}};border-radius:6px 6px 2px 2px;background:{{b.c}};transform-origin:bottom;animation:{{b.an}}"></span></sc-for></div>
     <div class="m" style="display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;font-size:11px;color:var(--mut);text-align:center"><sc-for list="{{cd.bars}}" as="b" hint-placeholder-count="6"><span>{{b.l}}</span></sc-for></div>
   </div>
@@ -473,9 +481,9 @@ body{margin:0}
     </sc-if>
     <sc-if value="{{sk.anaFlux}}" hint-placeholder-val="{{ false }}">
     <div style="display:flex;flex-direction:column;gap:18px"><div style="display:flex;gap:16px"><span class="sk" style="width:68px;height:14px"></span><span class="sk" style="width:56px;height:14px"></span></div>
-    <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;border-bottom:1px solid var(--line)"><sc-for list="{{sk.fluxo}}" as="x" hint-placeholder-count="3"><div style="display:flex;gap:6px;justify-content:center;align-items:flex-end;height:200px"><span class="sk" style="width:28px;height:{{x.a}};border-radius:6px 6px 0 0"></span><span class="sk" style="width:28px;height:{{x.b}};border-radius:6px 6px 0 0"></span></div></sc-for></div>
-    <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:-8px;justify-items:center"><span class="sk" style="width:52px;height:10px"></span><span class="sk" style="width:52px;height:10px"></span><span class="sk" style="width:52px;height:10px"></span></div>
-    <div style="display:flex;flex-direction:column"><span class="sk" style="width:104px;height:10px;margin-bottom:4px"></span><sc-for list="{{sk.fluxo}}" as="x" hint-placeholder-count="3"><div class="ln"><span class="sk" style="width:72px;height:13px"></span><span class="sk" style="flex:1;height:8px;border-radius:4px"></span><span class="sk" style="width:28px;height:10px"></span><span class="sk" style="width:92px;height:13px"></span></div></sc-for></div></div>
+    <div style="display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;border-bottom:1px solid var(--line)"><sc-for list="{{sk.fluxo}}" as="x" hint-placeholder-count="6"><div style="display:flex;gap:4px;justify-content:center;align-items:flex-end;height:160px"><span class="sk" style="width:18px;height:{{x.a}};border-radius:6px 6px 0 0"></span><span class="sk" style="width:18px;height:{{x.b}};border-radius:6px 6px 0 0"></span></div></sc-for></div>
+    <div style="display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin-top:-8px;justify-items:center"><span class="sk" style="width:24px;height:10px"></span><span class="sk" style="width:24px;height:10px"></span><span class="sk" style="width:24px;height:10px"></span><span class="sk" style="width:24px;height:10px"></span><span class="sk" style="width:24px;height:10px"></span><span class="sk" style="width:24px;height:10px"></span></div>
+    <div style="display:flex;flex-direction:column"><span class="sk" style="width:104px;height:10px;margin-bottom:4px"></span><sc-for list="{{sk.fluxo}}" as="x" hint-placeholder-count="6"><div class="ln"><span style="flex:1"><span class="sk" style="width:72px;height:13px"></span></span><span style="display:flex;flex-direction:column;align-items:flex-end;gap:8px"><span class="sk" style="width:92px;height:13px"></span><span class="sk" style="width:112px;height:10px"></span></span><span class="sk" style="width:16px;height:16px"></span></div></sc-for></div></div>
     </sc-if>
   </sc-if>
 </div>
@@ -742,7 +750,7 @@ body{margin:0}
       <span style="align-self:center;width:36px;height:5px;border-radius:3px;background:var(--line)"></span>
       <div class="hd"><h2 class="t2">Escolher mês</h2><button class="b ib" aria-label="Fechar" onClick="{{mp.close}}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
       <div style="display:flex;align-items:center;justify-content:space-between"><button class="b ib" aria-label="Ano anterior" onClick="{{mp.prevY}}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button><span class="m" aria-live="polite" style="font-size:18px;font-weight:600">{{mp.y}}</span><button class="b ib" aria-label="Próximo ano" onClick="{{mp.nextY}}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></div>
-      <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px"><sc-for list="{{mp.ms}}" as="m" hint-placeholder-count="12"><button class="b" onClick="{{m.pick}}" aria-pressed="{{m.on}}" aria-label="{{m.aria}}" style="height:52px;border-radius:14px;border:1.5px solid {{m.bd}};background:{{m.bg}};color:{{m.fg}};font-size:15px;font-weight:600;text-align:center">{{m.t}}</button></sc-for></div>
+      <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px"><sc-for list="{{mp.ms}}" as="m" hint-placeholder-count="12"><button class="b" onClick="{{m.pick}}" aria-pressed="{{m.on}}" aria-label="{{m.aria}}" aria-disabled="{{m.off}}" style="opacity:{{m.op}};height:52px;border-radius:14px;border:1.5px solid {{m.bd}};background:{{m.bg}};color:{{m.fg}};font-size:15px;font-weight:600;text-align:center">{{m.t}}</button></sc-for></div>
       <sc-if value="{{mp.away}}" hint-placeholder-val="{{ false }}"><button class="b bo" onClick="{{mp.now}}">Voltar ao mês atual</button></sc-if>
     </div>
   </div>
@@ -895,6 +903,8 @@ class Component extends DCLogic {
       extratoResolver: { screen: 'extrato', filter: 'pend' },
       contaJaneiro: { screen: 'conta', conta: 'in', ctM: 0, ctA: 2027 },
       extratoMes: { screen: 'extrato', mpOn: true },
+      analisesFluxo: { screen: 'analises', ana: 'flux' },
+      analisesSetembro: { screen: 'analises', anaM: 8, anaA: 2026 },
       extratoDeslizar: { screen: 'extrato', arr: 104 },
       extratoNovembro: { screen: 'extrato', mes: 10 },
       pagarVencido: { screen: 'extrato', pg: 't13' },
@@ -1124,10 +1134,20 @@ class Component extends DCLogic {
     const d = Math.round((v - pv) / pv * 100);
     return d ? { d: Math.abs(d) + '%', tri: d > 0 ? this.triUp() : this.triDown(), dCol: d > 0 ? c.tout : c.inc, da: Math.abs(d) + '% a ' + (d > 0 ? 'mais' : 'menos') + ' que em novembro' } : { d: 'igual', tri: '', dCol: c.mut, da: 'Igual a novembro' };
   }
-  changes(saidas, prev, c, h, sy, go) {
+  // Gasto de cada mês de 2026 até novembro; dezembro é o mês atual e vem dos lançamentos da sessão.
+  anaMes(k) {
+    const i = k - 2026 * 12, base = { pg: 2480, mo: 2171.37, ca: 2350, ou: 1100, su: 912, as: 690, al: 410 }, saiu = [8620.5, 8455.9, 8890.2, 9012.6, 8744.3, 9301.75, 9120.4, 9764.1, 11480.25, 9390.75, 10113.37][i], entrou = [22900, 22900, 23350, 23350, 23800, 24100, 24100, 23800, 26350, 25900, 23712.15][i];
+    if (!saiu) return null;
+    const ids = Object.keys(base), peso = ids.map((id, q) => base[id] * (i === 10 ? 1 : 1 + .16 * Math.sin(i * 2 + q * 3))), soma = peso.reduce((a, b) => a + b, 0), v = {};
+    let resto = saiu;
+    ids.forEach((id, q) => { v[id] = q ? Math.round(saiu * peso[q] / soma * 100) / 100 : 0; resto -= v[id]; });
+    v.pg = Math.round(resto * 100) / 100;
+    return { v, saiu, entrou };
+  }
+  changes(saidas, prev, c, h, sy, go, antes = 'novembro') {
     const l = saidas.filter((k) => prev[k.id]).map((k) => ({ k, d: k.v - prev[k.id] })).sort((a, b) => b.d - a.d);
     return [l[0], l[l.length - 1]].filter((x, i) => x && (i ? x.d < 0 : x.d > 0)).map(({ k, d }) => ({ n: k.n, ic: this.icoOf(k), tri: h ? '' : d > 0 ? this.triUp() : this.triDown(), col: h ? c.mut : d > 0 ? c.tout : c.inc, v: h ? '••••' : sy + this.fmt(d),
-      why: d > 0 ? 'Maior alta' : 'Maior queda', hasWhy: true, aria: k.n + (h ? ' mudou' : d > 0 ? ' subiu' : ' caiu') + (h ? '' : ' ' + sy + this.fmt(d)) + ' em relação a novembro', pick: go(k.id) }));
+      why: d > 0 ? 'Maior alta' : 'Maior queda', hasWhy: true, aria: k.n + (h ? ' mudou' : d > 0 ? ' subiu' : ' caiu') + (h ? '' : ' ' + sy + this.fmt(d)) + ' em relação a ' + antes, pick: go(k.id) }));
   }
   accIcons() { const i = this.icons(); return { 'Conta corrente': 'M3 9l9-5 9 5zM5.500 10v8M10 10v8M14 10v8M18.500 10v8M3 20h18', 'Poupança': 'M5 7c0-1.700 3.100-3 7-3s7 1.300 7 3-3.100 3-7 3-7-1.300-7-3zM5 7v10c0 1.700 3.100 3 7 3s7-1.300 7-3V7M5 12c0 1.700 3.100 3 7 3s7-1.300 7-3', Outra: 'M17 8V5H6a2 2 0 0 0 0 4h14v10H6a2 2 0 0 1-2-2V7M16 14h.01', Investimentos: i.rende, Cripto: 'M12 3l8 9-8 9-8-9zM4 12h16', 'Benefício': 'M3 7h18v3a2 2 0 0 0 0 4v3H3v-3a2 2 0 0 0 0-4zM14 7v10', Dinheiro: i.salario, 'Conta internacional': 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c4 4 4 14 0 18M12 3c-4 4-4 14 0 18' }; }
   trend(v, p, c, h, cur = 'BRL') { const d = Math.round((p - v) * 100) / 100; return { has: !!d, tri: h ? '' : d > 0 ? this.triUp() : this.triDown(), col: h ? c.mut : d > 0 ? c.inc : c.tout, d: h ? '••••' : this.coin(cur).sy + ' ' + this.fmt(d), aria: h ? 'Saldo previsto oculto' : d > 0 ? 'Vai subir até 31/12' : 'Vai cair até 31/12' }; }
@@ -1168,13 +1188,13 @@ class Component extends DCLogic {
     { id: 'sl', s: 'SL', n: 'Salário', tipo: 'entrada', q: 1, v: 22387.76 }, { id: 'fr', s: 'FR', n: 'Freela', tipo: 'entrada', q: 2, v: 9214.56 },
     { id: 'rb', s: 'RB', n: 'Reembolso', tipo: 'entrada', q: 1, v: 1608 }, { id: 'rd', s: 'RD', n: 'Rendimentos', tipo: 'entrada', q: 0, v: 0 }]; }
   drill() { return {
-    pg: [['Fatura do cartão', 'Inter · 05/12', 2489.65], ['Tarifa bancária', 'Inter · 09/12', 111.14]],
-    mo: [['Aluguel', 'Inter · fixa · 05/12', 1650], ['Condomínio', 'Inter · fixa · 12/12', 285], ['IPTU 5/5', 'Inter · 04/12', 165.68], ['Energia', 'Inter · 10/12', 142.35], ['Internet', 'Inter · fixa · 08/12', 94.02]],
-    ca: [['Carro 14/49', 'Inter · 12/12', 1000], ['Revisão', 'Inter · 03/12', 817.14], ['Seguro 7/12', 'Inter · 15/12', 279.84], ['Gasolina', 'Inter · 04/12', 100]],
-    ou: [['Farmácia', 'Inter · 11/12', 876.37], ['Presentes', 'Inter · 16/12', 380.44]],
-    su: [['Atacadão', 'PicPay · 07/12', 686.84], ['Compras do mês', 'Inter · 18/12', 160.30]],
-    as: [['Software', 'Inter · 01/12', 469.17], ['Academia', 'Inter · fixa · 05/12', 119.90], ['Música', 'Inter · 10/12', 80.71], ['Streaming', 'Inter · 18/12', 55.90]],
-    al: [['Mercadinho', 'PicPay · 13/12', 205.40], ['Restaurante', 'PicPay · 06/12', 131.67], ['Hamburgueria', 'PicPay · 15/12', 29.30]] }; }
+    pg: [['Tarifa bancária', 'Inter · 09/12', 111.14], ['Fatura do cartão', 'Inter · 05/12', 2489.65]],
+    mo: [['Condomínio', 'Inter · fixa · 12/12', 285], ['Energia', 'Inter · 10/12', 142.35], ['Internet', 'Inter · fixa · 08/12', 94.02], ['Aluguel', 'Inter · fixa · 05/12', 1650], ['IPTU 5/5', 'Inter · 04/12', 165.68]],
+    ca: [['Seguro 7/12', 'Inter · 15/12', 279.84], ['Carro 14/49', 'Inter · 12/12', 1000], ['Gasolina', 'Inter · 04/12', 100], ['Revisão', 'Inter · 03/12', 817.14]],
+    ou: [['Presentes', 'Inter · 16/12', 380.44], ['Farmácia', 'Inter · 11/12', 876.37]],
+    su: [['Compras do mês', 'Inter · 18/12', 160.30], ['Atacadão', 'PicPay · 07/12', 686.84]],
+    as: [['Streaming', 'Inter · 18/12', 55.90], ['Música', 'Inter · 10/12', 80.71], ['Academia', 'Inter · fixa · 05/12', 119.90], ['Software', 'Inter · 01/12', 469.17]],
+    al: [['Hamburgueria', 'PicPay · 15/12', 29.30], ['Mercadinho', 'PicPay · 13/12', 205.40], ['Restaurante', 'PicPay · 06/12', 131.67]] }; }
   tokens(pal, dark) {
     const P = {
       tinta: { l: { bg: '#F2F4F7', sf: '#FFFFFF', sf2: '#E7EBF1', ink: '#0A1628', mut: '#56627A', line: '#DCE1E9', pri: '#0B2545', onPri: '#FFFFFF', hero: '#0B2545', heroMut: '#A9B8D4', acc: '#2F58D0' },
@@ -1274,7 +1294,7 @@ class Component extends DCLogic {
       sySub: sub, sySubCol: st === 'err' ? c.exp : c.mut,
       syIc: icons[info.k], syCol: info.col, syBg: info.bg, syAnim: st === 'run' ? 'spin 1s linear infinite' : 'none', syT: info.t, syD: info.d,
       syAt: s.syncAt.charAt(0).toUpperCase() + s.syncAt.slice(1), syPend: pend ? plural(n) : 'Nada', syPendSub: pend ? [[s.tx.filter((x) => x.off).length, 'lançamento', 'lançamentos'], [s.offAcc.length, 'conta', 'contas'], [s.offCat.length, 'categoria', 'categorias']].filter((q) => q[0]).map((q) => q[0] + ' ' + (q[0] === 1 ? q[1] : q[2])).join(' · ') : '',
-      syGoL: st === 'mail' ? 'Confirmar e-mail' : st === 'run' ? 'Sincronizando…' : 'Sincronizar agora', syGoOp: st === 'run' || st === 'off' ? 0.5 : 1,
+      syGoL: st === 'mail' ? 'Confirmar e-mail' : st === 'run' ? 'Sincronizando…' : 'Sincronizar agora', syGoOp: st === 'run' ? 0.5 : 1,
       syGo: () => (st === 'mail' ? set({ screen: 'perfil' }) : syncNow()),
       syDlg: !!dlg, syDlgT: dlg ? dlg.t : '', syDlgD: dlg ? dlg.d : '', syDlgHasPrim: !!(dlg && dlg.prim), syDlgPrim: dlg ? dlg.prim : '', syDlgGo: dlg ? dlg.go : () => {},
       syDlgHasSec: !!(dlg && dlg.sec), syDlgSec: dlg ? dlg.sec : '', syDlgSecGo: dlg ? dlg.secGo : () => {}, syDlgClose: () => set({ syncDlg: null }),
@@ -1323,8 +1343,8 @@ class Component extends DCLogic {
     const W = ['58%', '44%', '66%', '50%', '38%', '62%', '47%'], W2 = ['34%', '28%', '40%', '22%', '31%', '36%', '26%'], A = ['84px', '92px', '76px', '96px', '80px', '88px', '72px'];
     const linha = (i, fim, sz) => ({ w: W[i % 7], w2: W2[i % 7], a: A[i % 7], sz: sz || '36px', bb: fim ? '0' : '1px' });
     const t = { inicio: 'Dezembro', extrato: 'Extrato', analises: 'Análises', contas: 'Contas', conta: 'Conta', catDet: 'Categoria · Dezembro', categorias: 'Categorias' }[tela] || '', volta = ['conta', 'catDet', 'categorias'].includes(tela);
-    return { t, tf: tela === 'inicio' ? '22px' : '28px', gap: { inicio: '20px', conta: '20px', catDet: '20px', analises: '18px' }[tela] || '16px', per: tela === 'extrato' || (tela === 'analises' && aba !== 'flux'), perW: tela === 'extrato' ? '124px' : '112px', dois: tela === 'inicio', volta, aba: !volta, vc: tela === 'categorias' ? 't2' : 'k', va: tela === 'categorias' ? 'left' : 'center', conta: tela === 'conta', catDet: tela === 'catDet', cats: tela === 'categorias', anaCat: aba !== 'flux', anaFlux: aba === 'flux',
-      fluxo: [['150px', '96px'], ['128px', '140px'], ['176px', '84px']].map(([a, b]) => ({ a, b })), meses: ['58px', '74px', '46px', '88px', '64px', '100px'].map((h) => ({ h })), linhas: [0, 1, 2, 3].map((i) => linha(i)), barras9: [0, 1, 2, 3, 4, 5, 6, 7, 8].map((i) => linha(i)),
+    return { t, tf: tela === 'inicio' ? '22px' : '28px', gap: { inicio: '20px', conta: '20px', catDet: '20px', analises: '18px' }[tela] || '16px', per: tela === 'extrato' || (tela === 'analises' && aba !== 'flux'), perW: '124px', dois: tela === 'inicio', volta, aba: !volta, vc: tela === 'categorias' ? 't2' : 'k', va: tela === 'categorias' ? 'left' : 'center', conta: tela === 'conta', catDet: tela === 'catDet', cats: tela === 'categorias', anaCat: aba !== 'flux', anaFlux: aba === 'flux',
+      fluxo: [['108px', '44px'], ['104px', '48px'], ['120px', '56px'], ['116px', '44px'], ['106px', '48px'], ['144px', '48px']].map(([a, b]) => ({ a, b })), meses: ['58px', '74px', '46px', '88px', '64px', '100px'].map((h) => ({ h })), linhas: [0, 1, 2, 3].map((i) => linha(i)), barras9: [0, 1, 2, 3, 4, 5, 6, 7, 8].map((i) => linha(i)),
       inicio: tela === 'inicio', extrato: tela === 'extrato', contas: tela === 'contas', analises: tela === 'analises',
       regua: Array.from({ length: 31 }, (_, i) => ({ h: { 9: '12px', 11: '26px', 17: '14px', 24: '10px', 30: '32px' }[i] || '4px' })),
       pend: [0, 1, 2].map((i) => linha(i, false, '40px')), lista: [0, 1, 2, 3, 4, 5].map((i) => linha(i)), barras: [0, 1, 2, 3, 4].map((i) => linha(i + 1)),
@@ -1395,16 +1415,18 @@ class Component extends DCLogic {
     const ql2 = s.xs ? s.xq.trim().toLowerCase() : '';
     const match = (x) => !ql2 || x.t.toLowerCase().includes(ql2) || f(x.v).includes(ql2) || f(x.v).replace(/\./g, '').includes(ql2);
     const MES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
-    const naConta = s.screen === 'conta', resolver = s.filter === 'pend' && !naConta, mi = resolver ? 11 : (naConta ? s.ctM : s.mes) ?? 11, my = resolver ? 2026 : (naConta ? s.ctA : s.mesA) ?? 2026, emDez = mi === 11 && my === 2026, pY = s.mpY ?? my;
+    const naConta = s.screen === 'conta', naAna = s.screen === 'analises' || s.screen === 'catDet', resolver = s.filter === 'pend' && !naConta && !naAna, mi = resolver ? 11 : (naConta ? s.ctM : naAna ? s.anaM : s.mes) ?? 11, my = resolver ? 2026 : (naConta ? s.ctA : naAna ? s.anaA : s.mesA) ?? 2026, emDez = mi === 11 && my === 2026, pY = s.mpY ?? my;
     const viz = emDez ? [] : this.vizinhos(mi, my).map((x) => s.viz && x.id in s.viz ? { ...x, ok: s.viz[x.id] } : x), vk = my * 12 + mi, vT = (k) => MES[((k % 12) + 12) % 12], ar = s.arr || 0;
     const lx = (d) => ({ O: d > 0 ? 1 : 0, Bd: d >= 88 ? c.pri : c.line, Bg: d >= 88 ? c.pri : 'transparent', Fg: d >= 88 ? c.onPri : c.mut }), gA = lx(ar), gP = lx(-ar);
     const vizSoma = viz.reduce((q, x) => q + x.v, 0);
     const gx = { x: ar ? 'translateX(' + ar + 'px)' : 'none', antT: vT(vk - 1), proxT: vT(vk + 1), antO: gA.O, antBd: gA.Bd, antBg: gA.Bg, antFg: gA.Fg, proxO: gP.O, proxBd: gP.Bd, proxBg: gP.Bg, proxFg: gP.Fg };
-    const irMes = (k) => { const m = ((k % 12) + 12) % 12, a = Math.floor(k / 12); set(Object.assign({ mpOn: false, mpY: null }, naConta ? { ctM: m, ctA: a } : { mes: m, mesA: a, dia: null })); };
+    const HOJE = 2026 * 12 + 11, ak = my * 12 + mi, aNome = (k) => MES[((k % 12) + 12) % 12].toLowerCase() + (Math.floor(k / 12) === 2026 ? '' : ' de ' + Math.floor(k / 12));
+    const irMes = (k) => { if (naAna && k > HOJE) return; const m = ((k % 12) + 12) % 12, a = Math.floor(k / 12); set(Object.assign({ mpOn: false, mpY: null }, naConta ? { ctM: m, ctA: a } : naAna ? { anaM: m, anaA: a } : { mes: m, mesA: a, dia: null })); };
     const mp = { open: !!s.mpOn, t: MES[mi].slice(0, 3) + (my === 2026 ? '' : ' ' + my), tw: MES[mi].slice(0, 3).toUpperCase() + ' ' + my, aria: MES[mi] + ' de ' + my + '. Escolher mês',
       show: () => set({ mpOn: true, mpY: my }), close: () => set({ mpOn: false, mpY: null }), prev: () => irMes(my * 12 + mi - 1), next: () => irMes(my * 12 + mi + 1),
+      fim: naAna && ak >= HOJE ? 'true' : 'false', fimOp: naAna && ak >= HOJE ? .4 : 1,
       y: pY, prevY: () => set({ mpY: pY - 1 }), nextY: () => set({ mpY: pY + 1 }), away: !emDez, now: () => irMes(2026 * 12 + 11), vazio: !emDez && !viz.length && !ql2, vazioT: 'Nenhum lançamento em ' + MES[mi].toLowerCase() + (my === 2026 ? '' : ' de ' + my) + '.', left: '0px',
-      ms: MES.map((m, k) => { const on = k === mi && pY === my, hj = k === 11 && pY === 2026; return { t: m.slice(0, 3), aria: m + ' de ' + pY + (hj ? ', mês atual' : ''), on: on ? 'true' : 'false', bg: on ? c.pri : 'transparent', fg: on ? c.onPri : hj ? c.acc : c.ink, bd: on ? c.pri : hj ? c.acc : c.line, pick: () => irMes(pY * 12 + k) }; }) };
+      ms: MES.map((m, k) => { const on = k === mi && pY === my, hj = k === 11 && pY === 2026, off = naAna && pY * 12 + k > HOJE; return { t: m.slice(0, 3), off: off ? 'true' : 'false', op: off ? .4 : 1, aria: m + ' de ' + pY + (hj ? ', mês atual' : ''), on: on ? 'true' : 'false', bg: on ? c.pri : 'transparent', fg: on ? c.onPri : hj ? c.acc : c.ink, bd: on ? c.pri : hj ? c.acc : c.line, pick: () => irMes(pY * 12 + k) }; }) };
     const days = !emDez ? [] : [...new Set(tx.filter((x) => !x.ant).map((x) => x.n).concat(18))].sort((a, b) => (resolver ? a - b : b - a)).concat(tx.some((x) => x.ant) ? ['ant'] : []);
     let groups = days.map((n) => {
       const xs = tx.filter((x) => (n === 'ant' ? x.ant : x.n === n && !x.ant) && keep(x) && match(x)), today = n === 18;
@@ -1435,42 +1457,47 @@ class Component extends DCLogic {
     groups.concat(fut.groups).forEach((g, i) => { g.gap = i && g !== fut.groups[0] ? '24px' : '0'; g.rows.forEach((r, j) => { r.bb = j < g.rows.length - 1 ? '1px' : '0'; }); });
     const filters = [['tudo', 'Tudo', '', ''], ['pend', 'A resolver', this.stIcons().hora, c.mut], ['ent', 'Entradas', this.typeIcons().entrada, c.tin], ['sai', 'Saídas', this.typeIcons().saida, c.tout]].map(([id, label, ic, col]) => Object.assign({ label, ic, has: !!ic, ifg: s.filter === id ? c.onPri : col, pick: () => set({ filter: id }) }, chip(s.filter === id)));
 
-    const perLabels = { mes: 'Dezembro', ant: 'Novembro', '3m': 'Out – Dez', ano: '2026', custom: '1 – 18 dez' };
-    const perF = { mes: 1, ant: 1.28, '3m': 3.1, ano: 11.6, custom: .58 }[s.fPer];
+    const emAtual = !naAna || s.fPer !== 'mes' || ak === HOJE;
+    const perLabels = { mes: MES[mi] + (my === 2026 ? '' : ' ' + my), '3m': 'Out – Dez', ano: '2026', custom: '1 – 18 dez' };
+    const perF = { mes: 1, '3m': 3.1, ano: 11.6, custom: .58 }[s.fPer];
     const accF = s.fAcc.length ? accs.filter((a) => s.fAcc.includes(a.id)).reduce((t, a) => t + a.w, 0) : 1;
     const fac = perF * accF * (s.fSt === 'conf' ? .95 : 1);
     const futBy = {};
-    s.tx.forEach((x) => { if (x.v < 0 && x.ok && typeof x.n === 'number' && x.n > 18 && !x.fora && !x.prox) futBy[x.cat] = (futBy[x.cat] || 0) - x.v; });
+    if (emAtual) s.tx.forEach((x) => { if (x.v < 0 && x.ok && typeof x.n === 'number' && x.n > 18 && !x.fora && !x.prox) futBy[x.cat] = (futBy[x.cat] || 0) - x.v; });
     const futSum = Object.values(futBy).reduce((a, b) => a + b, 0);
-    const saidas = cats.filter((k) => k.tipo === 'saida' && k.v > 0).map((k) => futBy[k.id] ? Object.assign({}, k, { v: k.v + futBy[k.id] }) : k).sort((a, b) => b.v - a.v);
-    const tot = 10330.82 + futSum, max = saidas[0].v;
-    const prev = { pg: 2480, mo: 2171.37, ca: 2350, ou: 1100, su: 912, as: 690, al: 410 };
+    const saidasHoje = cats.filter((k) => k.tipo === 'saida' && k.v > 0).map((k) => futBy[k.id] ? Object.assign({}, k, { v: k.v + futBy[k.id] }) : k).sort((a, b) => b.v - a.v), doMes = emAtual ? null : this.anaMes(ak) || { v: {}, saiu: 0, entrou: 0 };
+    const saidas = doMes ? cats.filter((k) => doMes.v[k.id]).map((k) => Object.assign({}, k, { v: doMes.v[k.id] })).sort((a, b) => b.v - a.v) : saidasHoje;
+    const totHoje = 10330.82 + futSum, tot = doMes ? doMes.saiu : totHoje;
+    const prev = Object.assign({}, (this.anaMes(ak - 1) || {}).v);
     (s.anaPrev === 'nenhum' ? Object.keys(prev) : s.anaPrev === 'parcial' ? ['al'] : []).forEach((id) => { delete prev[id]; });
-    const prevTot = Object.values(prev).reduce((a, b) => a + b, 0);
+    const antes = aNome(ak - 1), prevTot = Object.values(prev).reduce((a, b) => a + b, 0);
     const barMax = tot;
     const dl = (v, pv) => this.delta(v, pv, c), pctOf = (v) => (Math.min(v / barMax, 1) * 100).toFixed(1) + '%';
     const rank = saidas.map((k) => Object.assign({ n: k.n, v: h ? '••••' : sy() + f(k.v * fac), p: h ? '' : Math.round(k.v / tot * 100) + '%', ic: this.icoOf(k), w: h ? '0%' : pctOf(k.v), pw: h ? '-9999px' : pctOf(prev[k.id] || 0), tick: !h && prevTot > 0 && !futBy[k.id], pick: () => set({ screen: 'catDet', catDet: k.id }) }, dl(k.v - (futBy[k.id] || 0), prev[k.id])));
-    const anaSig = s.fPer + s.fAcc.join() + s.fSt; if (anaSig !== this.anaSig) { this.anaSig = anaSig; this.anaPar = !this.anaPar; }
+    const anaSig = s.fPer + ak + s.fAcc.join() + s.fSt; if (anaSig !== this.anaSig) { this.anaSig = anaSig; this.anaPar = !this.anaPar; }
     const rankAn = h ? 'none' : (this.anaPar ? 'barX' : 'barX2') + ' .5s ease-out both';
     const totDl = dl(tot - futSum, prevTot);
-    const insights = this.changes(saidas.map((k) => futBy[k.id] ? Object.assign({}, k, { v: k.v - futBy[k.id] }) : k), prev, c, h, sy(), (id) => () => set({ screen: 'catDet', catDet: id })), cmp = fac === 1, cmpPrev = cmp && prevTot > 0;
+    const insights = this.changes(saidas.map((k) => futBy[k.id] ? Object.assign({}, k, { v: k.v - futBy[k.id] }) : k), prev, c, h, sy(), (id) => () => set({ screen: 'catDet', catDet: id }), antes), cmp = fac === 1, cmpPrev = cmp && prevTot > 0 && tot > 0;
     const activeChips = [];
     s.fAcc.forEach((id) => activeChips.push({ label: accOf(id).sn, clear: () => set({ fAcc: this.state.fAcc.filter((x) => x !== id) }) }));
     if (s.fSt === 'conf') activeChips.push({ label: 'Só confirmados', clear: () => set({ fSt: 'tudo' }) });
     const hasFilt = activeChips.length > 0;
-    const pers = [['mes', 'Este mês'], ['ant', 'Mês passado'], ['3m', 'Últimos 3 meses'], ['ano', 'Este ano'], ['custom', 'Escolher datas']].map(([id, label]) => Object.assign({ label, pick: () => set({ fPer: id }) }, chip(s.fPer === id)));
+    const pers = [['mes', 'Um mês'], ['3m', 'Últimos 3 meses'], ['ano', 'Este ano'], ['custom', 'Escolher datas']].map(([id, label]) => Object.assign({ label, pick: () => set({ fPer: id }) }, chip(s.fPer === id)));
     const fAccs = accs.map((a) => { const on = s.fAcc.includes(a.id); return { s: a.s, lb: a.lb, lf: a.lf, n: a.n, bd: on ? c.pri : c.line, bg: on ? c.pri : 'transparent', op: on ? 1 : 0,
       toggle: () => { const cur = this.state.fAcc; set({ fAcc: cur.includes(a.id) ? cur.filter((x) => x !== a.id) : cur.concat(a.id) }); } }; });
     const sts = [['tudo', 'Tudo'], ['conf', 'Só confirmados']].map(([id, label]) => Object.assign({ label, pick: () => set({ fSt: id }) }, seg(s.fSt === id)));
 
-    const kd = catOf(s.catDet), mult = [.82, .95, 1.1, .9, 1.05, 1], months = ['Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
-    const cd = { s: kd.s, ic: this.icoOf(kd), n: kd.n, v: money(kd.v), sub: h ? '' : Math.round(kd.v / tot * 100) + '% do que saiu no mês',
-      avgH: h ? '0px' : Math.round(mult.reduce((a, b) => a + b, 0) / 6 / 1.1 * 100) + 'px', avg: money(kd.v * mult.reduce((a, b) => a + b, 0) / 6),
-      bars: mult.map((m, i) => ({ l: months[i], an: sobe(i, .06), h: h ? '4px' : Math.round(m / 1.1 * 100) + 'px', c: i === 5 ? c.pri : mix(30) })),
-      rows: (this.drill()[kd.id] || []).map((r) => this.drillRow(r, money)),
+    const catV = (k) => k === HOJE ? catOf(s.catDet).v : ((this.anaMes(k) || { v: {} }).v[s.catDet] || 0), cdK = emAtual ? HOJE : ak, kd = Object.assign({}, catOf(s.catDet), { v: catV(cdK) }), cdFim = HOJE - cdK < 6 ? HOJE : cdK;
+    const cdM = [5, 4, 3, 2, 1, 0].map((q) => cdFim - q), cdVs = cdM.map(catV), cdMx = Math.max(...cdVs, 1), cdMed = cdVs.reduce((a, b) => a + b, 0) / 6, cdProp = cdK === HOJE ? 1 : kd.v / (catV(HOJE) || 1);
+    const cd = { s: kd.s, ic: this.icoOf(kd), n: kd.n, v: money(kd.v), sub: h || !tot ? '' : Math.round(kd.v / tot * 100) + '% do que saiu no mês', per: MES[cdK % 12], em: aNome(cdK), jan: cdFim === HOJE ? 'Últimos 6 meses' : '6 meses até ' + MES[cdK % 12].slice(0, 3).toLowerCase(),
+      avgH: h ? '0px' : Math.round(cdMed / cdMx * 100) + 'px', avg: money(cdMed),
+      bars: cdVs.map((v, i) => ({ l: MES[cdM[i] % 12].slice(0, 3), an: sobe(i, .06), h: h ? '4px' : Math.max(4, Math.round(v / cdMx * 100)) + 'px', c: cdM[i] === cdK ? c.pri : mix(30) })),
+      rows: (this.drill()[kd.id] || []).filter(() => kd.v > 0).map(([t, meta, v]) => this.drillRow([cdK === HOJE ? t : t.replace(/ \d+\/\d+$/, ''), meta, v * cdProp], money)),
       edit: () => set({ screen: 'catEdit', ed: { id: kd.id, n: kd.n, s: kd.s, i: kd.i, tipo: kd.tipo, touched: true }, edBack: 'catDet' }) };
     const split = [['Pagamentos', 25, 100], ['Moradia', 23, 70], ['Carro', 21, 46], ['Demais', 31, 24]].map(([n, p, k]) => ({ n, p: p + '%', w: p + '%', c: mix(k) }));
-    const flux = [['Outubro', 33000, 21400], ['Novembro', 23712.15, 13269.30], ['Dezembro', 33210.32, 10330.82]].map(([n, i, o], q) => ({ n, ai: sobe(q, .1), ao: sobe(q + .5, .1), ak: cresce, hi: h ? '4px' : Math.round(i / 35000 * 190) + 'px', ho: h ? '4px' : Math.round(o / 35000 * 190) + 'px', s: money(i - o), kw: h ? '' : Math.round((i - o) / i * 100) + '%', kb: h ? '0%' : Math.round((i - o) / i * 100) + '%', ka: h ? 'Quanto sobrou: oculto' : 'Sobrou ' + Math.round((i - o) / i * 100) + '% do que entrou' }));
+    const flux = [6, 7, 8, 9, 10, 11].map((m) => { const k = 2026 * 12 + m, x = k === HOJE ? { entrou: 33210.32, saiu: 10330.82 } : this.anaMes(k); return [k, x.entrou, x.saiu]; }).map(([k, i, o], q, l) => { const mx = Math.max(...l.map((x) => Math.max(x[1], x[2]))), nf = MES[k % 12], sl = i >= o ? 'sobrou' : 'faltou';
+      return { n: nf.slice(0, 3), nf, ai: sobe(q, .1), ao: sobe(q + .5, .1), hi: h ? '4px' : Math.round(i / mx * 150) + 'px', ho: h ? '4px' : Math.round(o / mx * 150) + 'px', o: money(o), s: money(Math.abs(i - o)), sl, bg: k === ak ? c.sf2 : 'transparent', on: k === ak ? 'true' : 'false',
+        aria: nf + (h ? ', valores ocultos' : ': saiu ' + money(o) + ', ' + sl + ' ' + money(Math.abs(i - o))) + '. Ver as categorias', pick: () => set({ ana: 'cat', fPer: 'mes', anaM: k % 12, anaA: 2026 }) }; });
     const anaTabs = [['cat', 'Categorias'], ['flux', 'Fluxo']].map(([id, label]) => Object.assign({ label, pick: () => set({ ana: id }) }, seg(s.ana === id)));
 
     const posOf = (k) => accs.filter((a) => a.cur === k).reduce((t, a) => t + Math.max(0, a.v), 0);
@@ -1686,25 +1713,26 @@ class Component extends DCLogic {
 
     return {
       mn, c, ticks, split, groups, filters, rank, flux, anaTabs, accounts, nav, tipos, datas, osk, selTudo, adjSinal: () => set({ adjV: trocaSinal(this.state.adjV) }), tipoCol, ct, ce, cd, ed, catTabs, catList, pickList, det, adj,
-      activeChips, hasFilt, filtCount: String(activeChips.length), pers, fAccs, sts, perLabel: perLabels[s.fPer], anaTotal: money(tot * fac),
+      fluxL: [...flux].reverse(), activeChips, hasFilt, filtCount: String(activeChips.length), pers, fAccs, sts, perLabel: perLabels[s.fPer], anaTotal: money(tot * fac),
       filtBtnBg: hasFilt ? c.pri : 'transparent', filtBtnFg: hasFilt ? c.onPri : c.ink, filtBtnBd: hasFilt ? c.pri : c.line,
       isCustom: s.fPer === 'custom', filt: s.filt && s.screen === 'analises',
       allAccLabel: s.fAcc.length ? 'Todas as contas' : 'Todas marcadas', allAcc: () => set({ fAcc: [] }),
-      openFilt: () => set({ filt: true }), closeFilt: () => set({ filt: false }), clearFilt: () => set({ fPer: 'mes', fAcc: [], fSt: 'tudo' }),
+      openFilt: () => set({ filt: true }), closeFilt: () => set({ filt: false }), clearFilt: () => set({ fPer: 'mes', anaM: 11, anaA: 2026, fAcc: [], fSt: 'tudo' }),
       isInicio: s.screen === 'inicio', isExtrato: s.screen === 'extrato', isAnalises: s.screen === 'analises', isContas: s.screen === 'contas', arq: this.arqVals(s, set, money, () => set({ toast: { msg: 'Abriria a conta, com a opção Desarquivar', kind: 'info' } })), isLancar: s.screen === 'lancar',
       isConta: s.screen === 'conta', isContaEdit: s.screen === 'contaEdit', isAjustes: s.screen === 'ajustes', isCategorias: s.screen === 'categorias', isCatEdit: s.screen === 'catEdit', isCatDet: s.screen === 'catDet',
       showNav, scrollBottom: showNav ? '84px' : '0px', anaCat: s.ana === 'cat', anaFlux: s.ana === 'flux',
       heroAn: heroOn ? cresce : 'none', rankAn,
       livre: money(Math.max(0, prevV) / diasRest), lv, lvOn: !!s.lvOn, openLv: () => set({ lvOn: true }), closeLv: () => set({ lvOn: false }), entrouW: h ? '0%' : Math.round(entrouV / Math.max(entrouV, saiuV) * 100) + '%', saiuW: h ? '0%' : Math.round(saiuV / Math.max(entrouV, saiuV) * 100) + '%', ritmo: this.ritmo(prevV / diasRest, saiuV / 18, h), pendChips: this.pendVals(pendAll, c), livreSub: 'por ' + diasRest + ' dias',
-      saldo: money(saldoTotal), entrou: h ? '••••' : sy() + f(entrouV), saiu: h ? '••••' : sy() + f(saiuV), resultado: h ? '••••' : emDez ? sgn(sobraV) + sy() + f(sobraV) : viz.length ? sgn(vizSoma) + sy() + f(vizSoma) : sy() + f(0),
+      saldo: money(saldoTotal), entrou: h ? '••••' : sy() + f(entrouV), saiu: h ? '••••' : sy() + f(saiuV), saiuMes: money(emDez ? saiuV : viz.reduce((q, x) => q - Math.min(x.v, 0), 0)), resultado: h ? '••••' : emDez ? sgn(sobraV) + sy() + f(sobraV) : viz.length ? sgn(vizSoma) + sy() + f(vizSoma) : sy() + f(0),
       hasParse: !!lp, parseBits: bits(lp), applyParse, insights, tot: totDl, cmp, noCmp: !cmp, cmpPrev,
-      cmpLine: prevTot > 0 ? 'Variação de 1 a 18 de dez contra 1 a 18 de nov.' : 'Sem gastos de 1 a 18 de nov para comparar.',
+      anaMesOn: s.ana === 'cat' && s.fPer === 'mes', anaPerOn: s.ana === 'cat' && s.fPer !== 'mes', anaVazio: !saidas.length, anaTem: !!saidas.length,
+      cmpLine: prevTot > 0 ? 'Variação de ' + (emAtual ? '1 a 18 de dez contra 1 a 18 de nov' : aNome(ak) + ' contra ' + antes) + '.' : 'Sem gastos de ' + (emAtual ? '1 a 18 de nov' : antes) + ' para comparar.',
       hasFut: cmp && futSum > 0, futLine: 'O total inclui ' + (h ? 'lançamentos' : money(futSum)) + ' já pagos com data depois de hoje.',
       semConta: !!s.semConta, comConta: !s.semConta, hideOn: h ? 'true' : 'false', eyeAria: h ? 'Mostrar valores' : 'Ocultar valores',
       eyeIcon: h ? 'M3 3l18 18M10.6 5.1A10.9 10.9 0 0 1 12 5c6.5 0 10 7 10 7a17.6 17.6 0 0 1-3.2 4.1M6.6 6.6C3.8 8.4 2 12 2 12s3.5 7 10 7a10 10 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2' : 'M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',
       eyeBg: h ? c.pri : 'transparent', eyeFg: h ? c.onPri : c.mut, eyeBd: h ? c.pri : c.line,
       hideBg: h ? c.pri : c.line, hideJust: h ? 'flex-end' : 'flex-start',
-      previsto: money(brl ? 286814.77 : accMain.reduce((t, a) => t + a.p, 0)), prevTr: this.trend(saldoTotal, brl ? 286814.77 : accMain.reduce((t, a) => t + a.p, 0), c, h, main), topCat: h ? saidas[0].n : saidas[0].n + ' · R$ ' + f(saidas[0].v), topIc: this.icoOf(saidas[0]), topW: h ? '0%' : Math.round(saidas[0].v / tot * 100) + '%', topCatP: h ? '' : Math.round(saidas[0].v / tot * 100) + '% do mês',
+      previsto: money(brl ? 286814.77 : accMain.reduce((t, a) => t + a.p, 0)), prevTr: this.trend(saldoTotal, brl ? 286814.77 : accMain.reduce((t, a) => t + a.p, 0), c, h, main), topCat: h ? saidasHoje[0].n : saidasHoje[0].n + ' · R$ ' + f(saidasHoje[0].v), topIc: this.icoOf(saidasHoje[0]), topW: h ? '0%' : Math.round(saidasHoje[0].v / totHoje * 100) + '%', topCatP: h ? '' : Math.round(saidasHoje[0].v / totHoje * 100) + '% do mês',
       ...this.profVals(s, set, c, this.accs().length, s.tx.length),
       ...this.syncVals(s, set, c),
       isLogin: s.screen === 'login', ...this.authVals(s, set, c, (msg, isNew) => { this.didHoje = false; set(Object.assign({ lg: 'email', lgPass: '', lgWait: 0, toast: { msg, kind: 'info' } }, isNew ? { screen: 'inicio', semConta: true } : { screen: 'inicio', loading: true })); }, false),
@@ -1716,7 +1744,7 @@ class Component extends DCLogic {
       skDemo: () => set({ screen: 'inicio', loading: true, loadHold: false }),
       rulerTap, pendTop, pendCount: String(pendAll.length), noPend: pendAll.length === 0,
       toggleHide: () => set({ hide: !s.hide }),
-      goPend: () => set({ screen: 'extrato', filter: 'pend' }), goAna: () => set({ screen: 'analises' }), goInicio: () => set({ screen: 'inicio' }),
+      goPend: () => set({ screen: 'extrato', filter: 'pend' }), goAna: () => set({ screen: 'analises' }), goAnaHoje: () => set({ screen: 'analises', ana: 'cat', fPer: 'mes', anaM: 11, anaA: 2026 }), goInicio: () => set({ screen: 'inicio' }),
       goAjustes: () => set({ screen: 'ajustes' }), goCategorias: () => set({ screen: 'categorias' }), goContas: () => set({ screen: 'contas', semConta: false }),
       newCat: () => set({ screen: 'catEdit', ed: { id: null, n: '', s: '', tipo: s.catTab, touched: false }, edBack: 'categorias' }),
       others, hasOthers: curs.length > 0, othersAria: 'Em outras moedas, fora do total: ' + others.map((o) => o.t).join(', '), onlyMain: 'Só contas em ' + this.coin(main).sy, moedas, fdDays, fdFat: !fdSer, fdT: fdSer ? 'Dia do mês' : 'Fechamento da fatura', fdQ: fdSer ? 'Em que dia caem esta e as próximas?' : 'Em que dia a fatura costuma fechar?', fdNota: fdSer ? 'Em mês curto, vale o último dia.' : 'É uma previsão, só para compras parceladas. Em mês curto, vale o último dia.', sheetFdOn: !!s.sheetFd, closeFd: () => set({ sheetFd: null }), clearFd: () => setFd(null), fdCanClear: s.sheetFd === 'conta', sheetCurOn: !!s.sheetCur, sheetCurT: s.sheetCur === 'main' ? 'Moeda principal' : 'Moeda da conta', closeCur: () => set({ sheetCur: null }), openMain: () => set({ sheetCur: 'main' }), mainId: main, mainBrl: brl, newConta: () => set({ screen: 'contaEdit', ce: null, ceCur: main }),

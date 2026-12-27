@@ -21,6 +21,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
@@ -62,13 +63,14 @@ private const val MONTH_COLUMNS = 3
  * Content of the sheet that picks a month (3 columns by 4 rows, with the year on top); the screen puts it in an
  * `AdaptiveSheet`, whose body scrolls, and gives the title. The year shown starts at the year of [selected] and is
  * kept across rotation. [current] is the actual month: it is marked and,
- * when it is not [selected], a button calls [onSelect] with it.
+ * when it is not [selected], a button calls [onSelect] with it. The months after [lastMonth] cannot be picked.
  */
 @Composable
 fun MonthPicker(
     modifier: Modifier = Modifier,
     selected: YearMonth,
     current: YearMonth,
+    lastMonth: YearMonth? = null,
     onSelect: (YearMonth) -> Unit,
 ) {
     var shownYear by rememberSaveable { mutableIntStateOf(selected.year) }
@@ -95,6 +97,7 @@ fun MonthPicker(
                             year = shownYear,
                             isSelected = value == selected,
                             isCurrent = value == current,
+                            enabled = lastMonth == null || value <= lastMonth,
                             onClick = { onSelect(value) },
                         )
                     }
@@ -149,6 +152,7 @@ private fun MonthCell(
     year: Int,
     isSelected: Boolean,
     isCurrent: Boolean,
+    enabled: Boolean,
     onClick: () -> Unit,
 ) {
     val colors = VelorTheme.colors
@@ -173,6 +177,7 @@ private fun MonthCell(
     Box(
         modifier = modifier
             .heightIn(min = VelorTheme.sizing.controlMd)
+            .alpha(if (enabled) 1f else VelorTheme.opacity.disabled)
             .clip(shape)
             .background(background, shape)
             .border(
@@ -180,8 +185,8 @@ private fun MonthCell(
                 borderColor,
                 shape,
             )
-            .pointerInteraction(shape = shape)
-            .selectable(selected = isSelected, role = Role.RadioButton, onClick = onClick)
+            .pointerInteraction(shape = shape, enabled = enabled)
+            .selectable(selected = isSelected, enabled = enabled, role = Role.RadioButton, onClick = onClick)
             .clearAndSetSemantics { contentDescription = spoken },
         contentAlignment = Alignment.Center,
     ) {
@@ -206,6 +211,12 @@ private fun Preview() {
             MonthPicker(selected = YearMonth(2026, 12), current = YearMonth(2026, 12), onSelect = {})
             MonthPicker(selected = YearMonth(2026, 9), current = YearMonth(2026, 12), onSelect = {})
             MonthPicker(selected = YearMonth(2025, 9), current = YearMonth(2026, 12), onSelect = {})
+            MonthPicker(
+                selected = YearMonth(2026, 8),
+                current = YearMonth(2026, 9),
+                lastMonth = YearMonth(2026, 9),
+                onSelect = {},
+            )
         }
     }
 }

@@ -73,11 +73,11 @@ de layout são feitas aqui e depois levadas ao canvas.
   sai do app. No iPhone nada muda, porque não há esse botão. Formulário aberto quando o sistema encerra o app volta com
   o que foi digitado (menos no iPhone); se o lançamento mudou em outro aparelho, um toast avisa que o rascunho foi
   descartado.
-- **Animação dos gráficos:** as barras crescem quando os dados aparecem, como no login. Régua do Início, Fluxo e
-  detalhe da categoria: de baixo para cima, uma logo depois da outra. Entrou, Saiu, "Quanto sobrou" e o ranking de
-  categorias: da esquerda, todas juntas. Os números aparecem na hora. No Início roda uma vez por abertura do app; em
-  Análises, ao abrir e ao trocar de período ou de aba. Sem animação com valores ocultos ou movimento reduzido. O peso
-  das contas e as parcelas do detalhe não animam.
+- **Animação dos gráficos:** as barras crescem quando os dados aparecem, como no login. Régua do Início, Fluxo e detalhe
+  da categoria: de baixo para cima, uma logo depois da outra. Entrou, Saiu e o ranking de categorias: da esquerda, todas
+  juntas. Os números aparecem na hora. No Início roda uma vez por abertura do app; em Análises, ao abrir e ao trocar de
+  período ou de aba. Sem animação com valores ocultos ou movimento reduzido. O peso das contas e as parcelas do detalhe
+  não animam.
 - **Editar lançamento:** tudo do próprio lançamento muda, pago ou não. Em série, uma folha pergunta "Só esta" ou "Esta e
   as próximas" e mostra quais mudam; as já pagas só mudam em "Só esta". Se a aberta já está paga ou na fatura, a
   segunda opção é "Só as próximas (5)", também no título do formulário, e some quando não há próximas.
@@ -114,12 +114,14 @@ de layout são feitas aqui e depois levadas ao canvas.
 - **Separação entre os dias:** 24 de espaço antes de cada dia, menos do primeiro, e nenhuma linha embaixo do último
   lançamento do dia; as linhas só separam lançamentos do mesmo dia. O espaço rola com a lista e não faz parte do
   cabeçalho preso no topo. Igual na web e no grupo "Compras de" outro mês.
-- **Mês ou período no cabeçalho (padrão do app):** quando a tela depende de um mês ou período, o controle fica na linha do
-  título, antes das ações, como botão preenchido com ícone de calendário. Nunca ganha linha própria, a não ser que não
-  caiba, nem no celular nem na janela larga. As setas só aparecem onde se anda mês a mês. Hoje: Extrato (mês) e
-  Análises (período, que some na aba Fluxo, onde não vale). Tela que só mostra o mês, sem trocar, usa o título.
-  O período não vira chip nem conta no número do filtro: o botão já o mostra, e o "Limpar" da folha volta para o mês
-  atual.
+- **Mês ou período no cabeçalho (padrão do app):** quando a tela depende de um mês ou período, o controle fica na linha
+  do título, antes das ações, como botão preenchido com ícone de calendário. Nunca ganha linha própria, a não ser que
+  não caiba, nem no celular nem na janela larga. As setas só aparecem onde se anda mês a mês. Hoje: Extrato e Análises.
+  O controle some na aba Fluxo, que já mostra vários meses, e na janela larga fica sempre. Em Análises, não se passa do
+  mês atual (seta e meses seguintes apagados), e cada tela guarda o seu mês. Com "Últimos 3 meses", "Este ano" ou
+  "Escolher datas" ativo, o botão mostra o período, sem setas, e abre os filtros; "Um mês" volta para o mês escolhido.
+  Tela que só mostra o mês, sem trocar, usa o título. O período não vira chip nem conta no número do filtro: o botão já
+  o mostra, e o "Limpar" da folha volta para o mês atual.
 - **Entrada ou saída:** escolher o tipo usa sempre o seletor do Lançar, com a seta e a cor do tipo. Vale também para criar
   e editar categoria.
 - **Escolher mês:** o mês é um botão preenchido com ícone de calendário, entre as setas. No celular fica na linha do
@@ -245,12 +247,18 @@ de layout são feitas aqui e depois levadas ao canvas.
   quebram linha. O lançamento abre já no tipo, e o seletor do topo continua para trocar. Na web o menu abre ao lado de
   "Lançar", e a tecla N abre direto em Saída. "Lançar" e "Transferir" no detalhe da conta não passam por esse
   menu.
+- **Quanto saiu em cada mês:** a aba Fluxo mostra os últimos 6 meses: o gráfico de Entrou e Saiu e, embaixo, a lista
+  "Quanto saiu", do mês mais recente para o mais antigo, com o que sobrou (ou faltou) em letra menor. Tocar num mês abre
+  Categorias naquele mês, com total, "O que mudou" e categorias dele; o detalhe da categoria segue o mesmo mês. Na
+  janela larga, Fluxo e Categorias ficam lado a lado: tocar no mês troca a coluna de Categorias e deixa o mês marcado.
+  "Maior gasto do mês", no Início, abre sempre o mês atual.
+- **Resumo do Extrato:** Saiu e Resultado do mês escolhido. O saldo atual fica no Início e em Contas.
 - **Análises por categoria:** a barra é a parte de cada categoria no total do período e bate com a porcentagem ao lado
   do nome; o traço é o gasto do período anterior na mesma escala. Abaixo do total, uma linha diz o que a variação
-  compara ("Variação de 1 a 18 de dez contra 1 a 18 de nov."). Sem gastos no período anterior, essa linha vira
-  "Sem gastos de 1 a 18 de nov para comparar." e somem variação, traços e "O que mudou"; uma categoria sem gasto
-  antes mostra "nada antes". Gasto já pago com data depois de hoje entra no total, fora da variação, com o aviso
-  "O total inclui R$ … já pagos com data depois de hoje."
+  compara ("Variação de 1 a 18 de dez contra 1 a 18 de nov.", ou "Variação de setembro contra agosto." num mês fechado).
+  Sem gastos no período anterior, essa linha vira "Sem gastos de 1 a 18 de nov para comparar." e somem variação, traços
+  e "O que mudou"; uma categoria sem gasto antes mostra "nada antes". Gasto já pago com data depois de hoje entra no
+  total, fora da variação, com o aviso "O total inclui R$ … já pagos com data depois de hoje."
 - **Telas internas:** seta de voltar e título à esquerda em Ajustes, Perfil, Categorias, Sincronização, Exportar e
   Importar. O sinal do valor vem colado à moeda ("−R$ 25,00"), também no total do dia.
 - **Ajustes › Exportar e Importar:** telas próprias, com a ação fixa embaixo, no celular e na web. O backup é um .zip.
@@ -262,7 +270,7 @@ de layout são feitas aqui e depois levadas ao canvas.
 - **Ajustes › Sincronização:** linha entre Moeda principal e Exportar dados, com subtítulo do estado. A tela mostra o
   estado (ícone, título e frase), "Última sincronização", "A enviar" e o botão "Sincronizar agora".
 - **Estados:** sincronizado, alterações a enviar, sincronizando (ícone girando, botão desabilitado), sem internet
-  (botão esmaecido; tocar avisa), erro com o motivo, e "confirme o e-mail" (o botão vira "Confirmar e-mail" e abre o
+  (botão com a aparência normal; tocar só avisa), erro com o motivo, e "confirme o e-mail" (o botão vira "Confirmar e-mail" e abre o
   Perfil).
 - **Ponto de atenção:** ponto de 8 px na cor de saída sobre o ícone de Ajustes (cabeçalho do Início no compacto; rodapé
   do rail ou do painel nos tamanhos maiores) e sobre o ícone da linha Sincronização. Só aparece com erro ou com

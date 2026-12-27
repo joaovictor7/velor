@@ -3,6 +3,7 @@ package app.velor.feature.insights.presentation.ui.insights.viewmodel
 import app.velor.core.domain.finance.rule.InsightsPeriod
 import app.velor.core.ui.interfaces.IntentReceiver
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.YearMonth
 
 internal interface InsightsIntentReceiver : IntentReceiver<InsightsIntentReceiver> {
     fun retry()
@@ -10,6 +11,9 @@ internal interface InsightsIntentReceiver : IntentReceiver<InsightsIntentReceive
     fun entryAnimationShown(entry: InsightsEntry)
     fun openFilters()
     fun closeFilters()
+    fun previousMonth()
+    fun nextMonth()
+    fun openMonth(month: YearMonth)
     fun selectPeriod(period: InsightsPeriod)
     fun setCustomRange(start: LocalDate, end: LocalDate)
     fun toggleAccount(id: String)

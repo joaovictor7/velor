@@ -15,10 +15,11 @@ import kotlin.math.abs
 private const val FULL_SHARE = 100
 private const val MAX_PERCENT = 999L
 private const val MAX_DROP_PERCENT = 99L
-private const val FLOW_MONTHS = 3
+private const val PERIOD_MONTHS = 3
+private const val FLOW_MONTHS = 6
 private const val DETAIL_MONTHS = 6
 
-enum class InsightsPeriod { THIS_MONTH, LAST_MONTH, LAST_THREE_MONTHS, THIS_YEAR, CUSTOM }
+enum class InsightsPeriod { MONTH, LAST_THREE_MONTHS, THIS_YEAR, CUSTOM }
 
 data class DateRange(val start: LocalDate, val end: LocalDate) {
     init {
@@ -30,12 +31,17 @@ data class DateRange(val start: LocalDate, val end: LocalDate) {
     val days: Int get() = (end.toEpochDays() - start.toEpochDays() + 1).toInt()
 }
 
+/** [month] is the one of [InsightsPeriod.MONTH]; null follows the current month. */
 data class InsightsFilter(
-    val period: InsightsPeriod = InsightsPeriod.THIS_MONTH,
+    val period: InsightsPeriod = InsightsPeriod.MONTH,
     val customRange: DateRange? = null,
     val accountIds: Set<String> = emptySet(),
     val includePending: Boolean = false,
+    val month: YearMonth? = null,
 )
+
+/** The month [InsightsPeriod.MONTH] reads, never after the current one. */
+fun InsightsFilter.shownMonth(today: LocalDate): YearMonth = minOf(month ?: today.yearMonth, today.yearMonth)
 
 /**
  * The accounts an analysis can be limited to: the ones in the month flow, in the principal currency, not archived.
@@ -58,25 +64,28 @@ data class InsightsPeriods(val current: DateRange, val previous: DateRange)
 
 /**
  * Compares an open period with the same days of the one before it (31/03 against 28/02); on the last day of a month
- * the month before counts whole.
+ * the month before counts whole. A closed month is compared with the whole month before it.
  */
 fun InsightsFilter.periods(today: LocalDate): InsightsPeriods {
     val month = today.yearMonth
     return when (period) {
-        InsightsPeriod.THIS_MONTH -> InsightsPeriods(
-            DateRange(month.firstDay, today),
-            DateRange(month.previous().firstDay, sameDayIn(month.previous(), today)),
-        )
-        InsightsPeriod.LAST_MONTH -> {
-            val last = month.previous()
-            InsightsPeriods(last.wholeRange(), last.previous().wholeRange())
+        InsightsPeriod.MONTH -> {
+            val shown = shownMonth(today)
+            if (shown < month) {
+                InsightsPeriods(shown.wholeRange(), shown.previous().wholeRange())
+            } else {
+                InsightsPeriods(
+                    DateRange(month.firstDay, today),
+                    DateRange(month.previous().firstDay, sameDayIn(month.previous(), today)),
+                )
+            }
         }
         InsightsPeriod.LAST_THREE_MONTHS -> {
-            val first = month.minus(FLOW_MONTHS - 1, DateTimeUnit.MONTH)
+            val first = month.minus(PERIOD_MONTHS - 1, DateTimeUnit.MONTH)
             val before = first.previous()
             InsightsPeriods(
                 DateRange(first.firstDay, today),
-                DateRange(first.minus(FLOW_MONTHS, DateTimeUnit.MONTH).firstDay, sameDayIn(before, today)),
+                DateRange(first.minus(PERIOD_MONTHS, DateTimeUnit.MONTH).firstDay, sameDayIn(before, today)),
             )
         }
         InsightsPeriod.THIS_YEAR -> {
@@ -243,9 +252,10 @@ data class CategoryDetail(
 
 /**
  * One category in [range] (the period of the row it was opened from): its total, its share of everything spent in the
- * range (the same share as the ranking), the six months up to the one where the range ends, and the entries, newest
- * first. The average counts only closed months from the first month with any entry in the principal currency (a
- * month without spending after that counts as zero); it is null when there is none.
+ * range (the same share as the ranking), six months, and the entries, newest first. The months are the last six while
+ * the one where the range ends is among them, otherwise the six up to it. The average counts only closed months from
+ * the first month with any entry in the principal currency (a month without spending after that counts as zero); it is
+ * null when there is none.
  * [CategoryDetail.averageFraction] is the average on the scale of the tallest of the six months.
  */
 fun Ledger.categoryDetail(
@@ -259,7 +269,9 @@ fun Ledger.categoryDetail(
     val ranked = rankByAmount(spendingByCategory(inRange, categories))
     val shares = roundedShares(ranked.map { it.second })
     val position = ranked.indexOfFirst { it.first == categoryId }
-    val lastMonth = shown.end.yearMonth
+    val current = today.yearMonth
+    val endMonth = shown.end.yearMonth
+    val lastMonth = if (endMonth > current.minus(DETAIL_MONTHS, DateTimeUnit.MONTH)) current else endMonth
     val first = lastMonth.minus(DETAIL_MONTHS - 1, DateTimeUnit.MONTH)
     val window = entriesOf(DateRange(first.firstDay, minOf(lastMonth.lastDay, today)), filter, TransactionType.EXPENSE)
         .filter { effectiveCategoryId(it, categories) == categoryId }
@@ -279,7 +291,7 @@ fun Ledger.categoryDetail(
         averageCents = average,
         averageFraction = average?.let { it.toFloat() / monthsPeak },
         entries = inRange.filter { effectiveCategoryId(it, categories) == categoryId }
-            .sortedWith(compareByDescending<FinancialTransaction> { it.date }.thenBy { it.id }),
+            .sortedWith(newestDateFirst),
     )
 }
 
@@ -287,7 +299,7 @@ data class MonthFlow(val month: YearMonth, val incomeCents: Long, val expenseCen
     val leftoverCents get() = incomeCents - expenseCents
 }
 
-/** Income and expense of the last three months, oldest first, by the month rule; the period is ignored. */
+/** Income and expense of the last six months, oldest first, by the month rule; the period is ignored. */
 fun Ledger.monthlyFlow(filter: InsightsFilter): List<MonthFlow> {
     val current = today.yearMonth
     val first = current.minus(FLOW_MONTHS - 1, DateTimeUnit.MONTH)

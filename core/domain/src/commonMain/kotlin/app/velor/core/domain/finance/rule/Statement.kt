@@ -186,7 +186,7 @@ fun Ledger.statementGroup(
     return StatementGroup(month, kept.sortedWith(newestDateFirst))
 }
 
-private val newestDateFirst = compareByDescending<FinancialTransaction> { it.date }
+internal val newestDateFirst = compareByDescending<FinancialTransaction> { it.date }
     .thenByDescending { it.createdAt }.thenBy { it.id }
 
 /**
