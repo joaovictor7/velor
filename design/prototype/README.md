@@ -260,10 +260,9 @@ de layout são feitas aqui e depois levadas ao canvas.
 ## Sincronização (celular; a web não tem banco local)
 
 - **Ajustes › Sincronização:** linha entre Moeda principal e Exportar dados, com subtítulo do estado. A tela mostra o
-  estado (ícone, título e frase), "Última sincronização", "A enviar" e o botão "Sincronizar agora". Sem internet,
-  o botão continua com a aparência normal, e o toque mostra só o aviso.
+  estado (ícone, título e frase), "Última sincronização", "A enviar" e o botão "Sincronizar agora".
 - **Estados:** sincronizado, alterações a enviar, sincronizando (ícone girando, botão desabilitado), sem internet
-  (botão esmaecido; tocar avisa), erro com o motivo, e "confirme o e-mail" (o botão vira "Confirmar e-mail" e abre o
+  (botão com a aparência normal; tocar só avisa), erro com o motivo, e "confirme o e-mail" (o botão vira "Confirmar e-mail" e abre o
   Perfil).
 - **Ponto de atenção:** ponto de 8 px na cor de saída sobre o ícone de Ajustes (cabeçalho do Início no compacto; rodapé
   do rail ou do painel nos tamanhos maiores) e sobre o ícone da linha Sincronização. Só aparece com erro ou com
