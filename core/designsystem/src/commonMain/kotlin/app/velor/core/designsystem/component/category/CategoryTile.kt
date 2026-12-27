@@ -51,7 +51,7 @@ import org.jetbrains.compose.resources.stringResource
 private val tileWidth = VelorTheme.sizing.tileWidth
 private val tileMaxWidth = VelorTheme.sizing.tileWidth * 2
 private val blockSize = VelorTheme.sizing.controlMd
-private val singleLineNameGap = VelorTheme.spacing.xxs / 2
+private val singleLineNameGap = VelorTheme.spacing.xxxs
 private const val NAME_MAX_LINES = 2
 
 class CategoryTileItem(val icon: CategoryIcon, val name: String)

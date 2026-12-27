@@ -25,6 +25,7 @@ object VelorTheme {
     val radius: Radius get() = Radius
     val stroke: Stroke get() = Stroke
     val elevation: Elevation get() = Elevation
+    val opacity: Opacity get() = Opacity
 }
 
 @Composable

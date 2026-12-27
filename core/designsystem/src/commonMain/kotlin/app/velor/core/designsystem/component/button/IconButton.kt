@@ -26,7 +26,6 @@ import app.velor.core.designsystem.extension.pointerInteraction
 import app.velor.core.designsystem.theme.VelorTheme
 import org.jetbrains.compose.resources.painterResource
 
-private const val HOVER_OVERLAY_ALPHA = 0.12f
 private val buttonSize = VelorTheme.sizing.controlMd
 
 @Composable
@@ -41,7 +40,7 @@ fun IconButton(
     val container = if (style == IconButtonStyle.Filled) colors.primary else colors.surface
     val contentColor = if (style == IconButtonStyle.Filled) colors.onPrimary else colors.ink
     val hover = if (style == IconButtonStyle.Filled) {
-        colors.onPrimary.copy(alpha = HOVER_OVERLAY_ALPHA)
+        colors.onPrimary.copy(alpha = VelorTheme.opacity.hover)
     } else {
         colors.surface2
     }

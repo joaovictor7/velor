@@ -35,7 +35,6 @@ import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 import kotlin.jvm.JvmName
 
-private const val DISABLED_ALPHA = 0.4f
 private val containerPadding = VelorTheme.spacing.xxs
 private val segmentHeight = VelorTheme.sizing.controlSm
 
@@ -85,7 +84,7 @@ fun SegmentedControl(
     val colors = VelorTheme.colors
     Row(
         modifier = modifier
-            .alpha(if (enabled) 1f else DISABLED_ALPHA)
+            .alpha(if (enabled) 1f else VelorTheme.opacity.disabled)
             .background(colors.surface2, RoundedCornerShape(VelorTheme.radius.large))
             .padding(containerPadding)
             .selectableGroup(),

@@ -52,8 +52,8 @@ import org.jetbrains.compose.resources.painterResource
 private val rowVerticalPadding = VelorTheme.spacing.xs
 private val sectionGap = VelorTheme.spacing.xs
 private val barGap = VelorTheme.spacing.sm
-private val valueMinWidth = 96.dp
-private val deltaWidth = 88.dp
+private val valueMinWidth = VelorTheme.sizing.amountMinWidth
+private val deltaWidth = VelorTheme.sizing.deltaWidth
 private val trackHeight = VelorTheme.spacing.xs
 private val trackRadius = VelorTheme.radius.tiny
 private val chevronSize = VelorTheme.sizing.iconSm

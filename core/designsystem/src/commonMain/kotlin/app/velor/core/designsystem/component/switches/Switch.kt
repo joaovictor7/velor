@@ -26,7 +26,6 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import app.velor.core.designsystem.theme.VelorTheme
 
-private const val DISABLED_ALPHA = 0.4f
 private val trackWidth = VelorTheme.sizing.controlMd
 private val trackHeight = VelorTheme.sizing.controlXs
 private val thumbSize = VelorTheme.sizing.iconLg
@@ -46,7 +45,7 @@ fun Switch(
     val shape = RoundedCornerShape(VelorTheme.radius.full)
     Box(
         modifier = modifier
-            .alpha(if (enabled) 1f else DISABLED_ALPHA)
+            .alpha(if (enabled) 1f else VelorTheme.opacity.disabled)
             .size(trackWidth, trackHeight)
             .background(trackColor, shape)
             .clip(shape)
