@@ -948,7 +948,7 @@ private fun FlowSkeleton() {
         BarChartSkeleton(groups = SKELETON_MONTHS, barsPerGroup = 2, height = flowChartHeight)
         Column {
             SkeletonBox(
-                modifier = Modifier.padding(top = VelorTheme.spacing.xxs / 2, bottom = VelorTheme.spacing.xxs),
+                modifier = Modifier.padding(top = VelorTheme.spacing.xxxs, bottom = VelorTheme.spacing.xxs),
                 width = skeletonChangedWidth,
                 height = VelorTheme.spacing.sm,
             )

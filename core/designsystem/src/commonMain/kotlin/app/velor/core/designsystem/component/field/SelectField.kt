@@ -39,8 +39,6 @@ import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
-private const val DISABLED_ALPHA = 0.4f
-
 /**
  * Button that shows the current choice and opens a picker. The label is not drawn: the icon or [leading] (for
  * example a [Sigla] with the account logo) says what the field is, and the screen reader announces "label: value".
@@ -68,7 +66,7 @@ fun SelectField(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .alpha(if (enabled) 1f else DISABLED_ALPHA)
+                .alpha(if (enabled) 1f else VelorTheme.opacity.disabled)
                 .heightIn(min = VelorTheme.sizing.controlMd)
                 .clip(shape)
                 .background(colors.surface, shape)

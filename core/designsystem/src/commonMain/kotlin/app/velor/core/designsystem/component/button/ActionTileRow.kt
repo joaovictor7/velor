@@ -33,7 +33,6 @@ import app.velor.core.designsystem.theme.VelorTheme
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 
-private const val DISABLED_ALPHA = 0.4f
 private const val MAX_LINES = 2
 private val tileGap = VelorTheme.spacing.xs
 private val iconSize = VelorTheme.sizing.iconMd
@@ -67,7 +66,7 @@ private fun ActionTile(modifier: Modifier, item: ActionTileItem) {
     val content = if (item.primary) colors.onPrimary else colors.ink
     Column(
         modifier = modifier
-            .alpha(if (item.enabled) 1f else DISABLED_ALPHA)
+            .alpha(if (item.enabled) 1f else VelorTheme.opacity.disabled)
             .clip(shape)
             .background(if (item.primary) colors.primary else colors.surface2)
             .pointerInteraction(shape = shape, enabled = item.enabled)

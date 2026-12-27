@@ -39,9 +39,7 @@ import app.velor.core.designsystem.theme.VelorTheme
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 
-private const val DISABLED_ALPHA = 0.4f
 private const val DESTRUCTIVE_CONTAINER_ALPHA = 0.12f
-private const val HOVER_OVERLAY_ALPHA = 0.12f
 private val iconSize = VelorTheme.sizing.iconMd
 private val loadingIndicatorSize = VelorTheme.sizing.iconMd
 private val loadingIndicatorStroke = VelorTheme.stroke.regular
@@ -70,7 +68,7 @@ fun Button(
         ButtonVariant.Primary -> {
             container = flowColor ?: colors.primary
             content = if (flowColor != null) colors.onFlow else colors.onPrimary
-            hover = content.copy(alpha = HOVER_OVERLAY_ALPHA)
+            hover = content.copy(alpha = VelorTheme.opacity.hover)
         }
         ButtonVariant.Secondary -> {
             container = colors.surface
@@ -81,7 +79,7 @@ fun Button(
         ButtonVariant.Tonal -> {
             container = colors.surface2
             content = colors.ink
-            hover = content.copy(alpha = HOVER_OVERLAY_ALPHA)
+            hover = content.copy(alpha = VelorTheme.opacity.hover)
         }
         ButtonVariant.Ghost -> {
             container = Color.Transparent
@@ -96,23 +94,23 @@ fun Button(
         ButtonVariant.Destructive -> {
             container = colors.expense.copy(alpha = DESTRUCTIVE_CONTAINER_ALPHA)
             content = colors.expense
-            hover = colors.expense.copy(alpha = DESTRUCTIVE_CONTAINER_ALPHA)
+            hover = colors.expense.copy(alpha = VelorTheme.opacity.hover)
         }
         ButtonVariant.OutlinedDestructive -> {
             container = Color.Transparent
             content = colors.expense
-            hover = colors.expense.copy(alpha = DESTRUCTIVE_CONTAINER_ALPHA)
+            hover = colors.expense.copy(alpha = VelorTheme.opacity.hover)
             border = BorderStroke(VelorTheme.stroke.hairline, colors.line)
         }
         ButtonVariant.GhostDestructive -> {
             container = Color.Transparent
             content = colors.expense
-            hover = colors.expense.copy(alpha = DESTRUCTIVE_CONTAINER_ALPHA)
+            hover = colors.expense.copy(alpha = VelorTheme.opacity.hover)
         }
     }
     val shape = RoundedCornerShape(size.radius)
     var boxModifier = modifier
-        .alpha(if (enabled) 1f else DISABLED_ALPHA)
+        .alpha(if (enabled) 1f else VelorTheme.opacity.disabled)
         .height(size.height)
         .background(container, shape)
     if (border != null) boxModifier = boxModifier.border(border, shape)

@@ -29,8 +29,6 @@ import app.velor.core.designsystem.resources.ic_recurrence
 import app.velor.core.designsystem.theme.VelorTheme
 import org.jetbrains.compose.resources.painterResource
 
-private const val DISABLED_ALPHA = 0.4f
-
 /**
  * Yes or no field to stand beside a [SelectField]. It has the same round check of the statement.
  * [text] stays the same when it is off, and shrinks if it does not fit.
@@ -47,7 +45,7 @@ fun CheckField(
     val shape = RoundedCornerShape(VelorTheme.radius.large)
     Row(
         modifier = modifier
-            .alpha(if (enabled) 1f else DISABLED_ALPHA)
+            .alpha(if (enabled) 1f else VelorTheme.opacity.disabled)
             .heightIn(min = VelorTheme.sizing.controlMd)
             .clip(shape)
             .background(colors.surface, shape)

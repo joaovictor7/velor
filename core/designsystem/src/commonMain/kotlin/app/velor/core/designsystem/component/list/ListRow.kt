@@ -37,7 +37,6 @@ import org.jetbrains.compose.resources.painterResource
 
 private val rowMinHeight = VelorTheme.sizing.controlLg
 private val rowVerticalPadding = VelorTheme.spacing.sm
-private const val DISABLED_ALPHA = 0.4f
 
 /**
  * Row of a list; with [onClick] all of it is the button. [leading] takes the place of [icon] for a mark of its own
@@ -69,7 +68,7 @@ fun ListRow(
                     },
                 )
                 .unsentState(unsent)
-                .alpha(if (enabled) 1f else DISABLED_ALPHA)
+                .alpha(if (enabled) 1f else VelorTheme.opacity.disabled)
                 .defaultMinSize(minHeight = rowMinHeight)
                 .padding(vertical = rowVerticalPadding),
             verticalAlignment = Alignment.CenterVertically,

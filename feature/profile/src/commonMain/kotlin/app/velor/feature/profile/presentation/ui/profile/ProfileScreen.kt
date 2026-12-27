@@ -90,7 +90,10 @@ internal fun ProfileScreen(
         },
     ) {
         ContentContainer(
-            modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(bottom = VelorTheme.spacing.md),
             maxWidth = VelorTheme.sizing.maxWidthContent,
         ) {
             ProfileHeader(uiState)
@@ -122,9 +125,7 @@ internal fun ProfileScreen(
                 },
             )
             Button(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = VelorTheme.spacing.lg, bottom = VelorTheme.spacing.xl),
+                modifier = Modifier.fillMaxWidth().padding(top = VelorTheme.spacing.lg),
                 text = stringResource(Res.string.profile_delete_account),
                 variant = ButtonVariant.Destructive,
                 onClick = { onExecuteIntent(ProfileIntent.OpenSheet(ProfileSheet.Delete)) },
