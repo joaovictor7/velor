@@ -58,24 +58,21 @@ internal fun Modifier.trackTextEditing(): Modifier {
 
 /**
  * Runs the action mapped to a pressed [Key]. Plain keys fire only without Ctrl, Meta or Alt, and are ignored
- * while a design system text field has focus (Escape still fires); with [requireCommand], Ctrl or Meta must be held.
+ * while a design system text field has focus (Escape still fires).
  * Attach it to an ancestor of the focusable content, since key events travel from the focused node upward.
  */
 @Composable
 fun Modifier.keyboardShortcuts(
     shortcuts: Map<Key, () -> Unit>,
-    requireCommand: Boolean = false,
-    enabled: Boolean = true,
 ): Modifier {
     val tracker = LocalTextEditingTracker.current
     val current = rememberUpdatedState(shortcuts)
     return onPreviewKeyEvent { event ->
         val command = event.isCtrlPressed || event.isMetaPressed
-        val skip = !enabled ||
-            event.type != KeyEventType.KeyDown ||
+        val skip = event.type != KeyEventType.KeyDown ||
             event.isAltPressed ||
-            command != requireCommand ||
-            (tracker.isEditing && !command && event.key != Key.Escape)
+            command ||
+            (tracker.isEditing && event.key != Key.Escape)
         val action = if (skip) null else current.value[event.key]
         action?.invoke()
         action != null

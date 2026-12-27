@@ -5,7 +5,7 @@ private const val BOM = '\uFEFF'
 private val formulaStarts = charArrayOf('=', '+', '-', '@', '\t', '\r')
 private val delimiterCandidates = charArrayOf(';', ',', '\t')
 
-internal class CsvFailure(val reason: ImportIssueReason, val row: Int? = null) : Exception(reason.name)
+internal class CsvFailure(val row: Int? = null) : Exception(ImportIssueReason.MalformedCsv.name)
 
 internal class CsvRecord(val number: Int, val cells: List<String>)
 
@@ -86,7 +86,7 @@ internal fun parseCsv(text: String, delimiter: Char, limit: Int = Int.MAX_VALUE)
             }
         } else when {
             c == '"' -> {
-                if (started || wasQuoted) throw CsvFailure(ImportIssueReason.MalformedCsv, number)
+                if (started || wasQuoted) throw CsvFailure(number)
                 quoted = true
                 wasQuoted = true
                 started = true
@@ -96,7 +96,7 @@ internal fun parseCsv(text: String, delimiter: Char, limit: Int = Int.MAX_VALUE)
                 if (c == '\r' && index + 1 < text.length && text[index + 1] == '\n') index++
                 if (endRecord()) return records
             }
-            wasQuoted -> throw CsvFailure(ImportIssueReason.MalformedCsv, number)
+            wasQuoted -> throw CsvFailure(number)
             else -> {
                 started = true
                 cell.append(c)
@@ -104,7 +104,7 @@ internal fun parseCsv(text: String, delimiter: Char, limit: Int = Int.MAX_VALUE)
         }
         index++
     }
-    if (quoted) throw CsvFailure(ImportIssueReason.MalformedCsv, number)
+    if (quoted) throw CsvFailure(number)
     if (started || wasQuoted || cells.isNotEmpty() || cell.isNotEmpty()) endRecord()
     return records
 }

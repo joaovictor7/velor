@@ -4,7 +4,6 @@ import app.velor.core.domain.finance.model.AccountKind
 import app.velor.core.domain.finance.model.Category
 import app.velor.core.domain.finance.model.CategoryFlow
 import app.velor.core.domain.finance.model.DefaultCategory
-import app.velor.core.domain.finance.model.FinanceError
 import app.velor.core.domain.finance.model.FinanceLimits
 import app.velor.core.domain.finance.model.FinanceResult
 import app.velor.core.domain.finance.model.FinancialAccount
@@ -177,7 +176,7 @@ private fun readTable(file: ExchangeFile, bytes: ByteArray, log: IssueLog): Tabl
     val records = try {
         parseCsv(text, delimiter, limit = file.maxRows + 2)
     } catch (failure: CsvFailure) {
-        log.add(ImportIssue(file, failure.row, null, failure.reason))
+        log.add(ImportIssue(file, failure.row, null, ImportIssueReason.MalformedCsv))
         return null
     }
     if (records.size > file.maxRows + 1) {
@@ -219,9 +218,9 @@ private class Cells(
     var futureVersion = false
         private set
 
-    fun fail(column: String?, reason: ImportIssueReason, rule: FinanceError? = null, number: Long? = null) {
+    fun fail(column: String?, reason: ImportIssueReason, number: Long? = null) {
         ok = false
-        log.add(ImportIssue(file, row, column, reason, rule, number))
+        log.add(ImportIssue(file, row, column, reason, number))
     }
 
     private fun raw(column: String) = cells[index.getValue(column)]
@@ -410,8 +409,6 @@ private class Cells(
     }
 
     fun has(column: String) = raw(column).isNotBlank()
-
-    fun rule(error: FinanceError) = fail(null, ImportIssueReason.BrokenRule, rule = error)
 }
 
 private const val MAX_DIGITS = 18
@@ -563,7 +560,7 @@ private fun transactionOf(c: Cells): TransactionRow? {
 private fun <T> FinanceResult<T>.orFail(c: Cells): T? = when (this) {
     is FinanceResult.Success -> value
     is FinanceResult.Failure -> {
-        c.rule(error)
+        c.fail(null, ImportIssueReason.BrokenRule)
         null
     }
 }

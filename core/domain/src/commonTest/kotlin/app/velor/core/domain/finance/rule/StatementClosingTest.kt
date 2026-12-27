@@ -1,6 +1,5 @@
 package app.velor.core.domain.finance.rule
 
-import app.velor.core.domain.finance.TODAY
 import app.velor.core.domain.finance.account
 import kotlinx.datetime.LocalDate
 import kotlin.test.Test

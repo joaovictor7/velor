@@ -1,6 +1,7 @@
 package app.velor.feature.insights.presentation.ui.insights.viewmodel
 
 import app.cash.turbine.test
+import app.velor.core.analytic.event.CommonAnalyticEvent
 import app.velor.core.analytic.sender.AnalyticSender
 import app.velor.core.domain.finance.model.CategoryFlow
 import app.velor.core.domain.finance.model.FinancialAccount
@@ -19,6 +20,7 @@ import app.velor.core.testing.finance.FakeLedgerReadingRepository
 import app.velor.core.ui.util.AsyncTaskUtils
 import app.velor.feature.insights.TEST_NOW
 import app.velor.feature.insights.TEST_TODAY
+import app.velor.feature.insights.analytic.screen.CategoryInsightScreenAnalytic
 import app.velor.feature.insights.analytic.screen.InsightsScreenAnalytic
 import app.velor.feature.insights.testAccount
 import app.velor.feature.insights.testCategory
@@ -26,6 +28,8 @@ import app.velor.feature.insights.testExpense
 import app.velor.feature.insights.testIncome
 import dev.mokkery.MockMode
 import dev.mokkery.mock
+import dev.mokkery.verify.VerifyMode
+import dev.mokkery.verifySuspend
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
@@ -568,5 +572,18 @@ class InsightsViewModelTest : BaseTest() {
         assertEquals(InsightsEmpty.OnlyIncome, viewModel.uiState.value.data?.empty)
         assertNull(viewModel.uiState.value.shownCategoryId)
         assertNull(viewModel.uiState.value.shownCategoryKey)
+    }
+
+    @Test
+    fun `GIVEN the category shown by default WHEN tapped twice THEN its opening is sent once`() = runTest {
+        givenData()
+        val viewModel = viewModel()
+        val opening = CommonAnalyticEvent.OpenScreen(CategoryInsightScreenAnalytic)
+        verifySuspend(VerifyMode.exactly(0)) { analyticSender.sendEvent(opening) }
+
+        viewModel.selectCategory("food")
+        viewModel.selectCategory("food")
+
+        verifySuspend(VerifyMode.exactly(1)) { analyticSender.sendEvent(opening) }
     }
 }

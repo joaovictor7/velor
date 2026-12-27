@@ -31,18 +31,17 @@ private val rowHorizontalPadding = VelorTheme.spacing.xxs
 private val rowVerticalPadding = VelorTheme.spacing.xs
 
 /**
- * Single choice among [currencies]: the symbol, the name and the code of each one, with a radio mark. The rows grow
- * with the font and do not scroll by themselves: put the list in an `AdaptiveSheet`, whose body scrolls.
+ * Single choice among the supported currencies: the symbol, the name and the code of each one, with a radio mark.
+ * The rows grow with the font and do not scroll by themselves: put the list in an `AdaptiveSheet`, whose body scrolls.
  */
 @Composable
 fun CurrencyList(
     modifier: Modifier = Modifier,
-    currencies: List<String> = SUPPORTED_CURRENCY_CODES,
     selected: String?,
     onSelect: (String) -> Unit,
 ) {
     Column(modifier = modifier.fillMaxWidth().selectableGroup()) {
-        currencies.forEach { code ->
+        SUPPORTED_CURRENCY_CODES.forEach { code ->
             CurrencyOption(
                 code = code,
                 selected = selected != null && code.equals(selected, ignoreCase = true),
@@ -91,7 +90,6 @@ private fun NarrowLargeFontPreview() {
         CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale = 1.3f)) {
             CurrencyList(
                 modifier = Modifier.padding(VelorTheme.spacing.md),
-                currencies = listOf("BRL", "USD", "CHF", "ARS"),
                 selected = "BRL",
                 onSelect = {},
             )

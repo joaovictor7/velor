@@ -1,5 +1,6 @@
 package app.velor.feature.accounts.presentation.ui.detail
 
+import androidx.compose.ui.semantics.heading
 import app.velor.feature.accounts.resources.account_installments_count
 import app.velor.feature.accounts.resources.account_installments_month
 import app.velor.feature.accounts.resources.account_installments_statement
@@ -475,7 +476,7 @@ private fun MonthTitle(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.weight(1f).semantics { heading() },
             text = stringResource(Res.string.account_entries),
             variant = TextVariant.Kicker,
         )
@@ -577,7 +578,7 @@ private fun Preview() {
                 forecastDate = LocalDate(2026, 12, 31),
                 account = AccountItem(
                     id = "1", sigla = "NU", name = "Nubank", kind = AccountKind.CHECKING, logoUrl = null,
-                    institutionName = null, balanceCents = 1245030, forecastCents = 1102000,
+                    balanceCents = 1245030, forecastCents = 1102000,
                     includeInTotal = true, statementClosingDay = 25, archived = false,
                 ),
             ),

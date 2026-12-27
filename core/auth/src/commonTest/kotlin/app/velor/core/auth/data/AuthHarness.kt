@@ -80,7 +80,7 @@ internal class FakeSecureStringStore(override val isPersistent: Boolean = true) 
     }
 }
 
-/** The storage shared by the tabs of one browser; [notifyTabs] stands for the storage event. */
+/** The storage shared by the tabs of one browser. */
 internal class FakeTabSharedStore : TabSharedStore {
     val values = mutableMapOf<String, String>()
     private val mutableChanges = MutableSharedFlow<Unit>(extraBufferCapacity = 16)
@@ -88,10 +88,6 @@ internal class FakeTabSharedStore : TabSharedStore {
     override fun get(key: String) = values[key]
     override fun put(key: String, value: String?) {
         if (value == null) values.remove(key) else values[key] = value
-    }
-
-    fun notifyTabs() {
-        mutableChanges.tryEmit(Unit)
     }
 }
 
@@ -129,7 +125,6 @@ private const val BASE_URL = "http://bff.test"
 
 private object FakeBuildConfig : BuildConfigProvider {
     override val buildConfig = BuildConfigModel(
-        applicationId = "app.velor.test",
         versionName = "1",
         versionCode = 1,
         buildType = BuildType.RELEASE,
@@ -209,7 +204,6 @@ internal class AuthHarness(
     }
     private val dispatchers = object : DispatcherProvider {
         override val io: CoroutineDispatcher = Dispatchers.Unconfined
-        override val main: CoroutineDispatcher = Dispatchers.Unconfined
         override val default: CoroutineDispatcher = Dispatchers.Unconfined
     }
     private val callUtils = ApiCallUtils(dispatchers)

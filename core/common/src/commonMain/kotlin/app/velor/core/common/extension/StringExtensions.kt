@@ -1,3 +1,0 @@
-package app.velor.core.common.extension
-
-val String.digits get() = filter { it.isDigit() }

@@ -33,10 +33,9 @@ fun CountBadge(
     modifier: Modifier = Modifier,
     count: Int,
     urgency: DueUrgency,
-    description: String? = null,
 ) {
     val color = urgency.foreground()
-    val spoken = description ?: stringResource(
+    val spoken = stringResource(
         when (urgency) {
             DueUrgency.Overdue -> Res.string.count_overdue
             DueUrgency.Today -> Res.string.count_today

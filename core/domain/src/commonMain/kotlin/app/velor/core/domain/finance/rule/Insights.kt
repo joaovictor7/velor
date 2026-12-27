@@ -148,7 +148,6 @@ fun roundedShares(parts: List<Long>): List<Int> {
 data class CategorySpending(
     val categoryId: String,
     val cents: Long,
-    val previousCents: Long,
     val percent: Int,
     val fraction: Float,
     val variation: Variation,
@@ -204,7 +203,6 @@ fun Ledger.spendingReport(filter: InsightsFilter, categories: List<Category>): S
             CategorySpending(
                 categoryId = id,
                 cents = cents,
-                previousCents = previous[id] ?: 0L,
                 percent = percents[index],
                 fraction = cents.toFloat() / scale,
                 variation = variationOf(comparable[id] ?: 0L, previous[id] ?: 0L),
@@ -236,7 +234,6 @@ data class MonthSpending(val month: YearMonth, val cents: Long)
 data class CategoryDetail(
     val range: DateRange,
     val cents: Long,
-    val rangeTotalCents: Long,
     val percent: Int,
     val months: List<MonthSpending>,
     val averageCents: Long?,
@@ -277,7 +274,6 @@ fun Ledger.categoryDetail(
     return CategoryDetail(
         range = shown,
         cents = if (position < 0) 0L else ranked[position].second,
-        rangeTotalCents = ranked.sumOf { it.second },
         percent = if (position < 0) 0 else shares[position],
         months = months,
         averageCents = average,

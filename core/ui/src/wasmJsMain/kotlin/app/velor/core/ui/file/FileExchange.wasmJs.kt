@@ -59,7 +59,7 @@ internal suspend fun readChosenFile(file: JsAny?, maxBytes: Int): PickResult {
     return try {
         val size = fileSize(file)
         if (size > maxBytes) {
-            PickResult.TooLarge(size.toLong())
+            PickResult.TooLarge
         } else {
             PickResult.Picked(fileName(file), readJsBytes(file).toByteArray())
         }

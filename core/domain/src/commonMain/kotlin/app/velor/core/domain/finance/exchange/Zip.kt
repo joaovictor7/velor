@@ -17,9 +17,9 @@ private val crcTable = IntArray(256) { n ->
     c
 }
 
-internal fun crc32(bytes: ByteArray, start: Int = 0, end: Int = bytes.size): Int {
+internal fun crc32(bytes: ByteArray): Int {
     var c = -1
-    for (i in start until end) c = crcTable[(c xor bytes[i].toInt()) and 0xFF] xor (c ushr 8)
+    for (byte in bytes) c = crcTable[(c xor byte.toInt()) and 0xFF] xor (c ushr 8)
     return c.inv()
 }
 

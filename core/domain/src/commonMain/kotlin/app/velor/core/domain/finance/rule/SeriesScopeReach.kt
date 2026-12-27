@@ -9,13 +9,12 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.plus
 
 /**
- * What choosing [scope] changes: the [changed] transactions, in order, and the paid ones of the range that stay as
- * they are ([keptPaid]). [followsFuture] is true when occurrences not created yet will follow the new values.
+ * What choosing [scope] changes: the [changed] transactions, in order. [followsFuture] is true when occurrences not
+ * created yet will follow the new values.
  */
 data class SeriesScopeReach(
     val scope: SeriesScope,
     val changed: List<FinancialTransaction>,
-    val keptPaid: List<FinancialTransaction>,
     val followsFuture: Boolean,
 )
 
@@ -36,15 +35,13 @@ fun seriesScopeReaches(
 ): List<SeriesScopeReach>? {
     val target = transactions.firstOrNull { it.id == targetId && it.seriesId == series.id } ?: return null
     val ledger = Ledger(accounts, transactions, today)
-    val range = transactions.affectedBy(target, SeriesScope.THIS_AND_NEXT)
     val changedFromHere = ledger.changedBy(transactions, target, SeriesScope.THIS_AND_NEXT)
     val order = compareBy<FinancialTransaction>({ it.installmentNumber ?: 0 }, { it.scheduleMonth() }, { it.date })
     return listOf(
-        SeriesScopeReach(SeriesScope.THIS_ONLY, listOf(target), emptyList(), followsFuture = false),
+        SeriesScopeReach(SeriesScope.THIS_ONLY, listOf(target), followsFuture = false),
         SeriesScopeReach(
             scope = SeriesScope.THIS_AND_NEXT,
             changed = changedFromHere.sortedWith(order),
-            keptPaid = range.filter { it !in changedFromHere }.sortedWith(order),
             followsFuture = series.generatesAfterLast(transactions),
         ),
     )

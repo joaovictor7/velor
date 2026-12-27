@@ -46,8 +46,6 @@ private val toggleInset = VelorTheme.spacing.xxs
 fun PasswordTextField(
     modifier: Modifier = Modifier,
     state: TextFieldState,
-    placeholderText: String? = null,
-    size: TextFieldSize = TextFieldSize.Medium,
     enabled: Boolean = true,
     isError: Boolean = false,
     imeAction: ImeAction = ImeAction.Done,
@@ -60,7 +58,7 @@ fun PasswordTextField(
         val label = stringResource(if (hidden) Res.string.password_field_show else Res.string.password_field_hide)
         Box(
             modifier = Modifier
-                .size(size.height - toggleInset * 2)
+                .size(TextFieldSize.Medium.height - toggleInset * 2)
                 .clip(shape)
                 .clickable(enabled = enabled, role = Role.Button) { hidden = !hidden }
                 .semantics { contentDescription = label },
@@ -76,7 +74,7 @@ fun PasswordTextField(
     }
     BasicSecureTextField(
         state = state,
-        modifier = modifier.textFieldFrame(enabled = enabled, size = size).trackTextEditing(),
+        modifier = modifier.textFieldFrame(enabled = enabled, size = TextFieldSize.Medium).trackTextEditing(),
         enabled = enabled,
         textStyle = VelorTheme.typography.body.copy(color = colors.ink),
         keyboardOptions = KeyboardOptions(
@@ -88,7 +86,7 @@ fun PasswordTextField(
         cursorBrush = SolidColor(colors.accent),
         decorator = velorTextFieldDecorator(
             state = state,
-            placeholderText = placeholderText,
+            placeholderText = null,
             isError = isError,
             action = toggle,
             actionEndPadding = toggleInset,
@@ -106,7 +104,6 @@ private fun Preview() {
             PasswordTextField(
                 modifier = Modifier.fillMaxWidth(),
                 state = password,
-                size = TextFieldSize.Large,
             )
         }
     }

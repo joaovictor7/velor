@@ -26,7 +26,6 @@ import app.velor.core.designsystem.extension.pointerInteraction
 import app.velor.core.designsystem.theme.VelorTheme
 import org.jetbrains.compose.resources.painterResource
 
-private const val DISABLED_ALPHA = 0.4f
 private const val HOVER_OVERLAY_ALPHA = 0.12f
 private val buttonSize = VelorTheme.sizing.controlMd
 
@@ -34,7 +33,6 @@ private val buttonSize = VelorTheme.sizing.controlMd
 fun IconButton(
     modifier: Modifier = Modifier,
     style: IconButtonStyle = IconButtonStyle.Outlined,
-    enabled: Boolean = true,
     onClick: () -> Unit,
     content: @Composable () -> Unit,
 ) {
@@ -47,9 +45,7 @@ fun IconButton(
     } else {
         colors.surface2
     }
-    var boxModifier = modifier
-        .alpha(if (enabled) 1f else DISABLED_ALPHA)
-        .size(buttonSize)
+    var boxModifier = modifier.size(buttonSize)
     boxModifier = if (style == IconButtonStyle.Outlined) {
         boxModifier.background(container, shape).border(VelorTheme.stroke.hairline, colors.line, shape)
     } else {
@@ -58,8 +54,8 @@ fun IconButton(
     Box(
         modifier = boxModifier
             .clip(shape)
-            .pointerInteraction(shape = shape, hoverColor = hover, enabled = enabled)
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
+            .pointerInteraction(shape = shape, hoverColor = hover)
+            .clickable(role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         CompositionLocalProvider(LocalContentColor provides contentColor, content = content)

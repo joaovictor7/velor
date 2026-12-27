@@ -47,7 +47,7 @@ internal class DevServerViewModel(
             val target = BffBaseUrl.normalize(url)
             val changesHost = target != null && target != bffEndpointRepository.getBaseUrl()
             val result = when (bffEndpointRepository.setOverride(url)) {
-                is BffOverrideResult.Saved -> DevServerResult.Saved
+                BffOverrideResult.Saved -> DevServerResult.Saved
                 is BffOverrideResult.InvalidUrl -> DevServerResult.InvalidUrl
                 is BffOverrideResult.NotAllowed -> DevServerResult.NotAllowed
             }

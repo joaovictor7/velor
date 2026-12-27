@@ -151,10 +151,10 @@ private class IosFileExchange : FileExchange {
             val path = url.path ?: return PickResult.Unreadable
             val size = (NSFileManager.defaultManager.attributesOfItemAtPath(path, null)?.get(NSFileSize) as? NSNumber)
                 ?.longLongValue
-            if (size != null && size > maxBytes) return PickResult.TooLarge(size)
+            if (size != null && size > maxBytes) return PickResult.TooLarge
             val data = NSData.dataWithContentsOfURL(url) ?: return PickResult.Unreadable
             val length = data.length.toLong()
-            if (length > maxBytes) return PickResult.TooLarge(length)
+            if (length > maxBytes) return PickResult.TooLarge
             val bytes = ByteArray(length.toInt())
             if (bytes.isNotEmpty()) {
                 bytes.usePinned { memcpy(it.addressOf(0), data.bytes, data.length) }

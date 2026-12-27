@@ -74,12 +74,12 @@ internal fun LedgerSupportLine(
             val described = if (categoryDescription == null) {
                 Modifier
             } else {
-                val words = if (joined) "$categoryDescription, ${account?.name}" else categoryDescription
+                val words = if (joined) "$categoryDescription, ${account.name}" else categoryDescription
                 Modifier.clearAndSetSemantics { contentDescription = words }
             }
             SupportText(
                 modifier = Modifier.weight(1f, fill = false).then(described),
-                text = if (joined) "$category $SEPARATOR ${account?.name}" else category,
+                text = if (joined) "$category $SEPARATOR ${account.name}" else category,
             )
         }
         if (account != null && !joined) {

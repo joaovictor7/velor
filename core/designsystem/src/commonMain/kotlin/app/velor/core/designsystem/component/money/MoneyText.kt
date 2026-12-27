@@ -38,7 +38,7 @@ fun MoneyText(
     val colors = VelorTheme.colors
     val typeColor = when (type) {
         MoneyType.Income -> colors.flowIncome
-        MoneyType.Expense, MoneyType.Neutral -> colors.ink
+        MoneyType.Neutral -> colors.ink
         MoneyType.Muted -> colors.muted
     }
     val hidden = LocalPrivacy.current
@@ -61,10 +61,10 @@ private fun Preview() {
         Column {
             MoneyText(cents = 163425, variant = TextVariant.AmountLarge)
             MoneyText(cents = 163425, currencyCode = "USD", variant = TextVariant.AmountLarge)
-            MoneyText(cents = -123456789, currencyCode = "CHF", type = MoneyType.Expense, showSign = true)
+            MoneyText(cents = -123456789, currencyCode = "CHF", type = MoneyType.Neutral, showSign = true)
             MoneyText(cents = 450000, currencyCode = "EUR", type = MoneyType.Income, showSign = true)
             MoneyText(cents = 450000, type = MoneyType.Income, showSign = true)
-            MoneyText(cents = -4990, type = MoneyType.Expense, showSign = true)
+            MoneyText(cents = -4990, type = MoneyType.Neutral, showSign = true)
             MoneyText(cents = -4990, type = MoneyType.Muted, variant = TextVariant.AmountSmall)
             CompositionLocalProvider(LocalPrivacy provides true) {
                 MoneyText(cents = 163425)

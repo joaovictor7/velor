@@ -8,5 +8,5 @@ internal class BackgroundWorkerAdapter(
     private val worker: BackgroundWorker,
 ) : AndroidWorker {
     override suspend fun doWork(input: String?, env: WorkerEnvironment): WorkerResult =
-        worker.execute(input)
+        worker.execute()
 }

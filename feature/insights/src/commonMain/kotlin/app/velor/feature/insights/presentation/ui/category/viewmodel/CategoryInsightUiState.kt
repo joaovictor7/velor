@@ -14,6 +14,7 @@ internal data class MonthBar(val month: YearMonth, val cents: Long, val fraction
 
 internal data class CategoryInsightUiState(
     val status: CategoryInsightStatus = CategoryInsightStatus.Loading,
+    val categoryId: String = "",
     val today: LocalDate? = null,
     val currencyCode: String = FinanceLimits.DEFAULT_CURRENCY,
     val hasOtherCurrencies: Boolean = false,

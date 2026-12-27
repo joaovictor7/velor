@@ -22,7 +22,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import app.velor.core.designsystem.component.flow.enums.FlowType
 import app.velor.core.designsystem.component.header.ScreenHeader
-import app.velor.core.designsystem.component.header.TopBar
 import app.velor.core.designsystem.component.navigation.NavAction
 import app.velor.core.designsystem.component.navigation.NavActionOption
 import app.velor.core.designsystem.component.navigation.NavBar
@@ -32,8 +31,6 @@ import app.velor.core.designsystem.component.navigation.NavRail
 import app.velor.core.designsystem.component.navigation.SideNav
 import app.velor.core.designsystem.component.text.Text
 import app.velor.core.designsystem.component.toast.ToastHost
-import app.velor.core.designsystem.component.toast.ToastState
-import app.velor.core.designsystem.component.toast.rememberToastState
 import app.velor.core.designsystem.composition.LocalToastState
 import app.velor.core.designsystem.composition.LocalWindowWidthClass
 import app.velor.core.designsystem.resources.Res
@@ -50,21 +47,19 @@ private val toastPadding = VelorTheme.spacing.lg
 /**
  * When [destinations] are given, the navigation adapts to the [WindowWidthClass] provided by [WindowSizeProvider]:
  * bottom bar (Compact), rail (Medium) or side panel (Expanded); the [primaryAction] button only appears when given.
- * Without destinations, [bottomBar] is used. [navFooter] fills the bottom of the rail and the side panel and
- * receives whether the rail is compact. [toastState] defaults to the app-wide one.
+ * [navFooter] fills the bottom of the rail and the side panel and receives whether the rail is compact.
  */
 @Composable
 fun AppScaffold(
     modifier: Modifier = Modifier,
     topBar: (@Composable () -> Unit)? = null,
-    bottomBar: (@Composable () -> Unit)? = null,
     destinations: List<NavBarItem>? = null,
     primaryAction: NavAction? = null,
     navFooter: (@Composable ColumnScope.(compact: Boolean) -> Unit)? = null,
-    toastState: ToastState? = LocalToastState.current,
     content: @Composable () -> Unit,
 ) {
     val widthClass = LocalWindowWidthClass.current
+    val toastState = LocalToastState.current
     val adaptive = destinations != null
     val sideNavigation = adaptive && widthClass != WindowWidthClass.Compact
     val resolvedBottomBar: (@Composable () -> Unit)? = when {
@@ -83,8 +78,7 @@ fun AppScaffold(
                 )
             }
         }
-        adaptive -> null
-        else -> bottomBar
+        else -> null
     }
     val topAndSides = WindowInsetsSides.Horizontal + WindowInsetsSides.Top
     Row(
@@ -138,45 +132,14 @@ private fun (@Composable ColumnScope.(compact: Boolean) -> Unit)?.footerFor(
 
 @Composable
 @PreviewLightDark
-private fun Preview() {
-    VelorTheme {
-        val toast = rememberToastState()
-        AppScaffold(
-            topBar = { ContentContainer(header = { ScreenHeader(title = "Início") }) },
-            bottomBar = {
-                NavBar(
-                    items = listOf(
-                        NavBarItem(Res.drawable.ic_nav_home, "Início", selected = true) { },
-                        NavBarItem(Res.drawable.ic_nav_ledger, "Extrato", selected = false) { },
-                        NavBarItem(Res.drawable.ic_nav_analytics, "Análises", selected = false) { },
-                        NavBarItem(Res.drawable.ic_nav_accounts, "Contas", selected = false) { },
-                    ),
-                    center = {
-                        NavBarCenterButton(
-                            contentDescription = "Lançar",
-                            options = listOf(NavActionOption(flow = FlowType.Expense) { toast.show("Lançar") }),
-                        )
-                    },
-                )
-            },
-            toastState = toast,
-        ) {
-            Text(modifier = Modifier.padding(VelorTheme.spacing.md), text = "Conteúdo")
-        }
-    }
-}
-
-@Composable
-@PreviewLightDark
 @Preview(name = "Desktop", widthDp = 1280, heightDp = 800)
 @Preview(name = "Tablet", widthDp = 1024, heightDp = 768)
 @Preview(name = "Phone", widthDp = 390, heightDp = 844)
 private fun AdaptivePreview() {
     VelorTheme {
         WindowSizeProvider {
-            val toast = rememberToastState()
             AppScaffold(
-                topBar = { TopBar(title = "Início") },
+                topBar = { ContentContainer(header = { ScreenHeader(title = "Início") }) },
                 destinations = listOf(
                     NavBarItem(Res.drawable.ic_nav_home, "Início", selected = true, shortcut = "1") { },
                     NavBarItem(Res.drawable.ic_nav_ledger, "Extrato", selected = false, shortcut = "2") { },
@@ -187,10 +150,9 @@ private fun AdaptivePreview() {
                     label = "Novo lançamento",
                     shortcut = "N",
                     options = listOf(FlowType.Expense, FlowType.Income, FlowType.Transfer).map { flow ->
-                        NavActionOption(flow = flow) { toast.show("Lançar") }
+                        NavActionOption(flow = flow) { }
                     },
                 ),
-                toastState = toast,
             ) {
                 ContentContainer {
                     Text(modifier = Modifier.padding(top = VelorTheme.spacing.md), text = "Conteúdo")

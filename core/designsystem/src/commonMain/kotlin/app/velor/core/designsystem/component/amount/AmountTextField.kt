@@ -36,7 +36,6 @@ fun AmountTextField(
     flow: FlowType? = null,
     currencyCode: String = DEFAULT_CURRENCY_CODE,
     enabled: Boolean = true,
-    imeAction: ImeAction = ImeAction.Next,
     onKeyboardAction: KeyboardActionHandler? = null,
     onAmountChange: (AmountInput) -> Unit,
 ) {
@@ -52,7 +51,7 @@ fun AmountTextField(
         leadingSign = flow?.sign().orEmpty(),
         signed = flow == null,
         enabled = enabled,
-        imeAction = imeAction,
+        imeAction = ImeAction.Next,
         onKeyboardAction = onKeyboardAction,
         onAmountChange = onAmountChange,
     ) { innerTextField, _ ->

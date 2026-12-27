@@ -61,7 +61,7 @@ private const val MONTH_COLUMNS = 3
 /**
  * Content of the sheet that picks a month (3 columns by 4 rows, with the year on top); the screen puts it in an
  * `AdaptiveSheet`, whose body scrolls, and gives the title. The year shown starts at the year of [selected] and is
- * kept across rotation; [minYear] and [maxYear] stop the year arrows. [current] is the actual month: it is marked and,
+ * kept across rotation. [current] is the actual month: it is marked and,
  * when it is not [selected], a button calls [onSelect] with it.
  */
 @Composable
@@ -70,15 +70,11 @@ fun MonthPicker(
     selected: YearMonth,
     current: YearMonth,
     onSelect: (YearMonth) -> Unit,
-    minYear: Int? = null,
-    maxYear: Int? = null,
 ) {
-    var shownYear by rememberSaveable { mutableIntStateOf(selected.year.coerceInYears(minYear, maxYear)) }
+    var shownYear by rememberSaveable { mutableIntStateOf(selected.year) }
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.md)) {
         YearRow(
             year = shownYear,
-            canGoPrevious = minYear == null || shownYear > minYear,
-            canGoNext = maxYear == null || shownYear < maxYear,
             onPrevious = { shownYear-- },
             onNext = { shownYear++ },
         )
@@ -116,19 +112,14 @@ fun MonthPicker(
     }
 }
 
-private fun Int.coerceInYears(min: Int?, max: Int?): Int =
-    coerceAtLeast(min ?: Int.MIN_VALUE).coerceAtMost(max ?: Int.MAX_VALUE)
-
 @Composable
 private fun YearRow(
     year: Int,
-    canGoPrevious: Boolean,
-    canGoNext: Boolean,
     onPrevious: () -> Unit,
     onNext: () -> Unit,
 ) {
     Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        IconButton(enabled = canGoPrevious, onClick = onPrevious) {
+        IconButton(onClick = onPrevious) {
             Icon(
                 painter = painterResource(Res.drawable.ic_chevron_left),
                 contentDescription = stringResource(Res.string.month_picker_previous_year),
@@ -142,7 +133,7 @@ private fun YearRow(
             textAlign = TextAlign.Center,
             maxLines = 1,
         )
-        IconButton(enabled = canGoNext, onClick = onNext) {
+        IconButton(onClick = onNext) {
             Icon(
                 painter = painterResource(Res.drawable.ic_chevron_right),
                 contentDescription = stringResource(Res.string.month_picker_next_year),

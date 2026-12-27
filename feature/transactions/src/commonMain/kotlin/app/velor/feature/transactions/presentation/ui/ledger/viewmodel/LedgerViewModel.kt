@@ -292,7 +292,5 @@ internal class LedgerViewModel(
     private fun LedgerFilter.toStatementFilter() = when (this) {
         LedgerFilter.ALL -> StatementFilter.ALL
         LedgerFilter.TO_RESOLVE -> StatementFilter.TO_RESOLVE
-        LedgerFilter.INCOME -> StatementFilter.INCOME
-        LedgerFilter.EXPENSE -> StatementFilter.EXPENSE
     }
 }

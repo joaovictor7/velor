@@ -28,7 +28,7 @@ internal class SyncBackgroundWorker(
 
     override val key = SYNC_WORKER_KEY
 
-    override suspend fun doWork(input: Map<String, String>): WorkResult = withTimeoutOrNull(budget) { guarded() }
+    override suspend fun doWork(): WorkResult = withTimeoutOrNull(budget) { guarded() }
         ?: WorkResult.Retry
 
     private suspend fun guarded(): WorkResult = try {

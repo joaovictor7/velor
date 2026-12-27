@@ -10,6 +10,7 @@ import app.velor.core.ui.util.UiEventsObserver
 import app.velor.feature.insights.presentation.ui.category.CategoryPane
 import app.velor.feature.insights.presentation.ui.category.viewmodel.CategoryInsightIntent
 import app.velor.feature.insights.presentation.ui.category.viewmodel.CategoryInsightUiEvent
+import app.velor.feature.insights.presentation.ui.category.viewmodel.CategoryInsightUiState
 import app.velor.feature.insights.presentation.ui.category.viewmodel.CategoryInsightViewModel
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
@@ -33,5 +34,10 @@ internal fun CategoryPaneHost(
             is CategoryInsightUiEvent.NavigateTo -> onNavigate(it.navigationModel)
         }
     }
-    CategoryPane(uiState = uiState, onExecuteIntent = viewModel::executeIntent, onSeeCategory = onSeeCategory)
+    CategoryPane(
+        // The state of the category shown before must not reach the screen.
+        uiState = if (uiState.categoryId == navKey.categoryId) uiState else CategoryInsightUiState(),
+        onExecuteIntent = viewModel::executeIntent,
+        onSeeCategory = onSeeCategory,
+    )
 }

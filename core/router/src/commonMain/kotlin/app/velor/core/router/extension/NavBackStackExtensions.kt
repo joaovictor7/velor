@@ -18,10 +18,6 @@ fun NavBackStack<NavKey>.navigateTo(navigationModel: NavigationModel) {
             clear()
             add(navigationModel.navKey)
         }
-        NavigationMode.SAVE_SCREEN_STATE -> {
-            remove(navigationModel.navKey)
-            add(navigationModel.navKey)
-        }
         null -> add(navigationModel.navKey)
     }
 }

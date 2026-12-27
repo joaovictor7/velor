@@ -1,7 +1,6 @@
 package app.velor.core.data.sync
 
 import app.velor.core.data.background.BackgroundTrigger
-import app.velor.core.data.background.BackgroundWorkPolicy
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -21,7 +20,6 @@ class SyncBackgroundScheduleTest {
         assertEquals(SYNC_WORKER_KEY, request.workerKey)
         assertEquals(BackgroundTrigger.Periodic(8.hours, initialDelay = 8.hours), request.trigger)
         assertTrue(request.constraints.requiresNetwork)
-        assertEquals(BackgroundWorkPolicy.KEEP, request.policy)
     }
 
     @Test
