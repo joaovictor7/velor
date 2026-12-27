@@ -20,6 +20,7 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
@@ -229,18 +230,19 @@ private fun UserDatabaseState<*>.toStorageState(): FinanceStorageState = when (t
 }
 
 /**
- * Follows the current user: each time the database changes the previous flow is dropped, so nothing from the previous
- * user is delivered. Emits nothing while there is no ready database.
+ * Follows the current user: each time the database changes the previous flow is dropped, and a value is delivered only
+ * while the database that produced it is still the current one. A value the collector is already processing is not
+ * taken back. Emits nothing while there is no ready database.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 internal fun <D : Any, R> UserDatabaseProvider<D>.observe(block: (D) -> Flow<R>): Flow<R> =
     state.flatMapLatest { current ->
         if (current is UserDatabaseState.Ready) {
-            block(current.database).catch { if (state.value === current) throw it }
+            block(current.database).catch { if (state.value === current) throw it }.map { current to it }
         } else {
             emptyFlow()
         }
-    }
+    }.filter { (source, _) -> state.value === source }.map { (_, value) -> value }
 
 /**
  * Runs [block] on the ready database; the database stays open until it ends. Fails with
