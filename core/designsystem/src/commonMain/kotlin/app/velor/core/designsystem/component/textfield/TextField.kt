@@ -19,7 +19,6 @@ import androidx.compose.foundation.text.input.TextFieldDecorator
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.rememberTextFieldState
-import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -29,15 +28,10 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.Dp
-import app.velor.core.designsystem.component.button.IconButton
-import app.velor.core.designsystem.component.button.enums.IconButtonStyle
 import app.velor.core.designsystem.component.text.Text
 import app.velor.core.designsystem.component.textfield.enums.TextFieldSize
 import app.velor.core.designsystem.extension.trackTextEditing
-import app.velor.core.designsystem.resources.Res
-import app.velor.core.designsystem.resources.ic_arrow_forward
 import app.velor.core.designsystem.theme.VelorTheme
-import org.jetbrains.compose.resources.painterResource
 
 private const val DISABLED_ALPHA = 0.4f
 private val contentPadding = VelorTheme.spacing.md
@@ -55,7 +49,6 @@ fun TextField(
     onKeyboardAction: KeyboardActionHandler? = null,
     inputTransformation: InputTransformation? = null,
     leading: (@Composable () -> Unit)? = null,
-    action: (@Composable () -> Unit)? = null,
 ) {
     val colors = VelorTheme.colors
     BasicTextField(
@@ -76,7 +69,7 @@ fun TextField(
             placeholderText = placeholderText,
             isError = isError,
             leading = leading,
-            action = action,
+            action = null,
         ),
     )
 }
@@ -130,11 +123,6 @@ private fun Preview() {
                 state = email,
                 placeholderText = "nome@email.com",
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
-                action = {
-                    IconButton(style = IconButtonStyle.Filled, onClick = { }) {
-                        Icon(painter = painterResource(Res.drawable.ic_arrow_forward), contentDescription = null)
-                    }
-                },
             )
             TextField(modifier = Modifier.fillMaxWidth(), state = name, isError = true)
         }

@@ -31,6 +31,7 @@ class SyncPushCursorTest {
 
         assertEquals("0", remote.pushes.single().first.pullCursor)
         assertEquals("1", store.readState().cursor)
+        assertEquals("1", remote.pulls.last())
     }
 
     @Test
@@ -199,6 +200,7 @@ class SyncPushCursorTest {
         assertEquals(remote.pushes[0].second, remote.pushes[1].second)
         assertEquals(1, server.applied)
         assertEquals("1", store.readState().cursor)
+        assertEquals("1", remote.pulls.last())
     }
 
     @Test
@@ -211,6 +213,7 @@ class SyncPushCursorTest {
         device.sync()
 
         assertEquals("1", store.readState().cursor)
+        assertEquals("1", remote.pulls.last())
         assertEquals(1L, store.accounts["bad"]?.pending)
         assertEquals(0L, store.accounts["good"]?.pending)
     }

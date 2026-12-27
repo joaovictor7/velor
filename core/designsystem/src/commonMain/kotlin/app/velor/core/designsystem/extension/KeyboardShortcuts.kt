@@ -72,7 +72,7 @@ fun Modifier.keyboardShortcuts(
         val skip = event.type != KeyEventType.KeyDown ||
             event.isAltPressed ||
             command ||
-            (tracker.isEditing && !command && event.key != Key.Escape)
+            (tracker.isEditing && event.key != Key.Escape)
         val action = if (skip) null else current.value[event.key]
         action?.invoke()
         action != null

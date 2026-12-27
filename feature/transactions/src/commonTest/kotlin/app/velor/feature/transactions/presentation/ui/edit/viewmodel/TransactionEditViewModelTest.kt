@@ -2378,7 +2378,7 @@ class TransactionEditViewModelTest : BaseTest() {
 
             val status = vm.saveAndReadFirstStatus(cardFrom(LocalDate(2026, 6, 1)))
 
-            assertNotEquals(TransactionStatus.ON_STATEMENT, status)
+            assertEquals(TransactionStatus.PENDING, status)
         }
 
     @Test
