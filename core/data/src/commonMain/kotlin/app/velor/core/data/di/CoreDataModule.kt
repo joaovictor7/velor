@@ -16,6 +16,7 @@ import app.velor.core.data.repository.PrincipalCurrencyRepositoryImpl
 import app.velor.core.data.repository.SystemBarsThemeRepositoryImpl
 import app.velor.core.domain.finance.provider.FinanceClock
 import app.velor.core.domain.finance.provider.IdGenerator
+import app.velor.core.domain.finance.repository.FinanceStorage
 import app.velor.core.domain.finance.repository.InstitutionRepository
 import app.velor.core.domain.finance.repository.PrincipalCurrencyRepository
 import app.velor.core.domain.finance.sync.PrincipalCurrencySync
@@ -48,7 +49,17 @@ private val coreDataCommonModule = module {
         PrincipalCurrencyRepository::class,
         PrincipalCurrencySync::class,
     )
-    singleOf(::InstitutionRepositoryImpl) bind InstitutionRepository::class
+    single<InstitutionRepository> {
+        InstitutionRepositoryImpl(
+            client = get(),
+            apiCallUtils = get(),
+            apiHandlerUtils = get(),
+            preferences = get(),
+            auth = get(),
+            dispatchers = get(),
+            keepsDataOnDevice = get<FinanceStorage>().keepsDataOnDevice,
+        )
+    }
 }
 
 val coreDataModule = module {

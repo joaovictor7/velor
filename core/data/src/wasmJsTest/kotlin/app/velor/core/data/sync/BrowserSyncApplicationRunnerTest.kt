@@ -12,10 +12,41 @@ import kotlin.test.assertEquals
 
 private fun goOnline(): Unit = js("{ window.dispatchEvent(new Event('online')); }")
 
+private fun changeVisibility(state: String): Unit = js(
+    "{ Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => state }); " +
+        "document.dispatchEvent(new Event('visibilitychange')); delete document.visibilityState; }",
+)
+
 class BrowserSyncApplicationRunnerTest {
 
     @Test
     fun theNetworkComingBackStartsASync() {
+        val resumed = startRunner()
+
+        goOnline()
+
+        assertEquals(1, resumed())
+    }
+
+    @Test
+    fun theTabBecomingVisibleAgainStartsASync() {
+        val resumed = startRunner()
+
+        changeVisibility("visible")
+
+        assertEquals(1, resumed())
+    }
+
+    @Test
+    fun hidingTheTabWithNothingPendingStartsNoSync() {
+        val resumed = startRunner()
+
+        changeVisibility("hidden")
+
+        assertEquals(0, resumed())
+    }
+
+    private fun startRunner(): () -> Int {
         var resumed = 0
         val trigger = object : SyncTrigger {
             override fun onAppResumed() {
@@ -28,9 +59,6 @@ class BrowserSyncApplicationRunnerTest {
             override val default = Dispatchers.Unconfined
         }
         BrowserSyncApplicationRunner(FakeStorage(), FakeSyncLocalStore(), trigger, dispatchers).onCreate()
-
-        goOnline()
-
-        assertEquals(1, resumed)
+        return { resumed }
     }
 }

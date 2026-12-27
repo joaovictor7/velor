@@ -45,6 +45,7 @@ internal class InstitutionRepositoryImpl(
     private val preferences: PreferenceDataSource,
     private val auth: AuthRepository,
     private val dispatchers: DispatcherProvider,
+    private val keepsDataOnDevice: Boolean,
 ) : InstitutionRepository {
 
     private val catalog = MutableStateFlow<InstitutionCatalog?>(null)
@@ -95,7 +96,7 @@ internal class InstitutionRepositoryImpl(
         saveCopy(fresh)
     }
 
-    private suspend fun readStored(): InstitutionsResponse? = try {
+    private suspend fun readStored(): InstitutionsResponse? = if (!keepsDataOnDevice) null else try {
         val raw = preferences.getData { it.cached() }.first()
         raw?.let { json.decodeFromString(InstitutionsResponse.serializer(), it) }
     } catch (error: CancellationException) {
@@ -105,6 +106,8 @@ internal class InstitutionRepositoryImpl(
     }
 
     private suspend fun saveCopy(response: InstitutionsResponse) {
+        // Never store it on the web: from 4 KB on, DataStore writes its file empty there and every setting is lost.
+        if (!keepsDataOnDevice) return
         try {
             preferences.setData(CACHE_KEY, json.encodeToString(InstitutionsResponse.serializer(), response))
         } catch (error: CancellationException) {

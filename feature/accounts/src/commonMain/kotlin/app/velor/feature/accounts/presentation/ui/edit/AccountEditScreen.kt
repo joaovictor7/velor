@@ -14,6 +14,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -26,6 +27,8 @@ import app.velor.core.designsystem.component.bank.BankTileItem
 import app.velor.core.designsystem.component.button.Button
 import app.velor.core.designsystem.component.button.enums.ButtonVariant
 import app.velor.core.designsystem.component.dialog.ConfirmDialog
+import app.velor.core.designsystem.extension.escapeGoesBack
+import app.velor.core.designsystem.extension.rememberExpandedWindowInitialFocus
 import app.velor.core.designsystem.resources.ic_archive
 import app.velor.core.designsystem.resources.ic_search
 import app.velor.core.designsystem.resources.ic_trash
@@ -206,11 +209,13 @@ private fun EditForm(
 ) {
     val form = uiState.form
     val colors = VelorTheme.colors
+    val initialFocus = rememberExpandedWindowInitialFocus(ready = uiState.isNew)
     Column(
-        modifier = Modifier.padding(bottom = VelorTheme.spacing.md),
+        modifier = Modifier.escapeGoesBack().padding(bottom = VelorTheme.spacing.md),
         verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.md),
     ) {
         NameSiglaFields(
+            modifier = Modifier.focusRequester(initialFocus),
             name = form.name,
             sigla = form.sigla,
             nameError = uiState.nameError,

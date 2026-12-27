@@ -1,5 +1,10 @@
 package app.velor.feature.login.presentation.ui.signupname
 
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalFocusManager
 import app.velor.core.designsystem.component.field.Field
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
@@ -20,6 +25,7 @@ import app.velor.core.designsystem.component.button.Button
 import app.velor.core.designsystem.component.button.enums.ButtonSize
 import app.velor.core.designsystem.component.textfield.TextField
 import app.velor.core.designsystem.composition.LocalWindowWidthClass
+import app.velor.core.designsystem.extension.rememberExpandedWindowInitialFocus
 import app.velor.core.designsystem.theme.VelorTheme
 import app.velor.core.designsystem.window.WindowWidthClass
 import app.velor.core.domain.util.isValidDisplayName
@@ -36,6 +42,7 @@ import app.velor.feature.login.resources.Res
 import app.velor.feature.login.resources.login_continue
 import app.velor.feature.login.resources.login_create_account
 import app.velor.feature.login.resources.login_email_label
+import app.velor.feature.login.resources.login_error_invalid_email
 import app.velor.feature.login.resources.login_name_label
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
@@ -60,6 +67,15 @@ internal fun SignUpNameScreen(
         if (canSubmit) onExecuteIntent(SignUpNameIntent.Continue(name.text.toString(), email.text.toString()))
     }
 
+    var rejectedEmail by rememberSaveable { mutableStateOf<String?>(null) }
+    val invalidEmail = stringResource(Res.string.login_error_invalid_email)
+    val emailError by remember(invalidEmail) {
+        derivedStateOf { invalidEmail.takeIf { email.text.toString() == rejectedEmail } }
+    }
+    val focusManager = LocalFocusManager.current
+    val expanded = LocalWindowWidthClass.current == WindowWidthClass.Expanded
+    val nameFocus = rememberExpandedWindowInitialFocus()
+
     UiEventsObserver(uiEvent) { event ->
         when (event) {
             is SignUpNameUiEvent.NavigateTo -> onNavigate(event.navigationModel)
@@ -74,7 +90,7 @@ internal fun SignUpNameScreen(
     ) {
         Field(label = stringResource(Res.string.login_name_label)) { fieldModifier ->
             TextField(
-                modifier = Modifier.fillMaxWidth().then(fieldModifier),
+                modifier = Modifier.fillMaxWidth().focusRequester(nameFocus).then(fieldModifier),
                 state = name,
                 keyboardOptions = KeyboardOptions(
                     capitalization = KeyboardCapitalization.Words,
@@ -82,12 +98,24 @@ internal fun SignUpNameScreen(
                 ),
             )
         }
-        Field(label = stringResource(Res.string.login_email_label)) { fieldModifier ->
+        Field(label = stringResource(Res.string.login_email_label), error = emailError) { fieldModifier ->
             TextField(
                 modifier = Modifier.fillMaxWidth().then(fieldModifier),
                 state = email,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Done),
-                onKeyboardAction = KeyboardActionHandler { submit() },
+                isError = emailError != null,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Go),
+                onKeyboardAction = KeyboardActionHandler {
+                    val typed = email.text.toString()
+                    when {
+                        !typed.isValidEmail() -> rejectedEmail = typed
+                        !expanded -> submit()
+                        canSubmit -> {
+                            focusManager.clearFocus()
+                            submit()
+                        }
+                        else -> nameFocus.requestFocus()
+                    }
+                },
             )
         }
         Button(

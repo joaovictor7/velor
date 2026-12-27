@@ -31,6 +31,7 @@ internal class BrowserSyncApplicationRunner(
     override fun onCreate() {
         val leaveGuard = createLeaveGuard()
         onPageHidden { if (pending) trigger.onAppResumed() }
+        onPageVisible { trigger.onAppResumed() }
         onBackOnline { trigger.onAppResumed() }
         scope.launch {
             storage.state
@@ -47,6 +48,9 @@ internal class BrowserSyncApplicationRunner(
 
 private fun onPageHidden(action: () -> Unit): Unit =
     js("document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') action() })")
+
+private fun onPageVisible(action: () -> Unit): Unit =
+    js("document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') action() })")
 
 private fun onBackOnline(action: () -> Unit): Unit = js("window.addEventListener('online', () => action())")
 

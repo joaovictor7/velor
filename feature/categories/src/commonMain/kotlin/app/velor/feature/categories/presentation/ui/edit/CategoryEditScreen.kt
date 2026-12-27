@@ -4,9 +4,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.input.KeyboardActionHandler
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import app.velor.core.designsystem.component.button.Button
 import app.velor.core.designsystem.component.button.enums.ButtonVariant
@@ -27,8 +29,12 @@ import app.velor.core.designsystem.component.segmented.SegmentedOption
 import app.velor.core.designsystem.component.sigla.enums.SiglaSize
 import app.velor.core.designsystem.component.text.Text
 import app.velor.core.designsystem.component.text.enums.TextVariant
+import app.velor.core.designsystem.composition.LocalWindowWidthClass
+import app.velor.core.designsystem.extension.escapeGoesBack
+import app.velor.core.designsystem.extension.rememberExpandedWindowInitialFocus
 import app.velor.core.designsystem.resources.category_icon_group
 import app.velor.core.designsystem.theme.VelorTheme
+import app.velor.core.designsystem.window.WindowWidthClass
 import app.velor.core.domain.finance.model.CategoryFlow
 import app.velor.core.ui.interfaces.Intent
 import app.velor.core.ui.resources.cancel
@@ -138,8 +144,10 @@ private fun EditForm(
 ) {
     val form = uiState.form
     val colors = VelorTheme.colors
+    val initialFocus = rememberExpandedWindowInitialFocus(ready = uiState.isNew)
+    val expanded = LocalWindowWidthClass.current == WindowWidthClass.Expanded
     Column(
-        modifier = Modifier.padding(bottom = VelorTheme.spacing.md),
+        modifier = Modifier.escapeGoesBack().padding(bottom = VelorTheme.spacing.md),
         verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.md),
     ) {
         Column(
@@ -169,10 +177,16 @@ private fun EditForm(
             )
         }
         NameField(
+            modifier = Modifier.focusRequester(initialFocus),
             name = form.name,
             nameError = uiState.nameError,
             placeholder = stringResource(Res.string.category_edit_name_placeholder),
             onNameChange = { onExecuteIntent(CategoryEditIntent.SetName(it)) },
+            onKeyboardAction = if (expanded) {
+                KeyboardActionHandler { if (!uiState.busy) onExecuteIntent(CategoryEditIntent.Save) }
+            } else {
+                null
+            },
         )
         Field(label = stringResource(DesignSystemRes.string.category_icon_group)) { fieldModifier ->
             CategoryIconGrid(

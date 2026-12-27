@@ -29,6 +29,7 @@ import app.velor.core.designsystem.component.toast.enums.ToastKind
 import app.velor.core.designsystem.composition.BackInterceptor
 import app.velor.core.designsystem.composition.LocalReduceMotion
 import app.velor.core.designsystem.composition.LocalToastState
+import app.velor.core.designsystem.extension.holdShortcutsFocus
 import app.velor.core.designsystem.extension.keyboardShortcuts
 import app.velor.core.designsystem.resources.ic_config_filled
 import app.velor.core.designsystem.theme.VelorTheme
@@ -211,7 +212,9 @@ private fun RootShell(
         onBack = { currentDestinations.value.first().onClick() },
     )
     AppScaffold(
-        modifier = Modifier.keyboardShortcuts(tabShortcuts + launchShortcut),
+        modifier = Modifier
+            .keyboardShortcuts(tabShortcuts + launchShortcut)
+            .holdShortcutsFocus(enabled = mainBackStack.currentNavKey == RootNavKey),
         destinations = destinations,
         primaryAction = if (launchKinds.isEmpty()) {
             null

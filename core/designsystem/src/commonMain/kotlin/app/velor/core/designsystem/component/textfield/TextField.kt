@@ -64,7 +64,10 @@ fun TextField(
     val colors = VelorTheme.colors
     BasicTextField(
         state = state,
-        modifier = modifier.textFieldFrame(enabled = enabled, size = size).bringIntoViewWithKeyboard(),
+        modifier = modifier
+            .textFieldFrame(enabled = enabled, size = size)
+            .bringIntoViewWithKeyboard()
+            .trackTextEditing(),
         enabled = enabled,
         readOnly = readOnly,
         inputTransformation = inputTransformation,
@@ -100,7 +103,6 @@ internal fun velorTextFieldDecorator(
     val borderColor = if (isError) colors.expense else colors.line
     Row(
         modifier = Modifier
-            .trackTextEditing()
             .fillMaxSize()
             .background(colors.surface, shape)
             .border(VelorTheme.stroke.hairline, borderColor, shape)
