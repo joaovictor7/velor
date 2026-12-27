@@ -18,7 +18,6 @@ import app.velor.core.domain.finance.rule.scopedInsightsFilter
 import app.velor.core.domain.finance.rule.spendingReport
 import app.velor.core.domain.finance.usecase.ObserveLedgerUseCase
 import app.velor.core.router.model.NavigationModel
-import app.velor.core.router.navkey.insights.CategoryInsightNavKey
 import app.velor.core.ui.base.BaseViewModel
 import app.velor.core.ui.interfaces.UiEvent
 import app.velor.core.ui.interfaces.UiState
@@ -38,9 +37,6 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.yearMonth
-
-private val OPEN_PERIODS =
-    setOf(InsightsPeriod.THIS_MONTH, InsightsPeriod.LAST_THREE_MONTHS, InsightsPeriod.THIS_YEAR)
 
 private const val FULL_PERCENT = 100L
 
@@ -116,18 +112,10 @@ internal class InsightsViewModel(
     override fun clearFilters() = updateFilter { _, _ -> InsightsFilter() }
 
     override fun openCategory(id: String) {
-        val state = _uiState.value
-        val range = state.data?.range
-        val key = CategoryInsightNavKey(
-            categoryId = id,
-            start = range?.start?.toString(),
-            end = range?.end?.toString(),
-            accountIds = state.filter.accountIds.sorted(),
-            includePending = state.filter.includePending,
-            openPeriod = state.filter.period.takeIf { it in OPEN_PERIODS }?.name,
-        )
-        _uiEvent.emitEvent(InsightsUiEvent.NavigateTo(NavigationModel(key)))
+        _uiEvent.emitEvent(InsightsUiEvent.NavigateTo(NavigationModel(_uiState.value.categoryKey(id))))
     }
+
+    override fun selectCategory(id: String) = _uiState.update { it.copy(selectedCategoryId = id) }
 
     private fun defaultRange(today: LocalDate) = DateRange(today.yearMonth.firstDay, today)
 

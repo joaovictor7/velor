@@ -31,6 +31,7 @@ internal class InsightsTabNavGraph : RootFeatureNavGraph {
                 uiEvent = viewModel.uiEvent,
                 onExecuteIntent = viewModel::executeIntent,
                 onNavigate = mainBackStack::navigateTo,
+                categoryPane = { CategoryPaneHost(it, mainBackStack::navigateTo) },
             )
         }
     }

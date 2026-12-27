@@ -154,7 +154,10 @@ fun SideSheet(
     }
 }
 
-/** The body shared with [SidePanel]. [docked] leaves out the Esc hint and the toast, which only a window needs. */
+/**
+ * The body shared with [SidePanel]. [docked] leaves out the Esc hint and the toast, which only a window needs, and
+ * paints it `surface` instead of `bg`.
+ */
 @Composable
 internal fun SideSheetContent(
     modifier: Modifier = Modifier,

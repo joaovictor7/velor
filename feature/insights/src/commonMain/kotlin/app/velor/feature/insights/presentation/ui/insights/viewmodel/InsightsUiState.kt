@@ -4,9 +4,14 @@ import app.velor.core.domain.finance.model.CategoryIcon
 import app.velor.core.domain.finance.model.FinanceLimits
 import app.velor.core.domain.finance.rule.DateRange
 import app.velor.core.domain.finance.rule.InsightsFilter
+import app.velor.core.domain.finance.rule.InsightsPeriod
 import app.velor.core.domain.finance.rule.Variation
+import app.velor.core.router.navkey.insights.CategoryInsightNavKey
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.YearMonth
+
+private val openPeriods =
+    setOf(InsightsPeriod.THIS_MONTH, InsightsPeriod.LAST_THREE_MONTHS, InsightsPeriod.THIS_YEAR)
 
 internal enum class InsightsStatus { Loading, Ready, Error }
 
@@ -76,13 +81,35 @@ internal data class InsightsUiState(
     val filterOpen: Boolean = false,
     val data: InsightsData? = null,
     val shownEntry: InsightsEntry? = null,
+    val selectedCategoryId: String? = null,
 ) {
+    val shownCategoryId: String?
+        get() {
+            val data = data?.takeIf { it.empty == InsightsEmpty.None } ?: return null
+            val listed = data.ranking.map { it.id } + listOfNotNull(data.rise?.id, data.drop?.id)
+            return selectedCategoryId?.takeIf { it in listed } ?: data.ranking.firstOrNull()?.id
+        }
+
+    val shownCategoryKey get() = shownCategoryId?.let(::categoryKey)
+
     val entry get() = data?.let { InsightsEntry(tab, it.filter) }
 
     val animateEntry get() = entry != shownEntry
 
     val activeFilterCount
         get() = filter.accountIds.size + (if (filter.includePending) 1 else 0)
+
+    fun categoryKey(id: String): CategoryInsightNavKey {
+        val applied = data?.filter ?: filter
+        return CategoryInsightNavKey(
+            categoryId = id,
+            start = data?.range?.start?.toString(),
+            end = data?.range?.end?.toString(),
+            accountIds = applied.accountIds.sorted(),
+            includePending = applied.includePending,
+            openPeriod = applied.period.takeIf { it in openPeriods }?.name,
+        )
+    }
 
     fun setLoading() = copy(status = InsightsStatus.Loading)
 

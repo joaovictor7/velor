@@ -52,4 +52,8 @@ internal sealed interface InsightsIntent : Intent<InsightsIntentReceiver> {
     data class OpenCategory(private val id: String) : InsightsIntent {
         override fun execute(intentReceiver: InsightsIntentReceiver) = intentReceiver.openCategory(id)
     }
+
+    data class SelectCategory(private val id: String) : InsightsIntent {
+        override fun execute(intentReceiver: InsightsIntentReceiver) = intentReceiver.selectCategory(id)
+    }
 }

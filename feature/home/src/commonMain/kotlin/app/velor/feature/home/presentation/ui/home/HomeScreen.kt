@@ -29,8 +29,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.velor.core.designsystem.component.account.AccountRow
 import app.velor.core.designsystem.component.badge.AttentionDotBox
@@ -143,6 +145,7 @@ import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 private const val SKELETON_ROWS = 3
+private const val MAIN_COLUMN_WEIGHT = 1.6f
 private val skeletonTopTitleLine = 14.dp
 private val skeletonTopValueLine = 20.dp
 private val skeletonTopTitleWidth = 124.dp
@@ -168,9 +171,10 @@ internal fun HomeScreen(
     LaunchedEffect(reselections, scrollState) {
         reselections.events.collect { if (it == RootTabSlot.HOME) scrollState.animateScrollTo(0) }
     }
+    val wide = LocalWindowWidthClass.current == WindowWidthClass.Expanded
     ContentContainer(
         modifier = Modifier.fillMaxSize().verticalScroll(scrollState),
-        maxWidth = VelorTheme.sizing.maxWidthContent,
+        maxWidth = if (wide) Dp.Unspecified else VelorTheme.sizing.maxWidthContent,
         header = { HomeHeader(uiState = uiState, onExecuteIntent = onExecuteIntent) },
     ) {
         Column(
@@ -274,8 +278,53 @@ private fun HomeContent(
     onOpenBreakdown: () -> Unit,
 ) {
     val today = uiState.today ?: return
-    val onPay: (String) -> Unit = { onExecuteIntent(HomeIntent.PayEntry(it)) }
-    val onMarkPending: (String) -> Unit = { onExecuteIntent(HomeIntent.MarkEntryPending(it)) }
+    val hero = @Composable { HomeHero(uiState, today, onExecuteIntent, onOpenBreakdown) }
+    val toResolve = @Composable { ToResolveSection(uiState, onExecuteIntent) }
+    val topCategory = @Composable { TopCategorySection(uiState, onExecuteIntent) }
+    val accounts = @Composable { AccountsSection(uiState, onExecuteIntent) }
+    val recent = @Composable { RecentSection(uiState, onExecuteIntent) }
+    if (LocalWindowWidthClass.current == WindowWidthClass.Expanded) {
+        HomeColumns(
+            main = {
+                hero()
+                recent()
+            },
+            side = {
+                toResolve()
+                topCategory()
+                accounts()
+            },
+        )
+    } else {
+        hero()
+        toResolve()
+        topCategory()
+        accounts()
+        recent()
+    }
+}
+
+@Composable
+private fun HomeColumns(main: @Composable () -> Unit, side: @Composable () -> Unit) {
+    Row(horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.lg)) {
+        Column(
+            modifier = Modifier.weight(MAIN_COLUMN_WEIGHT).semantics { isTraversalGroup = true },
+            verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.lg),
+        ) { main() }
+        Column(
+            modifier = Modifier.weight(1f).semantics { isTraversalGroup = true },
+            verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.lg),
+        ) { side() }
+    }
+}
+
+@Composable
+private fun HomeHero(
+    uiState: HomeUiState,
+    today: LocalDate,
+    onExecuteIntent: (Intent<HomeIntentReceiver>) -> Unit,
+    onOpenBreakdown: () -> Unit,
+) {
     val openAccounts = { onExecuteIntent(HomeIntent.OpenAccounts) }
     if (uiState.noPrincipalAccounts) {
         NoPrincipalHero(uiState = uiState, onOtherCurrenciesClick = openAccounts)
@@ -312,6 +361,11 @@ private fun HomeContent(
             },
         )
     }
+}
+
+@Composable
+private fun ToResolveSection(uiState: HomeUiState, onExecuteIntent: (Intent<HomeIntentReceiver>) -> Unit) {
+    val onPay: (String) -> Unit = { onExecuteIntent(HomeIntent.PayEntry(it)) }
     Column {
         SectionHeader(
             title = stringResource(Res.string.home_resolve_title),
@@ -365,6 +419,10 @@ private fun HomeContent(
             )
         }
     }
+}
+
+@Composable
+private fun TopCategorySection(uiState: HomeUiState, onExecuteIntent: (Intent<HomeIntentReceiver>) -> Unit) {
     uiState.topCategory?.let { top ->
         TopCategoryRow(
             top = top,
@@ -372,6 +430,10 @@ private fun HomeContent(
             onClick = { onExecuteIntent(HomeIntent.OpenInsights) },
         )
     }
+}
+
+@Composable
+private fun AccountsSection(uiState: HomeUiState, onExecuteIntent: (Intent<HomeIntentReceiver>) -> Unit) {
     Column {
         SectionHeader(title = stringResource(Res.string.home_accounts_title))
         val forecastLabel = stringResource(Res.string.home_accounts_forecast_short)
@@ -391,6 +453,12 @@ private fun HomeContent(
             )
         }
     }
+}
+
+@Composable
+private fun RecentSection(uiState: HomeUiState, onExecuteIntent: (Intent<HomeIntentReceiver>) -> Unit) {
+    val onPay: (String) -> Unit = { onExecuteIntent(HomeIntent.PayEntry(it)) }
+    val onMarkPending: (String) -> Unit = { onExecuteIntent(HomeIntent.MarkEntryPending(it)) }
     Column {
         SectionHeader(
             title = stringResource(Res.string.home_recent_title),
@@ -580,17 +648,35 @@ private fun HomeSkeleton() {
     Skeleton(
         loading = true,
         placeholder = {
-            Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.lg)) {
-                BalanceHeroSkeleton()
-                Column {
-                    SectionHeaderSkeleton(withAction = true)
-                    repeat(SKELETON_ROWS) { LedgerRowSkeleton(index = it) }
+            if (LocalWindowWidthClass.current == WindowWidthClass.Expanded) {
+                HomeColumns(
+                    main = {
+                        BalanceHeroSkeleton()
+                        ListSkeleton()
+                    },
+                    side = {
+                        ListSkeleton()
+                        TopCategorySkeleton()
+                    },
+                )
+            } else {
+                Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.lg)) {
+                    BalanceHeroSkeleton()
+                    ListSkeleton()
+                    TopCategorySkeleton()
                 }
-                TopCategorySkeleton()
             }
         },
         content = {},
     )
+}
+
+@Composable
+private fun ListSkeleton() {
+    Column {
+        SectionHeaderSkeleton(withAction = true)
+        repeat(SKELETON_ROWS) { LedgerRowSkeleton(index = it) }
+    }
 }
 
 @Composable
