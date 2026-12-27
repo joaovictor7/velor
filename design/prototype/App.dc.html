@@ -1120,8 +1120,8 @@ class Component extends DCLogic {
     if (x.fat) return { k: 'fatura', i: i.fatura, t: 'na fatura', col: c.acc, bg: c.sf2 };
     if (x.prox) return { k: 'prox', i: x.ok ? i.ok : i.faturaProx, t: 'fatura de jan', col: x.ok ? c.inc : c.mut, bg: x.ok ? c.okS : c.sf2 };
     if (x.ok) return { k: 'ok', i: i.ok, t: up ? 'recebido' : 'pago', col: c.inc, bg: c.okS };
-    if (x.n < 18 && !x.ant) return { k: 'venc', i: i.alerta, t: up ? 'atrasado' : 'vencida', col: c.exp, bg: c.expS };
-    if (x.n === 18) return { k: 'hoje', i: i.hora, t: 'vence hoje', col: c.warn, bg: c.warnS };
+    if (x.n < 18 && !x.ant) return { k: 'venc', i: i.alerta, t: up ? 'atrasado' : 'vencido', col: c.exp, bg: c.expS };
+    if (x.n === 18) return { k: 'hoje', i: i.hora, t: up ? 'previsto hoje' : 'vence hoje', col: c.warn, bg: c.warnS };
     return { k: 'depois', i: i.hora, t: up ? 'a receber' : 'a pagar', col: c.mut, bg: c.sf2 };
   }
   rep(x) {

@@ -32,7 +32,7 @@ de layout são feitas aqui e depois levadas ao canvas.
 - Livro-razão: números em Spline Sans Mono, textos em Schibsted Grotesk, linhas finas no lugar
   de cartões com sombra. Categorias usam ícone; contas usam o logo do
   banco, do catálogo de instituições, e a sigla sobre fundo neutro quando não há logo.
-- **Situação com símbolo:** relógio (a pagar, a receber), cartão (na fatura), alerta (vencida) e check
+- **Situação com símbolo:** relógio (a pagar, a receber), cartão (na fatura), alerta (vencido) e check
   (pago). Âmbar é para hoje; vermelho só para o que venceu e para excluir. Um círculo vazio na linha
   marca como pago e, nos lançamentos futuros, é mais fino; o check cheio desmarca. A parcela na fatura já conta como
   paga e tem o mesmo check: desmarcada, sai da fatura e fica pendente. Pagar um lançamento futuro o leva para hoje, e
@@ -56,10 +56,10 @@ de layout são feitas aqui e depois levadas ao canvas.
 - **Janela larga:** no computador (a partir de 1200 de largura), Início e Análises usam duas colunas; no tablet, uma. O
   conteúdo para de crescer em 1120 e fica no centro. No Início, "A resolver", o maior gasto e Contas ficam à direita.
   Nas Análises, as colunas rolam separadas, com título e filtros fixos; escolher uma categoria mostra os lançamentos
-  dela à direita, e "Ver categoria", no fim, abre a tela completa. No Extrato, o detalhe do lançamento abre ao lado da
+  dela à direita, e "Ver categoria", ao lado do título, abre a tela completa. No Extrato, o detalhe do lançamento abre ao lado da
   lista, sem escurecer, e clicar em outra linha troca o conteúdo. Marcar ou desmarcar como pago mantém o
   detalhe aberto e atualizado; ele fecha ao excluir ou quando o lançamento sai da lista. Onde não cabe ao lado, abre
-  como folha.
+  como folha. Se a tabela ficar estreita com o detalhe aberto, ela vira a lista do celular (o protótipo não faz a troca).
 - **Web com o visual do celular:** os blocos são os mesmos do celular, sem cartões em volta e sem busca fixa no topo. Só
   Contas e a tabela do Extrato têm fundo próprio. O menu lateral tem Lançar, as quatro telas e Ajustes; ocultar valores
   fica no olho do Início. Lançar, Ajustes, Perfil e os formulários abrem em página própria, sem o menu, numa coluna de
