@@ -258,7 +258,6 @@ body{margin:0}
 
   <sc-if value="{{isPerfil}}" hint-placeholder-val="{{ false }}">
 <div style="display:flex;flex-direction:column;gap:24px">
-  
   <div style="display:flex;flex-direction:column;align-items:center;gap:16px;text-align:center"><span class="m" aria-hidden="true" style="width:72px;height:72px;flex:none;border-radius:36px;background:{{c.hero}};color:#FFFFFF;display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:600">{{pfIni}}</span><div style="display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0"><h2 style="margin:0;font-size:24px;font-weight:700;letter-spacing:-.02em">{{pfName}}</h2><span class="m" style="font-size:14px;color:var(--mut);overflow-wrap:anywhere">{{pfMail}}</span><sc-if value="{{pfVer}}" hint-placeholder-val="{{ false }}"><span style="display:flex;align-items:center;gap:4px;font-size:12px;font-weight:600;color:{{c.inc}}"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg> Verificado</span></sc-if>
 <sc-if value="{{pfUnver}}" hint-placeholder-val="{{ false }}"><span style="font-size:12px;font-weight:600;color:{{c.exp}}">Não verificado</span></sc-if>
 </div></div>
@@ -458,6 +457,7 @@ class Component extends DCLogic {
   componentWillUnmount() { clearTimeout(this.tt); clearTimeout(this.lt); clearTimeout(this.wt); clearTimeout(this.pw); }
   componentDidUpdate(pp, ps) {
     const s = this.state;
+    if (this.detSaiu) this.setState({ det: null });
     if ((ps.screen === 'inicio' && s.screen !== 'inicio') || ps.hide !== s.hide) this.heroVisto = true;
     if (ps.screen !== s.screen && this.sc) { if (s.screen === 'extrato') { if (s.dia) this.goDia(s.dia); else if (!this.didHoje) this.goHoje(); } else this.sc.scrollTop = 0; }
     if (s.loading && !ps.loading && !s.loadHold) { clearTimeout(this.lt); this.lt = setTimeout(() => this.setState({ loading: false }), 1400); }
@@ -793,13 +793,18 @@ class Component extends DCLogic {
     const updTx = (id, o) => set({ tx: this.state.tx.map((x) => (x.id === id ? Object.assign({}, x, o) : x)) });
     const futuro = (x) => x.n > 18 && !x.ant, ehParc = (x) => /^parcela /.test(x.extra || '');
     const pgx = s.pg ? tx.find((x) => x.id === s.pg) : null;
-    const pagar = (x, hoje) => { updTx(x.id, Object.assign({ ok: true, was: true }, hoje ? { n: 18 } : {})); set({ pg: null, det: null, toast: { n: x.n, msg: x.t + (x.v > 0 ? ' marcado como recebido' : ' marcado como pago') + (hoje ? ' hoje' : ''), kind: 'pay', id: x.id } }); };
-    const pay = (x) => (e) => { if (e && e.stopPropagation) e.stopPropagation(); if (this.stat(x, c).k === 'venc' && !ehParc(x)) set({ pg: x.id, det: null }); else pagar(x, futuro(x) && !ehParc(x)); };
+    const pagar = (x, hoje) => { updTx(x.id, Object.assign({ ok: true, was: true }, hoje ? { n: 18 } : {})); set({ pg: null, toast: { n: x.n, msg: x.t + (x.v > 0 ? ' marcado como recebido' : ' marcado como pago') + (hoje ? ' hoje' : ''), kind: 'pay', id: x.id } }); };
+    const pay = (x) => (e) => { if (e && e.stopPropagation) e.stopPropagation(); if (this.stat(x, c).k === 'venc' && !ehParc(x)) set({ pg: x.id }); else pagar(x, futuro(x) && !ehParc(x)); };
     const podeDesf = (x) => (x.ok || !!x.fat) && x.t !== 'Ajuste de saldo';
     const podePagar = (x) => isPend(x) || (!!x.prox && !x.ok), okCor = { okBg: c.tin, okFg: c.onType };
     const desf = (x) => (e) => { if (e && e.stopPropagation) e.stopPropagation(); updTx(x.id, { ok: false, fat: false }); set({ toast: { msg: x.t + ' marcado como pendente', kind: 'unpay', id: x.id, ok: !!x.ok, fat: !!x.fat } }); };
     const status = (x) => { const q = this.stat(x, c); return [q.t, q.bg, q.col]; };
-    const detOpen = !!s.det && s.screen === 'extrato', lvl = !medium && !detOpen ? 0 : medium && detOpen ? 2 : 1;
+    const keep = { tudo: () => true, pend: isPend, ent: (x) => x.v > 0, sai: (x) => x.v < 0 }[s.filter];
+    const ql = s.q.trim().toLowerCase();
+    const match = (x) => (!ql || x.t.toLowerCase().includes(ql) || f(x.v).includes(ql) || catOf(x.cat).n.toLowerCase().includes(ql));
+    const naLista = tx.some((x) => x.id === s.det && keep(x) && match(x)) && (s.mes ?? 11) === 11 && (s.mesA ?? 2026) === 2026;
+    this.detSaiu = !!s.det && !naLista;
+    const detOpen = naLista && s.screen === 'extrato', lvl = !medium && !detOpen ? 0 : medium && detOpen ? 2 : 1;
     const cols = ['36px minmax(0,1fr) 150px 120px 150px 140px 40px', medium ? '36px minmax(0,1fr) 0px 96px 128px 120px 40px' : '36px minmax(0,1fr) 0px 0px 128px 130px 40px', '36px minmax(0,1fr) 0px 0px 0px 136px 40px'][lvl];
     const catVis = lvl ? 'hidden' : 'visible', accVis = lvl === 2 || (lvl === 1 && !medium) ? 'hidden' : 'visible', stVis = lvl === 2 ? 'hidden' : 'visible';
     const row = (x) => { const k = catOf(x.cat), st = status(x), a = accOf(x.acc), q = this.stat(x, c), meta = lvl || x.ant ? [x.ant ? x.n + ' nov' : '', lvl === 1 || (lvl && q.k === 'ok') ? k.n : '', lvl === 1 && accVis === 'hidden' ? a.sn : '', lvl && stVis === 'hidden' ? q.t : ''].filter(Boolean).join(' · ') : /^para /.test(x.extra || '') ? x.extra : ''; return Object.assign({ temSt: q.k !== 'ok', hasMeta: !!meta, cat: a.lg ? k.n : k.n + ' · ' + a.sn, acc: a.sn, lg: a.lg, lb: a.lb, dd: pad(x.n), due: this.dueTxt(x), sIc: q.i, sBg: q.bg, sFg: q.col, payBd: q.k === 'venc' || q.k === 'hoje' ? q.col : c.mut, ic: this.icoOf(k), t: x.t, meta, catN: k.n, accN: accOf(x.acc).sn,
@@ -822,15 +827,12 @@ class Component extends DCLogic {
     const recent = tx.filter((x) => x.n <= 18 && (x.ok || x.fat || x.id[0] === 'n')).sort((a, b) => b.n - a.n || (b.id[0] === 'n') - (a.id[0] === 'n')).slice(0, 5).map(row);
 
     // extrato
-    const keep = { tudo: () => true, pend: isPend, ent: (x) => x.v > 0, sai: (x) => x.v < 0 }[s.filter];
-    const ql = s.q.trim().toLowerCase();
-    const match = (x) => (!ql || x.t.toLowerCase().includes(ql) || f(x.v).includes(ql) || catOf(x.cat).n.toLowerCase().includes(ql));
     const MES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
     const mi = s.mes ?? 11, my = s.mesA ?? 2026, emDez = mi === 11 && my === 2026, pY = s.mpY ?? my;
     const irMes = (k) => set({ mes: ((k % 12) + 12) % 12, mesA: Math.floor(k / 12), mpOn: false, mpY: null, dia: null });
     const mp = { open: !!s.mpOn, t: MES[mi].slice(0, 3) + (my === 2026 ? '' : ' ' + my), tw: MES[mi].slice(0, 3).toUpperCase() + ' ' + my, aria: MES[mi] + ' de ' + my + '. Escolher mês',
       show: () => set({ mpOn: true, mpY: my }), close: () => set({ mpOn: false, mpY: null }), prev: () => irMes(my * 12 + mi - 1), next: () => irMes(my * 12 + mi + 1),
-      y: pY, prevY: () => set({ mpY: pY - 1 }), nextY: () => set({ mpY: pY + 1 }), away: !emDez, now: () => irMes(2026 * 12 + 11), vazio: !emDez, vazioT: 'Nenhum lançamento em ' + MES[mi].toLowerCase() + (my === 2026 ? '' : ' de ' + my) + '.', mes: MES[mi] + (my === 2026 ? '' : ' ' + my), right: s.det && s.screen === 'extrato' ? (medium ? '424px' : '436px') : medium && s.screen === 'analises' ? '230px' : medium ? '24px' : '36px',
+      y: pY, prevY: () => set({ mpY: pY - 1 }), nextY: () => set({ mpY: pY + 1 }), away: !emDez, now: () => irMes(2026 * 12 + 11), vazio: !emDez, vazioT: 'Nenhum lançamento em ' + MES[mi].toLowerCase() + (my === 2026 ? '' : ' de ' + my) + '.', mes: MES[mi] + (my === 2026 ? '' : ' ' + my), right: detOpen ? (medium ? '424px' : '436px') : medium && s.screen === 'analises' ? '230px' : medium ? '24px' : '36px',
       ms: MES.map((m, k) => { const on = k === mi && pY === my, hj = k === 11 && pY === 2026; return { t: m.slice(0, 3), aria: m + ' de ' + pY + (hj ? ', mês atual' : ''), on: on ? 'true' : 'false', bg: on ? c.pri : 'transparent', fg: on ? c.onPri : hj ? c.acc : c.ink, bd: on ? c.pri : hj ? c.acc : c.line, pick: () => irMes(pY * 12 + k) }; }) };
     const days = !emDez ? [] : [...new Set(tx.filter((x) => !x.ant).map((x) => x.n).concat(18))].sort((a, b) => (s.filter === 'pend' ? a - b : b - a)).concat(tx.some((x) => x.ant) ? ['ant'] : []);
     const groups = days.map((n) => { const xs = tx.filter((x) => (n === 'ant' ? x.ant : x.n === n && !x.ant) && keep(x) && match(x)), today = n === 18; const inSum = xs.filter((x) => !x.fora && !x.prox), sumOf = (k) => inSum.filter((x) => curOf(x) === k).reduce((t, x) => t + x.v, 0);
@@ -922,7 +924,7 @@ class Component extends DCLogic {
     const undo = () => { if (!t) return; if (t.kind === 'add') set({ tx: tx.filter((x) => x.id !== t.id), toast: null }); else if (t.kind === 'del') set({ tx: [t.x].concat(tx), toast: null }); else if (t.kind === 'unpay') { updTx(t.id, { ok: t.ok, fat: t.fat }); set({ toast: null }); } else if (t.kind === 'pay') { updTx(t.id, { ok: false, n: t.n }); set({ toast: null }); } };
     // Telas internas iguais às do celular, na coluna central, não são desenhadas de novo aqui.
     const levaria = (t) => set({ toast: { msg: 'Abriria ' + t, kind: 'info' } }), abreConta = () => levaria('a conta');
-    const inner = ['ajustes', 'perfil'].includes(s.screen), coluna = inner || (medium && ['inicio', 'analises'].includes(s.screen)), lado = !!s.det && s.screen === 'extrato', margem = (medium ? 24 : 36), padX = 'max(' + margem + 'px, calc((100% - ' + (coluna ? 480 : 1120) + 'px) / 2))';
+    const inner = ['ajustes', 'perfil'].includes(s.screen), coluna = inner || (medium && ['inicio', 'analises'].includes(s.screen)), lado = detOpen, margem = (medium ? 24 : 36), padX = 'max(' + margem + 'px, calc((100% - ' + (coluna ? 480 : 1120) + 'px) / 2))';
     const pkT = { acc: s.tipo === 'transf' ? 'De' : 'Conta', to: 'Para', cat: 'Categoria', data: 'Data', opc: 'Mais opções', moeda: 'Moeda principal' }[s.pk], abre = (k) => () => set({ pk: k });
     const sideW = medium ? '84px' : '256px';
     const W = '100%', H = medium ? '768px' : '900px';
@@ -970,7 +972,7 @@ class Component extends DCLogic {
       duo, curTo: this.coin(toCur).sy, inT: 'Entrou em ' + accOf(s.to).sn, valS2: s.valS2, setVal2: (e) => set({ valS2: cents(e.target.value) }), inBd: v2 ? valCol : c.line,
       isAjustes: s.screen === 'ajustes', aparencia: this.themes(s, set, c),
 
-      hasDet: !!detV && s.screen === 'extrato', det: detV || { info: [] }, closeDet: () => set({ det: null }),
+      hasDet: detOpen, det: detV || { info: [] }, closeDet: () => set({ det: null }),
 
       isLancar: s.lancar, lTitle: s.editId ? 'Editar lançamento' : 'Novo lançamento', closeL: () => set({ lancar: false, editId: null, pk: null }),
       pk: { on: !!s.pk, t: pkT || '', fecha: () => set({ pk: null }), acc: s.pk === 'acc', to: s.pk === 'to', cat: s.pk === 'cat', data: s.pk === 'data', opc: s.pk === 'opc', moeda: s.pk === 'moeda' }, abreAcc: abre('acc'), abreTo: abre('to'), abreCat: abre('cat'), abreOpc: abre('opc'), openData: abre('data'),

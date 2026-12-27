@@ -57,7 +57,9 @@ de layout são feitas aqui e depois levadas ao canvas.
   conteúdo para de crescer em 1120 e fica no centro. No Início, "A resolver", o maior gasto e Contas ficam à direita.
   Nas Análises, as colunas rolam separadas, com título e filtros fixos; escolher uma categoria mostra os lançamentos
   dela à direita, e "Ver categoria", no fim, abre a tela completa. No Extrato, o detalhe do lançamento abre ao lado da
-  lista, sem escurecer, e clicar em outra linha troca o conteúdo. Onde ele não cabe ao lado, abre como folha.
+  lista, sem escurecer, e clicar em outra linha troca o conteúdo. Marcar ou desmarcar como pago mantém o
+  detalhe aberto e atualizado; ele fecha ao excluir ou quando o lançamento sai da lista. Onde não cabe ao lado, abre
+  como folha.
 - **Web com o visual do celular:** os blocos são os mesmos do celular, sem cartões em volta e sem busca fixa no topo. Só
   Contas e a tabela do Extrato têm fundo próprio. O menu lateral tem Lançar, as quatro telas e Ajustes; ocultar valores
   fica no olho do Início. Lançar, Ajustes, Perfil e os formulários abrem em página própria, sem o menu, numa coluna de
