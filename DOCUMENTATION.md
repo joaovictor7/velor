@@ -852,17 +852,21 @@ Telas e componentes **não usam `dp` avulso**: toda medida vem dos tokens de `Ve
 
 | Acesso | Tokens (dp) | Quando usar |
 |---|---|---|
-| `VelorTheme.spacing` | `xxs` 4, `xs` 8, `sm` 12, `md` 16, `lg` 24, `xl` 32, `xxl` 48 | padding, margem e `spacedBy`; também alturas decorativas (barras, marcadores) |
-| `VelorTheme.sizing` (ícones) | `iconSm` 16, `iconMd` 20, `iconLg` 24, `iconXl` 28 | ícones e glifos; `iconXl` é o ícone da marca de categoria grande |
+| `VelorTheme.spacing` | `xxxs` 2, `xxs` 4, `xs` 8, `sm` 12, `md` 16, `lg` 24, `xl` 32, `xxl` 48 | padding, margem e `spacedBy`; também alturas decorativas (barras, marcadores). `badgeOverhang` 5 é só o quanto o selo de não enviado passa do ícone |
+| `VelorTheme.sizing` (ícones) | `iconXs` 12, `iconSm` 16, `iconMd` 20, `iconLg` 24, `iconXl` 28 | ícones e glifos; `iconXl` é o ícone da marca de categoria grande |
 | `VelorTheme.sizing` (controles) | `controlXs` 32, `controlSm` 40, `controlMd` 48, `controlLg` 56 | altura/largura de botões, campos, chips, avatares, áreas de toque; `controlMd` é o alvo de toque mínimo |
+| `VelorTheme.sizing` (marcas) | `dot` 8, `unsentBadge` 18, `statusIcon` 64 | ponto de atenção, selo de não enviado e círculo do estado da sincronização |
+| `VelorTheme.sizing` (gráficos) | `chartHeightMd` 48, `chartHeightLg` 64 | altura do gráfico de dias |
+| `VelorTheme.sizing` (colunas e texto) | `amountMinWidth` 96, `deltaWidth` 88, `textMin` 10 | colunas de valor e de variação do ranking; menor tamanho de um nome que encolhe |
 | `VelorTheme.sizing` (layout) | `barHeight` 80, `sideNavWidth` 256, `navRailWidth` 80 | barra superior e navegação lateral |
 | `VelorTheme.sizing` (empilhar) | `sideBySideMinWidth` 320 | largura abaixo da qual campos lado a lado passam a empilhar (`BoxWithConstraints`) |
 | `VelorTheme.sizing` (lista e detalhe) | `sidePanelWidth` 400, `listDetailMinWidth` 800 | largura do `SidePanel` e largura a partir da qual o `ListDetailLayout` o põe ao lado da lista |
 | `VelorTheme.sizing` (tiles) | `tileWidth` 80, `tileMinWidth` 96, `tileMinHeight` 96 | largura do tile de categoria; largura e altura mínimas do tile de banco |
-| `VelorTheme.sizing` (larguras máximas) | `maxWidthForm` 400, `maxWidthContent` 480, `maxWidthWide` 560, `maxWidthColumns` 1120 | `widthIn(max = ...)` de formulários, conteúdo e layouts largos |
+| `VelorTheme.sizing` (larguras e alturas máximas) | `maxWidthFormNarrow` 360, `maxWidthForm` 400, `maxWidthContent` 480, `maxWidthWide` 560, `maxWidthColumns` 1120, `maxHeightList` 560 | `widthIn(max = ...)` de formulários, conteúdo e layouts largos; altura de listas |
 | `VelorTheme.radius` | `tiny` 4, `small` 8, `medium` 12, `large` 16, `card` 20, `hero` 24, `sheet` 32, `full` | formas |
 | `VelorTheme.stroke` | `hairline` 1, `regular` 2 | bordas, divisores, anel de foco |
-| `VelorTheme.elevation` | `raised` 8 | sombra de toast |
+| `VelorTheme.elevation` | `raised` 8 | sombra de toast e do menu do "+" |
+| `VelorTheme.opacity` | `disabled` 0,4, `hover` 0,12 | controle desabilitado; realce do ponteiro sobre fundo colorido |
 
 Regras:
 - Escolha o token pela função (espaço entre elementos, tamanho de controle, ícone), não só pelo número. Se nenhum token serve, a escala é que deve mudar, não a tela.

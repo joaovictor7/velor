@@ -27,7 +27,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import app.velor.core.designsystem.component.kbd.Kbd
 import app.velor.core.designsystem.extension.pointerInteraction
@@ -36,7 +35,6 @@ import app.velor.core.designsystem.resources.ic_add
 import app.velor.core.designsystem.theme.VelorTheme
 import org.jetbrains.compose.resources.painterResource
 
-private const val ACTION_HOVER_ALPHA = 0.12f
 private const val KBD_BORDER_ALPHA = 0.3f
 private const val KBD_CONTENT_ALPHA = 0.8f
 private val panelTopPadding = VelorTheme.spacing.lg
@@ -90,11 +88,7 @@ internal fun NavBrand(text: String, compact: Boolean) {
     ) {
         MaterialText(
             text = text,
-            style = VelorTheme.typography.monoCaption.copy(
-                fontSize = 15.sp,
-                fontWeight = FontWeight.SemiBold,
-                letterSpacing = 0.3.em,
-            ),
+            style = VelorTheme.typography.brand,
             color = VelorTheme.colors.ink,
             maxLines = 1,
         )
@@ -119,7 +113,10 @@ internal fun NavActionButton(action: NavAction, compact: Boolean) {
             modifier = sizeModifier
                 .clip(shape)
                 .background(colors.primary)
-                .pointerInteraction(shape = shape, hoverColor = colors.onPrimary.copy(alpha = ACTION_HOVER_ALPHA))
+                .pointerInteraction(
+                    shape = shape,
+                    hoverColor = colors.onPrimary.copy(alpha = VelorTheme.opacity.hover),
+                )
                 .clickable(role = Role.Button) { menuOpen = !menuOpen }
                 .padding(horizontal = actionHorizontalPadding),
             verticalAlignment = Alignment.CenterVertically,

@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -84,7 +85,6 @@ import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import app.velor.core.designsystem.resources.Res as DesignSystemRes
 
-private const val DISABLED_ALPHA = 0.5f
 private const val PENDING_SEPARATOR = " · "
 private const val SPIN_MILLIS = 1000
 private const val FULL_TURN = 360f
@@ -113,7 +113,10 @@ internal fun SyncScreen(
         },
     ) {
         ContentContainer(
-            modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(bottom = VelorTheme.spacing.md),
             maxWidth = VelorTheme.sizing.maxWidthContent,
         ) {
             val status = uiState.status ?: return@ContentContainer
@@ -144,7 +147,7 @@ internal fun SyncScreen(
                 Button(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .alpha(if (status.phase == SyncPhase.Offline) DISABLED_ALPHA else 1f),
+                        .alpha(if (status.phase == SyncPhase.Offline) VelorTheme.opacity.disabled else 1f),
                     text = when (status.phase) {
                         SyncPhase.EmailNotVerified -> stringResource(Res.string.sync_confirm_email)
                         SyncPhase.Running -> stringResource(Res.string.sync_row_running)

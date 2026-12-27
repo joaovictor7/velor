@@ -1,5 +1,6 @@
 package app.velor.feature.accounts.presentation.ui.detail
 
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.ui.semantics.heading
 import app.velor.feature.accounts.resources.account_installments_count
 import app.velor.feature.accounts.resources.account_installments_month
@@ -126,7 +127,7 @@ import app.velor.core.ui.resources.Res as UiRes
 
 private const val ACTION_COUNT = 3
 private const val SKELETON_ROWS = 3
-private val actionHeight = 64.dp
+private val actionHeight = 68.dp
 private val entriesTitleWidth = 96.dp
 private val monthSwitcherWidth = 148.dp
 
@@ -198,7 +199,10 @@ internal fun AccountDetailScreen(
                     },
                 )
                 DetailStatus.Ready -> uiState.account?.let { account ->
-                    LazyColumn(modifier = Modifier.fillMaxSize()) {
+                    LazyColumn(
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(bottom = VelorTheme.spacing.md),
+                    ) {
                         item(key = "detail") {
                             DetailContent(
                                 account = account,

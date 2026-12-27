@@ -33,7 +33,6 @@ import app.velor.core.designsystem.component.textfield.enums.TextFieldSize
 import app.velor.core.designsystem.extension.trackTextEditing
 import app.velor.core.designsystem.theme.VelorTheme
 
-private const val DISABLED_ALPHA = 0.4f
 private val contentPadding = VelorTheme.spacing.md
 private val defaultActionPadding = VelorTheme.spacing.xs
 
@@ -75,7 +74,7 @@ fun TextField(
 }
 
 internal fun Modifier.textFieldFrame(enabled: Boolean, size: TextFieldSize): Modifier =
-    alpha(if (enabled) 1f else DISABLED_ALPHA).height(size.height)
+    alpha(if (enabled) 1f else VelorTheme.opacity.disabled).height(size.height)
 
 internal fun velorTextFieldDecorator(
     state: TextFieldState,

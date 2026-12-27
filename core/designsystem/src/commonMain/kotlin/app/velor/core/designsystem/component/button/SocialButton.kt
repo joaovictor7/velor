@@ -29,7 +29,6 @@ import app.velor.core.designsystem.resources.ic_google
 import app.velor.core.designsystem.theme.VelorTheme
 import org.jetbrains.compose.resources.painterResource
 
-private const val DISABLED_ALPHA = 0.4f
 private val socialButtonHeight = VelorTheme.sizing.controlMd
 private val socialLogoSize = VelorTheme.sizing.iconMd
 private val loadingIndicatorSize = VelorTheme.sizing.iconSm
@@ -49,7 +48,7 @@ fun SocialButton(
     Row(
         modifier = modifier
             .height(socialButtonHeight)
-            .alpha(if (enabled) 1f else DISABLED_ALPHA)
+            .alpha(if (enabled) 1f else VelorTheme.opacity.disabled)
             .background(colors.surface, shape)
             .border(VelorTheme.stroke.hairline, colors.line, shape)
             .clip(shape)

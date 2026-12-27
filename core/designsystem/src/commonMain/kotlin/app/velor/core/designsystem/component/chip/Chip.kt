@@ -28,7 +28,6 @@ import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 import androidx.compose.material3.Text as MaterialText
 
-private const val HOVER_OVERLAY_ALPHA = 0.12f
 private val chipHeight = VelorTheme.sizing.controlSm
 private val chipHorizontalPadding = VelorTheme.spacing.sm
 
@@ -46,7 +45,7 @@ fun Chip(
     val container = if (selected) colors.primary else Color.Transparent
     val content = if (selected) colors.onPrimary else colors.ink
     val borderColor = if (selected) colors.primary else colors.line
-    val hover = if (selected) colors.onPrimary.copy(alpha = HOVER_OVERLAY_ALPHA) else colors.surface2
+    val hover = if (selected) colors.onPrimary.copy(alpha = VelorTheme.opacity.hover) else colors.surface2
     Box(
         modifier = modifier
             .defaultMinSize(minHeight = chipHeight)

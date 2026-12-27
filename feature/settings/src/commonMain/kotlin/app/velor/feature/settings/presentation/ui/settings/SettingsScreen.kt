@@ -140,7 +140,10 @@ internal fun SettingsScreen(
         },
     ) {
         ContentContainer(
-            modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(bottom = VelorTheme.spacing.md),
             maxWidth = VelorTheme.sizing.maxWidthContent,
         ) {
             Divider()

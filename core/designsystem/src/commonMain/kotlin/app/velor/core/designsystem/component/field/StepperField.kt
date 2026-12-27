@@ -44,7 +44,6 @@ import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
-private const val DISABLED_ALPHA = 0.4f
 private val stepWidth = VelorTheme.sizing.controlSm
 private val fieldHeight = VelorTheme.sizing.controlMd
 private val stepIconSize = VelorTheme.sizing.iconSm
@@ -78,7 +77,7 @@ fun StepperField(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .alpha(if (enabled) 1f else DISABLED_ALPHA)
+                .alpha(if (enabled) 1f else VelorTheme.opacity.disabled)
                 .clip(shape)
                 .background(colors.surface, shape)
                 .border(VelorTheme.stroke.hairline, if (error != null) colors.expense else colors.line, shape),
@@ -141,7 +140,7 @@ private fun StepButton(
         contentAlignment = Alignment.Center,
     ) {
         Icon(
-            modifier = Modifier.size(stepIconSize).alpha(if (onClick != null) 1f else DISABLED_ALPHA),
+            modifier = Modifier.size(stepIconSize).alpha(if (onClick != null) 1f else VelorTheme.opacity.disabled),
             painter = painterResource(icon),
             contentDescription = description,
             tint = VelorTheme.colors.muted,

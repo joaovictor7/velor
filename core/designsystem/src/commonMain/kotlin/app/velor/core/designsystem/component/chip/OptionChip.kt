@@ -25,8 +25,6 @@ import app.velor.core.designsystem.theme.VelorTheme
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 
-private const val DISABLED_ALPHA = 0.4f
-
 /** Filled chip with an option already picked. Tapping it opens where it is changed; [onClickLabel] says so. */
 @Composable
 fun OptionChip(
@@ -41,7 +39,7 @@ fun OptionChip(
     val shape = RoundedCornerShape(VelorTheme.radius.full)
     Row(
         modifier = modifier
-            .alpha(if (enabled) 1f else DISABLED_ALPHA)
+            .alpha(if (enabled) 1f else VelorTheme.opacity.disabled)
             .defaultMinSize(minHeight = VelorTheme.sizing.controlSm)
             .background(colors.surface2, shape)
             .clip(shape)
