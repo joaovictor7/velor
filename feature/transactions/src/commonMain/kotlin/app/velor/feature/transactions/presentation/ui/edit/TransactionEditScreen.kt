@@ -57,11 +57,9 @@ import app.velor.core.designsystem.component.skeleton.Skeleton
 import app.velor.core.designsystem.component.text.Text
 import app.velor.core.designsystem.component.text.enums.TextVariant
 import app.velor.core.designsystem.component.textfield.TextField
-import app.velor.core.designsystem.component.textfield.rememberSyncedTextFieldState
+import app.velor.core.designsystem.component.textfield.rememberCapitalizedTextFieldState
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.text.input.then
 import androidx.compose.ui.text.input.KeyboardCapitalization
-import app.velor.core.designsystem.component.textfield.capitalizeFirstLetter
 import app.velor.core.designsystem.component.textfield.textLimit
 import app.velor.core.designsystem.resources.ic_close
 import app.velor.core.designsystem.theme.VelorTheme
@@ -444,14 +442,15 @@ private fun EntryBody(
             errorScroll = errorScroll,
             onExecuteIntent = onExecuteIntent,
         )
-        val descriptionState = rememberSyncedTextFieldState(form.description) {
+        val descriptionField = rememberCapitalizedTextFieldState(form.description) {
             onExecuteIntent(TransactionEditIntent.SetDescription(it))
         }
         val expanded = LocalWindowWidthClass.current == WindowWidthClass.Expanded
         Field(label = stringResource(Res.string.tx_description), showLabel = false) { fieldModifier ->
             TextField(
                 modifier = fieldModifier.fillMaxWidth().focusRequester(descriptionFocus),
-                state = descriptionState,
+                state = descriptionField.state,
+                outputTransformation = descriptionField.outputTransformation,
                 placeholderText = stringResource(
                     when {
                         form.type == TransactionType.INCOME -> Res.string.tx_description_income
@@ -467,14 +466,14 @@ private fun EntryBody(
                 onKeyboardAction = if (expanded) {
                     KeyboardActionHandler {
                         if (!uiState.saving) {
-                            val typed = descriptionState.text.toString()
+                            val typed = descriptionField.text
                             onExecuteIntent(TransactionEditIntent.SubmitDescription(typed))
                         }
                     }
                 } else {
                     null
                 },
-                inputTransformation = textLimit(FinanceLimits.DESCRIPTION_MAX_LENGTH).then(capitalizeFirstLetter()),
+                inputTransformation = textLimit(FinanceLimits.DESCRIPTION_MAX_LENGTH),
             )
         }
         if (repeatSuggestions.isNotEmpty()) {

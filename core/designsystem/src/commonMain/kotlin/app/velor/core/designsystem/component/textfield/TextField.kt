@@ -15,6 +15,7 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.KeyboardActionHandler
+import androidx.compose.foundation.text.input.OutputTransformation
 import androidx.compose.foundation.text.input.TextFieldDecorator
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
@@ -47,6 +48,7 @@ fun TextField(
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     onKeyboardAction: KeyboardActionHandler? = null,
     inputTransformation: InputTransformation? = null,
+    outputTransformation: OutputTransformation? = null,
     leading: (@Composable () -> Unit)? = null,
 ) {
     val colors = VelorTheme.colors
@@ -63,6 +65,7 @@ fun TextField(
         onKeyboardAction = rememberKeyboardAction(onKeyboardAction, keyboardOptions.imeAction),
         lineLimits = TextFieldLineLimits.SingleLine,
         cursorBrush = SolidColor(colors.accent),
+        outputTransformation = outputTransformation,
         decorator = velorTextFieldDecorator(
             state = state,
             placeholderText = placeholderText,

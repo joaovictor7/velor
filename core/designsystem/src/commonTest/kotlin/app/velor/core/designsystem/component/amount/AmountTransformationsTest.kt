@@ -1,7 +1,10 @@
 package app.velor.core.designsystem.component.amount
 
+import androidx.compose.foundation.text.input.TextFieldBuffer
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.delete
+import androidx.compose.foundation.text.input.insert
+import androidx.compose.ui.text.TextRange
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -22,6 +25,15 @@ class AmountTransformationsTest {
             with(AmountInputTransformation(signed) { keepZero }) { transformInput() }
         }
         return state.text.toString()
+    }
+
+    private fun edited(before: String, signed: Boolean = false, edit: TextFieldBuffer.() -> Unit): TextFieldState {
+        val state = TextFieldState(before)
+        state.edit {
+            edit()
+            with(AmountInputTransformation(signed) { true }) { transformInput() }
+        }
+        return state
     }
 
     private fun shown(text: String, prefix: String = PREFIX): String {
@@ -64,6 +76,12 @@ class AmountTransformationsTest {
     }
 
     @Test
+    fun `GIVEN the web input WHEN it replaces the whole text with an insertion THEN the digit goes to the end`() {
+        assertEquals("1", edited("0") { replace(0, length, "10") }.text.toString())
+        assertEquals("3459", edited("345") { replace(0, length, "3945") }.text.toString())
+    }
+
+    @Test
     fun `GIVEN the largest amount WHEN another digit is typed THEN it is refused`() {
         assertEquals("99999999999", typed("1", before = "99999999999"))
     }
@@ -73,6 +91,39 @@ class AmountTransformationsTest {
         assertEquals("-250", typed("-", signed = true, before = "250"))
         assertEquals("250", typed("-", signed = true, before = "-250"))
         assertEquals("250", typed("-", before = "250"))
+    }
+
+    @Test
+    fun `GIVEN a zero WHEN a digit is inserted before it THEN only the digit stays`() {
+        assertEquals("3", edited("0") { insert(0, "3") }.text.toString())
+    }
+
+    @Test
+    fun `GIVEN digits WHEN one is inserted in the middle THEN it goes to the end with the cursor`() {
+        val state = edited("345") { insert(1, "9") }
+        assertEquals("3459", state.text.toString())
+        assertEquals(TextRange(4), state.selection)
+    }
+
+    @Test
+    fun `GIVEN digits WHEN the cursor moves to the middle THEN it goes back to the end`() {
+        assertEquals(TextRange(3), edited("345") { placeCursorBeforeCharAt(1) }.selection)
+    }
+
+    @Test
+    fun `GIVEN a selection WHEN a digit is typed THEN it replaces the selection`() {
+        assertEquals("1945", edited("12345") { replace(1, 3, "9") }.text.toString())
+        assertEquals("9", edited("12345") { replace(0, length, "9") }.text.toString())
+    }
+
+    @Test
+    fun `GIVEN a signed field WHEN the minus is inserted in the middle THEN the sign flips`() {
+        assertEquals("-345", edited("345", signed = true) { insert(2, "-") }.text.toString())
+    }
+
+    @Test
+    fun `GIVEN the largest amount WHEN a digit is inserted at the start THEN it is refused`() {
+        assertEquals("99999999999", edited("99999999999") { insert(0, "1") }.text.toString())
     }
 
     @Test

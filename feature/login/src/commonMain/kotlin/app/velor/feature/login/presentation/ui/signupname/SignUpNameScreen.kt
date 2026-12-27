@@ -24,6 +24,8 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import app.velor.core.designsystem.component.button.Button
 import app.velor.core.designsystem.component.button.enums.ButtonSize
 import app.velor.core.designsystem.component.textfield.TextField
+import app.velor.core.designsystem.component.textfield.capitalizeFirst
+import app.velor.core.designsystem.component.textfield.capitalizeFirstLetter
 import app.velor.core.designsystem.composition.LocalWindowWidthClass
 import app.velor.core.designsystem.extension.rememberExpandedWindowInitialFocus
 import app.velor.core.designsystem.theme.VelorTheme
@@ -64,7 +66,8 @@ internal fun SignUpNameScreen(
         derivedStateOf { name.text.toString().isValidDisplayName() && email.text.toString().isValidEmail() }
     }
     val submit = {
-        if (canSubmit) onExecuteIntent(SignUpNameIntent.Continue(name.text.toString(), email.text.toString()))
+        val typedName = name.text.toString().capitalizeFirst()
+        if (canSubmit) onExecuteIntent(SignUpNameIntent.Continue(typedName, email.text.toString()))
     }
 
     var rejectedEmail by rememberSaveable { mutableStateOf<String?>(null) }
@@ -92,6 +95,7 @@ internal fun SignUpNameScreen(
             TextField(
                 modifier = Modifier.fillMaxWidth().focusRequester(nameFocus).then(fieldModifier),
                 state = name,
+                outputTransformation = remember { capitalizeFirstLetter() },
                 keyboardOptions = KeyboardOptions(
                     capitalization = KeyboardCapitalization.Words,
                     imeAction = ImeAction.Next,

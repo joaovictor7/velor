@@ -4,6 +4,7 @@ import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.OutputTransformation
 import androidx.compose.foundation.text.input.TextFieldBuffer
 import androidx.compose.foundation.text.input.insert
+import androidx.compose.foundation.text.input.placeCursorAtEnd
 
 internal const val TYPED_MINUS = '-'
 internal const val SHOWN_MINUS = '\u2212'
@@ -15,6 +16,7 @@ private const val GROUP_SIZE = 3
 
 /**
  * Keeps the digits of what is typed or pasted, without leading zeros; separators and the currency symbol are dropped.
+ * What is inserted goes to the end and a collapsed cursor stays there; what replaces a selection stays in its place.
  * A lone "0" stays, so typing it over a prefilled amount makes it zero; with [keepZero] it also comes back when the
  * last digit is erased, and erasing it drops the sign.
  * With [signed] a minus anywhere flips the sign, kept as a leading "-". A digit past the largest amount is refused.
@@ -24,7 +26,7 @@ internal class AmountInputTransformation(
     private val keepZero: () -> Boolean,
 ) : InputTransformation {
     override fun TextFieldBuffer.transformInput() {
-        val typed = toString()
+        val typed = textWithInsertionAtEnd()
         val typedDigits = typed.filter { it in '0'..'9' }.let { it.trimStart('0').ifEmpty { it.take(1) } }
         val restoreZero = typedDigits.isEmpty() && keepZero()
         val digits = if (restoreZero) ZERO_DIGIT else typedDigits
@@ -35,14 +37,25 @@ internal class AmountInputTransformation(
         val zeroErased = restoreZero && originalText.toString() == "$TYPED_MINUS$ZERO_DIGIT"
         val negative = signed && !zeroErased && typed.count { it == TYPED_MINUS || it == SHOWN_MINUS } % 2 == 1
         val amount = if (negative) "$TYPED_MINUS$digits" else digits
-        if (amount != typed) replace(0, length, amount)
+        if (amount != toString()) replace(0, length, amount)
+        if (selection.collapsed) placeCursorAtEnd()
+    }
+
+    // Compares texts: the web replaces the whole value on every key, so `changes` does not show what was inserted.
+    private fun TextFieldBuffer.textWithInsertionAtEnd(): String {
+        val text = toString()
+        val added = text.length - originalText.length
+        if (!originalSelection.collapsed || added <= 0) return text
+        val start = text.commonPrefixWith(originalText).length
+        if (text.substring(start + added) != originalText.substring(start)) return text
+        return originalText.toString() + text.substring(start, start + added)
     }
 }
 
 /**
  * Draws the digits as money: "2550" with the [prefix] "R$ " is "R$ 25,50". Only inserts around the digits, so the
- * cursor stays where the person left it. While there is no digit it draws [emptyText]. Both are read when drawing, so
- * one instance serves the whole life of the field; a new one would restart the keyboard session.
+ * cursor and the selection keep their place among them. While there is no digit it draws [emptyText]. Both are
+ * read when drawing, so one instance serves the whole life of the field; a new one would restart the keyboard session.
  */
 internal class AmountOutputTransformation(
     private val prefix: () -> String,
