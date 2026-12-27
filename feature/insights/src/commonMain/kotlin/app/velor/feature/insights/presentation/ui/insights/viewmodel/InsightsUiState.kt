@@ -10,9 +10,6 @@ import app.velor.core.router.navkey.insights.CategoryInsightNavKey
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.YearMonth
 
-private val openPeriods =
-    setOf(InsightsPeriod.THIS_MONTH, InsightsPeriod.LAST_THREE_MONTHS, InsightsPeriod.THIS_YEAR)
-
 internal enum class InsightsStatus { Loading, Ready, Error }
 
 internal enum class InsightsTab { Categories, Flow }
@@ -44,8 +41,6 @@ internal data class FlowBar(
     val leftoverCents: Long,
     val incomeFraction: Float,
     val expenseFraction: Float,
-    val leftoverFraction: Float,
-    val leftoverPercent: Int?,
 )
 
 internal data class InsightsAccount(val id: String, val sigla: String, val name: String)
@@ -107,7 +102,7 @@ internal data class InsightsUiState(
             end = data?.range?.end?.toString(),
             accountIds = applied.accountIds.sorted(),
             includePending = applied.includePending,
-            openPeriod = applied.period.takeIf { it in openPeriods }?.name,
+            openPeriod = applied.period.takeIf { it != InsightsPeriod.CUSTOM && data?.range?.end == data?.today }?.name,
         )
     }
 

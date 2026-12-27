@@ -7,6 +7,7 @@ import app.velor.core.domain.finance.model.CategoryFlow
 import app.velor.core.domain.finance.model.FinancialAccount
 import app.velor.core.domain.finance.repository.FinancialAccountRepository
 import app.velor.core.domain.finance.rule.DateRange
+import app.velor.core.domain.finance.rule.InsightsFilter
 import app.velor.core.domain.finance.rule.InsightsPeriod
 import app.velor.core.domain.finance.rule.Variation
 import app.velor.core.domain.finance.usecase.ObserveLedgerUseCase
@@ -37,6 +38,7 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.YearMonth
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -194,9 +196,9 @@ class InsightsViewModelTest : BaseTest() {
         givenData()
         val viewModel = viewModel()
 
-        viewModel.selectPeriod(InsightsPeriod.LAST_MONTH)
+        viewModel.previousMonth()
 
-        assertEquals(InsightsPeriod.LAST_MONTH, viewModel.uiState.value.filter.period)
+        assertEquals(YearMonth(2026, 5), viewModel.uiState.value.filter.month)
         assertEquals(0, viewModel.uiState.value.activeFilterCount)
         viewModel.selectTab(InsightsTab.Flow)
         assertEquals(0, viewModel.uiState.value.activeFilterCount)
@@ -207,7 +209,7 @@ class InsightsViewModelTest : BaseTest() {
         givenData()
         val viewModel = viewModel()
 
-        viewModel.selectPeriod(InsightsPeriod.LAST_MONTH)
+        viewModel.previousMonth()
         viewModel.toggleAccount("b")
         viewModel.setIncludePending(true)
 
@@ -220,12 +222,12 @@ class InsightsViewModelTest : BaseTest() {
     fun `GIVEN only the period changed WHEN clearing the filters THEN it goes back to this month`() = runTest {
         givenData()
         val viewModel = viewModel()
-        viewModel.selectPeriod(InsightsPeriod.LAST_MONTH)
+        viewModel.previousMonth()
         assertEquals(10_000L, viewModel.uiState.value.data?.totalCents)
 
         viewModel.clearFilters()
 
-        assertEquals(InsightsPeriod.THIS_MONTH, viewModel.uiState.value.filter.period)
+        assertEquals(InsightsFilter(), viewModel.uiState.value.filter)
         assertEquals(40_000L, viewModel.uiState.value.data?.totalCents)
     }
 
@@ -279,14 +281,14 @@ class InsightsViewModelTest : BaseTest() {
             viewModel.openCategory("food")
             val key = (awaitItem() as InsightsUiEvent.NavigateTo).navigationModel.navKey
             assertEquals(
-                CategoryInsightNavKey("food", "2026-06-01", TEST_TODAY.toString(), listOf("a"), true, "THIS_MONTH"),
+                CategoryInsightNavKey("food", "2026-06-01", TEST_TODAY.toString(), listOf("a"), true, "MONTH"),
                 key,
             )
         }
     }
 
     @Test
-    fun `GIVEN the flow tab WHEN there is income and expense THEN three months come with the leftover`() = runTest {
+    fun `GIVEN the flow tab WHEN there is income and expense THEN six months come with the leftover`() = runTest {
         givenData()
         transactions.upsert(testIncome("pay", 100_000L))
         val viewModel = viewModel()
@@ -294,39 +296,50 @@ class InsightsViewModelTest : BaseTest() {
         viewModel.selectTab(InsightsTab.Flow)
 
         val flow = viewModel.uiState.value.data?.flow.orEmpty()
-        assertEquals(3, flow.size)
+        assertEquals(6, flow.size)
         assertEquals(60_000L, flow.last().leftoverCents)
-        assertEquals(-10_000L, flow[1].leftoverCents)
+        assertEquals(-10_000L, flow[4].leftoverCents)
     }
 
     @Test
-    fun `GIVEN the flow tab WHEN a month saves part or all or falls short THEN it has the share of the income`() =
-        runTest {
-            givenData()
-            transactions.upsert(testIncome("pay-april", 50_000L, LocalDate(2026, 4, 5)))
-            transactions.upsert(testIncome("pay-may", 5_000L, LocalDate(2026, 5, 6)))
-            transactions.upsert(testIncome("pay", 130_000L))
-            val viewModel = viewModel()
+    fun `GIVEN the flow tab WHEN opening a month THEN the categories show that whole month`() = runTest {
+        givenData()
+        val viewModel = viewModel()
+        viewModel.selectTab(InsightsTab.Flow)
 
-            viewModel.selectTab(InsightsTab.Flow)
+        viewModel.openMonth(YearMonth(2026, 5))
 
-            val flow = viewModel.uiState.value.data?.flow.orEmpty()
-            assertEquals(listOf(100, null, 69), flow.map { it.leftoverPercent })
-            assertEquals(1f, flow[0].leftoverFraction)
-            assertEquals(0f, flow[1].leftoverFraction)
-            assertEquals(90_000f / 130_000f, flow[2].leftoverFraction)
-        }
+        val state = viewModel.uiState.value
+        assertEquals(InsightsTab.Categories, state.tab)
+        assertEquals(DateRange(LocalDate(2026, 5, 1), LocalDate(2026, 5, 31)), state.data?.range)
+        assertEquals(10_000L, state.data?.totalCents)
+    }
 
     @Test
-    fun `GIVEN the flow tab WHEN a month has no income and no expense THEN it has no share`() = runTest {
+    fun `GIVEN the current month WHEN moving back and forward THEN it never goes past the current one`() = runTest {
         givenData()
         val viewModel = viewModel()
 
-        viewModel.selectTab(InsightsTab.Flow)
+        viewModel.previousMonth()
+        assertEquals(YearMonth(2026, 5), viewModel.uiState.value.filter.month)
 
-        val april = viewModel.uiState.value.data?.flow.orEmpty().first()
-        assertNull(april.leftoverPercent)
-        assertEquals(0f, april.leftoverFraction)
+        viewModel.nextMonth()
+        viewModel.nextMonth()
+        assertNull(viewModel.uiState.value.filter.month)
+        assertEquals(40_000L, viewModel.uiState.value.data?.totalCents)
+    }
+
+    @Test
+    fun `GIVEN a chosen month WHEN another period comes and goes THEN the month is still the chosen one`() = runTest {
+        givenData()
+        val viewModel = viewModel()
+        viewModel.openMonth(YearMonth(2026, 5))
+
+        viewModel.selectPeriod(InsightsPeriod.THIS_YEAR)
+        assertEquals(50_000L, viewModel.uiState.value.data?.totalCents)
+
+        viewModel.selectPeriod(InsightsPeriod.MONTH)
+        assertEquals(10_000L, viewModel.uiState.value.data?.totalCents)
     }
 
     @Test
@@ -481,8 +494,7 @@ class InsightsViewModelTest : BaseTest() {
 
         viewModel.uiEvent.test {
             listOf(
-                InsightsPeriod.THIS_MONTH to "THIS_MONTH",
-                InsightsPeriod.LAST_MONTH to null,
+                InsightsPeriod.MONTH to "MONTH",
                 InsightsPeriod.LAST_THREE_MONTHS to "LAST_THREE_MONTHS",
                 InsightsPeriod.THIS_YEAR to "THIS_YEAR",
                 InsightsPeriod.CUSTOM to null,
@@ -492,6 +504,10 @@ class InsightsViewModelTest : BaseTest() {
                 val key = (awaitItem() as InsightsUiEvent.NavigateTo).navigationModel.navKey
                 assertEquals(expected, (key as CategoryInsightNavKey).openPeriod, period.name)
             }
+            viewModel.openMonth(YearMonth(2026, 5))
+            viewModel.openCategory("food")
+            val key = (awaitItem() as InsightsUiEvent.NavigateTo).navigationModel.navKey
+            assertNull((key as CategoryInsightNavKey).openPeriod)
         }
     }
 

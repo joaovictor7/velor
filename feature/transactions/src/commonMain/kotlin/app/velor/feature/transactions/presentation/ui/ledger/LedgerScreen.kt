@@ -108,7 +108,6 @@ import app.velor.feature.transactions.presentation.ui.ledger.viewmodel.SearchSum
 import app.velor.feature.transactions.resources.Res
 import app.velor.feature.transactions.resources.ledger_upcoming
 import app.velor.feature.transactions.resources.ledger_until_end_of
-import app.velor.feature.transactions.resources.ledger_balance
 import app.velor.feature.transactions.resources.ledger_empty_expense
 import app.velor.feature.transactions.resources.ledger_empty_income
 import app.velor.feature.transactions.resources.ledger_empty_month
@@ -121,6 +120,7 @@ import app.velor.feature.transactions.resources.ledger_filter_all
 import app.velor.feature.transactions.resources.ledger_filter_expense
 import app.velor.feature.transactions.resources.ledger_filter_income
 import app.velor.feature.transactions.resources.ledger_filter_to_resolve
+import app.velor.feature.transactions.resources.ledger_expense
 import app.velor.feature.transactions.resources.ledger_forecast
 import app.velor.feature.transactions.resources.ledger_group_title
 import app.velor.feature.transactions.resources.ledger_month_description
@@ -547,8 +547,8 @@ private fun Summary(uiState: LedgerUiState) {
 @Composable
 private fun MonthSummary(uiState: LedgerUiState) {
     AmountPair(
-        startLabel = stringResource(Res.string.ledger_balance),
-        startCents = uiState.balanceCents,
+        startLabel = stringResource(Res.string.ledger_expense),
+        startCents = uiState.expenseCents,
         endLabel = stringResource(Res.string.ledger_result),
         endCents = uiState.resultCents,
         currencyCode = uiState.currencyCode,
@@ -857,6 +857,7 @@ private fun Preview() {
                 status = LedgerStatus.Ready,
                 month = YearMonth(2026, 12),
                 balanceCents = 1245030,
+                expenseCents = 376972,
                 resultCents = 320000,
                 forecastResultCents = 280000,
                 today = today,

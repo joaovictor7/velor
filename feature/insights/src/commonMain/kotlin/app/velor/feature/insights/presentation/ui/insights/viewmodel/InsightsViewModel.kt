@@ -15,6 +15,7 @@ import app.velor.core.domain.finance.rule.monthlyFlow
 import app.velor.core.domain.finance.rule.hasOtherFlowCurrencies
 import app.velor.core.domain.finance.rule.insightsAccounts
 import app.velor.core.domain.finance.rule.scopedInsightsFilter
+import app.velor.core.domain.finance.rule.shownMonth
 import app.velor.core.domain.finance.rule.spendingReport
 import app.velor.core.domain.finance.usecase.ObserveLedgerUseCase
 import app.velor.core.router.model.NavigationModel
@@ -36,10 +37,11 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.YearMonth
+import kotlinx.datetime.plus
 import kotlinx.datetime.yearMonth
-
-private const val FULL_PERCENT = 100L
 
 internal class InsightsViewModel(
     private val analyticSender: AnalyticSender,
@@ -83,6 +85,15 @@ internal class InsightsViewModel(
     override fun openFilters() = _uiState.update { it.copy(filterOpen = true) }
 
     override fun closeFilters() = _uiState.update { it.copy(filterOpen = false) }
+
+    override fun previousMonth() = moveMonth(-1)
+
+    override fun nextMonth() = moveMonth(1)
+
+    override fun openMonth(month: YearMonth) {
+        updateFilter { filter, today -> filter.showing(month, today) }
+        selectTab(InsightsTab.Categories)
+    }
 
     override fun selectPeriod(period: InsightsPeriod) = updateFilter { filter, today ->
         filter.copy(
@@ -128,6 +139,13 @@ internal class InsightsViewModel(
             }
         }
     }
+
+    private fun moveMonth(months: Int) = updateFilter { filter, today ->
+        filter.showing(filter.shownMonth(today).plus(months, DateTimeUnit.MONTH), today)
+    }
+
+    private fun InsightsFilter.showing(month: YearMonth, today: LocalDate) =
+        copy(period = InsightsPeriod.MONTH, month = month.takeIf { it < today.yearMonth })
 
     private fun defaultRange(today: LocalDate) = DateRange(today.yearMonth.firstDay, today)
 
@@ -201,7 +219,6 @@ internal class InsightsViewModel(
                 Highlight(names[it.categoryId], -it.deltaCents, it.categoryId, icons[it.categoryId] ?: CategoryIcon.TAG)
             },
             flow = flow.map {
-                val saved = it.leftoverCents.takeIf { cents -> it.incomeCents > 0L && cents >= 0L }
                 FlowBar(
                     month = it.month,
                     incomeCents = it.incomeCents,
@@ -209,10 +226,6 @@ internal class InsightsViewModel(
                     leftoverCents = it.leftoverCents,
                     incomeFraction = it.incomeCents.toFloat() / flowPeak,
                     expenseFraction = it.expenseCents.toFloat() / flowPeak,
-                    leftoverFraction = saved?.let { cents -> cents.toFloat() / it.incomeCents } ?: 0f,
-                    leftoverPercent = saved?.let { cents ->
-                        ((cents * FULL_PERCENT + it.incomeCents / 2) / it.incomeCents).toInt()
-                    },
                 )
             },
             flowEmpty = flow.all { it.incomeCents == 0L && it.expenseCents == 0L },

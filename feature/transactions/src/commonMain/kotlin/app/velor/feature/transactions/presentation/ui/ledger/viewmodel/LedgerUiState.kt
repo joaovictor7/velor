@@ -81,6 +81,7 @@ internal data class LedgerUiState(
     val searching: Boolean = false,
     val query: String = "",
     val balanceCents: Long = 0L,
+    val expenseCents: Long = 0L,
     val resultCents: Long = 0L,
     val forecastResultCents: Long = 0L,
     val currencyCode: String = DEFAULT_CURRENCY_CODE,

@@ -181,6 +181,7 @@ class LedgerViewModelCurrencyTest : BaseTest() {
         assertEquals("USD", state.currencyCode)
         assertEquals(4_100L, state.balanceCents)
         assertEquals(-900L, state.resultCents)
+        assertEquals(900L, state.expenseCents)
         val today = viewModel.header(TEST_TODAY)
         assertEquals(-900L, today.totalCents)
         assertEquals(listOf(CurrencyAmount(currency = "BRL", cents = -400L)), today.otherTotals)
@@ -251,6 +252,17 @@ class LedgerViewModelCurrencyTest : BaseTest() {
         accounts.upsert(testAccount("usd", currency = "USD").copy(openingBalanceCents = -100L))
 
         assertTrue(viewModel().uiState.value.hasOtherCurrencies)
+    }
+
+    @Test
+    fun `GIVEN a foreign balance WHEN opening a month without the balance of today THEN there is no note`() = runTest {
+        accounts.upsert(testAccount("usd", currency = "USD").copy(openingBalanceCents = 5_000L))
+        val viewModel = viewModel()
+        assertTrue(viewModel.uiState.value.hasOtherCurrencies)
+
+        viewModel.previousMonth()
+
+        assertFalse(viewModel.uiState.value.hasOtherCurrencies)
     }
 
     @Test

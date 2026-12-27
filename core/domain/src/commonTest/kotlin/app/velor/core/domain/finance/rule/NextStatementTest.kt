@@ -278,7 +278,7 @@ class NextStatementTest {
         assertEquals(0L, inDecember.totalCents)
         assertEquals(10_000L, inJanuary.totalCents)
         val flow = ledger(LocalDate(2027, 1, 5), item).monthlyFlow(filter)
-        assertEquals(listOf(0L, 0L, 10_000L), flow.map { it.expenseCents })
+        assertEquals(listOf(0L, 0L, 0L, 0L, 0L, 10_000L), flow.map { it.expenseCents })
     }
 
     @Test
