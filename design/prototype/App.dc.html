@@ -1756,7 +1756,6 @@ class Component extends DCLogic {
       eyeIcon: h ? 'M3 3l18 18M10.6 5.1A10.9 10.9 0 0 1 12 5c6.5 0 10 7 10 7a17.6 17.6 0 0 1-3.2 4.1M6.6 6.6C3.8 8.4 2 12 2 12s3.5 7 10 7a10 10 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2' : 'M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',
       eyeBg: h ? c.pri : 'transparent', eyeFg: h ? c.onPri : c.mut, eyeBd: h ? c.pri : c.line,
       hideBg: h ? c.pri : c.line, hideJust: h ? 'flex-end' : 'flex-start',
-      
       previsto: money(brl ? 286814.77 : accMain.reduce((t, a) => t + a.p, 0)), prevTr: this.trend(saldoTotal, brl ? 286814.77 : accMain.reduce((t, a) => t + a.p, 0), c, h, main), topCat: h ? saidas[0].n : saidas[0].n + ' · R$ ' + f(saidas[0].v), topIc: this.icoOf(saidas[0]), topW: h ? '0%' : Math.round(saidas[0].v / tot * 100) + '%', topCatP: h ? '' : Math.round(saidas[0].v / tot * 100) + '% do mês',
       ...this.profVals(s, set, c, this.accs().length, s.tx.length),
       ...this.syncVals(s, set, c),

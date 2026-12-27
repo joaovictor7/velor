@@ -58,8 +58,14 @@ de layout são feitas aqui e depois levadas ao canvas.
   Nas Análises, as colunas rolam separadas, com título e filtros fixos; escolher uma categoria mostra os lançamentos
   dela à direita, e "Ver categoria", no fim, abre a tela completa. No Extrato, o detalhe do lançamento abre ao lado da
   lista, sem escurecer, e clicar em outra linha troca o conteúdo. Onde ele não cabe ao lado, abre como folha.
-- **Teclado no computador:** só a partir de 1200 de largura, o formulário abre com o cursor no primeiro campo, Enter
-  salva e Esc volta. Com sugestão do texto rápido pendente, o primeiro Enter aplica e o segundo salva.
+- **Web com o visual do celular:** os blocos são os mesmos do celular, sem cartões em volta e sem busca fixa no topo. Só
+  Contas e a tabela do Extrato têm fundo próprio. O menu lateral tem Lançar, as quatro telas e Ajustes; ocultar valores
+  fica no olho do Início. Lançar, Ajustes, Perfil e os formulários abrem em página própria, sem o menu, numa coluna de
+  480 no centro. As escolhas (conta, data, categoria, repetição, moeda) abrem numa folha à direita. Detalhe da conta,
+  detalhe da categoria, filtros, categorias e sincronização são iguais aos do celular e só estão desenhados lá.
+- **Teclado no computador:** N abre Lançar em Saída, 1 a 4 trocam de tela e Esc fecha o que está aberto. Só a
+  partir de 1200 de largura, o formulário abre com o cursor no primeiro campo e Enter salva. Com sugestão do texto
+  rápido pendente, o primeiro Enter aplica e o segundo salva.
 - **Voltar do sistema:** com a busca aberta, fecha a busca; no Extrato, em Análises e em Contas, leva ao Início; no Início,
   sai do app. No iPhone nada muda, porque não há esse botão. Formulário aberto quando o sistema encerra o app volta com
   o que foi digitado (menos no iPhone); se o lançamento mudou em outro aparelho, um toast avisa que o rascunho foi
@@ -230,7 +236,7 @@ de layout são feitas aqui e depois levadas ao canvas.
 - **Escolher o tipo no "+":** tocar no "+" abre uma faixa fina com Saída, Entrada e Transferir logo acima da barra, só
   com a seta colorida e o nome, sem escurecer a tela, e o "+" vira "×". Só abre com toque. Com letra grande as opções
   quebram linha. O lançamento abre já no tipo, e o seletor do topo continua para trocar. Na web o menu abre ao lado de
-  "Novo lançamento", e a tecla N abre direto em Saída. "Lançar" e "Transferir" no detalhe da conta não passam por esse
+  "Lançar", e a tecla N abre direto em Saída. "Lançar" e "Transferir" no detalhe da conta não passam por esse
   menu.
 - **Análises por categoria:** a barra é a parte de cada categoria no total do período e bate com a porcentagem ao lado
   do nome; o traço é o gasto do período anterior na mesma escala. Abaixo do total, uma linha diz o que a variação
