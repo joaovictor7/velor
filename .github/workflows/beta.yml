@@ -12,6 +12,15 @@ on:
         description: Release notes (Android); empty builds them from the pull requests since the last delivery
         type: string
         required: false
+  workflow_call:
+    inputs:
+      platform:
+        description: android, ios or both
+        type: string
+        required: true
+      notes:
+        type: string
+        required: false
 
 permissions:
   contents: read

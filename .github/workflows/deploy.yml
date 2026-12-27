@@ -1,0 +1,76 @@
+name: Deploy
+
+on:
+  workflow_dispatch:
+    inputs:
+      web:
+        description: Web (velorapp.web.app, from main only, waits for approval)
+        type: boolean
+        default: false
+      android:
+        description: Android (Google Play internal testing)
+        type: boolean
+        default: false
+      ios:
+        description: iOS (TestFlight)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  request:
+    name: Check request
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      mobile: ${{ steps.request.outputs.mobile }}
+    steps:
+      - name: Check the chosen platforms
+        id: request
+        env:
+          WEB: ${{ inputs.web }}
+          ANDROID: ${{ inputs.android }}
+          IOS: ${{ inputs.ios }}
+          IOS_ENABLED: ${{ vars.IOS_DELIVERY_ENABLED }}
+        run: |
+          if [[ "$WEB" != "true" && "$ANDROID" != "true" && "$IOS" != "true" ]]; then
+            echo "::error::Choose at least one platform."
+            exit 1
+          fi
+          if [[ "$WEB" == "true" && "$GITHUB_REF" != "refs/heads/main" ]]; then
+            echo "::error::Web is published from main only."
+            exit 1
+          fi
+          if [[ "$IOS" == "true" && "$IOS_ENABLED" != "true" ]]; then
+            echo "::error::iOS delivery is turned off (repository variable IOS_DELIVERY_ENABLED is not 'true')."
+            exit 1
+          fi
+          mobile=""
+          [[ "$ANDROID" == "true" ]] && mobile=android
+          [[ "$IOS" == "true" ]] && mobile="${mobile:+both}" && mobile="${mobile:-ios}"
+          echo "mobile=$mobile" >> "$GITHUB_OUTPUT"
+
+  mobile:
+    name: Mobile
+    needs: request
+    if: needs.request.outputs.mobile != ''
+    permissions:
+      actions: read
+      contents: read
+      pull-requests: write
+    uses: ./.github/workflows/beta.yml
+    with:
+      platform: ${{ needs.request.outputs.mobile }}
+    secrets: inherit
+
+  web:
+    name: Web
+    needs: request
+    if: inputs.web
+    permissions:
+      contents: read
+      id-token: write
+    uses: ./.github/workflows/web.yml
+    secrets: inherit
