@@ -2,7 +2,6 @@ package app.velor.feature.categories.presentation.ui.categories
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -11,11 +10,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import app.velor.core.designsystem.component.badge.UnsentBadge
-import app.velor.core.designsystem.component.badge.unsentState
 import app.velor.core.designsystem.component.button.Button
 import app.velor.core.designsystem.component.button.IconButton
 import app.velor.core.designsystem.component.empty.EmptyState
@@ -179,26 +176,20 @@ private fun FlowSelector(flow: CategoryFlow, onExecuteIntent: (Intent<Categories
 
 @Composable
 private fun CategoryRow(item: CategoryItem, onClick: () -> Unit) {
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(vertical = VelorTheme.spacing.xs),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.sm),
-    ) {
-        UnsentBadge(unsent = item.unsent) { CategoryBadge(icon = item.icon) }
-        ListRow(
-            modifier = Modifier.weight(1f).unsentState(item.unsent),
-            title = item.name,
-            onClick = onClick,
-            trailing = {
-                Icon(
-                    modifier = Modifier.size(VelorTheme.sizing.iconSm),
-                    painter = painterResource(DesignSystemRes.drawable.ic_chevron_right),
-                    contentDescription = null,
-                    tint = VelorTheme.colors.muted,
-                )
-            },
-        )
-    }
+    ListRow(
+        title = item.name,
+        onClick = onClick,
+        unsent = item.unsent,
+        leading = { UnsentBadge(unsent = item.unsent) { CategoryBadge(icon = item.icon) } },
+        trailing = {
+            Icon(
+                modifier = Modifier.size(VelorTheme.sizing.iconSm),
+                painter = painterResource(DesignSystemRes.drawable.ic_chevron_right),
+                contentDescription = null,
+                tint = VelorTheme.colors.muted,
+            )
+        },
+    )
 }
 
 @Composable

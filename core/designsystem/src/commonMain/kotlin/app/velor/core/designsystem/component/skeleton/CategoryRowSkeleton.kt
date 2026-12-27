@@ -18,7 +18,7 @@ import app.velor.core.designsystem.theme.VelorTheme
 private val nameFractions = listOf(0.46f, 0.32f, 0.54f, 0.4f)
 
 /**
- * The shape of a category in its list: the badge beside a `ListRow` with an arrow, so the line starts under the name.
+ * The shape of a category in its list: a `ListRow` with the badge leading it and an arrow at the end.
  * [index] picks one of four name widths.
  */
 @Composable
@@ -26,28 +26,25 @@ fun CategoryRowSkeleton(
     modifier: Modifier = Modifier,
     index: Int = 0,
 ) {
-    Row(
-        modifier = modifier.fillMaxWidth().padding(vertical = VelorTheme.spacing.xs),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.sm),
-    ) {
-        SkeletonSquare(size = SiglaSize.Regular.size, cornerRadius = SiglaSize.Regular.radius)
-        Column(modifier = Modifier.weight(1f)) {
-            Row(
-                modifier = Modifier.fillMaxWidth().heightIn(min = VelorTheme.sizing.controlLg),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.sm),
-            ) {
-                Box(modifier = Modifier.weight(1f)) {
-                    SkeletonLine(
-                        height = VelorTheme.spacing.md,
-                        widthFraction = nameFractions[index.mod(nameFractions.size)],
-                    )
-                }
-                SkeletonSquare(size = VelorTheme.sizing.iconSm, cornerRadius = VelorTheme.radius.tiny)
+    Column(modifier = modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = VelorTheme.sizing.controlLg)
+                .padding(vertical = VelorTheme.spacing.sm),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.sm),
+        ) {
+            SkeletonSquare(size = SiglaSize.Regular.size, cornerRadius = SiglaSize.Regular.radius)
+            Box(modifier = Modifier.weight(1f)) {
+                SkeletonLine(
+                    height = VelorTheme.spacing.md,
+                    widthFraction = nameFractions[index.mod(nameFractions.size)],
+                )
             }
-            Divider()
+            SkeletonSquare(size = VelorTheme.sizing.iconSm, cornerRadius = VelorTheme.radius.tiny)
         }
+        Divider()
     }
 }
 
