@@ -15,7 +15,6 @@ import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -131,8 +130,6 @@ import app.velor.core.designsystem.resources.Res as DesignSystemRes
 import app.velor.core.ui.resources.Res as UiRes
 import app.velor.core.designsystem.component.header.FormHeader
 
-private val iconsMinWidth = VelorTheme.sizing.maxWidthForm / 4 * 3
-internal const val ICON_FONT_SCALE_LIMIT = 1.3f
 internal const val TIMES_SIGN = "\u00D7"
 private val amountSkeletonWidth = 208.dp
 private val entryTypes = listOf(TransactionType.EXPENSE, TransactionType.INCOME, TransactionType.TRANSFER)
@@ -366,24 +363,21 @@ private fun EntryTypeRow(
         )
         return
     }
-    BoxWithConstraints(modifier = modifier) {
-        val withIcons = LocalDensity.current.fontScale < ICON_FONT_SCALE_LIMIT && maxWidth >= iconsMinWidth
-        val options = entryTypes.map { type ->
-            val flow = type.flowType()
-            SegmentedOption(
-                text = stringResource(type.label()),
-                icon = if (withIcons) flow.icon else null,
-                selectedColor = flow.color(),
-            )
-        }
-        SegmentedControl(
-            modifier = Modifier.fillMaxWidth(),
-            options = options,
-            selectedIndex = entryTypes.indexOf(uiState.form.type),
-            enabled = ready && !uiState.saving,
-            onSelect = { onExecuteIntent(TransactionEditIntent.SetType(entryTypes[it])) },
+    val options = entryTypes.map { type ->
+        val flow = type.flowType()
+        SegmentedOption(
+            text = stringResource(type.label()),
+            icon = flow.icon,
+            selectedColor = flow.color(),
         )
     }
+    SegmentedControl(
+        modifier = modifier,
+        options = options,
+        selectedIndex = entryTypes.indexOf(uiState.form.type),
+        enabled = ready && !uiState.saving,
+        onSelect = { onExecuteIntent(TransactionEditIntent.SetType(entryTypes[it])) },
+    )
 }
 
 @Composable
@@ -398,9 +392,7 @@ private fun EntrySkeleton(transfer: Boolean) {
             SkeletonBox(width = amountSkeletonWidth, height = VelorTheme.spacing.xl)
         }
         if (!transfer) CategoryTileRowSkeleton()
-        BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-            FieldPair(stacked = dateFieldStacked(), first = field, second = field)
-        }
+        FieldPair(first = field, second = field)
         field(Modifier)
         Row(horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs)) {
             field(Modifier.weight(1f))

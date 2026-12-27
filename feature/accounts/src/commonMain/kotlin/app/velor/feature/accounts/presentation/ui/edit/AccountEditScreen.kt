@@ -3,7 +3,7 @@ package app.velor.feature.accounts.presentation.ui.edit
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -12,10 +12,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
@@ -94,7 +92,6 @@ import app.velor.feature.accounts.resources.edit_statement_title
 import app.velor.feature.accounts.resources.edit_statement_turns_off
 import app.velor.feature.accounts.resources.edit_statement_turns_on
 import app.velor.feature.accounts.resources.edit_statement_value_day
-import app.velor.feature.accounts.resources.edit_statement_value_none
 import app.velor.feature.accounts.resources.edit_title_edit
 import app.velor.feature.accounts.resources.edit_title_new
 import app.velor.feature.accounts.resources.edit_warning_sigla_taken
@@ -108,7 +105,6 @@ import app.velor.core.ui.resources.cancel
 import app.velor.core.ui.resources.try_again
 
 private const val BALANCE_WEIGHT = 1.5f
-private const val STACK_FONT_SCALE = 1.3f
 
 @Composable
 internal fun AccountEditScreen(
@@ -311,39 +307,23 @@ private fun ManageActions(
 @Composable
 private fun StatementRow(form: AccountForm, onClick: () -> Unit) {
     val day = form.statementClosingDay
-    val value = if (day != null) {
-        stringResource(Res.string.edit_statement_value_day, day)
-    } else {
-        stringResource(Res.string.edit_statement_value_none)
-    }
-    val hint = stringResource(
-        if (day != null) Res.string.edit_statement_hint_day else Res.string.edit_statement_hint_none,
-    )
-    val stacked = LocalDensity.current.fontScale >= STACK_FONT_SCALE
     ListRow(
         title = stringResource(Res.string.edit_statement_title),
-        subtitle = if (stacked) "$value · $hint" else hint,
+        subtitle = if (day != null) {
+            "${stringResource(Res.string.edit_statement_value_day, day)} · " +
+                stringResource(Res.string.edit_statement_hint_day)
+        } else {
+            stringResource(Res.string.edit_statement_hint_none)
+        },
         icon = DesignSystemRes.drawable.ic_invoice,
         onClick = onClick,
         trailing = {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs),
-            ) {
-                if (!stacked) {
-                    Text(
-                        text = value,
-                        variant = TextVariant.AmountSmall,
-                        color = if (day != null) VelorTheme.colors.ink else VelorTheme.colors.muted,
-                    )
-                }
-                Icon(
-                    modifier = Modifier.size(VelorTheme.sizing.iconMd),
-                    painter = painterResource(DesignSystemRes.drawable.ic_chevron_right),
-                    contentDescription = null,
-                    tint = VelorTheme.colors.muted,
-                )
-            }
+            Icon(
+                modifier = Modifier.size(VelorTheme.sizing.iconMd),
+                painter = painterResource(DesignSystemRes.drawable.ic_chevron_right),
+                contentDescription = null,
+                tint = VelorTheme.colors.muted,
+            )
         },
     )
 }
@@ -353,22 +333,18 @@ private fun CurrencyAndBalance(
     uiState: AccountEditUiState,
     onExecuteIntent: (Intent<AccountEditIntentReceiver>) -> Unit,
 ) {
-    val stacked = LocalDensity.current.fontScale >= STACK_FONT_SCALE
     Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs)) {
-        if (stacked) {
-            Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.md)) {
-                CurrencyBlock(modifier = Modifier, uiState = uiState, onExecuteIntent = onExecuteIntent)
-                BalanceBlock(modifier = Modifier, uiState = uiState, onExecuteIntent = onExecuteIntent)
-            }
-        } else {
-            Row(horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.sm)) {
-                CurrencyBlock(modifier = Modifier.weight(1f), uiState = uiState, onExecuteIntent = onExecuteIntent)
-                BalanceBlock(
-                    modifier = Modifier.weight(BALANCE_WEIGHT),
-                    uiState = uiState,
-                    onExecuteIntent = onExecuteIntent,
-                )
-            }
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.sm),
+            verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.md),
+        ) {
+            CurrencyBlock(modifier = Modifier.weight(1f), uiState = uiState, onExecuteIntent = onExecuteIntent)
+            BalanceBlock(
+                modifier = Modifier.weight(BALANCE_WEIGHT),
+                uiState = uiState,
+                onExecuteIntent = onExecuteIntent,
+            )
         }
         if (uiState.currencyLocked) {
             Box(modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }) { CurrencyLockedNote() }

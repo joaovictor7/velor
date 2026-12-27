@@ -70,7 +70,6 @@
     <string name="edit_institution_use_typed">Usar “%1$s”</string>
     <string name="edit_statement_title">Fechamento da fatura</string>
     <string name="edit_statement_value_day">Dia %1$d</string>
-    <string name="edit_statement_value_none">Sem fatura</string>
     <string name="edit_statement_hint_none">Opcional, só para parcelas.</string>
     <string name="edit_statement_hint_day">Só para compras parceladas.</string>
     <string name="edit_statement_turns_on">Ao salvar, as parcelas pendentes deste mês passam a contar como pagas, na fatura. Recorrentes seguem normais.</string>

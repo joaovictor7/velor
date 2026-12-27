@@ -2,7 +2,7 @@ package app.velor.feature.transactions.presentation.ui.edit
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.relocation.BringIntoViewRequester
@@ -12,7 +12,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import app.velor.core.designsystem.component.button.Button
 import app.velor.core.designsystem.component.button.enums.ButtonSize
@@ -74,38 +73,28 @@ internal fun EntryOptionsRow(
         focusManager.clearFocus()
         onExecuteIntent(TransactionEditIntent.SetOptionsVisible(true))
     }
-    val settled: @Composable (Modifier) -> Unit = { modifier ->
-        if (showSettled) {
-            CheckField(
-                modifier = modifier,
-                text = uiState.settledText(),
-                checked = form.settled,
-                enabled = !uiState.saving,
-                onCheckedChange = { onExecuteIntent(TransactionEditIntent.SetSettled(it)) },
-            )
-        }
-    }
-    val second: @Composable (Modifier) -> Unit = { modifier ->
-        if (hasSecond) {
-            SecondOptionField(
-                modifier = modifier,
-                uiState = uiState,
-                onOpenOptions = open,
-                onExecuteIntent = onExecuteIntent,
-            )
-        }
-    }
     Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs)) {
-        if (LocalDensity.current.fontScale >= STACK_FONT_SCALE) {
-            settled(Modifier.fillMaxWidth())
-            second(Modifier.fillMaxWidth())
-        } else {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                settled(Modifier)
-                second(Modifier.weight(1f))
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs),
+            verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs),
+            itemVerticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (showSettled) {
+                CheckField(
+                    text = uiState.settledText(),
+                    checked = form.settled,
+                    enabled = !uiState.saving,
+                    onCheckedChange = { onExecuteIntent(TransactionEditIntent.SetSettled(it)) },
+                )
+            }
+            if (hasSecond) {
+                SecondOptionField(
+                    modifier = Modifier.weight(1f),
+                    uiState = uiState,
+                    onOpenOptions = open,
+                    onExecuteIntent = onExecuteIntent,
+                )
             }
         }
         if (uiState.canRepeat && form.excludedFromTotals) {

@@ -26,7 +26,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import app.velor.core.designsystem.component.sigla.Sigla
 import app.velor.core.designsystem.component.sigla.enums.SiglaSize
@@ -40,7 +39,6 @@ import org.jetbrains.compose.resources.painterResource
 private val tileMinHeight = VelorTheme.sizing.tileMinHeight
 private val tileMinWidth = VelorTheme.sizing.tileMinWidth
 private val tileGap = VelorTheme.spacing.xs
-private const val LARGE_FONT_SCALE = 1.3f
 
 class BankTileItem(
     val name: String,
@@ -87,8 +85,8 @@ fun BankTile(
             text = name,
             variant = TextVariant.Label,
             textAlign = TextAlign.Center,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
+            maxLines = 1,
+            shrinkToFit = true,
         )
     }
 }
@@ -111,10 +109,7 @@ private fun IconMark(icon: DrawableResource) {
     }
 }
 
-/**
- * Tiles in rows of two to four, as many as fit the width, or two with large text; every tile of a row has the same
- * height.
- */
+/** Tiles in rows of two to four, as many as fit the width; every tile of a row has the same height. */
 @Composable
 fun BankTileGrid(
     modifier: Modifier = Modifier,
@@ -124,10 +119,8 @@ fun BankTileGrid(
 ) {
     BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
         val density = LocalDensity.current
-        val columns = if (density.fontScale >= LARGE_FONT_SCALE) {
-            MIN_BANK_COLUMNS
-        } else {
-            with(density) { bankColumns(maxWidth.toPx(), tileMinWidth.toPx(), tileGap.toPx()) }
+        val columns = with(density) {
+            bankColumns(maxWidth.toPx(), tileMinWidth.toPx(), tileGap.toPx())
         }
         Column(
             modifier = Modifier.fillMaxWidth().selectableGroup(),

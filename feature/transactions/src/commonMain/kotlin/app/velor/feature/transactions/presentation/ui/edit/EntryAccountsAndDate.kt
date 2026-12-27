@@ -1,16 +1,13 @@
 package app.velor.feature.transactions.presentation.ui.edit
 
-import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -58,11 +55,7 @@ import org.jetbrains.compose.resources.stringResource
 import app.velor.core.designsystem.util.dayMonthText
 import app.velor.core.designsystem.util.shortWeekdayName
 
-private val pairFieldText = VelorTheme.sizing.controlLg
-private val pairFieldChrome = VelorTheme.spacing.xs * 3 + VelorTheme.spacing.sm +
-    VelorTheme.sizing.controlXs + VelorTheme.sizing.iconSm
 private const val DATE_FIELD_WEIGHT = 1.3f
-internal const val STACK_FONT_SCALE = 1.3f
 
 @Composable
 internal fun AccountsAndDate(
@@ -84,112 +77,96 @@ internal fun AccountsAndDate(
         null
     }
     val counterError = if (uiState.counterError) stringResource(Res.string.tx_counter_error) else null
-    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-        val largeFont = LocalDensity.current.fontScale >= STACK_FONT_SCALE
-        val stacked = dateFieldStacked()
-        val date: @Composable (Modifier) -> Unit = { modifier ->
-            StepperField(
-                modifier = modifier,
-                label = stringResource(Res.string.tx_date),
-                value = dateLabel(form.date, uiState.today),
-                previousDescription = stringResource(Res.string.tx_date_previous),
-                nextDescription = stringResource(Res.string.tx_date_next),
-                onPrevious = if (uiState.canStepToPreviousDay) {
-                    { onExecuteIntent(TransactionEditIntent.StepDate(forward = false)) }
-                } else {
-                    null
-                },
-                onNext = if (uiState.canStepToNextDay) {
-                    { onExecuteIntent(TransactionEditIntent.StepDate(forward = true)) }
-                } else {
-                    null
-                },
-                enabled = !uiState.saving,
-                onClick = { onExecuteIntent(TransactionEditIntent.SetDatePickerVisible(true)) },
-            )
-        }
-        Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs)) {
-            if (transfer) {
-                val view = uiState.transferView
-                val note = stringResource(Res.string.tx_transfer_pending_note)
-                TransferCard(
-                    modifier = Modifier
-                        .bringIntoViewRequester(errorScroll.getValue(EntryField.Account))
-                        .bringIntoViewRequester(errorScroll.getValue(EntryField.Counter)),
-                    from = (view?.from ?: TransferSideView(null)).toTransferSide(uiState, accountError),
-                    to = (view?.to ?: TransferSideView(null)).toTransferSide(uiState, counterError),
-                    pendingNote = note.takeIf { view?.pendingNote == true },
-                    onFromClick = { onExecuteIntent(TransactionEditIntent.SetPicker(EntryPicker.From)) },
-                    onToClick = { onExecuteIntent(TransactionEditIntent.SetPicker(EntryPicker.To)) },
-                )
-                if (uiState.crossCurrency) {
-                    CounterAmountField(
-                        uiState = uiState,
-                        requester = errorScroll.getValue(EntryField.CounterAmount),
-                        onExecuteIntent = onExecuteIntent,
-                    )
-                }
-                date(Modifier.fillMaxWidth())
+    val date: @Composable (Modifier) -> Unit = { modifier ->
+        StepperField(
+            modifier = modifier,
+            label = stringResource(Res.string.tx_date),
+            value = dateLabel(form.date, uiState.today),
+            previousDescription = stringResource(Res.string.tx_date_previous),
+            nextDescription = stringResource(Res.string.tx_date_next),
+            onPrevious = if (uiState.canStepToPreviousDay) {
+                { onExecuteIntent(TransactionEditIntent.StepDate(forward = false)) }
             } else {
-                val account: @Composable (Modifier) -> Unit = { modifier ->
-                    AccountSelect(
-                        modifier = modifier.bringIntoViewRequester(errorScroll.getValue(EntryField.Account)),
-                        label = Res.string.tx_account,
-                        account = uiState.account(form.accountId),
-                        logoUrl = uiState.logoUrl(uiState.account(form.accountId)),
-                        error = accountError,
-                        enabled = !uiState.isAdjustment,
-                        onClick = { onExecuteIntent(TransactionEditIntent.SetPicker(EntryPicker.Account)) },
-                    )
-                }
-                if (uiState.offersDayOfMonth) {
-                    FieldPair(
-                        stacked = largeFont,
-                        first = account,
-                        second = { DayField(modifier = it, uiState = uiState, onExecuteIntent = onExecuteIntent) },
-                        secondWeight = 1f,
-                    )
-                } else {
-                    FieldPair(stacked = stacked, first = account, second = date)
-                }
-            }
-            uiState.dateBeforeAccountOpening?.let { opened ->
-                Text(
-                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                    text = stringResource(Res.string.tx_date_before_account, dayMonthYearText(opened)),
-                    variant = TextVariant.BodySmall,
-                    color = VelorTheme.colors.muted,
+                null
+            },
+            onNext = if (uiState.canStepToNextDay) {
+                { onExecuteIntent(TransactionEditIntent.StepDate(forward = true)) }
+            } else {
+                null
+            },
+            enabled = !uiState.saving,
+            onClick = { onExecuteIntent(TransactionEditIntent.SetDatePickerVisible(true)) },
+        )
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs)) {
+        if (transfer) {
+            val view = uiState.transferView
+            val note = stringResource(Res.string.tx_transfer_pending_note)
+            TransferCard(
+                modifier = Modifier
+                    .bringIntoViewRequester(errorScroll.getValue(EntryField.Account))
+                    .bringIntoViewRequester(errorScroll.getValue(EntryField.Counter)),
+                from = (view?.from ?: TransferSideView(null)).toTransferSide(uiState, accountError),
+                to = (view?.to ?: TransferSideView(null)).toTransferSide(uiState, counterError),
+                pendingNote = note.takeIf { view?.pendingNote == true },
+                onFromClick = { onExecuteIntent(TransactionEditIntent.SetPicker(EntryPicker.From)) },
+                onToClick = { onExecuteIntent(TransactionEditIntent.SetPicker(EntryPicker.To)) },
+            )
+            if (uiState.crossCurrency) {
+                CounterAmountField(
+                    uiState = uiState,
+                    requester = errorScroll.getValue(EntryField.CounterAmount),
+                    onExecuteIntent = onExecuteIntent,
                 )
             }
+            date(Modifier.fillMaxWidth())
+        } else {
+            val account: @Composable (Modifier) -> Unit = { modifier ->
+                AccountSelect(
+                    modifier = modifier.bringIntoViewRequester(errorScroll.getValue(EntryField.Account)),
+                    label = Res.string.tx_account,
+                    account = uiState.account(form.accountId),
+                    logoUrl = uiState.logoUrl(uiState.account(form.accountId)),
+                    error = accountError,
+                    enabled = !uiState.isAdjustment,
+                    onClick = { onExecuteIntent(TransactionEditIntent.SetPicker(EntryPicker.Account)) },
+                )
+            }
+            if (uiState.offersDayOfMonth) {
+                FieldPair(
+                    first = account,
+                    second = { DayField(modifier = it, uiState = uiState, onExecuteIntent = onExecuteIntent) },
+                    secondWeight = 1f,
+                )
+            } else {
+                FieldPair(first = account, second = date)
+            }
+        }
+        uiState.dateBeforeAccountOpening?.let { opened ->
+            Text(
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                text = stringResource(Res.string.tx_date_before_account, dayMonthYearText(opened)),
+                variant = TextVariant.BodySmall,
+                color = VelorTheme.colors.muted,
+            )
         }
     }
 }
 
-@Composable
-internal fun BoxWithConstraintsScope.dateFieldStacked(): Boolean {
-    val fontScale = LocalDensity.current.fontScale
-    val pairMinWidth = (pairFieldChrome + pairFieldText * fontScale.coerceAtLeast(1f)) * (1 + DATE_FIELD_WEIGHT) +
-        VelorTheme.spacing.xs
-    return fontScale >= STACK_FONT_SCALE || maxWidth < pairMinWidth
-}
-
+/** Two fields side by side, or one under the other when their words do not fit. */
 @Composable
 internal fun FieldPair(
-    stacked: Boolean,
     first: @Composable (Modifier) -> Unit,
     second: @Composable (Modifier) -> Unit,
     secondWeight: Float = DATE_FIELD_WEIGHT,
 ) {
-    if (stacked) {
-        Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs)) {
-            first(Modifier.fillMaxWidth())
-            second(Modifier.fillMaxWidth())
-        }
-    } else {
-        Row(horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs)) {
-            first(Modifier.weight(1f))
-            second(Modifier.weight(secondWeight))
-        }
+    FlowRow(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs),
+        verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs),
+    ) {
+        first(Modifier.weight(1f))
+        second(Modifier.weight(secondWeight))
     }
 }
 

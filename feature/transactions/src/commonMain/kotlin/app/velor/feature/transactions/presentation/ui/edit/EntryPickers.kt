@@ -29,7 +29,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -97,15 +96,6 @@ internal fun CategoryChoice(
                 selectedIndex = tiles.indexOfFirst { it.id == uiState.form.categoryId }.takeIf { it >= 0 },
                 onSelect = { onExecuteIntent(TransactionEditIntent.SelectCategory(tiles[it].id, fromTile = true)) },
                 onSeeAll = { onExecuteIntent(TransactionEditIntent.SetPicker(EntryPicker.Category)) },
-            )
-        }
-        val selectedName = uiState.selectedCategory?.name
-        if (selectedName != null && LocalDensity.current.fontScale >= ICON_FONT_SCALE_LIMIT) {
-            Text(
-                modifier = Modifier.clearAndSetSemantics { },
-                text = selectedName,
-                variant = TextVariant.BodySmall,
-                color = VelorTheme.colors.muted,
             )
         }
         if (uiState.categoryError) {

@@ -164,7 +164,7 @@ class TransactionEditScreenUiTest {
     }
 
     @Test
-    fun largeTextStacksPaymentAndRepetitionWhole() = phoneUiTest(fontScale = 1.5f) {
+    fun largeTextKeepsPaymentAndRepetitionWhole() = phoneUiTest(fontScale = 1.5f) {
         show(state)
         val paid = getString(Res.string.tx_settled_expense)
         val never = getString(Res.string.tx_repeat_never)
@@ -173,7 +173,6 @@ class TransactionEditScreenUiTest {
         val check = onNodeWithText(paid)
         val repeat = onNodeWithContentDescription(never, substring = true)
 
-        assertTrue(repeat.fetchSemanticsNode().boundsInRoot.top >= check.fetchSemanticsNode().boundsInRoot.bottom)
         check.assertWhole()
         onNodeWithText(paid, useUnmergedTree = true).assertWhole()
         onNodeWithText(never, useUnmergedTree = true).assertWhole()
