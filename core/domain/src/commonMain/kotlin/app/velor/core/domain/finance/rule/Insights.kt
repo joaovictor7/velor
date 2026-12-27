@@ -291,7 +291,7 @@ fun Ledger.categoryDetail(
         averageCents = average,
         averageFraction = average?.let { it.toFloat() / monthsPeak },
         entries = inRange.filter { effectiveCategoryId(it, categories) == categoryId }
-            .sortedWith(compareByDescending<FinancialTransaction> { it.date }.thenBy { it.id }),
+            .sortedWith(newestDateFirst),
     )
 }
 

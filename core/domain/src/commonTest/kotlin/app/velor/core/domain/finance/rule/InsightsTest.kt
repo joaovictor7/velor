@@ -16,6 +16,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.minutes
 
 class InsightsTest : BaseTest() {
 
@@ -314,6 +315,17 @@ class InsightsTest : BaseTest() {
 
         assertEquals(YearMonth(2026, 6), lastBar(YearMonth(2026, 1)))
         assertEquals(YearMonth(2025, 12), lastBar(YearMonth(2025, 12)))
+    }
+
+    @Test
+    fun `GIVEN entries of the same day WHEN detailing THEN the last one created comes first`() {
+        val older = spend("a", 1_000L, "food")
+        val newer = spend("b", 2_000L, "food").copy(createdAt = older.createdAt + 1.minutes)
+
+        val detail = ledger(older, newer)
+            .categoryDetail("food", DateRange(LocalDate(2026, 6, 1), TODAY), InsightsFilter(), categories)
+
+        assertEquals(listOf("b", "a"), detail.entries.map { it.id })
     }
 
     @Test
