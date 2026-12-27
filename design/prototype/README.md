@@ -249,6 +249,10 @@ de layout são feitas aqui e depois levadas ao canvas.
 
 ## Sincronização (celular; a web não tem banco local)
 
+- **Telas internas:** seta de voltar e título à esquerda em Ajustes, Perfil, Categorias, Sincronização, Exportar e
+  Importar. O sinal do valor vem colado à moeda ("−R$ 25,00"), também no total do dia.
+- **Ajustes › Exportar e Importar:** telas próprias, com a ação fixa embaixo, no celular e na web. O backup é um .zip.
+  Exportar gera o arquivo, mostra a contagem e só então salva; Importar mostra o resumo antes de confirmar.
 - **Ajustes › Sincronização:** linha entre Moeda principal e Exportar dados, com subtítulo do estado. A tela mostra o
   estado (ícone, título e frase), "Última sincronização", "A enviar" e o botão "Sincronizar agora".
 - **Estados:** sincronizado, alterações a enviar, sincronizando (ícone girando, botão desabilitado), sem internet
