@@ -1,5 +1,6 @@
 package app.velor.feature.accounts.presentation.ui.edit.viewmodel
 
+import app.velor.core.designsystem.component.textfield.capitalizeFirst
 import app.velor.core.domain.finance.model.AccountKind
 import app.velor.core.domain.finance.model.FinanceLimits
 import app.velor.core.domain.finance.model.Institution
@@ -67,7 +68,8 @@ internal data class AccountEditUiState(
 
     val selectedBankIndex get() = bankGrid.indexOfFirst { it.ispb == form.institutionIspb }.takeIf { it >= 0 }
 
-    val typedInstitutionName get() = institutionQuery.trim().take(FinanceLimits.NAME_MAX_LENGTH).trim()
+    val typedInstitutionName
+        get() = institutionQuery.trim().capitalizeFirst().take(FinanceLimits.NAME_MAX_LENGTH).trim()
 
     val offersTypedName get() = institutionResults.isEmpty() && typedInstitutionName.isNotEmpty()
 

@@ -11,6 +11,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import app.velor.core.designsystem.component.textfield.enums.TextFieldSize
 import app.velor.core.designsystem.resources.Res
@@ -20,6 +21,8 @@ import org.jetbrains.compose.resources.painterResource
 
 private val searchIconSize = VelorTheme.sizing.iconMd
 private val searchIconGap = VelorTheme.spacing.sm
+
+private val searchCapitalization = capitalizeFirstLetter()
 
 @Composable
 fun SearchField(
@@ -32,7 +35,11 @@ fun SearchField(
         state = state,
         placeholderText = placeholderText,
         size = TextFieldSize.Small,
-        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+        outputTransformation = searchCapitalization,
+        keyboardOptions = KeyboardOptions(
+            capitalization = KeyboardCapitalization.Sentences,
+            imeAction = ImeAction.Search,
+        ),
         leading = {
             Icon(
                 modifier = Modifier.padding(end = searchIconGap).size(searchIconSize),

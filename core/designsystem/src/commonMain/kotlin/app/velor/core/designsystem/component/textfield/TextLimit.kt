@@ -1,29 +1,44 @@
 package app.velor.core.designsystem.component.textfield
 
 import androidx.compose.foundation.text.input.InputTransformation
+import androidx.compose.foundation.text.input.OutputTransformation
 import androidx.compose.foundation.text.input.TextFieldBuffer
 
-/** Keeps what is typed within [maxLength] characters, in upper case when [upperCase], so the field never shows more. */
-fun textLimit(maxLength: Int, upperCase: Boolean = false): InputTransformation = TextLimit(maxLength, upperCase)
+/** Keeps what is typed within [maxLength] characters. */
+fun textLimit(maxLength: Int): InputTransformation = TextLimit(maxLength)
 
-private class TextLimit(private val maxLength: Int, private val upperCase: Boolean) : InputTransformation {
+private class TextLimit(private val maxLength: Int) : InputTransformation {
     override fun TextFieldBuffer.transformInput() {
-        val typed = toString()
-        val limited = (if (upperCase) typed.uppercase() else typed).take(maxLength)
-        if (limited != typed) replace(0, length, limited)
+        if (length > maxLength) replace(maxLength, length, "")
     }
 }
 
-fun String.capitalizeFirst(): String = if (isEmpty()) this else substring(0, 1).uppercase() + substring(1)
+/** Upper case on the first character that is not a space, never changing the length of the text. */
+fun String.capitalizeFirst(): String {
+    val first = indexOfFirst { !it.isWhitespace() }
+    return if (first < 0) this else replaceRange(first, first + 1, this[first].titlecaseChar().toString())
+}
 
-/** Makes the first letter of the text upper case and leaves everything else as typed. */
-fun capitalizeFirstLetter(): InputTransformation = CapitalizeFirstLetter
+internal fun String.upperCaseSameLength(): String = map { it.uppercaseChar() }.joinToString("")
 
-private object CapitalizeFirstLetter : InputTransformation {
-    override fun TextFieldBuffer.transformInput() {
-        if (length == 0) return
-        val first = asCharSequence().substring(0, 1)
-        val upper = first.uppercase()
-        if (upper != first) replace(0, 1, upper)
+/**
+ * Shows the first letter in upper case and leaves the text as typed, because changing it while the keyboard is
+ * composing duplicates it on the web; whoever saves the text applies [capitalizeFirst]. The text [keeping] is shown
+ * as it is.
+ */
+fun capitalizeFirstLetter(keeping: () -> String? = { null }): OutputTransformation =
+    CasingOutput({ it.capitalizeFirst() }, keeping)
+
+/** [casing] must keep the length of the text, so the cursor stays among the same characters. */
+internal class CasingOutput(
+    private val casing: (String) -> String,
+    private val keeping: () -> String?,
+) : OutputTransformation {
+    override fun TextFieldBuffer.transformOutput() {
+        val typed = toString()
+        if (typed == keeping()) return
+        casing(typed).forEachIndexed { index, char ->
+            if (char != typed[index]) replace(index, index + 1, char.toString())
+        }
     }
 }

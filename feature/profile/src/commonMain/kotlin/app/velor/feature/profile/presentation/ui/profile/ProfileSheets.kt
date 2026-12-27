@@ -15,6 +15,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import app.velor.core.auth.util.passwordRequirements
 import app.velor.core.designsystem.component.button.Button
@@ -28,6 +29,7 @@ import app.velor.core.designsystem.component.text.Text
 import app.velor.core.designsystem.component.text.enums.TextVariant
 import app.velor.core.designsystem.component.textfield.PasswordTextField
 import app.velor.core.designsystem.component.textfield.TextField
+import app.velor.core.designsystem.component.textfield.rememberCapitalizedTextFieldState
 import app.velor.core.designsystem.component.textfield.textLimit
 import app.velor.core.designsystem.theme.VelorTheme
 import app.velor.core.ui.interfaces.Intent
@@ -101,9 +103,8 @@ internal fun ProfileSheets(uiState: ProfileUiState, onExecuteIntent: Dispatch) {
 
 @Composable
 private fun NameSheet(uiState: ProfileUiState, onExecuteIntent: Dispatch, onDismiss: () -> Unit) {
-    val name = remember { TextFieldState(uiState.displayName) }
-    ClearErrorOnChange(onExecuteIntent, name)
-    val save = { onExecuteIntent(ProfileIntent.SaveName(name.text.toString())) }
+    val name = rememberCapitalizedTextFieldState(uiState.displayName) { onExecuteIntent(ProfileIntent.ClearError) }
+    val save = { onExecuteIntent(ProfileIntent.SaveName(name.text)) }
     SubmitAwareSheet(uiState, stringResource(Res.string.profile_change_name), onDismiss) {
         Field(
             label = stringResource(Res.string.profile_label_name),
@@ -112,11 +113,15 @@ private fun NameSheet(uiState: ProfileUiState, onExecuteIntent: Dispatch, onDism
         ) {
             TextField(
                 modifier = Modifier.fillMaxWidth().then(it),
-                state = name,
+                state = name.state,
                 enabled = !uiState.submitting,
                 isError = uiState.error != null,
                 inputTransformation = textLimit(NAME_MAX_LENGTH),
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                outputTransformation = name.outputTransformation,
+                keyboardOptions = KeyboardOptions(
+                    capitalization = KeyboardCapitalization.Words,
+                    imeAction = ImeAction.Done,
+                ),
                 onKeyboardAction = KeyboardActionHandler { save() },
             )
         }

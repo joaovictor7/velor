@@ -76,6 +76,15 @@
         ]
       },
       {
+        "source": "/keyboard-flicker.js",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "no-cache"
+          }
+        ]
+      },
+      {
         "source": "/loading.js",
         "headers": [
           {

@@ -1053,7 +1053,7 @@ class AccountEditViewModelTest : BaseTest() {
             catalog()
             viewModel.selectInstitution(ITAU.ispb)
             viewModel.setInstitutionPickerVisible(true)
-            viewModel.setInstitutionQuery("  Banco Xpto  ")
+            viewModel.setInstitutionQuery("  banco Xpto  ")
 
             viewModel.useTypedName()
 
@@ -1071,13 +1071,13 @@ class AccountEditViewModelTest : BaseTest() {
 
         viewModel.useTypedName()
 
-        assertEquals("a".repeat(39), state.form.name)
+        assertEquals("A" + "a".repeat(38), state.form.name)
 
         val other = create()
         other.setInstitutionQuery("x".repeat(50))
         other.useTypedName()
 
-        assertEquals("x".repeat(40), state.form.name)
+        assertEquals("X" + "x".repeat(39), state.form.name)
     }
 
     @Test
