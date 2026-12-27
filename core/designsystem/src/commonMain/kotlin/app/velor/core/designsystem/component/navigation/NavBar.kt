@@ -85,10 +85,10 @@ class NavBarItem(
 fun NavBar(
     modifier: Modifier = Modifier,
     items: List<NavBarItem>,
-    centerIndex: Int = items.size / 2,
     center: (@Composable () -> Unit)? = null,
 ) {
     val colors = VelorTheme.colors
+    val centerIndex = items.size / 2
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -104,11 +104,6 @@ fun NavBar(
                     }
                 }
                 NavBarTab(modifier = Modifier.weight(1f), item = item)
-            }
-            if (center != null && centerIndex >= items.size) {
-                Box(modifier = Modifier.weight(1f).height(itemHeight), contentAlignment = Alignment.Center) {
-                    center()
-                }
             }
         }
     }

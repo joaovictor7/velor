@@ -105,7 +105,6 @@ fun CategoryTileRow(
     selectedIndex: Int?,
     onSelect: (Int) -> Unit,
     onSeeAll: (() -> Unit)? = null,
-    seeAllLabel: String = stringResource(Res.string.category_tile_all),
 ) {
     val seeAllFixed = LocalWindowWidthClass.current != WindowWidthClass.Compact
     Row(modifier = modifier.fillMaxWidth()) {
@@ -120,14 +119,15 @@ fun CategoryTileRow(
                     )
                 }
             }
-            if (onSeeAll != null && !seeAllFixed) SeeAllTile(label = seeAllLabel, onClick = onSeeAll)
+            if (onSeeAll != null && !seeAllFixed) SeeAllTile(onClick = onSeeAll)
         }
-        if (onSeeAll != null && seeAllFixed) SeeAllTile(label = seeAllLabel, onClick = onSeeAll)
+        if (onSeeAll != null && seeAllFixed) SeeAllTile(onClick = onSeeAll)
     }
 }
 
 @Composable
-private fun SeeAllTile(label: String, onClick: () -> Unit) {
+private fun SeeAllTile(onClick: () -> Unit) {
+    val label = stringResource(Res.string.category_tile_all)
     val colors = VelorTheme.colors
     val interactionSource = remember { MutableInteractionSource() }
     TileLayout(

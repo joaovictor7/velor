@@ -376,8 +376,6 @@ private fun BalanceBlock(
                 signChosen = uiState.balanceSignChosen,
             ),
             currencyCode = form.currency,
-            signed = true,
-            showError = false,
             onAmountChange = { onExecuteIntent(AccountEditIntent.SetBalance(it)) },
         )
     }
