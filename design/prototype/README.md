@@ -19,8 +19,9 @@ de layout são feitas aqui e depois levadas ao canvas.
 - **Páginas:** Celular, Web e tablet, e Fundamentos (paletas, ícones, estudo de navegação e o
   `Web.dc.html`, base dos quadros web).
 - **Seções:** seguem o caminho no app e têm o mesmo número no celular e na web: 1 Acesso,
-  2 Boas-vindas, 3 Início, 4 Extrato, 5 Lançar, 6 Análises, 7 Contas, 8 Ajustes, 9 Perfil.
-  As boas-vindas só têm quadros no celular, por isso a web pula o 2.
+  2 Primeiro uso, 3 Início, 4 Extrato, 5 Lançar, 6 Análises, 7 Contas, 8 Ajustes, 9 Perfil.
+  O primeiro uso só tem quadro no celular, por isso a web pula o 2. Sem contas, o Início mostra "Nenhuma conta ainda" e o
+  botão "Nova conta".
 - **Dentro da seção:** primeiro a tela principal, depois as telas que saem dela, e os estados
   (escuro, carregando, tablet) por último, ou logo depois da tela a que pertencem.
 - **Título:** `Tela` ou `Tela · estado`, sem repetir o nome da página.
@@ -32,7 +33,7 @@ de layout são feitas aqui e depois levadas ao canvas.
 - Livro-razão: números em Spline Sans Mono, textos em Schibsted Grotesk, linhas finas no lugar
   de cartões com sombra. Categorias usam ícone; contas usam o logo do
   banco, do catálogo de instituições, e a sigla sobre fundo neutro quando não há logo.
-- **Situação com símbolo:** relógio (a pagar, a receber), cartão (na fatura), alerta (vencida) e check
+- **Situação com símbolo:** relógio (a pagar, a receber), cartão (na fatura), alerta (vencido) e check
   (pago). Âmbar é para hoje; vermelho só para o que venceu e para excluir. Um círculo vazio na linha
   marca como pago e, nos lançamentos futuros, é mais fino; o check cheio desmarca. A parcela na fatura já conta como
   paga e tem o mesmo check: desmarcada, sai da fatura e fica pendente. Pagar um lançamento futuro o leva para hoje, e
@@ -53,9 +54,21 @@ de layout são feitas aqui e depois levadas ao canvas.
 - **"A resolver":** do mais antigo para o mais novo, com o vencido em cima, até o fim do mês atual.
 - **Filtros do Extrato:** ficam logo abaixo do título e fixos com ele ao rolar. O resumo do mês vem depois e rola com a
   lista. Na tabela da web, o resumo fica parado acima dela.
-- **Janela larga:** no computador, Início e Análises usam duas colunas; no tablet, uma. No Extrato, o detalhe do
-  lançamento abre ao lado da lista, sem escurecer, e clicar em outra linha troca o conteúdo. Onde ele não cabe ao lado,
-  abre como folha.
+- **Janela larga:** no computador (a partir de 1200 de largura), Início e Análises usam duas colunas; no tablet, uma. O
+  conteúdo para de crescer em 1120 e fica no centro. No Início, "A resolver", o maior gasto e Contas ficam à direita.
+  Nas Análises, as colunas rolam separadas, com título e filtros fixos; escolher uma categoria mostra os lançamentos
+  dela à direita, e "Ver categoria", ao lado do título, abre a tela completa. No Extrato, o detalhe do lançamento abre ao lado da
+  lista, sem escurecer, e clicar em outra linha troca o conteúdo. Marcar ou desmarcar como pago mantém o
+  detalhe aberto e atualizado; ele fecha ao excluir ou quando o lançamento sai da lista. Onde não cabe ao lado, abre
+  como folha. Se a tabela ficar estreita com o detalhe aberto, ela vira a lista do celular (o protótipo não faz a troca).
+- **Web com o visual do celular:** os blocos são os mesmos do celular, sem cartões em volta e sem busca fixa no topo. Só
+  Contas e a tabela do Extrato têm fundo próprio. O menu lateral tem Lançar, as quatro telas e Ajustes; ocultar valores
+  fica no olho do Início. Lançar, Ajustes, Perfil e os formulários abrem em página própria, sem o menu, numa coluna de
+  480 no centro. As escolhas (conta, data, categoria, repetição, moeda) abrem numa folha à direita. Detalhe da conta,
+  detalhe da categoria, filtros, categorias e sincronização são iguais aos do celular e só estão desenhados lá.
+- **Teclado no computador:** N abre Lançar em Saída, 1 a 4 trocam de tela e Esc fecha o que está aberto. Só a
+  partir de 1200 de largura, o formulário abre com o cursor no primeiro campo e Enter salva. Com sugestão do texto
+  rápido pendente, o primeiro Enter aplica e o segundo salva.
 - **Voltar do sistema:** com a busca aberta, fecha a busca; no Extrato, em Análises e em Contas, leva ao Início; no Início,
   sai do app. No iPhone nada muda, porque não há esse botão. Formulário aberto quando o sistema encerra o app volta com
   o que foi digitado (menos no iPhone); se o lançamento mudou em outro aparelho, um toast avisa que o rascunho foi
@@ -226,7 +239,7 @@ de layout são feitas aqui e depois levadas ao canvas.
 - **Escolher o tipo no "+":** tocar no "+" abre uma faixa fina com Saída, Entrada e Transferir logo acima da barra, só
   com a seta colorida e o nome, sem escurecer a tela, e o "+" vira "×". Só abre com toque. Com letra grande as opções
   quebram linha. O lançamento abre já no tipo, e o seletor do topo continua para trocar. Na web o menu abre ao lado de
-  "Novo lançamento", e a tecla N abre direto em Saída. "Lançar" e "Transferir" no detalhe da conta não passam por esse
+  "Lançar", e a tecla N abre direto em Saída. "Lançar" e "Transferir" no detalhe da conta não passam por esse
   menu.
 - **Análises por categoria:** a barra é a parte de cada categoria no total do período e bate com a porcentagem ao lado
   do nome; o traço é o gasto do período anterior na mesma escala. Abaixo do total, uma linha diz o que a variação
@@ -234,6 +247,11 @@ de layout são feitas aqui e depois levadas ao canvas.
   "Sem gastos de 1 a 18 de nov para comparar." e somem variação, traços e "O que mudou"; uma categoria sem gasto
   antes mostra "nada antes". Gasto já pago com data depois de hoje entra no total, fora da variação, com o aviso
   "O total inclui R$ … já pagos com data depois de hoje."
+- **Telas internas:** seta de voltar e título à esquerda em Ajustes, Perfil, Categorias, Sincronização, Exportar e
+  Importar. O sinal do valor vem colado à moeda ("−R$ 25,00"), também no total do dia.
+- **Ajustes › Exportar e Importar:** telas próprias, com a ação fixa embaixo, no celular e na web. O backup é um .zip.
+  Exportar gera o arquivo, mostra a contagem e só então salva; Importar mostra o resumo antes de confirmar.
+- **Ajustes › Categorias:** só ícone e nome, em ordem alfabética; os totais do mês ficam em Análises.
 
 ## Sincronização (celular; a web não tem banco local)
 
