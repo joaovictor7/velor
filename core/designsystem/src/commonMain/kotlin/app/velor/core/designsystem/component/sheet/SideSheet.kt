@@ -51,7 +51,6 @@ import app.velor.core.designsystem.component.text.Text
 import app.velor.core.designsystem.component.text.enums.TextVariant
 import app.velor.core.designsystem.component.toast.ToastHost
 import app.velor.core.designsystem.composition.LocalToastState
-import app.velor.core.designsystem.composition.LocalWindowWidthClass
 import app.velor.core.designsystem.extension.dismissKeyboardOnOutsideTouch
 import app.velor.core.designsystem.extension.rememberKeyboardOpen
 import app.velor.core.designsystem.resources.Res
@@ -59,15 +58,13 @@ import app.velor.core.designsystem.resources.bottom_sheet_close
 import app.velor.core.designsystem.resources.ic_close
 import app.velor.core.designsystem.theme.VelorTheme
 import app.velor.core.designsystem.window.WindowSizeProvider
-import app.velor.core.designsystem.window.WindowWidthClass
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 private const val ESC_LABEL = "ESC"
 private const val SCRIM_ALPHA = 0.38f
 private const val SCRIM_DURATION_MS = 180
-private val expandedWidth = VelorTheme.sizing.maxWidthContent
-private val mediumWidth = VelorTheme.sizing.maxWidthContent
+private val sheetWidth = VelorTheme.sizing.maxWidthContent
 private val headerHeight = VelorTheme.sizing.barHeight
 private val horizontalPadding = VelorTheme.spacing.xl
 private val contentVerticalPadding = VelorTheme.spacing.lg
@@ -95,7 +92,6 @@ fun SideSheet(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val dismiss = { if (dismissEnabled) onDismiss() }
-    val width = if (LocalWindowWidthClass.current == WindowWidthClass.Expanded) expandedWidth else mediumWidth
     val visibleState = remember { MutableTransitionState(false).apply { targetState = true } }
     val focusRequester = remember { FocusRequester() }
     val keyboardOpen = rememberKeyboardOpen()
@@ -138,7 +134,7 @@ fun SideSheet(
             ) {
                 SideSheetContent(
                     modifier = modifier
-                        .width(width)
+                        .width(sheetWidth)
                         .fillMaxHeight()
                         .dismissKeyboardOnOutsideTouch(keyboardOpen),
                     title = title,
@@ -234,7 +230,7 @@ private fun Preview() {
         WindowSizeProvider {
             Box(modifier = Modifier.fillMaxSize().background(VelorTheme.colors.surface2)) {
                 SideSheetContent(
-                    modifier = Modifier.width(mediumWidth).fillMaxHeight().align(Alignment.CenterEnd),
+                    modifier = Modifier.width(sheetWidth).fillMaxHeight().align(Alignment.CenterEnd),
                     title = "Novo lançamento",
                     onClose = { },
                     actions = {

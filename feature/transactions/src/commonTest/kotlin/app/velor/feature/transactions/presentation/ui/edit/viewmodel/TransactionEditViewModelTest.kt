@@ -769,7 +769,7 @@ class TransactionEditViewModelTest : BaseTest() {
 
     private fun cardAccounts(settleFrom: LocalDate = LocalDate(2026, 1, 1)) = FakeFinancialAccountRepository(
         listOf(
-            testAccount("card", "Alfa").copy(settleInstallmentsFrom = settleFrom, statementClosingDay = settleFrom?.let { 31 }),
+            testAccount("card", "Alfa").copy(settleInstallmentsFrom = settleFrom, statementClosingDay = 31),
             testAccount("plain", "Beta"),
         ),
     )

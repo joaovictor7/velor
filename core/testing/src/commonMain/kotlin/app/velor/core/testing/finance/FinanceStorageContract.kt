@@ -697,8 +697,11 @@ abstract class FinanceStorageContract {
         }
         try {
             withTimeout(WAIT_MS) {
+                assertEquals(emptyList(), emitted.receive())
                 device.accounts.upsert(account("a1"))
-                while (emitted.receive() != listOf("a1")) Unit
+                do {
+                    val ids = emitted.receive()
+                } while (ids != listOf("a1"))
                 signed.switchUser()
                 device.accounts.upsert(account("b1"))
                 do {

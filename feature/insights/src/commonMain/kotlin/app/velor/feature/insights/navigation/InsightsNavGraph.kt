@@ -6,9 +6,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 import app.velor.core.designsystem.component.scaffold.AppScaffold
+import app.velor.core.router.extension.currentNavKey
 import app.velor.core.router.extension.navigateBack
 import app.velor.core.router.extension.navigateTo
 import app.velor.core.router.interfaces.NavGraph
+import app.velor.core.router.model.NavigationModel
 import app.velor.core.router.navkey.insights.CategoryInsightNavKey
 import app.velor.core.router.navkey.insights.InsightsNavKey
 import app.velor.core.router.navstack.LocalMainNavBackStack
@@ -23,20 +25,23 @@ import org.koin.core.parameter.parametersOf
 internal class InsightsNavGraph : NavGraph {
 
     override fun EntryProviderScope<NavKey>.registerEntries() {
-        entry<InsightsNavKey> { _ ->
+        entry<InsightsNavKey> { insightsKey ->
             val navBackStack = LocalMainNavBackStack.current
             val viewModel = koinViewModel<InsightsViewModel>()
             val uiState by viewModel.uiState.collectAsStateWithLifecycle()
             LaunchedEffect(viewModel) { viewModel.sendOpenScreenAnalytic() }
+            val navigate: (NavigationModel) -> Unit = {
+                if (navBackStack.currentNavKey == insightsKey) navBackStack.navigateTo(it)
+            }
             AppScaffold {
                 InsightsScreen(
                     uiState = uiState,
                     uiEvent = viewModel.uiEvent,
                     onExecuteIntent = viewModel::executeIntent,
-                    onNavigate = navBackStack::navigateTo,
+                    onNavigate = navigate,
                     onBack = navBackStack::navigateBack,
                     categoryPane = { key, onSeeCategory ->
-                        CategoryPaneHost(key, onSeeCategory, navBackStack::navigateTo)
+                        CategoryPaneHost(key, onSeeCategory, navigate)
                     },
                 )
             }

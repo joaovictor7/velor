@@ -27,6 +27,7 @@ import app.velor.feature.insights.testCategory
 import app.velor.feature.insights.testExpense
 import dev.mokkery.MockMode
 import dev.mokkery.mock
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
@@ -318,5 +319,36 @@ class CategoryInsightViewModelTest : BaseTest() {
 
         viewModel.show(CategoryInsightNavKey("other"))
         assertEquals(2, collections)
+    }
+
+    @Test
+    fun `GIVEN a not found category WHEN showing another still loading THEN nothing of the first is left`() = runTest {
+        givenData()
+        var collections = 0
+        val stalling = object : CategoryRepository by categories {
+            override fun observeAll() = if (collections++ == 0) categories.observeAll() else emptyFlow()
+        }
+        val viewModel = viewModel(CategoryInsightNavKey("unknown"), stalling)
+        assertEquals(CategoryInsightStatus.NotFound, viewModel.uiState.value.status)
+        assertEquals("unknown", viewModel.uiState.value.categoryId)
+
+        viewModel.show(CategoryInsightNavKey("food"))
+
+        assertEquals(CategoryInsightUiState(categoryId = "food"), viewModel.uiState.value)
+    }
+
+    @Test
+    fun `GIVEN a shown category WHEN only the accounts change THEN the content stays until the new one`() = runTest {
+        givenData()
+        var collections = 0
+        val stalling = object : CategoryRepository by categories {
+            override fun observeAll() = if (collections++ == 0) categories.observeAll() else emptyFlow()
+        }
+        val viewModel = viewModel(CategoryInsightNavKey("food"), stalling)
+
+        viewModel.show(CategoryInsightNavKey("food", accountIds = listOf("a")))
+
+        assertEquals(CategoryInsightStatus.Ready, viewModel.uiState.value.status)
+        assertEquals(9_000L, viewModel.uiState.value.cents)
     }
 }
