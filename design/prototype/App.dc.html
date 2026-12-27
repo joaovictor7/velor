@@ -83,6 +83,8 @@ body{margin:0}
       <button class="b ib" aria-label="{{ajAria}}" onClick="{{goAjustes}}" style="position:relative"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5.85,12L5.55,10.5C5.35,10.417 5.162,10.329 4.988,10.238C4.813,10.146 4.633,10.033 4.45,9.9L3,10.35L2,8.65L3.15,7.65C3.117,7.433 3.1,7.217 3.1,7C3.1,6.783 3.117,6.567 3.15,6.35L2,5.35L3,3.65L4.45,4.1C4.633,3.967 4.813,3.854 4.988,3.763C5.162,3.671 5.35,3.583 5.55,3.5L5.85,2H7.85L8.15,3.5C8.35,3.583 8.538,3.671 8.712,3.763C8.887,3.854 9.067,3.967 9.25,4.1L10.7,3.65L11.7,5.35L10.55,6.35C10.583,6.567 10.6,6.783 10.6,7C10.6,7.217 10.583,7.433 10.55,7.65L11.7,8.65L10.7,10.35L9.25,9.9C9.067,10.033 8.887,10.146 8.712,10.238C8.538,10.329 8.35,10.417 8.15,10.5L7.85,12H5.85ZM6.85,9C7.4,9 7.871,8.804 8.262,8.413C8.654,8.021 8.85,7.55 8.85,7C8.85,6.45 8.654,5.979 8.262,5.588C7.871,5.196 7.4,5 6.85,5C6.3,5 5.829,5.196 5.438,5.588C5.046,5.979 4.85,6.45 4.85,7C4.85,7.55 5.046,8.021 5.438,8.413C5.829,8.804 6.3,9 6.85,9ZM14.8,23L14.35,20.9C14.067,20.8 13.804,20.679 13.563,20.538C13.321,20.396 13.083,20.233 12.85,20.05L10.85,20.7L9.45,18.3L11.05,16.9C11.017,16.6 11,16.3 11,16C11,15.7 11.017,15.4 11.05,15.1L9.45,13.7L10.85,11.3L12.85,11.95C13.083,11.767 13.321,11.604 13.563,11.462C13.804,11.321 14.067,11.2 14.35,11.1L14.8,9H17.6L18.05,11.1C18.333,11.2 18.596,11.321 18.837,11.462C19.079,11.604 19.317,11.767 19.55,11.95L21.55,11.3L22.95,13.7L21.35,15.1C21.383,15.4 21.4,15.7 21.4,16C21.4,16.3 21.383,16.6 21.35,16.9L22.95,18.3L21.55,20.7L19.55,20.05C19.317,20.233 19.079,20.396 18.837,20.538C18.596,20.679 18.333,20.8 18.05,20.9L17.6,23H14.8ZM16.2,19C17.033,19 17.742,18.708 18.325,18.125C18.908,17.542 19.2,16.833 19.2,16C19.2,15.167 18.908,14.458 18.325,13.875C17.742,13.292 17.033,13 16.2,13C15.367,13 14.658,13.292 14.075,13.875C13.492,14.458 13.2,15.167 13.2,16C13.2,16.833 13.492,17.542 14.075,18.125C14.658,18.708 15.367,19 16.2,19Z"/></svg><sc-if value="{{syAtt}}" hint-placeholder-val="{{ false }}"><span aria-hidden="true" style="position:absolute;top:7px;right:7px;width:8px;height:8px;border-radius:4px;background:var(--exp);box-shadow:0 0 0 2px var(--bg)"></span></sc-if></button>
     </div>
   </div>
+  <sc-if value="{{semConta}}" hint-placeholder-val="{{ false }}"><div style="display:flex;flex-direction:column;align-items:center;gap:8px;padding:24px 0;text-align:center"><h2 style="margin:0;font-size:16px;font-weight:600">Nenhuma conta ainda</h2><p style="margin:0;font-size:14px;line-height:1.5;color:var(--mut)">Crie sua primeira conta para ver seu saldo por aqui.</p><button class="b bp" onClick="{{newConta}}" style="width:auto;height:48px;padding:0 16px;font-size:14px">Nova conta</button></div></sc-if>
+  <sc-if value="{{comConta}}" hint-placeholder-val="{{ true }}">
   <div style="background:{{c.hero}};color:#FFFFFF;border-radius:24px;padding:22px 20px 20px;display:flex;flex-direction:column;gap:16px">
     <div style="display:flex;flex-direction:column;gap:6px">
       <span class="k" style="color:{{c.heroMut}}">Saldo em contas</span>
@@ -106,6 +108,7 @@ body{margin:0}
     <span class="sg"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{topIc}}"/></svg></span><span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:4px"><span class="k">Maior gasto do mês</span><span style="font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{topCat}}</span><span aria-hidden="true" style="height:4px;border-radius:2px;background:var(--line)"><span style="display:block;height:4px;border-radius:2px;width:{{topW}};background:var(--pri)"></span></span></span>
     <span class="m" style="font-size:13px;color:var(--mut)">{{topCatP}}</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
   </button>
+  </sc-if>
 </div>
 </sc-if>
 
@@ -329,7 +332,6 @@ body{margin:0}
     <button class="b ln" onClick="{{goSync}}" style="padding:8px 2px;min-height:56px;box-sizing:border-box"><span class="sg" aria-hidden="true" style="position:relative"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 18h10.5a4 4 0 0 0 .4-7.98A6 6 0 0 0 6.3 9.1 4.5 4.5 0 0 0 7 18z"/></svg><sc-if value="{{syAtt}}" hint-placeholder-val="{{ false }}"><span style="position:absolute;top:-2px;right:-2px;width:8px;height:8px;border-radius:4px;background:var(--exp);box-shadow:0 0 0 2px var(--bg)"></span></sc-if></span><span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px"><span style="font-size:16px;font-weight:500">Sincronização</span><span style="font-size:12px;color:{{sySubCol}};overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{sySub}}</span></span><span style="display:flex;color:var(--mut)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span></button>
     <button class="b ln" onClick="{{pfGoExp}}" style="padding:8px 2px;min-height:56px;box-sizing:border-box"><span class="sg" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M4 16v4h16v-4"/></svg></span><span style="flex:1;font-size:16px;font-weight:500">Exportar dados</span><span style="display:flex;color:var(--mut)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span></button>
     <button class="b ln" onClick="{{pfGoImp}}" style="padding:8px 2px;min-height:56px;box-sizing:border-box"><span class="sg" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v12M7 11l5 5 5-5M4 16v4h16v-4"/></svg></span><span style="flex:1;font-size:16px;font-weight:500">Importar dados</span><span style="display:flex;color:var(--mut)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span></button>
-    <button class="b ln" onClick="{{obStart}}" style="padding:8px 2px;min-height:56px;box-sizing:border-box"><span class="sg" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM10 8.500v7l5.500-3.500z"/></svg></span><span style="flex:1;font-size:16px;font-weight:500">Rever boas-vindas</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
     <button class="b ln" onClick="{{skDemo}}" style="padding:8px 2px;min-height:56px;box-sizing:border-box"><span class="sg" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.600 5.600l2.800 2.800M15.600 15.600l2.800 2.800M5.600 18.400l2.800-2.800M15.600 8.400l2.800-2.800"/></svg></span><span style="flex:1;font-size:16px;font-weight:500">Ver carregamento</span><span class="m" style="font-size:12px;color:var(--mut)">shimmer</span></button>
     <button class="b ln" onClick="{{lgOut}}" style="padding:8px 2px;min-height:56px;box-sizing:border-box"><span class="sg" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 4H5v16h5M15 8l4 4-4 4M19 12H9"/></svg></span><span style="flex:1;font-size:16px;font-weight:500">Sair da conta</span></button>
   </div>
@@ -650,37 +652,6 @@ body{margin:0}
 </div>
 </sc-if>
 
-<sc-if value="{{isOb}}" hint-placeholder-val="{{ false }}">
-<div style="position:absolute;inset:0;background:var(--bg);padding:56px 20px 34px;box-sizing:border-box;display:flex;flex-direction:column;gap:20px">
-  <div class="hd"><span class="m" style="font-size:15px;font-weight:600;letter-spacing:.24em">VELOR</span><button class="b" onClick="{{obSkip}}" style="height:44px;padding:0 4px;font-size:14px;font-weight:600;color:var(--mut)">Pular</button></div>
-  <div role="img" aria-label="Passo {{obN}} de 3" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px"><sc-for list="{{obBar}}" as="b" hint-placeholder-count="3"><span style="height:4px;border-radius:2px;background:{{b.c}}"></span></sc-for></div>
-  <div style="display:flex;flex-direction:column;gap:8px"><h1 style="margin:0;font-size:32px;line-height:1.1;font-weight:700;letter-spacing:-.03em">{{obTitle}}</h1><p style="margin:0;font-size:15px;line-height:1.5;color:var(--mut)">{{obSub}}</p></div>
-  <sc-if value="{{isOb1}}" hint-placeholder-val="{{ true }}">
-    <div style="display:flex;flex-direction:column;gap:16px">
-      <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px"><sc-for list="{{obBanks}}" as="b" hint-placeholder-count="6"><button class="b" onClick="{{b.pick}}" aria-pressed="{{b.on}}" style="height:96px;border-radius:16px;font-size:13px;font-weight:600;background:var(--sf);border:2px solid {{b.bd}};box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px"><span class="m lo" aria-hidden="true" style="width:48px;height:48px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:600;background:{{b.lb}};color:{{b.lf}}">{{b.s}}</span>{{b.label}}</button></sc-for></div>
-      <sc-if value="{{obOther}}" hint-placeholder-val="{{ false }}"><label style="display:flex;flex-direction:column;gap:8px"><span class="k">Nome da conta</span><input class="in" value="{{obName}}" onChange="{{setObName}}" placeholder="Ex.: Carteira"></label></sc-if>
-      <label style="display:flex;flex-direction:column;gap:8px"><span class="k">Saldo de hoje</span><input class="in m" value="{{obSaldo}}" onChange="{{setObSaldo}}" inputMode="decimal" placeholder="R$ 0,00" style="font-size:24px;font-weight:600;height:64px"></label>
-    </div>
-  </sc-if>
-  <sc-if value="{{isOb2}}" hint-placeholder-val="{{ false }}">
-    <div style="display:flex;flex-direction:column;gap:10px">
-      <sc-for list="{{obModes}}" as="o" hint-placeholder-count="2"><button class="b" onClick="{{o.pick}}" aria-pressed="{{o.on}}" style="display:flex;flex-direction:column;gap:12px;padding:16px;border-radius:16px;border:2px solid {{o.bd}};background:var(--sf);width:100%;box-sizing:border-box"><span style="display:flex;align-items:center;gap:12px;width:100%"><span style="flex:1;display:flex;flex-direction:column;gap:4px"><span style="font-size:16px;font-weight:700">{{o.t}}</span><span style="font-size:13px;color:var(--mut)">{{o.d}}</span></span><span style="width:24px;height:24px;flex:none;border-radius:12px;border:2px solid {{o.bd}};box-sizing:border-box;display:flex;align-items:center;justify-content:center"><span style="width:12px;height:12px;border-radius:6px;background:{{o.dot}}"></span></span></span><span class="m" aria-hidden="true" style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;width:100%"><sc-for list="{{o.cal}}" as="q" hint-placeholder-count="21"><span style="height:28px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:12px;background:{{q.bg}};color:{{q.fg}}">{{q.n}}<sc-if value="{{q.has}}" hint-placeholder-val="{{ false }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{q.ic}}"/></svg></sc-if></span></sc-for></span></button></sc-for>
-    </div>
-  </sc-if>
-  <sc-if value="{{isOb3}}" hint-placeholder-val="{{ false }}">
-    <div style="display:flex;flex-direction:column;gap:10px">
-      <input class="in" aria-label="Primeiro gasto" value="{{obTxt}}" onChange="{{setObTxt}}" placeholder="mercado 160,30 inter" style="height:56px;font-size:18px">
-      <sc-if value="{{hasObParse}}" hint-placeholder-val="{{ false }}"><div style="border-radius:16px;background:var(--sf2);padding:12px 14px;display:flex;flex-direction:column;gap:6px"><span class="k">Entendi</span><span style="display:flex;flex-wrap:wrap;gap:4px"><sc-for list="{{obBits}}" as="b" hint-placeholder-count="3"><span style="display:flex;align-items:center;gap:4px;height:28px;padding:0 8px;border-radius:8px;font-size:13px;font-weight:600;background:var(--sf);color:{{b.col}}"><sc-if value="{{b.has}}" hint-placeholder-val="{{ false }}"><span style="display:flex;color:{{b.ifg}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{b.ic}}"/></svg></span></sc-if><sc-if value="{{b.logo}}" hint-placeholder-val="{{ false }}"><span class="m lgv" aria-hidden="true" style="width:20px;height:20px;border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:9px;background:{{b.lb}};color:{{b.lf}}">{{b.s}}</span></sc-if>{{b.t}}</span></sc-for></span></div></sc-if>
-      <sc-if value="{{noObParse}}" hint-placeholder-val="{{ false }}"><div style="display:flex;flex-wrap:wrap;gap:8px"><sc-for list="{{obEx}}" as="e" hint-placeholder-count="3"><button class="b" onClick="{{e.pick}}" style="height:44px;padding:0 16px 0 12px;border-radius:24px;border:1px solid var(--line);display:flex;align-items:center;gap:8px;font-size:14px;font-weight:500"><span style="display:flex;color:{{e.col}}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{e.ic}}"/></svg></span>{{e.t}}</button></sc-for></div></sc-if>
-    </div>
-  </sc-if>
-  <div style="margin-top:auto;display:flex;flex-direction:column;gap:8px">
-    <button class="b bp" onClick="{{obNext}}">{{obNextLabel}}</button>
-    <sc-if value="{{hasObBack}}" hint-placeholder-val="{{ false }}"><button class="b" onClick="{{obBack}}" style="height:44px;text-align:center;font-size:15px;font-weight:600;color:var(--mut)">Voltar</button></sc-if>
-  </div>
-</div>
-</sc-if>
-
 <sc-if value="{{detSk}}" hint-placeholder-val="{{ false }}">
   <div class="ov" aria-busy="true" aria-label="Carregando">
     <button class="b" aria-label="Fechar detalhe" onClick="{{closeDet}}" style="flex:1"></button>
@@ -885,7 +856,7 @@ body{margin:0}
 
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"palette":{"editor":"enum","options":["tinta","prussiano","indigo"],"default":"tinta","section":"Identidade"},"dark":{"editor":"boolean","default":false,"section":"Identidade"},"start":{"editor":"enum","options":["inicio","inicioMoedas","contasMoedas","contasArquivadas","analisesMoedas","extratoMoedas","contaNova","contaMoeda","moedaPrincipal","transfMoedas","extrato","analises","contas","lancar","lancarEntrada","ajustes","categorias","catEdit","picker","conta","contaEdit","contaEditFim","transf","filtro","catDet","parcelado","rapido","detalhe","ajuste","texto","onboarding","onboarding2","onboarding3","login","loginSenha","loginErro","cadastro","cadastroSenha","cadastroEmail","termos","perfil","perfilPendente","perfilGoogle","perfilEmail","perfilSenha","perfilRedefinir","perfilExcluir","perfilExcluirGoogle","exportar","importar","importarErro","extratoNaoSincronizado","detalheNaoSincronizado","contasNaoSincronizado","categoriasNaoSincronizado","sincronizacao","sincronizacaoPendente","sincronizando","sincronizacaoSemInternet","sincronizacaoErro","sincronizacaoEmail","inicioNaoSincronizado","ajustesNaoSincronizado","sairPendente","sairPendenteSemInternet","dadosIlegiveis","dadosIlegiveisConfirmar","extratoBusca","extratoResolver","contaJaneiro","carregando","carregandoExtrato","carregandoAnalises","pagarVencido","extratoDeslizar","extratoNovembro"],"default":"inicio","section":"Protótipo"},"$preview":{"width":390,"height":844}}'>
+<script type="text/x-dc" data-dc-script data-props='{"palette":{"editor":"enum","options":["tinta","prussiano","indigo"],"default":"tinta","section":"Identidade"},"dark":{"editor":"boolean","default":false,"section":"Identidade"},"start":{"editor":"enum","options":["inicio","inicioMoedas","contasMoedas","contasArquivadas","analisesMoedas","extratoMoedas","contaNova","contaMoeda","moedaPrincipal","transfMoedas","extrato","analises","contas","lancar","lancarEntrada","ajustes","categorias","catEdit","picker","conta","contaEdit","contaEditFim","transf","filtro","catDet","parcelado","rapido","detalhe","ajuste","texto","inicioVazio","login","loginSenha","loginErro","cadastro","cadastroSenha","cadastroEmail","termos","perfil","perfilPendente","perfilGoogle","perfilEmail","perfilSenha","perfilRedefinir","perfilExcluir","perfilExcluirGoogle","exportar","importar","importarErro","extratoNaoSincronizado","detalheNaoSincronizado","contasNaoSincronizado","categoriasNaoSincronizado","sincronizacao","sincronizacaoPendente","sincronizando","sincronizacaoSemInternet","sincronizacaoErro","sincronizacaoEmail","inicioNaoSincronizado","ajustesNaoSincronizado","sairPendente","sairPendenteSemInternet","dadosIlegiveis","dadosIlegiveisConfirmar","extratoBusca","extratoResolver","contaJaneiro","carregando","carregandoExtrato","carregandoAnalises","pagarVencido","extratoDeslizar","extratoNovembro"],"default":"inicio","section":"Protótipo"},"$preview":{"width":390,"height":844}}'>
 class Component extends DCLogic {
   constructor(p) {
     super(p);
@@ -894,7 +865,7 @@ class Component extends DCLogic {
       conta: 'in', ce: null, filt: false, fPer: 'mes', fAcc: [], fSt: 'tudo', anaPrev: 'todos', catDet: 'mo', ap: 'sistema',
       rep: 'nao', parc: 2, freq: 1, opc: false, parcMode: 'total', fora: false, kp: true, desc: '', editId: null,
       pill: null, jump: 0, dia: null, tx: this.seed(), det: null, toast: null, adj: null, adjV: '', accAdj: {}, xs: false, xq: '', seq: 1,
-      loading: false, loadHold: false, lg: 'email', lgEmail: '', lgPass: '', lgShow: false, lgName: '', lgErr: false, lgNote: false, lgWait: 0, lgTries: 0, lgProv: 'Google', lgTermsOk: false, pf: null, pfName: 'Ana Souza', pfMail: 'ana@email.com', pfProv: 'Senha', pfVer: true, pfPend: '', pfWait: 0, pfTries: 0, pfNote: false, pfV: '', pfCur: '', pfNew: '', pfShow: false, pfErr: '', pfStep: 'pick', mc: false, main: 'BRL', sheetCur: null, ceCur: 'BRL', cents2: '', kpTo: false, ob: 1, obName: '', obSaldo: '', obMode: 'venc', obFd: null, sheetFd: null, obTxt: '', obBank: null, sync: 'ok', syncN: 0, syncOld: false, syncAt: 'hoje, 14:32', syncWhy: 'O servidor não respondeu. Tente de novo em alguns minutos.', syncDlg: null, offAcc: [], offCat: [] };
+      loading: false, loadHold: false, lg: 'email', lgEmail: '', lgPass: '', lgShow: false, lgName: '', lgErr: false, lgNote: false, lgWait: 0, lgTries: 0, lgProv: 'Google', lgTermsOk: false, pf: null, pfName: 'Ana Souza', pfMail: 'ana@email.com', pfProv: 'Senha', pfVer: true, pfPend: '', pfWait: 0, pfTries: 0, pfNote: false, pfV: '', pfCur: '', pfNew: '', pfShow: false, pfErr: '', pfStep: 'pick', mc: false, main: 'BRL', sheetCur: null, ceCur: 'BRL', semConta: false, cents2: '', kpTo: false, sheetFd: null, sync: 'ok', syncN: 0, syncOld: false, syncAt: 'hoje, 14:32', syncWhy: 'O servidor não respondeu. Tente de novo em alguns minutos.', syncDlg: null, offAcc: [], offCat: [] };
     const offTx = (k) => this.seed().map((x) => (['t1', 't4', 't7'].slice(0, k).includes(x.id) ? Object.assign({}, x, { off: true }) : x));
     const presets = {
       contasNaoSincronizado: { screen: 'contas', sync: 'err', syncN: 5, syncOld: true, tx: offTx(3), offAcc: ['pp'], offCat: ['al'] },
@@ -938,6 +909,7 @@ class Component extends DCLogic {
       parcelaProxima: { screen: 'extrato', det: 't2' },
       transf: { screen: 'lancar', tipo: 'transf', cents: '150000', kp: false },
       contasMoedas: { screen: 'contas', mc: true }, contasArquivadas: { screen: 'contas', arqOn: true }, inicioMoedas: { screen: 'inicio', mc: true }, analisesMoedas: { screen: 'analises', mc: true }, extratoMoedas: { screen: 'extrato', mc: true },
+      inicioVazio: { screen: 'inicio', semConta: true },
       contaNova: { screen: 'contaEdit', mc: true, ceCur: 'USD', ce: { id: null, n: 'Wise', s: 'WI', t: 'Conta internacional', ini: '0,00', soma: true, liq: false } },
       contaMoeda: { screen: 'contaEdit', mc: true, sheetCur: 'conta', ceCur: 'USD', ce: { id: null, n: 'Wise', s: 'WI', t: 'Conta internacional', ini: '0,00', soma: true, liq: false } },
       moedaPrincipal: { screen: 'ajustes', mc: true, sheetCur: 'main' },
@@ -953,9 +925,6 @@ class Component extends DCLogic {
       detalhe: { screen: 'extrato', det: 't8' },
       ajuste: { screen: 'conta', conta: 'in', adj: 'in', adjV: '47.700,00' },
       texto: { screen: 'lancar', kp: false, desc: 'uber 32,50 ontem picpay' },
-      onboarding: { screen: 'onboarding' },
-      onboarding2: { screen: 'onboarding', ob: 2, obMode: 'fat', obFd: 25, obName: 'Nubank', obBank: 'Nubank', obSaldo: '2.430,00' },
-      onboarding3: { screen: 'onboarding', ob: 3, obName: 'Nubank', obBank: 'Nubank', obTxt: 'mercado 160,30' },
       login: { screen: 'login' },
       loginSenha: { screen: 'login', lg: 'senha', lgEmail: 'nome@email.com' },
       loginErro: { screen: 'login', lg: 'senha', lgEmail: 'nome@email.com', lgPass: '12345', lgErr: true },
@@ -1142,11 +1111,6 @@ class Component extends DCLogic {
   themeIcons() { return { sistema: 'M3 4h18v12H3zM9 20h6M12 16v4', claro: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.500 1.500M17.500 17.500L19 19M5 19l1.500-1.500M17.500 6.500L19 5', escuro: 'M20 14.500A8.500 8.500 0 1 1 9.500 4a7 7 0 0 0 10.500 10.500z' }; }
   themes(s, set, c) { const i = this.themeIcons(); return [['sistema', 'Igual ao sistema'], ['claro', 'Claro'], ['escuro', 'Escuro']].map(([id, label]) => { const on = (s.ap || 'sistema') === id; return { label, ic: i[id], on: on ? 'true' : 'false', bg: on ? c.sf : 'transparent', fg: on ? c.ink : c.mut, pick: () => set({ ap: id }) }; }); }
   isDark() { const ap = this.state.ap; return ap === 'escuro' || (ap !== 'claro' && !!this.props.dark); }
-  parcCal(mode, c, fd) {
-    const i = this.stIcons(), st = Math.max(1, fd - 14), due = [fd - 7, fd - 2, fd + 3];
-    return Array.from({ length: 21 }, (_, q) => st + q).map((n) => { const first = mode === 'fat' && n === fd, hit = n > 0 && n <= 31 && due.includes(n), paid = hit && mode === 'fat' && n < fd;
-      return { n: first || hit || n > 31 ? '' : n, has: first || hit, ic: first ? i.fatura : paid ? i.ok : i.hora, bg: first ? c.pri : paid ? c.okS : hit ? c.warnS : 'transparent', fg: first ? c.onPri : paid ? c.inc : hit ? c.warn : c.mut }; });
-  }
   bitsOf(pp, cat, acc, c, val) {
     if (!pp) return [];
     const inn = pp.tipo === 'entrada' || (cat && cat.tipo === 'entrada'), ti = this.typeIcons(), st = this.stIcons(), b = (o) => Object.assign({ ic: '', has: false, logo: false, s: '', lb: '', lf: '', col: c.ink, ifg: c.mut }, o);
@@ -1535,8 +1499,8 @@ class Component extends DCLogic {
       pickFd: () => set({ sheetFd: 'conta' }), fdV: ced.fd ? 'Dia ' + ced.fd : ced.liq ? '' : 'Sem fatura', fdCol: ced.fd ? c.ink : c.mut, fdSub: ced.fd ? 'Só para compras parceladas.' : ced.liq ? 'Opcional. Hoje as parcelas contam no dia 1.' : 'Opcional, só para parcelas.',
       tipos: [['Conta corrente', 'Corrente'], ['Poupança'], ['Dinheiro'], ['Benefício'], ['Investimentos'], ['Cripto'], ['Conta internacional', 'Internacional'], ['Outra']].map(([t, curto]) => { const on = ced.t === t; return Object.assign({ label: curto || t, on: on ? 'true' : 'false', ic: this.accIcons()[t], pick: () => upCe({ t }), tbg: on ? c.pri : c.sf2, tcor: on ? c.onPri : c.ink, tfg: on ? c.ink : c.mut, fw: on ? 600 : 500 }, chip(on)); }),
       close: () => set({ screen: ced.id ? 'conta' : 'contas' }) };
-    const fdSer = s.sheetFd === 'serie', fdSel = fdSer ? (s.data === 'hoje' ? 18 : s.data === 'ontem' ? 17 : s.data) : s.sheetFd === 'ob' ? s.obFd : ced.fd;
-    const setFd = (n) => { if (fdSer) set({ data: n, sheetFd: null }); else if (s.sheetFd === 'ob') set({ obFd: n, obMode: 'fat', sheetFd: null }); else { upCe({ fd: n, liq: !!n }); set({ sheetFd: null }); } };
+    const fdSer = s.sheetFd === 'serie', fdSel = fdSer ? (s.data === 'hoje' ? 18 : s.data === 'ontem' ? 17 : s.data) : ced.fd;
+    const setFd = (n) => { if (fdSer) set({ data: n, sheetFd: null }); else { upCe({ fd: n, liq: !!n }); set({ sheetFd: null }); } };
     const fdDays = Array.from({ length: 31 }, (_, q) => q + 1).map((n) => { const on = n === fdSel, inF = !fdSer && !!fdSel && n < fdSel;
       return { n, on: on ? 'true' : 'false', bg: on ? c.pri : inF ? c.sf2 : 'transparent', fg: on ? c.onPri : c.ink, fw: on ? 700 : 500, r: on ? '12px' : inF ? (n % 7 === 1 ? '12px' : '0') + ' ' + (n % 7 === 0 || n === fdSel - 1 ? '12px' : '0') + ' ' + (n % 7 === 0 || n === fdSel - 1 ? '12px' : '0') + ' ' + (n % 7 === 1 ? '12px' : '0') : '12px', pick: () => setFd(n) }; });
     const adjAcc = s.adj ? accOf(s.adj) : null;
@@ -1610,14 +1574,6 @@ class Component extends DCLogic {
     const lp = s.screen === 'lancar' && s.tipo !== 'transf' ? parse(s.desc) : null;
     const applyParse = () => { if (!lp) return; set({ cents: String(Math.round(lp.v * 100)), desc: lp.desc || s.desc, cat: lp.cat || s.cat, acc: lp.acc || s.acc,
       data: lp.data || s.data, pago: lp.data ? true : s.pago, tipo: lp.tipo || s.tipo, rep: lp.parc ? 'parc' : s.rep, parc: lp.parc || s.parc, parcMode: 'total', kp: false }); };
-    const op = parse(s.obTxt);
-    const obNames = ['Sua primeira conta', 'E as parcelas?', 'Seu primeiro gasto'];
-    const obSubs = ['Escolha o banco e diga quanto tem hoje.', 'Dá para mudar depois, em cada conta.', 'Escreva do jeito que falaria.'];
-    const obNext = () => {
-      if (s.ob === 1 && !s.obName.trim()) { set({ toast: { msg: s.obBank === 'Outro' ? 'Dê um nome à conta' : 'Escolha o banco', kind: 'info' } }); return; }
-      if (s.ob < 3) { set({ ob: s.ob + 1 }); return; }
-      set({ screen: 'inicio', ob: 1, toast: { msg: op ? 'Tudo pronto · primeiro gasto lançado' : 'Tudo pronto', kind: 'info' } });
-    };
     const lgRows = tx.filter((x) => x.n <= 18).sort((a, b) => b.n - a.n || (+b.id.slice(1) || 0) - (+a.id.slice(1) || 0)).slice(0, 5)
       .map((x, i) => ({ d: String(x.n).padStart(2, '0'), s: accOf(x.acc).s, lb: accOf(x.acc).lb, lf: accOf(x.acc).lf, n: x.t, v: sgn(x.v) + f(x.v), c: x.v > 0 ? '#5FD6AA' : '#FFFFFF', dl: (0.15 + i * 0.12).toFixed(2) + 's' }));
     const lgTicks = ticks.map((t, i) => ({ h: Math.round(t.raw * 1.7) + 'px', c: i === 17 ? '#5FD6AA' : i < 17 ? 'rgba(255,255,255,.6)' : 'rgba(255,255,255,.2)', dl: (0.6 + i * 0.02).toFixed(2) + 's' }));
@@ -1744,23 +1700,14 @@ class Component extends DCLogic {
       hasParse: !!lp, parseBits: bits(lp), applyParse, insights, tot: totDl, cmp, noCmp: !cmp, cmpPrev,
       cmpLine: prevTot > 0 ? 'Variação de 1 a 18 de dez contra 1 a 18 de nov.' : 'Sem gastos de 1 a 18 de nov para comparar.',
       hasFut: cmp && futSum > 0, futLine: 'O total inclui ' + (h ? 'lançamentos' : money(futSum)) + ' já pagos com data depois de hoje.',
-      isOb: s.screen === 'onboarding', isOb1: s.ob === 1, isOb2: s.ob === 2, isOb3: s.ob === 3, obN: String(s.ob), obTitle: obNames[s.ob - 1], obSub: obSubs[s.ob - 1],
-      obBar: [1, 2, 3].map((i) => ({ c: i <= s.ob ? c.pri : c.line })), obNext, obBack: () => set({ ob: Math.max(1, s.ob - 1) }), hasObBack: s.ob > 1,
-      obSkip: () => set({ screen: 'inicio', ob: 1 }), obStart: () => set({ screen: 'onboarding', ob: 1 }),
-      obNextLabel: s.ob < 3 ? 'Continuar' : op ? 'Lançar e começar' : 'Começar sem lançar',
-      obBanks: ['Nubank', 'Inter', 'Itaú', 'Bradesco', 'Caixa', 'Outro'].map((b) => Object.assign({ label: b, s: b === 'Outro' ? '+' : b[0] }, this.bank(b), { on: s.obBank === b ? 'true' : 'false', bd: s.obBank === b ? c.pri : c.line, pick: () => set({ obBank: b, obName: b === 'Outro' ? '' : b }) })), obOther: s.obBank === 'Outro',
-      obName: s.obName, setObName: (e) => set({ obName: e.target.value }), obSaldo: s.obSaldo, setObSaldo: (e) => set({ obSaldo: e.target.value }),
-      obModes: [['fat', 'Na fatura do cartão', s.obFd ? 'Fecha dia ' + s.obFd + '. Toque para mudar.' : 'Contam como pagas no mês da fatura.'], ['venc', 'Uma a uma, no dia', 'Você marca cada uma quando pagar.']]
-        .map(([id, t, d]) => ({ t, d, cal: this.parcCal(id, c, s.obFd || 15), on: s.obMode === id ? 'true' : 'false', pick: () => set(id === 'fat' ? { sheetFd: 'ob' } : { obMode: id }), bd: s.obMode === id ? c.pri : c.line, dot: s.obMode === id ? c.pri : 'transparent' })),
-      obTxt: s.obTxt, setObTxt: (e) => set({ obTxt: e.target.value }), hasObParse: !!op, noObParse: !op, obEx: [['mercado 160,30 inter', 'su', c.tout], ['uber 24,90 ontem', 'ca', c.tout], ['salário 5000', 'sl', c.tin]].map(([t, k, col]) => ({ t, col, ic: this.icoOf(catOf(k)), pick: () => set({ obTxt: t }) })), obBits: bits(op),
-      hideOn: h ? 'true' : 'false', eyeAria: h ? 'Mostrar valores' : 'Ocultar valores',
+      semConta: !!s.semConta, comConta: !s.semConta, hideOn: h ? 'true' : 'false', eyeAria: h ? 'Mostrar valores' : 'Ocultar valores',
       eyeIcon: h ? 'M3 3l18 18M10.6 5.1A10.9 10.9 0 0 1 12 5c6.5 0 10 7 10 7a17.6 17.6 0 0 1-3.2 4.1M6.6 6.6C3.8 8.4 2 12 2 12s3.5 7 10 7a10 10 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2' : 'M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',
       eyeBg: h ? c.pri : 'transparent', eyeFg: h ? c.onPri : c.mut, eyeBd: h ? c.pri : c.line,
       hideBg: h ? c.pri : c.line, hideJust: h ? 'flex-end' : 'flex-start',
       previsto: money(brl ? 286814.77 : accMain.reduce((t, a) => t + a.p, 0)), prevTr: this.trend(saldoTotal, brl ? 286814.77 : accMain.reduce((t, a) => t + a.p, 0), c, h, main), topCat: h ? saidas[0].n : saidas[0].n + ' · R$ ' + f(saidas[0].v), topIc: this.icoOf(saidas[0]), topW: h ? '0%' : Math.round(saidas[0].v / tot * 100) + '%', topCatP: h ? '' : Math.round(saidas[0].v / tot * 100) + '% do mês',
       ...this.profVals(s, set, c, this.accs().length, s.tx.length),
       ...this.syncVals(s, set, c),
-      isLogin: s.screen === 'login', ...this.authVals(s, set, c, (msg, isNew) => { this.didHoje = false; set(Object.assign({ lg: 'email', lgPass: '', lgWait: 0, toast: { msg, kind: 'info' } }, isNew ? { screen: 'onboarding', ob: 1 } : { screen: 'inicio', loading: true })); }, false),
+      isLogin: s.screen === 'login', ...this.authVals(s, set, c, (msg, isNew) => { this.didHoje = false; set(Object.assign({ lg: 'email', lgPass: '', lgWait: 0, toast: { msg, kind: 'info' } }, isNew ? { screen: 'inicio', semConta: true } : { screen: 'inicio', loading: true })); }, false),
       lgRows, lgTicks,
       lgOut: () => (s.syncN > 0 ? set({ syncDlg: 'sair' }) : this.signOut()),
       shine: dark ? 'rgba(255,255,255,.06)' : 'rgba(255,255,255,.7)',
@@ -1770,7 +1717,7 @@ class Component extends DCLogic {
       rulerTap, pendTop, pendCount: String(pendAll.length), noPend: pendAll.length === 0,
       toggleHide: () => set({ hide: !s.hide }),
       goPend: () => set({ screen: 'extrato', filter: 'pend' }), goAna: () => set({ screen: 'analises' }), goInicio: () => set({ screen: 'inicio' }),
-      goAjustes: () => set({ screen: 'ajustes' }), goCategorias: () => set({ screen: 'categorias' }), goContas: () => set({ screen: 'contas' }),
+      goAjustes: () => set({ screen: 'ajustes' }), goCategorias: () => set({ screen: 'categorias' }), goContas: () => set({ screen: 'contas', semConta: false }),
       newCat: () => set({ screen: 'catEdit', ed: { id: null, n: '', s: '', tipo: s.catTab, touched: false }, edBack: 'categorias' }),
       others, hasOthers: curs.length > 0, othersAria: 'Em outras moedas, fora do total: ' + others.map((o) => o.t).join(', '), onlyMain: 'Só contas em ' + this.coin(main).sy, moedas, fdDays, fdFat: !fdSer, fdT: fdSer ? 'Dia do mês' : 'Fechamento da fatura', fdQ: fdSer ? 'Em que dia caem esta e as próximas?' : 'Em que dia a fatura costuma fechar?', fdNota: fdSer ? 'Em mês curto, vale o último dia.' : 'É uma previsão, só para compras parceladas. Em mês curto, vale o último dia.', sheetFdOn: !!s.sheetFd, closeFd: () => set({ sheetFd: null }), clearFd: () => setFd(null), fdCanClear: s.sheetFd === 'conta', sheetCurOn: !!s.sheetCur, sheetCurT: s.sheetCur === 'main' ? 'Moeda principal' : 'Moeda da conta', closeCur: () => set({ sheetCur: null }), openMain: () => set({ sheetCur: 'main' }), mainId: main, mainBrl: brl, newConta: () => set({ screen: 'contaEdit', ce: null, ceCur: main }),
       aparencia: this.themes(s, set, c),

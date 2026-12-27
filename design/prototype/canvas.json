@@ -78,30 +78,12 @@
       "is_interactive": true,
       "page": "celular"
     },
-    "BoasVindas1.dc.html": {
+    "InicioVazio.dc.html": {
       "x": 0,
       "y": 1164,
       "w": 390,
       "h": 844,
-      "title": "Boas-vindas · conta",
-      "is_interactive": true,
-      "page": "celular"
-    },
-    "BoasVindas2.dc.html": {
-      "x": 470,
-      "y": 1164,
-      "w": 390,
-      "h": 844,
-      "title": "Boas-vindas · parcelas",
-      "is_interactive": true,
-      "page": "celular"
-    },
-    "BoasVindas3.dc.html": {
-      "x": 940,
-      "y": 1164,
-      "w": 390,
-      "h": 844,
-      "title": "Boas-vindas · primeiro gasto",
+      "title": "Início · sem contas",
       "is_interactive": true,
       "page": "celular"
     },
@@ -1118,9 +1100,7 @@
     "CadastroSenha.dc.html",
     "CadastroEmail.dc.html",
     "Termos.dc.html",
-    "BoasVindas1.dc.html",
-    "BoasVindas2.dc.html",
-    "BoasVindas3.dc.html",
+    "InicioVazio.dc.html",
     "App.dc.html",
     "AppEscuro.dc.html",
     "Carregando.dc.html",
@@ -1248,9 +1228,9 @@
       "kind": "section",
       "x": -80,
       "y": 1084,
-      "w": 1490,
+      "w": 550,
       "h": 1004,
-      "name": "2 · Boas-vindas",
+      "name": "2 · Primeiro uso",
       "page": "celular"
     },
     "celular-3": {

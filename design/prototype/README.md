@@ -19,8 +19,9 @@ de layout são feitas aqui e depois levadas ao canvas.
 - **Páginas:** Celular, Web e tablet, e Fundamentos (paletas, ícones, estudo de navegação e o
   `Web.dc.html`, base dos quadros web).
 - **Seções:** seguem o caminho no app e têm o mesmo número no celular e na web: 1 Acesso,
-  2 Boas-vindas, 3 Início, 4 Extrato, 5 Lançar, 6 Análises, 7 Contas, 8 Ajustes, 9 Perfil.
-  As boas-vindas só têm quadros no celular, por isso a web pula o 2.
+  2 Primeiro uso, 3 Início, 4 Extrato, 5 Lançar, 6 Análises, 7 Contas, 8 Ajustes, 9 Perfil.
+  O primeiro uso só tem quadro no celular, por isso a web pula o 2. Sem contas, o Início mostra "Nenhuma conta ainda" e o
+  botão "Nova conta".
 - **Dentro da seção:** primeiro a tela principal, depois as telas que saem dela, e os estados
   (escuro, carregando, tablet) por último, ou logo depois da tela a que pertencem.
 - **Título:** `Tela` ou `Tela · estado`, sem repetir o nome da página.
