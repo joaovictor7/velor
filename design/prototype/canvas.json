@@ -1091,6 +1091,24 @@
       "title": "Detalhe da conta · próximo mês",
       "is_interactive": true,
       "page": "celular"
+    },
+    "AnalisesMes.dc.html": {
+      "x": 2820,
+      "y": 5820,
+      "w": 390,
+      "h": 844,
+      "title": "Análises · outro mês",
+      "is_interactive": true,
+      "page": "celular"
+    },
+    "AnalisesFluxo.dc.html": {
+      "x": 3290,
+      "y": 5820,
+      "w": 390,
+      "h": 844,
+      "title": "Fluxo",
+      "is_interactive": true,
+      "page": "celular"
     }
   },
   "order": [
@@ -1133,6 +1151,8 @@
     "CarregandoAnalises.dc.html",
     "CarregandoFluxo.dc.html",
     "CarregandoCategoria.dc.html",
+    "AnalisesMes.dc.html",
+    "AnalisesFluxo.dc.html",
     "Contas.dc.html",
     "ContasMoedas.dc.html",
     "ContasArquivadas.dc.html",
@@ -1264,7 +1284,7 @@
       "kind": "section",
       "x": -80,
       "y": 5740,
-      "w": 2900,
+      "w": 3840,
       "h": 1004,
       "name": "6 · Análises",
       "page": "celular"
