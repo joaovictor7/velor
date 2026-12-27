@@ -508,4 +508,65 @@ class InsightsViewModelTest : BaseTest() {
         viewModel.selectTab(InsightsTab.Flow)
         assertTrue(viewModel.uiState.value.animateEntry)
     }
+
+    @Test
+    fun `GIVEN no category picked WHEN there is spending THEN the first of the ranking is shown`() = runTest {
+        givenData()
+
+        val state = viewModel().uiState.value
+
+        assertNull(state.selectedCategoryId)
+        assertEquals("food", state.shownCategoryId)
+        assertEquals("food", state.shownCategoryKey?.categoryId)
+    }
+
+    @Test
+    fun `GIVEN the ranking WHEN picking another category THEN it is the one shown`() = runTest {
+        givenData()
+        val viewModel = viewModel()
+
+        viewModel.selectCategory("rent")
+
+        assertEquals("rent", viewModel.uiState.value.shownCategoryId)
+        assertEquals("rent", viewModel.uiState.value.shownCategoryKey?.categoryId)
+    }
+
+    @Test
+    fun `GIVEN a picked category WHEN a filter leaves it out THEN the first is shown until it comes back`() = runTest {
+        givenData()
+        val viewModel = viewModel()
+        viewModel.selectCategory("rent")
+
+        viewModel.toggleAccount("a")
+        assertEquals("food", viewModel.uiState.value.shownCategoryId)
+
+        viewModel.clearAccounts()
+        assertEquals("rent", viewModel.uiState.value.shownCategoryId)
+    }
+
+    @Test
+    fun `GIVEN a category that only spent before WHEN picking the drop THEN it is shown`() = runTest {
+        givenData()
+        transactions.upsert(testExpense("salary-before", 5_000L, "salary", LocalDate(2026, 5, 9)))
+        val viewModel = viewModel()
+        val drop = assertNotNull(viewModel.uiState.value.data?.drop?.id)
+        assertFalse(viewModel.uiState.value.data!!.ranking.any { it.id == drop })
+
+        viewModel.selectCategory(drop)
+
+        assertEquals(drop, viewModel.uiState.value.shownCategoryId)
+    }
+
+    @Test
+    fun `GIVEN nothing to show WHEN a category is picked THEN there is no category key`() = runTest {
+        accounts.upsert(testAccount("a"))
+        transactions.upsert(testIncome("pay", 90_000L))
+        val viewModel = viewModel()
+
+        viewModel.selectCategory("food")
+
+        assertEquals(InsightsEmpty.OnlyIncome, viewModel.uiState.value.data?.empty)
+        assertNull(viewModel.uiState.value.shownCategoryId)
+        assertNull(viewModel.uiState.value.shownCategoryKey)
+    }
 }

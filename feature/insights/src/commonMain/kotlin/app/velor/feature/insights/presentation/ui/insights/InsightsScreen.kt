@@ -1,6 +1,7 @@
 package app.velor.feature.insights.presentation.ui.insights
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -11,6 +12,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -20,6 +22,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -42,6 +45,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.PreviewLightDark
@@ -85,6 +90,7 @@ import app.velor.core.designsystem.component.skeleton.SkeletonSquare
 import app.velor.core.designsystem.component.text.Text
 import app.velor.core.designsystem.component.text.enums.TextVariant
 import app.velor.core.designsystem.composition.LocalPrivacy
+import app.velor.core.designsystem.composition.LocalWindowWidthClass
 import app.velor.core.designsystem.resources.Res as DesignSystemRes
 import app.velor.core.designsystem.resources.ic_filter
 import app.velor.core.designsystem.theme.VelorTheme
@@ -94,10 +100,12 @@ import app.velor.core.designsystem.util.dayMonthYearText
 import app.velor.core.designsystem.util.formatMoney
 import app.velor.core.designsystem.util.fullMonthName
 import app.velor.core.designsystem.util.shortMonthName
+import app.velor.core.designsystem.window.WindowWidthClass
 import app.velor.core.domain.finance.model.CategoryIcon
 import app.velor.core.domain.finance.rule.InsightsPeriod
 import app.velor.core.router.enums.RootTabSlot
 import app.velor.core.router.model.NavigationModel
+import app.velor.core.router.navkey.insights.CategoryInsightNavKey
 import app.velor.core.router.navstack.LocalTabReselections
 import app.velor.core.ui.interfaces.Intent
 import app.velor.core.ui.resources.Res as UiRes
@@ -121,6 +129,7 @@ import app.velor.feature.insights.resources.insights_accounts_title
 import app.velor.feature.insights.resources.insights_after_today
 import app.velor.feature.insights.resources.insights_after_today_hidden
 import app.velor.feature.insights.resources.insights_apply
+import app.velor.feature.insights.resources.insights_by_category
 import app.velor.feature.insights.resources.insights_clear
 import app.velor.feature.insights.resources.insights_consider_confirmed
 import app.velor.feature.insights.resources.insights_consider_pending
@@ -154,6 +163,7 @@ import app.velor.feature.insights.resources.insights_flow_month
 import app.velor.feature.insights.resources.insights_flow_note
 import app.velor.feature.insights.resources.insights_flow_note_pending
 import app.velor.feature.insights.resources.insights_flow_short
+import app.velor.feature.insights.resources.insights_flow_three_months
 import app.velor.feature.insights.resources.insights_legend_expense
 import app.velor.feature.insights.resources.insights_legend_income
 import app.velor.feature.insights.resources.insights_other
@@ -176,16 +186,18 @@ import app.velor.feature.insights.resources.insights_tab_categories
 import app.velor.feature.insights.resources.insights_tab_flow
 import app.velor.feature.insights.resources.insights_title
 import app.velor.feature.insights.resources.insights_what_changed
-import kotlin.math.abs
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.yearMonth
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
+import kotlin.math.abs
 
 private const val SKELETON_ROWS = 5
 private const val SKELETON_MONTHS = 3
+private const val CATEGORIES_COLUMN_WEIGHT = 1.15f
 private val flowChartHeight = VelorTheme.sizing.barHeight * 2
 private val flowMonthWidth = VelorTheme.spacing.xxl + VelorTheme.spacing.xl
 private val flowPercentWidth = VelorTheme.spacing.xl
@@ -199,6 +211,7 @@ private val skeletonChangedWidth = 92.dp
 private val skeletonChangeNameWidths = listOf(112.dp, 76.dp)
 private val skeletonReasonWidth = 144.dp
 private val skeletonAmountWidth = 72.dp
+private val skeletonTitleWidth = 92.dp
 private val skeletonLegendWidth = 108.dp
 private val skeletonFlowLegendWidths = listOf(68.dp, 56.dp)
 private val skeletonMonthWidth = 72.dp
@@ -210,6 +223,7 @@ internal fun InsightsScreen(
     onExecuteIntent: (Intent<InsightsIntentReceiver>) -> Unit = {},
     onNavigate: (NavigationModel) -> Unit = {},
     onBack: (() -> Unit)? = null,
+    categoryPane: @Composable (CategoryInsightNavKey, onSeeCategory: () -> Unit) -> Unit = { _, _ -> },
 ) {
     UiEventsObserver(uiEvent) {
         when (it) {
@@ -217,31 +231,46 @@ internal fun InsightsScreen(
         }
     }
     val scrollState = rememberScrollState()
+    val sideScrollState = rememberScrollState()
     val reselections = LocalTabReselections.current
-    LaunchedEffect(reselections, scrollState) {
-        reselections.events.collect { if (it == RootTabSlot.ANALYTICS) scrollState.animateScrollTo(0) }
+    LaunchedEffect(reselections, scrollState, sideScrollState) {
+        reselections.events.collect {
+            if (it != RootTabSlot.ANALYTICS) return@collect
+            launch { scrollState.animateScrollTo(0) }
+            launch { sideScrollState.animateScrollTo(0) }
+        }
+    }
+    val wide = LocalWindowWidthClass.current == WindowWidthClass.Expanded
+    val splitColumns = wide && uiState.status == InsightsStatus.Ready && uiState.data?.empty.let {
+        it != null && it != InsightsEmpty.NoData && it != InsightsEmpty.OnlyOtherCurrencies
     }
     ContentContainer(
-        modifier = Modifier.fillMaxSize().verticalScroll(scrollState),
-        maxWidth = VelorTheme.sizing.maxWidthContent,
+        modifier = Modifier.fillMaxSize().then(if (splitColumns) Modifier else Modifier.verticalScroll(scrollState)),
+        maxWidth = if (wide) VelorTheme.sizing.maxWidthColumns else VelorTheme.sizing.maxWidthContent,
         header = { InsightsHeader(uiState = uiState, onBack = onBack, onExecuteIntent = onExecuteIntent) },
     ) {
         Column(
-            modifier = Modifier.padding(bottom = VelorTheme.spacing.md),
+            modifier = if (splitColumns) {
+                Modifier.weight(1f)
+            } else {
+                Modifier.padding(bottom = VelorTheme.spacing.md)
+            },
             verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.md),
         ) {
             val data = uiState.data
             if (uiState.status == InsightsStatus.Ready && data != null) {
                 ActiveFilters(uiState = uiState, data = data, onExecuteIntent = onExecuteIntent)
             }
-            SegmentedControl(
-                modifier = Modifier.fillMaxWidth(),
-                options = listOf(
-                    stringResource(Res.string.insights_tab_categories),
-                    stringResource(Res.string.insights_tab_flow),
-                ),
-                selectedIndex = uiState.tab.ordinal,
-            ) { onExecuteIntent(InsightsIntent.SelectTab(InsightsTab.entries[it])) }
+            if (!wide) {
+                SegmentedControl(
+                    modifier = Modifier.fillMaxWidth(),
+                    options = listOf(
+                        stringResource(Res.string.insights_tab_categories),
+                        stringResource(Res.string.insights_tab_flow),
+                    ),
+                    selectedIndex = uiState.tab.ordinal,
+                ) { onExecuteIntent(InsightsIntent.SelectTab(InsightsTab.entries[it])) }
+            }
             if (uiState.status == InsightsStatus.Ready && data != null && data.hasOtherCurrencies &&
                 data.empty != InsightsEmpty.OnlyOtherCurrencies
             ) {
@@ -258,7 +287,7 @@ internal fun InsightsScreen(
                         )
                     },
                 )
-                uiState.status == InsightsStatus.Loading || data == null -> InsightsSkeleton(uiState.tab)
+                uiState.status == InsightsStatus.Loading || data == null -> InsightsSkeleton(uiState.tab, wide)
                 else -> {
                     val entry = InsightsEntry(uiState.tab, data.filter)
                     val animateEntry = uiState.animateEntry
@@ -268,15 +297,27 @@ internal fun InsightsScreen(
                             onExecuteIntent(InsightsIntent.EntryAnimationShown(entry))
                         }
                     }
-                    key(entry) {
-                        if (uiState.tab == InsightsTab.Categories) {
-                            CategoriesContent(uiState, data, onExecuteIntent)
-                        } else {
-                            FlowContent(
-                                data = data,
-                                includePending = uiState.filter.includePending,
-                                animateEntry = animateEntry,
-                            )
+                    if (splitColumns) {
+                        WideContent(
+                            uiState = uiState,
+                            data = data,
+                            entry = entry,
+                            categoriesScrollState = scrollState,
+                            sideScrollState = sideScrollState,
+                            onExecuteIntent = onExecuteIntent,
+                            categoryPane = categoryPane,
+                        )
+                    } else {
+                        key(entry) {
+                            if (wide || uiState.tab == InsightsTab.Categories) {
+                                CategoriesContent(uiState, data, onExecuteIntent)
+                            } else {
+                                FlowContent(
+                                    data = data,
+                                    includePending = uiState.filter.includePending,
+                                    animateEntry = animateEntry,
+                                )
+                            }
                         }
                     }
                 }
@@ -290,12 +331,17 @@ internal fun InsightsScreen(
 }
 
 @Composable
+private fun showsPeriod(tab: InsightsTab) =
+    tab == InsightsTab.Categories || LocalWindowWidthClass.current == WindowWidthClass.Expanded
+
+@Composable
 private fun InsightsHeader(
     uiState: InsightsUiState,
     onBack: (() -> Unit)?,
     onExecuteIntent: (Intent<InsightsIntentReceiver>) -> Unit,
 ) {
     val data = uiState.data
+    val showPeriod = showsPeriod(uiState.tab)
     val enabled = uiState.status == InsightsStatus.Ready && data != null
     val loading = !enabled && uiState.status != InsightsStatus.Error
     val filtersLabel = if (uiState.activeFilterCount == 0) {
@@ -306,7 +352,7 @@ private fun InsightsHeader(
     ScreenHeader(
         title = stringResource(Res.string.insights_title),
         onBack = onBack,
-        besideTitle = if (enabled && uiState.tab == InsightsTab.Categories) {
+        besideTitle = if (enabled && showPeriod) {
             {
                 val label = periodLabel(uiState.filter.period, data.range)
                 CalendarButton(
@@ -315,7 +361,7 @@ private fun InsightsHeader(
                     onClick = { onExecuteIntent(InsightsIntent.OpenFilters) },
                 )
             }
-        } else if (loading && uiState.tab == InsightsTab.Categories) {
+        } else if (loading && showPeriod) {
             {
                 SkeletonBox(
                     width = skeletonPeriodWidth,
@@ -400,11 +446,72 @@ private fun ActiveFilters(
 }
 
 @Composable
+private fun WideContent(
+    uiState: InsightsUiState,
+    data: InsightsData,
+    entry: InsightsEntry,
+    categoriesScrollState: ScrollState,
+    sideScrollState: ScrollState,
+    onExecuteIntent: (Intent<InsightsIntentReceiver>) -> Unit,
+    categoryPane: @Composable (CategoryInsightNavKey, onSeeCategory: () -> Unit) -> Unit,
+) {
+    Row(horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.lg)) {
+        Column(
+            modifier = Modifier
+                .weight(CATEGORIES_COLUMN_WEIGHT)
+                .fillMaxHeight()
+                .semantics { isTraversalGroup = true }
+                .verticalScroll(categoriesScrollState)
+                .padding(bottom = VelorTheme.spacing.md),
+        ) {
+            key(entry) {
+                CategoriesContent(uiState, data, onExecuteIntent, selectedId = uiState.shownCategoryId)
+            }
+        }
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxHeight()
+                .semantics { isTraversalGroup = true }
+                .verticalScroll(sideScrollState)
+                .padding(bottom = VelorTheme.spacing.md),
+            verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.lg),
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.sm)) {
+                Text(
+                    modifier = Modifier.semantics { heading() },
+                    text = stringResource(Res.string.insights_flow_three_months),
+                    variant = TextVariant.Kicker,
+                )
+                key(entry) {
+                    FlowContent(
+                        data = data,
+                        includePending = uiState.filter.includePending,
+                        animateEntry = uiState.animateEntry,
+                    )
+                }
+            }
+            val shownId = uiState.shownCategoryId
+            val shownKey = uiState.shownCategoryKey
+            if (shownId != null && shownKey != null) {
+                categoryPane(shownKey) { onExecuteIntent(InsightsIntent.OpenCategory(shownId)) }
+            }
+        }
+    }
+}
+
+@Composable
 private fun CategoriesContent(
     uiState: InsightsUiState,
     data: InsightsData,
     onExecuteIntent: (Intent<InsightsIntentReceiver>) -> Unit,
+    selectedId: String? = null,
 ) {
+    val openCategory: (String) -> Unit = {
+        onExecuteIntent(
+            if (selectedId == null) InsightsIntent.OpenCategory(it) else InsightsIntent.SelectCategory(it),
+        )
+    }
     val hidden = LocalPrivacy.current
     if (data.empty == InsightsEmpty.OnlyOtherCurrencies) {
         OnlyOtherCurrenciesState(data.currencyCode)
@@ -464,13 +571,25 @@ private fun CategoriesContent(
                         drop = data.drop,
                         hidden = hidden,
                         currencyCode = data.currencyCode,
-                        onExecuteIntent = onExecuteIntent,
+                        onOpenCategory = openCategory,
                     )
                 }
-                Column {
-                    if (!hidden && data.hasPrevious && data.ranking.any { it.previousFraction != null }) {
+                Column(modifier = if (selectedId == null) Modifier else Modifier.selectableGroup()) {
+                    FlowRow(
+                        modifier = Modifier.fillMaxWidth().padding(bottom = VelorTheme.spacing.xxs),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs),
+                        itemVerticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            modifier = Modifier.semantics { heading() },
+                            text = stringResource(Res.string.insights_by_category),
+                            variant = TextVariant.Kicker,
+                        )
+                        if (!hidden && data.hasPrevious && data.ranking.any { it.previousFraction != null }) {
                             PreviousMarkerLegend()
                         }
+                    }
                     data.ranking.forEach { item ->
                         RankingBar(
                             name = item.name ?: stringResource(Res.string.insights_other),
@@ -482,9 +601,10 @@ private fun CategoriesContent(
                             delta = if (data.hasPrevious) item.variation.label() else null,
                             deltaTrend = item.variation.trend(),
                             deltaDescription = item.variation.description(data.previousRange),
-                            icon = { CategoryBadge(icon = item.icon) },
+                            icon = { CategoryBadge(icon = item.icon, selected = item.id == selectedId) },
                             animateEntry = uiState.animateEntry,
-                            onClick = { onExecuteIntent(InsightsIntent.OpenCategory(item.id)) },
+                            selected = selectedId?.let { it == item.id },
+                            onClick = { openCategory(item.id) },
                         )
                     }
                 }
@@ -521,7 +641,7 @@ private fun WhatChanged(
     drop: Highlight?,
     hidden: Boolean,
     currencyCode: String,
-    onExecuteIntent: (Intent<InsightsIntentReceiver>) -> Unit,
+    onOpenCategory: (String) -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs)) {
         Text(text = stringResource(Res.string.insights_what_changed), variant = TextVariant.Kicker)
@@ -540,7 +660,7 @@ private fun WhatChanged(
                 icon = { ChangeIcon(rise.icon) },
                 reason = stringResource(Res.string.insights_rise_reason),
                 description = "$headline ${stringResource(Res.string.insights_rise_note)}",
-                onClick = { onExecuteIntent(InsightsIntent.OpenCategory(rise.id)) },
+                onClick = { onOpenCategory(rise.id) },
             )
         }
         if (drop != null) {
@@ -557,7 +677,7 @@ private fun WhatChanged(
                 icon = { ChangeIcon(drop.icon) },
                 reason = stringResource(Res.string.insights_drop_reason),
                 description = "$headline ${stringResource(Res.string.insights_drop_note)}",
-                onClick = { onExecuteIntent(InsightsIntent.OpenCategory(drop.id)) },
+                onClick = { onOpenCategory(drop.id) },
             )
         }
     }
@@ -576,8 +696,7 @@ private fun ChangeIcon(icon: CategoryIcon) {
 @Composable
 private fun PreviousMarkerLegend() {
     Row(
-        modifier = Modifier.fillMaxWidth().padding(bottom = VelorTheme.spacing.xxs),
-        horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs, Alignment.End),
+        horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
@@ -749,13 +868,17 @@ private fun FlowMonthRow(bar: FlowBar, currencyCode: String, shortLabel: String,
 }
 
 @Composable
-private fun InsightsSkeleton(tab: InsightsTab) {
+private fun InsightsSkeleton(tab: InsightsTab, wide: Boolean) {
     Skeleton(
         loading = true,
         placeholder = {
-            when (tab) {
-                InsightsTab.Categories -> CategoriesSkeleton()
-                InsightsTab.Flow -> FlowSkeleton()
+            when {
+                wide -> Row(horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.lg)) {
+                    Box(modifier = Modifier.weight(CATEGORIES_COLUMN_WEIGHT)) { CategoriesSkeleton() }
+                    Box(modifier = Modifier.weight(1f)) { FlowSkeleton() }
+                }
+                tab == InsightsTab.Categories -> CategoriesSkeleton()
+                else -> FlowSkeleton()
             }
         },
         content = {},
@@ -783,8 +906,9 @@ private fun CategoriesSkeleton() {
         Column {
             Row(
                 modifier = Modifier.fillMaxWidth().padding(bottom = VelorTheme.spacing.xxs),
-                horizontalArrangement = Arrangement.End,
+                horizontalArrangement = Arrangement.SpaceBetween,
             ) {
+                SkeletonBox(width = skeletonTitleWidth, height = VelorTheme.spacing.sm)
                 SkeletonBox(width = skeletonLegendWidth, height = VelorTheme.spacing.sm)
             }
             repeat(SKELETON_ROWS) { RankingBarSkeleton(index = it, withIcon = true, withDelta = true) }
@@ -877,7 +1001,7 @@ private fun FiltersSheet(
         },
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.sm)) {
-            if (uiState.tab == InsightsTab.Categories) {
+            if (showsPeriod(uiState.tab)) {
                 Text(text = stringResource(Res.string.insights_period_title), variant = TextVariant.Kicker)
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs),

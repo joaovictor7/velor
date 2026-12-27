@@ -15,6 +15,8 @@ internal interface LedgerIntentReceiver : IntentReceiver<LedgerIntentReceiver> {
     fun setFutureExpanded(expanded: Boolean)
     fun returnToToday()
     fun openEntry(id: String)
+    fun selectEntry(id: String)
+    fun closeEntry(id: String)
     fun payEntry(id: String)
 
     fun markEntryPending(id: String)

@@ -9,6 +9,7 @@ import app.velor.core.domain.finance.usecase.ObserveLedgerUseCase
 import app.velor.core.router.navkey.categories.CategoryEditNavKey
 import app.velor.core.router.navkey.insights.CategoryInsightNavKey
 import app.velor.core.router.navkey.transactions.TransactionDetailNavKey
+import app.velor.core.domain.finance.repository.CategoryRepository
 import app.velor.core.testing.BaseTest
 import app.velor.core.testing.finance.FakeCategoryRepository
 import app.velor.core.testing.finance.FakeFinanceClock
@@ -26,6 +27,7 @@ import app.velor.feature.insights.testCategory
 import app.velor.feature.insights.testExpense
 import dev.mokkery.MockMode
 import dev.mokkery.mock
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
@@ -47,11 +49,14 @@ class CategoryInsightViewModelTest : BaseTest() {
     private val analyticSender = mock<AnalyticSender>(MockMode.autoUnit)
     private val dispatcher = UnconfinedTestDispatcher()
 
-    private fun viewModel(key: CategoryInsightNavKey) = CategoryInsightViewModel(
+    private fun viewModel(
+        key: CategoryInsightNavKey,
+        categoryRepository: CategoryRepository = categories,
+    ) = CategoryInsightViewModel(
         key = key,
         analyticSender = analyticSender,
         observeLedger = ObserveLedgerUseCase(FakeLedgerReadingRepository(accounts, transactions), clock, dispatcher),
-        categories = categories,
+        categories = categoryRepository,
         series = FakeTransactionSeriesRepository(),
         institutionRepository = FakeInstitutionRepository(),
         computation = dispatcher,
@@ -285,5 +290,33 @@ class CategoryInsightViewModelTest : BaseTest() {
             DateRange(LocalDate(2026, 5, 1), LocalDate(2026, 5, 31)),
             viewModel(key).uiState.value.range,
         )
+    }
+
+    @Test
+    fun `GIVEN a shown category WHEN showing another key THEN the content changes`() = runTest {
+        givenData()
+        val viewModel = viewModel(CategoryInsightNavKey("food"))
+
+        viewModel.show(CategoryInsightNavKey("other"))
+
+        assertEquals(1_000L, viewModel.uiState.value.cents)
+        assertEquals(listOf("jun-other"), viewModel.uiState.value.entries.map { it.id })
+        assertFalse(viewModel.uiState.value.editable)
+    }
+
+    @Test
+    fun `GIVEN a shown category WHEN showing an equal key THEN it is not collected again`() = runTest {
+        givenData()
+        var collections = 0
+        val counting = object : CategoryRepository by categories {
+            override fun observeAll() = categories.observeAll().onStart { collections++ }
+        }
+        val viewModel = viewModel(CategoryInsightNavKey("food"), counting)
+
+        viewModel.show(CategoryInsightNavKey("food"))
+        assertEquals(1, collections)
+
+        viewModel.show(CategoryInsightNavKey("other"))
+        assertEquals(2, collections)
     }
 }

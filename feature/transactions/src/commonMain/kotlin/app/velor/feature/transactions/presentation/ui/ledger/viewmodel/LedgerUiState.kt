@@ -94,6 +94,7 @@ internal data class LedgerUiState(
     val overduePayment: LedgerEntry? = null,
     val showsResults: Boolean = false,
     val searchSummary: SearchSummary? = null,
+    val selectedId: String? = null,
 ) {
     val entries
         get() = items.mapNotNull {
@@ -105,6 +106,8 @@ internal data class LedgerUiState(
         }
 
     fun refreshOverduePayment() = copy(overduePayment = overduePayment?.stillOverdueIn(entries))
+
+    fun refreshSelection() = copy(selectedId = selectedId?.takeIf { id -> entries.any { it.id == id } })
 
     val hasForecast get() = forecastResultCents != resultCents
 }

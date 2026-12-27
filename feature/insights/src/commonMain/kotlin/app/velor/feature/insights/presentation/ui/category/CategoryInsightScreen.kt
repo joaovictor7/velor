@@ -18,6 +18,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import app.velor.core.designsystem.component.button.Button
@@ -32,14 +34,17 @@ import app.velor.core.designsystem.component.divider.Divider
 import app.velor.core.designsystem.component.empty.EmptyState
 import app.velor.core.designsystem.component.header.DetailHeader
 import app.velor.core.designsystem.component.ledger.CategoryEntryRow
+import app.velor.core.designsystem.component.list.SectionHeader
 import app.velor.core.designsystem.component.money.MoneyText
 import app.velor.core.designsystem.component.scaffold.ContentContainer
 import app.velor.core.designsystem.component.sigla.enums.SiglaSize
 import app.velor.core.designsystem.component.skeleton.BarChartSkeleton
 import app.velor.core.designsystem.component.skeleton.DetailHeaderSkeleton
+import app.velor.core.designsystem.component.skeleton.SectionHeaderSkeleton
 import app.velor.core.designsystem.component.skeleton.Skeleton
 import app.velor.core.designsystem.component.skeleton.SkeletonBox
 import app.velor.core.designsystem.component.skeleton.SkeletonLine
+import app.velor.core.designsystem.component.skeleton.SkeletonSquare
 import app.velor.core.designsystem.component.text.Text
 import app.velor.core.designsystem.component.text.enums.TextVariant
 import app.velor.core.designsystem.composition.LocalPrivacy
@@ -83,6 +88,7 @@ import app.velor.feature.insights.resources.insights_category_spent_range
 import app.velor.feature.insights.resources.insights_category_title
 import app.velor.feature.insights.resources.insights_error_text
 import app.velor.feature.insights.resources.insights_error_title
+import app.velor.feature.insights.resources.insights_see_category
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import org.jetbrains.compose.resources.painterResource
@@ -135,23 +141,64 @@ internal fun CategoryInsightScreen(
             verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.md),
         ) {
             when (uiState.status) {
-                CategoryInsightStatus.Error -> EmptyState(
-                    title = stringResource(Res.string.insights_error_title),
-                    text = stringResource(Res.string.insights_error_text),
-                    action = {
-                        Button(
-                            text = stringResource(UiRes.string.try_again),
-                            onClick = { onExecuteIntent(CategoryInsightIntent.Retry) },
-                        )
-                    },
-                )
-                CategoryInsightStatus.NotFound -> EmptyState(
-                    title = stringResource(Res.string.insights_category_not_found_title),
-                    text = stringResource(Res.string.insights_category_not_found_text),
-                )
+                CategoryInsightStatus.Error, CategoryInsightStatus.NotFound ->
+                    CategoryUnavailable(uiState.status, onExecuteIntent)
                 CategoryInsightStatus.Loading -> CategorySkeleton()
                 CategoryInsightStatus.Ready -> CategoryContent(uiState, onExecuteIntent)
             }
+        }
+    }
+}
+
+@Composable
+private fun CategoryUnavailable(
+    status: CategoryInsightStatus,
+    onExecuteIntent: (Intent<CategoryInsightIntentReceiver>) -> Unit,
+) {
+    if (status == CategoryInsightStatus.Error) {
+        EmptyState(
+            title = stringResource(Res.string.insights_error_title),
+            text = stringResource(Res.string.insights_error_text),
+            action = {
+                Button(
+                    text = stringResource(UiRes.string.try_again),
+                    onClick = { onExecuteIntent(CategoryInsightIntent.Retry) },
+                )
+            },
+        )
+    } else {
+        EmptyState(
+            title = stringResource(Res.string.insights_category_not_found_title),
+            text = stringResource(Res.string.insights_category_not_found_text),
+        )
+    }
+}
+
+@Composable
+internal fun CategoryPane(
+    uiState: CategoryInsightUiState,
+    onExecuteIntent: (Intent<CategoryInsightIntentReceiver>) -> Unit,
+    onSeeCategory: () -> Unit,
+) {
+    when (uiState.status) {
+        CategoryInsightStatus.Error, CategoryInsightStatus.NotFound ->
+            CategoryUnavailable(uiState.status, onExecuteIntent)
+        CategoryInsightStatus.Loading -> Skeleton(loading = true, placeholder = { PaneSkeleton() }, content = {})
+        CategoryInsightStatus.Ready -> Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.sm)) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.sm),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                CategoryBadge(icon = uiState.icon)
+                Text(
+                    modifier = Modifier.weight(1f).semantics { heading() },
+                    text = uiState.name,
+                    variant = TextVariant.Title,
+                    maxLines = 2,
+                )
+                MoneyText(cents = uiState.cents, currencyCode = uiState.currencyCode, variant = TextVariant.Amount)
+            }
+            CategoryEntries(uiState, onExecuteIntent, onSeeCategory)
         }
     }
 }
@@ -283,12 +330,29 @@ private fun CategoryContent(
             animateEntry = uiState.animateEntry,
         )
     }
+    CategoryEntries(uiState, onExecuteIntent)
+}
+
+@Composable
+private fun CategoryEntries(
+    uiState: CategoryInsightUiState,
+    onExecuteIntent: (Intent<CategoryInsightIntentReceiver>) -> Unit,
+    onSeeCategory: (() -> Unit)? = null,
+) {
     Column {
-        Text(
-            modifier = Modifier.padding(bottom = VelorTheme.spacing.xxs),
-            text = stringResource(Res.string.insights_category_entries),
-            variant = TextVariant.Kicker,
-        )
+        if (onSeeCategory != null) {
+            SectionHeader(
+                title = stringResource(Res.string.insights_category_entries),
+                actionLabel = stringResource(Res.string.insights_see_category),
+                onAction = onSeeCategory,
+            )
+        } else {
+            Text(
+                modifier = Modifier.padding(bottom = VelorTheme.spacing.xxs),
+                text = stringResource(Res.string.insights_category_entries),
+                variant = TextVariant.Kicker,
+            )
+        }
         if (uiState.entries.isEmpty()) {
             Text(
                 modifier = Modifier.padding(vertical = VelorTheme.spacing.md),
@@ -331,18 +395,44 @@ private fun CategorySkeleton() {
                     }
                     BarChartSkeleton(groups = SKELETON_MONTHS, height = VelorTheme.sizing.barHeight, wideBars = true)
                 }
-                Column {
-                    SkeletonBox(
-                        modifier = Modifier.padding(bottom = VelorTheme.spacing.xxs),
-                        width = entriesTitleWidth,
-                        height = VelorTheme.spacing.sm,
-                    )
-                    repeat(entryFractions.size) { EntryRowSkeleton(index = it) }
-                }
+                EntriesSkeleton()
             }
         },
         content = {},
     )
+}
+
+@Composable
+private fun PaneSkeleton() {
+    Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.sm)) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.sm),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            SkeletonSquare(size = VelorTheme.sizing.controlSm, cornerRadius = VelorTheme.radius.medium)
+            Box(modifier = Modifier.weight(1f)) {
+                SkeletonBox(width = chartTitleWidth, height = VelorTheme.spacing.md)
+            }
+            SkeletonBox(width = entryAmountWidth, height = VelorTheme.spacing.md)
+        }
+        EntriesSkeleton(inPane = true)
+    }
+}
+
+@Composable
+private fun EntriesSkeleton(inPane: Boolean = false) {
+    Column {
+        if (inPane) {
+            SectionHeaderSkeleton(withAction = true)
+        } else {
+            SkeletonBox(
+                modifier = Modifier.padding(bottom = VelorTheme.spacing.xxs),
+                width = entriesTitleWidth,
+                height = VelorTheme.spacing.sm,
+            )
+        }
+        repeat(entryFractions.size) { EntryRowSkeleton(index = it) }
+    }
 }
 
 @Composable

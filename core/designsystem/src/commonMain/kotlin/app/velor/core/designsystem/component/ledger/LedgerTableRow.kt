@@ -130,6 +130,7 @@ fun LedgerTableRow(
                     .heightIn(min = rowMinHeight)
                     .pointerInteraction(shape = RectangleShape)
                     .clickable(role = Role.Button, onClick = onClick)
+                    .selectedState(selected)
                     .unsentState(unsent)
                     .padding(horizontal = tableRowHorizontalPadding),
                 verticalAlignment = Alignment.CenterVertically,

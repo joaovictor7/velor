@@ -23,18 +23,22 @@ fun CategoryBadge(
     icon: CategoryIcon,
     modifier: Modifier = Modifier,
     size: SiglaSize = SiglaSize.Regular,
+    selected: Boolean = false,
 ) {
     val colors = VelorTheme.colors
     val shape = RoundedCornerShape(size.radius)
     Box(
-        modifier = modifier.size(size.size).clip(shape).background(colors.surface2, shape),
+        modifier = modifier
+            .size(size.size)
+            .clip(shape)
+            .background(if (selected) colors.primary else colors.surface2, shape),
         contentAlignment = Alignment.Center,
     ) {
         Icon(
             modifier = Modifier.size(size.iconSize),
             painter = painterResource(icon.drawable()),
             contentDescription = null,
-            tint = colors.ink,
+            tint = if (selected) colors.onPrimary else colors.ink,
         )
     }
 }

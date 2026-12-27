@@ -15,6 +15,7 @@
     <string name="due_day_description">%1$s %2$s</string>
     <string name="due_overdue">em atraso</string>
     <string name="due_today">vence hoje</string>
+    <string name="receivable_today">previsto hoje</string>
     <string name="due_later">vence depois</string>
     <string name="count_overdue">%1$d em atraso</string>
     <string name="count_today">%1$d para hoje</string>

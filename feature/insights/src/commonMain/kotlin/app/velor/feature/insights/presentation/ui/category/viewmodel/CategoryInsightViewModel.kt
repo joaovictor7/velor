@@ -44,7 +44,7 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.yearMonth
 
 internal class CategoryInsightViewModel(
-    private val key: CategoryInsightNavKey,
+    private var key: CategoryInsightNavKey,
     private val analyticSender: AnalyticSender,
     private val observeLedger: ObserveLedgerUseCase,
     private val categories: CategoryRepository,
@@ -62,8 +62,6 @@ internal class CategoryInsightViewModel(
     private val _uiEvent = MutableSharedFlow<CategoryInsightUiEvent>()
     override val uiEvent = _uiEvent.asSharedFlow()
 
-    private val filter = InsightsFilter(accountIds = key.accountIds.toSet(), includePending = key.includePending)
-
     private var observeJob: Job? = null
 
     init {
@@ -80,6 +78,12 @@ internal class CategoryInsightViewModel(
 
     override fun retry() {
         _uiState.update { it.setLoading() }
+        observe()
+    }
+
+    override fun show(key: CategoryInsightNavKey) {
+        if (key == this.key) return
+        this.key = key
         observe()
     }
 
@@ -120,6 +124,7 @@ internal class CategoryInsightViewModel(
             ?: return CategoryInsightUiState(status = CategoryInsightStatus.NotFound, today = ledger.today)
         val range = rangeOf(ledger.today)
         val principal = ledger.principalCurrency
+        val filter = InsightsFilter(accountIds = key.accountIds.toSet(), includePending = key.includePending)
         val scoped = ledger.scopedInsightsFilter(filter)
         val detail = ledger.categoryDetail(category.id, range, scoped, categoryList)
         val factory = LedgerEntryFactory(

@@ -22,10 +22,25 @@
         <item quantity="other">See all %1$d items to resolve</item>
     </plurals>
     <string name="home_resolve_empty">All settled.</string>
-    <string name="home_due_overdue">overdue · %1$s</string>
+    <plurals name="home_due_overdue">
+        <item quantity="one">%1$d day overdue</item>
+        <item quantity="other">%1$d days overdue</item>
+    </plurals>
+    <plurals name="home_due_late">
+        <item quantity="one">%1$d day late</item>
+        <item quantity="other">%1$d days late</item>
+    </plurals>
     <string name="home_due_today">due today</string>
+    <string name="home_due_expected_today">expected today</string>
     <string name="home_due_statement">%1$s statement</string>
-    <string name="home_due_on">due %1$s</string>
+    <plurals name="home_due_in">
+        <item quantity="one">due in %1$d day</item>
+        <item quantity="other">due in %1$d days</item>
+    </plurals>
+    <plurals name="home_due_expected_in">
+        <item quantity="one">expected in %1$d day</item>
+        <item quantity="other">expected in %1$d days</item>
+    </plurals>
     <string name="home_accounts_title">Accounts</string>
     <string name="home_accounts_forecast_short">fcst.</string>
     <string name="home_account_outside_total">outside the total</string>

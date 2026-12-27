@@ -16,13 +16,13 @@ import app.velor.core.designsystem.composition.LocalWindowWidthClass
 import app.velor.core.designsystem.window.WindowWidthClass
 
 /**
- * On Expanded windows, turns an Esc that nothing inside this node handled into a back event, so it still leaves the
- * screen while a text field has the focus. The focus is cleared first.
+ * On windows of the [from] class or wider, turns an Esc that nothing inside this node handled into a back event, so
+ * it still works while a text field has the focus. The focus is cleared first.
  */
 @Composable
-fun Modifier.escapeGoesBack(): Modifier {
+fun Modifier.escapeGoesBack(from: WindowWidthClass = WindowWidthClass.Expanded): Modifier {
     val dispatcher = LocalNavigationEventDispatcherOwner.current?.navigationEventDispatcher
-    if (dispatcher == null || LocalWindowWidthClass.current != WindowWidthClass.Expanded) return this
+    if (dispatcher == null || LocalWindowWidthClass.current < from) return this
     val input = remember { DirectNavigationEventInput() }
     val focusManager = LocalFocusManager.current
     DisposableEffect(dispatcher) {

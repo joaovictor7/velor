@@ -6,6 +6,7 @@
     <string name="insights_remove_filter">Remover filtro %1$s</string>
     <string name="insights_tab_categories">Categorias</string>
     <string name="insights_tab_flow">Fluxo</string>
+    <string name="insights_flow_three_months">Fluxo · 3 meses</string>
     <string name="insights_spent">Saiu · %1$s</string>
     <string name="insights_compare">Variação de %1$s contra %2$s.</string>
     <string name="insights_compare_none">Sem gastos de %1$s para comparar.</string>
@@ -90,4 +91,6 @@
     <string name="insights_rise_reason">Maior alta</string>
     <string name="insights_drop_reason">Maior queda</string>
     <string name="insights_previous_marker">Período anterior</string>
+    <string name="insights_by_category">Por categoria</string>
+    <string name="insights_see_category">Ver categoria</string>
 </resources>

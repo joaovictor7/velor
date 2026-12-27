@@ -17,4 +17,5 @@ internal interface InsightsIntentReceiver : IntentReceiver<InsightsIntentReceive
     fun setIncludePending(includePending: Boolean)
     fun clearFilters()
     fun openCategory(id: String)
+    fun selectCategory(id: String)
 }

@@ -45,6 +45,7 @@ fun LedgerEntryRow(
     leading: (@Composable () -> Unit)? = null,
     showDate: Boolean = false,
     divider: Boolean = true,
+    selected: Boolean = false,
     onClick: () -> Unit,
 ) {
     val colors = VelorTheme.colors
@@ -80,6 +81,7 @@ fun LedgerEntryRow(
         resolved = entry.showsPaidMark,
         unsent = entry.unsent,
         divider = divider,
+        selected = selected,
         onClick = onClick,
     )
 }
@@ -165,7 +167,8 @@ fun LedgerEntry.statusType(): StatusType? = when {
     status == LedgerEntryStatus.NextInvoice -> StatusType.NextInvoice
     status == LedgerEntryStatus.NextInvoicePaid -> StatusType.NextInvoicePaid
     status == LedgerEntryStatus.Overdue -> StatusType.Overdue
-    status == LedgerEntryStatus.Pending && dueToday -> StatusType.DueToday
+    status == LedgerEntryStatus.Pending && dueToday ->
+        if (kind == LedgerEntryKind.Income) StatusType.ReceivableToday else StatusType.DueToday
     status == LedgerEntryStatus.Pending ->
         if (kind == LedgerEntryKind.Income) StatusType.Receivable else StatusType.Pending
     else -> null

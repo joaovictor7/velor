@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.requiredHeight
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text as MaterialText
@@ -21,6 +22,8 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -62,7 +65,7 @@ private val chevronSize = VelorTheme.sizing.iconSm
  * the plain coloured text. While values are hidden the track is empty, without the previous tick, and [percentLabel]
  * keeps its space but is neither drawn nor read; [delta] and [deltaDescription] are the caller's to keep free of
  * values. [animateEntry] makes the bar grow from the start when it appears; to replay it for another period, wrap the
- * ranking in `key`.
+ * ranking in `key`. A non-null [selected] makes the row one of a choice, filled when it is the chosen one.
  */
 @Composable
 fun RankingBar(
@@ -78,6 +81,7 @@ fun RankingBar(
     icon: (@Composable () -> Unit)? = null,
     previousFraction: Float? = null,
     animateEntry: Boolean = false,
+    selected: Boolean? = null,
     onClick: (() -> Unit)? = null,
 ) {
     val colors = VelorTheme.colors
@@ -90,11 +94,28 @@ fun RankingBar(
         DeltaTrend.Flat -> colors.muted
     }
     val comparison = icon != null || previousFraction != null
+    val trackColor = if (selected == true) colors.surface else colors.surface2
+    val selection = if (selected == null) {
+        Modifier
+    } else {
+        Modifier
+            .clip(RoundedCornerShape(VelorTheme.radius.medium))
+            .background(if (selected) colors.surface2 else Color.Transparent)
+    }
+    val click = when {
+        onClick == null -> Modifier
+        selected == null -> Modifier.clickable(role = Role.Button, onClick = onClick)
+        else -> Modifier.selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
+    }
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)
-            .padding(vertical = rowVerticalPadding),
+            .then(selection)
+            .then(click)
+            .padding(
+                horizontal = if (selected == null) 0.dp else VelorTheme.spacing.xs,
+                vertical = rowVerticalPadding,
+            ),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.sm),
     ) {
@@ -152,7 +173,7 @@ fun RankingBar(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(trackHeight)
-                            .background(colors.surface2, trackShape)
+                            .background(trackColor, trackShape)
                     ) {
                         if (!hidden) {
                             Box(

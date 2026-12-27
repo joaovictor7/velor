@@ -15,6 +15,7 @@ import app.velor.core.router.navkey.transactions.LedgerTabNavKey
 import app.velor.core.router.navstack.LocalMainNavBackStack
 import app.velor.core.router.navstack.systemBackStepsWithinScreens
 import app.velor.feature.transactions.presentation.ui.ledger.LedgerScreen
+import app.velor.feature.transactions.presentation.ui.ledger.viewmodel.LedgerIntent
 import app.velor.feature.transactions.presentation.ui.ledger.viewmodel.LedgerViewModel
 import kotlinx.serialization.modules.PolymorphicModuleBuilder
 import org.koin.compose.viewmodel.koinViewModel
@@ -29,12 +30,24 @@ internal class TransactionsTabNavGraph : RootFeatureNavGraph {
             val viewModel = koinViewModel<LedgerViewModel>()
             val uiState by viewModel.uiState.collectAsStateWithLifecycle()
             LaunchedEffect(viewModel) { viewModel.sendOpenScreenAnalytic() }
+            val onTop = mainBackStack.currentNavKey == RootNavKey
             LedgerScreen(
                 uiState = uiState,
                 uiEvent = viewModel.uiEvent,
                 onExecuteIntent = viewModel::executeIntent,
                 onNavigate = mainBackStack::navigateTo,
-                closesSearchOnBack = systemBackStepsWithinScreens && mainBackStack.currentNavKey == RootNavKey,
+                closesSearchOnBack = systemBackStepsWithinScreens && onTop,
+                onTop = onTop,
+                detail = { id, docked ->
+                    TransactionPaneHost(
+                        id = id,
+                        docked = docked,
+                        onNavigate = {
+                            if (mainBackStack.currentNavKey == RootNavKey) mainBackStack.navigateTo(it)
+                        },
+                        onClose = { viewModel.executeIntent(LedgerIntent.CloseEntry(it)) },
+                    )
+                },
             )
         }
     }

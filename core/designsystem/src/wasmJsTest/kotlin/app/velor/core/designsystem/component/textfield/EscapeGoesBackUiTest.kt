@@ -40,7 +40,20 @@ class EscapeGoesBackUiTest {
         assertEquals(0, backsAfterEscape(WindowWidthClass.Medium))
     }
 
-    private suspend fun SkikoComposeUiTest.backsAfterEscape(widthClass: WindowWidthClass): Int {
+    @Test
+    fun a_medium_window_goes_back_once_when_asked_from_medium() = phoneUiTest {
+        assertEquals(1, backsAfterEscape(WindowWidthClass.Medium, from = WindowWidthClass.Medium))
+    }
+
+    @Test
+    fun a_compact_window_does_not_go_back_when_asked_from_medium() = phoneUiTest {
+        assertEquals(0, backsAfterEscape(WindowWidthClass.Compact, from = WindowWidthClass.Medium))
+    }
+
+    private suspend fun SkikoComposeUiTest.backsAfterEscape(
+        widthClass: WindowWidthClass,
+        from: WindowWidthClass = WindowWidthClass.Expanded,
+    ): Int {
         var backs = 0
         setThemedContent {
             CompositionLocalProvider(
@@ -48,7 +61,7 @@ class EscapeGoesBackUiTest {
                 LocalNavigationEventDispatcherOwner provides rememberNavigationEventDispatcherOwner(parent = null),
             ) {
                 BackInterceptor(enabled = true) { backs++ }
-                Box(modifier = Modifier.escapeGoesBack()) {
+                Box(modifier = Modifier.escapeGoesBack(from)) {
                     TextField(state = rememberTextFieldState())
                 }
             }

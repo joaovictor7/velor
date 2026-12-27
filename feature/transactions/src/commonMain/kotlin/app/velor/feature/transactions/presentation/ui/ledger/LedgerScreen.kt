@@ -28,10 +28,12 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.Dp
@@ -58,6 +60,7 @@ import app.velor.core.designsystem.component.ledger.enums.LedgerTableLevel
 import app.velor.core.designsystem.component.money.MoneyText
 import app.velor.core.designsystem.component.money.enums.MoneyType
 import app.velor.core.designsystem.component.scaffold.ContentContainer
+import app.velor.core.designsystem.component.scaffold.ListDetailLayout
 import app.velor.core.designsystem.component.sheet.AdaptiveSheet
 import app.velor.core.designsystem.component.skeleton.AmountPairSkeleton
 import app.velor.core.designsystem.component.skeleton.DayHeaderSkeleton
@@ -70,6 +73,8 @@ import app.velor.core.designsystem.component.text.enums.TextVariant
 import app.velor.core.designsystem.component.textfield.SearchField
 import app.velor.core.designsystem.component.textfield.rememberSyncedTextFieldState
 import app.velor.core.designsystem.composition.LocalWindowWidthClass
+import app.velor.core.designsystem.extension.escapeGoesBack
+import app.velor.core.designsystem.extension.rememberKeyboardOpen
 import app.velor.core.designsystem.resources.Res as DesignSystemRes
 import app.velor.core.designsystem.resources.ic_clock
 import app.velor.core.designsystem.resources.ic_close
@@ -154,8 +159,14 @@ internal fun LedgerScreen(
     onNavigate: (NavigationModel) -> Unit = {},
     onBack: (() -> Unit)? = null,
     closesSearchOnBack: Boolean = false,
+    onTop: Boolean = true,
+    detail: @Composable (id: String, docked: Boolean) -> Unit = { _, _ -> },
 ) {
     BackInterceptor(enabled = closesSearchOnBack && uiState.searching) { onExecuteIntent(LedgerIntent.ToggleSearch) }
+    val selectedId = uiState.selectedId
+    BackInterceptor(enabled = onTop && selectedId != null) {
+        selectedId?.let { onExecuteIntent(LedgerIntent.CloseEntry(it)) }
+    }
     UiEventsObserver(uiEvent) { event ->
         when (event) {
             is LedgerUiEvent.NavigateTo -> onNavigate(event.navigationModel)
@@ -172,93 +183,109 @@ internal fun LedgerScreen(
         if (uiState.searching) Res.string.ledger_search_close else Res.string.ledger_search,
     )
     val compact = LocalWindowWidthClass.current == WindowWidthClass.Compact
-    ContentContainer(
-        modifier = Modifier.fillMaxSize(),
-        maxWidth = if (compact) VelorTheme.sizing.maxWidthContent else Dp.Unspecified,
-        header = {
-            ScreenHeader(
-                title = stringResource(Res.string.ledger_title),
-                onBack = onBack,
-                besideTitle = if (uiState.status == LedgerStatus.Ready && uiState.monthWide && !uiState.searching) {
-                    {
-                        Month(
-                            month = uiState.month,
-                            onExecuteIntent = onExecuteIntent,
-                            onPickMonth = { pickingMonth = true },
-                            compact = compact,
-                            currentYear = uiState.today?.year,
-                        )
-                    }
-                } else if (uiState.status == LedgerStatus.Loading) {
-                    {
-                        SkeletonBox(
-                            width = skeletonMonthWidth,
-                            height = VelorTheme.sizing.controlSm,
-                            shape = RoundedCornerShape(VelorTheme.radius.medium),
-                        )
-                    }
-                } else {
-                    null
-                },
-                actions = {
-                    IconButton(
-                        onClick = { onExecuteIntent(LedgerIntent.ToggleSearch) },
-                    ) {
-                        Icon(
-                            modifier = Modifier.size(VelorTheme.sizing.iconMd),
-                            painter = painterResource(
-                                if (uiState.searching) {
-                                    DesignSystemRes.drawable.ic_close
-                                } else {
-                                    DesignSystemRes.drawable.ic_search
-                                },
-                            ),
-                            contentDescription = searchLabel,
-                        )
-                    }
-                },
-            )
+    val keyboardOpen = rememberKeyboardOpen()
+    val focusManager = LocalFocusManager.current
+    ListDetailLayout(
+        modifier = if (selectedId != null) Modifier.escapeGoesBack(from = WindowWidthClass.Medium) else Modifier,
+        detail = if (selectedId != null) {
+            // Unless docked, it is a popup, which would stay over the screens opened on top of this one.
+            { docked -> if (docked || onTop) detail(selectedId, docked) }
+        } else {
+            null
         },
     ) {
-        if (uiState.searching) {
-            val queryState = rememberSyncedTextFieldState(uiState.query) {
-                onExecuteIntent(LedgerIntent.SetQuery(it))
+        ContentContainer(
+            modifier = Modifier.fillMaxSize(),
+            maxWidth = if (compact) VelorTheme.sizing.maxWidthContent else VelorTheme.sizing.maxWidthColumns,
+            header = {
+                ScreenHeader(
+                    title = stringResource(Res.string.ledger_title),
+                    onBack = onBack,
+                    besideTitle = if (uiState.status == LedgerStatus.Ready && uiState.monthWide && !uiState.searching) {
+                        {
+                            Month(
+                                month = uiState.month,
+                                onExecuteIntent = onExecuteIntent,
+                                onPickMonth = { pickingMonth = true },
+                                compact = compact,
+                                currentYear = uiState.today?.year,
+                            )
+                        }
+                    } else if (uiState.status == LedgerStatus.Loading) {
+                        {
+                            SkeletonBox(
+                                width = skeletonMonthWidth,
+                                height = VelorTheme.sizing.controlSm,
+                                shape = RoundedCornerShape(VelorTheme.radius.medium),
+                            )
+                        }
+                    } else {
+                        null
+                    },
+                    actions = {
+                        IconButton(
+                            onClick = { onExecuteIntent(LedgerIntent.ToggleSearch) },
+                        ) {
+                            Icon(
+                                modifier = Modifier.size(VelorTheme.sizing.iconMd),
+                                painter = painterResource(
+                                    if (uiState.searching) {
+                                        DesignSystemRes.drawable.ic_close
+                                    } else {
+                                        DesignSystemRes.drawable.ic_search
+                                    },
+                                ),
+                                contentDescription = searchLabel,
+                            )
+                        }
+                    },
+                )
+            },
+        ) {
+            if (uiState.searching) {
+                val queryState = rememberSyncedTextFieldState(uiState.query) {
+                    onExecuteIntent(LedgerIntent.SetQuery(it))
+                }
+                val focusRequester = remember { FocusRequester() }
+                LaunchedEffect(Unit) { if (selectedId == null) focusRequester.requestFocus() }
+                SearchField(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = VelorTheme.spacing.sm)
+                        .focusRequester(focusRequester),
+                    state = queryState,
+                    placeholderText = stringResource(Res.string.ledger_search_hint),
+                )
             }
-            val focusRequester = remember { FocusRequester() }
-            LaunchedEffect(Unit) { focusRequester.requestFocus() }
-            SearchField(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = VelorTheme.spacing.sm)
-                    .focusRequester(focusRequester),
-                state = queryState,
-                placeholderText = stringResource(Res.string.ledger_search_hint),
-            )
-        }
-        when (uiState.status) {
-            LedgerStatus.Loading -> LedgerSkeleton()
-            LedgerStatus.Error -> EmptyState(
-                title = stringResource(Res.string.ledger_error_title),
-                text = stringResource(Res.string.ledger_error_text),
-                action = {
-                    Button(
-                        text = stringResource(UiRes.string.try_again),
-                        onClick = { onExecuteIntent(LedgerIntent.Retry) },
+            when (uiState.status) {
+                LedgerStatus.Loading -> LedgerSkeleton()
+                LedgerStatus.Error -> EmptyState(
+                    title = stringResource(Res.string.ledger_error_title),
+                    text = stringResource(Res.string.ledger_error_text),
+                    action = {
+                        Button(
+                            text = stringResource(UiRes.string.try_again),
+                            onClick = { onExecuteIntent(LedgerIntent.Retry) },
+                        )
+                    },
+                )
+                LedgerStatus.Ready -> {
+                    Filters(
+                        modifier = Modifier.padding(bottom = VelorTheme.spacing.sm),
+                        selected = uiState.filter,
+                        onSelect = { onExecuteIntent(LedgerIntent.SelectFilter(it)) },
                     )
-                },
-            )
-            LedgerStatus.Ready -> {
-                Filters(
-                    modifier = Modifier.padding(bottom = VelorTheme.spacing.sm),
-                    selected = uiState.filter,
-                    onSelect = { onExecuteIntent(LedgerIntent.SelectFilter(it)) },
-                )
-                LedgerList(
-                    uiState = uiState,
-                    listState = listState,
-                    onExecuteIntent = onExecuteIntent,
-                    fullScreen = onBack != null,
-                )
+                    LedgerList(
+                        uiState = uiState,
+                        listState = listState,
+                        onExecuteIntent = onExecuteIntent,
+                        fullScreen = onBack != null,
+                        onOpenEntry = {
+                            if (!compact && keyboardOpen()) focusManager.clearFocus()
+                            onExecuteIntent(if (compact) LedgerIntent.OpenEntry(it) else LedgerIntent.SelectEntry(it))
+                        },
+                    )
+                }
             }
         }
     }
@@ -322,6 +349,7 @@ private fun LedgerList(
     listState: LazyListState,
     onExecuteIntent: (Intent<LedgerIntentReceiver>) -> Unit,
     fullScreen: Boolean,
+    onOpenEntry: (String) -> Unit,
 ) {
     val scope = rememberCoroutineScope()
     val items by rememberUpdatedState(uiState.items)
@@ -357,6 +385,12 @@ private fun LedgerList(
                 }
             }
         }
+        var wasTable by remember { mutableStateOf(table) }
+        LaunchedEffect(table) {
+            // Opening the side panel can turn the table into the taller list, pushing the chosen row out of view.
+            if (wasTable && !table) listState.keepVisible(uiState.items, uiState.selectedId)
+            wasTable = table
+        }
         if (table) {
             Column(
                 modifier = Modifier.fillMaxSize(),
@@ -365,7 +399,13 @@ private fun LedgerList(
                 Summary(uiState = uiState, onExecuteIntent = onExecuteIntent)
                 LedgerTable(modifier = Modifier.weight(1f).fillMaxWidth(), state = listState) { level ->
                     uiState.items.forEach { item ->
-                        tableItem(item = item, level = level, uiState = uiState, onExecuteIntent = onExecuteIntent)
+                        tableItem(
+                            item = item,
+                            level = level,
+                            uiState = uiState,
+                            onExecuteIntent = onExecuteIntent,
+                            onOpenEntry = onOpenEntry,
+                        )
                     }
                 }
             }
@@ -376,6 +416,7 @@ private fun LedgerList(
                 listState = listState,
                 onExecuteIntent = onExecuteIntent,
                 fullScreen = fullScreen,
+                onOpenEntry = onOpenEntry,
             )
         }
         todayAbove?.let { above ->
@@ -386,6 +427,21 @@ private fun LedgerList(
             )
         }
     }
+}
+
+private suspend fun LazyListState.keepVisible(items: List<LedgerListItem>, entryId: String?) {
+    val index = items.indexOfFirst {
+        entryId != null &&
+            ((it as? LedgerListItem.Entry)?.entry?.id == entryId ||
+                (it as? LedgerListItem.GroupEntry)?.entry?.id == entryId)
+    }
+    if (index < 0) return
+    withFrameNanos {}
+    val layout = layoutInfo
+    val visible = layout.visibleItemsInfo.any {
+        it.key == items[index].key && it.offset >= 0 && it.offset + it.size <= layout.viewportEndOffset
+    }
+    if (!visible) scrollToItem(index + LEADING_ITEMS, -layout.viewportSize.height / 2)
 }
 
 internal fun scrollIndexOf(items: List<LedgerListItem>, target: ScrollTarget): Int = when (target) {
@@ -411,6 +467,7 @@ private fun SwipeList(
     listState: LazyListState,
     onExecuteIntent: (Intent<LedgerIntentReceiver>) -> Unit,
     fullScreen: Boolean,
+    onOpenEntry: (String) -> Unit,
 ) {
     SwipeBetween(
         modifier = modifier,
@@ -428,7 +485,13 @@ private fun SwipeList(
                 Summary(uiState = uiState, onExecuteIntent = onExecuteIntent)
             }
             uiState.items.forEach { item ->
-                listItem(item = item, modifier = follow, uiState = uiState, onExecuteIntent = onExecuteIntent)
+                listItem(
+                    item = item,
+                    modifier = follow,
+                    uiState = uiState,
+                    onExecuteIntent = onExecuteIntent,
+                    onOpenEntry = onOpenEntry,
+                )
             }
         }
     }
@@ -574,6 +637,7 @@ private fun LazyListScope.tableItem(
     level: LedgerTableLevel,
     uiState: LedgerUiState,
     onExecuteIntent: (Intent<LedgerIntentReceiver>) -> Unit,
+    onOpenEntry: (String) -> Unit,
 ) {
     when (item) {
         is LedgerListItem.DayHeader -> stickyHeader(key = item.key, contentType = "day") {
@@ -595,7 +659,8 @@ private fun LazyListScope.tableItem(
                 entry = item.entry,
                 onPay = { onExecuteIntent(LedgerIntent.PayEntry(item.entry.id)) },
                 onMarkPending = { onExecuteIntent(LedgerIntent.MarkEntryPending(item.entry.id)) },
-                onClick = { onExecuteIntent(LedgerIntent.OpenEntry(item.entry.id)) },
+                selected = item.entry.id == uiState.selectedId,
+                onClick = { onOpenEntry(item.entry.id) },
             )
         }
         is LedgerListItem.GroupHeader -> stickyHeader(key = item.key, contentType = "group") {
@@ -614,7 +679,8 @@ private fun LazyListScope.tableItem(
                 entry = item.entry,
                 onPay = { onExecuteIntent(LedgerIntent.PayEntry(item.entry.id)) },
                 onMarkPending = { onExecuteIntent(LedgerIntent.MarkEntryPending(item.entry.id)) },
-                onClick = { onExecuteIntent(LedgerIntent.OpenEntry(item.entry.id)) },
+                selected = item.entry.id == uiState.selectedId,
+                onClick = { onOpenEntry(item.entry.id) },
             )
         }
         is LedgerListItem.FutureHeader -> stickyHeader(key = item.key, contentType = "future") {
@@ -692,6 +758,7 @@ private fun LazyListScope.listItem(
     modifier: Modifier,
     uiState: LedgerUiState,
     onExecuteIntent: (Intent<LedgerIntentReceiver>) -> Unit,
+    onOpenEntry: (String) -> Unit,
 ) {
     val contentType = item::class
     when (item) {
@@ -714,7 +781,8 @@ private fun LazyListScope.listItem(
                 entry = item.entry,
                 onPay = { onExecuteIntent(LedgerIntent.PayEntry(item.entry.id)) },
                 onMarkPending = { onExecuteIntent(LedgerIntent.MarkEntryPending(item.entry.id)) },
-                onClick = { onExecuteIntent(LedgerIntent.OpenEntry(item.entry.id)) },
+                selected = item.entry.id == uiState.selectedId,
+                onClick = { onOpenEntry(item.entry.id) },
             )
         }
         is LedgerListItem.GroupHeader -> stickyHeader(key = item.key, contentType = contentType) {
@@ -733,7 +801,8 @@ private fun LazyListScope.listItem(
                 entry = item.entry,
                 onPay = { onExecuteIntent(LedgerIntent.PayEntry(item.entry.id)) },
                 onMarkPending = { onExecuteIntent(LedgerIntent.MarkEntryPending(item.entry.id)) },
-                onClick = { onExecuteIntent(LedgerIntent.OpenEntry(item.entry.id)) },
+                selected = item.entry.id == uiState.selectedId,
+                onClick = { onOpenEntry(item.entry.id) },
             )
         }
         is LedgerListItem.FutureHeader -> stickyHeader(key = item.key, contentType = contentType) {

@@ -146,6 +146,14 @@ internal class LedgerViewModel(
         _uiEvent.emitEvent(LedgerUiEvent.NavigateTo(NavigationModel(TransactionDetailNavKey(id))))
     }
 
+    override fun selectEntry(id: String) {
+        _uiState.update { it.copy(selectedId = id) }
+    }
+
+    override fun closeEntry(id: String) {
+        _uiState.update { if (it.selectedId == id) it.copy(selectedId = null) else it }
+    }
+
     override fun scrollHandled(id: Int) {
         _uiState.update { if (id > it.scrollHandled) it.copy(scrollHandled = id) else it }
     }
@@ -275,7 +283,7 @@ internal class LedgerViewModel(
                         scroll = snapshot.scroll,
                         showsResults = snapshot.showsResults,
                         searchSummary = snapshot.searchSummary,
-                    ).refreshOverduePayment()
+                    ).refreshOverduePayment().refreshSelection()
                 }
             }
         }

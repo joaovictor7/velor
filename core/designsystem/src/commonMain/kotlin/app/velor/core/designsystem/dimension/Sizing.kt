@@ -34,8 +34,12 @@ object Sizing {
     val maxWidthForm = 400.dp
     val maxWidthContent = 480.dp
     val maxWidthWide = 560.dp
+    val maxWidthColumns = 1120.dp
 
     val maxHeightList = 560.dp
 
     val sideBySideMinWidth = 320.dp
+
+    val sidePanelWidth = 400.dp
+    val listDetailMinWidth = 800.dp
 }
