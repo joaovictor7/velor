@@ -56,7 +56,7 @@ internal class CategoryInsightViewModel(
 
     override val intentReceiver = this
 
-    private val _uiState = MutableStateFlow(CategoryInsightUiState())
+    private val _uiState = MutableStateFlow(CategoryInsightUiState(categoryId = key.categoryId))
     override val uiState = _uiState.asStateFlow()
 
     private val _uiEvent = MutableSharedFlow<CategoryInsightUiEvent>()
@@ -83,6 +83,9 @@ internal class CategoryInsightViewModel(
 
     override fun show(key: CategoryInsightNavKey) {
         if (key == this.key) return
+        if (key.categoryId != this.key.categoryId) {
+            _uiState.value = CategoryInsightUiState(categoryId = key.categoryId)
+        }
         this.key = key
         observe()
     }
@@ -121,7 +124,11 @@ internal class CategoryInsightViewModel(
         logoByIspb: Map<String, String>,
     ): CategoryInsightUiState {
         val category = categoryList.firstOrNull { it.id == key.categoryId }
-            ?: return CategoryInsightUiState(status = CategoryInsightStatus.NotFound, today = ledger.today)
+            ?: return CategoryInsightUiState(
+                status = CategoryInsightStatus.NotFound,
+                categoryId = key.categoryId,
+                today = ledger.today,
+            )
         val range = rangeOf(ledger.today)
         val principal = ledger.principalCurrency
         val filter = InsightsFilter(accountIds = key.accountIds.toSet(), includePending = key.includePending)
@@ -136,6 +143,7 @@ internal class CategoryInsightViewModel(
         val peak = detail.months.maxOf { it.cents }.coerceAtLeast(1L)
         return CategoryInsightUiState(
             status = CategoryInsightStatus.Ready,
+            categoryId = category.id,
             today = ledger.today,
             currencyCode = principal,
             hasOtherCurrencies = ledger.hasOtherFlowCurrencies(detail.range),

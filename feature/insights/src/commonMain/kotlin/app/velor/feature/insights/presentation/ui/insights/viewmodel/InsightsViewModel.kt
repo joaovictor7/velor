@@ -22,6 +22,7 @@ import app.velor.core.ui.base.BaseViewModel
 import app.velor.core.ui.interfaces.UiEvent
 import app.velor.core.ui.interfaces.UiState
 import app.velor.core.ui.util.AsyncTaskUtils
+import app.velor.feature.insights.analytic.screen.CategoryInsightScreenAnalytic
 import app.velor.feature.insights.analytic.screen.InsightsScreenAnalytic
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Job
@@ -115,7 +116,18 @@ internal class InsightsViewModel(
         _uiEvent.emitEvent(InsightsUiEvent.NavigateTo(NavigationModel(_uiState.value.categoryKey(id))))
     }
 
-    override fun selectCategory(id: String) = _uiState.update { it.copy(selectedCategoryId = id) }
+    override fun selectCategory(id: String) {
+        if (id != _uiState.value.selectedCategoryId) sendOpenCategoryAnalytic()
+        _uiState.update { it.copy(selectedCategoryId = id) }
+    }
+
+    private fun sendOpenCategoryAnalytic() {
+        viewModelScope.launch {
+            asyncTaskUtils.runAsyncTask {
+                analyticSender.sendEvent(CommonAnalyticEvent.OpenScreen(CategoryInsightScreenAnalytic))
+            }
+        }
+    }
 
     private fun defaultRange(today: LocalDate) = DateRange(today.yearMonth.firstDay, today)
 

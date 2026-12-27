@@ -644,7 +644,11 @@ private fun WhatChanged(
     onOpenCategory: (String) -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs)) {
-        Text(text = stringResource(Res.string.insights_what_changed), variant = TextVariant.Kicker)
+        Text(
+            modifier = Modifier.semantics { heading() },
+            text = stringResource(Res.string.insights_what_changed),
+            variant = TextVariant.Kicker,
+        )
         val fallback = stringResource(Res.string.insights_other)
         if (rise != null) {
             val name = rise.name ?: fallback
@@ -776,7 +780,7 @@ private fun FlowContent(data: InsightsData, includePending: Boolean, animateEntr
         )
         Column {
             Text(
-                modifier = Modifier.padding(bottom = VelorTheme.spacing.xxs),
+                modifier = Modifier.padding(bottom = VelorTheme.spacing.xxs).semantics { heading() },
                 text = stringResource(Res.string.insights_flow_left_title),
                 variant = TextVariant.Kicker,
             )

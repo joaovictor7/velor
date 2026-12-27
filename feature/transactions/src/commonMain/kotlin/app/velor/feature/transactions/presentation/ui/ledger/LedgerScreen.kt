@@ -162,7 +162,8 @@ internal fun LedgerScreen(
     onTop: Boolean = true,
     detail: @Composable (id: String, docked: Boolean) -> Unit = { _, _ -> },
 ) {
-    BackInterceptor(enabled = closesSearchOnBack && uiState.searching) { onExecuteIntent(LedgerIntent.ToggleSearch) }
+    val backClosesSearch = closesSearchOnBack && uiState.searching
+    BackInterceptor(enabled = backClosesSearch) { onExecuteIntent(LedgerIntent.ToggleSearch) }
     val selectedId = uiState.selectedId
     BackInterceptor(enabled = onTop && selectedId != null) {
         selectedId?.let { onExecuteIntent(LedgerIntent.CloseEntry(it)) }
@@ -186,7 +187,13 @@ internal fun LedgerScreen(
     val keyboardOpen = rememberKeyboardOpen()
     val focusManager = LocalFocusManager.current
     ListDetailLayout(
-        modifier = if (selectedId != null) Modifier.escapeGoesBack(from = WindowWidthClass.Medium) else Modifier,
+        modifier = if (selectedId != null || backClosesSearch) {
+            Modifier.escapeGoesBack(
+                from = if (backClosesSearch) WindowWidthClass.Compact else WindowWidthClass.Medium,
+            )
+        } else {
+            Modifier
+        },
         detail = if (selectedId != null) {
             // Unless docked, it is a popup, which would stay over the screens opened on top of this one.
             { docked -> if (docked || onTop) detail(selectedId, docked) }
