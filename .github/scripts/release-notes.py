@@ -12,7 +12,7 @@ CATEGORIES = ("Novidades", "Melhorias", "Correções")
 MORE = "• E outros ajustes."
 DEFAULT = "Melhorias de estabilidade e pequenos ajustes no app."
 FIRST_RELEASE = "Primeira versão do Velor."
-DELIVERY_WORKFLOW = "beta.yml"
+DELIVERY_WORKFLOWS = ("beta.yml", "deploy.yml")
 DELIVERY_JOB = "Android to Google Play internal testing"
 PR_SUFFIX = re.compile(r"\(#(\d+)\)\s*$")
 VERSION_TAG = re.compile(r"^v\d+\.\d+\.\d+$")
@@ -146,12 +146,16 @@ def branch_bodies(repository, head):
 
 def last_delivery(repository, head):
     current = os.environ.get("GITHUB_RUN_ID", "")
-    runs = api(f"repos/{repository}/actions/workflows/{DELIVERY_WORKFLOW}/runs?status=completed&per_page=50")
-    for found in runs["workflow_runs"]:
+    runs = [
+        found
+        for workflow in DELIVERY_WORKFLOWS
+        for found in api(f"repos/{repository}/actions/workflows/{workflow}/runs?per_page=50")["workflow_runs"]
+    ]
+    for found in sorted(runs, key=lambda found: found["created_at"], reverse=True):
         if str(found["id"]) == current or found["head_sha"] == head:
             continue
         jobs = api(f"repos/{repository}/actions/runs/{found['id']}/jobs?per_page=50")["jobs"]
-        if any(job["name"] == DELIVERY_JOB and job["conclusion"] == "success" for job in jobs):
+        if any(job["name"].endswith(DELIVERY_JOB) and job["conclusion"] == "success" for job in jobs):
             return found["head_sha"]
     return None
 

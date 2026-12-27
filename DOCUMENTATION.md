@@ -566,8 +566,9 @@ GitHub Actions + fastlane. Nada de segredo é versionado: tudo chega por GitHub 
 |---|---|---|
 | Pull request para `main` | `ci.yml` | **Android tests** (`testAndroidHostTest` de todos os módulos, `testDevelopDebugUnitTest` e cobertura Kover), **Android build** (`assembleDevelopDebug`, `assembleProductionRelease` com R8, sem segredos nem envio de mapping, e `lintDevelopDebug`), **iOS** (`iosSimulatorArm64Test` de `shared`, `core:router`, `core:domain`, `core:database`, `core:data` e `core:security`, onde rodam as migrações do banco, os metadados comuns de `core:database`, `core:data` e `shared`, e o `xcodebuild` do "Velor Dev" para o simulador, sem assinatura) e **Web** (`wasmJsBrowserDistribution` + `wasmJsBrowserTest` dos módulos com teste próprio da web, com o Chrome do runner). Cada job roda o Gradle com `--continue`, para mostrar todas as falhas de uma vez. Os metadados comuns rodam no job do iOS porque no Linux os alvos iOS ficam desligados e a tarefa poderia ser pulada sem aviso. O banco com SQLCipher no Android não roda na CI: exige aparelho ou emulador. |
 | Push/merge na `main` | `ci.yml` | Os mesmos jobs. Não publica nada. |
-| Manual (Actions > Beta > Run workflow) | `beta.yml` | Única forma de publicar um beta. Publica a branch escolhida **sem esperar a CI** (dá para testar antes de mesclar): Android production (AAB assinado) no teste interno do Google Play e iOS "Velor" (Release-Production) no TestFlight. Entradas: `platform` (`android`, padrão, `ios` ou `both`) e `notes` (novidades do Android; vazio monta as notas pelos PRs, ver "Notas da versão"). |
-| Fim de uma execução de `CI` ou `Beta` que falhou | `retry-missing-runner.yml` | Repete os jobs que o GitHub não conseguiu entregar a um runner (abaixo). |
+| Manual (Actions > Beta > Run workflow) | `beta.yml` | Publica só um beta. Publica a branch escolhida **sem esperar a CI** (dá para testar antes de mesclar): Android production (AAB assinado) no teste interno do Google Play e iOS "Velor" (Release-Production) no TestFlight. Entradas: `platform` (`android`, padrão, `ios` ou `both`) e `notes` (novidades do Android; vazio monta as notas pelos PRs, ver "Notas da versão"). |
+| Manual (Actions > Deploy > Run workflow) | `deploy.yml` | Publica juntas as plataformas marcadas (`web`, `android` e `ios`, em qualquer combinação), chamando `beta.yml` e `web.yml`: elas rodam ao mesmo tempo e a falha de uma não para a outra. A web só sai da `main` e espera a aprovação do environment `production`; o celular segue as regras do Beta, com as notas montadas pelos PRs. Sem nenhuma marcada, com `web` fora da `main` ou com `ios` desligado, falha antes de publicar qualquer uma. |
+| Fim de uma execução de `CI`, `Beta` ou `Deploy` que falhou | `retry-missing-runner.yml` | Repete os jobs que o GitHub não conseguiu entregar a um runner (abaixo). |
 | Tag `v*` (ex.: `v1.2.3`) | `release.yml` | Valida a tag (`vX.Y.Z` e commit na `main`), pede aprovação do environment `production` e publica o Android production (AAB), com as notas da versão, na trilha do Google Play definida em `PLAY_TRACK` (padrão `internal`) e o iOS production no App Store Connect, sem enviar para revisão. |
 
 Detalhes:
@@ -693,7 +694,7 @@ O iOS fica desligado até a conta Apple Developer existir; para ativar: `gh vari
 
 ### Web em produção
 
-O workflow `web.yml` (manual, só na `main`) monta a web com `-Pvelor.env=production` num job só com leitura e publica,
+O workflow `web.yml` (manual ou pelo `deploy.yml`, só na `main`) monta a web com `-Pvelor.env=production` num job só com leitura e publica,
 em outro job (environment `production`, sem Gradle), no site `velorapp` (https://velorapp.web.app). O site `velor-82437`, dos Termos, não é tocado. A configuração
 do Hosting está em `webApp/firebase.json`: repasse de `/v1/**` e `/health` (o aquecimento do servidor) ao Cloud Run `velor-bff`, cache longo só para os `.wasm`
 (nome com hash), sem publicar `*.map`. O HSTS já vem do Hosting. A URL do BFF é a origem do próprio site.
