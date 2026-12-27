@@ -137,7 +137,6 @@ class AccountsViewModelTest : BaseTest() {
         val item = viewModel().uiState.value.active.single()
 
         assertEquals(ITAU.logoUrl, item.logoUrl)
-        assertEquals("Itaú", item.institutionName)
     }
 
     @Test
@@ -147,7 +146,6 @@ class AccountsViewModelTest : BaseTest() {
         val item = viewModel().uiState.value.active.single()
 
         assertNull(item.logoUrl)
-        assertNull(item.institutionName)
     }
 
     @Test

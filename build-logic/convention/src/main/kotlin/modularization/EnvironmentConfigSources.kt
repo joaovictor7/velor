@@ -60,9 +60,6 @@ internal abstract class GenerateEnvironmentConfigTask : DefaultTask() {
     abstract val productionPrivacyUrl: Property<String>
 
     @get:Input
-    abstract val webApplicationId: Property<String>
-
-    @get:Input
     abstract val webVersionName: Property<String>
 
     @get:Input
@@ -184,7 +181,6 @@ internal abstract class GenerateEnvironmentConfigTask : DefaultTask() {
             "WebBuildConfig",
             """
             |object WebBuildConfig {
-            |    const val APPLICATION_ID = ${webApplicationId.get().asKotlinLiteral()}
             |    const val VERSION_NAME = ${webVersionName.get().asKotlinLiteral()}
             |    const val VERSION_CODE = ${webVersionCode.get()}
             |    const val ENVIRONMENT = ${webEnvironment.get().asKotlinLiteral()}

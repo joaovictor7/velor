@@ -28,7 +28,7 @@ class DevServerViewModelTest : BaseTest() {
         every { endpoint.isOverrideAllowed } returns true
         everySuspend { endpoint.getBaseUrl() } returns "https://current.example.com"
         everySuspend { endpoint.getOverride() } returns override
-        everySuspend { endpoint.setOverride(any()) } returns BffOverrideResult.Saved("https://other.example.com")
+        everySuspend { endpoint.setOverride(any()) } returns BffOverrideResult.Saved
         everySuspend { endpoint.clearOverride() } returns Unit
         return DevServerViewModel(
             analyticSender = analyticSender,

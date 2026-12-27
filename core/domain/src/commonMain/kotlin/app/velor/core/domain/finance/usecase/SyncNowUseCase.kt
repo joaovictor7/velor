@@ -59,7 +59,7 @@ data class SyncPending(val total: Int, val unsendable: Int, val byType: PendingB
 sealed interface SyncOutcome {
 
     /** Everything sent and received; [rejected] rows stay pending and were not blocking the others. */
-    class Completed(val sent: Int, val received: Int, val rejected: List<RejectedItem>) : SyncOutcome
+    class Completed(val rejected: List<RejectedItem>) : SyncOutcome
 
     data object Offline : SyncOutcome
 
@@ -236,9 +236,9 @@ class SyncNowUseCase(
 
     private suspend fun run(owner: StorageOwner): SyncOutcome {
         val rejected = mutableListOf<RejectedItem>()
-        var received = if (store.readState().cursor == null) pullAll(owner) else 0
-        val sent = pushAll(owner, rejected)
-        received += pullAll(owner)
+        if (store.readState().cursor == null) pullAll(owner)
+        pushAll(owner, rejected)
+        pullAll(owner)
         try {
             completeOccurrences()
         } catch (error: CancellationException) {
@@ -251,20 +251,19 @@ class SyncNowUseCase(
         } else {
             store.recordFailure(owner, clock.now(), CODE_INVALID_ITEMS)
         }
-        return if (recorded) SyncOutcome.Completed(sent, received, rejected) else SyncOutcome.OwnerChanged
+        return if (recorded) SyncOutcome.Completed(rejected) else SyncOutcome.OwnerChanged
     }
 
-    private suspend fun pushAll(owner: StorageOwner, rejected: MutableList<RejectedItem>): Int {
+    private suspend fun pushAll(owner: StorageOwner, rejected: MutableList<RejectedItem>) {
         val skip = mutableSetOf<String>()
         var preferenceDone = false
-        var sent = 0
         repeat(MAX_LOTS) {
             val preference = if (preferenceDone) null else principalCurrency.readPending()
             val batch = store.readPending(MAX_BATCH_ITEMS - (if (preference == null) 0 else 1), skip)
             if (batch.size == 0 && preference == null) {
                 unsendable.value = skip.size
                 _refusedIds.value = skip.toSet()
-                return sent
+                return
             }
             val cursor = store.readState().cursor
             ensureOwner(owner)
@@ -283,9 +282,7 @@ class SyncNowUseCase(
                         ?: throw OwnerChangedSignal()
                 }
             }
-            sent += plan.items.size - confirmation.refused
         }
-        return sent
     }
 
     private suspend fun ensureOwner(owner: StorageOwner) {
@@ -319,7 +316,6 @@ class SyncNowUseCase(
         val rows: SentRows,
         val preferenceVersion: Long?,
         val preferenceInvalid: Boolean,
-        val refused: Int,
     )
 
     private fun settle(
@@ -337,12 +333,10 @@ class SyncNowUseCase(
         val now = clock.now()
         var preferenceVersion: Long? = null
         var preferenceInvalid = false
-        var refused = 0
         plan.items.forEachIndexed { index, item ->
             val result = results[index]
             when (result.status) {
                 SyncItemStatus.INVALID -> {
-                    refused++
                     rejected += RejectedItem(item.table, item.id, result.problems)
                     if (item.id == null) preferenceInvalid = true else skip += item.id
                 }
@@ -354,7 +348,6 @@ class SyncNowUseCase(
                     }
                 }
                 SyncItemStatus.IGNORED -> {
-                    refused++
                     if (item.id != null) rows.getValue(item.table) += ignoredRow(item, item.id, result, now)
                 }
             }
@@ -365,7 +358,7 @@ class SyncNowUseCase(
             series = rows.getValue(SyncTable.SERIES),
             transactions = rows.getValue(SyncTable.TRANSACTION),
         )
-        return Confirmation(sentRows, preferenceVersion, preferenceInvalid, refused)
+        return Confirmation(sentRows, preferenceVersion, preferenceInvalid)
     }
 
     private fun ignoredRow(item: PlannedItem, id: String, result: SyncItemResult, now: Instant) =
@@ -375,14 +368,12 @@ class SyncNowUseCase(
             SentRow(id, item.pendingChange, 0)
         }
 
-    private suspend fun pullAll(owner: StorageOwner): Int {
+    private suspend fun pullAll(owner: StorageOwner) {
         var cursor = store.readState().cursor
-        var received = 0
         while (true) {
             val page = remote.pull(cursor, PULL_LIMIT)
             apply(owner, page)
-            received += page.size
-            if (!page.hasMore) return received
+            if (!page.hasMore) return
             if (page.nextCursor == cursor) throw SyncRemoteException.ServerFailure("Pull cursor did not advance")
             cursor = page.nextCursor
         }

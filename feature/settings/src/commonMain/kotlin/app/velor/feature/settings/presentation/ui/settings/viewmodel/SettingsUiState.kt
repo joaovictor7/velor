@@ -28,7 +28,5 @@ internal data class SettingsUiState(
     fun setPreferences(theme: Theme, hideValues: Boolean) =
         copy(preferencesLoaded = true, theme = theme, hideValues = hideValues)
 
-    fun setSignOutConfirmVisible(visible: Boolean) = copy(signOutConfirmVisible = visible)
-
     fun setSigningOut(signingOut: Boolean) = copy(isSigningOut = signingOut)
 }

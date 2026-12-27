@@ -37,15 +37,14 @@ private val rulerEndWidth = VelorTheme.spacing.md
 private val flowValueHeight = VelorTheme.spacing.md
 private val flowTrackHeight = VelorTheme.spacing.xs
 
-/** The shape of `BalanceHero`; [showRuler] reserves the month ruler. */
+/** The shape of `BalanceHero`. */
 @Composable
 fun BalanceHeroSkeleton(
     modifier: Modifier = Modifier,
-    showRuler: Boolean = true,
 ) {
     HeroCard(modifier = modifier) {
         BalanceSkeleton()
-        if (showRuler) RulerSkeleton()
+        RulerSkeleton()
         FlowsSkeleton()
         FreePerDaySkeleton()
     }

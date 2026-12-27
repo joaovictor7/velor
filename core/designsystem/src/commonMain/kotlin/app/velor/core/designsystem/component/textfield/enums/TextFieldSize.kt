@@ -5,6 +5,5 @@ import app.velor.core.designsystem.theme.VelorTheme
 
 enum class TextFieldSize(internal val height: Dp) {
     Small(VelorTheme.sizing.controlSm),
-    Medium(VelorTheme.sizing.controlMd),
-    Large(VelorTheme.sizing.controlLg)
+    Medium(VelorTheme.sizing.controlMd)
 }

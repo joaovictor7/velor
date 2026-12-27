@@ -1,4 +1,3 @@
-import appconfig.AppConfig
 import enums.Flavor
 import extension.velorNamespace
 import modularization.GenerateEnvironmentConfigTask
@@ -45,7 +44,6 @@ internal class EnvironmentConfigConventionPlugin : Plugin<Project> {
                 productionPrivacyUrl.set(privacyUrl(Flavor.PRODUCTION))
                 webEnvironment.set(flavor.map { it.toString() })
                 webDebuggable.set(flavor.map { it != Flavor.PRODUCTION })
-                webApplicationId.set(flavor.map { it.suffixed(AppConfig.APPLICATION_ID, ".") })
                 webVersionName.set(flavor.flatMap { env -> velorVersionName().map { env.suffixed(it, "-") } })
                 webVersionCode.set(velorVersionCode())
                 developFirebaseApiKey.set(webFirebaseApiKey(Flavor.DEVELOP))

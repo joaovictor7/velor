@@ -93,7 +93,7 @@ class BffSyncRemoteTest {
 
     private object Config : BuildConfigProvider {
         override val buildConfig =
-            BuildConfigModel("app.velor.test", "1", 1, BuildType.RELEASE, Flavor.DEVELOP, "android", "1")
+            BuildConfigModel("1", 1, BuildType.RELEASE, Flavor.DEVELOP, "android", "1")
     }
 
     private object Token : AuthTokenProvider {
@@ -115,7 +115,6 @@ class BffSyncRemoteTest {
         }
         private val dispatchers = object : DispatcherProvider {
             override val io: CoroutineDispatcher = Dispatchers.Unconfined
-            override val main: CoroutineDispatcher = Dispatchers.Unconfined
             override val default: CoroutineDispatcher = Dispatchers.Unconfined
         }
         val remote = BffSyncRemote(

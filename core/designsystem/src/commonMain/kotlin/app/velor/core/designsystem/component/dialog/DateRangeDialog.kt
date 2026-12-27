@@ -37,7 +37,6 @@ fun DateRangeDialog(
     start: LocalDate,
     end: LocalDate,
     maxDate: LocalDate? = null,
-    minDate: LocalDate? = null,
     onConfirm: (start: LocalDate, end: LocalDate) -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -45,7 +44,7 @@ fun DateRangeDialog(
     val state = rememberDateRangePickerState(
         initialSelectedStartDateMillis = start.atStartOfDayIn(TimeZone.UTC).toEpochMilliseconds(),
         initialSelectedEndDateMillis = end.atStartOfDayIn(TimeZone.UTC).toEpochMilliseconds(),
-        selectableDates = remember(minDate, maxDate) { Between(minDate, maxDate) },
+        selectableDates = remember(maxDate) { Between(minDate = null, maxDate = maxDate) },
     )
     val chosenStart = state.selectedStartDateMillis?.fromUnixToDate
     val chosenEnd = state.selectedEndDateMillis?.fromUnixToDate

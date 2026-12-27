@@ -8,8 +8,6 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.requiredHeight
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -26,12 +24,10 @@ import app.velor.core.designsystem.component.chart.rememberEntryScale
 import app.velor.core.designsystem.component.progress.enums.ProgressThickness
 import app.velor.core.designsystem.theme.VelorTheme
 
-private val markerOverflow = VelorTheme.spacing.xs
-
 /**
- * Horizontal bar filled up to [fraction] (clamped to 0..1). [marker] draws a tick at another fraction, for a
- * reference such as the previous month. [description] is read by screen readers along with the progress. [animateEntry]
- * makes the bar grow from the start when it appears.
+ * Horizontal bar filled up to [fraction] (clamped to 0..1).
+ * [description] is read by screen readers along with the progress.
+ * [animateEntry] makes the bar grow from the start when it appears.
  */
 @Composable
 fun ProgressLine(
@@ -40,7 +36,6 @@ fun ProgressLine(
     thickness: ProgressThickness = ProgressThickness.Thin,
     color: Color = Color.Unspecified,
     trackColor: Color = Color.Unspecified,
-    marker: Float? = null,
     description: String? = null,
     animateEntry: Boolean = false,
 ) {
@@ -73,16 +68,6 @@ fun ProgressLine(
                     .background(if (color == Color.Unspecified) colors.muted else color),
             )
         }
-        if (marker != null) {
-            Box(modifier = Modifier.fillMaxWidth(clampFraction(marker)), contentAlignment = Alignment.CenterEnd) {
-                Box(
-                    modifier = Modifier
-                        .requiredHeight(barHeight + markerOverflow)
-                        .width(VelorTheme.stroke.regular)
-                        .background(colors.ink),
-                )
-            }
-        }
     }
 }
 
@@ -96,7 +81,7 @@ private fun Preview() {
         ) {
             ProgressLine(fraction = 0.4f)
             ProgressLine(fraction = 0.7f, thickness = ProgressThickness.Regular, color = VelorTheme.colors.flowIncome)
-            ProgressLine(fraction = 0.6f, thickness = ProgressThickness.Regular, marker = 0.45f)
+            ProgressLine(fraction = 0.6f, thickness = ProgressThickness.Regular)
         }
     }
 }

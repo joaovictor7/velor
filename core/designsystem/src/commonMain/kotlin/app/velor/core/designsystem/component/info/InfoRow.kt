@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewLightDark
@@ -36,7 +35,6 @@ fun InfoRow(
     label: String,
     showLabel: Boolean = true,
     value: String,
-    valueColor: Color = Color.Unspecified,
     icon: DrawableResource? = null,
     leading: (@Composable () -> Unit)? = null,
     extra: (@Composable () -> Unit)? = null,
@@ -58,7 +56,6 @@ fun InfoRow(
                     modifier = spoken,
                     text = value,
                     variant = TextVariant.BodyMedium,
-                    color = valueColor,
                 )
                 extra?.invoke()
             }

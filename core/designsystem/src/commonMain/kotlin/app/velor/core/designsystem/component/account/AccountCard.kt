@@ -7,9 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
@@ -36,13 +34,9 @@ import app.velor.core.designsystem.component.sigla.Sigla
 import app.velor.core.designsystem.component.text.Text
 import app.velor.core.designsystem.component.text.enums.TextVariant
 import app.velor.core.designsystem.composition.LocalPrivacy
-import app.velor.core.designsystem.resources.Res
-import app.velor.core.designsystem.resources.ic_invoice
 import app.velor.core.designsystem.theme.VelorTheme
 import app.velor.core.designsystem.util.DEFAULT_CURRENCY_CODE
 import app.velor.core.domain.finance.model.AccountKind
-import org.jetbrains.compose.resources.DrawableResource
-import org.jetbrains.compose.resources.painterResource
 
 private val cardGap = VelorTheme.spacing.md
 private val headerGap = VelorTheme.spacing.sm
@@ -61,7 +55,7 @@ private const val FORECAST = "forecast"
 
 /**
  * Account summary card. [badge] is the short text in the corner; [badgeDescription], when set, is what a screen reader
- * says in its place, and [badgeIcon] is drawn before the text. The forecast shows only when it differs from the
+ * says in its place. The forecast shows only when it differs from the
  * balance.
  */
 @Composable
@@ -73,7 +67,6 @@ fun AccountCard(
     type: String,
     badge: String? = null,
     badgeDescription: String? = null,
-    badgeIcon: DrawableResource? = null,
     balanceCents: Long,
     forecastLabel: String,
     forecastCents: Long,
@@ -122,14 +115,6 @@ fun AccountCard(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xxs),
                         ) {
-                            if (badgeIcon != null) {
-                                Icon(
-                                    modifier = Modifier.size(VelorTheme.sizing.iconSm),
-                                    painter = painterResource(badgeIcon),
-                                    contentDescription = null,
-                                    tint = colors.accent,
-                                )
-                            }
                             Text(text = label, variant = TextVariant.MonoSmall, color = colors.accent, maxLines = 1)
                         }
                     }
@@ -307,7 +292,6 @@ private fun Preview() {
                 type = "Conta corrente",
                 badge = "fecha dia 25",
                 badgeDescription = "Fatura fecha no dia 25",
-                badgeIcon = Res.drawable.ic_invoice,
                 balanceCents = 1245030,
                 forecastLabel = "Previsto 31/12",
                 forecastCents = 1102000,
@@ -357,7 +341,6 @@ private fun HiddenPreview() {
                     name = "Nubank",
                     type = "Conta corrente",
                     badge = "fecha dia 25",
-                    badgeIcon = Res.drawable.ic_invoice,
                     balanceCents = 1245030,
                     forecastLabel = "Previsto 31/12",
                     forecastCents = 1102000,
@@ -384,7 +367,6 @@ private fun NarrowLargeFontPreview() {
                     name = "Nubank Roxinho",
                     type = "Conta corrente",
                     badge = "fecha dia 25",
-                    badgeIcon = Res.drawable.ic_invoice,
                     balanceCents = 1245030,
                     forecastLabel = "Previsto 31/12",
                     forecastCents = 1102000,

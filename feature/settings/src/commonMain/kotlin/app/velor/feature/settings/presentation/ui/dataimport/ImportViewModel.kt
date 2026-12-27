@@ -67,7 +67,7 @@ internal class ImportViewModel(
         when (result) {
             PickResult.Cancelled -> _uiState.value = released
             PickResult.Unreadable -> _uiState.value = released.copy(step = ImportStep.Unreadable)
-            is PickResult.TooLarge -> _uiState.value = released.copy(step = ImportStep.TooLarge)
+            PickResult.TooLarge -> _uiState.value = released.copy(step = ImportStep.TooLarge)
             is PickResult.Picked -> read(released, result)
         }
     }

@@ -33,7 +33,6 @@ class ExchangeTest {
     fun everyKindOfRecordGoesAndComesBackExactly() = runTest {
         val source = MemoryStore().also { it.load(sampleSnapshot()) }
         val data = source.exportData()
-        assertFalse(data.encrypted)
         assertEquals("velor-2026-12-19.zip", data.fileName)
         assertEquals(sampleSnapshot().transactions.size, data.transactions)
         val target = MemoryStore()

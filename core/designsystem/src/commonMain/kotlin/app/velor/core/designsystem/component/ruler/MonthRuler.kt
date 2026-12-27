@@ -56,17 +56,17 @@ fun MonthRuler(
     levels: List<Float> = emptyList(),
     markedDays: Set<Int> = emptySet(),
     centerLabel: String? = null,
-    pastColor: Color = VelorTheme.colors.onHero.copy(alpha = PAST_ALPHA),
-    todayColor: Color = VelorTheme.colors.heroIncome,
-    futureColor: Color = VelorTheme.colors.onHero.copy(alpha = FUTURE_ALPHA),
-    markColor: Color = VelorTheme.colors.heroExpense,
-    labelColor: Color = VelorTheme.colors.heroMuted,
-    centerLabelColor: Color = VelorTheme.colors.onHero,
     contentDescription: String? = null,
     animateEntry: Boolean = false,
     onDayClick: ((Int) -> Unit)? = null,
 ) {
     val hidden = LocalPrivacy.current
+    val pastColor = VelorTheme.colors.onHero.copy(alpha = PAST_ALPHA)
+    val todayColor = VelorTheme.colors.heroIncome
+    val futureColor = VelorTheme.colors.onHero.copy(alpha = FUTURE_ALPHA)
+    val markColor = VelorTheme.colors.heroExpense
+    val labelColor = VelorTheme.colors.heroMuted
+    val centerLabelColor = VelorTheme.colors.onHero
     Column(
         modifier = modifier
             .fillMaxWidth()

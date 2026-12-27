@@ -15,7 +15,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import app.velor.core.designsystem.component.text.Text
-import app.velor.core.designsystem.component.text.enums.TextVariant
 import app.velor.core.designsystem.extension.pointerInteraction
 import app.velor.core.designsystem.theme.VelorTheme
 
@@ -53,11 +52,9 @@ private fun Preview() {
             verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.md),
         ) {
             Card {
-                CardHeader(title = "A pagar")
                 Text(text = "Conteúdo do cartão")
             }
             Card(onClick = { }) {
-                CardHeader(title = "Contas") { Text(text = "Ver todas", variant = TextVariant.BodySmall) }
                 Text(text = "Cartão clicável")
             }
         }

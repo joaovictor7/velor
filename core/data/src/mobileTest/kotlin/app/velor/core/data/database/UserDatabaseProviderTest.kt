@@ -81,7 +81,6 @@ class UserDatabaseProviderTest {
         val dispatcher = StandardTestDispatcher(testScheduler)
         return object : DispatcherProvider {
             override val io: CoroutineDispatcher = dispatcher
-            override val main: CoroutineDispatcher = dispatcher
             override val default: CoroutineDispatcher = dispatcher
         }
     }

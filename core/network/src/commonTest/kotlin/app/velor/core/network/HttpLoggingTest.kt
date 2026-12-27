@@ -118,7 +118,6 @@ class HttpLoggingTest : BaseTest() {
         }
         val provider = object : BuildConfigProvider {
             override val buildConfig = BuildConfigModel(
-                applicationId = "app.velor.test",
                 versionName = "1",
                 versionCode = 1,
                 buildType = if (release) BuildType.RELEASE else BuildType.DEBUG,

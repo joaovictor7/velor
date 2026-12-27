@@ -55,7 +55,6 @@ class BrowserSyncApplicationRunnerTest {
         }
         val dispatchers = object : DispatcherProvider {
             override val io = Dispatchers.Unconfined
-            override val main = Dispatchers.Unconfined
             override val default = Dispatchers.Unconfined
         }
         BrowserSyncApplicationRunner(FakeStorage(), FakeSyncLocalStore(), trigger, dispatchers).onCreate()

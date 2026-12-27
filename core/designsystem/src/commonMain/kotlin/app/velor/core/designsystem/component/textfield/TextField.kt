@@ -15,7 +15,6 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.KeyboardActionHandler
-import androidx.compose.foundation.text.input.OutputTransformation
 import androidx.compose.foundation.text.input.TextFieldDecorator
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
@@ -51,13 +50,10 @@ fun TextField(
     placeholderText: String? = null,
     size: TextFieldSize = TextFieldSize.Medium,
     enabled: Boolean = true,
-    readOnly: Boolean = false,
     isError: Boolean = false,
-    lineLimits: TextFieldLineLimits = TextFieldLineLimits.SingleLine,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     onKeyboardAction: KeyboardActionHandler? = null,
     inputTransformation: InputTransformation? = null,
-    outputTransformation: OutputTransformation? = null,
     leading: (@Composable () -> Unit)? = null,
     action: (@Composable () -> Unit)? = null,
 ) {
@@ -69,14 +65,12 @@ fun TextField(
             .bringIntoViewWithKeyboard()
             .trackTextEditing(),
         enabled = enabled,
-        readOnly = readOnly,
         inputTransformation = inputTransformation,
         textStyle = VelorTheme.typography.body.copy(color = colors.ink),
         keyboardOptions = keyboardOptions,
         onKeyboardAction = rememberKeyboardAction(onKeyboardAction, keyboardOptions.imeAction),
-        lineLimits = lineLimits,
+        lineLimits = TextFieldLineLimits.SingleLine,
         cursorBrush = SolidColor(colors.accent),
-        outputTransformation = outputTransformation,
         decorator = velorTextFieldDecorator(
             state = state,
             placeholderText = placeholderText,
@@ -135,7 +129,6 @@ private fun Preview() {
                 modifier = Modifier.fillMaxWidth(),
                 state = email,
                 placeholderText = "nome@email.com",
-                size = TextFieldSize.Large,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
                 action = {
                     IconButton(style = IconButtonStyle.Filled, onClick = { }) {

@@ -454,14 +454,14 @@ private fun Preview() {
                 active = listOf(
                     AccountItem(
                         id = "1", sigla = "NU", name = "Nubank", kind = AccountKind.CHECKING, logoUrl = null,
-                        institutionName = null, balanceCents = 1245030, forecastCents = 1102000,
+                        balanceCents = 1245030, forecastCents = 1102000,
                         includeInTotal = true, statementClosingDay = 25, archived = false,
                     ),
                 ),
                 archived = listOf(
                     AccountItem(
                         id = "2", sigla = "C6", name = "C6 Bank", kind = AccountKind.CHECKING, logoUrl = null,
-                        institutionName = null, balanceCents = 1240, forecastCents = 1240,
+                        balanceCents = 1240, forecastCents = 1240,
                         includeInTotal = true, archived = true,
                     ),
                 ),

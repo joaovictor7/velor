@@ -9,7 +9,6 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
-import kotlin.test.assertIs
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
@@ -23,14 +22,12 @@ class SyncPushCursorTest {
     private val remote = device.remote
     private val other = SyncDevice(server, "other")
 
-    private suspend fun received() = assertIs<SyncOutcome.Completed>(device.sync()).received
-
     @Test
     fun aSingleLotIsNotDownloadedBack() = runTest {
         device.sync()
         store.accounts.save(account("a"))
 
-        assertEquals(0, received())
+        device.sync()
 
         assertEquals("0", remote.pushes.single().first.pullCursor)
         assertEquals("1", store.readState().cursor)
@@ -40,7 +37,7 @@ class SyncPushCursorTest {
     fun everyLotSendsTheCursorOfThePreviousAnswer() = runTest {
         repeat(1_100) { store.accounts.save(account("a$it")) }
 
-        assertEquals(0, received())
+        device.sync()
 
         assertEquals(listOf("0", "500", "1000"), remote.pushes.map { it.first.pullCursor })
         assertEquals(listOf<String?>(null, "1100"), remote.pulls)
@@ -55,7 +52,7 @@ class SyncPushCursorTest {
         remote.onPush = { device.log += "push" }
         remote.onPull = { device.log += "pull" }
 
-        assertEquals(1, received())
+        device.sync()
 
         assertEquals(listOf("pull", "push", "pull", "complete"), device.log)
         assertEquals("1", remote.pushes.single().first.pullCursor)
@@ -75,12 +72,12 @@ class SyncPushCursorTest {
             }
         }
 
-        val received = received()
+        device.sync()
 
         assertEquals(listOf("0", "500", "500"), remote.pushes.map { it.first.pullCursor })
         assertEquals(listOf<String?>("500"), remote.pulls)
-        assertEquals(601, received)
         assertNotNull(store.accounts["theirs"])
+        assertEquals(1_101, store.accounts.rows.size)
         assertEquals(0, store.pendingCount)
     }
 
@@ -91,10 +88,11 @@ class SyncPushCursorTest {
         other.sync()
         store.accounts.save(account("mine"))
 
-        assertEquals(2, received())
+        device.sync()
 
         assertEquals("0", remote.pulls.last())
         assertNotNull(store.accounts["theirs"])
+        assertEquals(2, store.accounts.rows.size)
     }
 
     @Test
@@ -196,7 +194,7 @@ class SyncPushCursorTest {
         device.sync()
         assertEquals("0", store.readState().cursor)
 
-        assertEquals(0, received())
+        device.sync()
 
         assertEquals(remote.pushes[0].second, remote.pushes[1].second)
         assertEquals(1, server.applied)
@@ -210,7 +208,7 @@ class SyncPushCursorTest {
         store.accounts.save(account("good"))
         server.invalidIds += "bad"
 
-        assertEquals(0, received())
+        device.sync()
 
         assertEquals("1", store.readState().cursor)
         assertEquals(1L, store.accounts["bad"]?.pending)
@@ -231,7 +229,7 @@ class SyncPushCursorTest {
         remote.pulls.clear()
         remote.onPull = {}
 
-        assertEquals(4, received())
+        device.sync()
 
         assertEquals("2", remote.pushes.single().first.pullCursor)
         assertEquals(listOf<String?>("2", "4"), remote.pulls)

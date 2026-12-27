@@ -128,7 +128,6 @@ class FreeEditingUseCasesTest : BaseTest() {
 
             assertEquals(listOf(first.id), reaches[0].changed.map { it.id })
             assertEquals(rows().drop(1).map { it.id }, reaches[1].changed.map { it.id })
-            assertEquals(listOf(first.id), reaches[1].keptPaid.map { it.id })
             assertEquals(false, reaches[1].followsFuture)
         }
 

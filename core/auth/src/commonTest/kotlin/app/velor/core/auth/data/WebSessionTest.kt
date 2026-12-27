@@ -98,7 +98,6 @@ private fun AuthHarness.userId() = (session.state.value as? AuthState.SignedIn)?
 
 private val testDispatchers = object : DispatcherProvider {
     override val io = Dispatchers.Unconfined
-    override val main = Dispatchers.Unconfined
     override val default = Dispatchers.Unconfined
 }
 

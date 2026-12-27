@@ -31,11 +31,10 @@ fun DueDayBadge(
     month: String,
     urgency: DueUrgency = DueUrgency.Later,
     income: Boolean = false,
-    description: String? = null,
 ) {
     val color = if (urgency == DueUrgency.Later) VelorTheme.colors.ink else urgency.foreground()
     val date = stringResource(Res.string.due_day_description, day.toString(), month)
-    val spoken = description ?: "$date, ${urgency.label(income)}"
+    val spoken = "$date, ${urgency.label(income)}"
     Column(
         modifier = modifier
             .defaultMinSize(minWidth = badgeSize, minHeight = badgeSize)

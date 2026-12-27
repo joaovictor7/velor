@@ -256,7 +256,6 @@ internal class HomeViewModel(
             pendingIncomeCents = summary.pendingIncomeCents,
             pendingExpenseCents = summary.pendingExpenseCents,
             freePerDayCents = freePerDay.cents,
-            overspent = freePerDay.overspent,
             pace = paceOf(summary, freePerDay, ledger.averageSpendPerDay()),
             forecastResultCents = summary.forecastResultCents,
             daysLeft = ledger.daysLeftInMonth(),

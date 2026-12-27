@@ -1,10 +1,8 @@
 package app.velor.core.designsystem.component.toast
 
-import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import app.velor.core.designsystem.component.toast.enums.ToastKind
 import kotlin.time.Duration
@@ -56,6 +54,3 @@ class ToastState {
         current = null
     }
 }
-
-@Composable
-fun rememberToastState(): ToastState = remember { ToastState() }
