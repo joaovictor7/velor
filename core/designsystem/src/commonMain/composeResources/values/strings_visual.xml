@@ -15,6 +15,7 @@
     <string name="due_day_description">%1$s %2$s</string>
     <string name="due_overdue">overdue</string>
     <string name="due_today">due today</string>
+    <string name="receivable_today">expected today</string>
     <string name="due_later">due later</string>
     <string name="count_overdue">%1$d overdue</string>
     <string name="count_today">%1$d due today</string>

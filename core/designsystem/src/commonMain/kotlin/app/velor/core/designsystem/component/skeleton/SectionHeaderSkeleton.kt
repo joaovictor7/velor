@@ -27,7 +27,7 @@ fun SectionHeaderSkeleton(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = if (withAction) VelorTheme.sizing.controlMd else VelorTheme.spacing.md),
+                .heightIn(min = VelorTheme.sizing.controlMd),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {

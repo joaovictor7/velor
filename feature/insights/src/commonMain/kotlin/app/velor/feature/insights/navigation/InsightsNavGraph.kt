@@ -35,6 +35,9 @@ internal class InsightsNavGraph : NavGraph {
                     onExecuteIntent = viewModel::executeIntent,
                     onNavigate = navBackStack::navigateTo,
                     onBack = navBackStack::navigateBack,
+                    categoryPane = { key, onSeeCategory ->
+                        CategoryPaneHost(key, onSeeCategory, navBackStack::navigateTo)
+                    },
                 )
             }
         }

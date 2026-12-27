@@ -5,6 +5,12 @@ import app.velor.core.domain.finance.usecase.OverduePayment
 import app.velor.core.ui.interfaces.Intent
 
 internal sealed interface TransactionDetailIntent : Intent<TransactionDetailIntentReceiver> {
+    data class Show(private val transactionId: String, private val docked: Boolean) : TransactionDetailIntent {
+        override fun execute(intentReceiver: TransactionDetailIntentReceiver) =
+            intentReceiver.show(transactionId, docked)
+        override fun toString() = "Show"
+    }
+
     data object TogglePaid : TransactionDetailIntent {
         override fun execute(intentReceiver: TransactionDetailIntentReceiver) = intentReceiver.togglePaid()
     }

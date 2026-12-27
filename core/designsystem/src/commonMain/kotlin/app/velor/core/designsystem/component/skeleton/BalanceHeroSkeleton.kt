@@ -1,14 +1,11 @@
 package app.velor.core.designsystem.component.skeleton
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -20,14 +17,11 @@ import androidx.compose.ui.unit.dp
 import app.velor.core.designsystem.component.divider.Divider
 import app.velor.core.designsystem.component.hero.HeroCard
 import app.velor.core.designsystem.component.skeleton.enums.SkeletonTone
-import app.velor.core.designsystem.composition.LocalWindowWidthClass
 import app.velor.core.designsystem.theme.VelorTheme
-import app.velor.core.designsystem.window.WindowWidthClass
 
 private const val DIVIDER_ALPHA = 0.16f
 private const val RULER_DAYS = 31
 private val busyDays = mapOf(9 to 0.3f, 12 to 0.8f, 18 to 0.4f, 25 to 0.2f, 31 to 1f)
-private val sideBySideMinWidth = VelorTheme.sizing.maxWidthFormNarrow * 2
 private val headerGap = VelorTheme.spacing.sm
 private val flowGap = VelorTheme.spacing.xs
 private val freePerDayTopPadding = VelorTheme.spacing.md
@@ -43,42 +37,24 @@ private val rulerEndWidth = VelorTheme.spacing.md
 private val flowValueHeight = VelorTheme.spacing.md
 private val flowTrackHeight = VelorTheme.spacing.xs
 
-/** The shape of `BalanceHero`, with the same meaning for [wide]; [showRuler] reserves the month ruler. */
+/** The shape of `BalanceHero`; [showRuler] reserves the month ruler. */
 @Composable
 fun BalanceHeroSkeleton(
     modifier: Modifier = Modifier,
     showRuler: Boolean = true,
-    wide: Boolean = LocalWindowWidthClass.current == WindowWidthClass.Expanded,
 ) {
-    BoxWithConstraints(modifier = modifier) {
-        if (wide && maxWidth >= sideBySideMinWidth) {
-            HeroCard(contentPadding = PaddingValues(VelorTheme.spacing.xl), spacing = VelorTheme.spacing.lg) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.lg),
-                    verticalAlignment = Alignment.Bottom,
-                ) {
-                    BalanceSkeleton(modifier = Modifier.weight(1f))
-                    FlowsSkeleton(modifier = Modifier.width(VelorTheme.sizing.maxWidthFormNarrow))
-                }
-                if (showRuler) RulerSkeleton()
-                FreePerDaySkeleton()
-            }
-        } else {
-            HeroCard {
-                BalanceSkeleton()
-                if (showRuler) RulerSkeleton()
-                FlowsSkeleton()
-                FreePerDaySkeleton()
-            }
-        }
+    HeroCard(modifier = modifier) {
+        BalanceSkeleton()
+        if (showRuler) RulerSkeleton()
+        FlowsSkeleton()
+        FreePerDaySkeleton()
     }
 }
 
 @Composable
-private fun BalanceSkeleton(modifier: Modifier = Modifier) {
+private fun BalanceSkeleton() {
     val tone = SkeletonTone.OnHero
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(headerGap)) {
+    Column(verticalArrangement = Arrangement.spacedBy(headerGap)) {
         SkeletonBox(width = 110.dp, height = kickerHeight, tone = tone)
         SkeletonBox(
             width = balanceWidth,
@@ -90,8 +66,8 @@ private fun BalanceSkeleton(modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun FlowsSkeleton(modifier: Modifier = Modifier) {
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(flowGap)) {
+private fun FlowsSkeleton() {
+    Column(verticalArrangement = Arrangement.spacedBy(flowGap)) {
         FlowSkeleton(labelWidth = 50.dp, valueWidth = 110.dp)
         FlowSkeleton(labelWidth = 40.dp, valueWidth = 96.dp)
     }

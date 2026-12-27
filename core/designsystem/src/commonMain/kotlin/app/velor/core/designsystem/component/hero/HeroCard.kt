@@ -13,19 +13,17 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.PreviewLightDark
-import androidx.compose.ui.unit.Dp
 import app.velor.core.designsystem.component.text.Text
 import app.velor.core.designsystem.component.text.enums.TextVariant
 import app.velor.core.designsystem.theme.VelorTheme
 
 private val defaultPadding = PaddingValues(VelorTheme.spacing.lg)
-private val defaultSpacing = VelorTheme.spacing.md
+private val contentSpacing = VelorTheme.spacing.md
 
 @Composable
 fun HeroCard(
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = defaultPadding,
-    spacing: Dp = defaultSpacing,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val colors = VelorTheme.colors
@@ -35,7 +33,7 @@ fun HeroCard(
                 .fillMaxWidth()
                 .background(colors.hero, RoundedCornerShape(VelorTheme.radius.hero))
                 .padding(contentPadding),
-            verticalArrangement = Arrangement.spacedBy(spacing),
+            verticalArrangement = Arrangement.spacedBy(contentSpacing),
             content = content,
         )
     }

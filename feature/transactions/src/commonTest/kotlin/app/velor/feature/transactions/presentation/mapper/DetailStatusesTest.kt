@@ -62,4 +62,13 @@ class DetailStatusesTest {
         assertEquals(listOf(StatusType.Paid), entry(LedgerEntryStatus.Settled).detailStatuses())
         assertEquals(listOf(StatusType.Overdue), entry(LedgerEntryStatus.Overdue).detailStatuses())
     }
+
+    @Test
+    fun `GIVEN an entry dated today WHEN reading the statuses THEN income is expected and expense is due`() {
+        val expense = entry(LedgerEntryStatus.Pending).copy(dueToday = true)
+        val income = entry(LedgerEntryStatus.Pending, kind = LedgerEntryKind.Income).copy(dueToday = true)
+
+        assertEquals(listOf(StatusType.DueToday), expense.detailStatuses())
+        assertEquals(listOf(StatusType.ReceivableToday), income.detailStatuses())
+    }
 }

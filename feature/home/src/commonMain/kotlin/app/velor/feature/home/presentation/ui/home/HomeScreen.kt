@@ -5,7 +5,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -29,6 +28,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
@@ -39,17 +39,17 @@ import app.velor.core.designsystem.component.badge.DueDayBadge
 import app.velor.core.designsystem.component.badge.enums.DueUrgency
 import app.velor.core.designsystem.component.button.Button
 import app.velor.core.designsystem.component.button.IconButton
-import app.velor.core.designsystem.component.button.enums.ButtonVariant
 import app.velor.core.designsystem.component.button.enums.IconButtonStyle
 import app.velor.core.designsystem.component.currency.OtherCurrencies
-import app.velor.core.designsystem.component.divider.Divider
 import app.velor.core.designsystem.component.empty.EmptyState
 import app.velor.core.designsystem.component.header.ScreenHeader
 import app.velor.core.designsystem.component.hero.BalanceHero
 import app.velor.core.designsystem.component.hero.FreePerDayBreakdown
 import app.velor.core.designsystem.component.hero.HeroCard
 import app.velor.core.designsystem.component.ledger.LedgerEntryRow
+import app.velor.core.designsystem.component.ledger.LedgerEntryKind
 import app.velor.core.designsystem.component.ledger.OverduePaymentDialog
+import app.velor.core.designsystem.component.list.SectionHeader
 import app.velor.core.designsystem.component.ruler.MonthRuler
 import app.velor.core.designsystem.component.scaffold.ContentContainer
 import app.velor.core.designsystem.component.sheet.AdaptiveSheet
@@ -94,12 +94,16 @@ import app.velor.feature.home.presentation.ui.home.viewmodel.HomeIntentReceiver
 import app.velor.feature.home.presentation.ui.home.viewmodel.HomeStatus
 import app.velor.feature.home.presentation.ui.home.viewmodel.HomeUiEvent
 import app.velor.feature.home.presentation.ui.home.viewmodel.HomeUiState
+import app.velor.feature.home.presentation.ui.home.viewmodel.ResolveItem
 import app.velor.feature.home.presentation.ui.home.viewmodel.TopCategory
 import app.velor.feature.home.resources.Res
 import app.velor.feature.home.resources.home_account_outside_total
 import app.velor.feature.home.resources.home_accounts_forecast_short
 import app.velor.feature.home.resources.home_accounts_title
-import app.velor.feature.home.resources.home_due_on
+import app.velor.feature.home.resources.home_due_expected_in
+import app.velor.feature.home.resources.home_due_expected_today
+import app.velor.feature.home.resources.home_due_in
+import app.velor.feature.home.resources.home_due_late
 import app.velor.feature.home.resources.home_due_overdue
 import app.velor.feature.home.resources.home_due_statement
 import app.velor.feature.home.resources.home_due_today
@@ -136,13 +140,14 @@ import app.velor.feature.home.resources.home_top_value
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.datetime.LocalDate
-import kotlinx.datetime.YearMonth
+import kotlinx.datetime.daysUntil
 import kotlinx.datetime.yearMonth
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 private const val SKELETON_ROWS = 3
+private const val MAIN_COLUMN_WEIGHT = 1.6f
 private val skeletonTopTitleLine = 14.dp
 private val skeletonTopValueLine = 20.dp
 private val skeletonTopTitleWidth = 124.dp
@@ -168,9 +173,10 @@ internal fun HomeScreen(
     LaunchedEffect(reselections, scrollState) {
         reselections.events.collect { if (it == RootTabSlot.HOME) scrollState.animateScrollTo(0) }
     }
+    val wide = LocalWindowWidthClass.current == WindowWidthClass.Expanded
     ContentContainer(
         modifier = Modifier.fillMaxSize().verticalScroll(scrollState),
-        maxWidth = VelorTheme.sizing.maxWidthContent,
+        maxWidth = if (wide) VelorTheme.sizing.maxWidthColumns else VelorTheme.sizing.maxWidthContent,
         header = { HomeHeader(uiState = uiState, onExecuteIntent = onExecuteIntent) },
     ) {
         Column(
@@ -274,8 +280,53 @@ private fun HomeContent(
     onOpenBreakdown: () -> Unit,
 ) {
     val today = uiState.today ?: return
-    val onPay: (String) -> Unit = { onExecuteIntent(HomeIntent.PayEntry(it)) }
-    val onMarkPending: (String) -> Unit = { onExecuteIntent(HomeIntent.MarkEntryPending(it)) }
+    val hero = @Composable { HomeHero(uiState, today, onExecuteIntent, onOpenBreakdown) }
+    val toResolve = @Composable { ToResolveSection(uiState, onExecuteIntent) }
+    val topCategory = @Composable { TopCategorySection(uiState, onExecuteIntent) }
+    val accounts = @Composable { AccountsSection(uiState, onExecuteIntent) }
+    val recent = @Composable { RecentSection(uiState, onExecuteIntent) }
+    if (LocalWindowWidthClass.current == WindowWidthClass.Expanded) {
+        HomeColumns(
+            main = {
+                hero()
+                recent()
+            },
+            side = {
+                toResolve()
+                topCategory()
+                accounts()
+            },
+        )
+    } else {
+        hero()
+        toResolve()
+        topCategory()
+        accounts()
+        recent()
+    }
+}
+
+@Composable
+private fun HomeColumns(main: @Composable () -> Unit, side: @Composable () -> Unit) {
+    Row(horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.lg)) {
+        Column(
+            modifier = Modifier.weight(MAIN_COLUMN_WEIGHT).semantics { isTraversalGroup = true },
+            verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.lg),
+        ) { main() }
+        Column(
+            modifier = Modifier.weight(1f).semantics { isTraversalGroup = true },
+            verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.lg),
+        ) { side() }
+    }
+}
+
+@Composable
+private fun HomeHero(
+    uiState: HomeUiState,
+    today: LocalDate,
+    onExecuteIntent: (Intent<HomeIntentReceiver>) -> Unit,
+    onOpenBreakdown: () -> Unit,
+) {
     val openAccounts = { onExecuteIntent(HomeIntent.OpenAccounts) }
     if (uiState.noPrincipalAccounts) {
         NoPrincipalHero(uiState = uiState, onOtherCurrenciesClick = openAccounts)
@@ -312,6 +363,11 @@ private fun HomeContent(
             },
         )
     }
+}
+
+@Composable
+private fun ToResolveSection(uiState: HomeUiState, onExecuteIntent: (Intent<HomeIntentReceiver>) -> Unit) {
+    val onPay: (String) -> Unit = { onExecuteIntent(HomeIntent.PayEntry(it)) }
     Column {
         SectionHeader(
             title = stringResource(Res.string.home_resolve_title),
@@ -352,12 +408,13 @@ private fun HomeContent(
         uiState.toResolve.forEach { item ->
             LedgerEntryRow(
                 entry = item.entry,
-                note = dueText(item.due, item.dueDate, item.statementMonth),
+                note = dueText(item, uiState.today),
                 leading = {
                     DueDayBadge(
                         day = item.dueDate.day,
                         month = shortMonthName(item.dueDate.month.ordinal + 1).uppercase(),
                         urgency = item.due.urgency(),
+                        income = item.entry.kind == LedgerEntryKind.Income,
                     )
                 },
                 onPay = { onPay(item.entry.id) },
@@ -365,6 +422,10 @@ private fun HomeContent(
             )
         }
     }
+}
+
+@Composable
+private fun TopCategorySection(uiState: HomeUiState, onExecuteIntent: (Intent<HomeIntentReceiver>) -> Unit) {
     uiState.topCategory?.let { top ->
         TopCategoryRow(
             top = top,
@@ -372,6 +433,10 @@ private fun HomeContent(
             onClick = { onExecuteIntent(HomeIntent.OpenInsights) },
         )
     }
+}
+
+@Composable
+private fun AccountsSection(uiState: HomeUiState, onExecuteIntent: (Intent<HomeIntentReceiver>) -> Unit) {
     Column {
         SectionHeader(title = stringResource(Res.string.home_accounts_title))
         val forecastLabel = stringResource(Res.string.home_accounts_forecast_short)
@@ -391,6 +456,12 @@ private fun HomeContent(
             )
         }
     }
+}
+
+@Composable
+private fun RecentSection(uiState: HomeUiState, onExecuteIntent: (Intent<HomeIntentReceiver>) -> Unit) {
+    val onPay: (String) -> Unit = { onExecuteIntent(HomeIntent.PayEntry(it)) }
+    val onMarkPending: (String) -> Unit = { onExecuteIntent(HomeIntent.MarkEntryPending(it)) }
     Column {
         SectionHeader(
             title = stringResource(Res.string.home_recent_title),
@@ -483,52 +554,6 @@ private fun TopCategoryRow(top: TopCategory, currencyCode: String, onClick: () -
     }
 }
 
-@Composable
-private fun SectionHeader(
-    title: String,
-    badges: (@Composable () -> Unit)? = null,
-    actionLabel: String? = null,
-    actionDescription: String? = null,
-    onAction: () -> Unit = {},
-) {
-    Column(modifier = Modifier.fillMaxWidth()) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            FlowRow(
-                modifier = Modifier.weight(1f, fill = false),
-                horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xxs),
-                verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xxs),
-                itemVerticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    modifier = Modifier
-                        .padding(end = VelorTheme.spacing.xxs)
-                        .semantics { heading() },
-                    text = title,
-                    variant = TextVariant.Kicker,
-                )
-                badges?.invoke()
-            }
-            if (actionLabel != null) {
-                Button(
-                    modifier = if (actionDescription != null) {
-                        Modifier.semantics { contentDescription = actionDescription }
-                    } else {
-                        Modifier
-                    },
-                    text = actionLabel,
-                    variant = ButtonVariant.Ghost,
-                    onClick = onAction,
-                )
-            }
-        }
-        Divider()
-    }
-}
-
 private fun DueKind.urgency() = when (this) {
     DueKind.Overdue -> DueUrgency.Overdue
     DueKind.Today -> DueUrgency.Today
@@ -566,13 +591,27 @@ private fun FreePerDaySheet(uiState: HomeUiState, today: LocalDate, onDismiss: (
 }
 
 @Composable
-private fun dueText(due: DueKind, date: LocalDate, statementMonth: YearMonth?): String = when (due) {
-    DueKind.Overdue -> stringResource(Res.string.home_due_overdue, dayMonthText(date))
-    DueKind.Today -> stringResource(Res.string.home_due_today)
-    DueKind.Upcoming -> stringResource(Res.string.home_due_on, dayMonthText(date))
-    DueKind.Statement -> statementMonth?.let { month ->
-        stringResource(Res.string.home_due_statement, monthInSentence(month))
-    }.orEmpty()
+private fun dueText(item: ResolveItem, today: LocalDate?): String {
+    val income = item.entry.kind == LedgerEntryKind.Income
+    val days = today?.daysUntil(item.dueDate) ?: 0
+    return when (item.due) {
+        DueKind.Overdue -> pluralStringResource(
+            if (income) Res.plurals.home_due_late else Res.plurals.home_due_overdue,
+            -days,
+            -days,
+        )
+        DueKind.Today -> stringResource(
+            if (income) Res.string.home_due_expected_today else Res.string.home_due_today,
+        )
+        DueKind.Upcoming -> pluralStringResource(
+            if (income) Res.plurals.home_due_expected_in else Res.plurals.home_due_in,
+            days,
+            days,
+        )
+        DueKind.Statement -> item.statementMonth?.let { month ->
+            stringResource(Res.string.home_due_statement, monthInSentence(month))
+        }.orEmpty()
+    }
 }
 
 @Composable
@@ -580,17 +619,35 @@ private fun HomeSkeleton() {
     Skeleton(
         loading = true,
         placeholder = {
-            Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.lg)) {
-                BalanceHeroSkeleton()
-                Column {
-                    SectionHeaderSkeleton(withAction = true)
-                    repeat(SKELETON_ROWS) { LedgerRowSkeleton(index = it) }
+            if (LocalWindowWidthClass.current == WindowWidthClass.Expanded) {
+                HomeColumns(
+                    main = {
+                        BalanceHeroSkeleton()
+                        ListSkeleton()
+                    },
+                    side = {
+                        ListSkeleton()
+                        TopCategorySkeleton()
+                    },
+                )
+            } else {
+                Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.lg)) {
+                    BalanceHeroSkeleton()
+                    ListSkeleton()
+                    TopCategorySkeleton()
                 }
-                TopCategorySkeleton()
             }
         },
         content = {},
     )
+}
+
+@Composable
+private fun ListSkeleton() {
+    Column {
+        SectionHeaderSkeleton(withAction = true)
+        repeat(SKELETON_ROWS) { LedgerRowSkeleton(index = it) }
+    }
 }
 
 @Composable

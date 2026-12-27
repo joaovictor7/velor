@@ -128,6 +128,7 @@ internal fun TransactionDetailScreen(
     onExecuteIntent: (Intent<TransactionDetailIntentReceiver>) -> Unit = {},
     onNavigate: (NavigationModel) -> Unit = {},
     onBack: () -> Unit = {},
+    docked: Boolean = false,
 ) {
     UiEventsObserver(uiEvent) { event ->
         when (event) {
@@ -155,6 +156,7 @@ internal fun TransactionDetailScreen(
         },
         onDismiss = { if (!uiState.busy) onBack() },
         dismissEnabled = !uiState.busy,
+        docked = docked,
     ) {
         when (uiState.status) {
             DetailStatus.Loading -> Skeleton(

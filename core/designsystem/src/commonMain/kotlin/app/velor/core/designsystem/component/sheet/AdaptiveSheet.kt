@@ -12,7 +12,8 @@ import app.velor.core.designsystem.window.WindowWidthClass
  * the gesture, the scrim, Esc and Back do not close it. [leading] and [subtitle] make the title of an item, such as an
  * entry with its category. The app's toast shows over the bottom of the content. The body scrolls as a whole; for a
  * long list, set [scrollable] to false and give the list `Modifier.weight(1f, fill = false)`: it takes the height that
- * is left and scrolls by itself, with what comes before it, such as a search field, always in sight.
+ * is left and scrolls by itself, with what comes before it, such as a search field, always in sight. With [docked],
+ * given by `ListDetailLayout`, it is a [SidePanel] in the place where it is called, whatever the window.
  */
 @Composable
 fun AdaptiveSheet(
@@ -24,9 +25,22 @@ fun AdaptiveSheet(
     actions: (@Composable RowScope.() -> Unit)? = null,
     dismissEnabled: Boolean = true,
     scrollable: Boolean = true,
+    docked: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    if (LocalWindowWidthClass.current == WindowWidthClass.Compact) {
+    if (docked) {
+        SidePanel(
+            modifier = modifier,
+            title = title,
+            subtitle = subtitle,
+            leading = leading,
+            onDismiss = onDismiss,
+            actions = actions,
+            dismissEnabled = dismissEnabled,
+            scrollable = scrollable,
+            content = content,
+        )
+    } else if (LocalWindowWidthClass.current == WindowWidthClass.Compact) {
         BottomSheet(
             modifier = modifier,
             onDismiss = onDismiss,
