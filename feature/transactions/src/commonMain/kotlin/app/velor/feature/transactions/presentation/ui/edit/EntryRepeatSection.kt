@@ -7,7 +7,6 @@ import app.velor.feature.transactions.resources.tx_repeat_yearly
 import kotlinx.datetime.Month
 import app.velor.core.domain.finance.rule.nextYearlyDate
 import app.velor.core.domain.finance.model.SeriesKind
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.layout.Arrangement
@@ -20,7 +19,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -112,10 +110,8 @@ import app.velor.core.designsystem.util.monthAndYearInText
 private val installmentStepperWidth = VelorTheme.sizing.controlSm * 2 + VelorTheme.sizing.controlMd
 private const val MONTHLY_MARK_FROM = 4
 private const val MONTHLY_MARKS = 12
-private const val STACKED_REPEAT_COLUMNS = 2
 private const val MONTHS_PER_YEAR = 12
 private const val MONTH_SHORTEST_DAYS = 28
-private val repeatSegmentMinWidth = VelorTheme.sizing.controlSm + VelorTheme.spacing.lg
 
 internal fun String.inSentence(code: String) =
     if (this == code || getOrNull(1)?.isUpperCase() == true) this else replaceFirstChar { it.lowercase() }
@@ -124,14 +120,12 @@ internal fun InstallmentPlan.largerPartsCount(): Int = parts.count { it != parts
 
 @Composable
 internal fun DayField(
-    modifier: Modifier,
     uiState: TransactionEditUiState,
     onExecuteIntent: (Intent<TransactionEditIntentReceiver>) -> Unit,
 ) {
     val day = uiState.form.dayOfMonth
     val focusManager = LocalFocusManager.current
     SelectField(
-        modifier = modifier,
         label = stringResource(Res.string.tx_series_day),
         value = stringResource(Res.string.tx_series_day_value, day),
         spokenValue = day.toString(),
@@ -267,19 +261,13 @@ internal fun RepeatSection(
     val options = repeats.map {
         SegmentedOption(text = stringResource(it.label()), description = stringResource(it.spokenLabel()))
     }
-    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-        val fontScale = LocalDensity.current.fontScale
-        val rowMinWidth = repeatSegmentMinWidth * options.size * fontScale.coerceAtLeast(1f)
-        val stacked = fontScale >= STACK_FONT_SCALE || maxWidth < rowMinWidth
-        SegmentedControl(
-            modifier = Modifier.fillMaxWidth(),
-            options = options,
-            selectedIndex = repeats.indexOf(form.repeat),
-            enabled = !uiState.saving,
-            columns = if (stacked) STACKED_REPEAT_COLUMNS else options.size,
-            onSelect = { onExecuteIntent(TransactionEditIntent.SetRepeat(repeats[it])) },
-        )
-    }
+    SegmentedControl(
+        modifier = Modifier.fillMaxWidth(),
+        options = options,
+        selectedIndex = repeats.indexOf(form.repeat),
+        enabled = !uiState.saving,
+        onSelect = { onExecuteIntent(TransactionEditIntent.SetRepeat(repeats[it])) },
+    )
     when (form.repeat) {
         EntryRepeat.Installments -> InstallmentFields(uiState, installmentsRequester, onExecuteIntent)
         EntryRepeat.Monthly, EntryRepeat.Yearly -> RecurringInfo(uiState, repeatRequester)
@@ -337,8 +325,10 @@ private fun InstallmentFields(
             },
         )
     }
-    val stacked = LocalDensity.current.fontScale >= STACK_FONT_SCALE
-    val stepper: @Composable () -> Unit = {
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.sm),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         StepperField(
             modifier = Modifier.width(installmentStepperWidth).bringIntoViewRequester(errorRequester),
             label = label,
@@ -364,10 +354,8 @@ private fun InstallmentFields(
                 onExecuteIntent(TransactionEditIntent.SetPicker(EntryPicker.Installments))
             },
         )
-    }
-    val modes: @Composable (Modifier) -> Unit = { modifier ->
         SegmentedControl(
-            modifier = modifier,
+            modifier = Modifier.weight(1f),
             options = listOf(
                 stringResource(Res.string.tx_installment_mode_total),
                 stringResource(Res.string.tx_installment_mode_each),
@@ -376,20 +364,6 @@ private fun InstallmentFields(
             enabled = !uiState.saving,
             onSelect = { onExecuteIntent(TransactionEditIntent.SetInstallmentMode(InstallmentAmountMode.entries[it])) },
         )
-    }
-    if (stacked) {
-        Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs)) {
-            stepper()
-            modes(Modifier.fillMaxWidth())
-        }
-    } else {
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.sm),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            stepper()
-            modes(Modifier.weight(1f))
-        }
     }
     if (errorText != null) FieldError(text = errorText)
     val plan = (uiState.installmentPlan as? FinanceResult.Success)?.value

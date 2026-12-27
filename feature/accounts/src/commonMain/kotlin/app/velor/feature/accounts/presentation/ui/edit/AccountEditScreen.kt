@@ -3,7 +3,6 @@ package app.velor.feature.accounts.presentation.ui.edit
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -12,10 +11,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
@@ -94,7 +91,6 @@ import app.velor.feature.accounts.resources.edit_statement_title
 import app.velor.feature.accounts.resources.edit_statement_turns_off
 import app.velor.feature.accounts.resources.edit_statement_turns_on
 import app.velor.feature.accounts.resources.edit_statement_value_day
-import app.velor.feature.accounts.resources.edit_statement_value_none
 import app.velor.feature.accounts.resources.edit_title_edit
 import app.velor.feature.accounts.resources.edit_title_new
 import app.velor.feature.accounts.resources.edit_warning_sigla_taken
@@ -106,9 +102,6 @@ import app.velor.core.designsystem.resources.Res as DesignSystemRes
 import app.velor.core.ui.resources.Res as UiRes
 import app.velor.core.ui.resources.cancel
 import app.velor.core.ui.resources.try_again
-
-private const val BALANCE_WEIGHT = 1.5f
-private const val STACK_FONT_SCALE = 1.3f
 
 @Composable
 internal fun AccountEditScreen(
@@ -311,35 +304,23 @@ private fun ManageActions(
 @Composable
 private fun StatementRow(form: AccountForm, onClick: () -> Unit) {
     val day = form.statementClosingDay
-    val value = if (day != null) {
-        stringResource(Res.string.edit_statement_value_day, day)
-    } else {
-        stringResource(Res.string.edit_statement_value_none)
-    }
     ListRow(
         title = stringResource(Res.string.edit_statement_title),
-        subtitle = stringResource(
-            if (day != null) Res.string.edit_statement_hint_day else Res.string.edit_statement_hint_none,
-        ),
+        subtitle = if (day != null) {
+            "${stringResource(Res.string.edit_statement_value_day, day)} · " +
+                stringResource(Res.string.edit_statement_hint_day)
+        } else {
+            stringResource(Res.string.edit_statement_hint_none)
+        },
         icon = DesignSystemRes.drawable.ic_invoice,
         onClick = onClick,
         trailing = {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs),
-            ) {
-                Text(
-                    text = value,
-                    variant = TextVariant.AmountSmall,
-                    color = if (day != null) VelorTheme.colors.ink else VelorTheme.colors.muted,
-                )
-                Icon(
-                    modifier = Modifier.size(VelorTheme.sizing.iconMd),
-                    painter = painterResource(DesignSystemRes.drawable.ic_chevron_right),
-                    contentDescription = null,
-                    tint = VelorTheme.colors.muted,
-                )
-            }
+            Icon(
+                modifier = Modifier.size(VelorTheme.sizing.iconMd),
+                painter = painterResource(DesignSystemRes.drawable.ic_chevron_right),
+                contentDescription = null,
+                tint = VelorTheme.colors.muted,
+            )
         },
     )
 }
@@ -349,37 +330,24 @@ private fun CurrencyAndBalance(
     uiState: AccountEditUiState,
     onExecuteIntent: (Intent<AccountEditIntentReceiver>) -> Unit,
 ) {
-    val stacked = LocalDensity.current.fontScale >= STACK_FONT_SCALE
-    Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs)) {
-        if (stacked) {
-            Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.md)) {
-                CurrencyBlock(modifier = Modifier, uiState = uiState, onExecuteIntent = onExecuteIntent)
-                BalanceBlock(modifier = Modifier, uiState = uiState, onExecuteIntent = onExecuteIntent)
-            }
-        } else {
-            Row(horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.sm)) {
-                CurrencyBlock(modifier = Modifier.weight(1f), uiState = uiState, onExecuteIntent = onExecuteIntent)
-                BalanceBlock(
-                    modifier = Modifier.weight(BALANCE_WEIGHT),
-                    uiState = uiState,
-                    onExecuteIntent = onExecuteIntent,
-                )
+    Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.md)) {
+        Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs)) {
+            CurrencyBlock(uiState = uiState, onExecuteIntent = onExecuteIntent)
+            if (uiState.currencyLocked) {
+                Box(modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }) { CurrencyLockedNote() }
             }
         }
-        if (uiState.currencyLocked) {
-            Box(modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }) { CurrencyLockedNote() }
-        }
+        BalanceBlock(uiState = uiState, onExecuteIntent = onExecuteIntent)
     }
 }
 
 @Composable
 private fun CurrencyBlock(
-    modifier: Modifier,
     uiState: AccountEditUiState,
     onExecuteIntent: (Intent<AccountEditIntentReceiver>) -> Unit,
 ) {
     val label = stringResource(Res.string.edit_currency)
-    Field(modifier = modifier, label = label) { fieldModifier ->
+    Field(label = label) { fieldModifier ->
         CurrencyField(
             modifier = fieldModifier,
             label = label,
@@ -392,13 +360,12 @@ private fun CurrencyBlock(
 
 @Composable
 private fun BalanceBlock(
-    modifier: Modifier,
     uiState: AccountEditUiState,
     onExecuteIntent: (Intent<AccountEditIntentReceiver>) -> Unit,
 ) {
     val form = uiState.form
     val label = stringResource(Res.string.edit_opening_balance)
-    Field(modifier = modifier, label = label) { fieldModifier ->
+    Field(label = label) { fieldModifier ->
         AmountValueField(
             modifier = fieldModifier,
             label = label,
@@ -409,8 +376,6 @@ private fun BalanceBlock(
                 signChosen = uiState.balanceSignChosen,
             ),
             currencyCode = form.currency,
-            signed = true,
-            showError = false,
             onAmountChange = { onExecuteIntent(AccountEditIntent.SetBalance(it)) },
         )
     }

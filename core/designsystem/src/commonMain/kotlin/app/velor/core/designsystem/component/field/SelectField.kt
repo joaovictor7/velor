@@ -44,9 +44,9 @@ private const val DISABLED_ALPHA = 0.4f
 /**
  * Button that shows the current choice and opens a picker. The label is not drawn: the icon or [leading] (for
  * example a [Sigla] with the account logo) says what the field is, and the screen reader announces "label: value".
- * With [error] the border turns to the error colour and the text is drawn under the field unless [showError] is false.
+ * With [error] the border turns to the error colour and the text is drawn under the field.
  * [spokenValue] replaces the value for the screen reader (a hidden amount, for instance). The value that does not fit
- * ends in an ellipsis, or shrinks with [shrinkToFit].
+ * ends in an ellipsis; with [shrinkToFit] it shrinks first.
  */
 @Composable
 fun SelectField(
@@ -57,7 +57,6 @@ fun SelectField(
     icon: DrawableResource? = null,
     leading: (@Composable () -> Unit)? = null,
     error: String? = null,
-    showError: Boolean = true,
     shrinkToFit: Boolean = false,
     enabled: Boolean = true,
     onClick: () -> Unit,
@@ -80,12 +79,7 @@ fun SelectField(
                     error?.let { error(it) }
                 }
                 .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-                .padding(
-                    start = VelorTheme.spacing.xs,
-                    end = VelorTheme.spacing.sm,
-                    top = VelorTheme.spacing.xs,
-                    bottom = VelorTheme.spacing.xs,
-                ),
+                .padding(start = VelorTheme.spacing.xs, end = VelorTheme.spacing.sm),
             contentAlignment = Alignment.CenterStart,
         ) {
             Row(
@@ -102,7 +96,7 @@ fun SelectField(
                     text = value,
                     variant = TextVariant.BodyMedium,
                     maxLines = 1,
-                    overflow = if (shrinkToFit) TextOverflow.Clip else TextOverflow.Ellipsis,
+                    overflow = TextOverflow.Ellipsis,
                     shrinkToFit = shrinkToFit,
                 )
                 Icon(
@@ -113,7 +107,7 @@ fun SelectField(
                 )
             }
         }
-        if (error != null && showError) FieldError(text = error)
+        if (error != null) FieldError(text = error)
     }
 }
 

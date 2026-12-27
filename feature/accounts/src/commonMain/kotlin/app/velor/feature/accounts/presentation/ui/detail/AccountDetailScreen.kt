@@ -560,7 +560,6 @@ private fun AdjustSheet(
                     amount = adjust.input,
                     currencyCode = currencyCode,
                     showCurrency = false,
-                    signed = true,
                     onAmountChange = { onExecuteIntent(AccountDetailIntent.SetAdjustAmount(it)) },
                 )
             },

@@ -289,7 +289,6 @@ private fun Preview() {
                             label = "Saldo no banco",
                             amount = AmountInput(magnitudeCents = 120000),
                             showCurrency = false,
-                            signed = true,
                             onAmountChange = {},
                         )
                     },
