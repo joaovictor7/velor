@@ -255,6 +255,17 @@ class LedgerViewModelCurrencyTest : BaseTest() {
     }
 
     @Test
+    fun `GIVEN a foreign balance WHEN opening a month without the balance of today THEN there is no note`() = runTest {
+        accounts.upsert(testAccount("usd", currency = "USD").copy(openingBalanceCents = 5_000L))
+        val viewModel = viewModel()
+        assertTrue(viewModel.uiState.value.hasOtherCurrencies)
+
+        viewModel.previousMonth()
+
+        assertFalse(viewModel.uiState.value.hasOtherCurrencies)
+    }
+
+    @Test
     fun `GIVEN a foreign balance WHEN searching main currency entries THEN the note returns after it`() = runTest {
         transactions.upsert(testTransaction("real", accountId = "brl", date = earlier).copy(description = "mercado"))
         val viewModel = viewModel()

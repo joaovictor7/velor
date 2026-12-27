@@ -4,6 +4,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
@@ -67,7 +68,6 @@ import app.velor.feature.insights.presentation.ui.category.viewmodel.CategoryIns
 import app.velor.feature.insights.presentation.ui.category.viewmodel.CategoryInsightStatus
 import app.velor.feature.insights.presentation.ui.category.viewmodel.CategoryInsightUiEvent
 import app.velor.feature.insights.presentation.ui.category.viewmodel.CategoryInsightUiState
-import app.velor.feature.insights.presentation.ui.insights.monthLabel
 import app.velor.feature.insights.resources.Res
 import app.velor.feature.insights.resources.insights_category_average
 import app.velor.feature.insights.resources.insights_category_average_hidden
@@ -124,8 +124,12 @@ internal fun CategoryInsightScreen(
         maxWidth = VelorTheme.sizing.maxWidthContent,
         header = {
             val category = stringResource(Res.string.insights_category_title)
-            val month = uiState.today?.let { today ->
-                uiState.range?.takeIf { uiState.wholeMonth }?.let { monthLabel(it.end.yearMonth, today) }
+            val month = uiState.range?.takeIf { uiState.wholeMonth }?.end?.let {
+                if (it.year == uiState.today?.year) {
+                    fullMonthName(it.month.ordinal + 1)
+                } else {
+                    shortMonthLabel(it.yearMonth, uiState.today?.year)
+                }
             }
             DetailHeader(
                 title = listOfNotNull(category, month).joinToString(" · "),
@@ -288,7 +292,11 @@ private fun CategoryContent(
             .padding(VelorTheme.spacing.md),
         verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.sm),
     ) {
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs),
+        ) {
             val lastMonth = uiState.months.lastOrNull()?.month
             Text(
                 text = if (lastMonth == null || lastMonth == uiState.today?.yearMonth) {

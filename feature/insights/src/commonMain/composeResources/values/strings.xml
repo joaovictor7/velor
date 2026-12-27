@@ -48,6 +48,8 @@
     <string name="insights_flow_note">The current month runs up to %1$s.</string>
     <string name="insights_flow_note_pending">The current month runs up to %1$s, with pending entries.</string>
     <string name="insights_flow_month">%1$s: income %2$s, expense %3$s, %4$s %5$s.</string>
+    <string name="insights_flow_month_values">expense %1$s, %2$s %3$s</string>
+    <string name="insights_flow_month_values_hidden">values hidden</string>
     <string name="insights_flow_chart">Flow of the last 6 months. %1$s</string>
     <string name="insights_flow_chart_hidden">Flow of the last 6 months. Values hidden.</string>
     <string name="insights_sheet_title">Filter the insights</string>

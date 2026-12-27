@@ -166,6 +166,8 @@ import app.velor.feature.insights.resources.insights_flow_empty_text
 import app.velor.feature.insights.resources.insights_flow_empty_title
 import app.velor.feature.insights.resources.insights_flow_left
 import app.velor.feature.insights.resources.insights_flow_month
+import app.velor.feature.insights.resources.insights_flow_month_values
+import app.velor.feature.insights.resources.insights_flow_month_values_hidden
 import app.velor.feature.insights.resources.insights_flow_note
 import app.velor.feature.insights.resources.insights_flow_note_pending
 import app.velor.feature.insights.resources.insights_flow_short
@@ -461,7 +463,7 @@ private fun Month(
     onExecuteIntent: (Intent<InsightsIntentReceiver>) -> Unit,
     onPickMonth: () -> Unit,
 ) {
-    val compact = LocalWindowWidthClass.current != WindowWidthClass.Expanded
+    val compact = LocalWindowWidthClass.current == WindowWidthClass.Compact
     MonthSwitcher(
         compact = compact,
         label = if (compact) shortMonthLabel(month, today.year) else monthYearLabel(month),
@@ -891,11 +893,13 @@ private fun Legend(color: Color, text: String) {
 
 @Composable
 private fun FlowMonthRow(bar: FlowBar, currencyCode: String, onClick: () -> Unit) {
+    val description = flowMonthDescription(bar, currencyCode)
     ListRow(
         title = fullMonthName(bar.month.month.ordinal + 1),
         onClick = onClick,
         trailing = {
             Column(
+                modifier = Modifier.clearAndSetSemantics { contentDescription = description },
                 horizontalAlignment = Alignment.End,
                 verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xxs),
             ) {
@@ -914,11 +918,11 @@ private fun FlowMonthRow(bar: FlowBar, currencyCode: String, onClick: () -> Unit
 
 @Composable
 private fun WideFlowMonthRow(bar: FlowBar, currencyCode: String, selected: Boolean, onClick: () -> Unit) {
-    val shape = RoundedCornerShape(VelorTheme.radius.medium)
+    val description = flowMonthDescription(bar, currencyCode)
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(shape)
+            .clip(RoundedCornerShape(VelorTheme.radius.medium))
             .background(if (selected) VelorTheme.colors.surface2 else Color.Transparent)
             .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
             .defaultMinSize(minHeight = VelorTheme.sizing.controlMd)
@@ -931,15 +935,33 @@ private fun WideFlowMonthRow(bar: FlowBar, currencyCode: String, selected: Boole
             text = fullMonthName(bar.month.month.ordinal + 1),
             variant = TextVariant.BodyMedium,
         )
-        Leftover(bar = bar, currencyCode = currencyCode)
-        MoneyText(
-            modifier = Modifier.widthIn(min = flowAmountWidth),
-            cents = bar.expenseCents,
-            currencyCode = currencyCode,
-            variant = TextVariant.AmountSmall,
-            textAlign = TextAlign.End,
-        )
+        Row(
+            modifier = Modifier.clearAndSetSemantics { contentDescription = description },
+            horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.sm),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Leftover(bar = bar, currencyCode = currencyCode)
+            MoneyText(
+                modifier = Modifier.widthIn(min = flowAmountWidth),
+                cents = bar.expenseCents,
+                currencyCode = currencyCode,
+                variant = TextVariant.AmountSmall,
+                textAlign = TextAlign.End,
+            )
+        }
     }
+}
+
+@Composable
+private fun flowMonthDescription(bar: FlowBar, currencyCode: String): String = if (LocalPrivacy.current) {
+    stringResource(Res.string.insights_flow_month_values_hidden)
+} else {
+    stringResource(
+        Res.string.insights_flow_month_values,
+        formatMoney(bar.expenseCents, currencyCode),
+        stringResource(if (bar.leftoverCents >= 0L) Res.string.insights_flow_left else Res.string.insights_flow_short),
+        formatMoney(abs(bar.leftoverCents), currencyCode),
+    )
 }
 
 @Composable
@@ -969,7 +991,13 @@ private fun InsightsSkeleton(tab: InsightsTab, wide: Boolean) {
             when {
                 wide -> Row(horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.lg)) {
                     Box(modifier = Modifier.weight(CATEGORIES_COLUMN_WEIGHT)) { CategoriesSkeleton() }
-                    Box(modifier = Modifier.weight(1f)) { FlowSkeleton(wide = true) }
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.sm),
+                    ) {
+                        SkeletonBox(width = skeletonTitleWidth, height = VelorTheme.spacing.sm)
+                        FlowSkeleton(wide = true)
+                    }
                 }
                 tab == InsightsTab.Categories -> CategoriesSkeleton()
                 else -> FlowSkeleton(wide = false)
@@ -1064,7 +1092,7 @@ private fun FlowMonthSkeleton() {
             }
             Column(
                 horizontalAlignment = Alignment.End,
-                verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs),
+                verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.sm),
             ) {
                 SkeletonBox(width = skeletonAmountWidth, height = VelorTheme.spacing.md)
                 SkeletonBox(width = skeletonLeftoverWidth, height = VelorTheme.spacing.sm)

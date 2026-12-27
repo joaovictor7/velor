@@ -47,7 +47,7 @@ internal fun periodLabel(period: InsightsPeriod, range: DateRange, today: LocalD
 
 /** The full month name on its own, with the year when it is not the one of [today]. */
 @Composable
-internal fun monthLabel(month: YearMonth, today: LocalDate): String {
+private fun monthLabel(month: YearMonth, today: LocalDate): String {
     val name = fullMonthName(month.month.ordinal + 1)
     return if (month.year == today.year) name else monthNameWithYear(name, month.year)
 }

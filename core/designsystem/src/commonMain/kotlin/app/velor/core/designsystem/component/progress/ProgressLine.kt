@@ -15,7 +15,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewLightDark
@@ -26,7 +25,6 @@ import app.velor.core.designsystem.theme.VelorTheme
 
 /**
  * Horizontal bar filled up to [fraction] (clamped to 0..1).
- * [description] is read by screen readers along with the progress.
  * [animateEntry] makes the bar grow from the start when it appears.
  */
 @Composable
@@ -36,7 +34,6 @@ fun ProgressLine(
     thickness: ProgressThickness = ProgressThickness.Thin,
     color: Color = Color.Unspecified,
     trackColor: Color = Color.Unspecified,
-    description: String? = null,
     animateEntry: Boolean = false,
 ) {
     val colors = VelorTheme.colors
@@ -47,10 +44,7 @@ fun ProgressLine(
         modifier = modifier
             .fillMaxWidth()
             .height(barHeight)
-            .semantics {
-                progressBarRangeInfo = ProgressBarRangeInfo(value, 0f..1f)
-                if (description != null) contentDescription = description
-            },
+            .semantics { progressBarRangeInfo = ProgressBarRangeInfo(value, 0f..1f) },
         contentAlignment = Alignment.CenterStart,
     ) {
         Box(
