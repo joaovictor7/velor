@@ -1274,7 +1274,7 @@ class Component extends DCLogic {
       sySub: sub, sySubCol: st === 'err' ? c.exp : c.mut,
       syIc: icons[info.k], syCol: info.col, syBg: info.bg, syAnim: st === 'run' ? 'spin 1s linear infinite' : 'none', syT: info.t, syD: info.d,
       syAt: s.syncAt.charAt(0).toUpperCase() + s.syncAt.slice(1), syPend: pend ? plural(n) : 'Nada', syPendSub: pend ? [[s.tx.filter((x) => x.off).length, 'lançamento', 'lançamentos'], [s.offAcc.length, 'conta', 'contas'], [s.offCat.length, 'categoria', 'categorias']].filter((q) => q[0]).map((q) => q[0] + ' ' + (q[0] === 1 ? q[1] : q[2])).join(' · ') : '',
-      syGoL: st === 'mail' ? 'Confirmar e-mail' : st === 'run' ? 'Sincronizando…' : 'Sincronizar agora', syGoOp: st === 'run' || st === 'off' ? 0.5 : 1,
+      syGoL: st === 'mail' ? 'Confirmar e-mail' : st === 'run' ? 'Sincronizando…' : 'Sincronizar agora', syGoOp: st === 'run' ? 0.5 : 1,
       syGo: () => (st === 'mail' ? set({ screen: 'perfil' }) : syncNow()),
       syDlg: !!dlg, syDlgT: dlg ? dlg.t : '', syDlgD: dlg ? dlg.d : '', syDlgHasPrim: !!(dlg && dlg.prim), syDlgPrim: dlg ? dlg.prim : '', syDlgGo: dlg ? dlg.go : () => {},
       syDlgHasSec: !!(dlg && dlg.sec), syDlgSec: dlg ? dlg.sec : '', syDlgSecGo: dlg ? dlg.secGo : () => {}, syDlgClose: () => set({ syncDlg: null }),
