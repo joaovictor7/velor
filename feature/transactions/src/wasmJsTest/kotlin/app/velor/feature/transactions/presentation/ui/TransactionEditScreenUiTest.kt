@@ -1,14 +1,25 @@
 package app.velor.feature.transactions.presentation.ui
 
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SkikoComposeUiTest
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertContentDescriptionContains
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performImeAction
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.text.input.ImeAction
+import app.velor.core.designsystem.composition.LocalWindowWidthClass
+import app.velor.core.designsystem.resources.Res as DesignSystemRes
 import app.velor.core.designsystem.resources.flow_income
+import app.velor.core.designsystem.window.WindowWidthClass
 import app.velor.core.domain.finance.model.AmountInput
 import app.velor.core.domain.finance.model.CategoryFlow
 import app.velor.core.domain.finance.model.TransactionType
@@ -18,6 +29,7 @@ import app.velor.core.testing.ui.awaitNode
 import app.velor.core.testing.ui.phoneUiTest
 import app.velor.core.testing.ui.setThemedContent
 import app.velor.core.ui.interfaces.Intent
+import app.velor.core.ui.util.FormStatus
 import app.velor.feature.transactions.presentation.ui.edit.TransactionEditScreen
 import app.velor.feature.transactions.presentation.ui.edit.viewmodel.CategoryOption
 import app.velor.feature.transactions.presentation.ui.edit.viewmodel.EntryForm
@@ -27,15 +39,15 @@ import app.velor.feature.transactions.presentation.ui.edit.viewmodel.Transaction
 import app.velor.feature.transactions.presentation.ui.edit.viewmodel.TransactionEditIntentReceiver
 import app.velor.feature.transactions.presentation.ui.edit.viewmodel.TransactionEditUiState
 import app.velor.feature.transactions.resources.Res
+import app.velor.feature.transactions.resources.tx_description
 import app.velor.feature.transactions.resources.tx_repeat_never
 import app.velor.feature.transactions.resources.tx_settled_expense
 import app.velor.feature.transactions.resources.tx_settled_first_installment
-import kotlinx.datetime.LocalDate
-import org.jetbrains.compose.resources.getString
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
-import app.velor.core.designsystem.resources.Res as DesignSystemRes
+import kotlinx.datetime.LocalDate
+import org.jetbrains.compose.resources.getString
 
 private const val FULL_ROW_SHARE = 0.8f
 
@@ -86,6 +98,31 @@ class TransactionEditScreenUiTest {
         onNodeWithText(income).performClick()
 
         assertTrue(TransactionEditIntent.SetType(TransactionType.INCOME) in intents, "$intents")
+    }
+
+    @Test
+    fun enterOnTheDescriptionSubmitsTheText() = phoneUiTest {
+        typeInTheDescription(state)
+
+        assertEquals<Intent<TransactionEditIntentReceiver>>(
+            TransactionEditIntent.SubmitDescription("Padaria"),
+            intents.last(),
+        )
+    }
+
+    @Test
+    fun enterOnTheDescriptionDoesNothingWhileSaving() = phoneUiTest {
+        typeInTheDescription(state.copy(formStatus = FormStatus().startSaving()))
+
+        assertTrue(intents.none { it is TransactionEditIntent.SubmitDescription }, "$intents")
+    }
+
+    @Test
+    fun enterOnTheDescriptionDoesNotSaveOnAMediumWindow() = phoneUiTest {
+        typeInTheDescription(state, WindowWidthClass.Medium)
+
+        assertTrue(intents.none { it is TransactionEditIntent.SubmitDescription }, "$intents")
+        assertTrue(TransactionEditIntent.Save !in intents, "$intents")
     }
 
     @Test
@@ -173,5 +210,26 @@ class TransactionEditScreenUiTest {
     private suspend fun SkikoComposeUiTest.show(uiState: TransactionEditUiState) {
         setThemedContent { TransactionEditScreen(uiState = uiState, onExecuteIntent = { intents += it }) }
         uiState.categoryTiles.forEach { awaitNode(hasText(it.name)) }
+    }
+
+    private suspend fun SkikoComposeUiTest.typeInTheDescription(
+        shown: TransactionEditUiState,
+        widthClass: WindowWidthClass = WindowWidthClass.Expanded,
+    ) {
+        val label = getString(Res.string.tx_description)
+        setThemedContent {
+            CompositionLocalProvider(LocalWindowWidthClass provides widthClass) {
+                TransactionEditScreen(uiState = shown, onExecuteIntent = { intents += it })
+            }
+        }
+        val description = hasSetTextAction() and hasContentDescription(label)
+        awaitNode(description)
+        onNode(description).performTextInput("Padaria")
+        if (widthClass == WindowWidthClass.Expanded) {
+            onNode(description).performImeAction()
+        } else {
+            onNode(description).assert(SemanticsMatcher.expectValue(SemanticsProperties.ImeAction, ImeAction.Default))
+        }
+        waitForIdle()
     }
 }

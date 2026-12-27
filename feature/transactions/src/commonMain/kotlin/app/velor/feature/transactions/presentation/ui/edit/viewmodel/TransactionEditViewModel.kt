@@ -204,6 +204,11 @@ internal class TransactionEditViewModel(
         quickText.onTextChanged(description)
     }
 
+    override fun submitDescription(value: String) {
+        setDescription(value)
+        if (_uiState.value.quickPreview?.applicable == true) applyQuickEntry() else save()
+    }
+
     override fun setDate(date: LocalDate) = applyDate { date }
 
     override fun stepDate(forward: Boolean) = applyDate { state ->

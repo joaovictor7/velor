@@ -2,6 +2,7 @@ package app.velor.core.designsystem.component.field
 
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.KeyboardActionHandler
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.ImeAction
@@ -24,6 +25,7 @@ fun NameField(
     placeholder: String,
     onNameChange: (String) -> Unit,
     modifier: Modifier = Modifier,
+    onKeyboardAction: KeyboardActionHandler? = null,
 ) {
     val state = rememberSyncedTextFieldState(name, onNameChange)
     Field(
@@ -39,8 +41,14 @@ fun NameField(
             inputTransformation = nameLimit,
             keyboardOptions = KeyboardOptions(
                 capitalization = KeyboardCapitalization.Words,
-                imeAction = ImeAction.Done,
+                imeAction = if (onKeyboardAction == null) ImeAction.Done else ImeAction.Go,
             ),
+            onKeyboardAction = onKeyboardAction?.let { action ->
+                KeyboardActionHandler { performDefaultAction ->
+                    onNameChange(state.text.toString())
+                    action.onKeyboardAction(performDefaultAction)
+                }
+            },
         )
     }
 }

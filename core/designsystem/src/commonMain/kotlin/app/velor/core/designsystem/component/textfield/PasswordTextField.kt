@@ -30,6 +30,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import app.velor.core.designsystem.component.textfield.enums.TextFieldSize
+import app.velor.core.designsystem.extension.trackTextEditing
 import app.velor.core.designsystem.resources.Res
 import app.velor.core.designsystem.resources.ic_visibility
 import app.velor.core.designsystem.resources.ic_visibility_off
@@ -75,7 +76,7 @@ fun PasswordTextField(
     }
     BasicSecureTextField(
         state = state,
-        modifier = modifier.textFieldFrame(enabled = enabled, size = size),
+        modifier = modifier.textFieldFrame(enabled = enabled, size = size).trackTextEditing(),
         enabled = enabled,
         textStyle = VelorTheme.typography.body.copy(color = colors.ink),
         keyboardOptions = KeyboardOptions(

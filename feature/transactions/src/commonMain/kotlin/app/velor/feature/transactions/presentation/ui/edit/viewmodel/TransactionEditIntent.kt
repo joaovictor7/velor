@@ -26,6 +26,11 @@ internal sealed interface TransactionEditIntent : Intent<TransactionEditIntentRe
         override fun toString() = "SetDescription"
     }
 
+    data class SubmitDescription(private val value: String) : TransactionEditIntent {
+        override fun execute(intentReceiver: TransactionEditIntentReceiver) = intentReceiver.submitDescription(value)
+        override fun toString() = "SubmitDescription"
+    }
+
     data class SetDate(private val date: LocalDate) : TransactionEditIntent {
         override fun execute(intentReceiver: TransactionEditIntentReceiver) = intentReceiver.setDate(date)
     }

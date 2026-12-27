@@ -34,6 +34,7 @@ import app.velor.core.designsystem.component.toast.ToastHost
 import app.velor.core.designsystem.component.toast.ToastState
 import app.velor.core.designsystem.composition.LocalToastState
 import app.velor.core.designsystem.composition.LocalWindowWidthClass
+import app.velor.core.designsystem.extension.escapeGoesBack
 import app.velor.core.designsystem.theme.VelorTheme
 import app.velor.core.designsystem.window.WindowWidthClass
 import app.velor.feature.login.presentation.ui.lastaccess.LastAccessState
@@ -65,7 +66,8 @@ internal fun LoginLayout(
     heroAction: (@Composable () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    Box(modifier = modifier.fillMaxSize().background(VelorTheme.colors.bg)) {
+    val escape = if (onBack != null) Modifier.escapeGoesBack() else Modifier
+    Box(modifier = modifier.fillMaxSize().then(escape).background(VelorTheme.colors.bg)) {
         if (LocalWindowWidthClass.current == WindowWidthClass.Compact) {
             CompactLayout(
                 title = title,

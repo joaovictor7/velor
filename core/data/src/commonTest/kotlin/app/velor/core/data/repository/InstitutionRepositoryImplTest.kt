@@ -3,6 +3,7 @@ package app.velor.core.data.repository
 import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.preferencesOf
+import androidx.datastore.preferences.core.stringPreferencesKey
 import app.cash.turbine.test
 import app.velor.contract.institution.InstitutionDto
 import app.velor.contract.institution.InstitutionsResponse
@@ -139,6 +140,7 @@ class InstitutionRepositoryImplTest {
     private class Setup(
         val preferences: MemoryPreferences = MemoryPreferences(),
         signedIn: Boolean = true,
+        keepsDataOnDevice: Boolean = true,
         handler: suspend MockRequestHandleScope.(HttpRequestData) -> HttpResponseData,
     ) {
         val requests = mutableListOf<HttpRequestData>()
@@ -164,6 +166,7 @@ class InstitutionRepositoryImplTest {
             preferences = preferences,
             auth = auth,
             dispatchers = dispatchers,
+            keepsDataOnDevice = keepsDataOnDevice,
         )
 
         suspend fun awaitRevalidation() {
@@ -242,6 +245,23 @@ class InstitutionRepositoryImplTest {
         assertEquals("Bearer id-token", request.headers[HttpHeaders.Authorization])
         assertNull(request.headers[HttpHeaders.IfNoneMatch])
         assertTrue(setup.preferences.state.value.asMap().values.single().toString().contains("\"v1\""))
+    }
+
+    @Test
+    fun `without data on the device the catalog arrives and nothing is written over the settings`() = runTest {
+        val theme = stringPreferencesKey("app_theme")
+        val preferences = MemoryPreferences().apply { setData(theme, "DARK") }
+        val before = preferences.state.value
+        val setup = Setup(preferences, keepsDataOnDevice = false) { ok(response("v1", nubank)) }
+
+        setup.repository.observeCatalog().test {
+            assertEquals(InstitutionCatalog.Unavailable, awaitItem())
+            assertEquals(1, assertIs<InstitutionCatalog.Available>(awaitItem()).institutions.size)
+            setup.awaitRevalidation()
+            cancelAndIgnoreRemainingEvents()
+        }
+
+        assertEquals(before, preferences.state.value)
     }
 
     @Test

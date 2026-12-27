@@ -2,7 +2,10 @@ package app.velor.feature.transactions.presentation.ui.edit
 
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.input.KeyboardActionHandler
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
+import app.velor.core.designsystem.extension.escapeGoesBack
 import app.velor.core.designsystem.component.skeleton.CategoryTileRowSkeleton
 import app.velor.core.designsystem.component.skeleton.SkeletonBox
 import app.velor.feature.transactions.presentation.ui.series.onlyNextTitle
@@ -180,7 +183,10 @@ internal fun TransactionEditScreen(
     }
     val errorScroll = remember { EntryField.entries.associateWith { BringIntoViewRequester() } }
     LaunchedEffect(uiState.errorFocus) {
-        uiState.errorFocus?.let { errorScroll.getValue(it.field).bringIntoView() }
+        uiState.errorFocus?.let {
+            focusManager.clearFocus()
+            errorScroll.getValue(it.field).bringIntoView()
+        }
     }
     val shortWithKeyboard = rememberHeaderInScroll()
     val typeInHeader = shortWithKeyboard || LocalWindowWidthClass.current == WindowWidthClass.Compact
@@ -213,11 +219,13 @@ internal fun TransactionEditScreen(
             ) {
                 if (shortWithKeyboard) HeaderSlot(header)
                 Column(
-                    modifier = if (shortWithKeyboard) {
-                        Modifier
-                    } else {
-                        Modifier.weight(1f, fill = true).verticalScroll(bodyScroll)
-                    },
+                    modifier = Modifier.escapeGoesBack().then(
+                        if (shortWithKeyboard) {
+                            Modifier
+                        } else {
+                            Modifier.weight(1f, fill = true).verticalScroll(bodyScroll)
+                        },
+                    ),
                     verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.md),
                 ) {
                     if (!typeInHeader && hasTypeRow) typeRow(Modifier.fillMaxWidth())
@@ -445,6 +453,7 @@ private fun EntryBody(
         val descriptionState = rememberSyncedTextFieldState(form.description) {
             onExecuteIntent(TransactionEditIntent.SetDescription(it))
         }
+        val expanded = LocalWindowWidthClass.current == WindowWidthClass.Expanded
         Field(label = stringResource(Res.string.tx_description), showLabel = false) { fieldModifier ->
             TextField(
                 modifier = fieldModifier.fillMaxWidth().focusRequester(descriptionFocus),
@@ -457,15 +466,38 @@ private fun EntryBody(
                         else -> Res.string.tx_description_expense
                     },
                 ),
-                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                keyboardOptions = KeyboardOptions(
+                    capitalization = KeyboardCapitalization.Sentences,
+                    imeAction = if (expanded) ImeAction.Go else ImeAction.Default,
+                ),
+                onKeyboardAction = if (expanded) {
+                    KeyboardActionHandler {
+                        if (!uiState.saving) {
+                            val typed = descriptionState.text.toString()
+                            onExecuteIntent(TransactionEditIntent.SubmitDescription(typed))
+                        }
+                    }
+                } else {
+                    null
+                },
                 inputTransformation = textLimit(FinanceLimits.DESCRIPTION_MAX_LENGTH).then(capitalizeFirstLetter()),
             )
         }
         if (repeatSuggestions.isNotEmpty()) {
-            RepeatEntryCards(uiState = uiState, entries = repeatSuggestions, onExecuteIntent = onExecuteIntent)
+            RepeatEntryCards(
+                uiState = uiState,
+                entries = repeatSuggestions,
+                descriptionFocus = descriptionFocus,
+                onExecuteIntent = onExecuteIntent,
+            )
         }
         if (quickPreview != null) {
-            QuickEntryCard(uiState = uiState, preview = quickPreview, onExecuteIntent = onExecuteIntent)
+            QuickEntryCard(
+                uiState = uiState,
+                preview = quickPreview,
+                descriptionFocus = descriptionFocus,
+                onExecuteIntent = onExecuteIntent,
+            )
         }
         EntryOptionsRow(uiState = uiState, onExecuteIntent = onExecuteIntent)
         SeriesSummary(uiState = uiState)

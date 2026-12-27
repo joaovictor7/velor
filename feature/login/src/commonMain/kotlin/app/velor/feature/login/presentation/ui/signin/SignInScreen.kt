@@ -1,5 +1,6 @@
 package app.velor.feature.login.presentation.ui.signin
 
+import androidx.compose.ui.focus.focusRequester
 import app.velor.core.designsystem.component.field.FieldError
 import app.velor.core.designsystem.component.field.Field
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -32,6 +33,7 @@ import app.velor.core.designsystem.component.text.enums.TextVariant
 import app.velor.core.designsystem.component.textfield.PasswordTextField
 import app.velor.core.designsystem.component.textfield.TextField
 import app.velor.core.designsystem.composition.LocalWindowWidthClass
+import app.velor.core.designsystem.extension.rememberExpandedWindowInitialFocus
 import app.velor.core.designsystem.theme.VelorTheme
 import app.velor.core.designsystem.window.WindowWidthClass
 import app.velor.core.domain.util.isValidEmail
@@ -78,6 +80,8 @@ internal fun SignInScreen(
         }
     }
 
+    val initialFocus = rememberExpandedWindowInitialFocus()
+
     LaunchedEffect(email, password) {
         snapshotFlow { email.text.toString() to password.text.toString() }
             .drop(1)
@@ -116,7 +120,7 @@ internal fun SignInScreen(
             showError = false,
         ) { fieldModifier ->
             TextField(
-                modifier = Modifier.fillMaxWidth().then(fieldModifier),
+                modifier = Modifier.fillMaxWidth().focusRequester(initialFocus).then(fieldModifier),
                 state = email,
                 enabled = !uiState.isBusy,
                 isError = hasError,

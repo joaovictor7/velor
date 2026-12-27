@@ -15,6 +15,7 @@
     <string name="login_sign_in_button">Entrar</string>
     <string name="login_forgot_password">Esqueci a senha</string>
     <string name="login_error_invalid_credentials">E-mail ou senha incorretos</string>
+    <string name="login_error_invalid_email">Informe um e-mail válido</string>
     <string name="login_error_endpoint_not_configured">O Velor está indisponível no momento.</string>
     <string name="login_error_service_unavailable">O Velor está iniciando ou indisponível. Tente de novo em alguns segundos.</string>
     <string name="login_toast_enter_email">Digite o e-mail para receber o link</string>

@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -18,7 +19,9 @@ import app.velor.core.designsystem.component.money.enums.MoneyType
 import app.velor.core.designsystem.component.text.Text
 import app.velor.core.designsystem.component.text.enums.TextVariant
 import app.velor.core.designsystem.component.textfield.capitalizeFirst
+import app.velor.core.designsystem.composition.LocalWindowWidthClass
 import app.velor.core.designsystem.theme.VelorTheme
+import app.velor.core.designsystem.window.WindowWidthClass
 import app.velor.core.domain.finance.model.TransactionType
 import app.velor.feature.transactions.domain.quickentry.RepeatableEntry
 import app.velor.feature.transactions.resources.tx_quick_repeat_action
@@ -77,9 +80,11 @@ import app.velor.core.designsystem.resources.Res as DesignSystemRes
 internal fun QuickEntryCard(
     uiState: TransactionEditUiState,
     preview: QuickEntryMerge,
+    descriptionFocus: FocusRequester,
     onExecuteIntent: (Intent<TransactionEditIntentReceiver>) -> Unit,
 ) {
     val focusManager = LocalFocusManager.current
+    val expanded = LocalWindowWidthClass.current == WindowWidthClass.Expanded
     val requester = remember { BringIntoViewRequester() }
     val flow = preview.form.type.flowType()
     val currency = uiState.account(preview.form.accountId)?.currency ?: uiState.currency
@@ -97,7 +102,7 @@ internal fun QuickEntryCard(
         description = stringResource(DesignSystemRes.string.parse_understood).takeIf { preview.applicable },
         onApply = if (preview.applicable) {
             {
-                focusManager.clearFocus()
+                if (expanded) descriptionFocus.requestFocus() else focusManager.clearFocus()
                 onExecuteIntent(TransactionEditIntent.ApplyQuickEntry)
             }
         } else {
@@ -110,14 +115,16 @@ internal fun QuickEntryCard(
 internal fun RepeatEntryCards(
     uiState: TransactionEditUiState,
     entries: List<RepeatableEntry>,
+    descriptionFocus: FocusRequester,
     onExecuteIntent: (Intent<TransactionEditIntentReceiver>) -> Unit,
 ) {
     val focusManager = LocalFocusManager.current
+    val expanded = LocalWindowWidthClass.current == WindowWidthClass.Expanded
     val action = stringResource(Res.string.tx_quick_repeat_action)
     Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs)) {
         entries.forEach { entry ->
             RepeatEntryCard(uiState = uiState, entry = entry, action = action) {
-                focusManager.clearFocus()
+                if (expanded) descriptionFocus.requestFocus() else focusManager.clearFocus()
                 onExecuteIntent(TransactionEditIntent.ApplyRepeat(entry))
             }
         }
