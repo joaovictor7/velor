@@ -146,12 +146,12 @@ internal class SettingsViewModel(
 
     override fun dismissSignOut() {
         if (_uiState.value.signOutPrompt?.syncing == true) return
-        _uiState.update { it.setSignOutConfirmVisible(false).copy(signOutPrompt = null) }
+        _uiState.update { it.copy(signOutConfirmVisible = false, signOutPrompt = null) }
     }
 
     override fun confirmSignOut() {
         if (_uiState.value.isSigningOut) return
-        _uiState.update { it.setSignOutConfirmVisible(false) }
+        _uiState.update { it.copy(signOutConfirmVisible = false) }
         signOut()
     }
 

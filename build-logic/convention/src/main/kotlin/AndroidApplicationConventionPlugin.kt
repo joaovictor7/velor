@@ -45,6 +45,9 @@ internal class AndroidApplicationConventionPlugin : Plugin<Project> {
                     manifestPlaceholders["appName"] = AppConfig.APP_NAME
                     manifestPlaceholders["usesCleartextTraffic"] = false
                 }
+                lint {
+                    checkDependencies = true
+                }
                 buildFeatures {
                     buildConfig = true
                     compose = true

@@ -48,7 +48,6 @@ internal data class HomeUiState(
     val pendingIncomeCents: Long = 0L,
     val pendingExpenseCents: Long = 0L,
     val freePerDayCents: Long = 0L,
-    val overspent: Boolean = false,
     val pace: Pace? = null,
     val forecastResultCents: Long = 0L,
     val daysLeft: Int = 0,

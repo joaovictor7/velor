@@ -36,7 +36,7 @@ class SyncTriggersTest {
         val scheduler = RecordingScheduler()
         var runs = 0
         var failure: Exception? = null
-        var outcome: SyncOutcome = SyncOutcome.Completed(0, 0, emptyList())
+        var outcome: SyncOutcome = SyncOutcome.Completed(emptyList())
         val triggers = SyncTriggers(
             auth = this.auth,
             storage = storage,
@@ -168,7 +168,7 @@ class SyncTriggersTest {
         pass(1.seconds)
         assertEquals(2, setup.runs)
 
-        setup.outcome = SyncOutcome.Completed(0, 0, emptyList())
+        setup.outcome = SyncOutcome.Completed(emptyList())
         pass(60.seconds)
         pass(10.minutes)
 
@@ -284,7 +284,7 @@ class SyncTriggersTest {
             SyncOutcome.EmailNotVerified,
             SyncOutcome.UpdateRequired,
             SyncOutcome.StorageUnavailable,
-            SyncOutcome.Completed(0, 0, emptyList()),
+            SyncOutcome.Completed(emptyList()),
         ).forEach { outcome ->
             val setup = failing(outcome)
 

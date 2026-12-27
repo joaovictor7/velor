@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.tooling.preview.PreviewLightDark
@@ -26,11 +25,10 @@ fun InstallmentMarks(
     modifier: Modifier = Modifier,
     current: Int,
     total: Int,
-    color: Color = Color.Unspecified,
 ) {
     val colors = VelorTheme.colors
     val filled = filledMarks(current, total)
-    val fill = if (color == Color.Unspecified) colors.primary else color
+    val fill = colors.primary
     val gap = if (isDense(total)) VelorTheme.stroke.regular else VelorTheme.spacing.xxs
     val description = stringResource(Res.string.installment_marks_description, filled, total)
     Row(

@@ -5,7 +5,7 @@ import kotlinx.datetime.LocalDate
 import kotlinx.serialization.Serializable
 
 @Serializable
-enum class LedgerFilter { ALL, TO_RESOLVE, INCOME, EXPENSE }
+enum class LedgerFilter { ALL, TO_RESOLVE }
 
 /** The statement as the tab of the root navigation. */
 @Serializable

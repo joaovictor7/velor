@@ -10,7 +10,6 @@ import kotlin.js.ExperimentalWasmJsInterop
 internal class WebBuildConfigProvider : BuildConfigProvider {
 
     override val buildConfig = BuildConfigModel(
-        applicationId = WebBuildConfig.APPLICATION_ID,
         versionName = WebBuildConfig.VERSION_NAME,
         versionCode = WebBuildConfig.VERSION_CODE,
         buildType = if (WebBuildConfig.IS_DEBUG) BuildType.DEBUG else BuildType.RELEASE,

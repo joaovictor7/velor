@@ -30,7 +30,7 @@ data class SplitTotals(val principalCents: Long?, val others: List<CurrencyAmoun
 fun List<CurrencyAmount>.splitByPrincipal(principal: String) =
     SplitTotals(firstOrNull { it.currency == principal }?.cents, filter { it.currency != principal })
 
-data class CurrencyTotal(val currency: String, val balanceCents: Long, val forecastCents: Long)
+data class CurrencyTotal(val currency: String, val balanceCents: Long)
 
 /**
  * An installment counting in [month] is settled by an account with the option on since [settleFrom], up to
@@ -113,10 +113,8 @@ class Ledger(
         return entries.any { it.accountId in ids || it.counterAccountId in ids }
     }
 
-    /** Balance and forecast of each currency other than the principal, in code order. */
-    fun otherCurrencyTotals(month: YearMonth = currentMonth): List<CurrencyTotal> = otherCurrencies().map {
-        CurrencyTotal(it, totalBalance(it), totalForecast(month, it))
-    }
+    /** Balance of each currency other than the principal, in code order. */
+    fun otherCurrencyTotals(): List<CurrencyTotal> = otherCurrencies().map { CurrencyTotal(it, totalBalance(it)) }
 
     /** Balance plus every pending transaction dated up to the end of [month], overdue ones included. */
     fun forecastBalance(accountId: String, month: YearMonth = currentMonth): Long {
@@ -124,9 +122,9 @@ class Ledger(
         return balance(accountId) + pendingUpTo(month).sumOf { effectOn(it, accountId) }
     }
 
-    fun totalForecast(month: YearMonth = currentMonth, currency: String = principalCurrency): Long =
-        accountsById.values.filter { it.countsInBalance && it.currency == currency }
-            .sumOf { forecastBalance(it.id, month) }
+    fun totalForecast(): Long =
+        accountsById.values.filter { it.countsInBalance && it.currency == principalCurrency }
+            .sumOf { forecastBalance(it.id) }
 
     fun monthSummary(month: YearMonth = currentMonth, currency: String = principalCurrency): MonthSummary =
         summarize(countedEntries(DateRange(month.firstDay, month.lastDay), currency = currency))

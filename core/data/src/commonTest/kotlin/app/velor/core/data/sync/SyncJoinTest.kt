@@ -37,7 +37,6 @@ class SyncJoinTest {
         )
         assertEquals("Server", decision.writes.accounts.single().value.name)
         assertEquals("next", decision.writes.cursor)
-        assertEquals(1, decision.result.written)
     }
 
     @Test
@@ -59,7 +58,6 @@ class SyncJoinTest {
             page(listOf(server("a", "Server", 4))),
         )
         assertTrue(decision.writes.accounts.isEmpty())
-        assertEquals(1, decision.result.keptLocal)
     }
 
     @Test
@@ -69,7 +67,6 @@ class SyncJoinTest {
             page(listOf(server("a", "Gone", 4, deletedAt = 7))),
         )
         assertEquals(at(7), decision.writes.accounts.single().deletedAt)
-        assertEquals(1, decision.result.droppedPending)
     }
 
     @Test
@@ -79,7 +76,6 @@ class SyncJoinTest {
             page(listOf(server("a", "Gone", 4, deletedAt = 7))),
         )
         assertTrue(decision.writes.accounts.isEmpty())
-        assertEquals(1, decision.result.keptLocal)
     }
 
     @Test

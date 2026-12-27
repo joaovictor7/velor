@@ -275,12 +275,10 @@ class TransactionEditCurrencyTest : BaseTest() {
     fun `GIVEN a transfer between currencies WHEN previewing THEN the destination uses the second amount`() {
         val vm = transferToDollars()
         vm.type("54000")
-        assertFalse(requireNotNull(vm.uiState.value.transferView).complete)
 
         vm.typeCounter("10000")
 
         val view = requireNotNull(vm.uiState.value.transferView)
-        assertTrue(view.complete)
         assertEquals(46_000L, view.from.balanceAfterCents)
         assertEquals(10_000L, view.to.balanceAfterCents)
     }

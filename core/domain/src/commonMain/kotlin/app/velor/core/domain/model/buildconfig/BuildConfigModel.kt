@@ -4,7 +4,6 @@ import app.velor.core.domain.enums.BuildType
 import app.velor.core.domain.enums.Flavor
 
 data class BuildConfigModel(
-    val applicationId: String,
     val versionName: String,
     val versionCode: Int,
     val buildType: BuildType,

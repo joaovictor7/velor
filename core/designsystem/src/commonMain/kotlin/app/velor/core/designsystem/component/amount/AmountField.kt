@@ -19,7 +19,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
@@ -47,7 +46,6 @@ fun AmountField(
     amount: AmountInput,
     currencyCode: String = DEFAULT_CURRENCY_CODE,
     enabled: Boolean = true,
-    imeAction: ImeAction = ImeAction.Done,
     onAmountChange: (AmountInput) -> Unit,
 ) {
     val colors = VelorTheme.colors
@@ -64,7 +62,6 @@ fun AmountField(
             textAlign = TextAlign.End,
         ),
         enabled = enabled,
-        imeAction = imeAction,
         onAmountChange = onAmountChange,
     ) { innerTextField, _ ->
         Row(

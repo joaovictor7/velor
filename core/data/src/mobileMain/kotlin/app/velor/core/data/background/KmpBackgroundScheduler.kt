@@ -17,14 +17,13 @@ internal class KmpBackgroundScheduler(
         trigger = request.trigger.toTaskTrigger(),
         workerClassName = request.workerKey,
         constraints = request.constraints.toLibConstraints(),
-        inputJson = BackgroundInputCodec.encode(request.input),
-        policy = request.policy.toExistingPolicy(),
+        inputJson = null,
+        policy = ExistingPolicy.KEEP,
     ).toScheduleResult()
 
     override fun cancel(id: String) = scheduler.cancel(id)
 
     private fun BackgroundTrigger.toTaskTrigger(): TaskTrigger = when (this) {
-        is BackgroundTrigger.OneTime -> TaskTrigger.OneTime(initialDelayMs = delay.inWholeMilliseconds)
         is BackgroundTrigger.Periodic -> TaskTrigger.Periodic(
             intervalMs = interval.inWholeMilliseconds,
             initialDelayMs = initialDelay.inWholeMilliseconds,
@@ -33,13 +32,7 @@ internal class KmpBackgroundScheduler(
 
     private fun BackgroundConstraints.toLibConstraints() = Constraints(
         requiresNetwork = requiresNetwork,
-        requiresCharging = requiresCharging,
     )
-
-    private fun BackgroundWorkPolicy.toExistingPolicy() = when (this) {
-        BackgroundWorkPolicy.KEEP -> ExistingPolicy.KEEP
-        BackgroundWorkPolicy.REPLACE -> ExistingPolicy.REPLACE
-    }
 
     private fun LibScheduleResult.toScheduleResult() = when (this) {
         LibScheduleResult.ACCEPTED -> ScheduleResult.ACCEPTED

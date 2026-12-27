@@ -81,7 +81,7 @@ class SettingsViewModelTest : BaseTest() {
         entryProviders: List<SettingsEntryProvider> = emptyList(),
         principalCurrency: PrincipalCurrencyRepository = principal,
         syncStatus: Flow<SyncStatusUi> = emptyFlow(),
-        runSync: suspend () -> SyncOutcome = { SyncOutcome.Completed(0, 0, emptyList()) },
+        runSync: suspend () -> SyncOutcome = { SyncOutcome.Completed(emptyList()) },
         online: Boolean = true,
         dataOnDevice: Boolean = true,
     ) = SettingsViewModel(
@@ -89,7 +89,6 @@ class SettingsViewModelTest : BaseTest() {
         appPreferencesRepository = preferences,
         buildConfigProvider = object : BuildConfigProvider {
             override val buildConfig = BuildConfigModel(
-                applicationId = "app.velor",
                 versionName = "1.2.3",
                 versionCode = 45,
                 buildType = BuildType.RELEASE,
@@ -124,7 +123,7 @@ class SettingsViewModelTest : BaseTest() {
         val status = pending(count = 0).apply { value = value.copy(unsendable = 2) }
         val viewModel = viewModel(
             syncStatus = status,
-            runSync = { runs++; SyncOutcome.Completed(0, 0, emptyList()) },
+            runSync = { runs++; SyncOutcome.Completed(emptyList()) },
             dataOnDevice = false,
         )
 
@@ -344,7 +343,7 @@ class SettingsViewModelTest : BaseTest() {
 
     @Test
     fun `GIVEN the pending prompt WHEN the sync succeeds THEN it signs out`() = runTest {
-        val viewModel = viewModel(syncStatus = pending(), runSync = { SyncOutcome.Completed(2, 0, emptyList()) })
+        val viewModel = viewModel(syncStatus = pending(), runSync = { SyncOutcome.Completed(emptyList()) })
 
         viewModel.requestSignOut()
         viewModel.syncAndSignOut()

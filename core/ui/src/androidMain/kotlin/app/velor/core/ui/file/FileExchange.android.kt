@@ -169,7 +169,7 @@ private class AndroidFileExchange(private val context: Context) : FileExchange {
         }
         val declared = size
         if (declared != null && declared > maxBytes) {
-            PickResult.TooLarge(declared)
+            PickResult.TooLarge
         } else {
             val input = context.contentResolver.openInputStream(uri)
             if (input == null) {
@@ -183,7 +183,7 @@ private class AndroidFileExchange(private val context: Context) : FileExchange {
                         val count = stream.read(buffer)
                         if (count < 0) break
                         total += count
-                        if (total > maxBytes) return@use PickResult.TooLarge(null)
+                        if (total > maxBytes) return@use PickResult.TooLarge
                         out.write(buffer, 0, count)
                     }
                     PickResult.Picked(name, out.toByteArray())

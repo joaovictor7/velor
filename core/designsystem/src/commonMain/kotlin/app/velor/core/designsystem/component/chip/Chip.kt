@@ -28,7 +28,6 @@ import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 import androidx.compose.material3.Text as MaterialText
 
-private const val DISABLED_ALPHA = 0.4f
 private const val HOVER_OVERLAY_ALPHA = 0.12f
 private val chipHeight = VelorTheme.sizing.controlSm
 private val chipHorizontalPadding = VelorTheme.spacing.sm
@@ -38,10 +37,8 @@ fun Chip(
     modifier: Modifier = Modifier,
     text: String,
     selected: Boolean,
-    enabled: Boolean = true,
     leadingIcon: DrawableResource? = null,
     iconTint: Color = Color.Unspecified,
-    leadingContent: (@Composable () -> Unit)? = null,
     onClick: () -> Unit,
 ) {
     val colors = VelorTheme.colors
@@ -52,13 +49,12 @@ fun Chip(
     val hover = if (selected) colors.onPrimary.copy(alpha = HOVER_OVERLAY_ALPHA) else colors.surface2
     Box(
         modifier = modifier
-            .alpha(if (enabled) 1f else DISABLED_ALPHA)
             .defaultMinSize(minHeight = chipHeight)
             .background(container, shape)
             .border(VelorTheme.stroke.hairline, borderColor, shape)
             .clip(shape)
-            .pointerInteraction(shape = shape, hoverColor = hover, enabled = enabled)
-            .selectable(selected = selected, enabled = enabled, role = Role.Button, onClick = onClick)
+            .pointerInteraction(shape = shape, hoverColor = hover)
+            .selectable(selected = selected, role = Role.Button, onClick = onClick)
             .padding(horizontal = chipHorizontalPadding),
         contentAlignment = Alignment.Center,
     ) {
@@ -66,9 +62,7 @@ fun Chip(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xxs),
         ) {
-            if (leadingContent != null) {
-                leadingContent()
-            } else if (leadingIcon != null) {
+            if (leadingIcon != null) {
                 Icon(
                     modifier = Modifier.size(VelorTheme.sizing.iconSm),
                     painter = painterResource(leadingIcon),

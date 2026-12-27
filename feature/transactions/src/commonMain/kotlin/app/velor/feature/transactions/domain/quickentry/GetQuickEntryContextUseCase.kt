@@ -20,7 +20,6 @@ internal class GetQuickEntryContextUseCase(
     private val transactions: FinancialTransactionRepository,
     private val clock: FinanceClock,
     private val dispatcher: CoroutineDispatcher,
-    private val vocabulary: QuickEntryVocabulary = PortugueseQuickEntryVocabulary,
 ) {
     operator fun invoke(): Flow<QuickEntryContext> = combine(
         accounts.observeAll(),
@@ -28,6 +27,6 @@ internal class GetQuickEntryContextUseCase(
         transactions.observeAll(),
         clock.observeToday(),
     ) { accountList, categoryList, transactionList, today ->
-        buildQuickEntryContext(today, accountList, categoryList, transactionList, vocabulary)
+        buildQuickEntryContext(today, accountList, categoryList, transactionList)
     }.flowOn(dispatcher)
 }

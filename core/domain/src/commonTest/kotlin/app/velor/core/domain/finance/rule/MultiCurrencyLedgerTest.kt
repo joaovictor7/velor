@@ -110,7 +110,7 @@ class MultiCurrencyLedgerTest : BaseTest() {
         )
 
         assertEquals(
-            listOf(CurrencyTotal("EUR", 2_000L, 2_000L), CurrencyTotal("USD", 6_000L, 5_600L)),
+            listOf(CurrencyTotal("EUR", 2_000L), CurrencyTotal("USD", 6_000L)),
             subject.otherCurrencyTotals(),
         )
     }

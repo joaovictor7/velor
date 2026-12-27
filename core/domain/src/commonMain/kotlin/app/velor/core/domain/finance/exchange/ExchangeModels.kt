@@ -1,7 +1,6 @@
 package app.velor.core.domain.finance.exchange
 
 import app.velor.core.domain.finance.model.Category
-import app.velor.core.domain.finance.model.FinanceError
 import app.velor.core.domain.finance.model.FinancialAccount
 import app.velor.core.domain.finance.model.FinancialTransaction
 import app.velor.core.domain.finance.model.TransactionSeries
@@ -104,7 +103,6 @@ enum class ImportIssueReason {
     DateOutOfRange,
     BrokenRule,
     UnknownAccount,
-    UnknownCategory,
     UnknownSeries,
     CategoryFlowMismatch,
     CategoryFlowInUse,
@@ -136,7 +134,6 @@ data class ImportIssue(
     val row: Int?,
     val column: String?,
     val reason: ImportIssueReason,
-    val rule: FinanceError? = null,
     val number: Long? = null,
     val subject: String? = null,
 )
@@ -200,8 +197,6 @@ class ExportedData(
     val transactions: Int,
     val deletedOccurrences: Int,
 ) {
-    val encrypted get() = false
-
     override fun toString() =
         "ExportedData(accounts=$accounts, categories=$categories, series=$series, transactions=$transactions, " +
             "deletedOccurrences=$deletedOccurrences)"

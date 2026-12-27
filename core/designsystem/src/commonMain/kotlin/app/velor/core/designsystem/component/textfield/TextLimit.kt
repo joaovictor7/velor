@@ -14,17 +14,6 @@ private class TextLimit(private val maxLength: Int, private val upperCase: Boole
     }
 }
 
-/** Keeps only digits, at most [maxLength] of them, so the field never shows anything else. */
-fun digitsLimit(maxLength: Int): InputTransformation = DigitsLimit(maxLength)
-
-private class DigitsLimit(private val maxLength: Int) : InputTransformation {
-    override fun TextFieldBuffer.transformInput() {
-        val typed = toString()
-        val digits = typed.filter { it.isDigit() }.take(maxLength)
-        if (digits != typed) replace(0, length, digits)
-    }
-}
-
 fun String.capitalizeFirst(): String = if (isEmpty()) this else substring(0, 1).uppercase() + substring(1)
 
 /** Makes the first letter of the text upper case and leaves everything else as typed. */

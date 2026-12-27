@@ -15,12 +15,10 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.KeyboardActionHandler
-import androidx.compose.foundation.text.input.OutputTransformation
 import androidx.compose.foundation.text.input.TextFieldDecorator
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.rememberTextFieldState
-import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -30,15 +28,10 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.Dp
-import app.velor.core.designsystem.component.button.IconButton
-import app.velor.core.designsystem.component.button.enums.IconButtonStyle
 import app.velor.core.designsystem.component.text.Text
 import app.velor.core.designsystem.component.textfield.enums.TextFieldSize
 import app.velor.core.designsystem.extension.trackTextEditing
-import app.velor.core.designsystem.resources.Res
-import app.velor.core.designsystem.resources.ic_arrow_forward
 import app.velor.core.designsystem.theme.VelorTheme
-import org.jetbrains.compose.resources.painterResource
 
 private const val DISABLED_ALPHA = 0.4f
 private val contentPadding = VelorTheme.spacing.md
@@ -51,15 +44,11 @@ fun TextField(
     placeholderText: String? = null,
     size: TextFieldSize = TextFieldSize.Medium,
     enabled: Boolean = true,
-    readOnly: Boolean = false,
     isError: Boolean = false,
-    lineLimits: TextFieldLineLimits = TextFieldLineLimits.SingleLine,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     onKeyboardAction: KeyboardActionHandler? = null,
     inputTransformation: InputTransformation? = null,
-    outputTransformation: OutputTransformation? = null,
     leading: (@Composable () -> Unit)? = null,
-    action: (@Composable () -> Unit)? = null,
 ) {
     val colors = VelorTheme.colors
     BasicTextField(
@@ -69,20 +58,18 @@ fun TextField(
             .bringIntoViewWithKeyboard()
             .trackTextEditing(),
         enabled = enabled,
-        readOnly = readOnly,
         inputTransformation = inputTransformation,
         textStyle = VelorTheme.typography.body.copy(color = colors.ink),
         keyboardOptions = keyboardOptions,
         onKeyboardAction = rememberKeyboardAction(onKeyboardAction, keyboardOptions.imeAction),
-        lineLimits = lineLimits,
+        lineLimits = TextFieldLineLimits.SingleLine,
         cursorBrush = SolidColor(colors.accent),
-        outputTransformation = outputTransformation,
         decorator = velorTextFieldDecorator(
             state = state,
             placeholderText = placeholderText,
             isError = isError,
             leading = leading,
-            action = action,
+            action = null,
         ),
     )
 }
@@ -135,13 +122,7 @@ private fun Preview() {
                 modifier = Modifier.fillMaxWidth(),
                 state = email,
                 placeholderText = "nome@email.com",
-                size = TextFieldSize.Large,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
-                action = {
-                    IconButton(style = IconButtonStyle.Filled, onClick = { }) {
-                        Icon(painter = painterResource(Res.drawable.ic_arrow_forward), contentDescription = null)
-                    }
-                },
             )
             TextField(modifier = Modifier.fillMaxWidth(), state = name, isError = true)
         }

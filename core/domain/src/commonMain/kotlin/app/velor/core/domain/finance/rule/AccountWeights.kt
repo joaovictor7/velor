@@ -49,6 +49,9 @@ fun Ledger.forecastChange(accountId: String): Long? {
     return (forecastBalance(accountId) - balance(accountId)).takeIf { it != 0L }
 }
 
-/** [forecastChange] of the total of the [currency] accounts that count in the balance; null when it does not change. */
-fun Ledger.totalForecastChange(currency: String = principalCurrency): Long? =
-    (totalForecast(currency = currency) - totalBalance(currency)).takeIf { it != 0L }
+/**
+ * [forecastChange] of the total of the principal currency accounts that count in the balance; null when it does not
+ * change.
+ */
+fun Ledger.totalForecastChange(): Long? =
+    (totalForecast() - totalBalance(principalCurrency)).takeIf { it != 0L }

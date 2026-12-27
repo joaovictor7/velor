@@ -43,14 +43,12 @@ fun SkeletonLine(
     modifier: Modifier = Modifier,
     height: Dp = defaultLineHeight,
     widthFraction: Float = 1f,
-    shape: Shape = skeletonShape,
-    tone: SkeletonTone = SkeletonTone.Surface,
 ) {
     Spacer(
         modifier = modifier
             .fillMaxWidth(widthFraction)
             .height(height)
-            .shimmer(tone = tone, shape = shape),
+            .shimmer(tone = SkeletonTone.Surface, shape = skeletonShape),
     )
 }
 
@@ -58,12 +56,11 @@ fun SkeletonLine(
 fun SkeletonCircle(
     modifier: Modifier = Modifier,
     size: Dp,
-    tone: SkeletonTone = SkeletonTone.Surface,
 ) {
     Spacer(
         modifier = modifier
             .size(size)
-            .shimmer(tone = tone, shape = CircleShape),
+            .shimmer(tone = SkeletonTone.Surface, shape = CircleShape),
     )
 }
 
@@ -72,12 +69,11 @@ fun SkeletonSquare(
     modifier: Modifier = Modifier,
     size: Dp,
     cornerRadius: Dp = VelorTheme.radius.large,
-    tone: SkeletonTone = SkeletonTone.Surface,
 ) {
     Spacer(
         modifier = modifier
             .size(size)
-            .shimmer(tone = tone, shape = RoundedCornerShape(cornerRadius)),
+            .shimmer(tone = SkeletonTone.Surface, shape = RoundedCornerShape(cornerRadius)),
     )
 }
 

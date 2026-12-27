@@ -578,7 +578,7 @@ private fun Preview() {
                 forecastDate = LocalDate(2026, 12, 31),
                 account = AccountItem(
                     id = "1", sigla = "NU", name = "Nubank", kind = AccountKind.CHECKING, logoUrl = null,
-                    institutionName = null, balanceCents = 1245030, forecastCents = 1102000,
+                    balanceCents = 1245030, forecastCents = 1102000,
                     includeInTotal = true, statementClosingDay = 25, archived = false,
                 ),
             ),

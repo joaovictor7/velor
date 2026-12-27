@@ -10,7 +10,6 @@ import app.velor.core.domain.provider.BuildConfigProvider
 internal class BuildConfigProviderImpl : BuildConfigProvider {
 
     override val buildConfig = BuildConfigModel(
-        applicationId = BuildConfig.APPLICATION_ID,
         versionName = BuildConfig.VERSION_NAME,
         versionCode = BuildConfig.VERSION_CODE,
         buildType = BuildConfig.BUILD_TYPE.getBuildType(),

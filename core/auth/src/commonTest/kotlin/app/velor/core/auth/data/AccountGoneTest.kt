@@ -103,7 +103,6 @@ class AccountGoneTest {
             h.cleanup,
             object : DispatcherProvider {
                 override val io = Dispatchers.Default
-                override val main = Dispatchers.Default
                 override val default = Dispatchers.Default
             },
         )

@@ -3,7 +3,6 @@ package app.velor.core.data.sync
 import app.velor.core.data.background.BackgroundConstraints
 import app.velor.core.data.background.BackgroundScheduler
 import app.velor.core.data.background.BackgroundTrigger
-import app.velor.core.data.background.BackgroundWorkPolicy
 import app.velor.core.data.background.BackgroundWorkRequest
 import app.velor.core.data.background.ScheduleResult
 import kotlin.time.Duration.Companion.hours
@@ -23,7 +22,6 @@ internal class SyncBackgroundSchedule(private val scheduler: BackgroundScheduler
             workerKey = SYNC_WORKER_KEY,
             trigger = BackgroundTrigger.Periodic(INTERVAL, initialDelay = INTERVAL),
             constraints = BackgroundConstraints(requiresNetwork = true),
-            policy = BackgroundWorkPolicy.KEEP,
         ),
     )
 

@@ -279,7 +279,7 @@ class BffPluginAppCheckTest : BaseTest() {
 
     private object Config : BuildConfigProvider {
         override val buildConfig =
-            BuildConfigModel("app.velor.test", "1", 1, BuildType.RELEASE, Flavor.DEVELOP, "android", "1")
+            BuildConfigModel("1", 1, BuildType.RELEASE, Flavor.DEVELOP, "android", "1")
     }
 
     private companion object {
