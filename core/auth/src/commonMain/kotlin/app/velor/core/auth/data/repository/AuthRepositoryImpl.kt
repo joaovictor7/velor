@@ -15,7 +15,6 @@ import app.velor.core.domain.repository.AuthRepository
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.withContext
-import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Clock
 
 internal class AuthRepositoryImpl(

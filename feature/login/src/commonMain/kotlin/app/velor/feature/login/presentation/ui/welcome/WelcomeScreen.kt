@@ -163,7 +163,6 @@ private fun GoogleSocialButton(uiState: WelcomeUiState, onClick: () -> Unit, loa
         logo = painterResource(DsRes.drawable.ic_google),
         enabled = uiState.googleAvailable,
         loading = loading,
-        compact = true,
         onClick = onClick,
     )
 }

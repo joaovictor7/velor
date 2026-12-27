@@ -136,7 +136,7 @@ class ImportViewModelTest : BaseTest() {
     fun `GIVEN picker answers WHEN too large or unreadable THEN each has its own state`() = runTest {
         val viewModel = viewModel()
         viewModel.choose()
-        viewModel.picked(PickResult.TooLarge(40_000_000))
+        viewModel.picked(PickResult.TooLarge)
         assertEquals(ImportStep.TooLarge, viewModel.uiState.value.step)
 
         viewModel.choose()

@@ -32,7 +32,6 @@ import kotlin.time.Instant
 
 private fun dispatchers(dispatcher: CoroutineDispatcher) = object : DispatcherProvider {
     override val io = dispatcher
-    override val main = dispatcher
     override val default = dispatcher
 }
 

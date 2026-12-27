@@ -48,7 +48,7 @@ internal fun SyncStatus.toUi(today: LocalDate, zone: TimeZone) = SyncStatusUi(
     unsendable = unsendable,
 )
 
-internal fun ObserveSyncStatusUseCase.observeUi(
-    clock: FinanceClock,
-    zone: TimeZone = TimeZoneContext.System.currentTimeZone(),
-): Flow<SyncStatusUi> = combine(observe(), clock.observeToday()) { status, today -> status.toUi(today, zone) }
+internal fun ObserveSyncStatusUseCase.observeUi(clock: FinanceClock): Flow<SyncStatusUi> {
+    val zone = TimeZoneContext.System.currentTimeZone()
+    return combine(observe(), clock.observeToday()) { status, today -> status.toUi(today, zone) }
+}

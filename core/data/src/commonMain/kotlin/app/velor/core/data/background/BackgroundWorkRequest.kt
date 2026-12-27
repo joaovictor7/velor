@@ -8,13 +8,9 @@ data class BackgroundWorkRequest(
     val workerKey: String,
     val trigger: BackgroundTrigger,
     val constraints: BackgroundConstraints = BackgroundConstraints(),
-    val policy: BackgroundWorkPolicy = BackgroundWorkPolicy.KEEP,
-    val input: Map<String, String> = emptyMap(),
 )
 
 sealed interface BackgroundTrigger {
-    data class OneTime(val delay: Duration = Duration.ZERO) : BackgroundTrigger
-
     data class Periodic(val interval: Duration, val initialDelay: Duration = Duration.ZERO) : BackgroundTrigger {
         init {
             require(interval >= MIN_INTERVAL) { "Periodic interval must be at least $MIN_INTERVAL" }
@@ -26,15 +22,7 @@ sealed interface BackgroundTrigger {
     }
 }
 
-data class BackgroundConstraints(
-    val requiresNetwork: Boolean = false,
-    val requiresCharging: Boolean = false,
-)
-
-enum class BackgroundWorkPolicy {
-    KEEP,
-    REPLACE,
-}
+data class BackgroundConstraints(val requiresNetwork: Boolean = false)
 
 enum class ScheduleResult {
     ACCEPTED,

@@ -27,6 +27,7 @@ import kotlin.test.Test
 import kotlinx.io.IOException
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
+import kotlin.test.assertFails
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNotEquals
@@ -97,7 +98,6 @@ private fun AuthHarness.userId() = (session.state.value as? AuthState.SignedIn)?
 
 private val testDispatchers = object : DispatcherProvider {
     override val io = Dispatchers.Unconfined
-    override val main = Dispatchers.Unconfined
     override val default = Dispatchers.Unconfined
 }
 
@@ -171,7 +171,7 @@ class AnotherUserOnRenewalTest {
         harnesses(expired).forEach { (_, h) ->
             signedInAsA(h)
 
-            runCatching { h.accounts.syncAccount() }
+            assertFails { h.accounts.syncAccount() }
 
             assertTrue(h.requestsTo(ME).isNotEmpty())
             assertTrue(h.requests.none { it.bearer() == "id-b" })

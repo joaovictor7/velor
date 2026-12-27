@@ -64,7 +64,7 @@ private val flowIconSize = VelorTheme.sizing.iconXl
 
 /**
  * Row of a transaction list. The leading mark is, in order of precedence, [leading], the [flow] icon (transfers), the
- * category [icon] or the [sigla]. [supporting] replaces [meta]; a [note] replaces both and the status badge. A
+ * category [icon] or the [sigla]. A [note] replaces [supporting] and the status badge. A
  * [resolved] row shows a filled check in the place of the pay button, which is a button too when [onMarkPending] is
  * given ([payStateDescription] is then its spoken state); with neither, the amount goes up to the edge. An [unsent]
  * row has the unsent seal on its leading mark and says it is not in the account yet. [onClickLabel] is what the
@@ -77,7 +77,6 @@ fun LedgerRow(
     sigla: String,
     icon: CategoryIcon? = null,
     title: String,
-    meta: String? = null,
     amountCents: Long,
     currencyCode: String = DEFAULT_CURRENCY_CODE,
     amountType: MoneyType = MoneyType.Neutral,
@@ -151,13 +150,6 @@ fun LedgerRow(
                             overflow = TextOverflow.Ellipsis)
                     } else if (supporting != null) {
                         supporting()
-                    } else if (meta != null) {
-                        Text(
-                            text = meta,
-                            variant = TextVariant.Caption,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                        )
                     }
                 }
                 Column(
@@ -192,7 +184,6 @@ fun LedgerRow(
 internal fun PayButton(
     modifier: Modifier = Modifier,
     touchSize: Dp = payTouchSize,
-    circleSize: Dp = payCircleSize,
     description: String? = null,
     paidState: String? = null,
     urgency: DueUrgency = DueUrgency.Later,
@@ -220,7 +211,7 @@ internal fun PayButton(
             contentAlignment = Alignment.Center,
         ) {
             Box(
-                modifier = Modifier.size(circleSize).background(colors.flowIncome, CircleShape),
+                modifier = Modifier.size(payCircleSize).background(colors.flowIncome, CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
@@ -244,7 +235,7 @@ internal fun PayButton(
     ) {
         Box(
             modifier = Modifier
-                .size(circleSize)
+                .size(payCircleSize)
                 .border(
                     width = if (urgency == DueUrgency.Later) payLaterBorderWidth else payBorderWidth,
                     color = urgency.foreground(),
@@ -262,7 +253,6 @@ private fun Preview() {
             LedgerRow(
                 sigla = "in",
                 title = "Mercado Zona Sul",
-                meta = "Inter · parcela 4/10",
                 amountCents = -18742,
                 status = StatusType.OnInvoice,
                 onClick = { },
@@ -270,7 +260,6 @@ private fun Preview() {
             LedgerRow(
                 sigla = "nu",
                 title = "Conta de luz",
-                meta = "vence hoje",
                 amountCents = -21050,
                 status = StatusType.DueToday,
                 urgency = DueUrgency.Today,

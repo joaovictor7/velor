@@ -191,7 +191,6 @@ class HomeViewModelTest : BaseTest() {
         assertEquals(50_000L - 20_000L - 10_000L, state.forecastResultCents)
         assertEquals(16, state.daysLeft)
         assertEquals(1_250L, state.freePerDayCents)
-        assertFalse(state.overspent)
     }
 
     @Test
@@ -204,7 +203,6 @@ class HomeViewModelTest : BaseTest() {
         val state = viewModel().uiState.value
 
         assertEquals(0L, state.freePerDayCents)
-        assertTrue(state.overspent)
     }
 
     @Test
@@ -829,7 +827,6 @@ class HomeViewModelTest : BaseTest() {
             assertEquals(-15_000L, state.forecastResultCents)
             assertEquals(25_000L, state.pendingExpenseCents)
             assertEquals(0L, state.freePerDayCents)
-            assertTrue(state.overspent)
         }
 
     @Test

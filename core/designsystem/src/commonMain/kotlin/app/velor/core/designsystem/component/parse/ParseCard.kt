@@ -53,8 +53,7 @@ class ParsePiece(
 
 /**
  * Pieces the text parser understood, with an optional apply button. Without a [title], [description] is read before
- * the pieces (and [hiddenDescription] instead while values are hidden, so it must not carry amounts); the pieces and
- * the button stay reachable.
+ * the pieces; the pieces and the button stay reachable.
  */
 @Composable
 fun ParseCard(
@@ -63,12 +62,11 @@ fun ParseCard(
     notes: List<String> = emptyList(),
     title: String? = stringResource(Res.string.parse_understood),
     description: String? = null,
-    hiddenDescription: String? = description,
     onApply: (() -> Unit)?,
 ) {
     val colors = VelorTheme.colors
     val shape = RoundedCornerShape(VelorTheme.radius.large)
-    val spoken = if (title == null) (if (LocalPrivacy.current) hiddenDescription else description) else null
+    val spoken = if (title == null) description else null
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -149,7 +147,6 @@ private fun Preview() {
                 pieces = listOf(ParsePiece("R$ 48,90"), ParsePiece("Mercado")),
                 title = null,
                 description = "Saída de R$ 48,90 em Mercado",
-                hiddenDescription = "Saída em Mercado",
                 onApply = null,
             )
         }

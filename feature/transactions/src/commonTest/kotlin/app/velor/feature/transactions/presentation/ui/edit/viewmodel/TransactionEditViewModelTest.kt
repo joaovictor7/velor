@@ -1,34 +1,37 @@
 package app.velor.feature.transactions.presentation.ui.edit.viewmodel
 
 import androidx.lifecycle.SavedStateHandle
-import app.velor.core.domain.finance.model.AmountInput
 import app.velor.core.analytic.sender.AnalyticSender
+import app.velor.core.domain.finance.model.AmountInput
 import app.velor.core.domain.finance.model.Category
 import app.velor.core.domain.finance.model.CategoryFlow
-import app.velor.core.domain.finance.model.FinancialAccount
-import app.velor.core.domain.finance.model.TransactionType
 import app.velor.core.domain.finance.model.FinanceError
 import app.velor.core.domain.finance.model.FinanceResult
-import app.velor.core.domain.finance.model.SeriesKind
-import app.velor.core.domain.finance.model.TransactionSeries
-import app.velor.core.domain.finance.repository.FinancialAccountRepository
-import app.velor.core.domain.finance.rule.SeriesWrite
-import app.velor.core.domain.finance.rule.earliestMonthlyStart
-import app.velor.core.router.navkey.transactions.SeriesEditScope
-import app.velor.core.domain.finance.usecase.CreateSeriesUseCase
-import app.velor.core.domain.finance.usecase.GetDefaultEntryAccountUseCase
-import app.velor.core.domain.finance.usecase.ConvertToSeriesUseCase
-import app.velor.core.domain.finance.usecase.EditBalanceAdjustmentUseCase
-import app.velor.core.domain.finance.usecase.EditSeriesOccurrenceUseCase
-import app.velor.core.domain.finance.usecase.ObserveLedgerUseCase
-import app.velor.core.domain.finance.usecase.UndoCreateSeriesUseCase
-import app.velor.core.domain.finance.usecase.UndoSeriesChangeUseCase
-import app.velor.core.domain.finance.usecase.SaveTransactionUseCase
-import app.velor.core.domain.finance.usecase.UndoSaveTransactionUseCase
-import app.velor.core.router.navkey.transactions.TransactionEditNavKey
-import app.velor.core.router.navkey.transactions.TransactionEntryKind
+import app.velor.core.domain.finance.model.FinancialAccount
 import app.velor.core.domain.finance.model.Institution
 import app.velor.core.domain.finance.model.InstitutionCatalog
+import app.velor.core.domain.finance.model.SeriesKind
+import app.velor.core.domain.finance.model.TransactionSeries
+import app.velor.core.domain.finance.model.TransactionStatus
+import app.velor.core.domain.finance.model.TransactionType
+import app.velor.core.domain.finance.repository.FinancialAccountRepository
+import app.velor.core.domain.finance.rule.Ledger
+import app.velor.core.domain.finance.rule.OccurrencePayment
+import app.velor.core.domain.finance.rule.SeriesWrite
+import app.velor.core.domain.finance.rule.earliestMonthlyStart
+import app.velor.core.domain.finance.usecase.ConvertToSeriesUseCase
+import app.velor.core.domain.finance.usecase.CreateSeriesUseCase
+import app.velor.core.domain.finance.usecase.EditBalanceAdjustmentUseCase
+import app.velor.core.domain.finance.usecase.EditSeriesOccurrenceUseCase
+import app.velor.core.domain.finance.usecase.GetDefaultEntryAccountUseCase
+import app.velor.core.domain.finance.usecase.ObserveLedgerUseCase
+import app.velor.core.domain.finance.usecase.SaveTransactionUseCase
+import app.velor.core.domain.finance.usecase.UndoCreateSeriesUseCase
+import app.velor.core.domain.finance.usecase.UndoSaveTransactionUseCase
+import app.velor.core.domain.finance.usecase.UndoSeriesChangeUseCase
+import app.velor.core.router.navkey.transactions.SeriesEditScope
+import app.velor.core.router.navkey.transactions.TransactionEditNavKey
+import app.velor.core.router.navkey.transactions.TransactionEntryKind
 import app.velor.core.testing.BaseTest
 import app.velor.core.testing.finance.FakeCategoryRepository
 import app.velor.core.testing.finance.FakeFinanceClock
@@ -41,21 +44,30 @@ import app.velor.core.testing.finance.SequentialIdGenerator
 import app.velor.core.testing.messaging.RecordingMessenger
 import app.velor.core.ui.util.AsyncTaskUtils
 import app.velor.feature.transactions.analytic.screen.TransactionEditScreenAnalytic
+import app.velor.feature.transactions.domain.quickentry.GetQuickEntryContextUseCase
+import app.velor.feature.transactions.domain.quickentry.InterpretQuickEntryUseCase
 import app.velor.feature.transactions.presentation.TEST_NOW
 import app.velor.feature.transactions.presentation.TEST_TODAY
 import app.velor.feature.transactions.presentation.message.TransactionMessage
 import app.velor.feature.transactions.presentation.testAccount
 import app.velor.feature.transactions.presentation.testCategory
 import app.velor.feature.transactions.presentation.testTransaction
-import app.velor.feature.transactions.domain.quickentry.GetQuickEntryContextUseCase
-import app.velor.feature.transactions.domain.quickentry.InterpretQuickEntryUseCase
 import dev.mokkery.MockMode
+import dev.mokkery.mock
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
-import dev.mokkery.mock
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.DateTimeUnit
@@ -63,15 +75,6 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.YearMonth
 import kotlinx.datetime.minus
 import kotlinx.datetime.plus
-import kotlinx.coroutines.flow.toList
-import kotlinx.coroutines.launch
-import kotlin.test.Test
-import app.velor.core.domain.finance.rule.OccurrencePayment
-import kotlin.test.assertNotNull
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertNull
-import kotlin.test.assertTrue
 
 class TransactionEditViewModelTest : BaseTest() {
 
@@ -769,7 +772,7 @@ class TransactionEditViewModelTest : BaseTest() {
 
     private fun cardAccounts(settleFrom: LocalDate = LocalDate(2026, 1, 1)) = FakeFinancialAccountRepository(
         listOf(
-            testAccount("card", "Alfa").copy(settleInstallmentsFrom = settleFrom, statementClosingDay = settleFrom?.let { 31 }),
+            testAccount("card", "Alfa").copy(settleInstallmentsFrom = settleFrom, statementClosingDay = 31),
             testAccount("plain", "Beta"),
         ),
     )
@@ -2073,7 +2076,6 @@ class TransactionEditViewModelTest : BaseTest() {
 
         val view = requireNotNull(vm.uiState.value.transferView)
 
-        assertTrue(view.complete)
         assertEquals(100_000L, view.from.balanceCents)
         assertEquals(70_000L, view.from.balanceAfterCents)
         assertEquals(0L, view.to.balanceCents)
@@ -2107,7 +2109,6 @@ class TransactionEditViewModelTest : BaseTest() {
 
         val view = requireNotNull(vm.uiState.value.transferView)
 
-        assertFalse(view.complete)
         assertNull(view.to.account)
         assertNull(view.to.balanceCents)
     }
@@ -2309,6 +2310,19 @@ class TransactionEditViewModelTest : BaseTest() {
         ),
     )
 
+    private suspend fun TransactionEditViewModel.saveAndReadFirstStatus(
+        accounts: FakeFinancialAccountRepository,
+    ): TransactionStatus {
+        val before = transactions.stored.map { it.id }.toSet()
+        save()
+        val written = transactions.stored.filter { it.id !in before }
+        val first = written.single { it.installmentNumber == 1 }
+        return Ledger(accounts.observeAll().first(), written, TEST_TODAY).status(first)
+    }
+
+    private suspend fun cardPurchaseStatus(purchase: LocalDate) =
+        cardViewModel(purchase).saveAndReadFirstStatus(cardFrom(LocalDate(2026, 6, 1)))
+
     private fun cardViewModel(purchase: LocalDate, settleFrom: LocalDate = LocalDate(2026, 6, 1)) =
         viewModel(accounts = cardFrom(settleFrom)).also {
             it.fill("10000", EntryRepeat.Installments)
@@ -2316,59 +2330,69 @@ class TransactionEditViewModelTest : BaseTest() {
         }
 
     @Test
-    fun `GIVEN a future date in the current month WHEN the first installment counts as paid THEN the pending note is not needed`() {
-        val vm = cardViewModel(LocalDate(2026, 6, 22))
+    fun `GIVEN a future date in the current month WHEN saved THEN the first installment is on the statement`() =
+        runTest {
+            val vm = cardViewModel(LocalDate(2026, 6, 22))
 
-        assertTrue(vm.uiState.value.dateInFuture)
-        assertTrue(vm.uiState.value.firstOnStatement)
-        assertTrue(vm.uiState.value.firstInstallmentCountsAsPaid)
-    }
-
-    @Test
-    fun `GIVEN a future date WHEN the first installment really stays pending THEN the pending note is kept`() {
-        val nextMonth = cardViewModel(LocalDate(2026, 7, 10))
-        assertTrue(nextMonth.uiState.value.dateInFuture)
-        assertFalse(nextMonth.uiState.value.firstInstallmentCountsAsPaid)
-
-        val afterClosingDay = cardViewModel(LocalDate(2026, 6, 28))
-        assertTrue(afterClosingDay.uiState.value.dateInFuture)
-        assertFalse(afterClosingDay.uiState.value.firstOnStatement)
-        assertFalse(afterClosingDay.uiState.value.firstInstallmentCountsAsPaid)
-
-        val chosenNext = cardViewModel(LocalDate(2026, 6, 22))
-        chosenNext.setFirstOnStatement(false)
-        assertFalse(chosenNext.uiState.value.firstInstallmentCountsAsPaid)
-
-        val monthly = cardViewModel(LocalDate(2026, 6, 22))
-        monthly.setRepeat(EntryRepeat.Monthly)
-        assertFalse(monthly.uiState.value.firstInstallmentCountsAsPaid)
-    }
+            assertTrue(vm.uiState.value.dateInFuture)
+            assertTrue(vm.uiState.value.firstOnStatement)
+            val status = vm.saveAndReadFirstStatus(cardFrom(LocalDate(2026, 6, 1)))
+            assertEquals(TransactionStatus.ON_STATEMENT, status)
+        }
 
     @Test
-    fun `GIVEN dates around the closing day WHEN the first installment is checked THEN only the days before it count as paid`() {
-        assertTrue(cardViewModel(LocalDate(2026, 6, 24)).uiState.value.firstInstallmentCountsAsPaid)
-        assertFalse(cardViewModel(LocalDate(2026, 6, 25)).uiState.value.firstInstallmentCountsAsPaid)
-        assertFalse(cardViewModel(LocalDate(2026, 6, 26)).uiState.value.firstInstallmentCountsAsPaid)
-    }
+    fun `GIVEN a future date WHEN the statement does not pay the first installment THEN it is saved off it`() =
+        runTest {
+            val accounts = cardFrom(LocalDate(2026, 6, 1))
+            val nextMonth = cardViewModel(LocalDate(2026, 7, 10))
+            assertTrue(nextMonth.uiState.value.dateInFuture)
+            assertNotEquals(TransactionStatus.ON_STATEMENT, nextMonth.saveAndReadFirstStatus(accounts))
+
+            val afterClosingDay = cardViewModel(LocalDate(2026, 6, 28))
+            assertTrue(afterClosingDay.uiState.value.dateInFuture)
+            assertFalse(afterClosingDay.uiState.value.firstOnStatement)
+            assertNotEquals(TransactionStatus.ON_STATEMENT, afterClosingDay.saveAndReadFirstStatus(accounts))
+
+            val chosenNext = cardViewModel(LocalDate(2026, 6, 22))
+            chosenNext.setFirstOnStatement(false)
+            assertNotEquals(TransactionStatus.ON_STATEMENT, chosenNext.saveAndReadFirstStatus(accounts))
+
+            val monthly = cardViewModel(LocalDate(2026, 6, 22))
+            monthly.setRepeat(EntryRepeat.Monthly)
+            assertFalse(monthly.uiState.value.offersStatementChoice)
+        }
 
     @Test
-    fun `GIVEN an account without a statement WHEN installments are chosen on a future date THEN the first stays pending`() {
-        val vm = cardViewModel(LocalDate(2026, 6, 22))
-        vm.selectAccount("plain")
-
-        assertFalse(vm.uiState.value.firstInstallmentCountsAsPaid)
-    }
+    fun `GIVEN dates around the closing day WHEN saved THEN only the days before it are on the statement`() =
+        runTest {
+            assertEquals(TransactionStatus.ON_STATEMENT, cardPurchaseStatus(LocalDate(2026, 6, 24)))
+            assertNotEquals(TransactionStatus.ON_STATEMENT, cardPurchaseStatus(LocalDate(2026, 6, 25)))
+            assertNotEquals(TransactionStatus.ON_STATEMENT, cardPurchaseStatus(LocalDate(2026, 6, 26)))
+        }
 
     @Test
-    fun `GIVEN a purchase in the month before the statement starts WHEN opened THEN the default is off and there is no paid row`() {
-        val vm = cardViewModel(LocalDate(2026, 5, 28))
+    fun `GIVEN an account without a statement WHEN saved on a future date THEN the first stays pending`() =
+        runTest {
+            val vm = cardViewModel(LocalDate(2026, 6, 22))
+            vm.selectAccount("plain")
 
-        assertTrue(vm.uiState.value.offersStatementChoice)
-        assertFalse(vm.uiState.value.firstOnStatement)
-        assertFalse(vm.uiState.value.firstMonthHasNoStatement)
-        assertFalse(vm.uiState.value.offersSettledChoice)
-        assertTrue(vm.uiState.value.firstInstallmentCountsAsPaid)
-    }
+            val status = vm.saveAndReadFirstStatus(cardFrom(LocalDate(2026, 6, 1)))
+
+            assertEquals(TransactionStatus.PENDING, status)
+        }
+
+    @Test
+    fun `GIVEN a purchase before the statement starts WHEN opened THEN the default is off and there is no paid row`() =
+        runTest {
+            val vm = cardViewModel(LocalDate(2026, 5, 28))
+
+            assertTrue(vm.uiState.value.offersStatementChoice)
+            assertFalse(vm.uiState.value.firstOnStatement)
+            assertFalse(vm.uiState.value.firstMonthHasNoStatement)
+            assertFalse(vm.uiState.value.offersSettledChoice)
+            val status = vm.saveAndReadFirstStatus(cardFrom(LocalDate(2026, 6, 1)))
+            assertEquals(TransactionStatus.ON_STATEMENT, status)
+        }
 
     @Test
     fun `GIVEN a purchase in the month before the statement starts WHEN the switch is turned on THEN the paid row appears`() {
@@ -2421,15 +2445,16 @@ class TransactionEditViewModelTest : BaseTest() {
     }
 
     @Test
-    fun `GIVEN a past purchase on the next statement WHEN its statement month started THEN there is no paid choice`() {
-        val vm = closingViewModel(15, LocalDate(2026, 4, 20))
-        vm.setInstallmentCount("3")
+    fun `GIVEN a past purchase on the next statement WHEN its statement month started THEN there is no paid choice`() =
+        runTest {
+            val vm = closingViewModel(15, LocalDate(2026, 4, 20))
+            vm.setInstallmentCount("3")
 
-        assertFalse(vm.uiState.value.firstOnStatement)
-        assertTrue(vm.uiState.value.firstInstallmentCountsAsPaid)
-        assertFalse(vm.uiState.value.firstInstallmentPaysAhead)
-        assertFalse(vm.uiState.value.offersSettledChoice)
-    }
+            assertFalse(vm.uiState.value.firstOnStatement)
+            assertFalse(vm.uiState.value.firstInstallmentPaysAhead)
+            assertFalse(vm.uiState.value.offersSettledChoice)
+            assertEquals(TransactionStatus.ON_STATEMENT, vm.saveAndReadFirstStatus(closingAccounts(15)))
+        }
 
     @Test
     fun `GIVEN a first installment whose statement started WHEN saved THEN it is on the statement`() = runTest {
@@ -2442,12 +2467,12 @@ class TransactionEditViewModelTest : BaseTest() {
     }
 
     @Test
-    fun `GIVEN a purchase of today on the next statement WHEN opened THEN it does not count as paid yet`() {
+    fun `GIVEN a purchase of today on the next statement WHEN saved THEN it is not on the statement yet`() = runTest {
         val vm = closingViewModel(15, LocalDate(2026, 6, 15))
         vm.setInstallmentCount("3")
 
         assertFalse(vm.uiState.value.firstOnStatement)
-        assertFalse(vm.uiState.value.firstInstallmentCountsAsPaid)
+        assertNotEquals(TransactionStatus.ON_STATEMENT, vm.saveAndReadFirstStatus(closingAccounts(15)))
     }
 
     @Test

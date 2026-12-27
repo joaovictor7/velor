@@ -14,7 +14,6 @@ internal class IosBuildConfigProvider : BuildConfigProvider {
 
     @OptIn(ExperimentalNativeApi::class)
     override val buildConfig = BuildConfigModel(
-        applicationId = infoString("CFBundleIdentifier").orEmpty(),
         versionName = infoString("CFBundleShortVersionString").orEmpty(),
         versionCode = infoString("CFBundleVersion")?.toIntOrNull() ?: 0,
         buildType = if (Platform.isDebugBinary) BuildType.DEBUG else BuildType.RELEASE,

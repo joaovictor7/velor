@@ -10,9 +10,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import app.velor.core.designsystem.component.button.Button
 import app.velor.core.designsystem.component.button.enums.ButtonSize
@@ -56,6 +54,8 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import app.velor.core.designsystem.resources.Res as DesignSystemRes
 
+private const val REPEAT_FIELD_WEIGHT = 1.3f
+
 @Composable
 internal fun EntryOptionsRow(
     uiState: TransactionEditUiState,
@@ -75,38 +75,31 @@ internal fun EntryOptionsRow(
         onExecuteIntent(TransactionEditIntent.SetOptionsVisible(true))
     }
     val settled: @Composable (Modifier) -> Unit = { modifier ->
-        if (showSettled) {
-            CheckField(
-                modifier = modifier,
-                text = uiState.settledText(),
-                checked = form.settled,
-                enabled = !uiState.saving,
-                onCheckedChange = { onExecuteIntent(TransactionEditIntent.SetSettled(it)) },
-            )
-        }
+        CheckField(
+            modifier = modifier,
+            text = uiState.settledText(),
+            checked = form.settled,
+            enabled = !uiState.saving,
+            onCheckedChange = { onExecuteIntent(TransactionEditIntent.SetSettled(it)) },
+        )
     }
     val second: @Composable (Modifier) -> Unit = { modifier ->
-        if (hasSecond) {
-            SecondOptionField(
-                modifier = modifier,
-                uiState = uiState,
-                onOpenOptions = open,
-                onExecuteIntent = onExecuteIntent,
-            )
-        }
+        SecondOptionField(
+            modifier = modifier,
+            uiState = uiState,
+            onOpenOptions = open,
+            onExecuteIntent = onExecuteIntent,
+        )
     }
     Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs)) {
-        if (LocalDensity.current.fontScale >= STACK_FONT_SCALE) {
-            settled(Modifier.fillMaxWidth())
-            second(Modifier.fillMaxWidth())
-        } else {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                settled(Modifier)
-                second(Modifier.weight(1f))
-            }
+        when {
+            showSettled && hasSecond -> OptionFields(
+                transfer = form.type == TransactionType.TRANSFER,
+                first = settled,
+                second = second,
+            )
+            showSettled -> settled(Modifier)
+            else -> second(Modifier.fillMaxWidth())
         }
         if (uiState.canRepeat && form.excludedFromTotals) {
             OptionChip(
@@ -117,6 +110,19 @@ internal fun EntryOptionsRow(
                 onClick = open,
             )
         }
+    }
+}
+
+/** Two fields that always share a row: their texts shrink, so nothing moves when a value changes. */
+@Composable
+internal fun OptionFields(
+    transfer: Boolean,
+    first: @Composable (Modifier) -> Unit,
+    second: @Composable (Modifier) -> Unit,
+) {
+    Row(horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs)) {
+        first(Modifier.weight(1f))
+        second(Modifier.weight(if (transfer) 1f else REPEAT_FIELD_WEIGHT))
     }
 }
 
@@ -188,7 +194,7 @@ private fun SwapButton(modifier: Modifier, enabled: Boolean, onSwap: () -> Unit)
         modifier = modifier,
         text = stringResource(Res.string.tx_account_swap_short),
         variant = ButtonVariant.Secondary,
-        size = ButtonSize.Medium,
+        size = ButtonSize.Compact,
         enabled = enabled,
         icon = DesignSystemRes.drawable.ic_transfer,
         spokenText = stringResource(Res.string.tx_account_swap),

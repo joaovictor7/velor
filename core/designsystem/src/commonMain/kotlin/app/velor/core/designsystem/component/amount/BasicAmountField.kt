@@ -8,9 +8,11 @@ import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.insert
 import androidx.compose.foundation.text.input.placeCursorAtEnd
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.semantics.contentDescription
@@ -36,9 +38,9 @@ import org.jetbrains.compose.resources.stringResource
 /**
  * The money input shared by the amount components: the system keyboard, digits filling the cents from the right. A
  * [AmountInput.prefilled] value is shown but is not text, so the first digit replaces it, and it is masked while
- * values are hidden, showing only a sign the person chose. [leadingSign] is drawn before the symbol; [showCurrency]
- * false drops the symbol. The sign of [amount] only counts when [signed]; the sign button edits the text like the "-"
- * of a keyboard does.
+ * values are hidden, showing only a sign the person chose. A typed zero is a "0" in the text, so the cursor stays
+ * after it. [leadingSign] is drawn before the symbol; [showCurrency] false drops the symbol. The sign of [amount] only
+ * counts when [signed]; the sign button edits the text like the "-" of a keyboard does.
  */
 @Composable
 internal fun BasicAmountField(
@@ -58,7 +60,9 @@ internal fun BasicAmountField(
 ) {
     val value = if (signed) amount else amount.copy(negative = false)
     val current by rememberUpdatedState(value)
-    val state = rememberSyncedTextFieldState(value.typedText) { onAmountChange(current.typed(it)) }
+    val zero = if (value.prefilled || value.magnitudeCents != 0L) "" else ZERO_DIGIT
+    val state = rememberSyncedTextFieldState(value.typedText + zero) { onAmountChange(current.typed(it)) }
+    KeepCursorAfterZero(state)
     val masked = LocalPrivacy.current && value.prefilled
     val prefix by rememberUpdatedState(leadingSign + if (showCurrency) currencyPrefix(currencyCode) else "")
     val minus = if (value.negative) SHOWN_MINUS.toString() else ""
@@ -69,6 +73,9 @@ internal fun BasicAmountField(
             else -> HIDDEN_AMOUNT
         },
     )
+    val inputTransformation = remember(signed) {
+        AmountInputTransformation(signed = signed, keepZero = { !current.prefilled })
+    }
     val outputTransformation = remember { AmountOutputTransformation({ prefix }, { emptyText }) }
     val hidden = stringResource(Res.string.money_hidden)
     val spoken = if (masked) stringResource(Res.string.field_value_description, label, hidden) else label
@@ -79,7 +86,7 @@ internal fun BasicAmountField(
             .semantics { contentDescription = spoken }
             .bringIntoViewWithKeyboard(),
         enabled = enabled,
-        inputTransformation = AmountInputTransformation(signed),
+        inputTransformation = inputTransformation,
         textStyle = textStyle,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = imeAction),
         onKeyboardAction = rememberKeyboardAction(onKeyboardAction, imeAction),
@@ -88,6 +95,20 @@ internal fun BasicAmountField(
         outputTransformation = outputTransformation,
         decorator = { innerTextField -> decoration(innerTextField) { state.toggleSign() } },
     )
+}
+
+/** A digit typed before the zero would multiply the amount by ten. */
+@Composable
+private fun KeepCursorAfterZero(state: TextFieldState) {
+    LaunchedEffect(state) {
+        snapshotFlow {
+            state.text.trimStart(TYPED_MINUS).toString() == ZERO_DIGIT &&
+                state.selection.collapsed &&
+                state.selection.end < state.text.length
+        }.collect { beforeZero ->
+            if (beforeZero) state.edit { placeCursorAtEnd() }
+        }
+    }
 }
 
 private fun TextFieldState.toggleSign() = edit {

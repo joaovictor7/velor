@@ -10,7 +10,6 @@ import app.velor.core.domain.finance.model.FinancialAccount
 import app.velor.core.domain.finance.model.FinancialTransaction
 import app.velor.core.domain.finance.model.TransactionSeries
 import app.velor.core.domain.finance.model.TransactionType
-import app.velor.core.domain.finance.rule.FirstInstallmentOutcome
 import app.velor.core.domain.finance.rule.InstallmentStart
 import app.velor.core.domain.finance.rule.Ledger
 import app.velor.core.domain.finance.rule.InstallmentPurchaseTotals
@@ -83,13 +82,9 @@ internal data class TransferSideView(
     val account: AccountOption?,
     val balanceCents: Long? = null,
     val balanceAfterCents: Long? = null,
-) {
-    val hasBalances get() = account != null && balanceCents != null && balanceAfterCents != null
-}
+)
 
-internal data class TransferView(val from: TransferSideView, val to: TransferSideView, val pendingNote: Boolean) {
-    val complete get() = from.hasBalances && to.hasBalances
-}
+internal data class TransferView(val from: TransferSideView, val to: TransferSideView, val pendingNote: Boolean)
 
 internal data class ErrorFocus(val field: EntryField, val attempt: Int)
 
@@ -387,8 +382,6 @@ internal data class TransactionEditUiState(
     val firstOnStatement get() = installmentStart?.firstOnStatement ?: true
 
     val firstMonthHasNoStatement get() = installmentStart?.firstMonthHasNoStatement == true
-
-    val firstInstallmentCountsAsPaid get() = installmentStart?.outcome == FirstInstallmentOutcome.ON_STATEMENT
 
     fun withAutoSettle(value: Boolean): TransactionEditUiState {
         val chosen = copy(form = form.copy(autoSettle = value, settledChoice = true), saveFailed = false)

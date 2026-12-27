@@ -1,7 +1,6 @@
 package app.velor.core.designsystem.component.asyncimage
 
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import app.velor.core.designsystem.util.isPreview
@@ -35,15 +34,13 @@ private fun remoteImageLoader(context: PlatformContext): ImageLoader =
 /**
  * Image downloaded from [url] (PNG or SVG, up to 1 MB), only over https and without credentials. It shimmers while it
  * loads. When the link is missing or not https, when the download fails and when it takes too long, [fallback] is drawn
- * instead; [onLoaded] runs once the image shows.
+ * instead.
  */
 @Composable
 fun AsyncImage(
     modifier: Modifier = Modifier,
     url: String?,
-    alignment: Alignment = Alignment.Center,
     contentScale: ContentScale = ContentScale.Fit,
-    onLoaded: () -> Unit = {},
     fallback: @Composable () -> Unit,
 ) {
     if (isPreview || url == null || !isHttpsImageUrl(url)) {
@@ -56,9 +53,7 @@ fun AsyncImage(
         imageLoader = remoteImageLoader(context),
         contentDescription = null,
         modifier = modifier,
-        alignment = alignment,
         contentScale = contentScale,
-        onSuccess = { onLoaded() },
         loading = { ImageShimmer(fallback = fallback) },
         error = { fallback() },
     )

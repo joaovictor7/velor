@@ -284,7 +284,6 @@ class InsightsTest : BaseTest() {
         ).categoryDetail("food", DateRange(LocalDate(2026, 6, 1), TODAY), InsightsFilter(), categories)
 
         assertEquals(9_000L, detail.cents)
-        assertEquals(10_000L, detail.rangeTotalCents)
         assertEquals(90, detail.percent)
         assertEquals(6, detail.months.size)
         assertEquals(listOf(0L, 0L, 0L, 0L, 12_000L, 9_000L), detail.months.map { it.cents })

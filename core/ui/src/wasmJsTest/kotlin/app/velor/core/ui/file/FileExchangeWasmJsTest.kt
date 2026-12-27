@@ -25,7 +25,7 @@ class FileExchangeWasmJsTest {
 
     @Test
     fun aFileAboveTheLimitIsRefused() = runTest {
-        assertEquals(PickResult.TooLarge(4), readChosenFile(jsFile("a.zip", "abcd"), maxBytes = 3))
+        assertEquals(PickResult.TooLarge, readChosenFile(jsFile("a.zip", "abcd"), maxBytes = 3))
     }
 
     @Test

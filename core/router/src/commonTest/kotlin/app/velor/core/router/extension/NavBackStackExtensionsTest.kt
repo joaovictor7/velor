@@ -36,7 +36,6 @@ class NavBackStackExtensionsTest {
 
         stack.navigateTo(NavigationModel(Second))
         stack.navigateTo(NavigationModel(Second, NavigationMode.REMOVE_CURRENT_SCREEN))
-        stack.navigateTo(NavigationModel(Second, NavigationMode.SAVE_SCREEN_STATE))
 
         assertEquals(listOf(First, Second), stack.toList())
     }

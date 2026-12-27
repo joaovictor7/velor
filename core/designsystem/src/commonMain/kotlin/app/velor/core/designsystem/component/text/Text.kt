@@ -6,11 +6,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.isSpecified
 import androidx.compose.ui.unit.sp
 import app.velor.core.designsystem.component.text.enums.TextVariant
 import app.velor.core.designsystem.theme.VelorColors
@@ -21,7 +25,10 @@ import androidx.compose.material3.Text as MaterialText
 private const val MIN_SHRINK_SCALE = 0.35f
 private val shrinkStep = 0.25.sp
 
-/** With [shrinkToFit] the font shrinks, down to 35%, until the text fits in [maxLines] instead of clipping. */
+/**
+ * With [shrinkToFit] the font shrinks until the text fits in [maxLines], down to [minShrinkSize] or, without it, to a
+ * small part of its size; what still does not fit follows [overflow].
+ */
 @Composable
 fun Text(
     modifier: Modifier = Modifier,
@@ -32,19 +39,14 @@ fun Text(
     maxLines: Int = Int.MAX_VALUE,
     overflow: TextOverflow = TextOverflow.Clip,
     shrinkToFit: Boolean = false,
+    minShrinkSize: Dp = Dp.Unspecified,
 ) {
     val colors = VelorTheme.colors
     val style = variant.style(VelorTheme.typography)
-    val autoSize = remember(style) {
-        if (shrinkToFit && style.fontSize.isSp) {
-            TextAutoSize.StepBased(
-                minFontSize = style.fontSize * MIN_SHRINK_SCALE,
-                maxFontSize = style.fontSize,
-                stepSize = shrinkStep,
-            )
-        } else {
-            null
-        }
+    val density = LocalDensity.current
+    val minFontSize = if (minShrinkSize.isSpecified) with(density) { minShrinkSize.toSp() } else TextUnit.Unspecified
+    val autoSize = remember(style, shrinkToFit, minFontSize) {
+        if (shrinkToFit && style.fontSize.isSp) shrinkAutoSize(style.fontSize, minFontSize) else null
     }
     MaterialText(
         modifier = modifier,
@@ -81,9 +83,15 @@ fun Text(
     )
 }
 
+internal fun shrinkAutoSize(fontSize: TextUnit, minFontSize: TextUnit = TextUnit.Unspecified): TextAutoSize =
+    TextAutoSize.StepBased(
+        minFontSize = if (minFontSize.isSp) minFontSize else fontSize * MIN_SHRINK_SCALE,
+        maxFontSize = fontSize,
+        stepSize = shrinkStep,
+    )
+
 private fun TextVariant.style(typography: VelorTypography): TextStyle = when (this) {
     TextVariant.Display -> typography.display
-    TextVariant.DisplayLarge -> typography.displayLarge
     TextVariant.Headline -> typography.headline
     TextVariant.Brand -> typography.brand
     TextVariant.Title -> typography.title

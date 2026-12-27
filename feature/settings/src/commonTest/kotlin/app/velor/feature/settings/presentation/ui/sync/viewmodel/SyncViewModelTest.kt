@@ -29,7 +29,7 @@ class SyncViewModelTest : BaseTest() {
     private val messenger = RecordingMessenger<SyncMessage>()
     private val analyticSender = mock<AnalyticSender>(MockMode.autoUnit)
     private var runs = 0
-    private var outcome: SyncOutcome = SyncOutcome.Completed(3, 0, emptyList())
+    private var outcome: SyncOutcome = SyncOutcome.Completed(emptyList())
 
     private fun ui(phase: SyncPhase, sendable: Int = 0) =
         SyncStatusUi(phase, failure = null, sendable = sendable, lastSync = null, attention = false)
@@ -107,7 +107,7 @@ class SyncViewModelTest : BaseTest() {
         assertEquals(1, runs)
         assertEquals(listOf(SyncMessage.Offline), messenger.shown.map { it.message })
 
-        outcome = SyncOutcome.Completed(1, 0, listOf(rejected()))
+        outcome = SyncOutcome.Completed(listOf(rejected()))
         viewModel.syncNow()
 
         assertEquals(1, messenger.shown.size)

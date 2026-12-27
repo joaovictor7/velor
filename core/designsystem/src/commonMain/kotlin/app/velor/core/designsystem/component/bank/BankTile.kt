@@ -28,6 +28,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.unit.dp
 import app.velor.core.designsystem.component.sigla.Sigla
 import app.velor.core.designsystem.component.sigla.enums.SiglaSize
 import app.velor.core.designsystem.component.text.Text
@@ -40,6 +41,7 @@ import org.jetbrains.compose.resources.painterResource
 private val tileMinHeight = VelorTheme.sizing.tileMinHeight
 private val tileMinWidth = VelorTheme.sizing.tileMinWidth
 private val tileGap = VelorTheme.spacing.xs
+private val nameMinSize = 10.dp
 
 class BankTileItem(
     val name: String,
@@ -86,8 +88,10 @@ fun BankTile(
             text = name,
             variant = TextVariant.Label,
             textAlign = TextAlign.Center,
-            maxLines = 2,
+            maxLines = 1,
             overflow = TextOverflow.Ellipsis,
+            shrinkToFit = true,
+            minShrinkSize = nameMinSize,
         )
     }
 }

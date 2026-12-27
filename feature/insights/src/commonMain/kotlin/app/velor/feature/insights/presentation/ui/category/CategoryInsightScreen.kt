@@ -348,7 +348,7 @@ private fun CategoryEntries(
             )
         } else {
             Text(
-                modifier = Modifier.padding(bottom = VelorTheme.spacing.xxs),
+                modifier = Modifier.padding(bottom = VelorTheme.spacing.xxs).semantics { heading() },
                 text = stringResource(Res.string.insights_category_entries),
                 variant = TextVariant.Kicker,
             )

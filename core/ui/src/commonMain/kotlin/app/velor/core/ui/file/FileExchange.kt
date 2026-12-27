@@ -8,7 +8,7 @@ sealed interface PickResult {
         override fun toString() = "Picked(size=${bytes.size})"
     }
 
-    data class TooLarge(val sizeBytes: Long?) : PickResult
+    data object TooLarge : PickResult
 
     data object Cancelled : PickResult
 

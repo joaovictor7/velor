@@ -73,7 +73,6 @@ abstract class RealSyncLocalStoreContract {
 
     private val dispatchers = object : DispatcherProvider {
         override val io: CoroutineDispatcher = Dispatchers.Default
-        override val main: CoroutineDispatcher = Dispatchers.Default
         override val default: CoroutineDispatcher = Dispatchers.Default
     }
 

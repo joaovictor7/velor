@@ -61,7 +61,8 @@ internal class KoverConventionPlugin : Plugin<Project> {
         subprojects {
             val module = this
             pluginManager.withPlugin("org.jetbrains.kotlinx.kover") {
-                module.rootProject.dependencies.add("kover", module)
+                val dependencies = module.rootProject.dependencies
+                dependencies.add("kover", dependencies.project(mapOf("path" to module.path)))
             }
         }
     }

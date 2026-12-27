@@ -64,9 +64,8 @@ internal fun buildQuickEntryContext(
     accounts: List<FinancialAccount>,
     categories: List<Category>,
     transactions: List<FinancialTransaction>,
-    vocabulary: QuickEntryVocabulary = PortugueseQuickEntryVocabulary,
 ): QuickEntryContext {
-    val index = VocabularyIndex(vocabulary)
+    val index = VocabularyIndex(PortugueseQuickEntryVocabulary)
     val selectable = accounts.selectableForEntry().map { QuickEntryAccount(it.id, it.name, it.sigla) }
     val categoryList = categories.map { QuickEntryCategory(it.id, it.name, it.flow, it.systemKey) }
     return QuickEntryContext(

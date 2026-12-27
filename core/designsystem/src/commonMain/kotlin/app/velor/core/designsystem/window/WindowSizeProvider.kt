@@ -10,10 +10,10 @@ import app.velor.core.designsystem.composition.LocalWindowWidthClass
 /** Measures the available width and exposes its [WindowWidthClass] through [LocalWindowWidthClass]. */
 @Composable
 fun WindowSizeProvider(
-    modifier: Modifier = Modifier.fillMaxSize(),
+    modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
-    BoxWithConstraints(modifier = modifier) {
+    BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         CompositionLocalProvider(LocalWindowWidthClass provides WindowWidthClass.fromWidth(maxWidth)) {
             content()
         }

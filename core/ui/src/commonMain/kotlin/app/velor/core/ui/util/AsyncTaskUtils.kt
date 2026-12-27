@@ -7,8 +7,6 @@ import app.velor.core.analytic.screen.ScreenAnalytic
 import app.velor.core.analytic.sender.AnalyticSender
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
-import kotlinx.coroutines.flow.onCompletion
-import kotlinx.coroutines.flow.onStart
 import kotlin.coroutines.cancellation.CancellationException
 
 class AsyncTaskUtils(
@@ -40,14 +38,10 @@ class AsyncTaskUtils(
 
     suspend fun <T> runFlowTask(
         flow: Flow<T>,
-        onStart: (suspend () -> Unit)? = null,
-        onCompletion: (suspend () -> Unit)? = null,
         onError: (suspend (e: Throwable) -> Unit)? = null,
         onCollect: (param: T) -> Unit
     ) = runAsyncTask(onError) {
-        flow.onStart { onStart?.invoke() }
-            .catch { errorHandler(it, onError) }
-            .onCompletion { onCompletion?.invoke() }
+        flow.catch { errorHandler(it, onError) }
             .collect(onCollect)
     }
 

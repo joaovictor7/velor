@@ -46,8 +46,7 @@ class CsvTest {
     @Test
     fun malformedQuotingIsAnError() {
         listOf("a;\"b", "a;\"b\"c;d", "a;b\"c").forEach { text ->
-            val failure = assertFailsWith<CsvFailure> { parseCsv(text, ';') }
-            assertEquals(ImportIssueReason.MalformedCsv, failure.reason)
+            assertFailsWith<CsvFailure> { parseCsv(text, ';') }
         }
     }
 

@@ -190,7 +190,7 @@ internal fun ImportIssueReason.message(): StringResource = when (this) {
     ImportIssueReason.InvalidText -> Res.string.issue_invalid_text
     ImportIssueReason.AmountOutOfRange, ImportIssueReason.DateOutOfRange -> Res.string.issue_out_of_range
     ImportIssueReason.BrokenRule -> Res.string.issue_broken_rule
-    ImportIssueReason.UnknownAccount, ImportIssueReason.UnknownCategory, ImportIssueReason.UnknownSeries ->
+    ImportIssueReason.UnknownAccount, ImportIssueReason.UnknownSeries ->
         Res.string.issue_unknown_reference
     ImportIssueReason.CategoryFlowMismatch -> Res.string.issue_flow
     ImportIssueReason.CategoryFlowInUse -> Res.string.issue_flow_in_use

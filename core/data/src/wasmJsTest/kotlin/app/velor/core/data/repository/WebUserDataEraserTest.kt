@@ -68,7 +68,6 @@ class WebUserDataEraserTest {
         val dispatcher: CoroutineDispatcher = StandardTestDispatcher(testScheduler)
         val dispatchers = object : DispatcherProvider {
             override val io = dispatcher
-            override val main = dispatcher
             override val default = dispatcher
         }
         storage = MemoryFinanceStorage(auth, dispatchers)

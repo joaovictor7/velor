@@ -7,13 +7,11 @@ package app.velor.core.data.background
 interface BackgroundWorker {
     val key: String
 
-    suspend fun doWork(input: Map<String, String>): WorkResult
+    suspend fun doWork(): WorkResult
 }
 
 sealed interface WorkResult {
     data object Success : WorkResult
 
     data object Retry : WorkResult
-
-    data class Failure(val message: String) : WorkResult
 }

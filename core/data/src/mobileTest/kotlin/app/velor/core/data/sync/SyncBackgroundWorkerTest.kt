@@ -21,7 +21,7 @@ class SyncBackgroundWorkerTest {
     private class Setup(
         auth: AuthState = verifiedUser(),
         storage: FinanceStorageState = FinanceStorageState.Ready,
-        var outcome: suspend () -> SyncOutcome = { SyncOutcome.Completed(0, 0, emptyList()) },
+        var outcome: suspend () -> SyncOutcome = { SyncOutcome.Completed(emptyList()) },
     ) {
         val auth = FakeAuth(auth)
         val storage = FakeStorage(storage)
@@ -31,13 +31,13 @@ class SyncBackgroundWorkerTest {
             SyncBackgroundWorker(this.auth, this.storage, { runs++; outcome() }, reporter, budget = 20.seconds)
     }
 
-    private val completed = SyncOutcome.Completed(1, 1, emptyList())
+    private val completed = SyncOutcome.Completed(emptyList())
 
     @Test
     fun `a ready verified user runs the engine and a completed run is a success`() = runTest {
         val setup = Setup(outcome = { completed })
 
-        assertEquals(WorkResult.Success, setup.worker.doWork(emptyMap()))
+        assertEquals(WorkResult.Success, setup.worker.doWork())
         assertEquals(1, setup.runs)
     }
 
@@ -45,7 +45,7 @@ class SyncBackgroundWorkerTest {
     fun `an unexpected failure is reported by type and does not crash the worker`() = runTest {
         val setup = Setup(outcome = { throw IllegalStateException("secret@email.com") })
 
-        assertEquals(WorkResult.Success, setup.worker.doWork(emptyMap()))
+        assertEquals(WorkResult.Success, setup.worker.doWork())
         assertEquals(listOf("IllegalStateException"), setup.reporter.errors.map { it::class.simpleName })
     }
 
@@ -54,7 +54,7 @@ class SyncBackgroundWorkerTest {
         listOf(AuthState.SignedOut, unverifiedUser()).forEach { state ->
             val setup = Setup(auth = state)
 
-            assertEquals(WorkResult.Success, setup.worker.doWork(emptyMap()))
+            assertEquals(WorkResult.Success, setup.worker.doWork())
             assertEquals(0, setup.runs)
         }
     }
@@ -63,7 +63,7 @@ class SyncBackgroundWorkerTest {
     fun `a cold start waits for the session and for the database to open`() = runTest {
         val setup = Setup(auth = AuthState.Loading, storage = FinanceStorageState.NoUser, outcome = { completed })
 
-        val result = async { setup.worker.doWork(emptyMap()) }
+        val result = async { setup.worker.doWork() }
         runCurrent()
         assertEquals(0, setup.runs)
         setup.auth.state.value = verifiedUser()
@@ -83,8 +83,8 @@ class SyncBackgroundWorkerTest {
         val unreadable = Setup(storage = FinanceStorageState.Unreadable)
         val failed = Setup(storage = FinanceStorageState.Failed)
 
-        assertEquals(WorkResult.Success, unreadable.worker.doWork(emptyMap()))
-        assertEquals(WorkResult.Retry, failed.worker.doWork(emptyMap()))
+        assertEquals(WorkResult.Success, unreadable.worker.doWork())
+        assertEquals(WorkResult.Retry, failed.worker.doWork())
         assertEquals(0, unreadable.runs + failed.runs)
     }
 
@@ -104,8 +104,8 @@ class SyncBackgroundWorkerTest {
             SyncOutcome.Interrupted,
         )
 
-        success.forEach { assertEquals(WorkResult.Success, Setup(outcome = { it }).worker.doWork(emptyMap())) }
-        retry.forEach { assertEquals(WorkResult.Retry, Setup(outcome = { it }).worker.doWork(emptyMap())) }
+        success.forEach { assertEquals(WorkResult.Success, Setup(outcome = { it }).worker.doWork()) }
+        retry.forEach { assertEquals(WorkResult.Retry, Setup(outcome = { it }).worker.doWork()) }
     }
 
     @Test
@@ -121,7 +121,7 @@ class SyncBackgroundWorkerTest {
             budget = 20.seconds,
         )
 
-        assertEquals(WorkResult.Retry, worker.doWork(emptyMap()))
+        assertEquals(WorkResult.Retry, worker.doWork())
         assertTrue(device.remote.pushes.isEmpty())
         assertTrue(device.remote.pulls.isEmpty())
     }
@@ -139,7 +139,7 @@ class SyncBackgroundWorkerTest {
             }
         })
 
-        val result = async { setup.worker.doWork(emptyMap()) }
+        val result = async { setup.worker.doWork() }
         advanceTimeBy(19.seconds)
         runCurrent()
         assertFalse(result.isCompleted)

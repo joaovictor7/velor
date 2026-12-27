@@ -6,10 +6,12 @@
 
     <application>
 
+        <!-- The provider class comes from androidx.startup, which only the app resolves. -->
         <provider
             android:name="androidx.startup.InitializationProvider"
             android:authorities="${applicationId}.androidx-startup"
-            android:exported="false">
+            android:exported="false"
+            tools:ignore="MissingClass">
             <meta-data
                 android:name="androidx.work.WorkManagerInitializer"
                 android:value="androidx.startup"

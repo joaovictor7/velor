@@ -38,7 +38,7 @@ import org.jetbrains.compose.resources.stringResource
 /**
  * The currency of an account: the symbol tile and the code. With [onClick] it opens the currency picker. When [locked]
  * it ignores the click, turns to the surface colour of disabled fields, shows a padlock instead of the arrow, and a
- * screen reader hears the name of the currency and that it is locked; show [CurrencyLockedNote] under the row.
+ * screen reader hears the name of the currency and that it is locked; show [CurrencyLockedNote] under it.
  * [label] is only spoken, as in `SelectField`.
  */
 @Composable
@@ -100,7 +100,7 @@ fun CurrencyField(
     }
 }
 
-/** Why the currency of an account cannot be changed; goes under the row of the currency and the opening balance. */
+/** Why the currency of an account cannot be changed; goes right under its [CurrencyField]. */
 @Composable
 fun CurrencyLockedNote(modifier: Modifier = Modifier) {
     Text(

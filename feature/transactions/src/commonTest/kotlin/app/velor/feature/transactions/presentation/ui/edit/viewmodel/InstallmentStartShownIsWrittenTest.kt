@@ -22,6 +22,7 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.yearMonth
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
@@ -83,13 +84,11 @@ class InstallmentStartShownIsWrittenTest {
                     val first = written.first { it.installmentNumber == 1 }
                     val label = "${account.id} $date $choice $settled"
                     assertEquals(state.firstOnStatement, !first.onNextStatement, label)
-                    assertEquals(
-                        state.firstInstallmentCountsAsPaid,
-                        Ledger(listOf(account), written, TEST_TODAY).status(first) == TransactionStatus.ON_STATEMENT,
-                        label,
-                    )
+                    val onStatement =
+                        Ledger(listOf(account), written, TEST_TODAY).status(first) == TransactionStatus.ON_STATEMENT
+                    if (onStatement) assertFalse(state.offersSettledChoice, label)
                     assertTrue(written.drop(1).none { it.settled }, label)
-                    assertEquals(state.form.settled && !state.firstInstallmentCountsAsPaid, first.settled, label)
+                    assertEquals(state.form.settled && !onStatement, first.settled, label)
                 }
             }
             assertTrue(cases > 1_000)

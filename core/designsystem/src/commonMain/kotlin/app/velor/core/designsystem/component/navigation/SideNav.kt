@@ -64,7 +64,6 @@ private fun Preview() {
             ),
             footer = {
                 NavItem(icon = Res.drawable.ic_config_filled, label = "Ajustes", role = Role.Button) { }
-                NavUser(initials = "NM", label = "nome@email.com")
             },
         )
     }

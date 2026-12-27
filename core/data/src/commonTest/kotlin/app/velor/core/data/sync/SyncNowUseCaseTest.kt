@@ -357,7 +357,6 @@ class SyncNowUseCaseTest {
         val outcome = device.sync()
 
         assertIs<SyncOutcome.Completed>(outcome)
-        assertEquals(5, outcome.received)
         assertEquals(5, store.accounts.rows.size)
         assertEquals(listOf(null, "2", "4", "5"), remote.pulls)
         assertEquals("5", store.readState().cursor)

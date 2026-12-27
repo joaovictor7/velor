@@ -12,7 +12,8 @@ fun SemanticsNodeInteraction.assertWhole() {
     assertTrue(bounds.left >= 0f && bounds.right <= PHONE_WIDTH && bounds.bottom <= PHONE_HEIGHT, "$bounds")
     assertTrue(bounds.width >= node.size.width - 1f && bounds.height >= node.size.height - 1f, "$bounds ${node.size}")
     val layouts = mutableListOf<TextLayoutResult>()
-    node.config.getOrElseNullable(SemanticsActions.GetTextLayoutResult) { null }?.action?.invoke(layouts)
+    node.config.getOrElseNullable(SemanticsActions.GetTextLayoutResult) { null }?.action
+        ?.let { readLayouts -> assertTrue(readLayouts(layouts)) }
     layouts.forEach { layout ->
         val ellipsized = (0 until layout.lineCount).any(layout::isLineEllipsized)
         val tooWide = (0 until layout.lineCount).any {

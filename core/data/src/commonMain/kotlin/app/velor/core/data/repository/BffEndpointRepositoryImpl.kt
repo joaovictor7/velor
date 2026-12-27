@@ -39,7 +39,7 @@ internal class BffEndpointRepositoryImpl(
         if (!isOverrideAllowed) return BffOverrideResult.NotAllowed
         val normalized = BffBaseUrl.normalize(url) ?: return BffOverrideResult.InvalidUrl
         preferenceDataSource.setData(OVERRIDE_KEY, normalized)
-        return BffOverrideResult.Saved(normalized)
+        return BffOverrideResult.Saved
     }
 
     override suspend fun clearOverride() {
