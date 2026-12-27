@@ -29,6 +29,7 @@ fun FormHeader(
         title = title,
         subtitle = subtitle,
         titleVariant = TextVariant.Title,
+        shrinkTitle = true,
         exitIcon = Res.drawable.ic_close,
         exitDescription = stringResource(Res.string.bottom_sheet_close),
         onExit = onClose,

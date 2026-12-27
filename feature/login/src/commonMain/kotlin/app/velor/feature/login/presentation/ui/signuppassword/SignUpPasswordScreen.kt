@@ -202,6 +202,8 @@ private fun Requirement(modifier: Modifier = Modifier, text: String, met: Boolea
                 text = text,
                 variant = TextVariant.Caption,
                 color = if (met) colors.ink else colors.muted,
+                maxLines = 1,
+                shrinkToFit = true,
             )
         }
     }

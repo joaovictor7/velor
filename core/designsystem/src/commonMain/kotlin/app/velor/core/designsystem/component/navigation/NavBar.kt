@@ -42,6 +42,7 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.sp
 import app.velor.core.designsystem.component.divider.Divider
 import app.velor.core.designsystem.component.flow.enums.FlowType
+import app.velor.core.designsystem.component.text.shrinkAutoSize
 import app.velor.core.designsystem.composition.LocalReduceMotion
 import app.velor.core.designsystem.resources.Res
 import app.velor.core.designsystem.resources.ic_add
@@ -59,6 +60,8 @@ private val pillWidth = VelorTheme.sizing.controlLg + VelorTheme.spacing.xs
 private val pillHeight = VelorTheme.sizing.controlXs
 private val itemIconSize = VelorTheme.sizing.iconLg
 private val itemGap = VelorTheme.spacing.xxs
+private val labelFontSize = 11.sp
+private val labelAutoSize = shrinkAutoSize(labelFontSize)
 private val centerWidth = VelorTheme.sizing.controlLg
 private val centerHeight = VelorTheme.sizing.controlMd
 private val centerIconSize = VelorTheme.sizing.iconLg
@@ -209,10 +212,13 @@ private fun NavBarTab(modifier: Modifier, item: NavBarItem) {
             )
         }
         MaterialText(
+            modifier = Modifier.padding(horizontal = VelorTheme.spacing.xxs),
             text = item.label,
-            style = VelorTheme.typography.label.copy(fontSize = 11.sp),
+            style = VelorTheme.typography.label.copy(fontSize = labelFontSize),
             color = contentColor,
             maxLines = 1,
+            softWrap = false,
+            autoSize = labelAutoSize,
         )
     }
 }

@@ -316,11 +316,13 @@ private fun StatementRow(form: AccountForm, onClick: () -> Unit) {
     } else {
         stringResource(Res.string.edit_statement_value_none)
     }
+    val hint = stringResource(
+        if (day != null) Res.string.edit_statement_hint_day else Res.string.edit_statement_hint_none,
+    )
+    val stacked = LocalDensity.current.fontScale >= STACK_FONT_SCALE
     ListRow(
         title = stringResource(Res.string.edit_statement_title),
-        subtitle = stringResource(
-            if (day != null) Res.string.edit_statement_hint_day else Res.string.edit_statement_hint_none,
-        ),
+        subtitle = if (stacked) "$value · $hint" else hint,
         icon = DesignSystemRes.drawable.ic_invoice,
         onClick = onClick,
         trailing = {
@@ -328,11 +330,13 @@ private fun StatementRow(form: AccountForm, onClick: () -> Unit) {
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs),
             ) {
-                Text(
-                    text = value,
-                    variant = TextVariant.AmountSmall,
-                    color = if (day != null) VelorTheme.colors.ink else VelorTheme.colors.muted,
-                )
+                if (!stacked) {
+                    Text(
+                        text = value,
+                        variant = TextVariant.AmountSmall,
+                        color = if (day != null) VelorTheme.colors.ink else VelorTheme.colors.muted,
+                    )
+                }
                 Icon(
                     modifier = Modifier.size(VelorTheme.sizing.iconMd),
                     painter = painterResource(DesignSystemRes.drawable.ic_chevron_right),

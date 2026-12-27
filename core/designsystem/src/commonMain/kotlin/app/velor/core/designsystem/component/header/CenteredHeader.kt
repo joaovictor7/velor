@@ -32,6 +32,7 @@ internal fun CenteredHeader(
     title: String,
     subtitle: String? = null,
     titleVariant: TextVariant,
+    shrinkTitle: Boolean = false,
     exitIcon: DrawableResource,
     exitDescription: String,
     onExit: () -> Unit,
@@ -52,7 +53,8 @@ internal fun CenteredHeader(
                 variant = titleVariant,
                 textAlign = TextAlign.Center,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+                overflow = if (shrinkTitle) TextOverflow.Clip else TextOverflow.Ellipsis,
+                shrinkToFit = shrinkTitle,
             )
             if (subtitle != null) {
                 Text(

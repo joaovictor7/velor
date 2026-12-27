@@ -11,6 +11,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.sp
 import app.velor.core.designsystem.component.text.enums.TextVariant
 import app.velor.core.designsystem.theme.VelorColors
@@ -35,16 +36,8 @@ fun Text(
 ) {
     val colors = VelorTheme.colors
     val style = variant.style(VelorTheme.typography)
-    val autoSize = remember(style) {
-        if (shrinkToFit && style.fontSize.isSp) {
-            TextAutoSize.StepBased(
-                minFontSize = style.fontSize * MIN_SHRINK_SCALE,
-                maxFontSize = style.fontSize,
-                stepSize = shrinkStep,
-            )
-        } else {
-            null
-        }
+    val autoSize = remember(style, shrinkToFit) {
+        if (shrinkToFit && style.fontSize.isSp) shrinkAutoSize(style.fontSize) else null
     }
     MaterialText(
         modifier = modifier,
@@ -80,6 +73,12 @@ fun Text(
         overflow = overflow,
     )
 }
+
+internal fun shrinkAutoSize(fontSize: TextUnit): TextAutoSize = TextAutoSize.StepBased(
+    minFontSize = fontSize * MIN_SHRINK_SCALE,
+    maxFontSize = fontSize,
+    stepSize = shrinkStep,
+)
 
 private fun TextVariant.style(typography: VelorTypography): TextStyle = when (this) {
     TextVariant.Display -> typography.display
