@@ -54,7 +54,7 @@ fun Field(
         modifier = modifier.onFocusChanged { focused = it.hasFocus },
         verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs),
     ) {
-        if (showLabel) Text(text = label, variant = TextVariant.Kicker)
+        if (showLabel) Text(text = label, variant = TextVariant.Kicker, maxLines = 1, shrinkToFit = true)
         content(
             Modifier.semantics {
                 if (!showLabel) contentDescription = label

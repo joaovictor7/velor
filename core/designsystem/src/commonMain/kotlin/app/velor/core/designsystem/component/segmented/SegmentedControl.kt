@@ -143,6 +143,7 @@ private fun RowScope.Segment(option: SegmentedOption, selected: Boolean, enabled
         contentAlignment = Alignment.Center,
     ) {
         Row(
+            modifier = Modifier.padding(horizontal = VelorTheme.spacing.xxs),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xxs),
         ) {
