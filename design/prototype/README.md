@@ -53,6 +53,13 @@ de layout são feitas aqui e depois levadas ao canvas.
 - **"A resolver":** do mais antigo para o mais novo, com o vencido em cima, até o fim do mês atual.
 - **Filtros do Extrato:** ficam logo abaixo do título e fixos com ele ao rolar. O resumo do mês vem depois e rola com a
   lista. Na tabela da web, o resumo fica parado acima dela.
+- **Janela larga:** no computador (a partir de 1200 de largura), Início e Análises usam duas colunas; no tablet, uma. O
+  conteúdo para de crescer em 1120 e fica no centro. No Início, "A resolver", o maior gasto e Contas ficam à direita.
+  Nas Análises, as colunas rolam separadas, com título e filtros fixos; escolher uma categoria mostra os lançamentos
+  dela à direita, e "Ver categoria", no fim, abre a tela completa. No Extrato, o detalhe do lançamento abre ao lado da
+  lista, sem escurecer, e clicar em outra linha troca o conteúdo. Onde ele não cabe ao lado, abre como folha.
+- **Teclado no computador:** só a partir de 1200 de largura, o formulário abre com o cursor no primeiro campo, Enter
+  salva e Esc volta. Com sugestão do texto rápido pendente, o primeiro Enter aplica e o segundo salva.
 - **Voltar do sistema:** com a busca aberta, fecha a busca; no Extrato, em Análises e em Contas, leva ao Início; no Início,
   sai do app. No iPhone nada muda, porque não há esse botão. Formulário aberto quando o sistema encerra o app volta com
   o que foi digitado (menos no iPhone); se o lançamento mudou em outro aparelho, um toast avisa que o rascunho foi
