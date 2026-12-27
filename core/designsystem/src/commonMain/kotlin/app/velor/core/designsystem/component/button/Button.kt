@@ -94,18 +94,18 @@ fun Button(
         ButtonVariant.Destructive -> {
             container = colors.expense.copy(alpha = DESTRUCTIVE_CONTAINER_ALPHA)
             content = colors.expense
-            hover = colors.expense.copy(alpha = DESTRUCTIVE_CONTAINER_ALPHA)
+            hover = colors.expense.copy(alpha = VelorTheme.opacity.hover)
         }
         ButtonVariant.OutlinedDestructive -> {
             container = Color.Transparent
             content = colors.expense
-            hover = colors.expense.copy(alpha = DESTRUCTIVE_CONTAINER_ALPHA)
+            hover = colors.expense.copy(alpha = VelorTheme.opacity.hover)
             border = BorderStroke(VelorTheme.stroke.hairline, colors.line)
         }
         ButtonVariant.GhostDestructive -> {
             container = Color.Transparent
             content = colors.expense
-            hover = colors.expense.copy(alpha = DESTRUCTIVE_CONTAINER_ALPHA)
+            hover = colors.expense.copy(alpha = VelorTheme.opacity.hover)
         }
     }
     val shape = RoundedCornerShape(size.radius)

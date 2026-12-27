@@ -127,7 +127,7 @@ import app.velor.core.ui.resources.Res as UiRes
 
 private const val ACTION_COUNT = 3
 private const val SKELETON_ROWS = 3
-private val actionHeight = 68.dp
+private val actionHeight = 64.dp
 private val entriesTitleWidth = 96.dp
 private val monthSwitcherWidth = 148.dp
 

@@ -22,7 +22,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -145,9 +144,7 @@ internal fun SyncScreen(
                     )
                 }
                 Button(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .alpha(if (status.phase == SyncPhase.Offline) VelorTheme.opacity.disabled else 1f),
+                    modifier = Modifier.fillMaxWidth(),
                     text = when (status.phase) {
                         SyncPhase.EmailNotVerified -> stringResource(Res.string.sync_confirm_email)
                         SyncPhase.Running -> stringResource(Res.string.sync_row_running)
