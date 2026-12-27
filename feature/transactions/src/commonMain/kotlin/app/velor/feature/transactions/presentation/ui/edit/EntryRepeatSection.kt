@@ -327,11 +327,9 @@ private fun InstallmentFields(
             },
         )
     }
-    FlowRow(
-        modifier = Modifier.fillMaxWidth(),
+    Row(
         horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.sm),
-        verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs),
-        itemVerticalAlignment = Alignment.CenterVertically,
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         StepperField(
             modifier = Modifier.width(installmentStepperWidth).bringIntoViewRequester(errorRequester),

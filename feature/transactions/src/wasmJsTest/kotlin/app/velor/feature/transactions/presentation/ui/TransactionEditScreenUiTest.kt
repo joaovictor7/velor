@@ -1,6 +1,9 @@
 package app.velor.feature.transactions.presentation.ui
 
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
@@ -31,6 +34,7 @@ import app.velor.core.testing.ui.setThemedContent
 import app.velor.core.ui.interfaces.Intent
 import app.velor.core.ui.util.FormStatus
 import app.velor.feature.transactions.presentation.ui.edit.TransactionEditScreen
+import app.velor.feature.transactions.presentation.ui.edit.viewmodel.AccountOption
 import app.velor.feature.transactions.presentation.ui.edit.viewmodel.CategoryOption
 import app.velor.feature.transactions.presentation.ui.edit.viewmodel.EntryForm
 import app.velor.feature.transactions.presentation.ui.edit.viewmodel.EntryRepeat
@@ -39,6 +43,8 @@ import app.velor.feature.transactions.presentation.ui.edit.viewmodel.Transaction
 import app.velor.feature.transactions.presentation.ui.edit.viewmodel.TransactionEditIntentReceiver
 import app.velor.feature.transactions.presentation.ui.edit.viewmodel.TransactionEditUiState
 import app.velor.feature.transactions.resources.Res
+import app.velor.feature.transactions.resources.tx_date_today
+import app.velor.feature.transactions.resources.tx_date_tomorrow
 import app.velor.feature.transactions.resources.tx_description
 import app.velor.feature.transactions.resources.tx_repeat_never
 import app.velor.feature.transactions.resources.tx_settled_expense
@@ -50,6 +56,7 @@ import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.getString
 
 private const val FULL_ROW_SHARE = 0.8f
+private const val ACCOUNT_NAME = "Bradesco"
 
 @OptIn(ExperimentalTestApi::class)
 class TransactionEditScreenUiTest {
@@ -60,6 +67,11 @@ class TransactionEditScreenUiTest {
         today = LocalDate(2026, 12, 24),
         form = EntryForm(date = LocalDate(2026, 12, 24)),
         categories = listOf("Zoo", "Alfa", "Mu").map { CategoryOption(it, it, CategoryFlow.EXPENSE) },
+    )
+
+    private val withAccount = state.copy(
+        form = state.form.copy(accountId = "1"),
+        accounts = listOf(AccountOption(id = "1", name = ACCOUNT_NAME, sigla = "BR", archived = false)),
     )
 
     @Test
@@ -164,19 +176,39 @@ class TransactionEditScreenUiTest {
     }
 
     @Test
-    fun largeTextKeepsPaymentAndRepetitionWhole() = phoneUiTest(fontScale = 1.5f) {
+    fun paymentAndRepetitionShareARowWithLargeText() = phoneUiTest(fontScale = 1.5f) {
         show(state)
-        val paid = getString(Res.string.tx_settled_expense)
-        val never = getString(Res.string.tx_repeat_never)
-        awaitNode(hasText(paid))
-        awaitNode(hasContentDescription(never, substring = true))
-        val check = onNodeWithText(paid)
-        val repeat = onNodeWithContentDescription(never, substring = true)
 
-        check.assertWhole()
-        onNodeWithText(paid, useUnmergedTree = true).assertWhole()
-        onNodeWithText(never, useUnmergedTree = true).assertWhole()
-        repeat.assertWhole()
+        assertSideBySide(getString(Res.string.tx_settled_expense), getString(Res.string.tx_repeat_never))
+    }
+
+    @Test
+    fun theAccountAndTheDateShareARowWithTheirWholeText() = phoneUiTest {
+        show(withAccount)
+        val today = getString(Res.string.tx_date_today)
+        awaitNode(hasContentDescription(today, substring = true))
+        val account = onNodeWithContentDescription(ACCOUNT_NAME, substring = true)
+        val date = onNodeWithContentDescription(today, substring = true)
+
+        assertTrue(account.fetchSemanticsNode().boundsInRoot.right <= date.fetchSemanticsNode().boundsInRoot.left)
+        onNodeWithText(ACCOUNT_NAME, useUnmergedTree = true).assertWhole()
+        date.assertWhole()
+    }
+
+    @Test
+    fun changingTheDayDoesNotMoveTheDate() = phoneUiTest(fontScale = 1.3f) {
+        var shown by mutableStateOf(withAccount)
+        setThemedContent { TransactionEditScreen(uiState = shown, onExecuteIntent = { }) }
+        val today = getString(Res.string.tx_date_today)
+        val tomorrow = getString(Res.string.tx_date_tomorrow)
+        awaitNode(hasContentDescription(today, substring = true))
+        val before = onNodeWithContentDescription(today, substring = true).fetchSemanticsNode().boundsInRoot
+
+        shown = withAccount.copy(form = withAccount.form.copy(date = LocalDate(2026, 12, 25)))
+        awaitNode(hasContentDescription(tomorrow, substring = true))
+
+        val after = onNodeWithContentDescription(tomorrow, substring = true).fetchSemanticsNode().boundsInRoot
+        assertEquals(before, after)
     }
 
     @Test

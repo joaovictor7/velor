@@ -3,7 +3,6 @@ package app.velor.feature.accounts.presentation.ui.edit
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -103,8 +102,6 @@ import app.velor.core.designsystem.resources.Res as DesignSystemRes
 import app.velor.core.ui.resources.Res as UiRes
 import app.velor.core.ui.resources.cancel
 import app.velor.core.ui.resources.try_again
-
-private const val BALANCE_WEIGHT = 1.5f
 
 @Composable
 internal fun AccountEditScreen(
@@ -333,33 +330,24 @@ private fun CurrencyAndBalance(
     uiState: AccountEditUiState,
     onExecuteIntent: (Intent<AccountEditIntentReceiver>) -> Unit,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs)) {
-        FlowRow(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.sm),
-            verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.md),
-        ) {
-            CurrencyBlock(modifier = Modifier.weight(1f), uiState = uiState, onExecuteIntent = onExecuteIntent)
-            BalanceBlock(
-                modifier = Modifier.weight(BALANCE_WEIGHT),
-                uiState = uiState,
-                onExecuteIntent = onExecuteIntent,
-            )
+    Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.md)) {
+        Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs)) {
+            CurrencyBlock(uiState = uiState, onExecuteIntent = onExecuteIntent)
+            if (uiState.currencyLocked) {
+                Box(modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }) { CurrencyLockedNote() }
+            }
         }
-        if (uiState.currencyLocked) {
-            Box(modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }) { CurrencyLockedNote() }
-        }
+        BalanceBlock(uiState = uiState, onExecuteIntent = onExecuteIntent)
     }
 }
 
 @Composable
 private fun CurrencyBlock(
-    modifier: Modifier,
     uiState: AccountEditUiState,
     onExecuteIntent: (Intent<AccountEditIntentReceiver>) -> Unit,
 ) {
     val label = stringResource(Res.string.edit_currency)
-    Field(modifier = modifier, label = label) { fieldModifier ->
+    Field(label = label) { fieldModifier ->
         CurrencyField(
             modifier = fieldModifier,
             label = label,
@@ -372,13 +360,12 @@ private fun CurrencyBlock(
 
 @Composable
 private fun BalanceBlock(
-    modifier: Modifier,
     uiState: AccountEditUiState,
     onExecuteIntent: (Intent<AccountEditIntentReceiver>) -> Unit,
 ) {
     val form = uiState.form
     val label = stringResource(Res.string.edit_opening_balance)
-    Field(modifier = modifier, label = label) { fieldModifier ->
+    Field(label = label) { fieldModifier ->
         AmountValueField(
             modifier = fieldModifier,
             label = label,

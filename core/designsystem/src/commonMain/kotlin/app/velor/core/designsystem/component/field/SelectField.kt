@@ -27,6 +27,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import app.velor.core.designsystem.component.sigla.Sigla
 import app.velor.core.designsystem.component.sigla.enums.SiglaSize
+import app.velor.core.designsystem.component.text.MIN_SHRINK_SCALE
+import app.velor.core.designsystem.component.text.NAME_SHRINK_SCALE
 import app.velor.core.designsystem.component.text.Text
 import app.velor.core.designsystem.component.text.enums.TextVariant
 import app.velor.core.designsystem.extension.pointerInteraction
@@ -45,8 +47,8 @@ private const val DISABLED_ALPHA = 0.4f
  * Button that shows the current choice and opens a picker. The label is not drawn: the icon or [leading] (for
  * example a [Sigla] with the account logo) says what the field is, and the screen reader announces "label: value".
  * With [error] the border turns to the error colour and the text is drawn under the field unless [showError] is false.
- * [spokenValue] replaces the value for the screen reader (a hidden amount, for instance). The value that does not fit
- * ends in an ellipsis, or shrinks with [shrinkToFit].
+ * [spokenValue] replaces the value for the screen reader (a hidden amount, for instance). The value shrinks a little to
+ * fit and then ends in an ellipsis; with [shrinkToFit] it shrinks as much as it needs, for a value that must be whole.
  */
 @Composable
 fun SelectField(
@@ -102,8 +104,9 @@ fun SelectField(
                     text = value,
                     variant = TextVariant.BodyMedium,
                     maxLines = 1,
-                    overflow = if (shrinkToFit) TextOverflow.Clip else TextOverflow.Ellipsis,
-                    shrinkToFit = shrinkToFit,
+                    overflow = TextOverflow.Ellipsis,
+                    shrinkToFit = true,
+                    minShrinkScale = if (shrinkToFit) MIN_SHRINK_SCALE else NAME_SHRINK_SCALE,
                 )
                 Icon(
                     modifier = Modifier.size(VelorTheme.sizing.iconSm),

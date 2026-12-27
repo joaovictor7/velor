@@ -4,7 +4,7 @@ import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -153,18 +153,14 @@ internal fun AccountsAndDate(
     }
 }
 
-/** Two fields side by side, or one under the other when their words do not fit. */
+/** Two fields that always share a row: their texts shrink, so nothing moves when a value changes. */
 @Composable
 internal fun FieldPair(
     first: @Composable (Modifier) -> Unit,
     second: @Composable (Modifier) -> Unit,
     secondWeight: Float = DATE_FIELD_WEIGHT,
 ) {
-    FlowRow(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs),
-        verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs),
-    ) {
+    Row(horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs)) {
         first(Modifier.weight(1f))
         second(Modifier.weight(secondWeight))
     }

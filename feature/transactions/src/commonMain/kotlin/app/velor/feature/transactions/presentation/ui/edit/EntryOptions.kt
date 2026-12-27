@@ -2,7 +2,6 @@ package app.velor.feature.transactions.presentation.ui.edit
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.relocation.BringIntoViewRequester
@@ -10,7 +9,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
 import app.velor.core.designsystem.component.button.Button
@@ -73,29 +71,28 @@ internal fun EntryOptionsRow(
         focusManager.clearFocus()
         onExecuteIntent(TransactionEditIntent.SetOptionsVisible(true))
     }
+    val settled: @Composable (Modifier) -> Unit = { modifier ->
+        CheckField(
+            modifier = modifier,
+            text = uiState.settledText(),
+            checked = form.settled,
+            enabled = !uiState.saving,
+            onCheckedChange = { onExecuteIntent(TransactionEditIntent.SetSettled(it)) },
+        )
+    }
+    val second: @Composable (Modifier) -> Unit = { modifier ->
+        SecondOptionField(
+            modifier = modifier,
+            uiState = uiState,
+            onOpenOptions = open,
+            onExecuteIntent = onExecuteIntent,
+        )
+    }
     Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs)) {
-        FlowRow(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs),
-            verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs),
-            itemVerticalAlignment = Alignment.CenterVertically,
-        ) {
-            if (showSettled) {
-                CheckField(
-                    text = uiState.settledText(),
-                    checked = form.settled,
-                    enabled = !uiState.saving,
-                    onCheckedChange = { onExecuteIntent(TransactionEditIntent.SetSettled(it)) },
-                )
-            }
-            if (hasSecond) {
-                SecondOptionField(
-                    modifier = Modifier.weight(1f),
-                    uiState = uiState,
-                    onOpenOptions = open,
-                    onExecuteIntent = onExecuteIntent,
-                )
-            }
+        when {
+            showSettled && hasSecond -> FieldPair(first = settled, second = second)
+            showSettled -> settled(Modifier)
+            else -> second(Modifier.fillMaxWidth())
         }
         if (uiState.canRepeat && form.excludedFromTotals) {
             OptionChip(

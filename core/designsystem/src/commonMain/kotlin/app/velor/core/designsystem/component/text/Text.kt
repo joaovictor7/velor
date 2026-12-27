@@ -19,10 +19,14 @@ import app.velor.core.designsystem.theme.VelorTheme
 import app.velor.core.designsystem.theme.VelorTypography
 import androidx.compose.material3.Text as MaterialText
 
-private const val MIN_SHRINK_SCALE = 0.35f
+internal const val MIN_SHRINK_SCALE = 0.35f
+internal const val NAME_SHRINK_SCALE = 0.65f
 private val shrinkStep = 0.25.sp
 
-/** With [shrinkToFit] the font shrinks, down to 35%, until the text fits in [maxLines] instead of clipping. */
+/**
+ * With [shrinkToFit] the font shrinks, down to [minShrinkScale] of its size, until the text fits in [maxLines]; what
+ * still does not fit follows [overflow].
+ */
 @Composable
 fun Text(
     modifier: Modifier = Modifier,
@@ -33,11 +37,12 @@ fun Text(
     maxLines: Int = Int.MAX_VALUE,
     overflow: TextOverflow = TextOverflow.Clip,
     shrinkToFit: Boolean = false,
+    minShrinkScale: Float = MIN_SHRINK_SCALE,
 ) {
     val colors = VelorTheme.colors
     val style = variant.style(VelorTheme.typography)
-    val autoSize = remember(style, shrinkToFit) {
-        if (shrinkToFit && style.fontSize.isSp) shrinkAutoSize(style.fontSize) else null
+    val autoSize = remember(style, shrinkToFit, minShrinkScale) {
+        if (shrinkToFit && style.fontSize.isSp) shrinkAutoSize(style.fontSize, minShrinkScale) else null
     }
     MaterialText(
         modifier = modifier,
@@ -74,11 +79,12 @@ fun Text(
     )
 }
 
-internal fun shrinkAutoSize(fontSize: TextUnit): TextAutoSize = TextAutoSize.StepBased(
-    minFontSize = fontSize * MIN_SHRINK_SCALE,
-    maxFontSize = fontSize,
-    stepSize = shrinkStep,
-)
+internal fun shrinkAutoSize(fontSize: TextUnit, minScale: Float = MIN_SHRINK_SCALE): TextAutoSize =
+    TextAutoSize.StepBased(
+        minFontSize = fontSize * minScale,
+        maxFontSize = fontSize,
+        stepSize = shrinkStep,
+    )
 
 private fun TextVariant.style(typography: VelorTypography): TextStyle = when (this) {
     TextVariant.Display -> typography.display
