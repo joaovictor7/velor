@@ -33,6 +33,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.unit.dp
 import app.velor.core.designsystem.component.text.Text
 import app.velor.core.designsystem.component.text.enums.TextVariant
 import app.velor.core.designsystem.composition.LocalWindowWidthClass
@@ -50,8 +51,7 @@ import org.jetbrains.compose.resources.stringResource
 private val tileWidth = VelorTheme.sizing.tileWidth
 private val tileMaxWidth = VelorTheme.sizing.tileWidth * 2
 private val blockSize = VelorTheme.sizing.controlMd
-private val nameGap = VelorTheme.spacing.xxs
-private val tightNameGap = VelorTheme.spacing.xxs / 2
+private val singleLineNameGap = VelorTheme.spacing.xxs / 2
 private const val NAME_MAX_LINES = 2
 
 class CategoryTileItem(val icon: CategoryIcon, val name: String)
@@ -187,7 +187,7 @@ private fun TileLayout(
             )
         }
         Text(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = if (singleLineName) tightNameGap else nameGap),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = if (singleLineName) singleLineNameGap else 0.dp),
             text = name,
             variant = TextVariant.Caption,
             color = nameColor,

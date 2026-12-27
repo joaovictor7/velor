@@ -120,14 +120,12 @@ internal fun InstallmentPlan.largerPartsCount(): Int = parts.count { it != parts
 
 @Composable
 internal fun DayField(
-    modifier: Modifier,
     uiState: TransactionEditUiState,
     onExecuteIntent: (Intent<TransactionEditIntentReceiver>) -> Unit,
 ) {
     val day = uiState.form.dayOfMonth
     val focusManager = LocalFocusManager.current
     SelectField(
-        modifier = modifier,
         label = stringResource(Res.string.tx_series_day),
         value = stringResource(Res.string.tx_series_day_value, day),
         spokenValue = day.toString(),

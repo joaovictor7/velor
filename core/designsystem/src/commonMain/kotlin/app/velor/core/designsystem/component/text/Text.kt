@@ -14,7 +14,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.isSpecified
 import androidx.compose.ui.unit.sp
 import app.velor.core.designsystem.component.text.enums.TextVariant
@@ -25,9 +24,6 @@ import androidx.compose.material3.Text as MaterialText
 
 private const val MIN_SHRINK_SCALE = 0.35f
 private val shrinkStep = 0.25.sp
-
-/** The smallest a name gets before the ellipsis, whatever the system font size. */
-internal val nameMinSize = 10.dp
 
 /**
  * With [shrinkToFit] the font shrinks until the text fits in [maxLines], down to [minShrinkSize] or, without it, to a

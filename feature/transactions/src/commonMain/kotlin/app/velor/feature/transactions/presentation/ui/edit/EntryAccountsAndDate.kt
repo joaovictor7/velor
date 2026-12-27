@@ -4,7 +4,6 @@ import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -55,8 +54,6 @@ import org.jetbrains.compose.resources.stringResource
 import app.velor.core.designsystem.util.dayMonthText
 import app.velor.core.designsystem.util.shortWeekdayName
 
-private const val DATE_FIELD_WEIGHT = 1.3f
-
 @Composable
 internal fun AccountsAndDate(
     uiState: TransactionEditUiState,
@@ -77,28 +74,7 @@ internal fun AccountsAndDate(
         null
     }
     val counterError = if (uiState.counterError) stringResource(Res.string.tx_counter_error) else null
-    val date: @Composable (Modifier) -> Unit = { modifier ->
-        StepperField(
-            modifier = modifier,
-            label = stringResource(Res.string.tx_date),
-            value = dateLabel(form.date, uiState.today),
-            previousDescription = stringResource(Res.string.tx_date_previous),
-            nextDescription = stringResource(Res.string.tx_date_next),
-            onPrevious = if (uiState.canStepToPreviousDay) {
-                { onExecuteIntent(TransactionEditIntent.StepDate(forward = false)) }
-            } else {
-                null
-            },
-            onNext = if (uiState.canStepToNextDay) {
-                { onExecuteIntent(TransactionEditIntent.StepDate(forward = true)) }
-            } else {
-                null
-            },
-            enabled = !uiState.saving,
-            onClick = { onExecuteIntent(TransactionEditIntent.SetDatePickerVisible(true)) },
-        )
-    }
-    Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs)) {
+    Column(verticalArrangement = Arrangement.spacedBy(if (transfer) VelorTheme.spacing.xs else VelorTheme.spacing.md)) {
         if (transfer) {
             val view = uiState.transferView
             val note = stringResource(Res.string.tx_transfer_pending_note)
@@ -119,51 +95,59 @@ internal fun AccountsAndDate(
                     onExecuteIntent = onExecuteIntent,
                 )
             }
-            date(Modifier.fillMaxWidth())
         } else {
-            val account: @Composable (Modifier) -> Unit = { modifier ->
-                AccountSelect(
-                    modifier = modifier.bringIntoViewRequester(errorScroll.getValue(EntryField.Account)),
-                    label = Res.string.tx_account,
-                    account = uiState.account(form.accountId),
-                    logoUrl = uiState.logoUrl(uiState.account(form.accountId)),
-                    error = accountError,
-                    enabled = !uiState.isAdjustment,
-                    onClick = { onExecuteIntent(TransactionEditIntent.SetPicker(EntryPicker.Account)) },
-                )
-            }
-            if (uiState.offersDayOfMonth) {
-                FieldPair(
-                    first = account,
-                    second = { DayField(modifier = it, uiState = uiState, onExecuteIntent = onExecuteIntent) },
-                    secondWeight = 1f,
-                )
-            } else {
-                FieldPair(first = account, second = date)
-            }
-        }
-        uiState.dateBeforeAccountOpening?.let { opened ->
-            Text(
-                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                text = stringResource(Res.string.tx_date_before_account, dayMonthYearText(opened)),
-                variant = TextVariant.BodySmall,
-                color = VelorTheme.colors.muted,
+            AccountSelect(
+                modifier = Modifier.bringIntoViewRequester(errorScroll.getValue(EntryField.Account)),
+                label = Res.string.tx_account,
+                account = uiState.account(form.accountId),
+                logoUrl = uiState.logoUrl(uiState.account(form.accountId)),
+                error = accountError,
+                enabled = !uiState.isAdjustment,
+                onClick = { onExecuteIntent(TransactionEditIntent.SetPicker(EntryPicker.Account)) },
             )
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs)) {
+            if (!transfer && uiState.offersDayOfMonth) {
+                DayField(uiState = uiState, onExecuteIntent = onExecuteIntent)
+            } else {
+                DateField(uiState = uiState, onExecuteIntent = onExecuteIntent)
+            }
+            uiState.dateBeforeAccountOpening?.let { opened ->
+                Text(
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                    text = stringResource(Res.string.tx_date_before_account, dayMonthYearText(opened)),
+                    variant = TextVariant.BodySmall,
+                    color = VelorTheme.colors.muted,
+                )
+            }
         }
     }
 }
 
-/** Two fields that always share a row: their texts shrink, so nothing moves when a value changes. */
 @Composable
-internal fun FieldPair(
-    first: @Composable (Modifier) -> Unit,
-    second: @Composable (Modifier) -> Unit,
-    secondWeight: Float = DATE_FIELD_WEIGHT,
+private fun DateField(
+    uiState: TransactionEditUiState,
+    onExecuteIntent: (Intent<TransactionEditIntentReceiver>) -> Unit,
 ) {
-    Row(horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs)) {
-        first(Modifier.weight(1f))
-        second(Modifier.weight(secondWeight))
-    }
+    StepperField(
+        modifier = Modifier.fillMaxWidth(),
+        label = stringResource(Res.string.tx_date),
+        value = dateLabel(uiState.form.date, uiState.today),
+        previousDescription = stringResource(Res.string.tx_date_previous),
+        nextDescription = stringResource(Res.string.tx_date_next),
+        onPrevious = if (uiState.canStepToPreviousDay) {
+            { onExecuteIntent(TransactionEditIntent.StepDate(forward = false)) }
+        } else {
+            null
+        },
+        onNext = if (uiState.canStepToNextDay) {
+            { onExecuteIntent(TransactionEditIntent.StepDate(forward = true)) }
+        } else {
+            null
+        },
+        enabled = !uiState.saving,
+        onClick = { onExecuteIntent(TransactionEditIntent.SetDatePickerVisible(true)) },
+    )
 }
 
 @Composable

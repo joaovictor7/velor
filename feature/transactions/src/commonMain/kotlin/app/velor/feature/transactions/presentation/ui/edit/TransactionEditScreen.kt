@@ -391,13 +391,15 @@ private fun EntrySkeleton(transfer: Boolean) {
         Box(modifier = Modifier.fillMaxWidth().height(amountHeight), contentAlignment = Alignment.Center) {
             SkeletonBox(width = amountSkeletonWidth, height = VelorTheme.spacing.xl)
         }
-        if (!transfer) CategoryTileRowSkeleton()
-        FieldPair(first = field, second = field)
-        field(Modifier)
-        Row(horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs)) {
-            field(Modifier.weight(1f))
-            field(Modifier.weight(1f))
+        if (transfer) {
+            OptionFields(transfer = true, first = field, second = field)
+        } else {
+            CategoryTileRowSkeleton()
+            field(Modifier)
         }
+        field(Modifier)
+        field(Modifier)
+        OptionFields(transfer = transfer, first = field, second = field)
     }
 }
 

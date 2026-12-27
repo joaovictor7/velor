@@ -56,7 +56,8 @@ import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.getString
 
 private const val FULL_ROW_SHARE = 0.8f
-private const val ACCOUNT_NAME = "Bradesco"
+private const val LONG_CATEGORY_NAME = "Mercado livre"
+private val accountNames = listOf("Bradesco", "Caixa Econômica")
 
 @OptIn(ExperimentalTestApi::class)
 class TransactionEditScreenUiTest {
@@ -78,7 +79,7 @@ class TransactionEditScreenUiTest {
     )
     private val withAccount = state.copy(
         form = state.form.copy(accountId = "1"),
-        accounts = listOf(AccountOption(id = "1", name = ACCOUNT_NAME, sigla = "BR", archived = false)),
+        accounts = listOf(AccountOption(id = "1", name = accountNames.first(), sigla = "BR", archived = false)),
     )
 
     @Test
@@ -182,16 +183,22 @@ class TransactionEditScreenUiTest {
     }
 
     @Test
-    fun theAccountAndTheDateShareARowWithTheirWholeText() = phoneUiTest(fontScale = 1.5f) {
-        show(withAccount)
-        val today = getString(Res.string.tx_date_today)
-        awaitNode(hasContentDescription(today, substring = true))
-        val account = onNodeWithContentDescription(ACCOUNT_NAME, substring = true)
-        val date = onNodeWithContentDescription(today, substring = true)
+    fun theAccountStaysAboveTheDateWithItsWholeName() = phoneUiTest { assertAccountAboveTheDate() }
 
-        assertTrue(account.fetchSemanticsNode().boundsInRoot.right <= date.fetchSemanticsNode().boundsInRoot.left)
-        onNodeWithText(ACCOUNT_NAME, useUnmergedTree = true).assertWhole()
-        date.assertWhole()
+    @Test
+    fun theAccountStaysAboveTheDateWithItsWholeNameInLargeText() = phoneUiTest(fontScale = 2f) {
+        assertAccountAboveTheDate()
+    }
+
+    @Test
+    fun aCategoryNameOfTwoShortWordsStaysOnOneLine() = phoneUiTest {
+        show(state.copy(categories = state.categories + CategoryOption("4", LONG_CATEGORY_NAME, CategoryFlow.EXPENSE)))
+        val oneLine = onNodeWithText("Zoo", useUnmergedTree = true).fetchSemanticsNode().size.height
+
+        val name = onNodeWithText(LONG_CATEGORY_NAME, useUnmergedTree = true)
+
+        assertEquals(oneLine, name.fetchSemanticsNode().size.height)
+        name.assertWhole()
     }
 
     @Test
@@ -219,6 +226,21 @@ class TransactionEditScreenUiTest {
 
         assertTrue(repeat.fetchSemanticsNode().boundsInRoot.width > PHONE_WIDTH * FULL_ROW_SHARE)
         repeat.assertWhole()
+    }
+
+    private suspend fun SkikoComposeUiTest.assertAccountAboveTheDate() {
+        var shown by mutableStateOf(withAccount)
+        setThemedContent { TransactionEditScreen(uiState = shown, onExecuteIntent = { }) }
+        val today = getString(Res.string.tx_date_today)
+        accountNames.forEach { name ->
+            shown = withAccount.copy(accounts = withAccount.accounts.map { it.copy(name = name) })
+            awaitNode(hasContentDescription(name, substring = true))
+            val account = onNodeWithContentDescription(name, substring = true).fetchSemanticsNode().boundsInRoot
+            val date = onNodeWithContentDescription(today, substring = true).fetchSemanticsNode().boundsInRoot
+
+            assertTrue(account.bottom <= date.top, "$account $date")
+            onNodeWithText(name, useUnmergedTree = true).assertWhole()
+        }
     }
 
     private suspend fun SkikoComposeUiTest.assertSideBySide(payment: String, repetition: String) {

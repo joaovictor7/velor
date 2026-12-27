@@ -25,12 +25,10 @@ import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
-import androidx.compose.ui.unit.Dp
 import app.velor.core.designsystem.component.sigla.Sigla
 import app.velor.core.designsystem.component.sigla.enums.SiglaSize
 import app.velor.core.designsystem.component.text.Text
 import app.velor.core.designsystem.component.text.enums.TextVariant
-import app.velor.core.designsystem.component.text.nameMinSize
 import app.velor.core.designsystem.extension.pointerInteraction
 import app.velor.core.designsystem.resources.Res
 import app.velor.core.designsystem.resources.field_value_description
@@ -47,8 +45,8 @@ private const val DISABLED_ALPHA = 0.4f
  * Button that shows the current choice and opens a picker. The label is not drawn: the icon or [leading] (for
  * example a [Sigla] with the account logo) says what the field is, and the screen reader announces "label: value".
  * With [error] the border turns to the error colour and the text is drawn under the field.
- * [spokenValue] replaces the value for the screen reader (a hidden amount, for instance). The value shrinks a little to
- * fit and then ends in an ellipsis; with [shrinkToFit] it shrinks as much as it needs, for a value that must be whole.
+ * [spokenValue] replaces the value for the screen reader (a hidden amount, for instance). The value that does not fit
+ * ends in an ellipsis; with [shrinkToFit] it shrinks first.
  */
 @Composable
 fun SelectField(
@@ -99,8 +97,7 @@ fun SelectField(
                     variant = TextVariant.BodyMedium,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    shrinkToFit = true,
-                    minShrinkSize = if (shrinkToFit) Dp.Unspecified else nameMinSize,
+                    shrinkToFit = shrinkToFit,
                 )
                 Icon(
                     modifier = Modifier.size(VelorTheme.sizing.iconSm),

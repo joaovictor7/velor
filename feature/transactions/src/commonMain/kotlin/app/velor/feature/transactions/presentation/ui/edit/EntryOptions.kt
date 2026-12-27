@@ -2,6 +2,7 @@ package app.velor.feature.transactions.presentation.ui.edit
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.relocation.BringIntoViewRequester
@@ -53,6 +54,8 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import app.velor.core.designsystem.resources.Res as DesignSystemRes
 
+private const val REPEAT_FIELD_WEIGHT = 1.3f
+
 @Composable
 internal fun EntryOptionsRow(
     uiState: TransactionEditUiState,
@@ -90,9 +93,11 @@ internal fun EntryOptionsRow(
     }
     Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs)) {
         when {
-            showSettled && hasSecond && form.type == TransactionType.TRANSFER ->
-                FieldPair(first = settled, second = second, secondWeight = 1f)
-            showSettled && hasSecond -> FieldPair(first = settled, second = second)
+            showSettled && hasSecond -> OptionFields(
+                transfer = form.type == TransactionType.TRANSFER,
+                first = settled,
+                second = second,
+            )
             showSettled -> settled(Modifier)
             else -> second(Modifier.fillMaxWidth())
         }
@@ -105,6 +110,19 @@ internal fun EntryOptionsRow(
                 onClick = open,
             )
         }
+    }
+}
+
+/** Two fields that always share a row: their texts shrink, so nothing moves when a value changes. */
+@Composable
+internal fun OptionFields(
+    transfer: Boolean,
+    first: @Composable (Modifier) -> Unit,
+    second: @Composable (Modifier) -> Unit,
+) {
+    Row(horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs)) {
+        first(Modifier.weight(1f))
+        second(Modifier.weight(if (transfer) 1f else REPEAT_FIELD_WEIGHT))
     }
 }
 
