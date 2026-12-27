@@ -181,6 +181,7 @@ class LedgerViewModelCurrencyTest : BaseTest() {
         assertEquals("USD", state.currencyCode)
         assertEquals(4_100L, state.balanceCents)
         assertEquals(-900L, state.resultCents)
+        assertEquals(900L, state.expenseCents)
         val today = viewModel.header(TEST_TODAY)
         assertEquals(-900L, today.totalCents)
         assertEquals(listOf(CurrencyAmount(currency = "BRL", cents = -400L)), today.otherTotals)

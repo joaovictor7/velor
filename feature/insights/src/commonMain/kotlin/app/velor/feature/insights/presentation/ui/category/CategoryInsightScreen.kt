@@ -54,6 +54,8 @@ import app.velor.core.designsystem.theme.VelorTheme
 import app.velor.core.designsystem.util.dayMonthYearText
 import app.velor.core.designsystem.util.formatMoney
 import app.velor.core.designsystem.util.fullMonthName
+import app.velor.core.designsystem.util.monthInSentence
+import app.velor.core.designsystem.util.shortMonthLabel
 import app.velor.core.designsystem.util.shortMonthName
 import app.velor.core.router.model.NavigationModel
 import app.velor.core.ui.interfaces.Intent
@@ -65,6 +67,7 @@ import app.velor.feature.insights.presentation.ui.category.viewmodel.CategoryIns
 import app.velor.feature.insights.presentation.ui.category.viewmodel.CategoryInsightStatus
 import app.velor.feature.insights.presentation.ui.category.viewmodel.CategoryInsightUiEvent
 import app.velor.feature.insights.presentation.ui.category.viewmodel.CategoryInsightUiState
+import app.velor.feature.insights.presentation.ui.insights.monthLabel
 import app.velor.feature.insights.resources.Res
 import app.velor.feature.insights.resources.insights_category_average
 import app.velor.feature.insights.resources.insights_category_average_hidden
@@ -77,6 +80,7 @@ import app.velor.feature.insights.resources.insights_category_entries_empty
 import app.velor.feature.insights.resources.insights_category_filter_pending
 import app.velor.feature.insights.resources.insights_category_filters
 import app.velor.feature.insights.resources.insights_category_last_six
+import app.velor.feature.insights.resources.insights_category_six_until
 import app.velor.feature.insights.resources.insights_category_not_found_text
 import app.velor.feature.insights.resources.insights_category_not_found_title
 import app.velor.feature.insights.resources.insights_category_open_month
@@ -91,6 +95,7 @@ import app.velor.feature.insights.resources.insights_error_title
 import app.velor.feature.insights.resources.insights_see_category
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.datetime.yearMonth
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -119,7 +124,9 @@ internal fun CategoryInsightScreen(
         maxWidth = VelorTheme.sizing.maxWidthContent,
         header = {
             val category = stringResource(Res.string.insights_category_title)
-            val month = uiState.range?.takeIf { uiState.wholeMonth }?.let { fullMonthName(it.end.month.ordinal + 1) }
+            val month = uiState.today?.let { today ->
+                uiState.range?.takeIf { uiState.wholeMonth }?.let { monthLabel(it.end.yearMonth, today) }
+            }
             DetailHeader(
                 title = listOfNotNull(category, month).joinToString(" · "),
                 onBack = onBack,
@@ -233,7 +240,10 @@ private fun CategoryContent(
     Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xxs)) {
         Text(
             text = if (uiState.wholeMonth) {
-                stringResource(Res.string.insights_category_spent, fullMonthName(range.end.month.ordinal + 1))
+                stringResource(
+                    Res.string.insights_category_spent,
+                    monthInSentence(range.end.yearMonth, showYear = range.end.year != uiState.today?.year),
+                )
             } else {
                 stringResource(
                     Res.string.insights_category_spent_range,
@@ -279,7 +289,18 @@ private fun CategoryContent(
         verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.sm),
     ) {
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(text = stringResource(Res.string.insights_category_last_six), variant = TextVariant.Kicker)
+            val lastMonth = uiState.months.lastOrNull()?.month
+            Text(
+                text = if (lastMonth == null || lastMonth == uiState.today?.yearMonth) {
+                    stringResource(Res.string.insights_category_last_six)
+                } else {
+                    stringResource(
+                        Res.string.insights_category_six_until,
+                        shortMonthLabel(lastMonth, uiState.today?.year),
+                    )
+                },
+                variant = TextVariant.Kicker,
+            )
             uiState.averageCents?.let { average ->
                 ReferenceLegend(
                     text = if (hidden) {
@@ -312,13 +333,13 @@ private fun CategoryContent(
             }
         }
         BarChart(
-            groups = uiState.months.mapIndexed { index, bar ->
+            groups = uiState.months.map { bar ->
                 BarGroup(
                     label = shortMonthName(bar.month.month.ordinal + 1),
                     bars = listOf(
                         Bar(
                             bar.fraction,
-                            if (index == uiState.months.lastIndex) VelorTheme.colors.primary else soft,
+                            if (bar.month == range.end.yearMonth) VelorTheme.colors.primary else soft,
                         ),
                     ),
                 )

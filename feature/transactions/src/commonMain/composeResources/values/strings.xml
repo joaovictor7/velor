@@ -68,7 +68,7 @@
         <item quantity="other">%1$d entries up to today</item>
     </plurals>
     <string name="ledger_upcoming">Upcoming</string>
-    <string name="ledger_balance">Current balance</string>
+    <string name="ledger_expense">Out</string>
     <string name="ledger_result">Result</string>
     <string name="ledger_forecast">forecast</string>
     <string name="ledger_filter_all">All</string>

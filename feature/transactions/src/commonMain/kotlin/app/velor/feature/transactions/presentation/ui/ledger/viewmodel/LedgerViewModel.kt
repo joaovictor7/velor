@@ -272,6 +272,7 @@ internal class LedgerViewModel(
                     it.copy(
                         status = LedgerStatus.Ready,
                         balanceCents = snapshot.balanceCents,
+                        expenseCents = snapshot.expenseCents,
                         resultCents = snapshot.resultCents,
                         forecastResultCents = snapshot.forecastResultCents,
                         currencyCode = snapshot.currencyCode,

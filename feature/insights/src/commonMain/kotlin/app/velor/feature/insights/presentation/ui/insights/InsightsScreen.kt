@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -22,6 +21,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
@@ -36,6 +36,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
@@ -72,11 +74,12 @@ import app.velor.core.designsystem.component.dialog.DateRangeDialog
 import app.velor.core.designsystem.component.divider.Divider
 import app.velor.core.designsystem.component.empty.EmptyState
 import app.velor.core.designsystem.component.header.CalendarButton
+import app.velor.core.designsystem.component.header.MonthPicker
+import app.velor.core.designsystem.component.header.MonthSwitcher
 import app.velor.core.designsystem.component.header.ScreenHeader
+import app.velor.core.designsystem.component.list.ListRow
 import app.velor.core.designsystem.component.money.MoneyText
 import app.velor.core.designsystem.component.money.enums.MoneyType
-import app.velor.core.designsystem.component.progress.ProgressLine
-import app.velor.core.designsystem.component.progress.enums.ProgressThickness
 import app.velor.core.designsystem.component.scaffold.ContentContainer
 import app.velor.core.designsystem.component.segmented.SegmentedControl
 import app.velor.core.designsystem.component.sheet.AdaptiveSheet
@@ -92,6 +95,7 @@ import app.velor.core.designsystem.component.text.enums.TextVariant
 import app.velor.core.designsystem.composition.LocalPrivacy
 import app.velor.core.designsystem.composition.LocalWindowWidthClass
 import app.velor.core.designsystem.resources.Res as DesignSystemRes
+import app.velor.core.designsystem.resources.ic_chevron_right
 import app.velor.core.designsystem.resources.ic_filter
 import app.velor.core.designsystem.theme.VelorTheme
 import app.velor.core.designsystem.util.currencySymbol
@@ -99,10 +103,14 @@ import app.velor.core.designsystem.util.dayMonthText
 import app.velor.core.designsystem.util.dayMonthYearText
 import app.velor.core.designsystem.util.formatMoney
 import app.velor.core.designsystem.util.fullMonthName
+import app.velor.core.designsystem.util.monthNameWithYear
+import app.velor.core.designsystem.util.monthYearLabel
+import app.velor.core.designsystem.util.shortMonthLabel
 import app.velor.core.designsystem.util.shortMonthName
 import app.velor.core.designsystem.window.WindowWidthClass
 import app.velor.core.domain.finance.model.CategoryIcon
 import app.velor.core.domain.finance.rule.InsightsPeriod
+import app.velor.core.domain.finance.rule.shownMonth
 import app.velor.core.router.enums.RootTabSlot
 import app.velor.core.router.model.NavigationModel
 import app.velor.core.router.navkey.insights.CategoryInsightNavKey
@@ -157,23 +165,22 @@ import app.velor.feature.insights.resources.insights_flow_chart_hidden
 import app.velor.feature.insights.resources.insights_flow_empty_text
 import app.velor.feature.insights.resources.insights_flow_empty_title
 import app.velor.feature.insights.resources.insights_flow_left
-import app.velor.feature.insights.resources.insights_flow_left_description
-import app.velor.feature.insights.resources.insights_flow_left_title
 import app.velor.feature.insights.resources.insights_flow_month
 import app.velor.feature.insights.resources.insights_flow_note
 import app.velor.feature.insights.resources.insights_flow_note_pending
 import app.velor.feature.insights.resources.insights_flow_short
-import app.velor.feature.insights.resources.insights_flow_three_months
+import app.velor.feature.insights.resources.insights_flow_six_months
+import app.velor.feature.insights.resources.insights_flow_spent_title
 import app.velor.feature.insights.resources.insights_legend_expense
 import app.velor.feature.insights.resources.insights_legend_income
 import app.velor.feature.insights.resources.insights_other
 import app.velor.feature.insights.resources.insights_period_custom
 import app.velor.feature.insights.resources.insights_period_description
-import app.velor.feature.insights.resources.insights_period_last_month
-import app.velor.feature.insights.resources.insights_period_this_month
+import app.velor.feature.insights.resources.insights_period_month
 import app.velor.feature.insights.resources.insights_period_three_months
 import app.velor.feature.insights.resources.insights_period_title
 import app.velor.feature.insights.resources.insights_period_year
+import app.velor.feature.insights.resources.insights_pick_month
 import app.velor.feature.insights.resources.insights_previous_marker
 import app.velor.feature.insights.resources.insights_remove_filter
 import app.velor.feature.insights.resources.insights_rise
@@ -190,19 +197,18 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.YearMonth
 import kotlinx.datetime.yearMonth
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.abs
 
 private const val SKELETON_ROWS = 5
-private const val SKELETON_MONTHS = 3
+private const val SKELETON_MONTHS = 6
 private const val CATEGORIES_COLUMN_WEIGHT = 1.15f
 private val flowChartHeight = VelorTheme.sizing.barHeight * 2
-private val flowMonthWidth = VelorTheme.spacing.xxl + VelorTheme.spacing.xl
-private val flowPercentWidth = VelorTheme.spacing.xl
 private val flowAmountWidth = VelorTheme.spacing.xxl * 2
-private val skeletonPeriodWidth = 112.dp
+private val skeletonPeriodWidth = 124.dp
 private val skeletonSpentWidth = 128.dp
 private val skeletonTotalWidth = 196.dp
 private val skeletonDeltaWidth = 44.dp
@@ -215,6 +221,7 @@ private val skeletonTitleWidth = 92.dp
 private val skeletonLegendWidth = 108.dp
 private val skeletonFlowLegendWidths = listOf(68.dp, 56.dp)
 private val skeletonMonthWidth = 72.dp
+private val skeletonLeftoverWidth = 112.dp
 
 @Composable
 internal fun InsightsScreen(
@@ -240,6 +247,12 @@ internal fun InsightsScreen(
             launch { sideScrollState.animateScrollTo(0) }
         }
     }
+    val scope = rememberCoroutineScope()
+    val openMonth: (YearMonth) -> Unit = {
+        onExecuteIntent(InsightsIntent.OpenMonth(it))
+        scope.launch { scrollState.scrollTo(0) }
+    }
+    var pickingMonth by rememberSaveable { mutableStateOf(false) }
     val wide = LocalWindowWidthClass.current == WindowWidthClass.Expanded
     val splitColumns = wide && uiState.status == InsightsStatus.Ready && uiState.data?.empty.let {
         it != null && it != InsightsEmpty.NoData && it != InsightsEmpty.OnlyOtherCurrencies
@@ -247,7 +260,14 @@ internal fun InsightsScreen(
     ContentContainer(
         modifier = Modifier.fillMaxSize().then(if (splitColumns) Modifier else Modifier.verticalScroll(scrollState)),
         maxWidth = if (wide) VelorTheme.sizing.maxWidthColumns else VelorTheme.sizing.maxWidthContent,
-        header = { InsightsHeader(uiState = uiState, onBack = onBack, onExecuteIntent = onExecuteIntent) },
+        header = {
+            InsightsHeader(
+                uiState = uiState,
+                onBack = onBack,
+                onPickMonth = { pickingMonth = true },
+                onExecuteIntent = onExecuteIntent,
+            )
+        },
     ) {
         Column(
             modifier = if (splitColumns) {
@@ -305,6 +325,7 @@ internal fun InsightsScreen(
                             categoriesScrollState = scrollState,
                             sideScrollState = sideScrollState,
                             onExecuteIntent = onExecuteIntent,
+                            onOpenMonth = openMonth,
                             categoryPane = categoryPane,
                         )
                     } else {
@@ -312,11 +333,7 @@ internal fun InsightsScreen(
                             if (wide || uiState.tab == InsightsTab.Categories) {
                                 CategoriesContent(uiState, data, onExecuteIntent)
                             } else {
-                                FlowContent(
-                                    data = data,
-                                    includePending = uiState.filter.includePending,
-                                    animateEntry = animateEntry,
-                                )
+                                FlowContent(uiState = uiState, data = data, wide = false, onOpenMonth = openMonth)
                             }
                         }
                     }
@@ -328,6 +345,20 @@ internal fun InsightsScreen(
     if (uiState.filterOpen && data != null) {
         FiltersSheet(uiState = uiState, data = data, onExecuteIntent = onExecuteIntent)
     }
+    if (pickingMonth && data != null) {
+        val current = data.today.yearMonth
+        AdaptiveSheet(title = stringResource(Res.string.insights_pick_month), onDismiss = { pickingMonth = false }) {
+            MonthPicker(
+                selected = uiState.filter.shownMonth(data.today),
+                current = current,
+                lastMonth = current,
+                onSelect = {
+                    pickingMonth = false
+                    onExecuteIntent(InsightsIntent.OpenMonth(it))
+                },
+            )
+        }
+    }
 }
 
 @Composable
@@ -338,6 +369,7 @@ private fun showsPeriod(tab: InsightsTab) =
 private fun InsightsHeader(
     uiState: InsightsUiState,
     onBack: (() -> Unit)?,
+    onPickMonth: () -> Unit,
     onExecuteIntent: (Intent<InsightsIntentReceiver>) -> Unit,
 ) {
     val data = uiState.data
@@ -354,12 +386,21 @@ private fun InsightsHeader(
         onBack = onBack,
         besideTitle = if (enabled && showPeriod) {
             {
-                val label = periodLabel(uiState.filter.period, data.range)
-                CalendarButton(
-                    label = label,
-                    description = stringResource(Res.string.insights_period_description, label),
-                    onClick = { onExecuteIntent(InsightsIntent.OpenFilters) },
-                )
+                if (uiState.filter.period == InsightsPeriod.MONTH) {
+                    Month(
+                        month = uiState.filter.shownMonth(data.today),
+                        today = data.today,
+                        onExecuteIntent = onExecuteIntent,
+                        onPickMonth = onPickMonth,
+                    )
+                } else {
+                    val label = periodLabel(uiState.filter.period, data.range, data.today)
+                    CalendarButton(
+                        label = label,
+                        description = stringResource(Res.string.insights_period_description, label),
+                        onClick = { onExecuteIntent(InsightsIntent.OpenFilters) },
+                    )
+                }
             }
         } else if (loading && showPeriod) {
             {
@@ -414,6 +455,25 @@ private fun InsightsHeader(
 }
 
 @Composable
+private fun Month(
+    month: YearMonth,
+    today: LocalDate,
+    onExecuteIntent: (Intent<InsightsIntentReceiver>) -> Unit,
+    onPickMonth: () -> Unit,
+) {
+    val compact = LocalWindowWidthClass.current != WindowWidthClass.Expanded
+    MonthSwitcher(
+        compact = compact,
+        label = if (compact) shortMonthLabel(month, today.year) else monthYearLabel(month),
+        onPrevious = { onExecuteIntent(InsightsIntent.PreviousMonth) },
+        onNext = { onExecuteIntent(InsightsIntent.NextMonth) },
+        nextEnabled = month < today.yearMonth,
+        onLabelClick = onPickMonth,
+        labelDescription = monthNameWithYear(fullMonthName(month.month.ordinal + 1), month.year),
+    )
+}
+
+@Composable
 private fun ActiveFilters(
     uiState: InsightsUiState,
     data: InsightsData,
@@ -453,6 +513,7 @@ private fun WideContent(
     categoriesScrollState: ScrollState,
     sideScrollState: ScrollState,
     onExecuteIntent: (Intent<InsightsIntentReceiver>) -> Unit,
+    onOpenMonth: (YearMonth) -> Unit,
     categoryPane: @Composable (CategoryInsightNavKey, onSeeCategory: () -> Unit) -> Unit,
 ) {
     Row(horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.lg)) {
@@ -480,15 +541,11 @@ private fun WideContent(
             Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.sm)) {
                 Text(
                     modifier = Modifier.semantics { heading() },
-                    text = stringResource(Res.string.insights_flow_three_months),
+                    text = stringResource(Res.string.insights_flow_six_months),
                     variant = TextVariant.Kicker,
                 )
-                key(entry) {
-                    FlowContent(
-                        data = data,
-                        includePending = uiState.filter.includePending,
-                        animateEntry = uiState.animateEntry,
-                    )
+                key(data.filter.accountIds, data.filter.includePending) {
+                    FlowContent(uiState = uiState, data = data, wide = true, onOpenMonth = onOpenMonth)
                 }
             }
             val shownId = uiState.shownCategoryId
@@ -522,7 +579,7 @@ private fun CategoriesContent(
             Text(
                 text = stringResource(
                     Res.string.insights_spent,
-                    periodLabel(uiState.filter.period, data.range),
+                    periodLabel(uiState.filter.period, data.range, data.today),
                 ),
                 variant = TextVariant.Kicker,
             )
@@ -714,7 +771,12 @@ private fun PreviousMarkerLegend() {
 }
 
 @Composable
-private fun FlowContent(data: InsightsData, includePending: Boolean, animateEntry: Boolean) {
+private fun FlowContent(
+    uiState: InsightsUiState,
+    data: InsightsData,
+    wide: Boolean,
+    onOpenMonth: (YearMonth) -> Unit,
+) {
     if (data.empty == InsightsEmpty.OnlyOtherCurrencies) {
         OnlyOtherCurrenciesState(data.currencyCode)
         return
@@ -776,25 +838,36 @@ private fun FlowContent(data: InsightsData, includePending: Boolean, animateEntr
             },
             height = flowChartHeight,
             contentDescription = chartDescription,
-            animateEntry = animateEntry,
+            wideBars = true,
+            animateEntry = uiState.animateEntry,
         )
-        Column {
+        Column(modifier = if (wide) Modifier.selectableGroup() else Modifier) {
             Text(
                 modifier = Modifier.padding(bottom = VelorTheme.spacing.xxs).semantics { heading() },
-                text = stringResource(Res.string.insights_flow_left_title),
+                text = stringResource(Res.string.insights_flow_spent_title),
                 variant = TextVariant.Kicker,
             )
-            data.flow.forEach { bar ->
-                FlowMonthRow(
-                    bar = bar,
-                    currencyCode = data.currencyCode,
-                    shortLabel = shortLabel,
-                    animateEntry = animateEntry,
-                )
+            val shownMonth = uiState.filter.shownMonth(data.today)
+                .takeIf { uiState.filter.period == InsightsPeriod.MONTH }
+            data.flow.asReversed().forEach { bar ->
+                if (wide) {
+                    WideFlowMonthRow(
+                        bar = bar,
+                        currencyCode = data.currencyCode,
+                        selected = bar.month == shownMonth,
+                        onClick = { onOpenMonth(bar.month) },
+                    )
+                } else {
+                    FlowMonthRow(
+                        bar = bar,
+                        currencyCode = data.currencyCode,
+                        onClick = { onOpenMonth(bar.month) },
+                    )
+                }
             }
         }
         Text(
-            text = if (includePending) {
+            text = if (uiState.filter.includePending) {
                 stringResource(Res.string.insights_flow_note_pending, dayMonthText(data.today.yearMonth.lastDay))
             } else {
                 stringResource(Res.string.insights_flow_note, dayMonthText(data.today))
@@ -817,57 +890,74 @@ private fun Legend(color: Color, text: String) {
 }
 
 @Composable
-private fun FlowMonthRow(bar: FlowBar, currencyCode: String, shortLabel: String, animateEntry: Boolean) {
-    val hidden = LocalPrivacy.current
-    val percent = bar.leftoverPercent.takeUnless { hidden }
-    val description = percent?.let { stringResource(Res.string.insights_flow_left_description, "$it%") }
-    Column {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(vertical = VelorTheme.spacing.sm),
-            horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                modifier = Modifier.widthIn(min = flowMonthWidth),
-                text = fullMonthName(bar.month.month.ordinal + 1),
-                variant = TextVariant.BodyMedium,
-            )
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .then(if (description == null) Modifier.clearAndSetSemantics {} else Modifier),
-            ) {
-                ProgressLine(
-                    fraction = if (hidden) 0f else bar.leftoverFraction,
-                    thickness = ProgressThickness.Regular,
-                    color = VelorTheme.colors.flowIncome,
-                    description = description,
-                    animateEntry = animateEntry && !hidden,
-                )
-            }
-            Text(
-                modifier = Modifier.widthIn(min = flowPercentWidth).clearAndSetSemantics {},
-                text = percent?.let { "$it%" }.orEmpty(),
-                variant = TextVariant.MonoSmall,
-                color = VelorTheme.colors.muted,
-                textAlign = TextAlign.End,
-            )
+private fun FlowMonthRow(bar: FlowBar, currencyCode: String, onClick: () -> Unit) {
+    ListRow(
+        title = fullMonthName(bar.month.month.ordinal + 1),
+        onClick = onClick,
+        trailing = {
             Column(
-                modifier = Modifier.widthIn(min = flowAmountWidth),
                 horizontalAlignment = Alignment.End,
+                verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xxs),
             ) {
-                if (bar.leftoverCents < 0L) {
-                    Text(text = shortLabel, variant = TextVariant.BodySmall, color = VelorTheme.colors.muted)
-                }
-                MoneyText(
-                    cents = abs(bar.leftoverCents),
-                    currencyCode = currencyCode,
-                    type = if (bar.leftoverCents >= 0L) MoneyType.Income else MoneyType.Neutral,
-                    variant = TextVariant.AmountSmall,
-                )
+                MoneyText(cents = bar.expenseCents, currencyCode = currencyCode, variant = TextVariant.AmountSmall)
+                Leftover(bar = bar, currencyCode = currencyCode)
             }
-        }
-        Divider()
+            Icon(
+                modifier = Modifier.size(VelorTheme.sizing.iconSm),
+                painter = painterResource(DesignSystemRes.drawable.ic_chevron_right),
+                contentDescription = null,
+                tint = VelorTheme.colors.muted,
+            )
+        },
+    )
+}
+
+@Composable
+private fun WideFlowMonthRow(bar: FlowBar, currencyCode: String, selected: Boolean, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(VelorTheme.radius.medium)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(if (selected) VelorTheme.colors.surface2 else Color.Transparent)
+            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
+            .defaultMinSize(minHeight = VelorTheme.sizing.controlMd)
+            .padding(horizontal = VelorTheme.spacing.xs),
+        horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.sm),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            modifier = Modifier.weight(1f),
+            text = fullMonthName(bar.month.month.ordinal + 1),
+            variant = TextVariant.BodyMedium,
+        )
+        Leftover(bar = bar, currencyCode = currencyCode)
+        MoneyText(
+            modifier = Modifier.widthIn(min = flowAmountWidth),
+            cents = bar.expenseCents,
+            currencyCode = currencyCode,
+            variant = TextVariant.AmountSmall,
+            textAlign = TextAlign.End,
+        )
+    }
+}
+
+@Composable
+private fun Leftover(bar: FlowBar, currencyCode: String) {
+    Row(horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xxs)) {
+        Text(
+            text = stringResource(
+                if (bar.leftoverCents >= 0L) Res.string.insights_flow_left else Res.string.insights_flow_short,
+            ),
+            variant = TextVariant.Caption,
+            color = VelorTheme.colors.muted,
+        )
+        MoneyText(
+            cents = abs(bar.leftoverCents),
+            currencyCode = currencyCode,
+            type = MoneyType.Muted,
+            variant = TextVariant.MonoCaption,
+        )
     }
 }
 
@@ -879,10 +969,10 @@ private fun InsightsSkeleton(tab: InsightsTab, wide: Boolean) {
             when {
                 wide -> Row(horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.lg)) {
                     Box(modifier = Modifier.weight(CATEGORIES_COLUMN_WEIGHT)) { CategoriesSkeleton() }
-                    Box(modifier = Modifier.weight(1f)) { FlowSkeleton() }
+                    Box(modifier = Modifier.weight(1f)) { FlowSkeleton(wide = true) }
                 }
                 tab == InsightsTab.Categories -> CategoriesSkeleton()
-                else -> FlowSkeleton()
+                else -> FlowSkeleton(wide = false)
             }
         },
         content = {},
@@ -940,42 +1030,66 @@ private fun ChangeSkeleton(nameWidth: Dp) {
 }
 
 @Composable
-private fun FlowSkeleton() {
+private fun FlowSkeleton(wide: Boolean) {
     Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.md)) {
         Row(horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.md)) {
             skeletonFlowLegendWidths.forEach { SkeletonBox(width = it, height = VelorTheme.spacing.sm) }
         }
-        BarChartSkeleton(groups = SKELETON_MONTHS, barsPerGroup = 2, height = flowChartHeight)
+        BarChartSkeleton(groups = SKELETON_MONTHS, barsPerGroup = 2, height = flowChartHeight, wideBars = true)
         Column {
             SkeletonBox(
                 modifier = Modifier.padding(top = VelorTheme.spacing.xxxs, bottom = VelorTheme.spacing.xxs),
                 width = skeletonChangedWidth,
                 height = VelorTheme.spacing.sm,
             )
-            repeat(SKELETON_MONTHS) {
-                Column {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = VelorTheme.spacing.sm)
-                            .height(VelorTheme.spacing.md + VelorTheme.spacing.xxs),
-                        horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Box(modifier = Modifier.width(flowMonthWidth)) {
-                            SkeletonBox(width = skeletonMonthWidth, height = VelorTheme.spacing.sm)
-                        }
-                        SkeletonBox(modifier = Modifier.weight(1f), height = VelorTheme.spacing.xs)
-                        Spacer(modifier = Modifier.width(flowPercentWidth))
-                        Box(modifier = Modifier.width(flowAmountWidth), contentAlignment = Alignment.CenterEnd) {
-                            SkeletonBox(width = skeletonAmountWidth, height = VelorTheme.spacing.md)
-                        }
-                    }
-                    Divider()
-                }
-            }
+            repeat(SKELETON_MONTHS) { if (wide) WideFlowMonthSkeleton() else FlowMonthSkeleton() }
         }
         SkeletonBox(width = skeletonCompareWidth, height = VelorTheme.spacing.sm)
+    }
+}
+
+@Composable
+private fun FlowMonthSkeleton() {
+    Column {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .defaultMinSize(minHeight = VelorTheme.sizing.controlLg)
+                .padding(vertical = VelorTheme.spacing.sm),
+            horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.sm),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(modifier = Modifier.weight(1f)) {
+                SkeletonBox(width = skeletonMonthWidth, height = VelorTheme.spacing.sm)
+            }
+            Column(
+                horizontalAlignment = Alignment.End,
+                verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs),
+            ) {
+                SkeletonBox(width = skeletonAmountWidth, height = VelorTheme.spacing.md)
+                SkeletonBox(width = skeletonLeftoverWidth, height = VelorTheme.spacing.sm)
+            }
+            SkeletonBox(width = VelorTheme.sizing.iconSm, height = VelorTheme.sizing.iconSm)
+        }
+        Divider()
+    }
+}
+
+@Composable
+private fun WideFlowMonthSkeleton() {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(VelorTheme.sizing.controlMd)
+            .padding(horizontal = VelorTheme.spacing.xs),
+        horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.sm),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(modifier = Modifier.weight(1f)) {
+            SkeletonBox(width = skeletonMonthWidth, height = VelorTheme.spacing.sm)
+        }
+        SkeletonBox(width = skeletonLeftoverWidth, height = VelorTheme.spacing.sm)
+        SkeletonBox(width = flowAmountWidth, height = VelorTheme.spacing.md)
     }
 }
 
@@ -1089,8 +1203,7 @@ private fun FiltersSheet(
 
 @Composable
 private fun periodOptions(): List<Pair<InsightsPeriod, String>> = listOf(
-    InsightsPeriod.THIS_MONTH to stringResource(Res.string.insights_period_this_month),
-    InsightsPeriod.LAST_MONTH to stringResource(Res.string.insights_period_last_month),
+    InsightsPeriod.MONTH to stringResource(Res.string.insights_period_month),
     InsightsPeriod.LAST_THREE_MONTHS to stringResource(Res.string.insights_period_three_months),
     InsightsPeriod.THIS_YEAR to stringResource(Res.string.insights_period_year),
     InsightsPeriod.CUSTOM to stringResource(Res.string.insights_period_custom),

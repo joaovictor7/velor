@@ -27,6 +27,7 @@ internal data class Selection(
 
 internal class Snapshot(
     val balanceCents: Long,
+    val expenseCents: Long,
     val resultCents: Long,
     val forecastResultCents: Long,
     val currencyCode: String,
@@ -117,6 +118,7 @@ internal fun snapshotOf(
         ledger.statementGroup(current.month, view, search)?.transactions.orEmpty()
     return Snapshot(
         balanceCents = ledger.totalBalance(),
+        expenseCents = summary.expenseCents,
         resultCents = summary.resultCents,
         forecastResultCents = summary.forecastResultCents,
         currencyCode = principal,

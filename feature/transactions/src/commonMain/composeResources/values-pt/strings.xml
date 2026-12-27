@@ -68,7 +68,7 @@
         <item quantity="other">%1$d lançamentos até hoje</item>
     </plurals>
     <string name="ledger_upcoming">Por vir</string>
-    <string name="ledger_balance">Saldo atual</string>
+    <string name="ledger_expense">Saiu</string>
     <string name="ledger_result">Resultado</string>
     <string name="ledger_forecast">previsto</string>
     <string name="ledger_filter_all">Tudo</string>
