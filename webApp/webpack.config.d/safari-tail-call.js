@@ -42,7 +42,7 @@
                         `${NAME}: ${rewritten} Skiko forwarders rewritten, ${remaining} left untouched. ` +
                         'Publishing this build may leave the site blank on Safari. Compare the loadedWasm._ calls ' +
                         'in the emitted JavaScript with webApp/webpack.config.d/safari-tail-call.js. If the fixed ' +
-                        'Safari is already in use, delete that file and its note in DOCUMENTATION.md.'
+                        'Safari is already in use, delete that file and its note in docs/web.md.'
                     ));
                 }
             });

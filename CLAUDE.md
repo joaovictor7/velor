@@ -60,23 +60,30 @@ banco precisa dos testes de iOS no Mac antes do merge.
 
 Leia só o necessário: os arquivos de `docs/` têm linhas longas, uma por tópico. Liste os tópicos com
 `grep -noE '^ *- \*\*[^*]+\*\*' docs/<arquivo>.md` e abra apenas a linha que interessa (`sed -n '<n>p'`).
-"Seção N" e "§N" no texto se resolvem pela tabela de `DOCUMENTATION.md`.
+"Seção N" e "§N" no texto se resolvem pela tabela abaixo. Seção nova recebe o próximo número livre e uma linha nela.
 
-| Assunto | Arquivo |
-|---|---|
-| Módulos, Koin, navegação, MVI, criar feature | `docs/architecture.md` |
-| Regras financeiras | `docs/finance-domain.md` |
-| Banco local, chave, recuperação | `docs/database.md` |
-| Sincronização | `docs/sync.md` |
-| Cliente HTTP, contrato, hosts | `docs/bff.md` |
-| Login, sessão, Google, aceite | `docs/auth.md` |
-| Tokens e componentes | `docs/design-system.md` |
-| Casco, abas, Ajustes, privacidade | `docs/shell-and-settings.md` |
-| Telas | `docs/{home,ledger,transaction-entry,quick-entry,insights,accounts-and-categories,profile,data-exchange}.md` |
-| Web, seus contornos e o Google na Web | `docs/web.md` |
-| Build de Android e iOS, assinatura | `docs/build-and-signing.md` |
-| Testes e cobertura | `docs/testing.md` |
-| CI/CD e publicação | `docs/ci-cd.md` |
-| Firebase e App Check | `docs/firebase-app-check.md` |
-| Segundo plano e biometria | `docs/background-and-biometrics.md` |
-| Protótipo das telas | `design/prototype/README.md` |
+| Seção | Assunto | Arquivo |
+|---|---|---|
+| 1 a 9, 15 | Stack, módulos, source sets, plugins, Koin, navegação, MVI, recursos, criar feature | `docs/architecture.md` |
+| 10 | Firebase e App Check | `docs/firebase-app-check.md` |
+| 11 | Segundo plano e biometria | `docs/background-and-biometrics.md` |
+| 12, 14 | Build de Android e iOS, assinatura e versão | `docs/build-and-signing.md` |
+| 12 | Web, seus contornos e o Google na Web | `docs/web.md` |
+| 13 | Testes e cobertura | `docs/testing.md` |
+| 16, 17 | Checklist externo, CI/CD e publicação | `docs/ci-cd.md` |
+| 18 | Contrato do BFF, hosts, cliente HTTP e erros | `docs/bff.md` |
+| 18 | Login, sessão, Google e aceite dos termos | `docs/auth.md` |
+| 19, 22 | Tokens e componentes do design system | `docs/design-system.md` |
+| 20 | Regras financeiras | `docs/finance-domain.md` |
+| 21 | Banco local, chave, recuperação, memória da Web | `docs/database.md` |
+| 21 | Sincronização | `docs/sync.md` |
+| 22 | Casco, abas, privacidade, tema e Ajustes | `docs/shell-and-settings.md` |
+| 22 | Contas, instituições e categorias | `docs/accounts-and-categories.md` |
+| 23 | Lançar | `docs/transaction-entry.md` |
+| 24 | Extrato e detalhe do lançamento | `docs/ledger.md` |
+| 25 | Lançamento por texto | `docs/quick-entry.md` |
+| 26 | Início | `docs/home.md` |
+| 27 | Exportar e importar | `docs/data-exchange.md` |
+| 28 | Perfil e conta | `docs/profile.md` |
+| 29 | Análises | `docs/insights.md` |
+| | Protótipo das telas | `design/prototype/README.md` |
