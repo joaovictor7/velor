@@ -84,13 +84,14 @@ de layout são feitas aqui e depois levadas ao canvas.
   Na mensal e na anual sem próximas criadas, aparece sem o número, porque ainda vale para as futuras.
   O formulário mostra a posição da parcela e o total da compra, que vira a nova soma. Quantidade de parcelas e tipo são
   da compra e não mudam.
-- **Pagamento e repetição no lançamento:** abaixo da descrição há uma linha de campos, iguais aos de conta e data: o
+- **Pagamento e repetição no lançamento:** abaixo da descrição há uma linha de campos, no estilo de conta e data: o
   pagamento, com o mesmo check do Extrato, e a repetição, que mostra a escolha atual ("Não repete", "Mensal", "10× de
   R$ 900,00") e abre a folha "Mais opções", com parcelas e "Fora dos cálculos". Ligado, "Fora dos cálculos" aparece
-  numa etiqueta logo abaixo, que reabre a folha. Os dois campos têm as larguras dos de conta e data, em cima;
+  numa etiqueta logo abaixo, que reabre a folha. A repetição é um pouco mais larga;
   na transferência, "Já transferi" e "Inverter" dividem a linha ao meio.
 - **Campos lado a lado não mudam de lugar:** com letra grande ou valor longo, o texto encolhe na mesma linha. Moeda e
-  saldo inicial ficam um embaixo do outro, porque um valor em digitação não encolhe.
+  saldo inicial ficam um embaixo do outro, porque um valor em digitação não encolhe. Conta e data também, para o nome
+  da conta caber inteiro com letra grande.
 - Com repetição, o pagamento fala só da primeira: "Paguei a 1ª", "Paguei o 1º" ou "Recebi o 1º". O check serve só para
   pagamento: some quando a 1ª parcela já está na fatura, que conta como paga sozinha, e vem desmarcado quando seria pagar
   adiantado. A fatura se escolhe só ao lançar, na folha, em "Primeira parcela nesta fatura". Na edição de uma parcela ou
