@@ -1,6 +1,7 @@
 package app.velor.core.designsystem.component.amount
 
 import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.delete
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -9,11 +10,16 @@ private const val EMPTY = "R$\u00A00,00"
 
 class AmountTransformationsTest {
 
-    private fun typed(text: String, signed: Boolean = false, before: String = ""): String {
+    private fun typed(
+        text: String,
+        signed: Boolean = false,
+        before: String = "",
+        keepZero: Boolean = false,
+    ): String {
         val state = TextFieldState(before)
         state.edit {
             append(text)
-            with(AmountInputTransformation(signed)) { transformInput() }
+            with(AmountInputTransformation(signed) { keepZero }) { transformInput() }
         }
         return state.text.toString()
     }
@@ -36,6 +42,25 @@ class AmountTransformationsTest {
         assertEquals("0", typed("0,00"))
         assertEquals("5", typed("5", before = "0"))
         assertEquals("R$\u00A00,00", shown("0"))
+    }
+
+    @Test
+    fun `GIVEN a field that keeps the zero WHEN the digits are erased THEN a zero stays`() {
+        assertEquals("0", typed("", keepZero = true))
+        assertEquals("-0", typed("-", signed = true, keepZero = true))
+        assertEquals("5", typed("5", before = "0", keepZero = true))
+        assertEquals("-5", typed("5", signed = true, before = "-0", keepZero = true))
+        assertEquals("", typed(""))
+    }
+
+    @Test
+    fun `GIVEN a negative zero WHEN it is erased THEN the sign goes away`() {
+        val state = TextFieldState("-0")
+        state.edit {
+            delete(1, 2)
+            with(AmountInputTransformation(signed = true) { true }) { transformInput() }
+        }
+        assertEquals("0", state.text.toString())
     }
 
     @Test
@@ -63,6 +88,7 @@ class AmountTransformationsTest {
     @Test
     fun `GIVEN a negative amount WHEN shown THEN the minus comes before the symbol`() {
         assertEquals("\u2212R$\u00A02,50", shown("-250"))
+        assertEquals("\u2212R$\u00A00,00", shown("-0"))
         assertEquals("\u2212R$\u00A01.234,56", shown("-123456"))
     }
 
