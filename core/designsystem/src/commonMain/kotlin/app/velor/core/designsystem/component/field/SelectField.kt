@@ -25,12 +25,12 @@ import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.unit.Dp
 import app.velor.core.designsystem.component.sigla.Sigla
 import app.velor.core.designsystem.component.sigla.enums.SiglaSize
-import app.velor.core.designsystem.component.text.MIN_SHRINK_SCALE
-import app.velor.core.designsystem.component.text.NAME_SHRINK_SCALE
 import app.velor.core.designsystem.component.text.Text
 import app.velor.core.designsystem.component.text.enums.TextVariant
+import app.velor.core.designsystem.component.text.nameMinSize
 import app.velor.core.designsystem.extension.pointerInteraction
 import app.velor.core.designsystem.resources.Res
 import app.velor.core.designsystem.resources.field_value_description
@@ -82,12 +82,7 @@ fun SelectField(
                     error?.let { error(it) }
                 }
                 .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-                .padding(
-                    start = VelorTheme.spacing.xs,
-                    end = VelorTheme.spacing.sm,
-                    top = VelorTheme.spacing.xs,
-                    bottom = VelorTheme.spacing.xs,
-                ),
+                .padding(start = VelorTheme.spacing.xs, end = VelorTheme.spacing.sm),
             contentAlignment = Alignment.CenterStart,
         ) {
             Row(
@@ -106,7 +101,7 @@ fun SelectField(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     shrinkToFit = true,
-                    minShrinkScale = if (shrinkToFit) MIN_SHRINK_SCALE else NAME_SHRINK_SCALE,
+                    minShrinkSize = if (shrinkToFit) Dp.Unspecified else nameMinSize,
                 )
                 Icon(
                     modifier = Modifier.size(VelorTheme.sizing.iconSm),

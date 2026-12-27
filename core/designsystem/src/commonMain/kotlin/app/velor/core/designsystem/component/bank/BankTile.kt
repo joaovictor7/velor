@@ -30,9 +30,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import app.velor.core.designsystem.component.sigla.Sigla
 import app.velor.core.designsystem.component.sigla.enums.SiglaSize
-import app.velor.core.designsystem.component.text.NAME_SHRINK_SCALE
 import app.velor.core.designsystem.component.text.Text
 import app.velor.core.designsystem.component.text.enums.TextVariant
+import app.velor.core.designsystem.component.text.nameMinSize
 import app.velor.core.designsystem.extension.pointerInteraction
 import app.velor.core.designsystem.theme.VelorTheme
 import org.jetbrains.compose.resources.DrawableResource
@@ -90,7 +90,7 @@ fun BankTile(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             shrinkToFit = true,
-            minShrinkScale = NAME_SHRINK_SCALE,
+            minShrinkSize = nameMinSize,
         )
     }
 }

@@ -43,8 +43,8 @@ private const val SIGN = "\u00B1"
 private val signInset = VelorTheme.spacing.xxs
 
 /**
- * An amount typed in a form with the system keyboard, in a bordered box that matches `CurrencyField` so both sit on
- * the same row, muted while it is zero. The visible label belongs to the screen (`Field`); [label] is only spoken.
+ * An amount typed in a form with the system keyboard, in a bordered box that matches `CurrencyField`, muted while
+ * it is zero. The visible label belongs to the screen (`Field`); [label] is only spoken.
  * With [signed] a "±" inside the box flips the sign, which the "-" of a keyboard also does. [showCurrency] false
  * drops the symbol of [currencyCode], for narrow places that already show it. With [error] the border turns to the
  * error colour and the text is drawn under the field unless [showError] is false. A [AmountInput.prefilled] value is

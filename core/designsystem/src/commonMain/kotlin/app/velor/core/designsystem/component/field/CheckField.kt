@@ -32,7 +32,7 @@ import org.jetbrains.compose.resources.painterResource
 private const val DISABLED_ALPHA = 0.4f
 
 /**
- * Yes or no field, as wide as its text, to stand beside a [SelectField]. It has the same round check of the statement.
+ * Yes or no field to stand beside a [SelectField]. It has the same round check of the statement.
  * [text] stays the same when it is off, and shrinks if it does not fit.
  */
 @Composable

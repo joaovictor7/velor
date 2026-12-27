@@ -69,6 +69,13 @@ class TransactionEditScreenUiTest {
         categories = listOf("Zoo", "Alfa", "Mu").map { CategoryOption(it, it, CategoryFlow.EXPENSE) },
     )
 
+    private val longestInstallment = state.copy(
+        form = state.form.copy(
+            amount = AmountInput(magnitudeCents = 99_999_999_999),
+            repeat = EntryRepeat.Installments,
+            installmentCount = "99",
+        ),
+    )
     private val withAccount = state.copy(
         form = state.form.copy(accountId = "1"),
         accounts = listOf(AccountOption(id = "1", name = ACCOUNT_NAME, sigla = "BR", archived = false)),
@@ -162,28 +169,20 @@ class TransactionEditScreenUiTest {
 
     @Test
     fun theLongestInstallmentTextStillSharesTheRow() = phoneUiTest {
-        show(
-            state.copy(
-                form = state.form.copy(
-                    amount = AmountInput(magnitudeCents = 99_999_999_999),
-                    repeat = EntryRepeat.Installments,
-                    installmentCount = "99",
-                ),
-            ),
-        )
+        show(longestInstallment)
 
         assertSideBySide(getString(Res.string.tx_settled_first_installment), "99×")
     }
 
     @Test
     fun paymentAndRepetitionShareARowWithLargeText() = phoneUiTest(fontScale = 1.5f) {
-        show(state)
+        show(longestInstallment)
 
-        assertSideBySide(getString(Res.string.tx_settled_expense), getString(Res.string.tx_repeat_never))
+        assertSideBySide(getString(Res.string.tx_settled_first_installment), "99×")
     }
 
     @Test
-    fun theAccountAndTheDateShareARowWithTheirWholeText() = phoneUiTest {
+    fun theAccountAndTheDateShareARowWithTheirWholeText() = phoneUiTest(fontScale = 1.5f) {
         show(withAccount)
         val today = getString(Res.string.tx_date_today)
         awaitNode(hasContentDescription(today, substring = true))

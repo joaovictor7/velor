@@ -90,6 +90,8 @@ internal fun EntryOptionsRow(
     }
     Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs)) {
         when {
+            showSettled && hasSecond && form.type == TransactionType.TRANSFER ->
+                FieldPair(first = settled, second = second, secondWeight = 1f)
             showSettled && hasSecond -> FieldPair(first = settled, second = second)
             showSettled -> settled(Modifier)
             else -> second(Modifier.fillMaxWidth())
@@ -174,7 +176,7 @@ private fun SwapButton(modifier: Modifier, enabled: Boolean, onSwap: () -> Unit)
         modifier = modifier,
         text = stringResource(Res.string.tx_account_swap_short),
         variant = ButtonVariant.Secondary,
-        size = ButtonSize.Medium,
+        size = ButtonSize.Compact,
         enabled = enabled,
         icon = DesignSystemRes.drawable.ic_transfer,
         spokenText = stringResource(Res.string.tx_account_swap),
