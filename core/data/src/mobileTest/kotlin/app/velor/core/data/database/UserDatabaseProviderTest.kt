@@ -181,6 +181,42 @@ class UserDatabaseProviderTest {
     }
 
     @Test
+    fun `GIVEN a buffered value of user A WHEN the user changes THEN a slow collector never receives it`() = runTest {
+        assertBufferedValueIsDropped(next = signedIn("B"), expected = listOf("data of A", "data of B"))
+    }
+
+    @Test
+    fun `GIVEN a buffered value of user A WHEN signing out THEN a slow collector never receives it`() = runTest {
+        assertBufferedValueIsDropped(next = AuthState.SignedOut, expected = listOf("data of A"))
+    }
+
+    private suspend fun TestScope.assertBufferedValueIsDropped(next: AuthState, expected: List<String>) {
+        val gateway = FakeGateway()
+        val auth = FakeAuth(signedIn("A"))
+        val provider = provider(auth, gateway)
+        val received = mutableListOf<String>()
+        val busy = CompletableDeferred<Unit>()
+        val job = launch {
+            provider.observe { it.values }.collect {
+                received += it
+                busy.await()
+            }
+        }
+        advanceUntilIdle()
+        gateway.databases.single().values.value = "buffered data of A"
+        advanceUntilIdle()
+
+        auth.authState.value = next
+        advanceUntilIdle()
+        busy.complete(Unit)
+        advanceUntilIdle()
+
+        assertEquals(expected, received)
+        job.cancel()
+        provider.close()
+    }
+
+    @Test
     fun `GIVEN a slow open WHEN another user signs in THEN the first database is closed and the last is ready`() =
         runTest {
             val gateway = FakeGateway().apply { gate = CompletableDeferred() }
