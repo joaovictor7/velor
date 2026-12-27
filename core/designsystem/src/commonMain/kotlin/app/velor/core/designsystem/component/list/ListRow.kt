@@ -20,6 +20,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import app.velor.core.designsystem.component.badge.AttentionDotBox
+import app.velor.core.designsystem.component.badge.unsentState
 import app.velor.core.designsystem.component.divider.Divider
 import app.velor.core.designsystem.component.icontile.IconTile
 import app.velor.core.designsystem.component.sigla.Sigla
@@ -52,6 +53,7 @@ fun ListRow(
     icon: DrawableResource? = null,
     subtitleColor: Color = Color.Unspecified,
     attention: Boolean = false,
+    unsent: Boolean = false,
     leading: (@Composable () -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
 ) {
@@ -66,6 +68,7 @@ fun ListRow(
                         Modifier
                     },
                 )
+                .unsentState(unsent)
                 .alpha(if (enabled) 1f else DISABLED_ALPHA)
                 .defaultMinSize(minHeight = rowMinHeight)
                 .padding(vertical = rowVerticalPadding),

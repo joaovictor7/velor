@@ -37,7 +37,7 @@ import app.velor.core.designsystem.component.scaffold.ContentContainer
 import app.velor.core.designsystem.component.text.Text
 import app.velor.core.designsystem.component.text.enums.TextVariant
 import app.velor.core.designsystem.composition.LocalReduceMotion
-import app.velor.core.designsystem.resources.ic_error_big
+import app.velor.core.designsystem.resources.ic_alert
 import app.velor.core.designsystem.resources.ic_mail
 import app.velor.core.designsystem.resources.ic_sync_cloud_done
 import app.velor.core.designsystem.resources.ic_sync_cloud_off
@@ -183,7 +183,7 @@ private fun StatusBlock(status: SyncStatusUi, dataOnDevice: Boolean) {
         SyncPhase.Running -> Triple(DesignSystemRes.drawable.ic_sync_running, colors.ink, colors.surface2)
         SyncPhase.Offline -> Triple(DesignSystemRes.drawable.ic_sync_cloud_off, colors.muted, colors.surface2)
         SyncPhase.Failed, SyncPhase.UpdateRequired ->
-            Triple(DesignSystemRes.drawable.ic_error_big, colors.expense, colors.dangerSoft)
+            Triple(DesignSystemRes.drawable.ic_alert, colors.expense, colors.dangerSoft)
         SyncPhase.EmailNotVerified -> Triple(DesignSystemRes.drawable.ic_mail, colors.warning, colors.warningSoft)
     }
     Column(
