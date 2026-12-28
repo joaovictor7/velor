@@ -850,7 +850,7 @@ abstract class FinanceStorageContract {
         const val WAIT_MS = 10_000L
         const val HOLD_MS = 300L
         const val MAX_CODE = 64
-        const val PAGE = 1_000
+        const val PAGE = 3_000
         const val PARALLEL = 50
         const val BEFORE = "Before"
         const val AFTER = "After"

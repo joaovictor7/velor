@@ -1,6 +1,7 @@
 package app.velor.core.data.sync
 
 import app.velor.core.common.application.ApplicationRunner
+import app.velor.core.domain.finance.provider.FinanceClock
 import app.velor.core.domain.finance.repository.FinanceStorage
 import app.velor.core.domain.finance.repository.FinanceStorageState
 import app.velor.core.domain.finance.repository.SyncLocalStore
@@ -35,8 +36,8 @@ import kotlin.time.Duration.Companion.seconds
  * comes back to the foreground and [debounce] after a local write. Nothing runs without a signed-in user
  * with a ready database. Also keeps the periodic background run scheduled while such a user is signed in and cancels
  * it otherwise. The engine keeps the wait of a 429. Coming back to the app during a run is answered by that run when it
- * completes and leaves nothing to send, so the several signals of one return synchronize once; otherwise a single run
- * follows. A local write during a run starts another only if something is still waiting to be sent.
+ * completes within [MAX_ANSWERING_RUN] and leaves nothing to send, so the several signals of one return synchronize
+ * once; otherwise a single run follows, as after a run that the system suspended together with the app. A local write during a run starts another only if something is still waiting to be sent.
  *
  * A run that could not reach the server, got a server error, lost its user or was interrupted is repeated after each of
  * [retryDelays] and then left for the next trigger. A rate limited run is repeated after the wait the server asked for.
@@ -50,6 +51,7 @@ internal class SyncTriggers(
     private val sync: suspend () -> SyncOutcome,
     private val isRunning: StateFlow<Boolean>,
     private val hasPendingCurrency: suspend () -> Boolean,
+    private val clock: FinanceClock,
     private val reporter: SyncFailureReporter,
     private val scope: CoroutineScope,
     private val debounce: Duration = DEBOUNCE,
@@ -111,9 +113,12 @@ internal class SyncTriggers(
         }
         var retries = 0
         while (true) {
+            val startedAt = clock.now()
             val outcome = run()
+            val isRecent = clock.now() - startedAt in Duration.ZERO..MAX_ANSWERING_RUN
             val askedMeanwhile = triggers.tryReceive().isSuccess
-            if (askedMeanwhile && (outcome !is SyncOutcome.Completed || hasPendingChanges())) {
+            val answered = isRecent && outcome is SyncOutcome.Completed && !hasPendingChanges()
+            if (askedMeanwhile && !answered) {
                 retries = 0
                 continue
             }
@@ -136,7 +141,14 @@ internal class SyncTriggers(
         }
     }
 
-    private suspend fun hasPendingChanges() = store.observePendingStamp().first() > 0 || hasPendingCurrency()
+    private suspend fun hasPendingChanges() = try {
+        store.observePendingStamp().first() > 0 || hasPendingCurrency()
+    } catch (error: CancellationException) {
+        throw error
+    } catch (error: Exception) {
+        report(error)
+        true
+    }
 
     private fun SyncOutcome?.isRetried() = this == SyncOutcome.ServerError || this == SyncOutcome.Offline ||
         this == SyncOutcome.OwnerChanged || this == SyncOutcome.Interrupted
@@ -172,6 +184,7 @@ internal class SyncTriggers(
     companion object {
         val DEBOUNCE = 10.seconds
         val RETRY_DELAYS = listOf(5.seconds, 15.seconds, 45.seconds)
+        val MAX_ANSWERING_RUN = 30.seconds
         private val MIN_RATE_LIMIT_WAIT = 5.seconds
     }
 }
