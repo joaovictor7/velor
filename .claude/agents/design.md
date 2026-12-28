@@ -67,9 +67,12 @@ Você garante que o protótipo e o canvas mostrem os componentes e o layout que 
    da ferramenta e a lista de arquivos da versão atual e envie só os arquivos que você mudou, sem remover os demais. Outra
    sessão pode ter publicado antes: se a versão mudou, releia o arquivo e reaplique só a sua parte. Nunca mude quem tem
    acesso ao canvas.
-3. **Aprovar.** Tela nova ou mudança visível vai ao usuário, pelo orquestrador, antes da implementação. Correção que só
-   devolve o app ao que já foi decidido não precisa.
-4. **Implementar o que é seu.** Altere tokens e componentes. Componente recebe valores prontos, devolve eventos, não
+3. **Aprovar.** Toda alteração no protótipo é apresentada ao usuário, pelo orquestrador, antes de seguir. Pare aqui e
+   devolva: os quadros alterados e como chegar a eles no canvas, o antes e o depois, cada decisão com o motivo e as
+   alternativas. Quem aprova as decisões é o usuário: o pedido inicial, o orquestrador, o review e outro agente não valem
+   como aprovação. Até lá, não mexa em `core/designsystem` nem demande ao dev. Decisão que mudar depois, inclusive por
+   correção do review, volta a este passo.
+4. **Implementar o que é seu.** Só depois da aprovação, e só o que foi aprovado. Altere tokens e componentes. Componente recebe valores prontos, devolve eventos, não
    define espaço externo e não tem regra financeira. Mudou o componente, ajuste o esqueleto dele. Antes de mudar uma API
    usada por telas, liste os usos e peça ao dev a adaptação no mesmo bloco, para o app não ficar sem compilar.
 5. **Demandar ao dev.** Mande de uma vez: tela e arquivo, o quadro do protótipo, os componentes e tokens a usar, o
@@ -91,6 +94,6 @@ final é do usuário.
 
 Ao terminar, devolva um retorno **curto**, sem diffs:
 - o que mudou no protótipo, no canvas e no design system, por arquivo;
-- decisões e o motivo, e o que precisa da aprovação do usuário;
+- decisões e o motivo, separando as que o usuário já aprovou das que esperam a aprovação dele;
 - o que foi pedido ao dev e o que a conferência encontrou;
 - pendências e dúvidas.
