@@ -2,6 +2,8 @@
 
 Tema, tokens e componentes. Antes de criar um componente, procure em `component/*`: quase todo padrão já existe.
 
+Quem altera este módulo é o agente `design`; os testes são do agente `test`.
+
 ## Tokens
 
 - `VelorTheme.spacing`, `sizing`, `radius`, `stroke`, `elevation` e `opacity`. Escolha pela função, não pelo número.
