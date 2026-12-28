@@ -40,6 +40,7 @@ import app.velor.core.designsystem.window.WindowWidthClass
 import app.velor.core.router.model.NavigationModel
 import app.velor.core.ui.interfaces.Intent
 import app.velor.core.ui.util.UiEventsObserver
+import app.velor.feature.login.presentation.ui.component.KeepSignedInRow
 import app.velor.feature.login.presentation.ui.component.LegalText
 import app.velor.feature.login.presentation.ui.component.LoginLayout
 import app.velor.feature.login.presentation.ui.lastaccess.LastAccessState
@@ -146,6 +147,13 @@ internal fun SignUpPasswordScreen(
                     onClick = { onExecuteIntent(SignUpPasswordIntent.OpenSignIn) },
                 )
             }
+        }
+        if (uiState.keepSignedInAvailable) {
+            KeepSignedInRow(
+                checked = uiState.keepSignedIn,
+                enabled = !uiState.isLoading && !uiState.keepSignedInLocked,
+                onCheckedChange = { onExecuteIntent(SignUpPasswordIntent.SetKeepSignedIn(it)) },
+            )
         }
         Button(
             modifier = Modifier.fillMaxWidth(),

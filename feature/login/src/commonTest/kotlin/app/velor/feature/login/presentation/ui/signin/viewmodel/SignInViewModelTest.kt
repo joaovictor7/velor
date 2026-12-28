@@ -15,6 +15,7 @@ import app.velor.core.domain.repository.AuthRepository
 import app.velor.core.domain.repository.BffHealthRepository
 import app.velor.core.testing.BaseTest
 import app.velor.core.testing.messaging.RecordingMessenger
+import app.velor.core.testing.repository.FakeKeepSignedInRepository
 import app.velor.core.ui.util.AsyncTaskUtils
 import app.velor.feature.login.analytic.screen.SignInScreenAnalytic
 import app.velor.feature.login.presentation.message.LoginMessage
@@ -45,6 +46,7 @@ class SignInViewModelTest : BaseTest() {
     private val auth = mock<AuthRepository>(MockMode.autoUnit)
     private val accounts = mock<AccountRepository>(MockMode.autoUnit)
     private val messenger = RecordingMessenger<LoginMessage>()
+    private var keepSignedIn = FakeKeepSignedInRepository()
 
     private fun viewModel(notices: AccountNotices): SignInViewModel {
         everySuspend { noticeRepository.get() } returns notices
@@ -55,8 +57,51 @@ class SignInViewModelTest : BaseTest() {
             accountNotices = noticeRepository,
             messenger = messenger,
             warmUpServer = warmUpServer,
+            keepSignedInRepository = keepSignedIn,
             asyncTaskUtils = AsyncTaskUtils(analyticSender, SignInScreenAnalytic),
         )
+    }
+
+    @Test
+    fun `GIVEN the session is kept by the app WHEN opening THEN keeping signed in is not offered`() {
+        val viewModel = viewModel(AccountNotices())
+
+        assertFalse(viewModel.uiState.value.keepSignedInAvailable)
+    }
+
+    @Test
+    fun `GIVEN the option is available WHEN checking and unchecking it THEN the repository and the state follow`() {
+        keepSignedIn = FakeKeepSignedInRepository(isAvailable = true)
+        val viewModel = viewModel(AccountNotices())
+
+        assertTrue(viewModel.uiState.value.keepSignedInAvailable)
+        assertFalse(viewModel.uiState.value.keepSignedIn)
+
+        SignInIntent.SetKeepSignedIn(true).execute(viewModel)
+
+        assertTrue(keepSignedIn.keepSignedIn.value)
+        assertTrue(viewModel.uiState.value.keepSignedIn)
+
+        SignInIntent.SetKeepSignedIn(false).execute(viewModel)
+
+        assertFalse(keepSignedIn.keepSignedIn.value)
+        assertFalse(viewModel.uiState.value.keepSignedIn)
+    }
+
+    @Test
+    fun `GIVEN the option is available WHEN it changes or locks elsewhere THEN the state follows`() {
+        keepSignedIn = FakeKeepSignedInRepository(isAvailable = true)
+        val viewModel = viewModel(AccountNotices())
+
+        keepSignedIn.setKeepSignedIn(true)
+        keepSignedIn.setLocked(true)
+
+        assertTrue(viewModel.uiState.value.keepSignedIn)
+        assertTrue(viewModel.uiState.value.keepSignedInLocked)
+
+        keepSignedIn.setLocked(false)
+
+        assertFalse(viewModel.uiState.value.keepSignedInLocked)
     }
 
     @Test

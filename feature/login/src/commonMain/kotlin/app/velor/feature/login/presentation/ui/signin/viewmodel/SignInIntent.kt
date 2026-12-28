@@ -22,4 +22,10 @@ internal sealed interface SignInIntent : Intent<SignInIntentReceiver> {
             intentReceiver.clearError()
         }
     }
+
+    data class SetKeepSignedIn(private val keep: Boolean) : SignInIntent {
+        override fun execute(intentReceiver: SignInIntentReceiver) {
+            intentReceiver.setKeepSignedIn(keep)
+        }
+    }
 }

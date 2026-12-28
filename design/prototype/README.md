@@ -66,6 +66,9 @@ de layout são feitas aqui e depois levadas ao canvas.
   fica no olho do Início. Lançar, Ajustes, Perfil e os formulários abrem em página própria, sem o menu, numa coluna de
   480 no centro. As escolhas (conta, data, categoria, repetição, moeda) abrem numa folha à direita. Detalhe da conta,
   detalhe da categoria, filtros, categorias e sincronização são iguais aos do celular e só estão desenhados lá.
+- **Manter conectado:** só na web, nas boas-vindas, em Entrar e na senha do cadastro, logo acima do botão principal.
+  Vem desmarcado, a escolha vale para as três telas e volta a desmarcada depois de cada login. No app, a chave fica
+  desabilitada durante o login (o protótipo não simula a espera).
 - **Teclado no computador:** N abre Lançar em Saída, 1 a 4 trocam de tela e Esc fecha o que está aberto. Só a
   partir de 1200 de largura, o formulário abre com o cursor no primeiro campo e Enter salva. Com sugestão do texto
   rápido pendente, o primeiro Enter aplica e o segundo salva.

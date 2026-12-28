@@ -13,6 +13,7 @@ import app.velor.core.domain.provider.GoogleSignInSupport
 import app.velor.core.domain.provider.LegalDocumentsProvider
 import app.velor.core.domain.repository.AccountNoticeRepository
 import app.velor.core.domain.repository.BffEndpointRepository
+import app.velor.core.domain.repository.KeepSignedInRepository
 import app.velor.core.router.model.NavigationModel
 import app.velor.core.router.navkey.login.DevServerNavKey
 import app.velor.core.router.navkey.login.SignInNavKey
@@ -40,6 +41,7 @@ internal class WelcomeViewModel(
     private val signInWithGoogleUseCase: SignInWithGoogleUseCase,
     private val messenger: Messenger<LoginMessage>,
     warmUpServer: WarmUpServerUseCase,
+    private val keepSignedInRepository: KeepSignedInRepository,
     asyncTaskUtils: AsyncTaskUtils,
 ) : LoginBaseViewModel(analyticSender, WelcomeScreenAnalytic, asyncTaskUtils),
     UiState<WelcomeUiState>, UiEvent<WelcomeUiEvent>, WelcomeIntentReceiver {
@@ -52,6 +54,7 @@ internal class WelcomeViewModel(
             .setGoogleAvailable(googleSignInSupport.isAvailable)
             .setGoogleNonce(signInWithGoogleUseCase.newNonce())
             .setLegalUrls(legalDocumentsProvider.documents.termsUrl, legalDocumentsProvider.documents.privacyUrl)
+            .setKeepSignedInAvailable(keepSignedInRepository.isAvailable)
     )
     override val uiState = _uiState.asStateFlow()
 
@@ -61,11 +64,21 @@ internal class WelcomeViewModel(
     init {
         warmUpServer()
         viewModelScope.launch {
+            keepSignedInRepository.keepSignedIn.collect { keep -> _uiState.update { it.setKeepSignedIn(keep) } }
+        }
+        viewModelScope.launch {
+            keepSignedInRepository.isLocked.collect { locked -> _uiState.update { it.setKeepSignedInLocked(locked) } }
+        }
+        viewModelScope.launch {
             asyncTaskUtils.runAsyncTask {
                 val unsent = accountNotices.get().unsentChanges
                 _uiState.update { it.setUnsentChanges(unsent) }
             }
         }
+    }
+
+    override fun setKeepSignedIn(keep: Boolean) {
+        keepSignedInRepository.setKeepSignedIn(keep)
     }
 
     override fun openSignIn() {

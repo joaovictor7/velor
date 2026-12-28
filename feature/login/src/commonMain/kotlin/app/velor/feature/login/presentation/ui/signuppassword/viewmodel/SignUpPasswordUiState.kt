@@ -5,8 +5,15 @@ internal data class SignUpPasswordUiState(
     val error: SignUpPasswordError? = null,
     val termsUrl: String? = null,
     val privacyUrl: String? = null,
+    val keepSignedInAvailable: Boolean = false,
+    val keepSignedIn: Boolean = false,
+    val keepSignedInLocked: Boolean = false,
 ) {
     fun setLoading(loading: Boolean) = copy(isLoading = loading)
 
     fun setError(error: SignUpPasswordError?) = copy(error = error)
+
+    fun setKeepSignedIn(keep: Boolean) = copy(keepSignedIn = keep)
+
+    fun setKeepSignedInLocked(locked: Boolean) = copy(keepSignedInLocked = locked)
 }

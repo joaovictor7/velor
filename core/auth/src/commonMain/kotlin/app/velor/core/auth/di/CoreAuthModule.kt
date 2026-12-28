@@ -5,6 +5,7 @@ import app.velor.core.auth.data.remote.SecuredAuthApi
 import app.velor.core.auth.data.repository.AccountNoticeRepositoryImpl
 import app.velor.core.auth.data.repository.AccountRepositoryImpl
 import app.velor.core.auth.data.repository.AuthRepositoryImpl
+import app.velor.core.auth.data.repository.KeepSignedInRepositoryImpl
 import app.velor.core.auth.data.repository.LastAccessSnapshotRepositoryImpl
 import app.velor.core.auth.data.session.SessionApplicationRunner
 import app.velor.core.auth.data.session.SessionManager
@@ -33,6 +34,7 @@ import app.velor.core.domain.repository.AccountNoticeRepository
 import app.velor.core.domain.repository.AccountRepository
 import app.velor.core.domain.repository.AuthRepository
 import app.velor.core.domain.repository.ConsentRepository
+import app.velor.core.domain.repository.KeepSignedInRepository
 import app.velor.core.domain.repository.LastAccessSnapshotRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
@@ -57,6 +59,7 @@ private val coreAuthCommonModule = module {
         SessionApplicationRunner(get(), get(), get(), get(), get(), getOrNull())
     }
 
+    singleOf(::KeepSignedInRepositoryImpl) bind KeepSignedInRepository::class
     singleOf(::AuthRepositoryImpl) bind AuthRepository::class
     single<AccountNoticeRepository> { AccountNoticeRepositoryImpl(get(named(NOTICES_STORE))) }
     singleOf(::AccountRepositoryImpl) binds arrayOf(AccountRepository::class, ConsentRepository::class)

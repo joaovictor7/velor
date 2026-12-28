@@ -38,6 +38,7 @@ import app.velor.core.designsystem.theme.VelorTheme
 import app.velor.core.designsystem.window.WindowWidthClass
 import app.velor.core.domain.util.isValidEmail
 import app.velor.core.ui.interfaces.Intent
+import app.velor.feature.login.presentation.ui.component.KeepSignedInRow
 import app.velor.feature.login.presentation.ui.component.LoginLayout
 import app.velor.feature.login.presentation.ui.component.UnsentChangesNotice
 import app.velor.feature.login.presentation.ui.lastaccess.LastAccessState
@@ -141,6 +142,13 @@ internal fun SignInScreen(
             )
         }
         errorText?.let { FieldError(text = it) }
+        if (uiState.keepSignedInAvailable) {
+            KeepSignedInRow(
+                checked = uiState.keepSignedIn,
+                enabled = !uiState.isBusy && !uiState.keepSignedInLocked,
+                onCheckedChange = { onExecuteIntent(SignInIntent.SetKeepSignedIn(it)) },
+            )
+        }
         Button(
             modifier = Modifier.fillMaxWidth(),
             text = stringResource(Res.string.login_sign_in_button),

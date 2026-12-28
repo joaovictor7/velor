@@ -8,6 +8,7 @@ import app.velor.core.auth.usecase.SignInUseCase
 import app.velor.core.common.messaging.Messenger
 import app.velor.core.domain.model.auth.AuthError
 import app.velor.core.domain.repository.AccountNoticeRepository
+import app.velor.core.domain.repository.KeepSignedInRepository
 import app.velor.core.domain.util.isValidEmail
 import app.velor.core.ui.interfaces.UiState
 import app.velor.core.ui.util.AsyncTaskUtils
@@ -27,6 +28,7 @@ internal class SignInViewModel(
     private val accountNotices: AccountNoticeRepository,
     private val messenger: Messenger<LoginMessage>,
     warmUpServer: WarmUpServerUseCase,
+    private val keepSignedInRepository: KeepSignedInRepository,
     asyncTaskUtils: AsyncTaskUtils,
     dataOnDevice: Boolean = true,
 ) : LoginBaseViewModel(analyticSender, SignInScreenAnalytic, asyncTaskUtils),
@@ -34,11 +36,19 @@ internal class SignInViewModel(
 
     override val intentReceiver = this
 
-    private val _uiState = MutableStateFlow(SignInUiState(dataOnDevice = dataOnDevice))
+    private val _uiState = MutableStateFlow(
+        SignInUiState(dataOnDevice = dataOnDevice, keepSignedInAvailable = keepSignedInRepository.isAvailable),
+    )
     override val uiState = _uiState.asStateFlow()
 
     init {
         warmUpServer()
+        viewModelScope.launch {
+            keepSignedInRepository.keepSignedIn.collect { keep -> _uiState.update { it.setKeepSignedIn(keep) } }
+        }
+        viewModelScope.launch {
+            keepSignedInRepository.isLocked.collect { locked -> _uiState.update { it.setKeepSignedInLocked(locked) } }
+        }
         viewModelScope.launch {
             asyncTaskUtils.runAsyncTask {
                 val notices = accountNotices.get()
@@ -90,6 +100,10 @@ internal class SignInViewModel(
                 messenger.show(LoginMessage.ResetSent(email.trim()))
             }
         }
+    }
+
+    override fun setKeepSignedIn(keep: Boolean) {
+        keepSignedInRepository.setKeepSignedIn(keep)
     }
 
     override fun clearError() {

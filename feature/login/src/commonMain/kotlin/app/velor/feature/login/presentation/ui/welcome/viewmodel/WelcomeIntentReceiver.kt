@@ -10,4 +10,5 @@ internal interface WelcomeIntentReceiver : IntentReceiver<WelcomeIntentReceiver>
     fun openDevServer()
     fun signInWithGoogle(requester: GoogleCredentialRequester)
     fun completeGoogleSignIn(credential: GoogleCredentialResult)
+    fun setKeepSignedIn(keep: Boolean)
 }

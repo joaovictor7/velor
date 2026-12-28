@@ -5,6 +5,7 @@ import app.velor.contract.auth.AuthUserDto
 import app.velor.core.auth.data.remote.PublicAuthApi
 import app.velor.core.auth.data.remote.SecuredAuthApi
 import app.velor.core.auth.data.repository.AuthRepositoryImpl
+import app.velor.core.auth.data.repository.KeepSignedInRepositoryImpl
 import app.velor.core.auth.usecase.AccountDataCleanup
 import app.velor.core.auth.usecase.DeleteUserAccountUseCase
 import app.velor.core.domain.provider.GoogleSignInSupport
@@ -218,6 +219,7 @@ internal class AuthHarness(
         BffClient(builder, FakeEndpoint, session, events, FakeBuildConfig, NoAppCheckTokenProvider)
     val accounts = AccountRepositoryImpl(client, callUtils, handlerUtils, session, notices)
     val googleSupport = FakeGoogleSignInSupport()
+    val keepSignedIn = KeepSignedInRepositoryImpl(SessionStorage(store))
     val auth = AuthRepositoryImpl(
         publicApi,
         SecuredAuthApi(client, callUtils, handlerUtils),
@@ -225,6 +227,7 @@ internal class AuthHarness(
         notices,
         googleSupport,
         FakeLegalDocumentsProvider(),
+        keepSignedIn,
     )
     val eraser = FakeEraser()
     val cleanup = AccountDataCleanup(eraser, notices)
