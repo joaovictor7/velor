@@ -10,6 +10,9 @@ internal data class WelcomeUiState(
     val termsUrl: String? = null,
     val privacyUrl: String? = null,
     val unsentChanges: Int = 0,
+    val keepSignedInAvailable: Boolean = false,
+    val keepSignedIn: Boolean = false,
+    val keepSignedInLocked: Boolean = false,
 ) {
     fun setShowDevServer(show: Boolean) = copy(showDevServer = show)
 
@@ -22,4 +25,10 @@ internal data class WelcomeUiState(
     fun setUnsentChanges(count: Int) = copy(unsentChanges = count)
 
     fun setLegalUrls(termsUrl: String?, privacyUrl: String?) = copy(termsUrl = termsUrl, privacyUrl = privacyUrl)
+
+    fun setKeepSignedInAvailable(available: Boolean) = copy(keepSignedInAvailable = available)
+
+    fun setKeepSignedIn(keep: Boolean) = copy(keepSignedIn = keep)
+
+    fun setKeepSignedInLocked(locked: Boolean) = copy(keepSignedInLocked = locked)
 }

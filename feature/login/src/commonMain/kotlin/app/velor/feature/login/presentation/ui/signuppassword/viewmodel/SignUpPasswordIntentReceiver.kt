@@ -6,4 +6,5 @@ internal interface SignUpPasswordIntentReceiver : IntentReceiver<SignUpPasswordI
     fun signUp(displayName: String, email: String, password: String)
     fun clearError()
     fun openSignIn()
+    fun setKeepSignedIn(keep: Boolean)
 }

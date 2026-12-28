@@ -1,5 +1,6 @@
 package app.velor.core.auth.data.remote
 
+import app.velor.contract.ApiHeaders
 import app.velor.contract.ApiRoutes
 import app.velor.contract.auth.AuthSessionResponse
 import app.velor.contract.auth.GoogleSignInRequest
@@ -12,6 +13,8 @@ import app.velor.core.network.BffPublicClient
 import app.velor.core.network.util.ApiCallUtils
 import app.velor.core.network.util.ApiHandlerUtils
 import io.ktor.client.call.body
+import io.ktor.client.request.HttpRequestBuilder
+import io.ktor.client.request.header
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 
@@ -21,20 +24,31 @@ internal class PublicAuthApi(
     private val apiHandlerUtils: ApiHandlerUtils,
 ) {
 
-    suspend fun signUp(displayName: String, email: String, password: String, accepted: List<ConsentVersionDto>) =
-        request {
-            client.http.post(ApiRoutes.AUTH_SIGN_UP) {
-                setBody(SignUpRequest(displayName, email, password, accepted))
-            }.body<AuthSessionResponse>()
-        }
-
-    suspend fun signIn(email: String, password: String) = request {
-        client.http.post(ApiRoutes.AUTH_SIGN_IN) { setBody(SignInRequest(email, password)) }.body<AuthSessionResponse>()
+    suspend fun signUp(
+        displayName: String,
+        email: String,
+        password: String,
+        accepted: List<ConsentVersionDto>,
+        keepSignedIn: Boolean,
+    ) = request {
+        client.http.post(ApiRoutes.AUTH_SIGN_UP) {
+            keepSignedIn(keepSignedIn)
+            setBody(SignUpRequest(displayName, email, password, accepted))
+        }.body<AuthSessionResponse>()
     }
 
-    suspend fun signInWithGoogle(idToken: String, nonce: String) = request {
-        client.http.post(ApiRoutes.AUTH_GOOGLE) { setBody(GoogleSignInRequest(idToken, nonce)) }
-            .body<AuthSessionResponse>()
+    suspend fun signIn(email: String, password: String, keepSignedIn: Boolean) = request {
+        client.http.post(ApiRoutes.AUTH_SIGN_IN) {
+            keepSignedIn(keepSignedIn)
+            setBody(SignInRequest(email, password))
+        }.body<AuthSessionResponse>()
+    }
+
+    suspend fun signInWithGoogle(idToken: String, nonce: String, keepSignedIn: Boolean) = request {
+        client.http.post(ApiRoutes.AUTH_GOOGLE) {
+            keepSignedIn(keepSignedIn)
+            setBody(GoogleSignInRequest(idToken, nonce))
+        }.body<AuthSessionResponse>()
     }
 
     suspend fun refresh(refreshToken: String?) = request {
@@ -50,6 +64,10 @@ internal class PublicAuthApi(
     suspend fun sendPasswordReset(email: String) = request {
         client.http.post(ApiRoutes.AUTH_PASSWORD_RESET) { setBody(PasswordResetRequest(email)) }
         Unit
+    }
+
+    private fun HttpRequestBuilder.keepSignedIn(keep: Boolean) {
+        if (keep) header(ApiHeaders.KEEP_SIGNED_IN, "true")
     }
 
     private suspend fun <T> request(call: suspend () -> T): T =

@@ -40,6 +40,7 @@ import app.velor.core.security.google.rememberGoogleCredentialRequester
 import app.velor.core.router.model.NavigationModel
 import app.velor.core.ui.interfaces.Intent
 import app.velor.core.ui.util.UiEventsObserver
+import app.velor.feature.login.presentation.ui.component.KeepSignedInRow
 import app.velor.feature.login.presentation.ui.component.LegalText
 import app.velor.feature.login.presentation.ui.component.LoginLayout
 import app.velor.feature.login.presentation.ui.component.UnsentChangesNotice
@@ -96,6 +97,13 @@ internal fun WelcomeScreen(
     ) {
         Spacer(modifier = Modifier.weight(1f))
         UnsentChangesNotice(count = uiState.unsentChanges, modifier = Modifier.fillMaxWidth())
+        if (uiState.keepSignedInAvailable) {
+            KeepSignedInRow(
+                checked = uiState.keepSignedIn,
+                enabled = !uiState.googleLoading && !uiState.keepSignedInLocked,
+                onCheckedChange = { onExecuteIntent(WelcomeIntent.SetKeepSignedIn(it)) },
+            )
+        }
         Button(
             modifier = Modifier.fillMaxWidth(),
             text = stringResource(Res.string.login_sign_in_button),

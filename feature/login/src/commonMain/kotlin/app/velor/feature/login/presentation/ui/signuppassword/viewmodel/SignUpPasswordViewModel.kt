@@ -7,6 +7,7 @@ import app.velor.core.auth.usecase.SignUpUseCase
 import app.velor.core.common.messaging.Messenger
 import app.velor.core.domain.model.auth.AuthError
 import app.velor.core.domain.provider.LegalDocumentsProvider
+import app.velor.core.domain.repository.KeepSignedInRepository
 import app.velor.core.router.enums.NavigationMode
 import app.velor.core.router.model.NavigationModel
 import app.velor.core.router.navkey.login.SignInNavKey
@@ -30,6 +31,7 @@ internal class SignUpPasswordViewModel(
     legalDocumentsProvider: LegalDocumentsProvider,
     private val messenger: Messenger<LoginMessage>,
     warmUpServer: WarmUpServerUseCase,
+    private val keepSignedInRepository: KeepSignedInRepository,
     asyncTaskUtils: AsyncTaskUtils,
 ) : LoginBaseViewModel(analyticSender, SignUpPasswordScreenAnalytic, asyncTaskUtils),
     UiState<SignUpPasswordUiState>, UiEvent<SignUpPasswordUiEvent>, SignUpPasswordIntentReceiver {
@@ -40,6 +42,7 @@ internal class SignUpPasswordViewModel(
         SignUpPasswordUiState(
             termsUrl = legalDocumentsProvider.documents.termsUrl,
             privacyUrl = legalDocumentsProvider.documents.privacyUrl,
+            keepSignedInAvailable = keepSignedInRepository.isAvailable,
         )
     )
     override val uiState = _uiState.asStateFlow()
@@ -49,6 +52,12 @@ internal class SignUpPasswordViewModel(
 
     init {
         warmUpServer()
+        viewModelScope.launch {
+            keepSignedInRepository.keepSignedIn.collect { keep -> _uiState.update { it.setKeepSignedIn(keep) } }
+        }
+        viewModelScope.launch {
+            keepSignedInRepository.isLocked.collect { locked -> _uiState.update { it.setKeepSignedInLocked(locked) } }
+        }
     }
 
     override fun signUp(displayName: String, email: String, password: String) {
@@ -69,6 +78,10 @@ internal class SignUpPasswordViewModel(
                 signUpUseCase(displayName, email, password)
             }
         }
+    }
+
+    override fun setKeepSignedIn(keep: Boolean) {
+        keepSignedInRepository.setKeepSignedIn(keep)
     }
 
     override fun clearError() {

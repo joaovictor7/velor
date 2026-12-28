@@ -15,11 +15,13 @@ import app.velor.core.domain.provider.AppCheckTokenProvider
 import app.velor.core.domain.provider.AuthTokenProvider
 import app.velor.core.domain.provider.BuildConfigProvider
 import app.velor.core.domain.repository.AuthRepository
+import app.velor.core.domain.repository.KeepSignedInRepository
 import app.velor.core.security.biometric.BiometricAvailabilityProvider
 import app.velor.shared.presentation.ui.main.viewmodel.MainViewModel
 import org.koin.core.parameter.parametersOf
 import org.koin.dsl.koinApplication
 import kotlin.test.Test
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 
 class IosModulesResolutionTest {
@@ -33,6 +35,7 @@ class IosModulesResolutionTest {
             assertNotNull(koin.get<BuildConfigProvider>().buildConfig)
             assertNotNull(koin.get<AnalyticSender>())
             assertNotNull(koin.get<AuthRepository>())
+            assertFalse(koin.get<KeepSignedInRepository>().isAvailable)
             assertNotNull(koin.get<AuthTokenProvider>())
             assertNotNull(koin.get<AppCheckTokenProvider>())
             assertNotNull(koin.get<BackgroundScheduler>())

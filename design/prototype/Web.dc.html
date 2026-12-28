@@ -91,6 +91,7 @@ body{margin:0}
 <sc-if value="{{lgHasSteps}}" hint-placeholder-val="{{ false }}"><div role="img" aria-label="{{lgStepLabel}}" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px"><sc-for list="{{lgStepBar}}" as="b" hint-placeholder-count="3"><span style="height:4px;border-radius:2px;background:{{b.c}}"></span></sc-for></div></sc-if>
 <sc-if value="{{lgHasBackOrVerif}}" hint-placeholder-val="{{ false }}"><h1 style="margin:0 0 16px;font-size:32px;line-height:1.1;font-weight:700;letter-spacing:-.03em">{{lgTitle}}</h1></sc-if>
 <sc-if value="{{lgIsEmail}}" hint-placeholder-val="{{ true }}">
+<button class="b" role="switch" aria-checked="{{lgKeepOn}}" onClick="{{lgToggleKeep}}" style="display:flex;align-items:center;gap:16px;width:100%;min-height:56px;box-sizing:border-box"><span style="flex:1;display:flex;flex-direction:column;gap:2px"><span style="font-size:15px;font-weight:600">Manter conectado</span><span style="font-size:13px;color:var(--mut)">Não marque em computador compartilhado.</span></span><span class="sw" aria-hidden="true" style="background:{{lgKeepBg}};justify-content:{{lgKeepJust}}"><span></span></span></button>
 <button class="b bp" onClick="{{lgStartSignIn}}" style="">Entrar</button>
 <div style="display:grid;gap:12px"><sc-for list="{{lgSocial}}" as="o" hint-placeholder-count="1"><button class="b hv" aria-label="{{o.label}}" onClick="{{o.go}}" style="height:48px;border-radius:16px;border:1px solid var(--line);background:var(--sf);font-size:14px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:8px"><span class="gg" aria-hidden="true"></span>{{o.label}}</button></sc-for></div>
 <button class="b" onClick="{{lgStartSignUp}}" style="height:48px;text-align:center;font-size:16px;font-weight:600;color:var(--acc)">Criar conta</button>
@@ -100,6 +101,7 @@ body{margin:0}
 <label style="display:flex;flex-direction:column;gap:8px"><span class="k">E-mail</span><input class="in" type="email" autoComplete="username" value="{{lgEmail}}" onChange="{{setLgEmail}}" onKeyDown="{{lgEnter}}" style="height:48px;border-color:{{lgErrBd}}"></label>
 <label style="display:flex;flex-direction:column;gap:8px"><span class="k">Senha</span><span style="position:relative;display:block"><input class="in" type="{{lgType}}" autoComplete="current-password" value="{{lgPass}}" onChange="{{setLgPass}}" onKeyDown="{{lgEnter}}" style="height:48px;padding-right:56px;border-color:{{lgErrBd}}"><button class="b eye" onClick="{{lgToggleShow}}" aria-label="{{lgShowLabel}}" aria-pressed="{{lgShown}}" style="position:absolute;right:4px;top:4px;width:40px;height:40px"><sc-if value="{{lgHid}}" hint-placeholder-val="{{ true }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"/></svg></sc-if><sc-if value="{{lgShown}}" hint-placeholder-val="{{ false }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4l16 16M9.9 5.7A9.6 9.6 0 0 1 12 5.5c6 0 9.5 6.5 9.5 6.5a17 17 0 0 1-2.6 3.4M6.3 7.6A16.500 16.500 0 0 0 2.500 12S6 18.500 12 18.500a9.500 9.500 0 0 0 4.200-1M9.900 9.900a3 3 0 0 0 4.200 4.200"/></svg></sc-if></button></span></label>
 <sc-if value="{{lgErr}}" hint-placeholder-val="{{ false }}"><span role="alert" style="font-size:14px;color:{{c.exp}}">E-mail ou senha incorretos</span></sc-if>
+<button class="b" role="switch" aria-checked="{{lgKeepOn}}" onClick="{{lgToggleKeep}}" style="display:flex;align-items:center;gap:16px;width:100%;min-height:56px;box-sizing:border-box"><span style="flex:1;display:flex;flex-direction:column;gap:2px"><span style="font-size:15px;font-weight:600">Manter conectado</span><span style="font-size:13px;color:var(--mut)">Não marque em computador compartilhado.</span></span><span class="sw" aria-hidden="true" style="background:{{lgKeepBg}};justify-content:{{lgKeepJust}}"><span></span></span></button>
 <button class="b bp" onClick="{{lgSignIn}}" style="opacity:{{lgSignInOp}}">Entrar</button>
 <button class="b" onClick="{{lgForgot}}" style="height:48px;text-align:center;font-size:14px;font-weight:600;color:var(--mut)">Esqueci a senha</button>
 </sc-if>
@@ -111,6 +113,7 @@ body{margin:0}
 <sc-if value="{{lgIsCriar}}" hint-placeholder-val="{{ false }}">
 <label style="display:flex;flex-direction:column;gap:8px"><span class="k">Senha</span><span style="position:relative;display:block"><input class="in" type="{{lgType}}" autoComplete="new-password" value="{{lgPass}}" onChange="{{setLgPass}}" onKeyDown="{{lgEnter}}" style="height:48px;padding-right:56px"><button class="b eye" onClick="{{lgToggleShow}}" aria-label="{{lgShowLabel}}" aria-pressed="{{lgShown}}" style="position:absolute;right:4px;top:4px;width:40px;height:40px"><sc-if value="{{lgHid}}" hint-placeholder-val="{{ true }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"/></svg></sc-if><sc-if value="{{lgShown}}" hint-placeholder-val="{{ false }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4l16 16M9.9 5.7A9.6 9.6 0 0 1 12 5.5c6 0 9.5 6.5 9.5 6.5a17 17 0 0 1-2.6 3.4M6.3 7.6A16.500 16.500 0 0 0 2.500 12S6 18.500 12 18.500a9.500 9.500 0 0 0 4.200-1M9.900 9.900a3 3 0 0 0 4.200 4.200"/></svg></sc-if></button></span></label>
 <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px"><sc-for list="{{lgReqs}}" as="q" hint-placeholder-count="3"><span style="display:flex;flex-direction:column;gap:8px"><span style="height:4px;border-radius:2px;background:{{q.bar}}"></span><span style="display:flex;align-items:center;gap:4px;font-size:12px;white-space:nowrap;color:{{q.fg}}"><span style="width:16px;height:16px;flex:none;border-radius:8px;background:{{q.bg}};color:{{q.ic}};display:flex;align-items:center;justify-content:center"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg></span>{{q.t}}</span></span></sc-for></div>
+<button class="b" role="switch" aria-checked="{{lgKeepOn}}" onClick="{{lgToggleKeep}}" style="display:flex;align-items:center;gap:16px;width:100%;min-height:56px;box-sizing:border-box"><span style="flex:1;display:flex;flex-direction:column;gap:2px"><span style="font-size:15px;font-weight:600">Manter conectado</span><span style="font-size:13px;color:var(--mut)">Não marque em computador compartilhado.</span></span><span class="sw" aria-hidden="true" style="background:{{lgKeepBg}};justify-content:{{lgKeepJust}}"><span></span></span></button>
 <button class="b bp" onClick="{{lgCreate}}" style="opacity:{{lgCreateOp}}">Criar conta</button>
 <span style="font-size:12px;text-align:center;color:var(--mut)">Ao criar, você aceita os Termos e a Privacidade</span>
 </sc-if>
@@ -415,7 +418,7 @@ class Component extends DCLogic {
     super(p);
     const base = { screen: 'inicio', hide: false, filter: 'tudo', q: '', busca: false, pk: null, det: null, anaCat: 'mo', anaPrev: 'todos', tx: this.seed(), seq: 1, toast: null,
       mc: false, main: 'BRL', valS2: '', lancar: false, tipo: 'saida', valS: '', desc: '', data: 'hoje', cat: 'su', acc: 'in', to: 'xp', rep: 'nao', freq: 1, parc: 2, pago: true, fora: false, editId: null,
-      loading: false, loadHold: false, lg: 'email', lgEmail: '', lgPass: '', lgShow: false, lgName: '', lgErr: false, lgNote: false, lgWait: 0, lgTries: 0, lgProv: 'Google', lgTermsOk: false, pf: null, pfName: 'Ana Souza', pfMail: 'ana@email.com', pfProv: 'Senha', pfVer: true, pfPend: '', pfWait: 0, pfTries: 0, pfNote: false, pfV: '', pfCur: '', pfNew: '', pfShow: false, pfErr: '', pfStep: 'pick' };
+      loading: false, loadHold: false, lg: 'email', lgEmail: '', lgPass: '', lgShow: false, lgName: '', lgErr: false, lgKeep: false, lgNote: false, lgWait: 0, lgTries: 0, lgProv: 'Google', lgTermsOk: false, pf: null, pfName: 'Ana Souza', pfMail: 'ana@email.com', pfProv: 'Senha', pfVer: true, pfPend: '', pfWait: 0, pfTries: 0, pfNote: false, pfV: '', pfCur: '', pfNew: '', pfShow: false, pfErr: '', pfStep: 'pick' };
     const presets = {
       analisesSemAnterior: { screen: 'analises', anaPrev: 'nenhum' },
       analisesMisto: { screen: 'analises', anaPrev: 'parcial' },
@@ -696,7 +699,7 @@ class Component extends DCLogic {
       if (!mailOk) return toast('Confira o e-mail');
       go({ lg: 'criar', lgPass: '' });
     };
-    const create = () => { if (!reqOk) return toast('A senha ainda não cumpre os requisitos'); go({ lg: 'verificar', lgPass: '', lgWait: 60, lgTries: 0 }); };
+    const create = () => { if (!reqOk) return toast('A senha ainda não cumpre os requisitos'); go({ lg: 'verificar', lgPass: '', lgKeep: false, lgWait: 60, lgTries: 0 }); };
     const confirm = () => {
       if (s.lgTries < 1) return go({ lgNote: true, lgTries: s.lgTries + 1 });
       done('E-mail confirmado. Bem-vindo, ' + s.lgName.trim().split(' ')[0], true);
@@ -709,7 +712,7 @@ class Component extends DCLogic {
       lgHasSteps: step > 0, lgStepLabel: 'Criar conta · passo ' + step + ' de 3',
       lgStepBar: [1, 2, 3].map((i) => ({ c: i <= step ? (web ? c.pri : '#FFFFFF') : web ? c.line : 'rgba(255,255,255,.22)' })),
       lgTitle: { email: 'Entrar', senha: 'Entrar', cadNome: 'Criar conta', criar: 'Crie uma senha', verificar: 'Confira seu e-mail', termos: 'Antes de começar' }[lg],
-      lgSocial: ['Google'].map((n) => ({ n, label: 'Continuar com ' + n, go: () => s.lgTermsOk ? (set({ pfProv: n }), done('Conectado com ' + n, false)) : go({ lg: 'termos', lgProv: n }) })),
+      lgSocial: ['Google'].map((n) => ({ n, label: 'Continuar com ' + n, go: () => s.lgTermsOk ? (set({ pfProv: n }), done('Conectado com ' + n, false)) : go({ lg: 'termos', lgProv: n, lgKeep: false }) })),
       lgIsTermos: lg === 'termos', lgProvMail: 'ana@email.com',
       lgOpenTerms: () => toast('Abriria os Termos'), lgOpenPriv: () => toast('Abriria a Privacidade'),
       lgAccept: () => { set({ lgTermsOk: true, pfProv: s.lgProv }); done('Conta criada com ' + s.lgProv, true); }, lgDecline: () => go({ lg: 'email' }),
@@ -720,6 +723,7 @@ class Component extends DCLogic {
       lgPass: pw, setLgPass: (e) => set({ lgPass: e.target.value, lgErr: false }),
       lgType: s.lgShow ? 'text' : 'password', lgShowLabel: s.lgShow ? 'Ocultar senha' : 'Mostrar senha', lgShown: s.lgShow, lgHid: !s.lgShow, lgToggleShow: () => set({ lgShow: !s.lgShow }),
       lgErr: s.lgErr, lgErrBd: s.lgErr ? c.exp : c.line,
+      lgKeepOn: s.lgKeep ? 'true' : 'false', lgToggleKeep: () => set({ lgKeep: !s.lgKeep }), lgKeepBg: s.lgKeep ? c.pri : c.line, lgKeepJust: s.lgKeep ? 'flex-end' : 'flex-start',
       lgSignIn: signIn, lgSignInOp: mailOk && pw ? 1 : 0.5,
       lgForgot: () => mailOk ? toast('Se houver uma conta com ' + s.lgEmail.trim() + ', enviamos um link para criar uma nova senha') : toast('Digite o e-mail para receber o link'),
       lgNomeNext: nomeNext, lgNomeOp: s.lgName.trim().length >= 2 && mailOk ? 1 : 0.5,
@@ -923,7 +927,7 @@ class Component extends DCLogic {
     const parcS = s.rep === 'parc' && s.tipo === 'saida', adiant = parcS && ((liqP && !fat1 && !man) || this.dN(s) > 18), pago1 = adiant ? !!s.adi : s.pago, ft = sw(fat1), au = sw(!man), fo = sw(s.fora), hd = sw(h);
 
     // login
-    const enterApp = (msg) => { this.didHoje = false; set({ screen: 'inicio', loading: true, lg: 'email', lgPass: '', lgWait: 0, toast: { msg, kind: 'info' } }); };
+    const enterApp = (msg) => { this.didHoje = false; set({ screen: 'inicio', loading: true, lg: 'email', lgPass: '', lgKeep: false, lgWait: 0, toast: { msg, kind: 'info' } }); };
     const lgRows = tx.filter((x) => x.n <= 18).sort((a, b) => b.n - a.n || (+b.id.slice(1) || 0) - (+a.id.slice(1) || 0)).slice(0, 5)
       .map((x, i) => ({ d: pad(x.n), s: accOf(x.acc).s, lb: accOf(x.acc).lb, lf: accOf(x.acc).lf, n: x.t, v: sgn(x.v) + f(x.v), c: x.v > 0 ? '#5FD6AA' : '#FFFFFF', dl: (0.15 + i * 0.12).toFixed(2) + 's' }));
     const lgTicks = ticks.map((t, i) => ({ h: Math.round(t.raw * 1.6) + 'px', c: i === 17 ? '#5FD6AA' : i < 17 ? 'rgba(255,255,255,.6)' : 'rgba(255,255,255,.2)', dl: (0.6 + i * 0.02).toFixed(2) + 's' }));

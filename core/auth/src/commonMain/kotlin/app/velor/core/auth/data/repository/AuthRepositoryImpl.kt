@@ -24,25 +24,31 @@ internal class AuthRepositoryImpl(
     private val notices: AccountNoticeRepository,
     private val googleSignInSupport: GoogleSignInSupport,
     private val legalDocumentsProvider: LegalDocumentsProvider,
+    private val keepSignedInRepository: KeepSignedInRepositoryImpl,
 ) : AuthRepository {
 
     override val authState: StateFlow<AuthState> = sessionManager.state
 
     override suspend fun signIn(email: String, password: String) = mapAuthErrors {
-        val startedAt = Clock.System.now().toEpochMilliseconds()
-        val response = publicApi.signIn(email, password)
-        establishSignedIn(response, startedAt, email.trim())
+        keepSignedInRepository.withLockedChoice { keepSignedIn ->
+            val startedAt = Clock.System.now().toEpochMilliseconds()
+            val response = publicApi.signIn(email, password, keepSignedIn)
+            establishSignedIn(response, startedAt, email.trim())
+        }
     }
 
     override suspend fun signInWithGoogle(idToken: String, nonce: String) = mapAuthErrors {
-        val startedAt = Clock.System.now().toEpochMilliseconds()
-        val response = publicApi.signInWithGoogle(idToken, nonce)
-        establishSignedIn(response, startedAt, response.user.email)
+        keepSignedInRepository.withLockedChoice { keepSignedIn ->
+            val startedAt = Clock.System.now().toEpochMilliseconds()
+            val response = publicApi.signInWithGoogle(idToken, nonce, keepSignedIn)
+            establishSignedIn(response, startedAt, response.user.email)
+        }
     }
 
     private suspend fun establishSignedIn(response: AuthSessionResponse, startedAt: Long, signedInEmail: String?) =
         withContext(NonCancellable) {
             sessionManager.establish(response)
+            keepSignedInRepository.uncheck()
             notices.clearPasswordChanged()
             notices.clearAccountGone()
             notices.saveUnsentChanges(0)
@@ -54,13 +60,16 @@ internal class AuthRepositoryImpl(
         }
 
     override suspend fun signUp(displayName: String, email: String, password: String) = mapAuthErrors {
-        val accepted = legalDocumentsProvider.documents.versions.map { it.toDto() }
-        val response = publicApi.signUp(displayName, email, password, accepted)
-        withContext(NonCancellable) {
-            sessionManager.establish(response)
-            notices.clearPasswordChanged()
-            notices.clearAccountGone()
-            notices.saveUnsentChanges(0)
+        keepSignedInRepository.withLockedChoice { keepSignedIn ->
+            val accepted = legalDocumentsProvider.documents.versions.map { it.toDto() }
+            val response = publicApi.signUp(displayName, email, password, accepted, keepSignedIn)
+            withContext(NonCancellable) {
+                sessionManager.establish(response)
+                keepSignedInRepository.uncheck()
+                notices.clearPasswordChanged()
+                notices.clearAccountGone()
+                notices.saveUnsentChanges(0)
+            }
         }
     }
 

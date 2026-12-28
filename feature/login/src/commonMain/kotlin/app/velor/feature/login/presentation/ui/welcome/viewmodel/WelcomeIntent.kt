@@ -34,4 +34,10 @@ internal sealed interface WelcomeIntent : Intent<WelcomeIntentReceiver> {
             intentReceiver.completeGoogleSignIn(credential)
         }
     }
+
+    data class SetKeepSignedIn(private val keep: Boolean) : WelcomeIntent {
+        override fun execute(intentReceiver: WelcomeIntentReceiver) {
+            intentReceiver.setKeepSignedIn(keep)
+        }
+    }
 }

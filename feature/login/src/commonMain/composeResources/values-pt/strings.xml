@@ -58,6 +58,8 @@
     <string name="login_requirement_met">Cumprido</string>
     <string name="login_requirement_not_met">Não cumprido</string>
     <string name="login_sign_up_button">Criar conta</string>
+    <string name="login_keep_signed_in">Manter conectado</string>
+    <string name="login_keep_signed_in_hint">Não marque em computador compartilhado.</string>
     <string name="login_sign_up_terms">Ao criar, você aceita os %1$s e a %2$s</string>
     <string name="login_error_email_in_use">Já existe uma conta com este e-mail.</string>
     <string name="login_error_email_in_use_action">Entrar</string>

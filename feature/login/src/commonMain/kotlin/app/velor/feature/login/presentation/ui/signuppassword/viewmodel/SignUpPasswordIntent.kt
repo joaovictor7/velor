@@ -26,4 +26,10 @@ internal sealed interface SignUpPasswordIntent : Intent<SignUpPasswordIntentRece
             intentReceiver.openSignIn()
         }
     }
+
+    data class SetKeepSignedIn(private val keep: Boolean) : SignUpPasswordIntent {
+        override fun execute(intentReceiver: SignUpPasswordIntentReceiver) {
+            intentReceiver.setKeepSignedIn(keep)
+        }
+    }
 }

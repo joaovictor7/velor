@@ -50,6 +50,7 @@ import app.velor.core.domain.provider.AppCheckTokenProvider
 import app.velor.core.domain.provider.AuthTokenProvider
 import app.velor.core.domain.provider.BuildConfigProvider
 import app.velor.core.domain.repository.AuthRepository
+import app.velor.core.domain.repository.KeepSignedInRepository
 import app.velor.core.domain.repository.UserDataEraser
 import app.velor.core.router.navkey.accounts.AccountEditNavKey
 import app.velor.core.router.navkey.categories.CategoryEditNavKey
@@ -59,6 +60,7 @@ import app.velor.core.security.biometric.BiometricAvailabilityProvider
 import app.velor.shared.presentation.ui.main.viewmodel.MainViewModel
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import kotlin.test.assertNotNull
 import kotlin.test.assertSame
 import org.koin.core.annotation.KoinInternalApi
@@ -77,6 +79,7 @@ class WasmModulesResolutionTest {
             assertNotNull(koin.get<BuildConfigProvider>().buildConfig)
             assertNotNull(koin.get<AnalyticSender>())
             assertNotNull(koin.get<AuthRepository>())
+            assertTrue(koin.get<KeepSignedInRepository>().isAvailable)
             assertNotNull(koin.get<AuthTokenProvider>())
             assertNotNull(koin.get<AppCheckTokenProvider>())
             assertNotNull(koin.get<BackgroundScheduler>())

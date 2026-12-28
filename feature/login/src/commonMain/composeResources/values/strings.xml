@@ -58,6 +58,8 @@
     <string name="login_requirement_met">Met</string>
     <string name="login_requirement_not_met">Not met</string>
     <string name="login_sign_up_button">Create account</string>
+    <string name="login_keep_signed_in">Keep me signed in</string>
+    <string name="login_keep_signed_in_hint">Leave this off on a shared computer.</string>
     <string name="login_sign_up_terms">By creating, you accept the %1$s and the %2$s</string>
     <string name="login_error_email_in_use">There is already an account with this e-mail.</string>
     <string name="login_error_email_in_use_action">Sign in</string>

@@ -39,6 +39,7 @@ val featureLoginModule = module {
             signInWithGoogleUseCase = get(),
             messenger = ToastCenterMessenger(get()),
             warmUpServer = get(),
+            keepSignedInRepository = get(),
             asyncTaskUtils = AsyncTaskUtils(get(), WelcomeScreenAnalytic),
         )
     }
@@ -50,6 +51,7 @@ val featureLoginModule = module {
             accountNotices = get(),
             messenger = ToastCenterMessenger(get()),
             warmUpServer = get(),
+            keepSignedInRepository = get(),
             asyncTaskUtils = AsyncTaskUtils(get(), SignInScreenAnalytic),
             dataOnDevice = get<FinanceStorage>().keepsDataOnDevice,
         )
@@ -85,6 +87,7 @@ val featureLoginModule = module {
             legalDocumentsProvider = get(),
             messenger = ToastCenterMessenger(get()),
             warmUpServer = get(),
+            keepSignedInRepository = get(),
             asyncTaskUtils = AsyncTaskUtils(get(), SignUpPasswordScreenAnalytic),
         )
     }
