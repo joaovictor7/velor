@@ -61,6 +61,9 @@ banco precisa dos testes de iOS no Mac antes do merge.
 - Cada assunto tem uma sessão própria, que cuida do app, do `velor-bff` e do `velor-core`. Quem a abre é o usuário, com
   `velor-task <branch>`, que cria um worktree de cada repositório.
 - Só o `velor-task` cria e apaga worktrees. Eles duram apenas a sessão e são sempre excluídos por completo no fim.
+- Toda sessão termina com um review completo, sem esperar novo pedido: com o assunto implementado e antes dos PRs, revise
+  todo o diff da branch contra a `main` nos três repositórios, inclusive a compatibilidade entre os contratos. Corrija os
+  problemas confirmados e revise as correções. Código alterado depois do review pede outro, do que mudou.
 - Assunto com mudança no backend: um PR por repositório, na ordem core, BFF, app. Contrato ainda não publicado entra no
   build com `-Pvelor.bff.path` (`docs/bff.md`).
 - Contrato, esquema do banco e sincronização: um assunto por vez.
