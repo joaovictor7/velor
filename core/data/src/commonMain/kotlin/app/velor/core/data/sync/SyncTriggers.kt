@@ -34,8 +34,9 @@ import kotlin.time.Duration.Companion.seconds
  * Starts the synchronization while the app is open: once the session is ready with a verified e-mail, when the app
  * comes back to the foreground and [debounce] after a local write. Nothing runs without a signed-in user
  * with a ready database. Also keeps the periodic background run scheduled while such a user is signed in and cancels
- * it otherwise. The engine keeps the wait of a 429, and triggers arriving during a run add a single one after it,
- * except a local write that leaves nothing to send, which starts none.
+ * it otherwise. The engine keeps the wait of a 429. Coming back to the app during a run is answered by that run when it
+ * completes and leaves nothing to send, so the several signals of one return synchronize once; otherwise a single run
+ * follows. A local write during a run starts another only if something is still waiting to be sent.
  *
  * A run that could not reach the server, got a server error, lost its user or was interrupted is repeated after each of
  * [retryDelays] and then left for the next trigger. A rate limited run is repeated after the wait the server asked for.
@@ -105,12 +106,17 @@ internal class SyncTriggers(
         launch {
             localWrites().debounce(debounce).collect {
                 isRunning.first { !it }
-                if (store.observePendingStamp().first() > 0 || hasPendingCurrency()) triggers.send(Unit)
+                if (hasPendingChanges()) triggers.send(Unit)
             }
         }
         var retries = 0
         while (true) {
             val outcome = run()
+            val askedMeanwhile = triggers.tryReceive().isSuccess
+            if (askedMeanwhile && (outcome !is SyncOutcome.Completed || hasPendingChanges())) {
+                retries = 0
+                continue
+            }
             val wait = when {
                 outcome is SyncOutcome.RateLimited -> outcome.retryAfter.coerceAtLeast(MIN_RATE_LIMIT_WAIT)
                 outcome.isRetried() -> retryDelays.getOrNull(retries)
@@ -129,6 +135,8 @@ internal class SyncTriggers(
             }
         }
     }
+
+    private suspend fun hasPendingChanges() = store.observePendingStamp().first() > 0 || hasPendingCurrency()
 
     private fun SyncOutcome?.isRetried() = this == SyncOutcome.ServerError || this == SyncOutcome.Offline ||
         this == SyncOutcome.OwnerChanged || this == SyncOutcome.Interrupted

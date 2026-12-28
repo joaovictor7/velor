@@ -143,6 +143,82 @@ class SyncTriggersTest {
     }
 
     @Test
+    fun `the several signals of one return synchronize once`() = runTest {
+        val setup = setup()
+        val release = CompletableDeferred<Unit>()
+        setup.hold = release
+
+        repeat(3) {
+            setup.triggers.onAppResumed()
+            runCurrent()
+        }
+        release.complete(Unit)
+        runCurrent()
+
+        assertEquals(2, setup.runs)
+    }
+
+    @Test
+    fun `a return during the first run is answered by it and a later one synchronizes again`() = runTest {
+        val release = CompletableDeferred<Unit>()
+        val setup = Setup(backgroundScope)
+        setup.hold = release
+        setup.triggers.onCreate()
+        runCurrent()
+
+        setup.triggers.onAppResumed()
+        runCurrent()
+        release.complete(Unit)
+        runCurrent()
+        assertEquals(1, setup.runs)
+
+        setup.triggers.onAppResumed()
+        runCurrent()
+        assertEquals(2, setup.runs)
+    }
+
+    @Test
+    fun `a return during a run that leaves changes to send synchronizes again after it`() = runTest {
+        listOf(3L to false, 0L to true).forEach { (stamp, currency) ->
+            val release = CompletableDeferred<Unit>()
+            val setup = Setup(backgroundScope)
+            setup.hold = release
+            setup.stamp.value = stamp
+            setup.pendingCurrency = currency
+            setup.triggers.onCreate()
+            runCurrent()
+
+            setup.triggers.onAppResumed()
+            runCurrent()
+            setup.hold = null
+            release.complete(Unit)
+            runCurrent()
+
+            assertEquals(2, setup.runs)
+            setup.auth.state.value = AuthState.SignedOut
+            runCurrent()
+        }
+    }
+
+    @Test
+    fun `a return during a run that does not complete synchronizes again at once`() = runTest {
+        val release = CompletableDeferred<Unit>()
+        val setup = Setup(backgroundScope)
+        setup.hold = release
+        setup.outcome = SyncOutcome.Offline
+        setup.triggers.onCreate()
+        runCurrent()
+
+        setup.triggers.onAppResumed()
+        runCurrent()
+        setup.hold = null
+        release.complete(Unit)
+        runCurrent()
+
+        assertEquals(2, setup.runs)
+    }
+
+    @Test
     fun `local writes synchronize once after ten seconds of quiet`() = runTest {
         val setup = setup()
 
