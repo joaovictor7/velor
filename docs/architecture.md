@@ -27,7 +27,7 @@
 | Firebase | GitLive (Analytics, Crashlytics) | 3.0.0 |
 | Background | kmpworkmanager (Android e iOS) | 3.5.0 |
 | Serialização | kotlinx.serialization | 1.13.0 |
-| Tempo | kotlinx-datetime | 0.8.0 |
+| Tempo | kotlinx-datetime | 0.9.1 |
 | Logs | Kermit | 2.2.1 |
 | Testes | kotlin-test, coroutines-test, Turbine, Mokkery | 1.11.0 / 1.2.1 / 3.7.0 |
 | Cobertura | Kover (com JaCoCo) | 0.9.11 |
