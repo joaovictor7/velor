@@ -142,6 +142,7 @@ internal val coreDataFinanceModule = module {
             sync = { syncNow() },
             isRunning = syncNow.isRunning,
             hasPendingCurrency = { principalCurrency.readPending() != null },
+            clock = get(),
             reporter = get(),
             scope = CoroutineScope(SupervisorJob() + get<DispatcherProvider>().default),
             debounce = platformSyncDebounce,
