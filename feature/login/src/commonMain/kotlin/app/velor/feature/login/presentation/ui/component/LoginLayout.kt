@@ -3,7 +3,6 @@ package app.velor.feature.login.presentation.ui.component
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -12,13 +11,13 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -50,6 +49,7 @@ private const val INACTIVE_STEP_ALPHA = 0.22f
 private val compactHeroPadding = VelorTheme.spacing.lg
 private val compactFormTopPadding = VelorTheme.spacing.lg
 private val compactFormBottomPadding = VelorTheme.spacing.xl
+private val compactFooterTopPadding = VelorTheme.spacing.md
 private val widePadding = VelorTheme.spacing.xxl
 private val wideFormMaxWidth = VelorTheme.sizing.maxWidthFormNarrow
 
@@ -62,7 +62,8 @@ internal fun LoginLayout(
     showPreview: Boolean = false,
     onBack: (() -> Unit)? = null,
     heroAction: (@Composable () -> Unit)? = null,
-    content: @Composable ColumnScope.() -> Unit,
+    footer: (@Composable ColumnScope.() -> Unit)? = null,
+    content: (@Composable ColumnScope.() -> Unit)? = null,
 ) {
     val toastState = LocalToastState.current
     val escape = if (onBack != null) Modifier.escapeGoesBack() else Modifier
@@ -75,6 +76,7 @@ internal fun LoginLayout(
                 showPreview = showPreview,
                 onBack = onBack,
                 heroAction = heroAction,
+                footer = footer,
                 content = content,
             )
         } else {
@@ -84,6 +86,7 @@ internal fun LoginLayout(
                 lastAccess = lastAccess,
                 onBack = onBack,
                 heroAction = heroAction,
+                footer = footer,
                 content = content,
             )
         }
@@ -109,64 +112,88 @@ private fun CompactLayout(
     showPreview: Boolean,
     onBack: (() -> Unit)?,
     heroAction: (@Composable () -> Unit)?,
-    content: @Composable ColumnScope.() -> Unit,
+    footer: (@Composable ColumnScope.() -> Unit)?,
+    content: (@Composable ColumnScope.() -> Unit)?,
 ) {
     val colors = VelorTheme.colors
     DarkStatusBars()
+    val horizontalInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)
     Column(modifier = Modifier.fillMaxSize()) {
-        Column(
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(
-                    color = colors.hero,
-                    shape = RoundedCornerShape(
-                        bottomStart = VelorTheme.radius.sheet,
-                        bottomEnd = VelorTheme.radius.sheet,
-                    ),
-                )
-                .windowInsetsPadding(WindowInsets.statusBars)
-                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
-                .padding(compactHeroPadding),
-            verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.lg),
-        ) {
-            HeroTopRow(heroAction = heroAction)
-            if (showPreview) LastAccessPreview(lastAccess = lastAccess, wide = false)
-            if (step != null) {
-                StepProgress(
-                    steps = STEP_COUNT,
-                    current = step,
-                    showLabel = false,
-                    activeColor = colors.onHero,
-                    inactiveColor = colors.onHero.copy(alpha = INACTIVE_STEP_ALPHA),
-                    gap = VelorTheme.spacing.xs,
-                    contentDescription = stringResource(Res.string.login_step_label, step),
-                )
-            }
-            if (title != null) Text(text = title, variant = TextVariant.Headline, color = colors.onHero)
-        }
-        BoxWithConstraints(
+                .windowInsetsTopHeight(WindowInsets.statusBars)
+                .background(colors.hero),
+        )
+        Column(
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth()
-                .windowInsetsPadding(
-                    WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)
-                ),
+                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))
+                .verticalScroll(state = rememberScrollState(), overscrollEffect = null)
+                .padding(bottom = compactFormBottomPadding),
+            verticalArrangement = Arrangement.SpaceBetween,
         ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
-                    .heightIn(min = maxHeight)
-                    .padding(
-                        start = VelorTheme.spacing.lg,
-                        end = VelorTheme.spacing.lg,
-                        top = compactFormTopPadding,
-                        bottom = compactFormBottomPadding,
-                    ),
-                verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.md),
-            ) {
-                if (onBack != null) BackButton(onBack = onBack)
-                content()
+            Column {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(
+                            color = colors.hero,
+                            shape = RoundedCornerShape(
+                                bottomStart = VelorTheme.radius.sheet,
+                                bottomEnd = VelorTheme.radius.sheet,
+                            ),
+                        )
+                        .windowInsetsPadding(horizontalInsets)
+                        .padding(compactHeroPadding),
+                    verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.lg),
+                ) {
+                    HeroTopRow(heroAction = heroAction)
+                    if (showPreview) LastAccessPreview(lastAccess = lastAccess, wide = false)
+                    if (step != null) {
+                        StepProgress(
+                            steps = STEP_COUNT,
+                            current = step,
+                            showLabel = false,
+                            activeColor = colors.onHero,
+                            inactiveColor = colors.onHero.copy(alpha = INACTIVE_STEP_ALPHA),
+                            gap = VelorTheme.spacing.xs,
+                            contentDescription = stringResource(Res.string.login_step_label, step),
+                        )
+                    }
+                    if (title != null) Text(text = title, variant = TextVariant.Headline, color = colors.onHero)
+                }
+                if (onBack != null || content != null) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .windowInsetsPadding(horizontalInsets)
+                            .padding(
+                                start = VelorTheme.spacing.lg,
+                                end = VelorTheme.spacing.lg,
+                                top = compactFormTopPadding,
+                            ),
+                        verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.md),
+                    ) {
+                        if (onBack != null) BackButton(onBack = onBack)
+                        content?.invoke(this)
+                    }
+                }
+            }
+            if (footer != null) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .windowInsetsPadding(horizontalInsets)
+                        .padding(
+                            start = VelorTheme.spacing.lg,
+                            end = VelorTheme.spacing.lg,
+                            top = if (content != null) compactFooterTopPadding else compactFormTopPadding,
+                        ),
+                    verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.md),
+                    content = footer,
+                )
             }
         }
     }
@@ -179,7 +206,8 @@ private fun WideLayout(
     lastAccess: LastAccessState,
     onBack: (() -> Unit)?,
     heroAction: (@Composable () -> Unit)?,
-    content: @Composable ColumnScope.() -> Unit,
+    footer: (@Composable ColumnScope.() -> Unit)?,
+    content: (@Composable ColumnScope.() -> Unit)?,
 ) {
     val colors = VelorTheme.colors
     Row(modifier = Modifier.fillMaxSize()) {
@@ -230,7 +258,14 @@ private fun WideLayout(
                     )
                 }
                 if (title != null) Text(text = title, variant = TextVariant.Headline)
-                content()
+                content?.invoke(this)
+                if (footer != null) {
+                    Column(
+                        modifier = Modifier.fillMaxWidth().padding(top = VelorTheme.spacing.md),
+                        verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.md),
+                        content = footer,
+                    )
+                }
             }
         }
     }

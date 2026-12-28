@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -69,25 +68,26 @@ internal fun ConsentScreen(
     LoginLayout(
         title = stringResource(Res.string.login_consent_title),
         lastAccess = lastAccess,
+        footer = {
+            Button(
+                modifier = Modifier.fillMaxWidth(),
+                text = stringResource(Res.string.login_consent_accept),
+                size = ButtonSize.Large,
+                enabled = !uiState.isBusy || uiState.isAccepting,
+                loading = uiState.isAccepting,
+                onClick = { onExecuteIntent(ConsentIntent.Accept) },
+            )
+            Button(
+                modifier = Modifier.fillMaxWidth(),
+                text = stringResource(Res.string.login_consent_cancel),
+                variant = ButtonVariant.GhostMuted,
+                enabled = !uiState.isBusy,
+                onClick = { onExecuteIntent(ConsentIntent.Cancel) },
+            )
+        },
     ) {
         Identity(uiState = uiState)
         Documents(documents = uiState.documents)
-        Spacer(modifier = Modifier.weight(1f))
-        Button(
-            modifier = Modifier.fillMaxWidth(),
-            text = stringResource(Res.string.login_consent_accept),
-            size = ButtonSize.Large,
-            enabled = !uiState.isBusy || uiState.isAccepting,
-            loading = uiState.isAccepting,
-            onClick = { onExecuteIntent(ConsentIntent.Accept) },
-        )
-        Button(
-            modifier = Modifier.fillMaxWidth(),
-            text = stringResource(Res.string.login_consent_cancel),
-            variant = ButtonVariant.GhostMuted,
-            enabled = !uiState.isBusy,
-            onClick = { onExecuteIntent(ConsentIntent.Cancel) },
-        )
     }
 }
 

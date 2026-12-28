@@ -2,7 +2,6 @@ package app.velor.feature.login.presentation.ui.welcome
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
@@ -94,73 +93,74 @@ internal fun WelcomeScreen(
         } else {
             null
         },
-    ) {
-        Spacer(modifier = Modifier.weight(1f))
-        UnsentChangesNotice(count = uiState.unsentChanges, modifier = Modifier.fillMaxWidth())
-        if (uiState.keepSignedInAvailable) {
-            KeepSignedInRow(
-                checked = uiState.keepSignedIn,
-                enabled = !uiState.googleLoading && !uiState.keepSignedInLocked,
-                onCheckedChange = { onExecuteIntent(WelcomeIntent.SetKeepSignedIn(it)) },
-            )
-        }
-        Button(
-            modifier = Modifier.fillMaxWidth(),
-            text = stringResource(Res.string.login_sign_in_button),
-            size = ButtonSize.Large,
-            onClick = { onExecuteIntent(WelcomeIntent.OpenSignIn) },
-        )
-        val googleNonce = uiState.googleNonce
-        if (googleOfficialButtonSupported && uiState.googleAvailable && googleNonce != null) {
-            if (uiState.googleLoading) {
-                GoogleSocialButton(uiState = uiState, onClick = {})
-            } else {
-                GoogleOfficialButton(
-                    modifier = Modifier.height(googleButtonHeight),
-                    nonce = googleNonce,
-                    dark = LocalAppTheme.current.isDarkMode,
-                    visible = !leaving && LocalToastState.current?.current == null,
-                    onResult = { onExecuteIntent(WelcomeIntent.CompleteGoogleSignIn(it)) },
-                    fallback = { status ->
-                        GoogleSocialButton(
-                            uiState = uiState,
-                            loading = status == GoogleButtonStatus.Loading,
-                            onClick = {
-                                onExecuteIntent(WelcomeIntent.CompleteGoogleSignIn(GoogleCredentialResult.Unavailable))
-                            },
-                        )
-                    },
+        footer = {
+            UnsentChangesNotice(count = uiState.unsentChanges, modifier = Modifier.fillMaxWidth())
+            if (uiState.keepSignedInAvailable) {
+                KeepSignedInRow(
+                    checked = uiState.keepSignedIn,
+                    enabled = !uiState.googleLoading && !uiState.keepSignedInLocked,
+                    onCheckedChange = { onExecuteIntent(WelcomeIntent.SetKeepSignedIn(it)) },
                 )
             }
-        } else {
-            GoogleSocialButton(
-                uiState = uiState,
-                onClick = { onExecuteIntent(WelcomeIntent.SignInWithGoogle(googleRequester)) },
-            )
-        }
-        if (!uiState.googleAvailable) {
-            Text(
+            Button(
                 modifier = Modifier.fillMaxWidth(),
-                text = stringResource(Res.string.login_social_coming_soon),
-                variant = TextVariant.Caption,
-                color = VelorTheme.colors.muted,
+                text = stringResource(Res.string.login_sign_in_button),
+                size = ButtonSize.Large,
+                onClick = { onExecuteIntent(WelcomeIntent.OpenSignIn) },
+            )
+            val googleNonce = uiState.googleNonce
+            if (googleOfficialButtonSupported && uiState.googleAvailable && googleNonce != null) {
+                if (uiState.googleLoading) {
+                    GoogleSocialButton(uiState = uiState, onClick = {})
+                } else {
+                    GoogleOfficialButton(
+                        modifier = Modifier.height(googleButtonHeight),
+                        nonce = googleNonce,
+                        dark = LocalAppTheme.current.isDarkMode,
+                        visible = !leaving && LocalToastState.current?.current == null,
+                        onResult = { onExecuteIntent(WelcomeIntent.CompleteGoogleSignIn(it)) },
+                        fallback = { status ->
+                            GoogleSocialButton(
+                                uiState = uiState,
+                                loading = status == GoogleButtonStatus.Loading,
+                                onClick = {
+                                    val unavailable = GoogleCredentialResult.Unavailable
+                                    onExecuteIntent(WelcomeIntent.CompleteGoogleSignIn(unavailable))
+                                },
+                            )
+                        },
+                    )
+                }
+            } else {
+                GoogleSocialButton(
+                    uiState = uiState,
+                    onClick = { onExecuteIntent(WelcomeIntent.SignInWithGoogle(googleRequester)) },
+                )
+            }
+            if (!uiState.googleAvailable) {
+                Text(
+                    modifier = Modifier.fillMaxWidth(),
+                    text = stringResource(Res.string.login_social_coming_soon),
+                    variant = TextVariant.Caption,
+                    color = VelorTheme.colors.muted,
+                    textAlign = TextAlign.Center,
+                )
+            }
+            Button(
+                modifier = Modifier.fillMaxWidth(),
+                text = stringResource(Res.string.login_create_account),
+                variant = ButtonVariant.Ghost,
+                onClick = { onExecuteIntent(WelcomeIntent.OpenSignUp) },
+            )
+            LegalText(
+                modifier = Modifier.fillMaxWidth(),
+                template = Res.string.login_terms_privacy,
+                termsUrl = uiState.termsUrl,
+                privacyUrl = uiState.privacyUrl,
                 textAlign = TextAlign.Center,
             )
-        }
-        Button(
-            modifier = Modifier.fillMaxWidth(),
-            text = stringResource(Res.string.login_create_account),
-            variant = ButtonVariant.Ghost,
-            onClick = { onExecuteIntent(WelcomeIntent.OpenSignUp) },
-        )
-        LegalText(
-            modifier = Modifier.fillMaxWidth(),
-            template = Res.string.login_terms_privacy,
-            termsUrl = uiState.termsUrl,
-            privacyUrl = uiState.privacyUrl,
-            textAlign = TextAlign.Center,
-        )
-    }
+        },
+    )
 }
 
 @Composable
