@@ -2,7 +2,7 @@ name: Retry missing runner
 
 on:
   workflow_run:
-    workflows: [CI, Beta, Deploy]
+    workflows: [CI, Deploy]
     types: [completed]
 
 concurrency:

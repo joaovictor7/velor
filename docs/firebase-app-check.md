@@ -57,7 +57,7 @@ O token de depuração é um **segredo**: quem o tiver passa pela verificação 
 3. No console do Firebase, em **Project settings > Your apps > app.velor.finance**, cadastre as quatro impressões (**Add fingerprint**). O login com Google depende delas.
 4. Em **Authentication > Sign-in method**, habilite o provedor **Google**.
 5. Em **Security > App Check > Apps**, registre o app `app.velor.finance` com o provedor **Play Integrity**, informando o SHA-256 da **chave de assinatura do app** (a Play reassina o app; o da chave de upload não serve aqui). O TTL do token é de 1 hora por padrão.
-6. Baixe de novo o `google-services.json` (depois dos passos 3 e 4) e atualize o secret `GOOGLE_SERVICES_JSON_BASE64` nos environments `beta` e `production`.
+6. Baixe de novo o `google-services.json` (depois dos passos 3 e 4) e atualize o secret `GOOGLE_SERVICES_JSON_BASE64` no environment `beta`.
 7. Copie o **client ID web** do provedor Google para a variável `VELOR_GOOGLE_WEB_CLIENT_ID_PROD` (iOS e Web; o Android o lê do `google-services.json`).
 8. Informe ao BFF de produção os App IDs do `velor-82437` (**Project settings > Your apps**, formato `1:123:android:abc`) dos apps cujo App Check ele deve aceitar.
 

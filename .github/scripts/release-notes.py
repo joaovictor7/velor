@@ -1,4 +1,3 @@
-import argparse
 import html
 import json
 import os
@@ -11,11 +10,8 @@ LIMIT = 500
 CATEGORIES = ("Novidades", "Melhorias", "Correções")
 MORE = "• E outros ajustes."
 DEFAULT = "Melhorias de estabilidade e pequenos ajustes no app."
-FIRST_RELEASE = "Primeira versão do Velor."
-DELIVERY_WORKFLOWS = ("beta.yml", "deploy.yml")
 DELIVERY_JOB = "Android to Google Play internal testing"
 PR_SUFFIX = re.compile(r"\(#(\d+)\)\s*$")
-VERSION_TAG = re.compile(r"^v\d+\.\d+\.\d+$")
 EMPTY_ITEMS = ("n/a", "na", "nada", "nenhum", "nenhuma", "não se aplica", "sem mudanças", "sem alterações")
 
 
@@ -146,11 +142,7 @@ def branch_bodies(repository, head):
 
 def last_delivery(repository, head):
     current = os.environ.get("GITHUB_RUN_ID", "")
-    runs = [
-        found
-        for workflow in DELIVERY_WORKFLOWS
-        for found in api(f"repos/{repository}/actions/workflows/{workflow}/runs?per_page=50")["workflow_runs"]
-    ]
+    runs = api(f"repos/{repository}/actions/runs?event=workflow_dispatch&per_page=100")["workflow_runs"]
     for found in sorted(runs, key=lambda found: found["created_at"], reverse=True):
         if str(found["id"]) == current or found["head_sha"] == head:
             continue
@@ -168,7 +160,7 @@ def common_ancestor(commit, head):
         return run("git", "merge-base", commit, head)
 
 
-def beta_notes(repository, head):
+def delivery_notes(repository, head):
     opened = branch_bodies(repository, head)
     delivered = last_delivery(repository, head)
     if delivered:
@@ -176,16 +168,6 @@ def beta_notes(repository, head):
     else:
         numbers = [] if opened else pr_numbers(head)[:1]
     return build_notes(opened + [merged_body(repository, number) for number in numbers])
-
-
-def release_notes(repository, head):
-    current = os.environ.get("GITHUB_REF_NAME", "")
-    tags = run("git", "tag", "--merged", head, "--list", "v*", "--sort=-v:refname").split("\n")
-    previous = next((tag for tag in tags if tag != current and VERSION_TAG.match(tag)), None)
-    if not previous:
-        return FIRST_RELEASE
-    numbers = pr_numbers(f"refs/tags/{previous}..{head}")
-    return build_notes([merged_body(repository, number) for number in numbers])
 
 
 def publish(text):
@@ -203,15 +185,12 @@ def publish(text):
 
 
 def main():
-    parser = argparse.ArgumentParser()
-    parser.add_argument("delivery", choices=("beta", "release"))
-    delivery = parser.parse_args().delivery
     text = os.environ.get("NOTES_OVERRIDE", "").strip()[:LIMIT]
     if not text:
         try:
             repository = os.environ["GITHUB_REPOSITORY"]
             head = os.environ.get("GITHUB_SHA") or run("git", "rev-parse", "HEAD")
-            text = (beta_notes if delivery == "beta" else release_notes)(repository, head)
+            text = delivery_notes(repository, head)
         except Exception as error:
             warn(f"using the default text ({type(error).__name__}: {getattr(error, 'stderr', None) or error})")
             text = DEFAULT

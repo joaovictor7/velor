@@ -124,7 +124,7 @@ platform :android do
 
   desc "Production AAB to the Google Play internal testing track"
   lane :beta do
-    publish_to_play(track: "internal", release_notes: delivery_notes)
+    publish_to_play(track: "internal", release_notes: delivery_notes, require_legal_urls: true)
   end
 
   desc "Production AAB to Google Play (options: track, rollout)"
@@ -212,7 +212,7 @@ end
 platform :ios do
   desc "Velor (Release-Production) to TestFlight"
   lane :beta do
-    validate_production_config!
+    validate_production_config!(require_legal_urls: true)
     signing = prepare_ios_signing
     build_ios(
       scheme: "Velor",
