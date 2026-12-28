@@ -73,6 +73,8 @@ banco precisa dos testes de iOS no Mac antes do merge.
 - O agente `design` (`.claude/agents/design.md`) é o guardião do layout e do UI/UX. Só ele altera `design/prototype`, o
   canvas e o `core:designsystem`. As telas em `feature/*` são do agente `dev`, que segue o que o `design` definiu.
 - Mudança visual ou de interação passa por ele antes de ser implementada, e ele confere o resultado depois.
+- O protótipo e o canvas mostram sempre o app como ele é: mudança visual entra no app e no protótipo no mesmo PR, e o
+  `design` confere isso antes de abri-lo.
 - Precisou de componente, token ou ajuste no design system? Peça ao `design`, sem criar um equivalente na feature.
 - O review de fim de sessão inclui a conferência dele quando alguma tela mudou.
 
