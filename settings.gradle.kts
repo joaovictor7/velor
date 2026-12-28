@@ -93,3 +93,5 @@ include(":feature:settings")
 include(":feature:transactions")
 include(":shared")
 include(":webApp")
+
+providers.gradleProperty("velor.bff.path").orNull?.takeIf { it.isNotBlank() }?.let { includeBuild(it) }
