@@ -4,10 +4,12 @@ import app.velor.core.domain.finance.repository.FinanceStorageState
 import app.velor.core.domain.finance.repository.SyncLocalStore
 import app.velor.core.domain.finance.usecase.SyncOutcome
 import app.velor.core.domain.model.auth.AuthState
+import app.velor.core.testing.finance.FakeFinanceClock
 import app.velor.core.testing.finance.FakeSyncLocalStore
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CompletableDeferred
@@ -41,6 +43,8 @@ class SyncTriggersTest {
         var hold: CompletableDeferred<Unit>? = null
         val running = MutableStateFlow(false)
         var pendingCurrency = false
+        var currencyFailure: Exception? = null
+        val clock = FakeFinanceClock()
         val triggers = SyncTriggers(
             auth = this.auth,
             storage = storage,
@@ -58,7 +62,8 @@ class SyncTriggersTest {
                 }
             },
             isRunning = running,
-            hasPendingCurrency = { pendingCurrency },
+            hasPendingCurrency = { currencyFailure?.let { throw it } ?: pendingCurrency },
+            clock = clock,
             reporter = reporter,
             scope = scope,
             debounce = debounce,
@@ -198,6 +203,49 @@ class SyncTriggersTest {
             setup.auth.state.value = AuthState.SignedOut
             runCurrent()
         }
+    }
+
+    @Test
+    fun `a return answered by a run that was suspended for long synchronizes again after it`() = runTest {
+        listOf(SyncTriggers.MAX_ANSWERING_RUN to 1, 1.hours to 2, (-1).hours to 2).forEach { (elapsed, expectedRuns) ->
+            val release = CompletableDeferred<Unit>()
+            val setup = Setup(backgroundScope)
+            setup.hold = release
+            setup.triggers.onCreate()
+            runCurrent()
+
+            setup.clock.now += elapsed
+            setup.triggers.onAppResumed()
+            runCurrent()
+            setup.hold = null
+            release.complete(Unit)
+            runCurrent()
+
+            assertEquals(expectedRuns, setup.runs)
+            setup.auth.state.value = AuthState.SignedOut
+            runCurrent()
+        }
+    }
+
+    @Test
+    fun `a failure reading what is pending is reported and keeps the triggers working`() = runTest {
+        val release = CompletableDeferred<Unit>()
+        val setup = Setup(backgroundScope)
+        setup.hold = release
+        setup.currencyFailure = IllegalStateException("unreadable")
+        setup.triggers.onCreate()
+        runCurrent()
+
+        setup.triggers.onAppResumed()
+        runCurrent()
+        setup.hold = null
+        release.complete(Unit)
+        runCurrent()
+        assertEquals(2, setup.runs)
+
+        setup.triggers.onAppResumed()
+        runCurrent()
+        assertEquals(3, setup.runs)
     }
 
     @Test
