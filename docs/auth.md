@@ -39,7 +39,7 @@ O login inteiro passa pelo BFF; o app **não** usa o SDK do Firebase Auth. Rotas
 
 ### Telas e fluxo do login (`feature:login`)
 
-Todas usam o `LoginLayout` (herói em cima no compacto, duas colunas no largo) e o padrão MVI da seção 8; os erros de `AuthError` viram texto inline na tela ou toast, este por `Messenger<LoginMessage>` (`ToastCenterMessenger` sobre o `ToastCenter`; nos testes, `RecordingMessenger`).
+Todas usam o `LoginLayout` (no compacto, herói em cima e a página inteira rola, herói incluído, sem efeito elástico, com só a faixa da barra de status fixa em azul e as ações do parâmetro `footer` embaixo quando sobra altura; no largo, duas colunas) e o padrão MVI da seção 8; os erros de `AuthError` viram texto inline na tela ou toast, este por `Messenger<LoginMessage>` (`ToastCenterMessenger` sobre o `ToastCenter`; nos testes, `RecordingMessenger`).
 
 | Tela (`NavKey`) | Comportamento |
 |---|---|

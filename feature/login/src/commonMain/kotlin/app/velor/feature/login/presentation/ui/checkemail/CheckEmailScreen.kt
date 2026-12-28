@@ -4,7 +4,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -60,6 +59,35 @@ internal fun CheckEmailScreen(
         title = stringResource(Res.string.login_check_email_title),
         step = STEP,
         lastAccess = lastAccess,
+        footer = {
+            Button(
+                modifier = Modifier.fillMaxWidth(),
+                text = stringResource(Res.string.login_confirmed),
+                size = ButtonSize.Large,
+                enabled = !uiState.isBusy || uiState.isConfirming,
+                loading = uiState.isConfirming,
+                onClick = { onExecuteIntent(CheckEmailIntent.Confirm) },
+            )
+            Button(
+                modifier = Modifier.fillMaxWidth(),
+                text = if (uiState.resendSeconds > 0) {
+                    stringResource(Res.string.login_resend_in, formatCountdown(uiState.resendSeconds))
+                } else {
+                    stringResource(Res.string.login_resend_email)
+                },
+                variant = ButtonVariant.Secondary,
+                enabled = resendEnabled,
+                loading = uiState.isResending,
+                onClick = { onExecuteIntent(CheckEmailIntent.Resend) },
+            )
+            Button(
+                modifier = Modifier.fillMaxWidth(),
+                text = stringResource(Res.string.login_use_other_email),
+                variant = ButtonVariant.GhostMuted,
+                enabled = !uiState.isBusy,
+                onClick = { onExecuteIntent(CheckEmailIntent.UseOtherEmail) },
+            )
+        },
     ) {
         EmailNotice(email = uiState.email)
         if (uiState.showNotVerifiedNote) {
@@ -71,34 +99,6 @@ internal fun CheckEmailScreen(
                 textAlign = TextAlign.Center,
             )
         }
-        Spacer(modifier = Modifier.weight(1f))
-        Button(
-            modifier = Modifier.fillMaxWidth(),
-            text = stringResource(Res.string.login_confirmed),
-            size = ButtonSize.Large,
-            enabled = !uiState.isBusy || uiState.isConfirming,
-            loading = uiState.isConfirming,
-            onClick = { onExecuteIntent(CheckEmailIntent.Confirm) },
-        )
-        Button(
-            modifier = Modifier.fillMaxWidth(),
-            text = if (uiState.resendSeconds > 0) {
-                stringResource(Res.string.login_resend_in, formatCountdown(uiState.resendSeconds))
-            } else {
-                stringResource(Res.string.login_resend_email)
-            },
-            variant = ButtonVariant.Secondary,
-            enabled = resendEnabled,
-            loading = uiState.isResending,
-            onClick = { onExecuteIntent(CheckEmailIntent.Resend) },
-        )
-        Button(
-            modifier = Modifier.fillMaxWidth(),
-            text = stringResource(Res.string.login_use_other_email),
-            variant = ButtonVariant.GhostMuted,
-            enabled = !uiState.isBusy,
-            onClick = { onExecuteIntent(CheckEmailIntent.UseOtherEmail) },
-        )
     }
 }
 

@@ -8,7 +8,8 @@ de layout são feitas aqui e depois levadas ao canvas.
 - `canvas.json`: página, seção, posição e título de cada quadro no canvas (ver Organização).
 - `App.dc.html`: o protótipo inteiro. As telas, o estado e as regras de produto ficam neste
   arquivo. A propriedade `start` escolhe a tela inicial (por exemplo `login`, `extrato` ou
-  `parcelado`), e `dark` e `palette` definem o tema.
+  `parcelado`), e `dark` e `palette` definem o tema. `w` e `h` mudam o tamanho do aparelho, e `web`
+  mostra a web aberta no celular.
 - `AppEscuro.dc.html` e os demais quadros de 390 × 844: atalhos que abrem o `App` já numa tela
   específica, com `start` definido.
 - `Main.dc.html` e `Navegacao.dc.html`: estudos de paleta e de navegação. As opções escolhidas
@@ -72,6 +73,12 @@ de layout são feitas aqui e depois levadas ao canvas.
   computador compartilhado fica embaixo do texto, e a linha inteira é clicável. Vem desmarcada, a escolha vale para as
   três telas e volta a desmarcada depois de cada login. No app, a caixa fica desabilitada durante o login (o protótipo
   não simula a espera).
+- **Login no celular rola inteiro:** faixa azul, formulário e botões rolam juntos, em todas as telas de acesso, sem o
+  efeito elástico. Só uma tira azul atrás da barra de status fica fixa, para os ícones claros não ficarem sobre fundo
+  claro; na web não há essa tira. Quando tudo cabe, nada rola. Nas boas-vindas, na confirmação do e-mail e nos termos,
+  os botões ficam embaixo. Nas boas-vindas, o celular mostra 3 lançamentos e o gráfico (a janela larga, 5), para
+  "Entrar" aparecer sem rolar mesmo com a barra do navegador. Em janela larga, a coluna azul fica parada e só o
+  formulário rola. Quadros: `LoginPequeno` (360 × 640) e `LoginWebCelular` (375 × 560, com "Manter conectado").
 - **Teclado no computador:** N abre Lançar em Saída, 1 a 4 trocam de tela e Esc fecha o que está aberto. Só a
   partir de 1200 de largura, o formulário abre com o cursor no primeiro campo e Enter salva. Com sugestão do texto
   rápido pendente, o primeiro Enter aplica e o segundo salva.

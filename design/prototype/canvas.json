@@ -1109,6 +1109,24 @@
       "title": "Fluxo",
       "is_interactive": true,
       "page": "celular"
+    },
+    "LoginPequeno.dc.html": {
+      "x": 2820,
+      "y": 0,
+      "w": 360,
+      "h": 640,
+      "title": "Login · tela pequena",
+      "is_interactive": true,
+      "page": "celular"
+    },
+    "LoginWebCelular.dc.html": {
+      "x": 3260,
+      "y": 0,
+      "w": 375,
+      "h": 560,
+      "title": "Login · web no celular",
+      "is_interactive": true,
+      "page": "celular"
     }
   },
   "order": [
@@ -1118,6 +1136,8 @@
     "CadastroSenha.dc.html",
     "CadastroEmail.dc.html",
     "Termos.dc.html",
+    "LoginPequeno.dc.html",
+    "LoginWebCelular.dc.html",
     "InicioVazio.dc.html",
     "App.dc.html",
     "AppEscuro.dc.html",
@@ -1239,7 +1259,7 @@
       "kind": "section",
       "x": -80,
       "y": -80,
-      "w": 2900,
+      "w": 3795,
       "h": 1004,
       "name": "1 · Acesso",
       "page": "celular"
