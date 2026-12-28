@@ -15,9 +15,17 @@ fun main() {
     ComposeViewport(viewportContainerId = "app", configure = { fontFallbackUrl = null }) {
         LaunchedEffect(Unit) { focusCanvas() }
         BrowserBackHandler()
-        App()
+        App(onReady = ::removeLoading)
     }
 }
+
+// Compose paints an empty canvas white, so the page loading covers it until the first screen has been drawn.
+private fun removeLoading(): Unit =
+    js(
+        """{
+            requestAnimationFrame(() => requestAnimationFrame(() => document.getElementById('loading')?.remove()));
+        }""",
+    )
 
 // Without the DOM focus on the canvas the browser sends no key to Compose until the first click.
 private fun focusCanvas(): Unit =

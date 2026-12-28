@@ -28,10 +28,13 @@
             flex-direction: column;
             align-items: center;
             justify-content: center;
-            height: 100%;
+            position: fixed;
+            inset: 0;
+            z-index: 1;
             padding: 0 24px;
             box-sizing: border-box;
             text-align: center;
+            background: #F2F4F7;
         }
 
         #loading .spinner {
@@ -67,6 +70,10 @@
                 color: #E6ECF5;
             }
 
+            #loading {
+                background: #060B14;
+            }
+
             #loading .spinner {
                 border-color: #1C2940;
                 border-top-color: #9DB8FF;
@@ -77,10 +84,9 @@
     <script defer src="webApp.js"></script>
 </head>
 <body>
-<div id="app">
-    <div id="loading" role="status" aria-label="Carregando">
-        <div class="spinner"></div>
-    </div>
+<div id="app"></div>
+<div id="loading" role="status" aria-label="Carregando">
+    <div class="spinner"></div>
 </div>
 <script src="loading.js"></script>
 </body>
