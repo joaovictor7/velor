@@ -56,6 +56,15 @@ banco precisa dos testes de iOS no Mac antes do merge.
 - O corpo segue `.github/pull_request_template.md`. "Notas da versão" vai para a loja: português, para quem usa o app.
 - Mudou o comportamento, atualize o arquivo do assunto em `docs/` no mesmo PR.
 
+## Uma sessão por assunto
+
+- Cada assunto tem uma sessão própria, que cuida do app, do `velor-bff` e do `velor-core`. Quem a abre é o usuário, com
+  `velor-task <branch>`, que cria um worktree de cada repositório.
+- Só o `velor-task` cria e apaga worktrees. Eles duram apenas a sessão e são sempre excluídos por completo no fim.
+- Assunto com mudança no backend: um PR por repositório, na ordem core, BFF, app. Contrato ainda não publicado entra no
+  build com `-Pvelor.bff.path` (`docs/bff.md`).
+- Contrato, esquema do banco e sincronização: um assunto por vez.
+
 ## Documentação
 
 Leia só o necessário: os arquivos de `docs/` têm linhas longas, uma por tópico. Liste os tópicos com
