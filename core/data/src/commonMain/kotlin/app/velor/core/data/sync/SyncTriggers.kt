@@ -15,6 +15,7 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
@@ -24,8 +25,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Duration
@@ -48,6 +47,8 @@ internal class SyncTriggers(
     private val store: SyncLocalStore,
     private val background: SyncBackgroundSchedule,
     private val sync: suspend () -> SyncOutcome,
+    private val isRunning: StateFlow<Boolean>,
+    private val hasPendingCurrency: suspend () -> Boolean,
     private val reporter: SyncFailureReporter,
     private val scope: CoroutineScope,
     private val debounce: Duration = DEBOUNCE,
@@ -101,16 +102,15 @@ internal class SyncTriggers(
     private suspend fun triggerWhileReady(): Unit = coroutineScope {
         val triggers = Channel<Unit>(Channel.CONFLATED)
         launch { resumed.collect { triggers.send(Unit) } }
-        val running = Mutex()
         launch {
             localWrites().debounce(debounce).collect {
-                running.withLock { }
-                if (store.observePendingStamp().first() > 0) triggers.send(Unit)
+                isRunning.first { !it }
+                if (store.observePendingStamp().first() > 0 || hasPendingCurrency()) triggers.send(Unit)
             }
         }
         var retries = 0
         while (true) {
-            val outcome = running.withLock { run() }
+            val outcome = run()
             val wait = when {
                 outcome is SyncOutcome.RateLimited -> outcome.retryAfter.coerceAtLeast(MIN_RATE_LIMIT_WAIT)
                 outcome.isRetried() -> retryDelays.getOrNull(retries)

@@ -39,6 +39,8 @@ class SyncTriggersTest {
         var failure: Exception? = null
         var outcome: SyncOutcome = SyncOutcome.Completed(emptyList())
         var hold: CompletableDeferred<Unit>? = null
+        val running = MutableStateFlow(false)
+        var pendingCurrency = false
         val triggers = SyncTriggers(
             auth = this.auth,
             storage = storage,
@@ -46,10 +48,17 @@ class SyncTriggersTest {
             background = SyncBackgroundSchedule(scheduler),
             sync = {
                 runs++
-                hold?.await()
-                failure?.let { throw it }
-                outcome
+                running.value = true
+                try {
+                    hold?.await()
+                    failure?.let { throw it }
+                    outcome
+                } finally {
+                    running.value = false
+                }
             },
+            isRunning = running,
+            hasPendingCurrency = { pendingCurrency },
             reporter = reporter,
             scope = scope,
             debounce = debounce,
@@ -181,6 +190,33 @@ class SyncTriggersTest {
             setup.auth.state.value = AuthState.SignedOut
             runCurrent()
         }
+    }
+
+    @Test
+    fun `a write during a run started elsewhere synchronizes after that run ends`() = runTest {
+        val setup = setup()
+        setup.running.value = true
+
+        setup.stamp.value = 1
+        pass(SyncTriggers.DEBOUNCE)
+        assertEquals(1, setup.runs)
+
+        setup.running.value = false
+        runCurrent()
+        assertEquals(2, setup.runs)
+    }
+
+    @Test
+    fun `a write already sent still synchronizes when the main currency is pending`() = runTest {
+        val setup = setup()
+        setup.pendingCurrency = true
+
+        setup.stamp.value = 13
+        advanceTimeBy(1.seconds)
+        setup.stamp.value = 0
+        pass(SyncTriggers.DEBOUNCE)
+
+        assertEquals(2, setup.runs)
     }
 
     @Test
