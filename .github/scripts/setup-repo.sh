@@ -42,7 +42,7 @@ done
 echo "Repository variables:"
 gh variable list --repo "$repo"
 for environment in beta production; do
-  echo "Secrets of environment $environment (see DOCUMENTATION.md, section 17):"
+  echo "Secrets of environment $environment (see docs/ci-cd.md, section 17):"
   gh secret list --repo "$repo" --env "$environment"
 done
 echo "Dependabot secrets (PACKAGES_READ_TOKEN is required):"
