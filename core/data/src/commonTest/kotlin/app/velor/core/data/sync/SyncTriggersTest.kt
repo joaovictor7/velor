@@ -10,6 +10,7 @@ import kotlin.test.assertEquals
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -37,12 +38,27 @@ class SyncTriggersTest {
         var runs = 0
         var failure: Exception? = null
         var outcome: SyncOutcome = SyncOutcome.Completed(emptyList())
+        var hold: CompletableDeferred<Unit>? = null
+        val running = MutableStateFlow(false)
+        var pendingCurrency = false
         val triggers = SyncTriggers(
             auth = this.auth,
             storage = storage,
             store = StampedStore(stamp),
             background = SyncBackgroundSchedule(scheduler),
-            sync = { runs++; failure?.let { throw it }; outcome },
+            sync = {
+                runs++
+                running.value = true
+                try {
+                    hold?.await()
+                    failure?.let { throw it }
+                    outcome
+                } finally {
+                    running.value = false
+                }
+            },
+            isRunning = running,
+            hasPendingCurrency = { pendingCurrency },
             reporter = reporter,
             scope = scope,
             debounce = debounce,
@@ -139,6 +155,67 @@ class SyncTriggersTest {
 
         advanceTimeBy(2.seconds)
         runCurrent()
+        assertEquals(2, setup.runs)
+    }
+
+    @Test
+    fun `a write already sent when the debounce ends does not synchronize`() = runTest {
+        val setup = setup()
+
+        setup.stamp.value = 13
+        advanceTimeBy(1.seconds)
+        setup.stamp.value = 0
+        pass(1.minutes)
+
+        assertEquals(1, setup.runs)
+    }
+
+    @Test
+    fun `a write during a run is checked only after the run ends`() = runTest {
+        listOf(0L to 1, 2L to 2).forEach { (stampLeft, expectedRuns) ->
+            val release = CompletableDeferred<Unit>()
+            val setup = Setup(backgroundScope)
+            setup.hold = release
+            setup.triggers.onCreate()
+            runCurrent()
+
+            setup.stamp.value = 2
+            pass(SyncTriggers.DEBOUNCE)
+            setup.hold = null
+            setup.stamp.value = stampLeft
+            release.complete(Unit)
+            runCurrent()
+
+            assertEquals(expectedRuns, setup.runs)
+            setup.auth.state.value = AuthState.SignedOut
+            runCurrent()
+        }
+    }
+
+    @Test
+    fun `a write during a run started elsewhere synchronizes after that run ends`() = runTest {
+        val setup = setup()
+        setup.running.value = true
+
+        setup.stamp.value = 1
+        pass(SyncTriggers.DEBOUNCE)
+        assertEquals(1, setup.runs)
+
+        setup.running.value = false
+        runCurrent()
+        assertEquals(2, setup.runs)
+    }
+
+    @Test
+    fun `a write already sent still synchronizes when the main currency is pending`() = runTest {
+        val setup = setup()
+        setup.pendingCurrency = true
+
+        setup.stamp.value = 13
+        advanceTimeBy(1.seconds)
+        setup.stamp.value = 0
+        pass(SyncTriggers.DEBOUNCE)
+
         assertEquals(2, setup.runs)
     }
 

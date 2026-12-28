@@ -87,8 +87,8 @@ sealed interface SyncOutcome {
 /**
  * "Sync now": sends every pending change, then pulls until the server has no more, then completes the monthly
  * occurrences. Without a stored cursor, a pull also runs before the first send, so the server can answer each send
- * with a cursor that skips what was just sent. Only one run happens at a time and a call made meanwhile joins the
- * running one and returns its outcome.
+ * with a cursor that skips what was just sent; when that run has nothing to send, it does not pull again. Only one run
+ * happens at a time and a call made meanwhile joins the running one and returns its outcome.
  * Without internet ([isOnline] false) a call that would start a run returns [SyncOutcome.Offline] at once: nothing is
  * sent, [isRunning] never turns on and the sync state is not written.
  * The database is never held during a network call: the owner is read first and every write is refused when the
@@ -236,9 +236,10 @@ class SyncNowUseCase(
 
     private suspend fun run(owner: StorageOwner): SyncOutcome {
         val rejected = mutableListOf<RejectedItem>()
-        if (store.readState().cursor == null) pullAll(owner)
-        pushAll(owner, rejected)
-        pullAll(owner)
+        val firstDownload = store.readState().cursor == null
+        if (firstDownload) pullAll(owner)
+        val sent = pushAll(owner, rejected)
+        if (sent || !firstDownload) pullAll(owner)
         try {
             completeOccurrences()
         } catch (error: CancellationException) {
@@ -254,7 +255,8 @@ class SyncNowUseCase(
         return if (recorded) SyncOutcome.Completed(rejected) else SyncOutcome.OwnerChanged
     }
 
-    private suspend fun pushAll(owner: StorageOwner, rejected: MutableList<RejectedItem>) {
+    private suspend fun pushAll(owner: StorageOwner, rejected: MutableList<RejectedItem>): Boolean {
+        var sent = false
         val skip = mutableSetOf<String>()
         var preferenceDone = false
         repeat(MAX_LOTS) {
@@ -263,12 +265,13 @@ class SyncNowUseCase(
             if (batch.size == 0 && preference == null) {
                 unsendable.value = skip.size
                 _refusedIds.value = skip.toSet()
-                return
+                return sent
             }
             val cursor = store.readState().cursor
             ensureOwner(owner)
             val plan = planBatch(batch, preference, cursor)
             val answer = send(plan)
+            sent = true
             val results = answer.results
             val confirmation = settle(plan, results, rejected, skip)
             unsendable.value = skip.size
@@ -283,6 +286,7 @@ class SyncNowUseCase(
                 }
             }
         }
+        return sent
     }
 
     private suspend fun ensureOwner(owner: StorageOwner) {

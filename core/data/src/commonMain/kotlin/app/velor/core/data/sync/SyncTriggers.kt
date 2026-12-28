@@ -15,11 +15,13 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -32,7 +34,8 @@ import kotlin.time.Duration.Companion.seconds
  * Starts the synchronization while the app is open: once the session is ready with a verified e-mail, when the app
  * comes back to the foreground and [debounce] after a local write. Nothing runs without a signed-in user
  * with a ready database. Also keeps the periodic background run scheduled while such a user is signed in and cancels
- * it otherwise. The engine keeps the wait of a 429, and triggers arriving during a run add a single one after it.
+ * it otherwise. The engine keeps the wait of a 429, and triggers arriving during a run add a single one after it,
+ * except a local write that leaves nothing to send, which starts none.
  *
  * A run that could not reach the server, got a server error, lost its user or was interrupted is repeated after each of
  * [retryDelays] and then left for the next trigger. A rate limited run is repeated after the wait the server asked for.
@@ -44,6 +47,8 @@ internal class SyncTriggers(
     private val store: SyncLocalStore,
     private val background: SyncBackgroundSchedule,
     private val sync: suspend () -> SyncOutcome,
+    private val isRunning: StateFlow<Boolean>,
+    private val hasPendingCurrency: suspend () -> Boolean,
     private val reporter: SyncFailureReporter,
     private val scope: CoroutineScope,
     private val debounce: Duration = DEBOUNCE,
@@ -97,7 +102,12 @@ internal class SyncTriggers(
     private suspend fun triggerWhileReady(): Unit = coroutineScope {
         val triggers = Channel<Unit>(Channel.CONFLATED)
         launch { resumed.collect { triggers.send(Unit) } }
-        launch { localWrites().debounce(debounce).collect { triggers.send(Unit) } }
+        launch {
+            localWrites().debounce(debounce).collect {
+                isRunning.first { !it }
+                if (store.observePendingStamp().first() > 0 || hasPendingCurrency()) triggers.send(Unit)
+            }
+        }
         var retries = 0
         while (true) {
             val outcome = run()

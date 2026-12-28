@@ -338,6 +338,49 @@ class SyncNowUseCaseTest {
     }
 
     @Test
+    fun `GIVEN no cursor and nothing to send WHEN it runs THEN it downloads the pages once`() = runTest {
+        remote.onPush = { device.log += "push" }
+        remote.onPull = { device.log += "pull" }
+
+        assertIs<SyncOutcome.Completed>(device.sync())
+
+        assertEquals(listOf("pull", "complete"), device.log)
+    }
+
+    @Test
+    fun `GIVEN a stored cursor and nothing to send WHEN it runs THEN it pulls once`() = runTest {
+        store.saveCursor("0")
+
+        device.sync()
+
+        assertEquals(listOf<String?>("0"), remote.pulls)
+        assertTrue(remote.pushes.isEmpty())
+    }
+
+    @Test
+    fun `GIVEN no cursor and a pending currency WHEN it runs THEN it pulls again after sending`() = runTest {
+        remote.onPush = { device.log += "push" }
+        remote.onPull = { device.log += "pull" }
+        device.preference.choose("USD", at(10))
+
+        device.sync()
+
+        assertEquals(listOf("pull", "push", "pull", "complete"), device.log)
+    }
+
+    @Test
+    fun `GIVEN no cursor and a refused row WHEN it runs THEN it pulls again after sending`() = runTest {
+        remote.onPush = { device.log += "push" }
+        remote.onPull = { device.log += "pull" }
+        store.accounts.save(account("bad"))
+        server.invalidIds += "bad"
+
+        device.sync()
+
+        assertEquals(listOf("pull", "push", "pull", "complete"), device.log)
+    }
+
+    @Test
     fun theOccurrencesAreNotCompletedWhenThePullFails() = runTest {
         remote.onPush = { device.log += "push" }
         remote.failures += SyncRemoteException.Network()
@@ -358,7 +401,7 @@ class SyncNowUseCaseTest {
 
         assertIs<SyncOutcome.Completed>(outcome)
         assertEquals(5, store.accounts.rows.size)
-        assertEquals(listOf(null, "2", "4", "5"), remote.pulls)
+        assertEquals(listOf(null, "2", "4"), remote.pulls)
         assertEquals("5", store.readState().cursor)
 
         remote.pulls.clear()
@@ -477,9 +520,9 @@ class SyncNowUseCaseTest {
 
         assertIs<SyncOutcome.Completed>(first.await())
         assertIs<SyncOutcome.Completed>(second.await())
-        assertEquals(2, remote.pulls.size)
+        assertEquals(1, remote.pulls.size)
         assertIs<SyncOutcome.Completed>(device.sync())
-        assertEquals(3, remote.pulls.size)
+        assertEquals(2, remote.pulls.size)
     }
 
     @Test

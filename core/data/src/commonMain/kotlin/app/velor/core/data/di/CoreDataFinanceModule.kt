@@ -11,6 +11,7 @@ import app.velor.core.data.sync.SyncTriggers
 import app.velor.core.data.sync.observeConnection
 import app.velor.core.domain.finance.repository.FinanceStorage
 import app.velor.core.domain.finance.repository.PrincipalCurrencyRepository
+import app.velor.core.domain.finance.sync.PrincipalCurrencySync
 import app.velor.core.domain.finance.sync.SyncRemote
 import app.velor.core.domain.finance.sync.SyncTrigger
 import app.velor.core.domain.finance.usecase.AdjustAccountBalanceUseCase
@@ -132,12 +133,15 @@ internal val coreDataFinanceModule = module {
     single { SyncBackgroundSchedule(get()) }
     single {
         val syncNow = get<SyncNowUseCase>()
+        val principalCurrency = get<PrincipalCurrencySync>()
         SyncTriggers(
             auth = get(),
             storage = get(),
             store = get(),
             background = get(),
             sync = { syncNow() },
+            isRunning = syncNow.isRunning,
+            hasPendingCurrency = { principalCurrency.readPending() != null },
             reporter = get(),
             scope = CoroutineScope(SupervisorJob() + get<DispatcherProvider>().default),
             debounce = platformSyncDebounce,
