@@ -96,7 +96,7 @@ import app.velor.core.designsystem.component.text.Text
 import app.velor.core.designsystem.component.text.enums.TextVariant
 import app.velor.core.designsystem.composition.LocalPrivacy
 import app.velor.core.designsystem.composition.LocalWindowWidthClass
-import app.velor.core.designsystem.extension.sideArrowShortcuts
+import app.velor.core.designsystem.extension.SideArrowShortcutsEffect
 import app.velor.core.designsystem.resources.Res as DesignSystemRes
 import app.velor.core.designsystem.resources.ic_chevron_right
 import app.velor.core.designsystem.resources.ic_filter
@@ -278,15 +278,14 @@ internal fun InsightsScreen(
     val movesByMonth = uiState.status == InsightsStatus.Ready && month != null &&
         showsPeriod(uiState.tab) && uiState.filter.period == InsightsPeriod.MONTH
     val hasNext = data != null && month != null && month.hasNextMonth(data.today)
-    val sideArrows = Modifier.sideArrowShortcuts(
+    SideArrowShortcutsEffect(
         enabled = movesByMonth,
         nextEnabled = hasNext,
         onPrevious = { onExecuteIntent(InsightsIntent.PreviousMonth) },
         onNext = { onExecuteIntent(InsightsIntent.NextMonth) },
     )
     SwipeBetween(
-        // The scroll clips only vertically, and the content would slide over the navigation rail.
-        modifier = sideArrows.fillMaxSize().clipToBounds(),
+        modifier = Modifier.fillMaxSize().clipToBounds(),
         contentKey = dataMonth,
         previousLabel = month?.let { fullMonthName(it.minus(1, DateTimeUnit.MONTH).month.ordinal + 1) }.orEmpty(),
         nextLabel = month?.let { fullMonthName(it.plus(1, DateTimeUnit.MONTH).month.ordinal + 1) }.orEmpty(),
@@ -370,10 +369,7 @@ internal fun InsightsScreen(
                                 categoryPane = categoryPane,
                             )
                         } else {
-                            Column(
-                                modifier = Modifier.fillMaxWidth().followsSwipe(),
-                                verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.md),
-                            ) {
+                            Box(modifier = Modifier.fillMaxWidth().followsSwipe()) {
                                 key(entry) {
                                     if (wide || uiState.tab == InsightsTab.Categories) {
                                         CategoriesContent(uiState, data, onExecuteIntent)

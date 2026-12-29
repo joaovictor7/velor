@@ -13,9 +13,9 @@
   ./gradlew :androidApp:testDevelopDebugUnitTest    # inclui AppModulesVerifyTest
   ```
   O alvo `wasmJs` usa `kotlin-js-store/` (lockfile do Yarn) versionado.
-- **Testes de tela**: `runSkikoComposeUiTest` (`org.jetbrains.compose.ui:ui-test`) no navegador, sem emulador nem Robolectric. Ficam em `src/wasmJsTest` (arquivos `*UiTest.kt`) de `core:designsystem` e `feature:transactions`, rodam no job `Web` da CI e não entram na cobertura.
+- **Testes de tela**: `runSkikoComposeUiTest` (`org.jetbrains.compose.ui:ui-test`) no navegador, sem emulador nem Robolectric. Ficam em `src/wasmJsTest` (arquivos `*UiTest.kt`) de `core:designsystem`, `feature:transactions` e `feature:insights`, rodam no job `Web` da CI e não entram na cobertura.
   ```bash
-  ./gradlew :core:designsystem:wasmJsBrowserTest :feature:transactions:wasmJsBrowserTest
+  ./gradlew :core:designsystem:wasmJsBrowserTest :feature:transactions:wasmJsBrowserTest :feature:insights:wasmJsBrowserTest
   ```
   - Precisam do Chrome; se ele não for encontrado, aponte `CHROME_BIN` para o executável. A tarefa roda também os testes comuns do módulo.
   - `core/testing/src/uiTest` tem o que é comum: `phoneUiTest` (janela de 360x800 dp, com a escala de fonte), `setThemedContent` e `awaitNode`. Os textos vêm dos recursos (`getString`) no idioma do navegador, e carregam de forma assíncrona: espere o nó com `awaitNode` antes de usá-lo.

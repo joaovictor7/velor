@@ -80,19 +80,6 @@ interface SwipeBetweenScope {
     fun Modifier.followsSwipe(): Modifier
 }
 
-/**
- * Swiping [content] to the right asks for the previous item of a sequence and to the left for the next one. Only the
- * elements with [SwipeBetweenScope.followsSwipe] move; the space they leave shows [previousLabel] or [nextLabel],
- * filled once releasing is enough. The new content comes in when [contentKey] changes, so give it a value that changes
- * together with what is shown. [nextEnabled] is false at the last item: dragging to the left then moves nothing.
- *
- * The labels stay at the sides of this component, halfway down it. Around a [ContentContainer], pass its width as
- * [contentMaxWidth] so that they stay at the sides of its column instead.
- *
- * Only touch counts, never the mouse, and never within [minEdge] of the sides of the window, which belong to back
- * gestures.
- * A child that scrolls sideways keeps its own drag. Nothing here is announced: keep buttons for the same moves.
- */
 @Composable
 fun SwipeBetween(
     modifier: Modifier = Modifier,

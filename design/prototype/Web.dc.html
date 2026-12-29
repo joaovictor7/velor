@@ -471,7 +471,6 @@ class Component extends DCLogic {
     if (s.pfWait !== ps.pfWait) this.tickPf();
     if (s.toast && s.toast !== ps.toast) { clearTimeout(this.tt); this.tt = setTimeout(() => this.setState({ toast: null }), s.toast.kind === 'info' && /salvas?$/.test(s.toast.msg) ? 2000 : 4000); }
   }
-  // As setas do teclado valem quando as setas do mês estão na tela e nada está aberto por cima.
   mudaMesTecla() { const s = this.state; return (s.screen === 'analises' || (s.screen === 'extrato' && !s.busca && s.filter !== 'pend')) && !s.loading && !s.menu && !s.mpOn && !s.lvOn && !s.pk && !s.pg; }
   key(e) {
     const s = this.state, t = e.target, typing = t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA');

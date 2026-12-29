@@ -16,6 +16,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
@@ -33,6 +35,9 @@ import app.velor.core.designsystem.component.text.Text
 import app.velor.core.designsystem.component.toast.ToastHost
 import app.velor.core.designsystem.composition.LocalToastState
 import app.velor.core.designsystem.composition.LocalWindowWidthClass
+import app.velor.core.designsystem.extension.LocalSideArrowShortcuts
+import app.velor.core.designsystem.extension.SideArrowShortcuts
+import app.velor.core.designsystem.extension.receiveSideArrows
 import app.velor.core.designsystem.resources.Res
 import app.velor.core.designsystem.resources.ic_nav_accounts
 import app.velor.core.designsystem.resources.ic_nav_analytics
@@ -44,11 +49,6 @@ import app.velor.core.designsystem.window.WindowWidthClass
 
 private val toastPadding = VelorTheme.spacing.lg
 
-/**
- * When [destinations] are given, the navigation adapts to the [WindowWidthClass] provided by [WindowSizeProvider]:
- * bottom bar (Compact), rail (Medium) or side panel (Expanded); the [primaryAction] button only appears when given.
- * [navFooter] fills the bottom of the rail and the side panel and receives whether the rail is compact.
- */
 @Composable
 fun AppScaffold(
     modifier: Modifier = Modifier,
@@ -60,6 +60,7 @@ fun AppScaffold(
 ) {
     val widthClass = LocalWindowWidthClass.current
     val toastState = LocalToastState.current
+    val sideArrows = remember { SideArrowShortcuts() }
     val adaptive = destinations != null
     val sideNavigation = adaptive && widthClass != WindowWidthClass.Compact
     val resolvedBottomBar: (@Composable () -> Unit)? = when {
@@ -83,6 +84,7 @@ fun AppScaffold(
     val topAndSides = WindowInsetsSides.Horizontal + WindowInsetsSides.Top
     Row(
         modifier = modifier
+            .receiveSideArrows(sideArrows, holdsFocus = !adaptive)
             .fillMaxSize()
             .background(VelorTheme.colors.bg)
             .windowInsetsPadding(WindowInsets.safeDrawing.only(topAndSides))
@@ -108,7 +110,7 @@ fun AppScaffold(
         Column(modifier = Modifier.weight(1f).fillMaxHeight()) {
             topBar?.invoke()
             Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
-                content()
+                CompositionLocalProvider(LocalSideArrowShortcuts provides sideArrows, content = content)
                 if (toastState != null) {
                     ToastHost(
                         modifier = Modifier

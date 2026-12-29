@@ -1025,11 +1025,9 @@ class Component extends DCLogic {
   topo(el) { const r = this.sc.getBoundingClientRect(), z = r.width / this.sc.offsetWidth || 1; return Math.round((el.getBoundingClientRect().top - r.top) / z + this.sc.scrollTop); }
   noMesAtual() { return (this.state.mes ?? 11) === 11 && (this.state.mesA ?? 2026) === 2026; }
   mesDaTela() { const s = this.state, ana = s.screen === 'analises'; return ((ana ? s.anaA : s.mesA) ?? 2026) * 12 + ((ana ? s.anaM : s.mes) ?? 11); }
-  // Onde o gesto vale: no Extrato, fora da busca e de A resolver; nas Análises, em Categorias e por mês.
   gestoVale(alvo) { const s = this.state;
     if (s.screen === 'analises') return s.ana === 'cat' && s.fPer === 'mes' && !s.loading;
     return s.screen === 'extrato' && !s.xs && s.filter !== 'pend' && !!alvo.closest('[data-lista]'); }
-  // Deslizar o conteúdo troca o mês, fora das bordas do sistema. As Análises param no mês atual.
   ligaGesto(el) {
     const LIM = 88, BORDA = 24; let g = null, travaClique = false;
     const lista = () => el.querySelector('[data-lista]');
