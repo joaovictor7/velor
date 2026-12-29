@@ -20,6 +20,7 @@ import app.velor.core.designsystem.component.scaffold.AppScaffold
 import app.velor.core.designsystem.composition.BackInterceptor
 import app.velor.core.designsystem.composition.LocalWindowWidthClass
 import app.velor.core.designsystem.window.WindowWidthClass
+import app.velor.core.domain.finance.rule.StatementFilter
 import app.velor.core.testing.ui.awaitNode
 import app.velor.core.testing.ui.phoneUiTest
 import app.velor.core.testing.ui.setThemedContent
@@ -54,6 +55,16 @@ class LedgerScreenKeysUiTest {
     @Test
     fun theArrowsStayQuietInTheSearch() = phoneUiTest {
         show(ready.copy(searching = true))
+
+        press(Key.DirectionLeft)
+        press(Key.DirectionRight)
+
+        assertEquals(emptyList(), calls)
+    }
+
+    @Test
+    fun theArrowsStayQuietInTheEntriesToResolve() = phoneUiTest {
+        show(ready.copy(filter = StatementFilter.TO_RESOLVE, monthWide = false))
 
         press(Key.DirectionLeft)
         press(Key.DirectionRight)

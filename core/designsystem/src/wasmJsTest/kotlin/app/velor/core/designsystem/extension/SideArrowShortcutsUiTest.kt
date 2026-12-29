@@ -11,6 +11,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.InternalComposeUiApi
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEvent
@@ -173,6 +175,34 @@ class SideArrowShortcutsUiTest {
         press(Key.DirectionLeft)
 
         onNode(undo).assertIsFocused()
+        assertEquals(listOf(PREVIOUS), calls)
+    }
+
+    @Test
+    fun aFocusedButtonKeepsTheFocusWhenTheShortcutArrives() = phoneUiTest {
+        var shortcutShown by mutableStateOf(false)
+        var buttonFocused = false
+        val button = FocusRequester()
+        setThemedContent {
+            AppScaffold {
+                Box(
+                    Modifier
+                        .focusRequester(button)
+                        .onFocusChanged { buttonFocused = it.isFocused }
+                        .focusable()
+                        .size(48.dp),
+                )
+                if (shortcutShown) Screen(PREVIOUS, withField = false)
+            }
+        }
+        runOnIdle { button.requestFocus() }
+        waitForIdle()
+        assertTrue(buttonFocused)
+
+        shortcutShown = true
+        press(Key.DirectionLeft)
+
+        assertTrue(buttonFocused)
         assertEquals(listOf(PREVIOUS), calls)
     }
 

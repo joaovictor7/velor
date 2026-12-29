@@ -214,7 +214,7 @@ private fun RootShell(
     AppScaffold(
         modifier = Modifier
             .keyboardShortcuts(tabShortcuts + launchShortcut)
-            .holdShortcutsFocus(enabled = mainBackStack.currentNavKey == RootNavKey),
+            .holdShortcutsFocus(),
         destinations = destinations,
         primaryAction = if (launchKinds.isEmpty()) {
             null

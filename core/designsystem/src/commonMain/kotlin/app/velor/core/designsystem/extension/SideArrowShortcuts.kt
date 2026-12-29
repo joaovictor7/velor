@@ -30,10 +30,9 @@ internal val LocalSideArrowShortcuts = staticCompositionLocalOf<SideArrowShortcu
 
 @Stable
 internal class SideArrowShortcuts {
-    private var current by mutableStateOf<SideArrowKeys?>(null)
+    private var current: SideArrowKeys? = null
     var everUsed by mutableStateOf(false)
         private set
-    val active: Boolean get() = current != null
 
     fun attach(keys: SideArrowKeys) {
         current = keys
@@ -51,7 +50,7 @@ internal class SideArrowShortcuts {
 internal fun Modifier.receiveSideArrows(shortcuts: SideArrowShortcuts, holdsFocus: Boolean): Modifier {
     if (!shortcuts.everUsed) return this
     val receiver = onKeyEvent(shortcuts::onKeyEvent)
-    return if (holdsFocus) receiver.holdShortcutsFocus(enabled = shortcuts.active) else receiver
+    return if (holdsFocus) receiver.holdShortcutsFocus() else receiver
 }
 
 @Composable
