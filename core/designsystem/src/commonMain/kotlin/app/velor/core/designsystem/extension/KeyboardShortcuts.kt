@@ -24,6 +24,9 @@ import androidx.compose.ui.input.key.isMetaPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import app.velor.core.designsystem.composition.LocalTextEditingTracker
 
 @Stable
@@ -79,17 +82,16 @@ fun Modifier.keyboardShortcuts(
     }
 }
 
-/**
- * Takes the focus whenever nothing inside this node has it and no design system text field is being edited, so
- * [keyboardShortcuts] keeps receiving keys. Attach it after [keyboardShortcuts]; with [enabled] false it takes nothing.
- */
 @Composable
-fun Modifier.holdShortcutsFocus(enabled: Boolean = true): Modifier {
+fun Modifier.holdShortcutsFocus(): Modifier {
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
     val tracker = LocalTextEditingTracker.current
     val requester = remember { FocusRequester() }
     var focused by remember { mutableStateOf(false) }
-    LaunchedEffect(tracker, enabled) {
-        if (enabled) snapshotFlow { focused || tracker.isEditing }.collect { if (!it) requester.requestFocus() }
+    LaunchedEffect(tracker, lifecycle) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            snapshotFlow { focused || tracker.isEditing }.collect { if (!it) requester.requestFocus() }
+        }
     }
     return focusRequester(requester).onFocusChanged { focused = it.hasFocus }.focusTarget()
 }

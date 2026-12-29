@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemGestures
 import androidx.compose.foundation.layout.width
@@ -31,6 +32,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.PointerType
@@ -46,6 +48,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.Dp
 import app.velor.core.designsystem.component.list.ListRow
+import app.velor.core.designsystem.component.scaffold.ContentContainer
 import app.velor.core.designsystem.component.text.Text
 import app.velor.core.designsystem.component.text.enums.TextVariant
 import app.velor.core.designsystem.composition.LocalReduceMotion
@@ -78,16 +81,6 @@ interface SwipeBetweenScope {
     fun Modifier.followsSwipe(): Modifier
 }
 
-/**
- * Swiping [content] to the right asks for the previous item of a sequence and to the left for the next one. Only the
- * elements with [SwipeBetweenScope.followsSwipe] move; the space they leave shows [previousLabel] or [nextLabel],
- * filled once releasing is enough. The new content comes in when [contentKey] changes, so give it a value that changes
- * together with what is shown.
- *
- * Only touch counts, never the mouse, and never within [minEdge] of the sides of the window, which belong to back
- * gestures.
- * A child that scrolls sideways keeps its own drag. Nothing here is announced: keep buttons for the same moves.
- */
 @Composable
 fun SwipeBetween(
     modifier: Modifier = Modifier,
@@ -95,7 +88,9 @@ fun SwipeBetween(
     previousLabel: String,
     nextLabel: String,
     enabled: Boolean = true,
+    nextEnabled: Boolean = true,
     minEdge: Dp = defaultMinEdge,
+    contentMaxWidth: Dp? = null,
     onPrevious: () -> Unit,
     onNext: () -> Unit,
     content: @Composable SwipeBetweenScope.() -> Unit,
@@ -106,6 +101,7 @@ fun SwipeBetween(
     val scope = rememberCoroutineScope()
     val state = remember { SwipeBetweenState() }
     val currentKey by rememberUpdatedState(contentKey)
+    val currentNextEnabled by rememberUpdatedState(nextEnabled)
     val currentOnPrevious by rememberUpdatedState(onPrevious)
     val currentOnNext by rememberUpdatedState(onNext)
     val reduceMotion by rememberUpdatedState(LocalReduceMotion.current)
@@ -145,17 +141,17 @@ fun SwipeBetween(
                     } ?: return@awaitEachGesture
                     var move: SwipeMove? = null
                     try {
-                        state.dragTo(drag, rest)
+                        state.dragTo(allowedDrag(drag, currentNextEnabled), rest)
                         val released = horizontalDrag(start.id) { change ->
                             drag += change.positionChange().x
                             change.consume()
                             val wasReady = swipeMove(state.pulled, threshold) != null
-                            state.dragTo(drag, rest)
-                            if (!wasReady && swipeMove(drag, threshold) != null) {
+                            state.dragTo(allowedDrag(drag, currentNextEnabled), rest)
+                            if (!wasReady && swipeMove(state.pulled, threshold) != null) {
                                 haptics.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
                             }
                         }
-                        if (released) move = swipeMove(drag, threshold)
+                        if (released) move = swipeMove(state.pulled, threshold)
                     } finally {
                         release(move)
                     }
@@ -163,20 +159,13 @@ fun SwipeBetween(
             },
     ) {
         swipeScope.content()
-        SwipeHint(
-            modifier = Modifier.align(Alignment.CenterStart),
-            label = previousLabel,
-            icon = Res.drawable.ic_chevron_left,
-            pulled = { state.pulled },
-            threshold = threshold,
-        )
-        SwipeHint(
-            modifier = Modifier.align(Alignment.CenterEnd),
-            label = nextLabel,
-            icon = Res.drawable.ic_chevron_right,
-            pulled = { -state.pulled },
-            threshold = threshold,
-        )
+        if (contentMaxWidth == null) {
+            SwipeHints(Modifier.matchParentSize(), previousLabel, nextLabel, threshold) { state.pulled }
+        } else {
+            ContentContainer(modifier = Modifier.matchParentSize(), maxWidth = contentMaxWidth) {
+                SwipeHints(Modifier.fillMaxSize(), previousLabel, nextLabel, threshold) { state.pulled }
+            }
+        }
     }
 }
 
@@ -237,8 +226,36 @@ private class SwipeBetweenState {
     }
 }
 
-private class SwipeBetweenScopeImpl(private val state: SwipeBetweenState) : SwipeBetweenScope {
-    override fun Modifier.followsSwipe(): Modifier = graphicsLayer { translationX = state.offset }
+private class SwipeBetweenScopeImpl(state: SwipeBetweenState) : SwipeBetweenScope {
+    private val moveWithSwipe: GraphicsLayerScope.() -> Unit = { translationX = state.offset }
+
+    override fun Modifier.followsSwipe(): Modifier = graphicsLayer(moveWithSwipe)
+}
+
+@Composable
+private fun SwipeHints(
+    modifier: Modifier = Modifier,
+    previousLabel: String,
+    nextLabel: String,
+    threshold: Float,
+    pulled: () -> Float,
+) {
+    Box(modifier = modifier) {
+        SwipeHint(
+            modifier = Modifier.align(Alignment.CenterStart),
+            label = previousLabel,
+            icon = Res.drawable.ic_chevron_left,
+            pulled = pulled,
+            threshold = threshold,
+        )
+        SwipeHint(
+            modifier = Modifier.align(Alignment.CenterEnd),
+            label = nextLabel,
+            icon = Res.drawable.ic_chevron_right,
+            pulled = { -pulled() },
+            threshold = threshold,
+        )
+    }
 }
 
 @Composable

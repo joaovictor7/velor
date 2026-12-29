@@ -73,6 +73,7 @@ import app.velor.core.designsystem.component.text.enums.TextVariant
 import app.velor.core.designsystem.component.textfield.SearchField
 import app.velor.core.designsystem.component.textfield.rememberSyncedTextFieldState
 import app.velor.core.designsystem.composition.LocalWindowWidthClass
+import app.velor.core.designsystem.extension.SideArrowShortcutsEffect
 import app.velor.core.designsystem.extension.escapeGoesBack
 import app.velor.core.designsystem.extension.rememberKeyboardOpen
 import app.velor.core.designsystem.resources.Res as DesignSystemRes
@@ -186,6 +187,12 @@ internal fun LedgerScreen(
     val compact = LocalWindowWidthClass.current == WindowWidthClass.Compact
     val keyboardOpen = rememberKeyboardOpen()
     val focusManager = LocalFocusManager.current
+    val showsMonth = uiState.status == LedgerStatus.Ready && uiState.monthWide && !uiState.searching
+    SideArrowShortcutsEffect(
+        enabled = showsMonth,
+        onPrevious = { onExecuteIntent(LedgerIntent.PreviousMonth) },
+        onNext = { onExecuteIntent(LedgerIntent.NextMonth) },
+    )
     ListDetailLayout(
         modifier = if (selectedId != null || backClosesSearch) {
             Modifier.escapeGoesBack(
@@ -208,7 +215,7 @@ internal fun LedgerScreen(
                 ScreenHeader(
                     title = stringResource(Res.string.ledger_title),
                     onBack = onBack,
-                    besideTitle = if (uiState.status == LedgerStatus.Ready && uiState.monthWide && !uiState.searching) {
+                    besideTitle = if (showsMonth) {
                         {
                             Month(
                                 month = uiState.month,
