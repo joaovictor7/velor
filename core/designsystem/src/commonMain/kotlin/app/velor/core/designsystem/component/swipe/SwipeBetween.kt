@@ -32,6 +32,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.PointerType
@@ -225,8 +226,10 @@ private class SwipeBetweenState {
     }
 }
 
-private class SwipeBetweenScopeImpl(private val state: SwipeBetweenState) : SwipeBetweenScope {
-    override fun Modifier.followsSwipe(): Modifier = graphicsLayer { translationX = state.offset }
+private class SwipeBetweenScopeImpl(state: SwipeBetweenState) : SwipeBetweenScope {
+    private val moveWithSwipe: GraphicsLayerScope.() -> Unit = { translationX = state.offset }
+
+    override fun Modifier.followsSwipe(): Modifier = graphicsLayer(moveWithSwipe)
 }
 
 @Composable
