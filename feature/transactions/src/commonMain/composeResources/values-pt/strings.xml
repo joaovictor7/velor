@@ -152,8 +152,6 @@
     <string name="tx_on_statement_title">Primeira parcela nesta fatura</string>
     <string name="tx_on_statement_off">Conta em %1$s. A data não muda.</string>
     <string name="tx_on_statement_none">Sem fatura em %1$s</string>
-    <string name="tx_more_options">Mais opções</string>
-    <string name="tx_option_change">Alterar</string>
     <string name="tx_out_of_calc">Fora dos cálculos</string>
     <string name="tx_out_of_calc_text">Conta só no saldo</string>
     <string name="tx_message_installments_saved">Parcelas salvas</string>

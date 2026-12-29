@@ -963,6 +963,36 @@ class TransactionEditViewModelTest : BaseTest() {
             assertFalse(marked.uiState.value.optionsOpen)
         }
 
+    @Test
+    fun `GIVEN an income out of the calculations WHEN saved THEN the mark is stored`() = runTest {
+        val vm = viewModel()
+        vm.setType(TransactionType.INCOME)
+        vm.type("2500")
+        vm.selectCategory("pay")
+        vm.setExcludedFromTotals(true)
+
+        vm.save()
+
+        val saved = transactions.stored.single()
+        assertEquals(TransactionType.INCOME, saved.type)
+        assertTrue(saved.excludedFromTotals)
+    }
+
+    @Test
+    fun `GIVEN an entry out of the calculations WHEN saved as transfer THEN the mark is left out and kept on the form`() =
+        runTest {
+            val vm = viewModel()
+            vm.type("2500")
+            vm.setExcludedFromTotals(true)
+            vm.setType(TransactionType.TRANSFER)
+
+            assertTrue(vm.uiState.value.form.excludedFromTotals)
+            vm.save()
+
+            assertEquals(TransactionType.TRANSFER, transactions.stored.first().type)
+            assertTrue(transactions.stored.none { it.excludedFromTotals })
+        }
+
     private suspend fun seedMonthly(firstSettled: Boolean = false) {
         val month = YearMonth(2026, 6)
         val rows = listOf(

@@ -15,13 +15,11 @@ import androidx.compose.ui.platform.LocalFocusManager
 import app.velor.core.designsystem.component.button.Button
 import app.velor.core.designsystem.component.button.enums.ButtonSize
 import app.velor.core.designsystem.component.button.enums.ButtonVariant
-import app.velor.core.designsystem.component.chip.OptionChip
 import app.velor.core.designsystem.component.field.CheckField
 import app.velor.core.designsystem.component.field.SelectField
 import app.velor.core.designsystem.component.list.SwitchRow
 import app.velor.core.designsystem.component.sheet.AdaptiveSheet
 import app.velor.core.designsystem.composition.LocalPrivacy
-import app.velor.core.designsystem.resources.ic_out_of_calc
 import app.velor.core.designsystem.resources.ic_recurrence
 import app.velor.core.designsystem.resources.money_hidden
 import app.velor.core.designsystem.resources.ic_transfer
@@ -44,8 +42,6 @@ import app.velor.feature.transactions.resources.tx_auto_settle_off
 import app.velor.feature.transactions.resources.tx_auto_settle_on
 import app.velor.feature.transactions.resources.tx_auto_settle_title
 import app.velor.feature.transactions.resources.tx_installment_chip
-import app.velor.feature.transactions.resources.tx_more_options
-import app.velor.feature.transactions.resources.tx_option_change
 import app.velor.feature.transactions.resources.tx_out_of_calc
 import app.velor.feature.transactions.resources.tx_out_of_calc_text
 import app.velor.feature.transactions.resources.tx_repeat_installments
@@ -62,18 +58,12 @@ internal fun EntryOptionsRow(
     onExecuteIntent: (Intent<TransactionEditIntentReceiver>) -> Unit,
 ) {
     val form = uiState.form
+    val transfer = form.type == TransactionType.TRANSFER
     val showSettled = uiState.offersSettledChoice
-    val hasSecond = when {
-        uiState.canRepeat -> true
-        form.type == TransactionType.TRANSFER -> form.accountId != null && form.counterAccountId != null
-        else -> uiState.series != null
-    }
-    if (!showSettled && !hasSecond) return
+    val hasSecond = uiState.canRepeat || (transfer && form.accountId != null && form.counterAccountId != null)
+    val showOutOfTotals = !transfer && !uiState.isAdjustment
+    if (!showSettled && !hasSecond && !showOutOfTotals) return
     val focusManager = LocalFocusManager.current
-    val open = {
-        focusManager.clearFocus()
-        onExecuteIntent(TransactionEditIntent.SetOptionsVisible(true))
-    }
     val settled: @Composable (Modifier) -> Unit = { modifier ->
         CheckField(
             modifier = modifier,
@@ -87,27 +77,27 @@ internal fun EntryOptionsRow(
         SecondOptionField(
             modifier = modifier,
             uiState = uiState,
-            onOpenOptions = open,
+            onOpenOptions = {
+                focusManager.clearFocus()
+                onExecuteIntent(TransactionEditIntent.SetOptionsVisible(true))
+            },
             onExecuteIntent = onExecuteIntent,
         )
     }
-    Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs)) {
+    Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.md)) {
         when {
-            showSettled && hasSecond -> OptionFields(
-                transfer = form.type == TransactionType.TRANSFER,
-                first = settled,
-                second = second,
-            )
-            showSettled -> settled(Modifier)
-            else -> second(Modifier.fillMaxWidth())
+            showSettled && hasSecond -> OptionFields(transfer = transfer, first = settled, second = second)
+            showSettled -> settled(Modifier.fillMaxWidth())
+            hasSecond -> second(Modifier.fillMaxWidth())
         }
-        if (uiState.canRepeat && form.excludedFromTotals) {
-            OptionChip(
+        if (showOutOfTotals) {
+            CheckField(
+                modifier = Modifier.fillMaxWidth(),
                 text = stringResource(Res.string.tx_out_of_calc),
-                icon = DesignSystemRes.drawable.ic_out_of_calc,
+                supportingText = stringResource(Res.string.tx_out_of_calc_text),
+                checked = form.excludedFromTotals,
                 enabled = !uiState.saving,
-                onClickLabel = stringResource(Res.string.tx_option_change),
-                onClick = open,
+                onCheckedChange = { onExecuteIntent(TransactionEditIntent.SetExcludedFromTotals(it)) },
             )
         }
     }
@@ -133,19 +123,13 @@ private fun SecondOptionField(
     onOpenOptions: () -> Unit,
     onExecuteIntent: (Intent<TransactionEditIntentReceiver>) -> Unit,
 ) {
-    when {
-        uiState.canRepeat -> RepeatField(modifier = modifier, uiState = uiState, onClick = onOpenOptions)
-        uiState.form.type == TransactionType.TRANSFER -> SwapButton(
+    if (uiState.canRepeat) {
+        RepeatField(modifier = modifier, uiState = uiState, onClick = onOpenOptions)
+    } else {
+        SwapButton(
             modifier = modifier,
             enabled = !uiState.saving,
             onSwap = { onExecuteIntent(TransactionEditIntent.SwapAccounts) },
-        )
-        else -> CheckField(
-            modifier = modifier,
-            text = stringResource(Res.string.tx_out_of_calc),
-            checked = uiState.form.excludedFromTotals,
-            enabled = !uiState.saving,
-            onCheckedChange = { onExecuteIntent(TransactionEditIntent.SetExcludedFromTotals(it)) },
         )
     }
 }
@@ -210,7 +194,7 @@ internal fun EntryOptionsSheet(
     val installmentsRequester = remember { BringIntoViewRequester() }
     val repeatRequester = remember { BringIntoViewRequester() }
     AdaptiveSheet(
-        title = stringResource(Res.string.tx_more_options),
+        title = stringResource(Res.string.detail_repetition),
         onDismiss = { onExecuteIntent(TransactionEditIntent.SetOptionsVisible(false)) },
     ) {
         RepeatSection(
@@ -229,17 +213,10 @@ internal fun EntryOptionsSheet(
                 ),
                 checked = automatic,
                 enabled = !uiState.saving,
+                divider = false,
                 onCheckedChange = { onExecuteIntent(TransactionEditIntent.SetAutoSettle(it)) },
             )
         }
-        SwitchRow(
-            title = stringResource(Res.string.tx_out_of_calc),
-            subtitle = stringResource(Res.string.tx_out_of_calc_text),
-            checked = uiState.form.excludedFromTotals,
-            enabled = !uiState.saving,
-            divider = false,
-            onCheckedChange = { onExecuteIntent(TransactionEditIntent.SetExcludedFromTotals(it)) },
-        )
         LaunchedEffect(uiState.errorFocus) {
             when (uiState.errorFocus?.field) {
                 EntryField.Installments -> installmentsRequester.bringIntoView()
