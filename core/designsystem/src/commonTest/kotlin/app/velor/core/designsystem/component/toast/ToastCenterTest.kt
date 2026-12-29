@@ -4,7 +4,9 @@ import app.velor.core.designsystem.component.toast.enums.ToastKind
 import app.velor.core.testing.BaseTest
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -121,5 +123,64 @@ class ToastCenterTest : BaseTest() {
         center.bindSession("user-a")
 
         assertTrue(center.state.current != null)
+    }
+
+    @Test
+    fun `GIVEN no toast WHEN showing when empty THEN it shows at once`() = runTest {
+        center.showWhenEmpty({ "news" })
+
+        assertEquals("news", center.state.current?.message)
+    }
+
+    @Test
+    fun `GIVEN a toast on screen WHEN showing when empty THEN it waits for the toast to leave`() = runTest {
+        center.show("done", actionLabel = "Undo") { }
+        val waiting = launch(UnconfinedTestDispatcher(testScheduler)) { center.showWhenEmpty({ "news" }) }
+        assertEquals("done", center.state.current?.message)
+
+        center.state.dismiss(assertNotNull(center.state.current).id)
+
+        assertTrue(waiting.isCompleted)
+        assertEquals("news", center.state.current?.message)
+    }
+
+    @Test
+    fun `GIVEN a waiting toast WHEN the session changes THEN it is dropped`() = runTest {
+        center.bindSession("user-a")
+        center.show("done")
+        val waiting = launch(UnconfinedTestDispatcher(testScheduler)) { center.showWhenEmpty({ "news" }) }
+
+        center.bindSession("user-b")
+
+        assertTrue(waiting.isCompleted)
+        assertNull(center.state.current)
+    }
+
+    @Test
+    fun `GIVEN a waiting toast WHEN it may no longer show THEN it is dropped`() = runTest {
+        var allowed = true
+        center.show("done")
+        val waiting = launch(UnconfinedTestDispatcher(testScheduler)) {
+            center.showWhenEmpty({ "news" }, canShow = { allowed })
+        }
+
+        allowed = false
+        center.state.clear()
+
+        assertTrue(waiting.isCompleted)
+        assertNull(center.state.current)
+    }
+
+    @Test
+    fun `GIVEN a message still loading WHEN the session changes THEN it is dropped`() = runTest {
+        center.bindSession("user-a")
+        val loaded = CompletableDeferred<String>()
+        val waiting = launch(UnconfinedTestDispatcher(testScheduler)) { center.showWhenEmpty({ loaded.await() }) }
+
+        center.bindSession("user-b")
+        loaded.complete("news")
+
+        assertTrue(waiting.isCompleted)
+        assertNull(center.state.current)
     }
 }

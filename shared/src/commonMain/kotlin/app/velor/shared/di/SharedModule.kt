@@ -1,6 +1,7 @@
 package app.velor.shared.di
 
 import app.velor.shared.analytic.screen.MainScreenAnalytic
+import app.velor.core.domain.finance.usecase.SyncNowUseCase
 import app.velor.core.ui.util.AsyncTaskUtils
 import app.velor.shared.domain.usecase.GetAppThemeUseCase
 import app.velor.shared.presentation.ui.main.viewmodel.MainViewModel
@@ -22,6 +23,7 @@ internal val sharedModule = module {
             navGraphs = getAll(),
             asyncTaskUtils = AsyncTaskUtils(get(), MainScreenAnalytic),
             savedState = get(),
+            newSyncData = get<SyncNowUseCase>().newData,
         )
     }
 }

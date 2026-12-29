@@ -872,6 +872,15 @@
       "is_interactive": true,
       "page": "celular"
     },
+    "InicioNovosDados.dc.html": {
+      "x": 5640,
+      "y": 10476,
+      "w": 390,
+      "h": 844,
+      "title": "Início · dados atualizados",
+      "is_interactive": true,
+      "page": "celular"
+    },
     "ContasArquivadas.dc.html": {
       "w": 390,
       "h": 844,
@@ -1586,7 +1595,7 @@
       "kind": "section",
       "x": -80,
       "y": 10396,
-      "w": 5720,
+      "w": 6190,
       "h": 1004,
       "name": "10 · Sincronização",
       "page": "celular"
@@ -1715,6 +1724,7 @@
     "LancamentoNaoSincronizado.dc.html",
     "ContasNaoSincronizado.dc.html",
     "CategoriasNaoSincronizado.dc.html",
+    "InicioNovosDados.dc.html",
     "SairPendente.dc.html",
     "SairPendenteSemInternet.dc.html",
     "DadosIlegiveis.dc.html",

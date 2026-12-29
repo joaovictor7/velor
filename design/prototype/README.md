@@ -151,8 +151,9 @@ de layout são feitas aqui e depois levadas ao canvas.
 - **Datas no extrato:** o número do dia é o elemento forte do cabeçalho, alinhado com os ícones; o dia da semana fica ao
   lado, alinhado com os nomes. Hoje tem o número preenchido, e "Hoje", "Ontem" e "Amanhã" aparecem por extenso. O
   cabeçalho do dia visível fica preso no topo ao rolar, no celular e na web.
-- **Avisos do rodapé (toast):** têm a largura do texto, não a da tela, e um toque neles os fecha. Confirmação sem ação
-  dura 2 s; com Desfazer, informação ou erro, 4 s. Rolar ou tocar fora não fecha, para não perder o Desfazer.
+- **Avisos do rodapé (toast):** têm a largura do texto, não a da tela, e um toque neles os fecha. À esquerda, o ícone diz
+  o tipo: "i" para informação, check para o que deu certo e exclamação para erro. Confirmação sem ação dura 2 s; com
+  Desfazer, informação ou erro, 4 s. Rolar ou tocar fora não fecha, para não perder o Desfazer.
 - **"Já paguei" e "Já recebi" no lançamento:** só aparecem quando podem ser marcados. Com data futura somem, e o
   lançamento fica pendente; voltam quando a data é hoje ou passada. A 1ª parcela pode ser paga adiantada, então mantém.
 - **Botões do detalhe:** a ação principal ocupa a linha toda; Editar, Duplicar e Excluir dividem a linha de baixo em três
@@ -385,6 +386,13 @@ Marca que a pessoa põe em lançamentos escolhidos, para ver depois quanto custo
   Some quando sincroniza.
 - **A enviar por tipo:** na tela de Sincronização, abaixo do total, a divisão "3 lançamentos · 1 conta · 1 categoria · 1 tag".
   Preferências (moeda principal, aparência) entram só na contagem, sem selo.
+- **Novos dados de outro aparelho:** quando a sincronização traz algo que o aparelho não tinha (criado, editado ou excluído
+  em outro aparelho ou na web), o toast comum avisa "Dados atualizados" por 4 s, sem botão. É um aviso só, no fim,
+  com os números já trocados, em qualquer tela, inclusive Lançar e Editar, menos na de Sincronização, que fica como
+  está. Se já houver um toast na tela, o aviso espera ele sair, para não apagar o Desfazer. Não aparece no primeiro
+  download (esqueleto), nem sem novidade. Na web, vale com a página aberta; recarregar é primeiro download.
+  Quadro `InicioNovosDados`: abre com o aviso parado, para dar tempo de ver; tocar nele o fecha, e cada troca de tela
+  simula outra sincronização, com o aviso no tempo real. Na tela de Sincronização, os dados chegam sem aviso.
 
 | Chave sugerida | pt | en |
 |---|---|---|
@@ -408,6 +416,7 @@ Marca que a pessoa põe em lançamentos escolhidos, para ver depois quanto custo
 | sync_now / sync_confirm_email | Sincronizar agora / Confirmar e-mail | Sync now / Confirm email |
 | sync_footer | Seus dados ficam neste aparelho e uma cópia vai para a sua conta. Se trocar de aparelho, eles voltam. | Your data lives on this device and a copy goes to your account. If you change devices, it comes back. |
 | sync_done / sync_offline_toast | Sincronizado / Sem internet. Tente quando a conexão voltar. | Synced / No internet. Try again when you are back online. |
+| sync_data_updated | Dados atualizados | Data updated |
 | settings_attention | Ajustes. A sincronização precisa de atenção | Settings. Sync needs attention |
 | logout_pending_title | Sair sem enviar as alterações? | Sign out without sending your changes? |
 | logout_pending_text | %1$d alterações feitas neste aparelho ainda não foram para a sua conta. Se sair agora, elas se perdem. | %1$d changes made on this device have not reached your account yet. If you sign out now, they will be lost. |

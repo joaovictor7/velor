@@ -10,6 +10,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -654,5 +655,148 @@ class SyncNowUseCaseTest {
         assertEquals(1L, store.accounts["a1"]?.pending)
         assertEquals(1L, store.accounts["mine"]?.pending)
         assertEquals(6, store.accounts.rows.size)
+    }
+
+    private fun TestScope.newDataSignals(): List<Unit> {
+        val signals = mutableListOf<Unit>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            device.engine.newData.collect { signals += it }
+        }
+        return signals
+    }
+
+    @Test
+    fun `GIVEN an empty database WHEN pages arrive THEN no new data is announced`() = runTest {
+        givenServerAccounts()
+        val signals = newDataSignals()
+
+        device.sync()
+
+        assertEquals(0, signals.size)
+    }
+
+    @Test
+    fun `GIVEN records on the device WHEN several pages bring news THEN it is announced once`() = runTest {
+        givenServerAccounts()
+        store.accounts.seed(account("mine"), version = 1)
+        val signals = newDataSignals()
+
+        device.sync()
+
+        assertEquals(1, signals.size)
+    }
+
+    @Test
+    fun `GIVEN nothing new on the server WHEN it runs again THEN nothing is announced`() = runTest {
+        store.accounts.save(account("mine"))
+        device.sync()
+        val signals = newDataSignals()
+
+        device.sync()
+
+        assertEquals(0, signals.size)
+    }
+
+    @Test
+    fun `GIVEN only another principal currency WHEN it runs THEN nothing is announced`() = runTest {
+        store.accounts.save(account("mine"))
+        device.sync()
+        val other = SyncDevice(server, "other")
+        other.preference.choose("EUR", at(10))
+        other.sync()
+        val signals = newDataSignals()
+
+        device.sync()
+
+        assertEquals(0, signals.size)
+    }
+
+    @Test
+    fun `GIVEN news already written WHEN a later step fails THEN it is still announced`() = runTest {
+        givenServerAccounts()
+        store.accounts.save(account("mine"))
+        remote.onPull = { if (remote.pulls.size == 4) remote.failures += SyncRemoteException.Network() }
+        val signals = newDataSignals()
+
+        assertEquals(SyncOutcome.Offline, device.sync())
+
+        assertEquals(1, signals.size)
+    }
+
+    @Test
+    fun `GIVEN news already written WHEN the user changes during the run THEN nothing is announced`() = runTest {
+        givenServerAccounts()
+        store.accounts.save(account("mine"))
+        remote.onPush = { store.userId = "user-2" }
+        val signals = newDataSignals()
+
+        assertEquals(SyncOutcome.OwnerChanged, device.sync())
+
+        assertEquals(0, signals.size)
+    }
+
+    @Test
+    fun `GIVEN news in both pulls of a run WHEN it ends THEN it is announced once`() = runTest {
+        val other = SyncDevice(server, "other")
+        other.store.accounts.save(account("early"))
+        other.sync()
+        store.accounts.save(account("mine"))
+        remote.onPull = {
+            if (remote.pulls.size == 2) {
+                other.store.accounts.save(account("late"))
+                other.sync()
+            }
+        }
+        val signals = newDataSignals()
+
+        device.sync()
+
+        assertEquals(2, device.applies)
+        assertEquals(setOf("early", "late", "mine"), store.accounts.rows.keys)
+        assertEquals(1, signals.size)
+    }
+
+    private suspend fun givenAnAccountDeletedOnAnotherDevice() {
+        store.accounts.save(account("a"))
+        store.accounts.save(account("kept"))
+        device.sync()
+        val other = SyncDevice(server, "other")
+        other.sync()
+        other.store.accounts.delete("a", at(10))
+        other.sync()
+    }
+
+    @Test
+    fun `GIVEN a row deleted elsewhere WHEN the edit sent here is ignored THEN it is announced`() = runTest {
+        givenAnAccountDeletedOnAnotherDevice()
+        store.accounts.save(account("a", name = "Edited", updated = 5))
+        val signals = newDataSignals()
+
+        device.sync()
+
+        assertEquals(1, signals.size)
+    }
+
+    @Test
+    fun `GIVEN a row deleted on both devices WHEN it runs THEN nothing is announced`() = runTest {
+        givenAnAccountDeletedOnAnotherDevice()
+        store.accounts.delete("a", at(20))
+        val signals = newDataSignals()
+
+        device.sync()
+
+        assertEquals(0, signals.size)
+    }
+
+    @Test
+    fun `GIVEN an ignored edit of a deleted row WHEN the pull fails THEN it is still announced`() = runTest {
+        givenAnAccountDeletedOnAnotherDevice()
+        store.accounts.save(account("a", name = "Edited", updated = 5))
+        remote.onPull = { remote.failures += SyncRemoteException.Network() }
+        val signals = newDataSignals()
+
+        assertEquals(SyncOutcome.Offline, device.sync())
+
+        assertEquals(1, signals.size)
     }
 }

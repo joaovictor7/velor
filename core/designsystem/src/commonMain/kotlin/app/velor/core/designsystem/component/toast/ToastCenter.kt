@@ -57,6 +57,17 @@ class ToastCenter(
         id = state.show(message, kind, actionLabel, trigger)
     }
 
+    suspend fun showWhenEmpty(
+        message: suspend () -> String,
+        kind: ToastKind = ToastKind.Info,
+        canShow: () -> Boolean = { true },
+    ) {
+        val owner = session
+        val text = message()
+        state.awaitEmpty()
+        if (owner == session && canShow()) show(text, kind)
+    }
+
     private fun execute(owner: String?, action: suspend () -> Unit) {
         if (owner != session) return
         val job = scope.launch {

@@ -6,15 +6,13 @@ import app.velor.core.domain.finance.model.FinancialTransaction
 import app.velor.core.domain.finance.model.Tag
 import app.velor.core.domain.finance.model.TransactionSeries
 
-/** Category created by the app (default one) and never edited since. */
 fun SyncRecord<Category>.isCategoryNeverEdited() =
     deletedAt == null && value.systemKey != null && value.createdAt == value.updatedAt
 
-/** Monthly occurrence created by the app and never edited since. */
 fun SyncRecord<FinancialTransaction>.isOccurrenceNeverEdited() =
     deletedAt == null && value.isNeverEditedOccurrence
 
-fun joinServerPage(snapshot: SyncSnapshot, page: SyncPage): ServerDecision<Unit> {
+fun joinServerPage(snapshot: SyncSnapshot, page: SyncPage): ServerDecision<Boolean> {
     val categories = join(page.categories, snapshot.categories, { it.id }, { it.isCategoryNeverEdited() })
     val tags = join(page.tags, snapshot.tags, { it.id }, { false })
     val accounts = join(page.accounts, snapshot.accounts, { it.id }, { false })
@@ -22,24 +20,27 @@ fun joinServerPage(snapshot: SyncSnapshot, page: SyncPage): ServerDecision<Unit>
     val transactions =
         join(page.transactions, snapshot.transactions, { it.id }, { it.isOccurrenceNeverEdited() })
     val writes = ServerWrites(
-        categories = categories,
-        tags = tags,
-        accounts = accounts,
-        series = series,
-        transactions = transactions,
+        categories = categories.writes,
+        tags = tags.writes,
+        accounts = accounts.writes,
+        series = series.writes,
+        transactions = transactions.writes,
         cursor = page.nextCursor,
     )
-    return ServerDecision(writes, Unit)
+    val hasNews = listOf(categories, tags, accounts, series, transactions).any { it.hasNews }
+    return ServerDecision(writes, hasNews)
 }
+
+private class Joined<T>(val writes: List<ServerRecord<T>>, val hasNews: Boolean)
 
 private fun <T> join(
     server: List<ServerRecord<T>>,
     local: List<SyncRecord<T>>,
     idOf: (T) -> String,
     neverEdited: (SyncRecord<T>) -> Boolean,
-): List<ServerRecord<T>> {
+): Joined<T> {
     val byId = local.associateBy { idOf(it.value) }
-    return server.filter { incoming ->
+    val writes = server.filter { incoming ->
         val id = idOf(incoming.value)
         val current = byId[id]
         when {
@@ -49,6 +50,16 @@ private fun <T> join(
             else -> current.deletedAt != null || current.version != incoming.version
         }
     }
+    val hasNews = writes.any { incoming ->
+        val current = byId[idOf(incoming.value)]
+        when {
+            neverEdited(SyncRecord(incoming.value, incoming.deletedAt, incoming.version, 0)) -> false
+            current == null -> incoming.deletedAt == null
+            current.deletedAt != null && incoming.deletedAt != null -> false
+            else -> incoming.version > current.version
+        }
+    }
+    return Joined(writes, hasNews)
 }
 
 internal fun List<SyncPage>.merged() = SyncPage(

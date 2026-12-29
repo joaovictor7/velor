@@ -31,5 +31,6 @@ fun App(
     MainScreen(
         uiState = uiState,
         uiEvent = viewModel.uiEvent,
+        onExecuteIntent = viewModel::executeIntent,
     )
 }

@@ -2,7 +2,9 @@ package app.velor.shared.presentation.ui.main
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
@@ -22,9 +24,11 @@ import app.velor.core.designsystem.theme.VelorTheme
 import app.velor.core.designsystem.window.WindowSizeProvider
 import app.velor.core.router.extension.navigateTo
 import app.velor.core.router.extension.resumeAt
+import app.velor.core.router.navkey.settings.SyncNavKey
 import app.velor.core.router.navstack.LocalMainNavBackStack
 import app.velor.core.router.navstack.rememberNavGraphBackStack
 import app.velor.core.ui.util.UiEventsObserver
+import app.velor.shared.presentation.ui.main.viewmodel.MainIntent
 import app.velor.shared.presentation.ui.main.viewmodel.MainUiEvent
 import app.velor.shared.presentation.ui.main.viewmodel.MainUiState
 import kotlinx.coroutines.flow.Flow
@@ -35,6 +39,7 @@ import org.koin.compose.koinInject
 internal fun MainScreen(
     uiState: MainUiState,
     uiEvent: Flow<MainUiEvent> = emptyFlow(),
+    onExecuteIntent: (MainIntent) -> Unit = {},
 ) {
     if (!uiState.themeResolved) return
     VelorTheme(
@@ -43,6 +48,7 @@ internal fun MainScreen(
         Navigation(
             uiState = uiState,
             uiEvent = uiEvent,
+            onExecuteIntent = onExecuteIntent,
         )
     }
 }
@@ -51,6 +57,7 @@ internal fun MainScreen(
 private fun Navigation(
     uiState: MainUiState,
     uiEvent: Flow<MainUiEvent>,
+    onExecuteIntent: (MainIntent) -> Unit,
 ) {
     val firstNavKey = uiState.firstNavKey ?: return
     val navBackStack = rememberNavGraphBackStack(uiState.navGraphs, firstNavKey)
@@ -85,6 +92,18 @@ private fun Navigation(
         }
     }
     UiEventsHandler(uiEvent = uiEvent, navBackStack = navBackStack)
+    SyncScreenVisibilityHandler(navBackStack = navBackStack, onExecuteIntent = onExecuteIntent)
+}
+
+@Composable
+private fun SyncScreenVisibilityHandler(
+    navBackStack: NavBackStack<NavKey>,
+    onExecuteIntent: (MainIntent) -> Unit,
+) {
+    LaunchedEffect(navBackStack) {
+        snapshotFlow { navBackStack.lastOrNull() == SyncNavKey }
+            .collect { onExecuteIntent(MainIntent.SyncScreenVisibilityChanged(it)) }
+    }
 }
 
 @Composable

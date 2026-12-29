@@ -415,9 +415,9 @@ body{margin:0}
 </sc-if>
 
 <sc-if value="{{hasToast}}" hint-placeholder-val="{{ false }}">
-  <div role="status" style="position:absolute;left:{{toastLeft}};bottom:24px;width:max-content;max-width:420px;min-height:52px;border-radius:16px;background:var(--ink);color:var(--bg);display:flex;align-items:center;gap:12px;padding:0 {{toastPad}} 0 18px;box-sizing:border-box;translate:{{toastX}};animation:fadeUp .2s both">
-    <button class="b" onClick="{{toastClose}}" aria-label="{{toastMsg}}. Fechar" style="min-width:0;min-height:52px;font-size:15px;font-weight:600;text-align:left">{{toastMsg}}</button>
-    <sc-if value="{{toastUndo}}" hint-placeholder-val="{{ true }}"><button class="b" onClick="{{undo}}" style="height:40px;padding:0 12px;font-size:15px;font-weight:700;color:{{toastLink}}">Desfazer</button></sc-if>
+  <div role="status" style="position:absolute;left:{{toastLeft}};bottom:24px;width:max-content;max-width:420px;min-height:56px;border-radius:16px;background:var(--ink);color:var(--bg);display:flex;align-items:center;gap:12px;padding:0 {{toastPad}} 0 16px;box-sizing:border-box;translate:{{toastX}};animation:fadeUp .2s both">
+    <button class="b" onClick="{{toastClose}}" aria-label="{{toastMsg}}. Fechar" style="min-width:0;min-height:56px;box-sizing:border-box;padding:12px 0;display:flex;align-items:center;gap:12px;font-size:15px;line-height:20px;font-weight:600;text-align:left"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style="flex:none;color:{{toastLink}}"><path d="{{toastIc}}"/></svg><span style="min-width:0">{{toastMsg}}</span></button>
+    <sc-if value="{{toastUndo}}" hint-placeholder-val="{{ true }}"><button class="b" onClick="{{undo}}" style="height:44px;padding:0 12px;font-size:15px;font-weight:700;color:{{toastLink}}">Desfazer</button></sc-if>
   </div>
 </sc-if>
 </div>
@@ -473,18 +473,24 @@ class Component extends DCLogic {
     this.dsRef = (el) => { this.ds = el; };
     this.didHoje = false; this.noFim = st === 'faturaAnterior';
   }
-  componentDidMount() { if (this.state.screen === 'extrato') this.goHoje(); this.tickWait(); this.tickPf(); }
+  componentDidMount() { this.antes = this.state; if (this.state.screen === 'extrato') this.goHoje(); this.tickWait(); this.tickPf(); }
+  tipoToast(t) { return t.tp || (t.kind === 'info' ? 'info' : 'ok'); }
+  iconeToast(t) { return {
+    info: 'M11,7h2v2h-2zM11,11h2v6h-2zM12,2C6.48,2 2,6.48 2,12s4.48,10 10,10 10,-4.48 10,-10S17.52,2 12,2zM12,20c-4.41,0 -8,-3.59 -8,-8s3.59,-8 8,-8 8,3.59 8,8 -3.59,8 -8,8z',
+    ok: 'M9.55,18L3.85,12.3L5.275,10.875L9.55,15.15L18.725,5.975L20.15,7.4L9.55,18Z',
+    erro: 'M12 17C12.283 17 12.521 16.904 12.712 16.712C12.904 16.521 13 16.283 13 16C13 15.717 12.904 15.479 12.712 15.288C12.521 15.096 12.283 15 12 15C11.717 15 11.479 15.096 11.288 15.288C11.096 15.479 11 15.717 11 16C11 16.283 11.096 16.521 11.288 16.712C11.479 16.904 11.717 17 12 17ZM11 13H13V7H11V13ZM12 22C10.617 22 9.317 21.737 8.1 21.212C6.883 20.688 5.825 19.975 4.925 19.075C4.025 18.175 3.313 17.117 2.787 15.9C2.263 14.683 2 13.383 2 12C2 10.617 2.263 9.317 2.787 8.1C3.313 6.883 4.025 5.825 4.925 4.925C5.825 4.025 6.883 3.313 8.1 2.787C9.317 2.263 10.617 2 12 2C13.383 2 14.683 2.263 15.9 2.787C17.117 3.313 18.175 4.025 19.075 4.925C19.975 5.825 20.688 6.883 21.212 8.1C21.737 9.317 22 10.617 22 12C22 13.383 21.737 14.683 21.212 15.9C20.688 17.117 19.975 18.175 19.075 19.075C18.175 19.975 17.117 20.688 15.9 21.212C14.683 21.737 13.383 22 12 22Z' }[this.tipoToast(t)]; }
   tickWait() { clearTimeout(this.wt); if (this.state.lg === 'verificar' && this.state.lgWait > 0) this.wt = setTimeout(() => this.setState({ lgWait: this.state.lgWait - 1 }), 1000); }
   componentWillUnmount() { clearTimeout(this.tt); clearTimeout(this.lt); clearTimeout(this.wt); clearTimeout(this.pw); }
-  componentDidUpdate(pp, ps) {
+  componentDidUpdate(pp, ps = this.antes) {
     const s = this.state;
+    this.antes = this.state;
     if (this.detSaiu) this.setState({ det: null });
     if ((ps.screen === 'inicio' && s.screen !== 'inicio') || ps.hide !== s.hide) this.heroVisto = true;
     if (ps.screen !== s.screen && this.sc) { if (s.screen === 'extrato') { if (s.dia) this.goDia(s.dia); else if (!this.didHoje) this.goHoje(); } else this.sc.scrollTop = 0; }
     if (s.loading && !ps.loading && !s.loadHold) { clearTimeout(this.lt); this.lt = setTimeout(() => this.setState({ loading: false }), 1400); }
     if (s.lgWait !== ps.lgWait || s.lg !== ps.lg) this.tickWait();
     if (s.pfWait !== ps.pfWait) this.tickPf();
-    if (s.toast && s.toast !== ps.toast) { clearTimeout(this.tt); this.tt = setTimeout(() => this.setState({ toast: null }), s.toast.kind === 'info' && /salvas?$/.test(s.toast.msg) ? 2000 : 4000); }
+    if (s.toast && s.toast !== ps.toast) { clearTimeout(this.tt); this.tt = setTimeout(() => this.setState({ toast: null }), s.toast.kind === 'info' && this.tipoToast(s.toast) === 'ok' ? 2000 : 4000); }
   }
   mudaMesTecla() { const s = this.state; return (s.screen === 'analises' || (s.screen === 'extrato' && !s.busca && s.filter !== 'pend')) && !s.loading && !s.menu && !s.mpOn && !s.lvOn && !s.pk && !s.pg; }
   key(e) {
@@ -519,11 +525,11 @@ class Component extends DCLogic {
     const ser = s.editId ? s.ser : null;
     if (ser) {
       const lote = ser.a !== 'so', protegida = lote && ser.pg;
-      this.setState({ lancar: false, tx: s.tx.map((x) => (x.id === s.editId ? Object.assign({}, x, { t: s.desc || k.n, cat: s.cat, fora: s.fora }, protegida ? {} : { n, acc: s.acc, v: sign * each }, lote ? {} : { fat: ser.fat ? s.pago : !!x.fat, ok: !ser.fat && s.pago }) : x)), editId: null, toast: { msg: lote ? 'Lançamentos salvos' : 'Lançamento salvo', kind: 'info' } });
+      this.setState({ lancar: false, tx: s.tx.map((x) => (x.id === s.editId ? Object.assign({}, x, { t: s.desc || k.n, cat: s.cat, fora: s.fora }, protegida ? {} : { n, acc: s.acc, v: sign * each }, lote ? {} : { fat: ser.fat ? s.pago : !!x.fat, ok: !ser.fat && s.pago }) : x)), editId: null, toast: { msg: lote ? 'Lançamentos salvos' : 'Lançamento salvo', kind: 'info', tp: 'ok' } });
       return;
     }
     if (s.editId) {
-      this.setState({ lancar: false, tx: s.tx.map((x) => (x.id === s.editId ? Object.assign({}, x, { t: s.desc || k.n, v: sign * each, cat: s.cat, acc: s.acc, n, ok: s.pago, fora: s.fora, tags: s.tgs }) : x)), editId: null, toast: { msg: 'Alterações salvas', kind: 'info' } });
+      this.setState({ lancar: false, tx: s.tx.map((x) => (x.id === s.editId ? Object.assign({}, x, { t: s.desc || k.n, v: sign * each, cat: s.cat, acc: s.acc, n, ok: s.pago, fora: s.fora, tags: s.tgs }) : x)), editId: null, toast: { msg: 'Alterações salvas', kind: 'info', tp: 'ok' } });
       return;
     }
     const liqP = parcN > 0 && s.tipo === 'saida' && !!(this.accs().find((a) => a.id === s.acc) || {}).liq;
@@ -776,12 +782,12 @@ class Component extends DCLogic {
     const clean = { pfV: '', pfCur: '', pfNew: '', pfShow: false, pfErr: '', pfStep: 'pick' };
     const open = (pf, o) => () => set(Object.assign({}, clean, { pf }, o));
     const err = (m) => set({ pfErr: m });
-    const end = (msg, o) => set(Object.assign({}, clean, { pf: null, toast: { msg, kind: 'info' } }, o));
+    const end = (msg, o, tp) => set(Object.assign({}, clean, { pf: null, toast: { msg, kind: 'info', tp } }, o));
     const curBad = () => (s.pfCur.length < 6 ? (err(s.pfCur ? 'Senha atual incorreta' : 'Digite a senha atual'), true) : false);
     const A = {
-      nome: { t: 'Alterar nome', l: 'Salvar', ok: v.length >= 2, go: () => { if (v.length < 2) return err('Digite seu nome'); end('Nome alterado', { pfName: v }); } },
+      nome: { t: 'Alterar nome', l: 'Salvar', ok: v.length >= 2, go: () => { if (v.length < 2) return err('Digite seu nome'); end('Nome alterado', { pfName: v }, 'ok'); } },
       email: { t: 'Alterar e-mail', l: 'Enviar link', ok: mailOk && s.pfCur, lk: 'Esqueci a senha atual', lg: open('reset'), go: () => { if (!mailOk) return err('Confira o novo e-mail'); if (v.toLowerCase() === s.pfMail) return err('Este já é o seu e-mail'); if (curBad()) return; end('Link enviado para ' + v, { pfPend: v, pfWait: 60, pfTries: 0, pfNote: false }); } },
-      senha: { t: 'Alterar senha', l: 'Alterar senha', ok: s.pfCur && reqOk, lk: 'Esqueci a senha atual', lg: open('reset'), go: () => { if (curBad()) return; if (!reqOk) return err('A nova senha não cumpre os requisitos'); if (nw === s.pfCur) return err('Use uma senha diferente da atual'); end('Senha alterada'); } },
+      senha: { t: 'Alterar senha', l: 'Alterar senha', ok: s.pfCur && reqOk, lk: 'Esqueci a senha atual', lg: open('reset'), go: () => { if (curBad()) return; if (!reqOk) return err('A nova senha não cumpre os requisitos'); if (nw === s.pfCur) return err('Use uma senha diferente da atual'); end('Senha alterada', null, 'ok'); } },
       reset: { t: 'Redefinir senha', l: 'Enviar link', ok: true, go: () => end('Link enviado para ' + s.pfMail) },
       excluir: { t: 'Excluir conta', l: social ? 'Confirmar com ' + s.pfProv : 'Excluir conta', red: true, ok: v.toUpperCase() === 'EXCLUIR' && (social || s.pfCur), go: () => { if (!social && curBad()) return; if (v.toUpperCase() !== 'EXCLUIR') return err('Digite EXCLUIR para confirmar'); end('Conta excluída', { screen: 'login', lg: 'email', lgEmail: '', lgPass: '', lgName: '', lgTermsOk: false, pfPend: '' }); } },
       exportar: { t: 'Exportar dados', l: s.pfStep === 'sum' ? 'Baixar arquivo' : 'Gerar arquivo', ok: true, go: () => (s.pfStep === 'sum' ? end('Download iniciado') : set({ pfStep: 'sum' })) },
@@ -1080,7 +1086,7 @@ class Component extends DCLogic {
       saveLabel: s.editId ? 'Salvar alterações' : s.tipo === 'entrada' ? 'Salvar entrada' : s.tipo === 'saida' ? 'Salvar saída' : 'Transferir',
 
             pgOn: !!pgx, pgT: pgx && pgx.v > 0 ? 'Quando foi recebido?' : 'Quando foi pago?', pgD: pgx ? pgx.t + ' tinha data de ' + pgx.n + ' dez. Se escolher hoje, o lançamento passa para hoje.' : '', pgDataL: pgx ? 'Em ' + pgx.n + ' dez' : '', pgData: () => pagar(pgx, false), pgHoje: () => pagar(pgx, true), pgClose: () => set({ pg: null }),
-hasToast: !!t, toastMsg: t ? t.msg : '', toastClose: () => set({ toast: null }), toastPad: t && t.kind !== 'info' ? '8px' : '18px', toastX: s.screen === 'login' ? '-50%' : '0', toastUndo: !!t && ['add', 'del', 'pay', 'unpay'].includes(t.kind), undo, toastLeft: s.screen === 'login' ? '50%' : inner ? '24px' : 'calc(' + sideW + ' + 24px)', toastLink: dark ? '#0B2545' : '#9DB8FF'
+hasToast: !!t, toastMsg: t ? t.msg : '', toastClose: () => set({ toast: null }), toastIc: t ? this.iconeToast(t) : '', toastPad: t && t.kind !== 'info' ? '8px' : '16px', toastX: s.screen === 'login' ? '-50%' : '0', toastUndo: !!t && ['add', 'del', 'pay', 'unpay'].includes(t.kind), undo, toastLeft: s.screen === 'login' ? '50%' : inner ? '24px' : 'calc(' + sideW + ' + 24px)', toastLink: dark ? '#0B2545' : '#9DB8FF'
     };
   }
 }

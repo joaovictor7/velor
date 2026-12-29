@@ -34,6 +34,7 @@ import dev.mokkery.everySuspend
 import dev.mokkery.mock
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
@@ -52,6 +53,8 @@ class MainViewModelTest : BaseTest() {
     private val systemBars = mock<SystemBarsThemeRepository>()
     private val toastCenter = ToastCenter(scope = CoroutineScope(SupervisorJob()))
     private val authState = MutableStateFlow<AuthState>(AuthState.SignedOut)
+    private val newSyncData = MutableSharedFlow<Unit>()
+    private var message: suspend () -> String = { "updated" }
 
     private fun user(userId: String = "user-1", emailVerified: Boolean = true) = AuthState.SignedIn(
         AuthUser(
@@ -80,6 +83,8 @@ class MainViewModelTest : BaseTest() {
             navGraphs = emptyList(),
             asyncTaskUtils = AsyncTaskUtils(analyticSender, MainScreenAnalytic),
             savedState = savedState,
+            newSyncData = newSyncData,
+            dataUpdatedMessage = { message() },
         )
     }
 
@@ -246,4 +251,52 @@ class MainViewModelTest : BaseTest() {
                 assertEquals(navigateTo(WelcomeNavKey), awaitItem())
             }
         }
+
+    @Test
+    fun `GIVEN new data from the synchronization WHEN it arrives THEN the toast shows`() = runTest {
+        viewModel()
+
+        newSyncData.emit(Unit)
+
+        assertEquals("updated", toastCenter.state.current?.message)
+    }
+
+    @Test
+    fun `GIVEN the synchronization screen open WHEN new data arrives THEN nothing shows, not even later`() = runTest {
+        val viewModel = viewModel()
+        viewModel.executeIntent(MainIntent.SyncScreenVisibilityChanged(true))
+
+        newSyncData.emit(Unit)
+        viewModel.executeIntent(MainIntent.SyncScreenVisibilityChanged(false))
+
+        assertNull(toastCenter.state.current)
+    }
+
+    @Test
+    fun `GIVEN a toast on screen WHEN new data arrives twice THEN one toast shows after it`() = runTest {
+        viewModel()
+        toastCenter.show("saved")
+
+        newSyncData.emit(Unit)
+        newSyncData.emit(Unit)
+        assertEquals("saved", toastCenter.state.current?.message)
+        toastCenter.state.clear()
+        assertEquals("updated", toastCenter.state.current?.message)
+        toastCenter.state.clear()
+
+        assertNull(toastCenter.state.current)
+    }
+
+    @Test
+    fun `GIVEN a message that fails to load WHEN new data arrives again THEN the next one shows`() = runTest {
+        message = { error("resources") }
+        viewModel()
+        newSyncData.emit(Unit)
+        assertNull(toastCenter.state.current)
+
+        message = { "updated" }
+        newSyncData.emit(Unit)
+
+        assertEquals("updated", toastCenter.state.current?.message)
+    }
 }

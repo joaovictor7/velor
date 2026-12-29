@@ -9,6 +9,7 @@ import app.velor.core.domain.finance.sync.SyncSnapshot
 import app.velor.core.domain.finance.sync.joinServerPage
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class SyncJoinTest {
@@ -101,5 +102,81 @@ class SyncJoinTest {
         val incoming = ServerRecord(category("c", "Server", systemKey = "food"), null, 6)
         val decision = joinServerPage(snapshot(categories = listOf(edited)), page(categories = listOf(incoming)))
         assertTrue(decision.writes.categories.isEmpty())
+    }
+
+    private fun hasNews(
+        local: List<SyncRecord<FinancialAccount>> = emptyList(),
+        incoming: ServerRecord<FinancialAccount>,
+    ) = joinServerPage(snapshot(local), page(listOf(incoming))).result
+
+    @Test
+    fun aRowTheDeviceDoesNotHaveIsNews() {
+        assertTrue(hasNews(incoming = server("a", "Server", 4)))
+    }
+
+    @Test
+    fun aGreaterVersionIsNews() {
+        assertTrue(hasNews(listOf(local("a", "Local", 3, 0)), server("a", "Server", 4)))
+    }
+
+    @Test
+    fun theEchoOfTheSameVersionIsNotNews() {
+        assertFalse(hasNews(listOf(local("a", "Local", 4, 0)), server("a", "Local", 4)))
+    }
+
+    @Test
+    fun theDeletionOfALiveRowIsNews() {
+        assertTrue(hasNews(listOf(local("a", "Local", 3, 0)), server("a", "Gone", 4, deletedAt = 7)))
+    }
+
+    @Test
+    fun theDeletionOfARowTheDeviceDoesNotHaveIsNotNews() {
+        assertFalse(hasNews(incoming = server("a", "Gone", 4, deletedAt = 7)))
+    }
+
+    @Test
+    fun theDeletionOfARowAlreadyDeletedIsNotNews() {
+        assertFalse(hasNews(listOf(local("a", "Local", 3, 0, deletedAt = 6)), server("a", "Gone", 4, deletedAt = 7)))
+    }
+
+    @Test
+    fun aServerRowTheJoinLeavesOutIsNotNews() {
+        assertFalse(hasNews(listOf(local("a", "Local", 3, 2)), server("a", "Server", 4)))
+    }
+
+    @Test
+    fun aMonthlyOccurrenceNeverEditedIsNotNews() {
+        val incoming = SyncPage(
+            transactions = listOf(ServerRecord(occurrence("s@2026-06"), null, 4)),
+            nextCursor = "next",
+            hasMore = false,
+        )
+
+        val decision = joinServerPage(snapshot(), incoming)
+
+        assertEquals(1, decision.writes.transactions.size)
+        assertFalse(decision.result)
+    }
+
+    @Test
+    fun aDefaultCategoryNeverEditedIsNotNews() {
+        val incoming = ServerRecord(category("c", "Food", systemKey = "food"), null, 6)
+
+        val decision = joinServerPage(snapshot(), page(categories = listOf(incoming)))
+
+        assertEquals(1, decision.writes.categories.size)
+        assertFalse(decision.result)
+    }
+
+    @Test
+    fun anEditedDefaultCategoryIsNews() {
+        val incoming = ServerRecord(category("c", "Meals", systemKey = "food", created = 1, updated = 8), null, 6)
+
+        assertTrue(joinServerPage(snapshot(), page(categories = listOf(incoming))).result)
+    }
+
+    @Test
+    fun aServerDeletionOverAPendingLocalRowIsNews() {
+        assertTrue(hasNews(listOf(local("a", "Edited", 3, 2)), server("a", "Gone", 4, deletedAt = 7)))
     }
 }
