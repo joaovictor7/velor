@@ -27,17 +27,19 @@ import app.velor.feature.accounts.presentation.testAccount
 import app.velor.feature.accounts.presentation.testTransaction
 import dev.mokkery.MockMode
 import dev.mokkery.mock
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.emitAll
-import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.test.runTest
-import kotlinx.datetime.LocalDate
-import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.LocalDate
 
 class AccountsViewModelTest : BaseTest() {
 
@@ -62,6 +64,7 @@ class AccountsViewModelTest : BaseTest() {
         repository: InstitutionRepository = institutions,
         accountRepository: FinancialAccountRepository = accounts,
         unsentAccountIds: Set<String> = emptySet(),
+        resumeSync: Flow<Boolean> = flowOf(false),
     ) = AccountsViewModel(
         analyticSender = analyticSender,
         observeLedger = ObserveLedgerUseCase(
@@ -70,6 +73,7 @@ class AccountsViewModelTest : BaseTest() {
             clock = clock,
             dispatcher = dispatcher,
             principalCurrency = principal.observe(),
+            resumeSync = resumeSync,
         ),
         institutionRepository = repository,
         computation = dispatcher,
@@ -478,4 +482,23 @@ class AccountsViewModelTest : BaseTest() {
             assertEquals(listOf("Alfa"), state.active.map { it.name })
             assertEquals(1_000L, state.totalBalanceCents)
         }
+
+    @Test
+    fun `GIVEN an empty list WHEN a return run is bringing accounts THEN it loads and keeps the choice`() = runTest {
+        val syncing = MutableStateFlow(false)
+        val viewModel = viewModel(resumeSync = syncing)
+        viewModel.setArchivedExpanded(true)
+
+        syncing.value = true
+        accounts.upsert(testAccount("a"))
+
+        assertEquals(AccountsStatus.Loading, viewModel.uiState.value.status)
+        assertEquals(true, viewModel.uiState.value.archivedExpandedChoice)
+
+        syncing.value = false
+
+        assertEquals(AccountsStatus.Ready, viewModel.uiState.value.status)
+        assertEquals(listOf("a"), viewModel.uiState.value.active.map { it.id })
+        assertEquals(true, viewModel.uiState.value.archivedExpandedChoice)
+    }
 }

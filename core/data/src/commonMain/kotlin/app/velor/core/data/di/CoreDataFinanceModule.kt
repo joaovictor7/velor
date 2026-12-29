@@ -11,6 +11,7 @@ import app.velor.core.data.sync.SyncTriggers
 import app.velor.core.data.sync.observeConnection
 import app.velor.core.domain.finance.repository.FinanceStorage
 import app.velor.core.domain.finance.repository.PrincipalCurrencyRepository
+import app.velor.core.domain.finance.repository.SyncLocalStore
 import app.velor.core.domain.finance.sync.PrincipalCurrencySync
 import app.velor.core.domain.finance.sync.SyncRemote
 import app.velor.core.domain.finance.sync.SyncTrigger
@@ -53,6 +54,7 @@ import app.velor.core.domain.finance.usecase.UndoSaveTransactionUseCase
 import app.velor.core.domain.finance.usecase.UndoSeriesChangeUseCase
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.combine
 import org.koin.core.module.dsl.factoryOf
 import org.koin.core.module.dsl.singleOf
 import org.koin.core.qualifier.named
@@ -73,6 +75,11 @@ internal val coreDataFinanceModule = module {
     }
     single {
         val awaitFirstSync = get<AwaitFirstSyncUseCase>()
+        val store = get<SyncLocalStore>()
+        val resumeSync = combine(
+            get<SyncTriggers>().isResumeRun,
+            get<SyncNowUseCase>().isRunning,
+        ) { resumed, running -> resumed && running }
         ObserveLedgerUseCase(
             readings = get(),
             clock = get(),
@@ -80,6 +87,8 @@ internal val coreDataFinanceModule = module {
             generation = get<FinanceStorage>().generation,
             principalCurrency = get<PrincipalCurrencyRepository>().observe(),
             refusedIds = get<SyncNowUseCase>().refusedIds,
+            resumeSync = resumeSync,
+            hasRecords = { store.hasRecords() },
             awaitFirstSync = { awaitFirstSync(it) },
         )
     }

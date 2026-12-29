@@ -11,12 +11,16 @@ import app.velor.core.domain.model.auth.AuthState
 import app.velor.core.domain.repository.AuthRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
@@ -24,25 +28,15 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * Starts the synchronization while the app is open: once the session is ready with a verified e-mail, when the app
- * comes back to the foreground and [debounce] after a local write. Nothing runs without a signed-in user
- * with a ready database. Also keeps the periodic background run scheduled while such a user is signed in and cancels
- * it otherwise. The engine keeps the wait of a 429. Coming back to the app during a run is answered by that run when it
- * completes within [MAX_ANSWERING_RUN] and leaves nothing to send, so the several signals of one return synchronize
- * once; otherwise a single run follows, as after a run that the system suspended together with the app. A local write during a run starts another only if something is still waiting to be sent.
- *
- * A run that could not reach the server, got a server error, lost its user or was interrupted is repeated after each of
- * [retryDelays] and then left for the next trigger. A rate limited run is repeated after the wait the server asked for.
- * A trigger during a wait synchronizes at once and starts the sequence over.
- */
 internal class SyncTriggers(
     private val auth: AuthRepository,
     private val storage: FinanceStorage,
@@ -60,6 +54,10 @@ internal class SyncTriggers(
 
     private val resumed =
         MutableSharedFlow<Unit>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
+
+    private val resumeAsked = MutableStateFlow(false)
+    private val _isResumeRun = MutableStateFlow(false)
+    val isResumeRun: StateFlow<Boolean> = _isResumeRun.asStateFlow()
 
     override fun onCreate() {
         scope.launch { keepBackgroundScheduled() }
@@ -104,7 +102,13 @@ internal class SyncTriggers(
     @OptIn(FlowPreview::class)
     private suspend fun triggerWhileReady(): Unit = coroutineScope {
         val triggers = Channel<Unit>(Channel.CONFLATED)
-        launch { resumed.collect { triggers.send(Unit) } }
+        resumeAsked.value = false
+        launch {
+            resumed.collect {
+                resumeAsked.value = true
+                triggers.send(Unit)
+            }
+        }
         launch {
             localWrites().debounce(debounce).collect {
                 isRunning.first { !it }
@@ -114,11 +118,13 @@ internal class SyncTriggers(
         var retries = 0
         while (true) {
             val startedAt = clock.now()
-            val outcome = run()
+            val outcome = runAnsweringResume()
+            val servedResume = resumeAsked.getAndUpdate { false }
             val isRecent = clock.now() - startedAt in Duration.ZERO..MAX_ANSWERING_RUN
             val askedMeanwhile = triggers.tryReceive().isSuccess
             val answered = isRecent && outcome is SyncOutcome.Completed && !hasPendingChanges()
             if (askedMeanwhile && !answered) {
+                if (servedResume) resumeAsked.value = true
                 retries = 0
                 continue
             }
@@ -138,6 +144,19 @@ internal class SyncTriggers(
                 outcome is SyncOutcome.RateLimited -> retries
                 else -> retries + 1
             }
+        }
+    }
+
+    private suspend fun runAnsweringResume(): SyncOutcome? = coroutineScope {
+        val marker = launch {
+            resumeAsked.first { it }
+            _isResumeRun.value = true
+        }
+        try {
+            run()
+        } finally {
+            withContext(NonCancellable) { marker.cancelAndJoin() }
+            _isResumeRun.value = false
         }
     }
 

@@ -100,6 +100,9 @@ internal class MemorySyncLocalStore(
         }
     }
 
+    override suspend fun hasRecords(): Boolean =
+        storage.read { it.accounts.live.isNotEmpty() || it.transactions.live.isNotEmpty() }
+
     override suspend fun readState(): SyncState = storage.read { it.sync }
 
     override fun observeState(): Flow<SyncState> = storage.observe { it.sync }

@@ -59,6 +59,8 @@ interface SyncLocalStore {
      */
     suspend fun <R> applyFromServer(owner: StorageOwner, ids: SyncIds, decide: (SyncSnapshot) -> ServerDecision<R>): R?
 
+    suspend fun hasRecords(): Boolean
+
     suspend fun readState(): SyncState
 
     /** Emits only while the storage is ready. */

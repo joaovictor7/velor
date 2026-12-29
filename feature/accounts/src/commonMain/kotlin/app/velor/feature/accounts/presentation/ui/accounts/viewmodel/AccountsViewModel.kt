@@ -77,11 +77,18 @@ internal class AccountsViewModel(
         observeJob?.cancel()
         observeJob = viewModelScope.launch {
             asyncTaskUtils.runFlowTask(
-                flow = combine(observeLedger(), institutionRepository.observeByIspb()) { ledger, byIspb ->
-                    AccountsUiState().setAccounts(ledger, byIspb)
+                flow = combine(
+                    observeLedger.observeUnlessSyncing(),
+                    institutionRepository.observeByIspb(),
+                ) { ledger, byIspb ->
+                    ledger?.let { AccountsUiState().setAccounts(it, byIspb) }
                 }.flowOn(computation),
                 onError = { _uiState.update { it.setError() } },
-            ) { state -> _uiState.update { state.copy(archivedExpandedChoice = it.archivedExpandedChoice) } }
+            ) { state ->
+                _uiState.update {
+                    state?.copy(archivedExpandedChoice = it.archivedExpandedChoice) ?: it.setLoading()
+                }
+            }
         }
     }
 }

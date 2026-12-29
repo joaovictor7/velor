@@ -1,18 +1,20 @@
 package app.velor.feature.transactions.presentation.ui.ledger.viewmodel
 
-import app.velor.core.domain.finance.usecase.OverduePayment
 import app.velor.core.analytic.sender.AnalyticSender
 import app.velor.core.designsystem.component.ledger.LedgerEntryStatus
 import app.velor.core.domain.finance.model.CategoryFlow
 import app.velor.core.domain.finance.model.Institution
 import app.velor.core.domain.finance.model.InstitutionCatalog
 import app.velor.core.domain.finance.model.TransactionType
+import app.velor.core.domain.finance.repository.FinancialAccountRepository
+import app.velor.core.domain.finance.repository.FinancialTransactionRepository
 import app.velor.core.domain.finance.repository.InstitutionRepository
 import app.velor.core.domain.finance.rule.GenericEntryTitles
 import app.velor.core.domain.finance.rule.StatementFilter
 import app.velor.core.domain.finance.usecase.ObserveLedgerUseCase
-import app.velor.core.domain.finance.usecase.SettleEntryUseCase
+import app.velor.core.domain.finance.usecase.OverduePayment
 import app.velor.core.domain.finance.usecase.SetTransactionSettledUseCase
+import app.velor.core.domain.finance.usecase.SettleEntryUseCase
 import app.velor.core.domain.finance.usecase.UndoSaveTransactionUseCase
 import app.velor.core.testing.BaseTest
 import app.velor.core.testing.finance.FakeCategoryRepository
@@ -33,20 +35,22 @@ import app.velor.feature.transactions.presentation.testCategory
 import app.velor.feature.transactions.presentation.testTransaction
 import dev.mokkery.MockMode
 import dev.mokkery.mock
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.YearMonth
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertNull
-import kotlin.test.assertTrue
 
 class LedgerViewModelTest : BaseTest() {
 
@@ -65,10 +69,20 @@ class LedgerViewModelTest : BaseTest() {
     private val dispatcher = UnconfinedTestDispatcher()
     private val analyticSender = mock<AnalyticSender>(MockMode.autoUnit)
 
-    private fun viewModel(institutions: InstitutionRepository = FakeInstitutionRepository()) = LedgerViewModel(
+    private fun viewModel(
+        institutions: InstitutionRepository = FakeInstitutionRepository(),
+        accountRepository: FinancialAccountRepository = accounts,
+        transactionRepository: FinancialTransactionRepository = transactions,
+        resumeSync: Flow<Boolean> = flowOf(false),
+    ) = LedgerViewModel(
         key = null,
         analyticSender = analyticSender,
-        observeLedger = ObserveLedgerUseCase(FakeLedgerReadingRepository(accounts, transactions), clock, dispatcher),
+        observeLedger = ObserveLedgerUseCase(
+            FakeLedgerReadingRepository(accountRepository, transactionRepository),
+            clock,
+            dispatcher,
+            resumeSync = resumeSync,
+        ),
         categories = categories,
         series = FakeTransactionSeriesRepository(),
         institutions = institutions,
@@ -710,5 +724,31 @@ class LedgerViewModelTest : BaseTest() {
         advanceUntilIdle()
 
         assertNull(viewModel.selected())
+    }
+
+    @Test
+    fun `GIVEN an empty ledger WHEN a return run is bringing entries THEN it loads and keeps the month`() = runTest {
+        val emptyAccounts = FakeFinancialAccountRepository()
+        val emptyTransactions = FakeFinancialTransactionRepository()
+        val syncing = MutableStateFlow(false)
+        val viewModel = viewModel(
+            accountRepository = emptyAccounts,
+            transactionRepository = emptyTransactions,
+            resumeSync = syncing,
+        )
+        viewModel.previousMonth()
+
+        syncing.value = true
+        emptyAccounts.upsert(testAccount("a"))
+        emptyTransactions.upsert(testTransaction("may", date = LocalDate(2026, 5, 10)))
+
+        assertEquals(LedgerStatus.Loading, viewModel.uiState.value.status)
+        assertEquals(YearMonth(2026, 5), viewModel.uiState.value.month)
+
+        syncing.value = false
+
+        assertEquals(LedgerStatus.Ready, viewModel.uiState.value.status)
+        assertEquals(YearMonth(2026, 5), viewModel.uiState.value.month)
+        assertEquals(listOf("may"), viewModel.entryIds())
     }
 }

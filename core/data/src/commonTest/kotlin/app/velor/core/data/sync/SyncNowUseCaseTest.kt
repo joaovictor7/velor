@@ -553,4 +553,106 @@ class SyncNowUseCaseTest {
         other.sync()
         assertEquals("USD", other.preference.state?.currency)
     }
+
+    private suspend fun givenServerAccounts(count: Int = 5) {
+        val other = SyncDevice(server, "other")
+        repeat(count) { other.store.accounts.save(account("a$it")) }
+        other.sync()
+        remote.pageSize = 2
+    }
+
+    private fun observePages(): MutableList<Int> {
+        val rowsAtEachPull = mutableListOf<Int>()
+        remote.onPull = { rowsAtEachPull += store.accounts.rows.size }
+        return rowsAtEachPull
+    }
+
+    @Test
+    fun `GIVEN a stored cursor and several pages WHEN it runs THEN they are written at once with the last cursor`() =
+        runTest {
+            givenServerAccounts()
+            store.saveCursor("0")
+            val rowsAtEachPull = observePages()
+
+            assertIs<SyncOutcome.Completed>(device.sync())
+
+            assertEquals(listOf<String?>("0", "2", "4"), remote.pulls)
+            assertEquals(listOf(0, 0, 0), rowsAtEachPull)
+            assertEquals(1, device.applies)
+            assertEquals(5, store.accounts.rows.size)
+            assertEquals("5", store.readState().cursor)
+        }
+
+    @Test
+    fun `GIVEN a stored cursor WHEN the second page fails THEN nothing is written and the cursor stays`() = runTest {
+        givenServerAccounts()
+        store.saveCursor("0")
+        remote.onPull = { if (remote.pulls.size == 2) remote.failures += SyncRemoteException.Network() }
+
+        assertEquals(SyncOutcome.Offline, device.sync())
+
+        assertEquals(0, device.applies)
+        assertTrue(store.accounts.rows.isEmpty())
+        assertEquals("0", store.readState().cursor)
+    }
+
+    @Test
+    fun `GIVEN no cursor and an empty database WHEN it runs THEN each page is written as it arrives`() = runTest {
+        givenServerAccounts()
+        val rowsAtEachPull = observePages()
+
+        assertIs<SyncOutcome.Completed>(device.sync())
+
+        assertEquals(listOf(0, 2, 4), rowsAtEachPull)
+        assertEquals(3, device.applies)
+    }
+
+    @Test
+    fun `GIVEN no cursor and records on the device WHEN it runs THEN the pages are written at once`() = runTest {
+        givenServerAccounts()
+        store.accounts.seed(account("mine"), version = 1)
+        val rowsAtEachPull = observePages()
+
+        assertIs<SyncOutcome.Completed>(device.sync())
+
+        assertEquals(listOf(1, 1, 1), rowsAtEachPull)
+        assertEquals(1, device.applies)
+        assertEquals(6, store.accounts.rows.size)
+        assertEquals("5", store.readState().cursor)
+    }
+
+    @Test
+    fun `GIVEN a first run that failed WHEN it is retried with an empty database THEN the pages are written at once`() =
+        runTest {
+            givenServerAccounts()
+            remote.failures += SyncRemoteException.Network()
+            assertEquals(SyncOutcome.Offline, device.sync())
+            val rowsAtEachPull = observePages()
+
+            assertIs<SyncOutcome.Completed>(device.sync())
+
+            assertEquals(listOf(0, 0, 0), rowsAtEachPull)
+            assertEquals(1, device.applies)
+            assertEquals(5, store.accounts.rows.size)
+        }
+
+    @Test
+    fun `GIVEN a local write between pages WHEN the pages are written at once THEN it is preserved`() = runTest {
+        givenServerAccounts()
+        store.saveCursor("0")
+        store.accounts.seed(account("a1"), checkNotNull(server.row(SyncTable.ACCOUNT, "a1")).version)
+        remote.onPull = {
+            if (remote.pulls.size == 2) {
+                store.accounts.save(account("a1", name = "Edited here"))
+                store.accounts.save(account("mine"))
+            }
+        }
+
+        assertIs<SyncOutcome.Completed>(device.sync())
+
+        assertEquals("Edited here", store.accounts["a1"]?.value?.name)
+        assertEquals(1L, store.accounts["a1"]?.pending)
+        assertEquals(1L, store.accounts["mine"]?.pending)
+        assertEquals(6, store.accounts.rows.size)
+    }
 }

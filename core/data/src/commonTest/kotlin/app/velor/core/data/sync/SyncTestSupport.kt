@@ -1,5 +1,6 @@
 package app.velor.core.data.sync
 
+import app.velor.core.domain.finance.exchange.StorageOwner
 import app.velor.core.domain.finance.model.AccountKind
 import app.velor.core.domain.finance.model.Category
 import app.velor.core.domain.finance.model.CategoryFlow
@@ -7,16 +8,20 @@ import app.velor.core.domain.finance.model.FinancialAccount
 import app.velor.core.domain.finance.model.FinancialTransaction
 import app.velor.core.domain.finance.model.TransactionType
 import app.velor.core.domain.finance.provider.IdGenerator
+import app.velor.core.domain.finance.repository.SyncLocalStore
+import app.velor.core.domain.finance.sync.ServerDecision
+import app.velor.core.domain.finance.sync.SyncIds
+import app.velor.core.domain.finance.sync.SyncSnapshot
 import app.velor.core.domain.finance.usecase.SyncNowUseCase
 import app.velor.core.testing.finance.FakeFinanceClock
 import app.velor.core.testing.finance.FakePrincipalCurrencySync
 import app.velor.core.testing.finance.FakeSyncLocalStore
 import app.velor.core.testing.finance.FakeSyncRemote
 import app.velor.core.testing.finance.FakeSyncServer
+import kotlin.time.Instant
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.YearMonth
-import kotlin.time.Instant
 
 internal fun at(millis: Long) = Instant.fromEpochMilliseconds(millis)
 
@@ -60,7 +65,20 @@ internal class SyncDevice(server: FakeSyncServer, name: String = "device", userI
     var online = true
     val generation = MutableStateFlow(1L)
 
-    val engine = SyncNowUseCase(store, remote, preference, clock, PrefixedIds(name), { online }, generation) {
+    var applies = 0
+
+    private val counted = object : SyncLocalStore by store {
+        override suspend fun <R> applyFromServer(
+            owner: StorageOwner,
+            ids: SyncIds,
+            decide: (SyncSnapshot) -> ServerDecision<R>,
+        ): R? {
+            applies++
+            return store.applyFromServer(owner, ids, decide)
+        }
+    }
+
+    val engine = SyncNowUseCase(counted, remote, preference, clock, PrefixedIds(name), { online }, generation) {
         log += "complete"
         occurrencesCompleted++
     }

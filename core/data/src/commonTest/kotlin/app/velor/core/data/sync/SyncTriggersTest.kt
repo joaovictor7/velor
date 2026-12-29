@@ -8,6 +8,8 @@ import app.velor.core.testing.finance.FakeFinanceClock
 import app.velor.core.testing.finance.FakeSyncLocalStore
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
@@ -521,4 +523,94 @@ class SyncTriggersTest {
 
         assertEquals(1, setup.runs)
     }
+
+    @Test
+    fun `GIVEN a ready app WHEN it comes back THEN only the run that serves the return is a resume run`() = runTest {
+        val setup = setup()
+        assertFalse(setup.triggers.isResumeRun.value)
+        val release = CompletableDeferred<Unit>()
+        setup.hold = release
+
+        setup.triggers.onAppResumed()
+        runCurrent()
+        assertTrue(setup.triggers.isResumeRun.value)
+
+        release.complete(Unit)
+        runCurrent()
+        assertFalse(setup.triggers.isResumeRun.value)
+        assertEquals(2, setup.runs)
+    }
+
+    @Test
+    fun `GIVEN a run in progress WHEN the app comes back THEN that run and its follow up are resume runs`() =
+        runTest {
+            val release = CompletableDeferred<Unit>()
+            val setup = Setup(backgroundScope)
+            setup.hold = release
+            setup.pendingCurrency = true
+            setup.triggers.onCreate()
+            runCurrent()
+            assertFalse(setup.triggers.isResumeRun.value)
+
+            setup.triggers.onAppResumed()
+            runCurrent()
+            assertTrue(setup.triggers.isResumeRun.value)
+
+            val followUp = CompletableDeferred<Unit>()
+            setup.hold = followUp
+            release.complete(Unit)
+            runCurrent()
+            assertEquals(2, setup.runs)
+            assertTrue(setup.triggers.isResumeRun.value)
+
+            followUp.complete(Unit)
+            runCurrent()
+            assertFalse(setup.triggers.isResumeRun.value)
+        }
+
+    @Test
+    fun `GIVEN a ready app WHEN a local write synchronizes THEN it is not a resume run`() = runTest {
+        val setup = setup()
+        setup.hold = CompletableDeferred()
+
+        setup.stamp.value = 1
+        advanceTimeBy(SyncTriggers.DEBOUNCE + 1.seconds)
+
+        assertEquals(2, setup.runs)
+        assertFalse(setup.triggers.isResumeRun.value)
+    }
+
+    @Test
+    fun `GIVEN a return that failed WHEN it is retried THEN the retry is not a resume run`() = runTest {
+        val setup = setup()
+        setup.outcome = SyncOutcome.Offline
+        setup.triggers.onAppResumed()
+        runCurrent()
+        assertEquals(2, setup.runs)
+        setup.hold = CompletableDeferred()
+
+        advanceTimeBy(1.hours)
+
+        assertEquals(3, setup.runs)
+        assertFalse(setup.triggers.isResumeRun.value)
+    }
+
+    @Test
+    fun `GIVEN a resume run WHEN the user leaves and another signs in THEN nothing stays marked as resume`() =
+        runTest {
+            val setup = setup()
+            setup.hold = CompletableDeferred()
+            setup.triggers.onAppResumed()
+            runCurrent()
+            assertTrue(setup.triggers.isResumeRun.value)
+
+            setup.auth.state.value = AuthState.SignedOut
+            runCurrent()
+            assertFalse(setup.triggers.isResumeRun.value)
+
+            setup.auth.state.value = verifiedUser("user-2")
+            runCurrent()
+            assertEquals(3, setup.runs)
+            assertFalse(setup.triggers.isResumeRun.value)
+        }
 }

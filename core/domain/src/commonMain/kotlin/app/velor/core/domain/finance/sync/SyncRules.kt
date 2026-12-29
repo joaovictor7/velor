@@ -51,6 +51,22 @@ private fun <T> join(
     }
 }
 
+internal fun List<SyncPage>.merged() = SyncPage(
+    categories = latestById({ it.categories }, { it.id }),
+    tags = latestById({ it.tags }, { it.id }),
+    accounts = latestById({ it.accounts }, { it.id }),
+    series = latestById({ it.series }, { it.id }),
+    transactions = latestById({ it.transactions }, { it.id }),
+    preferences = asReversed().firstNotNullOfOrNull { it.preferences },
+    nextCursor = last().nextCursor,
+    hasMore = false,
+)
+
+private fun <T> List<SyncPage>.latestById(
+    rows: (SyncPage) -> List<ServerRecord<T>>,
+    idOf: (T) -> String,
+) = flatMap(rows).associateBy { idOf(it.value) }.values.toList()
+
 fun SyncPage.ids() = SyncIds(
     categories = categories.mapTo(HashSet()) { it.value.id },
     tags = tags.mapTo(HashSet()) { it.value.id },

@@ -256,22 +256,28 @@ internal class LedgerViewModel(
                     val titles = entryTitles()
                     emitAll(
                         combine(
-                            observeLedger(),
+                            observeLedger.observeUnlessSyncing(),
                             categories.observeAll(),
                             series.observeAll(),
                             selection,
                             institutions.observeLogos(),
                         ) { ledger, categoryList, seriesList, current, logoByIspb ->
-                            ledgerContentOf(ledger, categoryList, seriesList, current, titles, logoByIspb)
+                            ledger?.let {
+                                ledgerContentOf(it, categoryList, seriesList, current, titles, logoByIspb)
+                            }
                         }.flowOn(computation),
                     )
                 },
                 onError = { _uiState.update { it.copy(status = LedgerStatus.Error) } },
             ) { content ->
                 _uiState.update {
-                    it.copy(status = LedgerStatus.Ready, content = content)
-                        .refreshOverduePayment()
-                        .refreshSelection()
+                    if (content == null) {
+                        it.copy(status = LedgerStatus.Loading)
+                    } else {
+                        it.copy(status = LedgerStatus.Ready, content = content)
+                            .refreshOverduePayment()
+                            .refreshSelection()
+                    }
                 }
             }
         }

@@ -32,20 +32,20 @@ import dev.mokkery.MockMode
 import dev.mokkery.mock
 import dev.mokkery.verify.VerifyMode
 import dev.mokkery.verifySuspend
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.runTest
-import kotlinx.datetime.LocalDate
-import kotlinx.datetime.YearMonth
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.YearMonth
 
 class InsightsViewModelTest : BaseTest() {
 
@@ -69,6 +69,7 @@ class InsightsViewModelTest : BaseTest() {
     private fun viewModel(
         accountRepository: FinancialAccountRepository = accounts,
         principal: Flow<String> = flowOf("BRL"),
+        resumeSync: Flow<Boolean> = flowOf(false),
         tags: Flow<List<Tag>> = flowOf(emptyList()),
     ) = InsightsViewModel(
         tags = tags,
@@ -78,6 +79,7 @@ class InsightsViewModelTest : BaseTest() {
             clock,
             dispatcher,
             principalCurrency = principal,
+            resumeSync = resumeSync,
         ),
         categories = categories,
         computation = dispatcher,
@@ -604,6 +606,26 @@ class InsightsViewModelTest : BaseTest() {
         viewModel.selectCategory("food")
 
         verifySuspend(VerifyMode.exactly(1)) { analyticSender.sendEvent(opening) }
+    }
+
+    @Test
+    fun `GIVEN empty insights WHEN a return run is bringing data THEN it loads and keeps the filter`() = runTest {
+        val syncing = MutableStateFlow(false)
+        val viewModel = viewModel(resumeSync = syncing)
+        viewModel.previousMonth()
+        val filter = viewModel.uiState.value.filter
+
+        syncing.value = true
+        givenData()
+
+        assertEquals(InsightsStatus.Loading, viewModel.uiState.value.status)
+        assertEquals(filter, viewModel.uiState.value.filter)
+
+        syncing.value = false
+
+        assertEquals(InsightsStatus.Ready, viewModel.uiState.value.status)
+        assertEquals(filter, viewModel.uiState.value.filter)
+        assertNotNull(viewModel.uiState.value.data)
     }
 
     @Test

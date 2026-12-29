@@ -171,14 +171,14 @@ internal class InsightsViewModel(
         observeJob = viewModelScope.launch {
             asyncTaskUtils.runFlowTask(
                 flow = combine(
-                    observeLedger(),
+                    observeLedger.observeUnlessSyncing(),
                     categories.observeAll(),
                     _uiState.map { it.filter }.distinctUntilChanged(),
                 ) { ledger, categoryList, filter ->
-                    dataOf(ledger, categoryList, filter)
+                    ledger?.let { dataOf(it, categoryList, filter) }
                 }.flowOn(computation),
                 onError = { _uiState.update { it.setError() } },
-            ) { data -> _uiState.update { it.withData(data) } }
+            ) { data -> _uiState.update { state -> data?.let(state::withData) ?: state.setLoading() } }
         }
     }
 

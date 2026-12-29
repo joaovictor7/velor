@@ -191,21 +191,21 @@ internal class HomeViewModel(
         observeJob = viewModelScope.launch {
             asyncTaskUtils.runFlowTask(
                 flow = combine(
-                    observeLedger(),
+                    observeLedger.observeUnlessSyncing(),
                     institutionRepository.observeByIspb(),
                     categories.observeAll(),
                     series.observeAll(),
                 ) { ledger, institutionList, categoryList, seriesList ->
-                    stateOf(ledger, institutionList, categoryList, seriesList)
+                    ledger?.let { stateOf(it, institutionList, categoryList, seriesList) }
                 }.flowOn(computation),
                 onError = { _uiState.update { it.setError() } },
             ) { state ->
                 _uiState.update {
-                    state.copy(
+                    state?.copy(
                         syncAttention = syncAttention,
                         overduePayment = it.overduePayment,
                         animateEntry = it.animateEntry,
-                    ).refreshOverduePayment()
+                    )?.refreshOverduePayment() ?: it.setLoading()
                 }
             }
         }

@@ -24,6 +24,7 @@ import app.velor.core.domain.finance.sync.SyncRemoteException
 import app.velor.core.domain.finance.sync.SyncTable
 import app.velor.core.domain.finance.sync.ids
 import app.velor.core.domain.finance.sync.joinServerPage
+import app.velor.core.domain.finance.sync.merged
 import app.velor.core.domain.finance.sync.planBatch
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.NonCancellable
@@ -367,13 +368,17 @@ class SyncNowUseCase(
 
     private suspend fun pullAll(owner: StorageOwner) {
         var cursor = store.readState().cursor
+        val released = finishedGeneration.value == generation.value
+        val atOnce = cursor != null || released || store.hasRecords()
+        val held = mutableListOf<SyncPage>()
         while (true) {
             val page = remote.pull(cursor, PULL_LIMIT)
-            apply(owner, page)
-            if (!page.hasMore) return
+            if (atOnce) held += page else apply(owner, page)
+            if (!page.hasMore) break
             if (page.nextCursor == cursor) throw SyncRemoteException.ServerFailure("Pull cursor did not advance")
             cursor = page.nextCursor
         }
+        if (atOnce) apply(owner, held.merged())
     }
 
     private suspend fun apply(owner: StorageOwner, page: SyncPage) {
