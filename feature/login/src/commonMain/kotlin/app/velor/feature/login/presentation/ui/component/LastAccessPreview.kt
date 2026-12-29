@@ -58,7 +58,6 @@ private const val SIGLA_ALPHA = 0.1f
 private const val PAST_BAR_ALPHA = 0.6f
 private const val FUTURE_BAR_ALPHA = 0.2f
 private const val DAY_DIGITS = 2
-private const val COMPACT_ENTRY_COUNT = 3
 private const val FULL_SHARE = 100f
 private const val MASKED_VALUE = "••••"
 private const val PLACEHOLDER_CENTS = 12_345L
@@ -95,16 +94,15 @@ internal fun LastAccessPreview(
     if (lastAccess is LastAccessState.Loading) return
     val colors = VelorTheme.colors
     val data = (lastAccess as? LastAccessState.Recorded)?.snapshot ?: sampleSnapshot()
-    val entries = if (wide) data.entries else data.entries.take(COMPACT_ENTRY_COUNT)
     val hideValues = LocalPrivacy.current
     val maxWidth = if (wide) VelorTheme.sizing.maxWidthWide else Dp.Unspecified
     Column(
         modifier = modifier.fillMaxWidth().widthIn(max = maxWidth),
         verticalArrangement = Arrangement.spacedBy(if (wide) VelorTheme.spacing.xxl else VelorTheme.spacing.lg),
     ) {
-        if (entries.isNotEmpty()) {
+        if (data.entries.isNotEmpty()) {
             Column {
-                entries.forEachIndexed { index, entry ->
+                data.entries.forEachIndexed { index, entry ->
                     EntryRow(entry = entry, index = index, wide = wide, hideValues = hideValues)
                 }
             }
