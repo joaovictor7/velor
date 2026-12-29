@@ -83,9 +83,12 @@ class AwaitFirstSyncUseCaseTest {
         return ledgers
     }
 
+    private fun givenRecords() = store.accounts.save(account(id = "stored"))
+
     @Test
     fun `GIVEN the first run is writing pages WHEN it succeeds THEN one ledger with everything is delivered`() =
         runTest {
+            givenRecords()
             val ledgers = deliveredAtOnce()
 
             accounts.upsert(account(id = "a"))
@@ -116,6 +119,7 @@ class AwaitFirstSyncUseCaseTest {
 
     @Test
     fun `GIVEN a previous success WHEN collecting THEN the ledger is delivered without waiting`() = runTest {
+        givenRecords()
         store.recordSuccess(owner, at)
 
         assertEquals(1, deliveredAtOnce().size)
@@ -123,11 +127,52 @@ class AwaitFirstSyncUseCaseTest {
 
     @Test
     fun `GIVEN a failed run WHEN collecting THEN the ledger is delivered`() = runTest {
+        givenRecords()
         val ledgers = deliveredAtOnce()
 
         store.recordFailure(owner, at, SyncNowUseCase.CODE_SERVER)
         runCurrent()
 
+        assertEquals(1, ledgers.size)
+    }
+
+    @Test
+    fun `GIVEN a previous success and no records WHEN collecting THEN it waits for the run to finish`() = runTest {
+        store.recordSuccess(owner, at)
+        val ledgers = deliveredAtOnce()
+
+        advanceTimeBy(1.minutes)
+        runCurrent()
+        assertTrue(ledgers.isEmpty())
+
+        finished.value = 1L
+        runCurrent()
+        assertEquals(1, ledgers.size)
+    }
+
+    @Test
+    fun `GIVEN a failed run and no records WHEN collecting THEN it waits for the run to finish`() = runTest {
+        val ledgers = deliveredAtOnce()
+
+        store.recordFailure(owner, at, SyncNowUseCase.CODE_SERVER)
+        runCurrent()
+        assertTrue(ledgers.isEmpty())
+
+        finished.value = 1L
+        runCurrent()
+        assertEquals(1, ledgers.size)
+    }
+
+    @Test
+    fun `GIVEN a run that succeeds without records WHEN it succeeds THEN it waits for the run to finish`() = runTest {
+        val ledgers = deliveredAtOnce()
+
+        store.recordSuccess(owner, at)
+        runCurrent()
+        assertTrue(ledgers.isEmpty())
+
+        finished.value = 1L
+        runCurrent()
         assertEquals(1, ledgers.size)
     }
 
@@ -166,6 +211,7 @@ class AwaitFirstSyncUseCaseTest {
 
     @Test
     fun `GIVEN a delivered ledger after a failure WHEN a new attempt writes THEN nothing is held again`() = runTest {
+        givenRecords()
         store.recordFailure(owner, at, SyncNowUseCase.CODE_NETWORK)
         val ledgers = deliveredAtOnce()
 

@@ -131,6 +131,8 @@ internal class SyncLocalStoreImpl(
             }
         }
 
+    override suspend fun hasRecords(): Boolean = databases.use { db -> db.syncStateDao().hasRecords() }
+
     override suspend fun readState(): SyncState = databases.use { db -> db.syncStateDao().find().toDomain() }
 
     override fun observeState(): Flow<SyncState> =

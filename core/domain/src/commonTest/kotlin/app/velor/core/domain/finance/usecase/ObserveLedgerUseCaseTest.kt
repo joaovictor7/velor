@@ -4,6 +4,8 @@ import app.velor.core.domain.finance.TODAY
 import app.velor.core.domain.finance.account
 import app.velor.core.domain.finance.model.FinancialAccount
 import app.velor.core.domain.finance.model.FinancialTransaction
+import app.velor.core.domain.finance.repository.FinanceStorageState
+import app.velor.core.domain.finance.repository.FinanceStorageUnavailableException
 import app.velor.core.domain.finance.repository.FinancialAccountRepository
 import app.velor.core.domain.finance.repository.FinancialTransactionRepository
 import app.velor.core.domain.finance.rule.Ledger
@@ -12,11 +14,19 @@ import app.velor.core.testing.finance.FakeFinanceClock
 import app.velor.core.testing.finance.FakeFinancialAccountRepository
 import app.velor.core.testing.finance.FakeFinancialTransactionRepository
 import app.velor.core.testing.finance.FakeLedgerReadingRepository
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertIs
+import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.onCompletion
@@ -28,12 +38,6 @@ import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertIs
-import kotlin.test.assertTrue
-import kotlin.time.Duration.Companion.seconds
 
 class ObserveLedgerUseCaseTest {
 
@@ -283,6 +287,156 @@ class ObserveLedgerUseCaseTest {
         assertEquals(1, accounts.probe.started)
         assertEquals(1, accounts.probe.active)
         assertEquals(1, again.size)
+    }
+
+    private class Resume {
+        val accounts = FakeFinancialAccountRepository()
+        val transactions = FakeFinancialTransactionRepository()
+        val readings = FakeLedgerReadingRepository(accounts, transactions)
+        val syncing = MutableStateFlow(false)
+        var stored: Boolean? = null
+        var storageClosed = false
+        val seen = mutableListOf<Ledger?>()
+    }
+
+    private fun TestScope.resumeUseCase(resume: Resume) = ObserveLedgerUseCase(
+        readings = resume.readings,
+        clock = clock,
+        dispatcher = StandardTestDispatcher(testScheduler),
+        generation = MutableStateFlow(0L),
+        idleTimeout = 5.seconds,
+        resumeSync = resume.syncing,
+        hasRecords = {
+            if (resume.storageClosed) throw FinanceStorageUnavailableException(FinanceStorageState.Opening)
+            resume.stored ?: resume.accounts.observeAll().first().isNotEmpty()
+        },
+    )
+
+    private fun TestScope.collectUnlessSyncing(resume: Resume, useCase: ObserveLedgerUseCase = resumeUseCase(resume)) {
+        backgroundScope.launch { useCase.observeUnlessSyncing().collect { resume.seen += it } }
+        runCurrent()
+    }
+
+    private fun Resume.accountsSeen() = seen.map { ledger -> ledger?.accounts?.map { it.id } }
+
+    @Test
+    fun `GIVEN an empty ledger WHEN a return run brings data THEN it is null until the run ends with it`() = runTest {
+        val resume = Resume()
+        collectUnlessSyncing(resume)
+
+        resume.syncing.value = true
+        runCurrent()
+        resume.accounts.upsert(account(id = "a"))
+        runCurrent()
+        resume.transactions.upsert(transaction(id = "t1"))
+        runCurrent()
+        assertEquals(listOf(emptyList(), null), resume.accountsSeen())
+
+        resume.syncing.value = false
+        runCurrent()
+
+        assertEquals(listOf(emptyList(), null, listOf("a")), resume.accountsSeen())
+        assertEquals(1, resume.seen.last()?.transactions?.size)
+    }
+
+    @Test
+    fun `GIVEN a really empty account WHEN the return run ends THEN the empty ledger is released`() = runTest {
+        val resume = Resume()
+        collectUnlessSyncing(resume)
+
+        resume.syncing.value = true
+        runCurrent()
+        resume.syncing.value = false
+        runCurrent()
+
+        assertEquals(listOf(emptyList(), null, emptyList()), resume.accountsSeen())
+    }
+
+    @Test
+    fun `GIVEN records not read yet WHEN the run ends THEN it stays null until the ledger has them`() = runTest {
+        val resume = Resume()
+        resume.syncing.value = true
+        collectUnlessSyncing(resume)
+
+        resume.stored = true
+        resume.syncing.value = false
+        runCurrent()
+        assertEquals(listOf<List<String>?>(null), resume.accountsSeen())
+
+        resume.accounts.upsert(account(id = "a"))
+        runCurrent()
+
+        assertEquals(listOf(null, listOf("a")), resume.accountsSeen())
+    }
+
+    @Test
+    fun `GIVEN a storage closed when the run ends WHEN it is read THEN the ledger is released`() = runTest {
+        val resume = Resume()
+        resume.syncing.value = true
+        collectUnlessSyncing(resume)
+
+        resume.storageClosed = true
+        resume.syncing.value = false
+        runCurrent()
+
+        assertEquals(listOf(null, emptyList()), resume.accountsSeen())
+    }
+
+    @Test
+    fun `GIVEN data WHEN a return run happens THEN it is never null`() = runTest {
+        val resume = Resume()
+        resume.accounts.upsert(account(id = "a"))
+        collectUnlessSyncing(resume)
+
+        resume.syncing.value = true
+        runCurrent()
+        resume.accounts.upsert(account(id = "b"))
+        runCurrent()
+        resume.syncing.value = false
+        runCurrent()
+
+        assertEquals(listOf(listOf("a"), listOf("a", "b")), resume.accountsSeen())
+    }
+
+    @Test
+    fun `GIVEN data WHEN the last account is deleted during a run THEN it is not null`() = runTest {
+        val resume = Resume()
+        resume.accounts.upsert(account(id = "a"))
+        collectUnlessSyncing(resume)
+        resume.syncing.value = true
+        runCurrent()
+
+        resume.accounts.delete("a", Instant.fromEpochMilliseconds(5))
+        runCurrent()
+
+        assertEquals(listOf(listOf("a"), emptyList()), resume.accountsSeen())
+    }
+
+    @Test
+    fun `GIVEN a run in progress WHEN a collector joins an empty ledger THEN it starts null`() = runTest {
+        val resume = Resume()
+        val useCase = resumeUseCase(resume)
+        backgroundScope.launch { useCase().collect {} }
+        resume.syncing.value = true
+        runCurrent()
+
+        collectUnlessSyncing(resume, useCase)
+
+        assertEquals(listOf<List<String>?>(null), resume.accountsSeen())
+    }
+
+    @Test
+    fun `GIVEN a run in progress WHEN a collector joins a ledger with data THEN it gets the data`() = runTest {
+        val resume = Resume()
+        resume.accounts.upsert(account(id = "a"))
+        val useCase = resumeUseCase(resume)
+        backgroundScope.launch { useCase().collect {} }
+        resume.syncing.value = true
+        runCurrent()
+
+        collectUnlessSyncing(resume, useCase)
+
+        assertEquals(listOf<List<String>?>(listOf("a")), resume.accountsSeen())
     }
 }
 

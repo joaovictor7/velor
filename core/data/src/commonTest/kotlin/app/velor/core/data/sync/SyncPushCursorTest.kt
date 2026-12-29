@@ -5,7 +5,6 @@ import app.velor.core.domain.finance.sync.SyncRemoteException
 import app.velor.core.domain.finance.sync.SyncTable
 import app.velor.core.domain.finance.usecase.SyncOutcome
 import app.velor.core.testing.finance.FakeSyncServer
-import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -13,6 +12,7 @@ import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.test.runTest
 
 class SyncPushCursorTest {
 
@@ -219,25 +219,46 @@ class SyncPushCursorTest {
     }
 
     @Test
-    fun aFirstPullThatFailsOnTheSecondPageGoesOnInTheNextRun() = runTest {
+    fun `GIVEN records on the device WHEN the first pull fails on page two THEN the next run starts it over`() =
+        runTest {
+            repeat(5) { other.store.accounts.save(account("a$it")) }
+            other.sync()
+            store.accounts.save(account("mine"))
+            remote.pageSize = 2
+            remote.onPull = { if (remote.pulls.size == 2) throw SyncRemoteException.Network() }
+
+            assertEquals(SyncOutcome.Offline, device.sync())
+            assertNull(store.readState().cursor)
+            assertEquals(1, store.accounts.rows.size)
+            assertTrue(remote.pushes.isEmpty())
+            remote.pulls.clear()
+            remote.onPull = {}
+
+            device.sync()
+
+            assertEquals("5", remote.pushes.single().first.pullCursor)
+            assertEquals(listOf(null, "2", "4"), remote.pulls.take(3))
+            assertEquals(6, store.accounts.rows.size)
+            assertEquals(0, store.pendingCount)
+        }
+
+    @Test
+    fun `GIVEN an empty device WHEN the first pull fails on page two THEN the next run goes on from it`() = runTest {
         repeat(5) { other.store.accounts.save(account("a$it")) }
         other.sync()
-        store.accounts.save(account("mine"))
         remote.pageSize = 2
         remote.onPull = { if (remote.pulls.size == 2) throw SyncRemoteException.Network() }
 
         assertEquals(SyncOutcome.Offline, device.sync())
         assertEquals("2", store.readState().cursor)
-        assertTrue(remote.pushes.isEmpty())
+        assertEquals(2, store.accounts.rows.size)
         remote.pulls.clear()
         remote.onPull = {}
 
         device.sync()
 
-        assertEquals("2", remote.pushes.single().first.pullCursor)
         assertEquals(listOf<String?>("2", "4"), remote.pulls)
-        assertEquals(6, store.accounts.rows.size)
-        assertEquals(0, store.pendingCount)
+        assertEquals(5, store.accounts.rows.size)
     }
 
     @Test

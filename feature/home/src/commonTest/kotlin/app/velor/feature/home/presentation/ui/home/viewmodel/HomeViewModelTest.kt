@@ -1,8 +1,7 @@
 package app.velor.feature.home.presentation.ui.home.viewmodel
 
-import app.velor.core.domain.finance.usecase.OverduePayment
+import app.cash.turbine.test
 import app.velor.core.analytic.sender.AnalyticSender
-import app.velor.core.domain.finance.rule.CurrencyAmount
 import app.velor.core.designsystem.component.ledger.LedgerEntryStatus
 import app.velor.core.designsystem.component.pace.enums.Pace
 import app.velor.core.domain.enums.Theme
@@ -12,9 +11,11 @@ import app.velor.core.domain.finance.model.InstitutionCatalog
 import app.velor.core.domain.finance.model.TransactionType
 import app.velor.core.domain.finance.repository.FinancialAccountRepository
 import app.velor.core.domain.finance.repository.InstitutionRepository
+import app.velor.core.domain.finance.rule.CurrencyAmount
 import app.velor.core.domain.finance.usecase.ObserveLedgerUseCase
-import app.velor.core.domain.finance.usecase.SettleEntryUseCase
+import app.velor.core.domain.finance.usecase.OverduePayment
 import app.velor.core.domain.finance.usecase.SetTransactionSettledUseCase
+import app.velor.core.domain.finance.usecase.SettleEntryUseCase
 import app.velor.core.domain.finance.usecase.UndoSaveTransactionUseCase
 import app.velor.core.domain.repository.AppPreferencesRepository
 import app.velor.core.router.enums.RootTabSlot
@@ -44,11 +45,16 @@ import app.velor.feature.home.presentation.TEST_TODAY
 import app.velor.feature.home.presentation.message.HomeMessage
 import app.velor.feature.home.presentation.testAccount
 import app.velor.feature.home.presentation.testTransaction
-import app.cash.turbine.test
 import dev.mokkery.MockMode
 import dev.mokkery.mock
-import kotlinx.coroutines.flow.Flow
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
@@ -57,12 +63,6 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.Month
 import kotlinx.datetime.YearMonth
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertNotNull
-import kotlin.test.assertNull
-import kotlin.test.assertTrue
 
 class HomeViewModelTest : BaseTest() {
 
@@ -99,6 +99,7 @@ class HomeViewModelTest : BaseTest() {
         accountRepository: FinancialAccountRepository = accounts,
         institutions: InstitutionRepository = FakeInstitutionRepository(),
         principal: Flow<String> = flowOf("BRL"),
+        resumeSync: Flow<Boolean> = flowOf(false),
     ) = HomeViewModel(
         analyticSender = analyticSender,
         observeLedger = ObserveLedgerUseCase(
@@ -106,6 +107,7 @@ class HomeViewModelTest : BaseTest() {
             clock,
             dispatcher,
             principalCurrency = principal,
+            resumeSync = resumeSync,
         ),
         institutionRepository = institutions,
         categories = FakeCategoryRepository(),
@@ -1007,5 +1009,24 @@ class HomeViewModelTest : BaseTest() {
         assertEquals("late", viewModel.uiState.value.overduePayment?.id)
         transactions.delete("late", TEST_NOW)
         assertNull(viewModel.uiState.value.overduePayment)
+    }
+
+    @Test
+    fun `GIVEN an empty home WHEN a return run is bringing data THEN it loads and keeps the choices`() = runTest {
+        val syncing = MutableStateFlow(false)
+        val viewModel = viewModel(resumeSync = syncing)
+        viewModel.entryAnimationShown()
+
+        syncing.value = true
+        givenAccount()
+
+        assertEquals(HomeStatus.Loading, viewModel.uiState.value.status)
+        assertFalse(viewModel.uiState.value.animateEntry)
+
+        syncing.value = false
+
+        assertEquals(HomeStatus.Ready, viewModel.uiState.value.status)
+        assertEquals(100_000L, viewModel.uiState.value.balanceCents)
+        assertFalse(viewModel.uiState.value.animateEntry)
     }
 }

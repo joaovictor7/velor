@@ -2,6 +2,7 @@ package app.velor.core.domain.finance.usecase
 
 import app.velor.core.domain.finance.model.FinanceLimits
 import app.velor.core.domain.finance.provider.FinanceClock
+import app.velor.core.domain.finance.repository.FinanceStorageUnavailableException
 import app.velor.core.domain.finance.repository.LedgerReadingRepository
 import app.velor.core.domain.finance.rule.Ledger
 import kotlinx.coroutines.CoroutineDispatcher
@@ -16,6 +17,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flatMapLatest
@@ -29,25 +31,6 @@ import kotlinx.coroutines.withContext
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * The [Ledger] over every account and transaction not deleted, as of today, renewed on every change and when the
- * date changes. The ledger is built on [dispatcher].
- *
- * The read is shared: however many collectors there are, accounts and transactions are read once and one [Ledger] is
- * built for each change. The read stops [idleTimeout] after the last collector leaves, and its result is dropped.
- * Whatever was read from a database other than the current one (the user left or changed, see [generation]) is never
- * delivered. The ledger carries the [principalCurrency] and is rebuilt when it changes. A read error is thrown to
- * every collector at the time, and collecting again reads anew.
- *
- * A transaction or an account with a local change waiting to be sent is flagged in [Ledger.unsentTransactionIds] and
- * [Ledger.unsentAccountIds] unless its id is in [refusedIds] (the server refused it, so a new run will not send it).
- *
- * Accounts and transactions come from one read of both ([readings]), so the ledger never mixes the two moments of a
- * write that changes both.
- *
- * Nothing is delivered for a database until [awaitFirstSync] returns for its generation; a read already delivering is
- * never held again.
- */
 class ObserveLedgerUseCase(
     private val readings: LedgerReadingRepository,
     private val clock: FinanceClock,
@@ -56,6 +39,8 @@ class ObserveLedgerUseCase(
     private val idleTimeout: Duration = 5.seconds,
     private val principalCurrency: Flow<String> = flowOf(FinanceLimits.DEFAULT_CURRENCY),
     private val refusedIds: Flow<Set<String>> = flowOf(emptySet()),
+    private val resumeSync: Flow<Boolean> = flowOf(false),
+    private val hasRecords: suspend () -> Boolean = { false },
     private val awaitFirstSync: suspend (generation: Long) -> Unit = {},
 ) {
     private sealed class Reading(val generation: Long) {
@@ -87,6 +72,28 @@ class ObserveLedgerUseCase(
         } finally {
             withContext(NonCancellable) { leave() }
         }
+    }
+
+    fun observeUnlessSyncing(): Flow<Ledger?> = flow {
+        var held = false
+        var wasSyncing = false
+        combine(invoke(), resumeSync) { ledger, syncing -> ledger to syncing }
+            .collect { (ledger, syncing) ->
+                val empty = ledger.accounts.isEmpty() && ledger.transactions.isEmpty()
+                held = when {
+                    !syncing -> held && empty && storedRecords()
+                    !wasSyncing -> empty
+                    else -> held
+                }
+                wasSyncing = syncing
+                emit(ledger.takeUnless { held })
+            }
+    }.distinctUntilChanged()
+
+    private suspend fun storedRecords() = try {
+        hasRecords()
+    } catch (error: FinanceStorageUnavailableException) {
+        false
     }
 
     private suspend fun join() = lock.withLock {

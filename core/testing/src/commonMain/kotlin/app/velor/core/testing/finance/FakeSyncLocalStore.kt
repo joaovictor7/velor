@@ -169,6 +169,12 @@ class FakeSyncLocalStore(var userId: String = "user-1") : SyncLocalStore {
         return decision.result
     }
 
+    override suspend fun hasRecords(): Boolean {
+        if (unavailable) throw FinanceStorageUnavailableException(FinanceStorageState.Opening)
+        return accounts.rows.values.any { it.deletedAt == null } ||
+            transactions.rows.values.any { it.deletedAt == null }
+    }
+
     override suspend fun readState(): SyncState = stateFlow.value
 
     override fun observeState(): Flow<SyncState> = stateFlow

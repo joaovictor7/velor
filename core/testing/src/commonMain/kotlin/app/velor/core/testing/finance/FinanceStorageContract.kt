@@ -132,6 +132,22 @@ abstract class FinanceStorageContract {
     }
 
     @Test
+    fun onlyLiveAccountsAndTransactionsCountAsRecords() = contract { signed ->
+        val device = signed.device
+        assertFalse(device.store.hasRecords())
+        device.categories.upsert(category("c1"))
+        assertFalse(device.store.hasRecords())
+        device.accounts.upsert(account("a1"))
+        assertTrue(device.store.hasRecords())
+        device.accounts.delete("a1", at(5_000))
+        assertFalse(device.store.hasRecords())
+        device.transactions.upsert(expense("t1"))
+        assertTrue(device.store.hasRecords())
+        device.transactions.delete("t1", at(5_000))
+        assertFalse(device.store.hasRecords())
+    }
+
+    @Test
     fun deleteAndRestoreActOnlyOnTheStateThatAllowsThem() = contract { signed ->
         val device = signed.device
         device.accounts.upsert(account("a1"))
