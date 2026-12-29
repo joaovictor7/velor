@@ -4,22 +4,26 @@ import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
-import app.velor.core.designsystem.component.ledger.LedgerRow
+import app.velor.core.designsystem.component.ledger.LedgerRowContent
 import app.velor.core.designsystem.component.money.enums.MoneyType
 import app.velor.core.designsystem.component.text.Text
 import app.velor.core.designsystem.component.text.enums.TextVariant
 import app.velor.core.designsystem.component.textfield.capitalizeFirst
 import app.velor.core.designsystem.composition.LocalWindowWidthClass
+import app.velor.core.designsystem.extension.pointerInteraction
 import app.velor.core.designsystem.theme.VelorTheme
 import app.velor.core.designsystem.window.WindowWidthClass
 import app.velor.core.domain.finance.model.TransactionType
@@ -159,11 +163,14 @@ private fun RepeatEntryCard(
     Box(
         modifier = Modifier
             .fillMaxWidth()
+            .clip(shape)
             .background(colors.surface, shape)
+            .pointerInteraction(shape = shape)
             .border(VelorTheme.stroke.hairline, colors.line, shape)
-            .padding(horizontal = VelorTheme.spacing.sm),
+            .clickable(role = Role.Button, onClickLabel = action, onClick = onClick)
+            .padding(horizontal = VelorTheme.spacing.md, vertical = VelorTheme.spacing.sm),
     ) {
-        LedgerRow(
+        LedgerRowContent(
             sigla = uiState.account(entry.accountId)?.sigla.orEmpty(),
             icon = uiState.categories.firstOrNull { it.id == entry.categoryId }?.icon,
             flow = FlowType.Transfer.takeIf { transfer },
@@ -181,9 +188,6 @@ private fun RepeatEntryCard(
             currencyCode = entry.currency,
             amountType = if (income) MoneyType.Income else MoneyType.Neutral,
             showSign = !transfer,
-            onClickLabel = action,
-            divider = false,
-            onClick = onClick,
         )
     }
 }

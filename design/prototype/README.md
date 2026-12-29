@@ -203,6 +203,11 @@ de layout são feitas aqui e depois levadas ao canvas.
   - Na web, os números digitados entram direto no campo, com a mesma regra.
   - O protótipo desenha o teclado do iPhone só para mostrar o espaço que ele ocupa; o do Android muda conforme o
     aparelho. O teclado de letras não é desenhado.
+- **Repetir lançamento:** com 2 letras ou mais na descrição, e sem número, até 2 cartões logo abaixo dela trazem lançamentos
+  antigos, do mais novo para o mais velho: ícone, descrição, categoria, conta (origem → destino na transferência), data e
+  valor. São a linha do Extrato dentro de um cartão, e o cartão inteiro é um botão só: toque, mouse e foco cobrem até a borda.
+  Tocar só preenche: tipo, categoria, conta e descrição, e o valor quando ainda está vazio. Data, parcelas e repetição não
+  mudam. Os cartões somem até a descrição ser editada de novo e não aparecem ao editar um lançamento. Vale igual na web.
 - Parcelas se escolhem numa lista de 2× a 99×, sem digitar. Cada linha mostra o valor da parcela, ou o
   total quando o valor digitado é o da parcela.
 - **Fechamento da fatura:** um dia do mês na conta, opcional e só para compras parceladas. O calendário pinta os dias

@@ -35,6 +35,9 @@ body{margin:0}
 .opt{height:40px;border-radius:20px;border:1px solid var(--line);display:flex;align-items:center;gap:8px;padding:0 12px 0 8px;font-size:13px;font-weight:600}
 .pg{padding:56px 20px 24px;display:flex;flex-direction:column;gap:16px}
 .in{height:48px;border-radius:14px;border:1px solid var(--line);background:var(--sf);color:var(--ink);padding:0 14px;font:inherit;font-size:16px;width:100%;box-sizing:border-box}
+.rp{width:100%;box-sizing:border-box;padding:12px 16px;border-radius:16px;border:1px solid var(--line);background:var(--sf);display:flex;align-items:center;gap:12px}
+.rp:hover,.rp:active{background:var(--sf2)}
+.rp:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
 @keyframes lgIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 @keyframes lgTick{from{transform:scaleY(.2)}to{transform:scaleY(1)}}
 @keyframes barX{from{transform:scaleX(0)}to{transform:none}}
@@ -537,7 +540,7 @@ body{margin:0}
     </div>
   </sc-if>
   <sc-if value="{{hasSug}}" hint-placeholder-val="{{ false }}">
-    <div class="sc" style="display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin-top:-4px"><sc-for list="{{sug}}" as="g" hint-placeholder-count="2"><button class="b" onClick="{{g.pick}}" style="height:36px;flex:none;padding:0 12px;border-radius:18px;background:var(--sf2);display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600">{{g.t}}<span class="m" style="font-size:11px;font-weight:500;color:var(--mut)">{{g.meta}}</span></button></sc-for></div>
+    <div style="display:flex;flex-direction:column;gap:8px;margin-top:-4px"><sc-for list="{{sug}}" as="g" hint-placeholder-count="2"><button class="b rp" onClick="{{g.pick}}" aria-label="{{g.aria}}"><span class="sg" aria-hidden="true" style="background:{{g.ibg}};color:{{g.ifg}}"><svg style="width:{{g.iw}};height:{{g.iw}}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{g.ic}}"/></svg></span><span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:4px"><span style="font-size:15px;line-height:20px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{g.t}}</span><span style="font-size:12px;line-height:16px;color:var(--mut);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden">{{g.meta}}</span></span><span class="m" style="flex:none;font-size:14px;line-height:20px;font-weight:600;color:{{g.col}}">{{g.amt}}</span></button></sc-for></div>
   </sc-if>
   <sc-if value="{{showOpts}}" hint-placeholder-val="{{ true }}">
     <div style="display:flex;gap:8px">
@@ -943,6 +946,7 @@ class Component extends DCLogic {
       rapido: { screen: 'lancar', kp: false, cents: '16030', desc: 'Merc' },
       detalhe: { screen: 'extrato', det: 't8' },
       ajuste: { screen: 'conta', conta: 'in', adj: 'in', adjV: '47.700,00' },
+      lancarAntigo: { screen: 'lancar', kp: false, desc: 'Merc' },
       texto: { screen: 'lancar', kp: false, desc: 'uber 32,50 ontem picpay' },
       login: { screen: 'login' },
       loginSenha: { screen: 'login', lg: 'senha', lgEmail: 'nome@email.com' },
@@ -1585,11 +1589,26 @@ class Component extends DCLogic {
     const parcCents = parseInt(s.cents, 10) || 0;
     const parcList = s.picker !== 'parc' ? [] : Array.from({ length: 98 }, (_, i) => i + 2).map((n) => { const on = n === s.parc, v = s.parcMode === 'total' ? Math.floor(parcCents / n) : parcCents * n, txt = v > 0 ? (s.parcMode === 'total' ? '' : 'total ') + sy(accOf(s.acc).cur) + f(v / 100) : '';
       return { n: n + '×', v: txt, aria: n + ' parcelas' + (txt ? ', ' + txt : ''), bd: on ? c.pri : c.line, bg: on ? c.pri : 'transparent', dot: on ? c.onPri : 'transparent', pick: () => set({ parc: n, picker: null }) }; });
-    const history = tx.map((x) => ({ t: x.t, cat: x.cat, acc: x.acc })).concat([{ t: 'Mercadinho', cat: 'al', acc: 'pp' }, { t: 'Mercado Livre', cat: 'ou', acc: 'in' }, { t: 'Uber', cat: 'ca', acc: 'in' }]);
-    const dq = s.desc.trim().toLowerCase();
-    const seen = {};
-    const sug = dq.length >= 2 ? history.filter((x) => x.t.toLowerCase().includes(dq) && x.t.toLowerCase() !== dq && !seen[x.t] && (seen[x.t] = true)).slice(0, 3)
-      .map((x) => ({ t: x.t, meta: catOf(x.cat).n + ' · ' + accOf(x.acc).sn, pick: () => set({ desc: x.t, cat: x.cat, acc: x.acc }) })) : [];
+    const history = tx.map((x) => ({ t: x.t, cat: x.cat, acc: x.acc, v: x.v, n: x.n, ant: x.ant })).concat([{ t: 'Mercadinho', cat: 'al', acc: 'pp', v: -18.90, n: 11 }, { t: 'Mercado Livre', cat: 'ou', acc: 'in', v: -89.90, n: 7 }, { t: 'Uber', cat: 'ca', acc: 'in', v: -24.60, n: 9 }]);
+    const repetiveis = history.concat([{ t: 'Reserva da viagem', acc: 'in', to: 'xp', v: -500, n: 5 }]);
+    const fold = (t) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+    const dq = fold(s.desc), semValor = !parcCents, seen = {};
+    const tipoDe = (x) => (x.to ? 'transf' : x.v > 0 ? 'entrada' : 'saida');
+    const jaIgual = (x) => !semValor && s.tipo === tipoDe(x) && s.desc === x.t && s.acc === x.acc && (x.to ? s.to === x.to : s.cat === x.cat);
+    const sug = s.editId || s.sugOff || dq.length < 2 || /\d/.test(dq) ? [] : repetiveis
+      .filter((x) => x.t !== 'Ajuste de saldo' && (x.ant || x.n <= 18) && fold(x.t).includes(dq))
+      .sort((a, b) => (a.ant ? 1 : 0) - (b.ant ? 1 : 0) || b.n - a.n)
+      .filter((x) => { const id = [fold(x.t), tipoDe(x), x.to ? '' : x.cat, x.acc, x.to || ''].join('|'); return !seen[id] && (seen[id] = true); })
+      .slice(0, 2).filter((x) => !jaIgual(x))
+      .map((x) => {
+        const tp = tipoDe(x), tr = tp === 'transf', k = catOf(x.cat), de = accOf(x.acc), para = tr ? accOf(x.to) : null;
+        const quando = x.ant ? this.wd(x.n + 5) + ', ' + pad(x.n) + '/11' : x.n === 18 ? 'Hoje' : x.n === 17 ? 'Ontem' : this.wd(x.n) + ', ' + pad(x.n) + '/12';
+        const valor = (tr ? '' : sgn(x.v)) + sy(de.cur) + f(x.v);
+        return { t: x.t, ic: tr ? this.typeIcons().transf : this.icoOf(k), iw: tr ? '28px' : '20px', ibg: tr ? 'transparent' : c.sf2, ifg: tr ? this.typeCol(c, 'transf') : c.ink,
+          meta: (tr ? [de.sn + ' → ' + para.sn, quando] : [k.n, de.sn, quando]).join(' · '), amt: h ? '••••' : valor, col: tp === 'entrada' ? c.inc : c.ink,
+          aria: [x.t, tr ? 'de ' + de.sn + ' para ' + para.sn : k.n + ', ' + de.sn, quando, h ? 'valor oculto' : valor].join(', ') + '. Preencher com este lançamento',
+          pick: () => { set(Object.assign({ tipo: tp, desc: x.t, acc: x.acc, fat1: null, adi: false, sugOff: true }, tr ? { to: x.to } : Object.assign({ cat: x.cat }, x.acc === s.to ? { to: s.acc } : {}), semValor ? { cents: String(Math.round(Math.abs(x.v) * 100)) } : {})); } };
+      });
 
     const kw = { mercado: 'su', supermercado: 'su', 'atacadão': 'su', uber: 'ca', gasolina: 'ca', posto: 'ca', ifood: 'al', restaurante: 'al', lanche: 'al', 'farmácia': 'ou', farmacia: 'ou', aluguel: 'mo', luz: 'mo', energia: 'mo', internet: 'mo', 'salário': 'sl', salario: 'sl', freela: 'fr' };
     const parse = (txt) => {
@@ -1775,8 +1794,8 @@ class Component extends DCLogic {
       hasToast: !!s.toast, toastMsg: s.toast ? s.toast.msg : '', toastClose: () => set({ toast: null }), toastPad: s.toast && s.toast.kind !== 'info' ? '8px' : '16px', toastUndo: !!s.toast && s.toast.kind !== 'info', undo,
       toastBottom: showNav ? '100px' : '108px', toastLink: dark ? '#0B2545' : '#9DB8FF',
       valor: (s.tipo === 'saida' ? '−' : s.tipo === 'entrada' ? '+' : '') + sy(acCur) + f(val), valorLabel: s.tipo === 'entrada' ? 'Quanto entrou' : s.tipo === 'saida' ? 'Quanto saiu' : duo ? 'Quanto saiu' : 'Quanto transferir', duo, inV: sy(toCur) + f(val2), inT: 'Entrou em ' + accOf(s.to).sn, inBd: toIn && s.kp ? tipoCol : c.line, inCol: val2 ? c.ink : c.mut, outOp: toIn && s.kp ? .5 : 1, kpIn: () => set({ kp: true, kpTo: true }), setValor: (e) => set({ cents: dig(e.target.value) }), setValor2: (e) => set({ cents2: dig(e.target.value) }), focoValor: (e) => { if (s.editId) e.target.select(); set({ kp: true, kpTo: false }); }, caret: toIn ? 'transparent' : c.acc, inCaret: c.acc, lanPb: oskOn ? '302px' : '32px',
-      desc: s.desc, setDesc: (e) => set({ desc: e.target.value }), descPh: s.tipo === 'entrada' ? 'Descrição, ex.: Salário' : s.tipo === 'saida' ? 'Ex.: mercado ou “mercado 160 inter”' : 'Descrição (opcional)',
-      sug, hasSug: sug.length > 0 && !lp,
+      desc: s.desc, setDesc: (e) => set({ desc: e.target.value, sugOff: false }), descPh: s.tipo === 'entrada' ? 'Descrição, ex.: Salário' : s.tipo === 'saida' ? 'Ex.: mercado ou “mercado 160 inter”' : 'Descrição (opcional)',
+      sug, hasSug: sug.length > 0,
       hideKp: () => set({ kp: false }),
       diaMes: !!ser && ser.a === 'prox', dataLivre: !(ser && ser.a === 'prox'), diaMesN: String(dataN), openDiaMes: () => set({ sheetFd: 'serie' }), catTiles, calHead, calDays, dataLabel, openData: () => set({ picker: 'data' }), dtPrev: () => { if (dataN > 1) pickDia(dataN - 1); }, dtNext: () => { if (dataN < 31) pickDia(dataN + 1); }, dtNoPrev: dataN > 1 ? 'false' : 'true', dtNoNext: dataN < 31 ? 'false' : 'true', dtPrevOp: dataN > 1 ? '1' : '.35', dtNextOp: dataN < 31 ? '1' : '.35', pickIsData: s.picker === 'data', pickerH: s.picker === 'data' ? '480px' : '640px',
       de: side(accOf(s.acc), -1), para: side(accOf(s.to), 1), tipoIc: tIcons[s.tipo],
