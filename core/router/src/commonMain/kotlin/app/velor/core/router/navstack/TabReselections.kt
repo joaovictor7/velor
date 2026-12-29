@@ -10,6 +10,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.launch
 
 /** Taps on the tab that is already selected; its screen may react, for example by going back to its start. */
 class TabReselections {
@@ -32,6 +33,6 @@ fun OnTabReselected(slot: RootTabSlot, action: suspend CoroutineScope.() -> Unit
     val reselections = LocalTabReselections.current
     val latestAction by rememberUpdatedState(action)
     LaunchedEffect(reselections, slot) {
-        reselections.events.collect { if (it == slot) latestAction() }
+        reselections.events.collect { if (it == slot) launch { latestAction() } }
     }
 }
