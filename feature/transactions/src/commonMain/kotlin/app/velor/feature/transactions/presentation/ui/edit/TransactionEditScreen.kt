@@ -392,6 +392,7 @@ private fun EntrySkeleton(transfer: Boolean) {
         field(Modifier)
         field(Modifier)
         OptionFields(transfer = transfer, first = field, second = field)
+        if (!transfer) field(Modifier)
     }
 }
 

@@ -109,17 +109,18 @@ de layout são feitas aqui e depois levadas ao canvas.
   da compra e não mudam.
 - **Pagamento e repetição no lançamento:** abaixo da descrição há uma linha de campos, no estilo de conta e data: o
   pagamento, com o mesmo check do Extrato, e a repetição, que mostra a escolha atual ("Não repete", "Mensal", "10× de
-  R$ 900,00") e abre a folha "Mais opções", com parcelas e "Fora dos cálculos". Ligado, "Fora dos cálculos" aparece
-  numa etiqueta logo abaixo, que reabre a folha. A repetição é um pouco mais larga;
-  na transferência, "Já transferi" e "Inverter" dividem a linha ao meio.
+  R$ 900,00") e abre a folha "Repetição", só com o que é da repetição. A repetição é um pouco mais larga; na transferência,
+  "Já transferi" e "Inverter" dividem a linha ao meio.
+- **Fora dos cálculos:** é o último campo do formulário, sozinho na linha, igual na saída e na entrada, no lançamento novo
+  e na edição, inclusive de parcela. É um check, marcado direto, com "Conta só no saldo" embaixo do nome. Fica à vista
+  porque a folha de repetição o escondia. Transferência e ajuste de saldo não têm.
 - **Campos lado a lado não mudam de lugar:** com letra grande ou valor longo, o texto encolhe na mesma linha. Moeda e
   saldo inicial ficam um embaixo do outro, porque um valor em digitação não encolhe. Conta e data também, para o nome
   da conta caber inteiro com letra grande.
 - Com repetição, o pagamento fala só da primeira: "Paguei a 1ª", "Paguei o 1º" ou "Recebi o 1º". O check serve só para
   pagamento: some quando a 1ª parcela já está na fatura, que conta como paga sozinha, e vem desmarcado quando seria pagar
   adiantado. A fatura se escolhe só ao lançar, na folha, em "Primeira parcela nesta fatura". Na edição de uma parcela ou
-  repetição, no lugar do campo de repetição vem o check "Fora dos cálculos", direto na linha, sem folha. Na transferência
-  vem "Inverter".
+  repetição não há campo de repetição, e o pagamento ocupa a linha toda. Na transferência, no lugar da repetição vem "Inverter".
 - **Períodos de repetição:** só mensal e anual, no mesmo seletor de "Uma vez" e "Parcelado". Vale o dia do lançamento ou o
   último dia de um mês mais curto. A mensal mostra o dia e o total por ano; a anual, a próxima data. Igual na web.
 - Lançamento avulso tem o campo de repetição no mesmo lugar do lançamento novo e, ao virar parcelado, passa a ser a 1ª
@@ -229,7 +230,7 @@ de layout são feitas aqui e depois levadas ao canvas.
   o mesmo do fechamento da fatura, sem os dias pintados. Dia nunca se digita. Em mês curto, vale o último dia.
 - **Carregando:** cada tela tem o esqueleto do próprio layout: os mesmos blocos, tamanhos e espaços do conteúdo, para
   nada mudar de lugar quando os dados chegam. O que já se sabe aparece de verdade: título, abas, voltar e fechar.
-- **Folha "Mais opções":** fecha no "×", como as outras folhas, porque cada escolha vale na hora. O parcelamento mostra
+- **Folha "Repetição":** fecha no "×", como as outras folhas, porque cada escolha vale na hora. O parcelamento mostra
   "3× de R$ 2,55" e o total na mesma linha, uma barra por parcela e o primeiro e o último mês. Quando sobram centavos, o destaque
   fica com o menor valor e uma linha logo abaixo diz só a diferença: "A 1ª é de R$ 33,34" ou "As 4 primeiras são de
   R$ 8,34". Com a divisão exata, em "Por parcela" ou com valores ocultos, a linha não aparece. As linhas só separam

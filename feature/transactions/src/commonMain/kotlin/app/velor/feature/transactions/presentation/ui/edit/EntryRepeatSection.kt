@@ -210,6 +210,7 @@ internal fun StatementRow(
         },
         checked = onStatement,
         enabled = !uiState.saving,
+        divider = uiState.offersAutoSettleChoice,
         onCheckedChange = { onExecuteIntent(TransactionEditIntent.SetFirstOnStatement(it)) },
     )
 }

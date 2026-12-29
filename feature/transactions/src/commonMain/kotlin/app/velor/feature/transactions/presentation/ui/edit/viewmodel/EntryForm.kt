@@ -133,7 +133,7 @@ internal fun EntryForm.toDraft(id: String, creating: Boolean, today: LocalDate):
         },
         categoryId = categoryId,
         description = description,
-        excludedFromTotals = excludedFromTotals,
+        excludedFromTotals = excludedFromTotals && type != TransactionType.TRANSFER,
         creating = creating,
     )
 }

@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -29,14 +30,11 @@ import app.velor.core.designsystem.resources.ic_recurrence
 import app.velor.core.designsystem.theme.VelorTheme
 import org.jetbrains.compose.resources.painterResource
 
-/**
- * Yes or no field to stand beside a [SelectField]. It has the same round check of the statement.
- * [text] stays the same when it is off, and shrinks if it does not fit.
- */
 @Composable
 fun CheckField(
     modifier: Modifier = Modifier,
     text: String,
+    supportingText: String? = null,
     checked: Boolean,
     enabled: Boolean = true,
     onCheckedChange: (Boolean) -> Unit,
@@ -57,13 +55,10 @@ fun CheckField(
         horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs),
     ) {
         CheckMark(checked = checked)
-        Text(
-            modifier = Modifier.weight(1f, fill = false),
-            text = text,
-            variant = TextVariant.BodyMedium,
-            maxLines = 1,
-            shrinkToFit = true,
-        )
+        Column(modifier = Modifier.weight(1f, fill = false)) {
+            Text(text = text, variant = TextVariant.BodyMedium, maxLines = 1, shrinkToFit = true)
+            supportingText?.let { Text(text = it, variant = TextVariant.Caption, color = colors.muted) }
+        }
     }
 }
 
@@ -114,6 +109,12 @@ private fun Preview() {
                         onClick = { },
                     )
                 }
+                CheckField(
+                    modifier = Modifier.fillMaxWidth(),
+                    text = "Fora dos cálculos",
+                    supportingText = "Conta só no saldo",
+                    checked = checked,
+                ) { }
             }
         }
     }
