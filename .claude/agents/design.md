@@ -87,7 +87,8 @@ final é do usuário.
 
 - Siga o `CLAUDE.md` do projeto e o `~/.claude/WORKFLOW.md`. Não rode build, lint nem testes, não crie worktree, não faça
   commit e não abra PR.
-- Não escreva comentário no código, salvo KDoc curto em API pública ou um "por quê" sem o qual alguém quebraria o trecho.
+- Não escreva nenhum comentário no código, inclusive no protótipo, e faça a conferência antes de devolver: regra 6 do
+  `~/.claude/WORKFLOW.md`.
 - Se não conseguir falar com outro agente, ou se ele ainda não existir, devolva o pedido ao orquestrador.
 - Se pedirem um **resumo de passagem**, devolva só isso: estado da tarefa, arquivos tocados, decisões e motivos,
   pendências e o que o usuário já recusou. Se você foi criado com um, trate-o como o seu histórico.
