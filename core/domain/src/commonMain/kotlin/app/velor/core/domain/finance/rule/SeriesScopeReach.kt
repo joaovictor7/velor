@@ -8,24 +8,17 @@ import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.plus
 
-/**
- * What choosing [scope] changes: the [changed] transactions, in order. [followsFuture] is true when occurrences not
- * created yet will follow the new values.
- */
 data class SeriesScopeReach(
     val scope: SeriesScope,
-    val changed: List<FinancialTransaction>,
+    val reached: List<FinancialTransaction>,
+    val valueChangeable: List<FinancialTransaction>,
     val followsFuture: Boolean,
+    val available: Boolean,
 )
 
 /** Purchase total in signed cents like every amount: [currentCents] now and [newCents] after an edit. */
 data class InstallmentPurchaseTotals(val currentCents: Long, val newCents: Long)
 
-/**
- * The reach of "only this" and "this and next" for [targetId], for the sheet that asks which one to edit: "only this"
- * changes the target, paid or not; "this and next" changes the pending transactions from the target on, never the paid
- * ones, and on a recurring series also the ones not created yet. Null when the target is not in [transactions].
- */
 fun seriesScopeReaches(
     series: TransactionSeries,
     transactions: List<FinancialTransaction>,
@@ -35,23 +28,27 @@ fun seriesScopeReaches(
 ): List<SeriesScopeReach>? {
     val target = transactions.firstOrNull { it.id == targetId && it.seriesId == series.id } ?: return null
     val ledger = Ledger(accounts, transactions, today)
-    val changedFromHere = ledger.changedBy(transactions, target, SeriesScope.THIS_AND_NEXT)
     val order = compareBy<FinancialTransaction>({ it.installmentNumber ?: 0 }, { it.scheduleMonth() }, { it.date })
-    return listOf(
-        SeriesScopeReach(SeriesScope.THIS_ONLY, listOf(target), followsFuture = false),
+    val generatesMore = series.generatesAfterLast(transactions)
+    return SeriesScope.entries.map { scope ->
+        val reached = transactions.affectedBy(target, scope).sortedWith(order)
+        val followsFuture = generatesMore &&
+            (scope == SeriesScope.THIS_AND_NEXT || scope == SeriesScope.WHOLE_SERIES)
+        val reachesOthers = reached.any { it.id != target.id }
         SeriesScopeReach(
-            scope = SeriesScope.THIS_AND_NEXT,
-            changed = changedFromHere.sortedWith(order),
-            followsFuture = series.generatesAfterLast(transactions),
-        ),
-    )
+            scope = scope,
+            reached = reached,
+            valueChangeable = ledger.valueChangedBy(transactions, target, scope).sortedWith(order),
+            followsFuture = followsFuture,
+            available = when (scope) {
+                SeriesScope.THIS_ONLY, SeriesScope.WHOLE_SERIES -> true
+                SeriesScope.THIS_AND_PREVIOUS -> reachesOthers
+                SeriesScope.THIS_AND_NEXT -> reachesOthers || followsFuture
+            },
+        )
+    }
 }
 
-/**
- * The purchase total of an installment series now (the sum of its transactions) and after giving the transactions
- * [scope] reaches the amount [newAmountCents]; the other installments keep theirs. Null for series that are not
- * installments, for an unknown target and for [SeriesScope.WHOLE_SERIES].
- */
 fun installmentPurchaseTotals(
     series: TransactionSeries,
     transactions: List<FinancialTransaction>,
@@ -61,14 +58,14 @@ fun installmentPurchaseTotals(
     accounts: List<FinancialAccount>,
     today: LocalDate,
 ): InstallmentPurchaseTotals? {
-    if (series.kind != SeriesKind.INSTALLMENT || scope == SeriesScope.WHOLE_SERIES) return null
+    if (series.kind != SeriesKind.INSTALLMENT) return null
     val target = transactions.firstOrNull { it.id == targetId && it.seriesId == series.id } ?: return null
-    val changed = Ledger(accounts, transactions, today).changedBy(transactions, target, scope)
+    val changed = Ledger(accounts, transactions, today).valueChangedBy(transactions, target, scope)
     val current = transactions.sumOf { it.amountCents }
     return InstallmentPurchaseTotals(current, current + changed.sumOf { newAmountCents - it.amountCents })
 }
 
-private fun TransactionSeries.generatesAfterLast(transactions: List<FinancialTransaction>): Boolean {
+internal fun TransactionSeries.generatesAfterLast(transactions: List<FinancialTransaction>): Boolean {
     val interval = kind.intervalMonths ?: return false
     val end = endDate ?: return true
     val last = transactions.maxOfOrNull { it.scheduleMonth() } ?: return true

@@ -162,10 +162,24 @@ class SeriesChangeUseCasesTest : BaseTest() {
             ).value()
 
             val paid = transactions.get("m1@2026-06")!!
-            assertEquals(before.second.first().description, paid.description)
+            assertEquals("Fixed", paid.description)
             assertEquals(before.second.first().amountCents, paid.amountCents)
             assertTrue(paid.settled)
             assertEquals(-9_000L, transactions.get("m1@2026-07")?.amountCents)
+            undo(saved)
+            assertEquals(before, snapshot())
+        }
+
+    @Test
+    fun `GIVEN paid and pending occurrences WHEN editing all of them and undoing THEN rows and series return`() =
+        runTest {
+            createMonthly()
+            val before = snapshot()
+
+            val saved = edit("m1@2026-07", SeriesScope.WHOLE_SERIES, change).value()
+
+            assertEquals("Rent", transactions.get("m1@2026-06")?.description)
+            assertEquals("Rent", seriesRepository.stored.single().description)
             undo(saved)
             assertEquals(before, snapshot())
         }

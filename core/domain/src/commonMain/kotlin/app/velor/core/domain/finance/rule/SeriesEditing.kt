@@ -20,8 +20,7 @@ import kotlinx.datetime.yearMonth
 import kotlin.math.abs
 import kotlin.time.Instant
 
-/** [WHOLE_SERIES] only applies to deletion: it removes every transaction of the series, paid ones included. */
-enum class SeriesScope { THIS_ONLY, THIS_AND_NEXT, WHOLE_SERIES }
+enum class SeriesScope { THIS_ONLY, THIS_AND_PREVIOUS, THIS_AND_NEXT, WHOLE_SERIES }
 
 /**
  * Fields to change; null keeps what each transaction has. [date] and [settled] only exist for
@@ -57,29 +56,6 @@ data class SeriesImpact(
     val balanceChangeOutsideTotalCents: Long,
 )
 
-/**
- * Plans the edit of the transaction [targetId] of [series]. "Only this" changes every field of the target, paid or
- * not (amount, category, account, date, description, "outside the totals" and paid or pending, including leaving
- * the statement; without [OccurrenceEdit.settled] a paid one stays paid, whatever its new date or account), and
- * writes the series only to keep it in step: the purchase total of installments is the sum of what the installments
- * have, so it follows the new amount, and the first installment carries the start date. An installment paid only by
- * the statement whose date moves to a later month is left pending and follows the statement of that month.
- * "This and next" changes the pending transactions from the target on and the series, so occurrences generated
- * later follow the new values; paid ones (settled or on the statement) never change, and [OccurrenceEdit.date] and
- * [OccurrenceEdit.settled] are refused there with [FinanceError.ScopeNotAllowed]. A type or an installment count
- * that differs from the series' fails with [FinanceError.SeriesTypeLocked] or [FinanceError.InstallmentCountLocked].
- * Marking as paid, from not paid, something dated in the future fails with [FinanceError.FutureSettlement], except an
- * installment, which can be paid ahead and keeps its date and statement mark; a paid one stays paid when its date
- * moves to the future. A purchase total above [FinanceLimits.MAX_AMOUNT_CENTS] fails with
- * [FinanceError.AmountTooLarge]. A day moves each
- * affected transaction inside the month of its current date. A transaction on the next statement keeps the mark
- * when its date or day changes (it counts in the month after the new date) and when the account stays; moved to
- * another account it keeps the mark only if that account has a statement valid for the month it would count in
- * ([nextStatementAfterMove]). [transactions] are the series' transactions not
- * deleted; null fields are kept. An installment series whose "this and next" reaches no pending transaction fails with
- * [FinanceError.OccurrenceSettled] instead of saving only the series. [SeriesScope.WHOLE_SERIES] is not an edit
- * scope and fails with [FinanceError.InvalidSeriesLink].
- */
 fun planOccurrenceEdit(
     series: TransactionSeries,
     transactions: List<FinancialTransaction>,
@@ -99,7 +75,6 @@ fun planOccurrenceEdit(
     if (edit.dayOfMonth != null && edit.dayOfMonth !in 1..FinanceLimits.MAX_DAY_OF_MONTH) {
         return FinanceError.InvalidDayOfMonth.failure()
     }
-    if (scope == SeriesScope.WHOLE_SERIES) return FinanceError.InvalidSeriesLink.failure()
     if (scope != SeriesScope.THIS_ONLY && (edit.date != null || edit.settled != null)) {
         return FinanceError.ScopeNotAllowed.failure()
     }
@@ -107,7 +82,7 @@ fun planOccurrenceEdit(
     return if (scope == SeriesScope.THIS_ONLY) {
         planEditOfOne(series, transactions, target, edit, accounts, today, now)
     } else {
-        planEditFromHere(series, transactions, target, edit, accounts, today, now)
+        planEditOfMany(series, transactions, target, scope, edit, accounts, today, now)
     }
 }
 
@@ -192,6 +167,18 @@ internal fun nextStatementAfterMove(
     return after.countingMonth >= settleFrom.yearMonth
 }
 
+private fun FinancialTransaction.withProtectedFields(
+    edit: OccurrenceEdit,
+    account: FinancialAccount?,
+): FinancialTransaction {
+    val changed = copy(
+        accountId = edit.accountId ?: accountId,
+        amountCents = edit.amountCents ?: amountCents,
+        date = edit.dayOfMonth?.let { dateInMonth(date.yearMonth, it) } ?: date,
+    )
+    return changed.copy(onNextStatement = nextStatementAfterMove(this, changed, account))
+}
+
 private fun settlementAfterEdit(
     before: FinancialTransaction,
     moved: FinancialTransaction,
@@ -227,10 +214,11 @@ private fun keepPaid(
     else -> moved.copy(settled = true)
 }
 
-private fun planEditFromHere(
+private fun planEditOfMany(
     series: TransactionSeries,
     transactions: List<FinancialTransaction>,
     target: FinancialTransaction,
+    scope: SeriesScope,
     edit: OccurrenceEdit,
     accounts: List<FinancialAccount>,
     today: LocalDate,
@@ -238,28 +226,36 @@ private fun planEditFromHere(
 ): FinanceResult<SeriesWrite> {
     val ledger = Ledger(accounts, transactions, today)
     val account = edit.accountId?.let { id -> accounts.firstOrNull { it.id == id } }
-    val updated = ledger.changedBy(transactions, target, SeriesScope.THIS_AND_NEXT).map {
-        val changed = it.copy(
+    val reached = transactions.affectedBy(target, scope)
+    val editsSeries = scope != SeriesScope.THIS_AND_PREVIOUS
+    val onlyProtected = edit.description == null && edit.categoryId == null && edit.excludedFromTotals == null
+    val followsFuture = editsSeries && series.generatesAfterLast(transactions)
+    val changesProtected = followsFuture || reached.any { !ledger.isSettled(it) }
+    if (onlyProtected && !changesProtected) {
+        return FinanceError.OccurrenceSettled.failure()
+    }
+    val updated = reached.mapNotNull {
+        val shared = it.copy(
             description = edit.description ?: it.description,
             categoryId = edit.categoryId ?: it.categoryId,
-            accountId = edit.accountId ?: it.accountId,
             excludedFromTotals = edit.excludedFromTotals ?: it.excludedFromTotals,
-            amountCents = edit.amountCents ?: it.amountCents,
-            date = edit.dayOfMonth?.let { day -> dateInMonth(it.date.yearMonth, day) } ?: it.date,
+        )
+        val changed = if (ledger.isSettled(it)) shared else shared.withProtectedFields(edit, account)
+        changed.takeIf { new -> new != it }?.copy(updatedAt = now)
+    }
+    val edited = if (!editsSeries) {
+        series
+    } else {
+        series.copy(
+            description = edit.description ?: series.description,
+            categoryId = edit.categoryId ?: series.categoryId,
+            accountId = edit.accountId?.takeIf { changesProtected } ?: series.accountId,
+            excludedFromTotals = edit.excludedFromTotals ?: series.excludedFromTotals,
+            amountCents = edit.amountCents?.takeIf { changesProtected } ?: series.amountCents,
+            dayOfMonth = edit.dayOfMonth?.takeIf { changesProtected } ?: series.dayOfMonth,
             updatedAt = now,
         )
-        changed.copy(onNextStatement = nextStatementAfterMove(it, changed, account))
     }
-    if (series.kind == SeriesKind.INSTALLMENT && updated.isEmpty()) return FinanceError.OccurrenceSettled.failure()
-    val edited = series.copy(
-        description = edit.description ?: series.description,
-        categoryId = edit.categoryId ?: series.categoryId,
-        accountId = edit.accountId ?: series.accountId,
-        excludedFromTotals = edit.excludedFromTotals ?: series.excludedFromTotals,
-        amountCents = edit.amountCents ?: series.amountCents,
-        dayOfMonth = edit.dayOfMonth ?: series.dayOfMonth,
-        updatedAt = now,
-    )
     val updatedSeries = edited.withInstallmentTotals(
         transactions.map { old -> updated.firstOrNull { it.id == old.id } ?: old },
         now,
@@ -275,13 +271,6 @@ private fun planEditFromHere(
     }
 }
 
-/**
- * Plans the deletion of the transaction [targetId] of [series] without touching settled ones, except with
- * [SeriesScope.WHOLE_SERIES], which deletes the series and every transaction it has, paid ones included, so the
- * generator has nothing left to complete. A recurring series deleted "this and next" ends before the target; a
- * series left with no transaction is deleted. Installment series keep their original count and their purchase total
- * becomes the sum of the installments that are left ([withInstallmentTotals]), which the undo restores.
- */
 fun planOccurrenceDeletion(
     series: TransactionSeries,
     transactions: List<FinancialTransaction>,
@@ -297,6 +286,7 @@ fun planOccurrenceDeletion(
         val everything = transactions.map { it.id }.toSet()
         return SeriesWrite(series = series, deleteSeries = true, deletedTransactionIds = everything, at = now).success()
     }
+    if (scope == SeriesScope.THIS_AND_PREVIOUS) return FinanceError.ScopeNotAllowed.failure()
     val ledger = Ledger(accounts, transactions, today)
     val removed = transactions.affectedBy(target, scope).filter { ledger.status(it) == TransactionStatus.PENDING }
     if (scope == SeriesScope.THIS_ONLY && target !in removed) return FinanceError.OccurrenceSettled.failure()
@@ -462,6 +452,7 @@ private fun TransactionSeries.endBefore(target: FinancialTransaction): LocalDate
 
 internal fun List<FinancialTransaction>.affectedBy(target: FinancialTransaction, scope: SeriesScope) = when (scope) {
     SeriesScope.THIS_ONLY -> listOf(target)
+    SeriesScope.THIS_AND_PREVIOUS -> filter { it.comesUpTo(target) }
     SeriesScope.THIS_AND_NEXT -> filter { it.comesFromOnwards(target) }
     SeriesScope.WHOLE_SERIES -> this
 }
@@ -475,13 +466,21 @@ private fun FinancialTransaction.comesFromOnwards(target: FinancialTransaction):
     return month != null && targetMonth != null && month >= targetMonth
 }
 
-internal fun Ledger.changedBy(
+private fun FinancialTransaction.comesUpTo(target: FinancialTransaction): Boolean {
+    val number = installmentNumber
+    val targetNumber = target.installmentNumber
+    if (number != null && targetNumber != null) return number <= targetNumber
+    val month = occurrenceMonth
+    val targetMonth = target.occurrenceMonth
+    return month != null && targetMonth != null && month <= targetMonth
+}
+
+internal fun Ledger.valueChangedBy(
     transactions: List<FinancialTransaction>,
     target: FinancialTransaction,
     scope: SeriesScope,
-): List<FinancialTransaction> = when (scope) {
-    SeriesScope.THIS_ONLY -> listOf(target)
-    SeriesScope.THIS_AND_NEXT ->
-        transactions.affectedBy(target, scope).filter { status(it) == TransactionStatus.PENDING }
-    SeriesScope.WHOLE_SERIES -> emptyList()
+): List<FinancialTransaction> = if (scope == SeriesScope.THIS_ONLY) {
+    listOf(target)
+} else {
+    transactions.affectedBy(target, scope).filter { status(it) == TransactionStatus.PENDING }
 }

@@ -1,5 +1,6 @@
 package app.velor.feature.transactions.presentation.ui.edit.viewmodel
 
+import app.velor.core.domain.finance.rule.dateInMonth
 import app.velor.core.domain.finance.rule.foldForSearch
 import app.velor.core.domain.finance.model.CategoryFlow
 import app.velor.core.domain.finance.model.AmountInput
@@ -15,6 +16,7 @@ import app.velor.core.domain.finance.rule.Ledger
 import app.velor.core.domain.finance.rule.InstallmentPurchaseTotals
 import app.velor.core.domain.finance.rule.OccurrencePayment
 import app.velor.core.domain.finance.rule.SeriesScope
+import app.velor.core.domain.finance.rule.SeriesScopeReach
 import app.velor.core.domain.finance.rule.canSettleEntry
 import app.velor.core.domain.finance.rule.countingMonth
 import app.velor.core.domain.finance.rule.installmentPurchaseTotals
@@ -25,15 +27,15 @@ import app.velor.core.domain.finance.rule.overdueOnMonthlyCreation
 import app.velor.core.domain.finance.rule.planInstallmentStart
 import app.velor.core.domain.finance.rule.previewTransfer
 import app.velor.core.domain.finance.rule.occurrencePaymentAfterEdit
-import app.velor.core.router.navkey.transactions.SeriesEditScope
 import app.velor.core.ui.util.FormStatus
 import app.velor.feature.transactions.domain.quickentry.QuickEntryDraft
 import app.velor.feature.transactions.domain.quickentry.QuickEntryOrigin
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.yearMonth
 
 internal enum class EntryStatus { Loading, Ready, NoAccounts, NotFound, NotEditable, Failed }
 
-internal enum class EntryPicker { Category, Account, From, To, Installments, Day }
+internal enum class EntryPicker { Category, Account, From, To, Installments, Day, Scope }
 
 private const val CATEGORY_TILE_LIMIT = 8
 private const val CATEGORY_LEAD_FROM = 4
@@ -62,21 +64,23 @@ internal enum class EntryField(val inOptions: Boolean = false) {
 }
 
 internal data class SeriesEditInfo(
-    val scope: SeriesEditScope,
     val installment: Boolean,
     val targetId: String,
     val stored: TransactionSeries,
     val members: List<FinancialTransaction>,
+    val reaches: List<SeriesScopeReach>,
+    val scope: SeriesScope = SeriesScope.THIS_ONLY,
     val position: Int? = null,
     val count: Int? = null,
-    val differsFromSeries: Boolean = false,
-    val highlighted: Set<Int> = emptySet(),
-    val keepsTarget: Boolean = false,
-    val nextCount: Int = 0,
 ) {
-    val thisOnly get() = scope == SeriesEditScope.THIS_ONLY
+    val thisOnly get() = scope == SeriesScope.THIS_ONLY
 
-    val seriesScope get() = scope.toSeriesScope()
+    val reach get() = reaches.first { it.scope == scope }
+
+    val nothingPending get() = !thisOnly && reach.valueChangeable.isEmpty() && !reach.followsFuture
+
+    val targetPaid
+        get() = reaches.first { it.scope == SeriesScope.WHOLE_SERIES }.valueChangeable.none { it.id == targetId }
 }
 
 internal data class TransferSideView(
@@ -142,16 +146,44 @@ internal data class TransactionEditUiState(
     val payment: OccurrencePayment? = null,
     val payable: Boolean = false,
     val editingId: String? = null,
+    val editsSeries: Boolean = false,
     val logos: Map<String, String> = emptyMap(),
 ) {
     val saving get() = formStatus.saving
 
-    private val amountTypedOverSeries
-        get() = series?.thisOnly == false && initialForm.amount.prefilled && !form.amount.prefilled
+    val protectedLocked get() = series?.nothingPending == true
+
+    val shownForm
+        get() = if (protectedLocked) {
+            form.copy(
+                amount = initialForm.amount,
+                accountId = initialForm.accountId,
+                date = initialForm.date,
+                dayOfMonth = initialForm.dayOfMonth,
+                chosenForSeries = form.chosenForSeries - setOf(SeriesField.Account, SeriesField.DayOfMonth),
+            )
+        } else {
+            form
+        }
+
+    fun withScope(scope: SeriesScope): TransactionEditUiState {
+        val info = series ?: return this
+        if (info.reaches.none { it.scope == scope && it.available }) return this
+        return copy(series = info.copy(scope = scope))
+    }
+
+    private val chosenOverSeries
+        get() = series?.thisOnly == false &&
+            (form.chosenForSeries.isNotEmpty() || initialForm.amount.prefilled && !form.amount.prefilled)
 
     val dirty
         get() = status == EntryStatus.Ready &&
-            (form.withoutPrefill() != initialForm.withoutPrefill() || amountTypedOverSeries)
+            (comparableForm != initialForm.withoutPrefill() || chosenOverSeries)
+
+    private val comparableForm
+        get() = form.withoutPrefill().let {
+            if (series?.thisOnly == true) it.copy(dayOfMonth = initialForm.dayOfMonth) else it
+        }
 
     val showsSignedAmount get() = isAdjustment
 
@@ -333,7 +365,8 @@ internal data class TransactionEditUiState(
     val purchaseTotals: InstallmentPurchaseTotals? by lazy {
         val info = series?.takeIf { it.installment } ?: return@lazy null
         val ledger = ledger ?: return@lazy null
-        if (form.amount.prefilled) {
+        val shown = shownForm
+        if (shown.amount.prefilled) {
             val current = info.members.sumOf { it.amountCents }
             return@lazy InstallmentPurchaseTotals(current, current)
         }
@@ -341,8 +374,8 @@ internal data class TransactionEditUiState(
             series = info.stored,
             transactions = info.members,
             targetId = info.targetId,
-            scope = info.seriesScope,
-            newAmountCents = signedEntryAmount(form.type, form.amount.magnitudeCents),
+            scope = info.scope,
+            newAmountCents = signedEntryAmount(shown.type, shown.amount.magnitudeCents),
             accounts = ledger.accounts,
             today = ledger.today,
         )
@@ -489,16 +522,28 @@ internal data class TransactionEditUiState(
 
     val dateBeforeAccountOpening: LocalDate?
         get() {
-            val date = form.date ?: return null
-            val untouched = !isNew && form.accountId == initialForm.accountId &&
-                form.counterAccountId == initialForm.counterAccountId && date == initialForm.date
+            val shown = shownForm
+            if (series?.thisOnly == false) return series.dateBeforeOpening(shown)
+            val date = shown.date ?: return null
+            val untouched = !isNew && shown.accountId == initialForm.accountId &&
+                shown.counterAccountId == initialForm.counterAccountId && date == initialForm.date
             if (untouched || isAdjustment) return null
             val chosen = listOfNotNull(
-                account(form.accountId),
-                account(form.counterAccountId).takeIf { form.type == TransactionType.TRANSFER },
+                account(shown.accountId),
+                account(shown.counterAccountId).takeIf { form.type == TransactionType.TRANSFER },
             )
             return chosen.mapNotNull { it.openingDate }.filter { date < it }.maxOrNull()
         }
+
+    private fun SeriesEditInfo.dateBeforeOpening(shown: EntryForm): LocalDate? {
+        val newDay = shown.dayOfMonth.takeIf { shown.differsForSeries(SeriesField.DayOfMonth, initialForm) }
+        val newAccountId = shown.accountId.takeIf { shown.differsForSeries(SeriesField.Account, initialForm) }
+        if (newDay == null && newAccountId == null) return null
+        return reach.valueChangeable.mapNotNull { entry ->
+            val date = newDay?.let { dateInMonth(entry.date.yearMonth, it) } ?: entry.date
+            account(newAccountId ?: entry.accountId)?.openingDate?.takeIf { date < it }
+        }.maxOrNull()
+    }
 
     fun logoUrl(account: AccountOption?) = account?.institutionIspb?.let(logos::get)
 
@@ -514,6 +559,3 @@ internal data class TransactionEditUiState(
         }
     }
 }
-
-internal fun SeriesEditScope.toSeriesScope() =
-    if (this == SeriesEditScope.THIS_ONLY) SeriesScope.THIS_ONLY else SeriesScope.THIS_AND_NEXT

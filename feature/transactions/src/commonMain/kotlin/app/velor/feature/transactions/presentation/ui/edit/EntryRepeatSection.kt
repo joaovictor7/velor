@@ -2,11 +2,9 @@ package app.velor.feature.transactions.presentation.ui.edit
 
 import app.velor.feature.transactions.resources.tx_yearly_leap_day
 import app.velor.feature.transactions.resources.tx_yearly_info
-import app.velor.feature.transactions.resources.tx_series_yearly_marks_spoken
 import app.velor.feature.transactions.resources.tx_repeat_yearly
 import kotlinx.datetime.Month
 import app.velor.core.domain.finance.rule.nextYearlyDate
-import app.velor.core.domain.finance.model.SeriesKind
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.layout.Arrangement
@@ -22,7 +20,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import app.velor.core.designsystem.component.divider.Divider
 import app.velor.core.designsystem.component.field.FieldError
 import app.velor.core.designsystem.component.field.SelectField
 import app.velor.core.designsystem.component.list.SwitchRow
@@ -76,11 +73,8 @@ import app.velor.feature.transactions.resources.tx_on_statement_title
 import app.velor.feature.transactions.resources.tx_repeat_installments
 import app.velor.feature.transactions.resources.tx_repeat_monthly
 import app.velor.feature.transactions.resources.tx_repeat_none
-import app.velor.feature.transactions.resources.series_edit_next_monthly_text
-import app.velor.feature.transactions.resources.series_edit_only_this_text
 import app.velor.feature.transactions.resources.tx_installment_becomes_first
 import app.velor.feature.transactions.resources.tx_monthly_info_from_this
-import app.velor.feature.transactions.resources.tx_series_monthly_marks_spoken
 import app.velor.feature.transactions.resources.tx_series_day
 import app.velor.feature.transactions.resources.tx_series_day_short
 import app.velor.feature.transactions.resources.tx_series_day_value
@@ -107,8 +101,6 @@ import app.velor.feature.transactions.resources.tx_installment_months_spoken
 import app.velor.core.designsystem.util.monthAndYearInText
 
 private val installmentStepperWidth = VelorTheme.sizing.controlSm * 2 + VelorTheme.sizing.controlMd
-private const val MONTHLY_MARK_FROM = 4
-private const val MONTHLY_MARKS = 12
 private const val MONTHS_PER_YEAR = 12
 private const val MONTH_SHORTEST_DAYS = 28
 
@@ -122,14 +114,14 @@ internal fun DayField(
     uiState: TransactionEditUiState,
     onExecuteIntent: (Intent<TransactionEditIntentReceiver>) -> Unit,
 ) {
-    val day = uiState.form.dayOfMonth
+    val day = uiState.shownForm.dayOfMonth
     val focusManager = LocalFocusManager.current
     SelectField(
         label = stringResource(Res.string.tx_series_day),
         value = stringResource(Res.string.tx_series_day_value, day),
         spokenValue = day.toString(),
         icon = DesignSystemRes.drawable.ic_calendar,
-        enabled = !uiState.saving,
+        enabled = !uiState.saving && !uiState.protectedLocked,
         onClick = {
             focusManager.clearFocus()
             onExecuteIntent(TransactionEditIntent.SetPicker(EntryPicker.Day))
@@ -139,51 +131,17 @@ internal fun DayField(
 
 @Composable
 internal fun SeriesSummary(uiState: TransactionEditUiState) {
-    val info = uiState.series ?: return
-    val color = uiState.form.type.flowType().color()
-    if (info.installment) {
-        val count = info.count ?: return
-        val totals = uiState.purchaseTotals ?: return
-        InstallmentPurchaseSummary(
-            highlighted = info.highlighted,
-            total = count,
-            totalCents = abs(totals.newCents),
-            previousTotalCents = abs(totals.currentCents),
-            currencyCode = uiState.currency,
-            color = color,
-        )
-    } else {
-        val text = stringResource(
-            if (info.thisOnly) Res.string.series_edit_only_this_text else Res.string.series_edit_next_monthly_text,
-        )
-        val spoken = stringResource(
-            if (info.stored.kind == SeriesKind.YEARLY) {
-                Res.string.tx_series_yearly_marks_spoken
-            } else {
-                Res.string.tx_series_monthly_marks_spoken
-            },
-            text,
-        )
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clearAndSetSemantics { contentDescription = spoken }
-                .padding(vertical = VelorTheme.spacing.sm),
-            verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.sm),
-        ) {
-            InstallmentRangeMarks(
-                highlighted = if (info.thisOnly) {
-                    setOf(MONTHLY_MARK_FROM)
-                } else {
-                    (MONTHLY_MARK_FROM..MONTHLY_MARKS).toSet()
-                },
-                total = MONTHLY_MARKS,
-                color = color,
-            )
-            Text(text = text, variant = TextVariant.Caption, color = VelorTheme.colors.muted)
-        }
-        Divider()
-    }
+    val info = uiState.series?.takeIf { it.installment } ?: return
+    val count = info.count ?: return
+    val totals = uiState.purchaseTotals ?: return
+    InstallmentPurchaseSummary(
+        highlighted = info.reach.reached.mapNotNull { it.installmentNumber }.toSet(),
+        total = count,
+        totalCents = abs(totals.newCents),
+        previousTotalCents = abs(totals.currentCents),
+        currencyCode = uiState.currency,
+        color = uiState.form.type.flowType().color(),
+    )
 }
 
 @Composable

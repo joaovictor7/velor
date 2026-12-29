@@ -168,6 +168,9 @@ internal fun Overlays(
                 onSelect = { onExecuteIntent(TransactionEditIntent.SelectDayOfMonth(it)) },
             )
         }
+        EntryPicker.Scope -> uiState.series?.let { info ->
+            ScopeSheet(info = info, onExecuteIntent = onExecuteIntent, onDismiss = dismiss)
+        }
         null -> if (uiState.optionsOpen && !uiState.datePickerVisible && uiState.canRepeat) {
             EntryOptionsSheet(uiState = uiState, onExecuteIntent = onExecuteIntent)
         }

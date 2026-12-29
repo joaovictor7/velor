@@ -188,7 +188,6 @@
         <item quantity="one">%1$d paid one stays as it is.</item>
         <item quantity="other">%1$d paid ones stay as they are.</item>
     </plurals>
-    <string name="series_only_next">Only the next ones</string>
     <plurals name="series_only_next_count">
         <item quantity="one">Only the next one (%1$d)</item>
         <item quantity="other">Only the next ones (%1$d)</item>
@@ -199,31 +198,44 @@
     </plurals>
     <string name="series_stop_none">This one and the earlier ones stay. No new transaction will be created.</string>
     <string name="series_stop_action">Stop repeating from here</string>
-    <string name="series_edit_sheet_title">What do you want to edit?</string>
     <string name="series_edit_only_this">Only this</string>
     <string name="series_edit_only_this_text">The others do not change</string>
     <string name="series_edit_this_and_next">This and next</string>
-    <string name="series_edit_next_monthly_text">Paid ones do not change</string>
-    <plurals name="series_edit_next_count">
+    <plurals name="series_edit_installments_count">
         <item quantity="one">%1$d installment</item>
         <item quantity="other">%1$d installments</item>
+    </plurals>
+    <string name="series_edit_apply_to">Apply to</string>
+    <string name="series_edit_previous">This and previous</string>
+    <string name="series_edit_all">All</string>
+    <string name="series_edit_includes_future">Includes future ones</string>
+    <string name="series_edit_next_stay">The next ones do not change</string>
+    <string name="series_note_paid_next">This one is already paid: amount, account and day only change on the next ones</string>
+    <string name="series_note_paid_next_income">This one is already received: amount, account and day only change on the next ones</string>
+    <string name="series_note_paid_pending">This one is already paid: amount, account and day only change on the pending ones</string>
+    <string name="series_note_paid_pending_income">This one is already received: amount, account and day only change on the pending ones</string>
+    <string name="series_note_paid_stay">On paid ones, amount, account and day do not change</string>
+    <string name="series_note_paid_stay_income">On received ones, amount, account and day do not change</string>
+    <string name="series_note_all_paid">All already paid: amount, account and day do not change</string>
+    <string name="series_note_all_paid_income">All already received: amount, account and day do not change</string>
+    <plurals name="series_edit_entries_count">
+        <item quantity="one">%1$d entry</item>
+        <item quantity="other">%1$d entries</item>
     </plurals>
     <string name="tx_series_title_installment">Installment %1$d of %2$d</string>
     <string name="tx_series_title_monthly">Monthly</string>
     <string name="tx_series_title_yearly">Yearly</string>
-    <string name="tx_series_monthly_marks_spoken">Monthly. %1$s</string>
-    <string name="tx_series_yearly_marks_spoken">Yearly. %1$s</string>
     <string name="tx_adjustment_title">Balance adjustment</string>
     <string name="tx_settled_on_statement">On statement</string>
     <string name="tx_installment_becomes_first">This transaction becomes the 1st installment.</string>
     <string name="tx_monthly_info_from_this">On day %1$d every month, starting with this one</string>
     <string name="tx_error_future_settlement">A future date cannot be marked as paid. Change the date or leave it pending.</string>
     <string name="tx_error_amount_too_large">The purchase total cannot exceed the maximum amount. Lower the amount.</string>
-    <string name="tx_error_nothing_pending">There are no pending transactions left to change.</string>
+    <string name="tx_error_nothing_pending">There is nothing pending in this range to change the amount, account or day of.</string>
     <string name="detail_stop_repeating">Stop repeating</string>
     <string name="tx_series_day">Day of the month</string>
     <string name="tx_series_day_value">Day %1$d</string>
-    <string name="tx_series_day_question">On which day do this one and the next fall?</string>
+    <string name="tx_series_day_question">On which day of the month do they fall?</string>
     <string name="tx_series_day_short">Shorter months use their last day.</string>
     <string name="tx_message_series_saved">Transactions saved</string>
     <string name="tx_message_series_deleted">Transactions deleted</string>
@@ -253,5 +265,4 @@
     <string name="tx_quick_warning_installment_value_unclear">I could not tell whether the amount is for each installment or the total. Check after applying.</string>
     <string name="tx_quick_repeat_action">Fill in with this entry</string>
     <string name="tx_quick_not_understood">I did not understand</string>
-    <string name="tx_series_differs">This one has its own values. The form shows the series values, and what you do not change stays as it is on this one.</string>
 </resources>

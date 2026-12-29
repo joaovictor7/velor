@@ -101,12 +101,34 @@ de layout são feitas aqui e depois levadas ao canvas.
   juntas. Os números aparecem na hora. No Início roda uma vez por abertura do app; em Análises, ao abrir e ao trocar de
   período ou de aba. Sem animação com valores ocultos ou movimento reduzido. O peso das contas e as parcelas do detalhe
   não animam.
-- **Editar lançamento:** tudo do próprio lançamento muda, pago ou não. Em série, uma folha pergunta "Só esta" ou "Esta e
-  as próximas" e mostra quais mudam; as já pagas só mudam em "Só esta". Se a aberta já está paga ou na fatura, a
-  segunda opção é "Só as próximas (5)", também no título do formulário, e some quando não há próximas.
-  Na mensal e na anual sem próximas criadas, aparece sem o número, porque ainda vale para as futuras.
-  O formulário mostra a posição da parcela e o total da compra, que vira a nova soma. Quantidade de parcelas e tipo são
-  da compra e não mudam.
+- **Editar lançamento:** tudo do próprio lançamento muda, pago ou não. Editar abre sempre a mesma tela, sem pergunta antes.
+  Em parcelada, mensal ou anual há o campo "Aplicar a", que começa em "Só esta" e abre a folha com "Esta e as
+  anteriores", "Esta e as próximas" e "Todas", cada uma com a barra do que alcança.
+- **"Aplicar a" logo abaixo do valor:** o valor vem primeiro, no mesmo lugar do lançamento novo, e o campo com o aviso
+  vem em seguida, antes de categoria, conta e dia. Assim o alcance continua à vista com o teclado aberto e, ao trocá-lo,
+  só mudam campos que estão abaixo; o valor pode ficar apagado, mas não muda de lugar. No topo, empurrava o valor para
+  dar destaque a uma escolha que quase sempre é "Só esta"; no fim do formulário, o teclado o escondia.
+- **Opção sem parcelas a alcançar não aparece:** a primeira não tem "Esta e as anteriores"; a última, ou a repetição
+  encerrada sem próximas, não tem "Esta e as próximas". "Só esta" e "Todas" aparecem sempre. Uma opção que não pode ser
+  escolhida só ocupava espaço na folha.
+- **Já pagas na edição em lote:** valor, conta e dia nunca mudam nas já pagas, à mão ou na fatura; descrição, categoria e
+  "Fora dos cálculos" mudam em todas. A linha abaixo de "Aplicar a" diz isso: "Nas já pagas, valor, conta e dia não mudam".
+  Se a própria parcela aberta já foi paga e há pendentes no alcance, é mais direta, porque o valor digitado não vale para
+  ela: "Esta já foi paga: valor, conta e dia só mudam nas pendentes" em "Todas" e também em "Esta e as próximas" quando
+  alguma das próximas já foi paga; se só a aberta foi paga, "só mudam nas próximas". Sem pagas no alcance, repete o
+  apoio da opção ("6 parcelas", "Inclui as futuras"). Com todas já pagas, os três campos ficam apagados, com o que está
+  gravado. Em entradas, "recebida" no lugar de "paga". O aviso ocupa sempre duas linhas, mesmo curto, para nada mudar de
+  lugar ao trocar o alcance.
+- **Repetição encerrada na edição em lote:** em mensal ou anual sem lançamentos a criar, "Esta e as próximas" e "Todas"
+  mostram quantos alcançam, "1 lançamento" ou "3 lançamentos", porque não há futuras a incluir. Exemplo: "Academia".
+- **Valores ocultos na edição:** o valor que já estava no lançamento aparece como "••••" até a pessoa digitar outro, e o
+  total antigo riscado some, para não revelar a mudança.
+- **Trocar "Aplicar a":** não apaga o que foi digitado. Fora de "Só esta" a data vira "Dia 21" e o pagamento some; ao
+  voltar, os dois reaparecem como estavam. Vale o que está na tela ao salvar, e só o que a pessoa alterou: o resto de cada
+  lançamento fica como está. Na mensal e na anual, os ainda não criados seguem os novos dados em "próximas" e "todas".
+- **Total na edição:** a barra pinta as parcelas do alcance e o total da compra é a nova soma, sem mexer nas já pagas.
+  Na mensal e na anual não há barra no formulário, porque não há total; ela fica só na folha. Quantidade de parcelas e
+  tipo são da compra e não mudam.
 - **Pagamento e repetição no lançamento:** abaixo da descrição há uma linha de campos, no estilo de conta e data: o
   pagamento, com o mesmo check do Extrato, e a repetição, que mostra a escolha atual ("Não repete", "Mensal", "10× de
   R$ 900,00") e abre a folha "Repetição", só com o que é da repetição. A repetição é um pouco mais larga; na transferência,
@@ -226,7 +248,7 @@ de layout são feitas aqui e depois levadas ao canvas.
 - **Categorias ao lançar:** no celular, "Todas" é o último item da faixa e rola com ela, para não tomar espaço das
   categorias; em janela larga fica fixo no fim, porque o mouse não rola a faixa. Tem só contorno, porque é um botão e não
   uma opção. Abre a grade de quatro colunas, em ordem alfabética, com busca no topo.
-- **Dia do mês:** ao editar "Esta e as próximas", o campo ao lado da conta mostra "Dia 21" e abre o calendário de 1 a 31,
+- **Dia do mês:** ao editar mais de um lançamento da série, o campo abaixo da conta mostra "Dia 21" e abre o calendário de 1 a 31,
   o mesmo do fechamento da fatura, sem os dias pintados. Dia nunca se digita. Em mês curto, vale o último dia.
 - **Carregando:** cada tela tem o esqueleto do próprio layout: os mesmos blocos, tamanhos e espaços do conteúdo, para
   nada mudar de lugar quando os dados chegam. O que já se sabe aparece de verdade: título, abas, voltar e fechar.
@@ -238,7 +260,7 @@ de layout são feitas aqui e depois levadas ao canvas.
 - **Tipo da conta:** grade de quatro colunas com ícone e nome, o mesmo desenho das categorias no lançamento, alinhada
   com os bancos logo abaixo. Os nomes são curtos porque o título "Tipo" já diz o resto: "Corrente" e "Internacional".
   São sempre quatro colunas: com letra grande, o nome encolhe para caber.
-- **Editar parcela:** título e "Só esta" ficam centralizados, como nos outros formulários. A descrição não tem rótulo
+- **Editar parcela:** o título, "Parcela 7 de 12", fica centralizado, como nos outros formulários. A descrição não tem rótulo
   visível, só para o leitor de tela. O resumo da compra fecha a tela, sem linha embaixo. Quando há o check de pagamento,
   não há texto dizendo que a data futura fica pendente: o check vazio já diz.
 - Parcelas seguem a mesma ideia: "−" e "+" ao lado de "10×"; tocar no número abre a lista inteira.

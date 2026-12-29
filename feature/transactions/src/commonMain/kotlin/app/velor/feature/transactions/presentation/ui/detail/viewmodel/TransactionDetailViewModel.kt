@@ -18,7 +18,6 @@ import app.velor.core.domain.finance.repository.CategoryRepository
 import app.velor.core.domain.finance.repository.FinancialTransactionRepository
 import app.velor.core.domain.finance.model.FinanceError
 import app.velor.core.domain.finance.model.FinancialTransaction
-import app.velor.core.domain.finance.model.TransactionSeries
 import app.velor.core.domain.finance.model.TransactionType
 import app.velor.core.domain.finance.rule.EntryOutcome
 import app.velor.core.domain.finance.rule.EntryState
@@ -27,14 +26,11 @@ import app.velor.core.domain.finance.rule.SeriesImpact
 import app.velor.core.domain.finance.rule.SeriesScope
 import app.velor.core.domain.finance.rule.outcomeOf
 import app.velor.core.domain.finance.rule.seriesImpact
-import app.velor.core.domain.finance.rule.seriesScopeReaches
 import app.velor.core.domain.finance.usecase.DeleteSeriesOccurrenceUseCase
 import app.velor.core.domain.finance.usecase.OverduePayment
 import app.velor.core.domain.finance.usecase.SavedSeries
 import app.velor.core.domain.finance.usecase.StopSeriesRepeatingUseCase
 import app.velor.core.domain.finance.usecase.UndoSeriesChangeUseCase
-import app.velor.core.router.navkey.transactions.SeriesEditScope
-import app.velor.feature.transactions.presentation.ui.series.EditScopes
 import app.velor.feature.transactions.presentation.ui.series.SeriesAction
 import app.velor.core.domain.finance.repository.TransactionSeriesRepository
 import app.velor.core.domain.finance.usecase.ObserveLedgerUseCase
@@ -88,7 +84,6 @@ internal class TransactionDetailViewModel(
         val impact: SeriesImpact?,
         val transfer: TransferAmounts?,
         val paidByHand: Boolean,
-        val editScopes: EditScopes?,
         val outcome: EntryOutcome,
         val today: LocalDate,
     )
@@ -144,19 +139,8 @@ internal class TransactionDetailViewModel(
         when {
             entry.simple || entry.kind == LedgerEntryKind.Adjustment ->
                 navigate(TransactionEditNavKey(transactionId = entry.id, entryId = ids.newId()))
-            state.canChangeSeries -> {
-                if (state.editScopes?.nextAvailable == false) {
-                    navigate(
-                        TransactionEditNavKey(
-                            transactionId = entry.id,
-                            entryId = ids.newId(),
-                            seriesScope = SeriesEditScope.THIS_ONLY,
-                        ),
-                    )
-                } else {
-                    _uiState.update { it.copy(sheet = SeriesAction.Edit) }
-                }
-            }
+            state.canChangeSeries ->
+                navigate(TransactionEditNavKey(transactionId = entry.id, entryId = ids.newId(), editsSeries = true))
         }
     }
 
@@ -183,6 +167,7 @@ internal class TransactionDetailViewModel(
         val deleting = action == SeriesAction.Delete
         val blocked = when (scope) {
             SeriesScope.THIS_ONLY -> deleting && !impact.thisOnly
+            SeriesScope.THIS_AND_PREVIOUS -> true
             SeriesScope.THIS_AND_NEXT -> deleting && impact.changeable == 0
             SeriesScope.WHOLE_SERIES -> !deleting
         }
@@ -193,17 +178,6 @@ internal class TransactionDetailViewModel(
         }
         _uiState.update { it.copy(sheet = null) }
         when (action) {
-            SeriesAction.Edit -> navigate(
-                TransactionEditNavKey(
-                    transactionId = transactionId,
-                    entryId = ids.newId(),
-                    seriesScope = if (scope == SeriesScope.THIS_ONLY) {
-                        SeriesEditScope.THIS_ONLY
-                    } else {
-                        SeriesEditScope.THIS_AND_NEXT
-                    },
-                ),
-            )
             SeriesAction.Delete -> changeSeries(
                 if (scope == SeriesScope.THIS_ONLY) TransactionMessage.Deleted else TransactionMessage.SeriesDeleted,
             ) { deleteSeries(it, scope) }
@@ -365,7 +339,6 @@ internal class TransactionDetailViewModel(
                             impact = owner?.let { seriesImpact(it, members, tx.id, ledger.accounts, ledger.today) },
                             transfer = transfer,
                             paidByHand = owner?.autoSettle == false,
-                            editScopes = owner?.let { one -> editScopesOf(one, members, tx, ledger) },
                             outcome = ledger.outcomeOf(tx),
                             today = ledger.today,
                         )
@@ -383,7 +356,6 @@ internal class TransactionDetailViewModel(
                                 entry = null,
                                 impact = null,
                                 transfer = null,
-                                editScopes = null,
                                 outcome = null,
                                 overduePayment = null,
                                 sheet = null,
@@ -397,7 +369,6 @@ internal class TransactionDetailViewModel(
                             impact = found.impact,
                             transfer = found.transfer,
                             paidByHand = found.paidByHand,
-                            editScopes = found.editScopes,
                             outcome = found.outcome,
                             today = found.today,
                             overduePayment = it.overduePayment?.stillOverdueIn(listOf(found.entry)),
@@ -406,26 +377,6 @@ internal class TransactionDetailViewModel(
                 }
             }
         }
-    }
-
-    private fun editScopesOf(
-        series: TransactionSeries,
-        members: List<FinancialTransaction>,
-        target: FinancialTransaction,
-        ledger: Ledger,
-    ): EditScopes? {
-        val reaches = seriesScopeReaches(series, members, target.id, ledger.accounts, ledger.today) ?: return null
-        val only = reaches.firstOrNull { it.scope == SeriesScope.THIS_ONLY } ?: return null
-        val next = reaches.firstOrNull { it.scope == SeriesScope.THIS_AND_NEXT } ?: return null
-        return EditScopes(
-            monthly = series.kind.isRecurring,
-            total = series.installments ?: 0,
-            onlyThis = only.changed.mapNotNull { it.installmentNumber }.toSet(),
-            nextOnes = next.changed.mapNotNull { it.installmentNumber }.toSet(),
-            nextAvailable = next.changed.any { it.id != target.id } || next.followsFuture,
-            keepsTarget = next.changed.none { it.id == target.id },
-            nextCount = next.changed.size,
-        )
     }
 
     private fun transferAmountsOf(ledger: Ledger, transaction: FinancialTransaction): TransferAmounts? {

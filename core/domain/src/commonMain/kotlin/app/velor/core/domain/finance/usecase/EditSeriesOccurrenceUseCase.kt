@@ -13,16 +13,6 @@ import app.velor.core.domain.finance.rule.SeriesScope
 import app.velor.core.domain.finance.rule.entryCategoryFlow
 import app.velor.core.domain.finance.rule.planOccurrenceEdit
 
-/**
- * Edits the transaction [targetId] of a series with [planOccurrenceEdit], in a single atomic write: "only
- * this" changes every field of the target, paid or not, "this and next" only the pending ones, and only the fields set
- * in the [OccurrenceEdit] are written. The
- * result feeds [UndoSeriesChangeUseCase]. Returns [FinanceError.TransactionNotFound] for a missing transaction or
- * series, [FinanceError.NotEditableTransaction] for one that is not part of a series, [FinanceError.AccountNotFound]
- * for a missing new account or an archived one the target did not already use, [FinanceError.CurrencyMismatch] for a
- * new account in another currency than the series, [FinanceError.CategoryNotFound] for a
- * missing new category or one of the other flow and the plan's error otherwise.
- */
 class EditSeriesOccurrenceUseCase(
     series: TransactionSeriesRepository,
     transactions: FinancialTransactionRepository,

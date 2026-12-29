@@ -99,10 +99,10 @@ internal fun AccountsAndDate(
             AccountSelect(
                 modifier = Modifier.bringIntoViewRequester(errorScroll.getValue(EntryField.Account)),
                 label = Res.string.tx_account,
-                account = uiState.account(form.accountId),
-                logoUrl = uiState.logoUrl(uiState.account(form.accountId)),
+                account = uiState.account(uiState.shownForm.accountId),
+                logoUrl = uiState.logoUrl(uiState.account(uiState.shownForm.accountId)),
                 error = accountError,
-                enabled = !uiState.isAdjustment,
+                enabled = !uiState.isAdjustment && !uiState.protectedLocked,
                 onClick = { onExecuteIntent(TransactionEditIntent.SetPicker(EntryPicker.Account)) },
             )
         }

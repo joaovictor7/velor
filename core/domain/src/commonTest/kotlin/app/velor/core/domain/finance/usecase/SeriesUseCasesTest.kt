@@ -473,7 +473,7 @@ class SeriesUseCasesTest : BaseTest() {
         val stored = seriesRepository.stored.single()
         suspend fun follows(endDate: LocalDate?) = seriesScopeReaches(
             stored.copy(endDate = endDate), rows, rows[1].id, accounts.observeAll().first(), TODAY,
-        )!![1].followsFuture
+        )!!.first { it.scope == SeriesScope.THIS_AND_NEXT }.followsFuture
 
         assertTrue(follows(null))
         assertFalse(follows(LocalDate(2028, 6, 20)))

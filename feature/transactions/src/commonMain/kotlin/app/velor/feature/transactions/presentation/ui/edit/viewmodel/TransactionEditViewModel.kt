@@ -22,7 +22,6 @@ import app.velor.core.domain.finance.usecase.EditBalanceAdjustmentUseCase
 import app.velor.core.domain.finance.usecase.EditSeriesOccurrenceUseCase
 import app.velor.core.domain.finance.usecase.ObserveLedgerUseCase
 import app.velor.core.domain.finance.usecase.UndoSeriesChangeUseCase
-import app.velor.core.router.navkey.transactions.SeriesEditScope
 import app.velor.core.domain.finance.provider.FinanceClock
 import app.velor.core.domain.finance.provider.IdGenerator
 import app.velor.core.domain.finance.repository.CategoryRepository
@@ -63,6 +62,9 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
+import app.velor.core.domain.finance.rule.dateInMonth
+import kotlinx.datetime.yearMonth
+import app.velor.core.domain.finance.rule.SeriesScope
 import kotlinx.datetime.plus
 
 internal class TransactionEditViewModel(
@@ -100,6 +102,7 @@ internal class TransactionEditViewModel(
         TransactionEditUiState(
             isNew = !editing,
             editingId = key.transactionId,
+            editsSeries = editing && key.editsSeries,
             typeKnownOnOpen = !editing && key.duplicateOfId == null,
             form = EntryForm(type = key.kind.toTransactionType()),
             quick = QuickEntryState(
@@ -225,8 +228,17 @@ internal class TransactionEditViewModel(
             if (date == null || today == null || !applied) {
                 state
             } else {
-                val form = if (state.series?.thisOnly == true) {
-                    state.form.copy(date = date)
+                val form = if (state.series != null) {
+                    val chosen = state.form.chosenForSeries
+                    state.form.copy(
+                        date = date,
+                        dayOfMonth = date.day,
+                        chosenForSeries = if (date.day == state.form.dayOfMonth) {
+                            chosen
+                        } else {
+                            chosen - SeriesField.DayOfMonth
+                        },
+                    )
                 } else {
                     state.form.withDate(date, today)
                 }
@@ -243,8 +255,14 @@ internal class TransactionEditViewModel(
 
     override fun selectDayOfMonth(day: Int) {
         val state = _uiState.value
-        if (!state.offersDayOfMonth || state.saving) return
-        updateForm { it.copy(dayOfMonth = day) }
+        if (!state.offersDayOfMonth || state.saving || state.protectedLocked) return
+        updateForm { form ->
+            form.copy(
+                dayOfMonth = day,
+                date = form.date?.let { dateInMonth(it.yearMonth, day) },
+                chosenForSeries = form.chosenForSeries + SeriesField.DayOfMonth,
+            )
+        }
         _uiState.update { it.copy(picker = null, saveFailed = false) }
     }
 
@@ -325,6 +343,13 @@ internal class TransactionEditViewModel(
         _uiState.update { it.copy(optionsOpen = visible && it.canRepeat) }
     }
 
+    override fun selectScope(scope: SeriesScope) {
+        if (_uiState.value.saving) return
+        updateState { it.withScope(scope).clearErrors() }
+        _uiState.update { it.copy(picker = null) }
+        refreshStatementMoves()
+    }
+
     override fun setPicker(picker: EntryPicker?) {
         _uiState.update { it.copy(picker = picker, categoryQuery = "") }
     }
@@ -336,18 +361,24 @@ internal class TransactionEditViewModel(
     override fun selectCategory(id: String, fromTile: Boolean) {
         if (_uiState.value.categoriesOfFlow.none { it.id == id } || _uiState.value.saving) return
         applyCategory(id, reveal = !fromTile)
+        if (_uiState.value.series != null) {
+            updateForm { it.copy(chosenForSeries = it.chosenForSeries + SeriesField.Category) }
+        }
         _uiState.update { it.copy(picker = null, categoryError = false) }
     }
 
     override fun selectAccount(id: String) {
         val state = _uiState.value
-        if (state.pickableAccounts.none { it.id == id }) return
+        if (state.protectedLocked || state.pickableAccounts.none { it.id == id }) return
         updateState { current ->
             val form = current.form
             val counter = form.counterAccountId
             val toPicker = current.picker == EntryPicker.To
             val swaps = if (toPicker) id == form.accountId && counter != null else id == counter
             when {
+                current.series != null -> current.copy(
+                    form = form.copy(accountId = id, chosenForSeries = form.chosenForSeries + SeriesField.Account),
+                ).withAccountChange(from = current)
                 swaps -> current.withAccountsSwapped()
                 toPicker -> current.copy(form = form.copy(counterAccountId = id)).withAccountChange(from = current)
                 else -> current.copy(form = form.copy(accountId = id)).withAccountChange(from = current)
@@ -415,7 +446,7 @@ internal class TransactionEditViewModel(
     override fun save() {
         val state = _uiState.value
         if (state.status != EntryStatus.Ready || !state.formStatus.canSave || state.transferBlocked) return
-        val form = state.form
+        val form = state.shownForm
         val today = state.today ?: return
         val series = state.canRepeat && form.repeat != EntryRepeat.None
         val draft = form.toDraft(id = formId, creating = !editing, today = today)
@@ -529,15 +560,29 @@ internal class TransactionEditViewModel(
                     _uiState.update { it.copy(status = status, today = today) }
                     return@runAsyncTask
                 }
-                val seriesId = source?.seriesId
-                val editScope = key.seriesScope?.takeIf { editing && seriesId != null }
-                val series = if (editScope != null && seriesId != null) seriesRepository.get(seriesId) else null
-                if (editScope != null && series == null) {
+                val seriesId = source?.seriesId?.takeIf { editing && key.editsSeries }
+                val series = seriesId?.let { seriesRepository.get(it) }
+                storedSeries = series
+                seriesMembers = series?.let { transactions.getBySeries(it.id) }.orEmpty()
+                val seriesInfo = if (source != null && series != null) {
+                    seriesScopeReaches(series, seriesMembers, source.id, accountList, today)?.let { reaches ->
+                        SeriesEditInfo(
+                            installment = source.isInstallment,
+                            targetId = source.id,
+                            stored = series,
+                            members = seriesMembers,
+                            reaches = reaches,
+                            position = source.installmentNumber,
+                            count = series.installments,
+                        )
+                    }
+                } else {
+                    null
+                }
+                if (seriesId != null && seriesInfo == null) {
                     _uiState.update { it.copy(status = EntryStatus.NotFound, today = today) }
                     return@runAsyncTask
                 }
-                storedSeries = series
-                seriesMembers = series?.let { transactions.getBySeries(it.id) }.orEmpty()
                 val form = formFactory.create(
                     key = key,
                     source = source,
@@ -545,27 +590,7 @@ internal class TransactionEditViewModel(
                     accounts = accountList,
                     categories = categoryList,
                     preferredAccountId = preferredAccountId,
-                    series = series.takeIf { editScope == SeriesEditScope.THIS_AND_NEXT },
                 )
-                val differs = editScope == SeriesEditScope.THIS_AND_NEXT && source != null && series != null &&
-                    source.withSeriesValues(series) != source
-                val seriesInfo = editScope?.takeIf { series != null && source != null }?.let { scope ->
-                    val reach = seriesScopeReaches(series!!, seriesMembers, source!!.id, accountList, today)
-                        ?.firstOrNull { it.scope == scope.toSeriesScope() }
-                    SeriesEditInfo(
-                        scope = scope,
-                        installment = source.isInstallment,
-                        targetId = source.id,
-                        stored = series,
-                        members = seriesMembers,
-                        position = source.installmentNumber,
-                        count = series.installments,
-                        differsFromSeries = differs,
-                        highlighted = reach?.changed?.mapNotNull { it.installmentNumber }?.toSet().orEmpty(),
-                        keepsTarget = reach != null && reach.changed.none { it.id == source.id },
-                        nextCount = reach?.changed?.size ?: 0,
-                    )
-                }
                 val draft = drafts.read()
                 pendingCategoryId = draft?.pendingCategoryId ?: pendingCategoryId
                 _uiState.update {
@@ -626,7 +651,7 @@ internal class TransactionEditViewModel(
                 before = draft.beforeQuickEntry,
                 appliedDescription = draft.appliedDescription,
             ),
-        ).withCounterNormalized().withOccurrencePayment(accountList)
+        ).withCounterNormalized().withOccurrencePayment(accountList).withScope(draft.scope)
     }
 
     private fun keepDraft() {
@@ -637,7 +662,8 @@ internal class TransactionEditViewModel(
                 when {
                     over -> drafts.clear()
                     state.status != EntryStatus.Ready -> Unit
-                    state.dirty || pendingCategoryId != null -> drafts.keep(state.toDraft())
+                    state.dirty || pendingCategoryId != null || state.series?.thisOnly == false ->
+                        drafts.keep(state.toDraft())
                     else -> drafts.clear()
                 }
             }
@@ -653,6 +679,7 @@ internal class TransactionEditViewModel(
         written = quick.written,
         beforeQuickEntry = quick.before,
         appliedDescription = quick.appliedDescription,
+        scope = series?.scope ?: SeriesScope.THIS_ONLY,
     )
 
     private fun refreshStatementMoves() {
@@ -660,10 +687,14 @@ internal class TransactionEditViewModel(
             val info = state.series
             val series = storedSeries
             val target = key.transactionId
-            val accountId = state.form.accountId
-            val date = state.form.date
+            val accountId = state.shownForm.accountId
+            val date = state.shownForm.date
             val today = state.today
-            val unchanged = accountId == state.initialForm.accountId && date == state.initialForm.date
+            val unchanged = if (info?.thisOnly == false) {
+                !state.shownForm.differsForSeries(SeriesField.Account, state.initialForm)
+            } else {
+                accountId == state.initialForm.accountId && date == state.initialForm.date
+            }
             val moves = if (
                 info == null || !info.installment || series == null || target == null || today == null ||
                 accountId == null || unchanged || (info.thisOnly && state.payment != OccurrencePayment.ON_STATEMENT)
@@ -671,7 +702,7 @@ internal class TransactionEditViewModel(
                 0
             } else {
                 installmentsMovingToStatement(
-                    series, seriesMembers, target, info.seriesScope, accountId, allAccounts, today,
+                    series, seriesMembers, target, info.scope, accountId, allAccounts, today,
                     date.takeIf { info.thisOnly },
                 )
             }
@@ -722,7 +753,7 @@ internal class TransactionEditViewModel(
                 _uiState.update { state ->
                     val date = state.form.date
                     val next = state.copy(today = today)
-                    val stale = state.status == EntryStatus.Ready && state.series?.thisOnly != true &&
+                    val stale = state.status == EntryStatus.Ready && state.series == null &&
                         state.form.settled && date != null && !canSettleEntry(date, today, state.settlesAsInstallment)
                     next.copy(form = if (stale) state.form.copy(settled = false) else state.form)
                         .withOccurrencePayment(allAccounts)
@@ -814,7 +845,7 @@ internal class TransactionEditViewModel(
     private fun FinancialTransaction.canOpenInForm() = when {
         type == TransactionType.ADJUSTMENT -> editing
         seriesId == null -> true
-        else -> !editing || key.seriesScope != null
+        else -> !editing || key.editsSeries
     }
 
     private fun nextFocus(field: EntryField) = ErrorFocus(field, ++errorAttempts)
