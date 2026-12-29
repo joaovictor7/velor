@@ -25,8 +25,7 @@ internal data class Selection(
     val futureExpanded: Boolean? = null,
 )
 
-internal class Snapshot(
-    val balanceCents: Long,
+internal data class LedgerContent(
     val expenseCents: Long,
     val resultCents: Long,
     val forecastResultCents: Long,
@@ -39,16 +38,18 @@ internal class Snapshot(
     val scroll: ScrollRequest,
     val showsResults: Boolean,
     val searchSummary: SearchSummary?,
-)
+) {
+    val hasForecast get() = forecastResultCents != resultCents
+}
 
-internal fun snapshotOf(
+internal fun ledgerContentOf(
     ledger: Ledger,
     categoryList: List<Category>,
     seriesList: List<TransactionSeries>,
     current: Selection,
     titles: GenericEntryTitles,
     logoByIspb: Map<String, String>,
-): Snapshot {
+): LedgerContent {
     val search = TransactionSearch(current.query, ledger.accounts, categoryList, titles)
     val days = ledger.statementDays(current.month, current.filter, search)
     val monthWide = current.filter != StatementFilter.TO_RESOLVE && search == null
@@ -78,6 +79,7 @@ internal fun snapshotOf(
                     today = isToday,
                     totalCents = totals.principalCents,
                     otherTotals = totals.others,
+                    balanceCents = if (isToday) ledger.totalBalance() else null,
                 ),
             )
             day.transactions.forEach { add(LedgerListItem.Entry(factory.create(it))) }
@@ -116,8 +118,7 @@ internal fun snapshotOf(
     val view = if (current.filter == StatementFilter.TO_RESOLVE) current.filter else StatementFilter.ALL
     val viewEntries = ledger.statementDays(current.month, view, search).flatMap { it.transactions } +
         ledger.statementGroup(current.month, view, search)?.transactions.orEmpty()
-    return Snapshot(
-        balanceCents = ledger.totalBalance(),
+    return LedgerContent(
         expenseCents = summary.expenseCents,
         resultCents = summary.resultCents,
         forecastResultCents = summary.forecastResultCents,

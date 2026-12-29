@@ -46,7 +46,6 @@ import app.velor.core.domain.finance.model.FinanceLimits
 import app.velor.core.domain.finance.model.FinanceResult
 import app.velor.core.domain.finance.model.TransactionType
 import app.velor.core.domain.finance.rule.OccurrencePayment
-import app.velor.core.domain.finance.rule.countingMonth
 import app.velor.core.ui.interfaces.Intent
 import app.velor.feature.transactions.presentation.ui.edit.viewmodel.EntryRepeat
 import app.velor.feature.transactions.presentation.ui.edit.viewmodel.InstallmentAmountMode
@@ -195,7 +194,7 @@ internal fun StatementRow(
     val date = uiState.form.date ?: return
     if (!uiState.offersStatementChoice) return
     val onStatement = uiState.firstOnStatement
-    val counting = countingMonth(date, onNextStatement = true)
+    val counting = uiState.nextStatementMonth ?: return
     SwitchRow(
         title = stringResource(Res.string.tx_on_statement_title),
         subtitle = when {
@@ -367,9 +366,10 @@ private fun InstallmentFields(
     }
     if (errorText != null) FieldError(text = errorText)
     val plan = (uiState.installmentPlan as? FinanceResult.Success)?.value
-    val date = form.date
-    if (plan != null && date != null) {
-        InstallmentPlanPreview(uiState = uiState, plan = plan, date = date)
+    val firstMonth = uiState.firstInstallmentMonth
+    val lastMonth = uiState.lastInstallmentMonth
+    if (plan != null && firstMonth != null && lastMonth != null) {
+        InstallmentPlanPreview(uiState = uiState, plan = plan, firstMonth = firstMonth, lastMonth = lastMonth)
         if (!uiState.isNew) {
             Text(
                 text = stringResource(Res.string.tx_installment_becomes_first),
@@ -381,7 +381,12 @@ private fun InstallmentFields(
 }
 
 @Composable
-private fun InstallmentPlanPreview(uiState: TransactionEditUiState, plan: InstallmentPlan, date: LocalDate) {
+private fun InstallmentPlanPreview(
+    uiState: TransactionEditUiState,
+    plan: InstallmentPlan,
+    firstMonth: YearMonth,
+    lastMonth: YearMonth,
+) {
     val form = uiState.form
     val muted = VelorTheme.colors.muted
     val masked = LocalPrivacy.current && form.amount.prefilled
@@ -390,13 +395,9 @@ private fun InstallmentPlanPreview(uiState: TransactionEditUiState, plan: Instal
     val times = count.toString() + TIMES_SIGN
     val each = if (masked) HIDDEN_AMOUNT else formatMoney(plan.parts.last(), uiState.currency)
     val total = if (masked) HIDDEN_AMOUNT else formatMoney(plan.totalCents, uiState.currency)
-    val firstMonth = countingMonth(date, onNextStatement = !uiState.firstOnStatement)
     val currentYear = uiState.today?.year ?: firstMonth.year
     val first = monthAndYearInText(firstMonth.firstDay, currentYear)
-    val last = monthAndYearInText(
-        countingMonth(plan.lastDate, onNextStatement = !uiState.firstOnStatement).firstDay,
-        currentYear,
-    )
+    val last = monthAndYearInText(lastMonth.firstDay, currentYear)
     val larger = plan.largerPartsCount()
     val remainder = if (larger > 0 && !masked) {
         pluralStringResource(

@@ -28,6 +28,7 @@ import app.velor.feature.transactions.presentation.ui.ledger.LedgerScreen
 import app.velor.feature.transactions.presentation.ui.ledger.viewmodel.LedgerIntent
 import app.velor.feature.transactions.presentation.ui.ledger.viewmodel.LedgerStatus
 import app.velor.feature.transactions.presentation.ui.ledger.viewmodel.LedgerUiState
+import app.velor.feature.transactions.presentation.ui.ledger.viewmodel.testLedgerContent
 import kotlinx.datetime.YearMonth
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -35,7 +36,11 @@ import kotlin.test.assertFalse
 
 private const val LEFT_SCREEN = "LeftScreen"
 
-private val ready = LedgerUiState(status = LedgerStatus.Ready, month = YearMonth(2026, 3))
+private val ready = LedgerUiState(
+    status = LedgerStatus.Ready,
+    month = YearMonth(2026, 3),
+    content = testLedgerContent(),
+)
 
 @OptIn(ExperimentalTestApi::class, InternalComposeUiApi::class)
 class LedgerScreenKeysUiTest {
@@ -64,7 +69,7 @@ class LedgerScreenKeysUiTest {
 
     @Test
     fun theArrowsStayQuietInTheEntriesToResolve() = phoneUiTest {
-        show(ready.copy(filter = StatementFilter.TO_RESOLVE, monthWide = false))
+        show(ready.copy(filter = StatementFilter.TO_RESOLVE, content = testLedgerContent(monthWide = false)))
 
         press(Key.DirectionLeft)
         press(Key.DirectionRight)

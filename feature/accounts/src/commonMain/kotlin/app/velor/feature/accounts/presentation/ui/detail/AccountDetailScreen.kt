@@ -2,6 +2,8 @@ package app.velor.feature.accounts.presentation.ui.detail
 
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.ui.semantics.heading
+import app.velor.core.designsystem.component.empty.ErrorState
+import app.velor.core.designsystem.component.header.MonthPickerSheet
 import app.velor.feature.accounts.resources.account_installments_count
 import app.velor.feature.accounts.resources.account_installments_month
 import app.velor.feature.accounts.resources.account_installments_statement
@@ -16,7 +18,6 @@ import app.velor.core.designsystem.resources.ic_invoice
 import app.velor.core.designsystem.util.shortMonthLabel
 import app.velor.core.designsystem.component.list.ListRow
 import app.velor.core.designsystem.component.header.MonthSwitcher
-import app.velor.core.designsystem.component.header.MonthPicker
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -82,7 +83,6 @@ import app.velor.core.designsystem.resources.ic_transfer
 import app.velor.core.designsystem.theme.VelorTheme
 import app.velor.core.designsystem.util.DEFAULT_CURRENCY_CODE
 import app.velor.core.domain.finance.model.AccountKind
-import app.velor.core.domain.finance.usecase.OverduePayment
 import app.velor.core.router.model.NavigationModel
 import app.velor.core.ui.interfaces.Intent
 import app.velor.core.ui.util.UiEventsObserver
@@ -119,7 +119,6 @@ import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import app.velor.core.ui.resources.cancel
-import app.velor.core.ui.resources.try_again
 import app.velor.core.designsystem.util.dayMonthText
 import app.velor.core.designsystem.util.monthInSentence
 import app.velor.core.designsystem.resources.Res as DesignSystemRes
@@ -188,15 +187,10 @@ internal fun AccountDetailScreen(
                     content = {},
                 )
                 DetailStatus.NotFound -> EmptyState(title = stringResource(Res.string.account_not_found))
-                DetailStatus.Error -> EmptyState(
+                DetailStatus.Error -> ErrorState(
                     title = stringResource(Res.string.accounts_error_title),
                     text = stringResource(Res.string.accounts_error_text),
-                    action = {
-                        Button(
-                            text = stringResource(UiRes.string.try_again),
-                            onClick = { onExecuteIntent(AccountDetailIntent.Retry) },
-                        )
-                    },
+                    onRetry = { onExecuteIntent(AccountDetailIntent.Retry) },
                 )
                 DetailStatus.Ready -> uiState.account?.let { account ->
                     LazyColumn(
@@ -229,28 +223,20 @@ internal fun AccountDetailScreen(
     val shownMonth = uiState.month
     val today = uiState.today
     if (pickingMonth && uiState.status == DetailStatus.Ready && shownMonth != null && today != null) {
-        AdaptiveSheet(title = stringResource(Res.string.account_pick_month), onDismiss = { pickingMonth = false }) {
-            MonthPicker(
-                selected = shownMonth,
-                current = today.yearMonth,
-                onSelect = {
-                    pickingMonth = false
-                    onExecuteIntent(AccountDetailIntent.SelectMonth(it))
-                },
-            )
-        }
-    }
-    val overdue = uiState.overduePayment
-    val paymentToday = uiState.today
-    if (overdue != null && paymentToday != null) {
-        OverduePaymentDialog(
-            entry = overdue,
-            today = paymentToday,
-            onDatePaid = { onExecuteIntent(AccountDetailIntent.ConfirmOverduePayment(OverduePayment.ON_ITS_DATE)) },
-            onToday = { onExecuteIntent(AccountDetailIntent.ConfirmOverduePayment(OverduePayment.TODAY)) },
-            onDismiss = { onExecuteIntent(AccountDetailIntent.DismissOverduePayment) },
+        MonthPickerSheet(
+            title = stringResource(Res.string.account_pick_month),
+            selected = shownMonth,
+            current = today.yearMonth,
+            onSelect = { onExecuteIntent(AccountDetailIntent.SelectMonth(it)) },
+            onDismiss = { pickingMonth = false },
         )
     }
+    OverduePaymentDialog(
+        entry = uiState.overduePayment,
+        today = uiState.today,
+        onConfirm = { onExecuteIntent(AccountDetailIntent.ConfirmOverduePayment(it)) },
+        onDismiss = { onExecuteIntent(AccountDetailIntent.DismissOverduePayment) },
+    )
 }
 
 @Composable

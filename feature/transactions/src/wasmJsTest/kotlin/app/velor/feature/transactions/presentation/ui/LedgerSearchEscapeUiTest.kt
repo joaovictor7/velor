@@ -22,6 +22,7 @@ import app.velor.feature.transactions.presentation.ui.ledger.LedgerScreen
 import app.velor.feature.transactions.presentation.ui.ledger.viewmodel.LedgerIntent
 import app.velor.feature.transactions.presentation.ui.ledger.viewmodel.LedgerStatus
 import app.velor.feature.transactions.presentation.ui.ledger.viewmodel.LedgerUiState
+import app.velor.feature.transactions.presentation.ui.ledger.viewmodel.testLedgerContent
 import kotlinx.datetime.YearMonth
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -60,6 +61,7 @@ class LedgerSearchEscapeUiTest {
             month = YearMonth(2026, 3),
             searching = true,
             selectedId = selectedId,
+            content = testLedgerContent(),
         )
         setThemedContent {
             CompositionLocalProvider(

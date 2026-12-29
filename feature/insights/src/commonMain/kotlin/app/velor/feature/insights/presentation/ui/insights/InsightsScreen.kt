@@ -74,8 +74,9 @@ import app.velor.core.designsystem.component.delta.ValueWithDelta
 import app.velor.core.designsystem.component.dialog.DateRangeDialog
 import app.velor.core.designsystem.component.divider.Divider
 import app.velor.core.designsystem.component.empty.EmptyState
+import app.velor.core.designsystem.component.empty.ErrorState
 import app.velor.core.designsystem.component.header.CalendarButton
-import app.velor.core.designsystem.component.header.MonthPicker
+import app.velor.core.designsystem.component.header.MonthPickerSheet
 import app.velor.core.designsystem.component.header.MonthSwitcher
 import app.velor.core.designsystem.component.header.ScreenHeader
 import app.velor.core.designsystem.component.list.ListRow
@@ -108,6 +109,8 @@ import app.velor.core.designsystem.util.formatMoney
 import app.velor.core.designsystem.util.fullMonthName
 import app.velor.core.designsystem.util.monthNameWithYear
 import app.velor.core.designsystem.util.monthYearLabel
+import app.velor.core.designsystem.util.nextMonthName
+import app.velor.core.designsystem.util.previousMonthName
 import app.velor.core.designsystem.util.shortMonthLabel
 import app.velor.core.designsystem.util.shortMonthName
 import app.velor.core.designsystem.window.WindowWidthClass
@@ -117,10 +120,8 @@ import app.velor.core.domain.finance.rule.shownMonth
 import app.velor.core.router.enums.RootTabSlot
 import app.velor.core.router.model.NavigationModel
 import app.velor.core.router.navkey.insights.CategoryInsightNavKey
-import app.velor.core.router.navstack.LocalTabReselections
+import app.velor.core.router.navstack.OnTabReselected
 import app.velor.core.ui.interfaces.Intent
-import app.velor.core.ui.resources.Res as UiRes
-import app.velor.core.ui.resources.try_again
 import app.velor.core.ui.util.UiEventsObserver
 import app.velor.feature.insights.presentation.ui.insights.viewmodel.FlowBar
 import app.velor.feature.insights.presentation.ui.insights.viewmodel.Highlight
@@ -201,11 +202,8 @@ import app.velor.feature.insights.resources.insights_what_changed
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.launch
-import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.YearMonth
-import kotlinx.datetime.minus
-import kotlinx.datetime.plus
 import kotlinx.datetime.yearMonth
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
@@ -247,13 +245,9 @@ internal fun InsightsScreen(
     }
     val scrollState = rememberScrollState()
     val sideScrollState = rememberScrollState()
-    val reselections = LocalTabReselections.current
-    LaunchedEffect(reselections, scrollState, sideScrollState) {
-        reselections.events.collect {
-            if (it != RootTabSlot.ANALYTICS) return@collect
-            launch { scrollState.animateScrollTo(0) }
-            launch { sideScrollState.animateScrollTo(0) }
-        }
+    OnTabReselected(RootTabSlot.ANALYTICS) {
+        launch { scrollState.animateScrollTo(0) }
+        launch { sideScrollState.animateScrollTo(0) }
     }
     val scope = rememberCoroutineScope()
     val openMonth: (YearMonth) -> Unit = {
@@ -287,8 +281,8 @@ internal fun InsightsScreen(
     SwipeBetween(
         modifier = Modifier.fillMaxSize().clipToBounds(),
         contentKey = dataMonth,
-        previousLabel = month?.let { fullMonthName(it.minus(1, DateTimeUnit.MONTH).month.ordinal + 1) }.orEmpty(),
-        nextLabel = month?.let { fullMonthName(it.plus(1, DateTimeUnit.MONTH).month.ordinal + 1) }.orEmpty(),
+        previousLabel = previousMonthName(month),
+        nextLabel = nextMonthName(month),
         enabled = movesByMonth && !wide,
         nextEnabled = hasNext,
         minEdge = if (onBack != null) VelorTheme.sizing.controlMd else VelorTheme.spacing.lg,
@@ -337,15 +331,10 @@ internal fun InsightsScreen(
                     CurrencyScopeNote(currencyCode = data.currencyCode)
                 }
                 when {
-                    uiState.status == InsightsStatus.Error -> EmptyState(
+                    uiState.status == InsightsStatus.Error -> ErrorState(
                         title = stringResource(Res.string.insights_error_title),
                         text = stringResource(Res.string.insights_error_text),
-                        action = {
-                            Button(
-                                text = stringResource(UiRes.string.try_again),
-                                onClick = { onExecuteIntent(InsightsIntent.Retry) },
-                            )
-                        },
+                        onRetry = { onExecuteIntent(InsightsIntent.Retry) },
                     )
                     uiState.status == InsightsStatus.Loading || data == null -> InsightsSkeleton(uiState.tab, wide)
                     else -> {
@@ -394,17 +383,14 @@ internal fun InsightsScreen(
     }
     if (pickingMonth && data != null) {
         val current = data.today.yearMonth
-        AdaptiveSheet(title = stringResource(Res.string.insights_pick_month), onDismiss = { pickingMonth = false }) {
-            MonthPicker(
-                selected = uiState.filter.shownMonth(data.today),
-                current = current,
-                lastMonth = current,
-                onSelect = {
-                    pickingMonth = false
-                    onExecuteIntent(InsightsIntent.OpenMonth(it))
-                },
-            )
-        }
+        MonthPickerSheet(
+            title = stringResource(Res.string.insights_pick_month),
+            selected = uiState.filter.shownMonth(data.today),
+            current = current,
+            lastMonth = current,
+            onSelect = { onExecuteIntent(InsightsIntent.OpenMonth(it)) },
+            onDismiss = { pickingMonth = false },
+        )
     }
 }
 

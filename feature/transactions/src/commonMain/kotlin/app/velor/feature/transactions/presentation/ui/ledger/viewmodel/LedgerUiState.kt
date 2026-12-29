@@ -2,7 +2,6 @@ package app.velor.feature.transactions.presentation.ui.ledger.viewmodel
 
 import app.velor.core.designsystem.component.ledger.LedgerEntry
 import app.velor.core.designsystem.component.toast.stillOverdueIn
-import app.velor.core.designsystem.util.DEFAULT_CURRENCY_CODE
 import app.velor.core.domain.finance.rule.CurrencyAmount
 import app.velor.core.domain.finance.rule.StatementFilter
 import kotlinx.datetime.LocalDate
@@ -30,6 +29,7 @@ internal sealed interface LedgerListItem {
         val today: Boolean,
         val totalCents: Long?,
         val otherTotals: List<CurrencyAmount> = emptyList(),
+        val balanceCents: Long? = null,
     ) : LedgerListItem {
         override val key = "day-${date.toEpochDays()}"
     }
@@ -80,25 +80,15 @@ internal data class LedgerUiState(
     val filter: StatementFilter = StatementFilter.ALL,
     val searching: Boolean = false,
     val query: String = "",
-    val balanceCents: Long = 0L,
-    val expenseCents: Long = 0L,
-    val resultCents: Long = 0L,
-    val forecastResultCents: Long = 0L,
-    val currencyCode: String = DEFAULT_CURRENCY_CODE,
-    val hasOtherCurrencies: Boolean = false,
-    val today: LocalDate? = null,
-    val items: List<LedgerListItem> = emptyList(),
-    val itemsMonth: YearMonth? = null,
-    val monthWide: Boolean = true,
-    val scroll: ScrollRequest = ScrollRequest(1, ScrollTarget.Today),
     val scrollHandled: Int = 0,
     val overduePayment: LedgerEntry? = null,
-    val showsResults: Boolean = false,
-    val searchSummary: SearchSummary? = null,
     val selectedId: String? = null,
+    val content: LedgerContent? = null,
 ) {
+    val showsMonth get() = status == LedgerStatus.Ready && content?.monthWide == true && !searching
+
     val entries
-        get() = items.mapNotNull {
+        get() = content?.items.orEmpty().mapNotNull {
             when (it) {
                 is LedgerListItem.Entry -> it.entry
                 is LedgerListItem.GroupEntry -> it.entry
@@ -109,6 +99,4 @@ internal data class LedgerUiState(
     fun refreshOverduePayment() = copy(overduePayment = overduePayment?.stillOverdueIn(entries))
 
     fun refreshSelection() = copy(selectedId = selectedId?.takeIf { id -> entries.any { it.id == id } })
-
-    val hasForecast get() = forecastResultCents != resultCents
 }

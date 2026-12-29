@@ -23,7 +23,6 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
-import app.velor.core.designsystem.component.button.Button
 import app.velor.core.designsystem.component.button.IconButton
 import app.velor.core.designsystem.component.category.CategoryBadge
 import app.velor.core.designsystem.component.chart.Bar
@@ -33,6 +32,7 @@ import app.velor.core.designsystem.component.chart.ReferenceLegend
 import app.velor.core.designsystem.component.currency.CurrencyScopeNote
 import app.velor.core.designsystem.component.divider.Divider
 import app.velor.core.designsystem.component.empty.EmptyState
+import app.velor.core.designsystem.component.empty.ErrorState
 import app.velor.core.designsystem.component.header.DetailHeader
 import app.velor.core.designsystem.component.ledger.CategoryEntryRow
 import app.velor.core.designsystem.component.list.SectionHeader
@@ -60,8 +60,6 @@ import app.velor.core.designsystem.util.shortMonthLabel
 import app.velor.core.designsystem.util.shortMonthName
 import app.velor.core.router.model.NavigationModel
 import app.velor.core.ui.interfaces.Intent
-import app.velor.core.ui.resources.Res as UiRes
-import app.velor.core.ui.resources.try_again
 import app.velor.core.ui.util.UiEventsObserver
 import app.velor.feature.insights.presentation.ui.category.viewmodel.CategoryInsightIntent
 import app.velor.feature.insights.presentation.ui.category.viewmodel.CategoryInsightIntentReceiver
@@ -167,15 +165,10 @@ private fun CategoryUnavailable(
     onExecuteIntent: (Intent<CategoryInsightIntentReceiver>) -> Unit,
 ) {
     if (status == CategoryInsightStatus.Error) {
-        EmptyState(
+        ErrorState(
             title = stringResource(Res.string.insights_error_title),
             text = stringResource(Res.string.insights_error_text),
-            action = {
-                Button(
-                    text = stringResource(UiRes.string.try_again),
-                    onClick = { onExecuteIntent(CategoryInsightIntent.Retry) },
-                )
-            },
+            onRetry = { onExecuteIntent(CategoryInsightIntent.Retry) },
         )
     } else {
         EmptyState(

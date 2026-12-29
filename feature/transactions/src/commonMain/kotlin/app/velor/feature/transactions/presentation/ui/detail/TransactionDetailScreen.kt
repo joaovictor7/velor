@@ -20,6 +20,7 @@ import app.velor.core.designsystem.component.button.enums.ButtonVariant
 import app.velor.core.designsystem.component.dialog.ConfirmDialog
 import app.velor.core.designsystem.component.divider.Divider
 import app.velor.core.designsystem.component.empty.EmptyState
+import app.velor.core.designsystem.component.empty.ErrorState
 import app.velor.core.designsystem.component.info.InfoRow
 import app.velor.core.designsystem.component.ledger.LedgerEntry
 import app.velor.core.designsystem.component.ledger.LedgerEntryKind
@@ -49,7 +50,6 @@ import app.velor.core.domain.finance.rule.EntryDue
 import app.velor.core.domain.finance.rule.EntryOutcome
 import app.velor.core.domain.finance.rule.EntryState
 import app.velor.core.domain.finance.rule.SeriesImpact
-import app.velor.core.domain.finance.usecase.OverduePayment
 import app.velor.core.router.model.NavigationModel
 import app.velor.core.ui.interfaces.Intent
 import app.velor.core.ui.util.UiEventsObserver
@@ -111,7 +111,6 @@ import app.velor.core.designsystem.resources.ic_recurrence
 import app.velor.core.designsystem.resources.ic_trash
 import app.velor.core.designsystem.resources.money_hidden
 import app.velor.core.ui.resources.cancel
-import app.velor.core.ui.resources.try_again
 import app.velor.core.designsystem.util.dayMonthYearText
 import app.velor.core.designsystem.resources.Res as DesignSystemRes
 import app.velor.core.ui.resources.Res as UiRes
@@ -165,15 +164,10 @@ internal fun TransactionDetailScreen(
                 content = {},
             )
             DetailStatus.NotFound -> EmptyState(title = stringResource(Res.string.detail_not_found))
-            DetailStatus.Error -> EmptyState(
+            DetailStatus.Error -> ErrorState(
                 title = stringResource(Res.string.ledger_error_title),
                 text = stringResource(Res.string.ledger_error_text),
-                action = {
-                    Button(
-                        text = stringResource(UiRes.string.try_again),
-                        onClick = { onExecuteIntent(TransactionDetailIntent.Retry) },
-                    )
-                },
+                onRetry = { onExecuteIntent(TransactionDetailIntent.Retry) },
             )
             DetailStatus.Ready -> entry?.let {
                 DetailContent(
@@ -217,17 +211,12 @@ internal fun TransactionDetailScreen(
             onDismiss = { onExecuteIntent(TransactionDetailIntent.DismissSheet) },
         )
     }
-    val overdue = uiState.overduePayment
-    val paymentToday = uiState.today
-    if (overdue != null && paymentToday != null) {
-        OverduePaymentDialog(
-            entry = overdue,
-            today = paymentToday,
-            onDatePaid = { onExecuteIntent(TransactionDetailIntent.ConfirmOverduePayment(OverduePayment.ON_ITS_DATE)) },
-            onToday = { onExecuteIntent(TransactionDetailIntent.ConfirmOverduePayment(OverduePayment.TODAY)) },
-            onDismiss = { onExecuteIntent(TransactionDetailIntent.DismissOverduePayment) },
-        )
-    }
+    OverduePaymentDialog(
+        entry = uiState.overduePayment,
+        today = uiState.today,
+        onConfirm = { onExecuteIntent(TransactionDetailIntent.ConfirmOverduePayment(it)) },
+        onDismiss = { onExecuteIntent(TransactionDetailIntent.DismissOverduePayment) },
+    )
 }
 
 @Composable

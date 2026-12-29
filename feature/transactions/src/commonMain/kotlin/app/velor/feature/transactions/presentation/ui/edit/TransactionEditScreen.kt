@@ -5,6 +5,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.input.KeyboardActionHandler
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
+import app.velor.core.designsystem.component.empty.ErrorState
 import app.velor.core.designsystem.extension.escapeGoesBack
 import app.velor.core.designsystem.component.skeleton.CategoryTileRowSkeleton
 import app.velor.core.designsystem.component.skeleton.SkeletonBox
@@ -123,9 +124,7 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.resources.pluralStringResource
-import app.velor.core.ui.resources.try_again
 import app.velor.core.designsystem.resources.Res as DesignSystemRes
-import app.velor.core.ui.resources.Res as UiRes
 import app.velor.core.designsystem.component.header.FormHeader
 
 internal const val TIMES_SIGN = "\u00D7"
@@ -252,15 +251,10 @@ internal fun TransactionEditScreen(
                             descriptionFocus = descriptionFocus,
                             onExecuteIntent = onExecuteIntent,
                         )
-                        EntryStatus.Failed -> EmptyState(
+                        EntryStatus.Failed -> ErrorState(
                             title = stringResource(Res.string.tx_error_load_title),
                             text = stringResource(Res.string.tx_error_load_text),
-                            action = {
-                                Button(
-                                    text = stringResource(UiRes.string.try_again),
-                                    onClick = { onExecuteIntent(TransactionEditIntent.Retry) },
-                                )
-                            },
+                            onRetry = { onExecuteIntent(TransactionEditIntent.Retry) },
                         )
                         EntryStatus.NotFound -> EmptyState(title = stringResource(Res.string.tx_not_found))
                         EntryStatus.NotEditable -> EmptyState(title = stringResource(Res.string.tx_not_editable))

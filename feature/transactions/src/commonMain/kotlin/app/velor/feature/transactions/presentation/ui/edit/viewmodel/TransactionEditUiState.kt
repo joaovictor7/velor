@@ -16,6 +16,7 @@ import app.velor.core.domain.finance.rule.InstallmentPurchaseTotals
 import app.velor.core.domain.finance.rule.OccurrencePayment
 import app.velor.core.domain.finance.rule.SeriesScope
 import app.velor.core.domain.finance.rule.canSettleEntry
+import app.velor.core.domain.finance.rule.countingMonth
 import app.velor.core.domain.finance.rule.installmentPurchaseTotals
 import app.velor.core.domain.finance.rule.signedEntryAmount
 import app.velor.core.domain.finance.rule.onlyOtherAccountId
@@ -256,48 +257,46 @@ internal data class TransactionEditUiState(
             (form.accountId == null || form.counterAccountId == null) &&
             selectableAccounts.size < 2
 
-    val categoriesOfFlow
-        get() = categories.filter {
+    val categoriesOfFlow by lazy {
+        categories.filter {
             it.flow == if (form.type == TransactionType.INCOME) CategoryFlow.INCOME else CategoryFlow.EXPENSE
         }
+    }
 
-    val pickerCategories: List<CategoryOption>
-        get() {
-            val query = categoryQuery.trim().foldForSearch()
-            return categoriesOfFlow.filter { query in it.name.foldForSearch() }
-                .sortedBy { it.name.foldForSearch() }
-        }
+    val pickerCategories: List<CategoryOption> by lazy {
+        val query = categoryQuery.trim().foldForSearch()
+        categoriesOfFlow.filter { query in it.name.foldForSearch() }
+            .sortedBy { it.name.foldForSearch() }
+    }
 
-    val categoryTiles: List<CategoryOption>
-        get() {
-            val all = categoriesOfFlow
-            val lead = all.firstOrNull { it.id == categoryLeadId }
-            val rest = all.filter { it != lead }.take(CATEGORY_TILE_LIMIT - if (lead != null) 1 else 0)
-            return listOfNotNull(lead) + rest
-        }
+    val categoryTiles: List<CategoryOption> by lazy {
+        val all = categoriesOfFlow
+        val lead = all.firstOrNull { it.id == categoryLeadId }
+        val rest = all.filter { it != lead }.take(CATEGORY_TILE_LIMIT - if (lead != null) 1 else 0)
+        listOfNotNull(lead) + rest
+    }
 
-    val transferView: TransferView?
-        get() {
-            if (form.type != TransactionType.TRANSFER) return null
-            val preview = ledger?.previewTransfer(
-                fromAccountId = form.accountId,
-                toAccountId = form.counterAccountId,
-                amountMagnitudeCents = form.amount.magnitudeCents,
-                date = form.date,
-                settled = form.settled,
-                editingId = editingId,
-                counterAmountMagnitudeCents = form.counterAmount.magnitudeCents.takeIf { crossCurrency },
-            )
-            return TransferView(
-                from = TransferSideView(account(form.accountId), preview?.from?.beforeCents, preview?.from?.afterCents),
-                to = TransferSideView(
-                    account(form.counterAccountId),
-                    preview?.to?.beforeCents,
-                    preview?.to?.afterCents,
-                ),
-                pendingNote = preview?.pending == true,
-            )
-        }
+    val transferView: TransferView? by lazy {
+        if (form.type != TransactionType.TRANSFER) return@lazy null
+        val preview = ledger?.previewTransfer(
+            fromAccountId = form.accountId,
+            toAccountId = form.counterAccountId,
+            amountMagnitudeCents = form.amount.magnitudeCents,
+            date = form.date,
+            settled = form.settled,
+            editingId = editingId,
+            counterAmountMagnitudeCents = form.counterAmount.magnitudeCents.takeIf { crossCurrency },
+        )
+        TransferView(
+            from = TransferSideView(account(form.accountId), preview?.from?.beforeCents, preview?.from?.afterCents),
+            to = TransferSideView(
+                account(form.counterAccountId),
+                preview?.to?.beforeCents,
+                preview?.to?.afterCents,
+            ),
+            pendingNote = preview?.pending == true,
+        )
+    }
 
     val selectedCategory get() = categories.firstOrNull { it.id == form.categoryId }
 
@@ -331,48 +330,45 @@ internal data class TransactionEditUiState(
         )
     }
 
-    val purchaseTotals: InstallmentPurchaseTotals?
-        get() {
-            val info = series?.takeIf { it.installment } ?: return null
-            val ledger = ledger ?: return null
-            if (form.amount.prefilled) {
-                val current = info.members.sumOf { it.amountCents }
-                return InstallmentPurchaseTotals(current, current)
-            }
-            return installmentPurchaseTotals(
-                series = info.stored,
-                transactions = info.members,
-                targetId = info.targetId,
-                scope = info.seriesScope,
-                newAmountCents = signedEntryAmount(form.type, form.amount.magnitudeCents),
-                accounts = ledger.accounts,
-                today = ledger.today,
-            )
+    val purchaseTotals: InstallmentPurchaseTotals? by lazy {
+        val info = series?.takeIf { it.installment } ?: return@lazy null
+        val ledger = ledger ?: return@lazy null
+        if (form.amount.prefilled) {
+            val current = info.members.sumOf { it.amountCents }
+            return@lazy InstallmentPurchaseTotals(current, current)
         }
+        installmentPurchaseTotals(
+            series = info.stored,
+            transactions = info.members,
+            targetId = info.targetId,
+            scope = info.seriesScope,
+            newAmountCents = signedEntryAmount(form.type, form.amount.magnitudeCents),
+            accounts = ledger.accounts,
+            today = ledger.today,
+        )
+    }
 
     val canRepeat get() = series == null && !isAdjustment && form.type != TransactionType.TRANSFER
 
-    val installmentPlan get() = if (canRepeat) form.installmentPlan() else null
+    val installmentPlan by lazy { if (canRepeat) form.installmentPlan() else null }
 
-    val installmentError
-        get() = if (canRepeat) (form.installmentPlan() as? FinanceResult.Failure)?.error else null
+    val installmentError get() = (installmentPlan as? FinanceResult.Failure)?.error
 
-    private val installmentStart: InstallmentStart?
-        get() {
-            val date = form.date
-            val today = today
-            if (!canRepeat || form.repeat != EntryRepeat.Installments || date == null || today == null) return null
-            val account = account(form.accountId)
-            return planInstallmentStart(
-                purchase = date,
-                settleFrom = account?.settleInstallmentsFrom,
-                closingDay = account?.statementClosingDay,
-                today = today,
-                afterClosing = statementChoice?.not(),
-                settled = form.settled,
-                autoSettle = form.autoSettle,
-            )
-        }
+    private val installmentStart: InstallmentStart? by lazy {
+        val date = form.date
+        val today = today
+        if (!canRepeat || form.repeat != EntryRepeat.Installments || date == null || today == null) return@lazy null
+        val account = account(form.accountId)
+        planInstallmentStart(
+            purchase = date,
+            settleFrom = account?.settleInstallmentsFrom,
+            closingDay = account?.statementClosingDay,
+            today = today,
+            afterClosing = statementChoice?.not(),
+            settled = form.settled,
+            autoSettle = form.autoSettle,
+        )
+    }
 
     val offersAutoSettleChoice
         get() = installmentStart != null && account(form.accountId)?.settleInstallmentsFrom != null
@@ -382,6 +378,14 @@ internal data class TransactionEditUiState(
     val firstOnStatement get() = installmentStart?.firstOnStatement ?: true
 
     val firstMonthHasNoStatement get() = installmentStart?.firstMonthHasNoStatement == true
+
+    val nextStatementMonth get() = form.date?.let { countingMonth(it, onNextStatement = true) }
+
+    val firstInstallmentMonth get() = form.date?.let { countingMonth(it, onNextStatement = !firstOnStatement) }
+
+    val lastInstallmentMonth
+        get() = (installmentPlan as? FinanceResult.Success)?.value
+            ?.let { countingMonth(it.lastDate, onNextStatement = !firstOnStatement) }
 
     fun withAutoSettle(value: Boolean): TransactionEditUiState {
         val chosen = copy(form = form.copy(autoSettle = value, settledChoice = true), saveFailed = false)
@@ -459,27 +463,27 @@ internal data class TransactionEditUiState(
         }
     }
 
-    val quickPreview: QuickEntryMerge?
-        get() {
-            val draft = quick.draft
-            val today = today
-            val showing = quick.enabled && status == EntryStatus.Ready && !saving && !formStatus.saved
-            if (draft == null || today == null || !showing || form.description == quick.appliedDescription) return null
-            return mergeQuickEntry(
-                form = form,
-                draft = draft,
-                quick = quick,
-                today = today,
-                canRepeat = isNew && series == null,
-                categoryFlow = { id -> categories.firstOrNull { it.id == id }?.flow },
-                defaultCounter = { accountId -> onlyOtherAccountId(selectableAccounts.map { it.id }, accountId) },
-            ).takeIf { merge ->
-                merge.pieces.any { it.carriesNews(form, draft) } || merge.warnings.isNotEmpty() ||
-                    draft.warnings.isNotEmpty()
-            }
+    val quickPreview: QuickEntryMerge? by lazy {
+        val draft = quick.draft
+        val today = today
+        val showing = quick.enabled && status == EntryStatus.Ready && !saving && !formStatus.saved
+        val applied = form.description == quick.appliedDescription
+        if (draft == null || today == null || !showing || applied) return@lazy null
+        mergeQuickEntry(
+            form = form,
+            draft = draft,
+            quick = quick,
+            today = today,
+            canRepeat = isNew && series == null,
+            categoryFlow = { id -> categories.firstOrNull { it.id == id }?.flow },
+            defaultCounter = { accountId -> onlyOtherAccountId(selectableAccounts.map { it.id }, accountId) },
+        ).takeIf { merge ->
+            merge.pieces.any { it.carriesNews(form, draft) } || merge.warnings.isNotEmpty() ||
+                draft.warnings.isNotEmpty()
         }
+    }
 
-    val repeatSuggestions get() = quick.repeats.filter(::repeatChangesEntry)
+    val repeatSuggestions by lazy { quick.repeats.filter(::repeatChangesEntry) }
 
     fun account(id: String?) = accounts.firstOrNull { it.id == id }
 
