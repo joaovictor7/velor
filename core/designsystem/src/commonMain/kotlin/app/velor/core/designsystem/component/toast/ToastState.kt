@@ -5,6 +5,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import app.velor.core.designsystem.component.toast.enums.ToastKind
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
@@ -27,11 +29,8 @@ class ToastState {
         private set
 
     private var counter = 0L
+    private val occupied = MutableStateFlow(false)
 
-    /**
-     * A new toast replaces the current one. Returns the id to pass to [dismiss]. A success with no action only confirms
-     * what was done and leaves sooner than one to act on or to read.
-     */
     fun show(
         message: String,
         kind: ToastKind = ToastKind.Info,
@@ -42,15 +41,20 @@ class ToastState {
     ): Long {
         val id = ++counter
         current = ToastData(id, message, kind, actionLabel, onAction, duration)
+        occupied.value = true
         return id
     }
 
-    /** Closes the toast with [id]; does nothing when it was already replaced. */
     fun dismiss(id: Long) {
-        if (current?.id == id) current = null
+        if (current?.id == id) clear()
     }
 
     fun clear() {
         current = null
+        occupied.value = false
+    }
+
+    suspend fun awaitEmpty() {
+        while (current != null) occupied.first { !it }
     }
 }

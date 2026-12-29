@@ -954,15 +954,15 @@ body{margin:0}
 </sc-if>
 
 <sc-if value="{{hasToast}}" hint-placeholder-val="{{ false }}">
-  <div role="status" style="position:absolute;left:50%;transform:translateX(-50%);width:max-content;max-width:358px;bottom:{{toastBottom}};min-height:52px;border-radius:16px;background:var(--ink);color:var(--bg);display:flex;align-items:center;gap:12px;padding:0 {{toastPad}} 0 16px;box-sizing:border-box;box-shadow:0 10px 30px rgba(3,8,18,.25)">
-    <button class="b" onClick="{{toastClose}}" aria-label="{{toastMsg}}. Fechar" style="min-width:0;min-height:52px;font-size:15px;font-weight:600;text-align:left">{{toastMsg}}</button>
+  <div role="status" style="position:absolute;left:50%;transform:translateX(-50%);width:max-content;max-width:358px;bottom:{{toastBottom}};min-height:56px;border-radius:16px;background:var(--ink);color:var(--bg);display:flex;align-items:center;gap:12px;padding:0 {{toastPad}} 0 16px;box-sizing:border-box;box-shadow:0 10px 30px rgba(3,8,18,.25)">
+    <button class="b" onClick="{{toastClose}}" aria-label="{{toastMsg}}. Fechar" style="min-width:0;min-height:56px;box-sizing:border-box;padding:12px 0;display:flex;align-items:center;gap:12px;font-size:15px;line-height:20px;font-weight:600;text-align:left"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style="flex:none;color:{{toastLink}}"><path d="{{toastIc}}"/></svg><span style="min-width:0">{{toastMsg}}</span></button>
     <sc-if value="{{toastUndo}}" hint-placeholder-val="{{ true }}"><button class="b" onClick="{{undo}}" style="height:44px;padding:0 12px;font-size:15px;font-weight:700;color:{{toastLink}}">Desfazer</button></sc-if>
   </div>
 </sc-if>
 
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"palette":{"editor":"enum","options":["tinta","prussiano","indigo"],"default":"tinta","section":"Identidade"},"dark":{"editor":"boolean","default":false,"section":"Identidade"},"start":{"editor":"enum","options":["inicio","inicioMoedas","contasMoedas","contasArquivadas","analisesMoedas","extratoMoedas","contaNova","contaMoeda","moedaPrincipal","transfMoedas","extrato","analises","contas","lancar","lancarEntrada","lancarEntradaFora","ajustes","categorias","catEdit","picker","conta","contaEdit","contaEditFim","transf","filtro","catDet","parcelado","rapido","detalhe","ajuste","texto","inicioVazio","login","loginSenha","loginErro","cadastro","cadastroSenha","cadastroEmail","termos","perfil","perfilPendente","perfilGoogle","perfilEmail","perfilSenha","perfilRedefinir","perfilExcluir","perfilExcluirGoogle","exportar","importar","importarErro","extratoNaoSincronizado","detalheNaoSincronizado","contasNaoSincronizado","categoriasNaoSincronizado","sincronizacao","sincronizacaoPendente","sincronizando","sincronizacaoSemInternet","sincronizacaoErro","sincronizacaoEmail","inicioNaoSincronizado","ajustesNaoSincronizado","sairPendente","sairPendenteSemInternet","dadosIlegiveis","dadosIlegiveisConfirmar","extratoBusca","extratoResolver","contaJaneiro","carregando","carregandoExtrato","carregandoAnalises","pagarVencido","extratoDeslizar","extratoNovembro","lancarTags","tagsSeletor","tagsCriar","tagsSeletorVazio","detalheTags","analisesTags","tags","tagsVazio","tagNova","tagExcluir","tag","tagLista","tagMoedas","tagVazia","carregandoTags","carregandoTag"],"default":"inicio","section":"Protótipo"},"w":{"editor":"number","default":390,"section":"Protótipo"},"h":{"editor":"number","default":844,"section":"Protótipo"},"web":{"editor":"boolean","default":false,"section":"Protótipo"},"$preview":{"width":390,"height":844}}'>
+<script type="text/x-dc" data-dc-script data-props='{"palette":{"editor":"enum","options":["tinta","prussiano","indigo"],"default":"tinta","section":"Identidade"},"dark":{"editor":"boolean","default":false,"section":"Identidade"},"start":{"editor":"enum","options":["inicio","inicioMoedas","contasMoedas","contasArquivadas","analisesMoedas","extratoMoedas","contaNova","contaMoeda","moedaPrincipal","transfMoedas","extrato","analises","contas","lancar","lancarEntrada","lancarEntradaFora","ajustes","categorias","catEdit","picker","conta","contaEdit","contaEditFim","transf","filtro","catDet","parcelado","rapido","detalhe","ajuste","texto","inicioVazio","login","loginSenha","loginErro","cadastro","cadastroSenha","cadastroEmail","termos","perfil","perfilPendente","perfilGoogle","perfilEmail","perfilSenha","perfilRedefinir","perfilExcluir","perfilExcluirGoogle","exportar","importar","importarErro","extratoNaoSincronizado","detalheNaoSincronizado","contasNaoSincronizado","categoriasNaoSincronizado","sincronizacao","sincronizacaoPendente","sincronizando","sincronizacaoSemInternet","sincronizacaoErro","sincronizacaoEmail","inicioNaoSincronizado","inicioNovosDados","ajustesNaoSincronizado","sairPendente","sairPendenteSemInternet","dadosIlegiveis","dadosIlegiveisConfirmar","extratoBusca","extratoResolver","contaJaneiro","carregando","carregandoExtrato","carregandoAnalises","pagarVencido","extratoDeslizar","extratoNovembro","lancarTags","tagsSeletor","tagsCriar","tagsSeletorVazio","detalheTags","analisesTags","tags","tagsVazio","tagNova","tagExcluir","tag","tagLista","tagMoedas","tagVazia","carregandoTags","carregandoTag"],"default":"inicio","section":"Protótipo"},"w":{"editor":"number","default":390,"section":"Protótipo"},"h":{"editor":"number","default":844,"section":"Protótipo"},"web":{"editor":"boolean","default":false,"section":"Protótipo"},"$preview":{"width":390,"height":844}}'>
 class Component extends DCLogic {
   constructor(p) {
     super(p);
@@ -985,6 +985,7 @@ class Component extends DCLogic {
       sincronizacaoErro: { screen: 'sync', sync: 'err', syncN: 5, syncOld: true, tx: offTx(3), offAcc: ['pp'], offCat: ['al'] },
       sincronizacaoEmail: { screen: 'sync', sync: 'mail', syncN: 12, syncOld: true, pfVer: false, tx: offTx(3), offAcc: ['pp'], offCat: ['al'] },
       inicioNaoSincronizado: { screen: 'inicio', sync: 'err', syncN: 5, syncOld: true, tx: offTx(3), offAcc: ['pp'], offCat: ['al'] },
+      inicioNovosDados: { screen: 'inicio', novos: true, tx: [this.deOutroAparelho()].concat(this.seed()), toast: this.avisoNovos() },
       ajustesNaoSincronizado: { screen: 'ajustes', sync: 'err', syncN: 5, syncOld: true, tx: offTx(3), offAcc: ['pp'], offCat: ['al'] },
       sairPendente: { screen: 'ajustes', syncN: 5, syncDlg: 'sair', tx: offTx(3), offAcc: ['pp'], offCat: ['al'] },
       sairPendenteSemInternet: { screen: 'ajustes', sync: 'off', syncN: 5, syncDlg: 'sair', tx: offTx(3), offAcc: ['pp'], offCat: ['al'] },
@@ -1119,11 +1120,29 @@ class Component extends DCLogic {
     { id: 't13', n: 10, t: 'Energia', cat: 'mo', acc: 'in', v: -142.35, ok: false },
     { id: 't14', n: 10, t: 'Consultoria', cat: 'fr', acc: 'xp', v: 1608, ok: false, tags: ['tt'] },
     { id: 't15', n: 2, t: 'Devolução do pagamento', cat: 'rb', acc: 'in', v: 9000, ok: true, fora: true }]; }
-  componentDidMount() { if (this.state.screen === 'extrato') this.goHoje(); if (this.state.fim && this.sc) this.sc.scrollTop = this.sc.scrollHeight; this.tickWait(); this.tickPf(); }
+  componentDidMount() { this.antes = this.state; if (this.state.screen === 'extrato') this.goHoje(); if (this.state.fim && this.sc) this.sc.scrollTop = this.sc.scrollHeight; this.tickWait(); this.tickPf(); }
+  deOutroAparelho() { return { id: 'n1', n: 18, t: 'Farmácia', cat: 'sd', acc: 'in', v: -48.90, ok: true }; }
+  avisoNovos() { return { msg: 'Dados atualizados', kind: 'info', novos: true }; }
+  chegaNovo() {
+    clearTimeout(this.nt);
+    if (this.state.toast && this.state.toast.novos) this.setState({ toast: null });
+    this.nt = setTimeout(() => {
+      const s = this.state, novo = this.deOutroAparelho();
+      if (s.det === novo.id || s.editId === novo.id || s.screen === 'login') return;
+      const tx = s.tx.some((x) => x.id === novo.id) ? s.tx.filter((x) => x.id !== novo.id) : [novo].concat(s.tx);
+      this.setState({ tx, avisar: true });
+    }, 1500);
+  }
+  tipoToast(t) { return t.tp || (t.kind === 'info' ? 'info' : 'ok'); }
+  iconeToast(t) { return {
+    info: 'M11,7h2v2h-2zM11,11h2v6h-2zM12,2C6.48,2 2,6.48 2,12s4.48,10 10,10 10,-4.48 10,-10S17.52,2 12,2zM12,20c-4.41,0 -8,-3.59 -8,-8s3.59,-8 8,-8 8,3.59 8,8 -3.59,8 -8,8z',
+    ok: 'M9.55,18L3.85,12.3L5.275,10.875L9.55,15.15L18.725,5.975L20.15,7.4L9.55,18Z',
+    erro: 'M12 17C12.283 17 12.521 16.904 12.712 16.712C12.904 16.521 13 16.283 13 16C13 15.717 12.904 15.479 12.712 15.288C12.521 15.096 12.283 15 12 15C11.717 15 11.479 15.096 11.288 15.288C11.096 15.479 11 15.717 11 16C11 16.283 11.096 16.521 11.288 16.712C11.479 16.904 11.717 17 12 17ZM11 13H13V7H11V13ZM12 22C10.617 22 9.317 21.737 8.1 21.212C6.883 20.688 5.825 19.975 4.925 19.075C4.025 18.175 3.313 17.117 2.787 15.9C2.263 14.683 2 13.383 2 12C2 10.617 2.263 9.317 2.787 8.1C3.313 6.883 4.025 5.825 4.925 4.925C5.825 4.025 6.883 3.313 8.1 2.787C9.317 2.263 10.617 2 12 2C13.383 2 14.683 2.263 15.9 2.787C17.117 3.313 18.175 4.025 19.075 4.925C19.975 5.825 20.688 6.883 21.212 8.1C21.737 9.317 22 10.617 22 12C22 13.383 21.737 14.683 21.212 15.9C20.688 17.117 19.975 18.175 19.075 19.075C18.175 19.975 17.117 20.688 15.9 21.212C14.683 21.737 13.383 22 12 22Z' }[this.tipoToast(t)]; }
   tickWait() { clearTimeout(this.wt); if (this.state.lg === 'verificar' && this.state.lgWait > 0) this.wt = setTimeout(() => this.setState({ lgWait: this.state.lgWait - 1 }), 1000); }
-  componentWillUnmount() { clearTimeout(this.tt); clearTimeout(this.lt); clearTimeout(this.wt); clearTimeout(this.pw); }
-  componentDidUpdate(pp, ps) {
+  componentWillUnmount() { clearTimeout(this.tt); clearTimeout(this.lt); clearTimeout(this.wt); clearTimeout(this.pw); clearTimeout(this.nt); }
+  componentDidUpdate(pp, ps = this.antes) {
     const s = this.state, sc = this.sc;
+    this.antes = s;
     if ((ps.screen === 'inicio' && s.screen !== 'inicio') || ps.hide !== s.hide) this.heroVisto = true;
     if (ps.screen !== s.screen && sc) {
       if (s.screen !== 'extrato') sc.scrollTop = 0;
@@ -1132,13 +1151,15 @@ class Component extends DCLogic {
       else { sc.scrollTop = this.exScroll; this.checkPill(); }
     } else if (s.screen === 'extrato' && s.dia && ps.dia !== s.dia) this.goDia(s.dia);
     if (ps.jump !== s.jump) this.goHoje();
+    if (s.novos && ps.screen !== s.screen) this.chegaNovo();
+    if (s.avisar && (s.screen === 'sync' || !s.toast)) this.setState(s.screen === 'sync' ? { avisar: false } : { avisar: false, toast: this.avisoNovos() });
     if (s.screen === 'extrato' && ps.screen === s.screen && ps.filter !== s.filter && !s.dia && sc) { const l = sc.querySelector('[data-lista]'); if (s.filter === 'pend' || s.xs || !this.noMesAtual()) sc.scrollTop = Math.min(sc.scrollTop, Math.max(0, this.topo(l) - 160)); else this.goHoje(); }
     if (s.screen === 'extrato' && ps.screen === s.screen && (ps.mes !== s.mes || ps.mesA !== s.mesA) && sc) { if (this.noMesAtual()) this.goHoje(); else { sc.scrollTop = 0; this.checkPill(); } }
     if (s.screen === 'analises' && ps.screen === s.screen && (ps.anaM !== s.anaM || ps.anaA !== s.anaA) && sc) sc.scrollTop = 0;
     if (s.loading && !ps.loading && !s.loadHold) { clearTimeout(this.lt); this.lt = setTimeout(() => this.setState({ loading: false }), 1400); }
     if (s.lgWait !== ps.lgWait || s.lg !== ps.lg) this.tickWait();
     if (s.pfWait !== ps.pfWait) this.tickPf();
-    if (s.toast && s.toast !== ps.toast) { clearTimeout(this.tt); this.tt = setTimeout(() => this.setState({ toast: null }), s.toast.kind === 'info' && /salvas?$|^Sincronizado|restaurados/.test(s.toast.msg) ? 2000 : 4000); }
+    if (s.toast && s.toast !== ps.toast) { clearTimeout(this.tt); this.tt = setTimeout(() => this.setState({ toast: null }), s.toast.kind === 'info' && this.tipoToast(s.toast) === 'ok' ? 2000 : 4000); }
   }
   // Posição na rolagem pela tela: offsetTop muda de referência enquanto a lista está transformada.
   topo(el) { const r = this.sc.getBoundingClientRect(), z = r.width / this.sc.offsetWidth || 1; return Math.round((el.getBoundingClientRect().top - r.top) / z + this.sc.scrollTop); }
@@ -1417,7 +1438,7 @@ class Component extends DCLogic {
       mail: { k: 'mail', t: 'Confirme o e-mail para sincronizar', d: 'Enquanto o e-mail não for confirmado, seus dados ficam só neste aparelho.', col: c.warn, bg: c.warnS || c.sf2 },
     }[st];
     const sub = { ok: pend ? plural(n) + ' a enviar' : 'Sincronizado ' + s.syncAt, run: 'Sincronizando…', off: 'Sem internet' + (pend ? ' · ' + plural(n) + ' a enviar' : ''), err: 'Erro ao sincronizar', mail: 'Confirme o e-mail' }[st];
-    const finish = (after) => setTimeout(() => { this.setState({ sync: 'ok', syncN: 0, syncOld: false, syncAt: 'agora', tx: this.state.tx.map((x) => (x.off ? Object.assign({}, x, { off: false }) : x)), offAcc: [], offCat: [], toast: { msg: 'Sincronizado', kind: 'info' } }); if (after) after(); }, 1500);
+    const finish = (after) => setTimeout(() => { this.setState({ sync: 'ok', syncN: 0, syncOld: false, syncAt: 'agora', tx: this.state.tx.map((x) => (x.off ? Object.assign({}, x, { off: false }) : x)), offAcc: [], offCat: [], toast: { msg: 'Sincronizado', kind: 'info', tp: 'ok' } }); if (after) after(); }, 1500);
     const syncNow = (after) => {
       if (st === 'run') return;
       if (st === 'off') return set({ toast: { msg: 'Sem internet. Tente quando a conexão voltar.', kind: 'info' } });
@@ -1449,12 +1470,12 @@ class Component extends DCLogic {
     const clean = { pfV: '', pfCur: '', pfNew: '', pfShow: false, pfErr: '', pfStep: 'pick' };
     const open = (pf, o) => () => set(Object.assign({}, clean, { pf }, o));
     const err = (m) => set({ pfErr: m });
-    const end = (msg, o) => set(Object.assign({}, clean, { pf: null, toast: { msg, kind: 'info' } }, o));
+    const end = (msg, o, tp) => set(Object.assign({}, clean, { pf: null, toast: { msg, kind: 'info', tp } }, o));
     const curBad = () => (s.pfCur.length < 6 ? (err(s.pfCur ? 'Senha atual incorreta' : 'Digite a senha atual'), true) : false);
     const A = {
-      nome: { t: 'Alterar nome', l: 'Salvar', ok: v.length >= 2, go: () => { if (v.length < 2) return err('Digite seu nome'); end('Nome alterado', { pfName: v }); } },
+      nome: { t: 'Alterar nome', l: 'Salvar', ok: v.length >= 2, go: () => { if (v.length < 2) return err('Digite seu nome'); end('Nome alterado', { pfName: v }, 'ok'); } },
       email: { t: 'Alterar e-mail', l: 'Enviar link', ok: mailOk && s.pfCur, lk: 'Esqueci a senha atual', lg: open('reset'), go: () => { if (!mailOk) return err('Confira o novo e-mail'); if (v.toLowerCase() === s.pfMail) return err('Este já é o seu e-mail'); if (curBad()) return; end('Link enviado para ' + v, { pfPend: v, pfWait: 60, pfTries: 0, pfNote: false }); } },
-      senha: { t: 'Alterar senha', l: 'Alterar senha', ok: s.pfCur && reqOk, lk: 'Esqueci a senha atual', lg: open('reset'), go: () => { if (curBad()) return; if (!reqOk) return err('A nova senha não cumpre os requisitos'); if (nw === s.pfCur) return err('Use uma senha diferente da atual'); end('Senha alterada'); } },
+      senha: { t: 'Alterar senha', l: 'Alterar senha', ok: s.pfCur && reqOk, lk: 'Esqueci a senha atual', lg: open('reset'), go: () => { if (curBad()) return; if (!reqOk) return err('A nova senha não cumpre os requisitos'); if (nw === s.pfCur) return err('Use uma senha diferente da atual'); end('Senha alterada', null, 'ok'); } },
       reset: { t: 'Redefinir senha', l: 'Enviar link', ok: true, go: () => end('Link enviado para ' + s.pfMail) },
       excluir: { t: 'Excluir conta', l: social ? 'Confirmar com ' + s.pfProv : 'Excluir conta', red: true, ok: v.toUpperCase() === 'EXCLUIR' && (social || s.pfCur), go: () => { if (!social && curBad()) return; if (v.toUpperCase() !== 'EXCLUIR') return err('Digite EXCLUIR para confirmar'); end('Conta excluída', { screen: 'login', lg: 'email', lgEmail: '', lgPass: '', lgName: '', lgTermsOk: false, pfPend: '' }); } },
       exportar: { t: 'Exportar dados', l: s.pfStep === 'sum' ? 'Salvar em…' : 'Gerar arquivo', ok: true, go: () => (s.pfStep === 'sum' ? end('Arquivo salvo') : set({ pfStep: 'sum' })) },
@@ -1853,15 +1874,15 @@ class Component extends DCLogic {
       if (!val) { set({ toast: { msg: 'Digite um valor primeiro', kind: 'info' }, kp: true }); return; }
       const back = s.prev === 'conta' ? 'conta' : 'extrato';
       if (duo && !val2) { set({ toast: { msg: 'Digite quanto entrou em ' + accOf(s.to).sn, kind: 'info' }, kp: true, kpTo: true }); return; }
-      if (s.tipo === 'transf') { set({ screen: back, toast: { msg: 'Transferência salva', kind: 'info' }, cents: '', cents2: '', kpTo: false }); return; }
+      if (s.tipo === 'transf') { set({ screen: back, toast: { msg: 'Transferência salva', kind: 'info', tp: 'ok' }, cents: '', cents2: '', kpTo: false }); return; }
       const sign = s.tipo === 'entrada' ? 1 : -1;
       if (ser || aj) { const protegida = lote && ser.pg;
-        set({ tx: s.tx.map((x) => (x.id === s.editId ? Object.assign({}, x, { t: s.desc.trim() || x.t, cat: s.cat, fora: s.fora, tags: s.tgs }, protegida ? {} : { n: dataN, acc: s.acc, v: (x.v < 0 ? -1 : 1) * val }, ser && !lote ? { fat: ser.fat ? s.pago : !!x.fat, ok: !ser.fat && s.pago } : {}) : x)), screen: back, dia: protegida ? ser.dia0 : dataN, editId: null, toast: { msg: lote ? 'Lançamentos salvos' : 'Lançamento salvo', kind: 'info' } }); return; }
+        set({ tx: s.tx.map((x) => (x.id === s.editId ? Object.assign({}, x, { t: s.desc.trim() || x.t, cat: s.cat, fora: s.fora, tags: s.tgs }, protegida ? {} : { n: dataN, acc: s.acc, v: (x.v < 0 ? -1 : 1) * val }, ser && !lote ? { fat: ser.fat ? s.pago : !!x.fat, ok: !ser.fat && s.pago } : {}) : x)), screen: back, dia: protegida ? ser.dia0 : dataN, editId: null, toast: { msg: lote ? 'Lançamentos salvos' : 'Lançamento salvo', kind: 'info', tp: 'ok' } }); return; }
       const nt = { n: dataN, t: s.desc.trim() || catOf(s.cat).n, cat: s.cat, acc: s.acc, v: Math.round(sign * (perParc + (sobra ? .01 : 0)) * 100) / 100,
         ok: adiant ? pgOn : (!fatura || man) && dataN <= 18 && s.pago, fat: fatura && !man, prox: parcJan, man, fora: s.fora, tags: s.tgs,
         extra: isParc ? 'parcela 1/' + s.parc : s.rep === 'mes' ? 'fixa' + (s.freq > 1 ? ':' + s.freq : '') : '' };
       if (s.editId) {
-        set({ tx: s.tx.map((x) => (x.id === s.editId ? Object.assign({}, x, nt, s.sync !== 'ok' || s.syncN > 0 ? { off: true } : {}) : x)), syncN: s.syncN + (s.sync !== 'ok' || s.syncN > 0 ? 1 : 0), screen: back, dia: dataN, editId: null, toast: { msg: 'Alterações salvas', kind: 'info' } });
+        set({ tx: s.tx.map((x) => (x.id === s.editId ? Object.assign({}, x, nt, s.sync !== 'ok' || s.syncN > 0 ? { off: true } : {}) : x)), syncN: s.syncN + (s.sync !== 'ok' || s.syncN > 0 ? 1 : 0), screen: back, dia: dataN, editId: null, toast: { msg: 'Alterações salvas', kind: 'info', tp: 'ok' } });
       } else {
         const id = 'n' + s.seq;
         const local = s.sync !== 'ok' || s.syncN > 0;
@@ -1881,7 +1902,7 @@ class Component extends DCLogic {
       det = { noUp, goSync: () => set({ det: null, screen: 'sync' }),
         st: st.t, sIc: st.i, sBg: st.bg, sFg: st.col, primIc: this.stIcons()[dx.fat ? 'fatura' : dx.ok ? 'hora' : 'ok'], ic: r.ic, t: dx.t, cat: catOf(dx.cat).n, amt: r.amt, col: r.col, info,
         primLabel: dx.fat ? 'Tirar da fatura' : dx.ok ? 'Marcar como pendente' : dx.v > 0 ? 'Marcar como recebido' : 'Marcar como pago',
-        prim: () => { if (!dx.ok && !dx.fat) return pay(dx)(); updTx(dx.id, { fat: false, ok: false }); set({ det: null, toast: { msg: dx.fat ? 'Parcela fora da fatura' : 'Marcado como pendente', kind: 'info' } }); },
+        prim: () => { if (!dx.ok && !dx.fat) return pay(dx)(); updTx(dx.id, { fat: false, ok: false }); set({ det: null, toast: { msg: dx.fat ? 'Parcela fora da fatura' : 'Marcado como pendente', kind: 'info', tp: 'ok' } }); },
         edit: () => editLike(true), dup: () => editLike(false),
         rec: !!dx.extra && !ehParc(dx), stop: () => set({ det: null, toast: { msg: 'Perguntaria se para esta ou esta e as próximas', kind: 'info' } }),
         del: () => set({ tx: s.tx.filter((x) => x.id !== dx.id), det: null, toast: { msg: 'Lançamento excluído', kind: 'del', tx: dx } }) };
@@ -1954,7 +1975,7 @@ class Component extends DCLogic {
       detSk: !!s.detSk, hasDet: !!dx && (s.screen === 'extrato' || s.screen === 'inicio' || s.screen === 'conta' || s.screen === 'tag'), closeDet: () => set({ detSk: false, det: null }),
       hasAdj: !!adjAcc && s.screen === 'conta', adjV: s.adjV, setAdjV: (e) => set({ adjV: comSinal(e.target.value) }), closeAdj: () => set({ adj: null }), confirmAdj,
       pgOn: !!pgx, pgT: pgx && pgx.v > 0 ? 'Quando foi recebido?' : 'Quando foi pago?', pgD: pgx ? pgx.t + ' tinha data de ' + pgx.n + ' dez. Se escolher hoje, o lançamento passa para hoje.' : '', pgDataL: pgx ? 'Em ' + pgx.n + ' dez' : '', pgData: () => pagar(pgx, false), pgHoje: () => pagar(pgx, true), pgClose: () => set({ pg: null }),
-      hasToast: !!s.toast, toastMsg: s.toast ? s.toast.msg : '', toastClose: () => set({ toast: null }), toastPad: s.toast && s.toast.kind !== 'info' ? '8px' : '16px', toastUndo: !!s.toast && s.toast.kind !== 'info', undo,
+      hasToast: !!s.toast, toastMsg: s.toast ? s.toast.msg : '', toastClose: () => set({ toast: null }), toastIc: s.toast ? this.iconeToast(s.toast) : '', toastPad: s.toast && s.toast.kind !== 'info' ? '8px' : '16px', toastUndo: !!s.toast && s.toast.kind !== 'info', undo,
       toastBottom: showNav ? '100px' : '108px', toastLink: dark ? '#0B2545' : '#9DB8FF',
       valor: velado ? '••••' : (s.tipo === 'saida' ? '−' : s.tipo === 'entrada' ? '+' : '') + sy(acCur) + f(trava ? ser.v0 : val), valorLabel: s.tipo === 'entrada' ? 'Quanto entrou' : s.tipo === 'saida' ? 'Quanto saiu' : duo ? 'Quanto saiu' : 'Quanto transferir', duo, inV: sy(toCur) + f(val2), inT: 'Entrou em ' + accOf(s.to).sn, inBd: toIn && s.kp ? tipoCol : c.line, inCol: val2 ? c.ink : c.mut, outOp: trava || (toIn && s.kp) ? .5 : 1, kpIn: () => set({ kp: true, kpTo: true }), setValor: (e) => { if (!trava) set({ cents: dig(e.target.value) }); }, setValor2: (e) => set({ cents2: dig(e.target.value) }), focoValor: (e) => { if (trava) { e.target.blur(); return; } if (s.editId) e.target.select(); set({ kp: true, kpTo: false }); }, caret: toIn ? 'transparent' : c.acc, inCaret: c.acc, lanPb: oskOn ? '302px' : '32px',
       desc: s.desc, setDesc: (e) => set({ desc: e.target.value, sugOff: false }), descPh: s.tipo === 'entrada' ? 'Descrição, ex.: Salário' : s.tipo === 'saida' ? 'Ex.: mercado ou “mercado 160 inter”' : 'Descrição (opcional)',

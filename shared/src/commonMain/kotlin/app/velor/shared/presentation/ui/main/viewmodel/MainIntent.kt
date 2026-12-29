@@ -8,4 +8,10 @@ internal sealed interface MainIntent : Intent<MainIntentReceiver> {
             intentReceiver.resumed()
         }
     }
+
+    data class SyncScreenVisibilityChanged(val visible: Boolean) : MainIntent {
+        override fun execute(intentReceiver: MainIntentReceiver) {
+            intentReceiver.syncScreenVisibilityChanged(visible)
+        }
+    }
 }

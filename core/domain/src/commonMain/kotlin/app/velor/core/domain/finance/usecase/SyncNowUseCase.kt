@@ -29,8 +29,11 @@ import app.velor.core.domain.finance.sync.planBatch
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
@@ -110,12 +113,15 @@ class SyncNowUseCase(
     private val _isRunning = MutableStateFlow(false)
     private val _finishedGeneration = MutableStateFlow<Long?>(null)
     private var unsendableOwner: StorageOwner? = null
+    private val _newData = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
 
     private class LotKey(val fingerprint: List<String>, val key: String)
 
     private class Blocked(val owner: StorageOwner, val until: Instant)
 
     private class OwnerChangedSignal : RuntimeException()
+
+    private class News(var arrived: Boolean = false)
 
     fun observePending(): Flow<SyncPending> = combine(
         store.observePendingCount(),
@@ -143,6 +149,8 @@ class SyncNowUseCase(
 
     /** The newest [generation] of the database a call of [invoke] ended for; null before any call ends. */
     val finishedGeneration: StateFlow<Long?> = _finishedGeneration.asStateFlow()
+
+    val newData: SharedFlow<Unit> = _newData.asSharedFlow()
 
     suspend operator fun invoke(): SyncOutcome {
         var started = generation.value
@@ -228,26 +236,41 @@ class SyncNowUseCase(
 
     private suspend fun run(owner: StorageOwner): SyncOutcome {
         val rejected = mutableListOf<RejectedItem>()
-        val firstDownload = store.readState().cursor == null
-        if (firstDownload) pullAll(owner)
-        val sent = pushAll(owner, rejected)
-        if (sent || !firstDownload) pullAll(owner)
+        val hadRecords = store.hasRecords()
+        val news = News()
         try {
-            completeOccurrences()
-        } catch (error: CancellationException) {
-            throw error
-        } catch (error: Exception) {
-            if (error is FinanceStorageUnavailableException) return SyncOutcome.StorageUnavailable
+            val firstDownload = store.readState().cursor == null
+            if (firstDownload) pullAll(owner, news)
+            val sent = pushAll(owner, rejected, news)
+            if (sent || !firstDownload) pullAll(owner, news)
+            try {
+                completeOccurrences()
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                if (error is FinanceStorageUnavailableException) return SyncOutcome.StorageUnavailable
+            }
+            val recorded = if (rejected.isEmpty()) {
+                store.recordSuccess(owner, clock.now())
+            } else {
+                store.recordFailure(owner, clock.now(), CODE_INVALID_ITEMS)
+            }
+            return if (recorded) SyncOutcome.Completed(rejected) else SyncOutcome.OwnerChanged
+        } finally {
+            if (hadRecords && news.arrived) announceNewData(owner)
         }
-        val recorded = if (rejected.isEmpty()) {
-            store.recordSuccess(owner, clock.now())
-        } else {
-            store.recordFailure(owner, clock.now(), CODE_INVALID_ITEMS)
-        }
-        return if (recorded) SyncOutcome.Completed(rejected) else SyncOutcome.OwnerChanged
     }
 
-    private suspend fun pushAll(owner: StorageOwner, rejected: MutableList<RejectedItem>): Boolean {
+    private suspend fun announceNewData(owner: StorageOwner) = withContext(NonCancellable) {
+        val current = try {
+            store.owner()
+        } catch (error: FinanceStorageUnavailableException) {
+            null
+        }
+        if (current == owner) _newData.tryEmit(Unit)
+    }
+
+    private suspend fun pushAll(owner: StorageOwner, rejected: MutableList<RejectedItem>, news: News): Boolean {
         var sent = false
         val skip = mutableSetOf<String>()
         var preferenceDone = false
@@ -270,6 +293,7 @@ class SyncNowUseCase(
             _refusedIds.value = skip.toSet()
             val advance = cursor?.let { from -> answer.nextCursor?.let { CursorAdvance(from, it) } }
             store.confirmSent(owner, confirmation.rows, advance) ?: throw OwnerChangedSignal()
+            if (confirmation.deletedElsewhere) news.arrived = true
             if (preference != null) {
                 preferenceDone = true
                 if (!confirmation.preferenceInvalid) {
@@ -312,6 +336,7 @@ class SyncNowUseCase(
         val rows: SentRows,
         val preferenceVersion: Long?,
         val preferenceInvalid: Boolean,
+        val deletedElsewhere: Boolean,
     )
 
     private fun settle(
@@ -330,6 +355,7 @@ class SyncNowUseCase(
         val now = clock.now()
         var preferenceVersion: Long? = null
         var preferenceInvalid = false
+        var deletedElsewhere = false
         plan.items.forEachIndexed { index, item ->
             val result = results[index]
             when (result.status) {
@@ -346,6 +372,7 @@ class SyncNowUseCase(
                 }
                 SyncItemStatus.IGNORED -> {
                     if (item.id != null) rows.getValue(item.table) += ignoredRow(item, item.id, result, now)
+                    if (result.reason == SyncIgnoreReason.DELETED) deletedElsewhere = true
                 }
             }
         }
@@ -356,7 +383,7 @@ class SyncNowUseCase(
             transactions = rows.getValue(SyncTable.TRANSACTION),
             tags = rows.getValue(SyncTable.TAG),
         )
-        return Confirmation(sentRows, preferenceVersion, preferenceInvalid)
+        return Confirmation(sentRows, preferenceVersion, preferenceInvalid, deletedElsewhere)
     }
 
     private fun ignoredRow(item: PlannedItem, id: String, result: SyncItemResult, now: Instant) =
@@ -366,25 +393,26 @@ class SyncNowUseCase(
             SentRow(id, item.pendingChange, 0)
         }
 
-    private suspend fun pullAll(owner: StorageOwner) {
+    private suspend fun pullAll(owner: StorageOwner, news: News) {
         var cursor = store.readState().cursor
         val released = finishedGeneration.value == generation.value
         val atOnce = cursor != null || released || store.hasRecords()
         val held = mutableListOf<SyncPage>()
         while (true) {
             val page = remote.pull(cursor, PULL_LIMIT)
-            if (atOnce) held += page else apply(owner, page)
+            if (atOnce) held += page else apply(owner, page, news)
             if (!page.hasMore) break
             if (page.nextCursor == cursor) throw SyncRemoteException.ServerFailure("Pull cursor did not advance")
             cursor = page.nextCursor
         }
-        if (atOnce) apply(owner, held.merged())
+        if (atOnce) apply(owner, held.merged(), news)
     }
 
-    private suspend fun apply(owner: StorageOwner, page: SyncPage) {
+    private suspend fun apply(owner: StorageOwner, page: SyncPage, news: News) {
         page.preferences?.let { principalCurrency.applyFromServer(owner, it) ?: throw OwnerChangedSignal() }
-        store.applyFromServer(owner, page.ids()) { snapshot -> joinServerPage(snapshot, page) }
+        val brought = store.applyFromServer(owner, page.ids()) { snapshot -> joinServerPage(snapshot, page) }
             ?: throw OwnerChangedSignal()
+        if (brought) news.arrived = true
     }
 
     private suspend fun fail(owner: StorageOwner, error: SyncRemoteException): SyncOutcome {

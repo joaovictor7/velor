@@ -6,6 +6,8 @@ import androidx.navigation3.runtime.NavKey
 import app.velor.core.auth.usecase.ObserveAuthStateUseCase
 import app.velor.core.auth.usecase.ResolveStartDestinationUseCase
 import app.velor.core.designsystem.component.toast.ToastCenter
+import app.velor.core.designsystem.resources.Res
+import app.velor.core.designsystem.resources.sync_data_updated
 import app.velor.core.domain.finance.provider.FinanceClock
 import app.velor.core.domain.finance.sync.SyncTrigger
 import app.velor.core.domain.model.auth.AuthState
@@ -22,16 +24,20 @@ import app.velor.core.ui.interfaces.UiState
 import app.velor.core.ui.util.AsyncTaskUtils
 import app.velor.feature.login.navigation.toNavKey
 import app.velor.shared.domain.usecase.GetAppThemeUseCase
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.filterNot
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.getString
 
 private const val USER_ID_KEY = "session_user_id"
 
@@ -46,6 +52,8 @@ class MainViewModel internal constructor(
     navGraphs: List<NavGraph>,
     private val asyncTaskUtils: AsyncTaskUtils,
     private val savedState: SavedStateHandle,
+    private val newSyncData: Flow<Unit>,
+    private val dataUpdatedMessage: suspend () -> String = { getString(Res.string.sync_data_updated) },
 ) : BaseViewModel(), UiState<MainUiState>, UiEvent<MainUiEvent>, MainIntentReceiver {
 
     override val intentReceiver = this
@@ -58,16 +66,23 @@ class MainViewModel internal constructor(
     private val _uiEvent = MutableSharedFlow<MainUiEvent>()
     override val uiEvent = _uiEvent.asSharedFlow()
 
+    private var syncScreenVisible = false
+
     init {
         appThemeObservable()
         hideValuesObservable()
         sessionObservable()
+        newSyncDataObservable()
         startNavigation()
     }
 
     override fun resumed() {
         financeClock.recheckToday()
         syncTrigger.onAppResumed()
+    }
+
+    override fun syncScreenVisibilityChanged(visible: Boolean) {
+        syncScreenVisible = visible
     }
 
     private fun startNavigation() {
@@ -134,6 +149,18 @@ class MainViewModel internal constructor(
                 savedState[USER_ID_KEY] = userId
                 toastCenter.bindSession(userId)
             }
+        }
+    }
+
+    private fun newSyncDataObservable() {
+        viewModelScope.launch {
+            newSyncData
+                .filterNot { syncScreenVisible }
+                .collectLatest {
+                    asyncTaskUtils.runAsyncTask {
+                        toastCenter.showWhenEmpty(dataUpdatedMessage) { !syncScreenVisible }
+                    }
+                }
         }
     }
 
