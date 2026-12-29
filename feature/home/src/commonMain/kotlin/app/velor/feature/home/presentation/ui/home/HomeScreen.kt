@@ -42,6 +42,7 @@ import app.velor.core.designsystem.component.button.IconButton
 import app.velor.core.designsystem.component.button.enums.IconButtonStyle
 import app.velor.core.designsystem.component.currency.OtherCurrencies
 import app.velor.core.designsystem.component.empty.EmptyState
+import app.velor.core.designsystem.component.empty.ErrorState
 import app.velor.core.designsystem.component.header.ScreenHeader
 import app.velor.core.designsystem.component.hero.BalanceHero
 import app.velor.core.designsystem.component.hero.FreePerDayBreakdown
@@ -77,16 +78,14 @@ import app.velor.core.designsystem.util.fullMonthName
 import app.velor.core.designsystem.util.monthInSentence
 import app.velor.core.designsystem.util.shortMonthName
 import app.velor.core.designsystem.window.WindowWidthClass
-import app.velor.core.domain.finance.usecase.OverduePayment
 import app.velor.core.router.enums.RootTabSlot
 import app.velor.core.router.model.NavigationModel
-import app.velor.core.router.navstack.LocalTabReselections
 import app.velor.core.router.navstack.LocalTabSelector
+import app.velor.core.router.navstack.OnTabReselected
 import app.velor.core.ui.interfaces.Intent
 import app.velor.core.ui.resources.Res as UiRes
 import app.velor.core.ui.resources.settings
 import app.velor.core.ui.resources.settings_attention
-import app.velor.core.ui.resources.try_again
 import app.velor.core.ui.util.UiEventsObserver
 import app.velor.feature.home.presentation.ui.home.viewmodel.DueKind
 import app.velor.feature.home.presentation.ui.home.viewmodel.HomeIntent
@@ -169,10 +168,7 @@ internal fun HomeScreen(
     }
     var showBreakdown by rememberSaveable { mutableStateOf(false) }
     val scrollState = rememberScrollState()
-    val reselections = LocalTabReselections.current
-    LaunchedEffect(reselections, scrollState) {
-        reselections.events.collect { if (it == RootTabSlot.HOME) scrollState.animateScrollTo(0) }
-    }
+    OnTabReselected(RootTabSlot.HOME) { scrollState.animateScrollTo(0) }
     val wide = LocalWindowWidthClass.current == WindowWidthClass.Expanded
     ContentContainer(
         modifier = Modifier.fillMaxSize().verticalScroll(scrollState),
@@ -184,15 +180,10 @@ internal fun HomeScreen(
             verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.lg),
         ) {
             when {
-                uiState.status == HomeStatus.Error -> EmptyState(
+                uiState.status == HomeStatus.Error -> ErrorState(
                     title = stringResource(Res.string.home_error_title),
                     text = stringResource(Res.string.home_error_text),
-                    action = {
-                        Button(
-                            text = stringResource(UiRes.string.try_again),
-                            onClick = { onExecuteIntent(HomeIntent.Retry) },
-                        )
-                    },
+                    onRetry = { onExecuteIntent(HomeIntent.Retry) },
                 )
                 uiState.status == HomeStatus.Loading -> HomeSkeleton()
                 !uiState.hasAccounts -> EmptyState(
@@ -219,17 +210,12 @@ internal fun HomeScreen(
     if (showBreakdown && breakdownAvailable && today != null) {
         FreePerDaySheet(uiState = uiState, today = today, onDismiss = { showBreakdown = false })
     }
-    val overdue = uiState.overduePayment
-    val paymentToday = uiState.today
-    if (overdue != null && paymentToday != null) {
-        OverduePaymentDialog(
-            entry = overdue,
-            today = paymentToday,
-            onDatePaid = { onExecuteIntent(HomeIntent.ConfirmOverduePayment(OverduePayment.ON_ITS_DATE)) },
-            onToday = { onExecuteIntent(HomeIntent.ConfirmOverduePayment(OverduePayment.TODAY)) },
-            onDismiss = { onExecuteIntent(HomeIntent.DismissOverduePayment) },
-        )
-    }
+    OverduePaymentDialog(
+        entry = uiState.overduePayment,
+        today = uiState.today,
+        onConfirm = { onExecuteIntent(HomeIntent.ConfirmOverduePayment(it)) },
+        onDismiss = { onExecuteIntent(HomeIntent.DismissOverduePayment) },
+    )
 }
 
 @Composable

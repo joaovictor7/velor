@@ -38,6 +38,7 @@ import app.velor.core.designsystem.component.card.AmountPair
 import app.velor.core.designsystem.component.currency.CurrencyGroupHeader
 import app.velor.core.designsystem.component.delta.DeltaLabel
 import app.velor.core.designsystem.component.empty.EmptyState
+import app.velor.core.designsystem.component.empty.ErrorState
 import app.velor.core.designsystem.component.header.ScreenHeader
 import app.velor.core.designsystem.component.list.CollapsibleSection
 import app.velor.core.designsystem.component.scaffold.ContentContainer
@@ -55,8 +56,6 @@ import app.velor.core.designsystem.window.WindowWidthClass
 import app.velor.core.domain.finance.model.AccountKind
 import app.velor.core.router.model.NavigationModel
 import app.velor.core.ui.interfaces.Intent
-import app.velor.core.ui.resources.Res as UiRes
-import app.velor.core.ui.resources.try_again
 import app.velor.core.ui.util.UiEventsObserver
 import app.velor.feature.accounts.presentation.mapper.AccountItem
 import app.velor.feature.accounts.presentation.ui.accounts.viewmodel.AccountsIntent
@@ -142,15 +141,10 @@ internal fun AccountsScreen(
             verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.md),
         ) {
             when {
-                uiState.status == AccountsStatus.Error -> EmptyState(
+                uiState.status == AccountsStatus.Error -> ErrorState(
                     title = stringResource(Res.string.accounts_error_title),
                     text = stringResource(Res.string.accounts_error_text),
-                    action = {
-                        Button(
-                            text = stringResource(UiRes.string.try_again),
-                            onClick = { onExecuteIntent(AccountsIntent.Retry) },
-                        )
-                    },
+                    onRetry = { onExecuteIntent(AccountsIntent.Retry) },
                 )
                 uiState.status == AccountsStatus.Loading -> AccountsSkeleton(widthClass = widthClass)
                 uiState.isEmpty -> EmptyState(

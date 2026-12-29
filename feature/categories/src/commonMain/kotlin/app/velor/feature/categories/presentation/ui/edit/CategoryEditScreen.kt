@@ -17,6 +17,7 @@ import app.velor.core.designsystem.component.category.CategoryIconGrid
 import app.velor.core.designsystem.component.dialog.ConfirmDialog
 import app.velor.core.designsystem.component.divider.Divider
 import app.velor.core.designsystem.component.empty.EmptyState
+import app.velor.core.designsystem.component.empty.ErrorState
 import app.velor.core.designsystem.component.field.Field
 import app.velor.core.designsystem.component.field.FieldError
 import app.velor.core.designsystem.component.field.NameField
@@ -38,7 +39,6 @@ import app.velor.core.designsystem.window.WindowWidthClass
 import app.velor.core.domain.finance.model.CategoryFlow
 import app.velor.core.ui.interfaces.Intent
 import app.velor.core.ui.resources.cancel
-import app.velor.core.ui.resources.try_again
 import app.velor.feature.categories.presentation.ui.edit.viewmodel.CategoryEditIntent
 import app.velor.feature.categories.presentation.ui.edit.viewmodel.CategoryEditIntentReceiver
 import app.velor.feature.categories.presentation.ui.edit.viewmodel.CategoryEditUiState
@@ -94,15 +94,10 @@ internal fun CategoryEditScreen(
     ) {
         when {
             !uiState.loaded -> Unit
-            uiState.loadFailed -> EmptyState(
+            uiState.loadFailed -> ErrorState(
                 title = stringResource(Res.string.categories_error_title),
                 text = stringResource(Res.string.categories_error_text),
-                action = {
-                    Button(
-                        text = stringResource(UiRes.string.try_again),
-                        onClick = { onExecuteIntent(CategoryEditIntent.Retry) },
-                    )
-                },
+                onRetry = { onExecuteIntent(CategoryEditIntent.Retry) },
             )
             uiState.notFound -> EmptyState(title = stringResource(Res.string.category_not_found))
             else -> EditForm(uiState = uiState, onExecuteIntent = onExecuteIntent)

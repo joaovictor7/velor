@@ -19,23 +19,20 @@ import app.velor.core.designsystem.resources.overdue_payment_title_paid
 import app.velor.core.designsystem.resources.overdue_payment_title_received
 import app.velor.core.designsystem.theme.VelorTheme
 import app.velor.core.designsystem.util.monthAndYearInText
+import app.velor.core.domain.finance.usecase.OverduePayment
 import app.velor.core.ui.resources.cancel
 import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.stringResource
 import app.velor.core.ui.resources.Res as UiRes
 
-/**
- * Asks when an overdue [entry] was paid, because only the person knows: on its own date ([onDatePaid]), and it was just
- * not marked, or [today] ([onToday]), and the entry moves to today. [onDismiss] leaves it unpaid.
- */
 @Composable
 fun OverduePaymentDialog(
-    entry: LedgerEntry,
-    today: LocalDate,
-    onDatePaid: () -> Unit,
-    onToday: () -> Unit,
+    entry: LedgerEntry?,
+    today: LocalDate?,
+    onConfirm: (OverduePayment) -> Unit,
     onDismiss: () -> Unit,
 ) {
+    if (entry == null || today == null) return
     val date = "${entry.date.day} ${monthAndYearInText(entry.date, today.year)}"
     val title = if (entry.kind == LedgerEntryKind.Income) {
         Res.string.overdue_payment_title_received
@@ -60,13 +57,13 @@ fun OverduePaymentDialog(
                     modifier = Modifier.fillMaxWidth(),
                     text = stringResource(Res.string.overdue_payment_on_date, date),
                     variant = ButtonVariant.Secondary,
-                    onClick = onDatePaid,
+                    onClick = { onConfirm(OverduePayment.ON_ITS_DATE) },
                 )
                 Button(
                     modifier = Modifier.fillMaxWidth(),
                     text = stringResource(Res.string.day_today),
                     variant = ButtonVariant.Secondary,
-                    onClick = onToday,
+                    onClick = { onConfirm(OverduePayment.TODAY) },
                 )
                 Button(
                     modifier = Modifier.fillMaxWidth(),
@@ -105,8 +102,7 @@ private fun Preview() {
                 showAccount = true,
             ),
             today = LocalDate(2026, 12, 18),
-            onDatePaid = { },
-            onToday = { },
+            onConfirm = { },
             onDismiss = { },
         )
     }

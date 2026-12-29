@@ -24,6 +24,7 @@ import app.velor.core.designsystem.component.bank.BankTileItem
 import app.velor.core.designsystem.component.button.Button
 import app.velor.core.designsystem.component.button.enums.ButtonVariant
 import app.velor.core.designsystem.component.dialog.ConfirmDialog
+import app.velor.core.designsystem.component.empty.ErrorState
 import app.velor.core.designsystem.extension.escapeGoesBack
 import app.velor.core.designsystem.extension.rememberExpandedWindowInitialFocus
 import app.velor.core.designsystem.resources.ic_archive
@@ -101,7 +102,6 @@ import org.jetbrains.compose.resources.stringResource
 import app.velor.core.designsystem.resources.Res as DesignSystemRes
 import app.velor.core.ui.resources.Res as UiRes
 import app.velor.core.ui.resources.cancel
-import app.velor.core.ui.resources.try_again
 
 @Composable
 internal fun AccountEditScreen(
@@ -126,15 +126,10 @@ internal fun AccountEditScreen(
     ) {
         when {
             !uiState.loaded -> Unit
-            uiState.loadFailed -> EmptyState(
+            uiState.loadFailed -> ErrorState(
                 title = stringResource(Res.string.accounts_error_title),
                 text = stringResource(Res.string.accounts_error_text),
-                action = {
-                    Button(
-                        text = stringResource(UiRes.string.try_again),
-                        onClick = { onExecuteIntent(AccountEditIntent.Retry) },
-                    )
-                },
+                onRetry = { onExecuteIntent(AccountEditIntent.Retry) },
             )
             uiState.notFound -> EmptyState(title = stringResource(Res.string.account_not_found))
             else -> EditForm(uiState = uiState, onExecuteIntent = onExecuteIntent)

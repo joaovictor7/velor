@@ -1,7 +1,12 @@
 package app.velor.core.router.navstack
 
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.staticCompositionLocalOf
 import app.velor.core.router.enums.RootTabSlot
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -21,3 +26,12 @@ class TabReselections {
 }
 
 val LocalTabReselections = staticCompositionLocalOf { TabReselections() }
+
+@Composable
+fun OnTabReselected(slot: RootTabSlot, action: suspend CoroutineScope.() -> Unit) {
+    val reselections = LocalTabReselections.current
+    val latestAction by rememberUpdatedState(action)
+    LaunchedEffect(reselections, slot) {
+        reselections.events.collect { if (it == slot) latestAction() }
+    }
+}

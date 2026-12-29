@@ -16,6 +16,7 @@ import app.velor.core.designsystem.component.badge.UnsentBadge
 import app.velor.core.designsystem.component.button.Button
 import app.velor.core.designsystem.component.button.IconButton
 import app.velor.core.designsystem.component.empty.EmptyState
+import app.velor.core.designsystem.component.empty.ErrorState
 import app.velor.core.designsystem.component.header.ScreenHeader
 import app.velor.core.designsystem.component.list.ListRow
 import app.velor.core.designsystem.component.scaffold.AppScaffold
@@ -33,7 +34,6 @@ import app.velor.core.domain.finance.model.CategoryFlow
 import app.velor.core.domain.finance.model.CategoryIcon
 import app.velor.core.router.model.NavigationModel
 import app.velor.core.ui.interfaces.Intent
-import app.velor.core.ui.resources.try_again
 import app.velor.core.ui.util.UiEventsObserver
 import app.velor.feature.categories.presentation.mapper.CategoryItem
 import app.velor.feature.categories.presentation.ui.categories.viewmodel.CategoriesIntent
@@ -57,7 +57,6 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import app.velor.feature.categories.resources.Res
 import app.velor.core.designsystem.resources.Res as DesignSystemRes
-import app.velor.core.ui.resources.Res as UiRes
 
 private const val SKELETON_ROWS = 6
 private val flowOrder = listOf(CategoryFlow.EXPENSE, CategoryFlow.INCOME)
@@ -108,15 +107,10 @@ internal fun CategoriesScreen(
                 verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.md),
             ) {
                 when (uiState.status) {
-                    CategoriesStatus.Error -> EmptyState(
+                    CategoriesStatus.Error -> ErrorState(
                         title = stringResource(Res.string.categories_error_title),
                         text = stringResource(Res.string.categories_error_text),
-                        action = {
-                            Button(
-                                text = stringResource(UiRes.string.try_again),
-                                onClick = { onExecuteIntent(CategoriesIntent.Retry) },
-                            )
-                        },
+                        onRetry = { onExecuteIntent(CategoriesIntent.Retry) },
                     )
                     CategoriesStatus.Loading -> {
                         FlowSelector(flow = uiState.flow, onExecuteIntent = onExecuteIntent)

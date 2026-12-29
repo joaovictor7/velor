@@ -38,14 +38,13 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import app.velor.core.designsystem.component.empty.ErrorState
+import app.velor.core.designsystem.component.header.MonthPickerSheet
 import app.velor.core.designsystem.composition.BackInterceptor
-import app.velor.core.designsystem.component.button.Button
 import app.velor.core.designsystem.component.button.IconButton
 import app.velor.core.designsystem.component.card.AmountPair
 import app.velor.core.designsystem.component.chip.Chip
 import app.velor.core.designsystem.component.currency.CurrencyScopeNote
-import app.velor.core.designsystem.component.empty.EmptyState
-import app.velor.core.designsystem.component.header.MonthPicker
 import app.velor.core.designsystem.component.header.MonthSwitcher
 import app.velor.core.designsystem.component.header.ScreenHeader
 import app.velor.core.designsystem.component.list.CollapsibleSection
@@ -61,7 +60,6 @@ import app.velor.core.designsystem.component.money.MoneyText
 import app.velor.core.designsystem.component.money.enums.MoneyType
 import app.velor.core.designsystem.component.scaffold.ContentContainer
 import app.velor.core.designsystem.component.scaffold.ListDetailLayout
-import app.velor.core.designsystem.component.sheet.AdaptiveSheet
 import app.velor.core.designsystem.component.skeleton.AmountPairSkeleton
 import app.velor.core.designsystem.component.skeleton.DayHeaderSkeleton
 import app.velor.core.designsystem.component.skeleton.LedgerRowSkeleton
@@ -86,16 +84,15 @@ import app.velor.core.designsystem.theme.VelorTheme
 import app.velor.core.designsystem.util.fullMonthName
 import app.velor.core.designsystem.util.monthInSentence
 import app.velor.core.designsystem.util.monthYearLabel
+import app.velor.core.designsystem.util.nextMonthName
+import app.velor.core.designsystem.util.previousMonthName
 import app.velor.core.designsystem.util.shortMonthLabel
 import app.velor.core.designsystem.window.WindowWidthClass
 import app.velor.core.domain.finance.rule.StatementFilter
-import app.velor.core.domain.finance.usecase.OverduePayment
 import app.velor.core.router.enums.RootTabSlot
 import app.velor.core.router.model.NavigationModel
-import app.velor.core.router.navstack.LocalTabReselections
+import app.velor.core.router.navstack.OnTabReselected
 import app.velor.core.ui.interfaces.Intent
-import app.velor.core.ui.resources.Res as UiRes
-import app.velor.core.ui.resources.try_again
 import app.velor.core.ui.util.UiEventsObserver
 import app.velor.feature.transactions.presentation.ui.ledger.viewmodel.EmptyReason
 import app.velor.feature.transactions.presentation.ui.ledger.viewmodel.LedgerIntent
@@ -135,11 +132,8 @@ import app.velor.feature.transactions.resources.ledger_title
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.launch
-import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.YearMonth
-import kotlinx.datetime.minus
-import kotlinx.datetime.plus
 import kotlinx.datetime.yearMonth
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.pluralStringResource
@@ -174,11 +168,7 @@ internal fun LedgerScreen(
             is LedgerUiEvent.NavigateTo -> onNavigate(event.navigationModel)
         }
     }
-    val reselections = LocalTabReselections.current
-    val latestIntent by rememberUpdatedState(onExecuteIntent)
-    LaunchedEffect(reselections) {
-        reselections.events.collect { if (it == RootTabSlot.LEDGER) latestIntent(LedgerIntent.ReturnToToday) }
-    }
+    OnTabReselected(RootTabSlot.LEDGER) { onExecuteIntent(LedgerIntent.ReturnToToday) }
     var pickingMonth by rememberSaveable { mutableStateOf(false) }
     val listState = rememberLazyListState()
     val searchLabel = stringResource(
@@ -273,15 +263,10 @@ internal fun LedgerScreen(
             }
             when (uiState.status) {
                 LedgerStatus.Loading -> LedgerSkeleton()
-                LedgerStatus.Error -> EmptyState(
+                LedgerStatus.Error -> ErrorState(
                     title = stringResource(Res.string.ledger_error_title),
                     text = stringResource(Res.string.ledger_error_text),
-                    action = {
-                        Button(
-                            text = stringResource(UiRes.string.try_again),
-                            onClick = { onExecuteIntent(LedgerIntent.Retry) },
-                        )
-                    },
+                    onRetry = { onExecuteIntent(LedgerIntent.Retry) },
                 )
                 LedgerStatus.Ready -> {
                     Filters(
@@ -305,28 +290,20 @@ internal fun LedgerScreen(
     }
     val today = uiState.today
     if (pickingMonth && uiState.status == LedgerStatus.Ready && today != null) {
-        AdaptiveSheet(title = stringResource(Res.string.ledger_pick_month), onDismiss = { pickingMonth = false }) {
-            MonthPicker(
-                selected = uiState.month,
-                current = today.yearMonth,
-                onSelect = {
-                    pickingMonth = false
-                    onExecuteIntent(LedgerIntent.SelectMonth(it))
-                },
-            )
-        }
-    }
-    val overdue = uiState.overduePayment
-    val paymentToday = uiState.today
-    if (overdue != null && paymentToday != null) {
-        OverduePaymentDialog(
-            entry = overdue,
-            today = paymentToday,
-            onDatePaid = { onExecuteIntent(LedgerIntent.ConfirmOverduePayment(OverduePayment.ON_ITS_DATE)) },
-            onToday = { onExecuteIntent(LedgerIntent.ConfirmOverduePayment(OverduePayment.TODAY)) },
-            onDismiss = { onExecuteIntent(LedgerIntent.DismissOverduePayment) },
+        MonthPickerSheet(
+            title = stringResource(Res.string.ledger_pick_month),
+            selected = uiState.month,
+            current = today.yearMonth,
+            onSelect = { onExecuteIntent(LedgerIntent.SelectMonth(it)) },
+            onDismiss = { pickingMonth = false },
         )
     }
+    OverduePaymentDialog(
+        entry = uiState.overduePayment,
+        today = uiState.today,
+        onConfirm = { onExecuteIntent(LedgerIntent.ConfirmOverduePayment(it)) },
+        onDismiss = { onExecuteIntent(LedgerIntent.DismissOverduePayment) },
+    )
 }
 
 @Composable
@@ -486,8 +463,8 @@ private fun SwipeList(
     SwipeBetween(
         modifier = modifier,
         contentKey = uiState.itemsMonth,
-        previousLabel = fullMonthName(uiState.month.minus(1, DateTimeUnit.MONTH).month.ordinal + 1),
-        nextLabel = fullMonthName(uiState.month.plus(1, DateTimeUnit.MONTH).month.ordinal + 1),
+        previousLabel = previousMonthName(uiState.month),
+        nextLabel = nextMonthName(uiState.month),
         enabled = uiState.monthWide && !uiState.searching,
         minEdge = if (fullScreen) VelorTheme.sizing.controlMd else VelorTheme.spacing.lg,
         onPrevious = { onExecuteIntent(LedgerIntent.PreviousMonth) },

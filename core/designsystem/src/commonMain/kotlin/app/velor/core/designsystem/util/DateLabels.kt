@@ -49,10 +49,13 @@ import app.velor.core.designsystem.resources.weekday_short_sun
 import app.velor.core.designsystem.resources.weekday_short_thu
 import app.velor.core.designsystem.resources.weekday_short_tue
 import app.velor.core.designsystem.resources.weekday_short_wed
+import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.YearMonth
 import kotlinx.datetime.daysUntil
+import kotlinx.datetime.minus
+import kotlinx.datetime.plus
 import org.jetbrains.compose.resources.stringArrayResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -91,6 +94,14 @@ fun fullMonthName(month: Int): String = stringResource(
         else -> Res.string.month_full_12
     }
 )
+
+@Composable
+fun previousMonthName(month: YearMonth?): String =
+    month?.let { fullMonthName(it.minus(1, DateTimeUnit.MONTH).month.ordinal + 1) }.orEmpty()
+
+@Composable
+fun nextMonthName(month: YearMonth?): String =
+    month?.let { fullMonthName(it.plus(1, DateTimeUnit.MONTH).month.ordinal + 1) }.orEmpty()
 
 /** Short month name for tight places: "Dez" in [currentYear] and "Jan 2027" in the others. */
 @Composable
