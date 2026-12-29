@@ -15,6 +15,7 @@ import app.velor.feature.transactions.presentation.ui.ledger.LedgerScreen
 import app.velor.feature.transactions.presentation.ui.ledger.viewmodel.LedgerListItem
 import app.velor.feature.transactions.presentation.ui.ledger.viewmodel.LedgerStatus
 import app.velor.feature.transactions.presentation.ui.ledger.viewmodel.LedgerUiState
+import app.velor.feature.transactions.presentation.ui.ledger.viewmodel.testLedgerContent
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.YearMonth
 import kotlin.test.Test
@@ -41,7 +42,13 @@ class LedgerFutureHeaderUiTest {
     fun theOpenFutureSectionPinsItsHeaderWithNoOlderDayOverIt() = phoneUiTest {
         val items = past + LedgerListItem.FutureHeader(count = ENTRIES, totalCents = -98_765, expanded = true) + future
         setThemedContent {
-            LedgerScreen(LedgerUiState(status = LedgerStatus.Ready, month = YearMonth(2026, 3), items = items))
+            LedgerScreen(
+                LedgerUiState(
+                    status = LedgerStatus.Ready,
+                    month = YearMonth(2026, 3),
+                    content = testLedgerContent(items = items),
+                ),
+            )
         }
         waitForIdle()
         val list = onNode(hasScrollToIndexAction())

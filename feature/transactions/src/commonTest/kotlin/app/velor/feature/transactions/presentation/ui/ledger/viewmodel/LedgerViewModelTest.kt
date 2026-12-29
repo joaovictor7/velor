@@ -84,7 +84,7 @@ class LedgerViewModelTest : BaseTest() {
         asyncTaskUtils = AsyncTaskUtils(analyticSender, LedgerScreenAnalytic),
     )
 
-    private fun LedgerViewModel.entryIds() = uiState.value.items
+    private fun LedgerViewModel.entryIds() = content.items
         .filterIsInstance<LedgerListItem.Entry>().map { it.entry.id }
 
     @Test
@@ -95,9 +95,9 @@ class LedgerViewModelTest : BaseTest() {
             val state = viewModel.uiState.value
             assertEquals(LedgerStatus.Ready, state.status)
             assertEquals(YearMonth(2026, 6), state.month)
-            assertEquals(ScrollTarget.Today, state.scroll.target)
+            assertEquals(ScrollTarget.Today, state.loaded.scroll.target)
             assertEquals(setOf("paid", "pending"), viewModel.entryIds().toSet())
-            assertTrue(state.items.any { it is LedgerListItem.DayHeader && it.today })
+            assertTrue(state.loaded.items.any { it is LedgerListItem.DayHeader && it.today })
         }
 
     private suspend fun givenMarkedInstallment(settled: Boolean) {
@@ -107,7 +107,7 @@ class LedgerViewModelTest : BaseTest() {
         )
     }
 
-    private fun LedgerViewModel.dayOf(date: LocalDate) = uiState.value.items
+    private fun LedgerViewModel.dayOf(date: LocalDate) = content.items
         .filterIsInstance<LedgerListItem.DayHeader>().first { it.date == date }
 
     @Test
@@ -116,7 +116,7 @@ class LedgerViewModelTest : BaseTest() {
             givenMarkedInstallment(settled = false)
             val viewModel = viewModel()
 
-            val entry = viewModel.uiState.value.items.filterIsInstance<LedgerListItem.Entry>()
+            val entry = viewModel.content.items.filterIsInstance<LedgerListItem.Entry>()
                 .first { it.entry.id == "marked" }.entry
             assertEquals(LedgerEntryStatus.NextInvoice, entry.status)
             assertEquals(7, entry.statementMonth)
@@ -130,7 +130,7 @@ class LedgerViewModelTest : BaseTest() {
             givenMarkedInstallment(settled = true)
             val viewModel = viewModel()
 
-            val entry = viewModel.uiState.value.items.filterIsInstance<LedgerListItem.Entry>()
+            val entry = viewModel.content.items.filterIsInstance<LedgerListItem.Entry>()
                 .first { it.entry.id == "marked" }.entry
             assertEquals(LedgerEntryStatus.NextInvoicePaid, entry.status)
             assertNull(viewModel.dayOf(LocalDate(2026, 6, 10)).totalCents)
@@ -154,7 +154,7 @@ class LedgerViewModelTest : BaseTest() {
             viewModel.selectFilter(StatementFilter.TO_RESOLVE)
 
             assertEquals(listOf("pending"), viewModel.entryIds())
-            assertTrue(!viewModel.uiState.value.monthWide)
+            assertTrue(!viewModel.content.monthWide)
         }
 
     @Test
@@ -164,22 +164,22 @@ class LedgerViewModelTest : BaseTest() {
         viewModel.nextMonth()
 
         assertEquals(YearMonth(2026, 7), viewModel.uiState.value.month)
-        assertEquals(ScrollTarget.Top, viewModel.uiState.value.scroll.target)
-        assertTrue(viewModel.uiState.value.items.single() is LedgerListItem.Empty)
+        assertEquals(ScrollTarget.Top, viewModel.content.scroll.target)
+        assertTrue(viewModel.content.items.single() is LedgerListItem.Empty)
     }
 
     @Test
     fun `GIVEN a distant month WHEN choosing it THEN the screen goes straight there at the top`() = runTest {
         val viewModel = viewModel()
-        val before = viewModel.uiState.value.scroll.id
+        val before = viewModel.content.scroll.id
 
         viewModel.selectMonth(YearMonth(2026, 3))
 
         val state = viewModel.uiState.value
         assertEquals(YearMonth(2026, 3), state.month)
-        assertEquals(ScrollTarget.Top, state.scroll.target)
-        assertTrue(state.scroll.id > before)
-        assertTrue(state.items.single() is LedgerListItem.Empty)
+        assertEquals(ScrollTarget.Top, state.loaded.scroll.target)
+        assertTrue(state.loaded.scroll.id > before)
+        assertTrue(state.loaded.items.single() is LedgerListItem.Empty)
     }
 
     @Test
@@ -192,7 +192,7 @@ class LedgerViewModelTest : BaseTest() {
 
             val state = viewModel.uiState.value
             assertEquals(YearMonth(2026, 6), state.month)
-            assertEquals(ScrollTarget.Today, state.scroll.target)
+            assertEquals(ScrollTarget.Today, state.loaded.scroll.target)
             assertEquals(setOf("paid", "pending"), viewModel.entryIds().toSet())
         }
 
@@ -240,15 +240,15 @@ class LedgerViewModelTest : BaseTest() {
         val viewModel = viewModel()
         viewModel.nextMonth()
         viewModel.selectFilter(StatementFilter.INCOME)
-        val before = viewModel.uiState.value.scroll.id
+        val before = viewModel.content.scroll.id
 
         viewModel.returnToToday()
 
         val state = viewModel.uiState.value
         assertEquals(YearMonth(2026, 6), state.month)
         assertEquals(StatementFilter.ALL, state.filter)
-        assertTrue(state.scroll.id > before)
-        assertEquals(ScrollTarget.Today, state.scroll.target)
+        assertTrue(state.loaded.scroll.id > before)
+        assertEquals(ScrollTarget.Today, state.loaded.scroll.target)
     }
 
     @Test
@@ -280,15 +280,15 @@ class LedgerViewModelTest : BaseTest() {
     @Test
     fun `GIVEN the current month selected WHEN the month turns THEN the list follows with a scroll to today`() = runTest {
         val viewModel = viewModel()
-        val before = viewModel.uiState.value.scroll.id
+        val before = viewModel.content.scroll.id
 
         clock.today = LocalDate(2026, 7, 1)
 
         val state = viewModel.uiState.value
         assertEquals(YearMonth(2026, 7), state.month)
-        assertEquals(ScrollTarget.Today, state.scroll.target)
-        assertTrue(state.scroll.id > before)
-        assertTrue(state.items.any { it is LedgerListItem.DayHeader && it.today })
+        assertEquals(ScrollTarget.Today, state.loaded.scroll.target)
+        assertTrue(state.loaded.scroll.id > before)
+        assertTrue(state.loaded.items.any { it is LedgerListItem.DayHeader && it.today })
     }
 
     @Test
@@ -308,13 +308,13 @@ class LedgerViewModelTest : BaseTest() {
 
             viewModel.selectFilter(StatementFilter.INCOME)
 
-            assertEquals(LedgerListItem.Empty(EmptyReason.NoIncome), viewModel.uiState.value.items.single())
+            assertEquals(LedgerListItem.Empty(EmptyReason.NoIncome), viewModel.content.items.single())
         }
 
     @Test
     fun `GIVEN a scroll request WHEN it is handled THEN the state keeps the handled id`() = runTest {
         val viewModel = viewModel()
-        val id = viewModel.uiState.value.scroll.id
+        val id = viewModel.content.scroll.id
 
         viewModel.scrollHandled(id)
         viewModel.scrollHandled(id - 1)
@@ -327,14 +327,14 @@ class LedgerViewModelTest : BaseTest() {
         val viewModel = viewModel()
 
         viewModel.previousMonth()
-        assertEquals(ScrollTarget.Top, viewModel.uiState.value.scroll.target)
+        assertEquals(ScrollTarget.Top, viewModel.content.scroll.target)
         viewModel.nextMonth()
-        assertEquals(ScrollTarget.Today, viewModel.uiState.value.scroll.target)
+        assertEquals(ScrollTarget.Today, viewModel.content.scroll.target)
 
         viewModel.nextMonth()
-        assertEquals(ScrollTarget.Top, viewModel.uiState.value.scroll.target)
+        assertEquals(ScrollTarget.Top, viewModel.content.scroll.target)
         viewModel.previousMonth()
-        assertEquals(ScrollTarget.Today, viewModel.uiState.value.scroll.target)
+        assertEquals(ScrollTarget.Today, viewModel.content.scroll.target)
     }
 
     @Test
@@ -347,43 +347,44 @@ class LedgerViewModelTest : BaseTest() {
         viewModel.nextMonth()
 
         collecting.cancel()
-        val arrivals = states.zipWithNext().filter { (before, after) -> before.scroll.id != after.scroll.id }
+        val arrivals = states.zipWithNext()
+            .filter { (before, after) -> before.content?.scroll?.id != after.content?.scroll?.id }
             .map { it.second }
-        assertEquals(listOf(YearMonth(2026, 5), YearMonth(2026, 6)), arrivals.map { it.itemsMonth })
-        assertEquals(listOf(ScrollTarget.Top, ScrollTarget.Today), arrivals.map { it.scroll.target })
+        assertEquals(listOf(YearMonth(2026, 5), YearMonth(2026, 6)), arrivals.map { it.loaded.month })
+        assertEquals(listOf(ScrollTarget.Top, ScrollTarget.Today), arrivals.map { it.loaded.scroll.target })
         assertTrue(states.all { state ->
-            val ids = state.items.filterIsInstance<LedgerListItem.Entry>().map { it.entry.id }
-            if (state.itemsMonth == YearMonth(2026, 6)) ids.size == 2 else ids.isEmpty()
+            val ids = state.content?.items.orEmpty().filterIsInstance<LedgerListItem.Entry>().map { it.entry.id }
+            if (state.content?.month == YearMonth(2026, 6)) ids.size == 2 else ids.isEmpty()
         })
     }
 
     @Test
     fun `GIVEN an empty month WHEN moving to it THEN the items month follows`() = runTest {
         val viewModel = viewModel()
-        assertEquals(YearMonth(2026, 6), viewModel.uiState.value.itemsMonth)
+        assertEquals(YearMonth(2026, 6), viewModel.content.month)
 
         viewModel.nextMonth()
 
-        assertTrue(viewModel.uiState.value.items.single() is LedgerListItem.Empty)
-        assertEquals(YearMonth(2026, 7), viewModel.uiState.value.itemsMonth)
+        assertTrue(viewModel.content.items.single() is LedgerListItem.Empty)
+        assertEquals(YearMonth(2026, 7), viewModel.content.month)
     }
 
     @Test
     fun `GIVEN the list shown WHEN paying and undoing or receiving data THEN no new scroll is requested`() = runTest {
         val viewModel = viewModel()
-        val before = viewModel.uiState.value.scroll.id
+        val before = viewModel.content.scroll.id
 
         viewModel.payEntry("pending")
-        assertEquals(before, viewModel.uiState.value.scroll.id)
+        assertEquals(before, viewModel.content.scroll.id)
         messenger.shown.single().undo?.invoke()
-        assertEquals(before, viewModel.uiState.value.scroll.id)
+        assertEquals(before, viewModel.content.scroll.id)
         transactions.upsert(testTransaction("new"))
 
         assertTrue("new" in viewModel.entryIds())
-        assertEquals(before, viewModel.uiState.value.scroll.id)
+        assertEquals(before, viewModel.content.scroll.id)
     }
 
-    private fun LedgerViewModel.logos() = uiState.value.items
+    private fun LedgerViewModel.logos() = content.items
         .filterIsInstance<LedgerListItem.Entry>().map { it.entry.accountLogoUrl }
 
     @Test
@@ -550,7 +551,7 @@ class LedgerViewModelTest : BaseTest() {
         assertNull(viewModel.uiState.value.overduePayment)
     }
 
-    private fun LedgerViewModel.future() = uiState.value.items
+    private fun LedgerViewModel.future() = content.items
         .filterIsInstance<LedgerListItem.FutureHeader>().single()
 
     @Test
@@ -564,16 +565,16 @@ class LedgerViewModelTest : BaseTest() {
         viewModel.setQuery("food")
         advanceUntilIdle()
 
-        assertEquals(SearchSummary(count = 4, totalCents = -2_000L), viewModel.uiState.value.searchSummary)
+        assertEquals(SearchSummary(count = 4, totalCents = -2_000L), viewModel.content.searchSummary)
         assertEquals(LedgerListItem.FutureHeader(count = 1, totalCents = -1_000L, expanded = false), viewModel.future())
         assertFalse("ahead" in viewModel.entryIds())
 
-        val scroll = viewModel.uiState.value.scroll
+        val scroll = viewModel.content.scroll
         viewModel.setFutureExpanded(true)
 
         assertTrue(viewModel.future().expanded)
         assertEquals("ahead", viewModel.entryIds().last())
-        assertEquals(scroll, viewModel.uiState.value.scroll)
+        assertEquals(scroll, viewModel.content.scroll)
     }
 
     @Test
@@ -593,7 +594,7 @@ class LedgerViewModelTest : BaseTest() {
         viewModel.setQuery("food")
         advanceUntilIdle()
 
-        assertEquals(SearchSummary(count = 1, totalCents = null), viewModel.uiState.value.searchSummary)
+        assertEquals(SearchSummary(count = 1, totalCents = null), viewModel.content.searchSummary)
         assertEquals(LedgerListItem.FutureHeader(count = 1, totalCents = null, expanded = false), viewModel.future())
     }
 
@@ -609,7 +610,7 @@ class LedgerViewModelTest : BaseTest() {
         viewModel.setQuery("food")
         advanceUntilIdle()
 
-        assertEquals(SearchSummary(count = 2, totalCents = 0L), viewModel.uiState.value.searchSummary)
+        assertEquals(SearchSummary(count = 2, totalCents = 0L), viewModel.content.searchSummary)
     }
 
     @Test
@@ -623,7 +624,7 @@ class LedgerViewModelTest : BaseTest() {
         viewModel.setQuery("food")
         advanceUntilIdle()
 
-        assertNull(viewModel.uiState.value.searchSummary)
+        assertNull(viewModel.content.searchSummary)
         assertTrue(viewModel.future().expanded)
         assertEquals(listOf("ahead"), viewModel.entryIds())
     }

@@ -76,10 +76,10 @@ class LedgerViewModelGroupTest : BaseTest() {
         asyncTaskUtils = AsyncTaskUtils(analyticSender, LedgerScreenAnalytic),
     )
 
-    private fun LedgerViewModel.entryIds() = uiState.value.items
+    private fun LedgerViewModel.entryIds() = content.items
         .filterIsInstance<LedgerListItem.Entry>().map { it.entry.id }
 
-    private fun LedgerViewModel.groupIds() = uiState.value.items
+    private fun LedgerViewModel.groupIds() = content.items
         .filterIsInstance<LedgerListItem.GroupEntry>().map { it.entry.id }
 
     @Test
@@ -89,7 +89,7 @@ class LedgerViewModelGroupTest : BaseTest() {
 
             viewModel.nextMonth()
 
-            val items = viewModel.uiState.value.items
+            val items = viewModel.content.items
             val header = items.first() as LedgerListItem.GroupHeader
             assertEquals(YearMonth(2026, 6), header.purchaseMonth)
             assertEquals(-1_000L, header.totalCents)
@@ -108,7 +108,7 @@ class LedgerViewModelGroupTest : BaseTest() {
 
             viewModel.nextMonth()
 
-            val keys = viewModel.uiState.value.items.map { it.key }
+            val keys = viewModel.content.items.map { it.key }
             assertEquals(keys.size, keys.toSet().size)
             assertEquals(2, keys.size)
         }
@@ -120,7 +120,7 @@ class LedgerViewModelGroupTest : BaseTest() {
         viewModel.nextMonth()
         viewModel.nextMonth()
 
-        val items = viewModel.uiState.value.items
+        val items = viewModel.content.items
         assertTrue(items.none { it is LedgerListItem.GroupHeader || it is LedgerListItem.GroupEntry })
         assertTrue(items.single() is LedgerListItem.Empty)
     }
@@ -130,7 +130,7 @@ class LedgerViewModelGroupTest : BaseTest() {
         runTest {
             val viewModel = viewModel()
 
-            val items = viewModel.uiState.value.items
+            val items = viewModel.content.items
             assertEquals(listOf("may"), viewModel.groupIds())
             assertEquals(1, items.count { it is LedgerListItem.DayHeader && it.today })
             val header = items.indexOfFirst { it is LedgerListItem.GroupHeader }
@@ -149,7 +149,7 @@ class LedgerViewModelGroupTest : BaseTest() {
 
         viewModel.selectFilter(StatementFilter.INCOME)
         assertTrue(viewModel.groupIds().isEmpty())
-        assertTrue(viewModel.uiState.value.items.single() is LedgerListItem.Empty)
+        assertTrue(viewModel.content.items.single() is LedgerListItem.Empty)
 
         viewModel.selectFilter(StatementFilter.TO_RESOLVE)
         assertTrue(viewModel.groupIds().isEmpty())
@@ -164,7 +164,7 @@ class LedgerViewModelGroupTest : BaseTest() {
         viewModel.payEntry("june")
 
         assertEquals(TransactionMessage.MarkedPaid, messenger.shown.single().message)
-        val paid = viewModel.uiState.value.items[1] as LedgerListItem.GroupEntry
+        val paid = viewModel.content.items[1] as LedgerListItem.GroupEntry
         assertEquals(LedgerEntryStatus.Settled, paid.entry.status)
     }
 }

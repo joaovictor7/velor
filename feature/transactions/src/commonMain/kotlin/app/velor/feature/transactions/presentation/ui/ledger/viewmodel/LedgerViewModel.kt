@@ -262,29 +262,16 @@ internal class LedgerViewModel(
                             selection,
                             institutions.observeLogos(),
                         ) { ledger, categoryList, seriesList, current, logoByIspb ->
-                            snapshotOf(ledger, categoryList, seriesList, current, titles, logoByIspb)
+                            ledgerContentOf(ledger, categoryList, seriesList, current, titles, logoByIspb)
                         }.flowOn(computation),
                     )
                 },
                 onError = { _uiState.update { it.copy(status = LedgerStatus.Error) } },
-            ) { snapshot ->
+            ) { content ->
                 _uiState.update {
-                    it.copy(
-                        status = LedgerStatus.Ready,
-                        balanceCents = snapshot.balanceCents,
-                        expenseCents = snapshot.expenseCents,
-                        resultCents = snapshot.resultCents,
-                        forecastResultCents = snapshot.forecastResultCents,
-                        currencyCode = snapshot.currencyCode,
-                        hasOtherCurrencies = snapshot.hasOtherCurrencies,
-                        today = snapshot.today,
-                        items = snapshot.items,
-                        itemsMonth = snapshot.month,
-                        monthWide = snapshot.monthWide,
-                        scroll = snapshot.scroll,
-                        showsResults = snapshot.showsResults,
-                        searchSummary = snapshot.searchSummary,
-                    ).refreshOverduePayment().refreshSelection()
+                    it.copy(status = LedgerStatus.Ready, content = content)
+                        .refreshOverduePayment()
+                        .refreshSelection()
                 }
             }
         }

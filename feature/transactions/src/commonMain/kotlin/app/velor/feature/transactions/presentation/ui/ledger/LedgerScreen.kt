@@ -81,6 +81,7 @@ import app.velor.core.designsystem.resources.ic_flow_expense
 import app.velor.core.designsystem.resources.ic_flow_income
 import app.velor.core.designsystem.resources.ic_search
 import app.velor.core.designsystem.theme.VelorTheme
+import app.velor.core.designsystem.util.DEFAULT_CURRENCY_CODE
 import app.velor.core.designsystem.util.fullMonthName
 import app.velor.core.designsystem.util.monthInSentence
 import app.velor.core.designsystem.util.monthYearLabel
@@ -95,12 +96,14 @@ import app.velor.core.router.navstack.OnTabReselected
 import app.velor.core.ui.interfaces.Intent
 import app.velor.core.ui.util.UiEventsObserver
 import app.velor.feature.transactions.presentation.ui.ledger.viewmodel.EmptyReason
+import app.velor.feature.transactions.presentation.ui.ledger.viewmodel.LedgerContent
 import app.velor.feature.transactions.presentation.ui.ledger.viewmodel.LedgerIntent
 import app.velor.feature.transactions.presentation.ui.ledger.viewmodel.LedgerIntentReceiver
 import app.velor.feature.transactions.presentation.ui.ledger.viewmodel.LedgerListItem
 import app.velor.feature.transactions.presentation.ui.ledger.viewmodel.LedgerStatus
 import app.velor.feature.transactions.presentation.ui.ledger.viewmodel.LedgerUiEvent
 import app.velor.feature.transactions.presentation.ui.ledger.viewmodel.LedgerUiState
+import app.velor.feature.transactions.presentation.ui.ledger.viewmodel.ScrollRequest
 import app.velor.feature.transactions.presentation.ui.ledger.viewmodel.ScrollTarget
 import app.velor.feature.transactions.presentation.ui.ledger.viewmodel.SearchSummary
 import app.velor.feature.transactions.resources.Res
@@ -177,9 +180,8 @@ internal fun LedgerScreen(
     val compact = LocalWindowWidthClass.current == WindowWidthClass.Compact
     val keyboardOpen = rememberKeyboardOpen()
     val focusManager = LocalFocusManager.current
-    val showsMonth = uiState.status == LedgerStatus.Ready && uiState.monthWide && !uiState.searching
     SideArrowShortcutsEffect(
-        enabled = showsMonth,
+        enabled = uiState.showsMonth,
         onPrevious = { onExecuteIntent(LedgerIntent.PreviousMonth) },
         onNext = { onExecuteIntent(LedgerIntent.NextMonth) },
     )
@@ -205,14 +207,14 @@ internal fun LedgerScreen(
                 ScreenHeader(
                     title = stringResource(Res.string.ledger_title),
                     onBack = onBack,
-                    besideTitle = if (showsMonth) {
+                    besideTitle = if (uiState.showsMonth) {
                         {
                             Month(
                                 month = uiState.month,
                                 onExecuteIntent = onExecuteIntent,
                                 onPickMonth = { pickingMonth = true },
                                 compact = compact,
-                                currentYear = uiState.today?.year,
+                                currentYear = uiState.content?.today?.year,
                             )
                         }
                     } else if (uiState.status == LedgerStatus.Loading) {
@@ -274,21 +276,31 @@ internal fun LedgerScreen(
                         selected = uiState.filter,
                         onSelect = { onExecuteIntent(LedgerIntent.SelectFilter(it)) },
                     )
-                    LedgerList(
-                        uiState = uiState,
-                        listState = listState,
-                        onExecuteIntent = onExecuteIntent,
-                        fullScreen = onBack != null,
-                        onOpenEntry = {
-                            if (!compact && keyboardOpen()) focusManager.clearFocus()
-                            onExecuteIntent(if (compact) LedgerIntent.OpenEntry(it) else LedgerIntent.SelectEntry(it))
-                        },
-                    )
+                    uiState.content?.let { content ->
+                        LedgerList(
+                            content = content,
+                            month = uiState.month,
+                            filter = uiState.filter,
+                            searching = uiState.searching,
+                            showsMonth = uiState.showsMonth,
+                            scrollHandled = uiState.scrollHandled,
+                            selectedId = selectedId,
+                            listState = listState,
+                            onExecuteIntent = onExecuteIntent,
+                            fullScreen = onBack != null,
+                            onOpenEntry = {
+                                if (!compact && keyboardOpen()) focusManager.clearFocus()
+                                onExecuteIntent(
+                                    if (compact) LedgerIntent.OpenEntry(it) else LedgerIntent.SelectEntry(it),
+                                )
+                            },
+                        )
+                    }
                 }
             }
         }
     }
-    val today = uiState.today
+    val today = uiState.content?.today
     if (pickingMonth && uiState.status == LedgerStatus.Ready && today != null) {
         MonthPickerSheet(
             title = stringResource(Res.string.ledger_pick_month),
@@ -300,7 +312,7 @@ internal fun LedgerScreen(
     }
     OverduePaymentDialog(
         entry = uiState.overduePayment,
-        today = uiState.today,
+        today = uiState.content?.today,
         onConfirm = { onExecuteIntent(LedgerIntent.ConfirmOverduePayment(it)) },
         onDismiss = { onExecuteIntent(LedgerIntent.DismissOverduePayment) },
     )
@@ -336,29 +348,35 @@ private fun LedgerSkeleton() {
 
 @Composable
 private fun LedgerList(
-    uiState: LedgerUiState,
+    content: LedgerContent,
+    month: YearMonth,
+    filter: StatementFilter,
+    searching: Boolean,
+    showsMonth: Boolean,
+    scrollHandled: Int,
+    selectedId: String?,
     listState: LazyListState,
     onExecuteIntent: (Intent<LedgerIntentReceiver>) -> Unit,
     fullScreen: Boolean,
     onOpenEntry: (String) -> Unit,
 ) {
     val scope = rememberCoroutineScope()
-    val items by rememberUpdatedState(uiState.items)
-    val request = uiState.scroll
+    val items by rememberUpdatedState(content.items)
+    val request = content.scroll
     LaunchedEffect(request.id) {
-        if (request.id > uiState.scrollHandled) {
+        if (request.id > scrollHandled) {
             val index = scrollIndexOf(items, request.target)
             listState.scrollToItem(if (index < 0) 0 else index + LEADING_ITEMS)
             onExecuteIntent(LedgerIntent.ScrollHandled(request.id))
         }
     }
-    val todayIndex = remember(uiState.items) {
-        uiState.items.indexOfFirst { it is LedgerListItem.DayHeader && it.today }
+    val todayIndex = remember(content.items) {
+        content.items.indexOfFirst { it is LedgerListItem.DayHeader && it.today }
             .takeIf { it >= 0 }?.plus(LEADING_ITEMS)
     }
-    val nextHeaderIndex = remember(uiState.items) {
-        val today = uiState.items.indexOfFirst { it is LedgerListItem.DayHeader && it.today }
-        val next = if (today < 0) -1 else uiState.items.drop(today + 1).indexOfFirst {
+    val nextHeaderIndex = remember(content.items) {
+        val today = content.items.indexOfFirst { it is LedgerListItem.DayHeader && it.today }
+        val next = if (today < 0) -1 else content.items.drop(today + 1).indexOfFirst {
             it is LedgerListItem.DayHeader || it is LedgerListItem.GroupHeader
         }
         next.takeIf { it >= 0 }?.plus(today + 1 + LEADING_ITEMS)
@@ -379,7 +397,7 @@ private fun LedgerList(
         var wasTable by remember { mutableStateOf(table) }
         LaunchedEffect(table) {
             // Opening the side panel can turn the table into the taller list, pushing the chosen row out of view.
-            if (wasTable && !table) listState.keepVisible(uiState.items, uiState.selectedId)
+            if (wasTable && !table) listState.keepVisible(content.items, selectedId)
             wasTable = table
         }
         if (table) {
@@ -387,13 +405,14 @@ private fun LedgerList(
                 modifier = Modifier.fillMaxSize(),
                 verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.md),
             ) {
-                Summary(uiState = uiState)
+                Summary(content = content, filter = filter, searching = searching)
                 LedgerTable(modifier = Modifier.weight(1f).fillMaxWidth(), state = listState) { level ->
-                    uiState.items.forEach { item ->
+                    content.items.forEach { item ->
                         tableItem(
                             item = item,
                             level = level,
-                            uiState = uiState,
+                            content = content,
+                            selectedId = selectedId,
                             onExecuteIntent = onExecuteIntent,
                             onOpenEntry = onOpenEntry,
                         )
@@ -403,7 +422,12 @@ private fun LedgerList(
         } else {
             SwipeList(
                 modifier = Modifier.fillMaxSize(),
-                uiState = uiState,
+                content = content,
+                month = month,
+                filter = filter,
+                searching = searching,
+                showsMonth = showsMonth,
+                selectedId = selectedId,
                 listState = listState,
                 onExecuteIntent = onExecuteIntent,
                 fullScreen = fullScreen,
@@ -454,7 +478,12 @@ internal fun scrollIndexOf(items: List<LedgerListItem>, target: ScrollTarget): I
 @Composable
 private fun SwipeList(
     modifier: Modifier = Modifier,
-    uiState: LedgerUiState,
+    content: LedgerContent,
+    month: YearMonth,
+    filter: StatementFilter,
+    searching: Boolean,
+    showsMonth: Boolean,
+    selectedId: String?,
     listState: LazyListState,
     onExecuteIntent: (Intent<LedgerIntentReceiver>) -> Unit,
     fullScreen: Boolean,
@@ -462,10 +491,10 @@ private fun SwipeList(
 ) {
     SwipeBetween(
         modifier = modifier,
-        contentKey = uiState.itemsMonth,
-        previousLabel = previousMonthName(uiState.month),
-        nextLabel = nextMonthName(uiState.month),
-        enabled = uiState.monthWide && !uiState.searching,
+        contentKey = content.month,
+        previousLabel = previousMonthName(month),
+        nextLabel = nextMonthName(month),
+        enabled = showsMonth,
         minEdge = if (fullScreen) VelorTheme.sizing.controlMd else VelorTheme.spacing.lg,
         onPrevious = { onExecuteIntent(LedgerIntent.PreviousMonth) },
         onNext = { onExecuteIntent(LedgerIntent.NextMonth) },
@@ -473,13 +502,14 @@ private fun SwipeList(
         val follow = Modifier.followsSwipe()
         LazyColumn(modifier = Modifier.fillMaxSize(), state = listState) {
             item(key = "summary", contentType = "summary") {
-                Summary(uiState = uiState)
+                Summary(content = content, filter = filter, searching = searching)
             }
-            uiState.items.forEach { item ->
+            content.items.forEach { item ->
                 listItem(
                     item = item,
                     modifier = follow,
-                    uiState = uiState,
+                    content = content,
+                    selectedId = selectedId,
                     onExecuteIntent = onExecuteIntent,
                     onOpenEntry = onOpenEntry,
                 )
@@ -513,15 +543,15 @@ private fun Month(
 }
 
 @Composable
-private fun Summary(uiState: LedgerUiState) {
+private fun Summary(content: LedgerContent, filter: StatementFilter, searching: Boolean) {
     Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.sm)) {
-        if (!uiState.searching) MonthSummary(uiState)
-        if (uiState.hasOtherCurrencies) CurrencyScopeNote(currencyCode = uiState.currencyCode)
-        val results = uiState.searchSummary
+        if (!searching) MonthSummary(content)
+        if (content.hasOtherCurrencies) CurrencyScopeNote(currencyCode = content.currencyCode)
+        val results = content.searchSummary
         if (results != null) {
-            SearchCount(summary = results, currencyCode = uiState.currencyCode)
-        } else if (!uiState.monthWide && !uiState.showsResults) {
-            listScopeText(uiState)?.let {
+            SearchCount(summary = results, currencyCode = content.currencyCode)
+        } else if (!content.monthWide && !content.showsResults) {
+            listScopeText(filter, content.today)?.let {
                 Text(text = it, variant = TextVariant.Caption, color = VelorTheme.colors.muted)
             }
         }
@@ -529,14 +559,14 @@ private fun Summary(uiState: LedgerUiState) {
 }
 
 @Composable
-private fun MonthSummary(uiState: LedgerUiState) {
+private fun MonthSummary(content: LedgerContent) {
     AmountPair(
         startLabel = stringResource(Res.string.ledger_expense),
-        startCents = uiState.expenseCents,
+        startCents = content.expenseCents,
         endLabel = stringResource(Res.string.ledger_result),
-        endCents = uiState.resultCents,
-        currencyCode = uiState.currencyCode,
-        endNote = if (uiState.hasForecast) {
+        endCents = content.resultCents,
+        currencyCode = content.currencyCode,
+        endNote = if (content.hasForecast) {
             {
                 Row(horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs)) {
                     Text(
@@ -545,8 +575,8 @@ private fun MonthSummary(uiState: LedgerUiState) {
                         maxLines = 1,
                     )
                     MoneyText(
-                        cents = uiState.forecastResultCents,
-                        currencyCode = uiState.currencyCode,
+                        cents = content.forecastResultCents,
+                        currencyCode = content.currencyCode,
                         type = MoneyType.Muted,
                         variant = TextVariant.MonoCaption,
                     )
@@ -611,19 +641,18 @@ private fun FutureSection(
 }
 
 @Composable
-private fun listScopeText(uiState: LedgerUiState): String? {
-    val today = uiState.today
-    return if (uiState.filter == StatementFilter.TO_RESOLVE && today != null) {
+private fun listScopeText(filter: StatementFilter, today: LocalDate): String? =
+    if (filter == StatementFilter.TO_RESOLVE) {
         stringResource(Res.string.ledger_until_end_of, monthInSentence(today.yearMonth))
     } else {
         null
     }
-}
 
 private fun LazyListScope.tableItem(
     item: LedgerListItem,
     level: LedgerTableLevel,
-    uiState: LedgerUiState,
+    content: LedgerContent,
+    selectedId: String?,
     onExecuteIntent: (Intent<LedgerIntentReceiver>) -> Unit,
     onOpenEntry: (String) -> Unit,
 ) {
@@ -631,12 +660,12 @@ private fun LazyListScope.tableItem(
         is LedgerListItem.DayHeader -> stickyHeader(key = item.key, contentType = "day") {
             LedgerTableDayHeader(
                 date = item.date,
-                today = uiState.today,
-                showMonth = !uiState.monthWide,
+                today = content.today,
+                showMonth = !content.monthWide,
                 totalCents = item.totalCents,
-                currencyCode = uiState.currencyCode,
+                currencyCode = content.currencyCode,
                 otherTotals = item.otherTotals,
-                balanceCents = uiState.balanceCents.takeIf { item.today },
+                balanceCents = item.balanceCents,
             )
         }
         is LedgerListItem.Entry -> item(key = item.key, contentType = "row") {
@@ -647,7 +676,7 @@ private fun LazyListScope.tableItem(
                 entry = item.entry,
                 onPay = { onExecuteIntent(LedgerIntent.PayEntry(item.entry.id)) },
                 onMarkPending = { onExecuteIntent(LedgerIntent.MarkEntryPending(item.entry.id)) },
-                selected = item.entry.id == uiState.selectedId,
+                selected = item.entry.id == selectedId,
                 onClick = { onOpenEntry(item.entry.id) },
             )
         }
@@ -655,7 +684,7 @@ private fun LazyListScope.tableItem(
             LedgerTableDayHeader(
                 label = groupTitle(item.purchaseMonth),
                 totalCents = item.totalCents,
-                currencyCode = uiState.currencyCode,
+                currencyCode = content.currencyCode,
                 otherTotals = item.otherTotals,
             )
         }
@@ -667,7 +696,7 @@ private fun LazyListScope.tableItem(
                 entry = item.entry,
                 onPay = { onExecuteIntent(LedgerIntent.PayEntry(item.entry.id)) },
                 onMarkPending = { onExecuteIntent(LedgerIntent.MarkEntryPending(item.entry.id)) },
-                selected = item.entry.id == uiState.selectedId,
+                selected = item.entry.id == selectedId,
                 onClick = { onOpenEntry(item.entry.id) },
             )
         }
@@ -675,7 +704,7 @@ private fun LazyListScope.tableItem(
             FutureSection(
                 modifier = Modifier.background(VelorTheme.colors.surface).padding(horizontal = VelorTheme.spacing.md),
                 item = item,
-                currencyCode = uiState.currencyCode,
+                currencyCode = content.currencyCode,
                 onExecuteIntent = onExecuteIntent,
             )
         }
@@ -744,7 +773,8 @@ private fun Filters(
 private fun LazyListScope.listItem(
     item: LedgerListItem,
     modifier: Modifier,
-    uiState: LedgerUiState,
+    content: LedgerContent,
+    selectedId: String?,
     onExecuteIntent: (Intent<LedgerIntentReceiver>) -> Unit,
     onOpenEntry: (String) -> Unit,
 ) {
@@ -754,12 +784,12 @@ private fun LazyListScope.listItem(
             DayHeader(
                 modifier = modifier,
                 date = item.date,
-                today = uiState.today,
-                showMonth = !uiState.monthWide,
+                today = content.today,
+                showMonth = !content.monthWide,
                 totalCents = item.totalCents,
-                currencyCode = uiState.currencyCode,
+                currencyCode = content.currencyCode,
                 otherTotals = item.otherTotals,
-                balanceCents = uiState.balanceCents.takeIf { item.today },
+                balanceCents = item.balanceCents,
             )
         }
         is LedgerListItem.Entry -> item(key = item.key, contentType = contentType) {
@@ -769,7 +799,7 @@ private fun LazyListScope.listItem(
                 entry = item.entry,
                 onPay = { onExecuteIntent(LedgerIntent.PayEntry(item.entry.id)) },
                 onMarkPending = { onExecuteIntent(LedgerIntent.MarkEntryPending(item.entry.id)) },
-                selected = item.entry.id == uiState.selectedId,
+                selected = item.entry.id == selectedId,
                 onClick = { onOpenEntry(item.entry.id) },
             )
         }
@@ -778,7 +808,7 @@ private fun LazyListScope.listItem(
                 modifier = modifier,
                 label = groupTitle(item.purchaseMonth),
                 totalCents = item.totalCents,
-                currencyCode = uiState.currencyCode,
+                currencyCode = content.currencyCode,
                 otherTotals = item.otherTotals,
             )
         }
@@ -789,7 +819,7 @@ private fun LazyListScope.listItem(
                 entry = item.entry,
                 onPay = { onExecuteIntent(LedgerIntent.PayEntry(item.entry.id)) },
                 onMarkPending = { onExecuteIntent(LedgerIntent.MarkEntryPending(item.entry.id)) },
-                selected = item.entry.id == uiState.selectedId,
+                selected = item.entry.id == selectedId,
                 onClick = { onOpenEntry(item.entry.id) },
             )
         }
@@ -797,7 +827,7 @@ private fun LazyListScope.listItem(
             FutureSection(
                 modifier = modifier.background(VelorTheme.colors.bg),
                 item = item,
-                currencyCode = uiState.currencyCode,
+                currencyCode = content.currencyCode,
                 onExecuteIntent = onExecuteIntent,
             )
         }
@@ -840,14 +870,22 @@ private fun Preview() {
             uiState = LedgerUiState(
                 status = LedgerStatus.Ready,
                 month = YearMonth(2026, 12),
-                balanceCents = 1245030,
-                expenseCents = 376972,
-                resultCents = 320000,
-                forecastResultCents = 280000,
-                today = today,
-                items = listOf(
-                    LedgerListItem.DayHeader(today, today = true, totalCents = null),
-                    LedgerListItem.EmptyToday,
+                content = LedgerContent(
+                    expenseCents = 376972,
+                    resultCents = 320000,
+                    forecastResultCents = 280000,
+                    currencyCode = DEFAULT_CURRENCY_CODE,
+                    hasOtherCurrencies = false,
+                    today = today,
+                    month = YearMonth(2026, 12),
+                    items = listOf(
+                        LedgerListItem.DayHeader(today, today = true, totalCents = null, balanceCents = 1245030),
+                        LedgerListItem.EmptyToday,
+                    ),
+                    monthWide = true,
+                    scroll = ScrollRequest(1, ScrollTarget.Today),
+                    showsResults = false,
+                    searchSummary = null,
                 ),
             ),
         )

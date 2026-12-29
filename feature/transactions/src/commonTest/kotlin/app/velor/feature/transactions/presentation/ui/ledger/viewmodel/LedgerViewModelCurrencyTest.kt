@@ -83,10 +83,10 @@ class LedgerViewModelCurrencyTest : BaseTest() {
         asyncTaskUtils = AsyncTaskUtils(analyticSender, LedgerScreenAnalytic),
     )
 
-    private fun LedgerViewModel.header(date: LocalDate) = uiState.value.items
+    private fun LedgerViewModel.header(date: LocalDate) = content.items
         .filterIsInstance<LedgerListItem.DayHeader>().single { it.date == date }
 
-    private fun LedgerViewModel.entry(id: String) = uiState.value.items
+    private fun LedgerViewModel.entry(id: String) = content.items
         .filterIsInstance<LedgerListItem.Entry>().single { it.entry.id == id }.entry
 
     @Test
@@ -144,7 +144,7 @@ class LedgerViewModelCurrencyTest : BaseTest() {
         val viewModel = viewModel()
 
         assertTrue(viewModel.header(earlier).otherTotals.isEmpty())
-        assertFalse(viewModel.uiState.value.hasOtherCurrencies)
+        assertFalse(viewModel.content.hasOtherCurrencies)
     }
 
     @Test
@@ -160,13 +160,25 @@ class LedgerViewModelCurrencyTest : BaseTest() {
                 testTransaction("dollar", accountId = "usd", amountCents = -900L, currency = "USD"),
             )
 
-            val state = viewModel().uiState.value
+            val viewModel = viewModel()
 
-            assertEquals("BRL", state.currencyCode)
-            assertEquals(13_000L, state.balanceCents)
-            assertEquals(3_000L, state.resultCents)
-            assertTrue(state.hasOtherCurrencies)
+            val state = viewModel.uiState.value
+            assertEquals("BRL", state.loaded.currencyCode)
+            assertEquals(13_000L, viewModel.header(TEST_TODAY).balanceCents)
+            assertEquals(3_000L, state.loaded.resultCents)
+            assertTrue(state.loaded.hasOtherCurrencies)
         }
+
+    @Test
+    fun `GIVEN entries on other days WHEN opening THEN only the day of today has the balance`() = runTest {
+        transactions.upsert(testTransaction("before", accountId = "brl", date = earlier, settled = true))
+        transactions.upsert(testTransaction("today", accountId = "brl", date = TEST_TODAY, settled = true))
+
+        val headers = viewModel().content.items.filterIsInstance<LedgerListItem.DayHeader>()
+
+        assertTrue(headers.single { it.date == TEST_TODAY }.balanceCents != null)
+        assertNull(headers.single { it.date == earlier }.balanceCents)
+    }
 
     @Test
     fun `GIVEN another principal currency WHEN opening THEN the summary and the today balance use it`() = runTest {
@@ -178,10 +190,10 @@ class LedgerViewModelCurrencyTest : BaseTest() {
         val viewModel = viewModel(principal = flowOf("USD"))
 
         val state = viewModel.uiState.value
-        assertEquals("USD", state.currencyCode)
-        assertEquals(4_100L, state.balanceCents)
-        assertEquals(-900L, state.resultCents)
-        assertEquals(900L, state.expenseCents)
+        assertEquals("USD", state.loaded.currencyCode)
+        assertEquals(4_100L, viewModel.header(TEST_TODAY).balanceCents)
+        assertEquals(-900L, state.loaded.resultCents)
+        assertEquals(900L, state.loaded.expenseCents)
         val today = viewModel.header(TEST_TODAY)
         assertEquals(-900L, today.totalCents)
         assertEquals(listOf(CurrencyAmount(currency = "BRL", cents = -400L)), today.otherTotals)
@@ -192,12 +204,12 @@ class LedgerViewModelCurrencyTest : BaseTest() {
         transactions.upsert(testTransaction("real", accountId = "brl", amountCents = -400L))
         val principal = MutableStateFlow("BRL")
         val viewModel = viewModel(principal)
-        assertEquals(-400L, viewModel.uiState.value.resultCents)
+        assertEquals(-400L, viewModel.content.resultCents)
 
         principal.value = "USD"
 
-        assertEquals("USD", viewModel.uiState.value.currencyCode)
-        assertEquals(0L, viewModel.uiState.value.resultCents)
+        assertEquals("USD", viewModel.content.currencyCode)
+        assertEquals(0L, viewModel.content.resultCents)
     }
 
     @Test
@@ -237,32 +249,32 @@ class LedgerViewModelCurrencyTest : BaseTest() {
                 testAccount("usd", currency = "USD").copy(includeInTotal = false, openingBalanceCents = 5_000L),
             )
 
-            assertFalse(viewModel().uiState.value.hasOtherCurrencies)
+            assertFalse(viewModel().content.hasOtherCurrencies)
         }
 
     @Test
     fun `GIVEN a foreign account without balance or entries WHEN opening THEN there is no note`() = runTest {
         accounts.upsert(testAccount("usd", currency = "USD"))
 
-        assertFalse(viewModel().uiState.value.hasOtherCurrencies)
+        assertFalse(viewModel().content.hasOtherCurrencies)
     }
 
     @Test
     fun `GIVEN a negative balance in another currency WHEN opening THEN the note shows`() = runTest {
         accounts.upsert(testAccount("usd", currency = "USD").copy(openingBalanceCents = -100L))
 
-        assertTrue(viewModel().uiState.value.hasOtherCurrencies)
+        assertTrue(viewModel().content.hasOtherCurrencies)
     }
 
     @Test
     fun `GIVEN a foreign balance WHEN opening a month without the balance of today THEN there is no note`() = runTest {
         accounts.upsert(testAccount("usd", currency = "USD").copy(openingBalanceCents = 5_000L))
         val viewModel = viewModel()
-        assertTrue(viewModel.uiState.value.hasOtherCurrencies)
+        assertTrue(viewModel.content.hasOtherCurrencies)
 
         viewModel.previousMonth()
 
-        assertFalse(viewModel.uiState.value.hasOtherCurrencies)
+        assertFalse(viewModel.content.hasOtherCurrencies)
     }
 
     @Test
@@ -273,11 +285,11 @@ class LedgerViewModelCurrencyTest : BaseTest() {
 
         viewModel.setQuery("mercado")
         testScheduler.advanceUntilIdle()
-        assertFalse(viewModel.uiState.value.hasOtherCurrencies)
+        assertFalse(viewModel.content.hasOtherCurrencies)
 
         viewModel.setQuery("")
         testScheduler.advanceUntilIdle()
-        assertTrue(viewModel.uiState.value.hasOtherCurrencies)
+        assertTrue(viewModel.content.hasOtherCurrencies)
     }
 
     @Test
@@ -286,7 +298,7 @@ class LedgerViewModelCurrencyTest : BaseTest() {
             accounts.upsert(testAccount("usd", currency = "USD").copy(openingBalanceCents = 1_000L))
             storeDollar(date = LocalDate(2026, 5, 10))
 
-            assertFalse(viewModel().uiState.value.hasOtherCurrencies)
+            assertFalse(viewModel().content.hasOtherCurrencies)
         }
 
     private suspend fun archiveDollars() =
@@ -303,13 +315,13 @@ class LedgerViewModelCurrencyTest : BaseTest() {
         storeDollar(date = LocalDate(2026, 5, 10))
         val viewModel = viewModel()
 
-        assertFalse(viewModel.uiState.value.hasOtherCurrencies)
+        assertFalse(viewModel.content.hasOtherCurrencies)
 
         viewModel.previousMonth()
-        assertTrue(viewModel.uiState.value.hasOtherCurrencies)
+        assertTrue(viewModel.content.hasOtherCurrencies)
 
         viewModel.nextMonth()
-        assertFalse(viewModel.uiState.value.hasOtherCurrencies)
+        assertFalse(viewModel.content.hasOtherCurrencies)
     }
 
     @Test
@@ -317,7 +329,7 @@ class LedgerViewModelCurrencyTest : BaseTest() {
         archiveDollars()
         storeDollar()
 
-        assertTrue(viewModel().uiState.value.hasOtherCurrencies)
+        assertTrue(viewModel().content.hasOtherCurrencies)
     }
 
     @Test
@@ -330,7 +342,7 @@ class LedgerViewModelCurrencyTest : BaseTest() {
             ),
         )
 
-        assertTrue(viewModel().uiState.value.hasOtherCurrencies)
+        assertTrue(viewModel().content.hasOtherCurrencies)
     }
 
     @Test
@@ -340,10 +352,10 @@ class LedgerViewModelCurrencyTest : BaseTest() {
         val viewModel = viewModel()
 
         viewModel.selectFilter(StatementFilter.TO_RESOLVE)
-        assertFalse(viewModel.uiState.value.hasOtherCurrencies)
+        assertFalse(viewModel.content.hasOtherCurrencies)
 
         viewModel.selectFilter(StatementFilter.ALL)
-        assertTrue(viewModel.uiState.value.hasOtherCurrencies)
+        assertTrue(viewModel.content.hasOtherCurrencies)
     }
 
     @Test
@@ -354,7 +366,7 @@ class LedgerViewModelCurrencyTest : BaseTest() {
 
         viewModel.selectFilter(StatementFilter.TO_RESOLVE)
 
-        assertTrue(viewModel.uiState.value.hasOtherCurrencies)
+        assertTrue(viewModel.content.hasOtherCurrencies)
     }
 
     @Test
@@ -367,11 +379,11 @@ class LedgerViewModelCurrencyTest : BaseTest() {
 
         viewModel.setQuery("mercado")
         testScheduler.advanceUntilIdle()
-        assertFalse(viewModel.uiState.value.hasOtherCurrencies)
+        assertFalse(viewModel.content.hasOtherCurrencies)
 
         viewModel.setQuery("hotel")
         testScheduler.advanceUntilIdle()
-        assertTrue(viewModel.uiState.value.hasOtherCurrencies)
+        assertTrue(viewModel.content.hasOtherCurrencies)
     }
 
     @Test
@@ -382,6 +394,6 @@ class LedgerViewModelCurrencyTest : BaseTest() {
 
         viewModel.selectFilter(StatementFilter.INCOME)
 
-        assertTrue(viewModel.uiState.value.hasOtherCurrencies)
+        assertTrue(viewModel.content.hasOtherCurrencies)
     }
 }

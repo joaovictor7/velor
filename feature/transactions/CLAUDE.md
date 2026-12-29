@@ -13,8 +13,8 @@ texto (`domain/quickentry`).
 ## Extrato
 
 - `LedgerTabNavKey` (aba) e `LedgerNavKey` (tela cheia) usam o mesmo ViewModel e a mesma tela.
-- A rolagem é pedida por `ScrollRequest(id, alvo)`; a tela guarda o último `id` atendido, para voltar do detalhe não
-  mexer na posição.
+- A rolagem é pedida por `ScrollRequest(id, alvo)`; o ViewModel guarda o último `id` atendido
+  (`LedgerUiState.scrollHandled`, avisado pelo intent `ScrollHandled`), para voltar do detalhe não mexer na posição.
 - O espaço entre dias é padding do último item, não um item da lista: item extra desloca os índices da rolagem.
 - Linha de lançamento sempre por `LedgerEntryFactory`.
 
