@@ -13,6 +13,9 @@ internal fun swipeOffset(drag: Float, rest: Float): Float {
     return if (distance <= rest) drag else sign(drag) * (rest + (distance - rest) * PAST_REST_RATIO)
 }
 
+/** The [drag] that counts: without a next item, dragging to the left is the same as not dragging. */
+internal fun allowedDrag(drag: Float, nextEnabled: Boolean): Float = if (nextEnabled) drag else drag.coerceAtLeast(0f)
+
 /** The move a [drag] makes when released, or null while it is shorter than [threshold]. */
 internal fun swipeMove(drag: Float, threshold: Float): SwipeMove? = when {
     drag >= threshold -> SwipeMove.Previous

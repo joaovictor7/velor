@@ -75,6 +75,7 @@ import app.velor.core.designsystem.component.textfield.rememberSyncedTextFieldSt
 import app.velor.core.designsystem.composition.LocalWindowWidthClass
 import app.velor.core.designsystem.extension.escapeGoesBack
 import app.velor.core.designsystem.extension.rememberKeyboardOpen
+import app.velor.core.designsystem.extension.sideArrowShortcuts
 import app.velor.core.designsystem.resources.Res as DesignSystemRes
 import app.velor.core.designsystem.resources.ic_clock
 import app.velor.core.designsystem.resources.ic_close
@@ -186,13 +187,19 @@ internal fun LedgerScreen(
     val compact = LocalWindowWidthClass.current == WindowWidthClass.Compact
     val keyboardOpen = rememberKeyboardOpen()
     val focusManager = LocalFocusManager.current
+    val showsMonth = uiState.status == LedgerStatus.Ready && uiState.monthWide && !uiState.searching
+    val sideArrows = Modifier.sideArrowShortcuts(
+        enabled = showsMonth,
+        onPrevious = { onExecuteIntent(LedgerIntent.PreviousMonth) },
+        onNext = { onExecuteIntent(LedgerIntent.NextMonth) },
+    )
     ListDetailLayout(
         modifier = if (selectedId != null || backClosesSearch) {
-            Modifier.escapeGoesBack(
+            sideArrows.escapeGoesBack(
                 from = if (backClosesSearch) WindowWidthClass.Compact else WindowWidthClass.Medium,
             )
         } else {
-            Modifier
+            sideArrows
         },
         detail = if (selectedId != null) {
             // Unless docked, it is a popup, which would stay over the screens opened on top of this one.
@@ -208,7 +215,7 @@ internal fun LedgerScreen(
                 ScreenHeader(
                     title = stringResource(Res.string.ledger_title),
                     onBack = onBack,
-                    besideTitle = if (uiState.status == LedgerStatus.Ready && uiState.monthWide && !uiState.searching) {
+                    besideTitle = if (showsMonth) {
                         {
                             Month(
                                 month = uiState.month,

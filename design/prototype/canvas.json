@@ -1110,6 +1110,15 @@
       "is_interactive": true,
       "page": "celular"
     },
+    "AnalisesDeslizar.dc.html": {
+      "x": 3760,
+      "y": 5820,
+      "w": 390,
+      "h": 844,
+      "title": "Análises · deslizar para trocar de mês",
+      "is_interactive": true,
+      "page": "celular"
+    },
     "LoginPequeno.dc.html": {
       "x": 2820,
       "y": 0,
@@ -1173,6 +1182,7 @@
     "CarregandoCategoria.dc.html",
     "AnalisesMes.dc.html",
     "AnalisesFluxo.dc.html",
+    "AnalisesDeslizar.dc.html",
     "Contas.dc.html",
     "ContasMoedas.dc.html",
     "ContasArquivadas.dc.html",
@@ -1304,7 +1314,7 @@
       "kind": "section",
       "x": -80,
       "y": 5740,
-      "w": 3840,
+      "w": 4310,
       "h": 1004,
       "name": "6 · Análises",
       "page": "celular"

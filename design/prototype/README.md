@@ -49,6 +49,13 @@ de layout são feitas aqui e depois levadas ao canvas.
   preenchido quando já dá para soltar. O gesto não começa nas bordas da tela, que são do voltar do sistema, e fica
   desligado na busca e em "A resolver". Ao chegar ao mês atual, a lista abre em hoje; nos outros, no topo. As setas e o
   calendário continuam. Com movimento reduzido, a troca é sem deslize.
+- **Trocar de mês nas Análises:** o mesmo gesto do Extrato, com a mesma distância, a mesma dica do mês vizinho e as mesmas
+  bordas (na tela com botão de voltar, a margem sem gesto nas laterais é o dobro). Vale em Categorias, no período de um
+  mês. Pode começar em qualquer ponto da tela, mas só os números e a lista do mês acompanham o dedo; título, mês, filtros,
+  abas e o aviso "Só contas em R$", que fica abaixo delas, não se movem para o lado e continuam rolando com a página.
+  Trocar de mês volta ao topo. No mês atual, arrastar para a esquerda não move nada nem mostra dica, como a seta apagada:
+  um espaço aberto ali sugeriria um mês que não existe. Desligado no Fluxo, em "Últimos 3 meses", "Este ano" e "Escolher
+  datas", na janela larga em duas colunas, carregando e com erro. O arrasto nunca abre a categoria em que começou.
 - **Busca no Extrato:** procura em todos os meses. Primeiro vem o que já aconteceu, do mais novo para o mais antigo, com a
   quantidade e o total na linha de cima. O que está por vir fica recolhido em "Por vir", com quantidade e total, e só
   abre sozinho quando não há nada antes. O resumo do mês e o seletor somem, e o botão da busca vira X.
@@ -79,7 +86,10 @@ de layout são feitas aqui e depois levadas ao canvas.
   os botões ficam embaixo. Nas boas-vindas, o celular mostra 3 lançamentos e o gráfico (a janela larga, 5), para
   "Entrar" aparecer sem rolar mesmo com a barra do navegador. Em janela larga, a coluna azul fica parada e só o
   formulário rola. Quadros: `LoginPequeno` (360 × 640) e `LoginWebCelular` (375 × 560, com "Manter conectado").
-- **Teclado no computador:** N abre Lançar em Saída, 1 a 4 trocam de tela e Esc fecha o que está aberto. Só a
+- **Teclado no computador:** N abre Lançar em Saída, 1 a 4 trocam de tela e Esc fecha o que está aberto. No Extrato e nas
+  Análises, ← abre o mês anterior e → o próximo, em qualquer largura da web, sempre que as setas do mês estão na tela: a
+  troca é direta, sem deslize, uma por toque, mesmo segurando a tecla. Não valem com Ctrl, Alt, Shift ou Command, nem com
+  um campo em edição ou algo aberto por cima; nas Análises, → não passa do mês atual. Nos apps de celular nada muda. Só a
   partir de 1200 de largura, o formulário abre com o cursor no primeiro campo e Enter salva. Com sugestão do texto
   rápido pendente, o primeiro Enter aplica e o segundo salva.
 - **Voltar do sistema:** com a busca aberta, fecha a busca; no Extrato, em Análises e em Contas, leva ao Início; no Início,

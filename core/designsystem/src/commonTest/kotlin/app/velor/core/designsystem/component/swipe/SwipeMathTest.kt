@@ -25,6 +25,13 @@ class SwipeMathTest {
     }
 
     @Test
+    fun withoutANextItemOnlyDraggingRightCounts() {
+        assertEquals(0f, allowedDrag(drag = -200f, nextEnabled = false))
+        assertEquals(200f, allowedDrag(drag = 200f, nextEnabled = false))
+        assertEquals(-200f, allowedDrag(drag = -200f, nextEnabled = true))
+    }
+
+    @Test
     fun theSidesOfTheWindowBelongToTheSystem() {
         assertFalse(startsAwayFromEdges(x = 10f, windowWidth = 400, leftEdge = 24f, rightEdge = 24f))
         assertFalse(startsAwayFromEdges(x = 390f, windowWidth = 400, leftEdge = 24f, rightEdge = 24f))

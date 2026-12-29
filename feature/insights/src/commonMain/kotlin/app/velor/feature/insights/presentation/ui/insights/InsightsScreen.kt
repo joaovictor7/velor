@@ -43,6 +43,7 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -90,10 +91,12 @@ import app.velor.core.designsystem.component.skeleton.RankingBarSkeleton
 import app.velor.core.designsystem.component.skeleton.Skeleton
 import app.velor.core.designsystem.component.skeleton.SkeletonBox
 import app.velor.core.designsystem.component.skeleton.SkeletonSquare
+import app.velor.core.designsystem.component.swipe.SwipeBetween
 import app.velor.core.designsystem.component.text.Text
 import app.velor.core.designsystem.component.text.enums.TextVariant
 import app.velor.core.designsystem.composition.LocalPrivacy
 import app.velor.core.designsystem.composition.LocalWindowWidthClass
+import app.velor.core.designsystem.extension.sideArrowShortcuts
 import app.velor.core.designsystem.resources.Res as DesignSystemRes
 import app.velor.core.designsystem.resources.ic_chevron_right
 import app.velor.core.designsystem.resources.ic_filter
@@ -198,8 +201,11 @@ import app.velor.feature.insights.resources.insights_what_changed
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.launch
+import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.YearMonth
+import kotlinx.datetime.minus
+import kotlinx.datetime.plus
 import kotlinx.datetime.yearMonth
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
@@ -259,83 +265,127 @@ internal fun InsightsScreen(
     val splitColumns = wide && uiState.status == InsightsStatus.Ready && uiState.data?.empty.let {
         it != null && it != InsightsEmpty.NoData && it != InsightsEmpty.OnlyOtherCurrencies
     }
-    ContentContainer(
-        modifier = Modifier.fillMaxSize().then(if (splitColumns) Modifier else Modifier.verticalScroll(scrollState)),
-        maxWidth = if (wide) VelorTheme.sizing.maxWidthColumns else VelorTheme.sizing.maxWidthContent,
-        header = {
-            InsightsHeader(
-                uiState = uiState,
-                onBack = onBack,
-                onPickMonth = { pickingMonth = true },
-                onExecuteIntent = onExecuteIntent,
-            )
-        },
+    val data = uiState.data
+    val dataMonth = data?.filter?.shownMonth(data.today)?.toString()
+    var scrolledMonth by rememberSaveable { mutableStateOf<String?>(null) }
+    LaunchedEffect(dataMonth) {
+        if (dataMonth == null) return@LaunchedEffect
+        val changed = scrolledMonth != null && scrolledMonth != dataMonth
+        scrolledMonth = dataMonth
+        if (changed) scrollState.scrollTo(0)
+    }
+    val month = data?.let { uiState.filter.shownMonth(it.today) }
+    val movesByMonth = uiState.status == InsightsStatus.Ready && month != null &&
+        showsPeriod(uiState.tab) && uiState.filter.period == InsightsPeriod.MONTH
+    val hasNext = data != null && month != null && month.hasNextMonth(data.today)
+    val sideArrows = Modifier.sideArrowShortcuts(
+        enabled = movesByMonth,
+        nextEnabled = hasNext,
+        onPrevious = { onExecuteIntent(InsightsIntent.PreviousMonth) },
+        onNext = { onExecuteIntent(InsightsIntent.NextMonth) },
+    )
+    SwipeBetween(
+        // The scroll clips only vertically, and the content would slide over the navigation rail.
+        modifier = sideArrows.fillMaxSize().clipToBounds(),
+        contentKey = dataMonth,
+        previousLabel = month?.let { fullMonthName(it.minus(1, DateTimeUnit.MONTH).month.ordinal + 1) }.orEmpty(),
+        nextLabel = month?.let { fullMonthName(it.plus(1, DateTimeUnit.MONTH).month.ordinal + 1) }.orEmpty(),
+        enabled = movesByMonth && !wide,
+        nextEnabled = hasNext,
+        minEdge = if (onBack != null) VelorTheme.sizing.controlMd else VelorTheme.spacing.lg,
+        contentMaxWidth = VelorTheme.sizing.maxWidthContent,
+        onPrevious = { onExecuteIntent(InsightsIntent.PreviousMonth) },
+        onNext = { onExecuteIntent(InsightsIntent.NextMonth) },
     ) {
-        Column(
-            modifier = if (splitColumns) {
-                Modifier.weight(1f)
-            } else {
-                Modifier.padding(bottom = VelorTheme.spacing.md)
-            },
-            verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.md),
-        ) {
-            val data = uiState.data
-            if (uiState.status == InsightsStatus.Ready && data != null) {
-                ActiveFilters(uiState = uiState, data = data, onExecuteIntent = onExecuteIntent)
-            }
-            if (!wide) {
-                SegmentedControl(
-                    modifier = Modifier.fillMaxWidth(),
-                    options = listOf(
-                        stringResource(Res.string.insights_tab_categories),
-                        stringResource(Res.string.insights_tab_flow),
-                    ),
-                    selectedIndex = uiState.tab.ordinal,
-                ) { onExecuteIntent(InsightsIntent.SelectTab(InsightsTab.entries[it])) }
-            }
-            if (uiState.status == InsightsStatus.Ready && data != null && data.hasOtherCurrencies &&
-                data.empty != InsightsEmpty.OnlyOtherCurrencies
-            ) {
-                CurrencyScopeNote(currencyCode = data.currencyCode)
-            }
-            when {
-                uiState.status == InsightsStatus.Error -> EmptyState(
-                    title = stringResource(Res.string.insights_error_title),
-                    text = stringResource(Res.string.insights_error_text),
-                    action = {
-                        Button(
-                            text = stringResource(UiRes.string.try_again),
-                            onClick = { onExecuteIntent(InsightsIntent.Retry) },
-                        )
-                    },
+        ContentContainer(
+            modifier = Modifier
+                .fillMaxSize()
+                .then(if (splitColumns) Modifier else Modifier.verticalScroll(scrollState)),
+            maxWidth = if (wide) VelorTheme.sizing.maxWidthColumns else VelorTheme.sizing.maxWidthContent,
+            header = {
+                InsightsHeader(
+                    uiState = uiState,
+                    onBack = onBack,
+                    onPickMonth = { pickingMonth = true },
+                    onExecuteIntent = onExecuteIntent,
                 )
-                uiState.status == InsightsStatus.Loading || data == null -> InsightsSkeleton(uiState.tab, wide)
-                else -> {
-                    val entry = InsightsEntry(uiState.tab, data.filter)
-                    val animateEntry = uiState.animateEntry
-                    LaunchedEffect(entry) {
-                        if (animateEntry) {
-                            withFrameNanos { }
-                            onExecuteIntent(InsightsIntent.EntryAnimationShown(entry))
+            },
+        ) {
+            Column(
+                modifier = if (splitColumns) {
+                    Modifier.weight(1f)
+                } else {
+                    Modifier.padding(bottom = VelorTheme.spacing.md)
+                },
+                verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.md),
+            ) {
+                if (uiState.status == InsightsStatus.Ready && data != null) {
+                    ActiveFilters(uiState = uiState, data = data, onExecuteIntent = onExecuteIntent)
+                }
+                if (!wide) {
+                    SegmentedControl(
+                        modifier = Modifier.fillMaxWidth(),
+                        options = listOf(
+                            stringResource(Res.string.insights_tab_categories),
+                            stringResource(Res.string.insights_tab_flow),
+                        ),
+                        selectedIndex = uiState.tab.ordinal,
+                    ) { onExecuteIntent(InsightsIntent.SelectTab(InsightsTab.entries[it])) }
+                }
+                if (uiState.status == InsightsStatus.Ready && data != null && data.hasOtherCurrencies &&
+                    data.empty != InsightsEmpty.OnlyOtherCurrencies
+                ) {
+                    CurrencyScopeNote(currencyCode = data.currencyCode)
+                }
+                when {
+                    uiState.status == InsightsStatus.Error -> EmptyState(
+                        title = stringResource(Res.string.insights_error_title),
+                        text = stringResource(Res.string.insights_error_text),
+                        action = {
+                            Button(
+                                text = stringResource(UiRes.string.try_again),
+                                onClick = { onExecuteIntent(InsightsIntent.Retry) },
+                            )
+                        },
+                    )
+                    uiState.status == InsightsStatus.Loading || data == null -> InsightsSkeleton(uiState.tab, wide)
+                    else -> {
+                        val entry = InsightsEntry(uiState.tab, data.filter)
+                        val animateEntry = uiState.animateEntry
+                        LaunchedEffect(entry) {
+                            if (animateEntry) {
+                                withFrameNanos { }
+                                onExecuteIntent(InsightsIntent.EntryAnimationShown(entry))
+                            }
                         }
-                    }
-                    if (splitColumns) {
-                        WideContent(
-                            uiState = uiState,
-                            data = data,
-                            entry = entry,
-                            categoriesScrollState = scrollState,
-                            sideScrollState = sideScrollState,
-                            onExecuteIntent = onExecuteIntent,
-                            onOpenMonth = openMonth,
-                            categoryPane = categoryPane,
-                        )
-                    } else {
-                        key(entry) {
-                            if (wide || uiState.tab == InsightsTab.Categories) {
-                                CategoriesContent(uiState, data, onExecuteIntent)
-                            } else {
-                                FlowContent(uiState = uiState, data = data, wide = false, onOpenMonth = openMonth)
+                        if (splitColumns) {
+                            WideContent(
+                                uiState = uiState,
+                                data = data,
+                                entry = entry,
+                                categoriesScrollState = scrollState,
+                                sideScrollState = sideScrollState,
+                                onExecuteIntent = onExecuteIntent,
+                                onOpenMonth = openMonth,
+                                categoryPane = categoryPane,
+                            )
+                        } else {
+                            Column(
+                                modifier = Modifier.fillMaxWidth().followsSwipe(),
+                                verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.md),
+                            ) {
+                                key(entry) {
+                                    if (wide || uiState.tab == InsightsTab.Categories) {
+                                        CategoriesContent(uiState, data, onExecuteIntent)
+                                    } else {
+                                        FlowContent(
+                                            uiState = uiState,
+                                            data = data,
+                                            wide = false,
+                                            onOpenMonth = openMonth,
+                                        )
+                                    }
+                                }
                             }
                         }
                     }
@@ -343,7 +393,6 @@ internal fun InsightsScreen(
             }
         }
     }
-    val data = uiState.data
     if (uiState.filterOpen && data != null) {
         FiltersSheet(uiState = uiState, data = data, onExecuteIntent = onExecuteIntent)
     }
@@ -469,11 +518,13 @@ private fun Month(
         label = if (compact) shortMonthLabel(month, today.year) else monthYearLabel(month),
         onPrevious = { onExecuteIntent(InsightsIntent.PreviousMonth) },
         onNext = { onExecuteIntent(InsightsIntent.NextMonth) },
-        nextEnabled = month < today.yearMonth,
+        nextEnabled = month.hasNextMonth(today),
         onLabelClick = onPickMonth,
         labelDescription = monthNameWithYear(fullMonthName(month.month.ordinal + 1), month.year),
     )
 }
+
+private fun YearMonth.hasNextMonth(today: LocalDate) = this < today.yearMonth
 
 @Composable
 private fun ActiveFilters(

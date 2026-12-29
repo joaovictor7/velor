@@ -471,11 +471,15 @@ class Component extends DCLogic {
     if (s.pfWait !== ps.pfWait) this.tickPf();
     if (s.toast && s.toast !== ps.toast) { clearTimeout(this.tt); this.tt = setTimeout(() => this.setState({ toast: null }), s.toast.kind === 'info' && /salvas?$/.test(s.toast.msg) ? 2000 : 4000); }
   }
+  // As setas do teclado valem quando as setas do mês estão na tela e nada está aberto por cima.
+  mudaMesTecla() { const s = this.state; return (s.screen === 'analises' || (s.screen === 'extrato' && !s.busca && s.filter !== 'pend')) && !s.loading && !s.menu && !s.mpOn && !s.lvOn && !s.pk && !s.pg; }
   key(e) {
     const s = this.state, t = e.target, typing = t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA');
     if (e.key === 'Escape') { if (s.pk) this.setState({ pk: null }); else if (s.menu) this.setState({ menu: false }); else if (s.mpOn) this.setState({ mpOn: false, mpY: null }); else if (s.lvOn) this.setState({ lvOn: false }); else if (s.pf) this.setState({ pf: null }); else if (s.lancar) this.setState({ lancar: false, editId: null }); else if (s.det) this.setState({ det: null }); else if (s.busca) this.setState({ busca: false, q: '' }); return; }
     if (e.key === 'Enter' && s.lancar && !s.pk && t && t.tagName === 'INPUT') { e.preventDefault(); if (this.lp) this.usaTexto(); else this.saveL(); return; }
     if (typing || s.pf || s.lancar || ['ajustes', 'perfil'].includes(s.screen) || s.screen === 'login' || e.metaKey || e.ctrlKey || e.altKey) return;
+    const seta = { ArrowLeft: 'prev', ArrowRight: 'next' }[e.key];
+    if (seta) { if (!e.shiftKey && !e.repeat && this.mudaMesTecla()) { e.preventDefault(); this.mesTela[seta](); } return; }
     const k = e.key.toLowerCase();
     if (k === 'n') { e.preventDefault(); this.openL(); }
     else if (['1', '2', '3', '4'].includes(k)) this.setState({ screen: ['inicio', 'extrato', 'analises', 'contas'][+k - 1], det: null });
@@ -853,6 +857,7 @@ class Component extends DCLogic {
       fim: naAna && ak >= HOJE ? 'true' : 'false', fimOp: naAna && ak >= HOJE ? .4 : 1,
       y: pY, prevY: () => set({ mpY: pY - 1 }), nextY: () => set({ mpY: pY + 1 }), away: !emDez, now: () => irMes(2026 * 12 + 11), vazio: !emDez, vazioT: 'Nenhum lançamento em ' + MES[mi].toLowerCase() + (my === 2026 ? '' : ' de ' + my) + '.', mes: MES[mi] + (my === 2026 ? '' : ' ' + my), right: detOpen ? (medium ? '424px' : '436px') : medium && s.screen === 'analises' ? '230px' : medium ? '24px' : '36px',
       ms: MES.map((m, k) => { const on = k === mi && pY === my, hj = k === 11 && pY === 2026, off = naAna && pY * 12 + k > HOJE; return { t: m.slice(0, 3), off: off ? 'true' : 'false', op: off ? .4 : 1, aria: m + ' de ' + pY + (hj ? ', mês atual' : ''), on: on ? 'true' : 'false', bg: on ? c.pri : 'transparent', fg: on ? c.onPri : hj ? c.acc : c.ink, bd: on ? c.pri : hj ? c.acc : c.line, pick: () => irMes(pY * 12 + k) }; }) };
+    this.mesTela = mp;
     const days = !emDez ? [] : [...new Set(tx.filter((x) => !x.ant).map((x) => x.n).concat(18))].sort((a, b) => (s.filter === 'pend' ? a - b : b - a)).concat(tx.some((x) => x.ant) ? ['ant'] : []);
     const groups = days.map((n) => { const xs = tx.filter((x) => (n === 'ant' ? x.ant : x.n === n && !x.ant) && keep(x) && match(x)), today = n === 18; const inSum = xs.filter((x) => !x.fora && !x.prox), sumOf = (k) => inSum.filter((x) => curOf(x) === k).reduce((t, x) => t + x.v, 0);
       const sums = (inSum.some((x) => curOf(x) === main) ? [sgn(sumOf(main)) + sy(main) + f(sumOf(main))] : []).concat([...new Set(inSum.map(curOf))].filter((k) => k !== main).map((k) => sgn(sumOf(k)) + sy(k) + f(sumOf(k)))).join(' · ');

@@ -29,6 +29,9 @@ import app.velor.core.designsystem.component.toast.enums.ToastKind
 import app.velor.core.designsystem.composition.BackInterceptor
 import app.velor.core.designsystem.composition.LocalReduceMotion
 import app.velor.core.designsystem.composition.LocalToastState
+import app.velor.core.designsystem.extension.LocalSideArrowShortcuts
+import app.velor.core.designsystem.extension.SideArrowShortcuts
+import app.velor.core.designsystem.extension.dispatchSideArrows
 import app.velor.core.designsystem.extension.holdShortcutsFocus
 import app.velor.core.designsystem.extension.keyboardShortcuts
 import app.velor.core.designsystem.resources.ic_config_filled
@@ -185,6 +188,7 @@ private fun RootShell(
     }
     val currentDestinations = rememberUpdatedState(destinations)
     val tabSelector = remember { TabSelector { slot -> currentDestinations.value[slot.ordinal].onClick() } }
+    val sideArrows = remember { SideArrowShortcuts() }
     val tabShortcuts = tabShortcutKeys.zip(destinations.map { it.onClick }).toMap()
     val launchLabel = stringResource(Res.string.root_launch)
     val settingsLabel = stringResource(UiRes.string.settings)
@@ -214,6 +218,7 @@ private fun RootShell(
     AppScaffold(
         modifier = Modifier
             .keyboardShortcuts(tabShortcuts + launchShortcut)
+            .dispatchSideArrows(sideArrows)
             .holdShortcutsFocus(enabled = mainBackStack.currentNavKey == RootNavKey),
         destinations = destinations,
         primaryAction = if (launchKinds.isEmpty()) {
@@ -250,6 +255,7 @@ private fun RootShell(
             }
         }
         CompositionLocalProvider(
+            LocalSideArrowShortcuts provides sideArrows,
             LocalTabReselections provides reselections,
             LocalTabSelector provides tabSelector,
         ) {
