@@ -156,19 +156,25 @@ class TagSeriesUseCasesTest : BaseTest() {
     }
 
     @Test
-    fun `GIVEN a purchase with paid and statement installments WHEN tagging in any scope THEN all of it is tagged`() =
+    fun `GIVEN a purchase with paid and statement installments WHEN tagging the middle THEN the scope is followed`() =
         runTest {
+            val expected = mapOf(
+                SeriesScope.THIS_ONLY to listOf("trip", "work", "trip"),
+                SeriesScope.THIS_AND_PREVIOUS to listOf("work", "work", "trip"),
+                SeriesScope.THIS_AND_NEXT to listOf("trip", "work", "work"),
+                SeriesScope.WHOLE_SERIES to listOf("work", "work", "work"),
+            )
             listOf("a", "card").forEach { accountId ->
-                SeriesScope.entries.forEach { scope ->
+                expected.forEach { (scope, tagIds) ->
                     val id = "p-$accountId-${scope.name}"
                     create(draft(SeriesKind.INSTALLMENT, id = id, accountId = accountId))
-                    val last = transactions.getBySeries(id).maxBy { it.date }
+                    val middle = transactions.getBySeries(id).sortedBy { it.date }[1]
 
-                    val result = edit(last.id, scope, OccurrenceEdit(tagIds = listOf("work")))
+                    val result = edit(middle.id, scope, OccurrenceEdit(tagIds = listOf("work")))
 
                     assertTrue(result is FinanceResult.Success, "$id $result")
-                    assertEquals(List(3) { listOf("work") }, transactions.getBySeries(id).map { it.tagIds }, id)
-                    assertEquals(listOf("work"), seriesRepository.stored.single { it.id == id }.tagIds, id)
+                    val after = transactions.getBySeries(id).sortedBy { it.date }.map { it.tagIds.single() }
+                    assertEquals(tagIds, after, id)
                 }
             }
         }
@@ -196,14 +202,15 @@ class TagSeriesUseCasesTest : BaseTest() {
         }
 
     @Test
-    fun `GIVEN a purchase WHEN editing tags and description of one THEN the description stays in it`() = runTest {
+    fun `GIVEN a purchase WHEN editing tags and description of one THEN both stay in it`() = runTest {
         create(draft(SeriesKind.INSTALLMENT))
         val last = members().last()
 
         edit(last.id, SeriesScope.THIS_ONLY, OccurrenceEdit(tagIds = listOf("work"), description = "New"))
 
-        assertEquals(List(3) { listOf("work") }, tagsOfMembers())
+        assertEquals(listOf(listOf("trip"), listOf("trip"), listOf("work")), tagsOfMembers())
         assertEquals(listOf("", "", "New"), members().map { it.description })
+        assertEquals(listOf("trip"), template().tagIds)
     }
 
     @Test
@@ -211,7 +218,7 @@ class TagSeriesUseCasesTest : BaseTest() {
         create(draft(SeriesKind.INSTALLMENT))
         tags.delete("trip", NOW)
 
-        edit(members().last().id, SeriesScope.THIS_ONLY, OccurrenceEdit(tagIds = listOf("work")))
+        edit(members().last().id, SeriesScope.WHOLE_SERIES, OccurrenceEdit(tagIds = listOf("work")))
 
         assertEquals(List(3) { listOf("work", "trip") }, tagsOfMembers())
         assertEquals(listOf("work", "trip"), template().tagIds)

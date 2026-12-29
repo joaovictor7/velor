@@ -322,14 +322,34 @@ class TransactionEditTagsTest : BaseTest() {
     }
 
     @Test
-    fun `GIVEN an installment WHEN tagging in any scope THEN the whole purchase takes the tag`() = runTest {
-        SeriesScope.entries.forEach { scope ->
-            seedSeries(SeriesKind.INSTALLMENT)
+    fun `GIVEN an installment WHEN tagging only this THEN the others are left alone`() = runTest {
+        seedSeries(SeriesKind.INSTALLMENT)
 
-            tagOccurrence("o2", scope)
+        tagOccurrence("o2", SeriesScope.THIS_ONLY)
 
-            assertEquals(List(3) { listOf("trip", "work") }, seriesTags(), scope.name)
-        }
+        assertEquals(listOf(listOf("work"), listOf("trip", "work"), listOf("work")), seriesTags())
+    }
+
+    @Test
+    fun `GIVEN an installment WHEN tagging all THEN the whole purchase takes the tag`() = runTest {
+        seedSeries(SeriesKind.INSTALLMENT)
+
+        tagOccurrence("o2", SeriesScope.WHOLE_SERIES)
+
+        assertEquals(List(3) { listOf("trip", "work") }, seriesTags())
+    }
+
+    @Test
+    fun `GIVEN a tag marked in only this WHEN changing to all THEN the whole purchase takes it`() = runTest {
+        seedSeries(SeriesKind.INSTALLMENT)
+        val viewModel = viewModel(TransactionEditNavKey(transactionId = "o2", editsSeries = true))
+        viewModel.openTags()
+
+        viewModel.toggleTag("trip")
+        viewModel.selectScope(SeriesScope.WHOLE_SERIES)
+        viewModel.save()
+
+        assertEquals(List(3) { listOf("trip", "work") }, seriesTags())
     }
 
     @Test

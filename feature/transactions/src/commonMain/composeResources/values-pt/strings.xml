@@ -275,6 +275,5 @@
     <string name="tx_tags_empty_text">Digite um nome para criar a primeira, como “Viagem França 2026”.</string>
     <string name="tx_tags_limit">Cada lançamento pode ter até %1$d tags.</string>
     <string name="tx_tags_create_failed">Não foi possível criar a tag. Tente de novo.</string>
-    <string name="tx_tags_whole_purchase">Vale para todas as parcelas desta compra.</string>
     <string name="tx_tags_open">%1$s. Ver relatório da tag</string>
 </resources>

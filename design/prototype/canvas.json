@@ -1241,15 +1241,6 @@
       "is_interactive": true,
       "page": "celular"
     },
-    "TagsParcela.dc.html": {
-      "x": 12690,
-      "y": 4656,
-      "w": 390,
-      "h": 844,
-      "title": "Lançar · tags de uma parcela",
-      "is_interactive": true,
-      "page": "celular"
-    },
     "AnalisesTags.dc.html": {
       "x": 4230,
       "y": 5820,
@@ -1451,7 +1442,7 @@
       "kind": "section",
       "x": -80,
       "y": 4576,
-      "w": 13240,
+      "w": 12770,
       "h": 1004,
       "name": "5 · Lançar",
       "page": "celular"
@@ -1749,7 +1740,6 @@
     "TagsSeletor.dc.html",
     "TagsCriar.dc.html",
     "TagsSeletorVazio.dc.html",
-    "TagsParcela.dc.html",
     "AnalisesTags.dc.html",
     "TagDetalhe.dc.html",
     "TagDetalheLista.dc.html",

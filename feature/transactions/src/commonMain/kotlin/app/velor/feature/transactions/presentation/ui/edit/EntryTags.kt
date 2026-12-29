@@ -40,7 +40,6 @@ import app.velor.feature.transactions.resources.tx_tags_limit
 import app.velor.feature.transactions.resources.tx_tags_none
 import app.velor.feature.transactions.resources.tx_tags_none_spoken
 import app.velor.feature.transactions.resources.tx_tags_search
-import app.velor.feature.transactions.resources.tx_tags_whole_purchase
 import org.jetbrains.compose.resources.stringResource
 import app.velor.core.designsystem.resources.Res as DesignSystemRes
 
@@ -82,11 +81,6 @@ internal fun TagsSheet(
     }
     AdaptiveSheet(
         title = stringResource(Res.string.tx_tags),
-        subtitle = if (uiState.series?.installment == true) {
-            stringResource(Res.string.tx_tags_whole_purchase)
-        } else {
-            null
-        },
         onDismiss = { onExecuteIntent(TransactionEditIntent.SetPicker(null)) },
         scrollable = false,
     ) {

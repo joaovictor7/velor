@@ -77,49 +77,10 @@ fun planOccurrenceEdit(
         return FinanceError.ScopeNotAllowed.failure()
     }
     if (edit.isEmpty) return SeriesWrite(series = null, upserts = emptyList(), at = now).success()
-    val plan = { changes: OccurrenceEdit ->
-        if (scope == SeriesScope.THIS_ONLY) {
-            planEditOfOne(series, transactions, target, changes, accounts, today, now, hiddenTagIds)
-        } else {
-            planEditOfMany(series, transactions, target, scope, changes, accounts, today, now, hiddenTagIds)
-        }
-    }
-    val tagIds = edit.tagIds
-    if (tagIds == null || series.kind != SeriesKind.INSTALLMENT) return plan(edit)
-    val others = edit.copy(tagIds = null)
-    val untouched = SeriesWrite(series = null, at = now).success()
-    val plannedOthers = if (others.isEmpty) untouched else plan(others)
-    val nothingPending = scope != SeriesScope.THIS_ONLY &&
-        (plannedOthers as? FinanceResult.Failure)?.error == FinanceError.OccurrenceSettled
-    val planned = if (nothingPending) untouched else plannedOthers
-    return planned.flatMap { it.taggingPurchase(series, transactions, tagIds, hiddenTagIds, now) }
-}
-
-private fun SeriesWrite.taggingPurchase(
-    stored: TransactionSeries,
-    members: List<FinancialTransaction>,
-    chosen: List<String>,
-    hidden: Set<String>,
-    now: Instant,
-): FinanceResult<SeriesWrite> {
-    val changed = upserts.associateBy { it.id }
-    val tagged = members.mapNotNull { member ->
-        val current = changed[member.id] ?: member
-        val tagIds = mergeTagIds(chosen, current.tagIds, hidden)
-        when {
-            tagIds != current.tagIds -> current.copy(tagIds = tagIds, updatedAt = now)
-            else -> changed[member.id]
-        }
-    }
-    val base = series ?: stored
-    val seriesTagIds = mergeTagIds(chosen, base.tagIds, hidden)
-    val taggedSeries = if (seriesTagIds != base.tagIds) base.copy(tagIds = seriesTagIds, updatedAt = now) else series
-    return tagged.validatedAll().flatMap { valid ->
-        if (taggedSeries == null) {
-            copy(upserts = valid).success()
-        } else {
-            taggedSeries.validated().flatMap { copy(series = it, upserts = valid).success() }
-        }
+    return if (scope == SeriesScope.THIS_ONLY) {
+        planEditOfOne(series, transactions, target, edit, accounts, today, now, hiddenTagIds)
+    } else {
+        planEditOfMany(series, transactions, target, scope, edit, accounts, today, now, hiddenTagIds)
     }
 }
 

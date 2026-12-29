@@ -1,14 +1,5 @@
 package app.velor.feature.transactions.presentation.ui
 
-import kotlin.time.Instant
-import app.velor.feature.transactions.resources.tx_tags_whole_purchase
-import app.velor.feature.transactions.presentation.ui.edit.viewmodel.SeriesEditInfo
-import app.velor.feature.transactions.presentation.ui.edit.viewmodel.EntryPicker
-import app.velor.core.domain.finance.rule.SeriesScope
-import app.velor.core.domain.finance.rule.SeriesScopeReach
-import app.velor.core.domain.finance.model.TransactionSeries
-import app.velor.core.domain.finance.model.SeriesKind
-import app.velor.core.domain.finance.model.Tag
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -117,50 +108,6 @@ class TransactionEditScreenUiTest {
         onNodeWithContentDescription("33,34", substring = true)
             .assertContentDescriptionContains("33,33", substring = true)
     }
-
-    @Test
-    fun theTagSheetOfAnInstallmentSaysItAppliesToThePurchase() = phoneUiTest {
-        show(tagSheet(installment = true))
-
-        awaitNode(hasText(getString(Res.string.tx_tags_whole_purchase)))
-    }
-
-    @Test
-    fun theTagSheetOfAMonthlyOccurrenceHasNoSubtitle() = phoneUiTest {
-        show(tagSheet(installment = false))
-        awaitNode(hasText("Viagem"))
-
-        onNodeWithText(getString(Res.string.tx_tags_whole_purchase)).assertDoesNotExist()
-    }
-
-    private fun tagSheet(installment: Boolean) = state.copy(
-        picker = EntryPicker.Tags,
-        tags = listOf(Tag("trip", "Viagem", Instant.fromEpochSeconds(0), Instant.fromEpochSeconds(0))),
-        series = SeriesEditInfo(
-            installment = installment,
-            targetId = "o1",
-            stored = TransactionSeries(
-                id = "s",
-                kind = if (installment) SeriesKind.INSTALLMENT else SeriesKind.MONTHLY,
-                accountId = "1",
-                categoryId = "Alfa",
-                amountCents = -1_000L,
-                startDate = LocalDate(2026, 12, 24),
-                createdAt = Instant.fromEpochSeconds(0),
-                updatedAt = Instant.fromEpochSeconds(0),
-            ),
-            members = emptyList(),
-            reaches = SeriesScope.entries.map { scope ->
-                SeriesScopeReach(
-                    scope = scope,
-                    reached = emptyList(),
-                    valueChangeable = emptyList(),
-                    followsFuture = false,
-                    available = true,
-                )
-            },
-        ),
-    )
 
     @Test
     fun tappingAnotherTypeAsksForIt() = phoneUiTest {

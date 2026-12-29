@@ -331,13 +331,10 @@ Marca que a pessoa põe em lançamentos escolhidos, para ver depois quanto custo
   limpa a busca; vem depois das tags parecidas, para não duplicar. Nome igual, sem contar maiúsculas e acentos, não
   oferece criar. A tag criada ali fica, mesmo que o
   lançamento seja descartado, como acontece com a categoria.
-- **Séries:** ao criar, a tag vale para todas as ocorrências. Ao editar uma parcela, a tag vale para a compra inteira,
-  inclusive as parcelas já pagas, qualquer que seja a escolha em "Aplicar a": o relatório precisa da compra toda.
-  Na mensal e na anual, a tag segue a escolha e, como a categoria, muda também nas já pagas:
-  em lote, os outros ficam com as mesmas tags do lançamento aberto. Sem mexer nas tags, cada um fica com as suas.
-- **Aviso na parcela:** só ao editar uma parcela de compra parcelada, a folha "Tags" tem o subtítulo "Vale para todas
-  as parcelas desta compra." ("Applies to every installment of this purchase."), porque ali a tag não segue a escolha
-  de ocorrências (`TagsParcela`). Ao criar, na mensal, na anual e no lançamento avulso, não há subtítulo.
+- **Séries:** ao criar, a tag vale para todas as ocorrências, e uma compra parcelada nasce marcada inteira. Ao editar, na
+  parcelada, na mensal e na anual, a tag segue o "Aplicar a": em "Só esta" muda só aquela. Em lote, como a categoria,
+  muda também nas já pagas, e os outros ficam com as mesmas tags do lançamento aberto. Sem mexer nas tags, cada um fica
+  com as suas. Assim "As outras não mudam" vale para tudo o que está na tela.
 - **Duplicar** leva as tags, que ficam à vista no campo. Os cartões de "Repetir lançamento" não levam: o lançamento
   parecido pode ser de outra viagem.
 - **Detalhe do lançamento:** uma linha com "#" e uma etiqueta por tag, que quebra quando não cabe. O toque abre o
