@@ -72,6 +72,13 @@ class SyncViewModelTest : BaseTest() {
     }
 
     @Test
+    fun `tags waiting to be sent are listed by themselves`() {
+        status.value = ui(SyncPhase.Pending, sendable = 2).copy(byType = PendingByType(tags = 2))
+
+        assertEquals(listOf(PendingItem(PendingKind.Tags, 2)), viewModel().uiState.value.status?.pendingItems)
+    }
+
+    @Test
     fun `without a split by type no item is listed`() {
         assertEquals(emptyList(), viewModel().uiState.value.status?.pendingItems)
     }

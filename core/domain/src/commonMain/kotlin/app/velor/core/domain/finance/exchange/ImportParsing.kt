@@ -9,6 +9,7 @@ import app.velor.core.domain.finance.model.FinanceResult
 import app.velor.core.domain.finance.model.FinancialAccount
 import app.velor.core.domain.finance.model.FinancialTransaction
 import app.velor.core.domain.finance.model.SeriesKind
+import app.velor.core.domain.finance.model.Tag
 import app.velor.core.domain.finance.model.TransactionSeries
 import app.velor.core.domain.finance.model.TransactionType
 import app.velor.core.domain.finance.model.isValidIconKey
@@ -22,14 +23,15 @@ internal class Parsed<out T>(val row: Int, val value: T)
 internal class ParsedImport(
     val accounts: List<Parsed<FinancialAccount>>,
     val categories: List<Parsed<Category>>,
+    val tags: List<Parsed<Tag>>,
     val series: List<Parsed<TransactionSeries>>,
     val transactions: List<Parsed<FinancialTransaction>>,
     val tombstones: List<Parsed<Tombstone>>,
     val invalidIds: Map<ExchangeFile, Set<String>>,
 ) {
     override fun toString() =
-        "ParsedImport(accounts=${accounts.size}, categories=${categories.size}, series=${series.size}, " +
-            "transactions=${transactions.size}, tombstones=${tombstones.size})"
+        "ParsedImport(accounts=${accounts.size}, categories=${categories.size}, tags=${tags.size}, " +
+            "series=${series.size}, transactions=${transactions.size}, tombstones=${tombstones.size})"
 }
 
 private sealed interface TransactionRow {
@@ -113,6 +115,7 @@ internal fun parseImport(bytes: ByteArray, now: Instant, log: IssueLog): ParseRe
 
     val accounts = read(ExchangeFile.ACCOUNTS, ::accountOf)
     val categories = read(ExchangeFile.CATEGORIES, ::categoryOf)
+    val tags = read(ExchangeFile.TAGS, ::tagOf)
     val series = read(ExchangeFile.SERIES, ::seriesOf)
     val rows = read(ExchangeFile.TRANSACTIONS, ::transactionOf)
     val transactions = rows.mapNotNull { row -> (row.value as? TransactionRow.Live)?.let { Parsed(row.row, it.value) } }
@@ -132,7 +135,7 @@ internal fun parseImport(bytes: ByteArray, now: Instant, log: IssueLog): ParseRe
         }
     }
     return ParseResult(
-        ParsedImport(accounts, clean, series, transactions, tombstones, invalid),
+        ParsedImport(accounts, clean, tags, series, transactions, tombstones, invalid),
         zip.ignoredEntries,
         ignoredColumns,
     )
@@ -256,6 +259,14 @@ private class Cells(
             return null
         }
         return value
+    }
+
+    fun idList(column: String): List<String> {
+        val ids = text(column, required = false).orEmpty().split(FinanceExchange.TAG_ID_SEPARATOR)
+            .map { it.trim().lowercase() }
+            .filter { it.isNotEmpty() }
+        if (!ids.all(::isValidId)) fail(column, ImportIssueReason.InvalidId)
+        return ids
     }
 
     fun closingDay(column: String): Int? {
@@ -481,6 +492,15 @@ private fun categoryOf(c: Cells): Category? {
     return category.validated().orFail(c)
 }
 
+private fun tagOf(c: Cells): Tag? {
+    val id = c.id("id")
+    val name = c.text("name")
+    val created = c.instant("created_at")
+    val updated = c.instant("updated_at")
+    if (!c.ok) return null
+    return Tag(id!!, name!!, created!!, updated!!).validated().orFail(c)
+}
+
 private fun seriesOf(c: Cells): TransactionSeries? {
     val id = c.id("id")
     val kind = c.choice("kind", SeriesKind.entries)
@@ -497,12 +517,13 @@ private fun seriesOf(c: Cells): TransactionSeries? {
     val created = c.instant("created_at")
     val updated = c.instant("updated_at")
     val autoSettle = c.bool("auto_settle")
+    val tagIds = c.idList("tag_ids")
     if (!c.ok) return null
     val series = TransactionSeries(
         id = id!!, kind = kind!!, description = description, accountId = account!!, categoryId = category!!,
         excludedFromTotals = excluded!!, amountCents = amount!!, currency = currency!!, installments = installments,
         startDate = start!!, endDate = end, dayOfMonth = day!!, createdAt = created!!, updatedAt = updated!!,
-        autoSettle = autoSettle!!,
+        autoSettle = autoSettle!!, tagIds = tagIds,
     )
     return series.validated().orFail(c)
 }
@@ -537,6 +558,7 @@ private fun transactionOf(c: Cells): TransactionRow? {
     val updated = c.instant("updated_at")
     val counterAmount = c.counterAmount("counter_amount_cents")
     val nextStatement = if (installment != null || c.has("on_next_statement")) c.bool("on_next_statement") else null
+    val tagIds = c.idList("tag_ids")
     if (!c.ok) return null
     if (nextStatement == true && installment == null) {
         c.fail("on_next_statement", ImportIssueReason.UnexpectedNextStatement)
@@ -552,7 +574,7 @@ private fun transactionOf(c: Cells): TransactionRow? {
         description = description,
         excludedFromTotals = excluded!!, seriesId = seriesId, installmentNumber = installment,
         occurrenceMonth = month, autoSettle = autoSettle!!, onNextStatement = nextStatement == true,
-        createdAt = created!!, updatedAt = updated!!,
+        createdAt = created!!, updatedAt = updated!!, tagIds = tagIds,
     )
     return transaction.validated().orFail(c)?.let { TransactionRow.Live(it) }
 }

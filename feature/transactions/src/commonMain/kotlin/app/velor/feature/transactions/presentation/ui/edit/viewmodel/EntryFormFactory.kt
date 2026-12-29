@@ -100,6 +100,7 @@ internal class EntryFormFactory(private val defaultAccount: GetDefaultEntryAccou
                 ?: AmountInput(),
             expenseCategoryId = categoryId.takeIf { source.type == TransactionType.EXPENSE },
             incomeCategoryId = categoryId.takeIf { source.type == TransactionType.INCOME },
+            tagIds = source.tagIds,
             excludedFromTotals = source.excludedFromTotals,
             dayOfMonth = source.date.day,
             emptiedOriginCurrency = currencyOf(source.accountId).takeIf { originEmptied },

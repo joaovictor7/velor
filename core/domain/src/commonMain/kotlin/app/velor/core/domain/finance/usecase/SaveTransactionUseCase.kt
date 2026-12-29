@@ -8,10 +8,12 @@ import app.velor.core.domain.finance.model.SavedTransaction
 import app.velor.core.domain.finance.model.TransactionDraft
 import app.velor.core.domain.finance.model.TransactionType
 import app.velor.core.domain.finance.model.failure
+import app.velor.core.domain.finance.model.mergeTagIds
 import app.velor.core.domain.finance.provider.FinanceClock
 import app.velor.core.domain.finance.repository.CategoryRepository
 import app.velor.core.domain.finance.repository.FinancialAccountRepository
 import app.velor.core.domain.finance.repository.FinancialTransactionRepository
+import app.velor.core.domain.finance.repository.TagRepository
 import app.velor.core.domain.finance.rule.canSettleEntry
 import app.velor.core.domain.finance.rule.counterAmountError
 import app.velor.core.domain.finance.rule.entryCategoryFlow
@@ -20,25 +22,12 @@ import app.velor.core.domain.finance.rule.resolveCategory
 import app.velor.core.domain.finance.rule.signedEntryAmount
 import kotlinx.coroutines.flow.first
 
-/**
- * Creates the simple transaction of the draft, or updates the stored one when the draft is not
- * [TransactionDraft.creating], in a single write. The sign comes from the type and the entry always takes the currency
- * of its account (the origin one in a transfer). A transfer between accounts of different currencies needs the
- * destination amount, and one between accounts of the same currency cannot have it
- * ([FinanceError.MissingCounterAmount], [FinanceError.InvalidCounterAmount],
- * [FinanceError.UnexpectedCounterAmount]). When the stored category was deleted and the draft still
- * carries the "Outros" the screen showed in its place, the original category id is kept, so a restored category shows
- * again. Returns the validation error without writing anything when the entry is invalid,
- * [FinanceError.AccountNotFound] for a missing account or an archived one that the stored entry did not already use
- * (either of its two accounts), [FinanceError.CategoryNotFound] for a missing category or one of the other flow,
- * [FinanceError.FutureSettlement] for a paid entry dated in the future, [FinanceError.TransactionNotFound] when editing
- * one that is gone and [FinanceError.NotEditableTransaction] for installments, repetitions and adjustments.
- */
 class SaveTransactionUseCase(
     private val transactions: FinancialTransactionRepository,
     private val accounts: FinancialAccountRepository,
     private val categories: CategoryRepository,
     private val clock: FinanceClock,
+    private val tags: TagRepository,
 ) {
     suspend operator fun invoke(draft: TransactionDraft): FinanceResult<SavedTransaction> {
         val stored = if (draft.creating) {
@@ -62,6 +51,7 @@ class SaveTransactionUseCase(
         val today = clock.today()
         if (draft.settled && !canSettleEntry(draft.date, today)) return FinanceError.FutureSettlement.failure()
         val now = clock.now()
+        val tagIds = keptTagIds(draft, stored)
         val base = FinancialTransaction(
             id = draft.id,
             type = draft.type,
@@ -72,6 +62,7 @@ class SaveTransactionUseCase(
             counterAccountId = counterId,
             counterAmountCents = draft.counterAmountMagnitudeCents,
             categoryId = categoryId,
+            tagIds = tagIds,
             currency = account.currency,
             description = draft.description,
             excludedFromTotals = draft.excludedFromTotals,
@@ -87,6 +78,13 @@ class SaveTransactionUseCase(
                 FinanceResult.Success(SavedTransaction(validated.value, stored))
             }
         }
+    }
+
+    private suspend fun keptTagIds(draft: TransactionDraft, stored: FinancialTransaction?): List<String> {
+        val storedIds = stored?.tagIds.orEmpty()
+        val hidden = tags.hiddenAmong(draft.tagIds + storedIds)
+        val taggable = draft.type.entryCategoryFlow() != null
+        return mergeTagIds(draft.tagIds, storedIds.takeIf { taggable }.orEmpty(), hidden)
     }
 
     private suspend fun deletedCategoryShownAsOthers(draft: TransactionDraft, stored: FinancialTransaction?): String? {

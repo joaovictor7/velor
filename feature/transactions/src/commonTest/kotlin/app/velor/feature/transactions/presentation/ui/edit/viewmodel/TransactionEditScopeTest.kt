@@ -12,6 +12,8 @@ import app.velor.core.domain.finance.usecase.EditBalanceAdjustmentUseCase
 import app.velor.core.domain.finance.usecase.EditSeriesOccurrenceUseCase
 import app.velor.core.domain.finance.usecase.GetDefaultEntryAccountUseCase
 import app.velor.core.domain.finance.usecase.ObserveLedgerUseCase
+import app.velor.core.domain.finance.usecase.ObserveTagsUseCase
+import app.velor.core.domain.finance.usecase.SaveTagUseCase
 import app.velor.core.domain.finance.usecase.SaveTransactionUseCase
 import app.velor.core.domain.finance.usecase.UndoCreateSeriesUseCase
 import app.velor.core.domain.finance.usecase.UndoSaveTransactionUseCase
@@ -25,6 +27,7 @@ import app.velor.core.testing.finance.FakeFinancialAccountRepository
 import app.velor.core.testing.finance.FakeFinancialTransactionRepository
 import app.velor.core.testing.finance.FakeInstitutionRepository
 import app.velor.core.testing.finance.FakeLedgerReadingRepository
+import app.velor.core.testing.finance.FakeTagRepository
 import app.velor.core.testing.finance.FakeTransactionSeriesRepository
 import app.velor.core.testing.finance.SequentialIdGenerator
 import app.velor.core.testing.messaging.RecordingMessenger
@@ -71,6 +74,7 @@ class TransactionEditScopeTest : BaseTest() {
     private val analyticSender = mock<AnalyticSender>(MockMode.autoUnit)
     private val messenger = RecordingMessenger<TransactionMessage>()
     private val institutions = FakeInstitutionRepository()
+    private val tags = FakeTagRepository()
     private val ids = SequentialIdGenerator()
 
     private fun viewModel(
@@ -90,17 +94,19 @@ class TransactionEditScopeTest : BaseTest() {
             Dispatchers.Unconfined,
         ),
         seriesRepository = seriesRepository,
-        saveTransaction = SaveTransactionUseCase(transactions, accounts, categories, clock),
+        saveTransaction = SaveTransactionUseCase(transactions, accounts, categories, clock, tags),
         undoSave = UndoSaveTransactionUseCase(transactions, clock),
-        createSeries = CreateSeriesUseCase(seriesRepository, accounts, categories, clock, ids),
+        createSeries = CreateSeriesUseCase(seriesRepository, accounts, categories, clock, ids, tags),
         undoCreateSeries = UndoCreateSeriesUseCase(seriesRepository, transactions, clock),
-        editSeries = EditSeriesOccurrenceUseCase(seriesRepository, transactions, accounts, categories, clock),
+        editSeries = EditSeriesOccurrenceUseCase(seriesRepository, transactions, accounts, categories, clock, tags),
         convertToSeries = ConvertToSeriesUseCase(
-            seriesRepository, transactions, accounts, categories, clock, SequentialIdGenerator(),
+            seriesRepository, transactions, accounts, categories, clock, SequentialIdGenerator(), tags,
         ),
         editAdjustment = EditBalanceAdjustmentUseCase(transactions, clock),
         undoSeries = UndoSeriesChangeUseCase(seriesRepository, clock),
         formFactory = EntryFormFactory(GetDefaultEntryAccountUseCase(accounts, transactions)),
+        observeTags = ObserveTagsUseCase(tags),
+        saveTag = SaveTagUseCase(tags, clock, ids),
         messenger = messenger,
         clock = clock,
         ids = ids,

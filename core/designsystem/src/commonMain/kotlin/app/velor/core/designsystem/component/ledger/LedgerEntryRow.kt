@@ -27,14 +27,6 @@ import app.velor.core.designsystem.util.dayShortMonthLabel
 import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.stringResource
 
-/**
- * The one row every list of transactions uses; [onPay] is shown only while the entry can still be paid, and the check
- * of a paid one is the button of [onMarkPending] (never on a balance adjustment, which has no paid state). A [note]
- * (when it is due, for instance) replaces the supporting line and the status badge, because it already says it.
- * [leading] replaces the mark of the entry (a due-day badge, for instance). [showDate] puts the date of the entry in
- * the place of the category, for groups whose header is not a day; the category is still spoken. [divider] false drops
- * the line under the row, for the last one of a day.
- */
 @Composable
 fun LedgerEntryRow(
     modifier: Modifier = Modifier,
@@ -44,6 +36,8 @@ fun LedgerEntryRow(
     onMarkPending: (() -> Unit)? = null,
     leading: (@Composable () -> Unit)? = null,
     showDate: Boolean = false,
+    currentYear: Int = entry.date.year,
+    showPaidMark: Boolean = true,
     divider: Boolean = true,
     selected: Boolean = false,
     onClick: () -> Unit,
@@ -52,7 +46,7 @@ fun LedgerEntryRow(
     val title = entry.displayTitle()
     val urgency = entry.dueUrgency()
     val markable = onMarkPending != null && entry.showsPaidMark
-    val support = entry.supportLine(date = if (showDate) dayShortMonthLabel(entry.date) else null)
+    val support = entry.supportLine(date = if (showDate) dayShortMonthLabel(entry.date, currentYear) else null)
     LedgerRow(
         modifier = modifier,
         sigla = entry.sigla,
@@ -78,7 +72,7 @@ fun LedgerEntryRow(
         onPay = if (entry.canPay) onPay else null,
         onMarkPending = onMarkPending.takeIf { markable },
         urgency = urgency,
-        resolved = entry.showsPaidMark,
+        resolved = showPaidMark && entry.showsPaidMark,
         unsent = entry.unsent,
         divider = divider,
         selected = selected,
@@ -220,6 +214,13 @@ private fun Preview() {
                         onClick = { },
                     )
                     LedgerEntryRow(entry = entry, showDate = true, onPay = { }, onClick = { })
+                    LedgerEntryRow(
+                        entry = entry.copy(status = LedgerEntryStatus.Settled, canPay = false),
+                        showDate = true,
+                        currentYear = 2027,
+                        showPaidMark = false,
+                        onClick = { },
+                    )
                     LedgerEntryRow(entry = entry.copy(id = "3", unsent = true), onPay = { }, onClick = { })
                     listOf(
                         LedgerEntryStatus.OnInvoice,

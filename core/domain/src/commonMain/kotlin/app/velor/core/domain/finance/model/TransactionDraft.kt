@@ -13,6 +13,7 @@ data class TransactionDraft(
     val counterAmountMagnitudeCents: Long? = null,
     val categoryId: String? = null,
     val description: String = "",
+    val tagIds: List<String> = emptyList(),
     val excludedFromTotals: Boolean = false,
     val creating: Boolean = true,
 )

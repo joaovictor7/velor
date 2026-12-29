@@ -19,6 +19,7 @@ import app.velor.core.testing.finance.FakeCategoryRepository
 import app.velor.core.testing.finance.FakeFinanceClock
 import app.velor.core.testing.finance.FakeFinancialAccountRepository
 import app.velor.core.testing.finance.FakeFinancialTransactionRepository
+import app.velor.core.testing.finance.FakeTagRepository
 import app.velor.core.testing.finance.FakeTransactionSeriesRepository
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
@@ -51,6 +52,7 @@ class InstallmentStartEquivalenceTest {
         ),
         FakeFinanceClock(today = TODAY, now = NOW),
         FakeIdGenerator(),
+        tags = FakeTagRepository(),
     )
 
     @Test

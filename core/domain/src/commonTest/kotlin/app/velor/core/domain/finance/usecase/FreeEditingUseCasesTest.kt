@@ -24,17 +24,18 @@ import app.velor.core.testing.finance.FakeCategoryRepository
 import app.velor.core.testing.finance.FakeFinanceClock
 import app.velor.core.testing.finance.FakeFinancialAccountRepository
 import app.velor.core.testing.finance.FakeFinancialTransactionRepository
+import app.velor.core.testing.finance.FakeTagRepository
 import app.velor.core.testing.finance.FakeTransactionSeriesRepository
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.YearMonth
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.test.runTest
-import kotlinx.datetime.LocalDate
-import kotlinx.datetime.YearMonth
 
 class FreeEditingUseCasesTest : BaseTest() {
 
@@ -52,16 +53,22 @@ class FreeEditingUseCasesTest : BaseTest() {
     private val seriesRepository = FakeTransactionSeriesRepository(transactions = transactions)
     private val clock = FakeFinanceClock(today = TODAY, now = NOW)
     private val ids = FakeIdGenerator()
-    private val create = CreateSeriesUseCase(seriesRepository, accounts, categories, clock, ids)
-    private val edit = EditSeriesOccurrenceUseCase(seriesRepository, transactions, accounts, categories, clock)
+    private val create = CreateSeriesUseCase(
+        seriesRepository, accounts, categories, clock, ids, tags = FakeTagRepository(),
+    )
+    private val edit = EditSeriesOccurrenceUseCase(
+        seriesRepository, transactions, accounts, categories, clock, tags = FakeTagRepository(),
+    )
     private val delete = DeleteSeriesOccurrenceUseCase(seriesRepository, transactions, accounts, clock)
     private val undo = UndoSeriesChangeUseCase(seriesRepository, clock)
-    private val convert = ConvertToSeriesUseCase(seriesRepository, transactions, accounts, categories, clock, ids)
+    private val convert = ConvertToSeriesUseCase(
+        seriesRepository, transactions, accounts, categories, clock, ids, tags = FakeTagRepository(),
+    )
     private val undoCreate = UndoCreateSeriesUseCase(seriesRepository, transactions, clock)
     private val complete = CompleteMonthlyOccurrencesUseCase(seriesRepository, clock, ids)
     private val editAdjustment = EditBalanceAdjustmentUseCase(transactions, clock)
     private val undoSave = UndoSaveTransactionUseCase(transactions, clock)
-    private val save = SaveTransactionUseCase(transactions, accounts, categories, clock)
+    private val save = SaveTransactionUseCase(transactions, accounts, categories, clock, tags = FakeTagRepository())
 
     private fun <T> FinanceResult<T>.value() = (this as FinanceResult.Success).value
 

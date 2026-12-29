@@ -48,6 +48,7 @@ class MemoryFinanceStorageTest : FinanceStorageContract() {
             transactions = MemoryFinancialTransactionRepository(storage),
             series = series,
             data = MemoryFinanceDataRepository(storage),
+            tags = MemoryTagRepository(storage),
             ledger = MemoryLedgerReadingRepository(storage),
         )
     }

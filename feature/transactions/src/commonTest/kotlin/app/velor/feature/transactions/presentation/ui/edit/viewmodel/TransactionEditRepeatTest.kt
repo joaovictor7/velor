@@ -22,6 +22,7 @@ import app.velor.core.testing.finance.FakeFinancialAccountRepository
 import app.velor.core.testing.finance.FakeFinancialTransactionRepository
 import app.velor.core.testing.finance.FakeInstitutionRepository
 import app.velor.core.testing.finance.FakeLedgerReadingRepository
+import app.velor.core.testing.finance.FakeTagRepository
 import app.velor.core.testing.finance.FakeTransactionSeriesRepository
 import app.velor.core.testing.finance.SequentialIdGenerator
 import app.velor.core.testing.messaging.RecordingMessenger
@@ -45,6 +46,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import app.velor.core.domain.finance.usecase.ObserveTagsUseCase
+import app.velor.core.domain.finance.usecase.SaveTagUseCase
 
 class TransactionEditRepeatTest : BaseTest() {
 
@@ -75,17 +78,24 @@ class TransactionEditRepeatTest : BaseTest() {
             Dispatchers.Unconfined,
         ),
         seriesRepository = seriesRepository,
-        saveTransaction = SaveTransactionUseCase(transactions, accounts, categories, clock),
+        saveTransaction = SaveTransactionUseCase(transactions, accounts, categories, clock, tags = FakeTagRepository()),
         undoSave = UndoSaveTransactionUseCase(transactions, clock),
-        createSeries = CreateSeriesUseCase(seriesRepository, accounts, categories, clock, ids),
+        createSeries = CreateSeriesUseCase(
+            seriesRepository, accounts, categories, clock, ids, tags = FakeTagRepository(),
+        ),
         undoCreateSeries = UndoCreateSeriesUseCase(seriesRepository, transactions, clock),
-        editSeries = EditSeriesOccurrenceUseCase(seriesRepository, transactions, accounts, categories, clock),
+        editSeries = EditSeriesOccurrenceUseCase(
+            seriesRepository, transactions, accounts, categories, clock, tags = FakeTagRepository(),
+        ),
         convertToSeries = ConvertToSeriesUseCase(
             seriesRepository, transactions, accounts, categories, clock, SequentialIdGenerator(),
+            tags = FakeTagRepository(),
         ),
         editAdjustment = EditBalanceAdjustmentUseCase(transactions, clock),
         undoSeries = UndoSeriesChangeUseCase(seriesRepository, clock),
         formFactory = EntryFormFactory(GetDefaultEntryAccountUseCase(accounts, transactions)),
+        observeTags = ObserveTagsUseCase(FakeTagRepository()),
+        saveTag = SaveTagUseCase(FakeTagRepository(), clock, ids),
         messenger = messenger,
         clock = clock,
         ids = ids,

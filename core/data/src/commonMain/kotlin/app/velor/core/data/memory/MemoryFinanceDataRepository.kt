@@ -30,6 +30,7 @@ internal class MemoryFinanceDataRepository(
         series = series.stored(),
         transactions = transactions.stored(),
         owner = owner(),
+        tags = tags.stored(),
     )
 
     private fun <T> MemoryTable<T>.stored() = all.map { StoredRecord(it.value, it.deletedAt) }
@@ -37,6 +38,7 @@ internal class MemoryFinanceDataRepository(
     private fun MemoryData.imported(writes: ImportWrites) = copy(
         accounts = accounts.change { writes.accounts.forEach { write(it, writes) { account -> account.id } } },
         categories = categories.change { writes.categories.forEach { write(it, writes) { category -> category.id } } },
+        tags = tags.change { writes.tags.forEach { write(it, writes) { tag -> tag.id } } },
         series = series.change { writes.series.forEach { write(it, writes) { series -> series.id } } },
         transactions = transactions.change {
             writes.transactions.forEach { row ->

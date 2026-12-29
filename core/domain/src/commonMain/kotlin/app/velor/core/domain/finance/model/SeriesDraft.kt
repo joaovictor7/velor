@@ -15,5 +15,6 @@ data class SeriesDraft(
     val accountId: String,
     val categoryId: String,
     val description: String = "",
+    val tagIds: List<String> = emptyList(),
     val excludedFromTotals: Boolean = false,
 )

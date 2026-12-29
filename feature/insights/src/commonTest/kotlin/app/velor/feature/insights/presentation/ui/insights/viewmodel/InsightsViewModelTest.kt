@@ -1,5 +1,6 @@
 package app.velor.feature.insights.presentation.ui.insights.viewmodel
 
+import app.velor.core.domain.finance.model.Tag
 import app.cash.turbine.test
 import app.velor.core.analytic.event.CommonAnalyticEvent
 import app.velor.core.analytic.sender.AnalyticSender
@@ -69,7 +70,9 @@ class InsightsViewModelTest : BaseTest() {
         accountRepository: FinancialAccountRepository = accounts,
         principal: Flow<String> = flowOf("BRL"),
         resumeSync: Flow<Boolean> = flowOf(false),
+        tags: Flow<List<Tag>> = flowOf(emptyList()),
     ) = InsightsViewModel(
+        tags = tags,
         analyticSender = analyticSender,
         observeLedger = ObserveLedgerUseCase(
             FakeLedgerReadingRepository(accountRepository, transactions),
@@ -623,5 +626,16 @@ class InsightsViewModelTest : BaseTest() {
         assertEquals(InsightsStatus.Ready, viewModel.uiState.value.status)
         assertEquals(filter, viewModel.uiState.value.filter)
         assertNotNull(viewModel.uiState.value.data)
+    }
+
+    @Test
+    fun `GIVEN no tag WHEN one appears THEN the tags row shows`() {
+        val tags = MutableStateFlow(emptyList<Tag>())
+        val viewModel = viewModel(tags = tags)
+        assertFalse(viewModel.uiState.value.hasTags)
+
+        tags.value = listOf(Tag("t1", "Viagem", TEST_NOW, TEST_NOW))
+
+        assertTrue(viewModel.uiState.value.hasTags)
     }
 }

@@ -26,19 +26,21 @@ fun NameField(
     onNameChange: (String) -> Unit,
     modifier: Modifier = Modifier,
     onKeyboardAction: KeyboardActionHandler? = null,
+    errorText: String? = null,
 ) {
+    val error = errorText ?: if (nameError) stringResource(Res.string.field_error_name) else null
     val nameField = rememberCapitalizedTextFieldState(name, onNameChange)
     Field(
         modifier = modifier,
         label = stringResource(Res.string.field_name),
-        error = if (nameError) stringResource(Res.string.field_error_name) else null,
+        error = error,
     ) { fieldModifier ->
         TextField(
             modifier = Modifier.fillMaxWidth().then(fieldModifier),
             state = nameField.state,
             outputTransformation = nameField.outputTransformation,
             placeholderText = placeholder,
-            isError = nameError,
+            isError = error != null,
             inputTransformation = nameInput,
             keyboardOptions = KeyboardOptions(
                 capitalization = KeyboardCapitalization.Words,

@@ -11,6 +11,7 @@ import app.velor.core.testing.finance.FakeCategoryRepository
 import app.velor.core.testing.finance.FakeFinanceClock
 import app.velor.core.testing.finance.FakeFinancialAccountRepository
 import app.velor.core.testing.finance.FakeFinancialTransactionRepository
+import app.velor.core.testing.finance.FakeTagRepository
 import app.velor.core.testing.finance.FakeTransactionSeriesRepository
 import app.velor.core.testing.finance.SequentialIdGenerator
 import app.velor.feature.transactions.presentation.TEST_NOW
@@ -46,6 +47,7 @@ class InstallmentStartShownIsWrittenTest {
         FakeCategoryRepository(listOf(testCategory("food"))),
         FakeFinanceClock(today = TEST_TODAY, now = TEST_NOW),
         SequentialIdGenerator(),
+        tags = FakeTagRepository(),
     )
 
     @Test

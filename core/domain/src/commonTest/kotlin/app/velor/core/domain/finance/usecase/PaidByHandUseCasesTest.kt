@@ -4,7 +4,6 @@ import app.velor.core.domain.finance.FakeIdGenerator
 import app.velor.core.domain.finance.NOW
 import app.velor.core.domain.finance.TODAY
 import app.velor.core.domain.finance.account
-import app.velor.core.domain.finance.transaction
 import app.velor.core.domain.finance.model.Category
 import app.velor.core.domain.finance.model.CategoryFlow
 import app.velor.core.domain.finance.model.SeriesDraft
@@ -15,10 +14,12 @@ import app.velor.core.domain.finance.rule.Ledger
 import app.velor.core.domain.finance.rule.OccurrenceEdit
 import app.velor.core.domain.finance.rule.SeriesScope
 import app.velor.core.domain.finance.rule.markPending
+import app.velor.core.domain.finance.transaction
 import app.velor.core.testing.finance.FakeCategoryRepository
 import app.velor.core.testing.finance.FakeFinanceClock
 import app.velor.core.testing.finance.FakeFinancialAccountRepository
 import app.velor.core.testing.finance.FakeFinancialTransactionRepository
+import app.velor.core.testing.finance.FakeTagRepository
 import app.velor.core.testing.finance.FakeTransactionSeriesRepository
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
@@ -41,10 +42,16 @@ class PaidByHandUseCasesTest {
     private val transactions = FakeFinancialTransactionRepository()
     private val seriesRepository = FakeTransactionSeriesRepository(transactions = transactions)
     private val clock = FakeFinanceClock(today = TODAY, now = NOW)
-    private val create = CreateSeriesUseCase(seriesRepository, accounts, categories, clock, FakeIdGenerator())
-    private val edit = EditSeriesOccurrenceUseCase(seriesRepository, transactions, accounts, categories, clock)
+    private val create = CreateSeriesUseCase(
+        seriesRepository, accounts, categories, clock, FakeIdGenerator(), tags = FakeTagRepository(),
+    )
+    private val edit = EditSeriesOccurrenceUseCase(
+        seriesRepository, transactions, accounts, categories, clock, tags = FakeTagRepository(),
+    )
     private val convert =
-        ConvertToSeriesUseCase(seriesRepository, transactions, accounts, categories, clock, FakeIdGenerator())
+        ConvertToSeriesUseCase(
+            seriesRepository, transactions, accounts, categories, clock, FakeIdGenerator(), tags = FakeTagRepository(),
+        )
 
     private fun automatic() = seriesRepository.stored.single().autoSettle
 

@@ -5,6 +5,7 @@ import app.velor.core.analytic.event.CommonAnalyticEvent
 import app.velor.core.analytic.sender.AnalyticSender
 import app.velor.core.domain.finance.model.Category
 import app.velor.core.domain.finance.model.CategoryIcon
+import app.velor.core.domain.finance.model.Tag
 import app.velor.core.domain.finance.repository.CategoryRepository
 import app.velor.core.domain.finance.rule.DateRange
 import app.velor.core.domain.finance.rule.InsightsFilter
@@ -19,6 +20,7 @@ import app.velor.core.domain.finance.rule.shownMonth
 import app.velor.core.domain.finance.rule.spendingReport
 import app.velor.core.domain.finance.usecase.ObserveLedgerUseCase
 import app.velor.core.router.model.NavigationModel
+import app.velor.core.router.navkey.tags.TagsNavKey
 import app.velor.core.ui.base.BaseViewModel
 import app.velor.core.ui.interfaces.UiEvent
 import app.velor.core.ui.interfaces.UiState
@@ -27,12 +29,14 @@ import app.velor.feature.insights.analytic.screen.CategoryInsightScreenAnalytic
 import app.velor.feature.insights.analytic.screen.InsightsScreenAnalytic
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
@@ -47,6 +51,7 @@ internal class InsightsViewModel(
     private val analyticSender: AnalyticSender,
     private val observeLedger: ObserveLedgerUseCase,
     private val categories: CategoryRepository,
+    private val tags: Flow<List<Tag>> = flowOf(emptyList()),
     private val computation: CoroutineDispatcher,
     private val asyncTaskUtils: AsyncTaskUtils,
 ) : BaseViewModel(), UiState<InsightsUiState>, UiEvent<InsightsUiEvent>, InsightsIntentReceiver {
@@ -63,6 +68,7 @@ internal class InsightsViewModel(
 
     init {
         observe()
+        observeTags()
     }
 
     override fun sendOpenScreenAnalytic() {
@@ -123,6 +129,10 @@ internal class InsightsViewModel(
 
     override fun clearFilters() = updateFilter { _, _ -> InsightsFilter() }
 
+    override fun openTags() {
+        _uiEvent.emitEvent(InsightsUiEvent.NavigateTo(NavigationModel(TagsNavKey)))
+    }
+
     override fun openCategory(id: String) {
         _uiEvent.emitEvent(InsightsUiEvent.NavigateTo(NavigationModel(_uiState.value.categoryKey(id))))
     }
@@ -169,6 +179,15 @@ internal class InsightsViewModel(
                 }.flowOn(computation),
                 onError = { _uiState.update { it.setError() } },
             ) { data -> _uiState.update { state -> data?.let(state::withData) ?: state.setLoading() } }
+        }
+    }
+
+    private fun observeTags() {
+        viewModelScope.launch {
+            asyncTaskUtils.runFlowTask(
+                flow = tags.map { it.isNotEmpty() }.distinctUntilChanged(),
+                onError = { _uiState.update { it.copy(hasTags = false) } },
+            ) { hasTags -> _uiState.update { it.copy(hasTags = hasTags) } }
         }
     }
 

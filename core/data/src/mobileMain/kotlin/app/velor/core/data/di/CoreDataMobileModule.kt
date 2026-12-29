@@ -15,6 +15,7 @@ import app.velor.core.data.repository.FinancialAccountRepositoryImpl
 import app.velor.core.data.repository.FinancialTransactionRepositoryImpl
 import app.velor.core.data.repository.LedgerReadingRepositoryImpl
 import app.velor.core.data.repository.SyncLocalStoreImpl
+import app.velor.core.data.repository.TagRepositoryImpl
 import app.velor.core.data.repository.TransactionSeriesRepositoryImpl
 import app.velor.core.data.sync.SYNC_WORKER_KEY
 import app.velor.core.data.sync.SyncBackgroundWorker
@@ -27,6 +28,7 @@ import app.velor.core.domain.finance.repository.FinancialAccountRepository
 import app.velor.core.domain.finance.repository.FinancialTransactionRepository
 import app.velor.core.domain.finance.repository.LedgerReadingRepository
 import app.velor.core.domain.finance.repository.SyncLocalStore
+import app.velor.core.domain.finance.repository.TagRepository
 import app.velor.core.domain.finance.repository.TransactionSeriesRepository
 import app.velor.core.domain.finance.usecase.SyncNowUseCase
 import app.velor.core.domain.repository.UserDataEraser
@@ -53,6 +55,7 @@ internal val coreDataMobileModule = module {
     singleOf(::FinanceStorageImpl) bind FinanceStorage::class
     singleOf(::FinancialAccountRepositoryImpl) bind FinancialAccountRepository::class
     singleOf(::CategoryRepositoryImpl) bind CategoryRepository::class
+    singleOf(::TagRepositoryImpl) bind TagRepository::class
     singleOf(::FinancialTransactionRepositoryImpl) bind FinancialTransactionRepository::class
     singleOf(::TransactionSeriesRepositoryImpl) bind TransactionSeriesRepository::class
     singleOf(::FinanceDataRepositoryImpl) bind FinanceDataRepository::class

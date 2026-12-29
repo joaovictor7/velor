@@ -8,6 +8,7 @@ import app.velor.core.domain.finance.model.Category
 import app.velor.core.domain.finance.model.CategoryFlow
 import app.velor.core.domain.finance.model.FinancialAccount
 import app.velor.core.domain.finance.model.FinancialTransaction
+import app.velor.core.domain.finance.model.Tag
 import app.velor.core.domain.finance.model.SeriesKind
 import app.velor.core.domain.finance.model.TransactionSeries
 import app.velor.core.domain.finance.model.TransactionType
@@ -402,6 +403,91 @@ abstract class FinanceStorageContract {
     }
 
     @Test
+    fun tagsAreStoredDeletedAndRestoredWithoutRewritingTheLinks() = contract { signed ->
+        val device = signed.device
+        device.tags.upsert(tag("g1"))
+        device.tags.upsert(tag("g2"))
+        device.transactions.upsert(expense("t1").copy(tagIds = listOf("g2", "g1")))
+        device.transactions.upsert(expense("t2").copy(tagIds = listOf("g1")))
+        device.series.apply(SeriesWrite(series("s1").copy(tagIds = listOf("g1")), at = at(1)))
+        assertEquals(listOf("g2", "g1"), device.transactions.get("t1")?.tagIds)
+        assertEquals(listOf("g1"), device.series.get("s1")?.tagIds)
+        assertEquals(2, device.transactions.countByTag("g1"))
+        assertEquals(0, device.transactions.countByTag("g"))
+        device.sendEverything()
+        device.transactions.delete("t2", at(5_000))
+        assertEquals(1, device.transactions.countByTag("g1"))
+        device.sendEverything()
+
+        device.tags.delete("g1", at(6_000))
+
+        assertNull(device.tags.get("g1"))
+        assertEquals(listOf("g2"), device.tags.observeAll().first().map { it.id })
+        assertEquals(listOf("g2", "g1"), device.transactions.get("t1")?.tagIds)
+        assertEquals(listOf("g1"), device.pending().ids())
+        assertEquals(at(6_000), device.data.readSnapshot().tags.single { it.value.id == "g1" }.deletedAt)
+
+        device.tags.restore("g1", at(7_000))
+
+        assertEquals("Tag g1", device.tags.get("g1")?.name)
+        assertEquals(listOf("g1"), device.pending().ids())
+    }
+
+    @Test
+    fun pendingTagsAreCountedSkippedAndConfirmed() = contract { signed ->
+        val device = signed.device
+        device.tags.upsert(tag("g1"))
+        device.categories.upsert(category("c1"))
+        device.accounts.upsert(account("a1"))
+        assertEquals(listOf("c1", "g1", "a1"), device.pending().ids())
+        assertEquals(listOf("c1", "a1"), device.store.readPending(10, setOf("g1")).ids())
+        withTimeout(WAIT_MS) {
+            device.store.observePendingCount().first { it == 3 }
+            assertEquals(setOf("g1"), device.store.observePendingIds().first { it.tags.isNotEmpty() }.tags)
+        }
+        device.sendEverything(version = 4)
+        assertTrue(device.pending().ids().isEmpty())
+        device.tags.upsert(tag("g1", name = "Renamed"))
+        assertEquals(4L, device.pending().tags.single().version)
+    }
+
+    @Test
+    fun tagsFromTheServerAreStoredWithoutMarkingThemPending() = contract { signed ->
+        val device = signed.device
+        device.serverWrites(
+            ServerWrites(
+                tags = listOf(ServerRecord(tag("g1"), null, 3), ServerRecord(tag("g2"), at(9), 4)),
+                transactions = listOf(ServerRecord(expense("t1").copy(tagIds = listOf("g1")), null, 5)),
+                cursor = "c",
+            ),
+        )
+        assertTrue(device.pending().ids().isEmpty())
+        assertEquals(listOf("g1"), device.tags.observeAll().first().map { it.id })
+        assertEquals(listOf("g1"), device.transactions.get("t1")?.tagIds)
+        val stored = device.stored(SyncIds(tags = setOf("g1", "g2")))
+        assertEquals(setOf("g1", "g2"), stored.tags.map { it.value.id }.toSet())
+    }
+
+    @Test
+    fun importWritesAndRestoresTags() = contract { signed ->
+        val device = signed.device
+        device.tags.upsert(tag("g1"))
+        device.tags.delete("g1", at(5))
+        val owner = device.data.readSnapshot().owner
+        val writes = ImportWrites(
+            tags = listOf(
+                ImportRow(tag("g1", name = "Back"), restore = true),
+                ImportRow(tag("g2"), restore = false),
+            ),
+            at = at(10),
+        )
+
+        device.data.importData(owner) { ImportDecision(writes, Unit) }
+
+        assertEquals(setOf("Back", "Tag g2"), device.tags.observeAll().first().map { it.name }.toSet())
+    }
+
+    @Test
     fun pendingRowsComeInDependencyOrderWithinTheLimit() = contract { signed ->
         val device = signed.device
         device.transactions.upsert(expense("t2", created = 2))
@@ -757,7 +843,7 @@ abstract class FinanceStorageContract {
 
     private suspend fun FinanceDevice.pending() = store.readPending(limit = 1_000)
 
-    private fun PendingBatch.ids() = categories.map { it.value.id } + accounts.map { it.value.id } +
+    private fun PendingBatch.ids() = categories.map { it.value.id } + tags.map { it.value.id } + accounts.map { it.value.id } +
         series.map { it.value.id } + transactions.map { it.value.id }
 
     private suspend fun FinanceDevice.sendEverything(version: Long = 10): Int? {
@@ -766,6 +852,7 @@ abstract class FinanceStorageContract {
             store.owner(),
             SentRows(
                 categories = pending.categories.map { SentRow(it.value.id, it.pendingChange, version) },
+                tags = pending.tags.map { SentRow(it.value.id, it.pendingChange, version) },
                 accounts = pending.accounts.map { SentRow(it.value.id, it.pendingChange, version) },
                 series = pending.series.map { SentRow(it.value.id, it.pendingChange, version) },
                 transactions = pending.transactions.map { SentRow(it.value.id, it.pendingChange, version) },
@@ -820,6 +907,8 @@ abstract class FinanceStorageContract {
 
     private fun category(id: String) =
         Category(id, "Category $id", "CA", CategoryFlow.EXPENSE, createdAt = at(1), updatedAt = at(1))
+
+    private fun tag(id: String, name: String = "Tag $id") = Tag(id, name, at(1), at(1))
 
     private fun series(id: String, created: Long = 1) = TransactionSeries(
         id = id,

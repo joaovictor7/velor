@@ -180,6 +180,7 @@ private fun TransactionSeries.newTransaction(
     date = date,
     accountId = accountId,
     categoryId = categoryId,
+    tagIds = tagIds,
     currency = currency,
     description = description,
     excludedFromTotals = excludedFromTotals,

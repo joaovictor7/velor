@@ -9,6 +9,10 @@ import app.velor.core.domain.finance.model.AmountInput
 import app.velor.core.domain.finance.model.Category
 import app.velor.core.domain.finance.model.FinanceError
 import app.velor.core.domain.finance.model.FinanceLimits
+import app.velor.core.domain.finance.model.FinanceResult
+import app.velor.core.domain.finance.model.TagDraft
+import app.velor.core.domain.finance.usecase.ObserveTagsUseCase
+import app.velor.core.domain.finance.usecase.SaveTagUseCase
 import app.velor.core.domain.finance.model.FinancialAccount
 import app.velor.core.domain.finance.model.FinancialTransaction
 import app.velor.core.domain.finance.model.TransactionSeries
@@ -85,6 +89,8 @@ internal class TransactionEditViewModel(
     private val editAdjustment: EditBalanceAdjustmentUseCase,
     private val undoSeries: UndoSeriesChangeUseCase,
     private val formFactory: EntryFormFactory,
+    private val observeTags: ObserveTagsUseCase,
+    private val saveTag: SaveTagUseCase,
     private val messenger: Messenger<TransactionMessage>,
     private val clock: FinanceClock,
     private val ids: IdGenerator,
@@ -149,6 +155,7 @@ internal class TransactionEditViewModel(
         load()
         keepDraft()
         observeLists()
+        observeTagList()
         observeInstitutions()
         observeLedgerBalances()
         observeToday()
@@ -351,7 +358,62 @@ internal class TransactionEditViewModel(
     }
 
     override fun setPicker(picker: EntryPicker?) {
-        _uiState.update { it.copy(picker = picker, categoryQuery = "") }
+        _uiState.update { it.copy(picker = picker, categoryQuery = "", tagQuery = "", tagProblem = null) }
+    }
+
+    override fun setTagQuery(query: String) {
+        val kept = query.take(FinanceLimits.NAME_MAX_LENGTH)
+        _uiState.update { if (kept == it.tagQuery) it else it.copy(tagQuery = kept, tagProblem = null) }
+    }
+
+    override fun toggleTag(id: String) {
+        val state = _uiState.value
+        if (state.saving || state.tags.none { it.id == id }) return
+        val chosen = id in state.form.tagIds
+        if (!chosen && state.tagLimitReached) {
+            _uiState.update { it.copy(tagProblem = TagProblem.Limit) }
+            return
+        }
+        updateForm { it.withChosenTags(if (chosen) it.tagIds - id else it.tagIds + id) }
+        _uiState.update { it.copy(tagProblem = null, saveFailed = false) }
+    }
+
+    override fun createTag() {
+        val state = _uiState.value
+        val name = state.creatableTagName ?: return
+        if (state.saving || state.creatingTag || state.picker != EntryPicker.Tags) return
+        if (state.tagLimitReached) {
+            _uiState.update { it.copy(tagProblem = TagProblem.Limit) }
+            return
+        }
+        _uiState.update { it.copy(creatingTag = true, tagProblem = null) }
+        viewModelScope.launch {
+            asyncTaskUtils.runAsyncTask(
+                onError = { reportTagCreationFailure() },
+                onCompletion = { _uiState.update { it.copy(creatingTag = false) } },
+            ) {
+                when (val result = saveTag(TagDraft(name = name))) {
+                    is FinanceResult.Success -> {
+                        updateForm { it.withChosenTags(it.tagIds + result.value.id) }
+                        _uiState.update { it.copy(tagQuery = "", saveFailed = false) }
+                    }
+                    is FinanceResult.Failure -> reportTagCreationFailure()
+                }
+            }
+        }
+    }
+
+    private fun EntryForm.withChosenTags(ids: List<String>) = copy(
+        tagIds = ids,
+        chosenForSeries = if (_uiState.value.series != null) chosenForSeries + SeriesField.Tags else chosenForSeries,
+    )
+
+    private suspend fun reportTagCreationFailure() {
+        if (_uiState.value.picker == EntryPicker.Tags) {
+            _uiState.update { it.copy(tagProblem = TagProblem.CreateFailed) }
+        } else {
+            messenger.show(TransactionMessage.TagCreateFailed)
+        }
     }
 
     override fun setCategoryQuery(query: String) {
@@ -446,6 +508,7 @@ internal class TransactionEditViewModel(
     override fun save() {
         val state = _uiState.value
         if (state.status != EntryStatus.Ready || !state.formStatus.canSave || state.transferBlocked) return
+        if (state.creatingTag) return
         val form = state.shownForm
         val today = state.today ?: return
         val series = state.canRepeat && form.repeat != EntryRepeat.None
@@ -729,6 +792,14 @@ internal class TransactionEditViewModel(
         if (readFailureShown) return
         readFailureShown = true
         messenger.show(TransactionMessage.ReadFailed)
+    }
+
+    private fun observeTagList() {
+        viewModelScope.launch {
+            asyncTaskUtils.runFlowTask(flow = observeTags(), onError = { readFailed() }) { tags ->
+                _uiState.update { it.copy(tags = tags) }
+            }
+        }
     }
 
     private fun observeInstitutions() {

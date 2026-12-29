@@ -10,6 +10,7 @@ import app.velor.core.domain.finance.model.Category
 import app.velor.core.domain.finance.model.CategoryFlow
 import app.velor.core.domain.finance.model.FinancialAccount
 import app.velor.core.domain.finance.model.FinancialTransaction
+import app.velor.core.domain.finance.model.Tag
 import app.velor.core.domain.finance.model.SeriesKind
 import app.velor.core.domain.finance.model.TransactionSeries
 import app.velor.core.domain.finance.model.TransactionType
@@ -265,6 +266,54 @@ class BffSyncRemoteTest {
             "version":43}],
         "preferences":{"principalCurrency":"USD","updatedAt":33,"version":4},
         "nextCursor":"c-2","hasMore":true}"""
+
+    @Test
+    fun `push sends tags and the tag ids of entries and series`() = runTest {
+        val setup = Setup { json(pushAnswer) }
+        val batch = SyncPush(
+            tags = listOf(SyncChange(Tag("g1", "Viagem", at(3), at(4)), at(8), baseVersion = 5, generated = false)),
+            transactions = listOf(
+                SyncChange(transaction.copy(tagIds = listOf("g1", "g2")), null, baseVersion = null, generated = false),
+            ),
+        )
+
+        setup.remote.push(batch, "key-1")
+
+        val sent = body(setup.requests.single())
+        val sentTag = sent.getValue("tags").jsonArray.single().jsonObject
+        assertEquals("Viagem", sentTag.getValue("name").jsonPrimitive.content)
+        assertEquals(3L, sentTag.getValue("createdAt").jsonPrimitive.long)
+        assertEquals(8L, sentTag.getValue("deletedAt").jsonPrimitive.long)
+        assertEquals(5L, sentTag.getValue("baseVersion").jsonPrimitive.long)
+        val sentTransaction = sent.getValue("transactions").jsonArray.single().jsonObject
+        assertEquals(
+            listOf("g1", "g2"),
+            sentTransaction.getValue("tagIds").jsonArray.map { it.jsonPrimitive.content },
+        )
+    }
+
+    @Test
+    fun `pull reads tags and the tag ids of entries`() = runTest {
+        val setup = Setup {
+            json(
+                """{"categories":[],"accounts":[],"series":[],
+                "tags":[{"id":"g1","name":"Viagem","createdAt":3,"updatedAt":4,"deletedAt":null,"version":9}],
+                "transactions":[{"id":"t1","type":"EXPENSE","amountCents":-10,"date":"2026-06-10","settled":true,
+                "accountId":"a1","categoryId":"c1","tagIds":["g1"],"currency":"BRL","description":"",
+                "excludedFromTotals":false,"autoSettle":true,"onNextStatement":false,"createdAt":5,"updatedAt":6,
+                "deletedAt":null,"version":10}],
+                "nextCursor":"c-2","hasMore":false}""",
+            )
+        }
+
+        val page = setup.remote.pull(null, 500)
+
+        val tag = page.tags.single()
+        assertEquals("Viagem", tag.value.name)
+        assertEquals(at(4), tag.value.updatedAt)
+        assertEquals(9L, tag.version)
+        assertEquals(listOf("g1"), page.transactions.single().value.tagIds)
+    }
 
     @Test
     fun `pull asks for the cursor and the limit and keeps every row exactly as the server sent it`() = runTest {

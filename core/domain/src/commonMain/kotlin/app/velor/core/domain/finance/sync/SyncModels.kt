@@ -3,6 +3,7 @@ package app.velor.core.domain.finance.sync
 import app.velor.core.domain.finance.model.Category
 import app.velor.core.domain.finance.model.FinancialAccount
 import app.velor.core.domain.finance.model.FinancialTransaction
+import app.velor.core.domain.finance.model.Tag
 import app.velor.core.domain.finance.model.TransactionSeries
 import kotlin.time.Instant
 
@@ -17,35 +18,32 @@ class SyncRecord<out T>(val value: T, val deletedAt: Instant?, val version: Long
     override fun toString() = "SyncRecord(version=$version, pending=$isPending, deleted=${deletedAt != null})"
 }
 
-/**
- * The rows with a change not yet sent, in dependency order: when a table has rows here, every table before it
- * (categories, accounts, series, transactions) has no pending row left outside this batch. Never prints its content.
- */
 class PendingBatch(
     val categories: List<SyncRecord<Category>>,
     val accounts: List<SyncRecord<FinancialAccount>>,
     val series: List<SyncRecord<TransactionSeries>>,
     val transactions: List<SyncRecord<FinancialTransaction>>,
+    val tags: List<SyncRecord<Tag>> = emptyList(),
 ) {
-    val size get() = categories.size + accounts.size + series.size + transactions.size
+    val size get() = categories.size + tags.size + accounts.size + series.size + transactions.size
 
     override fun toString() =
-        "PendingBatch(categories=${categories.size}, accounts=${accounts.size}, series=${series.size}, " +
-            "transactions=${transactions.size})"
+        "PendingBatch(categories=${categories.size}, tags=${tags.size}, accounts=${accounts.size}, " +
+            "series=${series.size}, transactions=${transactions.size})"
 }
 
-/** The ids of the rows with a change not yet sent, deleted ones included. */
 class PendingIds(
     val categories: Set<String> = emptySet(),
     val accounts: Set<String> = emptySet(),
     val transactions: Set<String> = emptySet(),
+    val tags: Set<String> = emptySet(),
 ) {
     override fun toString() =
-        "PendingIds(categories=${categories.size}, accounts=${accounts.size}, transactions=${transactions.size})"
+        "PendingIds(categories=${categories.size}, tags=${tags.size}, accounts=${accounts.size}, " +
+            "transactions=${transactions.size})"
 }
 
-/** How many entries, accounts and categories wait to be sent; preferences and series are not counted here. */
-data class PendingByType(val entries: Int = 0, val accounts: Int = 0, val categories: Int = 0)
+data class PendingByType(val entries: Int = 0, val accounts: Int = 0, val categories: Int = 0, val tags: Int = 0)
 
 /**
  * A sent row the server answered: [pendingChange] is the one the row had when it was read for sending. [deletedAt] is
@@ -61,30 +59,30 @@ class SentRows(
     val accounts: List<SentRow> = emptyList(),
     val series: List<SentRow> = emptyList(),
     val transactions: List<SentRow> = emptyList(),
+    val tags: List<SentRow> = emptyList(),
 )
 
 /** The cursor [to] that a push answered with, valid only while the stored one is still the [from] it sent. */
 class CursorAdvance(val from: String, val to: String)
 
-/** The ids of the rows a server page touches. */
 class SyncIds(
     val categories: Set<String> = emptySet(),
     val accounts: Set<String> = emptySet(),
     val series: Set<String> = emptySet(),
     val transactions: Set<String> = emptySet(),
+    val tags: Set<String> = emptySet(),
 )
 
-/** The local rows with the requested ids, deleted ones included, read in the transaction that applies a server
- * batch. */
 class SyncSnapshot(
     val categories: List<SyncRecord<Category>>,
     val accounts: List<SyncRecord<FinancialAccount>>,
     val series: List<SyncRecord<TransactionSeries>>,
     val transactions: List<SyncRecord<FinancialTransaction>>,
+    val tags: List<SyncRecord<Tag>> = emptyList(),
 ) {
     override fun toString() =
-        "SyncSnapshot(categories=${categories.size}, accounts=${accounts.size}, series=${series.size}, " +
-            "transactions=${transactions.size})"
+        "SyncSnapshot(categories=${categories.size}, tags=${tags.size}, accounts=${accounts.size}, " +
+            "series=${series.size}, transactions=${transactions.size})"
 }
 
 /** A row exactly as the server sent it. Never prints its content. */
@@ -92,17 +90,17 @@ class ServerRecord<out T>(val value: T, val deletedAt: Instant?, val version: Lo
     override fun toString() = "ServerRecord(version=$version, deleted=${deletedAt != null})"
 }
 
-/** What one server batch writes; [cursor], when not null, is saved in the same transaction. */
 class ServerWrites(
     val categories: List<ServerRecord<Category>> = emptyList(),
     val accounts: List<ServerRecord<FinancialAccount>> = emptyList(),
     val series: List<ServerRecord<TransactionSeries>> = emptyList(),
     val transactions: List<ServerRecord<FinancialTransaction>> = emptyList(),
     val cursor: String? = null,
+    val tags: List<ServerRecord<Tag>> = emptyList(),
 ) {
     override fun toString() =
-        "ServerWrites(categories=${categories.size}, accounts=${accounts.size}, series=${series.size}, " +
-            "transactions=${transactions.size})"
+        "ServerWrites(categories=${categories.size}, tags=${tags.size}, accounts=${accounts.size}, " +
+            "series=${series.size}, transactions=${transactions.size})"
 }
 
 class ServerDecision<out R>(val writes: ServerWrites, val result: R)

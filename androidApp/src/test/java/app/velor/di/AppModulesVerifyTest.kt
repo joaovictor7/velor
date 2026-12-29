@@ -12,6 +12,8 @@ import app.velor.core.router.interfaces.SettingsEntryProvider
 import app.velor.core.router.navkey.categories.CategoriesNavKey
 import app.velor.core.router.navkey.categories.CategoryEditNavKey
 import app.velor.core.router.navkey.insights.CategoryInsightNavKey
+import app.velor.core.router.navkey.tags.TagEditNavKey
+import app.velor.core.router.navkey.tags.TagReportNavKey
 import app.velor.core.router.navkey.transactions.LedgerNavKey
 import app.velor.core.router.navkey.transactions.TransactionEditNavKey
 import app.velor.core.router.navkey.transactions.TransactionEntryKind
@@ -106,6 +108,8 @@ internal class AppModulesVerifyTest {
             CategoryEditNavKey::class,
             CategoryInsightNavKey::class,
             LedgerNavKey::class,
+            TagEditNavKey::class,
+            TagReportNavKey::class,
             TransactionEditNavKey::class,
         )
 

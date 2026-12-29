@@ -11,6 +11,7 @@ internal class ExportFile(val name: String, val bytes: ByteArray) {
 internal data class ExportCounts(
     val accounts: Int,
     val categories: Int,
+    val tags: Int,
     val series: Int,
     val transactions: Int,
     val deletedOccurrences: Int,
@@ -38,7 +39,7 @@ internal data class ExportUiState(
         step = ExportStep.Ready,
         file = ExportFile(data.fileName, data.bytes),
         counts = ExportCounts(
-            data.accounts, data.categories, data.series, data.transactions, data.deletedOccurrences,
+            data.accounts, data.categories, data.tags, data.series, data.transactions, data.deletedOccurrences,
         ),
     )
 }

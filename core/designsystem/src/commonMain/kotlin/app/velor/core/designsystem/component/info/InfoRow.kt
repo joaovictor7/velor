@@ -2,6 +2,8 @@ package app.velor.core.designsystem.component.info
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -11,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewLightDark
+import app.velor.core.designsystem.component.chip.ActionChip
 import app.velor.core.designsystem.component.divider.Divider
 import app.velor.core.designsystem.component.icontile.IconTile
 import app.velor.core.designsystem.component.progress.InstallmentMarks
@@ -20,15 +23,11 @@ import app.velor.core.designsystem.component.text.Text
 import app.velor.core.designsystem.component.text.enums.TextVariant
 import app.velor.core.designsystem.resources.Res
 import app.velor.core.designsystem.resources.ic_calendar
+import app.velor.core.designsystem.resources.ic_hash
 import app.velor.core.designsystem.resources.ic_recurrence
 import app.velor.core.designsystem.theme.VelorTheme
 import org.jetbrains.compose.resources.DrawableResource
 
-/**
- * Label and value of the detail, with a leading mark: [leading] (an account logo, for instance) or else an [icon]
- * tile. [extra] goes under the value, such as the installment marks. With [showLabel] false the mark says what the
- * value is, and the label is only spoken.
- */
 @Composable
 fun InfoRow(
     modifier: Modifier = Modifier,
@@ -39,26 +38,57 @@ fun InfoRow(
     leading: (@Composable () -> Unit)? = null,
     extra: (@Composable () -> Unit)? = null,
 ) {
+    InfoRowFrame(
+        modifier = modifier,
+        mark = {
+            when {
+                leading != null -> leading()
+                icon != null -> IconTile(icon = icon)
+            }
+        },
+    ) {
+        if (showLabel) Text(text = label, variant = TextVariant.Caption, color = VelorTheme.colors.muted)
+        val spoken = if (showLabel) Modifier else Modifier.semantics { contentDescription = "$label, $value" }
+        Text(
+            modifier = spoken,
+            text = value,
+            variant = TextVariant.BodyMedium,
+        )
+        extra?.invoke()
+    }
+}
+
+@Composable
+fun InfoRow(
+    modifier: Modifier = Modifier,
+    label: String,
+    icon: DrawableResource,
+    content: @Composable () -> Unit,
+) {
+    InfoRowFrame(
+        modifier = modifier,
+        mark = { IconTile(modifier = Modifier.semantics { contentDescription = label }, icon = icon) },
+    ) { content() }
+}
+
+@Composable
+private fun InfoRowFrame(
+    modifier: Modifier,
+    mark: @Composable () -> Unit,
+    content: @Composable ColumnScope.() -> Unit,
+) {
     Column(modifier = modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(vertical = VelorTheme.spacing.sm),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.sm),
         ) {
-            when {
-                leading != null -> leading()
-                icon != null -> IconTile(icon = icon)
-            }
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xxs)) {
-                if (showLabel) Text(text = label, variant = TextVariant.Caption, color = VelorTheme.colors.muted)
-                val spoken = if (showLabel) Modifier else Modifier.semantics { contentDescription = "$label, $value" }
-                Text(
-                    modifier = spoken,
-                    text = value,
-                    variant = TextVariant.BodyMedium,
-                )
-                extra?.invoke()
-            }
+            mark()
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xxs),
+                content = content,
+            )
         }
         Divider()
     }
@@ -82,6 +112,16 @@ private fun Preview() {
                 value = "Nubank",
                 leading = { Sigla(text = "nu", size = SiglaSize.Regular) },
             )
+            InfoRow(label = "Tags", icon = Res.drawable.ic_hash) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs),
+                    verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs),
+                ) {
+                    ActionChip(text = "Aniversário de 80 anos da vovó em Lisboa") { }
+                    ActionChip(text = "Trabalho") { }
+                    ActionChip(text = "Viagem França 2026") { }
+                }
+            }
         }
     }
 }

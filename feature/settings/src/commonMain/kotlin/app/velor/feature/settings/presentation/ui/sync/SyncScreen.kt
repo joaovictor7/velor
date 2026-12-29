@@ -70,6 +70,7 @@ import app.velor.feature.settings.resources.sync_nothing
 import app.velor.feature.settings.resources.sync_pending_accounts
 import app.velor.feature.settings.resources.sync_pending_categories
 import app.velor.feature.settings.resources.sync_pending_entries
+import app.velor.feature.settings.resources.sync_pending_tags
 import app.velor.feature.settings.resources.sync_now
 import app.velor.feature.settings.resources.sync_row_running
 import app.velor.feature.settings.resources.sync_title
@@ -172,6 +173,7 @@ private fun pendingText(item: PendingItem): String = when (item.kind) {
     PendingKind.Entries -> pluralStringResource(Res.plurals.sync_pending_entries, item.count, item.count)
     PendingKind.Accounts -> pluralStringResource(Res.plurals.sync_pending_accounts, item.count, item.count)
     PendingKind.Categories -> pluralStringResource(Res.plurals.sync_pending_categories, item.count, item.count)
+    PendingKind.Tags -> pluralStringResource(Res.plurals.sync_pending_tags, item.count, item.count)
 }
 
 @Composable

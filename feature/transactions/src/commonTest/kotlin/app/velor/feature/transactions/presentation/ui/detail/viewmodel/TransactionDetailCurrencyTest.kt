@@ -36,6 +36,8 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
+import app.velor.core.domain.finance.usecase.ObserveTagsUseCase
+import app.velor.core.testing.finance.FakeTagRepository
 
 class TransactionDetailCurrencyTest : BaseTest() {
 
@@ -82,6 +84,7 @@ class TransactionDetailCurrencyTest : BaseTest() {
         categories = categories,
         series = seriesRepository,
         institutions = FakeInstitutionRepository(),
+        observeTags = ObserveTagsUseCase(FakeTagRepository()),
         transactions = transactions,
         setSettled = SetTransactionSettledUseCase(transactions, accounts, seriesRepository, clock),
         undoSave = UndoSaveTransactionUseCase(transactions, clock),

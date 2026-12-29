@@ -7,11 +7,13 @@ import androidx.room3.RoomDatabaseConstructor
 import app.velor.core.database.dao.AccountDao
 import app.velor.core.database.dao.CategoryDao
 import app.velor.core.database.dao.SyncStateDao
+import app.velor.core.database.dao.TagDao
 import app.velor.core.database.dao.TransactionDao
 import app.velor.core.database.dao.TransactionSeriesDao
 import app.velor.core.database.entity.AccountEntity
 import app.velor.core.database.entity.CategoryEntity
 import app.velor.core.database.entity.SyncStateEntity
+import app.velor.core.database.entity.TagEntity
 import app.velor.core.database.entity.TransactionEntity
 import app.velor.core.database.entity.TransactionSeriesEntity
 
@@ -24,6 +26,7 @@ const val DATABASE_VERSION = 1
         TransactionEntity::class,
         TransactionSeriesEntity::class,
         SyncStateEntity::class,
+        TagEntity::class,
     ],
     version = DATABASE_VERSION,
     exportSchema = true,
@@ -35,6 +38,7 @@ abstract class VelorDatabase : RoomDatabase() {
     abstract fun transactionDao(): TransactionDao
     abstract fun transactionSeriesDao(): TransactionSeriesDao
     abstract fun syncStateDao(): SyncStateDao
+    abstract fun tagDao(): TagDao
 }
 
 @Suppress("KotlinNoActualForExpect")

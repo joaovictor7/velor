@@ -12,7 +12,7 @@ fun NavBackStack<NavKey>.navigateTo(navigationModel: NavigationModel) {
     when (navigationModel.navigationMode) {
         NavigationMode.REMOVE_CURRENT_SCREEN -> {
             removeLastOrNull()
-            add(navigationModel.navKey)
+            if (lastOrNull() != navigationModel.navKey) add(navigationModel.navKey)
         }
         NavigationMode.REMOVE_ALL_SCREENS_STACK -> {
             clear()
@@ -24,6 +24,15 @@ fun NavBackStack<NavKey>.navigateTo(navigationModel: NavigationModel) {
 
 fun NavBackStack<NavKey>.navigateBack() {
     if (size > 1) removeLastOrNull()
+}
+
+fun NavBackStack<NavKey>.removeAboveRoot(navKey: NavKey) {
+    for (index in lastIndex downTo 1) {
+        if (this[index] == navKey) {
+            removeAt(index)
+            if (index < size && this[index] == this[index - 1]) removeAt(index)
+        }
+    }
 }
 
 /** Keeps a restored stack that starts at [root]; any other one is replaced by [root] alone. */
