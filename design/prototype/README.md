@@ -83,8 +83,8 @@ de layout são feitas aqui e depois levadas ao canvas.
 - **Login no celular rola inteiro:** faixa azul, formulário e botões rolam juntos, em todas as telas de acesso, sem o
   efeito elástico. Só uma tira azul atrás da barra de status fica fixa, para os ícones claros não ficarem sobre fundo
   claro; na web não há essa tira. Quando tudo cabe, nada rola. Nas boas-vindas, na confirmação do e-mail e nos termos,
-  os botões ficam embaixo. Nas boas-vindas, o celular mostra 3 lançamentos e o gráfico (a janela larga, 5), para
-  "Entrar" aparecer sem rolar mesmo com a barra do navegador. Em janela larga, a coluna azul fica parada e só o
+  os botões ficam embaixo. Nas boas-vindas, são 5 lançamentos e o gráfico em qualquer largura: como a página rola
+  inteira, em tela baixa os botões que não couberem aparecem ao rolar. Em janela larga, a coluna azul fica parada e só o
   formulário rola. Quadros: `LoginPequeno` (360 × 640) e `LoginWebCelular` (375 × 560, com "Manter conectado").
 - **Teclado no computador:** N abre Lançar em Saída, 1 a 4 trocam de tela e Esc fecha o que está aberto. No Extrato e nas
   Análises, ← abre o mês anterior e → o próximo, em qualquer largura da web, sempre que as setas do mês estão na tela: a
