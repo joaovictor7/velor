@@ -4,18 +4,25 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SkikoComposeUiTest
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
 import app.velor.core.designsystem.component.progress.InstallmentBadge
 import app.velor.core.designsystem.resources.Res
 import app.velor.core.designsystem.resources.installment_marks_description
+import app.velor.core.designsystem.resources.ledger_entry_mark_pending
 import app.velor.core.designsystem.resources.month_short_1
 import app.velor.core.designsystem.resources.status_invoice_of_month
 import app.velor.core.designsystem.resources.status_receivable
 import app.velor.core.designsystem.theme.VelorTheme
+import app.velor.core.testing.ui.PHONE_WIDTH
 import app.velor.core.testing.ui.assertWhole
 import app.velor.core.testing.ui.awaitNode
 import app.velor.core.testing.ui.phoneUiTest
@@ -103,6 +110,32 @@ class LedgerEntryRowUiTest {
         awaitNode(hasText(LONG_SUPPORT))
 
         assertSupportStaysOffTheBadge(badge, hasText(LONG_SUPPORT))
+    }
+
+    @Test
+    fun opensTheEntryUpToTheRightEdgeAndKeepsTheCheckAction() = phoneUiTest {
+        var opened = 0
+        var markedPending = 0
+        setThemedContent {
+            LedgerEntryRow(
+                entry = installment.copy(status = LedgerEntryStatus.Settled),
+                onMarkPending = { markedPending++ },
+                onClick = { opened++ },
+            )
+        }
+        val row = hasText(installment.description) and hasClickAction()
+        val check = hasContentDescription(getString(Res.string.ledger_entry_mark_pending, installment.description))
+        awaitNode(row)
+        awaitNode(check)
+        assertEquals(PHONE_WIDTH, onNode(row).fetchSemanticsNode().boundsInWindow.right)
+
+        onNode(row).performTouchInput { click(Offset(right - 1f, centerY)) }
+        assertEquals(1, opened)
+        assertEquals(0, markedPending)
+
+        onNode(check).performClick()
+        assertEquals(1, opened)
+        assertEquals(1, markedPending)
     }
 
     @Composable

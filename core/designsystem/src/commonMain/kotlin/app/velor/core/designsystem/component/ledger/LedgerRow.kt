@@ -3,10 +3,8 @@ package app.velor.core.designsystem.component.ledger
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -45,6 +43,7 @@ private val rowHorizontalPadding = VelorTheme.spacing.xxs
 private val rowVerticalPadding = VelorTheme.spacing.sm
 private val rowGap = VelorTheme.spacing.xs
 private val payTouchSize = VelorTheme.sizing.controlMd
+private val payReservedWidth = rowGap + payTouchSize + rowHorizontalPadding
 private val payCircleSize = VelorTheme.sizing.iconMd
 private val payBorderWidth = VelorTheme.stroke.regular
 private val payLaterBorderWidth = VelorTheme.stroke.hairline
@@ -80,24 +79,28 @@ fun LedgerRow(
     onClick: () -> Unit,
 ) {
     val rowShape = RoundedCornerShape(VelorTheme.radius.small)
+    val showsPayButton = onPay != null || resolved
     Column(modifier = modifier.fillMaxWidth()) {
-        Row(
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(if (selected) VelorTheme.colors.surface2 else Color.Transparent, rowShape)
-                .padding(end = rowHorizontalPadding),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(rowGap),
+                .background(if (selected) VelorTheme.colors.surface2 else Color.Transparent, rowShape),
+            contentAlignment = Alignment.CenterEnd,
         ) {
             LedgerRowContent(
                 modifier = Modifier
-                    .weight(1f)
+                    .fillMaxWidth()
                     .clip(rowShape)
                     .pointerInteraction(shape = rowShape)
                     .clickable(role = Role.Button, onClickLabel = onClickLabel, onClick = onClick)
                     .selectedState(selected)
                     .unsentState(unsent)
-                    .padding(start = rowHorizontalPadding, top = rowVerticalPadding, bottom = rowVerticalPadding),
+                    .padding(
+                        start = rowHorizontalPadding,
+                        top = rowVerticalPadding,
+                        end = if (showsPayButton) payReservedWidth else rowHorizontalPadding,
+                        bottom = rowVerticalPadding,
+                    ),
                 sigla = sigla,
                 icon = icon,
                 title = title,
@@ -114,13 +117,14 @@ fun LedgerRow(
                 statementMonth = statementMonth,
                 unsent = unsent,
             )
-            when {
-                onPay != null -> PayButton(description = payDescription, urgency = urgency, onClick = onPay)
-                resolved -> PayButton(
+            if (showsPayButton) {
+                PayButton(
+                    modifier = Modifier.padding(end = rowHorizontalPadding),
                     description = payDescription,
                     paidState = payStateDescription,
-                    resolved = true,
-                    onClick = onMarkPending,
+                    urgency = urgency,
+                    resolved = resolved && onPay == null,
+                    onClick = onPay ?: onMarkPending,
                 )
             }
         }
