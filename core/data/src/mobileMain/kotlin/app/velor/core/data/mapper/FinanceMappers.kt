@@ -2,6 +2,7 @@ package app.velor.core.data.mapper
 
 import app.velor.core.database.entity.AccountEntity
 import app.velor.core.database.entity.CategoryEntity
+import app.velor.core.database.entity.TagEntity
 import app.velor.core.database.entity.TransactionEntity
 import app.velor.core.database.entity.TransactionSeriesEntity
 import app.velor.core.domain.finance.model.AccountKind
@@ -10,6 +11,7 @@ import app.velor.core.domain.finance.model.CategoryFlow
 import app.velor.core.domain.finance.model.FinancialAccount
 import app.velor.core.domain.finance.model.FinancialTransaction
 import app.velor.core.domain.finance.model.SeriesKind
+import app.velor.core.domain.finance.model.Tag
 import app.velor.core.domain.finance.model.TransactionSeries
 import app.velor.core.domain.finance.model.TransactionType
 import kotlinx.datetime.LocalDate
@@ -82,6 +84,7 @@ internal fun FinancialTransaction.toEntity() = TransactionEntity(
     counterAccountId = counterAccountId,
     counterAmountCents = counterAmountCents,
     categoryId = categoryId,
+    tagIds = tagIds.joinToString(TAG_ID_SEPARATOR),
     currency = currency,
     description = description,
     excludedFromTotals = excludedFromTotals,
@@ -104,6 +107,7 @@ internal fun TransactionEntity.toDomain() = FinancialTransaction(
     counterAccountId = counterAccountId,
     counterAmountCents = counterAmountCents,
     categoryId = categoryId,
+    tagIds = tagIds.toTagIds(),
     currency = currency,
     description = description,
     excludedFromTotals = excludedFromTotals,
@@ -122,6 +126,7 @@ internal fun TransactionSeries.toEntity() = TransactionSeriesEntity(
     description = description,
     accountId = accountId,
     categoryId = categoryId,
+    tagIds = tagIds.joinToString(TAG_ID_SEPARATOR),
     excludedFromTotals = excludedFromTotals,
     amountCents = amountCents,
     currency = currency,
@@ -140,6 +145,7 @@ internal fun TransactionSeriesEntity.toDomain() = TransactionSeries(
     description = description,
     accountId = accountId,
     categoryId = categoryId,
+    tagIds = tagIds.toTagIds(),
     excludedFromTotals = excludedFromTotals,
     amountCents = amountCents,
     currency = currency,
@@ -148,6 +154,24 @@ internal fun TransactionSeriesEntity.toDomain() = TransactionSeries(
     endDate = endDate?.let(LocalDate::parse),
     dayOfMonth = dayOfMonth,
     autoSettle = autoSettle,
+    createdAt = Instant.fromEpochMilliseconds(createdAt),
+    updatedAt = Instant.fromEpochMilliseconds(updatedAt),
+)
+
+private const val TAG_ID_SEPARATOR = ","
+
+private fun String.toTagIds() = split(TAG_ID_SEPARATOR).filter { it.isNotEmpty() }
+
+internal fun Tag.toEntity() = TagEntity(
+    id = id,
+    name = name,
+    createdAt = createdAt.toEpochMilliseconds(),
+    updatedAt = updatedAt.toEpochMilliseconds(),
+)
+
+internal fun TagEntity.toDomain() = Tag(
+    id = id,
+    name = name,
     createdAt = Instant.fromEpochMilliseconds(createdAt),
     updatedAt = Instant.fromEpochMilliseconds(updatedAt),
 )

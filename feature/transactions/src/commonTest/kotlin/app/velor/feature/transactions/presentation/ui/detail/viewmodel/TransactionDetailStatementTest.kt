@@ -2,9 +2,9 @@ package app.velor.feature.transactions.presentation.ui.detail.viewmodel
 
 import app.velor.core.analytic.sender.AnalyticSender
 import app.velor.core.designsystem.component.ledger.LedgerEntryStatus
+import app.velor.core.domain.finance.model.FinancialTransaction
 import app.velor.core.domain.finance.model.SeriesDraft
 import app.velor.core.domain.finance.model.SeriesKind
-import app.velor.core.domain.finance.model.FinancialTransaction
 import app.velor.core.domain.finance.model.TransactionType
 import app.velor.core.domain.finance.repository.FinancialTransactionRepository
 import app.velor.core.domain.finance.usecase.CreateSeriesUseCase
@@ -21,6 +21,7 @@ import app.velor.core.testing.finance.FakeFinancialAccountRepository
 import app.velor.core.testing.finance.FakeFinancialTransactionRepository
 import app.velor.core.testing.finance.FakeInstitutionRepository
 import app.velor.core.testing.finance.FakeLedgerReadingRepository
+import app.velor.core.testing.finance.FakeTagRepository
 import app.velor.core.testing.finance.FakeTransactionSeriesRepository
 import app.velor.core.testing.finance.SequentialIdGenerator
 import app.velor.core.testing.messaging.RecordingMessenger
@@ -42,6 +43,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import app.velor.core.domain.finance.usecase.ObserveTagsUseCase
 
 class TransactionDetailStatementTest : BaseTest() {
 
@@ -59,7 +61,9 @@ class TransactionDetailStatementTest : BaseTest() {
     private val dispatcher = UnconfinedTestDispatcher()
     private val analyticSender = mock<AnalyticSender>(MockMode.autoUnit)
     private val ids = SequentialIdGenerator()
-    private val create = CreateSeriesUseCase(seriesRepository, accounts, categories, clock, ids)
+    private val create = CreateSeriesUseCase(
+        seriesRepository, accounts, categories, clock, ids, tags = FakeTagRepository(),
+    )
 
     private suspend fun purchase(
         id: String = "s1",
@@ -103,6 +107,7 @@ class TransactionDetailStatementTest : BaseTest() {
         categories = categories,
         series = seriesRepository,
         institutions = FakeInstitutionRepository(),
+        observeTags = ObserveTagsUseCase(FakeTagRepository()),
         transactions = transactions,
         setSettled = SetTransactionSettledUseCase(settledTransactions, accounts, seriesRepository, clock),
         undoSave = UndoSaveTransactionUseCase(transactions, clock),

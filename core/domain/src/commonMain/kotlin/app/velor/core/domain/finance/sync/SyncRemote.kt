@@ -3,11 +3,12 @@ package app.velor.core.domain.finance.sync
 import app.velor.core.domain.finance.model.Category
 import app.velor.core.domain.finance.model.FinancialAccount
 import app.velor.core.domain.finance.model.FinancialTransaction
+import app.velor.core.domain.finance.model.Tag
 import app.velor.core.domain.finance.model.TransactionSeries
 import kotlin.time.Duration
 import kotlin.time.Instant
 
-enum class SyncTable { CATEGORY, ACCOUNT, SERIES, TRANSACTION, PREFERENCES }
+enum class SyncTable { CATEGORY, TAG, ACCOUNT, SERIES, TRANSACTION, PREFERENCES }
 
 /**
  * A row to send. [baseVersion] is the last version of the row this device saw (null when it never was synced) and
@@ -22,7 +23,6 @@ class PreferenceChange(val principalCurrency: String, val updatedAt: Instant, va
     override fun toString() = "PreferenceChange(baseVersion=$baseVersion)"
 }
 
-/** One lot, in the order the server applies it: categories, accounts, series, transactions, then preferences. */
 class SyncPush(
     val categories: List<SyncChange<Category>> = emptyList(),
     val accounts: List<SyncChange<FinancialAccount>> = emptyList(),
@@ -30,9 +30,10 @@ class SyncPush(
     val transactions: List<SyncChange<FinancialTransaction>> = emptyList(),
     val preferences: PreferenceChange? = null,
     val pullCursor: String? = null,
+    val tags: List<SyncChange<Tag>> = emptyList(),
 ) {
-    val size get() =
-        categories.size + accounts.size + series.size + transactions.size + (if (preferences == null) 0 else 1)
+    val size get() = categories.size + tags.size + accounts.size + series.size + transactions.size +
+        (if (preferences == null) 0 else 1)
 
     override fun toString() = "SyncPush(size=$size)"
 }
@@ -66,7 +67,6 @@ class ServerPreference(val principalCurrency: String, val updatedAt: Instant, va
     override fun toString() = "ServerPreference(version=$version)"
 }
 
-/** One page of the pull, deleted rows included; [hasMore] says that [nextCursor] leads to more. */
 class SyncPage(
     val categories: List<ServerRecord<Category>> = emptyList(),
     val accounts: List<ServerRecord<FinancialAccount>> = emptyList(),
@@ -75,8 +75,9 @@ class SyncPage(
     val preferences: ServerPreference? = null,
     val nextCursor: String,
     val hasMore: Boolean,
+    val tags: List<ServerRecord<Tag>> = emptyList(),
 ) {
-    val size get() = categories.size + accounts.size + series.size + transactions.size
+    val size get() = categories.size + tags.size + accounts.size + series.size + transactions.size
 
     override fun toString() = "SyncPage(size=$size, hasMore=$hasMore)"
 }

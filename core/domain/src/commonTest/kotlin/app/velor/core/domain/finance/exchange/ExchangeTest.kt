@@ -165,7 +165,7 @@ class ExchangeTest {
         val preview = MemoryStore().also { it.load(sampleSnapshot()) }.prepare().invoke(writeZip(renamed))
         assertEquals(0, preview.issueTotal, preview.issues.toString())
         assertEquals(0, preview.summary.changed, preview.summary.toString())
-        assertEquals(4, preview.ignoredColumns)
+        assertEquals(ExchangeFile.entries.size, preview.ignoredColumns)
     }
 
     @Test

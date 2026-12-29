@@ -12,19 +12,11 @@ import app.velor.core.domain.finance.provider.IdGenerator
 import app.velor.core.domain.finance.repository.CategoryRepository
 import app.velor.core.domain.finance.repository.FinancialAccountRepository
 import app.velor.core.domain.finance.repository.FinancialTransactionRepository
+import app.velor.core.domain.finance.repository.TagRepository
 import app.velor.core.domain.finance.repository.TransactionSeriesRepository
 import app.velor.core.domain.finance.rule.inverse
 import app.velor.core.domain.finance.rule.isSimpleEntry
 
-/**
- * Turns the saved entry [transactionId] into the first installment or occurrence of the series of [draft], in a single
- * atomic write: the entry keeps its id and creation time, the
- * rest of the series is created around it, and the draft holds the values the entry takes (amount, type, date,
- * account, category, description, "outside the totals"). The rules are those of [CreateSeriesUseCase]. The result
- * feeds [UndoCreateSeriesUseCase], which gives the entry back as it was. Returns [FinanceError.TransactionNotFound]
- * for a missing entry and [FinanceError.NotEditableTransaction] for one that already belongs to a series, a transfer
- * or a balance adjustment, besides the errors of [CreateSeriesUseCase].
- */
 class ConvertToSeriesUseCase(
     private val series: TransactionSeriesRepository,
     private val transactions: FinancialTransactionRepository,
@@ -32,8 +24,9 @@ class ConvertToSeriesUseCase(
     categories: CategoryRepository,
     clock: FinanceClock,
     ids: IdGenerator,
+    tags: TagRepository,
 ) {
-    private val creator = SeriesCreator(accounts, categories, clock, ids)
+    private val creator = SeriesCreator(accounts, categories, clock, ids, tags)
 
     suspend operator fun invoke(transactionId: String, draft: SeriesDraft): FinanceResult<SavedSeries> =
         series.exclusively {

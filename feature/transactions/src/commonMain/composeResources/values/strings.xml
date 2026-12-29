@@ -265,4 +265,16 @@
     <string name="tx_quick_warning_installment_value_unclear">I could not tell whether the amount is for each installment or the total. Check after applying.</string>
     <string name="tx_quick_repeat_action">Fill in with this entry</string>
     <string name="tx_quick_not_understood">I did not understand</string>
+    <string name="tx_tags">Tags</string>
+    <string name="tx_tags_none">No tags</string>
+    <string name="tx_tags_none_spoken">none</string>
+    <string name="tx_tags_count">%1$d tags · %2$s</string>
+    <string name="tx_tags_search">Search or create a tag</string>
+    <string name="tx_tags_create">Create “%1$s”</string>
+    <string name="tx_tags_empty_title">No tags yet</string>
+    <string name="tx_tags_empty_text">Type a name to create the first one, like “France trip 2026”.</string>
+    <string name="tx_tags_limit">An entry can have up to %1$d tags.</string>
+    <string name="tx_tags_create_failed">Could not create the tag. Try again.</string>
+    <string name="tx_tags_whole_purchase">Applies to every installment of this purchase.</string>
+    <string name="tx_tags_open">%1$s. See the tag report</string>
 </resources>

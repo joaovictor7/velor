@@ -68,6 +68,12 @@ interface TransactionDao {
     @Query("SELECT COUNT(*) FROM transactions WHERE deleted_at IS NULL AND category_id = :categoryId")
     suspend fun countByCategory(categoryId: String): Int
 
+    @Query(
+        "SELECT COUNT(*) FROM transactions " +
+            "WHERE deleted_at IS NULL AND instr(',' || tag_ids || ',', ',' || :tagId || ',') > 0",
+    )
+    suspend fun countByTag(tagId: String): Int
+
     /** Every row, deleted ones included. */
     @Query("SELECT * FROM transactions ORDER BY created_at, id")
     suspend fun findAll(): List<TransactionEntity>

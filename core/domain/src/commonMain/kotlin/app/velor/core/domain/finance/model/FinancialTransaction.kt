@@ -15,6 +15,7 @@ data class FinancialTransaction(
     val counterAccountId: String? = null,
     val counterAmountCents: Long? = null,
     val categoryId: String? = null,
+    val tagIds: List<String> = emptyList(),
     val currency: String = FinanceLimits.DEFAULT_CURRENCY,
     val description: String = "",
     val excludedFromTotals: Boolean = false,
@@ -33,7 +34,6 @@ data class FinancialTransaction(
     // The generator stamps a new occurrence with the current time, which must not beat a real edit made elsewhere.
     val isNeverEditedOccurrence get() = occurrenceMonth != null && createdAt == updatedAt
 
-    /** Trims the description and checks the transaction invariants. */
     fun validated(): FinanceResult<FinancialTransaction> {
         val normalized = copy(description = description.trim())
         val error = normalized.firstError()
@@ -54,7 +54,8 @@ data class FinancialTransaction(
         counterAmountCents != null && counterAmountCents <= 0L -> FinanceError.InvalidCounterAmount
         !hasValidSeriesLink() -> FinanceError.InvalidSeriesLink
         onNextStatement && installmentNumber == null -> FinanceError.NextStatementNotAllowed
-        else -> null
+        tagIds.isNotEmpty() && !requiresCategory() -> FinanceError.UnexpectedTags
+        else -> tagIds.tagIdsError()
     }
 
     private fun hasValidSign() = when (type) {

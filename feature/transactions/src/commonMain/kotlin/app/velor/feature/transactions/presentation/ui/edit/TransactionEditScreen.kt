@@ -162,7 +162,7 @@ internal fun TransactionEditScreen(
             modifier = Modifier.fillMaxWidth().padding(vertical = VelorTheme.spacing.sm),
             text = stringResource(uiState.saveLabel()),
             enabled = !uiState.transferBlocked,
-            loading = uiState.saving,
+            loading = uiState.saving || uiState.creatingTag,
             flow = flow,
             icon = flow?.icon,
             onClick = {
@@ -387,7 +387,10 @@ private fun EntrySkeleton(transfer: Boolean, series: Boolean) {
         } else {
             OptionFields(transfer = transfer, first = field, second = field)
         }
-        if (!transfer) field(Modifier)
+        if (!transfer) {
+            field(Modifier)
+            field(Modifier)
+        }
     }
 }
 

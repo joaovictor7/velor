@@ -151,9 +151,9 @@ fun relativeDayName(date: LocalDate, today: LocalDate?): String? {
     return stringResource(name)
 }
 
-/** Day and short month ("28 nov"), for rows whose header does not say the date. */
 @Composable
-fun dayShortMonthLabel(date: LocalDate): String = "${date.day} ${shortMonthInText(date)}"
+fun dayShortMonthLabel(date: LocalDate, currentYear: Int = date.year): String =
+    "${date.day} ${monthAndYearInText(date, currentYear)}"
 
 @Composable
 private fun shortMonthInText(date: LocalDate): String {

@@ -95,4 +95,24 @@
     <string name="insights_previous_marker">Período anterior</string>
     <string name="insights_by_category">Por categoria</string>
     <string name="insights_see_category">Ver categoria</string>
+    <string name="insights_tags">Tags</string>
+    <string name="tag_report_title">Tag</string>
+    <string name="tag_report_edit">Editar tag</string>
+    <string name="tag_report_empty_title">Nenhum lançamento com esta tag</string>
+    <string name="tag_report_empty_text">Escolha a tag no campo Tags ao lançar ou ao editar um lançamento.</string>
+    <string name="tag_report_spent">Saiu</string>
+    <string name="tag_report_income">Entrou</string>
+    <string name="tag_report_to_pay">a pagar</string>
+    <string name="tag_report_to_receive">a receber</string>
+    <string name="tag_report_spent_by_category">Saiu por categoria</string>
+    <string name="tag_report_income_by_category">Entrou por categoria</string>
+    <string name="tag_report_entries">Lançamentos</string>
+    <string name="tag_report_upcoming">Por vir</string>
+    <string name="tag_report_not_found">Esta tag não existe mais.</string>
+    <string name="tag_report_error_title">Não foi possível carregar a tag</string>
+    <string name="tag_report_error_text">Tente novamente em instantes.</string>
+    <plurals name="tag_report_count">
+        <item quantity="one">%1$d lançamento em todo o período</item>
+        <item quantity="other">%1$d lançamentos em todo o período</item>
+    </plurals>
 </resources>

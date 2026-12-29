@@ -265,4 +265,16 @@
     <string name="tx_quick_warning_installment_value_unclear">Não deu para saber se o valor é de cada parcela ou o total. Confira depois de aplicar.</string>
     <string name="tx_quick_repeat_action">Preencher com este lançamento</string>
     <string name="tx_quick_not_understood">Não entendi</string>
+    <string name="tx_tags">Tags</string>
+    <string name="tx_tags_none">Sem tags</string>
+    <string name="tx_tags_none_spoken">nenhuma</string>
+    <string name="tx_tags_count">%1$d tags · %2$s</string>
+    <string name="tx_tags_search">Buscar ou criar tag</string>
+    <string name="tx_tags_create">Criar “%1$s”</string>
+    <string name="tx_tags_empty_title">Nenhuma tag ainda</string>
+    <string name="tx_tags_empty_text">Digite um nome para criar a primeira, como “Viagem França 2026”.</string>
+    <string name="tx_tags_limit">Cada lançamento pode ter até %1$d tags.</string>
+    <string name="tx_tags_create_failed">Não foi possível criar a tag. Tente de novo.</string>
+    <string name="tx_tags_whole_purchase">Vale para todas as parcelas desta compra.</string>
+    <string name="tx_tags_open">%1$s. Ver relatório da tag</string>
 </resources>

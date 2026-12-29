@@ -24,12 +24,6 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
 import kotlin.time.Instant
 
-/**
- * Builds the zip with the four CSV files from every live row, read in one transaction while series changes and the
- * monthly generator wait, then reads the zip back against an empty database: a file that does not read back identical
- * (or is over the size limit) is never handed out ([ExportResult.Failed]). Throws
- * `FinanceStorageUnavailableException` when the database is not ready.
- */
 class ExportFinanceDataUseCase(
     private val series: TransactionSeriesRepository,
     private val data: FinanceDataRepository,

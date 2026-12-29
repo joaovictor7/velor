@@ -190,9 +190,9 @@ data class SpendingReport(
 fun Ledger.spendingReport(filter: InsightsFilter, categories: List<Category>): SpendingReport {
     val periods = filter.periods(today)
     val entries = entriesOf(periods.current, filter, TransactionType.EXPENSE)
-    val current = spendingByCategory(entries, categories)
-    val comparable = spendingByCategory(entries.filter { it.countingDate <= today }, categories)
-    val previous = spendingByCategory(entriesOf(periods.previous, filter, TransactionType.EXPENSE), categories)
+    val current = totalsByCategory(entries, categories)
+    val comparable = totalsByCategory(entries.filter { it.countingDate <= today }, categories)
+    val previous = totalsByCategory(entriesOf(periods.previous, filter, TransactionType.EXPENSE), categories)
     val ranked = rankByAmount(current)
     val total = ranked.sumOf { it.second }
     val comparableTotal = comparable.values.sum()
@@ -266,7 +266,7 @@ fun Ledger.categoryDetail(
 ): CategoryDetail {
     val shown = DateRange(range.start, minOf(range.end, today))
     val inRange = entriesOf(shown, filter, TransactionType.EXPENSE)
-    val ranked = rankByAmount(spendingByCategory(inRange, categories))
+    val ranked = rankByAmount(totalsByCategory(inRange, categories))
     val shares = roundedShares(ranked.map { it.second })
     val position = ranked.indexOfFirst { it.first == categoryId }
     val current = today.yearMonth
@@ -324,15 +324,15 @@ private fun Ledger.entriesOf(
     it.type == type && (filter.accountIds.isEmpty() || it.accountId in filter.accountIds)
 }
 
-private fun spendingByCategory(
+internal fun totalsByCategory(
     entries: List<FinancialTransaction>,
     categories: List<Category>,
 ): Map<String, Long> = entries
     .groupBy { effectiveCategoryId(it, categories) }
-    .mapValues { entry -> entry.value.sumOf { -it.amountCents } }
+    .mapValues { entry -> entry.value.sumOf { abs(it.amountCents) } }
     .filterValues { it > 0L }
 
-private fun rankByAmount(spending: Map<String, Long>): List<Pair<String, Long>> =
+internal fun rankByAmount(spending: Map<String, Long>): List<Pair<String, Long>> =
     spending.entries.sortedWith(compareByDescending<Map.Entry<String, Long>> { it.value }.thenBy { it.key })
         .map { it.key to it.value }
 

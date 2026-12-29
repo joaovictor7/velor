@@ -77,6 +77,7 @@ internal data class InsightsUiState(
     val data: InsightsData? = null,
     val shownEntry: InsightsEntry? = null,
     val selectedCategoryId: String? = null,
+    val hasTags: Boolean = false,
 ) {
     val shownCategoryId: String?
         get() {

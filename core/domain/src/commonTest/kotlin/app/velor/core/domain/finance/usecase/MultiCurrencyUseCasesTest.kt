@@ -25,6 +25,7 @@ import app.velor.core.testing.finance.FakeFinancialAccountRepository
 import app.velor.core.testing.finance.FakeFinancialTransactionRepository
 import app.velor.core.testing.finance.FakeLedgerReadingRepository
 import app.velor.core.testing.finance.FakePrincipalCurrencyRepository
+import app.velor.core.testing.finance.FakeTagRepository
 import app.velor.core.testing.finance.FakeTransactionSeriesRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -48,9 +49,15 @@ class MultiCurrencyUseCasesTest : BaseTest() {
     )
     private val clock = FakeFinanceClock(today = TODAY, now = NOW)
     private val saveAccount = SaveAccountUseCase(accounts, transactions, clock, FakeIdGenerator())
-    private val saveTransaction = SaveTransactionUseCase(transactions, accounts, categories, clock)
-    private val createSeries = CreateSeriesUseCase(seriesRepository, accounts, categories, clock, FakeIdGenerator())
-    private val editSeries = EditSeriesOccurrenceUseCase(seriesRepository, transactions, accounts, categories, clock)
+    private val saveTransaction = SaveTransactionUseCase(
+        transactions, accounts, categories, clock, tags = FakeTagRepository(),
+    )
+    private val createSeries = CreateSeriesUseCase(
+        seriesRepository, accounts, categories, clock, FakeIdGenerator(), tags = FakeTagRepository(),
+    )
+    private val editSeries = EditSeriesOccurrenceUseCase(
+        seriesRepository, transactions, accounts, categories, clock, tags = FakeTagRepository(),
+    )
 
     private fun accountDraft(id: String? = null, currency: String? = null, creating: Boolean = id == null) =
         AccountDraft(

@@ -18,6 +18,9 @@ import app.velor.core.domain.finance.repository.CategoryRepository
 import app.velor.core.domain.finance.repository.FinancialTransactionRepository
 import app.velor.core.domain.finance.model.FinanceError
 import app.velor.core.domain.finance.model.FinancialTransaction
+import app.velor.core.domain.finance.model.Tag
+import app.velor.core.domain.finance.usecase.ObserveTagsUseCase
+import app.velor.core.router.navkey.tags.TagReportNavKey
 import app.velor.core.domain.finance.model.TransactionType
 import app.velor.core.domain.finance.rule.EntryOutcome
 import app.velor.core.domain.finance.rule.EntryState
@@ -65,6 +68,7 @@ internal class TransactionDetailViewModel(
     private val categories: CategoryRepository,
     private val series: TransactionSeriesRepository,
     private val institutions: InstitutionRepository,
+    private val observeTags: ObserveTagsUseCase,
     private val transactions: FinancialTransactionRepository,
     private val setSettled: SetTransactionSettledUseCase,
     private val undoSave: UndoSaveTransactionUseCase,
@@ -81,6 +85,7 @@ internal class TransactionDetailViewModel(
 
     private class Loaded(
         val entry: LedgerEntry,
+        val tags: List<Tag>,
         val impact: SeriesImpact?,
         val transfer: TransferAmounts?,
         val paidByHand: Boolean,
@@ -130,6 +135,11 @@ internal class TransactionDetailViewModel(
 
     override fun openSync() {
         navigate(SyncNavKey)
+    }
+
+    override fun openTag(tagId: String) {
+        if (_uiState.value.locked) return
+        navigate(TagReportNavKey(tagId))
     }
 
     override fun edit() {
@@ -320,7 +330,8 @@ internal class TransactionDetailViewModel(
                     categories.observeAll(),
                     series.observeAll(),
                     institutions.observeLogos(),
-                ) { ledger, cats, seriesList, logoByIspb ->
+                    observeTags(),
+                ) { ledger, cats, seriesList, logoByIspb, tags ->
                     val transaction = ledger.transactions.firstOrNull { it.id == id }
                     transaction?.let { tx ->
                         val transfer = transferAmountsOf(ledger, tx)
@@ -336,6 +347,7 @@ internal class TransactionDetailViewModel(
                         val entry = factory.create(tx)
                         Loaded(
                             entry = entry,
+                            tags = tags.filter { it.id in tx.tagIds },
                             impact = owner?.let { seriesImpact(it, members, tx.id, ledger.accounts, ledger.today) },
                             transfer = transfer,
                             paidByHand = owner?.autoSettle == false,
@@ -354,6 +366,7 @@ internal class TransactionDetailViewModel(
                             it.copy(
                                 status = DetailStatus.NotFound,
                                 entry = null,
+                                tags = emptyList(),
                                 impact = null,
                                 transfer = null,
                                 outcome = null,
@@ -366,6 +379,7 @@ internal class TransactionDetailViewModel(
                         it.copy(
                             status = DetailStatus.Ready,
                             entry = found.entry,
+                            tags = found.tags,
                             impact = found.impact,
                             transfer = found.transfer,
                             paidByHand = found.paidByHand,

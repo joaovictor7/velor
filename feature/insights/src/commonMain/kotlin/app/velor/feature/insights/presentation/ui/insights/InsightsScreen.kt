@@ -23,12 +23,9 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -79,6 +76,7 @@ import app.velor.core.designsystem.component.header.CalendarButton
 import app.velor.core.designsystem.component.header.MonthPickerSheet
 import app.velor.core.designsystem.component.header.MonthSwitcher
 import app.velor.core.designsystem.component.header.ScreenHeader
+import app.velor.core.designsystem.component.list.CheckListRow
 import app.velor.core.designsystem.component.list.ListRow
 import app.velor.core.designsystem.component.money.MoneyText
 import app.velor.core.designsystem.component.money.enums.MoneyType
@@ -101,6 +99,7 @@ import app.velor.core.designsystem.extension.SideArrowShortcutsEffect
 import app.velor.core.designsystem.resources.Res as DesignSystemRes
 import app.velor.core.designsystem.resources.ic_chevron_right
 import app.velor.core.designsystem.resources.ic_filter
+import app.velor.core.designsystem.resources.ic_hash
 import app.velor.core.designsystem.theme.VelorTheme
 import app.velor.core.designsystem.util.currencySymbol
 import app.velor.core.designsystem.util.dayMonthText
@@ -125,7 +124,6 @@ import app.velor.core.ui.interfaces.Intent
 import app.velor.core.ui.util.UiEventsObserver
 import app.velor.feature.insights.presentation.ui.insights.viewmodel.FlowBar
 import app.velor.feature.insights.presentation.ui.insights.viewmodel.Highlight
-import app.velor.feature.insights.presentation.ui.insights.viewmodel.InsightsAccount
 import app.velor.feature.insights.presentation.ui.insights.viewmodel.InsightsData
 import app.velor.feature.insights.presentation.ui.insights.viewmodel.InsightsEmpty
 import app.velor.feature.insights.presentation.ui.insights.viewmodel.InsightsEntry
@@ -197,6 +195,7 @@ import app.velor.feature.insights.resources.insights_sheet_title
 import app.velor.feature.insights.resources.insights_spent
 import app.velor.feature.insights.resources.insights_tab_categories
 import app.velor.feature.insights.resources.insights_tab_flow
+import app.velor.feature.insights.resources.insights_tags
 import app.velor.feature.insights.resources.insights_title
 import app.velor.feature.insights.resources.insights_what_changed
 import kotlinx.coroutines.flow.Flow
@@ -371,6 +370,9 @@ internal fun InsightsScreen(
                                         )
                                     }
                                 }
+                            }
+                            if (uiState.hasTags && (wide || uiState.tab == InsightsTab.Categories)) {
+                                TagsRow(onExecuteIntent)
                             }
                         }
                     }
@@ -559,10 +561,12 @@ private fun WideContent(
                 .semantics { isTraversalGroup = true }
                 .verticalScroll(categoriesScrollState)
                 .padding(bottom = VelorTheme.spacing.md),
+            verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.md),
         ) {
             key(entry) {
                 CategoriesContent(uiState, data, onExecuteIntent, selectedId = uiState.shownCategoryId)
             }
+            if (uiState.hasTags) TagsRow(onExecuteIntent)
         }
         Column(
             modifier = Modifier
@@ -715,6 +719,26 @@ private fun CategoriesContent(
                 text = stringResource(Res.string.insights_empty_income_text),
             )
         }
+    }
+}
+
+@Composable
+private fun TagsRow(onExecuteIntent: (Intent<InsightsIntentReceiver>) -> Unit) {
+    Column {
+        Divider()
+        ListRow(
+            title = stringResource(Res.string.insights_tags),
+            icon = DesignSystemRes.drawable.ic_hash,
+            onClick = { onExecuteIntent(InsightsIntent.OpenTags) },
+            trailing = {
+                Icon(
+                    modifier = Modifier.size(VelorTheme.sizing.iconSm),
+                    painter = painterResource(DesignSystemRes.drawable.ic_chevron_right),
+                    contentDescription = null,
+                    tint = VelorTheme.colors.muted,
+                )
+            },
+        )
     }
 }
 
@@ -1229,10 +1253,14 @@ private fun FiltersSheet(
                 }
                 Column {
                     data.accounts.forEach { account ->
-                        AccountOption(
-                            account = account,
-                            selected = account.id in filter.accountIds,
-                            onToggle = { onExecuteIntent(InsightsIntent.ToggleAccount(account.id)) },
+                        CheckListRow(
+                            title = account.name,
+                            checked = account.id in filter.accountIds,
+                            titleVariant = TextVariant.Body,
+                            titleMaxLines = 1,
+                            divider = false,
+                            leading = { Sigla(text = account.sigla, size = SiglaSize.Small) },
+                            onCheckedChange = { onExecuteIntent(InsightsIntent.ToggleAccount(account.id)) },
                         )
                     }
                 }
@@ -1284,32 +1312,6 @@ private fun DateField(modifier: Modifier, label: String, date: LocalDate, onClic
     ) {
         Text(text = label, variant = TextVariant.Kicker)
         Text(text = dayMonthYearText(date), variant = TextVariant.MonoCaption)
-    }
-}
-
-@Composable
-private fun AccountOption(account: InsightsAccount, selected: Boolean, onToggle: () -> Unit) {
-    val colors = VelorTheme.colors
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .defaultMinSize(minHeight = VelorTheme.sizing.controlMd)
-            .toggleable(value = selected, role = Role.Checkbox, onValueChange = { onToggle() })
-            .padding(vertical = VelorTheme.spacing.xxs),
-        horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.sm),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Sigla(text = account.sigla, size = SiglaSize.Small)
-        Text(modifier = Modifier.weight(1f), text = account.name, variant = TextVariant.Body, maxLines = 1)
-        Checkbox(
-            checked = selected,
-            onCheckedChange = null,
-            colors = CheckboxDefaults.colors(
-                checkedColor = colors.primary,
-                checkmarkColor = colors.onPrimary,
-                uncheckedColor = colors.muted,
-            ),
-        )
     }
 }
 

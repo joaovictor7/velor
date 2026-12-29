@@ -123,6 +123,19 @@ internal sealed interface TransactionEditIntent : Intent<TransactionEditIntentRe
         override fun execute(intentReceiver: TransactionEditIntentReceiver) = intentReceiver.createAccount()
     }
 
+    data class SetTagQuery(private val query: String) : TransactionEditIntent {
+        override fun execute(intentReceiver: TransactionEditIntentReceiver) = intentReceiver.setTagQuery(query)
+        override fun toString() = "SetTagQuery"
+    }
+
+    data class ToggleTag(private val id: String) : TransactionEditIntent {
+        override fun execute(intentReceiver: TransactionEditIntentReceiver) = intentReceiver.toggleTag(id)
+    }
+
+    data object CreateTag : TransactionEditIntent {
+        override fun execute(intentReceiver: TransactionEditIntentReceiver) = intentReceiver.createTag()
+    }
+
     data object ApplyQuickEntry : TransactionEditIntent {
         override fun execute(intentReceiver: TransactionEditIntentReceiver) = intentReceiver.applyQuickEntry()
     }

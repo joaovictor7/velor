@@ -21,6 +21,7 @@ import app.velor.core.testing.finance.FakeCategoryRepository
 import app.velor.core.testing.finance.FakeFinanceClock
 import app.velor.core.testing.finance.FakeFinancialAccountRepository
 import app.velor.core.testing.finance.FakeFinancialTransactionRepository
+import app.velor.core.testing.finance.FakeTagRepository
 import app.velor.core.testing.finance.FakeTransactionSeriesRepository
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
@@ -47,9 +48,15 @@ class NextStatementUseCasesTest {
     private val seriesRepository = FakeTransactionSeriesRepository(transactions = transactions)
     private val clock = FakeFinanceClock(today = TODAY, now = NOW)
     private val ids = FakeIdGenerator()
-    private val create = CreateSeriesUseCase(seriesRepository, accounts, categories, clock, ids)
-    private val convert = ConvertToSeriesUseCase(seriesRepository, transactions, accounts, categories, clock, ids)
-    private val edit = EditSeriesOccurrenceUseCase(seriesRepository, transactions, accounts, categories, clock)
+    private val create = CreateSeriesUseCase(
+        seriesRepository, accounts, categories, clock, ids, tags = FakeTagRepository(),
+    )
+    private val convert = ConvertToSeriesUseCase(
+        seriesRepository, transactions, accounts, categories, clock, ids, tags = FakeTagRepository(),
+    )
+    private val edit = EditSeriesOccurrenceUseCase(
+        seriesRepository, transactions, accounts, categories, clock, tags = FakeTagRepository(),
+    )
     private val delete = DeleteSeriesOccurrenceUseCase(seriesRepository, transactions, accounts, clock)
     private val save = SaveAccountUseCase(accounts, transactions, clock, ids)
 

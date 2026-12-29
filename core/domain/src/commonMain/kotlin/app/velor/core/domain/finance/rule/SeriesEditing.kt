@@ -11,6 +11,7 @@ import app.velor.core.domain.finance.model.TransactionStatus
 import app.velor.core.domain.finance.model.TransactionType
 import app.velor.core.domain.finance.model.failure
 import app.velor.core.domain.finance.model.flatMap
+import app.velor.core.domain.finance.model.mergeTagIds
 import app.velor.core.domain.finance.model.success
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
@@ -22,14 +23,10 @@ import kotlin.time.Instant
 
 enum class SeriesScope { THIS_ONLY, THIS_AND_PREVIOUS, THIS_AND_NEXT, WHOLE_SERIES }
 
-/**
- * Fields to change; null keeps what each transaction has. [date] and [settled] only exist for
- * [SeriesScope.THIS_ONLY] ([settled] false takes an installment off the statement); [type] and [installments] are
- * guards, never written: a value that differs from the series' is refused.
- */
 data class OccurrenceEdit(
     val description: String? = null,
     val categoryId: String? = null,
+    val tagIds: List<String>? = null,
     val accountId: String? = null,
     val excludedFromTotals: Boolean? = null,
     val amountCents: Long? = null,
@@ -41,7 +38,7 @@ data class OccurrenceEdit(
 ) {
     val isEmpty
         get() = description == null && categoryId == null && accountId == null && excludedFromTotals == null &&
-            amountCents == null && dayOfMonth == null && date == null && settled == null
+            amountCents == null && dayOfMonth == null && date == null && settled == null && tagIds == null
 }
 
 data class SeriesImpact(
@@ -65,6 +62,7 @@ fun planOccurrenceEdit(
     accounts: List<FinancialAccount>,
     today: LocalDate,
     now: Instant,
+    hiddenTagIds: Set<String> = emptySet(),
 ): FinanceResult<SeriesWrite> {
     val target = transactions.firstOrNull { it.id == targetId && it.seriesId == series.id }
         ?: return FinanceError.OccurrenceNotInSeries.failure()
@@ -79,10 +77,49 @@ fun planOccurrenceEdit(
         return FinanceError.ScopeNotAllowed.failure()
     }
     if (edit.isEmpty) return SeriesWrite(series = null, upserts = emptyList(), at = now).success()
-    return if (scope == SeriesScope.THIS_ONLY) {
-        planEditOfOne(series, transactions, target, edit, accounts, today, now)
-    } else {
-        planEditOfMany(series, transactions, target, scope, edit, accounts, today, now)
+    val plan = { changes: OccurrenceEdit ->
+        if (scope == SeriesScope.THIS_ONLY) {
+            planEditOfOne(series, transactions, target, changes, accounts, today, now, hiddenTagIds)
+        } else {
+            planEditOfMany(series, transactions, target, scope, changes, accounts, today, now, hiddenTagIds)
+        }
+    }
+    val tagIds = edit.tagIds
+    if (tagIds == null || series.kind != SeriesKind.INSTALLMENT) return plan(edit)
+    val others = edit.copy(tagIds = null)
+    val untouched = SeriesWrite(series = null, at = now).success()
+    val plannedOthers = if (others.isEmpty) untouched else plan(others)
+    val nothingPending = scope != SeriesScope.THIS_ONLY &&
+        (plannedOthers as? FinanceResult.Failure)?.error == FinanceError.OccurrenceSettled
+    val planned = if (nothingPending) untouched else plannedOthers
+    return planned.flatMap { it.taggingPurchase(series, transactions, tagIds, hiddenTagIds, now) }
+}
+
+private fun SeriesWrite.taggingPurchase(
+    stored: TransactionSeries,
+    members: List<FinancialTransaction>,
+    chosen: List<String>,
+    hidden: Set<String>,
+    now: Instant,
+): FinanceResult<SeriesWrite> {
+    val changed = upserts.associateBy { it.id }
+    val tagged = members.mapNotNull { member ->
+        val current = changed[member.id] ?: member
+        val tagIds = mergeTagIds(chosen, current.tagIds, hidden)
+        when {
+            tagIds != current.tagIds -> current.copy(tagIds = tagIds, updatedAt = now)
+            else -> changed[member.id]
+        }
+    }
+    val base = series ?: stored
+    val seriesTagIds = mergeTagIds(chosen, base.tagIds, hidden)
+    val taggedSeries = if (seriesTagIds != base.tagIds) base.copy(tagIds = seriesTagIds, updatedAt = now) else series
+    return tagged.validatedAll().flatMap { valid ->
+        if (taggedSeries == null) {
+            copy(upserts = valid).success()
+        } else {
+            taggedSeries.validated().flatMap { copy(series = it, upserts = valid).success() }
+        }
     }
 }
 
@@ -94,12 +131,14 @@ private fun planEditOfOne(
     accounts: List<FinancialAccount>,
     today: LocalDate,
     now: Instant,
+    hiddenTagIds: Set<String>,
 ): FinanceResult<SeriesWrite> {
     val date = edit.date ?: edit.dayOfMonth?.let { dateInMonth(target.date.yearMonth, it) } ?: target.date
     val account = accounts.firstOrNull { it.id == (edit.accountId ?: target.accountId) }
     val changed = target.copy(
         description = edit.description ?: target.description,
         categoryId = edit.categoryId ?: target.categoryId,
+        tagIds = edit.tagIds?.let { mergeTagIds(it, target.tagIds, hiddenTagIds) } ?: target.tagIds,
         accountId = edit.accountId ?: target.accountId,
         excludedFromTotals = edit.excludedFromTotals ?: target.excludedFromTotals,
         amountCents = edit.amountCents ?: target.amountCents,
@@ -223,12 +262,14 @@ private fun planEditOfMany(
     accounts: List<FinancialAccount>,
     today: LocalDate,
     now: Instant,
+    hiddenTagIds: Set<String>,
 ): FinanceResult<SeriesWrite> {
     val ledger = Ledger(accounts, transactions, today)
     val account = edit.accountId?.let { id -> accounts.firstOrNull { it.id == id } }
     val reached = transactions.affectedBy(target, scope)
     val editsSeries = scope != SeriesScope.THIS_AND_PREVIOUS
-    val onlyProtected = edit.description == null && edit.categoryId == null && edit.excludedFromTotals == null
+    val onlyProtected = edit.description == null && edit.categoryId == null &&
+        edit.excludedFromTotals == null && edit.tagIds == null
     val followsFuture = editsSeries && series.generatesAfterLast(transactions)
     val changesProtected = followsFuture || reached.any { !ledger.isSettled(it) }
     if (onlyProtected && !changesProtected) {
@@ -238,6 +279,7 @@ private fun planEditOfMany(
         val shared = it.copy(
             description = edit.description ?: it.description,
             categoryId = edit.categoryId ?: it.categoryId,
+            tagIds = edit.tagIds?.let { chosen -> mergeTagIds(chosen, it.tagIds, hiddenTagIds) } ?: it.tagIds,
             excludedFromTotals = edit.excludedFromTotals ?: it.excludedFromTotals,
         )
         val changed = if (ledger.isSettled(it)) shared else shared.withProtectedFields(edit, account)
@@ -249,6 +291,7 @@ private fun planEditOfMany(
         series.copy(
             description = edit.description ?: series.description,
             categoryId = edit.categoryId ?: series.categoryId,
+            tagIds = edit.tagIds?.let { mergeTagIds(it, series.tagIds, hiddenTagIds) } ?: series.tagIds,
             accountId = edit.accountId?.takeIf { changesProtected } ?: series.accountId,
             excludedFromTotals = edit.excludedFromTotals ?: series.excludedFromTotals,
             amountCents = edit.amountCents?.takeIf { changesProtected } ?: series.amountCents,

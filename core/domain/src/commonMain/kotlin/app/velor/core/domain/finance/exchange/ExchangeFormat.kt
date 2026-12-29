@@ -14,6 +14,7 @@ object FinanceExchange {
     const val MIN_YEAR = 1900
     const val MAX_YEAR = 2100
     const val ID_MAX_LENGTH = 64
+    const val TAG_ID_SEPARATOR = '|'
 
     fun fileName(today: LocalDate): String = "velor-$today.zip"
 }
@@ -33,23 +34,28 @@ enum class ExchangeFile(val entryName: String, val maxRows: Int, val columns: Li
         FinanceExchange.MAX_OTHER_ROWS,
         listOf("format", "id", "name", "sigla", "flow", "system_key", "created_at", "updated_at", "icon"),
     ),
+    TAGS(
+        "tags.csv",
+        FinanceExchange.MAX_OTHER_ROWS,
+        listOf("format", "id", "name", "created_at", "updated_at"),
+    ),
     TRANSACTIONS(
         "lancamentos.csv",
         FinanceExchange.MAX_TRANSACTION_ROWS,
         listOf(
             "format", "id", "type", "amount_cents", "date", "settled", "account_id", "counter_account_id",
-            "category_id", "currency", "description", "excluded_from_totals", "series_id", "installment_number",
-            "occurrence_month", "auto_settle", "created_at", "updated_at", "deleted_at", "counter_amount_cents",
-            "on_next_statement",
+            "category_id", "tag_ids", "currency", "description", "excluded_from_totals", "series_id",
+            "installment_number", "occurrence_month", "auto_settle", "created_at", "updated_at", "deleted_at",
+            "counter_amount_cents", "on_next_statement",
         ),
     ),
     SERIES(
         "repeticoes.csv",
         FinanceExchange.MAX_OTHER_ROWS,
         listOf(
-            "format", "id", "kind", "description", "account_id", "category_id", "excluded_from_totals",
-            "amount_cents", "currency", "installments", "start_date", "end_date", "day_of_month", "created_at",
-            "updated_at", "auto_settle",
+            "format", "id", "kind", "description", "account_id", "category_id", "tag_ids",
+            "excluded_from_totals", "amount_cents", "currency", "installments", "start_date", "end_date",
+            "day_of_month", "created_at", "updated_at", "auto_settle",
         ),
     ),
     ;

@@ -4,6 +4,7 @@ import app.velor.core.domain.finance.exchange.StorageOwner
 import app.velor.core.domain.finance.model.Category
 import app.velor.core.domain.finance.model.FinancialAccount
 import app.velor.core.domain.finance.model.FinancialTransaction
+import app.velor.core.domain.finance.model.Tag
 import app.velor.core.domain.finance.model.TransactionSeries
 import app.velor.core.domain.finance.repository.FinanceStorageState
 import app.velor.core.domain.finance.repository.FinanceStorageUnavailableException
@@ -88,6 +89,7 @@ class FakeSyncLocalStore(var userId: String = "user-1") : SyncLocalStore {
     }
 
     val categories = Table<Category> { it.id }
+    val tags = Table<Tag> { it.id }
     val accounts = Table<FinancialAccount> { it.id }
     val series = Table<TransactionSeries> { it.id }
     val transactions = Table<FinancialTransaction> { it.id }
@@ -97,10 +99,12 @@ class FakeSyncLocalStore(var userId: String = "user-1") : SyncLocalStore {
     private var cursor: String? = null
     private val stateFlow = MutableStateFlow(SyncState())
 
-    val pendingCount get() = listOf(categories, accounts, series, transactions).sumOf { it.pending(emptySet()).size }
+    private val tables get() = listOf(categories, tags, accounts, series, transactions)
+
+    val pendingCount get() = tables.sumOf { it.pending(emptySet()).size }
 
     private val pendingStamp
-        get() = listOf(categories, accounts, series, transactions).sumOf { it.rows.values.sumOf { row -> row.pending } }
+        get() = tables.sumOf { it.rows.values.sumOf { row -> row.pending } }
 
     override suspend fun owner(): StorageOwner {
         if (unavailable) throw FinanceStorageUnavailableException(FinanceStorageState.Opening)
@@ -110,10 +114,11 @@ class FakeSyncLocalStore(var userId: String = "user-1") : SyncLocalStore {
     override suspend fun readPending(limit: Int, skip: Set<String>): PendingBatch {
         var left = limit
         val cats = categories.pending(skip).take(left).also { left -= it.size }
+        val tgs = tags.pending(skip).take(left).also { left -= it.size }
         val accs = accounts.pending(skip).take(left).also { left -= it.size }
         val ser = series.pending(skip).take(left).also { left -= it.size }
         val trs = transactions.pending(skip).take(left)
-        return PendingBatch(cats, accs, ser, trs)
+        return PendingBatch(cats, accs, ser, trs, tgs)
     }
 
     override fun observePendingCount(): Flow<Int> = flow { emit(pendingCount) }
@@ -124,6 +129,7 @@ class FakeSyncLocalStore(var userId: String = "user-1") : SyncLocalStore {
                 categories = pendingIdsOf(categories),
                 accounts = pendingIdsOf(accounts),
                 transactions = pendingIdsOf(transactions),
+                tags = pendingIdsOf(tags),
             ),
         )
     }
@@ -134,8 +140,8 @@ class FakeSyncLocalStore(var userId: String = "user-1") : SyncLocalStore {
 
     override suspend fun confirmSent(owner: StorageOwner, rows: SentRows, cursor: CursorAdvance?): Int? {
         if (StorageOwner(userId) != owner) return null
-        val cleared = categories.confirm(rows.categories) + accounts.confirm(rows.accounts) +
-            series.confirm(rows.series) + transactions.confirm(rows.transactions)
+        val cleared = categories.confirm(rows.categories) + tags.confirm(rows.tags) +
+            accounts.confirm(rows.accounts) + series.confirm(rows.series) + transactions.confirm(rows.transactions)
         if (cursor != null && this.cursor == cursor.from) saveCursor(cursor.to)
         return cleared
     }
@@ -152,16 +158,17 @@ class FakeSyncLocalStore(var userId: String = "user-1") : SyncLocalStore {
     ): R? {
         if (failApplyFromServer) throw FinanceStorageUnavailableException(FinanceStorageState.Opening)
         if (StorageOwner(userId) != owner) return null
-        val requested = ids.categories + ids.accounts + ids.series + ids.transactions
         val snapshot = SyncSnapshot(
             categories = categories.records(ids.categories),
             accounts = accounts.records(ids.accounts),
             series = series.records(ids.series),
             transactions = transactions.records(ids.transactions),
+            tags = tags.records(ids.tags),
         )
         val decision = decide(snapshot)
         val writes = decision.writes
         writes.categories.forEach { categories.write(it.value.id, it.value, it.deletedAt, it.version) }
+        writes.tags.forEach { tags.write(it.value.id, it.value, it.deletedAt, it.version) }
         writes.accounts.forEach { accounts.write(it.value.id, it.value, it.deletedAt, it.version) }
         writes.series.forEach { series.write(it.value.id, it.value, it.deletedAt, it.version) }
         writes.transactions.forEach { transactions.write(it.value.id, it.value, it.deletedAt, it.version) }

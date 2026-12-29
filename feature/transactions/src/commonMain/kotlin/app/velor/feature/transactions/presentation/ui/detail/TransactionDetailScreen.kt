@@ -22,6 +22,11 @@ import app.velor.core.designsystem.component.divider.Divider
 import app.velor.core.designsystem.component.empty.EmptyState
 import app.velor.core.designsystem.component.empty.ErrorState
 import app.velor.core.designsystem.component.info.InfoRow
+import app.velor.core.designsystem.component.chip.ActionChip
+import app.velor.core.designsystem.resources.ic_hash
+import app.velor.core.domain.finance.model.Tag
+import app.velor.feature.transactions.resources.tx_tags
+import app.velor.feature.transactions.resources.tx_tags_open
 import app.velor.core.designsystem.component.ledger.LedgerEntry
 import app.velor.core.designsystem.component.ledger.LedgerEntryKind
 import app.velor.core.designsystem.component.ledger.LedgerEntryStatus
@@ -170,6 +175,7 @@ internal fun TransactionDetailScreen(
             DetailStatus.Ready -> entry?.let {
                 DetailContent(
                     entry = it,
+                    tags = uiState.tags,
                     transfer = uiState.transfer,
                     canChangeSeries = uiState.canChangeSeries,
                     canStop = uiState.impact?.canStop == true,
@@ -265,6 +271,7 @@ private fun deleteAllText(impact: SeriesImpact, currencyCode: String): String {
 @Composable
 private fun DetailContent(
     entry: LedgerEntry,
+    tags: List<Tag>,
     transfer: TransferAmounts?,
     canChangeSeries: Boolean,
     canStop: Boolean,
@@ -377,6 +384,7 @@ private fun DetailContent(
                     },
                 )
             }
+            if (tags.isNotEmpty()) TagsInfoRow(tags = tags, onExecuteIntent = onExecuteIntent)
         }
         Actions(
             entry = entry,
@@ -386,6 +394,22 @@ private fun DetailContent(
             busy = busy,
             onExecuteIntent = onExecuteIntent,
         )
+    }
+}
+
+@Composable
+private fun TagsInfoRow(tags: List<Tag>, onExecuteIntent: (Intent<TransactionDetailIntentReceiver>) -> Unit) {
+    InfoRow(label = stringResource(Res.string.tx_tags), icon = DesignSystemRes.drawable.ic_hash) {
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs),
+            verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.xs),
+        ) {
+            tags.forEach { tag ->
+                ActionChip(text = tag.name, description = stringResource(Res.string.tx_tags_open, tag.name)) {
+                    onExecuteIntent(TransactionDetailIntent.OpenTag(tag.id))
+                }
+            }
+        }
     }
 }
 

@@ -43,6 +43,7 @@ import app.velor.feature.settings.resources.exchange_categories
 import app.velor.feature.settings.resources.exchange_error_text
 import app.velor.feature.settings.resources.exchange_error_title
 import app.velor.feature.settings.resources.exchange_series
+import app.velor.feature.settings.resources.exchange_tags
 import app.velor.feature.settings.resources.exchange_transactions
 import app.velor.feature.settings.resources.exchange_unavailable_text
 import app.velor.feature.settings.resources.exchange_unavailable_title
@@ -194,6 +195,7 @@ private fun Ready(uiState: ExportUiState) {
         Section(stringResource(Res.string.settings_export_title)) {
             CountRow(stringResource(Res.string.exchange_accounts), counts.accounts)
             CountRow(stringResource(Res.string.exchange_categories), counts.categories)
+            CountRow(stringResource(Res.string.exchange_tags), counts.tags)
             CountRow(stringResource(Res.string.exchange_series), counts.series)
             CountRow(stringResource(Res.string.exchange_transactions), counts.transactions)
             if (counts.deletedOccurrences > 0) {

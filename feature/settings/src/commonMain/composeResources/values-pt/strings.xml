@@ -34,7 +34,7 @@
     <string name="logout_anyway">Sair mesmo assim</string>
     <string name="settings_export_title">Exportar dados</string>
     <string name="settings_import_title">Importar dados</string>
-    <string name="export_intro">Gera um arquivo de backup com suas contas, categorias, lançamentos e repetições.</string>
+    <string name="export_intro">Gera um arquivo de backup com suas contas, categorias, tags, lançamentos e repetições.</string>
     <string name="exchange_warning">O arquivo não é criptografado: quem abrir verá todos os seus dados. Não abra e salve este arquivo no Excel ou em outra planilha: ele pode parar de funcionar.</string>
     <string name="export_generate">Gerar arquivo</string>
     <string name="export_preparing">Gerando o arquivo…</string>
@@ -51,6 +51,7 @@
     <string name="export_deleted_note">Esses registros vão sem valor nem descrição.</string>
     <string name="exchange_accounts">Contas</string>
     <string name="exchange_categories">Categorias</string>
+    <string name="exchange_tags">Tags</string>
     <string name="exchange_series">Repetições</string>
     <string name="exchange_transactions">Lançamentos</string>
     <string name="exchange_unavailable_title">Os dados não estão disponíveis agora</string>
@@ -130,7 +131,7 @@
     <string name="issue_invalid_text">Texto inválido.</string>
     <string name="issue_out_of_range">Valor ou data fora do limite aceito.</string>
     <string name="issue_broken_rule">Dado que o app não aceita.</string>
-    <string name="issue_unknown_reference">Aponta para uma conta, categoria ou repetição que não existe.</string>
+    <string name="issue_unknown_reference">Aponta para uma conta, categoria, tag ou repetição que não existe.</string>
     <string name="issue_flow">Categoria de outro tipo.</string>
     <string name="issue_flow_in_use">Mudaria o tipo de uma categoria que já tem lançamentos.</string>
     <string name="issue_system_category">Categoria padrão inválida.</string>
@@ -230,6 +231,10 @@
     <plurals name="sync_pending_categories">
         <item quantity="one">%1$d categoria</item>
         <item quantity="other">%1$d categorias</item>
+    </plurals>
+    <plurals name="sync_pending_tags">
+        <item quantity="one">%1$d tag</item>
+        <item quantity="other">%1$d tags</item>
     </plurals>
     <string name="sync_last_today">hoje, %1$s</string>
     <string name="sync_last_other">%1$s, %2$s</string>

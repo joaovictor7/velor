@@ -10,6 +10,7 @@ data class TransactionSeries(
     val description: String = "",
     val accountId: String,
     val categoryId: String,
+    val tagIds: List<String> = emptyList(),
     val excludedFromTotals: Boolean = false,
     val amountCents: Long,
     val currency: String = FinanceLimits.DEFAULT_CURRENCY,
@@ -25,7 +26,6 @@ data class TransactionSeries(
 
     val categoryFlow get() = if (amountCents < 0) CategoryFlow.EXPENSE else CategoryFlow.INCOME
 
-    /** Trims the description and checks the series invariants. */
     fun validated(): FinanceResult<TransactionSeries> {
         val normalized = copy(description = description.trim())
         val error = normalized.firstError()
@@ -38,6 +38,7 @@ data class TransactionSeries(
         !currency.isIsoCurrency() -> FinanceError.InvalidCurrency
         dayOfMonth !in 1..FinanceLimits.MAX_DAY_OF_MONTH -> FinanceError.InvalidDayOfMonth
         endDate != null && endDate < startDate -> FinanceError.EndBeforeStart
+        tagIds.tagIdsError() != null -> tagIds.tagIdsError()
         kind == SeriesKind.INSTALLMENT -> installmentError()
         !autoSettle -> FinanceError.InvalidSeriesLink
         installments != null -> FinanceError.InvalidInstallmentCount

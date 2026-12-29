@@ -41,6 +41,7 @@ class FakeSyncServer {
 
     fun push(batch: SyncPush, key: String): SyncPushResult {
         val fingerprint = batch.categories.map { "c:${it.value}:${it.deletedAt}:${it.baseVersion}:${it.generated}" } +
+            batch.tags.map { "g:${it.value}:${it.deletedAt}:${it.baseVersion}:${it.generated}" } +
             batch.accounts.map { "a:${it.value}:${it.deletedAt}:${it.baseVersion}:${it.generated}" } +
             batch.series.map { "s:${it.value}:${it.deletedAt}:${it.baseVersion}:${it.generated}" } +
             batch.transactions.map { "t:${it.value}:${it.deletedAt}:${it.baseVersion}:${it.generated}" } +
@@ -52,6 +53,7 @@ class FakeSyncServer {
         applied++
         val before = versions
         val results = batch.categories.map { item(SyncTable.CATEGORY, it.value.id, it) } +
+            batch.tags.map { item(SyncTable.TAG, it.value.id, it) } +
             batch.accounts.map { item(SyncTable.ACCOUNT, it.value.id, it) } +
             batch.series.map { item(SyncTable.SERIES, it.value.id, it) } +
             batch.transactions.map { item(SyncTable.TRANSACTION, it.value.id, it) } +
@@ -110,6 +112,7 @@ class FakeSyncServer {
             .map { ServerRecord(it.value as T, it.deletedAt, it.version) }
         return SyncPage(
             categories = typed(SyncTable.CATEGORY),
+            tags = typed(SyncTable.TAG),
             accounts = typed(SyncTable.ACCOUNT),
             series = typed(SyncTable.SERIES),
             transactions = typed(SyncTable.TRANSACTION),

@@ -37,6 +37,8 @@ internal class MemoryFinancialTransactionRepository(
 
     override suspend fun countByCategory(categoryId: String): Int = live { count { it.categoryId == categoryId } }
 
+    override suspend fun countByTag(tagId: String): Int = live { count { tagId in it.tagIds } }
+
     override suspend fun upsert(transaction: FinancialTransaction) = write { upsert(transaction) }
 
     override suspend fun delete(id: String, deletedAt: Instant) = write { softDelete(id, deletedAt) }

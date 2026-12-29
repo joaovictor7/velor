@@ -36,6 +36,7 @@ internal class FinanceDataRepositoryImpl(
                     categories = writes.categories.map { it.toChange { category -> category.toEntity() } },
                     series = writes.series.map { it.toChange { series -> series.toEntity() } },
                     transactions = writes.transactions.map { it.toChange { transaction -> transaction.toEntity() } },
+                    tags = writes.tags.map { it.toChange { tag -> tag.toEntity() } },
                     at = writes.at.toEpochMilliseconds(),
                     result = decision.result,
                 )
@@ -52,6 +53,7 @@ private fun DatabaseSnapshot.toDomain(owner: StorageOwner) = FinanceSnapshot(
     series = series.map { StoredRecord(it.toDomain(), it.deletedAt.toInstant()) },
     transactions = transactions.map { StoredRecord(it.toDomain(), it.deletedAt.toInstant()) },
     owner = owner,
+    tags = tags.map { StoredRecord(it.toDomain(), it.deletedAt.toInstant()) },
 )
 
 private fun Long?.toInstant() = this?.let(Instant::fromEpochMilliseconds)

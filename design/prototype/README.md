@@ -73,7 +73,8 @@ de layout são feitas aqui e depois levadas ao canvas.
   Contas e a tabela do Extrato têm fundo próprio. O menu lateral tem Lançar, as quatro telas e Ajustes; ocultar valores
   fica no olho do Início. Lançar, Ajustes, Perfil e os formulários abrem em página própria, sem o menu, numa coluna de
   480 no centro. As escolhas (conta, data, categoria, repetição, moeda) abrem numa folha à direita. Detalhe da conta,
-  detalhe da categoria, filtros, categorias e sincronização são iguais aos do celular e só estão desenhados lá.
+  detalhe da categoria, filtros, categorias, tags, relatório da tag e sincronização são iguais aos do celular e só estão
+  desenhados lá.
 - **Manter conectado:** só na web, nas boas-vindas, em Entrar e na senha do cadastro, logo acima do botão principal.
   É uma caixa de seleção, não uma chave: a escolha só vale ao entrar, e a linha não pode competir com o botão. A caixa é
   quadrada, na cor principal, a mesma dos filtros de Análises; o check redondo e verde é o de pago. O aviso de
@@ -111,8 +112,8 @@ de layout são feitas aqui e depois levadas ao canvas.
 - **Opção sem parcelas a alcançar não aparece:** a primeira não tem "Esta e as anteriores"; a última, ou a repetição
   encerrada sem próximas, não tem "Esta e as próximas". "Só esta" e "Todas" aparecem sempre. Uma opção que não pode ser
   escolhida só ocupava espaço na folha.
-- **Já pagas na edição em lote:** valor, conta e dia nunca mudam nas já pagas, à mão ou na fatura; descrição, categoria e
-  "Fora dos cálculos" mudam em todas. A linha abaixo de "Aplicar a" diz isso: "Nas já pagas, valor, conta e dia não mudam".
+- **Já pagas na edição em lote:** valor, conta e dia nunca mudam nas já pagas, à mão ou na fatura; descrição, categoria,
+  tags e "Fora dos cálculos" mudam em todas. A linha abaixo de "Aplicar a" diz isso: "Nas já pagas, valor, conta e dia não mudam".
   Se a própria parcela aberta já foi paga e há pendentes no alcance, é mais direta, porque o valor digitado não vale para
   ela: "Esta já foi paga: valor, conta e dia só mudam nas pendentes" em "Todas" e também em "Esta e as próximas" quando
   alguma das próximas já foi paga; se só a aberta foi paga, "só mudam nas próximas". Sem pagas no alcance, repete o
@@ -188,7 +189,7 @@ de layout são feitas aqui e depois levadas ao canvas.
 - **Conta:** o detalhe tem três ações numa linha (Lançar, Transferir e Ajustar saldo). Arquivar e Excluir ficam no fim da
   edição; Excluir só aparece se a conta não tem lançamentos. Na edição, o logo fica ao lado do nome, a sigla só aparece
   sem logo e o banco é escolhido numa grade, com Outro e Buscar no fim.
-- **Telas de detalhe:** conta e categoria não mostram a barra de navegação. O título é pequeno e centralizado, para o
+- **Telas de detalhe:** conta, categoria e tag não mostram a barra de navegação. O título é pequeno e centralizado, para o
   nome logo abaixo ser o destaque. Formulários fecham com X.
 - **Lançamentos da categoria:** o dia fica no lugar do ícone, que seria sempre o mesmo, e o valor de um gasto vai sem sinal.
 - **Contas arquivadas:** ficam recolhidas numa linha no fim de Contas, com a quantidade. O toque abre ali mesmo, em linhas
@@ -310,11 +311,60 @@ de layout são feitas aqui e depois levadas ao canvas.
   Sem gastos no período anterior, essa linha vira "Sem gastos de 1 a 18 de nov para comparar." e somem variação, traços
   e "O que mudou"; uma categoria sem gasto antes mostra "nada antes". Gasto já pago com data depois de hoje entra no
   total, fora da variação, com o aviso "O total inclui R$ … já pagos com data depois de hoje."
-- **Telas internas:** seta de voltar e título à esquerda em Ajustes, Perfil, Categorias, Sincronização, Exportar e
-  Importar. O sinal do valor vem colado à moeda ("−R$ 25,00"), também no total do dia.
+- **Telas internas:** seta de voltar e título à esquerda em Ajustes, Perfil, Categorias, Tags, Sincronização,
+  Exportar e Importar. O sinal do valor vem colado à moeda ("−R$ 25,00"), também no total do dia.
 - **Ajustes › Exportar e Importar:** telas próprias, com a ação fixa embaixo, no celular e na web. O backup é um .zip.
   Exportar gera o arquivo, mostra a contagem e só então salva; Importar mostra o resumo antes de confirmar.
 - **Ajustes › Categorias:** só ícone e nome, em ordem alfabética; os totais do mês ficam em Análises.
+
+## Tags
+
+Marca que a pessoa põe em lançamentos escolhidos, para ver depois quanto custou uma viagem, uma obra ou um evento.
+
+- **O que é:** só um nome, de até 40 caracteres, sem cor, ícone, sigla nem tipo. O símbolo é "#", igual para todas,
+  porque a etiqueta já é das categorias. Só despesa e receita têm tags; transferência e ajuste de saldo, não.
+- **Campo "Tags" ao lançar:** linha própria entre o pagamento e "Fora dos cálculos", que continua o último campo. Tem uma
+  linha só e altura fixa, para nada mudar de lugar: "Sem tags", o nome quando é uma, ou "2 tags · Trabalho, Viagem…". A
+  quantidade vem antes para nunca ser cortada, e o leitor de tela lê todos os nomes. Igual na edição.
+- **Escolher e criar:** a folha "Tags" tem busca, lista em ordem alfabética e a caixa quadrada dos filtros de Análises.
+  Cada toque vale na hora, e a folha fecha no "×". Digitar um nome novo mostra "Criar “Viagem Chile”", que cria, marca e
+  limpa a busca; vem depois das tags parecidas, para não duplicar. Nome igual, sem contar maiúsculas e acentos, não
+  oferece criar. A tag criada ali fica, mesmo que o
+  lançamento seja descartado, como acontece com a categoria.
+- **Séries:** ao criar, a tag vale para todas as ocorrências. Ao editar uma parcela, a tag vale para a compra inteira,
+  inclusive as parcelas já pagas, qualquer que seja a escolha em "Aplicar a": o relatório precisa da compra toda.
+  Na mensal e na anual, a tag segue a escolha e, como a categoria, muda também nas já pagas:
+  em lote, os outros ficam com as mesmas tags do lançamento aberto. Sem mexer nas tags, cada um fica com as suas.
+- **Aviso na parcela:** só ao editar uma parcela de compra parcelada, a folha "Tags" tem o subtítulo "Vale para todas
+  as parcelas desta compra." ("Applies to every installment of this purchase."), porque ali a tag não segue a escolha
+  de ocorrências (`TagsParcela`). Ao criar, na mensal, na anual e no lançamento avulso, não há subtítulo.
+- **Duplicar** leva as tags, que ficam à vista no campo. Os cartões de "Repetir lançamento" não levam: o lançamento
+  parecido pode ser de outra viagem.
+- **Detalhe do lançamento:** uma linha com "#" e uma etiqueta por tag, que quebra quando não cabe. O toque abre o
+  relatório da tag. Nome maior que a linha termina em reticências. Sem tags, a linha não aparece.
+- **Extrato:** a linha não mostra sinal de tag. Ela já tem parcela, categoria, conta e repetição.
+- **Tela Tags:** o mesmo desenho de Categorias, sem as abas. "+" cria, e o toque abre o relatório, que é para que a tag
+  existe; o lápis do relatório abre a edição, como na categoria. Chega-se por Ajustes, logo abaixo de Categorias, e por uma
+  linha no fim da aba Categorias de Análises, fora da parte que desliza com o mês, porque a tag não depende do período.
+  Em Análises, a linha só aparece quando existe alguma tag.
+- **Formulário:** só o nome. Nome repetido mostra o erro no campo. Excluir pede confirmação, diz de quantos lançamentos a
+  tag sai e tem Desfazer; os lançamentos continuam. Depois de excluir, volta para onde o relatório foi aberto.
+- **Relatório:** todo o período, sem seletor de mês. "Saiu" e "Entrou" só contam o que já foi pago ou
+  recebido, como em Análises, inclusive a parcela futura paga adiantada, que na lista continua em "Por vir". O
+  que falta aparece embaixo, "a pagar" e "a receber", e não entra no número principal. "Fora dos cálculos" aparece na
+  lista, apagado, e não entra em nenhum total. A divisão é "Saiu por categoria"; se a tag só tem entradas, "Entrou por
+  categoria". As barras não têm toque nem comparação.
+- **Lista do relatório:** do mais novo para o mais antigo, com a data no lugar da categoria. O que vem depois de hoje fica
+  recolhido em "Por vir", com a quantidade. Não há check de pago; o toque abre o detalhe.
+- **Várias moedas:** um bloco por moeda, com o cabeçalho de Contas, a principal primeiro. Nada é somado nem convertido.
+  Com uma moeda só, não há cabeçalho.
+- **Estados:** carregando (`CarregandoTags`, `CarregandoTag`), nenhuma tag, tag sem lançamentos, e erro com nova
+  tentativa, igual ao de Categorias. Com valores ocultos, somem os valores, as porcentagens e as barras.
+- **Limite e falhas:** cada lançamento tem até 20 tags. Ao passar disso, a folha mostra "Cada lançamento pode ter até 20
+  tags." embaixo da busca e não marca nem cria. Falha ao criar aparece no mesmo lugar: "Não foi possível criar a tag.
+  Tente de novo.". No formulário, falha ao salvar: "Não foi possível salvar. Tente novamente."; ao excluir, um aviso:
+  "Não foi possível concluir. Tente novamente.". No relatório, "Não foi possível carregar a tag", com nova tentativa.
+- **Fora desta entrega:** filtrar por tag no Extrato e em Análises.
 
 ## Sincronização (celular; a web não tem banco local)
 
@@ -332,10 +382,11 @@ de layout são feitas aqui e depois levadas ao canvas.
 - **Dados ilegíveis:** "Começar vazio" vira "Restaurar da conta", com confirmação.
 - **Item que ainda não foi para a conta:** um selo redondo de 18 px no canto inferior direito do ícone, com a nuvem
   riscada (12 px, cor de saída) sobre o fundo da tela. Vale igual para lançamentos (ícone da categoria; selo do dia em
-  "A resolver"), contas (logo do banco, na lista e no detalhe) e categorias (lista de Categorias). A linha de baixo não
-  muda. O nome acessível ganha ", ainda não foi para a sua conta". No detalhe do lançamento e da conta, uma linha
-  "Ainda não foi para a sua conta" (no lançamento, com o link "Ver sincronização"). Some quando sincroniza.
-- **A enviar por tipo:** na tela de Sincronização, abaixo do total, a divisão "3 lançamentos · 1 conta · 1 categoria".
+  "A resolver"), contas (logo do banco, na lista e no detalhe), categorias (lista de Categorias) e tags (lista de
+  Tags). A linha de baixo não muda. O nome acessível ganha ", ainda não foi para a sua conta". No detalhe do
+  lançamento e da conta, uma linha "Ainda não foi para a sua conta" (no lançamento, com o link "Ver sincronização").
+  Some quando sincroniza.
+- **A enviar por tipo:** na tela de Sincronização, abaixo do total, a divisão "3 lançamentos · 1 conta · 1 categoria · 1 tag".
   Preferências (moeda principal, aparência) entram só na contagem, sem selo.
 
 | Chave sugerida | pt | en |
@@ -355,7 +406,7 @@ de layout são feitas aqui e depois levadas ao canvas.
 | sync_error_server (exemplo de motivo) | O servidor não respondeu. Tente de novo em alguns minutos. | The server did not respond. Try again in a few minutes. |
 | sync_email_title / text | Confirme o e-mail para sincronizar / Enquanto o e-mail não for confirmado, seus dados ficam só neste aparelho. | Confirm your email to sync / Until your email is confirmed, your data stays only on this device. |
 | sync_last / sync_to_send / sync_nothing | Última sincronização / A enviar / Nada | Last sync / To send / Nothing |
-| sync_breakdown (exemplo) | 3 lançamentos · 1 conta · 1 categoria | 3 entries · 1 account · 1 category |
+| sync_breakdown (exemplo) | 3 lançamentos · 1 conta · 1 categoria · 1 tag | 3 entries · 1 account · 1 category · 1 tag |
 | sync_entry_local / sync_entry_see | Ainda não foi para a sua conta / Ver sincronização | Not in your account yet / See sync |
 | sync_now / sync_confirm_email | Sincronizar agora / Confirmar e-mail | Sync now / Confirm email |
 | sync_footer | Seus dados ficam neste aparelho e uma cópia vai para a sua conta. Se trocar de aparelho, eles voltam. | Your data lives on this device and a copy goes to your account. If you change devices, it comes back. |
