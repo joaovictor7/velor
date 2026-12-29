@@ -22,25 +22,15 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.Dp
-import app.velor.core.designsystem.component.badge.StatusBadge
-import app.velor.core.designsystem.component.badge.UnsentBadge
 import app.velor.core.designsystem.component.badge.unsentState
 import app.velor.core.designsystem.component.badge.enums.DueUrgency
 import app.velor.core.designsystem.component.badge.enums.StatusType
 import app.velor.core.designsystem.component.badge.foreground
-import app.velor.core.designsystem.component.category.CategoryBadge
 import app.velor.core.designsystem.component.divider.Divider
-import app.velor.core.designsystem.component.flow.FlowIcon
 import app.velor.core.designsystem.component.flow.enums.FlowType
-import app.velor.core.designsystem.component.money.MoneyText
 import app.velor.core.designsystem.component.money.enums.MoneyType
-import app.velor.core.designsystem.component.sigla.Sigla
-import app.velor.core.designsystem.component.sigla.enums.SiglaSize
-import app.velor.core.designsystem.component.text.Text
-import app.velor.core.designsystem.component.text.enums.TextVariant
 import app.velor.core.designsystem.extension.pointerInteraction
 import app.velor.core.designsystem.resources.Res
 import app.velor.core.designsystem.resources.ic_check
@@ -54,23 +44,12 @@ import org.jetbrains.compose.resources.stringResource
 private val rowHorizontalPadding = VelorTheme.spacing.xxs
 private val rowVerticalPadding = VelorTheme.spacing.sm
 private val rowGap = VelorTheme.spacing.xs
-private val textGap = VelorTheme.spacing.xxs
 private val payTouchSize = VelorTheme.sizing.controlMd
 private val payCircleSize = VelorTheme.sizing.iconMd
 private val payBorderWidth = VelorTheme.stroke.regular
 private val payLaterBorderWidth = VelorTheme.stroke.hairline
 private val payIconSize = VelorTheme.sizing.iconSm
-private val flowIconSize = VelorTheme.sizing.iconXl
 
-/**
- * Row of a transaction list. The leading mark is, in order of precedence, [leading], the [flow] icon (transfers), the
- * category [icon] or the [sigla]. A [note] replaces [supporting] and the status badge. A
- * [resolved] row shows a filled check in the place of the pay button, which is a button too when [onMarkPending] is
- * given ([payStateDescription] is then its spoken state); with neither, the amount goes up to the edge. An [unsent]
- * row has the unsent seal on its leading mark and says it is not in the account yet. [onClickLabel] is what the
- * row's action is called for a screen reader; [divider] false drops the line under the row. [selected] marks the row
- * whose detail is open beside the list.
- */
 @Composable
 fun LedgerRow(
     modifier: Modifier = Modifier,
@@ -110,7 +89,7 @@ fun LedgerRow(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(rowGap),
         ) {
-            Row(
+            LedgerRowContent(
                 modifier = Modifier
                     .weight(1f)
                     .clip(rowShape)
@@ -119,53 +98,22 @@ fun LedgerRow(
                     .selectedState(selected)
                     .unsentState(unsent)
                     .padding(start = rowHorizontalPadding, top = rowVerticalPadding, bottom = rowVerticalPadding),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(VelorTheme.spacing.sm),
-            ) {
-                UnsentBadge(unsent = unsent) {
-                    when {
-                        leading != null -> leading()
-                        flow != null -> Box(
-                            modifier = Modifier.size(SiglaSize.Regular.size),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            FlowIcon(flow = flow, size = flowIconSize)
-                        }
-                        icon != null -> CategoryBadge(icon = icon)
-                        else -> Sigla(text = sigla)
-                    }
-                }
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(textGap),
-                ) {
-                    Text(
-                        text = title,
-                        variant = TextVariant.BodyMedium,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    if (note != null) {
-                        Text(text = note, variant = TextVariant.Caption, color = noteColor, maxLines = 1,
-                            overflow = TextOverflow.Ellipsis)
-                    } else if (supporting != null) {
-                        supporting()
-                    }
-                }
-                Column(
-                    horizontalAlignment = Alignment.End,
-                    verticalArrangement = Arrangement.spacedBy(textGap),
-                ) {
-                    MoneyText(
-                        cents = amountCents,
-                        currencyCode = currencyCode,
-                        type = amountType,
-                        variant = TextVariant.AmountSmall,
-                        showSign = showSign,
-                    )
-                    if (status != null && note == null) StatusBadge(status = status, statementMonth = statementMonth)
-                }
-            }
+                sigla = sigla,
+                icon = icon,
+                title = title,
+                amountCents = amountCents,
+                currencyCode = currencyCode,
+                amountType = amountType,
+                status = status,
+                note = note,
+                noteColor = noteColor,
+                showSign = showSign,
+                flow = flow,
+                leading = leading,
+                supporting = supporting,
+                statementMonth = statementMonth,
+                unsent = unsent,
+            )
             when {
                 onPay != null -> PayButton(description = payDescription, urgency = urgency, onClick = onPay)
                 resolved -> PayButton(

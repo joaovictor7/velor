@@ -159,8 +159,17 @@
       "is_interactive": true,
       "page": "celular"
     },
-    "CategoriaSeletor.dc.html": {
+    "LancamentoAntigo.dc.html": {
       "x": 940,
+      "y": 4656,
+      "w": 390,
+      "h": 844,
+      "title": "Lançar · repetir lançamento",
+      "is_interactive": true,
+      "page": "celular"
+    },
+    "CategoriaSeletor.dc.html": {
+      "x": 1410,
       "y": 4656,
       "w": 390,
       "h": 844,
@@ -169,7 +178,7 @@
       "page": "celular"
     },
     "LancamentoParcelado.dc.html": {
-      "x": 1410,
+      "x": 1880,
       "y": 4656,
       "w": 390,
       "h": 844,
@@ -178,7 +187,7 @@
       "page": "celular"
     },
     "Transferencia.dc.html": {
-      "x": 2820,
+      "x": 3290,
       "y": 4656,
       "w": 390,
       "h": 844,
@@ -625,7 +634,7 @@
       "page": "celular"
     },
     "TransferenciaMoedas.dc.html": {
-      "x": 3290,
+      "x": 3760,
       "y": 4656,
       "w": 390,
       "h": 844,
@@ -715,7 +724,7 @@
       "page": "celular"
     },
     "EditarParcela.dc.html": {
-      "x": 1880,
+      "x": 2350,
       "y": 4656,
       "w": 390,
       "h": 844,
@@ -724,7 +733,7 @@
       "page": "celular"
     },
     "EditarAvulso.dc.html": {
-      "x": 2350,
+      "x": 2820,
       "y": 4656,
       "w": 390,
       "h": 844,
@@ -940,7 +949,7 @@
       "page": "celular"
     },
     "LancamentoOpcoes.dc.html": {
-      "x": 3760,
+      "x": 4230,
       "y": 4656,
       "w": 390,
       "h": 844,
@@ -949,7 +958,7 @@
       "page": "celular"
     },
     "LancamentoRepete.dc.html": {
-      "x": 4230,
+      "x": 4700,
       "y": 4656,
       "w": 390,
       "h": 844,
@@ -958,7 +967,7 @@
       "page": "celular"
     },
     "LancamentoRepetido.dc.html": {
-      "x": 4700,
+      "x": 5170,
       "y": 4656,
       "w": 390,
       "h": 844,
@@ -967,7 +976,7 @@
       "page": "celular"
     },
     "LancamentoTipo.dc.html": {
-      "x": 5170,
+      "x": 5640,
       "y": 4656,
       "w": 390,
       "h": 844,
@@ -985,7 +994,7 @@
       "page": "web"
     },
     "EditarProximas.dc.html": {
-      "x": 5640,
+      "x": 6110,
       "y": 4656,
       "w": 390,
       "h": 844,
@@ -994,7 +1003,7 @@
       "page": "celular"
     },
     "EditarDia.dc.html": {
-      "x": 6110,
+      "x": 6580,
       "y": 4656,
       "w": 390,
       "h": 844,
@@ -1003,7 +1012,7 @@
       "page": "celular"
     },
     "CarregandoLancar.dc.html": {
-      "x": 6580,
+      "x": 7050,
       "y": 4656,
       "w": 390,
       "h": 844,
@@ -1168,6 +1177,7 @@
     "CarregandoDetalhe.dc.html",
     "LancamentoRapido.dc.html",
     "LancamentoTexto.dc.html",
+    "LancamentoAntigo.dc.html",
     "CategoriaSeletor.dc.html",
     "LancamentoParcelado.dc.html",
     "EditarParcela.dc.html",
@@ -1305,7 +1315,7 @@
       "kind": "section",
       "x": -80,
       "y": 4576,
-      "w": 7130,
+      "w": 7600,
       "h": 1004,
       "name": "5 · Lançar",
       "page": "celular"
